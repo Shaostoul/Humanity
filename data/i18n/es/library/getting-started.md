@@ -1,4 +1,4 @@
-<!-- made_from a060e5 top -->
+<!-- made_from fa11ac top -->
 # Primeros pasos con HumanityOS
 
 Esta guía es para todo el mundo. No hacen falta conocimientos técnicos. Responde las seis preguntas
@@ -10,19 +10,22 @@ móviles, en Configuración > Privacidad; Mantener la conexión con HumanityOS c
 Notificaciones) están donde dice.*
 
 (Cómo orientarte y el ícono junto al reloj se comprobaron con el código el 16 de diciembre de 2026; las
-páginas de Jugar, el 26 de diciembre de 2026, y las cuatro esquinas otra vez el 25 de diciembre de 2026: la
-página que abre cada esquina, los íconos en
-una columna que sale de ella por el costado, las pestañas de las páginas que comparten un botón, el
-tamaño, el idioma y la campana junto a la insignia WIP, y la entrada **Más** de Sistema, con la ayuda de
-cada página y la elección de la barra superior (`data/gui/navigation.json`, `src/gui/pages/menu/`,
+páginas de Juego, el 31 de diciembre de 2026, y las cuatro esquinas otra vez el 31 de diciembre de 2026: la
+página que abre cada esquina, los íconos en una columna que sale de ella por el costado, las pestañas de las
+páginas que comparten un botón, el tamaño, el idioma y la campana junto a la insignia WIP, y **Más**, en
+Sistema, con la ayuda de cada página y la elección de la barra superior (`data/gui/navigation.json`,
+`src/gui/pages/menu/`,
 `web/shared/shell.js`). Las palabras vienen de la lista de palabras de la propia app, `data/i18n/en.json`.
-Se comprobaron otra vez el 26 de diciembre de 2026: las páginas de Jugar, la guía junto a cada página,
+Se comprobaron otra vez el 26 de diciembre de 2026: las páginas de Juego, la guía junto a cada página,
 Buscar un ajuste, Tamaño de todo, Modo de desarrollo y la elección de idioma en la Configuración del
 sitio web; tu personaje y tu casa en el juego, y cómo funciona la dirección de una casa
 (`src/gui/pages/showroom.rs`, `src/gui/pages/home_map.rs`, `crates/humanity-ship/src/home_cells.rs`); las
 líneas de la parte de arriba de una sala, Pacífico o Combate, dar una cosa, la fila para el mundo
 compartido y la casa de quien pasa tiempo sin entrar; los ajustes de imagen, las teclas y lo que se dice
-de los destellos (`data/keybinds.toml`, `src/renderer/flash_guard.rs`).)
+de los destellos (`data/keybinds.toml`, `src/renderer/flash_guard.rs`). Y otra vez el 31 de diciembre
+de 2026: los nombres Juego y Tu casa en el menú, el signo de interrogación que muestra todos los nombres, y
+los primeros minutos en el mundo compartido de un servidor (`data/server/world_line.ron`,
+`data/server/homes.ron`, `data/ship/floor_map.ron`, `data/quests/getting_started.ron`).)
 
 ---
 
@@ -135,7 +138,7 @@ Eso es todo. Ya estás dentro, y es tuyo.
 
 ---
 
-<!-- made_from 2a9580 Finding your way around -->
+<!-- made_from 064995 Finding your way around -->
 ## Cómo orientarte
 
 Todo en HumanityOS está en uno de cuatro grupos:
@@ -144,50 +147,55 @@ Todo en HumanityOS está en uno de cuatro grupos:
   estás aprendiendo.
 - **Sociedad**: tú y las demás personas. El chat, los grupos y las organizaciones, las reglas y las
   votaciones, y HumanityOS mismo.
-- **Jugar**: el juego, en cuatro páginas. **Avatar** eres tú: tu personaje, la entrada al mundo, lo que
-  llevas puesto y cargas, tus habilidades y tus misiones. **Tu casa** es tu casa allí, con
-  su almacenamiento, su huerto, su minería y sus vehículos. **Taller** es donde haces las cosas.
+- **Juego**: el juego. Su propia página muestra los mundos en los que puedes jugar y el botón que te lleva
+  adentro. **Avatar** eres tú: tu personaje, lo que llevas puesto y cargas, tus habilidades y tus misiones.
+  **Tu casa** es tu casa allí, con su almacenamiento, su huerto, su minería y sus vehículos. **Taller** es
+  donde haces las cosas.
   **Colonia** es el lugar donde está tu casa.
 - **Sistema**: cómo funciona la app en sí. Su configuración, los servidores que operas y las herramientas
   de desarrollo.
 
 La barra de la parte de arriba de la ventana puede mostrarlos de tres maneras. Elige una en Tema > Menú y
 esquinas, en **Barra superior**, o en **Cómo se muestran los botones**, al final del Menú (con las cuatro
-esquinas no hay botón Menú: presiona **Más**, el último ícono de la columna que está debajo de Sistema,
-arriba a la derecha, y lo encuentras al final de la lista que se abre):
+esquinas no hay botón Menú: presiona **Más**, el
+ícono que está encima del signo de interrogación, al final de la columna de debajo de Sistema, arriba a la
+derecha, y lo encuentras al final de la lista que se abre):
 
 - **Dos filas** (con la que empieza la app de escritorio en una computadora): todas las secciones a lo
   largo de la parte de arriba y, debajo, las páginas de la sección en la que estás. Necesita una pantalla ancha.
 - **Menú y ruta** (la que muestra un teléfono): una sola fila con Atrás, Adelante, el botón Menú y dónde
   estás.
 - **Cuatro esquinas** (con la que empieza el sitio web en una computadora): Vida arriba a la izquierda,
-  Sistema arriba a la derecha, Jugar abajo a la izquierda y Sociedad abajo a la derecha, cada una con su
+  Sistema arriba a la derecha, Juego abajo a la izquierda y Chat abajo a la derecha, cada una con su
   propio color. Junto a Vida están la fecha y la hora (presiónalas para abrir el Calendario en el día que
   muestran; si Configuración > Básico > Zona horaria está en UTC, el reloj escribe UTC después de la
-  hora), y luego Atrás y Adelante. Cada esquina abre una página propia: Vida abre tu Perfil, Sistema abre
-  Configuración, Jugar abre Avatar y Sociedad abre Humanidad. Las otras páginas de esa parte son íconos en
-  una columna por el costado de la ventana, hacia abajo desde una esquina de arriba y hacia arriba desde
-  una de abajo. Cada ícono tiene su nombre debajo (en una ventana pequeña los íconos están solos). Deja el
-  puntero sobre uno para leer para qué sirve. Si prefieres solo los íconos, o solo los nombres, elígelo en
-  **Cómo se muestran los botones**. Las páginas que van juntas comparten un ícono, y para pasar
-  de una a otra hay pestañas inclinadas en la barra superior, después de Atrás y Adelante (en una ventana
-  angosta son una fila debajo de la barra): para tus notas presiona Agenda y luego Notas; para tu
-  billetera, Perfil y luego Billetera. En una ventana demasiado baja para que quepan todos los íconos de
-  una parte, el último es **Más**, que muestra una lista de todas las páginas de esa parte. Junto a Jugar,
-  una puerta te lleva directo al mundo, con el último personaje que usaste (en el sitio web abre la página
-  Descargar). Junto a Sociedad, el botón de chat abre el chat en un cuadro en la parte de abajo a la
-  derecha de la página en la que estés (Alt+C hace lo mismo), y un puntito sobre él significa que hay una
-  conversación sin leer. La **campana**, arriba a la derecha, está amarilla mientras haya avisos que no
-  has abierto, y negra cuando no hay ninguno. El número de arriba cuenta los de las personas, y el de
-  abajo, los del juego. Presiónala para leerlos en el chat. Un mensaje corto, como
-  “Tema guardado”, sale a la izquierda de la campana y se va solo. Los botones se iluminan con un contorno
-  cuando tienen el puntero encima, y la tecla Tab va de cada esquina a lo largo
-  de su columna. La pequeña banda amarilla **WIP** que está junto a Sistema es la advertencia de programa
-  sin terminar: presiónala para leer qué significa. A su lado están el tamaño de todo y el idioma en uso
-  (abajo se explican los dos). La columna de Sistema siempre termina en **Más**: al final de su lista
-  están **Ayuda**, para la página en la que estabas, y **Cómo se muestran los botones**, donde puedes
-  elegir otra barra superior. En un teléfono (la app o el sitio web) la barra sigue siendo una sola fila,
-  pero cada parte conserva su color: el Menú se abre con cuatro botones grandes, Vida, Sistema, Jugar y
+  hora), y luego Atrás y Adelante. Tres esquinas abren una página propia: Vida abre tu Perfil, Sistema abre
+  Configuración y Juego abre los mundos en los que puedes jugar. **Chat** abre el chat en un cuadro en la
+  parte de abajo a la derecha de la página en la que estés, y lo vuelve a cerrar (Alt+C hace lo mismo); un
+  puntito sobre él significa que hay una conversación sin leer. Las otras páginas de cada parte son íconos
+  en una columna por el costado de la ventana, hacia abajo desde una esquina de arriba y hacia arriba desde
+  una de abajo; las páginas sobre ti y las demás personas (Sociedad) están encima de Chat. Cada ícono tiene
+  su nombre debajo (en una ventana pequeña los íconos están solos). Deja el puntero sobre uno para leer para
+  qué sirve. Si prefieres solo los íconos, o solo los nombres, elígelo en **Cómo se muestran los botones**.
+  Las páginas que van juntas comparten un ícono, y para pasar de una a otra hay pestañas inclinadas en la
+  barra superior, después de Atrás y Adelante (en una ventana angosta son una fila debajo de la barra): para
+  tus notas presiona Agenda y luego Notas; para tu billetera, Perfil y luego Billetera. En una ventana
+  demasiado baja para que quepan todos los íconos de una parte, el último es **Más**, que muestra una lista
+  de todas las páginas de esa parte; la de Sistema empieza con la **pantalla de inicio**, la primera pantalla
+  de la app (en el sitio web, la página principal). Junto a Juego, una puerta te lleva directo al mundo, con
+  el último personaje que usaste (en el sitio web abre la página Descargar).
+  La **campana**, arriba a la derecha, está amarilla mientras haya avisos que no has abierto, y negra cuando
+  no hay ninguno. El número de arriba cuenta los de las personas, y el de abajo, los del juego. Presiónala
+  para leerlos en el chat. Un mensaje corto, como “Tema guardado”, sale a la izquierda de la campana y se va
+  solo. Los botones se iluminan con un contorno cuando tienen el puntero encima, y la tecla Tab va de cada
+  esquina a lo largo de su columna. La pequeña banda amarilla **WIP** que está junto a Sistema es la
+  advertencia de programa sin terminar: presiónala para leer qué significa. A su lado están el tamaño de
+  todo y el idioma en uso (abajo se explican los dos). La columna de Sistema siempre termina en **Más** y un
+  **signo de interrogación**. Al final de la lista de Más están **Ayuda**, para la página en la que estabas,
+  y **Cómo se muestran los botones**, donde puedes elegir otra barra superior. El signo de interrogación
+  muestra a la vez el nombre de todos los botones de la pantalla; presiona en cualquier parte y los nombres
+  se van. La tecla **?** hace lo mismo. En un teléfono (la app o el sitio web) la barra sigue siendo una sola
+  fila, pero cada parte conserva su color: el Menú se abre con cuatro botones grandes, Vida, Sistema, Juego y
   Sociedad, colocados igual que las esquinas en una computadora, y cada página muestra el color de su parte
   en los bordes de la pantalla.
 
@@ -215,36 +223,46 @@ menús. (En la app de escritorio, Ctrl con + o - hace lo mismo en cualquier pág
 Básico. Las páginas para quienes construyen HumanityOS, como Desarrollo y Pruebas, salen de los menús.
 Errores se queda, para que siempre puedas reportar un problema.
 
-<!-- made_from 4e702e Your character and your home in the game -->
+<!-- made_from eb519b Your character and your home in the game -->
 ## Tu personaje y tu casa en el juego
 
 El juego en sí funciona en la app de escritorio, en una computadora. Hay dos cosas que puedes elegir antes
 que nada.
 
-**Cómo te ves.** Presiona **Jugar** (con las cuatro esquinas está abajo a la izquierda) para abrir la
-página Avatar, presiona **Elegir quién y dónde** y luego **Editar apariencia**. En tu casa, el espejo que
-está sobre el lavabo abre la misma página: párate en esa habitación y presiona E.
+**Cómo te ves.** Presiona **Avatar** (con las cuatro esquinas es el ícono que está encima de **Juego**,
+abajo a la izquierda), presiona **Nuevo personaje o apariencia** y luego **Editar apariencia**. En tu casa,
+el espejo que está sobre el lavabo abre la misma página: párate en esa habitación y presiona E. Tu personaje
+está en el centro; arrastra para girarlo y usa la rueda para acercarte. Cada esquina de la ventana abre un
+panel a su lado, y **Deshacer**, abajo, revierte tu último cambio:
 
-- **Partir de otra persona** muestra personas inventadas de todo el mundo. Haz clic en una para partir de
-  ella, o en hasta cuatro para mezclarlas como en una familia. Puedes tomar solo su cara, su piel, su
-  cabello o su cuerpo.
-- Debajo eliges el color de tu piel, tu cabello y tus ojos, un cuerpo femenino o masculino, tu estatura y
-  complexión, tu peinado y la edad que aparenta tu piel (**Edad de la piel**).
-- **Detalles de cara y cuerpo** tiene controles deslizantes para cada parte de la cara y del cuerpo, hasta
-  cada músculo.
-- Tu ropa está en el ropero de tu casa: párate cerca y presiona E. También tiene placas de armadura para el
-  traje espacial delgado que todo el mundo lleva debajo de la ropa. Cambian cómo te ves, no cuánta
-  protección tienes.
+- **Cara** empieza con personas inventadas de todo el mundo (**Partir de otra persona**). Haz clic en una
+  para partir de ella, o en hasta cuatro para mezclarlas como en una familia. Puedes tomar solo su cara, su
+  piel, su cabello o su cuerpo. Debajo están el color de tus ojos y controles deslizantes para cada parte de
+  la cara.
+- **Cuerpo**: un cuerpo femenino o masculino, tu estatura y complexión, el color de tu piel y la edad que
+  aparenta (**Edad de la piel**), y controles deslizantes desde el cuello hasta los pies, hasta cada músculo.
+- **Cabello**: el peinado y su color, las cejas y las pestañas.
+- **Ropa**: lo que llevas puesto, prenda por prenda o como un conjunto completo, y placas de armadura para
+  el traje espacial delgado que todo el mundo lleva debajo de la ropa. Cambian cómo te ves, no cuánta
+  protección tienes. El ropero de tu casa abre el mismo panel: párate cerca y presiona E. En **Conjuntos
+  completos**, **Traje hermético** te pone el casco, los guantes y las botas del traje con una sola presión,
+  y te quita la prenda de arriba y el pantalón.
 
 **Cuál casa es la tuya.** La página Tu casa empieza con un mapa de las casas de la nave. Las libres son de
 color pálido, las ocupadas de color ámbar, y la tuya es rosa. Haz clic en una libre, o encuéntrala sin el
-mapa en **Buscar una casa**, por su calle y su número o en la lista. Luego presiona **Vivir aquí**. Todo lo
+mapa en **Buscar una casa**, por su número, por su calle y su número de casa, o en la lista. Luego presiona
+**Vivir aquí**. Todo lo
 que hay en tu casa se muda contigo.
 
-- En un mundo propio puedes hacerlo de inmediato. En un servidor, primero su titular abre las casas. Hasta
-  entonces nadie puede elegir una ahí, a menos que el titular le reserve una. Entrar no te da una casa:
-  llegas de visita, junto al mapa de la plaza del primer pueblo, y la eliges tú, ahí (mira una casa libre y
-  mantén presionada la tecla que se muestra) o en Tu casa. Después puedes mudarte una vez por minuto.
+- En un mundo propio puedes hacerlo de inmediato. En un servidor, entrar no te da una casa: llegas de
+  visita y la eliges tú, en la página Tu casa o en el mapa de la plaza del primer pueblo. Ahí, mira una casa
+  libre y mantén presionada durante tres segundos la tecla que se muestra. Después puedes mudarte una vez
+  por minuto.
+- La persona titular de un servidor abre primero las casas. Hasta entonces todo el mundo está ahí de visita,
+  a menos que el titular le reserve una casa a alguien.
+- Cada casa tiene un número en el anillo donde está, y la 1 es la más cercana al primer ayuntamiento.
+  Escribe un número y el mapa muestra esa casa. Si está ocupada, la página ofrece el número libre más
+  cercano. Algunos números están reservados para un premio, y el mapa lo dice.
 - Mientras la nave todavía se esté construyendo, las casas de un servidor pueden reiniciarse más adelante, y
   la página lo dice encima de **Vivir aquí**. Entonces eliges una nueva; lo que construiste ahí y lo que
   llevas se guardan para ti.
@@ -253,8 +271,36 @@ que hay en tu casa se muda contigo.
 - El mismo mapa está en el sitio web, en [su página Tu casa](https://united-humanity.us/your-home). Para
   usarlo no necesitas ninguna app, solo la llave que Chat crea en tu navegador.
 - El mapa nunca dice quién vive en una casa.
+- **Quién puede entrar** está en **Hogar**, en la página Tu casa: **Nadie**, como empiezan todas las casas,
+  **Amistades** o **Cualquiera**. Las visitas miran; no se llevan, no mueven ni construyen nada. Ven tus
+  habitaciones reales, también cuando no estás, porque el servidor guarda una copia para ellas, sin tu nombre
+  y sin las habitaciones que dejas cerradas. Mientras solo algunas personas puedan entrar, esa copia está
+  cifrada y el servidor no puede leerla. Se elimina cuando cierras tu casa.
 - **Muestra tu casa**, debajo del mapa, pone una copia de tu casa donde otras personas pueden recorrerla.
   La página Paso a paso explica cómo: “Muéstrales tu casa a otras personas”.
+
+### Tus primeros minutos en un mundo compartido
+
+Cada servidor tiene un mundo que comparte toda su gente: una sola nave enorme, con calles, parques y plazas.
+Para entrar, presiona **Juego** en el menú y presiona **Jugar** en la tarjeta del servidor, o **Continuar**
+si está en grande arriba.
+
+- **Puede que primero tengan que verificarte.** Nuestro propio servidor, y cualquiera nuevo, deja entrar solo
+  a personas que tienen su insignia de **verificación**. Hasta que la tengas, el juego dice a quién
+  escribirle: saluda en cualquier sala del chat y cuenta dónde nos encontraste. Todo el mundo puede leer lo
+  que escribas ahí. Mientras tanto, puedes jugar en tu propio mundo, y el chat está abierto para ti.
+- **Subir a bordo.** Ves el nombre de la nave sobre una imagen sencilla mientras se levanta el pueblo a tu
+  alrededor, durante unos 18 segundos como máximo.
+- **Llegas de visita**, a la plaza del primer pueblo, junto a un mapa luminoso de toda la nave puesto en el
+  suelo. Cada casa es una lucecita en él. Cuando ya tienes una casa ahí, llegas a esa casa.
+- **Tu primera misión es Una vuelta por la nave.** Una línea en el suelo te lleva de un lado a otro: mira
+  cómo te ves, saluda en el chat, come una comida gratis en el patio de comidas del centro comercial, al lado
+  de la plaza, encuentra el ayuntamiento, súbete al tranvía. Las misiones que se hacen en casa esperan hasta
+  que tengas una.
+- **Tu nombre.** Solo tus amistades lo ven encima de tu cabeza, hasta que elijas otra cosa en
+  Configuración > Seguridad, en la fila **Tu nombre en el mundo**. Para el resto de la gente eres “Alguien”.
+- **¿Alguien te molesta?** Ponte frente a esa persona y presiona E. La tarjeta que se abre tiene
+  **Bloquear** y **Reportar**, y los dos funcionan también con una persona cuyo nombre no puedes ver.
 
 ### Cómo encontrar una casa por su dirección
 
@@ -275,6 +321,12 @@ primera casa de un lado de la Calle Principal, enfrente del número 4; los núme
 de la Calle Principal. Un letrero pequeño junto a la entrada de cada casa muestra en grande su número en
 el anillo y, debajo, su dirección. Lo más fácil es dejar que la app te guíe: en la página Mapas, escribe
 “3 Calle 16” en **Buscar a bordo**, elígela y presiona **Guiarme**.
+
+**Las líneas de colores de las aceras** llevan a cinco lugares sin usar el mapa: una enredadera verde, al
+parque más cercano; flechas turquesa, al ayuntamiento; rieles rosas, al tranvía; relámpagos anaranjados, a
+los reactores; y casitas rojas, a tu propia casa. Solo tú ves la línea que lleva a tu casa. Están en las
+calles que rodean el centro de cada pueblo, y dondequiera que un camino sale de ahí, y brillan cuando
+oscurece. Si **Marcas en superficies**, en Configuración > Gráficos, está en Desactivadas, no hay líneas.
 
 <!-- made_from 6fc4e5 The icon beside the clock (computers) -->
 ## El ícono junto al reloj (computadoras)
@@ -306,7 +358,7 @@ nada mostraría que lo hace, así que termina junto con el juego.
 
 La historia completa, línea por línea: [El ícono junto al reloj](/library#the-icon-beside-the-clock).
 
-<!-- made_from 27d9c1 If the game runs slowly, or you want a better picture (computers) -->
+<!-- made_from e615b8 If the game runs slowly, or you want a better picture (computers) -->
 ## Si el juego va lento, o quieres una imagen mejor (computadoras)
 
 Todo lo que tiene que ver con la imagen está en **Configuración > Gráficos**. La línea que está debajo de
@@ -319,11 +371,14 @@ para que se pueda medir.
    que tu ventana y lo agrandan hasta su tamaño, lo que le quita un poco de nitidez; los menús y el texto se
    quedan nítidos. Solo aparece mientras **Suavizado de bordes** está en Temporal, como está a menos que lo
    hayas cambiado.
-2. **Sombras de luces interiores**, **Sombra cercana**, **Relieve de superficies**, **Superficie del agua** y
-   **Luz en el aire**, en **Luz y cielo**: elige el nivel simplificado, o desactívalos.
+2. **Sombras de luces interiores**, **Sombra cercana**, **Relieve de superficies**, **Reflejos en
+   superficies**, **Marcas en superficies**, **Superficie del agua** y **Luz en el aire**, en **Luz y
+   cielo**: elige el nivel simplificado o bajo, o desactívalos. **Hojas y hierba a la luz** y **Exterior de
+   la nave**, en la misma parte, también tienen un nivel simplificado.
 3. **Efectos** (el nivel más ligero, si el juego se pone lento cerca de humo, lluvia o fuego) y **Gente
    en la plaza** (menos personas en la plaza), en la misma parte.
-4. En un planeta: **Calidad de las nubes**, en la misma parte, y en **Distancias de detalle por tipo de
+4. En un planeta: **Calidad de las nubes**, en la misma parte (Baja es una capa de nubes plana y pintada;
+   de Media en adelante, las nubes tienen volumen y puedes volar hasta ellas), y en **Distancias de detalle por tipo de
    objeto**, hasta qué distancia se dibujan los árboles como modelos 3D, y cuántos a la vez.
 
 Si el juego se cierra solo una y otra vez, haz clic derecho en su ícono junto al reloj y elige **Iniciar con
@@ -339,8 +394,10 @@ luz, el **Aspecto del color** (Cálido, Frío, Suave, Vivo o Foto antigua) y la 
 pantalla que tenga HDR activado en la configuración de pantalla de Windows; la línea de debajo dice por qué,
 cuando no está en uso. **Profundidad de campo** y **Desenfoque de movimiento** están desactivados hasta que
 los actives; el desenfoque de movimiento puede marear a algunas personas. En **Luz y cielo**, **El techo de
-la nave de día** deja elegir cómo se ve el vidrio que está sobre las calles de la nave: transparente, un cielo azul
-pálido o vidrio lechoso.
+la nave de día** deja elegir cómo se ve el vidrio que está sobre las calles de la nave: transparente, un cielo
+azul pálido o vidrio lechoso. En **Distancias de detalle por tipo de objeto**, **Plantas que brillan** dice
+con qué fuerza brillan, cuando oscurece, la hierba que está junto a las calles de la nave y las hojas y las
+flores que están cerca de los centros de los pueblos.
 
 <!-- made_from dadabb If HumanityOS will not open after an update (computers) -->
 ## Si HumanityOS no se abre después de una actualización (computadoras)
@@ -384,7 +441,7 @@ demás personas.
 
 ---
 
-<!-- made_from 95527b Good to know -->
+<!-- made_from 99968c Good to know -->
 ## Conviene saber
 
 - **Tus mensajes privados son privados de verdad.** El cifrado es poscuántico (hecho para seguir siendo
@@ -409,8 +466,8 @@ demás personas.
 - **Una pelea puede hacerte daño solo donde se eligió Combate.** La primera fila de Configuración > Juego es
   **Pacífico o Combate**, y empiezas en Pacífico: quien recibe demasiados golpes descansa medio minuto, y
   nadie sale herido ni muere. (El hambre, el frío, las caídas y los animales salvajes sí pueden hacerte
-  daño, como dicen sus propias filas.) En un servidor, su titular elige para todo el mundo. La tarjeta del
-  servidor, en **Elegir quién y dónde** de la página Avatar, dice cuál es antes de que entres, y en un mundo
+  daño, como dicen sus propias filas.) En un servidor, su titular elige para todo el mundo. El engranaje
+  de la tarjeta del servidor, en la página **Juego**, dice cuál es antes de que entres, y en un mundo
   Combate la palabra COMBATE se queda en la pantalla. Ahí también pueden hacerte daño otras personas, pero
   nunca en una casa.
 - **Nadie puede quitarte tus cosas.** Tú puedes darlas: mantén presionada la T para dejar en el piso lo que
@@ -436,7 +493,9 @@ demás personas.
   cualquier tecla en Configuración > Controles.
 - **Si te molestan las imágenes que se mueven o parpadean,** activa **Reducir movimiento** en Configuración >
   Básico: tu vista se mantiene firme mientras caminas, el aire caliente y las explosiones ya no deforman la
-  imagen, y los relámpagos son un brillo lento. Esté activado o no, los efectos propios del juego nunca
+  imagen, y los relámpagos son un brillo lento. **Suavizar los destellos**, en el mismo lugar de la app de
+  escritorio, hace que los destellos fuertes aparezcan despacio, como el estallido de luz cuando despiertas
+  después de morir; Reducir movimiento también lo hace. Estén activados o no, los efectos propios del juego nunca
   parpadean más de tres veces por segundo, y una película que parpadea rápido se oscurece por un momento; en
   el sitio web, antes pueden pasar hasta tres destellos. Las rayas y los patrones de una película también
   pueden causar convulsiones, y la app no los detiene.
