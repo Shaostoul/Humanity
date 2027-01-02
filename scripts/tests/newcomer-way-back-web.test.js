@@ -10,7 +10,9 @@
 //  4. one window before the first word: a name, and the chat is there with its message box, nothing over it.
 //     The line over the box stays until the 24 words are saved: Later makes it small, a reload keeps it,
 //     "I have saved them" takes it away;
-//  5. the welcome step speaks the browser's language, and leaves a language somebody chose.
+//  5. the welcome step speaks the browser's language, and leaves a language somebody chose;
+//  6. the whole way at once: a name, the chat, a first line that waits for the server's minute, counts down, outlives a
+//     reload and is posted once by itself.
 //
 // Run: node --test scripts/tests/newcomer-way-back-web.test.js (in `just rig-tests`). HOS_WEB_DIR points it at
 // another copy of web/. Seen red 2027-01-01 on the website as it was, all four: "never
@@ -18,7 +20,9 @@
 // 1 "never seen: the account, under its name", 2 "never seen: the welcome step again", 3 "never seen: the reason
 // beside the box; the page is /chat". Tests 4 and 5, on the
 // website before the one window (2027-01-01): 4 "never seen: the chat, with its line", 5 "never seen: the
-// welcome step in French"; and 4 with the browser's card not waiting: "said once, not twice".
+// welcome step in French"; and 4 with the browser's card not waiting: "said once, not twice". 6, with the
+// line never sent again: "never seen: the line at the server"; with it not kept over a reload: "never seen: the line
+// again after a reload, still counting".
 
 "use strict";
 
@@ -213,5 +217,51 @@ test("5. the welcome step speaks the browser's language, and leaves the one some
   await p.until(() => !document.getElementById("fd-welcome").hidden, "the welcome step");
   await new Promise((r) => setTimeout(r, 1000));
   assert.ok(await p.run(says, words("en")), "English was chosen, and stays");
+  await p.close();
+});
+
+/** The stand-in server's main room: it takes the first line of this browser `waits` seconds after it first came, says so until then
+ *  as the relay does (src/relay/handlers/chat_gate.rs `tell_wait`), and keeps what it took. Kept over a reload as a server's is. */
+function room_(waits) {
+  const kept = () => JSON.parse(sessionStorage.getItem("the_server") || '{"lines":[],"tries":[]}');
+  const real = window.fetch;
+  window.fetch = async (url, how) => (String(url).startsWith("/api/messages") ? new Response(JSON.stringify({ messages: kept().lines, cursor: 0 }), { headers: { "content-type": "application/json" } }) : real(url, how));
+  const send = window.WebSocket.prototype.send;
+  window.WebSocket.prototype.send = function (text) {
+    const m = JSON.parse(text);
+    send.call(this, text);
+    if (m.type === "identify") this.say({ type: "channel_list", channels: [{ id: "general", name: "general", read_level: "anyone", post_level: "members" }] });
+    if (m.type === "dm_fetch") this.say({ type: "dm_batch", to: m.from, ref: m.ref, messages: [], done: true });
+    if (m.type !== "chat") return;
+    const s = kept();
+    s.tries.push([Date.now(), text]);
+    const left = Math.ceil(waits - (Date.now() - s.tries[0][0]) / 1000);
+    if (left > 0) this.say({ type: "chat_refused", to: m.from, timestamp: m.timestamp, reason: "new_account_wait", wait_s: left });
+    else { s.lines.push(m); this.say(m); }
+    sessionStorage.setItem("the_server", JSON.stringify(s));
+  };
+}
+
+test("6. a newcomer's first words wait for the server's minute and go by themselves, over a reload too", { skip, timeout: 90000 }, async () => {
+  const p = await phone(serverThat({}) + `(${room_})(9);`);
+  await p.go("/start?welcome=1&return=/chat");
+  await p.until(() => !document.getElementById("fd-welcome").hidden && !!window.HosNames, "the welcome step");
+  await join(p, "Maria-9");
+  await p.until(() => location.pathname === "/chat" && window.signedIn.length === 1 && activeChannel === "general" && channelList.length === 1, "the room");
+  await p.run(() => { document.getElementById("msg-input").value = "Hello, I am new here"; return sendMessage(); });
+  const said = () => [...document.querySelectorAll("#messages .message[data-from]")].map((m) => [m.textContent.includes("Hello, I am new here"), (m.querySelector(".line-status") || {}).textContent || null, m.classList.contains("line-not-sent"), !!m.querySelector(".sent-mark")]);
+  const counts = () => { const s = document.querySelector("#messages .line-status"); const n = s && /^Sends by itself in (\d+) s$/.exec(s.textContent); return n ? Number(n[1]) : 0; };
+  await p.until(() => { const s = document.querySelector("#messages .line-status"); return !!s && /^Sends by itself in \d+ s$/.test(s.textContent); }, "the seconds under the line");
+  const first = await p.run(counts);
+  await new Promise((r) => setTimeout(r, 2200));
+  const later = await p.run(counts);
+  assert.ok(first <= 10 && later > 0 && later <= first - 2, `it counts down: ${first}, then ${later}`);
+  await p.go("/chat");
+  await p.until(() => { const s = document.querySelector("#messages .line-status"); return !!s && /^Sends by itself in \d+ s$/.test(s.textContent); }, "the line again after a reload, still counting");
+  assert.strictEqual(await p.run(() => document.querySelectorAll("#messages .message[data-from]").length), 1);
+  await p.until(() => !!document.querySelector("#messages .message[data-from] .sent-mark"), "the line at the server");
+  assert.deepStrictEqual(await p.run(said), [[true, null, false, true]], "posted once, and nothing red");
+  const [tries, lines, tab] = await p.run(() => { const s = JSON.parse(sessionStorage.getItem("the_server")); return [s.tries, s.lines.length, sessionStorage.getItem("humanity_lines_waiting")]; });
+  assert.deepStrictEqual([tries.length, tries[0][1] === tries[1][1], lines, tab], [2, true, 1, null], "asked twice with the same signed line, and the tab keeps nothing");
   await p.close();
 });
