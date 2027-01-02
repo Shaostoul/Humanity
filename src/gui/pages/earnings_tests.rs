@@ -134,6 +134,30 @@ fn the_end_of_a_year_asks_what_was_left_unclaimed_until_it_is_written_down() {
     }
 }
 
+/// The button writes the year as one file that holds the tables, tells where, and never writes over the one before.
+#[test]
+fn a_year_is_saved_as_one_file_for_a_tax_adviser() {
+    let dir = super::super::earnings_save::folder();
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut page = Page::saved(1280.0);
+    open_for_test(None, Some("2027"));
+    page.press(t("earnings.save"));
+    page.press(t("earnings.save"));
+    let (first, second) = (dir.join("earnings-2027.zip"), dir.join("earnings-2027-2.zip"));
+    assert!(page.says("earnings-2027-2.zip"));
+    let raw = std::fs::read(&first).unwrap();
+    assert_eq!(raw, std::fs::read(&second).unwrap());
+    // Every file in it is stored as it is, so its words can be read in the raw bytes.
+    let holds = |words: &str| raw.windows(words.len()).any(|w| w == words.as_bytes());
+    for words in ["Everything.csv", "Example Launcher", "Commission", "Coins sold or spent.csv", "Earnings of 2027", "50.01"] {
+        assert!(holds(words), "{words}");
+    }
+    open_for_test(None, None);
+    page.state.tools.earnings.items.clear();
+    assert!(!page.says(t("earnings.save")), "nothing to save in an empty year");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn a_deletion_is_asked_about_first() {
     let mut page = Page::saved(1280.0);

@@ -199,7 +199,8 @@
         "Press one of the three buttons and fill in what you know. An entry tells you what it still lacks, and it counts in the sums as soon as it is whole. Every change is kept as you make it.",
         "For coins, or money other than US dollars, write what it was worth that day and where you read that: the page never looks up a price. If somebody gave without getting anything for it, tick Perhaps a gift, and it is summed apart.",
         "Coins you sell find the entries they came from and show what you gained or lost. Give each of your wallets a name of your own, and write down when you move coins from one into another, which is no sale.",
-        "The list is encrypted with your key and kept on this device only. No server ever sees it, and there is no copy of it anywhere else, so keep your statements and bills too. It is a record, not tax advice."
+        "Save for my tax adviser puts the year you look at into one file: the sums, every entry, and what your coins gained. That file is not locked, so give it only to somebody you trust.",
+        "The list itself is encrypted with your key and kept on this device only. No server ever sees it, and there is no copy of it anywhere else, so keep your statements and bills too. It is a record, not tax advice."
       ]
     },
     "stuff": {

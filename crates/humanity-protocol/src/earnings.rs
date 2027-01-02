@@ -41,6 +41,19 @@ pub enum Kind {
     Waiting,
 }
 
+impl Kind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Kind::In => "in",
+            Kind::Cost => "cost",
+            Kind::Bought => "bought",
+            Kind::Sold => "sold",
+            Kind::Moved => "moved",
+            Kind::Waiting => "waiting",
+        }
+    }
+}
+
 fn is_zero(n: &i32) -> bool {
     *n == 0
 }
@@ -198,6 +211,19 @@ impl Entry {
         if self.cut.is_empty() || !matches!(self.kind, Kind::In | Kind::Sold) { Some(0) } else { cents(&self.cut) }
     }
 
+    /// What came in less what the service kept of it, in cents; 0 while it is not right.
+    fn net(&self, money: &str) -> i64 {
+        self.cents(money).map_or(0, |c| c - self.cut_cents().unwrap_or(0))
+    }
+
+    /// What it still lacks, as the end of the key of the words that say so; nothing once it counts.
+    pub fn lacks(&self, money: &str) -> Option<&'static str> {
+        match self.cents(money).err()? {
+            Lacks::Amount if self.of_coins() => Some("coins"),
+            l => Some(l.as_str()),
+        }
+    }
+
     /// Where it stands in time. Without a time of day, coins that came in were there first thing that day, then coins were
     /// moved, and what left did so last ("24" stands after every time of day).
     fn when(&self) -> (&str, &str, u64) {
@@ -303,7 +329,7 @@ pub fn origins(entries: &[Entry], money: &str) -> BTreeMap<usize, Origin> {
             put(wallets.entry((e.unit.as_str(), purse(&e.wallet))).or_default(), vec![Lot { from: i, at: 0, end: whole }], entries);
             continue;
         }
-        let net = cents - e.cut_cents().unwrap_or(0);
+        let net = e.net(money);
         let (mut origin, mut gone, mut moved) = (Origin::default(), 0, Vec::new());
         let held = wallets.entry((e.unit.as_str(), purse(&e.wallet))).or_default();
         while gone < whole {
@@ -418,6 +444,9 @@ pub fn of_year(entries: &[Entry], year: &str) -> Vec<usize> {
     });
     at
 }
+
+#[path = "earnings_tables.rs"]
+pub mod tables;
 
 #[cfg(test)]
 #[path = "earnings_tests.rs"]

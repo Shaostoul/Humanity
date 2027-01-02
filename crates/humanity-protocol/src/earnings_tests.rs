@@ -75,6 +75,20 @@ fn coins_that_leave_a_wallet_are_those_first_acquired_and_say_what_they_had_cost
 }
 
 #[test]
+fn a_year_is_told_to_a_tax_adviser_in_the_same_tables_as_on_the_website() {
+    let all: serde_json::Value = serde_json::from_str(SAVED).unwrap();
+    // The keys stand in for their words, each with what fills its places.
+    let say = |key: &str, vars: &[(&str, &str)]| vars.iter().fold(key.to_string(), |s, (k, v)| format!("{s}{{{k}={v}}}"));
+    for (name, items) in [("coins", coins().1), ("items", saved().1)] {
+        let got = tables::files(&items, "2027", "USD", &say);
+        for (file, want) in got.iter().zip(all["files"][name].as_array().unwrap()) {
+            assert_eq!((file.0.as_str(), file.1.as_str()), (want[0].as_str().unwrap(), want[1].as_str().unwrap()), "{name}");
+        }
+        assert_eq!(got.len(), all["files"][name].as_array().unwrap().len(), "{name}");
+    }
+}
+
+#[test]
 fn the_end_of_a_year_asks_once_what_was_left_unclaimed_where_coins_were_earned() {
     let (want, items) = coins();
     for (day, end) in want["year_end"].as_object().unwrap() {

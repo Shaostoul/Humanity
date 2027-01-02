@@ -81,6 +81,15 @@ export function value(e, money) {
   return cut === null || cut > whole ? { lacks: 'cut' } : { cents: whole };
 }
 
+/** What came in less what the service kept of it, in cents; 0 while it is not right. */
+export const net = (e, money) => { const v = value(e, money); return v.lacks ? 0 : v.cents - cutCents(e); };
+
+/** What it still lacks, as the end of the key of the words that say so; '' once it counts. */
+export function lacking(e, money) {
+  const { lacks } = value(e, money);
+  return lacks === 'amount' && OF_COINS.includes(e.kind) ? 'coins' : lacks || '';
+}
+
 /** Its year on the person's calendar; '' while it has no right day. */
 export const yearOf = (e) => (parseDate(e.day) === null ? '' : e.day.slice(0, 4));
 
@@ -90,9 +99,9 @@ const parts = (amount) => { const [whole, rest = ''] = amount.split('.'); return
 const inWords = (n) => `${n / PARTS}.${String(n % PARTS).padStart(9, '0')}`.replace(/\.?0+$/, '');
 /** What the first `n` of `whole` parts are worth, to the nearest cent: between two such numbers no cent is lost or made. */
 const share = (c, n, whole) => Number((2n * BigInt(c) * n + whole) / (2n * whole));
-const order = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0; };
+export const order = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0; };
 /** Where it stands in time. Without a time of day, what came in was there first thing, then coins were moved, and what left did so last. */
-const when = (e) => [e.day, e.time || ({ in: '', bought: '', moved: '24' }[e.kind] ?? '24:00'), e.created_at];
+export const when = (e) => [e.day, e.time || ({ in: '', bought: '', moved: '24' }[e.kind] ?? '24:00'), e.created_at];
 /** Were coins that came on `from` held for more than a year when they left on `to`? The year begins on the day after. */
 const moreThanAYear = (from, to) => to > String(Number(from.slice(0, 4)) + 1).padStart(4, '0') + from.slice(4);
 
@@ -120,7 +129,7 @@ export function origins(entries, money) {
     const whole = parts(e.amount);
     const lots = held(e, e.wallet);
     if (e.kind === 'in' || e.kind === 'bought') { put(lots, [{ from: i, at: 0n, end: whole }]); continue; }
-    const net = v.cents - cutCents(e);
+    const brought = net(e, money);
     const origin = { pieces: [], missing: '', gift: false, gain: null };
     const moved = [];
     let gone = 0n;
@@ -134,7 +143,7 @@ export function origins(entries, money) {
       origin.pieces.push({
         from: lot.from,
         amount: inWords(took),
-        brought: share(net, gone + took, whole) - share(net, gone, whole),
+        brought: share(brought, gone + took, whole) - share(brought, gone, whole),
         cost: share(worth, lot.at + took, came) - share(worth, lot.at, came),
         long: moreThanAYear(source.day, e.day),
       });

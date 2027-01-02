@@ -1,8 +1,8 @@
 # Your earnings: what you earned, paid and sold, on your own device only
 
 Code: `crates/humanity-protocol/src/earnings.rs` (the entries and a year's sums), `src/gui/earnings_store.rs`,
-`src/gui/pages/earnings.rs`; `web/pages/earnings.html`, `web/pages/earnings-app.js`, `web/shared/earnings.js`, `web/shared/sealed-list.js`.
-Data: `data/donate/income_kinds.json` (the kinds of income, shared with a server's books). Status: **rungs 1 and 2 built, 2027-01-01**. What the
+`src/gui/pages/earnings.rs`, `src/gui/pages/earnings_save.rs`; `crates/humanity-protocol/src/earnings_tables.rs` (the tables for a tax adviser); `web/shared/earnings-tables.js`, `web/pages/earnings.html`, `web/pages/earnings-app.js`, `web/shared/earnings.js`, `web/shared/sealed-list.js`.
+Data: `data/donate/income_kinds.json` (the kinds of income, shared with a server's books). Status: **rungs 1 to 3 built, 2027-01-01**. What the
 record holds comes from the dated finding `docs/reference/findings/2027-01-01-us-tax-records-for-a-free-software-maker.md`, Findings 1, 5 and 7.
 
 ## What it is
@@ -68,9 +68,13 @@ or made by rounding.
    could be claimed and was not has an entry of its own. After a year that brought a commission in coins the page asks what was left
    unclaimed on 31 December, until an entry says so ("Nothing was left" is one too): when such a fee counts as received is open, so the
    record holds both moments.
-3. **"Save for my tax adviser".** One button: a table any spreadsheet opens, a page to read, and the proofs, in one folder. Until then
-   the list lives on one device only, and the page cannot make a copy of it.
-4. **Proofs.** A statement or a receipt kept with its entry, sealed like the rest.
+3. **"Save for my tax adviser". Built 2027-01-01**, both apps. One button saves the year shown as one .zip in the downloads folder, never
+   over an older one: "Read me first" (the sums and how they were counted), "Everything" (every entry, with what an unfinished one
+   lacks) and "Coins sold or spent" (a row for each entry the coins came from: the day they came, the day they left, what they brought,
+   what they had cost, the gain, and whether they were held for more than a year). Both apps write the same bytes. The tables are
+   plain text that any spreadsheet opens; what a person typed can never run as a formula there. **The file is not encrypted**, since
+   somebody else has to read it, and the page says so. It is no copy to restore from: that comes with rung 7.
+4. **Proofs.** A statement or a receipt kept with its entry, sealed like the rest, and put into the same file for the tax adviser.
 5. **The price of an hour, looked up.** The question names a coin and an hour, never an address or an amount. CoinGecko is closest to
    what the US tax office accepts, but an app for others has to show its line and needs a user agreement that names it: that is settled first.
 6. **Other countries.** Each a line in a data file (its name, its money, the day its year begins) after its own dated finding. With the

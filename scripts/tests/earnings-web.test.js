@@ -52,6 +52,14 @@ test('coins that leave a wallet are those first acquired, and say what they had 
   for (const [year, want] of Object.entries(sums)) assert.deepEqual(R.sums(items, year, SAVED.money), want, year);
 });
 
+// Red with a name that begins with "=" left as it is, with quotes not doubled, with the clock's minutes added to UTC and not
+// taken off, and with a gift's cost told.
+test('a year is told to a tax adviser in the same tables as in the app', async () => {
+  const T = await import(pathToFileURL(path.join(ROOT, 'web', 'shared', 'earnings-tables.js')));
+  const say = (key, vars = {}) => key + Object.entries(vars).map(([k, v]) => `{${k}=${v}}`).join('');
+  for (const [name, items] of [['coins', SAVED.coins.items], ['items', SAVED.items]]) assert.deepEqual(T.files(items, '2027', SAVED.money, say), SAVED.files[name], name);
+});
+
 // Red with what was written down for that day left out of account, and with the 31st itself counted to the year before.
 test('the end of a year asks once what was left unclaimed, where coins were earned', async () => {
   const R = await record();
@@ -165,6 +173,17 @@ test('coins sold find the entry they came from, and the end of a year asks what 
     assert.deepEqual([more.from.length, more.from[2].includes('0.2 SOL'), more.unknown], [3, true, SAYS.gain_unknown.one.replace('{{n}}', '1')]);
     const done = await page(DO, [['ea-amount', '0.4'], ['=' + SAYS.done]]);
     assert.ok(done.list.some((e) => /^Example Exchange\$51 \(0\.4 SOL\)soldgain \$10/.test(e)), done.list.join(' | '));
+    // The year in one file, as the browser was handed it: its parts are stored as they are, so its words can be read.
+    const saved = await page(async () => {
+      let blob = null;
+      const own = URL.createObjectURL;
+      URL.createObjectURL = (b) => { blob = b; return own.call(URL, b); };
+      HTMLAnchorElement.prototype.click = function click() { window.pressed = this.download; };
+      document.getElementById('ea-save').click();
+      return { name: window.pressed, text: await blob.text(), says: document.getElementById('ea-saved').textContent, shown: !document.getElementById('ea-saved').hidden };
+    });
+    assert.deepEqual([saved.name, saved.shown, saved.says], [`earnings-${last}.zip`, true, SAYS.saved.replace('{{path}}', `earnings-${last}.zip`)]);
+    for (const words of [SAYS.save_all + '.csv', SAYS.save_coins + '.csv', 'Example Launcher', WORDS.books.kind_commission, '10.00']) assert.ok(saved.text.includes(words), words);
     const moved = await page(DO, [['ea-add-sold'], ['=' + SAYS.kind_moved], ['ea-amount', '0.1'], ['ea-unit', 'SOL']]);
     assert.deepEqual([moved.lacks, moved.fields.includes(SAYS.worth_sold), moved.fields.includes(SAYS.wallet_into)], [SAYS.lacks_wallets, false, true]);
     const named = await page(DO, [['ea-into', 'Exchange']]);

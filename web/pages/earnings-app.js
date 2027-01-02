@@ -1,10 +1,12 @@
-// Earnings: what you earned, paid and sold, kept encrypted in this browser (docs/design/earnings.md, rungs 1 and 2). The twin of
+// Earnings: what you earned, paid and sold, kept encrypted in this browser (docs/design/earnings.md, rungs 1 to 3). The twin of
 // src/gui/pages/earnings.rs: the same words by key, in the same order. The entries and the sums are /shared/earnings.js,
 // the encrypted list is /shared/sealed-list.js, and nothing here is ever sent.
 //
 // The entry being written stands above the list and not in it, so that changing its day never moves it from under the cursor.
 
 import * as E from '/shared/earnings.js';
+import { files } from '/shared/earnings-tables.js';
+import { zipStored } from '/shared/held-seal.js';
 import { amountWords, dateString, dollars } from '/shared/server-books.js';
 import { dayWords, kindKey, today } from '/shared/money-view.js';
 
@@ -17,6 +19,7 @@ let kinds = []; // data/donate/income_kinds.json, as in a server's books
 let year = null; // the one shown; this year until another is pressed
 let openId = null;
 let asking = false; // Delete was pressed
+let savedYear = null; // the year last saved for a tax adviser
 
 /** An element with a class, its words, and a hint by key (every control says what it does). */
 function el(tag, cls, words, hint) {
@@ -64,8 +67,8 @@ function showProblem() {
 
 /** What an entry still lacks, in words; '' once it counts. */
 function lacks(e) {
-  const lack = E.value(e, E.MONEY).lacks;
-  return lack ? t(`earnings.lacks_${lack === 'amount' && E.OF_COINS.includes(e.kind) ? 'coins' : lack}`) : '';
+  const lack = E.lacking(e, E.MONEY);
+  return lack ? t(`earnings.lacks_${lack}`) : '';
 }
 
 /** "gain $25" or "loss $25". */
@@ -118,8 +121,28 @@ function paintSums() {
   $('ea-gain-unknown').hidden = !s.gain_unknown;
   $('ea-unfinished').textContent = window.i18n.tn('earnings.unfinished', s.unfinished);
   $('ea-unfinished').hidden = !s.unfinished;
+  $('ea-save-row').hidden = !store.items.some((e) => E.yearOf(e) === shown);
+  $('ea-save').onclick = () => saveYear(shown);
+  $('ea-saved').hidden = savedYear !== shown;
   paintYearEnd();
   return shown;
+}
+
+/** The year as one file for a tax adviser, by the browser's own download. It is not locked, and the line under it says so. */
+function saveYear(shown) {
+  // Only a kind of income can be one that nobody here knows.
+  const say = (key, vars) => t(window.i18n.has(key) ? key : 'books.kind_unknown', vars);
+  const zip = zipStored(files(store.items, shown, E.MONEY, say).map(([name, text]) => ({ name, data: new TextEncoder().encode(text) })));
+  const a = document.createElement('a'); // hint-exempt: never shown, it only starts the browser's own download
+  a.href = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
+  a.download = `earnings-${shown}.zip`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  savedYear = shown;
+  $('ea-saved').textContent = t('earnings.saved', { path: a.download });
+  $('ea-saved').hidden = false;
 }
 
 /** After a year that brought fees in coins: what was left unclaimed on its last day? Asked until an entry says so. */

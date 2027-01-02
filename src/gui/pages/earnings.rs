@@ -1,4 +1,4 @@
-//! Earnings: what you earned, paid and sold, kept encrypted on this device (2027-01-01, docs/design/earnings.md, rungs 1 and 2).
+//! Earnings: what you earned, paid and sold, kept encrypted on this device (2027-01-01, docs/design/earnings.md, rungs 1 to 3).
 //! The entries and the sums are `humanity_protocol::earnings`, the file is src/gui/earnings_store.rs, and the website's
 //! twin is web/pages/earnings-app.js: the same words by key, in the same order.
 //!
@@ -8,7 +8,7 @@
 use egui::{Color32, Frame, RichText, Stroke};
 use humanity_core::sealed_file::Problem;
 use humanity_protocol::calendar::{date_string, parse_date};
-use humanity_protocol::earnings::{of_year, origins, sums, year_end_open, years, Entry, Kind, Lacks, Origin, LONG_MAX, MONEY, SHORT_MAX, WHO_MAX};
+use humanity_protocol::earnings::{of_year, origins, sums, year_end_open, years, Entry, Kind, Origin, LONG_MAX, MONEY, SHORT_MAX, WHO_MAX};
 use humanity_protocol::server_books::{amount_words, dollars};
 use std::cell::RefCell;
 
@@ -30,6 +30,8 @@ struct PageState {
     go_to: bool,
     /// Delete was pressed: waiting for Delete it or Keep it.
     confirm: bool,
+    /// The year saved for a tax adviser, and where that file is or why there is none.
+    saved: Option<(String, Result<String, String>)>,
 }
 
 thread_local! {
@@ -88,6 +90,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         widgets::alert(ui, theme, AlertKind::Error, &tf("earnings.not_saved", &[("why", why)]));
     }
     let year = draw_sums(ui, theme, &keep.items);
+    draw_save(ui, theme, &keep.items, &year);
     draw_year_end(ui, theme, &mut keep.items);
     ui.add_space(theme.spacing_sm);
     draw_add(ui, theme, &mut keep.items);
@@ -145,6 +148,22 @@ fn draw_sums(ui: &mut egui::Ui, theme: &Theme, items: &[Entry]) -> String {
         ui.label(RichText::new(tn("earnings.unfinished", s.unfinished as i64, &[])).color(theme.warning()));
     }
     year
+}
+
+/// The year as one file for a tax adviser, once it has an entry. The file is not locked, and the line under it says so.
+fn draw_save(ui: &mut egui::Ui, theme: &Theme, items: &[Entry], year: &str) {
+    if !items.iter().any(|e| e.year() == year) {
+        return;
+    }
+    if Button::secondary(t("earnings.save")).hint("earnings.save_hint").show(ui, theme) {
+        let saved = super::earnings_save::save(items, year, &super::earnings_save::folder()).map(|p| p.display().to_string());
+        with_local(|l| l.saved = Some((year.to_string(), saved)));
+    }
+    match with_local(|l| l.saved.clone()).filter(|(y, _)| y == year) {
+        Some((_, Ok(path))) => widgets::alert(ui, theme, AlertKind::Info, &tf("earnings.saved", &[("path", &path)])),
+        Some((_, Err(why))) => widgets::alert(ui, theme, AlertKind::Error, &tf("earnings.save_failed", &[("why", &why)])),
+        None => {}
+    }
 }
 
 /// "gain $25" or "loss $25".
@@ -238,10 +257,7 @@ fn draw_add(ui: &mut egui::Ui, theme: &Theme, items: &mut Vec<Entry>) {
 
 /// What an entry still lacks, in words; nothing once it counts.
 fn lacks(e: &Entry) -> Option<&'static str> {
-    match e.cents(MONEY).err()? {
-        Lacks::Amount if e.of_coins() => Some(t("earnings.lacks_coins")),
-        l => Some(t_dyn(&format!("earnings.lacks_{}", l.as_str()))),
-    }
+    e.lacks(MONEY).map(|l| t_dyn(&format!("earnings.lacks_{l}")))
 }
 
 /// A label over a text box of the entry, each the whole width. The box's id is the entry's own, so the keyboard stays in it.
@@ -437,7 +453,7 @@ pub(crate) fn unsent(state: &GuiState) -> bool {
 #[cfg(test)]
 pub(crate) fn open_for_test(id: Option<&str>, year: Option<&str>) {
     open(id.map(str::to_string));
-    with_local(|l| l.year = year.map(str::to_string));
+    with_local(|l| (l.year, l.saved) = (year.map(str::to_string), None));
 }
 
 #[cfg(test)]
