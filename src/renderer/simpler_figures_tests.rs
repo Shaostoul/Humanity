@@ -24,9 +24,10 @@ fn the_shared_bodies_have_far_fewer_triangles_far_off() {
             whole += of.len();
             let lists = thinner(&points, &of, off);
             let mut last = of.len();
+            let theirs: std::collections::HashSet<u32> = of.iter().copied().collect();
             for (n, list) in few.iter_mut().zip(&lists) {
                 if let Some(list) = list {
-                    assert!(list.len() < last && list.iter().all(|i| of.contains(i)), "{}: fewer triangles, over the same points", b.choice);
+                    assert!(list.len() < last && list.iter().all(|i| theirs.contains(i)), "{}: fewer triangles, over the same points", b.choice);
                     last = list.len();
                 }
                 *n += last;
