@@ -35,7 +35,7 @@ pub struct Stand {
     timestamp: u64,
     sig: String,
     #[serde(default)]
-    getting_app: bool,
+    pub(crate) getting_app: bool,
 }
 
 #[derive(Deserialize)]

@@ -131,7 +131,7 @@ function programFingerprint(repo, rev) {
   return { fingerprint: sha256(Buffer.from(text, "utf8")), files: paths.length, version };
 }
 
-module.exports = { programFingerprint, normalizeCargoToml, normalizeCargoLock, parseInputs, parseEmbeddedKeys, EXTRA_INPUTS };
+module.exports = { programFingerprint, normalizeCargoToml, normalizeCargoLock, parseInputs, parseEmbeddedKeys, workspaceVersion, EXTRA_INPUTS };
 
 if (require.main === module) {
   const args = process.argv.slice(2);

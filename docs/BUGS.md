@@ -376,6 +376,7 @@ somebody without the app. Tests: `whoever_still_gets_the_app_holds_no_seat_and_i
 `nobody_can_block_the_world_by_standing_in_line_without_the_app`. How it works: docs/design/flood-defense.md section 15.
 
 ## BUG-NEW-3: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
+## BUG-948: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
 
 **Seen:** on a walk through the website as a newcomer. The front page, the Download page and the Game page said to get the app, 750 MB, and nothing of it;
 it was read after "Take a place in line".
@@ -14030,3 +14031,16 @@ moved its boxes. A lamp under the ceiling at the far end was then outside its ow
 
 **Fix:** each room says how it is turned, its lamps are asked and sent as they hang in its own box, and a deep far room's box is taller by what its ends
 rise (`src/renderer/room_turn.rs`). Test: `a_room_on_another_plate_keeps_its_lamps_and_its_corners`.
+
+## BUG-947: The Windows download's text files were not the release's own, so the first update took them for your edits (fixed 2027-01-01)
+
+**Found while measuring the download:** in v0.1601.0's Windows zip 6,534 of 8,373 files have another size than in the release's own list of files.
+Every one is a text file with Windows' line ends.
+
+**Cause:** the list is made on Linux. The Windows package is packed on a Windows machine, whose git turns every line end into two characters when it
+checks the repository out. To an update, a file that differs from the list of the version it came with is one the person changed: it keeps a copy
+of each and says so, for thousands of files nobody touched.
+
+**Fix:** `.github/workflows/build-desktop.yml` keeps the line ends as they are in the repository on every machine, so the packages of all four
+computers hold the same bytes. The app's own reading of the game's world out of the whole package (`src/updater/world_files.rs`) checks each
+file against that list, so a difference would show at once.

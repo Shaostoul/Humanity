@@ -1669,3 +1669,5 @@ connection missed something, instead of every five seconds: 13 KB each time wher
 - **The steps themselves come in one by one**, 15 a second from everybody who walks: with a full ship 480,000 messages a second to read, which is most of its 36 to 45 cores. An
   app could send several steps in one message while nobody is near enough to see each of them. Not built; the largest saving left.
 - Coming in, giving out homes, and everybody on a journey at once: section 26, points 4, 6 and 7.
+The app says the same of itself while the files of the game's world are still coming (the small first download, `src/updater/world_files.rs`).
+It asks only when the person presses for a place on the Game page; pressing Play while files are missing waits for the files, and takes no place yet.

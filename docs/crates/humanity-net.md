@@ -16,10 +16,10 @@ the relay rather than on top of it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `net/`
-- **Size:** 45,050 lines in 85 files, 7,845 of them in 27 test files.
+- **Size:** 45,055 lines in 85 files, 7,845 of them in 27 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 59.
 - **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 129, protocol 86.
-- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 716, engine 99, base 12.
+- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 718, engine 99, base 12.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 434 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -32,7 +32,7 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 | Item | References | From |
 |---|---:|---|
 | `net::keys::IdentityKeys` | 55 | gui 51, base 3, engine 1 |
-| `net::http::RequestExt` | 27 | gui 27 |
+| `net::http::RequestExt` | 28 | gui 28 |
 | `net::http::get` | 27 | gui 27 |
 | `net::http::text` | 20 | gui 20 |
 | `net::sync::RemotePlayer` | 19 | engine 16, gui 3 |
@@ -41,8 +41,8 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 | `net::dm_pq::DmInner` | 16 | gui 16 |
 | `net::dm_store::DmStore` | 14 | gui 14 |
 | `net::http::Failed` | 14 | gui 14 |
+| `net::http::header` | 14 | gui 14 |
 | `net::http::post` | 14 | gui 14 |
-| `net::http::header` | 13 | gui 13 |
 | `net::http::refusal` | 12 | gui 12 |
 | `net::identity::next_request_timestamp` | 12 | gui 10, engine 2 |
 | `net::protected::ProtectedAction` | 12 | gui 12 |

@@ -239,7 +239,7 @@ fn ask_for_place(state: &mut EngineState, now: Instant) -> bool {
     let key = &gs.profile.profile_public_key;
     let Some(keys) = gs.identity.identity_keys.as_ref().filter(|_| !base.is_empty() && !key.is_empty()) else { return false };
     let at = crate::net::identity::next_request_timestamp();
-    let body = json!({ "key": key, "timestamp": at, "sig": keys.sign_request(&base, "world_line", at) }).to_string();
+    let body = place_request(key, at, &keys.sign_request(&base, "world_line", at), crate::engine::world_prep::files_wait(state)).to_string();
     let (tx, rx) = channel();
     std::thread::spawn(move || {
         let url = format!("{base}/api/world-line");
@@ -248,6 +248,12 @@ fn ask_for_place(state: &mut EngineState, now: Instant) -> bool {
     let line = &mut state.gui_state.world_people.line;
     (line.answer, line.next_ask) = (Some(rx), Some(now + ALONE_AGAIN));
     true
+}
+
+/// What asks for a place. `getting_app`: the game's files are still to come, so no seat is held for them yet and the place outlasts
+/// the download (relay: world_line.rs). Once the files are here it is never said again.
+fn place_request(key: &str, at: u64, sig: &str, getting_app: bool) -> Value {
+    json!({ "key": key, "timestamp": at, "sig": sig, "getting_app": getting_app })
 }
 
 fn ask_place(url: &str) -> Heard {
@@ -394,6 +400,20 @@ fn act(state: &mut EngineState, ask: Ask) {
             if state.world_loaded {
                 state.gui_state.enter_world();
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What the app sends is what the server reads (relay: world_line_api.rs `Stand`).
+    #[test]
+    fn a_place_is_asked_for_with_word_of_files_still_to_come() {
+        for coming in [true, false] {
+            let read = serde_json::from_value::<crate::relay::world_line_api::Stand>(place_request("k", 5, "s", coming)).unwrap();
+            assert_eq!(read.getting_app, coming);
         }
     }
 }

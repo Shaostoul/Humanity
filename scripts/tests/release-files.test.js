@@ -120,7 +120,7 @@ test("a file git does not track under data/ never ships (a downloaded pack, a re
   fs.writeFileSync(full, "not committed\n");
   try {
     assert.ok(!release.releaseFiles(ROOT).includes(rel), `${rel} is listed although git does not track it`);
-    assert.ok(!release.phoneFiles(ROOT).includes(rel), `${rel} is in the phone app's files although git does not track it`);
+    assert.ok(!release.firstFiles(ROOT).includes(rel), `${rel} is in the phone app's files although git does not track it`);
     const left = release.leftOut(ROOT).find((l) => l.path === rel);
     assert.ok(left && left.rule === release.UNTRACKED, `${rel} is not left out as untracked`);
   } finally {
@@ -176,12 +176,12 @@ test("the workflow's bundle copy and data archive are both made from the list", 
 // THE MAP PACKS ARE OPTIONAL (2026-12-09, docs/design/platforms.md S8): the phone app's APK leaves
 // them out (82.6 MB of its 189.1 MB at v0.1589.0) and the Maps page fetches them when it first needs
 // them; the desktop's download keeps them (its 3D world draws the ground around home from them).
-// RED CHECK: phoneFiles without its OPTIONAL filter. Failed with:
+// RED CHECK: firstFiles without its OPTIONAL filter. Failed with:
 //   AssertionError [ERR_ASSERTION]: the phone app's APK carries data/maps/packs/f00-320212.hmpack
 test("the phone app's files leave out the map packs, and the desktop's download keeps them", () => {
   const packs = release.optionalFiles(ROOT);
   assert.ok(packs.length >= 2 && packs.every((p) => /^data\/maps\/packs\/[^/]+\.hmpack$/.test(p)), `the optional files are the map packs: ${packs}`);
-  const phone = new Set(release.phoneFiles(ROOT));
+  const phone = new Set(release.firstFiles(ROOT));
   for (const p of packs) {
     assert.ok(!phone.has(p), `the phone app's APK carries ${p}`);
     assert.ok(SET.has(p), `the desktop's download leaves out ${p}`);

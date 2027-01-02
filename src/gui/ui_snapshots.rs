@@ -7532,6 +7532,21 @@ fn snapshot_game_in_world() {
     });
 }
 
+/// A small first download (gui/bottom_strip/world_files.rs, 2027-01-01): the game's world on its way, while a page is used and
+/// Play was pressed already: the quiet row on the line at the bottom, and the band in Play's corner that says what is missing.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_world_files() {
+    use crate::gui::bottom_strip::world_files;
+    render_page_png("world_files", 1707, 960, |ctx, theme, state| {
+        state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
+        state.updates.updater.world.note = Some(crate::updater::desktop::LeftOut { version: "0.0.0".into(), files: 936, bytes: 607 * 1024 * 1024 });
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Calculator);
+        let (line, done) = world_files::play_line(&state.updates.updater.world).expect("something is missing");
+        crate::gui::pages::menu::prep_band::draw(ctx, theme, &crate::gui::pages::menu::prep_band::Preparing { line: &line, lines: &world_files::widest_play_lines(), done });
+    });
+}
+
 /// The Game page for somebody who has not played yet, the kinds of home behind the gear of the world they can make.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
