@@ -270,7 +270,7 @@ mod tests {
     use crate::renderer::camera::{Camera, CameraMode};
 
     fn how() -> How {
-        humanity_core::data_parse::parse_ron::<How>(&std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/data/showroom/portrait.ron")).unwrap()).expect("portrait.ron reads")
+        humanity_core::data_parse::parse_ron::<How>(&std::fs::read(concat!(env!("HUMANITY_REPO_ROOT"), "/data/showroom/portrait.ron")).unwrap()).expect("portrait.ron reads")
     }
 
     /// Where a point `up` metres over the soles is in the picture: -1 its lower edge, 1 its upper.
