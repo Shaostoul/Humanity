@@ -38,6 +38,7 @@ fn follow_catalog_words(state: &mut GuiState, data_dir: &std::path::Path) {
     state.prefs.equipment_slots = super::load_equipment_slots(data_dir);
     state.prefs.crafting_category_groups = super::load_crafting_category_groups(data_dir);
     state.prefs.market_categories = super::load_market_categories(data_dir);
+    state.market.shelf = super::pages::real_products::load(data_dir);
     state.prefs.credits = humanity_core::credits::Credits::load(data_dir);
     state.homes.homestead_design = super::load_homestead_design(data_dir);
     state.homes.grow_media = humanity_systems::grow_machines::load_grow_media(data_dir);

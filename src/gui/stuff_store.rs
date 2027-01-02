@@ -28,9 +28,10 @@ use crate::gui::GuiState;
 const FILE_KEY_DOMAIN: &str = "hum/stuff/v1";
 /// The record's version.
 const BODY_VERSION: u32 = 1;
-/// The longest name, place and lent-to, in characters (the website's fields have the same
+/// The longest name, model number, place and lent-to, in characters (the website's fields have the same
 /// `maxlength`).
 pub const NAME_MAX: usize = 120;
+pub const MODEL_MAX: usize = 60;
 pub const PLACE_MAX: usize = 120;
 pub const LENT_MAX: usize = 120;
 /// The longest notes, in characters.
@@ -58,6 +59,9 @@ pub struct Item {
     /// 32 lowercase hex, made on the device that added it.
     pub id: String,
     pub name: String,
+    /// The number on its label. Recalls are looked up by it (pages/stuff_recalls.rs).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub model: String,
     /// How many you have.
     #[serde(default = "one", skip_serializing_if = "is_one")]
     pub count: u32,
@@ -94,6 +98,7 @@ impl Item {
         Item {
             id: crate::gui::mine_tasks::new_id(),
             name: clean(name, NAME_MAX, false),
+            model: String::new(),
             count: 1,
             place: String::new(),
             runs_out: false,
@@ -112,6 +117,7 @@ impl Item {
         }
         Some(Item {
             name: clean(&self.name, NAME_MAX, false),
+            model: clean(&self.model, MODEL_MAX, false),
             count: self.count.min(COUNT_MAX),
             place: clean(&self.place, PLACE_MAX, false),
             lent_to: clean(&self.lent_to, LENT_MAX, false),
@@ -123,7 +129,7 @@ impl Item {
     /// The words a search looks in, lower-cased.
     pub fn matches(&self, needle_lower: &str) -> bool {
         needle_lower.is_empty()
-            || [&self.name, &self.place, &self.lent_to, &self.notes].iter().any(|w| w.to_lowercase().contains(needle_lower))
+            || [&self.name, &self.model, &self.place, &self.lent_to, &self.notes].iter().any(|w| w.to_lowercase().contains(needle_lower))
     }
 }
 

@@ -185,6 +185,11 @@ December.
 **For each coin sold, swapped or spent:** day and time; which receipt it came from; how many; what came in, in dollars; costs. If
 nothing says which coins were sold, the oldest in that wallet count as sold first (answer 86).
 
+**Read again later the same day, for the program's rules on coins:** "oldest" in answer 86 is the day one acquired them, "regardless of the
+date on which any such units were transferred into the wallet". What a purchase cost includes its fees (answer 56). One year and no more is
+short-term, counted from the day after the coins came (answer 50). Coins received as a real gift are no income until they leave, and then the
+giver's own cost decides the gain; without papers for it, it is zero (answers 75 and 76).
+
 **For each cost:** day, payee, amount, proof of payment, what it was for.
 
 **How long:** three years from filing as a rule; six if more than a quarter of the income was left out; without end if no return was

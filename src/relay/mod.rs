@@ -91,6 +91,8 @@ pub mod api_v2_recovery;
 pub mod coin_check;
 #[cfg(test)]
 mod coin_check_tests;
+/// Recalled products by the numbers on their labels, for the Stuff page (2027-01-01, docs/design/real-products.md).
+pub mod recalls;
 pub mod api_v2_trust;
 pub mod api_v2_zk;
 pub mod storage;
@@ -1597,6 +1599,7 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/members/{key}", get(api::get_member_by_key))
         .route("/api/names/{name}", get(handlers::names::api_may_take))
         .route("/api/server-info", get(api::get_server_info))
+        .route("/api/recalls", get(recalls::get_recalls))
         .route("/api/world-line", get(world_line_api::ask_again).post(world_line_api::stand).delete(world_line_api::leave))
         .route("/api/world-line/ask-in", post(world_asks::ask_in))
         .route("/api/ship/homes", get(handlers::home_plots::get_ship_homes))

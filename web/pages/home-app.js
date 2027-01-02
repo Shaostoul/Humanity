@@ -5,6 +5,23 @@
     return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
   const T = (key, vars) => i18n.html(key, vars);
+  // The houses there are, before any number (2027-01-01): the app's src/gui/pages/home_plans.rs.
+  fetch('/data/homes/plans.json').then((r) => r.json()).then(({ plans }) => {
+    document.getElementById('h-list').append(...plans.map((p) => {
+      const card = document.createElement('div'), img = document.createElement('img');
+      const name = document.createElement('div'), line = document.createElement('p');
+      card.className = 'card-cell';
+      img.src = '/data/gui/pictures/' + 'home_' + p.design + '.svg';
+      img.alt = ''; // the words under it say what it shows
+      name.className = 'card-name';
+      name.textContent = i18n.t(p.name);
+      line.className = 'words';
+      line.textContent = i18n.t(p.line);
+      card.append(img, name, line);
+      return card;
+    }));
+    document.getElementById('h-plans').hidden = false;
+  }).catch(() => {}); // the rest of the page stands without them
   let o;
   try {
     const res = await fetch('/data/home_outline.json');

@@ -75,7 +75,7 @@ pub fn one_column(page: GuiPage) -> bool {
     use GuiPage::*;
     matches!(
         page,
-        BugReport | Cheats | Devlog | Donate | Humanity | Laws | Menu | Mission | Orgs | People | Rules | Stuff | Testing | Votes
+        BugReport | Cheats | Devlog | Donate | Earnings | Humanity | Laws | Menu | Mission | Orgs | People | Rules | Stuff | Testing | Votes
     )
 }
 

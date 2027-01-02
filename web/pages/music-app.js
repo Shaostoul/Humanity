@@ -4,8 +4,8 @@
 // search, sort, filters and details (written.rs `catalogue`), and the favourites kept as share codes
 // in this browser (localStorage `hos_music_favourites`). The cards and the list read
 // /data/music/catalogue.json, written from the app's own RON data by scripts/gen-music-catalogue.js.
-// The website cannot play the music yet (the engine runs in the desktop app; Now playing says so, and
-// shows the app's transport bar as our own drawn icons, greyed: web/shared/transport-icons.js).
+// The website cannot play the music yet (the engine runs in the desktop app; Now playing says so
+// with a picture and the way to the app, and shows no controls that would do nothing).
 //
 // The share code reader follows crates/humanity-music/src/favourite.rs exactly: "HOSM1-", then
 // Crockford base32 of the seed as a variable-length number, the tuning, the genre, the mood and the
@@ -159,12 +159,6 @@
     }
     for (const t of TABS) { const b = $('mp-tab-' + t); if (b) b.addEventListener('click', () => show(t)); }
     show('now-playing');
-    // The transport bar's icons (version 3, music-page.md section 28.11): drawn as inline SVG of our own.
-    const bar = $('mp-transport');
-    // The app's own icon files (data/gui/icons/), as everywhere on the website.
-    if (bar && bar.querySelectorAll && typeof window !== 'undefined' && window.hosIcon) {
-      for (const b of bar.querySelectorAll('[data-icon]')) b.innerHTML = hosIcon(b.getAttribute('data-icon'), 22);
-    }
 
     // The keyboard shortcuts (the app's, section 16): 1 to 4 the tabs, / the search. Never while a box
     // has the keyboard, and never with a modifier held.

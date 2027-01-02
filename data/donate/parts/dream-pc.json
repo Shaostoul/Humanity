@@ -1,0 +1,131 @@
+{
+  "_comment": "What the wish called dream-pc is made of (2027-01-01, docs/design/funding.md), for the Donate page of both apps: a wish of wishlist.json names this file by its parts. changes: what it would change for HumanityOS. parts: each with its picture (data/gui/pictures, drawn by scripts/gen-pc-pictures.js), why this one, the maker's page (link), and the price of one (usd) with how many, the shop's page it was read on (shop, shop_link) and the day it was read (read, for the whole file); less is one cheaper choice or two, the dearer one first, and what each would lose. sums: what it all comes to, a line each: top is every part as wished, middle takes the first of two cheaper choices where there are two, least the cheapest of each; THE FIRST OF THEM STANDS IN BIG LETTERS AND ON THE WISH'S CARD, so move that line to change it. cases: what to choose from, each a product of data/products/ (docs/design/real-products.md), which holds its name, its size, its picture and its maker's page. checks: why it fits together. No sum is typed anywhere, the page adds the prices. Corsair's case has no price: its site's terms forbid reading it by program, so somebody has to look and type it in. Never a price nobody read, never a link that pays us, and never a request to send a part.",
+  "read": "2027-01-01",
+  "picture": "pc_whole",
+  "sums": [
+    { "take": "top", "line": "as wished, the top of everything" },
+    { "take": "middle", "line": "with 512 GB of memory instead of 2 TB" },
+    { "take": "least", "line": "with the cheapest choice of everything" }
+  ],
+  "changes": [
+    { "icon": "hammer", "name": "Builds side by side", "line": "Building the app with its tests takes about 20 GB of memory, so on most computers one build waits for the other. Here they would not." },
+    { "icon": "robot", "name": "AI models at home", "line": "A card with 96 GB holds open models that need 80, such as gpt-oss-120b. What we ask them would never leave the house.", "link": "https://huggingface.co/openai/gpt-oss-120b" },
+    { "icon": "users", "name": "Bigger test crowds", "line": "Our test crowd is full at about 2,500 players. With 96 cores we could send more, and mend what breaks before you arrive." }
+  ],
+  "parts": [
+    {
+      "id": "graphics", "picture": "pc_graphics", "part": "Graphics card", "name": "NVIDIA RTX PRO 6000 Blackwell, 96 GB",
+      "why": "96 GB on one card: room for large AI models, and for the game at its best.",
+      "link": "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-6000/",
+      "count": 1, "usd": "16000", "shop": "NVIDIA's shop", "sold_out": true,
+      "shop_link": "https://marketplace.nvidia.com/en-us/enterprise/laptops-workstations/nvidia-rtx-pro-6000-blackwell-workstation-edition/",
+      "less": [{
+        "name": "RTX PRO 5000 Blackwell, 72 GB", "count": 1, "usd": "8427.99", "shop": "NVIDIA's shop", "sold_out": true,
+        "shop_link": "https://marketplace.nvidia.com/en-us/enterprise/laptops-workstations/",
+        "loses": "A quarter of the memory and of its speed: a model that needs 80 GB no longer fits."
+      }]
+    },
+    {
+      "id": "processor", "picture": "pc_processor", "part": "Processor", "name": "AMD Ryzen Threadripper PRO 9995WX, 96 cores",
+      "why": "The most cores AMD makes for a workstation. PRO also reads from eight sticks of memory at once, not four.",
+      "link": "https://www.amd.com/en/products/processors/workstations/ryzen-threadripper/9000-wx-series/amd-ryzen-threadripper-pro-9995wx.html",
+      "count": 1, "usd": "11449.99", "shop": "Central Computers", "sold_out": true,
+      "shop_link": "https://www.centralcomputer.com/amd-ryzen-threadripper-pro-9995wx-processor-96-cores-192-threads-2-5ghz-base-5-4ghz-max-boost-str5-socket-480mb-cache-350w.html",
+      "less": [{
+        "name": "Threadripper 9980X, 64 cores, not PRO", "count": 1, "usd": "4899.99", "shop": "Central Computers",
+        "shop_link": "https://www.centralcomputer.com/amd-ryzen-threadripper-9980x-processor-64-cores-128-threads-3-2ghz-base-5-4ghz-max-boost-str5-socket-320mb-cache-350w.html",
+        "loses": "A third fewer cores, and about half the speed of the memory. One core alone is just as fast."
+      }]
+    },
+    {
+      "id": "board", "picture": "pc_board", "part": "Mainboard", "name": "ASUS Pro WS WRX90E-SAGE SE",
+      "why": "Made for this processor: eight places for memory, seven for cards, four for fast drives.",
+      "link": "https://www.asus.com/us/motherboards-components/motherboards/workstation/pro-ws-wrx90e-sage-se/techspec/",
+      "count": 1, "usd": "1499.99", "shop": "ASUS's shop",
+      "shop_link": "https://eshop.asus.com/us/90mb1fw3-muvay0-pro-ws-wrx90e-sage-se.html",
+      "less": [{
+        "name": "ASUS Pro WS TRX50-SAGE WIFI A", "count": 1, "usd": "1049.99", "shop": "ASUS's shop",
+        "shop_link": "https://eshop.asus.com/us/90mb1le0-mvaay0-pro-ws-trx50-sage-wifi-a.html",
+        "loses": "Four places for memory and four for cards. The processor without PRO needs this board."
+      }]
+    },
+    {
+      "id": "memory", "picture": "pc_memory", "part": "Memory", "name": "2 TB: 8 sticks of 256 GB, v-color DDR5-5600 ECC",
+      "why": "The most this processor takes. It holds AI models too large for any graphics card, though they answer slowly.",
+      "link": "https://v-color.com/products/ddr5-ocrdimm-amd-wrx90-workstationmemory",
+      "count": 1, "usd": "73599.99", "shop": "v-color's shop",
+      "shop_link": "https://v-color.com/products/ddr5-ocrdimm-amd-wrx90-workstationmemory",
+      "less": [{
+        "name": "512 GB: 8 sticks of 64 GB, v-color DDR5-6400 ECC", "count": 1, "usd": "24799.99", "shop": "v-color's shop",
+        "shop_link": "https://v-color.com/products/ddr5-ocrdimm-amd-wrx90-workstationmemory",
+        "loses": "A quarter of the memory, a little quicker: about twenty builds side by side, but the largest AI models no longer fit."
+      }, {
+        "name": "256 GB: 4 sticks of 64 GB, v-color DDR5-6400 ECC", "count": 1, "usd": "12399.99", "shop": "v-color's shop",
+        "shop_link": "https://v-color.com/products/ddr5-oc-r-dimm-amd-ryzen-trx50-workstation-memory-x-v-color",
+        "loses": "An eighth of the memory: about ten builds side by side, and no very large AI model."
+      }]
+    },
+    {
+      "id": "drives", "picture": "pc_drives", "part": "Drives", "name": "4 x Samsung 9100 PRO, 8 TB each",
+      "why": "Fills the board's four fast places: 32 TB, and each drive reads up to 14.8 GB a second.",
+      "link": "https://www.samsung.com/us/memory-storage/nvme-ssd/9100-pro-nvme-ssd-sku-mz-vap8t0b-am/",
+      "count": 4, "usd": "2719.99", "shop": "Samsung's shop", "sold_out": true,
+      "shop_link": "https://www.samsung.com/us/memory-storage/nvme-ssd/9100-pro-nvme-ssd-sku-mz-vap8t0b-am/",
+      "less": [{
+        "name": "2 x Samsung 9100 PRO, 4 TB each", "count": 2, "usd": "1359.99", "shop": "Samsung's shop", "sold_out": true,
+        "shop_link": "https://www.samsung.com/us/memory-storage/nvme-ssd/9100-pro-nvme-ssd-sku-mz-vap4t0b-am/",
+        "loses": "Three quarters of the room: 8 TB in all."
+      }]
+    },
+    {
+      "id": "cooler", "picture": "pc_cooler", "part": "Cooler", "name": "ARCTIC Liquid Freezer WS360-SP6",
+      "why": "Liquid, with three fans and a block made for chips this large, as AMD asks for with 96 cores.",
+      "link": "https://www.arctic.de/us/Liquid-Freezer-WS360-SP6/ACFRE00201A",
+      "count": 1, "usd": "168.29", "shop": "ARCTIC's shop",
+      "shop_link": "https://www.arctic.de/us/Liquid-Freezer-WS360-SP6/ACFRE00201A",
+      "less": [{
+        "name": "ARCTIC Freezer 4U-M", "count": 1, "usd": "69.99", "shop": "ARCTIC's shop",
+        "shop_link": "https://www.arctic.de/us/Freezer-4U-M/ACFRE00133A",
+        "loses": "Air instead of liquid. ARCTIC says it is enough for 96 cores and 350 watts; we expect more noise."
+      }]
+    },
+    {
+      "id": "power", "picture": "pc_power", "part": "Power supply", "name": "MSI MPG Ai1600TS PCIE5, 1,600 watts",
+      "why": "We expect about 1,200 watts at full load. It has every plug the board and the card ask for.",
+      "link": "https://www.msi.com/Power-Supply/MPG-Ai1600TS-PCIE5",
+      "count": 1, "usd": "499.99", "shop": "MSI's shop",
+      "shop_link": "https://us-store.msi.com/MPG-Ai1600TS-PCIE5",
+      "less": [{
+        "name": "MSI MAG A1250GL PCIE5, 1,250 watts", "count": 1, "usd": "199.99", "shop": "MSI's shop",
+        "shop_link": "https://us-store.msi.com/MAG-A1250GL",
+        "loses": "Enough for the cheaper card and board, not for these. A little more power is lost as heat."
+      }]
+    }
+  ],
+  "cases": [
+    {
+      "product": "fractal_design/define-7-xl", "line": "The quiet one: closed, with panels that dampen sound.",
+      "usd": "239.99", "shop": "Central Computers", "shop_link": "https://www.centralcomputer.com/fractal-design-fd-c-def7x-01-define-7-xl-solid-panel-black-e-atx-full-tower-case.html"
+    },
+    {
+      "product": "phanteks/enthoo-pro-2-server", "line": "Made for server boards: eleven places for cards, fifteen for fans.",
+      "usd": "219.99", "shop": "Central Computers", "shop_link": "https://www.centralcomputer.com/phanteks-ph-es620pc-bk02-enthoo-pro-2-server-edition-ssi-eeb-motherboard-support-11-pci-slots-15x-fan-positions-closed-panel.html"
+    },
+    {
+      "product": "corsair/9000d", "line": "The tallest, with room for the largest radiators, and with lights."
+    },
+    {
+      "product": "lian_li/v3000-plus", "line": "Holds two computers: a small second one beside the big one."
+    },
+    {
+      "product": "cooler_master/haf-700", "line": "Made for a lot of liquid cooling: a radiator fits on four sides."
+    }
+  ],
+  "checks": [
+    { "name": "Socket", "line": "The processor, both boards and both coolers name the same one: sTR5." },
+    { "name": "Size", "line": "Each case names the board's size, SSI-EEB. The card is 305 mm long, and the tightest case leaves room for 400." },
+    { "name": "Plugs", "line": "The board asks for six power plugs beside its main one, and the card for one of its own. The power supply has them all." },
+    { "name": "Wall socket", "line": "About 1,300 watts at full load. A US socket of 120 volts and 15 amps gives 1,440 to one thing that is plugged in, so one such card fits, not two.", "link": "https://iaeimagazine.org/2012/januaryfebruary-2012/article-210-continued/" }
+  ],
+  "open": "Not checked yet: whether ASUS has tested this very memory on this board. We look that up before anything is bought."
+}

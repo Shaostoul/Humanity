@@ -84,6 +84,9 @@ pub const UPDATER_LARGE_DOWNLOAD_JSON: &str = include_str!(concat!(env!("HUMANIT
 /// What giving goes to, as the Donate page and the server ship it (src/relay/storage/giving.rs).
 pub const DONATE_STEPS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/donate/steps.json"));
 pub const DONATE_WISHLIST_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/donate/wishlist.json"));
+pub const DONATE_PARTS_DREAM_PC_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/donate/parts/dream-pc.json"));
+/// The votes that are ready to be opened (src/gui/pages/votes_open.rs).
+pub const FIRST_VOTES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/governance/first_votes.json"));
 /// 20,000 real minor-planet orbits from the Minor Planet Center's MPCORB
 /// (scripts/build-belts.js; its terms: docs/reference/findings/2026-10-21-mpc-orbit-data.md).
 #[cfg(feature = "native")]
@@ -480,6 +483,15 @@ pub const SHIP_YARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"),
 pub const MINING_HAULER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/mining/hauler.ron"));
 pub const AEROPONIC_CONFIGS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/towers/aeroponic_configs.ron"));
 pub const PLACES_SEED_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/places/seed.json"));
+pub const PRODUCTS_MAKERS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/products/makers.json"));
+pub const PRODUCTS_COOLER_MASTER_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/products/cooler_master.json"));
+pub const PRODUCTS_CORSAIR_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/products/corsair.json"));
+pub const PRODUCTS_FRACTAL_DESIGN_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/products/fractal_design.json"));
+pub const PRODUCTS_FRAMEWORK_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/products/framework.json"));
+pub const PRODUCTS_LIAN_LI_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/products/lian_li.json"));
+pub const PRODUCTS_PHANTEKS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/products/phanteks.json"));
+pub const EMPTY_PAGES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/empty_pages.json"));
+pub const HOMES_PLANS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/plans.json"));
 pub const HOME_OUTLINE_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/home_outline.json"));
 pub const FIBONACCI_HOMESTEAD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/fibonacci_homestead.ron"));
 pub const EQUIPMENT_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/equipment.csv"));
@@ -714,6 +726,8 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "updater/large_download.json" => Some(UPDATER_LARGE_DOWNLOAD_JSON),
         "donate/steps.json" => Some(DONATE_STEPS_JSON),
         "donate/wishlist.json" => Some(DONATE_WISHLIST_JSON),
+        "donate/parts/dream-pc.json" => Some(DONATE_PARTS_DREAM_PC_JSON),
+        "governance/first_votes.json" => Some(FIRST_VOTES_JSON),
         #[cfg(feature = "native")]
         "maps/layers.ron" => Some(MAPS_LAYERS_RON),
         #[cfg(feature = "native")]
@@ -924,6 +938,15 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "towers/aeroponic_configs.ron" => Some(AEROPONIC_CONFIGS_RON),
         "places/seed.json" => Some(PLACES_SEED_JSON),
         "home_outline.json" => Some(HOME_OUTLINE_JSON),
+        "gui/empty_pages.json" => Some(EMPTY_PAGES_JSON),
+        "products/makers.json" => Some(PRODUCTS_MAKERS_JSON),
+        "products/cooler_master.json" => Some(PRODUCTS_COOLER_MASTER_JSON),
+        "products/corsair.json" => Some(PRODUCTS_CORSAIR_JSON),
+        "products/fractal_design.json" => Some(PRODUCTS_FRACTAL_DESIGN_JSON),
+        "products/framework.json" => Some(PRODUCTS_FRAMEWORK_JSON),
+        "products/lian_li.json" => Some(PRODUCTS_LIAN_LI_JSON),
+        "products/phanteks.json" => Some(PRODUCTS_PHANTEKS_JSON),
+        "homes/plans.json" => Some(HOMES_PLANS_JSON),
         "blueprints/fibonacci_homestead.ron" => Some(FIBONACCI_HOMESTEAD_RON),
         "equipment.csv" => Some(EQUIPMENT_CSV),
         "things/categories.csv" => Some(THINGS_CATEGORIES_CSV),
@@ -1627,6 +1650,15 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "towers/aeroponic_configs.ron",
     "places/seed.json",
     "home_outline.json",
+    "gui/empty_pages.json",
+    "products/makers.json",
+    "products/cooler_master.json",
+    "products/corsair.json",
+    "products/fractal_design.json",
+    "products/framework.json",
+    "products/lian_li.json",
+    "products/phanteks.json",
+    "homes/plans.json",
     "blueprints/fibonacci_homestead.ron",
     "equipment.csv",
     "creatures.csv",

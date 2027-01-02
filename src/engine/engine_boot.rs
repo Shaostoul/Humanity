@@ -178,6 +178,7 @@ impl EngineState {
         // The starter vehicles of a brand-new home (engine/sim_boot.rs).
         crate::engine::sim_boot::starter_vehicles(&mut game_world, &data_store);
         gui_state.prefs.market_categories = crate::gui::load_market_categories(&data_dir);
+        gui_state.market.shelf = crate::gui::pages::real_products::load(&data_dir);
         gui_state.world_dev.studio_scene_presets = crate::gui::load_studio_scenes(&data_dir);
         gui_state.world_dev.studio_source_presets = crate::gui::load_studio_sources(&data_dir);
         gui_state.profile.profile_skills = crate::gui::load_default_player_skills(&data_dir);

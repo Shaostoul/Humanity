@@ -321,6 +321,12 @@
     if (!money.open(money.page, name)) document.getElementById('money').scrollIntoView({ block: 'start' });
   }
 
+  /** /donate#dream-pc opened that wish (donate-giving.js); what was drawn above it since may have pushed it down. */
+  function goToWish() {
+    var under = document.getElementById('giving-parts');
+    if (location.hash && !under.hidden) under.firstElementChild.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+
   // ── Init ──
 
   async function init() {
@@ -359,6 +365,7 @@
   var asking = askBooks();
   Promise.all([renderMoney(asking), init(), renderGiving(asking)]).then(function (all) {
     goToMoney(all[0]);
+    goToWish();
     addEventListener('hashchange', function () { goToMoney(all[0]); });
   });
 })();

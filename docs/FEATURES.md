@@ -1883,6 +1883,30 @@ The operator, reworking the menu for people with low tech skills, asked whether 
 - Data: `data/i18n/en.json` (`stuff.*`, `nav.stuff*`)
 - Tests: `src/gui/stuff_store_tests.rs` (what is added comes back after a restart and the file is encrypted, locked nothing moves, a file another seed sealed is kept aside, another identity reads its own file, a failed write is tried once per change, clamping, places), `crates/humanity-core/src/sealed_file_tests.rs`, `src/gui/navigation_tests.rs` (nine categories, Stuff's row), `scripts/tests/stuff-web.test.js`; snapshots `stuff`, `stuff_phone`
 
+### Your earnings (2027-01-01)
+For anybody who earns with what they make: what came in (a tip, a membership, a fee in coins), what they paid and the coins they
+sold, each with its day, its value in US dollars, where that was read, what the service kept and its proof. A year's sums stand on
+top, with what may be a gift apart. An entry counts as it is typed and says what it still lacks. Kept encrypted on the device, never
+sent, never deleted by itself. A record, not tax advice. **Coins** that are sold or spent find the entries they came from, wallet by
+wallet and the first acquired first, and tell the gain or the loss; coins bought, coins moved between one's own wallets and a fee not
+claimed yet have entries of their own, and after the end of a year the page asks what was left unclaimed. **"Save for my tax adviser"**
+puts a year into one file: the sums, a table of every entry, a table of the coins that left, and the files kept as proof. **Proofs**: a
+statement, a receipt or a photo of one kept with its entry, sealed on the same device.
+- **Code**: `crates/humanity-protocol/src/earnings.rs` (the entries, a year's sums), `src/gui/earnings_store.rs`,
+  `src/gui/pages/earnings.rs`; `web/pages/earnings.html`, `web/pages/earnings-app.js`, `web/shared/earnings.js`, and
+  `web/shared/sealed-list.js`, the encrypted list it shares with the Stuff page. Kinds of income: `data/donate/income_kinds.json`.
+- **Design**: docs/design/earnings.md, rungs 1 to 4 of 7. Tests: `earnings_tests.rs` (the rules and the page), `earnings_store_tests.rs`,
+  `scripts/tests/earnings-web.test.js`, over one made-up list in `scripts/tests/fixtures/earnings-v1.json`; snapshots `earnings`, `earnings_coins`.
+
+### Was one of your things recalled? (2027-01-01)
+A thing on the Stuff page has a model number, and the page looks it up in the US Consumer Product Safety Commission's list of
+recalls: a match marks the thing, and shows the agency's title, its day and a button to its page. No match says the day of the
+list, and never "safe". **Compared on the device:** the server hands everybody the same whole list, so nobody learns what one owns.
+- **Code**: `crates/humanity-protocol/src/recalls.rs` (which numbers, how they are compared), `src/relay/recalls.rs`
+  (`GET /api/recalls`, read from the agency when somebody first asks that day), `src/gui/pages/stuff_recalls.rs`, `web/shared/recalls.js`.
+- **Design**: docs/design/real-products.md, rung 2. Tests: `recalls_tests.rs` (two), `stuff_recalls_tests.rs`,
+  `scripts/tests/recalls-web.test.js`, over four real recalls in `scripts/tests/fixtures/recalls-v1.json`; snapshot `stuff_recalls`.
+
 ## Marketplace
 
 ### Listings
@@ -2225,16 +2249,18 @@ On the Donate page of both apps, in place of one goal of $100,000 a year (`docs/
 month**: the bills, then the bills and one person full time; each step's amount is the sum of its lines on the day it is
 read, so a price known to change in April changes by itself, and every step opens to show its costs, whose figures they are
 and how old. What comes in is shown only where the server's books say it: no empty bar. **Wishlist**: needs and wants, with
-a price only where one was read, and a thank-you for what came. **A server near you**: what a server costs in nine parts of
+a price only where one was read, and a thank-you for what came; a wish of several things (the dream PC) opens into its
+parts, each with its price, a cheaper choice and why it is that one, with five cases to pick from and a button to say
+what you would change. **A server near you**: what a server costs in nine parts of
 the world and how many people it holds (measured), or the strongest one there with what we think it could hold (said to be
 an estimate). The server's owner changes the steps and the wishes in the app (Server settings, Goal and wishlist) or with
 the `giving.*` actions on the website.
-- Native: `src/gui/pages/giving.rs`, `src/gui/giving.rs`, `src/gui/donate_data.rs`, `src/gui/pages/server_settings/giving.rs`
-- Web: `web/pages/donate-giving.js`, `web/shared/giving.js`
+- Native: `src/gui/pages/giving.rs`, `src/gui/pages/wish_parts.rs`, `src/gui/giving.rs`, `src/gui/donate_data.rs`, `src/gui/pages/server_settings/giving.rs`
+- Web: `web/pages/donate-giving.js`, `web/pages/donate-parts.js`, `web/shared/giving.js`
 - Server: `src/relay/giving.rs` (`GET /api/giving`), `src/relay/admin/giving.rs`, `src/relay/storage/giving.rs`
 - Shared sums and checks: `crates/humanity-protocol/src/giving.rs`, both sides held to `scripts/tests/fixtures/giving-v1.json`
-- Data: `data/donate/steps.json`, `data/donate/wishlist.json`, `data/donate/servers.json`
-- Tests: `scripts/tests/giving-web.test.js`, `src/gui/pages/giving_tests.rs`, `src/gui/pages/server_settings/giving_tests.rs`
+- Data: `data/donate/steps.json`, `data/donate/wishlist.json`, `data/donate/parts/*.json` (pictures: `scripts/gen-pc-pictures.js`), `data/donate/servers.json`
+- Tests: `scripts/tests/giving-web.test.js`, `scripts/tests/wish-parts.test.js`, `src/gui/pages/wish_parts_tests.rs`, `src/gui/pages/giving_tests.rs`, `src/gui/pages/server_settings/giving_tests.rs`
 
 ### Admin Donation Address Management
 Admin settings UI for adding, editing, removing, and reordering the addresses for tips shown on the Donate page.
@@ -5063,6 +5089,47 @@ strict decoder (a payload not exactly the canonical encoding of what it holds is
 amounts decimal text (`dirDecimal`), never floats; encoder untouched, byte-lock proven by
 `scripts/group-object-kat.mjs`.
 - Web: `web/pages/market-app.js`, `web/pages/market.html`, `web/shared/canonical-cbor.js`
+
+### Votes with answers of their own, and a vote that leads to another (2027-01-01)
+A new kind of proposal, the open question: 2 to 12 answers, each with words and a picture if it has one, and no last day.
+Everybody counts once and the same, and may change their vote at any time (the newest counts, the older one is kept). The
+answer in front becomes the decision once it has led for 30 days with at least 10 people having voted; both numbers are
+in `data/governance/proposal_types.ron`. A question can wait for the answer of another: it shows its pictures at once and
+opens when that answer is decided. Whoever runs the server finds votes that are ready, each with the button "Open this
+vote": five first ones written by Claude, and ten looks for the mothership as the second question of the first.
+- **Design**: `docs/design/votes-with-choices.md` (rungs 4 and 5: questions by everybody, people's own looks).
+- **Server**: `crates/humanity-protocol/src/open_votes.rs`, `src/relay/storage/open_votes.rs`, `src/relay/api_v2_governance.rs`.
+- **App**: `src/gui/pages/votes_open.rs`. **Web**: `web/pages/votes-open.js`, `web/shared/pq-object.js`.
+- **Data**: `data/governance/first_votes.json`, `data/governance/pictures/`.
+- **Tests**: `src/relay/storage/open_votes_tests.rs`, `src/gui/pages/votes_open_tests.rs`, `scripts/tests/votes-open-web.test.js`,
+  `scripts/tests/open-question-web.test.js` (the website signs the same bytes as the app).
+
+### Real products: a shelf of real makers' goods in the Market (2027-01-01)
+A third tab beside the Directory and the Classifieds (`/market#real` on the website): Framework's laptop and the five cases of
+the dream PC, each with our own drawing in true proportions, its size to the millimeter, what fits, the day it was read and a
+button to its maker's own page. Each says that it is a real product. Nothing is bought here, no link pays us, there is no price
+(the button says where it is), and the makers stand from A to Z.
+- **Code**: `src/gui/pages/real_products.rs`, `web/pages/real-products.js`; drawings: `scripts/gen-pc-pictures.js`.
+- **Data**: `data/products/makers.json` and a file for each maker: a new maker needs no code. The dream PC's cases name their
+  product there and repeat nothing.
+- **"I own one"** on a card puts the product on the person's Stuff list, with its model number where we know it.
+- **Design and the next rungs** (3D at true size, adding what you own): docs/design/real-products.md. Tests: `real_products_tests.rs`, `scripts/tests/real-products-web.test.js`.
+
+### Pages with nothing in them yet, and the houses of Home plans (2027-01-01)
+A newcomer meets Market, Votes and Watch before anybody has put anything there. Each shows one picture, two sentences
+(what the page is good for; that nothing is there yet) and one button for what a person can do now: offer something,
+propose a vote, stream. The website's Music page does the same for Now playing, whose eight buttons did nothing there:
+it says that the music plays in the app and gets you the app. Home plans opens with the five houses of the game seen
+from above, drawn from the files they are built from, and the sums ("How a home makes what it needs, in numbers") are
+behind a press. Under the button stand the things the page is for (the Market: time and help, lessons, tools to lend, seeds,
+repairs, things made at home, 3D-print plans, free things) and one example, in a broken line and marked as one.
+- **Web**: `web/shared/empty-page.js` (`.hos-empty` in `web/shared/theme.css`), `web/pages/home-app.js`.
+- **Native**: `src/gui/widgets/empty_page.rs`, `src/gui/pages/home_plans.rs`.
+- **Data**: `data/gui/empty_pages.json` (what each page is for, its example); `data/gui/pictures/page_market.svg`, `page_votes.svg`, `page_watch.svg`, `page_music.svg`;
+  `data/homes/plans.json` (which houses, their words) and `data/gui/pictures/home_homestead.svg` and its four
+  neighbours, written by `scripts/gen-home-pictures.js` from `data/homes/shipped/` and `data/homes/gardens/`.
+- **Tests**: `scripts/tests/empty-page-web.test.js`, `scripts/tests/home-pictures.test.js` (an old picture is refused).
+- Design: `docs/design/ui-system.md`, "A page with nothing in it yet".
 
 ### The Game page: every place you can play in (2026-12-31)
 The operator, 2026-12-29: "Yeah, Play just takes me to the avatar page." The world you were in last stands large with its
