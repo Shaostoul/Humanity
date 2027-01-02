@@ -3151,7 +3151,7 @@ pub(crate) fn draw_people(
     let posed = people_pose::pose_everybody(&now, &ready, figures, hands);
     // And in their order again they go to the renderer.
     for (i, ((fig, out), ready)) in posed.into_iter().zip(&ready).enumerate() {
-        let (p, bi, weights, scale) = (&people[i], ready.bi, &ready.weights, ready.scale);
+        let (p, bi, scale) = (&people[i], ready.bi, ready.scale);
         let body = &lib.bodies[bi];
         let Figure { animator, own, shape, .. } = &fig;
         let mine = ready.mine(own, reuse);

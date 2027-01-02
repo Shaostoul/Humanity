@@ -127,7 +127,6 @@ pub struct HairMoves {
     pub rub: f32,
     pub air: f32,
     pub stir: f32,
-    pub coarse_m: f32,
     pub fades_m: (f32, f32),
 }
 

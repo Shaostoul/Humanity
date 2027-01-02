@@ -314,7 +314,7 @@ pub struct HairFrame<'a> {
     /// The air's speed there, metres a second.
     pub wind: Vec3,
     pub dt: f32,
-    /// How far off they look, metres (HairMoves `coarse_m`, `fades_m`).
+    /// How far off they look, metres (HairMoves `fades_m`).
     pub off_m: f32,
 }
 
@@ -344,8 +344,7 @@ impl HairState {
             return;
         }
         let dt = f.dt.min(STEP_S * MOST_STEPS as f32);
-        let long = if f.off_m > def.coarse_m { STEP_S * 2.0 } else { STEP_S };
-        let steps = (dt / long).ceil().max(1.0) as u32;
+        let steps = (dt / STEP_S).ceil().max(1.0) as u32;
         let h = dt / steps as f32;
         // Everything is pulled down. What the hair was combed into it holds by itself, as a wire does, and that turns with the
         // head: all of the pull that does not run along the hair toward its end (where the hair is a rope and holds by its
@@ -498,9 +497,10 @@ mod tests {
         rig.rest.iter().zip(rows.chunks_exact(3)).map(|(r, m)| to(m, r.at)).collect()
     }
 
-    /// FROM FURTHER OFF IT TAKES LESS WORK, AND NOBODY SEES WHERE THAT BEGINS: somebody walks and turns their head. In half the steps the
-    /// ends swing as they do in all of them, to two dots of the picture 4 m off. Between 8 and 10 m the swing shown gets smaller, at 10 m it is
-    /// none, and whoever walks out of that and back never has hair that moves further from one picture to the next than a head turns.
+    /// FROM FURTHER OFF IT TAKES LESS WORK, AND NOBODY SEES WHERE THAT BEGINS: somebody walks and turns their head. Between 8 and 10 m the
+    /// swing shown gets smaller, at 10 m it is none, and whoever walks out of that and back never has hair that moves much further from one
+    /// picture to the next than it does near by. (Fewer steps from 4 m on were tried and left out, 2027-01-01: half of them put an end
+    /// 6 cm elsewhere, because how well a hair keeps its length goes by the step.)
     #[test]
     fn hair_further_off_swings_less_and_never_jumps() {
         let (rig, _, _) = rig();
@@ -511,13 +511,11 @@ mod tests {
         };
         let most = |a: &[Vec3], b: &[Vec3]| a.iter().zip(b).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
         let still = |f: &HairFrame| shown(&rig, &HairState::default(), f);
-        let [mut near, mut coarse, mut away] = [0; 3].map(|_| HairState::default());
-        let (mut apart, mut swings, mut halfway, mut jump, mut before) = (0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, Vec::new());
+        let [mut near, mut away] = [0; 2].map(|_| HairState::default());
+        let (mut swings, mut halfway, mut jumps, mut before) = (0.0_f32, 0.0_f32, [0.0_f32; 2], [Vec::new(), Vec::new()]);
         for n in 0..200 {
             near.step(&rig, &def(), &at(n, 0.0));
-            coarse.step(&rig, &def(), &at(n, 5.0));
-            let (fine, rough) = (shown(&rig, &near, &at(n, 0.0)), shown(&rig, &coarse, &at(n, 5.0)));
-            apart = apart.max(most(&fine, &rough));
+            let fine = shown(&rig, &near, &at(n, 0.0));
             swings = swings.max(most(&fine, &still(&at(n, 0.0))));
             // Away to 12 m and back to 6, twice.
             let off = 9.0 + 3.0 * (n as f32 * dt * 1.2).sin();
@@ -528,16 +526,16 @@ mod tests {
             } else if off > 9.0 {
                 halfway = halfway.max(most(&now, &still(&at(n, off))));
             }
+            let both = [fine, now];
             if n > 0 {
-                jump = jump.max(most(&now, &before));
+                jumps = std::array::from_fn(|k| jumps[k].max(most(&both[k], &before[k])));
             }
-            before = now;
+            before = both;
         }
-        println!("apart {:.1} mm of {:.1}, past 9 m {:.1}, a step {:.1}", apart * 1e3, swings * 1e3, halfway * 1e3, jump * 1e3);
+        println!("it swings {:.1} mm, past 9 m {:.1}; from one picture to the next {:.1} near by, {:.1} going and coming", swings * 1e3, halfway * 1e3, jumps[0] * 1e3, jumps[1] * 1e3);
         assert!(swings > 0.03, "near by it swings: {swings} m");
-        assert!(apart < 0.008, "half the steps put an end {apart} m elsewhere");
         assert!(halfway < swings * 0.6, "past 9 m it swings {halfway} m of {swings}");
-        assert!(jump < 0.04, "it jumped {jump} m from one picture to the next");
+        assert!(jumps[1] < jumps[0] + 0.015, "from one picture to the next it goes {} m, near by {}", jumps[1], jumps[0]);
     }
 
     fn tips(rig: &HairRig, s: &HairState) -> Vec<Vec3> {
