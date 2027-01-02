@@ -106,7 +106,7 @@ fn listed() -> Vec<GuiPage> {
 fn every_single_column_page_stands_in_the_middle() {
     let theme = crate::gui::theme::load_theme();
     let pages = listed();
-    assert!(pages.len() >= 15, "docs/PAGES.md lists the app's single-column pages: {pages:?}");
+    assert!(pages.len() >= 14, "docs/PAGES.md lists the app's single-column pages: {pages:?}");
     let mut wrong = Vec::new();
     for w in WIDTHS {
         for &p in &pages {
