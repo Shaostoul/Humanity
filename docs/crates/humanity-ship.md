@@ -30,7 +30,7 @@ shared ship's rules are the same on both sides.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 196 of 200.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 19, `test-support` 7.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 177.
-- **May be used by** (the plan): systems, relay, gui, engine, base, app, big-part. **Used today by:** engine 807, gui 288, relay 97, systems 95.
+- **May be used by** (the plan): systems, relay, gui, engine, base, app, big-part. **Used today by:** engine 808, gui 288, relay 97, systems 95.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 939 tests, and this runs exactly them, checked against every test's name:
 
@@ -56,9 +56,9 @@ just test-lib --crate humanity-ship
 | `floor::Floor` | 13 | engine 7, systems 4, gui 1, relay 1 |
 | `machines::ConduitEnd` | 13 | gui 9, engine 4 |
 | `home_structure::HomeStructure` | 12 | engine 10, gui 2 |
-| `home_structure` | 11 | gui 6, engine 4, systems 1 |
+| `home_frame::HomeFrame` | 11 | engine 9, gui 2 |
 
-And 452 more items, 991 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 452 more items, 992 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules

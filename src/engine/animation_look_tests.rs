@@ -1435,50 +1435,44 @@ fn nobody_is_seen_through_at_a_collar_a_sleeve_or_a_hem() {
     assert!(red / n > 15.0, "the red arm shows only {:.1} cm2 an outfit", red / n);
 }
 
-/// A body's triangles without those inside another part of it: along the way they face, the first surface within 15 cm is met from its inside.
-fn outside_itself(body: &[[Vec3; 3]]) -> Vec<[Vec3; 3]> {
-    const CELL: f32 = 0.03;
-    let cell = |p: Vec3| (p / CELL).floor().as_ivec3();
-    let mut grid: std::collections::HashMap<glam::IVec3, Vec<usize>> = Default::default();
-    for (ti, t) in body.iter().enumerate() {
-        for c in t.iter().map(|&p| cell(p)).collect::<std::collections::HashSet<_>>() {
-            grid.entry(c).or_default().push(ti);
-        }
-    }
-    let faces = |t: &[Vec3; 3]| (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero();
-    let inside = |t: &[Vec3; 3]| {
-        let (n, p) = (faces(t), (t[0] + t[1] + t[2]) / 3.0);
-        // (The first one: the other thigh, across a gap, is come out of as well, but gone into before.)
-        let mut first = (0.15_f32, false);
-        for far in 0..=5 {
-            let c = cell(p + n * (CELL * far as f32));
-            let near = (0..27).filter_map(|k| grid.get(&(c + glam::IVec3::new(k % 3 - 1, k / 3 % 3 - 1, k / 9 - 1)))).flatten();
-            for w in near.map(|&ti| &body[ti]) {
-                if let Some(d) = ray_hit(p, n, w[0], w[1], w[2]).filter(|d| (0.002..first.0).contains(d)) {
-                    first = (d, faces(w).dot(n) > 0.0);
-                }
-            }
-        }
-        first.1
-    };
-    body.iter().filter(|t| !inside(t)).copied().collect()
+/// Can one see a place that faces `n` from the side or from above: is there a way out of it that meets nothing of `all`?
+fn seen_from_outside(all: &[[Vec3; 3]], p: Vec3, n: Vec3) -> bool {
+    let ring = |up: f32, of: usize| (0..of).map(move |k| (k as f32 * std::f32::consts::TAU / of as f32).sin_cos()).map(move |(s, c)| Vec3::new(c * up.cos(), up.sin(), s * up.cos()));
+    let mut ways = ring(0.0, 16).chain(ring(0.5, 16)).chain(ring(1.0, 8)).chain([Vec3::Y]).filter(|d| d.dot(n) > 0.15);
+    ways.any(|d| !all.iter().any(|t| ray_hit(p + n * 0.0005, d, t[0], t[1], t[2]).is_some_and(|far| far > 0.0)))
 }
 
-/// TWO BOXES THAT REACH INTO EACH OTHER lose the two sides that lie inside, and two that stand side by side lose none.
+/// THE TOP OF A BLOCK IS SEEN, until a larger one stands over it; what faces the floor is not.
 #[test]
-fn what_lies_inside_the_body_itself_is_left_out() {
-    let block = |x: f32| -> Vec<[Vec3; 3]> {
-        let at = |k: usize| Vec3::new(x + 0.1 * (k & 1) as f32, 0.1 * (k >> 1 & 1) as f32, 0.1 * (k >> 2) as f32);
+fn what_lies_under_something_else_is_not_seen() {
+    let block = |low: Vec3, high: Vec3| -> Vec<[Vec3; 3]> {
+        let at = |k: usize| low + (high - low) * Vec3::new((k & 1) as f32, (k >> 1 & 1) as f32, (k >> 2) as f32);
         let sides = [[0, 4, 6, 2], [1, 3, 7, 5], [0, 1, 5, 4], [2, 6, 7, 3], [0, 2, 3, 1], [4, 5, 7, 6]];
         sides.iter().flat_map(|q| [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]).map(|t| t.map(at)).collect()
     };
-    let left = |apart: f32| outside_itself(&[block(0.0), block(apart)].concat()).len();
-    assert_eq!((left(0.06), left(0.13)), (20, 24));
+    let small = block(Vec3::ZERO, Vec3::splat(0.1));
+    let in_it = [small.clone(), block(Vec3::splat(-0.1), Vec3::splat(0.2))].concat();
+    let top = Vec3::new(0.06, 0.1, 0.05);
+    assert_eq!((seen_from_outside(&small, top, Vec3::Y), seen_from_outside(&in_it, top, Vec3::Y)), (true, false));
+    assert!(!seen_from_outside(&small, Vec3::new(0.06, 0.0, 0.05), -Vec3::Y));
 }
 
 /// How much of `under` stands 1 mm to 3 cm outside `over` with none of it in front, square centimetres: further than 5 cm from the edges of `over`, and
 /// nearer; and how far the worst of the first stands out, and where.
 fn comes_through(over: &[[Vec3; 3]], under: &[[Vec3; 3]]) -> (f32, f32, f32, Vec3) {
+    let mut read = (0.0, 0.0, 0.0, Vec3::ZERO);
+    for (k, cm2, by, inside) in places_through(over, under) {
+        *if inside { &mut read.0 } else { &mut read.1 } += cm2;
+        if inside && by > read.2 {
+            (read.2, read.3) = (by, (under[k][0] + under[k][1] + under[k][2]) / 3.0);
+        }
+    }
+    read
+}
+
+/// The same, each of them: which of `under`, its square centimetres, how far it stands out in metres, and whether it is further than 5 cm from the
+/// edges of `over`.
+fn places_through(over: &[[Vec3; 3]], under: &[[Vec3; 3]]) -> Vec<(usize, f32, f32, bool)> {
     const REACH: f32 = 0.03;
     let mut grid: std::collections::HashMap<[i32; 3], Vec<usize>> = Default::default();
     for (ti, t) in over.iter().enumerate() {
@@ -1497,8 +1491,8 @@ fn comes_through(over: &[[Vec3; 3]], under: &[[Vec3; 3]]) -> (f32, f32, f32, Vec
         }
     }
     let edges: Vec<Vec3> = sides.into_values().filter(|(n, _)| *n == 1).map(|(_, p)| p).collect();
-    let (mut area, mut beside, mut worst, mut at) = (0.0_f32, 0.0_f32, 0.0_f32, Vec3::ZERO);
-    for &[a, b, c] in under {
+    let mut out = Vec::new();
+    for (k, &[a, b, c]) in under.iter().enumerate() {
         let f = (b - a).cross(c - a);
         let n = f.normalize_or_zero();
         let p = (a + b + c) / 3.0;
@@ -1516,14 +1510,10 @@ fn comes_through(over: &[[Vec3; 3]], under: &[[Vec3; 3]]) -> (f32, f32, f32, Vec
             }
         }
         if !front && behind.is_finite() && behind > 0.001 {
-            let inside = edges.iter().all(|e| e.distance_squared(p) > 0.05 * 0.05);
-            *if inside { &mut area } else { &mut beside } += f.length() * 0.5 * 1e4;
-            if inside && behind > worst {
-                (worst, at) = (behind, p);
-            }
+            out.push((k, f.length() * 0.5 * 1e4, behind, edges.iter().all(|e| e.distance_squared(p) > 0.05 * 0.05)));
         }
     }
-    (area, beside, worst, at)
+    out
 }
 
 /// NO TROUSERS THROUGH WHAT IS WORN OVER THEM (2027-01-01, seen in the game: a patch of jeans on a lab coat's thigh in every stride, two dark spots
@@ -1648,18 +1638,33 @@ fn a_leg_pushes_the_skirt_it_would_come_through() {
                 state.rows(rig, &skins, &mut rows);
                 let loose = skin_all(&pb.model, &rows, &Mat4::IDENTITY);
                 let mut read = [(0.0, 0.0, 0.0, Vec3::ZERO); 2];
+                let mut seen = String::new();
                 for (arm, drawn) in [&loose, &stiff].into_iter().enumerate() {
-                    let of = |g: usize| -> Vec<[Vec3; 3]> {
-                        let parts = m.parts.iter().zip(&m.model.primitives).zip(drawn).filter(|((p, _), _)| matches!(p, Part::Garment(x) | Part::Legs(x) if *x == g));
+                    let of_these = |drawn: &[Vec<Vec3>], g: Option<usize>| -> Vec<[Vec3; 3]> {
+                        let parts = m.parts.iter().zip(&m.model.primitives).zip(drawn).filter(|((p, _), _)| g.is_none() || matches!(p, Part::Garment(x) | Part::Legs(x) if Some(*x) == g));
                         parts.flat_map(|((_, p), at)| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| at[t[k] as usize])).collect::<Vec<_>>()).collect()
                     };
-                    // (In a seat nobody sees what faces the chair, nor what has sunk into the body itself, as the crease between belly and thigh.)
-                    let mut under = of(worn[0]);
-                    if clip == "sit_idle" {
-                        under = outside_itself(&under);
-                        under.retain(|[a, b, c]| (*b - *a).cross(*c - *a).normalize_or_zero().y > -0.3);
+                    let of = |g: usize| of_these(drawn, Some(g));
+                    let (over, under) = (of(worn[1]), of(worn[0]));
+                    read[arm] = comes_through(&over, &under);
+                    // (In a seat nobody sees what faces the chair, nor what lies in the crease between belly and thigh.)
+                    if clip == "sit_idle" && arm == 0 {
+                        let (all, middle) = (of_these(drawn, None), |t: &[Vec3; 3]| (t[0] + t[1] + t[2]) / 3.0);
+                        let made: Vec<Vec<Vec3>> = m.model.primitives.iter().map(|p| p.vertices.iter().map(|v| Vec3::from(v.position)).collect()).collect();
+                        let stood = of_these(&made, Some(worn[0]));
+                        let mut shown: Vec<(f32, f32, Vec3, Vec3, Vec3)> = Vec::new();
+                        for (k, cm2, by, _) in places_through(&over, &under).into_iter().filter(|x| x.3) {
+                            let (p, n) = (middle(&under[k]), (under[k][1] - under[k][0]).cross(under[k][2] - under[k][0]).normalize_or_zero());
+                            if n.y > -0.3 && seen_from_outside(&all, p, n) {
+                                shown.push((cm2, by, p, n, middle(&stood[k])));
+                            }
+                        }
+                        shown.sort_by(|a, b| b.1.total_cmp(&a.1));
+                        read[0] = shown.iter().fold((0.0, 0.0, 0.0, Vec3::ZERO), |r, x| if x.1 > r.2 { (r.0 + x.0, 0.0, x.1, x.2) } else { (r.0 + x.0, 0.0, r.2, r.3) });
+                        for (cm2, by, p, n, was) in shown.iter().step_by((shown.len() / 12).max(1)) {
+                            seen += &format!("\n    {cm2:.1} cm2 out by {:.1} mm at {p:.2} facing {n:.1}, standing at {was:.2}", by * 1000.0);
+                        }
                     }
-                    read[arm] = comes_through(&of(worn[1]), &under);
                 }
                 if debug() {
                     eprintln!("{choice} {worn_over} {clip} at {part}: {:.1} cm2 through it, the worst {:.1} mm at {:.2}; going with the bones alone {:.1}, {:.1} mm", read[0].0, read[0].2 * 1000.0, read[0].3, read[1].0, read[1].2 * 1000.0);
@@ -1673,7 +1678,7 @@ fn a_leg_pushes_the_skirt_it_would_come_through() {
                     _ => 5.0,
                 };
                 if read[0].0 > still + more {
-                    fails.push(format!("{choice} {worn_over} {clip} at {part}: {:.1} cm2 through it, {still:.1} standing, {:.1} mm at {:.2}", read[0].0, read[0].2 * 1000.0, read[0].3));
+                    fails.push(format!("{choice} {worn_over} {clip} at {part}: {:.1} cm2 through it, {still:.1} standing, {:.1} mm at {:.2}{seen}", read[0].0, read[0].2 * 1000.0, read[0].3));
                 }
                 red += read[1].0;
             }
