@@ -47,8 +47,9 @@ fn watch(d: &mut Doings, l: Option<Looks>, s: f32) -> usize {
 fn the_sky_is_watched_from_a_seat_for_a_while() {
     let up = eyes(0.3, 35.0, true);
     let mut d = Doings::default();
-    assert_eq!(watch(&mut d, eyes(0.3, 35.0, false), 20.0), 0, "standing");
+    // Looking ahead first: a look up counts only once the eyes were down.
     assert_eq!(watch(&mut d, eyes(0.3, 5.0, true), 20.0), 0, "sat down, looking ahead");
+    assert_eq!(watch(&mut d, eyes(0.3, 35.0, false), 20.0), 0, "standing");
     assert_eq!(watch(&mut d, up, 4.5), 0, "not long enough");
     assert_eq!(watch(&mut d, eyes(0.3, 5.0, true), 0.1), 0);
     assert_eq!(watch(&mut d, up, 4.5), 0, "begun again after looking away");
