@@ -458,7 +458,7 @@ fn who_may_enter_is_said_before_going_in_with_the_way_to_ask() {
     gs.shell.active_page = GuiPage::Game;
     let id = gs.servers.server_info_cache.keys().next().unwrap().clone();
     let me = |role: &str| crate::gui::ChatUser { name: "Wanderer".into(), public_key: "ab".repeat(32), role: role.into(), status: "online".into() };
-    let whole = |key: &str| format!("{} {}", t("line.right_away"), t(key));
+    let whole = |key: &'static str| format!("{} {}", t("line.right_away"), t(key));
     // By whom the server lets in: which words, and the first role that reads none of them.
     for (who, key, free) in [
         (Some(Who::Verified), "line.small_group", "verified"),
