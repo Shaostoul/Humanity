@@ -99,6 +99,8 @@ mod front;
 /// Settings > Graphics: its one choice, its everyday settings, and a setting of a few levels on one line.
 mod choice;
 mod everyday;
+/// What the screen shows while you play: the survival bars, as small screens to choose from.
+pub(crate) mod play_screen;
 /// The picture in a graphics setting's opened row, and the four bars of what it costs.
 mod row_picture;
 pub(crate) mod levels;
@@ -1792,22 +1794,8 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
         }
         widgets::setting_hint(ui, theme, hint, t("settings.fp_body_note"));
         ui.add_space(theme.spacing_sm);
-        // Survival bars on the HUD (2026-09-25): the simple and full modes of
-        // the same readout, plus the default that shows a need when it matters.
-        ui.add_space(theme.spacing_sm);
-        ui.label(RichText::new(t("settings.gameplay.hud_vitals")).color(theme.text_secondary()));
-        ui.horizontal(|ui| {
-            for mode in crate::config::HudVitals::ALL {
-                let selected = state.prefs.settings.hud_vitals == mode;
-                if ui.radio(selected, RichText::new(t(mode.label_key())).color(theme.text_primary())).hint("settings.gameplay.hud_vitals_desc").clicked()
-                    && !selected
-                {
-                    state.prefs.settings.hud_vitals = mode;
-                    state.prefs.settings_dirty = true;
-                }
-            }
-        });
-        widgets::setting_hint(ui, theme, hint, t("settings.gameplay.hud_vitals_desc"));
+        // Survival bars on the HUD (2026-09-25), chosen by what the screen then shows (2027-01-01).
+        play_screen::draw(ui, theme, state, hint);
 
         ui.add_space(theme.spacing_lg);
         // The garden's and the ship's levels (2026-11-12): garden pests, pollination, soil pH,

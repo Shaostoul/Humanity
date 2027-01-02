@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3104 Rust files (1,304,422 lines) under `src/` and `crates/*/src/`; 275 JavaScript files (156,224 lines) under `web/`.
+3105 Rust files (1,304,504 lines) under `src/` and `crates/*/src/`; 275 JavaScript files (156,229 lines) under `web/`.
 
 ## Folders
 
@@ -101,7 +101,7 @@
 - `src/gui/pages/roadmap/` (4 files): The Roadmap: where HumanityOS is going, from `data/roadmap.json`, the file the website's /roadmap shows too (written from docs/ROADMAP.md...
 - `src/gui/pages/send_log/` (3 files): "Send my log" (2026-12-03): a person sends a cleaned copy of the app's own logs to someone who is helping them, from inside the app, on a...
 - `src/gui/pages/server_settings/` (48 files): Server settings: everything a server has, one topic at a time (2026-12-25; docs/design/ server-settings-page.md).
-- `src/gui/pages/settings/` (41 files): Settings panel with sidebar navigation and category content panels.
+- `src/gui/pages/settings/` (42 files): Settings panel with sidebar navigation and category content panels.
 - `src/gui/pages/showroom/` (5 files): The character picker and the look editor: one stage with your character turning on it, in three modes: 0 = the picker: WHO you go in as (...
 - `src/gui/pages/testing/` (1 files): Testing / QA, data-driven checklist of features the developer (Claude) wants the operator to verify.
 - `src/gui/pages/theme_page/` (17 files): THEME (docs/design/theme-page.md): how the whole app looks, in one place.
@@ -1600,7 +1600,7 @@
 - `hud_look.rs` (110): What the game's screen is made of, drawn by the theme's look for it (gui/theme/game_look.rs): the crosshair, a bar, a card's ground, and words with an edge round them. Main items: crosshair, bar, need, feed_ground, health, card, edge, words.
 - `hud_markers.rs` (275): THE HUD'S MARKERS: a ring, a name and a distance on what you track (a station, a place picked on the Map) and on where the game guides you ("Guide me" on the Map, a crew member's "Show me the way":... Main items: MarkerPlacement, room, marker_placement, marker_distance, TARGET_MARKER_MARGIN.
 - `hud_planet_card.rs` (36): The planet card: the name, resources and status of the body a hologram pin is aimed at, centred above the bottom of the screen while the crosshair is on the pin (engine/frame_ui_run.rs, which reads... Main items: draw, ID.
-- `hud.rs` (3283): In-game HUD: health bar, hotbar, crosshair, compass, FPS, weather, day/night. Main items: VitalRow, hotbar_top, death_screen_lines, draw_death_screen, draw, room_at, room_here, room_card_at (+20 more).
+- `hud.rs` (3284): In-game HUD: health bar, hotbar, crosshair, compass, FPS, weather, day/night. Main items: VitalRow, hotbar_top, death_screen_lines, draw_death_screen, draw, room_at, room_here, room_card_at (+21 more).
 - `humanity.rs` (137): Humanity: what the **H** button opens, the Humanity row's hub (2026-12-17). Main items: Card, Cards, Opens, opens, cards, draw.
 - `identity_lookup.rs` (237): LOOK SOMEONE UP, ON THE PEOPLE PAGE (BUG-435, 2026-12-17; the Identity page's until it moved into People on 2026-12-19, pages/people/look_up.rs): what the server you are on knows of a DID, asked in... Main items: Part, Resolution, Trust, AiStatus, Credential, Found, Lookup, Got (+8 more).
 - `inventory.rs` (3752): The inventory's sections (2026-12-19, docs/design/top-menu-and-game-pages.md sections 7, 8 and 10): what you carry and wear and the fleet on the Avatar page (its layout file, `data/gui/avatar.ron`,... Main items: GardenActions, Acts, Trees, Side, test_open_garden_edit, test_close_garden_edit, test_open_mining_edit, test_close_mining_edit (+16 more).
@@ -1649,7 +1649,7 @@
 - `settings_garden.rs` (59): Settings > Gameplay > Garden updates (2026-10-31, docs/design/farm-clock.md rung 2, `systems::farming::clock`). Main items: draw.
 - `settings_music.rs` (126): Settings > Music (docs/design/music.md, sections 7a, 10, 11 and 15): how the game's live music sounds. Main items: draw.
 - `settings_time.rs` (115): Settings > Gameplay > Time: the one game clock's three settings (2026-09-27, decision-briefs.md Brief 6, `systems::time`). Main items: day_in_real_time, draw.
-- `settings.rs` (3171): Settings panel with sidebar navigation and category content panels. Main items: IdentityOnDevice, section_name, draw, build_link_qr_texture, restore_from_phrase, recover_failed, identity_on_device, erase_memory_note (+24 more).
+- `settings.rs` (3159): Settings panel with sidebar navigation and category content panels. Main items: IdentityOnDevice, section_name, draw, build_link_qr_texture, restore_from_phrase, recover_failed, identity_on_device, erase_memory_note (+24 more).
 - `ship_stores.rs` (191): THE SHIP'S STORES (docs/design/ship-stores.md): the window a home's stores hatch opens (its walk-up card, pages/hud.rs) and a crew member who hands things out (gui/talk/card.rs). Main items: Shelf, shelves, draw.
 - `showroom.rs` (874): The character picker and the look editor: one stage with your character turning on it, in three modes: 0 = the picker: WHO you go in as (a column on the left), and one Enter bar along the bottom th... Main items: Drawn, who_width, drawn, stage_shift, shift_for, draw, rebalance_shares, WHO_SHARE.
 - `studio_live.rs` (91): Go Live, on the Studio page's state: what a broadcast would send and where, and why there can be none. Main items: SENDS_TO.
@@ -2027,6 +2027,7 @@
 - `own_fingerprint.rs` (135): Settings > Account: "Your key's fingerprint" (2026-11-21, the owner branch's fifth review, H1 (a)). Main items: draw, groups_in, texts, seen_on_own_screen.
 - `own_licence.rs` (50): Settings > Credits, its first section: HumanityOS's own licences (2026-11-14; LICENSING.md and docs/reference/findings/2026-11-14-licence-change.md). Main items: draw_own_licence.
 - `pictures.rs` (93): Settings > Graphics > Image, PICTURES (2026-12-24, engine/pictures.rs): the folder the screenshot key, photo mode and the Testing page save to, and whether the key leaves the game's interface out. Main items: folder.
+- `play_screen.rs` (93): WHAT THE SCREEN SHOWS WHILE YOU PLAY (2027-01-01, docs/design/settings-page.md, section 7): the corner of the screen as it is in the game, once for each way the survival bars can show, side by side... Main items: draw.
 - `recovery_net.rs` (474): The work behind Settings > Account > "Recovery through trusted people" (2026-10-21): every call to the server and every lock and unlock, run on a thread by the section (`recovery.rs`), never on the... Main items: Friend, MySetup, Asking, CodeLookup, Found, LiveAsk, Poll, load_my_setup (+13 more).
 - `recovery.rs` (655): Settings > Account > Recovery through trusted people (2026-10-21: finished; the section that said "not finished yet" since 2026-10-20). Main items: Job, RecoveryState, title, friends, suggested_needed, draw.
 - `reflections.rs` (48): Settings > Graphics > Light and sky > Surface reflections (2026-12-22, renderer/reflect.rs, renderer/room_capture.rs, docs/design/renderer-roadmap.md section 4): the levels from data/gui/reflection...
@@ -3115,7 +3116,7 @@
 - `home-needle.js` (32): THE NEEDLE THAT POINTS HOME, on the website's Maps page (docs/design/home-needle.md, rung 1): while Earth, or Sol among the stars, Main items: place, words.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (29580): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (29585): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (628): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (302): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

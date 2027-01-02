@@ -207,7 +207,7 @@ pub fn draw(
             // under the health bar, then the quest, then the co-presence block.
             let mut y = words_top(screen.width(), under + 6.0);
             for row in vital_rows(&state.world.vitals, state.prefs.settings.hud_vitals) {
-                y = draw_vital_row(painter, theme, y, &row);
+                y = draw_vital_row(painter, theme, Pos2::new(16.0, y), &row);
             }
             // Overloaded (BUG-136): what is wrong and what it does, so a slow
             // walk or a jump that never leaves the floor is never a mystery.
@@ -1621,23 +1621,24 @@ pub(crate) fn vital_rows(v: &crate::gui::GuiVitals, mode: crate::config::HudVita
     rows
 }
 
-/// Draw one survival row at `y`; returns the next row's y.
-fn draw_vital_row(painter: &egui::Painter, theme: &Theme, y: f32, row: &VitalRow) -> f32 {
+/// Draw one survival row at `at`; returns the next row's y.
+pub(crate) fn draw_vital_row(painter: &egui::Painter, theme: &Theme, at: Pos2, row: &VitalRow) -> f32 {
+    let (y, beside) = (at.y, at.x + 50.0);
     let color = match row.severity {
         0 => theme.success(),
         1 => theme.warning(),
         _ => theme.danger(),
     };
-    text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, row.label, 11.0, theme.text_secondary());
+    text_shadowed(painter, at, Align2::LEFT_TOP, row.label, 11.0, theme.text_secondary());
     match row.frac {
         Some(f) => {
             let of = look::need(&theme.game);
-            let rect = Rect::from_min_size(Pos2::new(66.0, y + 3.0), Vec2::new(of.bar_length, of.bar_height));
+            let rect = Rect::from_min_size(Pos2::new(beside, y + 3.0), Vec2::new(of.bar_length, of.bar_height));
             look::bar(painter, &of, rect, f, color);
             return y + (of.bar_height + 6.0).max(14.0);
         }
         None => {
-            text_shadowed(painter, Pos2::new(66.0, y), Align2::LEFT_TOP, &row.text, 11.0, color);
+            text_shadowed(painter, Pos2::new(beside, y), Align2::LEFT_TOP, &row.text, 11.0, color);
         }
     }
     y + 14.0

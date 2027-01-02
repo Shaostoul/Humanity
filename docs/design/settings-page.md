@@ -291,6 +291,13 @@ graphics setting says what it changes and costs stays, without a paragraph under
 everything and language (a sample line), sounds (press to hear, a level that moves), notifications (a real one appears),
 mouse speed (a field to try it in), what the screen shows while you play (a small screen). Colours are on the Theme page.
 
+**What the screen shows while you play (built 2027-01-01, app; the website has no game):** Gameplay shows the survival bars as three
+small screens to choose from (always, when low, off), each drawn by the game's own bars at their true size, for somebody who is
+thirsty and otherwise well. Code: `src/gui/pages/settings/play_screen.rs`.
+
+**Nothing was lost (checked 2027-01-01 against main):** every field a control of Settings wrote before, it still writes; every
+control of the website's page is still there but its Save button, since it saves by itself.
+
 **Who builds what:** the controls and the graphics preview are new widgets by Effects and street art
 (`src/gui/widgets/`: picture cards, before and after, slider with marks, dial, swatches, sound level); the pages are Menus
 and settings.

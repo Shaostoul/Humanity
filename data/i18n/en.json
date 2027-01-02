@@ -4352,6 +4352,11 @@
       "hud_vitals_always": "Always",
       "hud_vitals_desc": "Food, water, energy, air, body temperature and waste under the health bar. \"When low\" shows each one only once it needs attention; air and body temperature show whenever they are outside the safe range.",
       "hud_vitals_off": "Off (health only)",
+      "hud_vitals_says": {
+        "always": "Every need, all the time.",
+        "off": "Only how healthy you are.",
+        "when_low": "A need shows when it runs low."
+      },
       "hud_vitals_when_low": "When low",
       "offline": "Keep growing while away",
       "offline_desc": "Your character keeps living while the game is closed, so crops grow by the time you were away, at the speed above. The garden stays watered and hunger does not drain, but a campfire keeps burning its logs. Applies the next time your home loads, and only while progress is kept (the setting above is off).",
