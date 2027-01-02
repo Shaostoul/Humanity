@@ -336,6 +336,16 @@ impl ClothRig {
         x * (1.5 - 0.5 * x * x) * self.share
     }
 
+    /// The way `out` from between the legs as both thighs have turned it, as far as they are raised together: none of it standing or in a stride, all
+    /// of it in a seat. Cloth in the crease there goes with the hips, whose way out runs along the thigh, and along it nothing is pushed off it: a
+    /// lap came out of a dress by 3 cm (2027-01-01).
+    fn raised(&self, out: Vec3, skins: &[Mat4]) -> Vec3 {
+        let ([left, _, right, _], Some(hips)) = (&self.limbs[..], skins.get(self.hips)) else { return Vec3::ZERO };
+        let by = |m: &Mat4| m.transform_vector3(out).normalize_or_zero();
+        let both = [left, right].map(|l| skins.get(l.joint).map_or(Vec3::ZERO, by)).iter().sum::<Vec3>() * 0.5;
+        both * (1.0 - both.dot(by(hips))).clamp(0.0, 1.0)
+    }
+
     /// How the body moves each point: its own joints', by their shares. `skins` holds how each joint moved from where it rests. What goes round both
     /// legs takes of the one's share for the other by `lead`: its front for the leg before, its back for the one behind.
     fn by(&self, k: usize, skins: &[Mat4], lead: f32) -> Mat4 {
@@ -392,7 +402,7 @@ impl ClothState {
             .map(|k| {
                 let by = rig.by(k, skins, lead);
                 let m = *world * by;
-                let round = rig.points[k].round.map_or(Vec3::ZERO, |r| by.transform_vector3(r).normalize_or_zero());
+                let round = rig.points[k].round.map_or(Vec3::ZERO, |r| (by.transform_vector3(r).normalize_or_zero() + rig.raised(r, skins)).normalize_or_zero());
                 (m.transform_point3(rig.points[k].at), m.transform_vector3(rig.points[k].out).normalize_or(Vec3::Y), round)
             })
             .collect();
