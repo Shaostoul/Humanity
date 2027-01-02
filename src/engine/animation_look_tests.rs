@@ -919,7 +919,6 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
         }
         at += p.vertices.len();
     }
-    let everything: Vec<[Vec3; 3]> = m.model.primitives.iter().zip(&drawn).flat_map(|(p, at)| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| at[t[k] as usize]))).collect();
     // (The two worst: one point alone, in the fold of an armpit between the arm and the side, is not seen.)
     let mut worst = [0.0_f32; 2];
     let mut count = 0usize;
@@ -1034,10 +1033,6 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
                     }
                 }
                 if front.is_infinite() && behind.is_finite() && behind > 0.002 {
-                    // (2 cm out and not to be seen from any side: deep in the fold of an armpit, or among the crumples in a trouser leg.)
-                    if behind > 0.02 && !seen_from_outside(&everything, *p, n) {
-                        continue;
-                    }
                     count += 1;
                     worst = if behind > worst[0] { [behind, worst[0]] } else { [worst[0], worst[1].max(behind)] };
                     if count <= 4 {

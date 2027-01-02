@@ -1245,15 +1245,15 @@ impl Cloth {
 
 /// CLOTH THAT CLINGS STRETCHES OVER WHAT A SLIDER MADE LARGER (2027-01-02): its triangles are larger than the skin's, so under a very large
 /// chest a sport top cut up to 3 cm deep through it, and the space suit stood out there. Where the skin (`skin`, `out` its way out) is
-/// further than `THROUGH_M` through the cloth over it, the cloth's corners there go out with it. Only where the skin grew (`larger`): in the
-/// crumples of a trouser leg, where no slider did anything, it opened the cloth at the ankles.
-fn stretch_over(gar: &Garment, at: &mut [[f32; 3]], skin: &[Vec3], out: &[Vec3], larger: &[usize]) {
+/// further than `THROUGH_M` through the cloth over it, the cloth's corners there go out with it.
+fn stretch_over(gar: &Garment, at: &mut [[f32; 3]], skin: &[Vec3], out: &[Vec3], regions: &[u8]) {
     const THROUGH_M: f32 = 0.006;
     const OVER_M: f32 = 0.003;
+    let under: Vec<usize> = (0..skin.len().min(regions.len())).filter(|&v| gar.covers.contains(&regions[v]) && out[v] != Vec3::ZERO).collect();
     for _ in 0..4 {
         let cloth = Cloth::new(gar, at, 0);
         let mut push: std::collections::BTreeMap<u32, Vec3> = Default::default();
-        for &v in larger.iter().filter(|&&v| out[v] != Vec3::ZERO) {
+        for &v in &under {
             let n = out[v].normalize_or_zero();
             let mut nearest = (f32::MIN, 0);
             cloth.met(skin[v], n, |d, ti| {
@@ -1797,10 +1797,9 @@ pub fn build_person_unless(body: &LoadedBody, base: &BodyBase, look: &LookLibrar
             }
             *pts = points.iter().map(|p| p.to_array()).collect();
             // (A body as made is not asked: the clothes were sewn over it.)
-            let grown = |v: usize, by: f32| gar.covers.contains(&look.shared.regions[v]) && shaped[v].distance_squared(Vec3::from(base.positions[v])) > by * by;
-            let skin_points = || 0..shaped.len().min(look.shared.regions.len());
-            if gar.def.kind == GarmentKind::Clothes && !gar.hangs() && skin_points().any(|v| grown(v, 0.04)) {
-                stretch_over(gar, pts, &shaped, &outward(&shaped, &skin_triangles(body, base)), &skin_points().filter(|&v| grown(v, 0.01)).collect::<Vec<_>>());
+            let grown = |v: usize| gar.covers.contains(&look.shared.regions[v]) && shaped[v].distance_squared(Vec3::from(base.positions[v])) > 0.04 * 0.04;
+            if gar.def.kind == GarmentKind::Clothes && !gar.hangs() && (0..shaped.len().min(look.shared.regions.len())).any(grown) {
+                stretch_over(gar, pts, &shaped, &outward(&shaped, &skin_triangles(body, base)), &look.shared.regions);
             }
         }
     }
