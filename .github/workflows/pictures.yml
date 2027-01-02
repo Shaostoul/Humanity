@@ -21,6 +21,8 @@ name: Pictures
 #
 #   gh workflow run pictures.yml --ref <branch> -f web="front chat game donate" -f speed=true
 #
+# Beside another branch than main, for a step on top of one that has not landed: -f against=claude/<branch>
+#
 # Started by hand only, by someone who may write to the repo; it reads the code and writes nothing back.
 # The names reach the shell through the environment, never pasted into its text, and anything but
 # letters, digits, underscores and spaces is refused (scripts/tests/pictures-workflow.test.js).
@@ -50,6 +52,10 @@ on:
         description: 'Measure how long those website pages keep a slow phone waiting, beside main, and draw nothing'
         required: false
         type: boolean
+      against:
+        description: 'With speed: the branch to measure beside, main if empty'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -75,6 +81,7 @@ jobs:
         env:
           WEB: ${{ inputs.web }}
           SPEED: ${{ inputs.speed }}
+          AGAINST: ${{ inputs.against }}
         run: |
           plain='^[A-Za-z0-9_ -]*[A-Za-z0-9_][A-Za-z0-9_ -]*$'
           if ! [[ "$WEB" =~ $plain ]]; then
@@ -86,7 +93,12 @@ jobs:
             node scripts/page-pictures.js --out web-pictures "${asked[@]}"
             exit 0
           fi
-          git fetch -q --depth 1 origin main
+          branch='^[A-Za-z0-9_][A-Za-z0-9_./-]*$'
+          if ! [[ "${AGAINST:=main}" =~ $branch ]]; then
+            echo "Give a branch by its plain name."
+            exit 1
+          fi
+          git fetch -q --depth 1 origin "refs/heads/$AGAINST"
           mkdir before
           git archive FETCH_HEAD web | tar -x -C before
           node scripts/web-speed.js --against "$PWD/before/web" --pages "$(IFS=,; echo "${asked[*]}")" --langs en,es --runs 5 --large
