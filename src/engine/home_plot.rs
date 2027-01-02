@@ -1021,10 +1021,6 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
                     state.gui_state.shell.pending_notices.push(guest_no_editor().to_string());
                 }
             }
-            // First steps that need no home (data/homes/starts.ron `guest_opening`); one already taken stays as it is.
-            if let Some(quest) = &crate::gui::pages::where_you_live::starts().guest_opening {
-                state.gui_state.acting.pending_accept_quest = Some(quest.clone());
-            }
             // The Commons is where they come back to when nothing else is named.
             if let Some(d) = door {
                 state.fps_spawn = d;
@@ -1663,16 +1659,21 @@ pub(crate) fn put_player_at(state: &mut EngineState, at: Vec3) {
 
 /// Somebody who arrives at `at` on the first town's square looks at the map in its floor (`humanity_ship::arrivals`). Anywhere
 /// else they look where they looked.
-fn turn_to_the_map(state: &mut EngineState, at: Vec3) {
+pub(crate) fn turn_to_the_map(state: &mut EngineState, at: Vec3) {
     use humanity_ship::arrivals::{facing, Rule};
-    if state.gui_state.build.showroom_active || state.construction_cam_active {
+    if state.construction_cam_active {
         return;
     }
     let (rule, map) = (Rule::load(&state.data_dir), humanity_ship::floor_map::FloorMapFile::load(&state.data_dir));
     let (Some(ship), Ok(rule), Ok(map)) = (state.gui_state.build.ship_structure.as_ref(), rule, map) else { return };
     if let Some(way) = facing(ship, &map, at) {
-        state.camera.yaw = way.x.atan2(-way.z);
-        state.camera.pitch = -rule.look_down_deg.to_radians();
+        let look = (way.x.atan2(-way.z), -rule.look_down_deg.to_radians());
+        // In the picker they look at their character: it is how they look once it shuts.
+        if state.gui_state.build.showroom_active {
+            state.showroom_return_look = look;
+        } else {
+            (state.camera.yaw, state.camera.pitch) = look;
+        }
     }
 }
 

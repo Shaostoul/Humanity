@@ -37,6 +37,11 @@
 //                            counts: anywhere on it does (2026-10-12, ship homes
 //                            increment 6, the Cabin's opening).
 //
+//   OwnOrFirstHome(out_m: m) the doorstep of the player's own front door, and for a guest that of home number 1, the home
+//                            nearest the first town hall (2027-01-02, the opening's last step).
+//   Spot(id: i)              where one of the ship's machines stands (its id in data/machines/ship.ron: a mirror, a bench), or the
+//                            middle of one of its places (its id in the ship file: "town-platform"), on its floor.
+//
 // Adding a landmark = adding a row here; reference it from any quest file
 // as Travel(destination: "<id>").
 (
@@ -58,6 +63,12 @@
         (id: "food_hall", label: "the nearest free meal", at: Some(NearestVolume(zone_type: "food_hall")), radius: 1.0),
         // The town hall in the town centre (a guest's first steps).
         (id: "town_hall", label: "the town hall", at: Some(NearestVolume(zone_type: "town_hall")), radius: 1.0),
+        // A home to go and see: your own, or the one nearest the first town hall while you have none aboard.
+        (id: "a_home", label: "a home", at: Some(OwnOrFirstHome(out_m: 1.5)), radius: 2.0),
+        // Spots of the first town: a machine of data/machines/ship.ron or a place of the ship, by its id.
+        (id: "square_mirror", label: "the mirror on the square", at: Some(Spot(id: "square_mirror")), radius: 2.5),
+        (id: "roof_garden", label: "the garden on the town hall's roof", at: Some(Spot(id: "roof_bench_2")), radius: 6.0),
+        (id: "tram", label: "the tram's platform", at: Some(Spot(id: "town-platform")), radius: 6.0),
         (id: "recreation", label: "the recreation room", at: Some(NearestVolume(zone_type: "recreation")), radius: 1.0),
         // The outdoor crop fields just south of the house.
         (id: "outdoor_fields", label: "the outdoor fields", pos: (29.0, 63.0), radius: 10.0),

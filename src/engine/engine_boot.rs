@@ -419,6 +419,7 @@ impl EngineState {
             shells: Default::default(),
             surroundings: Default::default(),
             arriving: Default::default(),
+            doings: Default::default(),
             quest_places: None,
             avatar_objects: Vec::new(),
             machine_objects: Vec::new(),

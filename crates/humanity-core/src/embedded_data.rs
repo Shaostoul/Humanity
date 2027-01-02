@@ -190,6 +190,7 @@ pub const WORLD_SPAWN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 pub const WORLD_PLAYER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/world/player.ron"));
 /// What dying costs in each Death mode (2026-10-04, systems::death_pack).
 pub const WORLD_GIVING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/world/giving.ron"));
+pub const WORLD_DOINGS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/world/doings.ron"));
 pub const WORLD_DEATH_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/world/death.ron"));
 
 // ── Ship data (RON) ────────────────────────────────────────────────
@@ -778,6 +779,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "world/spawn.ron" => Some(WORLD_SPAWN_RON),
         "world/player.ron" => Some(WORLD_PLAYER_RON),
         "world/death.ron" => Some(WORLD_DEATH_RON),
+        "world/doings.ron" => Some(WORLD_DOINGS_RON),
         "world/giving.ron" => Some(WORLD_GIVING_RON),
 
         // RON — Ships
@@ -1535,6 +1537,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "world/spawn.ron",
     "world/player.ron",
     "world/death.ron",
+    "world/doings.ron",
     "world/giving.ron",
     "ships/bridge.ron",
     "ships/layout_medium.ron",

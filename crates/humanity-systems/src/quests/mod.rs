@@ -253,6 +253,12 @@ pub enum DestinationAnchor {
     /// a volume is reached only standing on its storey: one on the floor above
     /// is never reached from under it, however near across the floor.
     NearestVolume { zone_type: String },
+    /// The doorstep of the player's own front door, and for somebody with no home aboard that of home number 1, the one nearest
+    /// the first town hall (`ShipPlaces::first_home`): a home to go and look at, whoever they are.
+    OwnOrFirstHome { out_m: f32 },
+    /// Where one of the ship's machines stands, by its id in data/machines/ship.ron (a mirror, a bench), or the middle of one of its
+    /// places, by its id in the ship file ("town-platform"): `ShipSpots`.
+    Spot { id: String },
 }
 
 impl DestinationDef {
@@ -287,6 +293,11 @@ impl DestinationDef {
                 let (x, z) = d.doorstep(*out_m);
                 glam::Vec3::new(x, d.floor, z)
             }),
+            Some(DestinationAnchor::OwnOrFirstHome { out_m }) => aboard.a_home().map(|d| {
+                let (x, z) = d.doorstep(*out_m);
+                glam::Vec3::new(x, d.floor, z)
+            }),
+            Some(DestinationAnchor::Spot { id }) => aboard.spots?.0.get(id).copied(),
             Some(DestinationAnchor::NearestVolume { .. }) => self.volume(aboard, player).map(|v| glam::Vec3::new((v.min.0 + v.max.0) * 0.5, v.floor, (v.min.1 + v.max.1) * 0.5)),
         }
     }
@@ -308,6 +319,10 @@ impl DestinationDef {
         match &self.at {
             None => Some(to(self.pos)),
             Some(DestinationAnchor::OwnFrontDoor { out_m }) => aboard.front_door.map(|d| on_storey(to(d.doorstep(*out_m)), d.on_its_storey(feet))),
+            Some(DestinationAnchor::OwnOrFirstHome { out_m }) => aboard.a_home().map(|d| on_storey(to(d.doorstep(*out_m)), d.on_its_storey(feet))),
+            Some(DestinationAnchor::Spot { id }) => aboard.spots?.0.get(id).map(|at| {
+                on_storey(to((at.x, at.z)), humanity_ship::moves::stands_in_storey_of(feet, at.y, humanity_ship::moves::STOREY_M))
+            }),
             Some(DestinationAnchor::NearestVolume { .. }) => self.volume(aboard, player).map(|v| on_storey(v.distance_from(player), v.on_its_storey(feet))),
         }
     }
@@ -321,12 +336,18 @@ impl DestinationDef {
 pub struct Aboard<'a> {
     pub front_door: Option<&'a FrontDoor>,
     pub places: Option<&'a ShipPlaces>,
+    pub spots: Option<&'a ShipSpots>,
 }
 
 impl<'a> Aboard<'a> {
     /// What `data` holds of them.
     pub fn of(data: &'a DataStore) -> Aboard<'a> {
-        Aboard { front_door: data.get::<FrontDoor>(FRONT_DOOR_KEY), places: data.get::<ShipPlaces>(SHIP_PLACES_KEY) }
+        Aboard { front_door: data.get::<FrontDoor>(FRONT_DOOR_KEY), places: data.get::<ShipPlaces>(SHIP_PLACES_KEY), spots: data.get::<ShipSpots>(SHIP_SPOTS_KEY) }
+    }
+
+    /// The door of their own home, else of home number 1.
+    pub fn a_home(&self) -> Option<&'a FrontDoor> {
+        self.front_door.or(self.places?.first_home.as_ref())
     }
 }
 
@@ -443,6 +464,26 @@ pub struct ShipPlaces {
     /// The ship's districts by their labels (the Concourse, a hangar bay): real places a line may
     /// name, which no way is shown to yet.
     pub districts: Vec<String>,
+    /// The gate of home number 1, the one nearest the first town hall; None on a ship with no list of homes.
+    pub first_home: Option<FrontDoor>,
+}
+
+/// Where the ship's own machines stand (data/machines/ship.ron) and the middle of each of its places, by id: ship metres, on their
+/// floor. Published with the ship's places (`publish_ship_spots`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ShipSpots(pub HashMap<String, glam::Vec3>);
+
+/// The DataStore key of the published `ShipSpots`.
+pub const SHIP_SPOTS_KEY: &str = "ship_spots";
+
+/// Publish the spots of `ship`, its machines from the rows under `data_dir`; take them away with no ship. Nobody's home is among them.
+pub fn publish_ship_spots(data: &mut DataStore, data_dir: &std::path::Path, ship: Option<&humanity_ship::ship_structure::ShipStructure>) {
+    let Some(s) = ship else { return data.remove(SHIP_SPOTS_KEY) };
+    let shared = s.zones.iter().filter(|z| z.id != humanity_ship::ship_structure::HOME_ZONE_ID && !z.is_home_pod());
+    let middle = |z: &humanity_ship::ship_structure::ShipZone| z.origin_vec() + glam::Vec3::new(z.body.width * 0.5, 0.0, z.body.depth * 0.5);
+    let places = shared.map(|z| (z.id.clone(), middle(z)));
+    let things = humanity_ship::finds::ship_things(data_dir, s).0.into_iter().map(|t| (t.id, t.at));
+    data.insert(SHIP_SPOTS_KEY, ShipSpots(places.chain(things).collect()));
 }
 
 impl ShipPlaces {
@@ -530,7 +571,7 @@ impl ShipPlaces {
         let districts = ship.districts.iter().filter(|d| !d.label.is_empty()).map(|d| d.label.clone()).collect();
         let trams = ship.trams.iter().map(|l| ship.tram_places(l).into_iter().map(label).collect()).collect();
         let tram_stops = ship.zones.iter().filter(|z| stop(z)).map(label).collect();
-        ShipPlaces { volumes, zones, joins, trams, tram_stops, districts }
+        ShipPlaces { volumes, zones, joins, trams, tram_stops, districts, first_home: first_home_of(&at) }
     }
 
     /// The volume of type `zone_type` nearest `from` (a floor point: the
@@ -608,6 +649,23 @@ pub const FRONT_DOOR_KEY: &str = "own_front_door";
 /// home (`QuestDef::needs_home`) then waits: it goes no step on and says nothing.
 pub const HOME_AWAY_KEY: &str = "own_home_away";
 
+/// The gate of home number 1 on the ship's first ring (`RingMap::in_order`), with nothing said of who lives there.
+fn first_home_of(at: &humanity_ship::zone_finder::Zones<'_>) -> Option<FrontDoor> {
+    let first = at.ship.rings.first()?.in_order().into_iter().next()?.1.to_string();
+    let plot = at.ship.plots.iter().find(|p| p.id == first)?;
+    door_by(at.ship, &at.ship.plot_door_tube_by(at, plot, None).ok()?)
+}
+
+/// The door a corridor makes where it leaves a home.
+fn door_by(ship: &humanity_ship::ship_structure::ShipStructure, g: &humanity_ship::ship_structure::CorridorGeom) -> Option<FrontDoor> {
+    let out = glam::Vec2::new(g.end_to.x - g.end_from.x, g.end_to.z - g.end_from.z).normalize_or_zero();
+    if out == glam::Vec2::ZERO {
+        return None;
+    }
+    let opens_on = ship.zones.get(g.to_zone_idx)?.label.clone();
+    Some(FrontDoor { door: (g.end_from.x, g.end_from.z), floor: g.floor_y, outward: (out.x, out.y), opens_on })
+}
+
 /// The front door of the home `ship` was assembled with: its plot's door
 /// corridor, from the home (`ShipStructure::assemble` checks that the
 /// corridor leaves through the design's door) to the zone it opens on. None
@@ -619,13 +677,7 @@ pub fn front_door_of<'a>(ship: impl Into<humanity_ship::zone_finder::Zones<'a>>)
     let ship = at.ship;
     ship.home_plot()?;
     let row = ship.corridors.iter().find(|c| c.from_zone == HOME_ZONE_ID)?;
-    let g = ship.corridor_geometry_by(&at, row).ok()?;
-    let out = glam::Vec2::new(g.end_to.x - g.end_from.x, g.end_to.z - g.end_from.z).normalize_or_zero();
-    if out == glam::Vec2::ZERO {
-        return None;
-    }
-    let opens_on = ship.zones.get(g.to_zone_idx)?.label.clone();
-    Some(FrontDoor { door: (g.end_from.x, g.end_from.z), floor: g.floor_y, outward: (out.x, out.y), opens_on })
+    door_by(ship, &ship.corridor_geometry_by(&at, row).ok()?)
 }
 
 /// Publish the player's own front door (`FRONT_DOOR_KEY`) from the ship the game runs, which does it every frame
@@ -758,12 +810,18 @@ pub fn view_event_key(view: &str) -> String {
     format!("view_{view}")
 }
 
-/// A public line sent in the chat (gui/pages/chat.rs).
-pub const ACT_CHAT: &str = "say_in_chat";
+/// A word said to somebody: a public line sent in the chat (gui/pages/chat.rs), or one of the crew spoken to (gui/talk).
+pub const ACT_HELLO: &str = "say_hello";
 /// A tram set off with the player in it (engine/trams.rs).
 pub const ACT_TRAM: &str = "ride_tram";
+/// They looked to every side of them (engine/doings.rs).
+pub const ACT_LOOK: &str = "look_round";
+/// They sat down and looked up a while (engine/doings.rs).
+pub const ACT_SKY: &str = "watch_sky";
+/// They went to a mirror to see themselves (`open_showroom`).
+pub const ACT_MIRROR: &str = "look_in_mirror";
 /// Everything a `Do` step may name.
-pub const ACTS: [&str; 2] = [ACT_CHAT, ACT_TRAM];
+pub const ACTS: [&str; 5] = [ACT_HELLO, ACT_TRAM, ACT_LOOK, ACT_SKY, ACT_MIRROR];
 
 /// The quest event one of `ACTS` reports when the player does it, read by `Do` objectives.
 pub fn do_event_key(act: &str) -> String {
@@ -966,6 +1024,12 @@ impl QuestTracker {
         if self.is_active(quest_id) {
             self.tracked = Some(quest_id.to_string());
         }
+    }
+
+    /// Nothing is done yet: a quest was given, none is finished, and each under way is on its first step. A character somebody has
+    /// only just made.
+    pub fn untouched(&self) -> bool {
+        !self.active_quests.is_empty() && self.completed_quests.is_empty() && self.active_quests.iter().all(|q| q.current_step == 0)
     }
 
     /// Whether a quest has been completed.
@@ -1390,6 +1454,7 @@ mod quest_tests {
             steps: vec![QuestStep {
                 description: String::new(),
                 objective: obj,
+                place: None,
             }],
             rewards: reward,
             xp_rewards: Vec::new(),
@@ -1532,7 +1597,7 @@ mod quest_tests {
             ],
         };
         let door = FrontDoor { door: (55.0, 139.0), floor: 0.0, outward: (1.0, 0.0), opens_on: "First Street".into() };
-        let aboard = Aboard { front_door: Some(&door), places: None };
+        let aboard = Aboard { front_door: Some(&door), ..Default::default() };
         // Where the player's eyes are, standing on the deck.
         let here = |xz: (f32, f32)| destinations_here(glam::Vec3::new(xz.0, 1.7, xz.1), &dests, aboard);
         assert!(here((30.0, 30.0)).is_empty(), "out in the open");
@@ -1588,17 +1653,17 @@ mod quest_tests {
             }],
         };
         let cabin_door = FrontDoor { door: (80.5, 89.25), floor: 0.0, outward: (-1.0, 0.0), opens_on: "Cabin Block A".into() };
-        let aboard = Aboard { front_door: Some(&cabin_door), places: Some(&places) };
+        let aboard = Aboard { front_door: Some(&cabin_door), places: Some(&places), ..Default::default() };
         let here = |xz: (f32, f32), aboard: Aboard<'_>| destinations_here(glam::Vec3::new(xz.0, 1.7, xz.1), &dests, aboard).contains("mess_hall");
         assert!(here((67.0, 22.0), aboard), "the stores' end of the mess hall is in it");
         assert!(here((80.0, 24.0), aboard), "its middle");
         assert!(here((80.0, 28.9), aboard), "within a metre of its edge");
         assert!(!here((80.0, 29.5), aboard), "a metre and a half out is not");
         assert!(!here((89.0, 774.0), aboard), "the cabin's mess hall is the Commons', not the South Commons'");
-        let guest = Aboard { front_door: None, places: Some(&places) };
+        let guest = Aboard { places: Some(&places), ..Default::default() };
         assert!(here((89.0, 774.0), guest), "a guest is sent to the one nearest where they stand");
         assert_eq!(dests.destinations[0].volume(guest, glam::Vec3::new(89.0, 1.7, 790.0)).map(|v| v.zone_in_a_sentence()), Some("the South Commons".into()));
-        assert!(!here((80.0, 24.0), Aboard { front_door: Some(&cabin_door), places: None }), "no places published, no place");
+        assert!(!here((80.0, 24.0), Aboard { front_door: Some(&cabin_door), ..Default::default() }), "no places published, no place");
 
         // THE WAY POINTS WHERE THE PLACE IS (the talk card's "Show me the way", 2026-11-12): the middle
         // of the same hall the quests resolve, on its floor; a guest's, the one nearest them; the front
@@ -1654,7 +1719,7 @@ mod quest_tests {
             ],
         };
         let door = FrontDoor { door: (55.0, 40.0), floor: 0.0, outward: (1.0, 0.0), opens_on: "The Commons".into() };
-        let aboard = Aboard { front_door: Some(&door), places: Some(&places) };
+        let aboard = Aboard { front_door: Some(&door), places: Some(&places), ..Default::default() };
         let here = |x: f32, eye_y: f32, z: f32| destinations_here(glam::Vec3::new(x, eye_y, z), &dests, aboard);
         assert!(!here(15.0, 1.7, 15.0).contains("recreation"), "the upper floor's recreation room was reached from under it");
         assert!(here(15.0, 4.7, 15.0).contains("recreation"), "on its floor");
@@ -1664,7 +1729,7 @@ mod quest_tests {
         assert!(!here(56.5, 4.7, 40.0).contains("front_door"), "the floor over the doorstep is not out of the door");
         // Nearest on the storey it is measured from.
         let halls = place("mess_hall", "mess_hall");
-        let guest = Aboard { front_door: None, places: Some(&places) };
+        let guest = Aboard { places: Some(&places), ..Default::default() };
         let nearest = |eye_y: f32| halls.volume(guest, glam::Vec3::new(45.0, eye_y, 15.0)).map(|v| v.id.clone());
         assert_eq!(nearest(1.7).as_deref(), Some("hall-down"), "on the ground floor, the hall on your floor, not the one over your head");
         assert_eq!(nearest(4.7).as_deref(), Some("hall-up"), "upstairs, the one upstairs");

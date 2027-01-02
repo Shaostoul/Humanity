@@ -51,6 +51,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         && crate::engine::world_prep::ready_to_enter(state, page_before_frame)
     {
         load_world(state);
+        crate::engine::newcomer::arrive(state);
     }
 
     // ── Unified character launcher (v0.476) ──

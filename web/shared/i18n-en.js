@@ -6282,6 +6282,8 @@ window.HOS_I18N_EN = {
     "chain_intro_learned": "Steps show up as you reach them, so nothing ahead is spoiled.",
     "chain_intro_dev": "Dev view: every quest and step, the ones not reached yet dimmed.",
     "branches": "Branches from here, in any order",
+    "show_way": "Show the way on the floor",
+    "show_way_hint": "Draws a line on the floor to the place your task names. With it off you find your own way. Leaving the line, or the task, costs you nothing.",
     "state_done": "Done",
     "state_locked": "Not unlocked yet",
     "on_hud": "Shown on your HUD",

@@ -766,6 +766,13 @@ pub(crate) fn engaged_root(lib: &CharacterLibrary, e: &Engaged, body: usize) -> 
     }
 }
 
+/// Whether the player has sat down on a seat (not while they sit down or get up).
+pub(crate) fn sits(state: &EngineState) -> bool {
+    let held = state.interact.me.filter(|e| e.phase == Phase::Hold);
+    let def = held.and_then(|e| state.animation.library()?.anchors.anchors.get(e.placed.anchor).map(|a| a.kind));
+    def == Some(AnchorKind::Sit)
+}
+
 /// One frame of the player's grant (before the walk): the phase moves on, a movement key asks to get
 /// up, the capsule is held where the engagement puts it, and when the exit has played the player
 /// stands at the approach point and walks again.

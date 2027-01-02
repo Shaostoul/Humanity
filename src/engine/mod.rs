@@ -476,6 +476,10 @@ pub mod frame_sim;
 pub mod frame_sim_requests;
 /// The doors' easing, a step of the sim every frame (increment 3; it ran inside the home's draw list).
 pub mod doors;
+/// What a person does that only the game can see, for the first tasks: looked round, sat and looked up (2027-01-02).
+pub mod doings;
+/// Somebody new in a world of their own begins on the town square, by day (2027-01-02).
+pub mod newcomer;
 /// The refuge at the foot of the home's lift: its door, its valve and its gauge (2026-12-22).
 #[cfg(feature = "native")]
 pub(crate) mod refuge;

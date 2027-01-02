@@ -458,6 +458,8 @@ pub(crate) struct EngineState {
     pub(crate) surroundings: crate::engine::surroundings::Surroundings,
     /// The picture while you come aboard a shared world (engine/arriving.rs).
     pub(crate) arriving: crate::engine::arriving::Arriving,
+    /// What the person does with their eyes, for the first tasks (engine/doings.rs).
+    pub(crate) doings: crate::engine::doings::Doings,
     /// The ship whose places the quests were told (`BuildArea::ship_rev`, None with no ship; engine/quest_hooks.rs `frame`).
     pub(crate) quest_places: Option<Option<u64>>,
     /// What the character stands on in the showroom, and the box figure that stands in when the

@@ -12,13 +12,13 @@ const SWAY_M = 0.15;
 /// Words of a home that a guest does not have: the garden, the animals, the machines.
 const OF_A_HOME = /\b(your (bed|beds|home|house|garden|greenhouse|tower|towers|hens?|animals?|feeder|drone|battery)|flowering|feeder|drone)\b/i;
 
-/// What the tree says a newcomer meets: the sentence a guest is told, the quest they are given, the least distance.
+/// What the tree says a newcomer meets: the sentence a guest is told, the quest everybody is given, the least distance.
 function treeData(repo) {
   const read = (f) => fs.readFileSync(path.join(repo, "data", f), "utf8");
   const told = JSON.parse(read("i18n/en.json")).shared_world.guest_arrival_not_open;
-  const quest = /^\s*guest_opening:\s*Some\("([^"]+)"\)/m.exec(read("homes/starts.ron"));
+  const quest = /^\s*opening:\s*Some\("([^"]+)"\)/m.exec(read("homes/starts.ron"));
   const apart = /^\s*apart_m:\s*\[([^\]]+)\]/m.exec(read("ship/newcomers.ron"));
-  if (!told || !quest || !apart) throw new Error("the tree's data has no guest sentence, guest quest or arrival distances");
+  if (!told || !quest || !apart) throw new Error("the tree's data has no guest sentence, opening quest or arrival distances");
   return { told, quest: quest[1], apart_m: Math.min(...apart[1].split(",").map(Number)) };
 }
 

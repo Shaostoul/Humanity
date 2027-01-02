@@ -88,6 +88,7 @@ fn draw_game_quests(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         return;
     }
 
+    let mut way = state.prefs.settings.quest_way;
     // The quest whose card was clicked: its chain window opens (the quest mirror builds the
     // chain next frame, `quests/chain_window.rs`).
     let mut open: Option<String> = None;
@@ -100,7 +101,7 @@ fn draw_game_quests(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.horizontal_top(|ui| {
             ui.vertical(|ui| {
                 ui.set_width(main);
-                draw_active(ui, theme, state, &mut open, &mut track);
+                draw_active(ui, theme, state, &mut open, &mut track, &mut way);
             });
             ui.add_space(gap);
             ui.vertical(|ui| {
@@ -110,9 +111,13 @@ fn draw_game_quests(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             });
         });
     } else {
-        draw_active(ui, theme, state, &mut open, &mut track);
+        draw_active(ui, theme, state, &mut open, &mut track, &mut way);
         draw_available(ui, theme, state, &mut open);
         draw_completed(ui, theme, state, &mut open);
+    }
+    if way != state.prefs.settings.quest_way {
+        state.prefs.settings.quest_way = way;
+        state.save_settings();
     }
     if open.is_some() {
         state.player.quest_chain_open = open;
@@ -129,8 +134,9 @@ fn heading(ui: &mut egui::Ui, theme: &Theme, key: &'static str) {
 }
 
 /// The quests under way, each a card: its chain, its name, "Step 2 of 8" over the step meter,
-/// the step it is on as the focus, its rewards.
-fn draw_active(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, open: &mut Option<String>, track: &mut Option<String>) {
+/// the step it is on as the focus, its rewards. Under them the switch for the line on the floor (`way`), which the tasks that
+/// send you somewhere draw.
+fn draw_active(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, open: &mut Option<String>, track: &mut Option<String>, way: &mut bool) {
     heading(ui, theme, "quests.active");
     if !state.player.quests.iter().any(|q| !q.completed) {
         widgets::card(ui, theme, |ui| {
@@ -164,6 +170,7 @@ fn draw_active(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, open: &mut Op
             });
         }
     }
+    widgets::with_hint(ui, "quests.show_way_hint", |ui| widgets::toggle(ui, theme, t("quests.show_way"), way));
     ui.add_space(theme.spacing_sm);
 }
 

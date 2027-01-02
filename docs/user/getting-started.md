@@ -254,9 +254,10 @@ Every server has a world that all its people share: one great ship, with streets
 - **Coming aboard.** You see the ship's name on a plain picture while the town round you is put up, for about 18 seconds at most.
 - **You arrive as a guest**, in the first town's square, at a glowing map of the whole ship laid in the ground. Every home is a
   small light on it. Once you have a home there, you arrive at that home instead.
-- **Your first quest is Around the Ship.** A line on the ground leads you about: look how you are, say hello in the chat, eat a
-  free meal in the mall's food hall beside the square, find the town hall, ride the tram. The quests done at home wait until you
-  have one.
+- **Your first quest is Around the Ship**, here and in a world of your own, where you begin on the same square. Look round you, see
+  yourself in the mirror, say hello, eat a free meal in the mall's food hall, sit in the garden on the town hall's roof, ride the
+  tram, and go and see a home. Nobody has to do any of it. A line on the floor shows the way; **Avatar > Quests** has the switch
+  that turns it off. The quests done at home come after it, and wait until you have one.
 - **Your name.** Only your friends see it over your head, until you choose otherwise in Settings > Safety, in the row **Your
   name in the world**. To everybody else you are "Somebody".
 - **Somebody bothers you?** Face them and press E. The card that opens has **Block** and **Report**, and both work for a person whose

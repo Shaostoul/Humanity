@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-02, a newcomer's first minutes (branch claude/first-minutes)
+
+- **A new character begins on the first town's square**, in a world of their own as on a server, at eight in the morning, with the map
+  and the ring's homes before them. Until now their own world began in their kitchen.
+- **Everybody's first quest is Around the Ship**, eight things one does in the world: look round, the mirror, hello, a free meal, the
+  garden on the town hall's roof, sit there and look up, the tram, a home. First Steps (at home) follows it.
+- **Avatar > Quests has a switch, "Show the way on the floor"**, that turns the line off.
+- Written here already: `docs/user/getting-started.md` (on a server), `docs/user/creating/quest.md`, the help topic about a shared world,
+  `docs/FEATURES.md`. Still to do: the part of `docs/user/getting-started.md` about the first ten minutes of a world of your own, if it
+  says the game begins at home or with First Steps; `docs/OVERVIEW.md` the same.
+
 ### 2027-01-01, a walk through every page, and the first mends (branch claude/page-walk)
 
 Every page of the app and the website was drawn, marked and described: docs/design/page-walk-2027-01.md. The website's Avatar, Your home,

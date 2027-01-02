@@ -94,10 +94,13 @@ ordered `steps`, item `rewards`, `xp_rewards`, `after` (what must be finished fi
 `QuestObjective` (`objectives.rs`): `Gather`, `Craft`, `Make`, `Harvest`, `Build`, `Travel`, `Talk`,
 `Eat`, `Plant`, `View`, and since 2026-11-20 `Drink`, `Keep` and `Learn` (2.10), `Cook`
 ([cooking.md](cooking.md)) and `Preserve` ([preserving.md](preserving.md)), and since 2026-12-27 `Do`
-(something the game notices by itself, one of `quests::ACTS`: a line in chat, a ride on the tram). Two
+(something the game notices by itself, one of `quests::ACTS`: a hello in chat or to one of the crew, a ride on the
+tram, and since 2027-01-02 a mirror used, a look all round and the sky watched from a seat: `engine/doings.rs`). Two
 marks came with a guest's first steps ("Around the Ship"): `needs_home` (it waits, no step done and nothing said, off the HUD and not
 offered, while the player is a guest with no home aboard) and `shows_way` (the game leads the player to
-each place a `Travel` step names, once a step: `engine/quest_hooks.rs` `show_the_way`).
+where each step is done, once a step: `engine/quest_hooks.rs` `show_the_way`). That is a `Travel` step's place, and since 2027-01-02
+any other step's `place` (`QuestStep::goes_to`), which only says where the line leads: doing it elsewhere counts as well. The player
+switches the line off beside their quests (`settings.quest_way`), and loses nothing by it.
 
 When a quest completes, `QuestSystem::tick` accepts **every** quest whose `after` names it and is now
 met, and that is not already active or done, and posts one notice: "New quests: A, B and C." A quest
@@ -132,7 +135,7 @@ player may do every branch, in any order, or none.
 ### 1.3 Chain roots are offered, not forced
 
 Each chain's first quest has `after: None`, so it sits under Available in the Avatar page's Quests
-section. The call made here: the opening (First Steps) does not auto-accept seven survival chains at
+section. The call made here: the opening (then First Steps; Around the Ship since 2027-01-02) does not auto-accept seven survival chains at
 once, which would flood the HUD in a new player's first minutes. Available is where a player meets
 them; the opening's last notice can point there.
 

@@ -1193,6 +1193,9 @@ pub struct AppConfig {
     /// anyone they trouble. Off by default. Held in GuiState as `settings.soft_flashes`.
     #[serde(default)]
     pub soft_flashes: bool,
+    /// The line on the floor to where a task sends you (engine/quest_hooks.rs). On by default. Held in GuiState as `settings.quest_way`.
+    #[serde(default = "default_true")]
+    pub quest_way: bool,
     /// Press once instead of holding (2026-12-23): one press starts any control you would hold down, and
     /// another stops it. Off by default. Held in GuiState as `settings.press_once`.
     #[serde(default)]
@@ -2125,6 +2128,7 @@ impl AppConfig {
             fp_body: state.prefs.settings.fp_body,
             reduce_motion: state.prefs.settings.reduce_motion,
             soft_flashes: state.prefs.settings.soft_flashes,
+            quest_way: state.prefs.settings.quest_way,
             press_once: state.prefs.settings.press_once,
             hear_knocks: state.prefs.settings.hear_knocks,
             camera_shake: state.prefs.settings.camera_shake,
@@ -2587,6 +2591,7 @@ impl AppConfig {
         state.prefs.settings.fp_body = self.fp_body;
         state.prefs.settings.reduce_motion = self.reduce_motion;
         state.prefs.settings.soft_flashes = self.soft_flashes;
+        state.prefs.settings.quest_way = self.quest_way;
         state.prefs.settings.press_once = self.press_once;
         state.prefs.settings.hear_knocks = self.hear_knocks;
         state.prefs.settings.camera_shake = self.camera_shake.clamp(0.0, 1.0);

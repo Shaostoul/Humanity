@@ -319,6 +319,7 @@ pub fn open_for(gs: &mut GuiState, npc: &crate::net::sync::RemoteNpc, data: &hum
     };
     let mode = gs.prefs.settings.ai_talk_mode.clone();
     gs.world_people.talk.open(&opening, &mode);
+    gs.player.quest_acts.push(humanity_systems::quests::ACT_HELLO);
 }
 
 /// A card opened for the crew member `name` as E does, with the repository's quests and places and

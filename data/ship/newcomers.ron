@@ -1,6 +1,8 @@
 // WHERE NEWCOMERS ARRIVE in a shared world while they have no home aboard: round the glowing map of the ship in the first
 // town's square, each at a random free spot of their own, turned to the map. The server picks the spot
 // (crates/humanity-ship/src/arrivals.rs); save this file in any text editor and start the server again. All lengths in metres.
+// Somebody new in a world of their own begins on the same square, at the spot and the hour `alone` says at the end of the
+// file (src/engine/newcomer.rs). Once the first of their first tasks is done, the game opens at their home.
 (
     // The place, by its id in shared_places.ron, and the open room of it they stand in.
     place: "town-centre",
@@ -22,4 +24,10 @@
 
     // How far below level they look as they arrive, in degrees, so that the map on the floor is in their view.
     look_down_deg: 14.0,
+
+    // In a world of one's own. `from_the_middle`: where they stand, metres from the map's middle (along the ship, then round
+    // the ring). The free spot nearest to it is taken and they look to the middle, so from the end of the map they see the
+    // ring rise behind it with its homes. `hour`: what the clock aboard shows as that world begins, 0 to 24 (daylight comes
+    // at 6 and goes at 19, sunline.ron). Time runs on from there.
+    alone: (from_the_middle: (0.0, -25.5), hour: 8.0),
 )

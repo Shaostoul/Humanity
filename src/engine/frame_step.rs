@@ -20,6 +20,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     crate::engine::frame_planet_walk::run(state);
     crate::engine::frame_collide_drive::run(state, f);
     crate::engine::frame_look_env::run(state);
+    crate::engine::doings::frame(state);
     crate::engine::frame_bridges::run(state);
     crate::engine::frame_bridges_npc::run(state);
     crate::engine::frame_ecs::run(state);
