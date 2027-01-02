@@ -1329,18 +1329,31 @@ impl Pipeline {
             let t = std::time::Instant::now();
             let at = |label: &'static str| atlas_label(label, atlas);
             let pbr = |label: &'static str, state: PsoState| Self::build_class_pso(&device, scene_format, &shader, &layout, label, state);
+            // One shader, several PSOs: the others wait for the first (`SAME_SHADER`).
+            let (surface, people) = (std::sync::OnceLock::new(), std::sync::OnceLock::new());
+            let surface_first = || surface.get_or_init(|| pbr(at("PBR-lite Surface Render Pipeline"), OPAQUE_STATE)).clone();
+            let people_first = || people.get_or_init(|| pbr(at("PBR-lite People Render Pipeline"), OPAQUE_STATE)).clone();
             let twins = std::thread::scope(|s| {
-                let surface_render = spawn_compile(s, "surface render (variant)", || pbr(at("PBR-lite Surface Render Pipeline"), OPAQUE_STATE));
+                let surface_render = spawn_compile(s, "surface render (variant)", surface_first);
                 let solid_render = spawn_compile(s, "solid render (variant)", || pbr(solid_label(SURFACE, atlas), OPAQUE_STATE));
                 let paved_render = spawn_compile(s, "paved render (variant)", || pbr(paved_label(atlas), OPAQUE_STATE));
                 let solid_plants = spawn_compile(s, "solid plants (variant)", || pbr(solid_label(PLANTS, atlas), OPAQUE_STATE));
-                let surface_transparent = spawn_compile(s, "surface transparent (variant)", || pbr(at("PBR-lite Surface Transparent Pipeline"), TRANSPARENT_STATE));
-                let surface_overlay = spawn_compile(s, "surface overlay (variant)", || pbr(at("PBR-lite Surface Overlay Pipeline"), OVERLAY_STATE));
+                let surface_transparent = spawn_compile(s, "surface transparent (variant)", || {
+                    surface_first();
+                    pbr(at("PBR-lite Surface Transparent Pipeline"), TRANSPARENT_STATE)
+                });
+                let surface_overlay = spawn_compile(s, "surface overlay (variant)", || {
+                    surface_first();
+                    pbr(at("PBR-lite Surface Overlay Pipeline"), OVERLAY_STATE)
+                });
                 let terrain_render = spawn_compile(s, "terrain render (variant)", || pbr(at("PBR-lite Terrain Render Pipeline"), OPAQUE_STATE));
                 let vegetation_render = spawn_compile(s, "vegetation render (variant)", || pbr(at("PBR-lite Vegetation Render Pipeline"), OPAQUE_STATE));
                 let grass_render = spawn_compile(s, "grass render (variant)", || pbr(at("PBR-lite Grass Render Pipeline"), OPAQUE_STATE));
-                let people_render = spawn_compile(s, "people render (variant)", || pbr(at("PBR-lite People Render Pipeline"), OPAQUE_STATE));
-                let people_transparent = spawn_compile(s, "people transparent (variant)", || pbr(at("PBR-lite People Transparent Pipeline"), TRANSPARENT_STATE));
+                let people_render = spawn_compile(s, "people render (variant)", people_first);
+                let people_transparent = spawn_compile(s, "people transparent (variant)", || {
+                    people_first();
+                    pbr(at("PBR-lite People Transparent Pipeline"), TRANSPARENT_STATE)
+                });
                 let patch_render = spawn_compile(s, "patch render (variant)", || Self::build_patch_render(&device, scene_format, &batch_shader, &patch_layout, atlas));
                 fn join(h: std::thread::ScopedJoinHandle<'_, wgpu::RenderPipeline>) -> wgpu::RenderPipeline {
                     h.join().unwrap_or_else(|_| panic!("a shadow atlas variant PSO compile panicked"))
@@ -2062,14 +2075,22 @@ impl Pipeline {
         // The PSOs that can read the shadow atlas compile as the variant asked for (`ATLAS_TWINS`:
         // `atlas` false is the twin with the lookups compiled out, while Room light shadows is Off).
         let at = |label: &'static str| atlas_label(label, atlas);
+        // One shader, several PSOs: the others wait for the first and find its shader compiled (`SAME_SHADER`). What they
+        // wait is not in their own time on the boot line.
+        let (surface, people, water) = (std::sync::OnceLock::new(), std::sync::OnceLock::new(), std::sync::OnceLock::new());
+        let surface_first = || surface.get_or_init(|| timed(at("PBR-lite Surface Render Pipeline"), |l| pbr(l, OPAQUE_STATE))).clone();
+        let people_first = || people.get_or_init(|| timed(at("PBR-lite People Render Pipeline"), |l| pbr(l, OPAQUE_STATE))).clone();
+        let water_first = || water.get_or_init(|| timed("PBR-lite Water Transparent Pipeline", |l| pbr(l, TRANSPARENT_STATE))).clone();
         let (psos, inline_clouds, timings) = std::thread::scope(|s| {
-            let surface_render =
-                spawn_compile(s, "PBR-lite Surface Render Pipeline", || timed(at("PBR-lite Surface Render Pipeline"), |l| pbr(l, OPAQUE_STATE)));
+            let surface_render = spawn_compile(s, "PBR-lite Surface Render Pipeline", surface_first);
             let surface_transparent = spawn_compile(s, "PBR-lite Surface Transparent Pipeline", || {
+                surface_first();
                 timed(at("PBR-lite Surface Transparent Pipeline"), |l| pbr(l, TRANSPARENT_STATE))
             });
-            let surface_overlay =
-                spawn_compile(s, "PBR-lite Surface Overlay Pipeline", || timed(at("PBR-lite Surface Overlay Pipeline"), |l| pbr(l, OVERLAY_STATE)));
+            let surface_overlay = spawn_compile(s, "PBR-lite Surface Overlay Pipeline", || {
+                surface_first();
+                timed(at("PBR-lite Surface Overlay Pipeline"), |l| pbr(l, OVERLAY_STATE))
+            });
             let terrain_render =
                 spawn_compile(s, "PBR-lite Terrain Render Pipeline", || timed(at("PBR-lite Terrain Render Pipeline"), |l| pbr(l, OPAQUE_STATE)));
             let vegetation_render =
@@ -2080,17 +2101,17 @@ impl Pipeline {
             let solid_render = spawn_compile(s, "PBR-lite Solid Render Pipeline", || timed(solid_label(SURFACE, atlas), |l| pbr(l, OPAQUE_STATE)));
             let paved_render = spawn_compile(s, "PBR-lite Paved Render Pipeline", || timed(paved_label(atlas), |l| pbr(l, OPAQUE_STATE)));
             let solid_plants = spawn_compile(s, "PBR-lite Solid Plants Pipeline", || timed(solid_label(PLANTS, atlas), |l| pbr(l, OPAQUE_STATE)));
-            let people_render =
-                spawn_compile(s, "PBR-lite People Render Pipeline", || timed(at("PBR-lite People Render Pipeline"), |l| pbr(l, OPAQUE_STATE)));
+            let people_render = spawn_compile(s, "PBR-lite People Render Pipeline", people_first);
             let people_transparent = spawn_compile(s, "PBR-lite People Transparent Pipeline", || {
+                people_first();
                 timed(at("PBR-lite People Transparent Pipeline"), |l| pbr(l, TRANSPARENT_STATE))
             });
             let hair_depth = spawn_compile(s, "PBR-lite Hair Depth Pipeline", || timed("PBR-lite Hair Depth Pipeline", |l| pbr(l, OPAQUE_STATE)));
-            let water_transparent = spawn_compile(s, "PBR-lite Water Transparent Pipeline", || {
-                timed("PBR-lite Water Transparent Pipeline", |l| pbr(l, TRANSPARENT_STATE))
+            let water_transparent = spawn_compile(s, "PBR-lite Water Transparent Pipeline", water_first);
+            let water_overlay = spawn_compile(s, "PBR-lite Water Overlay Pipeline", || {
+                water_first();
+                timed("PBR-lite Water Overlay Pipeline", |l| pbr(l, OVERLAY_STATE))
             });
-            let water_overlay =
-                spawn_compile(s, "PBR-lite Water Overlay Pipeline", || timed("PBR-lite Water Overlay Pipeline", |l| pbr(l, OVERLAY_STATE)));
             let shell_transparent = spawn_compile(s, "PBR-lite Shell Transparent Pipeline", || {
                 timed("PBR-lite Shell Transparent Pipeline", |l| pbr(l, SHELL_TRANSPARENT_STATE))
             });
@@ -2485,6 +2506,18 @@ pub const ATLAS_TWINS: &[(&str, &str)] = &[
     ("Patch Batch Render Pipeline", "Patch Batch Render Pipeline (no shadow atlas)"),
     ("PBR-lite Skinned Surface Render Pipeline", "PBR-lite Skinned Surface Render Pipeline (no shadow atlas)"),
     ("PBR-lite Single Hairs Render Pipeline", "PBR-lite Single Hairs Render Pipeline (no shadow atlas)"),
+];
+
+/// PSOs that compile the very same shader as another and differ only in how they blend and write depth: (the one, the
+/// first). wgpu keeps every shader it has compiled, but looks for it before compiling and stores it after: started at the
+/// same moment, all of them miss and compile it again (BUG-NEW-29: 179 s of 626 s added up at one start, 2027-01-01). So
+/// both builds let the first finish, and the others find its shader. `pso_same_shader_tests` derives this list.
+#[cfg_attr(not(test), allow(dead_code))]
+const SAME_SHADER: &[(&str, &str)] = &[
+    ("PBR-lite Surface Transparent Pipeline", "PBR-lite Surface Render Pipeline"),
+    ("PBR-lite Surface Overlay Pipeline", "PBR-lite Surface Render Pipeline"),
+    ("PBR-lite People Transparent Pipeline", "PBR-lite People Render Pipeline"),
+    ("PBR-lite Water Overlay Pipeline", "PBR-lite Water Transparent Pipeline"),
 ];
 
 /// The label to build for `label` in the variant `atlas`: itself with the atlas compiled in, its twin
@@ -5112,3 +5145,8 @@ mod taa_motion_tests {
         }
     }
 }
+
+// Its own file, like the renderer's other long test modules: which PSOs share one shader.
+#[cfg(test)]
+#[path = "pso_same_shader_tests.rs"]
+mod pso_same_shader_tests;
