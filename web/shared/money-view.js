@@ -12,15 +12,20 @@
 // owner's preview (/pages/server-settings-books.js). Everything an owner typed goes in as text, never as
 // markup. The styles are /shared/money-view.css; the page loads i18n.js first.
 
+import { namedLines } from './named-lines.js';
 import {
-  amountWords, byMonth, coinBars, dollars, dueFrom, group, grouped, dateString, entryCents, held, isTrade, itemCents,
-  noteFor, ordinaryMonth, parseDate, sumsByCurrency,
+  amountWords, byMonth, coinBars, dollars, dueFrom, group, grouped, dateString, entryCents, held, incomeByMonth, isTrade, itemCents,
+  noteFor, ordinaryMonth, parseDate, sumsByCurrency, sumWords,
 } from './server-books.js';
 
 /** How many bars a side shows before "Show more", how many payments a bar, and how many holdings. */
 export const BARS_AT_A_TIME = 25;
 export const PAYMENTS_AT_A_TIME = 50;
 export const HELD_AT_A_TIME = 5;
+/** And how many months the table under a chart. */
+export const MONTHS_AT_A_TIME = 24;
+/** What that table writes for a month nobody wrote anything down for; the line under the chart says so. */
+const NOTHING_WRITTEN = '\u2013';
 
 const t = (key, vars) => window.i18n.t(key, vars);
 
@@ -52,6 +57,27 @@ export function monthWords(month) {
   const d = new Date(day * 86400000);
   return t('calendar.month_year', { month: t('calendar.month_' + (d.getUTCMonth() + 1)), year: d.getUTCFullYear() });
 }
+
+/** A month of a chart, the last one saying when it was not over yet: "December 2026, so far". */
+export function monthSoFar(c, n, short) {
+  const day = parseDate(c.months[n] + '-01');
+  let month = monthWords(c.months[n]);
+  if (short && day !== null) {
+    const d = new Date(day * 86400000);
+    month = t('calendar.month_year', { month: t('calendar.month_short_' + (d.getUTCMonth() + 1)), year: d.getUTCFullYear() });
+  }
+  return c.soFar && n === c.months.length - 1 ? t('books.chart_so_far', { month }) : month;
+}
+
+/** What a line of a chart is called: its name, or how many smaller ones share it. */
+export const lineName = (l) => l.who || t('books.chart_others', { count: l.names });
+
+/** What a chart is of: "What came in each month, in dollars", or for a coin "Commission each month, in SOL". */
+export const chartWords = (book, c) => (book.coin ? t('books.chart_coin', { kinds: kindsList(c.kinds), currency: c.currency }) : t('books.chart_dollars'));
+
+/** A month pointed at: its name, then every line with what it was, or that nothing was written down. */
+export const toldWords = (c, n) => [monthSoFar(c, n), ...c.lines.map((l) => t('common.label_value',
+  { label: lineName(l), value: l.months[n] === null ? t('books.chart_nothing') : sumWords(l.months[n], c.currency) }))].join('\n');
 
 /** The one sentence that compares what comes in with what goes out, in an ordinary month. */
 export function compareWords(comesIn, goesOut) {
@@ -216,6 +242,7 @@ class Page {
       this.coinBook(card, book);
       return card;
     }
+    if (book.complete_since) card.appendChild(el('p', 'money-small', t('books.complete_since', { day: dayWords(book.complete_since) })));
     const kept = held(this.b, book.id, this.day);
     const sides = ['out', 'in'].map((way) => [way, group(this.b, book.id, way, this.day)]);
     if (!kept.length && sides.every(([, g]) => !g.bars.length)) card.appendChild(el('p', 'money-small', t('books.empty_book')));
@@ -225,7 +252,8 @@ class Page {
   }
 
   /** A coin's book, under its note: that none of it is the server's money, which wallets it counts, since
-   * when it is complete, the coin's own facts, then one bar for each kind of line and what is held. */
+   * when it is complete, the coin's own facts, what came in month by month, then one bar for each kind of
+   * line and what is held. */
   coinBook(card, book) {
     card.appendChild(el('p', '', t('books.coin_apart')));
     card.appendChild(el('p', '', t('books.covers', { covers: book.covers })));
@@ -234,6 +262,7 @@ class Page {
     const bars = coinBars(this.b, book.id);
     const kept = held(this.b, book.id, this.day);
     if (!bars.length && !kept.length) card.appendChild(el('p', 'money-small', t('books.empty_book')));
+    this.months(card, book);
     const list = `${book.id}/coin`;
     this.list(card, list, bars, BARS_AT_A_TIME, (x) => this.coinBar(book, x));
     if (kept.length) this.holdings(card, book, kept);
@@ -260,10 +289,52 @@ class Page {
     return li;
   }
 
-  /** The costs, or the income, of one book: its sums, then its bars. */
+  /** What came into a book, month by month (money_months.rs): a chart, or for a coin's book one for each
+   * currency, and its figures in a table a button opens. A single month is no chart: the bars say it. */
+  months(card, book) {
+    for (const c of incomeByMonth(this.b, book.id, Math.floor(this.p.at / 86400000))) {
+      if (c.months.length < 2) continue;
+      const key = `${book.id}/months/${c.currency}`;
+      const open = this.view.open.has(key);
+      const label = chartWords(book, c);
+      const part = el('div', 'money-months', '', el('p', 'money-small', label), namedLines({
+        label,
+        lines: c.lines.map((l) => ({ name: lineName(l), values: l.months.map((a) => (a === null ? null : Number(a))) })),
+        valueWords: (v) => sumWords(String(Number(v.toFixed(9))), c.currency),
+        under: (n) => monthSoFar(c, n, true),
+        told: (n) => toldWords(c, n),
+      }));
+      if (c.lines.some((l) => l.months.includes(null))) part.appendChild(el('p', 'money-small', t('books.chart_gap')));
+      const press = this.button(key, t(open ? 'books.chart_hide' : 'books.chart_numbers'), open ? 'books.chart_hide_hint' : 'books.chart_numbers_hint',
+        () => (open ? this.view.open.delete(key) : this.view.open.set(key, 'coming')));
+      press.setAttribute('aria-expanded', String(open));
+      part.appendChild(press);
+      if (open) this.monthTable(part, c, key);
+      card.appendChild(part);
+    }
+  }
+
+  /** A chart's figures: a row for each month, the newest first, and with more than one way what they came to
+   * together. */
+  monthTable(part, c, key) {
+    const columns = c.lines.map((l) => [lineName(l), l.months, '']);
+    // First, where a phone shows it before the table is moved sideways.
+    if (columns.length > 1) columns.unshift([t('books.chart_together'), c.together, 'together']);
+    const head = el('tr', '', '', ...[t('books.chart_month'), ...columns.map(([name]) => name)].map((name) => { const th = el('th', '', name); th.scope = 'col'; return th; }));
+    const body = el('tbody');
+    for (let n = c.months.length - 1; n >= Math.max(0, c.months.length - this.shown(key, MONTHS_AT_A_TIME)); n--) {
+      body.appendChild(el('tr', '', '', el('td', '', monthSoFar(c, n)),
+        ...columns.map(([, months, cls]) => (months[n] === null ? el('td', 'none', NOTHING_WRITTEN) : el('td', cls, sumWords(months[n], c.currency))))));
+    }
+    part.appendChild(el('div', 'data-table-wrap', '', el('table', 'data-table', '', el('thead', '', '', head), body)));
+    this.more(part, key, c.months.length, MONTHS_AT_A_TIME);
+  }
+
+  /** The costs, or the income, of one book: its sums, what came in month by month, then its bars. */
   side(card, book, way, g) {
     card.appendChild(el('h4', '', t(way === 'out' ? 'books.costs' : 'books.income')));
     card.appendChild(el('p', 'money-small', sumsWords(g.month, g.total, g.bars.some((x) => x.entries.length))));
+    if (way === 'in') this.months(card, book);
     this.list(card, `${book.id}/${way}`, g.bars, BARS_AT_A_TIME, (x) => this.company(book, way, g, x));
   }
 

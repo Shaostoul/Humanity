@@ -62,7 +62,7 @@
     music: {
       music_role_pad: [], music_role_bass: [], music_role_drone: [], music_role_choir: [], music_role_bells: [], music_role_melody: [], music_role_percussion: [], music_role_texture: [],
     },
-    // Maps and charts (charts.rs). The website draws the first alone: the price in web/shared/candle-chart.css.
+    // Maps and charts (charts.rs): the lines of web/shared/named-lines.js. The first is a price over time too (candle-chart.css).
     charts: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => ['chart_' + n, ['chart-' + n]])),
     maps: {
       map_space: ['map-space'], map_orbit_planet: ['map-orbit-planet'], map_orbit_moon: ['map-orbit-moon'], map_orbit_minor: ['map-orbit-minor'],
@@ -103,7 +103,7 @@
   };
   /** These have their variables, and no page asks for them yet: a row for one would change nothing a person
    *  sees (scripts/tests/theme-share-web.test.js keeps the list true). */
-  const unseen = ['chart_2', 'chart_3', 'chart_4', 'chart_5', 'chart_6', 'chart_7', 'chart_8', 'map_orbit_moon', 'group_row_hover', 'list_row_bg', 'list_row_alt_bg', 'row_height', 'header_height', 'button_height', 'input_height', 'map_orbit_width', 'sidebar_width', 'modal_width', 'realm_corner_size'];
+  const unseen = ['map_orbit_moon', 'group_row_hover', 'list_row_bg', 'list_row_alt_bg', 'row_height', 'header_height', 'button_height', 'input_height', 'map_orbit_width', 'sidebar_width', 'modal_width', 'realm_corner_size'];
   /** How many times the value a variable is. */
   const TIMES = { 'space-2xl': 1.5, 'space-3xl': 2 };
 

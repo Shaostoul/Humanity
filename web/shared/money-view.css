@@ -46,3 +46,37 @@
 .money-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-sm); }
 .money-quiet, .money-list .past, .money-list .past .money-strong { color: var(--text-secondary); }
 @media (forced-colors: active) { .money-bar { border: 1px solid; } }
+
+/* What came in, month by month (named-lines.js): the lines in the theme's eight chart colours, every word in the
+   page's own inks. Its table is list-views.css's .data-table, the amounts to the right. */
+.named-lines { position: relative; margin: var(--space-xs) 0; font-size: var(--text-sm); touch-action: pan-y; }
+.named-lines svg { display: block; }
+.named-lines .plot { fill: color-mix(in srgb, var(--text) 8%, transparent); }
+.named-lines .across { stroke: color-mix(in srgb, var(--text-muted) 30%, transparent); }
+.named-lines .lead { stroke: color-mix(in srgb, var(--text-muted) 60%, transparent); }
+.named-lines .pointed { stroke: var(--text-secondary); }
+.named-lines text { fill: var(--text-muted); dominant-baseline: central; }
+.named-lines .scale { text-anchor: end; }
+.named-lines .under { text-anchor: middle; }
+.named-lines .name { fill: var(--text); }
+.named-line { --line-color: var(--chart-1); }
+.named-line.l2 { --line-color: var(--chart-2); }
+.named-line.l3 { --line-color: var(--chart-3); }
+.named-line.l4 { --line-color: var(--chart-4); }
+.named-line.l5 { --line-color: var(--chart-5); }
+.named-line.l6 { --line-color: var(--chart-6); }
+.named-line.l7 { --line-color: var(--chart-7); }
+.named-line.l8 { --line-color: var(--chart-8); }
+.named-line.line { fill: none; stroke: var(--line-color); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.named-line .mark { fill: var(--line-color); }
+.named-line .rim { fill: var(--bg-card); }
+.named-lines-told {
+  position: absolute; top: var(--space-md); z-index: 1; padding: var(--space-xs) var(--space-sm); width: max-content; max-width: 100%; box-sizing: border-box;
+  border: var(--line); border-radius: var(--radius); background: var(--bg-secondary); color: var(--text); white-space: pre-line; overflow-wrap: anywhere; pointer-events: none;
+}
+.money-months { margin: var(--space-sm) 0; }
+.money-months .hos-button { margin-top: var(--space-xs); }
+.money-months .data-table-wrap { margin: var(--space-xs) 0; }
+.money-months .data-table :is(th, td):not(:first-child) { text-align: right; }
+.money-months .data-table .together { color: var(--text-strong); }
+.money-months .data-table .none { color: var(--text-secondary); }

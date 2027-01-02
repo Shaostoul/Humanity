@@ -553,3 +553,6 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2027-01-01, for the Claude Duet and Grok: a price over time as candles or a line (docs/FEATURES.md; docs/design/price-chart.md). New to translate: `chart` (49 lines) and
   `theme_page.charts.price`, `price_note`, `price_of` in `data/i18n/en.json`, and `coin_check.past` (6 lines): the chart stands in "Check a coin" on the Donate page.
   The help topic of the Donate page says so already; a guide that tells of "Check a coin" may name the chart.
+- 2027-01-01, for the Claude Duet and Grok: the Money part shows what came in month by month (docs/design/money-page.md, "Month by month"). New to translate: the twelve
+  `books.chart_*` lines in `data/i18n/en.json`; `books_admin.complete_since_hint` says more than it did, since every book asks for that day now. Guides that say only a coin's
+  book can say "everything is listed since" can say every book.

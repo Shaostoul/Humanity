@@ -6717,6 +6717,26 @@ fn snapshot_donate_editor() {
     }
 }
 
+/// What came in, month by month (2027-01-01, pages/money_months.rs), with the made-up year of
+/// scripts/tests/fixtures/income-by-month-v1.json: on a computer, and on a phone with the first
+/// table open.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_money_months() {
+    use crate::gui::pages::money::{tests::show_sample_year, Step};
+    let page = |open: bool| {
+        move |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+            show_sample_year(state);
+            if open {
+                state.governance.books.view.set("town/months/USD", Step::Coming);
+            }
+            crate::gui::pages::donate::draw(ctx, theme, state);
+        }
+    };
+    render_page_png("money_months", 1280, 3600, page(false));
+    render_page_png("money_months_phone", 412, 8000, page(true));
+}
+
 /// The Donate page's Money part (2026-12-22, pages/money.rs) and its editor, with the invented books of
 /// scripts/tests/fixtures/server-books-v1.json: the closed bars, one bar opened to its payments with a
 /// corrected line and one with two kinds of income, the same at a phone's width, and the owner's editor with
