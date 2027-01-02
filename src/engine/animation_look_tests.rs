@@ -3198,3 +3198,67 @@ fn an_outfit_is_drawn_as_top_and_legs() {
     }
     assert!(split >= 9, "{split} outfits of two colours");
 }
+
+#[test]
+fn try_the_folds() {
+    let lib = read_library(&repo_data()).unwrap();
+    let bi = body_index(&lib, "female");
+    let names = &lib.look.as_ref().unwrap().shared.region_names;
+    let regions = &lib.look.as_ref().unwrap().shared.regions;
+    let say = |lib: &CharacterLibrary, what: &str, d: &std::collections::BTreeMap<String, f32>| {
+        let b = &lib.bodies[bi];
+        let base = b.base.as_ref().unwrap();
+        let m = build(lib, bi, d, &[], true, true);
+        let mut g0 = 0;
+        let mut out = Vec::new();
+        for (pi, q) in b.model.primitives.iter().enumerate() {
+            for t in q.indices.chunks_exact(3) {
+                let made: Vec<Vec3> = t.iter().map(|&k| Vec3::from(q.vertices[k as usize].position)).collect();
+                let now: Vec<Vec3> = t.iter().map(|&k| Vec3::from(m.model.primitives[pi].vertices[k as usize].position)).collect();
+                let n = |p: &[Vec3]| (p[1] - p[0]).cross(p[2] - p[0]).normalize_or_zero();
+                let d = n(&made).dot(n(&now));
+                if d < 0.0 {
+                    let of: Vec<String> = t.iter().map(|&k| base.sole(g0 + k as usize).map_or("none".into(), |v| format!("{v} {}", regions.get(v as usize).and_then(|&r| names.get(r as usize)).map_or("?", |s| s.as_str())))).collect();
+                    out.push(format!("{pi} {of:?} at {:.4?} now {:.4?} side {:.1} mm turned {d:.2}", made[0], now[0], made[0].distance(made[1]) * 1e3));
+                }
+            }
+            g0 += q.vertices.len();
+        }
+        eprintln!("TRY {what}: {} turned", out.len());
+        for o in out.iter().take(8) {
+            eprintln!("TRY    {o}");
+        }
+    };
+    let all = face_details(-1.0);
+    say(&lib, "as shipped", &all);
+    let mut no_fine = lib.clone();
+    no_fine.look.as_mut().unwrap().finer.passes = 0;
+    say(&no_fine, "without finer points", &all);
+    let mut no_bones = lib.clone();
+    no_bones.bodies.iter_mut().for_each(|b| b.bones.clear());
+    say(&no_bones, "without bones and cords", &all);
+    for k in all.keys() {
+        let mut d = all.clone();
+        d.remove(k);
+        say(&lib, &format!("without {k}"), &d);
+    }
+    panic!("a trial");
+}
+
+#[test]
+fn try_the_points() {
+    let lib = read_library(&repo_data()).unwrap();
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        let suit: Vec<usize> = lib.look.as_ref().unwrap().garments.iter().position(|g| g.def.id == if choice == "male" { "swim_shorts" } else { "swimsuit" }).into_iter().collect();
+        let count = |lib: &CharacterLibrary, d: &std::collections::BTreeMap<String, f32>, w: &[usize]| build(lib, bi, d, w, true, true).model.vertex_count();
+        let mut more = lib.clone();
+        more.look.as_mut().unwrap().finer.most_points = 1_000_000;
+        for d in [Default::default(), [("breast_larger".to_string(), 1.0)].into()] {
+            eprintln!("TRY points {choice} {d:?}: body {}, bare {} of {}, in swimwear {} of {}", b.model.vertex_count(), count(&lib, &d, &[]), count(&more, &d, &[]), count(&lib, &d, &suit), count(&more, &d, &suit));
+        }
+    }
+    eprintln!("TRY room {:?}", lib.largest_own_mesh());
+    panic!("a trial");
+}
