@@ -411,6 +411,7 @@ fn everything_at_once() -> Grown {
 
 /// HOWEVER MANY CORES LIST THE LAWNS, AND WHEREVER THEIR WALKS ARE CUT, THE LIST IS THE SAME TO THE BYTE: every blade, flower, visitor and
 /// petal, each once and in the same order, from three spots of a place that has all of them.
+/// Seen red 2027-01-01 with the last row of each piece left out.
 #[test]
 fn the_lawns_are_the_same_however_many_list_them() {
     let g = everything_at_once();

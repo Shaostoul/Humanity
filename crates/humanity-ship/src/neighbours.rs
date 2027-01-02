@@ -846,6 +846,7 @@ mod tests {
     /// where you are, the few nearest parks and commons, and an open plot however far; the rest are copies. Nobody having said
     /// where you are, that is your own plot. Down the ring they are the twelve there, with your own home, and not
     /// one of those round it.
+    /// Seen red 2027-01-01 with the nearest not sorted out.
     #[test]
     fn which_homes_stand_whole() {
         let stands = |ship: &ShipStructure| -> BTreeSet<String> { ship.standing_neighbours().iter().map(|p| p.id.clone()).collect() };
@@ -883,6 +884,7 @@ mod tests {
     /// THE NEAREST ARE FOUND WITHOUT READING EVERY PLOT'S NAME, and they are the same ones in the same order: held against sorting all
     /// of them, from spots all over both ends of the ring, with few, none and more asked for than there are, and with an open home far off.
     /// Every picture asks which homes stand (engine/plot_copies.rs).
+    /// Seen red 2027-01-01 with the nearest not sorted out.
     #[test]
     fn neighbours_the_nearest_are_the_same_ones_however_they_are_found() {
         use crate::home_cells::Stand;

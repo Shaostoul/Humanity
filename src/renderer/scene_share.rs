@@ -677,6 +677,7 @@ mod tests {
 
     /// WHAT IS ALIKE AND SIDE BY SIDE IS ONE DRAW, AND NOTHING ELSE IS: every thing of a long mixed row is drawn once, with its own
     /// numbers, and a draw ends only where the next thing is another, or its numbers are not the next ones, or are not bound with these.
+    /// Seen red 2027-01-01 with a block of rows one row too long.
     #[test]
     fn what_is_alike_goes_to_the_card_together() {
         let rows = pipeline::OBJECT_ROWS;
@@ -713,6 +714,7 @@ mod tests {
 
     /// The shader and the processor mean the same things' numbers: as many bound at once, each instance tells its own row (`row_told`),
     /// the first is nought all through, and the weakest card lets a shader see them all.
+    /// Seen red 2027-01-01 with the row's sign turned round.
     #[test]
     fn a_things_row_is_the_same_to_the_card() {
         let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl"));

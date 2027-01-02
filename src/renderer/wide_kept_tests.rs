@@ -8,6 +8,7 @@ fn fresh(under: Vec3) -> Mat4 {
 }
 
 /// Drawn for one picture in four, and looked up in all four from where things stood, while the ship goes on and turns under you.
+/// Seen red 2027-01-01 with the kept view looked up as if the ship stood still.
 #[test]
 fn the_wide_view_is_drawn_every_fourth_picture_and_stays_on_the_ship() {
     let mut kept = WideKept::default();
@@ -33,6 +34,7 @@ fn the_wide_view_is_drawn_every_fourth_picture_and_stays_on_the_ship() {
 }
 
 /// Set down elsewhere, lit from elsewhere, at another level, in a new atlas, with the pin or with reuse off: drawn at once.
+/// Seen red 2027-01-01 with `AWAY_M` at 6 km.
 #[test]
 fn the_wide_view_is_drawn_at_once_when_it_would_be_wrong() {
     let home = (Quat::IDENTITY, Vec3::ZERO);
@@ -53,6 +55,7 @@ fn the_wide_view_is_drawn_at_once_when_it_would_be_wrong() {
 }
 
 /// Its corner of the second layer holds no lamp's map, on every level that has a wide view.
+/// Seen red 2027-01-01 with the lamps' slots in plain rows.
 #[test]
 fn no_lamps_map_lies_under_the_wide_view() {
     let mut looked = 0;

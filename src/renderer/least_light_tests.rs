@@ -7,6 +7,7 @@ fn least_at(nits: f32, look: &Look) -> f32 {
 }
 
 /// By day a lamp's shadows end where nobody could see them, and where its light is seen they go as far as ever.
+/// Seen red 2027-01-01 with the picture's lift forgotten.
 #[test]
 fn a_lamps_shadows_end_sooner_by_day_and_nowhere_else() {
     let look = Look::read();
@@ -24,6 +25,7 @@ fn a_lamps_shadows_end_sooner_by_day_and_nowhere_else() {
 }
 
 /// An eye that settles, or trembles a little, leaves every lamp's reach as it is; one that opens gets its shadows back at once.
+/// Seen red 2027-01-01 with `SLACK` at 0.
 #[test]
 fn the_least_light_goes_in_steps_with_slack() {
     let mut l = LeastLight::default();
