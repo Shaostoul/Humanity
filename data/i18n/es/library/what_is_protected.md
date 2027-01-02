@@ -1,17 +1,18 @@
-<!-- made_from f4c908 top -->
+<!-- made_from 322dd8 top -->
 # Qué está protegido y qué no
 
 *Comprobado con el código de la app, y con la configuración de united-humanity.us, el 9
 de diciembre de 2026; lo que se quita de las fotos y los videos, otra vez el 23 de
-diciembre de 2026; los bloqueos, las amistades, cuánto tiempo guardan mensajes las salas y la
-copia de una casa, otra vez el 26 de diciembre de 2026. La versión larga es [Cómo está hecha tu
+diciembre de 2026; los bloqueos, las amistades, cuánto tiempo guardan mensajes las salas y la copia de una
+casa, otra vez el 26 de diciembre de 2026; quién puede entrar a una casa en el juego, el 31 de diciembre
+de 2026. La versión larga es [Cómo está hecha tu
 privacidad](/library#how-your-privacy-is-built).*
 
 Esta página es para cualquier persona nueva en HumanityOS. Dice, en palabras sencillas,
 qué mantiene privado la app, qué no, y qué no puede proteger nadie por ti. Donde la
 verdad es incómoda, lo dice.
 
-<!-- made_from 2cf006 What is kept private -->
+<!-- made_from da46ac What is kept private -->
 ## Qué se mantiene privado
 
 - **Tus mensajes directos y tus chats de grupo están cifrados.** Tu teléfono o tu
@@ -41,6 +42,15 @@ verdad es incómoda, lo dice.
   quién puede comunicarse contigo en Configuración, Seguridad en la app, o con el botón
   Seguridad que está debajo de tu nombre en el chat del sitio web. Dos personas que se siguen
   una a la otra son amistades de inmediato, sin que nadie tenga que aceptar nada.
+- **En el juego, las personas desconocidas no ven tu nombre.** Tus amistades lo ven encima de tu
+  cabeza; para el resto de la gente eres “Alguien”. La fila “Tu nombre en el mundo”, en el mismo
+  lugar, hace que no lo vea nadie, o que lo vea cualquiera.
+- **Tu casa en el juego está cerrada hasta que tú la abras.** En Hogar, en la página Tu casa,
+  eliges quién puede entrar: nadie, tus amistades o cualquiera. Entonces el servidor guarda una
+  copia de tus habitaciones para mostrárselas, sin tu nombre, sin lo que hay en tus armarios y sin
+  las habitaciones que dejas cerradas. Si solo algunas personas pueden entrar, la copia está
+  cifrada para ellas y el servidor no puede leerla. Se elimina cuando cierras tu casa. Si la
+  abres, la gente sabrá que esa casa es tuya.
 - **A quien bloqueas se queda bloqueado, en todos tus dispositivos.** No ves nada más de esa
   persona, y no se le avisa. También la bloquean todos los dispositivos que usas con la misma
   frase de recuperación, incluso uno que configures más adelante. Para eso, tus servidores
@@ -70,7 +80,7 @@ verdad es incómoda, lo dice.
   recorrer la copia, también alguien a quien bloqueaste. Mientras la configuración protegida está
   activada (Configuración, Seguridad), ninguna copia de una casa sale del dispositivo.
 
-<!-- made_from dc5088 What is not private -->
+<!-- made_from c04080 What is not private -->
 ## Qué no es privado
 
 - **Las salas no están cifradas.** Las personas que administran un servidor pueden leer todos
@@ -102,7 +112,8 @@ verdad es incómoda, lo dice.
   que los escribió, o la persona que inició el grupo, borra su cuenta ahí.
 - **Un reporte de error se ve.** Cualquiera puede leer lo que dice un reporte de error. Quién lo
   envió, y la página y el navegador desde los que llegó, solo lo pueden ver los admins y el equipo
-  de moderación del servidor.
+  de moderación del servidor. Un reporte de que el juego se detuvo no lleva ningún nombre, y la app te
+  muestra todo su texto antes de que lo envíes.
 
 <!-- made_from f4d1b5 Your recovery phrase is your account -->
 ## Tu frase de recuperación es tu cuenta

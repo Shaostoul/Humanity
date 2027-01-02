@@ -8311,8 +8311,9 @@ fn snapshot_library_things_phone_entry() {
 // snapshot_votes is a hand-written test above (needs injected proposal
 // state to show the real feed; the bare macro version rendered an empty page).
 
-/// Check a coin open on the Donate page with a whole report below it, on a wide window and on a phone,
-/// each as tall as the page is then: the report kept for the tests (tests/fixtures/coins/reports/).
+/// Check a coin open on the Donate page with a whole report below it, as tall as the page is then: the
+/// report kept for the tests (tests/fixtures/coins/reports/). On a phone that part alone, because the whole
+/// page with it is taller than a picture may be (8192 dots).
 fn check_a_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
         let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests/fixtures/coins/reports").join(report);
@@ -8320,7 +8321,11 @@ fn check_a_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
         state.market.coin_check.address = report.address.clone();
         state.market.coin_check.told = Some(Ok(report));
         crate::gui::pages::coin_check::open(ctx, state); // told already, so nobody is asked
-        crate::gui::pages::donate::draw(ctx, theme, state);
+        if phone {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::coin_check::section(ui, theme, state)));
+        } else {
+            crate::gui::pages::donate::draw(ctx, theme, state);
+        }
     };
     if phone {
         render_page_png_covered(name, px.0, px.1, 200.0, PHONE_BARS, frame);
