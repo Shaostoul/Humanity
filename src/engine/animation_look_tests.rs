@@ -1100,13 +1100,15 @@ fn no_skin_comes_through_the_swimwear() {
     let strong: std::collections::BTreeMap<String, f32> = look.recipe.value_ids().into_iter().map(|id| (id, 1.0)).collect();
     let large: std::collections::BTreeMap<String, f32> = ["breast_size", "hip_horiz", "stomach_navel_out"].into_iter().map(|id| (id.to_string(), 1.0)).collect();
     let (mut fails, mut red) = (Vec::new(), 0usize);
+    for mm in [7.0_f32, 8.0, 9.0, 10.0, 11.0, 12.5, 14.0] {
+    humanity_animation::look::TUCK_TRY.store(((mm - 3.0) / 12.0 * 1000.0) as u32, std::sync::atomic::Ordering::Relaxed);
     for (choice, suit) in [("female", "swimsuit"), ("male", "swim_shorts")] {
         let bi = body_index(&lib, choice);
         let b = &lib.bodies[bi];
         let worn = garments(&lib, &[suit]);
         for (who, detail, heavy) in [("as made", &Default::default(), 0.5), ("strong", &strong, 0.5), ("large", &large, 1.0)] {
             let shape = b.shape_for(1.0, &|k| (k == "weight").then_some(heavy)).0;
-            for (far, times, covers) in [("near", 1.0, true), ("far", 0.0, true), ("covers off", 0.0, false)] {
+            for (far, times, covers) in [("near", 1.0, true), ("far", 0.0, true)] {
                 let asked = humanity_animation::finer::Asked { times, room: usize::MAX };
                 let inputs = PersonInputs { shape: &shape, detail, garments: &worn, plates: &[], covers, soles: true, finer: asked };
                 let m = build_person(b, b.base.as_ref().unwrap(), look, &lib.humanoid, &inputs, look_key(bi, &inputs));
@@ -1208,7 +1210,7 @@ fn no_skin_comes_through_the_swimwear() {
                         }
                     }
                     if covers {
-                        eprintln!("{choice} {who} {far} {clip_id} @{t}: {out} places, the worst {:.1} mm at {:.2?}; {:.1} mm in an armpit", worst.0 * 1000.0, worst.1, folds * 1000.0);
+                        if out > 0 || folds > 0.003 { eprintln!("TRY {mm} mm {choice} {who} {far} {clip_id} @{t}: {out} places, the worst {:.1} mm at {:.2?}; {:.1} mm in an armpit", worst.0 * 1000.0, worst.1, folds * 1000.0); }
                         if out > 0 || folds > 0.005 {
                             fails.push(format!("{choice} {who} {far} {clip_id} at {t} s: {out} places of the skin through {suit}, the worst {:.1} mm at {:.2?}; in an armpit {:.1} mm", worst.0 * 1000.0, worst.1, folds * 1000.0));
                         }
@@ -1219,8 +1221,13 @@ fn no_skin_comes_through_the_swimwear() {
             }
         }
     }
-    assert!(red > 100, "the red arm (covers off) should show skin through the swimwear, found {red}");
+    }
+    eprintln!("TRY end {red} {}", fails.len());
+    panic!("a trial");
+    #[allow(unreachable_code)]
+    { assert!(red > 100, "the red arm (covers off) should show skin through the swimwear, found {red}");
     assert!(fails.is_empty(), "{fails:#?}");
+    }
 }
 
 /// How much of a person one sees straight through, in square centimetres: where, seen from twelve sides, the

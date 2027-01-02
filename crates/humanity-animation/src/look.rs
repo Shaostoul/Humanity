@@ -1027,6 +1027,8 @@ const TROUSERS_UNDER: [(f32, f32); 2] = [(1.0, 2.0), (0.75, 3.0)];
 /// skin is rounded between its points; with 6 a neckline still did in a climb. Less or more of it lets more through since the skin goes with
 /// the cloth's bones too (`GoesWith`; measured 2027-01-01 at 3, 4, 5, 7, 9 and 11 mm).
 const TUCKED: f32 = 5.0 / 12.0;
+/// TRIAL ONLY: that share in thousandths, 0 for `TUCKED`.
+pub static TUCK_TRY: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
 /// Beside a hem of swimwear the skin goes with the cloth's bones this far out of it, less and less, metres.
 const GOES_WITH_M: f32 = 0.012;
@@ -1861,7 +1863,8 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
                     });
                 }
                 if tucked[vi] {
-                    near.insert(vi as u32, TUCKED);
+                    let t = TUCK_TRY.load(std::sync::atomic::Ordering::Relaxed);
+                    near.insert(vi as u32, if t == 0 { TUCKED } else { t as f32 / 1000.0 });
                 }
             }
             lay_under(&mut skin_at, &skin_tris, &skin_n, &near, &tight);
