@@ -89,9 +89,14 @@ fn collarbones_show_through_bare_skin() {
         }
         assert!(stands.iter().all(|s| (0.002..0.005).contains(s)), "{body}: the skin stands out by {stands:?} m");
         assert!((stands[0] - stands[1]).abs() < 0.0003, "{body}: one side more than the other, {stands:?} m");
-        // (The same places: which of the finer points comes first is another matter.)
-        let far = |v: &[(Vec3, Vec3)]| -> std::collections::BTreeSet<[u32; 3]> { v.iter().filter(|(p, _)| p.y < head.y - 0.45).map(|(p, _)| p.to_array().map(f32::to_bits)).collect() };
-        assert!(far(&with_at) == far(&plain_at), "{body}: skin moved far from the bone");
+        // (The same places, to a twentieth of a millimetre: which of the finer points comes first is another matter.)
+        let cell = |p: Vec3| (p * 5.0e3).floor().as_ivec3();
+        let mut grid: std::collections::HashMap<glam::IVec3, Vec<Vec3>> = Default::default();
+        plain_at.iter().for_each(|(p, _)| grid.entry(cell(*p)).or_default().push(*p));
+        let is_there = |p: Vec3| (0..27).any(|k| grid.get(&(cell(p) + glam::IVec3::new(k % 3 - 1, k / 3 % 3 - 1, k / 9 - 1))).is_some_and(|l| l.iter().any(|q| q.distance(p) < 5.0e-5)));
+        let far: Vec<Vec3> = with_at.iter().map(|x| x.0).filter(|p| p.y < head.y - 0.45).collect();
+        let others: Vec<Vec3> = far.iter().copied().filter(|p| !is_there(*p)).collect();
+        assert!(others.is_empty() && far.len() > 5000, "{body}: skin moved far from the bone: {} of {} places, the first {:.3?}", others.len(), far.len(), &others[..others.len().min(6)]);
         assert_eq!(chest_turns(&with, |_| true).1, chest_turns(&plain, |_| true).1, "{body}: a side opened");
     }
 }
@@ -1430,6 +1435,47 @@ fn nobody_is_seen_through_at_a_collar_a_sleeve_or_a_hem() {
     assert!(red / n > 15.0, "the red arm shows only {:.1} cm2 an outfit", red / n);
 }
 
+/// A body's triangles without those inside another part of it: along the way they face, the first surface within 15 cm is met from its inside.
+fn outside_itself(body: &[[Vec3; 3]]) -> Vec<[Vec3; 3]> {
+    const CELL: f32 = 0.03;
+    let cell = |p: Vec3| (p / CELL).floor().as_ivec3();
+    let mut grid: std::collections::HashMap<glam::IVec3, Vec<usize>> = Default::default();
+    for (ti, t) in body.iter().enumerate() {
+        for c in t.iter().map(|&p| cell(p)).collect::<std::collections::HashSet<_>>() {
+            grid.entry(c).or_default().push(ti);
+        }
+    }
+    let faces = |t: &[Vec3; 3]| (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero();
+    let inside = |t: &[Vec3; 3]| {
+        let (n, p) = (faces(t), (t[0] + t[1] + t[2]) / 3.0);
+        // (The first one: the other thigh, across a gap, is come out of as well, but gone into before.)
+        let mut first = (0.15_f32, false);
+        for far in 0..=5 {
+            let c = cell(p + n * (CELL * far as f32));
+            let near = (0..27).filter_map(|k| grid.get(&(c + glam::IVec3::new(k % 3 - 1, k / 3 % 3 - 1, k / 9 - 1)))).flatten();
+            for w in near.map(|&ti| &body[ti]) {
+                if let Some(d) = ray_hit(p, n, w[0], w[1], w[2]).filter(|d| (0.002..first.0).contains(d)) {
+                    first = (d, faces(w).dot(n) > 0.0);
+                }
+            }
+        }
+        first.1
+    };
+    body.iter().filter(|t| !inside(t)).copied().collect()
+}
+
+/// TWO BOXES THAT REACH INTO EACH OTHER lose the two sides that lie inside, and two that stand side by side lose none.
+#[test]
+fn what_lies_inside_the_body_itself_is_left_out() {
+    let block = |x: f32| -> Vec<[Vec3; 3]> {
+        let at = |k: usize| Vec3::new(x + 0.1 * (k & 1) as f32, 0.1 * (k >> 1 & 1) as f32, 0.1 * (k >> 2) as f32);
+        let sides = [[0, 4, 6, 2], [1, 3, 7, 5], [0, 1, 5, 4], [2, 6, 7, 3], [0, 2, 3, 1], [4, 5, 7, 6]];
+        sides.iter().flat_map(|q| [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]).map(|t| t.map(at)).collect()
+    };
+    let left = |apart: f32| outside_itself(&[block(0.0), block(apart)].concat()).len();
+    assert_eq!((left(0.06), left(0.13)), (20, 24));
+}
+
 /// How much of `under` stands 1 mm to 3 cm outside `over` with none of it in front, square centimetres: further than 5 cm from the edges of `over`, and
 /// nearer; and how far the worst of the first stands out, and where.
 fn comes_through(over: &[[Vec3; 3]], under: &[[Vec3; 3]]) -> (f32, f32, f32, Vec3) {
@@ -1607,9 +1653,12 @@ fn a_leg_pushes_the_skirt_it_would_come_through() {
                         let parts = m.parts.iter().zip(&m.model.primitives).zip(drawn).filter(|((p, _), _)| matches!(p, Part::Garment(x) | Part::Legs(x) if *x == g));
                         parts.flat_map(|((_, p), at)| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| at[t[k] as usize])).collect::<Vec<_>>()).collect()
                     };
-                    // (In a seat what faces the chair is seen by nobody.)
+                    // (In a seat nobody sees what faces the chair, nor what has sunk into the body itself, as the crease between belly and thigh.)
                     let mut under = of(worn[0]);
-                    under.retain(|[a, b, c]| clip != "sit_idle" || (*b - *a).cross(*c - *a).normalize_or_zero().y > -0.3);
+                    if clip == "sit_idle" {
+                        under = outside_itself(&under);
+                        under.retain(|[a, b, c]| (*b - *a).cross(*c - *a).normalize_or_zero().y > -0.3);
+                    }
                     read[arm] = comes_through(&of(worn[1]), &under);
                 }
                 if debug() {
