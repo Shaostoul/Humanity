@@ -1,5 +1,3 @@
-use egui::{Pos2, Rect, Vec2};
-
 use super::*;
 use humanity_core::person::Person;
 use crate::gui::screen_surface::find_text_in_shapes;
@@ -30,8 +28,16 @@ fn ada() -> Person {
     Person { who: "c0de".into(), name: Some("Ada".into()), ..Default::default() }
 }
 
-/// Ada's card, for somebody with a hammer in the hand and twelve beads in the backpack.
+/// Ada's card with what one could give her open, for somebody with a hammer in the hand and twelve beads in the backpack.
 fn adas() -> (egui::Context, Theme, GuiState) {
+    let (ctx, theme, mut gs) = met();
+    gs.world.giving.person.as_mut().unwrap().choosing = true;
+    frame(&ctx, &theme, &mut gs, Vec::new());
+    (ctx, theme, gs)
+}
+
+/// Ada's card as it opens.
+fn met() -> (egui::Context, Theme, GuiState) {
     let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
@@ -83,6 +89,7 @@ fn it_closes_and_nothing_is_held_out() {
     let (ctx, theme, mut gs) = adas();
     click(&ctx, &theme, &mut gs, "Beads");
     assert!(gs.world.giving.person.is_some(), "a click on the card leaves it");
+    let (ctx, theme, mut gs) = met();
     click(&ctx, &theme, &mut gs, t("giving.card.close"));
     assert!(gs.world.giving.person.is_none() && gs.world.giving.ask.is_none());
     let (ctx, theme, mut gs) = adas();
@@ -103,11 +110,12 @@ fn somebody_can_be_blocked_and_reported_from_it() {
     let (keys, me) = crate::engine::block::tests::identity(145);
     let who = "0c".repeat(16);
     let nameless = || {
-        let (ctx, theme, mut gs) = adas();
+        let (ctx, theme, mut gs) = met();
         gs.profile.profile_public_key = me.clone();
         gs.chat.block_list = Some(BlockList::in_temp(&keys, &me, "card"));
         gs.world.giving.person.as_mut().unwrap().person = Person { who: who.clone(), ..Default::default() };
-        assert!(find_text_in_shapes(&frame(&ctx, &theme, &mut gs, Vec::new()).shapes, t("person.somebody")).is_some());
+        let out = frame(&ctx, &theme, &mut gs, Vec::new());
+        assert!(find_text_in_shapes(&out.shapes, t("person.somebody")).is_some() && find_text_in_shapes(&out.shapes, t("giving.card.nameless")).is_some());
         (ctx, theme, gs)
     };
     let is_blocked = |gs: &GuiState| {
@@ -133,14 +141,14 @@ fn a_moderator_finds_on_a_visitors_card_what_to_do() {
     let on_card = |gs: &mut GuiState, ctx: &egui::Context, theme: &Theme, words: &str| find_text_in_shapes(&frame(ctx, theme, gs, Vec::new()).shapes, words).is_some();
     let what = tf("visitors.on_card", &[("name", &"Ada")]);
     for (visitor, role, says, acts) in [(true, "mod", true, true), (true, "", true, false), (false, "admin", false, false)] {
-        let (ctx, theme, mut gs) = adas();
+        let (ctx, theme, mut gs) = met();
         gs.world.giving.person.as_mut().unwrap().person.visitor = visitor;
         gs.profile.profile_public_key = "me".into();
         gs.chat.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: role.into(), status: String::new() });
         assert_eq!((on_card(&mut gs, &ctx, &theme, &what), on_card(&mut gs, &ctx, &theme, t("visitors.send_out"))), (says, acts), "visitor {visitor}, role {role:?}");
     }
     for (action, button) in [("members.visitor_mute", "visitors.mute"), ("members.visitor_send_out", "visitors.send_out"), ("members.visitor_keep_out", "visitors.keep_out")] {
-        let (ctx, theme, mut gs) = adas();
+        let (ctx, theme, mut gs) = met();
         gs.world.giving.person.as_mut().unwrap().person.visitor = true;
         gs.profile.profile_public_key = "me".into();
         let (client, _sent) = crate::net::ws_client::WsClient::recording();
@@ -150,6 +158,74 @@ fn a_moderator_finds_on_a_visitors_card_what_to_do() {
         click(&ctx, &theme, &mut gs, t(button));
         assert_eq!(gs.servers.admin_console.asked, Some(vec![(action.to_string(), serde_json::json!({ "who": "c0de" }), None)]));
     }
+}
+
+/// IT OPENS WITH WHO THEY ARE and four things to do, and nothing of what one carries. "Give something" turns it over, Back turns it back.
+#[test]
+fn it_opens_with_who_they_are_and_the_things_only_behind_give() {
+    let (ctx, theme, mut gs) = met();
+    let seen = |gs: &mut GuiState, words: &str| find_text_in_shapes(&frame(&ctx, &theme, gs, Vec::new()).shapes, words).is_some();
+    let does = ["giving.card.hello", "giving.card.give_some", "chat.block", "chat.report"];
+    let faces = |gs: &mut GuiState| (does.iter().filter(|w| seen(gs, t(w))).count(), ["hammer", "Beads"].iter().filter(|w| seen(gs, w)).count());
+    assert_eq!(faces(&mut gs), (4, 0));
+    click(&ctx, &theme, &mut gs, t("giving.card.give_some"));
+    assert_eq!(faces(&mut gs), (0, 2));
+    click(&ctx, &theme, &mut gs, t("onboarding.back"));
+    assert_eq!(faces(&mut gs), (4, 0));
+    assert!(gs.world.giving.ask.is_none());
+}
+
+/// WHO THEY ARE HERE: whoever looks after the server, and a friend, are said to be that. Somebody of whom neither is true is not.
+#[test]
+fn it_says_who_looks_after_the_server_and_who_is_a_friend() {
+    let (ctx, theme, mut gs) = met();
+    let said = |gs: &mut GuiState| {
+        let role = crate::gui::widgets::role_badge::of(&theme, &[], "mod").expect("a moderator has a badge").words;
+        let out = frame(&ctx, &theme, gs, Vec::new());
+        [role.as_str(), t("giving.card.friend"), t("giving.card.nameless")].map(|w| find_text_in_shapes(&out.shapes, w).is_some())
+    };
+    assert_eq!(said(&mut gs), [false; 3]);
+    gs.world.giving.person.as_mut().unwrap().person.key = Some("ada".into());
+    gs.chat.chat_users.push(crate::gui::ChatUser { name: "Ada".into(), public_key: "ada".into(), role: "mod".into(), status: String::new() });
+    gs.chat.chat_following_keys.insert("ada".into());
+    assert_eq!(said(&mut gs), [true, false, false], "following them alone does not make a friend");
+    gs.chat.chat_followers.insert("ada".into());
+    assert_eq!(said(&mut gs), [true, true, false]);
+}
+
+/// SAY HELLO opens the chat with a hello in its box, and sends nothing. It goes to a public channel, never into a private conversation
+/// that was left open, and never over something already typed.
+#[test]
+fn a_hello_is_written_in_public_and_not_sent() {
+    let main = humanity_protocol::chat_access::MAIN_CHANNEL;
+    let hello = tf("giving.card.hello_to", &[("name", &"Ada")]);
+    for (at, typed, goes_to, holds) in [("garden", "", "garden", hello.as_str()), ("dm:b0b", "", main, hello.as_str()), ("dm:b0b", "See you", "dm:b0b", "See you")] {
+        let (ctx, theme, mut gs) = met();
+        let (client, sent) = crate::net::ws_client::WsClient::recording();
+        (gs.chat.ws_client, gs.chat.chat_active_channel, gs.chat.chat_input) = (Some(client), at.into(), typed.into());
+        click(&ctx, &theme, &mut gs, t("giving.card.hello"));
+        assert_eq!((gs.chat.chat_active_channel.as_str(), gs.chat.chat_input.as_str()), (goes_to, holds), "in {at}");
+        assert!(gs.chat.chat_input_active && gs.world.giving.person.is_none() && sent.try_recv().is_err());
+    }
+}
+
+/// IT STANDS BESIDE THE PERSON, never over them: on the side with more room, and whole in the window. Where neither side has room, at the
+/// foot of the window, under their face.
+#[test]
+fn it_stands_beside_the_person() {
+    let window = Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 720.0)).shrink(AWAY);
+    let size = Vec2::new(WIDTH + 2.0 * INSIDE, 300.0);
+    let card = |window: Rect, left: f32, right: f32, top: f32| Rect::from_min_size(place(window, size, Some(Stands { left, right, top })), size);
+    for (left, right, top, on_right) in [(0.45, 0.55, 0.3, true), (0.1, 0.2, 0.1, true), (0.7, 0.85, 0.4, false), (0.5, 0.6, 0.9, false), (0.3, 0.4, -0.2, true)] {
+        let c = card(window, left, right, top);
+        let (from, to) = (egui::lerp(window.x_range(), left), egui::lerp(window.x_range(), right));
+        assert!(window.contains_rect(c), "{c:?} is not whole in {window:?}");
+        assert_eq!((c.left() > to, c.right() < from), (on_right, !on_right), "the person from {from} to {to}, the card {c:?}");
+    }
+    let phone = Rect::from_min_size(Pos2::ZERO, Vec2::new(480.0, 915.0)).shrink(AWAY);
+    let c = card(phone, 0.3, 0.7, 0.3);
+    assert!((c.bottom() - phone.bottom()).abs() < 0.5 && phone.contains_rect(c), "{c:?} at the foot of {phone:?}");
+    assert_eq!(place(window, size, None).y, window.bottom() - size.y, "somebody out of view");
 }
 
 /// WITH NOTHING ON THEM it says so, and there is no Give.

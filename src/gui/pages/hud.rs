@@ -1450,7 +1450,7 @@ fn truncate_chars(s: &str, max: usize) -> String {
 
 /// Project a world point to screen pixels (wgpu NDC: x,y in [-1,1] y-up, z in [0,1]).
 /// Returns None when the point is at/behind the camera or outside the depth range.
-fn world_to_screen(world: Vec3, view_proj: Mat4, screen: Rect) -> Option<Pos2> {
+pub(crate) fn world_to_screen(world: Vec3, view_proj: Mat4, screen: Rect) -> Option<Pos2> {
     let clip = view_proj * world.extend(1.0);
     if clip.w <= 0.0001 {
         return None;

@@ -10325,13 +10325,23 @@ window.HOS_I18N_EN = {
     "back": "{{items}} is back in your backpack.",
     "brought_home": "Nobody picked up {{items}}. It is in your home storage.",
     "card": {
+      "back_hint": "Back to this person's card.",
       "block_hint": "You no longer see them or what they put down, and you hear nothing from them. They are not told. Undo it in Settings > Safety.",
       "close": "Close",
       "close_hint": "Closes this card. Walking away closes it too.",
+      "friend": "Your friend.",
       "give": "Give",
       "give_hint": "You hold it out to them. If they do not take it within a minute, it is back in your backpack.",
+      "give_some": "Give something",
+      "give_some_hint": "Shows what you carry, to choose something for them.",
+      "hello": "Say hello",
+      "hello_all": "Hello!",
+      "hello_hint": "Opens the chat with a hello in it. Press Enter to send it, or change it first.",
+      "hello_to": "Hello {{name}}!",
       "in_hand": "in your hand",
       "intro": "Give {{name}} something you carry. It is free: they take it, or you get it back.",
+      "moderators": "For moderators",
+      "nameless": "They do not show their name.",
       "nothing": "You carry nothing you could give.",
       "report_hint": "Tells the people who look after this server. They can see who it is, even when you cannot."
     },
@@ -10382,7 +10392,7 @@ window.HOS_I18N_EN = {
     "why_too_far": "you are too far from there.",
     "why_too_many": "too many things lie about there already.",
     "why_visitor": "you are a visitor here, and that is for people this server has verified.",
-    "with": "[{{key}}] Give something to {{name}}"
+    "with": "[{{key}}] Say hello to {{name}}, or give them something"
   },
   "giving_admin": {
     "add_line": "Add a cost",

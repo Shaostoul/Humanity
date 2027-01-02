@@ -1264,17 +1264,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
         && !state.identity.passphrase_needed;
 
     if let Some(id) = switch_to {
-        state.chat.chat_active_channel = id.clone();
-        state.chat.chat_reply_to = None; // a reply belongs to the conversation it was started in
-        // Full switch, mirroring the Chat page (v0.779): CLEAR the shared
-        // message vec so the re-fetched history doesn't append older messages
-        // after newer live ones (nothing re-sorts on this path), and clear the
-        // channel's unread dot like opening it on the Chat page does.
-        state.chat.chat_messages.clear();
-        state.chat.history_fetched = false;
-        if let Some(c) = state.chat.chat_channels.iter_mut().find(|c| c.id == id) {
-            c.unread = false;
-        }
+        switch_channel(state, id);
     }
     if let Some(key) = open_dm {
         // SAME open path as the Chat page's DM row click (draw_dm_section):
@@ -1791,6 +1781,37 @@ fn section_header(ui: &mut egui::Ui, theme: &Theme, label: &str, collapsed: bool
 fn draw_click_to_load(ui: &mut egui::Ui, theme: &Theme, row_bg: Color32, indent: f32, host: &str) -> bool {
     let first = tf("chat.page.picture_ask", &[("host", &host)]);
     attach_view::draw_ask_box(ui, theme, row_bg, indent, &first, &tf("chat.page.picture_ask_why", &[("host", &host)]))
+}
+
+/// The panel in the world goes to the public channel `id`.
+fn switch_channel(state: &mut GuiState, id: String) {
+    state.chat.chat_reply_to = None; // a reply belongs to the conversation it was started in
+    // Full switch, mirroring the Chat page (v0.779): CLEAR the shared
+    // message vec so the re-fetched history doesn't append older messages
+    // after newer live ones (nothing re-sorts on this path), and clear the
+    // channel's unread dot like opening it on the Chat page does.
+    state.chat.chat_messages.clear();
+    state.chat.history_fetched = false;
+    if let Some(c) = state.chat.chat_channels.iter_mut().find(|c| c.id == id) {
+        c.unread = false;
+    }
+    state.chat.chat_active_channel = id;
+}
+
+/// The panel in the world opens with `words` in its box, for the person to send or to change: in a public channel, never in a private
+/// conversation left open. Something already typed there stays as it is, where it is.
+pub(crate) fn open_in_world_with(state: &mut GuiState, words: String) {
+    state.chat.chat_input_active = true;
+    state.chat.chat_input_focus_pending = true;
+    if !state.chat.chat_input.trim().is_empty() {
+        return;
+    }
+    let at = &state.chat.chat_active_channel;
+    if ["dm:", "p2pgroup:", "group:"].iter().any(|private| at.starts_with(private)) {
+        switch_channel(state, humanity_protocol::chat_access::MAIN_CHANNEL.to_string());
+    }
+    state.shell.ingame_chat_mode = crate::gui::IngameChatMode::Channels;
+    state.chat.chat_input = words;
 }
 
 /// Get the viewer's own role by matching their public key in the user list.
