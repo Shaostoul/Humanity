@@ -1,5 +1,5 @@
 //! DOES A TRANSLATION FIT? (2026-12-25, with the Spanish.) A line in Spanish is about a quarter longer
-//! than in English, and with the text at Settings > Basics > Font Size 200% that pushes buttons off the
+//! than in English, and with the text at Settings > Look and language > Font Size 200% that pushes buttons off the
 //! side and breaks words over two lines. Each page is drawn as the app draws it, in English and in the
 //! other language, in a window of 2560 x 1440 and of 1920 x 1080 at 200% (1280 and 960 points wide), and
 //! very tall, so that all of a page that scrolls is looked at. What was painted is read back for five

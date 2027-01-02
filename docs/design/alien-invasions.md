@@ -1331,7 +1331,7 @@ and its lines of `data/effects_when.ron` to them. The welding of a broken door p
 is hit asks the same count of flashes (`src/renderer/flash_guard.rs`) before it gets lighter.
 
 **Nobody has listened to the sounds yet.** They were made from numbers and checked by measurement alone: how loud,
-how long, how deep. Each can be turned up or down, or heard, in Settings > Audio > Sound levels.
+how long, how deep. Each can be turned up or down, or heard, in Settings > Sound > Sound levels.
 
 It needs one thing from the sound engine: game sounds have no place in the world yet
 ([audio-engine.md](audio-engine.md) section 6), so until that is built the side a blow came from is shown

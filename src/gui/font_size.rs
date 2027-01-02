@@ -1,4 +1,4 @@
-//! The "Size of everything" setting (Settings > Basics, and Theme > Text): ONE scale for the whole desktop app (BUG-225).
+//! The "Size of everything" setting (Settings > Look and language, and Theme > Text): ONE scale for the whole desktop app (BUG-225).
 //!
 //! `settings.font_size` is a percent of the app's designed size, from 100 to 200 (WCAG 1.4.4,
 //! "resize text", asks that text can reach 200% with nothing lost). It is egui's ZOOM FACTOR on
@@ -136,7 +136,7 @@ pub fn before_frame(ctx: &Context, input: &mut RawInput, percent: &mut f32, keys
     (*percent - before).abs() > f32::EPSILON
 }
 
-/// The size of everything row of Settings > Basics and Theme > Text: its words, a slider from 100% to 200%, the value as a
+/// The size of everything row of Settings > Look and language and Theme > Text: its words, a slider from 100% to 200%, the value as a
 /// percent, and the row's plain-language hint. Returns true when the setting changed, for the
 /// caller to save. The size is kept back while the pointer is held (see the module notes).
 pub fn setting_row(ui: &mut egui::Ui, theme: &Theme, percent: &mut f32) -> bool {

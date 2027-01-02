@@ -144,9 +144,13 @@
     .p-line { fill: none; stroke-linecap: round; stroke-linejoin: round; } .p-border { stroke: var(--border); } .p-ink-line { stroke: var(--section); } .p-strong-line { stroke: var(--text-strong, var(--text)); } .p-quiet-line { stroke: var(--text-muted); } .p-on-line { stroke: var(--text-on-accent); }
     .p-shield { fill: color-mix(in srgb, var(--section) 22%, transparent); stroke: var(--section); stroke-linejoin: round; }
     /* The sections of the part that is open, side by side (the app's view_toggle). */
-    #settings-sections { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; margin: 0 0 var(--space-md); border: 1px solid var(--border); border-radius: var(--pill-radius); background: var(--bg-secondary); overflow: hidden; }
+    #settings-sections { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; margin: 0 0 var(--space-md); border: var(--line); border-radius: var(--pill-radius); background: var(--bg-secondary); overflow: hidden; }
     #settings-sections > .s-nav { width: auto; margin: 0; padding: 0 14px; border-radius: 0; font-size: var(--text-sm); color: var(--text-secondary); }
     #settings-sections > .s-nav.active { background: var(--accent); box-shadow: none; color: var(--text-on-accent); animation: none; }
+    #size-sample { position: absolute; top: 100%; left: 0; z-index: calc(var(--z-page) + 1); margin: 0; padding: var(--space-sm) var(--space-md); white-space: nowrap; pointer-events: none; background: var(--bg-card); border: var(--line); border-radius: var(--radius); }
+    .setting-row > .hos-marked-slider { flex: 0 1 380px; }
+    .setting-row > .hos-sound-meter { width: 200px; height: 16px; }
+
     /* Each section: its name is the page's already, or lit in the row; what it is for, when somebody asks. */
     #settings-main { padding: 0; overflow: visible; max-width: none; }
     #settings-main > .settings-section.active { padding: 0; border: 0; background: none; }
@@ -556,7 +560,7 @@
     </nav>
   <div id="settings-main" class="s-main">
 
-    <!-- The everyday choices (2026-12-23), as the app's Settings > Basics. How it all looks is the Theme page's
+    <!-- The everyday choices (2026-12-23), as the app's Settings > Look and language. How it all looks is the Theme page's
          (pages/theme.html, docs/design/theme-page.md): this section leads to it and keeps the size of everything, and
          Accessibility keeps Reduce Motion, for the people who look for them here first. -->
     <section class="settings-section" id="sec-basics">
@@ -572,11 +576,7 @@
             <strong id="lbl-font-size" data-i18n="settings.font_size">Size of everything</strong>
             <span data-i18n="theme_page.web.font_size_hint">How large everything on the website is: words, buttons and the space between them. 100% is the size it comes in.</span>
           </div>
-          <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" class="hos-slider" id="pref-sizePercent" aria-labelledby="lbl-font-size" min="100" max="200" step="10" value="100"
-              data-on-input="saveTextSize()">
-            <span id="font-size-val" class="setting-value">100%</span>
-          </div>
+          <div class="hos-marked-slider" data-say="lively.percent"><input type="range" class="hos-slider" id="pref-sizePercent" aria-labelledby="lbl-font-size" min="100" max="200" step="5" value="100" data-on-input="sampleSize(this)" data-on-change="saveSize()"><datalist><option value="100"></option><option value="125"></option><option value="150"></option><option value="175"></option><option value="200"></option></datalist><p id="size-sample" hidden data-i18n="settings.font_size_sample">This is how big the words will be.</p></div>
         </div>
         <div class="setting-row">
           <div class="setting-label">
@@ -593,7 +593,7 @@
           <div class="setting-label">
             <span data-i18n="settings.language_by_ai">AI translated these words, and no native speaker has checked them all. If a line reads wrong, tell us on the Bugs page: the words you see, and better ones.</span>
           </div>
-          <a class="btn btn-secondary" href="/bugs" data-i18n="settings.language_correct" data-i18n-tip="settings.language_correct_hint" data-tip-desc="Opens the Bugs page, where you can send a line that reads wrong and better words for it.">Correct a translation</a>
+          <a class="hos-button secondary" href="/bugs" data-i18n="settings.language_correct" data-i18n-tip="settings.language_correct_hint" data-tip-desc="Opens the Bugs page, where you can send a line that reads wrong and better words for it.">Correct a translation</a>
         </div>
       </div>
 
@@ -975,7 +975,7 @@
         </div>
       </div>
 
-      <h2 class="settings-group-title" data-i18n="settings.audio.voice">Voice</h2>
+      <h2 class="settings-group-title" data-i18n="settings.audio.voice">Your microphone and calls</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
@@ -1275,61 +1275,58 @@
     <section class="settings-section" id="sec-audiovideo">
       <h1 data-i18n="settings.web.av.title">Audio &amp; Video</h1>
       <p class="section-desc" data-i18n="settings.web.av.desc">Choose your camera, microphone, and speakers. Test them here before joining a voice channel.</p>
-      <p class="section-desc" id="av-names-hint" style="display:none" data-i18n="settings.web.av.names_hint">Your browser shows device names only after you allow this page to use them. Press Test Mic or Preview below and the browser asks first; nothing is asked when you open this page.</p>
-
-      <h2 class="settings-group-title" data-i18n="settings.web.av.mic">Microphone</h2>
-        <div class="settings-group hos-card">
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.web.av.mic_device">Input Device</strong>
-            <span data-i18n="settings.web.av.mic_device_hint">Which microphone to use</span>
-          </div>
-          <select class="hos-select" id="pref-mic-device" data-on-change="savePref()">
-            <option value="" data-i18n="settings.web.av.system_default">System Default</option>
-          </select>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.web.av.mic_level">Input Level</strong>
-            <span data-i18n="settings.web.av.mic_level_hint">Visual meter showing mic volume right now</span>
-          </div>
-          <div style="flex:1;max-width:200px;height:8px;background:var(--bg-input);border-radius:4px;overflow:hidden;">
-            <div id="mic-level-bar" style="width:0%;height:100%;background:var(--success);transition:width 0.1s;border-radius:4px;"></div>
-          </div>
-          <button data-on-click="testMic()" style="background:var(--set-btn-bg);border:var(--line-edge) var(--line-style) var(--text-muted);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:5px;cursor:pointer;font-size:0.8rem;" id="mic-test-btn" data-i18n="settings.web.av.mic_test">Test Mic</button>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.web.av.mic_gain">Input Gain</strong>
-            <span data-i18n="settings.web.av.mic_gain_hint">Boost or reduce your mic volume</span>
-          </div>
-          <input type="range" class="hos-slider" id="pref-mic-gain" min="0" max="200" value="100" data-on-input="savePref()">
-          <span id="mic-gain-label" style="font-size:0.8rem;color:var(--text-muted);min-width:36px;text-align:right;">100%</span>
-        </div>
-      </div>
+      <p class="section-desc" id="av-names-hint" style="display:none" data-i18n="settings.web.av.names_hint">Your browser gives the names of your devices only after you let this page use them. Press Start or Preview and it asks you first. Opening this page asks for nothing.</p>
 
       <h2 class="settings-group-title" data-i18n="settings.web.av.speaker">Speaker</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong data-i18n="settings.web.av.speaker_device">Output Device</strong>
+            <strong id="lbl-loud" data-i18n="settings.audio.master">Everything</strong>
+            <span data-i18n="settings.web.av.speaker_volume_hint">Master volume for all incoming audio</span>
+          </div>
+          <div class="hos-dial" data-say="lively.percent"><input type="range" id="pref-speaker-vol" aria-labelledby="lbl-loud" min="0" max="100" step="1" value="100" data-on-input="savePref()"><output></output></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-label">
+            <strong id="lbl-speaker" data-i18n="settings.audio.output">Speakers or headphones</strong>
             <span data-i18n="settings.web.av.speaker_device_hint">Which speaker or headphones to use</span>
           </div>
-          <select class="hos-select" id="pref-speaker-device" data-on-change="savePref()">
+          <select class="hos-select" id="pref-speaker-device" aria-labelledby="lbl-speaker" data-on-change="savePref()">
+            <option value="" data-i18n="settings.web.av.system_default">System Default</option>
+          </select>
+        </div>
+      </div>
+
+      <h2 class="settings-group-title" data-i18n="settings.audio.voice">Your microphone and calls</h2>
+        <div class="settings-group hos-card">
+        <div class="setting-row">
+          <div class="setting-label">
+            <strong id="lbl-mic" data-i18n="settings.audio.input">Microphone</strong>
+            <span data-i18n="settings.web.av.mic_device_hint">Which microphone to use</span>
+          </div>
+          <select data-kept="humanity-preferred-mic" class="hos-select" id="pref-mic-device" aria-labelledby="lbl-mic" data-on-change="saveDevice(this)">
             <option value="" data-i18n="settings.web.av.system_default">System Default</option>
           </select>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong data-i18n="settings.web.av.speaker_volume">Output Volume</strong>
-            <span data-i18n="settings.web.av.speaker_volume_hint">Master volume for all incoming audio</span>
+            <strong id="lbl-mic-test" data-i18n="settings.audio.test">Try your microphone</strong>
+            <span data-i18n="settings.web.av.mic_level_hint">Press Start and say something: the bars move with your voice.</span>
           </div>
-          <input type="range" class="hos-slider" id="pref-speaker-vol" min="0" max="100" value="100" data-on-input="savePref()">
-          <span id="speaker-vol-label" style="font-size:0.8rem;color:var(--text-muted);min-width:36px;text-align:right;">100%</span>
+          <button type="button" class="hos-button secondary" data-on-click="testMic()" id="mic-test-btn" aria-describedby="lbl-mic-test" data-i18n="settings.audio.test_start">Start</button>
+          <canvas class="hos-sound-meter" id="mic-level" role="img" data-i18n-aria-label="settings.audio.test_level_hint" aria-label="Moves with your voice while you try your microphone."></canvas>
+        </div>
+        <div class="setting-row">
+          <div class="setting-label">
+            <strong id="lbl-mic-gain" data-i18n="settings.audio.gain">How loud others hear you</strong>
+            <span data-i18n="settings.audio.gain_desc">100 % is your microphone as it is. Turn it up if people say you are quiet, and down if your voice crackles.</span>
+          </div>
+          <input type="range" class="hos-slider" id="pref-mic-gain" aria-labelledby="lbl-mic-gain" min="0" max="200" value="100" data-on-input="savePref()">
+          <span id="mic-gain-label" class="setting-value">100%</span>
         </div>
       </div>
 
-      <!-- What volume a video starts at (2026-11-06): the desktop app's Settings > Audio > Videos.
+      <!-- What volume a video starts at (2026-11-06): the desktop app's Settings > Sound > Videos.
            Kept in this browser; /shared/video-volume.js gives each video on the chat and Media
            pages its start volume. -->
       <h2 class="settings-group-title" data-i18n="settings.videos">Videos</h2>
@@ -1356,7 +1353,7 @@
         <p class="section-desc" data-i18n="settings.video_flashes_web_note">A video that flashes quickly plays on here, only darker, until it is calm again. Up to three flashes can come through in the first second each time it starts to flash quickly. A moving picture that flashes stands still. You cannot turn this off, because fast flashing can cause seizures. It does not make every video safe: stripes and patterns can cause seizures too, and this does not stop them. A video from another site that this page may not read is not checked at all.</p>
       </div>
 
-      <!-- Sound levels (2026-11-06): the desktop app's Settings > Audio > Sound levels, for the only
+      <!-- Sound levels (2026-11-06): the desktop app's Settings > Sound > Sound levels, for the only
            sounds this website plays, the notification sounds of data/notifications/notifications.json.
            Kept in this browser; /shared/sound-levels.js draws the rows and plays each sound at its
            level (the chat's chat-notify.js too). -->
@@ -1368,7 +1365,7 @@
           <div class="setting-label">
             <span data-i18n="sound_levels.reset_all_hint">Puts every sound back to 0 dB, the level the app plays it at on its own.</span>
           </div>
-          <button type="button" class="btn btn-secondary" id="sound-levels-reset-all" data-i18n="sound_levels.reset_all" data-i18n-tip="sound_levels.reset_all_hint" data-tip-desc="Puts every sound back to 0 dB, the level the app plays it at on its own.">Reset all</button>
+          <button type="button" class="hos-button secondary" id="sound-levels-reset-all" data-i18n="sound_levels.reset_all" data-i18n-tip="sound_levels.reset_all_hint" data-tip-desc="Puts every sound back to 0 dB, the level the app plays it at on its own.">Reset all</button>
         </div>
       </div>
 
@@ -1382,7 +1379,7 @@
           <div class="setting-label">
             <span data-i18n="settings.music.choose_hint">Opens the Music page, the one place that chooses what plays: let the game choose, or your own genre, mood and seed. This section sets only how the music sounds.</span>
           </div>
-          <a class="btn btn-secondary" href="/music" id="music-choose" data-i18n="settings.music.choose" data-i18n-tip="settings.music.choose_hint" data-tip-desc="Opens the Music page, the one place that chooses what plays: let the game choose, or your own genre, mood and seed. This section sets only how the music sounds.">Choose the music</a>
+          <a class="hos-button secondary" href="/music" id="music-choose" data-i18n="settings.music.choose" data-i18n-tip="settings.music.choose_hint" data-tip-desc="Opens the Music page, the one place that chooses what plays: let the game choose, or your own genre, mood and seed. This section sets only how the music sounds.">Choose the music</a>
         </div>
       </div>
 
@@ -1390,10 +1387,10 @@
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong data-i18n="settings.web.av.camera_device">Camera Device</strong>
+            <strong id="lbl-camera" data-i18n="settings.web.av.camera_device">Camera Device</strong>
             <span data-i18n="settings.web.av.camera_device_hint">Which webcam to use</span>
           </div>
-          <select class="hos-select" id="pref-camera-device" data-on-change="savePref()">
+          <select class="hos-select" id="pref-camera-device" data-kept="humanity-preferred-camera" aria-labelledby="lbl-camera" data-on-change="saveDevice(this)">
             <option value="" data-i18n="settings.web.av.system_default">System Default</option>
           </select>
         </div>
@@ -1414,7 +1411,7 @@
             <strong data-i18n="settings.web.av.camera_preview">Camera Preview</strong>
             <span data-i18n="settings.web.av.camera_preview_hint">Check how you look before going live</span>
           </div>
-          <button data-on-click="toggleCameraPreview()" id="cam-preview-btn" style="background:var(--set-btn-bg);border:var(--line-edge) var(--line-style) var(--text-muted);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:5px;cursor:pointer;font-size:0.8rem;" data-i18n="notes.preview">Preview</button>
+          <button type="button" class="hos-button secondary" data-on-click="toggleCameraPreview()" id="cam-preview-btn" data-i18n="notes.preview">Preview</button>
         </div>
       </div>
       <video id="settings-cam-preview" autoplay muted playsinline style="display:none;width:100%;max-width:320px;border-radius:8px;margin-top:var(--space-md);border:var(--line);"></video>
@@ -1987,11 +1984,11 @@
 <script src="/shared/kept-files.js?v=2"></script>
 <script src="/shared/notify-rules.js"></script>
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
-<script src="/shared/sound-levels.js?v=2"></script>
+<script src="/shared/sound-levels.js?v=2027010133"></script>
 <script src="/shared/widgets.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2027010131"></script>
+<script src="/pages/settings-app.js?v=2027010133"></script>
 <script src="/shared/lively.js?v=1"></script>
-<script src="/pages/settings-front.js?v=2027010131"></script>
+<script src="/pages/settings-front.js?v=2027010133"></script>
 <script src="/pages/settings-find.js?v=2027010131"></script>
 </body>
 </html>

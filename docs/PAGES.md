@@ -375,4 +375,4 @@ here as the canonical grouping reference rather than duplicated.
 | **Settings** | `nav_settings` (gray) | Account, Basics, Notifications, Wallet, Audio, Graphics, Controls, Privacy, Data, Updates, Server Admin |
 | **Dev** | `nav_dev` (amber) | Bugs, Testing, Performance, Dev, Planet Tuner (the Dev tab, 2026-10-20), Claude (2026-10-22) |
 
-Dev visibility is gated by `theme.nav_dev_visible` (default `true` during the development period; toggle in Settings > Basics > Developer mode). At v1.0 the default flips to `false` and only shows when the operator opts in.
+Dev visibility is gated by `theme.nav_dev_visible` (default `true` during the development period; toggle in Settings > Look and language > Developer mode). At v1.0 the default flips to `false` and only shows when the operator opts in.

@@ -77,7 +77,7 @@ HumanityOS (native top menu, from data/gui/navigation.json)
 |   |- Home              -> Your home page (your things; power, water and air; the machines' controls)
 |   |- Workshop          -> Workshop page (making things, 2026-12-24: Your workshop | The colony's laboratory)
 |   |- Colony            -> Colony page (the mothership and Earth)
-|- Dev            -> Dev page (listed, with its pages but Bugs, while Settings > Basics > Developer mode is on)
+|- Dev            -> Dev page (listed, with its pages but Bugs, while Settings > Look and language > Developer mode is on)
 |   |- Bugs              -> Bug report page
 |   |- Testing           -> Testing page
 |   |- Performance | Planet Tuner | Claude | Journal | AI   (parts of the Dev page)

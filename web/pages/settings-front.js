@@ -42,15 +42,16 @@
   }
 
   /** The line under a picture's name. */
-  function standing(id, f) {
-    switch (id) {
+  function standing(g, f) {
+    switch (g.id) {
       case 'sound': return say('settings.front.loud', { percent: Math.round(f.loud * 100) });
       case 'look': return say('settings.front.size', { percent: f.size, language: f.language });
       case 'notifications': return f.quiet ? say('settings.front.quiet', f.quiet) : say('settings.front.never_quiet');
-      case 'privacy': return f.privacy;
+      case 'privacy': if (f.privacy) return f.privacy; break;
       case 'account': return f.name || say('settings.front.no_name');
-      default: return '';
     }
+    // Nothing set to tell of: what is behind it, so "Settings > AI" in a help text is found at a look.
+    return g.web.length > 1 ? g.web.map((id) => navs[ids.indexOf(id)].textContent.trim()).join(', ') : '';
   }
 
   // ── The drawings: the app's, on a ground 100 high round its middle (front.rs paint) ──
@@ -137,7 +138,7 @@
       pic.append(svg);
       const name = document.createElement('strong'), note = document.createElement('small');
       name.textContent = say(g.name);
-      note.textContent = standing(g.id, f);
+      note.textContent = standing(g, f);
       card.append(pic, name, note);
       card.addEventListener('click', () => { window.showSection(g.web[0]); title.focus({ preventScroll: true }); });
       return card;

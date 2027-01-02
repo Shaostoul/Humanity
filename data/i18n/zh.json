@@ -4173,8 +4173,7 @@
       "ui_sounds_desc": "按下按钮或开关时，播放轻柔的点击声。想让界面安静，可以关闭。",
       "ui_volume": "界面音量",
       "ui_volume_desc": "只控制界面点击声的响度。与游戏音效分开；实际响度还会随“主音量”变化。",
-      "voice": "语音",
-      "volumes": "音量"
+      "voice": "语音"
     },
     "backup": {
       "notes_closed": "这份备份中有些笔记和日志没有导入：写下它们的身份在这个浏览器中已经有笔记，而那个身份现在没有在这里打开。请先打开它，再重新导入备份。",
@@ -4569,17 +4568,10 @@
         "camera_preview": "摄像头预览",
         "camera_preview_hint": "开始直播前，先看看自己的样子",
         "desc": "选择你的摄像头、麦克风和扬声器。加入语音频道之前，先在这里测试。",
-        "mic": "麦克风",
-        "mic_device": "输入设备",
         "mic_device_hint": "使用哪个麦克风",
         "mic_failed": "无法使用麦克风：{{error}}",
-        "mic_gain": "输入增益",
-        "mic_gain_hint": "提高或降低你的麦克风音量",
-        "mic_level": "输入音量",
         "mic_level_hint": "用图形显示麦克风当前的音量",
         "mic_n": "麦克风 {{n}}",
-        "mic_test": "测试麦克风",
-        "mic_test_stop": "停止测试",
         "names_hint": "只有在你允许这个页面使用设备之后，浏览器才会显示设备名称。按下面的“测试麦克风”或“预览”时，浏览器会先询问你；打开这个页面时不会询问任何事。",
         "quality": "视频画质",
         "quality_1080": "全高清（1080p）",
@@ -4588,10 +4580,8 @@
         "quality_720": "高（720p）",
         "quality_hint": "你的摄像头画面的分辨率",
         "speaker": "扬声器",
-        "speaker_device": "输出设备",
         "speaker_device_hint": "使用哪个扬声器或耳机",
         "speaker_n": "扬声器 {{n}}",
-        "speaker_volume": "输出音量",
         "speaker_volume_hint": "收到的所有声音的总音量",
         "system_default": "系统默认",
         "title": "音频与视频"

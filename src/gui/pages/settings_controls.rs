@@ -274,7 +274,7 @@ pub(crate) fn draw_reserved_card(ui: &mut egui::Ui, theme: &Theme, state: &GuiSt
     });
 }
 
-/// Settings > Audio's push key: the same capture as the Controls grid (it is the keymap's
+/// Settings > Sound's push key: the same capture as the Controls grid (it is the keymap's
 /// push_to_talk), with the same move-or-keep question when the key is taken.
 pub(crate) fn push_key_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let hint = state.prefs.settings.hint_display;

@@ -23,7 +23,7 @@ const MOST: f32 = 420.0;
 pub(super) fn show(ui: &mut Ui, theme: &Theme, state: &mut GuiState, narrow: bool) {
     let groups = groups::all();
     let facts = &Facts::of(state);
-    let notes: Vec<String> = groups.iter().map(|g| facts.standing(&g.id)).collect();
+    let notes: Vec<String> = groups.iter().map(|g| facts.standing(g)).collect();
     let photos: Vec<Option<Picture>> = groups
         .iter()
         .map(|g| g.picture.strip_prefix("photo:").map(|file| lively::shipped(&mut state.chat.image_cache, &format!("gui/pictures/{file}"))))
@@ -54,7 +54,6 @@ struct Facts {
     quiet: Option<(u16, u16)>,
     privacy: String,
     name: String,
-    free: Option<u64>,
 }
 
 impl Facts {
@@ -72,14 +71,13 @@ impl Facts {
             quiet: crate::notifications::quiet::window(state.chat.notif_dnd_start.as_deref(), state.chat.notif_dnd_end.as_deref()),
             privacy: Some(t_dyn(&tier)).filter(|w| *w != tier).unwrap_or_default().to_string(),
             name: state.profile.user_name.trim().to_string(),
-            free: crate::ai::hardware::disk_free_mb(&humanity_core::storage::data_dir()),
         }
     }
 
     /// The line under a picture's name.
-    fn standing(&self, id: &str) -> String {
+    fn standing(&self, g: &Group) -> String {
         let clock = crate::notifications::quiet::format_clock;
-        match id {
+        match g.id.as_str() {
             "graphics" => t(if self.best { "graphics.best" } else { "settings.front.own_choice" }).to_string(),
             "sound" => tf("settings.front.loud", &[("percent", &format!("{:.0}", self.loud * 100.0))]),
             "look" => tf("settings.front.size", &[("percent", &format!("{:.0}", self.size)), ("language", &self.language)]),
@@ -92,11 +90,8 @@ impl Facts {
             "privacy" => self.privacy.clone(),
             "account" if self.name.is_empty() => t("settings.front.no_name").to_string(),
             "account" => self.name.clone(),
-            "computer" => match self.free {
-                Some(mb) => tf("settings.front.free", &[("space", &format!("{}", mb / 1024))]),
-                None => String::new(),
-            },
-            _ => String::new(),
+            // Nothing set to tell of: what is behind it, so "Settings > AI" in a help text is found at a look.
+            _ => g.sections.iter().map(|s| super::section_name(*s)).collect::<Vec<_>>().join(", "),
         }
     }
 

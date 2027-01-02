@@ -1813,7 +1813,7 @@
     "realm.clock_format": "{{year}}:{{month}}:{{day}}:{{hour}}:{{minute}}:{{second}}", // i18n-exempt: en.json's words for its key
     "realm.clock_utc": "{{time}} UTC", // i18n-exempt: en.json's words for its key
     "realm.clock_label": "The date and time, {{time}}", // i18n-exempt: en.json's words for its key
-    "realm.clock_hint": "The date and time: year, month, day, hour, minute and second, on a 24-hour clock, in the time zone chosen under Settings > Basics > Time zone (UTC after the time when that is the zone). Press it to open the Calendar on that day.", // i18n-exempt: en.json's words for its key
+    "realm.clock_hint": "The date and time: year, month, day, hour, minute and second, on a 24-hour clock, in the time zone chosen under Settings > Look and language > Time zone (UTC after the time when that is the zone). Press it to open the Calendar on that day.", // i18n-exempt: en.json's words for its key
     "realm.bottom_bar_name": "Game and Chat corners", // i18n-exempt: en.json's words for its key
     "realm.view_note": "Everything in {{realm}}, A to Z. The four corners take you to the others.", // i18n-exempt: en.json's words for its key
     "realm.all_note": "Every page, in the four corners' groups, A to Z.", // i18n-exempt: en.json's words for its key
@@ -2774,7 +2774,7 @@
     if (r) navPaintRealm(band, r);
     return band;
   }
-  // The clock's words at `d` in the time zone the times beside messages use (Settings > Basics >
+  // The clock's words at `d` in the time zone the times beside messages use (Settings > Look and language >
   // Time zone: this computer's or UTC), the language's form (realm.clock_format: in English the
   // operator's YYYY:MM:DD:HH:MM:SS), every number its full figures; UTC after them when that is the
   // zone (realm.clock_utc, as the desktop's clock.rs `shown`).
@@ -2950,7 +2950,7 @@
   // THE SIZE OF EVERYTHING (the app's src/gui/pages/menu/size_button.rs, whose notes hold why; 13.32, the
   // operator, 2026-12-25: "Let's add the UI scale button to the right of the language button at the to right to
   // the left of wip"; "We can just show a percentage number"): the button shows the size, a press opens a small
-  // panel with smaller, larger and the sizes offered. It is the size of Settings > Basics and the Theme page
+  // panel with smaller, larger and the sizes offered. It is the size of Settings > Look and language and the Theme page
   // (`sizePercent`, settings.js), taken at once. The panel is placed as it opens and stays there.
   function navSize() { var p = Number(navPrefs().sizePercent); return p >= NAV_SIZE_LEAST && p <= NAV_SIZE_MOST ? p : 100; }
   var NAV_SIZE_LEAST = 100, NAV_SIZE_MOST = 200, NAV_SIZE_STEP = 10; // the app's font_size.rs

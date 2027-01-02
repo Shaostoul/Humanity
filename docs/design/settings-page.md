@@ -232,7 +232,7 @@ Snapshots: `tests/snapshots/settings_*.png` (`settings_front`, `settings_parts`,
 
 ## 7. The new look (the plan of 2027-01-01; the operator, seeing the drawing: "Build it")
 
-**Built so far, app and website:** steps 1 and 2, and step 3 in the app. **Still to come:** the frames a second each choice
+**Built so far, app and website:** steps 1, 2 and 6, and step 3 in the app. **Still to come:** the frames a second each choice
 gives (step 4; the four small bars of cost go with it), the live pictures (step 5), and sound, size, notifications and mouse
 (step 6).
 
@@ -298,6 +298,8 @@ Older suggestion, now part of step 1: a reason for each difference between the d
   audio packs, data and storage, updates, credits).
 - `src/gui/pages/settings/front.rs`, `groups.rs`, `data/gui/settings_groups.json`: the pictures and what is under each.
 - `src/gui/pages/settings/choice.rs`, `everyday.rs`, `levels.rs`: Graphics' choice, its everyday settings, a row of levels.
+- `src/gui/pages/settings/sound.rs`, `sound_levels.rs`, `notifications.rs`; `crates/humanity-core/src/audio/output_meter.rs`: Sound and
+  Notifications, and how loud the app is right now (docs/design/loudness.md, section 4).
 - `src/gui/widgets/setting_more.rs`, `fold.rs`: the ? of a row, and a group of settings that opens.
 - `src/gui/pages/settings/find.rs`, `src/gui/widgets/named_rows.rs`: Find a setting.
 - `src/gui/settings_state.rs`: `SettingsState`, `SettingsCategory`.

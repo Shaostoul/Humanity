@@ -82,7 +82,7 @@ One entry looks like this:
 - `web`: the website's address for it, or `null`.
 - Also allowed: `desktop_only` or `web_only` (`true`), `new` (`true` for a page that is planned
   and not built yet: it is not drawn), `developer` (`true` for a page that the desktop app lists only
-  while Settings > Basics > **Developer mode** is on, which it is from the start), and `_note`, a note for
+  while Settings > Look and language > **Developer mode** is on, which it is from the start), and `_note`, a note for
   people that the app skips.
 
 A category also has a `colour` and `items`.

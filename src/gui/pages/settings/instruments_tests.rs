@@ -1,4 +1,4 @@
-// Child of settings.rs: Settings > Audio > Instruments, drawn headless (an egui context with no
+// Child of settings.rs: Settings > Sound > Instruments, drawn headless (an egui context with no
 // window) and its text read back, so each test judges what a person sees. What each saw red first
 // is at the test.
 

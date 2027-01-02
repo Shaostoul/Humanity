@@ -1289,7 +1289,7 @@ fn snapshot_chat_muted_server() {
     });
 }
 
-// Settings > Audio > Instruments (2026-11-14, music.md section 23): the list as the shipped data
+// Settings > Sound > Instruments (2026-11-14, music.md section 23): the list as the shipped data
 // gives it (the core set, then each pack), each set's memory while its parts play counted from the
 // files as the app counts it, and the keys pack (version 2) shown installed with the memory measured
 // from the real pack (`instrument_packs::stream_tests::the_full_steinway_part_plays_under_its_memory_bound`,
@@ -1320,7 +1320,7 @@ fn snapshot_instruments_settings() {
 const KEYS_HELD: u64 = 11_113_200;
 const KEYS_WHOLE: u64 = 474_000_452;
 
-// Settings > Audio > Sound levels (2026-11-06, settings/sound_levels.rs): every shipped sound by
+// Settings > Sound > Sound levels (2026-11-06, settings/sound_levels.rs): every shipped sound by
 // kind, the button click turned down 6 dB and the crash up 3.5, so a set level, its words and its
 // Reset show beside rows at 0 dB.
 #[test]
@@ -4579,7 +4579,7 @@ fn snapshot_nav_bar_full() {
     });
 }
 
-/// The app's frame (the top row, the bottom strip, the page) on Settings > Basics at a Font
+/// The app's frame (the top row, the bottom strip, the page) on Settings > Look and language at a Font
 /// Size (BUG-225, gui/font_size.rs), in a `w` x `h` PIXEL window: the page scrolled to its
 /// Basics section, where the setting itself is.
 fn settings_basics_at(name: &str, w: u32, h: u32, percent: f32) {
@@ -4590,7 +4590,7 @@ fn settings_basics_at(name: &str, w: u32, h: u32, percent: f32) {
     });
 }
 
-// Settings > Basics on the operator's 2560 by 1440 screen at 100%, 150% and 200% (BUG-225):
+// Settings > Look and language on the operator's 2560 by 1440 screen at 100%, 150% and 200% (BUG-225):
 // everything grows together, the top row and the bottom strip with the page.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
@@ -5451,7 +5451,7 @@ fn snapshot_splash() {
     });
 }
 /// The title screen on the operator's 2560 x 1440 TV at his size of everything (100%): how large it reads
-/// from the sofa. The whole app grows with Settings > Basics > Size of everything, this screen with it.
+/// from the sofa. The whole app grows with Settings > Look and language > Size of everything, this screen with it.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_title_tv() {

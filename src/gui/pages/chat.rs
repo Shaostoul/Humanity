@@ -141,7 +141,7 @@ pub(crate) use video_dock::draw_video_dock;
 pub(crate) mod video_poster;
 
 /// A chat video's "Volume settings" link was pressed (inline_video.rs, `ChatVideos::open_volume_settings`):
-/// open Settings > Audio, where the choice of what volume a new video starts at is (2026-11-06). The
+/// open Settings > Sound, where the choice of what volume a new video starts at is (2026-11-06). The
 /// main loop asks after the video window each frame, and the page asks as it starts, which is what
 /// catches a press on a wall screen showing the chat (it draws with its own `ChatVideos` swapped in).
 pub(crate) fn follow_volume_settings_link(state: &mut GuiState) {

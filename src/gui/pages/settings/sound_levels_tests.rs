@@ -1,4 +1,4 @@
-// Child of pages/settings/sound_levels.rs (#[path]): Settings > Audio > Sound levels, drawn
+// Child of pages/settings/sound_levels.rs (#[path]): Settings > Sound > Sound levels, drawn
 // headlessly the way the page draws it, against the repo's own data and sound files. Each test on
 // its own thread's levels (`sound_levels::use_on_this_thread`). Every test was seen failing on
 // purpose once; the break and what it said are at the test.

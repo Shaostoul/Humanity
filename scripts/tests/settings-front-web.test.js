@@ -119,6 +119,8 @@ test('4. the pictures say how things are set', { skip }, async () => {
   assert.equal(d.look, words('settings.front.size').replace('{{percent}}', 130).replace('{{language}}', 'English'));
   assert.equal(d.notifications, words('settings.front.quiet').replace('{{from}}', '22:00').replace('{{to}}', '07:00'));
   assert.equal(d.account, 'Maria-9');
+  const parts = GROUPS.find((g) => g.id === 'computer').web; // nothing to tell of: the names of what is behind it
+  assert.deepEqual([d.computer.split(', ').length, d.computer.split(', ')[parts.indexOf('ai')]], [parts.length, words('settings.sections.ai')]);
   const none = await notes(await open());
   assert.deepEqual([none.account, none.notifications], [words('settings.front.no_name'), words('settings.front.never_quiet')]);
 });
@@ -152,9 +154,26 @@ test("6. a setting is one line, and its ? opens its words", { skip }, async () =
   assert.deepEqual([off.start, off.mark, off.status], [false, false, true], 'Off');
 });
 
+test('7. the microphone and the camera chosen are the ones a call asks for; the dial and the size say what is kept', { skip }, async () => {
+  const d = await (await open('/settings#sound', { kept: { 'humanity-preferred-mic': 'mic-b', humanity_settings: JSON.stringify({ 'speaker-vol': '40', sizePercent: 125, 'speaker-device': 'spk-1' }) } }))(async () => {
+    const mic = document.getElementById('pref-mic-device'), cam = document.getElementById('pref-camera-device');
+    const offer = (list, ids) => { for (const id of ids) list.add(new Option(id, id)); };
+    offer(mic, ['mic-a', 'mic-b']); offer(cam, ['cam-a']);
+    const choose = (list, id) => { list.value = id; list.dispatchEvent(new Event('change', { bubbles: true })); };
+    const was = keptDevice(mic), opened = [document.getElementById('size-sample').hidden, JSON.parse(localStorage.getItem('humanity_settings'))['speaker-device']];
+    choose(mic, 'mic-a'); choose(cam, 'cam-a');
+    const kept = [localStorage.getItem('humanity-preferred-mic'), localStorage.getItem('humanity-preferred-camera')];
+    choose(mic, '');
+    return { was, opened, kept, none: localStorage.getItem('humanity-preferred-mic'), loud: document.querySelector('.hos-dial output').textContent.replace(/\s/g, ''), size: document.getElementById('pref-sizePercent').getAttribute('aria-valuetext').replace(/\s/g, ''),
+      again: (prefs['speaker-vol'] = '70', applyPrefs(), document.querySelector('.hos-dial output').textContent.replace(/\s/g, '')) };
+  });
+  assert.deepEqual(d, { was: 'mic-b', opened: [true, 'spk-1'], kept: ['mic-a', 'cam-a'], none: null, loud: '40%', size: '125%', again: '70%' });
+});
+
 // Seen red 2027-01-01, each break alone in a copy of web/:
 //  2: the pictures left standing beside an open part; a press that replaced the step of the browser's history.
 //  3: a group's name not read from the address.
 //  4: the loudness always 100.
 //  5: nothing done without the data file.
 //  6: the words never hidden; a status line hidden with them; no ? on the rows a script writes later.
+//  7: the microphone kept among the page's own settings; the dial not told when the settings are brought back or put back.

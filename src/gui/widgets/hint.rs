@@ -4,7 +4,7 @@
 //!
 //! The words come from `data/i18n/en.json` by KEY (a hint is words like any
 //! other, so it is translated like any other), and the person's hint mode
-//! (Settings > Basics, `HintDisplay`) decides whether they show: Asked and
+//! (Settings > Look and language, `HintDisplay`) decides whether they show: Asked and
 //! Always show them, Off hides them for someone who knows the app. The website's
 //! twin is `data-i18n-tip` / `data-tip-desc` read by `web/shared/shell.js`.
 //!

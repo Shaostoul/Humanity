@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3085 Rust files (1,299,260 lines) under `src/` and `crates/*/src/`; 271 JavaScript files (155,470 lines) under `web/`.
+3085 Rust files (1,299,255 lines) under `src/` and `crates/*/src/`; 271 JavaScript files (155,479 lines) under `web/`.
 
 ## Folders
 
@@ -299,7 +299,7 @@
 - `loudness.rs` (449): How loud a sound IS, measured the way people hear it: ITU-R BS.1770 loudness (2026-11-06, docs/design/loudness.md). Main items: Biquad, LoudnessMeter, Measure, SoundLoudness, k_weighting, lufs, measure_sound, ABSOLUTE_GATE_LUFS (+5 more).
 - `mod.rs` (779): Audio manager powered by kira. Main items: AudioManager, AudioManager, measure_static, measure_file, measure_shipped, decibels, panning.
 - `output_meter.rs` (74): HOW LOUD WHAT THE APP PLAYS IS, RIGHT NOW (2027-01-01, docs/design/loudness.md, "What you hear now"): the last stop of the mixer, after every volume, so Settings > Sound can show a level that moves... Main items: heard.
-- `sound_levels.rs` (150): The person's own level for each sound the game ships: Settings > Audio > "Sound levels" (2026-11-06; docs/design/loudness.md, "Sound levels"). Main items: kept_db, db_to_gain, level_db, gain, set_level, reset, reset_all, all (+6 more).
+- `sound_levels.rs` (150): The person's own level for each sound the game ships: Settings > Sound > "Sound levels" (2026-11-06; docs/design/loudness.md, "Sound levels"). Main items: kept_db, db_to_gain, level_db, gain, set_level, reset, reset_all, all (+6 more).
 - `sounds.rs` (286): Sound catalog -- data-driven sound definitions loaded from data/sounds.toml. Main items: SoundEntry, SoundCatalog, SurfaceType, asset_path, FOOTSTEP_GRASS, FOOTSTEP_STONE, FOOTSTEP_METAL, FOOTSTEP_DIRT (+1 more).
 - `start_volume.rs` (169): What volume a new video starts at (2026-11-06). Main items: StartAt, choice, set_choice, last_volume, restore_last_volume, start_volume, note_volume, take_unsaved (+1 more).
 - `thunder.rs` (238): The sound of thunder, made for each lightning flash from its own channel (2026-12-23, docs/design/lightning.md). Main items: Sound, Thunder, Dice, channel, finer, nearest, thunder, SOUND_MPS (+1 more).
@@ -1415,7 +1415,7 @@
 - `flights.rs` (65): The Dev page's card "Films of the ship" (2026-12-26): the camera flights of data/cinema/, each with a button to fly it and one to film it. Main items: FlightRow, FlightAsk, FlightsCard, draw_card.
 - `flood_hall.rs` (97): The flood hall's panel (2026-12-24, docs/design/water-effects.md, section 6; the hall itself is engine/flood_hall.rs): how much things weigh in it, a pipe that bursts, a drain that opens, and what... Main items: FloodPanel, draw_panel.
 - `floor_map.rs` (93): What a person at the town square's floor map reads on their screen (2026-12-23; engine/floor_map.rs works it out, docs/design/ship-homes-and-logistics.md section 10.4): under the crosshair the plot... Main items: FloorMapHud, draw.
-- `font_size.rs` (363): The "Size of everything" setting (Settings > Basics, and Theme > Text): ONE scale for the whole desktop app (BUG-225). Main items: checked, zoom_for, larger, smaller, written, before_frame, setting_row, DEFAULT_PERCENT (+3 more).
+- `font_size.rs` (363): The "Size of everything" setting (Settings > Look and language, and Theme > Text): ONE scale for the whole desktop app (BUG-225). Main items: checked, zoom_for, larger, smaller, written, before_frame, setting_row, DEFAULT_PERCENT (+3 more).
 - `furniture_detail.rs` (254): FURNITURE DETAIL (2026-11-09): Settings > Graphics > Furniture detail, and the hardware notice beside it (docs/design/simready-props.md, sections 9 and 10). Main items: DetailLevel, levels, is_level, level, texture_divisor, note_model_memory, measured_full_bytes, full_bytes (+7 more).
 - `gameplay_levels.rs` (349): THE GAMEPLAY SETTINGS' LEVELS (2026-11-11). Main items: Level, Setting, LevelsFile, file, setting, level_of, value_of, understood (+3 more).
 - `garment_textures.rs` (565): GARMENT TEXTURES (2026-11-10): Settings > Graphics > Garment textures, its levels, its plan of the garment texture pools, its optional packs and the hardware notices beside it (docs/design/characte... Main items: TextureLevel, GarmentArt, Source, LevelPlan, Plan, GarmentTexturesUi, MeshPlan, levels (+28 more).
@@ -1999,12 +1999,12 @@
 - `data_reload.rs` (99): Settings > Data > "Live data files" (hot reload rung 1, 2026-12-11; docs/design/hot-reload.md, section 2 "The registries live"). Main items: DataReloadState, LastDataReload.
 - `everyday.rs` (103): THE GRAPHICS SETTINGS PEOPLE ASK FOR (2027-01-01, docs/design/settings-page.md, section 7): how bright, the shadows, the grass, the water, how far one sees and how smooth the edges are, beside a pi...
 - `find.rs` (263): Settings > "Find a setting" (2026-12-24): a box at the top of the page; a word typed there lists the settings it means, and a press goes to one and marks it. Main items: OtherWords, Found, Finder, read, box_id, open_first.
-- `front.rs` (200): SETTINGS AS IT OPENS (2027-01-01, docs/design/settings-page.md, section 7).
+- `front.rs` (195): SETTINGS AS IT OPENS (2027-01-01, docs/design/settings-page.md, section 7).
 - `furniture.rs` (177): Settings > Graphics > Furniture (2026-11-09; docs/design/simready-props.md, sections 7, 9 and 10). Main items: draw_furniture.
 - `garments.rs` (226): Settings > Graphics > Garment textures (2026-11-10; docs/design/character-animation.md section 16, docs/design/graphics-settings.md). Main items: View, Requests, draw_garment_textures, draw_with.
 - `graphics.rs` (1472): Settings > Graphics (moved out of settings.rs on 2026-11-10; docs/design/graphics-settings.md). Main items: Cost, Row, Registry, registry, cost_line, graphics_hint, graphics_more, draw_picture_look (+2 more).
 - `groups.rs` (135): WHICH SECTIONS STAND UNDER WHICH PICTURE on the front of Settings (2027-01-01, docs/design/settings-page.md, section 7): data, in `data/gui/settings_groups.json`, which the website's Settings reads... Main items: Group, all, of.
-- `instruments.rs` (247): Settings > Audio > Instruments (2026-11-06; docs/design/music.md rung 6). Main items: mb, draw_instruments, LIST_OPEN_MAX.
+- `instruments.rs` (247): Settings > Sound > Instruments (2026-11-06; docs/design/music.md rung 6). Main items: mb, draw_instruments, LIST_OPEN_MAX.
 - `levels.rs` (91): A SETTING WITH A FEW LEVELS, ON ONE LINE (2027-01-01, docs/design/settings-page.md, section 7): its name, and its levels side by side with a light on the chosen one, or in a box where they do not f... Main items: Level, row, pick.
 - `map_packs.rs` (192): Settings > Data > Map packs (2026-12-09, docs/design/platforms.md S8; docs/design/mobile-pilot.md gap C2 (b)): the map packs' size and whether this device holds them, Download and Remove ahead of t... Main items: size, packs_here, packs_sample, draw_section, controls.
 - `mirrors.rs` (49): Settings > Graphics > Light and sky > Mirror reflections (2026-11-21, renderer/mirror.rs, docs/design/mirrors.md): the levels from data/gui/mirror_levels.json, each with how sharp it draws a mirror...
@@ -2017,7 +2017,7 @@
 - `recovery.rs` (655): Settings > Account > Recovery through trusted people (2026-10-21: finished; the section that said "not finished yet" since 2026-10-20). Main items: Job, RecoveryState, title, friends, suggested_needed, draw.
 - `reflections.rs` (48): Settings > Graphics > Light and sky > Surface reflections (2026-12-22, renderer/reflect.rs, renderer/room_capture.rs, docs/design/renderer-roadmap.md section 4): the levels from data/gui/reflection...
 - `release_hold.rs` (112): Settings > Updates, "Hold back a release" (2026-11-28; src/updater/hold.rs; docs/ai/release.md, "When a bad release ships"): the project's safety net for a bad release, since Android cannot roll an... Main items: draw, form, PASSPHRASE_BOX.
-- `sound_levels.rs` (268): Settings > Audio > "Sound levels" (2026-11-06; docs/design/loudness.md, "Sound levels"). Main items: SoundRow, SoundLevelsUi, shipped_rows, sound_name, draw_kept, draw, hear, play_preview (+1 more).
+- `sound_levels.rs` (268): Settings > Sound > "Sound levels" (2026-11-06; docs/design/loudness.md, "Sound levels"). Main items: SoundRow, SoundLevelsUi, shipped_rows, sound_name, draw_kept, draw, hear, play_preview (+1 more).
 - `sound.rs` (238): SETTINGS > SOUND > LOUDNESS AND CALLS (2027-01-01, docs/design/settings-page.md, section 7). Main items: draw_audio_content.
 - `start_at_sign_in.rs` (155): Settings > Account > "When I sign in to this computer" (2026-12-09 as one switch; three choices since base service piece 1e, step 3, 2026-12-15), right under Boot page: Nothing, HumanityOS in the b...
 - `storage_switch.rs` (186): Settings > Data > Storage: the switch to portable or per-user storage, and its copying (BUG-489, 2026-12-09).
@@ -2256,12 +2256,12 @@
 - `definition.rs` (242): An instrument definition: `data/music/instruments/<id>.ron` (music.md section 6's shape), or `instruments/<id>.ron` inside an installed pack. Main items: Instrument, NoteRange, Licence, SourceInfo, Kind, Sampler, Zone, note_hz.
 - `install.rs` (379): Downloading, checking, installing and removing an instrument pack, the star catalog's way (a background thread, progress the Settings section draws, a retry after a failure), with one more guard th... Main items: Stage, Failure, Progress, ProgressHandle, PackManifest, InstalledPack, new_progress, manifest (+5 more).
 - `library.rs` (124): Every sampled instrument available now, the core set's and the installed packs', and the best one for each part of the score, with the part's synthesised voice when there is none: the music always... Main items: Available, Choice, InstrumentLibrary.
-- `memory.rs` (96): The memory each installed set of instruments takes while its parts play, for Settings > Audio > Instruments (2026-11-14, docs/design/music.md section 23, "Memory"): the same honesty CLAUDE.md asks... Main items: SetMemory, by_set, count, held_frames.
+- `memory.rs` (96): The memory each installed set of instruments takes while its parts play, for Settings > Sound > Instruments (2026-11-14, docs/design/music.md section 23, "Memory"): the same honesty CLAUDE.md asks... Main items: SetMemory, by_set, count, held_frames.
 - `mod.rs` (67): The free instrument library (2026-11-06; docs/design/music.md rung 6, the operator's "let's build up our free library" and "in the settings we can have a section for filling out the instrument list...
 - `samples.rs` (318): Decoded sample audio, and a voice that plays one sample at a rate. Main items: DecodedSample, SampleBank, SampleVoice, decode_file, decode_attack, stream_settings.
 - `score.rs` (469): The bridge from the instrument library into the live score (crates/humanity-music; docs/design/ music.md, rung 6 and section 23): for every PART the moods' roles and the genres' roles and palettes... Main items: PartPlays, Attached, recorded_id, named_parts, sounding_parts, soft_loop, streamable, attach (+2 more).
 - `tar.rs` (113): Reading a pack archive: plain ustar, as `scripts/lib/instrument-build.js` writes it. Main items: safe_path, extract.
-- `ui.rs` (251): The state behind Settings > Audio > Instruments, and the frame step that acts on its buttons: the star catalog's request-and-thread pattern (the section sets a request, [`tick`], called once a fram... Main items: PacksUi, PacksRead, installed_generation, installed_changed, shared, base_url, tick, URL_OVERRIDE_ENV.
+- `ui.rs` (251): The state behind Settings > Sound > Instruments, and the frame step that acts on its buttons: the star catalog's request-and-thread pattern (the section sets a request, [`tick`], called once a fram... Main items: PacksUi, PacksRead, installed_generation, installed_changed, shared, base_url, tick, URL_OVERRIDE_ENV.
 - `waves.rs` (55): Wave sets (2026-11-13, the operator's approval of AKWF): single-cycle waves for the synthesiser's wavetable oscillator, kept as plain PCM WAV (a lossy codec smears a cycle of 600 samples), each set... Main items: WaveSet, Wave.
 - tests: `data_tests.rs`, `install_tests.rs`, `library_tests.rs`, `stream_tests.rs`
 
@@ -3024,9 +3024,9 @@
 - `server-settings-books.js` (594): server-settings-books.js: Server settings > The server's books (docs/design/money-page.md, 2026-12-22): Main items: el, watched, names, incomeKinds, start.
 - `server-settings-console.js` (983): The Server settings page's console on the server's action registry (2026-10-22; Main items: el, btn, box, askFirst, small, status, run, kindWords (+34 more).
 - `settings-account.js` (228): settings-account.js: Settings > Account on the website (2026-12-21, GitHub #87, #88 and #90; Main items: answerWords, createAccountSection, pageIdentity, pageSession, forgetOldAccount, replaceAccount.
-- `settings-app.js` (2509): The web Settings page's script (pages/settings.html): preferences, accessibility, keybinds, devices, notifications, wallet, Vault and backup. Main items: settingsIdentity, loadPrefs, saveEli5Pref, savePref, applyPrefs, showTextSize, saveTextSize, applyA11yPrefs (+120 more).
+- `settings-app.js` (2530): The web Settings page's script (pages/settings.html): preferences, accessibility, keybinds, devices, notifications, wallet, Vault and backup. Main items: settingsIdentity, loadPrefs, saveEli5Pref, savePref, applyPrefs, showLively, sampleSize, saveSize (+123 more).
 - `settings-find.js` (130): Settings > "Find a setting" (2026-12-24), as the app's (src/gui/pages/settings/find.rs): a word typed in Main items: read, rank, found, mark, go, draw.
-- `settings-front.js` (231): Settings as it opens (2027-01-01, docs/design/settings-page.md, section 7), as the app's (src/gui/pages/settings/front.rs, Main items: facts, standing, draw, arc, drawFront, show, toTop, showFromAddress (+1 more).
+- `settings-front.js` (232): Settings as it opens (2027-01-01, docs/design/settings-page.md, section 7), as the app's (src/gui/pages/settings/front.rs, Main items: facts, standing, draw, arc, drawFront, show, toTop, showFromAddress (+1 more).
 - `settings-privacy.js` (262): ── settings-privacy.js ─────────────────────────────────────────────────── Main items: createPrivacySection, mountInBrowser.
 - `shared-files-upload.js` (455): ── shared-files-upload.js ──────────────────────────────────────────────── Main items: word, mbOf, overLimitWords, tooLargeWords, uploadingWords, uploadedWords, failedWords, refusalWords (+2 more).
 - `start-app.js` (459): The start page, /start (web/pages/start.html, docs/design/front-door.md, adopted by the operator on Main items: createFrontDoor, bootInBrowser.
@@ -3070,7 +3070,7 @@
 - `chat-commands.js` (98): chat-commands.js: the commands a person can type in the chat, from the one list both apps and the Main items: words, typed, load, onTheServer, lines, fill.
 - `chat-links.js` (121): Links to chat channels on the website (2026-11-03). The operator: "Can we make it so I can link Main items: wordOf, find, hashOf, link, isPublicHost, parse.
 - `coin-facts.js` (149): What the blockchain says about a coin, drawn (2026-12-22, docs/design/wallet.md, "Checking a coin"). Main items: whyNot, ask, example, words, add, address, renew, draw.
-- `defaults.js` (87): shared/defaults.js, Single source of truth for all settings defaults.
+- `defaults.js` (85): shared/defaults.js, Single source of truth for all settings defaults.
 - `drop-overlay.js` (243): ── drop-overlay.js ─────────────────────────────────────────────────────── Main items: word, sendIn, uploadAndPostIn, addTo, carriesFiles, filesOf, attach.
 - `eli5.js` (71): ELI5 + Expert dual-depth explanation system Main items: initBlocks.
 - `emoji.js` (316): Emoji pictures from our own copies (2026-11-20). Every emoji in a piece of text becomes an <img> Main items: hexOf, keyOf, filesFrom, pieces, tokens, parseColour, outlineFrom.
@@ -3093,7 +3093,7 @@
 - `home-needle.js` (32): THE NEEDLE THAT POINTS HOME, on the website's Maps page (docs/design/home-needle.md, rung 1): while Earth, or Sol among the stars, Main items: place, words.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (29378): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (29367): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (301): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

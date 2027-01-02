@@ -430,7 +430,7 @@ GitHub's CDN.
 
 ## Instrument packs (release assets; the top-level session uploads)
 
-Settings > Audio > Instruments downloads them (docs/design/music.md rung 6).
+Settings > Sound > Instruments downloads them (docs/design/music.md rung 6).
 
 1. Build (needs the raw libraries on `E:\HumanityOS\instruments-src`, recorded in
    `docs/reference/instrument-sources.md`, and ffmpeg with libvorbis; about half an hour):
@@ -458,7 +458,7 @@ Settings > Audio > Instruments downloads them (docs/design/music.md rung 6).
 2. Upload (the top-level session):
 
    ```bash
-   gh release create assets-instruments-1 --repo Shaostoul/Humanity --latest=false --title "Instrument packs" --notes "Instrument packs for Settings > Audio > Instruments: public domain except Choir and Electric pianos (CC BY 4.0, credited in the app). Built by just instrument-packs; sources in docs/reference/instrument-sources.md." E:/HumanityOS/instrument-packs/*.tar E:/HumanityOS/instrument-packs/*.sha256
+   gh release create assets-instruments-1 --repo Shaostoul/Humanity --latest=false --title "Instrument packs" --notes "Instrument packs for Settings > Sound > Instruments: public domain except Choir and Electric pianos (CC BY 4.0, credited in the app). Built by just instrument-packs; sources in docs/reference/instrument-sources.md." E:/HumanityOS/instrument-packs/*.tar E:/HumanityOS/instrument-packs/*.sha256
    # later rebuilds:
    gh release upload assets-instruments-1 --repo Shaostoul/Humanity --clobber E:/HumanityOS/instrument-packs/*.tar E:/HumanityOS/instrument-packs/*.sha256
    ```

@@ -314,7 +314,7 @@ fn list_buttons(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sh: &mut
 }
 
 /// The volume: the speaker (a click silences the music and a second brings it back to where it was)
-/// and the Music Volume slider Settings > Audio keeps (`rtl`: the slider added first, so the speaker
+/// and the Music Volume slider Settings > Sound keeps (`rtl`: the slider added first, so the speaker
 /// sits before it on the screen).
 fn volume(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, size: f32, rtl: bool) {
     let speaker = |ui: &mut egui::Ui, state: &mut GuiState| {

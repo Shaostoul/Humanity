@@ -1,4 +1,4 @@
-//! Settings > Audio > "Sound levels" (2026-11-06; docs/design/loudness.md, "Sound levels").
+//! Settings > Sound > "Sound levels" (2026-11-06; docs/design/loudness.md, "Sound levels").
 //!
 //! The operator, told that "Even out loudness" made the button click about 9 dB louder and that it
 //! is "a one-number change in the sound data": "Can we edit them in the settings menu?" So every
@@ -16,7 +16,7 @@
 //!
 //! Every word is a key in `data/i18n/en.json` (a sound's name is `sound_names.<its id>`); every
 //! control carries its plain-language hint. The website plays no game sounds, only notification
-//! sounds, so its mirror (Settings > Audio & Video > Sound levels, `web/shared/sound-levels.js`)
+//! sounds, so its mirror (Settings > Sound > Sound levels, `web/shared/sound-levels.js`)
 //! lists just those.
 
 use std::path::{Path, PathBuf};
@@ -142,7 +142,7 @@ fn matches(row: &SoundRow, words: &str) -> bool {
     words.is_empty() || sound_name(&row.id).to_lowercase().contains(&words) || kind_name(&row.kind).to_lowercase().contains(&words) || row.id.to_lowercase().contains(&words)
 }
 
-/// Draw Settings > Audio > Sound levels with the state kept in egui's memory (`KEPT_ID`), as the
+/// Draw Settings > Sound > Sound levels with the state kept in egui's memory (`KEPT_ID`), as the
 /// Settings page does. True when a level changed (the caller saves the settings).
 pub(crate) fn draw_kept(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay) -> bool {
     let id = egui::Id::unique(KEPT_ID);
@@ -152,7 +152,7 @@ pub(crate) fn draw_kept(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay) -> 
     dirty
 }
 
-/// Draw Settings > Audio > Sound levels from `s`. True when a level changed.
+/// Draw Settings > Sound > Sound levels from `s`. True when a level changed.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, s: &mut SoundLevelsUi, hint: HintDisplay) -> bool {
     let now = ui.ctx().input(|i| i.time);
     let stale = s.list.as_ref().is_none_or(|(at, _)| now - at >= REBUILD_EVERY_S || now < *at);

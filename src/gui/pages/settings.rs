@@ -32,7 +32,7 @@ mod synced_folders;
 /// Settings > Account > "Your key's fingerprint" (2026-11-21): the groups a person reads to an
 /// owner who names them, from their own screen.
 pub(crate) mod own_fingerprint;
-/// Settings > Audio > Instruments (2026-11-06, docs/design/music.md rung 6): the instrument packs
+/// Settings > Sound > Instruments (2026-11-06, docs/design/music.md rung 6): the instrument packs
 /// that come with the app and the ones to download, the star catalog's way.
 pub(crate) mod instruments;
 #[cfg(test)]
@@ -76,7 +76,7 @@ pub(crate) mod notifications;
 /// asking for help on a new device. `recovery_net` is the work it runs on threads.
 pub mod recovery;
 pub mod recovery_net;
-/// Settings > Audio > "Sound levels" (2026-11-06): the person's own level for each shipped sound,
+/// Settings > Sound > "Sound levels" (2026-11-06): the person's own level for each shipped sound,
 /// with Play and Reset; `play_preview` is the engine's half of Play.
 pub(crate) mod sound_levels;
 /// Settings > Sound > Audio (2027-01-01): how loud each kind of sound is, and the microphone.
@@ -1411,7 +1411,7 @@ fn donate_type_combo(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Deb
         .hint("settings.account.type_hint");
 }
 
-/// Settings > Basics: what a person looks for first. Text size and Reduce motion are on the Theme page too.
+/// Settings > Look and language: what a person looks for first. Text size and Reduce motion are on the Theme page too.
 pub(crate) fn draw_basics_content(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState) {
     let mut dev = theme.nav_dev_visible;
     // Read the hint-display mode ONCE up front; every `setting_hint` call below
@@ -1682,7 +1682,7 @@ pub(crate) fn draw_wallet_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
     });
 }
 
-/// Settings > Audio > Videos: where a new video's volume comes from, "My last volume" or "A set
+/// Settings > Sound > Videos: where a new video's volume comes from, "My last volume" or "A set
 /// volume" with its slider (shown when chosen). The choice is held process-wide
 /// (humanity_core::audio::start_volume), edited here; true when it changed (the caller saves).
 /// Two choices and a slider, not a third "full" choice: full is the set volume at 100% (the

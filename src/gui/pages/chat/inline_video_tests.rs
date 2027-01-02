@@ -688,7 +688,7 @@ fn bench_one_playing_video_frame_cost() {
     }
 }
 
-/// THE START VOLUME APPLIES TO A NEW CHAT VIDEO (2026-11-06; Settings > Audio, Videos): with "a set
+/// THE START VOLUME APPLIES TO A NEW CHAT VIDEO (2026-11-06; Settings > Sound, Videos): with "a set
 /// volume" of 5%, a video Play starts begins at 5%, and so does the next one whatever the last was
 /// turned to; with "my last volume" a fresh start begins where the last volume bar was left (what the
 /// row's bar does on a move: the chat volume and `start_volume::note_volume`). The fetch fails at

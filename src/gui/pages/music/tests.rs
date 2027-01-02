@@ -107,7 +107,7 @@ fn there_is_one_genre_control_and_no_settings_page_draws_one() {
     let mut theme = crate::gui::theme::load_theme();
     let labels: Vec<String> = lib.genres.iter().map(|g| genre_label(&g.id, &g.words, &g.name)).collect();
     let moods: Vec<String> = lib.moods.iter().map(|m| super::mood_words(Some(&lib), &m.id)).collect();
-    // Settings > Audio's voice devices are not asked of the machine in a test.
+    // Settings > Sound's voice devices are not asked of the machine in a test.
     state.prefs.audio_devices_loaded = true;
     let (mut drawn, mut radios) = (Vec::new(), Vec::new());
     for group in crate::gui::pages::settings::groups::all() {

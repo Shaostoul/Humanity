@@ -8,7 +8,7 @@
     // Dark pages, light ones, or 'system': as the device is set.
     theme: 'dark',
     // The size of everything, in percent of the browser's own text size, 100 to 200, as the app's (the top
-    // bar's size button, shell.js; Settings > Basics; the Theme page).
+    // bar's size button, shell.js; Settings > Look and language; the Theme page).
     sizePercent: 100,
     // The Theme page (/theme)
     menuIconSize: 20,
@@ -66,14 +66,12 @@
     'focus-ring': false,
     'aria-enhanced': false,
     // Audio/Video devices
-    'mic-device': '',
     'mic-gain': '100',
     'speaker-device': '',
     'speaker-vol': '100',
-    'camera-device': '',
     'video-quality': '720',
     // What volume a video starts at (2026-11-06; web/shared/video-volume.js): 'last' or 'set', and
-    // the set volume in percent, as the desktop app's Settings > Audio > Videos.
+    // the set volume in percent, as the desktop app's Settings > Sound > Videos.
     'video-start': 'last',
     'video-start-pct': '100',
     // Security

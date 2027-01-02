@@ -359,21 +359,21 @@ pub struct AppConfig {
     /// unchanged for existing users.
     #[serde(default = "default_ui_volume")]
     pub ui_volume: f32,
-    /// The notifications volume (Settings > Audio > Volumes, 2026-11-07, BUG-265): the chimes a
+    /// The notifications volume (Settings > Sound, 2026-11-07, BUG-265): the chimes a
     /// notice plays ride their own "notifications" bus, so turning the interface clicks down never
     /// silences one (docs/design/loudness.md, rung 4). Default 1.0.
     #[serde(default = "default_ui_volume")]
     pub notifications_volume: f32,
     /// Whether interface sounds (button clicks, UI feedback) play at all.
     /// On by default; the toggle sits above the UI-volume slider in
-    /// Settings > Audio so anyone bothered by the click can silence it outright.
+    /// Settings > Sound so anyone bothered by the click can silence it outright.
     #[serde(default = "default_true")]
     pub ui_sounds_enabled: bool,
-    /// "Even out loudness" (Settings > Audio, 2026-11-06; docs/design/loudness.md): every sound
+    /// "Even out loudness" (Settings > Sound, 2026-11-06; docs/design/loudness.md): every sound
     /// played at the loudness of its kind (data/audio/loudness.toml). On by default.
     #[serde(default = "default_true")]
     pub even_loudness: bool,
-    /// Where a new video's volume comes from (Settings > Audio, 2026-11-06): "last", the volume the
+    /// Where a new video's volume comes from (Settings > Sound, 2026-11-06): "last", the volume the
     /// last video was left at, or "set", `video_start_volume` for every video. Held at run time by
     /// humanity_core::audio::start_volume, which this is read from at save and given to at load.
     #[serde(default = "default_video_start")]
@@ -385,7 +385,7 @@ pub struct AppConfig {
     #[serde(default = "default_full_volume")]
     pub video_last_volume: f32,
     /// The person's own level for each sound, in dB by the sound's id in data/sounds.toml
-    /// (Settings > Audio > Sound levels, 2026-11-06): -24 to +12, on top of "Even out loudness".
+    /// (Settings > Sound > Sound levels, 2026-11-06): -24 to +12, on top of "Even out loudness".
     /// Only what the person changed is kept (a sound not listed plays at 0 dB); data/sounds.toml
     /// is never written. Held at run time by humanity_core::audio::sound_levels, read from it at
     /// save and given to it at load.
@@ -3332,7 +3332,7 @@ mod play_mode_tests {
         assert_eq!((old.video_start.as_str(), old.video_start_volume, old.video_last_volume, old.even_loudness), ("last", 1.0, 1.0, true), "an older config starts at the defaults");
     }
 
-    /// A SOUND'S LEVEL SURVIVES A RESTART (Settings > Audio > Sound levels, 2026-11-06): the click
+    /// A SOUND'S LEVEL SURVIVES A RESTART (Settings > Sound > Sound levels, 2026-11-06): the click
     /// turned down 6 dB and the crash up 3.5, written by `from_gui_state` and given back by
     /// `apply_to_gui_state` through the JSON a restart reads, come back as they were, and the click
     /// then plays at exactly 10^(-6/20) of its default; a sound never set is not in the file and

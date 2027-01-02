@@ -1,5 +1,5 @@
 /* shared/sound-levels.js: the person's own level for each sound the website plays (2026-11-06),
- * the twin of the desktop app's Settings > Audio > Sound levels
+ * the twin of the desktop app's Settings > Sound > Sound levels
  * (crates/humanity-core/src/audio/sound_levels.rs, src/gui/pages/settings/sound_levels.rs).
  *
  * The operator, told the levelled button click came out about 9 dB louder: "Can we edit them in the
@@ -7,7 +7,7 @@
  * sounds at all: the only sounds it plays are the notification sounds named in
  * data/notifications/notifications.json's `sounds` (a chat message's chime, an alert, and the
  * three others a person can pick for a kind of notice), in the chat (chat-notify.js playSound)
- * and from Settings' Play buttons. So Settings > Audio & Video > Sound levels lists just those,
+ * and from Settings' Play buttons. So Settings > Sound > Sound levels lists just those,
  * each with a level from -24 dB to +12 dB (0 dB is the sound as the website plays it, at 60%
  * volume), Play and Reset, and Reset all, and says the rest are set in the desktop app.
  *
@@ -212,14 +212,14 @@
         row.appendChild(words);
         var playBtn = doc.createElement('button');
         playBtn.type = 'button';
-        playBtn.className = 'btn btn-secondary';
+        playBtn.className = 'hos-button secondary';
         playBtn.textContent = T('sound_levels.play');
         if (I) I.hint(playBtn, 'sound_levels.play_hint');
         playBtn.addEventListener('click', function () { play(s.path, s.id, opts.env); });
         row.appendChild(playBtn);
         var reset = doc.createElement('button');
         reset.type = 'button';
-        reset.className = 'btn btn-secondary';
+        reset.className = 'hos-button secondary';
         reset.textContent = T('sound_levels.reset');
         if (I) I.hint(reset, 'sound_levels.reset_hint');
         reset.disabled = level === 0;

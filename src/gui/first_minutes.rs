@@ -5,7 +5,7 @@
 //! steps in the world; then where help lives (the hints, the underlined words).
 //!
 //! It is SKIPPABLE (Skip the tour, any time) and RESUMABLE (Hide for now keeps
-//! the place; Settings > Basics > "Continue the tour" brings it back, and it
+//! the place; Settings > Look and language > "Continue the tour" brings it back, and it
 //! comes back by itself after a restart while unfinished). A step that the app
 //! can see is done (the words written down, a message sent, the world entered)
 //! ticks itself; the others move on with Next.

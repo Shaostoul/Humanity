@@ -11,7 +11,7 @@
 //! moved there, and no Settings section draws a genre control
 //! (`there_is_one_genre_control_and_no_settings_page_draws_one`). What stays here is how the music
 //! sounds: on, on the app's pages, the tuning, the ship's hum and the optional tones. How loud it is
-//! (Music Volume, Even out loudness, the instrument packs) is under Settings > Audio.
+//! (Music Volume, Even out loudness, the instrument packs) is under Settings > Sound.
 //!
 //! The words about tuning, tones and the hum are exactly the design's (section 15): no health claim
 //! anywhere ("Some people find these tones calming; there is no good evidence that they heal").

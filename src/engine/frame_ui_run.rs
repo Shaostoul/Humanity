@@ -58,7 +58,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     // Labels project where the scene pass draws the home (v0.911: the ghost-markers half of the
     // vanishing-home bug).
     state.gui_state.world.home_frame = state.home_frame();
-    // Settings > Basics > Developer mode: whether this frame's menus list the developer's pages.
+    // Settings > Look and language > Developer mode: whether this frame's menus list the developer's pages.
     crate::gui::navigation::show_developer(state.theme.nav_dev_visible);
     // What the pool or spout one builds holds or gives, beside its handle (engine/water_tools.rs).
     let water_label = crate::engine::water_tools::label(state);
@@ -154,7 +154,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // Full window and the chat videos' end of frame.
         crate::gui::pages::chat::draw_video_dock(ctx, &state.theme, &mut state.gui_state);
         crate::gui::pages::chat::draw_video_window(ctx, &state.theme, &mut state.gui_state.chat.chat_video);
-        // A chat video's "Volume settings" link (Settings > Audio).
+        // A chat video's "Volume settings" link (Settings > Sound).
         crate::gui::pages::chat::follow_volume_settings_link(&mut state.gui_state);
         // A Media item's window brought up from a chat card (files/chat_card.rs).
         crate::gui::pages::files::draw_item_window(ctx, &state.theme, &mut state.gui_state);

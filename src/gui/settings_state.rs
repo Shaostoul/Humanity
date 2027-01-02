@@ -441,7 +441,7 @@ pub struct SettingsState {
     pub notifications_volume: f32,
     /// Whether interface sounds play at all (the "Interface sounds" toggle).
     pub ui_sounds_enabled: bool,
-    /// "Even out loudness" (Settings > Audio, 2026-11-06): every sound played at its kind's loudness
+    /// "Even out loudness" (Settings > Sound, 2026-11-06): every sound played at its kind's loudness
     /// (humanity_core::audio::levels; the engine hands it to the mixer every frame). See
     /// AppConfig::even_loudness.
     pub even_loudness: bool,

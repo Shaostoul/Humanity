@@ -1,4 +1,4 @@
-//! Settings > Audio > Instruments (2026-11-06; docs/design/music.md rung 6). Child of settings.rs.
+//! Settings > Sound > Instruments (2026-11-06; docs/design/music.md rung 6). Child of settings.rs.
 //!
 //! The operator: "in the settings we can have a section for filling out the instrument list, kind
 //! of like we do with the star catalog and skybox." A list like the star catalog's tiers: the set
@@ -82,7 +82,7 @@ fn licence_line(ui: &mut egui::Ui, theme: &Theme, marked_words: &str) {
     widgets::glossary_words(ui, theme, &line, theme.font_size_small, theme.text_muted());
 }
 
-/// The section, drawn inside Settings > Audio.
+/// The section, drawn inside Settings > Sound.
 pub(crate) fn draw_instruments(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, packs: &mut PacksUi) {
     packs.shown = true;
     ui.scope(|ui| {

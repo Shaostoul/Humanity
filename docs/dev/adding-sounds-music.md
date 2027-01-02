@@ -55,7 +55,7 @@ Sound effects have played since v0.960. The pieces:
 | The catalog (`SoundCatalog`) | `crates/humanity-core/src/audio/sounds.rs`, loaded from `data/sounds.toml` at boot (`src/engine/engine_boot.rs:291`, `EngineState::sound_catalog`) |
 | What plays each frame | `src/engine/sfx.rs` (four queues: `EngineState::pending_sfx`, `pending_notice_sfx`, `pending_hit_sfx`, which has a distance, and the systems' `"sfx_events"` channel) and `src/engine/frame_audio.rs` (footsteps, button clicks) |
 | The files | `assets/audio/sfx/` and `assets/audio/ui/` (32 files, CC0: 25 from Kenney.nl, 7 made here by `scripts/make-hit-sounds.js`; `assets/audio/LICENSE.md`) |
-| The person's controls | Settings > Audio: six volume sliders, "Even out loudness", and Sound levels (every shipped sound with a Play button and its own -24 to +12 dB trim, `src/gui/pages/settings/sound_levels.rs`) |
+| The person's controls | Settings > Sound: six volume sliders, "Even out loudness", and Sound levels (every shipped sound with a Play button and its own -24 to +12 dB trim, `src/gui/pages/settings/sound_levels.rs`) |
 
 Voice calls are a separate path (`src/net/voice.rs`, cpal and libopus) and do not go through the
 mixer or its sliders.
@@ -78,13 +78,13 @@ mixer or its sliders.
    ```
 
    `path` is relative to the `assets/` folder (`asset_path` joins the two), whatever the file's
-   header line says. `bus` is the Settings > Audio slider it follows: `ui`, `notifications`,
+   header line says. `bus` is the Settings > Sound slider it follows: `ui`, `notifications`,
    `ambient`, `music`, and `sfx` or `voice` for the sound-effects slider. `category` (optional)
    picks the loudness kind, else the bus decides. `spatial`, `falloff_min` and `falloff_max` are
    read by nothing yet: game sounds play unplaced (audio-engine.md, "Limits").
 3. **Its name in plain words.** Add `sound_names.<id>` to `data/i18n/en.json` with
    `node scripts/i18n-add.js` (for the entry above, the key `sfx.craft_complete` under
-   `sound_names`). Settings > Audio > Sound levels shows it by that name, and
+   `sound_names`). Settings > Sound > Sound levels shows it by that name, and
    `the_list_shows_only_shipped_files` (`src/gui/pages/settings/sound_levels_tests.rs`) fails
    without it.
 4. **Its loudness.** Run `just loudness`, which measures the shipped files into
@@ -101,7 +101,7 @@ mixer or its sliders.
      the call does nothing, so it is safe in shared code.
    - `src/engine/sfx.rs` drains both once a frame and plays each sound on its catalog bus.
 6. **Check it.** `just validate-data` runs both tests named above (their names contain
-   `shipped`). In the app, Settings > Audio > Sound levels lists the sound with a Play button. An
+   `shipped`). In the app, Settings > Sound > Sound levels lists the sound with a Play button. An
    instance started by a script opens no audio device until a person clicks into its window
    (BUG-097), so a rig never makes a sound: what a rig or a test can prove is the amplitude, through
    `AudioManager::without_device()`; hearing it in the game is a person's check. Also

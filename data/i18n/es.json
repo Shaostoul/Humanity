@@ -4176,8 +4176,7 @@
       "ui_sounds_desc": "Reproduce un clic suave cuando presionas un botón o un interruptor. Desactívalo para una interfaz en silencio.",
       "ui_volume": "Volumen de la interfaz",
       "ui_volume_desc": "Solo el volumen de los clics de la interfaz. Va aparte de los efectos de sonido del juego; también depende del Volumen general.",
-      "voice": "Voz",
-      "volumes": "Volúmenes"
+      "voice": "Voz"
     },
     "backup": {
       "notes_closed": "Algunas notas y entradas del registro diario de esta copia de seguridad no se importaron: este navegador ya guarda notas de la identidad que las escribió, y esa identidad no está abierta aquí. Ábrela y vuelve a importar la copia de seguridad.",
@@ -4573,17 +4572,10 @@
         "camera_preview": "Vista previa de la cámara",
         "camera_preview_hint": "Mira cómo te ves antes de transmitir en vivo",
         "desc": "Elige tu cámara, tu micrófono y tus altavoces. Pruébalos aquí antes de entrar a un canal de voz.",
-        "mic": "Micrófono",
-        "mic_device": "Dispositivo de entrada",
         "mic_device_hint": "Qué micrófono usar",
         "mic_failed": "No se pudo usar el micrófono: {{error}}",
-        "mic_gain": "Ganancia de entrada",
-        "mic_gain_hint": "Sube o baja el volumen de tu micrófono",
-        "mic_level": "Nivel de entrada",
         "mic_level_hint": "Medidor que muestra el volumen de tu micrófono en este momento",
         "mic_n": "Micrófono {{n}}",
-        "mic_test": "Probar micrófono",
-        "mic_test_stop": "Detener la prueba",
         "names_hint": "Tu navegador muestra los nombres de los dispositivos solo después de que permites que esta página los use. Presiona Probar micrófono o Vista previa más abajo y el navegador te pregunta primero; al abrir esta página no se pide nada.",
         "quality": "Calidad de video",
         "quality_1080": "Full HD (1080p)",
@@ -4592,10 +4584,8 @@
         "quality_720": "Alta (720p)",
         "quality_hint": "Resolución de la imagen de tu cámara",
         "speaker": "Altavoz",
-        "speaker_device": "Dispositivo de salida",
         "speaker_device_hint": "Qué altavoz o auriculares usar",
         "speaker_n": "Altavoz {{n}}",
-        "speaker_volume": "Volumen de salida",
         "speaker_volume_hint": "Volumen general de todo el audio que recibes",
         "system_default": "Predeterminado del sistema",
         "title": "Audio y video"

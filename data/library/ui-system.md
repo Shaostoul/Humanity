@@ -98,7 +98,7 @@ The rules that do belong here, because they are rules rather than values:
 
 ### One scale: the size of everything is the app's zoom (2026-11-03, BUG-225)
 
-Settings > Basics > Size of everything (100% to 200%; the top bar's size button changes the same setting, and
+Settings > Look and language > Size of everything (100% to 200%; the top bar's size button changes the same setting, and
 the website's is the same percent of the browser's text size, navigation-redesign.md 13.32) is egui's zoom factor on the main window, set
 before every pass by `gui::font_size::before_frame`, so every size in the theme and in the code
 grows together. The rules that follow from it:
@@ -165,7 +165,7 @@ English; a key English lacks fails the build.
 | Placeholders | `tf("k", &[("name", &v)])` fills `{{name}}` | `i18n.t('k', { name: v })` |
 | Counts | `tn("k", n, &[])` reads `k.one` / `k.other` | `i18n.tn('k', n)` |
 | Attributes | n/a | `data-i18n-title`, `-placeholder`, `-aria-label`, `-alt`, `-tip`, `-tip-title` |
-| Language | Settings > Basics > Language (`config.json` `language`) | Settings > App > Language |
+| Language | Settings > Look and language > Language (`config.json` `language`) | Settings > App > Language |
 
 **Keys** are `<page>.<thing>`, lower case with underscores (`calculator.clear_hint`). Shared
 words (`common.save`, `common.cancel`) live under `common`; reuse them rather than adding a

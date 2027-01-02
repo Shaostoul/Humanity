@@ -153,7 +153,7 @@ game_actions! {
     ShowNames => "show_names",
     /// Paste a clipboard image on the Chat page.
     PasteImage => "paste_image",
-    /// Held: talk in a call in push-to-talk or push-to-mute (Settings > Audio > Voice).
+    /// Held: talk in a call in push-to-talk or push-to-mute (Settings > Sound).
     PushToTalk => "push_to_talk",
     // Diagnostics and developer tools
     PerfOverlay => "perf_overlay",

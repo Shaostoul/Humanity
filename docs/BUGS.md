@@ -13992,3 +13992,16 @@ moved its boxes. A lamp under the ceiling at the far end was then outside its ow
 
 **Fix:** each room says how it is turned, its lamps are asked and sent as they hang in its own box, and a deep far room's box is taller by what its ends
 rise (`src/renderer/room_turn.rs`). Test: `a_room_on_another_plate_keeps_its_lamps_and_its_corners`.
+
+## BUG-NEW: The website's Settings chose a microphone, a camera, a speaker and a loudness that no call used (microphone and camera fixed 2027-01-01; speaker and loudness OPEN)
+
+**Seen:** while Settings > Sound got its dial: Settings on the website kept the microphone, the camera, the speaker, "Input Gain" and "Output
+Volume" among its own settings, and nothing else on the website read any of the five. A call takes the microphone and the camera kept as
+`humanity-preferred-mic` and `humanity-preferred-camera` (chat-voice-webrtc.js), which only the Studio and the camera's own list wrote.
+
+**Fix, the microphone and the camera:** Settings reads and writes those two (`saveDevice`, settings-app.js), so a call and Settings have one choice.
+Test: `the microphone and the camera chosen are the ones a call asks for` (scripts/tests/settings-front-web.test.js).
+
+**Open:** the speaker (`speaker-device`), how loud everything is (`speaker-vol`) and how loud others hear you (`mic-gain`) still reach no call. They
+belong in the calls' own gain nodes (`applyPeerGain`, chat-voice-modal.js, and the two places that make an audio element: chat-voice-calls.js,
+chat-voice-rooms.js) and in `setSinkId`.

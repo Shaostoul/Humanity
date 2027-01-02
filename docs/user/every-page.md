@@ -30,7 +30,7 @@ Three things to know:
 - **Desktop only** below means the page needs the desktop app, usually because it uses the game or
   this computer. On the website the Menu still lists it, dimmed, and opens the download page.
 - **The pages under Dev are for the people who build HumanityOS.** The desktop app lists them while
-  Settings > Basics > **Developer mode** is on, which it is until you turn it off. With it off, only Bugs stays.
+  Settings > Look and language > **Developer mode** is on, which it is until you turn it off. With it off, only Bugs stays.
 
 ## The pages
 
