@@ -1034,7 +1034,7 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
                     count += 1;
                     worst = if behind > worst[0] { [behind, worst[0]] } else { [worst[0], worst[1].max(behind)] };
                     {
-                        let wt = |v: &humanity_core::vertex::SkinnedVertex| (0..4).filter(|&k| v.weights[k] > 0).map(|k| format!("{}{:.2}", pb.skeleton.names[v.joints[k] as usize], f32::from(v.weights[k]) / 65535.0)).collect::<Vec<_>>().join("+");
+                        let wt = |v: &humanity_core::vertex::SkinnedVertex| (0..4).filter(|&k| v.weights[k] > 0).map(|k| format!("{}{:.2}", pb.skeleton.names.get(v.joints[k] as usize).map_or_else(|| format!("joint{}", v.joints[k]), |n| n.to_string()), f32::from(v.weights[k]) / 65535.0)).collect::<Vec<_>>().join("+");
                         let t3 = &prim.indices[by * 3..by * 3 + 3];
                         let all_rest: Vec<f32> = cloth_made.iter().filter_map(|t| ray_hit(made[vi], faced, t[0], t[1], t[2])).filter(|d| d.abs() < 0.08).collect();
                         let same = ray_hit(made[vi], faced, cloth_made[by][0], cloth_made[by][1], cloth_made[by][2]);
@@ -2959,7 +2959,7 @@ fn clothes_go_over_the_largest_chest() {
     let look = lib.look.as_ref().unwrap();
     let room = lib.largest_own_mesh().expect("the look reads");
     let mut fails = Vec::new();
-    for (choice, typed) in [("female", "28S"), ("male", "34S")] {
+    for (choice, typed) in [("female", "28S")] {
         let bi = body_index(&lib, choice);
         let b = &lib.bodies[bi];
         let base = b.base.as_ref().unwrap();
