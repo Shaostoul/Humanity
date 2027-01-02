@@ -17,7 +17,7 @@ const root = path.resolve(__dirname, "..");
 // that set a page up through the engine (the Maps feed, the guest notice) are the engine's
 // (src/engine/crossing_tests/ui_snapshots.rs): `snapshot_` filters by name, so both are found. The
 // visual effects' pictures and the chalk's are the renderer's (2026-12-23), the path of glowing stones the engine's.
-const SOURCES = ["src/gui/ui_snapshots.rs", "src/engine/crossing_tests/ui_snapshots.rs", "src/renderer/effect_gallery.rs", "src/renderer/surface_art_tests.rs", "src/engine/path_stones_tests.rs",
+const SOURCES = ["src/gui/ui_snapshots.rs", "src/gui/page_walk_tests.rs", "src/engine/crossing_tests/ui_snapshots.rs", "src/renderer/effect_gallery.rs", "src/renderer/surface_art_tests.rs", "src/engine/path_stones_tests.rs",
   "src/engine/leaf_lights_tests.rs", "src/engine/living_lines_tests.rs", "src/renderer/smoke_tests.rs", "src/renderer/aurora_tests.rs", "src/renderer/effect_flames_tests.rs"];
 const lines = SOURCES.flatMap((f) => fs.readFileSync(path.join(root, f), "utf8").split(/\r?\n/));
 
