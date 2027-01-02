@@ -837,7 +837,7 @@ secret drawn anew each day). Only an account with a name on the server may ask, 
 verified people. Now the front page, the Download page and the Game page say it over their way to the download, and the app's Game page before
 anybody tries to go in, in the same two sentences: what anybody can do right away (`line.right_away`), and who may come into the shared world. No
 date and no promise. The second one follows `who`, which `/api/server-info` tells anybody as `world_for`: "verified", a small group first, with
-the way to ask (`line.small_group`, `line.how_to_ask`); "visitors", anybody may look round, and asks to be verified once they are in
+the way to ask (`line.small_group`, `line.how_to_ask`); "visitors", anybody may look round, is seen to be a visitor, and asks to be verified once they are in
 (`line.as_a_visitor`); "nobody", closed for now (`line.world_shut`). With "everybody", and where there is no shared world (no `world_for`), there is no
 second sentence. The website has it in `web/shared/world-for.js`; the words stand in the pages, and the first of them is there without a script and
 without an answer. In the app (`draw_who_may_enter`, `src/gui/world_line.rs`) they are gone for whoever can simply go in, and the way to ask opens the question on the page, without

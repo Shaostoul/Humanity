@@ -24442,7 +24442,7 @@ window.HOS_I18N_EN = {
       "other": "About {{n}} minutes"
     },
     "address": "Everyone at your internet address shares a part of the places, and that part is taken. This is your place among the people at your address: you go in when one of them leaves.",
-    "as_a_visitor": "Anybody can come into the shared world, where you meet other players, and look round as a visitor. To have a home there and build, ask to be verified once you are in.",
+    "as_a_visitor": "Anybody can come into the shared world, where you meet other players, and look round as a visitor. Everybody there can see that you are one. To have a home and build, ask to be verified once you are in.",
     "ask": "Ask to be let in",
     "ask_begin": "Ask to be let in",
     "ask_begin_body": "For now only people verified on this server come in, and anybody can ask. You need a name here first: open Chat once and choose one, then come back and press Ask to be let in.",
