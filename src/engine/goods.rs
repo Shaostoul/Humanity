@@ -64,7 +64,9 @@ pub(crate) fn tick(state: &mut EngineState) {
     let (now, dt) = (state.trams.now_s(), f64::from(state.clock.clock_dt));
     let people = crate::engine::town_life::the_others(state);
     let own = &mut state.goods;
-    let waits = own.now.as_ref().is_some_and(|(c, m)| in_its_way(goods, m, *c, &people));
+    // (While the ship is attacked it stays down where it is, for nothing of it is in an attacker's way up there.)
+    let alarm = state.gui_state.world.attack.is_some();
+    let waits = own.now.as_ref().is_some_and(|(c, m)| (alarm && m.mover.y <= deep + 0.01) || in_its_way(goods, m, *c, &people));
     let wanted = if waits { 0.0 } else { 1.0 + (own.late_s * CATCHES_UP).min(CATCHES_UP) };
     own.pace += (wanted - own.pace).clamp(-BRAKES * dt, BRAKES * dt);
     // (A whole turn behind it is on time again.)
@@ -114,16 +116,10 @@ fn card(goods: &Goods, corner: Vec3, feet: Vec3, deep: f32, now: f64) -> Option<
     })
 }
 
-/// A box of it told from its corner.
-fn box_of(moving: &Moving, id: &str) -> Option<(Vec3, Vec3)> {
-    moving.things.of(id)?.bounds().into_iter().filter(|(lo, hi)| lo.y < 1.9 && hi.y > 0.05).reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)))
-}
-
 /// What of it is in the way: the lift's houses whole, with their doors (it is no lift for people), the stands, and the pallets.
 fn solids(moving: &Moving, low: &Lowest, corner: Vec3, m: &Moment) -> Vec<(Vec3, Vec3)> {
     let goods = &moving.goods;
-    let stays = [None, Some(low.y as f32)].into_iter().flat_map(|deep| goods.stays(deep));
-    let mut out: Vec<(Vec3, Vec3)> = stays.filter_map(|(id, at)| box_of(moving, id).map(|(lo, hi)| (corner + at + lo, corner + at + hi))).collect();
+    let mut out: Vec<(Vec3, Vec3)> = [None, Some(low.y as f32)].into_iter().flat_map(|deep| goods.stops(&moving.things, corner, deep)).collect();
     let half = Vec3::new(goods.mover.half_m.0, 0.0, goods.mover.half_m.1);
     out.extend(m.stands.iter().map(|(_, at)| (corner + *at - half, corner + *at + half + Vec3::Y)));
     // (Inside the lift it is behind the lift's own walls.)
@@ -140,8 +136,12 @@ pub(crate) fn walls(state: &EngineState, p: Vec3) -> Vec<WallSegment> {
 /// What of it never moves, as what whoever walks in the town goes round (crowd_walk.rs).
 pub(crate) fn footprints(state: &EngineState) -> Vec<Footprint> {
     let (Some((corner, _)), Some((moving, _))) = (&state.goods.now, aboard(state)) else { return Vec::new() };
-    let stays = moving.goods.stays(None).into_iter().filter_map(|(id, at)| box_of(&moving, id).map(|(lo, hi)| (*corner + at + lo, *corner + at + hi)));
-    stays.map(|(lo, hi)| Footprint { centre: ((lo.x + hi.x) * 0.5, (lo.z + hi.z) * 0.5), half: ((hi.x - lo.x) * 0.5, (hi.z - lo.z) * 0.5), yaw: 0.0, y0: lo.y, y1: hi.y }).collect()
+    moving.goods.stops(&moving.things, *corner, None).map(Footprint::of_box).collect()
+}
+
+/// Which one that is.
+pub(crate) fn near(state: &EngineState) -> Option<Vec3> {
+    state.goods.now.as_ref().map(|(corner, _)| *corner)
 }
 
 /// What of it runs, for what is heard of it (drive_sound.rs).

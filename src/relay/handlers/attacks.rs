@@ -224,7 +224,7 @@ impl ShipAttacks {
         // The home hangs where the games have it (engine/world_load.rs), so the shops shut here when they shut there.
         let home = station::home(&station::load_all(data_dir));
         let lon = station::orbit::hang_longitude_deg(&home.orbit, EARTH_DAY_S).unwrap_or(0.0);
-        let ground = ShipGround::of(ship, machines.as_ref(), places.values().map(|p| p.y), walk, lon);
+        let ground = ShipGround::of(ship, machines.as_ref(), places.values().map(|p| p.y), walk, lon).and_in_the_open(data_dir, ship, machines.as_ref(), places.values().copied());
         let (walls, furniture, doors) = ground.counts();
         tracing::info!("Attacks: the ship has {walls} walls, {furniture} pieces of furniture and {doors} doors in their way");
         let systems: Vec<Box<dyn System>> = vec![Box::new(AttackSystem::default()), Box::new(AISystem::new()), Box::new(combat::CombatSystem::new())];

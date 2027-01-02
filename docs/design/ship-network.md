@@ -238,12 +238,17 @@ The weights, the motor and the magnets are sized by judgement: about 3 m2 of mag
 **The run along the outside of the hull** (a rung of its own, when the inside works). The operator: "Now that'll be a beautiful trip. Also something I bet players would
 love to see happening while looking from another spacecraft or something. We really want to make the ship look lived in and a place people really want to live."
 
-- **It can be done:** the ring's outer face is a bare cylinder 2,322 m from the axis, with no still shell round it, and down is away from the axis there too. The same car hangs under the same beam.
+- **It can be done:** the ring's outer face is a bare cylinder with no still shell round it: the hull 20 m below the town's floor, its skin of plates 2.5 m off that, 2,344.9 m from the axis.
+  Down is away from the axis there too. The same car hangs under the same beam. What stands proud of the skin are amber lamps, in pairs 4 m off it and 2 m past each end.
 - **Out and in.** In the last hall at the bow the car stops in a short piece of beam with a lock round it. That piece goes down through the floor like a
-  lift, about 2 minutes. A slope has no room: between the rings are 30 m. At the stern it comes in the same way. The lock fits closely round the car, and its air is pumped back.
-- **Along the hull** 2.7 km at 20 m/s, 2 minutes 40. With both locks about 7 minutes, and back by the line inside. It runs under the town avenue, where no home's craft leaves.
+  lift, about 2 minutes. It can't go round the rim: a still ring 70 m wide stands between the two turning ones, 5 m from each, and the hull passes it at 150 m/s. So the lock
+  stands well inside the end wall, clear of the plate that runs in the still ring's slot (8 to 14 m below the town's floor), and the line outside ends before the last 20 m
+  of skin, which wear the warning stripes. At the stern it comes in the same way. The lock fits closely round the car, and its air is pumped back.
+- **Along the hull** 2.6 km at 20 m/s, 2 minutes 40. With both locks about 7 minutes, and back by the line inside. It runs under the town avenue, where no home's craft leaves.
 - **Under the glass** the whole sky goes by every 96 s, the ring's own turn, and near a planet the planet. Who gets dizzy turns the floor's glass milky, for themselves.
-- **From a craft** it is a row of warm windows gliding along a lit beam: the car itself up to about 1 km, then a few lights that move by the same clock and cost one draw.
+- **From a craft** it is a row of warm windows gliding along a lit beam: at 1 km the car is some 20 pixels long, at 5 km a few. Beyond that it is a few of the
+  hull's own lamps with a place that moves by the same clock, and a pair of amber ones at each end, which out there already mean "this moves". (The hull's numbers are from Ship design, who made it
+  and wants to be asked before this rung.)
 - **What else would say from outside that people live here,** cheapest first: windows that go on and off with the hour, in the ring's two end walls; the lamps round a berth's hatch that come on before it opens,
   and a home's craft dropping out or coming in by the clock; a small lift with its lamp climbing an end wall; two people in suits with a work lamp at a panel, and their crawler; a
   glass room under the hull halfway along the line, where one gets off and looks. Each is a row in a file and a few draws; none needs a simulation.
@@ -428,7 +433,7 @@ the rest when it is right. Checked against the code 2027-01-01; not yet looked a
 
 Nothing came to the town before: the carts serve the homes alone. Checked against the code 2027-01-01; not yet looked at in the game.
 
-- **The goods lift** comes up in the mall's service yard, by the shops' stores, 11 m before the ground that the barracks' stair needs
+- **The goods lift** (while the ship is attacked its mover stays below; attackers go round its house and the pallets' stands, in a game and on a server) comes up in the mall's service yard, by the shops' stores, 11 m before the ground that the barracks' stair needs
   ([home-grid.md](home-grid.md) section 11.8), and goes down into hall 20, into the half that is no home's berth. In the hall its shaft is open above a person's
   height, so one sees the pallet go up.
 - **A low mover** comes out of the store in the hall with a pallet on its back, rides up, sets the pallet on one of five stands by the street, and takes down one that

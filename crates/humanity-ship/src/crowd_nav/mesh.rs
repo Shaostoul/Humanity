@@ -1,7 +1,7 @@
 //! The navigation mesh (crowd navigation rung 1; docs/design/crowd-navigation.md, section 3).
 
 use crate::wall_collision::{WallSegment, EYE_HEIGHT_M};
-use glam::{UVec2, Vec2};
+use glam::{UVec2, Vec2, Vec3};
 
 /// A piece of furniture's footprint: a box turned `yaw` radians about +Y (the turn
 /// `Quat::from_rotation_y(yaw)` gives it), centred at `centre` (world x, z), `half` its half width
@@ -16,6 +16,12 @@ pub struct Footprint {
 }
 
 impl Footprint {
+    /// That of a box that stands straight, from its least corner to its greatest.
+    pub fn of_box((lo, hi): (Vec3, Vec3)) -> Footprint {
+        let (mid, half) = ((lo + hi) * 0.5, (hi - lo) * 0.5);
+        Footprint { centre: (mid.x, mid.z), half: (half.x, half.z), yaw: 0.0, y0: lo.y, y1: hi.y }
+    }
+
     /// The footprint's own frame: point (x, z) turned back by its yaw about its centre.
     fn local(&self, x: f32, z: f32) -> (f32, f32) {
         let (dx, dz) = (x - self.centre.0, z - self.centre.1);

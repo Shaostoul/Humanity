@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3072 Rust files (1,297,974 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,637 lines) under `web/`.
+3072 Rust files (1,298,059 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,637 lines) under `web/`.
 
 ## Folders
 
@@ -582,7 +582,7 @@
 - `avoid.rs` (192): Avoidance between people (crowd navigation rung 1; docs/design/crowd-navigation.md, section 5). Main items: Line, Neighbour, orca, edge_line.
 - `crowd.rs` (426): People walking together (crowd navigation rung 1; docs/design/crowd-navigation.md, sections 4 to 6): each picks a destination, plans a path to it over the navigation mesh, walks it at their own spe... Main items: CrowdParams, Agent, region, step, REGION_MARGIN_M.
 - `floor.rs` (49): Where the floor is, from the ship's layout as data (crowd navigation rung 1; docs/design/crowd-navigation.md, section 3.1): every zone's ground floor, every corridor's deck and every slab, on the s... Main items: floor_rects, floor_rects_in.
-- `mesh.rs` (679): The navigation mesh (crowd navigation rung 1; docs/design/crowd-navigation.md, section 3). Main items: Footprint, FloorRect, NavInput, Poly, Link, NavMesh, NavCache.
+- `mesh.rs` (685): The navigation mesh (crowd navigation rung 1; docs/design/crowd-navigation.md, section 3). Main items: Footprint, FloorRect, NavInput, Poly, Link, NavMesh, NavCache.
 - `mod.rs` (53): CROWD NAVIGATION (rung 1, 2026-11-13; the whole plan is docs/design/crowd-navigation.md): people who walk somewhere, through doors, round furniture and each other. Main items: BODY_RADIUS_M, CELL_M, MAX_CELLS.
 - `path.rs` (246): The path over the navigation mesh (crowd navigation rung 1; docs/design/crowd-navigation.md, section 4): the shortest walk there is, found in one search over the rectangles. Main items: find_path.
 - tests: `tests.rs`
@@ -641,7 +641,7 @@
 - `cargo.rs` (492): THE CARGO HALL UNDER THE TOWN (2027-01-01, docs/design/ship-network.md section 4, step 1d): where everything in it is at a moment. Main items: Place, Pace, Machine, Hands, Store, Cargo, Work, Asks (+3 more).
 - `carts.rs` (625): THE CARTS THAT GO ROUND THE HOMES' PODS (2027-01-01, docs/design/ship-network.md section 3.2 and step 1c): where each one is at a moment. Main items: Hold, Rolls, Shelf, Waits, Carts, Moving, Which, Stop (+6 more).
 - `check.rs` (50): WHETHER THE WAYS FIT TOGETHER (docs/design/ship-network.md section 2.5): what `Ways::load` asks of the three files before a ship is made from them, so somebody who edits one hears what is wrong wit...
-- `goods.rs` (292): GOODS UP INTO THE TOWN (2027-01-01, docs/design/ship-network.md section 4): data/ways/goods.ron. Main items: Yard, Lift, Mover, Parts, Goods, Pallet, Moment, GOODS_FILE.
+- `goods.rs` (308): GOODS UP INTO THE TOWN (2027-01-01, docs/design/ship-network.md section 4): data/ways/goods.ron. Main items: Yard, Lift, Mover, Parts, Goods, Pallet, Moment, GOODS_FILE.
 - `halls.rs` (983): WHAT STANDS ON THE LOWEST FLOOR, as shapes (2026-12-31, docs/design/ship-network.md section 4, step 1b): data/ways/halls.ron's parts, and what `super::lowest` works out: the walls with their doors,... Main items: Made, MadeOf, On, Across, Round, Form, Only, Part (+18 more).
 - `kinds.rs` (156): THE KINDS OF WAY: data/ways/kinds.ron (its head says what every field means). Main items: Level, Traffic, Way, Band, LampsAlong, TramKind, Kind, Kinds (+1 more).
 - `lay.rs` (71): WHERE THE WAYS LIE ROUND A RING: data/ways/ring.ron (its head says what every field means). Main items: At, Laid, RingWays, RING_FILE.
@@ -650,7 +650,7 @@
 - `mod.rs` (83): THE WAYS OF THE SHIP (2026-12-31, docs/design/ship-network.md): every street, road, lane and tram line as one network. Main items: Ways, m_s, TOWN_AVENUE, AVENUE, STREET, TRAM, ROUND_TRAM, HALL_ROAD (+1 more).
 - `plan.rs` (68): THE LOWEST FLOOR AS A MAP SHOWS IT (2027-01-01, docs/design/ship-network.md step 1f): what lies on a plate of it, and its fire walls between their doors. Main items: Ground.
 - `sets.rs` (177): WHAT FILLS A HALL (2027-01-01, docs/design/ship-network.md section 4): data/ways/sets.ron. Main items: Is, Row, Set, Stands, Sets, SETS_FILE.
-- `things.rs` (244): THE SHAPES OF WHAT MOVES AND STANDS ON THE LOWEST FLOOR (2027-01-01, docs/design/ship-network.md section 4): data/ways/things.ron's blocks, as meshes in the same paints as the halls (`halls::Halls:... Main items: Form, Block, Thing, Things, turn, a_box, THINGS_FILE.
+- `things.rs` (249): THE SHAPES OF WHAT MOVES AND STANDS ON THE LOWEST FLOOR (2027-01-01, docs/design/ship-network.md section 4): data/ways/things.ron's blocks, as meshes in the same paints as the halls (`halls::Halls:... Main items: Form, Block, Thing, Things, turn, a_box, THINGS_FILE.
 - `walk.rs` (225): ON FOOT OVER THE LOWEST FLOOR (2027-01-01, docs/design/ship-network.md step 1f): the line a person walks between two places down there, for the directions ("Guide me", route.rs). Main items: PLACE.
 - tests: `cargo_tests.rs`, `carts_tests.rs`, `goods_tests.rs`, `halls_tests.rs`, `sets_tests.rs`, `tests.rs`, `walk_tests.rs`
 
@@ -763,7 +763,7 @@
 
 - `hunt.rs` (302): HOW A CREATURE GETS TO WHAT IT IS AFTER (alien invasions rung 1, 2026-12-22; docs/design/alien-invasions.md, section 10): it walks the crowd's own paths (`humanity_ship::crowd_nav`: the navigation... Main items: CreatureGround, near, NEAR_M.
 - `mod.rs` (828): AI system, behavior state machine for NPCs and creatures. Main items: Errand, AISystem, Raider, OutOfIt, bite_dps, people, make_attacker, hostile (+5 more).
-- `ship_ground.rs` (173): THE SHIP UNDER THE FEET OF THOSE A SERVER MOVES (alien invasions rung 5b, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: ShipGround, walk_from_ron.
+- `ship_ground.rs` (234): THE SHIP UNDER THE FEET OF THOSE A SERVER MOVES (alien invasions rung 5b, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: ShipGround, walk_from_ron.
 - tests: `attacker_tests.rs`
 
 ## crates/humanity-systems/src/combat/
@@ -1052,7 +1052,7 @@
 - `color.rs` (37): HSV-to-RGB conversion for the build editor's rainbow colours: the selected connection's flow markers (`hsv_to_rgb`) and the grabbed gizmo's colour cycle (`hsv_rgb`). Main items: hsv_to_rgb, hsv_rgb.
 - `connection_only.rs` (228): The connection without a window (2026-12-04, BUG-462: after the phone restarted, nothing arrived until HumanityOS was opened once, even with Stay connected on). Main items: Ended, Start, Runner, reconnects_alone, RUNNER.
 - `creature_ground.rs` (226): WHERE CREATURES MAY WALK (alien invasions rung 1, 2026-12-22; docs/design/alien-invasions.md, section 10): once a frame, before the systems tick, what stands in a body's way aboard is put into the... Main items: player_eye, player_feet, refresh, PARAMS_KEY.
-- `crowd_walk.rs` (589): THE DEV CROWD WALKING SOMEWHERE (crowd navigation rung 1, 2026-11-13; docs/design/crowd-navigation.md, section 10.1): the `crowd` verb's walking stand-ins on the navigation mesh, through doors, rou... Main items: NavWalker, CrowdWalk, load_params, can_walk_here, make_walkers, door_actors, refresh_furniture, furniture_walls_near (+1 more).
+- `crowd_walk.rs` (590): THE DEV CROWD WALKING SOMEWHERE (crowd navigation rung 1, 2026-11-13; docs/design/crowd-navigation.md, section 10.1): the `crowd` verb's walking stand-ins on the navigation mesh, through doors, rou... Main items: NavWalker, CrowdWalk, load_params, can_walk_here, make_walkers, door_actors, refresh_furniture, furniture_walls_near (+1 more).
 - `death_pack.rs` (473): The engine's half of the Death setting (2026-10-04; the rules and the arithmetic are `systems::death_pack`, the design docs/design/death-and-your-pack.md). Main items: PackEngine, BodyAt, FallSite, after_tick, dev_die, pack_notice, spot_for_death, aboard_landing (+12 more).
 - `dm.rs` (1094): Native DM glue for the sealed-sender v2 protocol (2026-08-23). Main items: open_verify_dm, ensure_dm_store, dm_preview_text, dm_display_name, rebuild_dm_sidebar, reload_dm_channel, keep_scratch_note, load_scratchpad (+27 more).
 - `doors.rs` (321): The doors' easing, a step of the simulation (the headless sim runner's increment 3, 2026-11-15; docs/design/headless-sim-runner.md, the inversions). Main items: tick.
@@ -1141,7 +1141,7 @@
 - `ghost_smoke.rs` (91): THE SMOKE OF A GHOST (2026-12-26, docs/design/visual-effects.md, section 3b; the operator: "Let's have all the skin surface be the emitters"): what `you` in data/effects_when.ron has for "ghost" is... Main items: all_smoke, goes_with_the_camera, follow.
 - `ghost.rs` (446): YOUR GHOST: YOUR OWN BODY WHILE YOU ARE OUTSIDE IT (2026-12-26, docs/design/bodies-from-bones.md; astral projection and the film of the arrival). Main items: Told, Seen, Stood, Ghosts, begin, person, pose, finish (+1 more).
 - `giving.rs` (1129): PUTTING A THING DOWN, PICKING ONE UP AND HOLDING ONE OUT TO SOMEBODY, IN THE GAME (2026-12-23; docs/design/game-modes.md, section 7.6, rungs G1 and G2). Main items: Giving, Line, Came, frame, faced, place_ahead, activate, after_tick (+6 more).
-- `goods.rs` (209): GOODS UP INTO THE TOWN, where you see them (2027-01-01, docs/design/ship-network.md section 4): the lift, the mover and the pallets of data/ways/goods.ron (crates/humanity-ship/src/ways/goods.rs),... Main items: GoodsAboard, tick, walls, footprints, runs, push.
+- `goods.rs` (209): GOODS UP INTO THE TOWN, where you see them (2027-01-01, docs/design/ship-network.md section 4): the lift, the mover and the pallets of data/ways/goods.ron (crates/humanity-ship/src/ways/goods.rs),... Main items: GoodsAboard, tick, walls, footprints, near, runs, push.
 - `group_report.rs` (418): A report about a group reaches the group's creator (section 10j of docs/design/blocking-and-safe-mode.md, 2026-10-10): the desktop app's half that touches the app state, the socket and the server. Main items: Outgoing, target_for, start_finding, creator_found, creator_put, prepare, note_sent, refused (+10 more).
 - `grow_tower.rs` (224): THE GROW TOWER'S BODY (2026-12-22): a column of stacked sections standing on its reservoir under a cap, with a net cup for every plant it holds. Main items: Helix.
 - `guide.rs` (202): GUIDE ME (Maps increment 4, rung 3, 2026-12-22; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"): the game leads you to what you chose, a find on the Map ("Guide me") o... Main items: tick, push_line, push_strip.

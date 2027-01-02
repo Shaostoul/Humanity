@@ -98,6 +98,11 @@ impl Thing {
         self.blocks.iter().flat_map(Block::boxes).collect()
     }
 
+    /// The box of all that is in the way of somebody walking, leaving out what hangs over their head and what lies flat on the floor.
+    pub fn stops(&self) -> Option<(Vec3, Vec3)> {
+        self.bounds().into_iter().filter(|(lo, hi)| lo.y < 1.9 && hi.y > 0.05).reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)))
+    }
+
     /// Its meshes, by what they are made of.
     pub fn shapes(&self, halls: &Halls) -> Shapes {
         let mut out = Shapes::new();
