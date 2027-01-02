@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3134 Rust files (1,313,983 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,253 lines) under `web/`.
+3134 Rust files (1,313,994 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,253 lines) under `web/`.
 
 ## Folders
 
@@ -653,7 +653,7 @@
 - `kinds.rs` (156): THE KINDS OF WAY: data/ways/kinds.ron (its head says what every field means). Main items: Level, Traffic, Way, Band, LampsAlong, TramKind, Kind, Kinds (+1 more).
 - `lay.rs` (71): WHERE THE WAYS LIE ROUND A RING: data/ways/ring.ron (its head says what every field means). Main items: At, Laid, RingWays, RING_FILE.
 - `loads.rs` (74): WHAT MAY GO WHERE (2027-01-01, docs/design/ship-network.md section 2.7): data/ways/loads.ron. Main items: Class, Loads, LOADS_FILE.
-- `lowest.rs` (460): THE LOWEST FLOOR (2026-12-31, docs/design/ship-network.md section 4, step 1b; home-grid.md sections 12.5 to 12.9): what stands 18 m under the homes, worked out from where you are. Main items: Along, Under, Side, Opening, Through, PodBoxes, RingEnd, Lowest (+3 more).
+- `lowest.rs` (468): THE LOWEST FLOOR (2026-12-31, docs/design/ship-network.md section 4, step 1b; home-grid.md sections 12.5 to 12.9): what stands 18 m under the homes, worked out from where you are. Main items: Along, Under, Side, Opening, Through, PodBoxes, RingEnd, Lowest (+3 more).
 - `meets.rs` (53): WHAT HAPPENS WHERE TWO WAYS MEET: data/ways/meets.ron (its head says what every field means). Main items: Meet, Rule, Meets, MEETS_FILE.
 - `mod.rs` (85): THE WAYS OF THE SHIP (2026-12-31, docs/design/ship-network.md): every street, road, lane and tram line as one network. Main items: Ways, m_s, TOWN_AVENUE, AVENUE, STREET, TRAM, ROUND_TRAM, HALL_ROAD (+1 more).
 - `plan.rs` (68): THE LOWEST FLOOR AS A MAP SHOWS IT (2027-01-01, docs/design/ship-network.md step 1f): what lies on a plate of it, and its fire walls between their doors. Main items: Ground.

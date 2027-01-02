@@ -229,6 +229,14 @@ impl Lowest {
         self.homes.get(row * self.cols as usize + col as usize).copied().unwrap_or(false)
     }
 
+    /// The same floor with a home in every cell, so that a check sees the halls at the ring's ends filled too: on the shipped ring those
+    /// lie beside the race track and the herds' grass.
+    #[cfg(test)]
+    pub(crate) fn all_homes(mut self) -> Self {
+        self.homes.fill(true);
+        self
+    }
+
     /// The strip's two rows of cells: the fore one's and the aft one's.
     pub fn rows_of(strip: usize) -> [usize; 2] {
         [strip * 2, strip * 2 + 1]

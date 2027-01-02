@@ -56,7 +56,8 @@ fn hall_sets_keep_to_the_homes_places() {
     let (wide, long) = berth.size_m;
     let halls = Halls::load(&data_dir()).expect("halls.ron");
     let ship = crate::ring_plots::world_ship(&data_dir()).expect("the world ship reads");
-    let low = ship.lowest.clone().expect("its lowest floor");
+    // (With a home in every cell: the shipped ring has none beside its first hall and its last.)
+    let low = ship.lowest.as_deref().cloned().expect("its lowest floor").all_homes();
     let (yellow, paint) = halls.goes_in("yellow");
     let (mut berths, mut dealt) = (0, std::collections::BTreeMap::new());
     for hall in [0, 1, 17, low.halls.len() - 1] {
@@ -82,7 +83,7 @@ fn hall_sets_keep_to_the_homes_places() {
             }
         }
     }
-    assert!(berths >= 8, "{berths} berths looked at");
+    assert_eq!(berths, 12, "one a plate in each of the end halls, two in the others");
     for place in &sets.homes {
         dealt.clear();
         for row in 0..70 {
