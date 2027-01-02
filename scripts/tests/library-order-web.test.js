@@ -97,6 +97,24 @@ test("1c. Suggested is the catalog's order", () => {
   ]);
 });
 
+test("1d. a shelf with no section is kept, and a repeated section is one group", () => {
+  const manifest = {
+    sections: ["Learn", "Learn"],
+    categories: [
+      { name: "Learn shelf", section: "Learn", docs: [{ title: "One" }] },
+      { name: "Orphan shelf", docs: [{ title: "Two" }] },
+      { name: "Empty section shelf", section: "", docs: [{ title: "Three" }] },
+    ],
+  };
+  for (const suggested of [false, true]) {
+    const groups = order.railOrder(manifest, suggested);
+    assert.deepStrictEqual(groups.map((g) => g.section), ["Learn", null]);
+    assert.deepStrictEqual(groups.flatMap((g) => g.cats.map((x) => x.ci)).sort(), [0, 1, 2],
+      "every category appears exactly once");
+    assert.deepStrictEqual(groups[1].cats.map((x) => x.ci), suggested ? [1, 2] : [2, 1]);
+  }
+});
+
 // ── 2. The real manifest ────────────────────────────────────────────────
 
 test("2. on the real Library, Suggested is the catalog and A to Z sorts every shelf", () => {
