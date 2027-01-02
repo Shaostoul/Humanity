@@ -181,10 +181,12 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
     true
 }
 
-/// The world's step while it holds still, with the animation clock held too; None while it runs.
+/// The world's step while it holds still, with the animation clock held too; None while it runs. It also holds still
+/// while a setting is tried out behind a page (engine/setting_preview.rs).
 pub(crate) fn held_step(state: &mut EngineState, raw_dt: f32) -> Option<f32> {
     let p = &state.gui_state.world.photo;
-    if state.photo.is_none() || !p.hold_still || state.gui_state.world_people.copresence_active {
+    let holds = state.photo.is_some() && p.hold_still || crate::engine::setting_preview::shoots(state);
+    if !holds || state.gui_state.world_people.copresence_active {
         return None;
     }
     state.start_time += Duration::from_secs_f32(raw_dt.max(0.0));
@@ -193,7 +195,7 @@ pub(crate) fn held_step(state: &mut EngineState, raw_dt: f32) -> Option<f32> {
 
 /// Seconds since the last frame for the eye and the lens, which go on while the world holds still.
 pub(crate) fn eye_dt(state: &EngineState) -> f32 {
-    if state.photo.is_some() { state.clock.raw_dt.min(0.1) } else { state.clock.dt }
+    if state.photo.is_some() || crate::engine::setting_preview::shoots(state) { state.clock.raw_dt.min(0.1) } else { state.clock.dt }
 }
 
 /// Turn the view as the mouse asked.

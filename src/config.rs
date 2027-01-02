@@ -2788,7 +2788,7 @@ impl crate::gui::GuiState {
     }
 
     fn save_settings_how(&self, now: bool) {
-        let cfg = AppConfig::from_gui_state(self);
+        let cfg = self.prefs.settings.preview.own_kept(AppConfig::from_gui_state(self));
         // What changed since this program last knew the file, remembered as known whichever way it
         // is written (a writer routed later is then sent only what changes after).
         let change = self.prefs.settings_known.change_to(&cfg);

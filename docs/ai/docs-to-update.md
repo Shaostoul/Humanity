@@ -27,6 +27,19 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, livelier controls, and a setting shown before it is chosen (docs/design/ui-system.md, "Lively controls")
+
+What a person sees: new kinds of controls that other pages now use: two pictures with a line between them, cards to choose by looking, a slider with marks, a
+dial, colors to press, a sound level, a ring that fills, a switch whose light glides, a field to try the mouse speed in. A picture setting can be
+tried before it is chosen: the world you stand in, as it is and as it would be. All of them on the app's Testing page, Controls, and on the website's
+/widgets. The plain slider answers to Home and End everywhere, and stands still with Reduce motion on.
+
+- Done in the same change: ui-system.md, FEATURES.md, builds.md (pictures of website pages made on GitHub).
+- Out of date: nothing yet. The guides to Settings change with the new Settings page, which has its own entry when it lands; the words
+  `lively.*` in the other languages.
+
+### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
+
 ### 2027-01-01, what anybody can do right away, said before the download (branch claude/before-you-download)
 - The front page, the Download page and the Game page, on the website and in the app, say that with the desktop app you can play in your own world, chat and
   use every tool right away, and that the shared world opens with a small group first, with a link "How to ask to be let in". On the website's Game page
