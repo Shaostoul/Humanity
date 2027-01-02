@@ -77,6 +77,11 @@ fn draw_set_new(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         .size(theme.font_size_heading)
         .color(theme.text_primary()));
     ui.add_space(theme.spacing_sm);
+    // Why this computer does not keep the account by itself, where it does not.
+    if let Some(why) = state.identity.passphrase_why {
+        ui.label(RichText::new(humanity_core::i18n::t_dyn(why)).size(theme.font_size_small).color(theme.warning()));
+        ui.add_space(theme.spacing_xs);
+    }
     ui.label(RichText::new(
         t("passphrase.set_new_intro"))
         .size(theme.font_size_small)
@@ -483,16 +488,36 @@ pub(crate) fn set_unlock_mode_in(
 // whose key stores know nothing of it), where the computer has no key store that keeps what it is
 // given (checked by reading it back), and where the account it replaces had one.
 
-/// Keep the account just made or restored: [`keep_new_in`] with this computer's key store. True when
-/// it is kept already; false when a passphrase has to be asked for ([`ask_password_then`]).
-pub(crate) fn keep_new(state: &mut GuiState) -> bool {
-    use humanity_core::storage::{mode, StorageMode};
-    // A test never reaches this computer's real key store; the rules are tested on a stand-in one.
-    let may = !cfg!(test) && mode() != StorageMode::Portable;
-    keep_new_in(&mut humanity_core::auto_unlock::ThisDevice, state, may)
+/// The account just made or restored is kept on this device: by the computer's own key store, or, where
+/// that cannot, by a passphrase the window asks for, which says why it asks.
+pub(crate) fn keep_or_ask(state: &mut GuiState) {
+    keep_or_ask_in(&mut humanity_core::auto_unlock::ThisDevice, may_keep_here(), state);
 }
 
-/// [`keep_new`] with the key store named, and whether it may keep the account (`may`).
+/// Whether the computer's key store may keep an account: not for files that stand beside the app, which
+/// travel to other computers. A test never reaches this computer's real key store; the rules are tested on
+/// a stand-in one.
+pub(crate) fn may_keep_here() -> bool {
+    use humanity_core::storage::{mode, StorageMode};
+    !cfg!(test) && mode() != StorageMode::Portable
+}
+
+/// [`keep_or_ask`] with the key store named, and whether it may keep the account (`may`).
+pub(crate) fn keep_or_ask_in(store: &mut impl humanity_core::auto_unlock::SecretStore, may: bool, state: &mut GuiState) {
+    let had_passphrase = !state.identity.encrypted_private_key.is_empty();
+    if keep_new_in(store, state, may) {
+        return;
+    }
+    ask_password_then(state, None);
+    state.identity.passphrase_why = Some(match (had_passphrase, may) {
+        (true, _) => "passphrase.why_had_one",
+        (false, false) => "passphrase.why_beside_app",
+        (false, true) => "passphrase.why_no_store",
+    });
+}
+
+/// Keep the account just made or restored in `store`, if it `may`. True when it is kept; false when a
+/// passphrase has to be asked for ([`keep_or_ask_in`]).
 pub(crate) fn keep_new_in(store: &mut impl humanity_core::auto_unlock::SecretStore, state: &mut GuiState, may: bool) -> bool {
     use humanity_core::auto_unlock::{AutoUnlockMode, KeychainSlot};
     let had_passphrase = !state.identity.encrypted_private_key.is_empty();
@@ -529,6 +554,7 @@ pub(crate) fn ask_password_then(state: &mut GuiState, then: Option<humanity_core
     state.identity.passphrase_mode = PassphraseMode::SetNew;
     state.identity.passphrase_status.clear();
     state.identity.after_passphrase = then;
+    state.identity.passphrase_why = None;
 }
 
 /// Once the passphrase is set: the unlock mode that was waiting for it.

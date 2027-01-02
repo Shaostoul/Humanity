@@ -25,7 +25,7 @@ use humanity_core::storage::{choose_installed, choose_portable, mode, StorageMod
 /// The steps the lines under the button open, and the second window (`GuiState.shell.onboarding_step`).
 pub(super) const SERVER: u8 = 1;
 pub(super) const RESTORE: u8 = 2;
-pub(super) const WHERE: u8 = 3;
+pub(crate) const WHERE: u8 = 3;
 
 /// The name box, as wide as it may be.
 const NAME_WIDTH: f32 = 320.0;
@@ -62,7 +62,10 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             press_join(ui.ctx(), state);
         }
         ui.add_space(theme.spacing_sm);
-        ui.add(egui::Label::new(RichText::new(t("onboarding.begin.kept_note")).size(theme.font_size_small).color(theme.text_muted())).wrap());
+        // Who keeps the account, what brings it back, and how to lock it where others sit too. Files beside
+        // the app can travel to another computer, so a passphrase keeps it there.
+        let note = if files_beside_app(ui.ctx()) { t("onboarding.begin.kept_note_beside") } else { t("onboarding.begin.kept_note") };
+        ui.add(egui::Label::new(RichText::new(note).size(theme.font_size_small).color(theme.text_muted())).wrap());
         ui.add_space(theme.spacing_md);
     });
     other_ways(ui, theme, state);
@@ -77,14 +80,12 @@ fn name_box(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> (bool, bo
         ui.add_space(theme.spacing_xs);
         let size = Vec2::new(ui.available_width().min(NAME_WIDTH), 30.0);
         // A name may hold emoji: drawn as the pack's pictures (docs/design/emoji.md rung 5).
-        let name = widgets::emoji::text_box::show_sized(
+        let typed = widgets::emoji::text_box::show_sized(
             egui::TextEdit::singleline(&mut state.profile.user_name).touch(ui).layouter(&mut widgets::emoji::text_box::one_line),
             ui,
             size,
-        )
-        .response
-        .labelled_by(label.id)
-        .hint("front_door.welcome_name_hint");
+        );
+        let name = typed.response.clone().labelled_by(label.id).hint("front_door.welcome_name_hint");
         entered = name.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         crate::gui::visible_area::keep_in_view(ui, &name);
     });
@@ -125,6 +126,11 @@ fn press_join(ctx: &egui::Context, state: &mut GuiState) {
 
 /// The account made, its name with it, and on to the second window.
 pub(crate) fn join(state: &mut GuiState) {
+    join_in(&mut humanity_core::auto_unlock::ThisDevice, widgets::passphrase_modal::may_keep_here(), state);
+}
+
+/// [`join`] with the key store named, and whether it may keep the account (the tests stand one in).
+pub(crate) fn join_in(store: &mut impl humanity_core::auto_unlock::SecretStore, may: bool, state: &mut GuiState) {
     // Step F's recovery-phrase guard on the display name (it is sent whenever the app connects): holding
     // the phrase, the setup stops here and the box goes back to the name last saved.
     let typed = state.profile.user_name.clone();
@@ -133,21 +139,19 @@ pub(crate) fn join(state: &mut GuiState) {
         return;
     }
     if !state.identity.has_account() {
-        make_account(state);
+        make_account(store, may, state);
     }
     state.prefs.settings_dirty = true;
     state.shell.onboarding_step = stay::after_identity(state);
 }
 
 /// A new account on this device, kept here: by the computer, or by a passphrase asked for now.
-fn make_account(state: &mut GuiState) {
+fn make_account(store: &mut impl humanity_core::auto_unlock::SecretStore, may: bool, state: &mut GuiState) {
     let seed = crate::net::identity::generate_new_seed();
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
     state.apply_pq_identity(); // derive Dilithium+Kyber + connect
     state.identity.identity_recovered = true;
-    if !widgets::passphrase_modal::keep_new(state) {
-        widgets::passphrase_modal::ask_password_then(state, None);
-    }
+    widgets::passphrase_modal::keep_or_ask_in(store, may, state);
 }
 
 /// What most people never need, each a line of its own.
@@ -215,6 +219,15 @@ fn places(state: &GuiState) -> Vec<First> {
 /// Whether the files are to be kept beside the app: the box's tick.
 fn beside_app() -> egui::Id {
     egui::Id::unique("begin_files_beside_app")
+}
+
+/// Whether the files stand beside the app, or will once Join is pressed.
+fn files_beside_app(ctx: &egui::Context) -> bool {
+    match mode() {
+        StorageMode::Portable => true,
+        StorageMode::Undecided => ctx.data(|d| d.get_temp::<bool>(beside_app())).unwrap_or(false),
+        _ => false,
+    }
 }
 
 /// On a fresh copy, decide where the files are kept, before the first of them is written.

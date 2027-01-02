@@ -170,6 +170,30 @@ fn an_account_the_computer_cannot_keep_asks_for_a_passphrase() {
     assert!(s.identity.encrypted_private_key.is_empty() && s.identity.key_salt.is_empty(), "what sealed the account before stands beside the new one's key");
 }
 
+/// Where a passphrase has to be asked for, the window says why, and only then.
+#[test]
+fn a_passphrase_asked_for_a_new_account_says_why() {
+    let none = Store { refuse_stash: true, ..Default::default() };
+    for (why, mut store, may, had) in [
+        ("passphrase.why_no_store", none, true, false),
+        ("passphrase.why_beside_app", Store::default(), false, false),
+        ("passphrase.why_had_one", Store::default(), true, true),
+    ] {
+        let mut s = new_account([7u8; 32]);
+        if had {
+            s.identity.encrypted_private_key = "the account before, sealed".into();
+        }
+        keep_or_ask_in(&mut store, may, &mut s);
+        assert!(s.identity.passphrase_needed, "{why}: nothing keeps the account and nothing is asked");
+        assert_eq!(s.identity.passphrase_why, Some(why));
+        ask_password_then(&mut s, None);
+        assert_eq!(s.identity.passphrase_why, None, "{why}: still said when a passphrase is set by choice");
+    }
+    let mut s = new_account([7u8; 32]);
+    keep_or_ask_in(&mut Store::default(), true, &mut s);
+    assert!(!s.identity.passphrase_needed && s.identity.passphrase_why.is_none(), "a kept account is asked about");
+}
+
 /// Nothing makes the computer forget an account only it keeps: Always ask and Quick PIN wait until
 /// a passphrase is set, and then happen.
 #[test]

@@ -2215,9 +2215,15 @@ impl AppConfig {
     /// them as what config.json holds, so a later save sends only what changed (piece 1b).
     #[cfg(feature = "native")]
     pub fn apply_to_gui_state(&self, state: &mut crate::gui::GuiState) {
+        self.start_in(&mut humanity_core::auto_unlock::ThisDevice, state);
+    }
+
+    /// [`Self::apply_to_gui_state`] with the key store named, so the tests can stand one in.
+    #[cfg(feature = "native")]
+    pub(crate) fn start_in(&self, store: &mut impl humanity_core::auto_unlock::SecretStore, state: &mut crate::gui::GuiState) {
         self.apply_settings(state);
         self.apply_start_up(state);
-        self.open_identity(state);
+        self.open_identity(store, state);
         // Chat opens on the room kept for the server the app will dial (2026-11-30,
         // pages/menu/prefs.rs), once the address and the rest above are in place.
         crate::gui::pages::menu::prefs::restore_room(state);
@@ -2716,8 +2722,9 @@ impl AppConfig {
     /// before passphrases, or one remembered on this device, opens without asking; Quick PIN and
     /// Always ask stay locked until the person types theirs. The base service opens it this way too
     /// (src/base/unlock.rs), and its tool windows take the key it holds instead ([`Self::apply_held`]).
+    /// `store` is this device's key store ([`Self::apply_to_gui_state`]); the tests stand one in.
     #[cfg(feature = "native")]
-    fn open_identity(&self, state: &mut crate::gui::GuiState) {
+    fn open_identity(&self, store: &mut impl humanity_core::auto_unlock::SecretStore, state: &mut crate::gui::GuiState) {
         // Key handling: default to limited mode (no passphrase prompt on startup).
         // Users can unlock their key later from Settings > Account.
         // This ensures zero-friction startup for new and returning users.
@@ -2753,7 +2760,7 @@ impl AppConfig {
                 // again in one click, instead of claiming a remembered key it cannot use (the
                 // review's finding 3, 2026-11-20). A store that could not be asked leaves the
                 // mode alone; the passphrase unlocks either way.
-                let report = au::start_up(&mut au::ThisDevice, self.auto_unlock_mode, identity);
+                let report = au::start_up(store, self.auto_unlock_mode, identity);
                 // Start-up also forgets what the other modes still keep (a forget that failed
                 // before, a switch cut short), so a failure does not end with the app; one it
                 // still cannot forget is said in Settings, with Try again (the second review).

@@ -627,9 +627,7 @@ pub(crate) fn recover_from_seed(state: &mut GuiState, privkey_bytes: Vec<u8>, on
             state.prefs.settings.seed_phrase_input.clear();
             state.prefs.settings.seed_phrase_show_recover = false;
             // Kept by this computer, or by the passphrase asked for now.
-            if !widgets::passphrase_modal::keep_new(state) {
-                widgets::passphrase_modal::ask_password_then(state, None);
-            }
+            widgets::passphrase_modal::keep_or_ask(state);
             if !state.shell.onboarding_complete {
                 // Nothing is left to do on the restore step: on to where to go first.
                 state.shell.onboarding_step = stay::after_identity(state);

@@ -451,10 +451,7 @@ pub(crate) fn restore_from_phrase(state: &mut GuiState, phrase: &str) -> Result<
 /// The account just made or restored is kept on this device: by the computer's own key store, or, where
 /// that cannot, by a passphrase the window asks for.
 fn keep_here(state: &mut GuiState) {
-    use crate::gui::widgets::passphrase_modal as unlock;
-    if !unlock::keep_new(state) {
-        unlock::ask_password_then(state, None);
-    }
+    crate::gui::widgets::passphrase_modal::keep_or_ask(state);
 }
 
 /// Does the line under Recover Identity say it failed? It begins with the failure's own words
@@ -497,7 +494,7 @@ fn draw_locked_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     // No passphrase opens an account only this computer kept (2027-01-01): what happened, and the two
     // things that bring it back.
     if state.identity.kept_by_device_alone() {
-        use crate::gui::widgets::{passphrase_modal as unlock, Hint};
+        use crate::gui::widgets::passphrase_modal as unlock;
         widgets::alert(ui, theme, widgets::AlertKind::Warning, t(state.identity.unlock_alert.unwrap_or("unlock.key_gone")));
         ui.add_space(theme.spacing_sm);
         if widgets::Button::secondary(t("common.try_again")).hint("unlock.ask_again_hint").show(ui, theme) {

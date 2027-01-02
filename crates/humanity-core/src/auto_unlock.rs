@@ -1015,6 +1015,8 @@ mod tests {
         assert_eq!(keychain_account(KeychainSlot::Seed, &pk), format!("seed/{}é", "a".repeat(31)));
         assert_eq!(keychain_account(KeychainSlot::DeviceKey, PK), "device-key/abcdef0123456789abcdef0123456789");
         assert_eq!(keychain_account(KeychainSlot::Seed, "00ff"), "seed/00ff");
+        // The name it all stands under: another one, and the next version finds no account (2027-01-01).
+        assert_eq!(KEYCHAIN_SERVICE, "HumanityOS");
     }
 
     #[test]

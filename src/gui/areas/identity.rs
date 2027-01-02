@@ -59,6 +59,8 @@ pub struct IdentityArea {
     /// What the person chose that needs a passphrase first: once it is set, this unlock mode follows
     /// (widgets/passphrase_modal.rs `ask_password_then`).
     pub after_passphrase: Option<humanity_core::auto_unlock::AutoUnlockMode>,
+    /// Why a passphrase is asked for a new account, by its words' key: the computer could not keep it.
+    pub passphrase_why: Option<&'static str>,
     /// "Remember on this device" checkbox state on the unlock modal —
     /// when true and the modal completes successfully, the seed is
     /// stashed in the OS keychain and `auto_unlock_mode` flips to
@@ -181,6 +183,7 @@ impl Default for IdentityArea {
             pin_salt: String::new(),
             remember_on_device: false,
             after_passphrase: None,
+            passphrase_why: None,
             unlock_alert: None,
             identity_restore: None,
             identity_restore_dismissed_ms: 0,

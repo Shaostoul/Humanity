@@ -296,7 +296,7 @@ mod tests {
     /// back at the foot of the window on a page without one.
     #[test]
     fn the_card_stands_above_the_chats_typing_row() {
-        let (ctx, theme) = (egui::Context::default(), Theme::default());
+        let (ctx, theme) = (egui::Context::default(), crate::gui::theme::default_theme());
         let mut state = GuiState::default();
         state.shell.onboarding_complete = true;
         state.shell.first_minutes.start();
@@ -349,7 +349,7 @@ mod tests {
     /// 4 points into the warning.
     #[test]
     fn the_card_stands_above_the_warning() {
-        let theme = crate::gui::theme::load_theme();
+        let theme = crate::gui::theme::default_theme();
         let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 720.0));
         let ctx = crate::gui::headless::context();
         crate::gui::install_fonts(&ctx);
