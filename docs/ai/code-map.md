@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3105 Rust files (1,304,483 lines) under `src/` and `crates/*/src/`; 276 JavaScript files (156,341 lines) under `web/`.
+3105 Rust files (1,304,504 lines) under `src/` and `crates/*/src/`; 276 JavaScript files (156,316 lines) under `web/`.
 
 ## Folders
 
@@ -2052,7 +2052,7 @@
 
 ## src/gui/pages/testing/
 
-- `controls.rs` (304): Testing > Controls (2027-01-01, docs/design/ui-system.md, "Lively controls"): every lively control side by side, at work on something harmless, so that they can be judged in one look and tried by h... Main items: PICTURES.
+- `controls.rs` (306): Testing > Controls (2027-01-01, docs/design/ui-system.md, "Lively controls"): every lively control side by side, at work on something harmless, so that they can be judged in one look and tried by h... Main items: PICTURES.
 
 ## src/gui/pages/theme_page/
 
@@ -2153,7 +2153,7 @@
 - `fling.rs` (271): A FLICK KEEPS A LIST SCROLLING (2026-12-01). Main items: fling_step, release_speed, vertical, TAU, STOP_SPEED, WINDOW.
 - `floating_card.rs` (111): A CARD FLOATING OVER A PICTURE (the Map page's Find box and level picker, 2026-12-22): it stands where its page puts it, as wide as it is told, and AS TALL AS WHAT IS IN IT. Main items: drawn_rect, show, not_whole.
 - `flow.rs` (195): Where something comes from and where it goes, as bands whose widths are the amounts (a flow chart, also called a Sankey diagram; 2026-12-18, Your home's power and water, which took in the Ship stat... Main items: End, thicknesses, show.
-- `fold.rs` (131): A GROUP OF SETTINGS UNDER ONE LINE, WHICH OPENS (2027-01-01, docs/design/settings-page.md, section 7): its name and what is in it; a press shows its rows. Main items: open_all, show.
+- `fold.rs` (132): A GROUP OF SETTINGS UNDER ONE LINE, WHICH OPENS (2027-01-01, docs/design/settings-page.md, section 7): its name and what is in it; a press shows its rows. Main items: open_all, show.
 - `form_row.rs` (143): Form row widget, label + control pair with consistent label-column width and theme-driven spacing. Main items: form_row, form_row_wide, form_row_with_help.
 - `glossary_text.rs` (234): Words with glossary terms in them (the ELI5 mandate, "the glossary on every page", 2026-10-22): the desktop twin of the website's `[data-term]` overlay (`web/shared/glossary.js`). Main items: glossary_text, glossary_note, glossary_words, glossary_line, definition_card.
 - `help_modal.rs` (318): Universal help modal. Main items: HelpTopic, HelpRegistry, load_help_registry, strip_html, help_button, draw.
@@ -2225,7 +2225,7 @@
 - `unavailable.rs` (127): A BUTTON THAT CANNOT BE USED HERE, AND SAYS WHY (2026-12-10). Main items: Look, show, set_open.
 - `update_card.rs` (275): The update card (docs/design/front-door.md, section 3): one release as a small card, the version and the date, its headline (up to five lines, never fewer than three lines' room, so a row's cards l... Main items: Update, parse_releases, is_release_page, date_text, headline, now_ms, grid.
 - `video_view.rs` (610): A video played in the app: fetched first to a temporary copy on a worker, then played by the app's own player (`crate::media::VideoPlayer`: AV1 video in WebM or MP4, and on Windows an ordinary MP4... Main items: SoundPlace, VideoView, TrackReport, sound_lost_words, cannot_play_words, clock, small_picture, track_bar (+3 more).
-- `view_toggle.rs` (298): Table or cards: one list, two ways to see it (operator, 2026-10-30, of the Home page's animals: "we could add a multiview list to it. Main items: ListView, Picture, Choice, show, show_choices, remembered, set_remembered.
+- `view_toggle.rs` (315): Table or cards: one list, two ways to see it (operator, 2026-10-30, of the Home page's animals: "we could add a multiview list to it. Main items: ListView, Picture, Choice, show, show_choices, remembered, set_remembered.
 - `waveform.rs` (359): A sound's picture (2026-10-19, the Media page's middle pane for a sound or a song): the whole track's waveform, the part already played in the accent colour and the rest muted, the play position as... Main items: Analysis, Builder, band_edges_hz, seek_fraction, show, BUCKETS, BANDS, FFT (+3 more).
 - `web_view.rs` (877): The web view: draws a readable [`Page`] in egui with clickable links, back/forward history, an editable URL row, and an "open in system browser" escape hatch for pages the readable web cannot show. Main items: ViewStatus, WebViewResponse, WebViewState.
 - `window_fit.rs` (165): Every window fits the visible area (2026-11-23, the phone; android/README.md, "What the code does differently on a phone"). Main items: Fitted, small, room, constrain_rect, SMALL.
@@ -2570,7 +2570,7 @@
 - `member_list.rs` (474): Who is here: short rows, a page of them to whoever has the list open, and what changes only to whoever is looking (2026-12-24, docs/design/flood-defense.md section 19). Main items: MemberRow, MemberList, Moved, Ask, View, with_powers, counts, tell_of (+5 more).
 - `mod.rs` (108): Handler submodules for the relay server.
 - `move_check.rs` (1174): The relay's speed check (increment 4 of docs/design/ship-homes-and-logistics.md, section 5.10: "Replace the 100 m rule with a speed check ... Main items: MoveState, Verdict, MoveContext, JoinKind, relay_now_s, relay_unix_s, on_a_floor_of, on_plot (+5 more).
-- `msg_handlers.rs` (4174): Message handler functions extracted from handle_connection's match arms. Main items: is_sealed_sync_blob, handle_sync_save, handle_sync_load, handle_skill_update, handle_skill_verify_request, handle_skill_verify_response, handle_skill_endorsements_request, is_admin_role (+67 more).
+- `msg_handlers.rs` (4175): Message handler functions extracted from handle_connection's match arms. Main items: is_sealed_sync_blob, handle_sync_save, handle_sync_load, handle_skill_update, handle_skill_verify_request, handle_skill_verify_response, handle_skill_endorsements_request, is_admin_role (+67 more).
 - `mute.rs` (77): What a mute stops, in one place (BUG-676, 2026-12-22; docs/design/chat-access.md section 8). Main items: muted, silenced, keeps_from, refused, WORDS.
 - `names_shown.rs` (291): WHO IS TOLD SOMEBODY'S NAME IN THE SHARED WORLD (2026-12-25; docs/design/names-in-the-world.md). Main items: Names, KnownNames, things_told, tell_things, passes_shown, taken_back, chosen, whose.
 - `names.rs` (269): The name a person goes by on this server: telling their apps, and changing it when they ask (2026-12-21, GitHub #87 and #89; docs/design/accounts-on-a-server.md 2.7). Main items: sign_in_refusal, mentioned, in_the_game, at_sign_in, once_listed, my_name, api_may_take, change (+2 more).
@@ -2926,7 +2926,7 @@
 
 ## web/chat/
 
-- `app.js` (4346): Parse static emoji on page load, skip hub-nav so emoji match other pages Main items: getStripeClass, resetMsgStripe, showErasedNote, signUpAgainChoice, endCallBeforeLeaving, isScratchPad, scratchPadOpen, roomViewOpen (+143 more).
+- `app.js` (4320): Parse static emoji on page load, skip hub-nav so emoji match other pages Main items: getStripeClass, resetMsgStripe, showErasedNote, signUpAgainChoice, endCallBeforeLeaving, isScratchPad, scratchPadOpen, roomViewOpen (+145 more).
 - `bip39-english.js` (189): BIP39 English wordlist -- the canonical 2048-word list, byte-identical to the
 - `chat-data-saving.js` (312): ── chat-data-saving.js ─────────────────────────────────────────────────── Main items: sniff, moves, headerSize, mayShrink, renamed, fitted, worthIt, shrinkPicture (+14 more).
 - `chat-dm-store.js` (1227): ── chat-dm-store.js ──────────────────────────────────────────────────────
@@ -3183,7 +3183,7 @@
 - `server-books.js` (638): server-books.js: a server's books (docs/design/money-page.md, 2026-12-22): what running a server Main items: empty, filled, whole, written, problemOf, isLink, words, splitAmount (+32 more).
 - `server-operator.js` (241): Who runs this server (2026-11-30), for the website's privacy page and rules page. Main items: t, el, load, operatorOf, isEmpty, isSaid, longLines, contactNode (+8 more).
 - `server-strip.js` (447): ── server-strip.js ─────────────────────────────────────────────────────── Main items: say, stripLabel, linkedOrigin, samePagePath, switchLinks, protectedHidesServers, mountServerStrip.
-- `settings.js` (328): How the website looks, as the person chose it on the Theme page (/theme; the text size also in Settings > Main items: load, save, hexToRgb, aFile, lookOf, applyText, comfortable, applyLines (+12 more).
+- `settings.js` (329): How the website looks, as the person chose it on the Theme page (/theme; the text size also in Settings > Main items: load, save, hexToRgb, aFile, lookOf, applyText, comfortable, applyLines (+12 more).
 - `shell.js` (5286): HumanityOS Shared Shell, Nav + Footer Main items: toStartPage, errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl (+120 more).
 - `ship-find.js` (308): FIND AND DIRECTIONS ABOARD for the web Maps page's ship plan (Maps increment 4, rungs 1 and 2, Main items: dist3, search, quickest, directions, distanceWords, walkWords, legWords, legsWords (+7 more).
 - `ship-plan.js` (210): The ship's PLAN for the web Maps page (Maps increment 3, "into the ship, deck by deck", Main items: storeyIndex, wallInStorey, bodyOnLevel, levelAt, resolve, wallsAt, roomsOn, roomIsNamed (+4 more).

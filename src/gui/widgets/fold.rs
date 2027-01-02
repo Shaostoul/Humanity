@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use egui::{Color32, Context, CornerRadius, FontId, Id, Margin, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui, Vec2};
+use egui::{Color32, Context, CornerRadius, FontId, Id, Margin, Pos2, Sense, Shape, Stroke, StrokeKind, Ui, Vec2};
 
 use super::{lively, Hint};
 use crate::gui::theme::Theme;
@@ -87,6 +87,7 @@ fn head(ui: &mut Ui, theme: &Theme, open: &mut BTreeSet<&'static str>, id: &'sta
 #[cfg(test)]
 mod tests {
     use super::*;
+    use egui::Rect;
     use crate::gui::pages::apps::tests::texts;
     use crate::gui::widgets::named_rows;
 
