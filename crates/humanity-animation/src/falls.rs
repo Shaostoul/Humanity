@@ -89,7 +89,8 @@ pub fn fall(points: &mut [Vec3], sewn: &[Vec3], tris: &[[u32; 3]], share: &[f32]
         let [a, b, c] = t.map(|k| points[k as usize]);
         t.iter().for_each(|&k| faces[k as usize] += (b - a).cross(c - a));
     }
-    for (v, p) in points.iter_mut().enumerate() {
+    // (What is none of this cloth, an outfit's trousers under its shirt, stays where it is.)
+    for (v, p) in points.iter_mut().enumerate().filter(|(v, _)| faces[*v] != Vec3::ZERO) {
         // (The back of a shirt and its inner sides face the other way.)
         let front = (faces[v].normalize_or_zero().z * 2.0 + 0.5).clamp(0.0, 1.0) * share[v];
         if front > 0.0 {
