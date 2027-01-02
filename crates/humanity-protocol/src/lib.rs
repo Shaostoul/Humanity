@@ -40,6 +40,9 @@ pub mod chat_access;
 /// "Checking a coin"): which accounts to read, what their bytes say, and which sentence each fact is.
 /// Read by the server; the apps draw its sentences. No network and no verdict.
 pub mod coin_facts;
+/// What the blockchain tells of a coin's trades (docs/design/price-chart.md, rung 2): a transaction read as a trade, and
+/// trades put into candles. Read by the server. No network, and never who traded.
+pub mod coin_trades;
 pub mod did;
 pub mod encoding;
 pub mod error;
