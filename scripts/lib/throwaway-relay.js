@@ -434,12 +434,14 @@ function openHomes(destData) {
 
 /**
  * And everybody may enter its shared world, where data/server/world_line.ron lets in verified people only (2026-12-28): a rig's
- * people have fresh keys, as on a server somebody hosts for friends.
+ * people have fresh keys, as on a server somebody hosts for friends. `who` is another word of that file's: "visitors"
+ * (verify-visitors) or "verified".
  */
-function openWorld(destData) {
+function openWorld(destData, who = "everybody") {
+  if (!["nobody", "verified", "visitors", "everybody"].includes(who)) throw new Error(`who: ${JSON.stringify(who)} is no word of data/server/world_line.ron`);
   const file = path.join(destData, "server", "world_line.ron");
   if (!fs.existsSync(file)) return;
-  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/^(\s*who: )verified,/m, "$1everybody,"));
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/^(\s*who: )verified,/m, `$1${who},`));
 }
 
 /**
@@ -456,6 +458,7 @@ function openWorld(destData) {
  *   prefix     the temp folder's name prefix, e.g. "second-player-relay-test-".
  *   homesAsShipped  leave data/server/homes.ron as the tree ships it (closed since 2026-12-24)
  *              instead of opening the homes (verify-newcomers).
+ *   who        who may enter its shared world (openWorld; default everybody).
  *   config     written as data/server-config.json in its folder (optional).
  *   dataFrom   the data/ folder to mirror into it (default: this tree's data/;
  *              see mirrorData). null: none (the relay then reads built-in
@@ -494,6 +497,7 @@ async function startRelay({
   expectSha256 = null,
   dataFrom = REPO_DATA,
   homesAsShipped = false,
+  who = "everybody",
   healthTimeoutMs = 60000,
   checkListening = assertLoopbackOnly,
   spawnProcess = spawn,
@@ -569,7 +573,7 @@ async function startRelay({
   if (dataFrom) {
     h.data = mirrorData(dataFrom, path.join(dir, "data"));
     if (!homesAsShipped) openHomes(path.join(dir, "data"));
-    openWorld(path.join(dir, "data"));
+    openWorld(path.join(dir, "data"), who);
   }
   else fs.mkdirSync(path.join(dir, "data"));
   if (config) fs.writeFileSync(path.join(dir, "data", "server-config.json"), JSON.stringify(config));
