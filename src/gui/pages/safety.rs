@@ -146,7 +146,7 @@ pub(crate) fn draw_visitors_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut
         if widgets::toggle(ui, theme, t("visitors.see"), &mut state.prefs.settings.see_visitors) {
             state.prefs.settings_dirty = true;
         }
-        widgets::body_hint(ui, theme, t("visitors.see_hint"));
+        widgets::setting_hint(ui, theme, state.prefs.settings.hint_display, t("visitors.see_hint"));
     });
 }
 

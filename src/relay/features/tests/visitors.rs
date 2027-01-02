@@ -57,7 +57,7 @@ impl Visit {
 
 /// Every kind of message about the world this relay takes, as its own source lists them (relay.rs).
 fn every_kind() -> std::collections::BTreeSet<&'static str> {
-    let kinds: std::collections::BTreeSet<&str> = include_str!("../../relay.rs").split('"').filter(|w| w.starts_with("game_") && w.chars().all(|c| c.is_ascii_lowercase() || c == '_')).collect();
+    let kinds: std::collections::BTreeSet<&str> = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/relay/relay.rs")).split('"').filter(|w| w.starts_with("game_") && w.chars().all(|c| c.is_ascii_lowercase() || c == '_')).collect();
     assert!(kinds.len() > 40 && kinds.contains("game_build"), "the kinds are read from relay.rs: {kinds:?}");
     kinds
 }
@@ -270,7 +270,7 @@ async fn a_closed_world_is_for_staff_alone() {
 /// A moderator's buttons are for moderators: over HTTP, signed, a visitor and a verified person may press none of them.
 #[test]
 fn what_is_done_to_a_visitor_is_for_moderators() {
-    let registry: Value = serde_json::from_str(include_str!("../../../../data/admin/actions.json")).unwrap();
+    let registry: Value = serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/admin/actions.json"))).unwrap();
     for id in ["visitors.mute", "visitors.send_out", "visitors.keep_out"] {
         let action = registry["actions"].as_array().unwrap().iter().find(|a| a["id"] == id).unwrap_or_else(|| panic!("{id}"));
         assert_eq!(action["role"], "mod", "{id}");
