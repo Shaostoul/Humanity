@@ -312,10 +312,14 @@ jobs:
         with:
           node-version-file: .node-version
 
+      # A run of a few tests gets some too (2027-01-02): one peaked at 16.9 of the 19 GB the machine has with its own swap, and
+      # the next one's machine was gone without a word after 52 minutes.
       - name: Swap for the build, which at its peak needs more than the machine's 16 GB
-        if: ${{ !inputs.tests }}
+        env:
+          SWAP_GB: ${{ inputs.tests && '8' || '16' }}
         run: |
-          sudo fallocate -l 16G /swap-build
+          df -h / | tail -1
+          sudo fallocate -l "${SWAP_GB}G" /swap-build
           sudo chmod 600 /swap-build
           sudo mkswap /swap-build
           sudo swapon /swap-build

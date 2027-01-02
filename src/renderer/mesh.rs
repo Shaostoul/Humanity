@@ -204,6 +204,9 @@ pub struct Mesh {
     /// One number its draws tell the vertex step (`obj_told` in 00-bindings-vertex.wgsl): how a patch of the sea
     /// meets its neighbours (renderer/sea_borders.rs). 0 for every other mesh.
     pub told: f32,
+    /// Its patches, for a wide and heavy one that is cut into them (humanity_terrain::patches): each casts a shadow by itself. None for
+    /// every other mesh.
+    pub patches: Vec<humanity_terrain::patches::Patch>,
 }
 
 /// "Unknown" for `Mesh::bounds`: a caster with it is drawn into every shadow view.
@@ -241,7 +244,7 @@ impl Mesh {
     }
 
     pub fn nothing(buffer: &wgpu::Buffer) -> Self {
-        Mesh { vertex_buffer: buffer.clone(), prev_vertex_buffer: None, index_buffer: buffer.clone(), index_count: 0, first_index: 0, base_vertex: 0, bounds: [0.0; 4], panes: Vec::new(), shape: Default::default(), told: 0.0 }
+        Mesh { vertex_buffer: buffer.clone(), prev_vertex_buffer: None, index_buffer: buffer.clone(), index_count: 0, first_index: 0, base_vertex: 0, bounds: [0.0; 4], panes: Vec::new(), shape: Default::default(), told: 0.0, patches: Vec::new() }
     }
 
     /// Build a mesh from raw vertex and index data.
@@ -269,6 +272,7 @@ impl Mesh {
             panes: Vec::new(),
             shape: super::room_blocks::shape_of(vertices, indices, bounds),
             told: 0.0,
+            patches: Vec::new(),
         }
     }
 

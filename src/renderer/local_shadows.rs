@@ -45,6 +45,7 @@ use super::hand_in::TakesWork;
 use super::exposure::curve::LUX_PER_UNIT;
 use super::light::{falloff, luminance, RoomLight};
 use super::plainer_shapes::Shape;
+use humanity_terrain::patches::Patch;
 use super::*;
 use glam::Vec4;
 
@@ -897,9 +898,16 @@ struct Caster {
     shape: Option<Shape>,
     /// A number for it if it has stood in its place for a while (renderer/standing.rs), 0 for what moves: every body, and all that sways.
     still: u64,
+    /// The part of its mesh that it is, for a mesh in patches (humanity_terrain::patches); its sphere is that part's.
+    patch: Option<Patch>,
 }
 
 impl Caster {
+    /// Which of `mesh`'s indices it draws.
+    fn indices(&self, mesh: &Mesh) -> std::ops::Range<u32> {
+        self.patch.map_or(mesh.indices(), |p| mesh.first_index + p.first..mesh.first_index + p.first + p.count)
+    }
+
     /// Whether it is this shape of its thing that casts into a view (`Shape::casts`).
     fn casts(&self, lamp: Option<Vec3>, texel_m: f32) -> bool {
         self.shape.map_or(true, |s| s.casts(lamp, texel_m))
@@ -1229,6 +1237,8 @@ pub struct LocalShadows {
     /// Showcase pin `shadow_gpu_sway` "0": the swaying plants (types 19 to 22) go back to the per-draw
     /// loop, as merged on 2026-11-14 (the sway sets' red twin, rung 4).
     pub sway_off: bool,
+    /// Showcase `shadow_patches` "0": a garden casts whole into every view that sees any of it, as before 2027-01-02.
+    pub patches_off: bool,
     /// Showcase pin `shadow_gpu_crowd` "0": the middle-tier bodies and the first-person twin go back
     /// to the per-draw loop, skinned in the vertex stage per face, as merged on 2026-11-14 (the shadow
     /// pool's red twin, rung 4; renderer/shadow_pool.rs).
@@ -1314,6 +1324,7 @@ impl LocalShadows {
             gpu_off: false,
             gpu_more_off: false,
             sway_off: false,
+            patches_off: false,
             crowd_off: false,
             pool: shadow_pool::ShadowPool::new(device),
             transmit: shadow_transmit::TransmitPass::new(device),
@@ -1652,13 +1663,18 @@ impl Renderer {
                 if sun_only && !(radius.is_finite() && radius < 50.0) {
                     continue;
                 }
-                let in_sun = sun_planes.as_ref().is_some_and(|p| sphere_in(p, centre, radius));
                 // Deep snow shades its own holes, but is no roof over the grass that stands in it.
                 let snow = sun_only && self.materials.get(o.material).is_some_and(|m| m.material_type == super::materials::MATERIAL_TYPE_SNOW);
-                let in_wide = !snow && (wide_planes.iter().chain(&open_planes).any(|p| sun_keeps(p, WIDE_LEAST_M, centre, radius)) || steps.iter().chain(&ship).any(|s| sun_keeps(&s.planes, s.least_m(), centre, radius)));
-                let in_light = !sun_only && picked.iter().zip(&reaches).any(|(&li, &reach)| !radius.is_finite() || centre.distance(lights[li].pos) < reach + radius);
-                // A kept map holds what stands still: no body skinned this frame.
-                let in_kept = !sun_only && mesh.prev_vertex_buffer.is_none() && fresh.iter().any(|f| !radius.is_finite() || centre.distance(f.pos) < f.reach + radius);
+                // Whether a view sees any of it: the near Sun, the ones past it, the sharp lamps, and the kept maps, which hold what stands
+                // still: no body skinned this frame.
+                let seen = |centre: Vec3, radius: f32| {
+                    let sun = sun_planes.as_ref().is_some_and(|p| sphere_in(p, centre, radius));
+                    let wide = !snow && (wide_planes.iter().chain(&open_planes).any(|p| sun_keeps(p, WIDE_LEAST_M, centre, radius)) || steps.iter().chain(&ship).any(|s| sun_keeps(&s.planes, s.least_m(), centre, radius)));
+                    let light = !sun_only && picked.iter().zip(&reaches).any(|(&li, &reach)| !radius.is_finite() || centre.distance(lights[li].pos) < reach + radius);
+                    let kept = !sun_only && mesh.prev_vertex_buffer.is_none() && fresh.iter().any(|f| !radius.is_finite() || centre.distance(f.pos) < f.reach + radius);
+                    [sun, wide, light, kept]
+                };
+                let [in_sun, in_wide, in_light, in_kept] = seen(centre, radius);
                 if !in_sun && !in_wide && !in_light && !in_kept {
                     continue;
                 }
@@ -1761,7 +1777,21 @@ impl Renderer {
                 let stays = !skinned && partial.is_none() && (fast || gpu_cut || sway && obj.fade == 0.0 && shadow_gpu::wind_class(mat.material_type, mat.emissive) == 0.0);
                 let number = still.get(n).copied().flatten().filter(|_| stays);
                 let still = number.map_or(0, |s| standing::mix(s ^ self.mesh_serials.get(mesh_at).rotate_left(32) ^ if cutout { material_at as u64 } else { 0 }) | 1);
-                casters.push(Caster { obj, centre, radius, cutout, fast, sun_only, model, gpu, partial, pool: None, shape, still });
+                let whole = Caster { obj, centre, radius, cutout, fast, sun_only, model, gpu, partial, pool: None, shape, still, patch: None };
+                // A garden casts patch by patch: into a lamp's map go those in its light, not every plant of the plot. (The fast path draws
+                // whole meshes.)
+                if mesh.patches.is_empty() || self.local_shadows.patches_off || whole.gpu.is_none() && fast {
+                    casters.push(whole);
+                } else {
+                    for p in &mesh.patches {
+                        let [x, y, z, r] = p.bounds;
+                        let (centre, radius) = (pos + o.rotation * (o.scale * Vec3::new(x, y, z)), r * o.scale.abs().max_element());
+                        if seen(centre, radius).contains(&true) {
+                            let still = if still == 0 { 0 } else { standing::mix(still ^ u64::from(p.first)) | 1 };
+                            casters.push(Caster { centre, radius, still, patch: Some(*p), ..whole.clone() });
+                        }
+                    }
+                }
                 if casters.len() >= MAX_OBJECTS {
                     break;
                 }
@@ -1801,8 +1831,17 @@ impl Renderer {
                 let first = batches.len() as u32;
                 for &i in members {
                     let c = &mut casters[i as usize];
-                    // A shadow pool body's region: a batch of its own (its range of the pool).
-                    if let Some(mut batch) = c.pool {
+                    // A shadow pool body's region, and a patch of a garden: a batch of its own (its range of the pool, or of the mesh).
+                    let own = c.pool.or_else(|| {
+                        let (p, whole) = (c.patch?, self.local_shadows.gpu.book.slot(c.obj.mesh)?.batch());
+                        Some(shadow_gpu::CullBatch { index_count: p.count, first_index: whole.first_index + p.first, ..whole })
+                    });
+                    if c.patch.is_some() && own.is_none() {
+                        // (The fast path draws whole meshes: the per-draw loop takes it.)
+                        (c.gpu, c.fast) = (None, false);
+                        continue;
+                    }
+                    if let Some(mut batch) = own {
                         batch.set = s as u32;
                         batch.set_first = first;
                         if let Some(p) = c.gpu.as_mut() {
@@ -2333,7 +2372,7 @@ impl Renderer {
                 for c in casters.iter().filter(|c| if k >= still_from { c.still != 0 } else { lay[k].is_none() || c.still == 0 }) {
                     let kept = if v.ortho { sun_keeps(&view_planes[k], view_least[k], c.centre, c.radius) } else { !c.sun_only && face_keeps(&view_planes[k], &cam_planes, v.origin, v.range, v.texel_m, margin, cull_off || k >= kept_from, c.centre, c.radius) };
                     let of = self.materials.get(c.obj.material).map_or(0.0, |m| m.material_type);
-                    let n = c.pool.map_or_else(|| self.meshes.get(c.obj.mesh).map_or(0, |m| m.index_count), |b| b.index_count) as u64 / 3;
+                    let n = c.pool.map_or_else(|| self.meshes.get(c.obj.mesh).map_or(0, |m| c.indices(m).len() as u32), |b| b.index_count) as u64 / 3;
                     let one = if v.ortho { c.casts(None, view_least[k]) } else { c.casts(Some(v.origin), v.texel_m) };
                     if kept && one && n > 0 {
                         sum.add(&format!("{kind} type {of}"), format!("mesh {} (type {of}, {:.1} m)", c.obj.mesh, c.radius), n);
@@ -2615,7 +2654,7 @@ impl Renderer {
                             mesh.bind_vertices(&mut pass);
                             pass.set_index_buffer(mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
                         }
-                        pass.draw_indexed(mesh.indices(), mesh.base_vertex, 0..1);
+                        pass.draw_indexed(c.indices(mesh), mesh.base_vertex, 0..1);
                         draws += 1;
                         classic_draws += 1;
                         classic_cutouts += u32::from(cutout);

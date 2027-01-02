@@ -2102,7 +2102,8 @@ fn upload_plant_group(
         verts += mesh_b.vertices.len();
         bytes += (std::mem::size_of_val(mesh_b.vertices.as_slice()) + std::mem::size_of_val(mesh_b.indices.as_slice()))
             as u64;
-        let mesh = Mesh::from_vertices(&gpu!(state).renderer.device, &mesh_b.vertices, &mesh_b.indices);
+        let mut mesh = Mesh::from_vertices(&gpu!(state).renderer.device, &mesh_b.vertices, &mesh_b.indices);
+        mesh.patches.clone_from(&mesh_b.patches);
         let mi = match old_slots.pop().map(|(mi, _)| mi).or_else(|| pass.spare.pop()) {
             Some(mi) => {
                 gpu!(state).renderer.replace_mesh(mi, mesh);
