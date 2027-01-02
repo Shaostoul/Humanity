@@ -32,8 +32,8 @@ The lowest marks come first, and among near equals a wall of text and a page man
 | 4 | Avatar | 2 | 3 | 2 | 3 | The page about you has no picture of you: it begins with eight bars and a paragraph on skills. | You, standing, at the left; the bars beside you with icons; the skills' explanation behind a press. | Play pages |
 | 5 | Music | 2 | 3 | 2 | 2 | 420 words round one Play button: tuning in Hz, semitones, off-beats. The website's buttons do nothing and 270 words say why. | Play, what is playing and the mood; everything else under "Sound settings", closed. On the website one line: the music plays in the app. | App and website pages |
 | 6 | Notes (website) | 3 | 1 | 2 | 2 | "Unlock your key to see and change them", and no button to do it: the page is a dead end. | A button that leads to signing in and back to the notes. | mended |
-| 7 | Laws | 2 | 3 | 2 | 5 | 460 words, a warning in small gray and sixteen filters before the first law. | "Where do you live?" first, large; the warning in one clear line that stays; the filters behind one button. | open |
-| 8 | Library | 2 | 3 | 2 | 5 | Four rows with twenty filters stand between a newcomer and the first book. | The filters behind one button; the shelves as pictures. | open |
+| 7 | Laws | 2 | 3 | 2 | 5 | 460 words, a warning in small gray and sixteen filters before the first law. | "Where do you live?" first, large; the warning in one clear line that stays; the filters behind one button. | mended |
+| 8 | Library | 2 | 3 | 2 | 5 | Four rows with twenty filters stand between a newcomer and the first book. | The filters behind one button; the shelves as pictures. | mended |
 | 9 | Colony | 2 | 3 | 2 | 4 | Eight cards of sentences. Three always say that nobody and nothing is there yet, and until the world has loaded three more wait for it. | A picture of the ship; the cards that have something to say; one quiet line for what comes later. | Play pages |
 | 10 | Orgs | 2 | 2 | 2 | 4 | Two small gray sentences on a dark field, and buttons called "Open a text" and "Your key, for someone who wants to invite you". | Two large choices with a picture each: "Start one" and "I was invited". | mended |
 
@@ -83,6 +83,11 @@ server with nobody in its world says that it runs, and no count.
   works. The gray buttons at the top come with the first organisation.
 - **Profile opens on you**, as everybody sees you or as your friends do, and the card changes while you type. Public parts first,
   measurements last; who sees what is behind one press. Identity and Network Profile, two parts about the same person, are one: You.
+- **The Library opens on its shelves as pictures**, over the page it always opened on: seven shelves to learn from, The Accord, The Game's
+  Story, and the Dictionary, Things and what there is to learn. A picture is a shelf's own, by name, in `data/library/catalog.json`. The
+  twenty filters are behind one button that names the one that is on.
+- **Laws asks "Where do you live?" first**, large and with a picture until it is answered, then in one quiet line. The warning is one line
+  that always stands there, its whole text one press under it. The thirteen filters are behind one button, beside the search.
 - **The same galaxy behind both** (number 2 below): `ground` in `data/gui/theme.ron`, as strong as on the website.
 
 ## Five mends that help many pages at once
@@ -97,7 +102,7 @@ server with nobody in its world says that it runs, and no count.
 3. **An empty page shows what it will be.** Stuff, Orgs, Votes, Watch, Market, Files and Notes are a title over a dark field when nothing
    is in them, which is how every newcomer meets them. One picture, one line, one button.
 4. **Filters behind one button.** Library (20), Laws (16), Market (17 categories), Websites (11) and Apps (7) lay every filter out before
-   the first thing one could want. Search first; "Filter" opens the rest.
+   the first thing one could want. Search first; "Filter" opens the rest. (The Library and Laws do since 2027-01-01.)
 5. **Words for the person, not the programmer.** "No homestead blueprint loaded (expected data/blueprints/fibonacci_homestead.ron)",
    "Nothing loaded. Run scripts/build-library.js", "Steps to reproduce, expected vs actual behavior", "Link code", "Providers",
    "Celestial Bodies", "Verify features Claude shipped", "Tail logs".

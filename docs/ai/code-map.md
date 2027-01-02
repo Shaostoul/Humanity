@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3080 Rust files (1,298,664 lines) under `src/` and `crates/*/src/`; 273 JavaScript files (155,384 lines) under `web/`.
+3083 Rust files (1,298,868 lines) under `src/` and `crates/*/src/`; 273 JavaScript files (155,456 lines) under `web/`.
 
 ## Folders
 
@@ -90,7 +90,7 @@
 - `src/gui/pages/game/` (3 files): THE GAME PAGE: where you play (2026-12-31, docs/design/top-menu-and-game-pages.md section 12).
 - `src/gui/pages/home_map/` (5 files): WHERE YOU LIVE, the map (2026-12-23; docs/design/ship-homes-and-logistics.md section 10): the ring's homes on the Home page, where a pers...
 - `src/gui/pages/how_to/` (6 files): The How-to page (docs/design/how-to.md, increment 1, 2026-10-23): step-by-step procedures for real life and for this app, from data/how_t...
-- `src/gui/pages/library/` (7 files): Library: the in-app home for everything you READ.
+- `src/gui/pages/library/` (10 files): Library: the in-app home for everything you READ.
 - `src/gui/pages/maps/` (48 files): The Maps page: one page, four views (Planet, Solar System, Galaxy, Night Sky), drawn by `draw` from `GuiState.tools.maps` (`gui/state_typ...
 - `src/gui/pages/maps/planet_view/` (3 files): The Maps page's Planet view: a named place on the real Earth, its OpenStreetMap roads, buildings and water drawn GPS-map style from the i...
 - `src/gui/pages/menu/` (22 files): THE MENU PAGE (docs/design/navigation-redesign.md section 4, rung 2, 2026-11-30): every page of the app in one list, from the operator's...
@@ -1429,7 +1429,7 @@
 - `kept_json.rs` (253): A data file a page reads, read again whenever the file's modified time changes (written 2026-12-17 for the Humanity row's pages: the Roadmap, Rules and Humanity pages read their words and lists fro... Main items: KeptJson, KeptRon, KeptJsonAt, DirRead, KeptJsonDir.
 - `laws.rs` (530): Location-aware rules ("Laws") loader (v0.496). Main items: Folder, Jurisdiction, Rule, Verified, Laws, RuleFolder, Nest, install.
 - `layers.rs` (536): THE LAYERS: what is drawn over what, one order for the whole app (navigation rung 3, 2026-11-04; docs/design/navigation.md section 6). Main items: Layer, Close, Shade, area, window, painter, urgent_top, shade (+8 more).
-- `loaders.rs` (1647): Every `data/` file the GUI reads, and the shapes it reads them into. Main items: StudioScenePreset, StudioSourcePreset, Place, HomesteadDesign, DesignRoom, Size3, RoomRequirements, DesignTier (+54 more).
+- `loaders.rs` (1651): Every `data/` file the GUI reads, and the shapes it reads them into. Main items: StudioScenePreset, StudioSourcePreset, Place, HomesteadDesign, DesignRoom, Size3, RoomRequirements, DesignTier (+54 more).
 - `locked.rs` (20): What a page shows while the account's key is locked: what is kept behind it, and the button that opens it (2027-01-01, docs/design/page-walk-2027-01.md: pages said "Unlock your key" and had no way... Main items: draw.
 - `map_credit.rs` (104): THE MAP CREDIT, drawn by its own layer (whole-Earth maps rung 1, 2026-11-09; docs/design/whole-earth-maps.md section 11 and the finding docs/reference/findings/2026-11-08-whole-earth-map-data.md, i... Main items: visible, draw.
 - `mine_tasks.rs` (602): Tasks of my own ("Mine", docs/design/tasks.md rung 1, 2026-11-02; fixes BUG-217): the records, the merge, the notes to myself that carry them between my devices, and the encrypted file that keeps t... Main items: Record, MineTasks, is_id, new_id, wins, is_note, note_texts, pack_notes (+7 more).
@@ -1473,7 +1473,7 @@
 - `build.rs` (498): Building and the construction editor: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: BuildArea.
 - `calls.rs` (146): Calls and voice: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: CallsArea.
 - `chat.rs` (555): Chat, messages, groups and organisations: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: ChatArea.
-- `governance.rs` (177): Governance, laws, civilization and donations: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: GovernanceArea.
+- `governance.rs` (180): Governance, laws, civilization and donations: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: GovernanceArea.
 - `homes.rs` (273): Homes, gardens, farming, mining and vehicles: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: HomesArea.
 - `identity.rs` (187): Identity, unlocking and keys: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: IdentityArea.
 - `market.rs` (78): Market, listings and wallet: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: MarketArea.
@@ -1596,8 +1596,8 @@
 - `identity_lookup.rs` (237): LOOK SOMEONE UP, ON THE PEOPLE PAGE (BUG-435, 2026-12-17; the Identity page's until it moved into People on 2026-12-19, pages/people/look_up.rs): what the server you are on knows of a DID, asked in... Main items: Part, Resolution, Trust, AiStatus, Credential, Found, Lookup, Got (+8 more).
 - `inventory.rs` (3752): The inventory's sections (2026-12-19, docs/design/top-menu-and-game-pages.md sections 7, 8 and 10): what you carry and wear and the fleet on the Avatar page (its layout file, `data/gui/avatar.ron`,... Main items: GardenActions, Acts, Trees, Side, test_open_garden_edit, test_close_garden_edit, test_open_mining_edit, test_close_mining_edit (+16 more).
 - `keymap.rs` (489): Keymap reference overlay (v0.465). Main items: KeyBind, KeymapContext, live_keys, load_keymaps, current_context, binds_for, draw, draw_help_toggle (+2 more).
-- `laws.rs` (473): Laws page (v0.496): the rules that apply where you live, in folders inside folders: Earth, the countries in it, their states, down to a town. Main items: draw.
-- `library.rs` (1591): Library: the in-app home for everything you READ. Main items: Guide, show_doc, shown_doc, shown_place, show_place, show_curriculum, guides_for, draw (+1 more).
+- `laws.rs` (519): Laws page (v0.496): the rules that apply where you live, in folders inside folders: Earth, the countries in it, their states, down to a town. Main items: draw.
+- `library.rs` (1413): Library: the in-app home for everything you READ. Main items: Guide, show_doc, shown_doc, shown_place, show_place, show_curriculum, guides_for, draw (+1 more).
 - `market_directory.rs` (1272): Market directory: the signed provider/offering catalog (v0.1141). Main items: DirProvider, DirOffering, seed_for_snapshot, counts, draw.
 - `market_publish.rs` (1076): In-app Market publishing (v0.1143): create or update your shop (provider_v1) and publish offerings (offering_v1) without touching a terminal. Main items: unsent, is_open, open, take_published, draw.
 - `market.rs` (815): Life's Market: the real listings. Main items: show_classifieds, category_color, draw.
@@ -1839,11 +1839,13 @@
 
 ## src/gui/pages/library/
 
+- `front.rs` (114): The Library's front (2027-01-01, docs/design/page-walk-2027-01.md: "Four rows with twenty filters stand between a newcomer and the first book"): the shelves as pictures, over the document the Libra...
+- `reader_head.rs` (100): What stands over an open document (library.rs draws the document): what it teaches, the way back, Define words and the document's own tags in one row (three until 2027-01-01), and its contents.
 - `search.rs` (75): The Library's document search (2026-12-22): what was typed, in plain words, against each document's title, its own words for what it answers, its headings, its tags and its text (humanity_core::pla... Main items: type_words.
 - `things_entry.rs` (292): One thing's entry in the Library's catalog (docs/design/library-catalog.md, rung 1, 2026-12-08): everything the data knows about it, and every way it connects to the rest.
 - `things_view.rs` (706): The Library's catalog of things: the list and its three views (docs/design/library-catalog.md, rung 1, 2026-12-08). Main items: View, Act, use_catalog, set_view, set_search, place, open_place.
 - `things.rs` (823): The Library's catalog of things: what it knows (docs/design/library-catalog.md, rung 1, 2026-12-08). Main items: Table, Kind, Side, Column, Category, Thing, Ref, BackLink (+8 more).
-- tests: `search_tests.rs`, `things_tests.rs`, `things_view_tests.rs`
+- tests: `front_tests.rs`, `search_tests.rs`, `things_tests.rs`, `things_view_tests.rs`
 
 ## src/gui/pages/maps/
 
@@ -2167,7 +2169,7 @@
 - `passphrase_modal.rs` (834): Passphrase entry modal overlay. Main items: draw, apply_unlock_outcome, set_unlock_mode, set_unlock_mode_in, forget_other_modes, forget_other_modes_in, skip_unlock, remember_after_unlock.
 - `phrase_cover.rs` (180): The recovery phrase, and the device-link code that carries the same key, covered until the person shows them (operator, 2026-10-16: "livestreamers may accidentally reveal their seed phrase while sh... Main items: warning, show_words, holding, hold_tip, hide_words, covers_itself, code_warning, show_code (+6 more).
 - `phrase_typed.rs` (62): The recovery phrase as it is being typed, word by word and numbered, under the box it is typed into (2026-11-22). Main items: words, numbered.
-- `picture_cards.rs` (160): CHOOSE BY PICTURE (2027-01-01, docs/design/ui-system.md, "Lively controls"): cards beside each other, each with a picture of what it brings, its name, a line about it and, where it has one, its cost. Main items: Card, across, show, press.
+- `picture_cards.rs` (163): CHOOSE BY PICTURE (2027-01-01, docs/design/ui-system.md, "Lively controls"): cards beside each other, each with a picture of what it brings, its name, a line about it and, where it has one, its cost. Main items: Card, across, show, press.
 - `pie.rs` (579): Pie chart - a universal widget (resource budgets increment 1). Main items: PieSlice, PieSpec, fractions, pie, pie_grid, slice_at, fmt_bytes, fmt_ms.
 - `place_picker.rs` (44): Your place: the one saved place, for every page that depends on where a person lives (2026-12-25, docs/design/how-to.md, "Variants and places"). Main items: show.
 - `press_tiles.rs` (158): Tiles that are each one button, in rows as wide as the room (2026-12-25, docs/design/server-settings-page.md 2.3.2). Main items: Tile, grid.
@@ -2992,8 +2994,8 @@
 - `how-to-app.js` (846): How-to page (web): the web mirror of the desktop app's How-to page (src/gui/pages/how_to.rs and Main items: createHowToPage, say, labelled, twoSentences, W, WF, getKept, keep (+45 more).
 - `humanity-app.js` (65): The Humanity page (web/pages/humanity.html, 2026-12-17): one card per page of the Humanity row, Main items: fillCards, bootInBrowser.
 - `join-app.js` (94): ── join-app.js ───────────────────────────────────────────────────────────── Main items: T, serverOf, linkFor, intentFor, shareFor, wire.
-- `laws-app.js` (219): Moved out of web/pages/laws.html (2026-11-20) so the site's Content-Security-Policy can refuse
-- `library-app.js` (1361): Library page: the web mirror of the native Library (src/gui/pages/library.rs). Main items: setSuggestedOrder, currentCat, catIsOpen, secIsOpen, esc, md, contentEl, libWord (+54 more).
+- `laws-app.js` (244): Moved out of web/pages/laws.html (2026-11-20) so the site's Content-Security-Policy can refuse
+- `library-app.js` (1396): Library page: the web mirror of the native Library (src/gui/pages/library.rs). Main items: setSuggestedOrder, currentCat, catIsOpen, secIsOpen, esc, md, contentEl, libWord (+56 more).
 - `library-order.js` (102): Library shelf order: the web twin of rail_order() in src/gui/pages/library.rs. Main items: say, titleSortKey, cmp, orderByTitle, railOrder.
 - `library-things.js` (1086): The Library's catalog of things, on the website (2026-12-08, docs/design/library-catalog.md, Main items: parseCsv, col, conds, holds, number, titleSortKey, cmp, values (+41 more).
 - `maps-app.js` (2096): Moved out of web/pages/maps.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: formatMass, drawGalaxyBackdrop, project3D, resize, requestRender, render, drawBackgroundStars, smoothstep (+48 more).
@@ -3086,7 +3088,7 @@
 - `home-needle.js` (32): THE NEEDLE THAT POINTS HOME, on the website's Maps page (docs/design/home-needle.md, rung 1): while Earth, or Sol among the stars, Main items: place, words.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (29320): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (29332): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (301): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

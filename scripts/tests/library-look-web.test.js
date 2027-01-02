@@ -32,10 +32,10 @@ const DOC = read(WEB, 'shared', 'document.css'); // how a document is drawn, her
 const CSS = (HTML.match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1].replace(/\/\*[\s\S]*?\*\//g, '');
 const EN = JSON.parse(read(ROOT, 'data', 'i18n', 'en.json')).library;
 const { withWords } = require(path.join(ROOT, 'scripts', 'lib', 'app-words.js')); // the app's code with its words in place of their keys
-const RUST = withWords(read(ROOT, 'src', 'gui', 'pages', 'library.rs'));
+const RUST = withWords(['library.rs', 'library/front.rs', 'library/reader_head.rs'].map((f) => read(ROOT, 'src', 'gui', 'pages', ...f.split('/'))).join('\n'));
 
 test("the frame, the sizes and the columns are the app's, and nothing is bold", () => {
-  assert.match(HTML, /<div id="page-app" class="hos-page" data-pane="reading">\s*<h1 /, "the shared page frame, its title at the top left");
+  assert.match(HTML, /<div id="page-app" class="hos-page" data-pane="reading">\s*<div class="lib-head">\s*<h1 /, "the shared page frame, its title at the top left");
   assert.doesNotMatch(HTML, /page-hint/, 'one lead, as the app');
   assert.doesNotMatch(CSS, /#page-app \{[^}]*max-width/, 'the whole width');
   assert.doesNotMatch(CSS + APP, /font-weight:\s*(500|600|700|800|bold)|text-transform/, 'no bold, no capitals');
@@ -54,7 +54,7 @@ test("the app's words on this page are the website's, and every control says wha
   for (const [key, words] of Object.entries({
     title: 'Library', search: 'Search all documents  (press /)', order: 'Order', order_az: 'A to Z', order_suggested: 'Suggested',
     define: 'Define words', define_note: 'Underlined words are in the dictionary.', dict_search: 'Search words and definitions',
-    clear_filter: 'Clear filter', teaches: 'Teaches', last_on_shelf: 'That is the last one on this shelf.', tag_none: 'No documents carry that tag yet.',
+    filter: 'Filter', front: 'Pick a shelf', show_all: 'show all', teaches: 'Teaches', last_on_shelf: 'That is the last one on this shelf.', tag_none: 'No documents carry that tag yet.',
     cur_all: 'Everything', cur_written: 'Written', cur_absent: 'Not yet written', cur_lethal: 'Can kill you if taught wrong', cur_locale: 'Depends where you are',
   })) {
     assert.equal(EN[key], words, 'the website: ' + key);
@@ -85,14 +85,14 @@ const skip = Browser ? false : 'no browser found here';
 
 test('a phone shows the shelves or the reading, and opening a document reads it', { skip }, async () => {
   const run = await open(412);
-  const at = () => run(async () => { const on = (q) => document.querySelector(q).offsetHeight > 0; return { shelves: on('#lib-rail-wrap'), filter: on('#lib-tags'), reading: on('#lib-content'), panes: on('.lib-panes'), wide: document.documentElement.scrollWidth <= innerWidth }; });
+  const at = () => run(async () => { const on = (q) => document.querySelector(q).offsetHeight > 0; return { shelves: on('#lib-rail-wrap'), filter: on('#lib-filter'), reading: on('#lib-content'), panes: on('.lib-panes'), wide: document.documentElement.scrollWidth <= innerWidth }; });
   assert.deepEqual(await at(), { shelves: false, filter: false, reading: true, panes: true, wide: true }, 'it opens on the reading');
   await run(async () => { document.querySelector('[data-lib-pane="shelves"]').click(); });
   assert.deepEqual(await at(), { shelves: true, filter: true, reading: false, panes: true, wide: true }, 'the shelves, with their filter');
   await run(async () => { [...document.querySelectorAll('.lib-doc[data-ci]')].find((b) => b.offsetHeight && !b.classList.contains('active')).click(); });
   assert.deepEqual(await at(), { shelves: false, filter: false, reading: true, panes: true, wide: true }, 'a document opens to read');
   const wide = await open(1280);
-  assert.deepEqual(await wide(async () => ['#lib-rail-wrap', '#lib-tags', '#lib-content', '.lib-panes'].map((q) => document.querySelector(q).offsetHeight > 0)), [true, true, true, false], 'a wide screen shows both');
+  assert.deepEqual(await wide(async () => ['#lib-rail-wrap', '#lib-filter', '#lib-content', '.lib-panes'].map((q) => document.querySelector(q).offsetHeight > 0)), [true, true, true, false], 'a wide screen shows both');
 });
 
 test("Define words underlines the document's words the dictionary knows, and only those", { skip }, async () => {
@@ -137,4 +137,38 @@ test("the dictionary has its subjects, its count and Clear", { skip }, async () 
   assert.ok(d.some > 0 && d.some < d.all);
   assert.equal(d.none, EN.dict_none);
   assert.equal(d.again, d.all, 'Clear shows them all');
+});
+
+// The front (2027-01-01, docs/design/page-walk-2027-01.md). Seen red that day on the page before it (HOS_WEB_DIR): "a card for
+// each shelf to learn from and the three other faces" (0).
+test('the Library opens on its shelves as pictures, and the filters wait behind one button', { skip }, async () => {
+  const run = await open(1366);
+  const shelves = JSON.parse(read(ROOT, 'data', 'library', 'index.json')).categories.filter((c) => c.picture);
+  assert.ok(shelves.filter((c) => c.section === 'Learn').length >= 7, 'every shelf of Learn has a picture');
+  const first = await run(async () => {
+    const pics = [...document.querySelectorAll('.lib-front .hos-picture-card img')];
+    await Promise.all(pics.map((i) => i.decode().catch(() => {})));
+    return { cards: pics.length, drawn: pics.filter((i) => i.naturalWidth > 0).length, filters: document.getElementById('lib-tags').offsetHeight, open: location.hash };
+  });
+  assert.equal(first.cards, shelves.length + 3, 'a card for each shelf to learn from and the three other faces');
+  assert.deepEqual([first.drawn, first.filters, first.open], [first.cards, 0, '#overview'], 'each with its drawing, no filter in the way, over the document the catalog names');
+  const filter = (what) => run((w) => {
+    if (w) (w === 'button' ? document.getElementById('lib-filter') : document.querySelector(w)).click();
+    return { rows: document.getElementById('lib-tags').offsetHeight > 0, button: document.getElementById('lib-filter').textContent, note: (document.querySelector('.lib-filter-note') || {}).textContent || '' };
+  }, what);
+  assert.equal((await filter('button')).rows, true, 'one press opens them');
+  const on = await filter('#lib-tags [data-tag="safety"]');
+  assert.deepEqual([on.rows, on.button], [false, 'Filter: Safety critical'], 'choosing one closes them, and the button names it');
+  assert.match(on.note, /^Showing only Safety critical/, 'and so does the list');
+  assert.equal((await filter('.lib-filter-clear')).button, 'Filter', 'taken off where the list says it');
+  const water = JSON.parse(read(ROOT, 'data', 'library', 'index.json')).categories.find((c) => c.name === 'Water').docs[0];
+  const press = (r) => r(async () => {
+    [...document.querySelectorAll('.lib-front .hos-picture-card')].find((b) => b.textContent === 'Water').click();
+    await new Promise((x) => setTimeout(x, 300));
+    const row = document.querySelector('.lib-doc.active');
+    return { open: row.textContent, seen: row.getBoundingClientRect().top > 0 && row.getBoundingClientRect().bottom < innerHeight, pane: document.getElementById('page-app').dataset.pane, front: !!document.querySelector('.lib-front') };
+  });
+  assert.deepEqual(await press(run), { open: water.title, seen: true, pane: 'shelves', front: false }, 'a card opens its shelf at its first guide');
+  const phone = await open(412);
+  assert.deepEqual(await press(phone), { open: water.title, seen: true, pane: 'shelves', front: false }, 'a phone shows the shelf');
 });

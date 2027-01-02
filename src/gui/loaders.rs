@@ -833,6 +833,8 @@ pub struct LibraryTagGroup {
 /// A named category of entries within a section.
 pub struct LibraryCategory {
     pub name: String,
+    /// Its card on the Library's front: a drawing of data/gui/pictures/, without .svg (catalog.json). Empty: none.
+    pub picture: String,
     pub entries: Vec<LibraryEntry>,
 }
 
@@ -1001,10 +1003,11 @@ pub fn load_library(data_dir: &std::path::Path) -> LibraryData {
         #[derive(serde::Deserialize)]
         struct DocCat {
             name: String,
-            /// Which top-level section this category belongs to. Absent in older
-            /// manifests, which then all fall into one section as before.
+            /// Which top-level section this category belongs to; without one it falls into the first.
             #[serde(default)]
             section: Option<String>,
+            #[serde(default)]
+            picture: String,
             #[serde(default)]
             docs: Vec<DocEntry>,
         }
@@ -1043,6 +1046,7 @@ pub fn load_library(data_dir: &std::path::Path) -> LibraryData {
                 .into_iter()
                 .map(|c| (c.section.clone(), LibraryCategory {
                     name: c.name,
+                    picture: c.picture,
                     entries: c
                         .docs
                         .into_iter()

@@ -125,6 +125,14 @@ for (const cat of categories) {
   // document) rather than two, because a flat 17-category rail was already a
   // long scroll and the syllabus commits us to far more.
   if (cat.section) entry.section = cat.section;
+  // Its card on the Library's front (2027-01-01), for the shelves that have a drawing.
+  if (cat.picture) {
+    if (!/^[a-z0-9_]+$/.test(cat.picture) || !fs.existsSync(path.join('data', 'gui', 'pictures', cat.picture + '.svg'))) {
+      console.error('library: "' + cat.name + '" has the picture ' + cat.picture + ', and data/gui/pictures/ has no such .svg');
+      process.exit(1);
+    }
+    entry.picture = cat.picture;
+  }
 
   for (const d of cat.docs || []) {
     if (!fs.existsSync(d.src)) { missing.push(d.src); continue; }

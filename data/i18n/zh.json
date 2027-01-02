@@ -5680,7 +5680,6 @@
   "laws": {
     "title": "法律与权利",
     "page_title": "法律，HumanityOS",
-    "disclaimer_fallback": "这只是示例，不是法律本身。条目可能不完整、过时或有错，而且大多数从未经人核对。这不是法律意见。请务必阅读所引用的原文。",
     "location_option": "{{name}}（{{level}}）",
     "location_option_hint": "显示这个地方和它外围更大地区的规则。",
     "kind_label": "规则类型",
@@ -17516,7 +17515,6 @@
     "about": "《人类公约》、它所依据的参考资料，以及解释每个术语的词典。想找软件或帮助服务？它们在“应用”页面。",
     "back_count": "返回（{{count}}）",
     "back_hint": "返回你之前阅读的文档。鼠标的后退键和 Alt+Left 也有同样作用。",
-    "clear_filter": "清除筛选",
     "contents_sections": "目录（{{n}} 节）",
     "curriculum": "可以学什么",
     "curriculum_counts": "共 {{subjects}} 个科目、{{topics}} 个主题。其中 {{written}} 个已经写了内容，{{checked}} 个经过第二遍核对。其余的也都列出名称，让缺口数得清，而不是看不见。",
@@ -17548,7 +17546,6 @@
     "no_tagged": "还没有带这个标签的文档。",
     "not_in_dictionary": "词典里还没有“{{word}}”。",
     "not_translated": "这份文档还没有中文译文，所以显示英文原文。",
-    "nothing_loaded": "没有加载任何内容。运行 scripts/build-library.js 来生成 data/library/。",
     "order": "顺序",
     "order_az": "A 到 Z",
     "order_az_hint": "所有书架和文档都按标题排序，忽略开头的 The、A 或 An。",

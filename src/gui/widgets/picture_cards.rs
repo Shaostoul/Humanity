@@ -21,6 +21,9 @@ pub struct Card<'a> {
     pub cost: &'a str,
 }
 
+/// Buttons at least this wide have larger names (web: `.hos-picture-cards.large`).
+const LARGE: f32 = 250.0;
+
 /// How tall a picture is for its width.
 const SHAPE: f32 = 9.0 / 16.0;
 
@@ -43,14 +46,14 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, least: f32
     pressed.is_some()
 }
 
-/// The cards as buttons, with larger names: which one was pressed.
+/// The cards as buttons, large ones with larger names: which one was pressed.
 pub fn press(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, least: f32, most: f32, cards: &[Card]) -> Option<usize> {
     lay_out(ui, theme, id_salt, least, most, cards, None)
 }
 
 /// The cards, and the one pressed this frame. `chosen` None: they are buttons, and none of them is chosen.
 fn lay_out(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, least: f32, most: f32, cards: &[Card], chosen: Option<usize>) -> Option<usize> {
-    let (name_size, note_size) = if chosen.is_some() { (theme.font_size_body, theme.font_size_small) } else { (theme.font_size_heading, theme.font_size_body) };
+    let (name_size, note_size) = if chosen.is_some() || least < LARGE { (theme.font_size_body, theme.font_size_small) } else { (theme.font_size_heading, theme.font_size_body) };
     let base = Id::unique(("hos_picture_cards", id_salt));
     let (gap, pad) = (theme.spacing_md, theme.spacing_sm);
     let room = ui.available_width();
