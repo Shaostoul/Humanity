@@ -108,7 +108,9 @@ fn edge(painter: &Painter, rect: Rect, n: u32, light: Color32, dark: Color32) {
                     hit += u32::from(y > 11.0 - 0.38 * x && y < 15.5 - 0.38 * x);
                 }
             }
-            let at = Rect::from_min_size(rect.min + Vec2::new(i as f32, j as f32) * side, Vec2::splat(side));
+            // Both corners by the same sum, so neighbours meet on the same dot of the screen and no dark line shows between them.
+            let corner = |i: u32, j: u32| rect.min + Vec2::new(i as f32, j as f32) * side;
+            let at = Rect::from_min_max(corner(i, j), corner(i + 1, j + 1));
             painter.rect_filled(at, 0.0, dark.lerp_to_gamma(light, hit as f32 / (n * n) as f32));
         }
     }
@@ -216,7 +218,7 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     });
 
     heading(ui, theme, t("lively.ring"), t("lively.ring_about"));
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         let share = set.done as f32 / STEPS as f32;
         let middle = tf("lively.ring_of", &[("n", &set.done), ("of", &STEPS)]);
         let color = if set.done == STEPS { theme.success() } else { theme.accent() };
