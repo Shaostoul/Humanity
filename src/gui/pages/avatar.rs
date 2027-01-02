@@ -292,7 +292,9 @@ fn column(
                 let mut high: f32 = 0.0;
                 for (id, from, across) in [(s, 0.0, wide), (next, wide + theme.spacing_sm, room - wide - theme.spacing_sm)] {
                     let place = egui::Rect::from_min_max(at + egui::vec2(from, 0.0), egui::pos2(at.x + from + across, ui.max_rect().bottom().max(at.y)));
-                    let mut ui = ui.new_child(egui::UiBuilder::new().id_salt(id).max_rect(place).layout(egui::Layout::top_down(egui::Align::Min)));
+                    // The picture first: the section beside it is as high as the picture and its button, or higher.
+                    let as_high = egui::UiStackInfo::default().with_tag_value(tint_section::AT_LEAST, high - theme.spacing_sm);
+                    let mut ui = ui.new_child(egui::UiBuilder::new().id_salt(id).max_rect(place).layout(egui::Layout::top_down(egui::Align::Min)).ui_stack_info(as_high));
                     section(&mut ui, theme, state, id, trees, acts, press);
                     high = high.max(ui.min_rect().height());
                 }

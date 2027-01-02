@@ -174,6 +174,25 @@ fn you_stand_beside_your_needs() {
     }
 }
 
+/// EDIT LOOK IS UNDER THE FRAME, AND THE NEEDS END WHERE IT ENDS, before there is a picture as after (the first picture of
+/// this page, 2027-01-02: the button stood over the frame, and a strip stayed empty under the needs).
+#[test]
+fn the_frame_waits_for_you_with_edit_look_under_it() {
+    for screen in [TV_WHOLE_PAGE, PHONE] {
+        let (ctx, theme) = ctx();
+        let mut state = state();
+        frame(&ctx, &theme, &mut state, screen, Vec::new());
+        let out = frame(&ctx, &theme, &mut state, screen, Vec::new());
+        let words = drawn(&out, t("avatar.picture_none")).expect("the words in the frame");
+        let edit = drawn(&out, t("avatar.edit_look")).expect("Edit look is drawn");
+        let you = frames(&out).into_iter().filter(|r| r.contains_rect(words)).min_by(|a, b| a.area().total_cmp(&b.area())).expect("the frame round the words");
+        assert!(edit.top() >= you.bottom(), "on {screen:?} Edit look is under the frame: {edit:?}, {you:?}");
+        let needs = drawn(&out, t("inventory.status")).expect("the needs are drawn");
+        let ground = frames(&out).into_iter().filter(|r| r.contains_rect(needs) && r.left() > you.right()).max_by(|a, b| a.area().total_cmp(&b.area())).expect("the ground under the needs");
+        assert!(ground.bottom() >= edit.bottom(), "on {screen:?} no hole under the needs: {ground:?}, {edit:?}");
+    }
+}
+
 /// Somebody else's picture is not shown as yours: with no world loaded, the one just made is who would go in only when it is
 /// their save's. With none at all the page says when there will be one.
 #[test]

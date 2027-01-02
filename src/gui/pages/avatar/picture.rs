@@ -77,9 +77,9 @@ pub fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, wide: f32
             icons::paint_person(ui.painter(), middle, theme.text_muted());
             let words = if p.in_world { t("avatar.picture_soon") } else { t("avatar.picture_none") };
             let inner = Rect::from_min_max(egui::pos2(rect.left(), middle.bottom()), rect.max).shrink(theme.spacing_sm);
-            ui.scope_builder(egui::UiBuilder::new().max_rect(inner).layout(egui::Layout::top_down(egui::Align::Center)), |ui| {
-                ui.label(egui::RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
-            });
+            // A ui of its own, which moves nothing after it: in a scope, Edit look came up under these words, over the frame.
+            let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(inner).layout(egui::Layout::top_down(egui::Align::Center)));
+            ui.label(egui::RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
         }
     }
     ui.painter().rect_stroke(rect, corner, egui::Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside);

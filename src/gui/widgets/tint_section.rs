@@ -70,11 +70,16 @@ pub fn show<R>(ui: &mut egui::Ui, theme: &Theme, tint: Tint, title: &str, add: i
     })
 }
 
+/// The tag of a ui whose section is at least this high (an `f32`, points): a section beside something taller ends where that
+/// ends, and leaves no hole under it (the needs beside the picture of you, pages/avatar.rs).
+pub const AT_LEAST: &str = "tint_section_at_least";
+
 /// The section's fill and edge in `tint` around what `add` draws, the full width available, with
 /// no title of its own: for a part that brings its own heading, such as the Avatar page's
 /// sections, each a fold that opens and closes (`widgets::section_disclosure`) (2026-11-11).
 pub fn frame<R>(ui: &mut egui::Ui, theme: &Theme, tint: Tint, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     let c = color(theme, tint);
+    let least = ui.stack().tags().get_downcast::<f32>(AT_LEAST).copied();
     egui::Frame::NONE
         .fill(c.gamma_multiply(SHADE))
         .stroke(egui::Stroke::new(1.0_f32, c))
@@ -82,6 +87,10 @@ pub fn frame<R>(ui: &mut egui::Ui, theme: &Theme, tint: Tint, add: impl FnOnce(&
         .inner_margin(egui::Margin::same(theme.spacing_sm as i8))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
+            if let Some(least) = least {
+                // Less the frame's own margin and edge, above and under.
+                ui.set_min_height(least - 2.0 * (theme.spacing_sm.trunc() + 1.0));
+            }
             add(ui)
         })
         .inner
