@@ -257,6 +257,8 @@ fn where_you_live_in_words() {
     // ── Your own homestead, on the shipped starts ──
     set_active_home(offline_homestead());
     let mut gs = GuiState::default();
+    // With every setting's words in sight: where else to live is said behind the card's ?.
+    gs.prefs.settings.hint_display = crate::gui::HintDisplay::Always;
     let out = frame(&ctx, Vec::new(), &mut |ui| crate::gui::pages::settings::draw_gameplay_content(ui, &theme, &mut gs));
     let want = ["Where you live", "In this world you live in a Homestead (just you).", elsewhere];
     assert_eq!(missing(&out, &want), Vec::<String>::new(), "Settings > Gameplay is missing these");
@@ -379,9 +381,9 @@ fn where_you_live_in_words() {
 
     // ── A server's home, over the made starts ──
     set_active_home(server_home("cottage"));
-    let hint = crate::gui::HintDisplay::Full;
+    let hint = crate::gui::HintDisplay::Always;
     let out = frame(&ctx, Vec::new(), &mut |ui| draw_settings_section_with(ui, &theme, hint, &starts));
-    assert_eq!(missing(&out, &["Where you live", "In this world you live in a Cottage (just you)."]), Vec::<String>::new());
+    assert_eq!(missing(&out, &["In this world you live in a Cottage (just you)."]), Vec::<String>::new());
     assert_eq!(
         present(&out, &["A family of three", "Just you", "Takes effect the next time you enter the world."]),
         Vec::<String>::new(),
@@ -547,7 +549,7 @@ fn the_household_choice_is_the_saves() {
     let file = data.join(humanity_ship::starts::STARTS_FILE);
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
     std::fs::write(&file, ron::ser::to_string_pretty(&starts, ron::ser::PrettyConfig::default()).unwrap()).unwrap();
-    let hint = crate::gui::HintDisplay::Full;
+    let hint = crate::gui::HintDisplay::Always;
     set_active_home(offline_homestead());
     let mut gs = GuiState::default();
     let config_before = serde_json::to_value(AppConfig::from_gui_state(&gs)).expect("AppConfig serializes");
@@ -639,7 +641,7 @@ fn a_home_taken_waits_for_you() {
 fn no_tier_word_on_the_choice() {
     let starts = made_starts();
     let (ctx, theme) = ctx_and_theme();
-    let hint = crate::gui::HintDisplay::Full;
+    let hint = crate::gui::HintDisplay::Always;
     let guest = guest_answer(&starts);
     let held = held_answer(&starts);
     let refused = HomeAnswer {

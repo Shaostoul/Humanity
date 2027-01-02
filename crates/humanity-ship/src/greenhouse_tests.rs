@@ -156,7 +156,7 @@ fn a_greenhouse_that_cannot_be_built_is_refused() {
 fn a_greenhouses_doors_are_glazed_and_hang_in_front_of_their_openings() {
     let (body, builds) = (homestead(), builds());
     let panels = crate::door_panels::panel_placements(&body);
-    let openings: Vec<_> = body.walls.iter().flat_map(|w| w.openings.iter().map(move |o| (w, o))).filter(|(_, o)| o.width > 0.01).collect();
+    let openings: Vec<_> = body.walls.iter().flat_map(|w| w.openings.iter().map(move |o| (w, o))).filter(|(_, o)| o.width > 0.01 && o.has_leaf()).collect();
     assert_eq!(panels.len(), openings.len());
     let (mut glazed, mut into) = (0, 0);
     for (p, (w, o)) in panels.iter().zip(&openings) {

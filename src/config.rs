@@ -359,21 +359,21 @@ pub struct AppConfig {
     /// unchanged for existing users.
     #[serde(default = "default_ui_volume")]
     pub ui_volume: f32,
-    /// The notifications volume (Settings > Audio > Volumes, 2026-11-07, BUG-265): the chimes a
+    /// The notifications volume (Settings > Sound, 2026-11-07, BUG-265): the chimes a
     /// notice plays ride their own "notifications" bus, so turning the interface clicks down never
     /// silences one (docs/design/loudness.md, rung 4). Default 1.0.
     #[serde(default = "default_ui_volume")]
     pub notifications_volume: f32,
     /// Whether interface sounds (button clicks, UI feedback) play at all.
     /// On by default; the toggle sits above the UI-volume slider in
-    /// Settings > Audio so anyone bothered by the click can silence it outright.
+    /// Settings > Sound so anyone bothered by the click can silence it outright.
     #[serde(default = "default_true")]
     pub ui_sounds_enabled: bool,
-    /// "Even out loudness" (Settings > Audio, 2026-11-06; docs/design/loudness.md): every sound
+    /// "Even out loudness" (Settings > Sound, 2026-11-06; docs/design/loudness.md): every sound
     /// played at the loudness of its kind (data/audio/loudness.toml). On by default.
     #[serde(default = "default_true")]
     pub even_loudness: bool,
-    /// Where a new video's volume comes from (Settings > Audio, 2026-11-06): "last", the volume the
+    /// Where a new video's volume comes from (Settings > Sound, 2026-11-06): "last", the volume the
     /// last video was left at, or "set", `video_start_volume` for every video. Held at run time by
     /// humanity_core::audio::start_volume, which this is read from at save and given to at load.
     #[serde(default = "default_video_start")]
@@ -385,7 +385,7 @@ pub struct AppConfig {
     #[serde(default = "default_full_volume")]
     pub video_last_volume: f32,
     /// The person's own level for each sound, in dB by the sound's id in data/sounds.toml
-    /// (Settings > Audio > Sound levels, 2026-11-06): -24 to +12, on top of "Even out loudness".
+    /// (Settings > Sound > Sound levels, 2026-11-06): -24 to +12, on top of "Even out loudness".
     /// Only what the person changed is kept (a sound not listed plays at 0 dB); data/sounds.toml
     /// is never written. Held at run time by humanity_core::audio::sound_levels, read from it at
     /// save and given to it at load.
@@ -430,7 +430,7 @@ pub struct AppConfig {
     /// already made is in the file and loads as it was.
     #[serde(default)]
     pub online_status_visible: bool,
-    /// Chosen privacy tier id (empty = never chosen; first-connect modal asks). 2026-08-23.
+    /// Chosen privacy tier id (empty = never chosen: as private as can be). 2026-08-23.
     #[serde(default)]
     pub privacy_tier: String,
     /// Settings > Safety, "Warnings on messages" (step F of blocking-and-safe-mode.md 10g,
@@ -544,11 +544,10 @@ pub struct AppConfig {
     /// (navigation rung 2, pages/escape_menu.rs); on by default.
     #[serde(default = "default_true")]
     pub nav_preview: bool,
-    /// How the Settings page shows each control's description (v0.1116): Full
-    /// (inline + tightened) / Hover ("(?)" marker) / Off. Absent in old configs
-    /// => Full, the default. Serialized by variant name, so it is stable across
-    /// reorderings of the enum. See `crate::gui::HintDisplay`.
-    #[serde(default)]
+    /// How a setting's words are shown (v0.1116; 2027-01-01): Asked (behind the ? at the end of its
+    /// line, what the app comes with) / Always / Off. Saved by the choice's name.
+    /// See `crate::gui::HintDisplay`.
+    #[serde(default, deserialize_with = "crate::gui::HintDisplay::read_kept")]
     pub hint_display: crate::gui::HintDisplay,
     /// The language the app's words are shown in (2026-10-22, the ELI5
     /// mandate): a `data/i18n/<code>.json` code. Any word that language has not
@@ -1156,6 +1155,10 @@ pub struct AppConfig {
     pub graphics_best: bool,
     #[serde(default)]
     pub graphics_held: Vec<String>,
+    /// The person's own mix of graphics settings, put by while one of the ready-made choices is on
+    /// (2027-01-01, gui/graphics_presets.rs `choose`).
+    #[serde(default)]
+    pub graphics_own: serde_json::Map<String, serde_json::Value>,
     /// Download new packs as they come (2026-12-23, src/gui/new_packs.rs), and what the person removed, which
     /// stays away until they download it themselves.
     #[serde(default)]
@@ -1728,6 +1731,13 @@ pub fn decrypt_private_key(encrypted: &str, salt: &str, passphrase: &str, iterat
     Ok(plaintext)
 }
 
+/// A fresh copy whose person has not said yet where their files go (the box in the first window,
+/// gui/pages/title_begin.rs) writes no settings: a file in the user folder would settle it for them. Joining,
+/// or looking round without an account, settles it and saves everything there is.
+fn files_have_no_place() -> bool {
+    humanity_core::storage::mode() == humanity_core::storage::StorageMode::Undecided
+}
+
 impl AppConfig {
     pub fn config_path() -> std::path::PathBuf {
         // Explicit override: HUMANITY_DATA_DIR=<dir> puts config.json and
@@ -1856,6 +1866,9 @@ impl AppConfig {
         if SAVES_OFF_DISK.with(|off| off.get()) {
             return;
         }
+        if files_have_no_place() {
+            return;
+        }
         self.save_at(&Self::config_path());
     }
 
@@ -1888,6 +1901,9 @@ impl AppConfig {
         if SAVES_OFF_DISK.with(|off| off.get()) {
             return;
         }
+        if files_have_no_place() {
+            return;
+        }
         save_order::soon(save_order::next_number(), Self::config_path(), self.prepare_save());
     }
 
@@ -1904,9 +1920,20 @@ impl AppConfig {
         !self.private_key_hex.is_empty() && self.encrypted_private_key.is_empty()
     }
 
-    /// Returns true if an encrypted key exists and needs passphrase to unlock.
-    pub fn needs_passphrase(&self) -> bool {
-        !self.encrypted_private_key.is_empty()
+    /// Whether these settings hold an account to open at the start: sealed with its passphrase, or,
+    /// since 2027-01-01, kept by the computer's own key store alone (a new account that was never
+    /// given a passphrase; widgets/passphrase_modal.rs `keep_new`).
+    #[cfg(feature = "native")]
+    pub fn holds_account(&self) -> bool {
+        !self.encrypted_private_key.is_empty() || self.kept_by_device_alone()
+    }
+
+    /// An account with no passphrase, kept by the computer's own key store.
+    #[cfg(feature = "native")]
+    pub fn kept_by_device_alone(&self) -> bool {
+        self.encrypted_private_key.is_empty()
+            && !self.public_key_hex.is_empty()
+            && self.auto_unlock_mode == humanity_core::auto_unlock::AutoUnlockMode::Keychain
     }
 
     /// Build an AppConfig snapshot from the current GuiState.
@@ -2120,6 +2147,7 @@ impl AppConfig {
             cloud_quality: state.prefs.settings.cloud_quality.clone(),
             graphics_best: state.prefs.settings.best.on,
             graphics_held: state.prefs.settings.best.held.iter().cloned().collect(),
+            graphics_own: state.prefs.settings.graphics_own.clone(),
             best_laid: state.prefs.settings.best.clone(),
             new_packs: state.prefs.settings.new_packs.on,
             new_packs_left_out: state.prefs.settings.new_packs.left_out.iter().cloned().collect(),
@@ -2191,9 +2219,15 @@ impl AppConfig {
     /// them as what config.json holds, so a later save sends only what changed (piece 1b).
     #[cfg(feature = "native")]
     pub fn apply_to_gui_state(&self, state: &mut crate::gui::GuiState) {
+        self.start_in(&mut humanity_core::auto_unlock::ThisDevice, state);
+    }
+
+    /// [`Self::apply_to_gui_state`] with the key store named, so the tests can stand one in.
+    #[cfg(feature = "native")]
+    pub(crate) fn start_in(&self, store: &mut impl humanity_core::auto_unlock::SecretStore, state: &mut crate::gui::GuiState) {
         self.apply_settings(state);
         self.apply_start_up(state);
-        self.open_identity(state);
+        self.open_identity(store, state);
         // Chat opens on the room kept for the server the app will dial (2026-11-30,
         // pages/menu/prefs.rs), once the address and the rest above are in place.
         crate::gui::pages::menu::prefs::restore_room(state);
@@ -2226,6 +2260,7 @@ impl AppConfig {
         let (kept, over) = crate::gui::graphics_presets::over(self);
         over.as_ref().unwrap_or(self).put_settings(state);
         state.prefs.settings.best = kept;
+        state.prefs.settings.graphics_own = self.graphics_own.clone();
         crate::gui::graphics_presets::read_back(state);
     }
 
@@ -2692,8 +2727,9 @@ impl AppConfig {
     /// before passphrases, or one remembered on this device, opens without asking; Quick PIN and
     /// Always ask stay locked until the person types theirs. The base service opens it this way too
     /// (src/base/unlock.rs), and its tool windows take the key it holds instead ([`Self::apply_held`]).
+    /// `store` is this device's key store ([`Self::apply_to_gui_state`]); the tests stand one in.
     #[cfg(feature = "native")]
-    fn open_identity(&self, state: &mut crate::gui::GuiState) {
+    fn open_identity(&self, store: &mut impl humanity_core::auto_unlock::SecretStore, state: &mut crate::gui::GuiState) {
         // Key handling: default to limited mode (no passphrase prompt on startup).
         // Users can unlock their key later from Settings > Account.
         // This ensures zero-friction startup for new and returning users.
@@ -2711,7 +2747,7 @@ impl AppConfig {
                     state.apply_pq_identity();
                 }
             }
-        } else if self.needs_passphrase() {
+        } else if self.holds_account() {
             // v0.278.0 auto-unlock: honor the user's mode choice on startup.
             // Default (AlwaysPrompt) preserves the pre-v0.278 behavior — no
             // modal, user clicks Unlock when they need signing.
@@ -2729,7 +2765,7 @@ impl AppConfig {
                 // again in one click, instead of claiming a remembered key it cannot use (the
                 // review's finding 3, 2026-11-20). A store that could not be asked leaves the
                 // mode alone; the passphrase unlocks either way.
-                let report = au::start_up(&mut au::ThisDevice, self.auto_unlock_mode, identity);
+                let report = au::start_up(store, self.auto_unlock_mode, identity);
                 // Start-up also forgets what the other modes still keep (a forget that failed
                 // before, a switch cut short), so a failure does not end with the app; one it
                 // still cannot forget is said in Settings, with Try again (the second review).
@@ -2753,6 +2789,17 @@ impl AppConfig {
                         // no modal pops over the splash. The seed stays locked until the PIN.
                         humanity_core::platform::key_wrap::wipe(&mut device_key);
                         log::info!("Auto-unlock (KeychainPin): waiting for user PIN entry");
+                    }
+                    // No passphrase was ever set, so nothing else opens it: the mode stays (the
+                    // account is not gone from the settings, and a key store that answers again
+                    // opens it), and the screens say what brings it back: its 24 words.
+                    (_, StartUp::Forgotten) if self.kept_by_device_alone() => {
+                        log::warn!("Auto-unlock (Keychain): this computer's key store no longer holds the account's key, and it has no passphrase");
+                        state.identity.unlock_alert = Some("unlock.key_gone");
+                    }
+                    (_, StartUp::Failed(e)) if self.kept_by_device_alone() => {
+                        log::warn!("Auto-unlock (Keychain): the key store could not be asked: {e}. The account has no passphrase to fall back to");
+                        state.identity.unlock_alert = Some("unlock.store_closed");
                     }
                     (mode, StartUp::Forgotten) => {
                         log::warn!("Auto-unlock ({mode:?}): the key store holds nothing for it; treating it as Always ask");
@@ -2960,6 +3007,16 @@ pub fn take_settings(state: &mut crate::gui::GuiState, patch: &serde_json::Value
 #[cfg(feature = "native")]
 pub fn settings_now(state: &crate::gui::GuiState) -> Option<serde_json::Value> {
     serde_json::to_value(AppConfig::from_gui_state(state)).ok()
+}
+
+/// The same with what everything at its best laid over them taken out again: the person's own settings.
+#[cfg(feature = "native")]
+pub fn settings_own(state: &crate::gui::GuiState) -> Option<serde_json::Value> {
+    let cfg = AppConfig::from_gui_state(state);
+    let now = serde_json::to_value(&cfg).ok()?;
+    let mut own = now.clone();
+    cfg.best_laid.take_out(&now, &mut own);
+    Some(own)
 }
 
 /// Put `patch` over a running program's settings, as its start puts them. False: it does not read as
@@ -3236,14 +3293,16 @@ mod play_mode_tests {
             assert_eq!(m, back, "HintDisplay must survive a config round-trip");
         }
         // The serialized form is the stable variant name, not a discriminant.
-        assert_eq!(serde_json::to_string(&HintDisplay::Full).unwrap(), "\"Full\"");
-        assert_eq!(serde_json::to_string(&HintDisplay::Hover).unwrap(), "\"Hover\"");
+        assert_eq!(serde_json::to_string(&HintDisplay::Asked).unwrap(), "\"Asked\"");
+        assert_eq!(serde_json::to_string(&HintDisplay::Always).unwrap(), "\"Always\"");
         assert_eq!(serde_json::to_string(&HintDisplay::Off).unwrap(), "\"Off\"");
-        // A pre-v0.1116 config has no hint_display field: serde(default) must
-        // fill in Full (descriptions visible + tightened).
-        let minimal = r#"{"server_url":"","user_name":"","public_key_hex":"","completed_onboarding":false}"#;
-        let cfg: AppConfig = serde_json::from_str(minimal).unwrap();
-        assert_eq!(cfg.hint_display, HintDisplay::Full);
+        // No word for it, and a word for none of the choices (the old "Full"): what the app comes with,
+        // and the rest of the file is read.
+        for kept in ["", r#","hint_display":"Full""#] {
+            let text = format!(r#"{{"server_url":"https://a.example","user_name":"","public_key_hex":"","completed_onboarding":false{kept}}}"#);
+            let cfg: AppConfig = serde_json::from_str(&text).unwrap();
+            assert_eq!((cfg.hint_display, cfg.server_url.as_str()), (HintDisplay::Asked, "https://a.example"));
+        }
     }
 
     #[test]
@@ -3324,7 +3383,7 @@ mod play_mode_tests {
         assert_eq!((old.video_start.as_str(), old.video_start_volume, old.video_last_volume, old.even_loudness), ("last", 1.0, 1.0, true), "an older config starts at the defaults");
     }
 
-    /// A SOUND'S LEVEL SURVIVES A RESTART (Settings > Audio > Sound levels, 2026-11-06): the click
+    /// A SOUND'S LEVEL SURVIVES A RESTART (Settings > Sound > Sound levels, 2026-11-06): the click
     /// turned down 6 dB and the crash up 3.5, written by `from_gui_state` and given back by
     /// `apply_to_gui_state` through the JSON a restart reads, come back as they were, and the click
     /// then plays at exactly 10^(-6/20) of its default; a sound never set is not in the file and

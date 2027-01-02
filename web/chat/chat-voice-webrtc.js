@@ -818,7 +818,7 @@ window.setStudioMic = async function(deviceId) {
   if (window._currentRoomId && window._roomLocalStream) {
     const oldTrack = window._roomLocalStream.getAudioTracks()[0];
     try {
-      const newStream = await navigator.mediaDevices.getUserMedia({ audio: getMicConstraints(), video: false });
+      const newStream = await HosCallSound.mic(getMicConstraints());
       const newTrack = newStream.getAudioTracks()[0];
       for (const pc of Object.values(window._roomPeerConnections || {})) {
         const sender = pc.getSenders().find(s => s.track && s.track.kind === 'audio');

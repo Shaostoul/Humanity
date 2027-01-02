@@ -175,7 +175,7 @@ async function lines(mode, show) {
 }
 
 test('an icon under the pointer says its name, then what it does, on one line out of its own row', { skip }, async () => {
-  const [icons, named] = [await lines('full', 'icon'), await lines('full', 'both')], all = icons.concat(named);
+  const [icons, named] = [await lines('always', 'icon'), await lines('always', 'both')], all = icons.concat(named);
   assert.ok(!icons.some((p) => p.named) && named.filter((p) => p.named).length === named.filter((p) => p.column).length - 1, 'the names under every icon but the question mark, or under none');
   assert.ok(all.filter((p) => p.column).length > 20 && all.filter((p) => !p.column).length >= 8, 'the columns\' icons and the bars\' controls: ' + all.length);
   for (const p of all) {

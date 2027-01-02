@@ -13,7 +13,7 @@ use humanity_core::sealed_file::Problem;
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
-use crate::gui::{GuiState, HintDisplay};
+use crate::gui::GuiState;
 use crate::net::synced_folders::Folder;
 
 /// Where a typed value waits between frames (`what` names the box, `id` the folder or "new").
@@ -106,10 +106,8 @@ enum Asked {
     Add(String, String),
 }
 
-pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
-    ui.add_space(theme.spacing_lg);
-    widgets::section_header(ui, theme, t("settings.synced.title"));
-    widgets::setting_hint(ui, theme, hint, t("settings.synced.desc"));
+pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    widgets::body_hint(ui, theme, t("settings.synced.desc"));
     if !crate::engine::synced_folders::ensure(state) {
         // [[sync]] is a glossary term: drawn with its mark, so it opens its card.
         widgets::glossary_words(ui, theme, t_marked("settings.synced.locked"), theme.font_size_small, theme.text_muted());

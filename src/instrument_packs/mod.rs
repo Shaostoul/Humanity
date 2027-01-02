@@ -8,7 +8,7 @@
 //!   string pads (`data/music/instruments/*.ron` and `data/music/samples/<id>/`).
 //! - **Downloadable packs by family** (keys, strings, mallets, guitars, percussion): one archive
 //!   each, published as GitHub release assets like the star catalog's tiers, listed with their
-//!   size and SHA-256 in `data/music/packs.ron`, installed from Settings > Audio > Instruments
+//!   size and SHA-256 in `data/music/packs.ron`, installed from Settings > Sound > Instruments
 //!   into `<data>/music/packs/<id>/`, and removed from there.
 //! - **The music always plays**: for each part of the score (piano, harp, strings, bells...) the
 //!   engine takes the best instrument installed ([`library::InstrumentLibrary::choose`]) and,

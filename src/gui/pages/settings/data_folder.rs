@@ -19,7 +19,6 @@ use egui::RichText;
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, with_hint};
-use crate::gui::HintDisplay;
 use humanity_core::embedded_data::UnusedFile;
 use humanity_core::i18n::{t, tf, tn};
 use humanity_core::storage::refresh::{self, View};
@@ -62,15 +61,14 @@ pub(crate) fn not_used_sample() -> Vec<UnusedFile> {
 /// The block, drawn inside Settings > Data's card. Nothing when there is no data folder yet. A file
 /// `live` says was refused while the game ran is named by its block, not by this one: the game keeps
 /// what it had of it, not the copy it came with.
-pub(super) fn draw_data_folder(ui: &mut egui::Ui, theme: &Theme, live: &super::data_reload::DataReloadState, hint: HintDisplay) {
+pub(super) fn draw_data_folder(ui: &mut egui::Ui, theme: &Theme, live: &super::data_reload::DataReloadState) {
     let Some(view) = refresh::view() else { return };
     let not_used = humanity_core::embedded_data::unused_files();
     #[cfg(test)]
     let not_used = NOT_USED_HERE.with(|h| h.borrow().clone()).unwrap_or(not_used);
     let not_used = not_named_below(not_used, live);
     let result_id = egui::Id::unique("data_folder_result");
-    ui.add_space(theme.spacing_lg);
-    match draw_view(ui, theme, hint, &view, &not_used) {
+    match draw_view(ui, theme, &view, &not_used) {
         Some(Asked::UseGamesCopy(rel)) => {
             // The line, and whether it says the change failed (drawn in the danger colour).
             let line = match refresh::use_the_games_copy(&rel) {
@@ -104,11 +102,9 @@ fn small(ui: &mut egui::Ui, theme: &Theme, text: &str, color: egui::Color32) {
 
 /// Draw `view` (and the files this run did not use) and return what was pressed. Pure apart from
 /// the drawing, so a test can draw any state of the folder.
-fn draw_view(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, view: &View, not_used: &[UnusedFile]) -> Option<Asked> {
+fn draw_view(ui: &mut egui::Ui, theme: &Theme, view: &View, not_used: &[UnusedFile]) -> Option<Asked> {
     let mut asked = None;
-    crate::gui::widgets::named_rows::heading(ui, theme, t("settings.data_folder.title"));
-    ui.add_space(theme.spacing_xs);
-    widgets::setting_hint(ui, theme, hint, t("settings.data_folder.intro"));
+    widgets::body_hint(ui, theme, t("settings.data_folder.intro"));
 
     if let Some(why) = &view.left_alone {
         small(ui, theme, &tf("settings.data_folder.left_alone", &[("why", why)]), theme.text_muted());
@@ -205,7 +201,7 @@ mod tests {
         let ctx = crate::gui::headless::context();
         let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
             ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
-                draw_view(ui, &theme, HintDisplay::Full, view, not_used);
+                draw_view(ui, &theme, view, not_used);
             }));
         });
         out.shapes
@@ -245,7 +241,7 @@ mod tests {
             out = Some(ctx.run_pass(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ctx| {
                 ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                     room = ui.max_rect().right();
-                    draw_view(ui, &theme, HintDisplay::Full, &view, &not_used_sample());
+                    draw_view(ui, &theme, &view, &not_used_sample());
                 }));
             }));
         }

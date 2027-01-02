@@ -28,7 +28,13 @@
 //! unlock the user's OS session (sleep timer, spousal access, etc.) opens
 //! the app silently. The PIN tier exists for the middle ground: still
 //! short, still no 64-char passphrase, but a tiny barrier against
-//! opportunistic access. Both opt-in, default is `AlwaysPrompt`.
+//! opportunistic access.
+//!
+//! **Which one a new account starts with (2027-01-01).** Keychain, with no passphrase vault beside
+//! it, where this computer has a key store that keeps it (the app's `passphrase_modal::keep_new`):
+//! asking a newcomer for a passphrase over their 24 words made them press Skip, and the account was
+//! gone when the app closed. The seed in the keychain is then the account's only copy on this
+//! computer, so nothing clears it until a passphrase is set. Everywhere else `AlwaysPrompt`.
 //!
 //! **Failure mode parity.** Every call site that loads from the keychain
 //! tolerates a missing entry (user cleared their Credential Manager,
@@ -1009,6 +1015,8 @@ mod tests {
         assert_eq!(keychain_account(KeychainSlot::Seed, &pk), format!("seed/{}é", "a".repeat(31)));
         assert_eq!(keychain_account(KeychainSlot::DeviceKey, PK), "device-key/abcdef0123456789abcdef0123456789");
         assert_eq!(keychain_account(KeychainSlot::Seed, "00ff"), "seed/00ff");
+        // The name it all stands under: another one, and the next version finds no account (2027-01-01).
+        assert_eq!(KEYCHAIN_SERVICE, "HumanityOS");
     }
 
     #[test]

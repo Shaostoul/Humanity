@@ -44,9 +44,12 @@ function saveEli5Pref() {
   if (window.__hos_eli5_update) window.__hos_eli5_update();
 }
 
+let showingKept = false; // a control only draws what is kept (showLively)
+
 /** Keep what every control here says: each only while it differs from the website's own, over what is kept now,
  *  so a choice made on the Theme page or in another tab stays. */
 function savePref() {
+  if (showingKept) return;
   let kept = {};
   try { kept = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) { /* nothing readable kept */ }
   Object.keys(DEFAULTS).forEach(k => {
@@ -71,47 +74,45 @@ function applyPrefs() {
     if (!el) return;
     if (el.type === 'checkbox') el.checked = !!prefs[k];
     else el.value = prefs[k] !== undefined ? prefs[k] : DEFAULTS[k];
+    // A kept word no choice here has any more: what the website comes with.
+    if (el.tagName === 'SELECT' && el.selectedIndex < 0 && el.options.length) el.value = DEFAULTS[k];
   });
   // Load ELI5 prefs
   var es = document.getElementById('pref-show-simple');
   var ee = document.getElementById('pref-show-expert');
   if (es) es.checked = localStorage.getItem('hos_show_simple') !== '0';
   if (ee) ee.checked = localStorage.getItem('hos_show_expert') === '1';
-  showTextSize();
+  showLively();
 }
 
-/** The size of everything beside its slider (also on the Theme page, in Text). */
-function showTextSize() {
-  const slider = document.getElementById('pref-sizePercent');
-  document.getElementById('font-size-val').textContent = slider.value + '%';
+/** The dial and the marked slider draw themselves when told of a new value (shared/lively.js). Nobody moved them here, so nothing
+ * is saved and no sample shown: a list of devices that is not filled yet would be kept as "none chosen". */
+function showLively() {
+  showingKept = true;
+  document.querySelectorAll('.hos-dial > input, .hos-marked-slider > input').forEach((r) => r.dispatchEvent(new Event('input')));
+  showingKept = false;
 }
-function saveTextSize() { savePref(); showTextSize(); }
+
+/** How big the words will be, while the size's knob is held: the whole page grows only once it is let go. */
+function sampleSize(slider) {
+  if (showingKept) return;
+  const sample = document.getElementById('size-sample');
+  sample.style.fontSize = (Number(slider.value) / Number(prefs.sizePercent || 100)) + 'rem';
+  sample.hidden = false;
+}
+function saveSize() {
+  document.getElementById('size-sample').hidden = true;
+  savePref();
+}
+
 // Chosen on the top bar's size button, or in another tab: the slider goes along (shared/settings.js).
 window.addEventListener('hos-size', (e) => {
   const slider = document.getElementById('pref-sizePercent');
   if (!slider || Number(slider.value) === e.detail.percent) return;
   slider.value = prefs.sizePercent = e.detail.percent;
   if (window.HosWidgets) window.HosWidgets.fillAll();
-  showTextSize();
+  showLively();
 });
-
-function showSection(id) {
-  document.querySelectorAll('.settings-section').forEach(el => el.classList.remove('active'));
-  document.querySelectorAll('.s-nav').forEach(el => el.classList.toggle('active', el.dataset.sec === id));
-  const sec = document.getElementById('sec-' + id);
-  if (sec) sec.classList.add('active');
-}
-
-// The section an address names (2026-12-19): /settings#privacy opens Privacy, as the People page's
-// "Your listing" and the chat's notifications link (/settings#notifications) mean it to. Until then
-// the page always opened on its first section whatever the address said. A name that is not a section is
-// left alone.
-function showSectionFromAddress() {
-  const id = String(location.hash || '').replace(/^#/, '');
-  if (/^[a-z-]+$/.test(id) && document.getElementById('sec-' + id)) showSection(id);
-}
-showSectionFromAddress();
-window.addEventListener('hashchange', showSectionFromAddress);
 
 // ── Accessibility bridge ──────────────────────────────────────────────────
 // The Accessibility toggles used to only write into the `humanity_settings`
@@ -217,18 +218,6 @@ putWords('words-never-see', i18n.t('settings.web.vault.never_see'));
 putWords('words-back-it-up', i18n.t('settings.web.vault.how_backup'));
 putWords('words-import-file', i18n.t('settings.web.vault.import_intro'));
 
-function showSaved() {
-  const btn = document.getElementById('settings-save');
-  var saveIcon = window.hosIcon ? hosIcon('check', 16) : '✓';
-  btn.innerHTML = saveIcon + ' ' + i18n.html('settings.web.page.saved');
-  btn.style.background = 'var(--set-saved-bg)';
-  setTimeout(() => {
-    var icon = window.hosIcon ? hosIcon('save', 16) : '';
-    btn.innerHTML = icon + ' ' + i18n.html('settings.web.page.save');
-    btn.style.background = '';
-  }, 1800);
-  savePref();
-}
 
 async function clearAppCache() {
   // Wipe all service-worker caches and force a full network reload.
@@ -506,7 +495,7 @@ async function populateDeviceLists() {
       micSel.innerHTML = '<option value="">' + i18n.html('settings.web.av.system_default') + '</option>' + mics.map(d =>
         `<option value="${d.deviceId}">${hosEsc(d.label || i18n.t('settings.web.av.mic_n', { n: micN() }))}</option>`
       ).join('');
-      micSel.value = prefs['mic-device'] || '';
+      micSel.value = keptDevice(micSel);
     }
     if (spkSel) {
       const spks = devices.filter(d => d.kind === 'audiooutput');
@@ -520,10 +509,24 @@ async function populateDeviceLists() {
       camSel.innerHTML = '<option value="">' + i18n.html('settings.web.av.system_default') + '</option>' + cams.map(d =>
         `<option value="${d.deviceId}">${hosEsc(d.label || i18n.t('settings.web.av.camera_n', { n: camN() }))}</option>`
       ).join('');
-      camSel.value = prefs['camera-device'] || '';
+      camSel.value = keptDevice(camSel);
     }
   } catch {}
 }
+
+/** The microphone and the camera are kept where the chat's calls look for them (chat-voice-webrtc.js, getPreferredMic and
+ * getPreferredCamera), so what is chosen here is what a call uses, and the other way round. */
+function keptDevice(list) { return localStorage.getItem(list.dataset.kept) || ''; }
+function saveDevice(list) {
+  if (list.value) localStorage.setItem(list.dataset.kept, list.value); else localStorage.removeItem(list.dataset.kept);
+}
+
+// The microphone's meter stands there at rest before anybody presses Start, so the row has no hole in it.
+(() => {
+  const meter = document.getElementById('mic-level');
+  if (!meter || typeof ResizeObserver !== 'function') return;
+  new ResizeObserver(() => { if (!micTestStream && window.HosLively) HosLively.meter(meter, 0, false); }).observe(meter);
+})();
 
 async function testMic() {
   const btn = document.getElementById('mic-test-btn');
@@ -531,12 +534,12 @@ async function testMic() {
     micTestStream.getTracks().forEach(t => t.stop());
     micTestStream = null;
     if (micTestRaf) cancelAnimationFrame(micTestRaf);
-    document.getElementById('mic-level-bar').style.width = '0%';
-    if (btn) btn.textContent = i18n.t('settings.web.av.mic_test');
+    HosLively.meter(document.getElementById('mic-level'), 0, false);
+    if (btn) btn.textContent = i18n.t('settings.audio.test_start');
     return;
   }
   try {
-    const deviceId = prefs['mic-device'] || undefined;
+    const deviceId = keptDevice(document.getElementById('pref-mic-device'));
     micTestStream = await navigator.mediaDevices.getUserMedia({
       audio: deviceId ? { deviceId: { exact: deviceId } } : true
     });
@@ -547,12 +550,12 @@ async function testMic() {
     micTestAnalyser.fftSize = 256;
     src.connect(micTestAnalyser);
     const data = new Uint8Array(micTestAnalyser.frequencyBinCount);
-    if (btn) btn.textContent = i18n.t('settings.web.av.mic_test_stop');
+    if (btn) btn.textContent = i18n.t('settings.audio.test_stop');
     function draw() {
       if (!micTestStream) return;
       micTestAnalyser.getByteFrequencyData(data);
       const avg = data.reduce((a, b) => a + b, 0) / data.length;
-      document.getElementById('mic-level-bar').style.width = Math.min(100, avg * 1.5) + '%';
+      HosLively.meter(document.getElementById('mic-level'), Math.min(1, avg * 1.5 / 100), true);
       micTestRaf = requestAnimationFrame(draw);
     }
     draw();
@@ -573,7 +576,7 @@ async function toggleCameraPreview() {
     return;
   }
   try {
-    const deviceId = prefs['camera-device'] || undefined;
+    const deviceId = keptDevice(document.getElementById('pref-camera-device'));
     const quality = parseInt(prefs['video-quality'] || '720');
     camPreviewStream = await navigator.mediaDevices.getUserMedia({
       video: { deviceId: deviceId ? { exact: deviceId } : undefined, height: { ideal: quality } }
@@ -641,6 +644,7 @@ function calculateStorage() {
     <span style="color:var(--set-good-ink);font-family:monospace;">${totalStr}</span>
   </div>`);
   container.innerHTML = rows.join('');
+  document.getElementById('storage-total').textContent = totalStr;
 }
 
 // ── Files kept from messages (2026-10-11, docs/design/files-showcase.md, "Files on the sender's
@@ -666,9 +670,6 @@ function updateRangeLabels() {
   const gainEl = document.getElementById('pref-mic-gain');
   const gainLabel = document.getElementById('mic-gain-label');
   if (gainEl && gainLabel) gainLabel.textContent = gainEl.value + '%';
-  const volEl = document.getElementById('pref-speaker-vol');
-  const volLabel = document.getElementById('speaker-vol-label');
-  if (volEl && volLabel) volLabel.textContent = volEl.value + '%';
   // Videos (2026-11-06): the set volume shows its percent, and only with "A set volume" chosen.
   const startEl = document.getElementById('pref-video-start');
   const pctEl = document.getElementById('pref-video-start-pct');
@@ -687,13 +688,6 @@ try {
   const vEl = document.getElementById('version-tag');
   if (vEl) vEl.textContent = 'HumanityOS, v0.1601.0 · ' + new Date().getFullYear(); // i18n-exempt: the name and the version, which scripts/bump-version.js stamps here
 } catch(e) {}
-
-// Inject hosIcon SVGs into action bar buttons
-if (window.hosIcon) {
-  document.getElementById('save-icon').innerHTML = hosIcon('save', 16);
-} else {
-  document.getElementById('settings-save').textContent = i18n.t('settings.web.page.save');
-}
 
 // ── Migration: merge old hos_settings_v1 into humanity_settings ──
 (function migrateOldSettingsStore() {
@@ -1023,13 +1017,14 @@ function notifRow(list, words, until, buttonKey, hintKey, onClick) {
   label.appendChild(strong);
   if (until !== null) {
     var span = document.createElement('span');
+    span.setAttribute('role', 'status'); // how it stands, which never hides behind the ?
     span.textContent = notifUntil(until);
     label.appendChild(span);
   }
   row.appendChild(label);
   var b = document.createElement('button');
   b.type = 'button';
-  b.className = 'btn btn-secondary';
+  b.className = 'hos-button secondary';
   b.textContent = notifT(buttonKey);
   if (window.i18n) window.i18n.hint(b, hintKey);
   b.addEventListener('click', onClick);
@@ -1168,7 +1163,7 @@ function renderSoundRows() {
     row.appendChild(sel);
     var play = document.createElement('button');
     play.type = 'button';
-    play.className = 'btn btn-secondary';
+    play.className = 'hos-button secondary';
     play.textContent = notifT('notifications.sound_play');
     if (window.i18n) window.i18n.hint(play, 'notifications.sound_play_hint');
     play.disabled = current === 'none';
@@ -1242,6 +1237,7 @@ function renderWipMuteRow() {
   label.appendChild(strong);
   var mute = api.inForce();
   var status = document.createElement('span');
+  status.setAttribute('role', 'status'); // how it stands, which never hides behind the ?
   status.textContent = mute ? api.words(mute) : notifT('wip.settings_showing');
   label.appendChild(status);
   var about = document.createElement('span');
@@ -1251,7 +1247,7 @@ function renderWipMuteRow() {
   if (mute) {
     var again = document.createElement('button');
     again.type = 'button';
-    again.className = 'btn btn-secondary';
+    again.className = 'hos-button secondary';
     again.id = 'wip-show-again';
     again.textContent = notifT('wip.show_again');
     if (window.i18n) window.i18n.hint(again, 'wip.show_again_hint');
@@ -1295,7 +1291,7 @@ if (typeof fetch === 'function') {
     .catch(function () { renderMutedList(); });
 }
 
-// ── Audio & Video > Sound levels (2026-11-06; the desktop's Settings > Audio > Sound levels) ──
+// ── Audio & Video > Sound levels (2026-11-06; the desktop's Settings > Sound > Sound levels) ──
 // The website plays only the notification sounds, so those are the rows: notifications.json's
 // `sounds`, each with its level, Play and Reset (/shared/sound-levels.js draws them and keeps the
 // levels in this browser, where the chat's chat-notify.js reads them). Reset all under them.

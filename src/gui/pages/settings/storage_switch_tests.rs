@@ -25,7 +25,7 @@ fn frame(ctx: &egui::Context, theme: &Theme, phase: &mut Phase, node_busy: bool,
     let mut confirmed = false;
     let out = ctx.run_pass(input, |ctx| {
         ctx.root_ui(|root| {
-            egui::CentralPanel::default().show(root, |ui| confirmed |= draw_phase(ui, theme, HintDisplay::Full, phase, node_busy, StorageMode::Installed));
+            egui::CentralPanel::default().show(root, |ui| confirmed |= draw_phase(ui, theme, HintDisplay::Always, phase, node_busy, StorageMode::Installed));
         });
     });
     (out, moved, confirmed)

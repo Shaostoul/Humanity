@@ -94,8 +94,9 @@
     /* On a phone showing the realms (navigation-redesign.md 13.21, mod.rs realm_grid): the four realms
        as buttons in the corners' order, two by two, a finger and a quarter tall; each its realm's
        colour, but the one listed in its corner's bright shade, outlined and its word underlined; the
-       icon on the side its corner stands, the word in the corners' ink at the heading size. */
-    .menu-realm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); margin: 0 0 var(--space-md); }
+       icon on the side its corner stands, the word in the corners' ink at the heading size. One below the
+       other where a word has no room in half the width (large letters on a phone), never more than two abreast. */
+    .menu-realm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7em, 50% - var(--space-sm))), 1fr)); font-size: var(--text-xl); gap: var(--space-sm); margin: 0 0 var(--space-md); }
     .menu-realm-grid[hidden] { display: none; }
     .menu-realm-btn {
       display: flex; align-items: center; gap: var(--space-md); min-height: calc(var(--touch-target) * 1.25); min-width: 0;
@@ -107,7 +108,7 @@
     .menu-realm-lit { background: var(--realm-bright); color: var(--realm-on-bright); box-shadow: inset 0 0 0 var(--nav-active-border-width) var(--realm-on-bright); }
     .menu-realm-btn:hover { outline: var(--hover-outline-width) solid currentColor; outline-offset: calc(-1 * var(--hover-outline-width)); }
     .menu-realm-icon { display: inline-flex; flex-shrink: 0; }
-    .menu-realm-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .menu-realm-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.5; }
     .menu-realm-lit .menu-realm-word { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
   </style>
 <script src="/shared/safe-markup.js"></script>

@@ -22,17 +22,18 @@
 
 use egui::{CornerRadius, RichText};
 
-use humanity_core::i18n::{t, t_dyn, tf};
+use super::levels::{self, Level};
+use humanity_core::i18n::{t, tf};
 use crate::gui::bottom_strip::update_offer;
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Hint};
+use crate::gui::widgets;
 use crate::gui::{GuiState, VERSION};
 use crate::updater::{InstallMode, UpdateChannel, UpdateState, UpdateTarget};
 
 pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let hint = state.prefs.settings.hint_display;
     let phone = state.updates.updater.target == UpdateTarget::Phone;
-    widgets::card(ui, theme, |ui| {
+    widgets::card_wide(ui, theme, |ui| {
         ui.label(RichText::new(tf("app_update.current_version", &[("version", &VERSION)])).strong());
         // What's new in the version this start was updated to (2026-11-29, src/updater/whats_new.rs).
         if state.updates.updater.whats_new.as_ref().is_some_and(|w| !w.notes.is_empty())
@@ -43,45 +44,30 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         ui.add_space(theme.spacing_sm);
 
         // Look for updates: kept with the settings (config.rs `update_channel`).
-        ui.label(RichText::new(t("app_update.look")).color(theme.text_secondary()));
-        let before = state.updates.updater.channel;
-        ui.radio_value(&mut state.updates.updater.channel, UpdateChannel::AlwaysLatest, t("app_update.look_latest"))
-            .hint("app_update.look_latest_hint");
-        ui.radio_value(&mut state.updates.updater.channel, UpdateChannel::Disabled, t("app_update.look_off"))
-            .hint("app_update.look_off_hint");
-        if state.updates.updater.channel != before {
+        let ways = [
+            (UpdateChannel::AlwaysLatest, t("app_update.look_latest"), "app_update.look_latest_hint"),
+            (UpdateChannel::Disabled, t("app_update.look_off"), "app_update.look_off_hint"),
+        ];
+        if let Some(to) = levels::one_of(ui, theme, hint, "updates_look", t("app_update.look"), &ways, state.updates.updater.channel, &[t("app_update.look_note")]) {
+            state.updates.updater.channel = to;
             state.prefs.settings_dirty = true;
         }
-        widgets::setting_hint(ui, theme, hint, t("app_update.look_note"));
 
         // How often (2026-11-29): the choices are data (data/updater/check_every.json), each with what
         // it means; the hold is read every hour whatever is chosen, and the note says so.
         if state.updates.updater.channel == UpdateChannel::AlwaysLatest {
-            ui.add_space(theme.spacing_sm);
-            ui.label(RichText::new(t("app_update.how_often")).color(theme.text_secondary()));
             let chosen = crate::updater::choices::every(&state.updates.updater.check_every).id.clone();
-            for choice in &crate::updater::choices::check_every().choices {
-                if ui.radio(chosen == choice.id, t_dyn(&choice.words)).hint_dyn(&choice.hint).clicked() && chosen != choice.id {
-                    state.updates.updater.set_check_every(&choice.id);
-                    state.prefs.settings_dirty = true;
-                }
+            let all: Vec<Level> = crate::updater::choices::check_every().choices.iter().map(|c| Level::by_key(c.id.as_str(), &c.words, &c.hint).hinted(&c.hint)).collect();
+            if let Some(to) = levels::plain(ui, theme, hint, "updates_how_often", t("app_update.how_often"), "app_update.how_often_hint", &all, &chosen, &[t("app_update.how_often_note")]) {
+                state.updates.updater.set_check_every(&to);
+                state.prefs.settings_dirty = true;
             }
-            widgets::setting_hint(ui, theme, hint, t("app_update.how_often_note"));
         }
 
         // When a new version is found (the phone only): install by itself (the default, first, as
         // "Always" is above) or ask first. Kept with the settings (config.rs `update_install`).
         if phone {
-            ui.add_space(theme.spacing_sm);
-            ui.label(RichText::new(t("app_update.install_when")).color(theme.text_secondary()));
-            let before = state.updates.updater.install_mode;
-            ui.radio_value(&mut state.updates.updater.install_mode, InstallMode::ByItself, t("app_update.install_by_itself"))
-                .hint("app_update.install_by_itself_hint");
-            ui.radio_value(&mut state.updates.updater.install_mode, InstallMode::AskFirst, t("app_update.install_ask"))
-                .hint("app_update.install_ask_hint");
-            if state.updates.updater.install_mode != before {
-                state.prefs.settings_dirty = true;
-            }
+            install_when(ui, theme, state, "app_update.install_by_itself_hint", "app_update.install_ask_hint", &[]);
             // Always shown, whatever the hints setting: what the default does, Wi-Fi and the size
             // (the batch critic, 2026-11-28: people who pay for every megabyte must see it).
             ui.label(RichText::new(t("app_update.install_note")).size(theme.font_size_small).color(theme.text_muted()));
@@ -89,15 +75,13 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             // with unlimited data they can have it auto-update on mobile data."). Its note names the
             // real size of an update, read from the newest release.
             if state.updates.updater.install_mode == InstallMode::ByItself {
-                ui.add_space(theme.spacing_xs);
-                if ui.checkbox(&mut state.updates.updater.on_mobile_data, t("app_update.mobile_data")).hint("app_update.mobile_data_hint").changed() {
+                if widgets::with_hint(ui, "app_update.mobile_data_hint", |ui| widgets::toggle(ui, theme, t("app_update.mobile_data"), &mut state.updates.updater.on_mobile_data)) {
                     state.prefs.settings_dirty = true;
                 }
+                widgets::setting_hint(ui, theme, hint, t("app_update.mobile_data_hint"));
                 // Only while charging (off by default, 2026-11-29): saves battery; never stops a
                 // Download or Install the person taps.
-                if ui.checkbox(&mut state.updates.updater.charging_only, t("app_update.charging_only")).hint("app_update.charging_only_hint").changed() {
-                    state.prefs.settings_dirty = true;
-                }
+                charging_only(ui, theme, state);
                 // The program alone when the newest release carries the update APK (2026-11-28,
                 // src/updater/data_sync.rs: what an update usually downloads), else the whole APK.
                 let size_words = match state.updates.updater.newest_apk_size() {
@@ -110,17 +94,7 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         } else {
             // When a new version is found, on a desktop (2026-11-29, src/updater/desktop.rs): install by
             // itself (the default) or ask first. It never restarts by itself.
-            ui.add_space(theme.spacing_sm);
-            ui.label(RichText::new(t("app_update.install_when")).color(theme.text_secondary()));
-            let before = state.updates.updater.install_mode;
-            ui.radio_value(&mut state.updates.updater.install_mode, InstallMode::ByItself, t("app_update.install_by_itself"))
-                .hint("app_update.install_by_itself_desktop_hint");
-            ui.radio_value(&mut state.updates.updater.install_mode, InstallMode::AskFirst, t("app_update.install_ask"))
-                .hint("app_update.install_ask_desktop_hint");
-            if state.updates.updater.install_mode != before {
-                state.prefs.settings_dirty = true;
-            }
-            ui.label(RichText::new(t("app_update.install_note_desktop")).size(theme.font_size_small).color(theme.text_muted()));
+            install_when(ui, theme, state, "app_update.install_by_itself_desktop_hint", "app_update.install_ask_desktop_hint", &[t("app_update.install_note_desktop")]);
             if state.updates.updater.files_left_alone {
                 ui.label(RichText::new(t("app_update.files_left_alone")).size(theme.font_size_small).color(theme.warning()));
             }
@@ -134,10 +108,7 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 ui.label(RichText::new(t("app_update.dev_build")).size(theme.font_size_small).color(theme.warning()));
             }
             if state.updates.updater.install_mode == InstallMode::ByItself {
-                ui.add_space(theme.spacing_xs);
-                if ui.checkbox(&mut state.updates.updater.charging_only, t("app_update.charging_only")).hint("app_update.charging_only_hint").changed() {
-                    state.prefs.settings_dirty = true;
-                }
+                charging_only(ui, theme, state);
                 // What this computer says about its power, when that changes what the setting does
                 // (the hardware-notice rule): no battery, or a power state not read here.
                 if state.updates.updater.charging_only {
@@ -213,7 +184,7 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     ui.add_space(theme.spacing_md);
 
     // Version picker: a desktop can put any listed version in place; the phone app cannot go back.
-    widgets::card_with_header(ui, theme, t("app_update.versions"), |ui| {
+    widgets::card_titled(ui, theme, state.prefs.settings.hint_display, t("app_update.versions"), "", |ui| {
         if phone {
             ui.label(RichText::new(t("app_update.versions_phone")).color(theme.text_muted()));
             return;
@@ -248,6 +219,24 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     // Hold back a release (2026-11-28): only on the computer that holds the release key, and never at a
     // phone's layout (release_hold.rs judges both).
     super::release_hold::draw(ui, theme, state);
+}
+
+/// When a new version is found: installed by itself, or asked about first.
+fn install_when(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, by_itself: &str, ask: &str, says: &[&str]) {
+    let hint = state.prefs.settings.hint_display;
+    let ways = [(InstallMode::ByItself, t("app_update.install_by_itself"), by_itself), (InstallMode::AskFirst, t("app_update.install_ask"), ask)];
+    if let Some(to) = levels::one_of(ui, theme, hint, "updates_install", t("app_update.install_when"), &ways, state.updates.updater.install_mode, says) {
+        state.updates.updater.install_mode = to;
+        state.prefs.settings_dirty = true;
+    }
+}
+
+/// Only while the device charges.
+fn charging_only(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    if widgets::with_hint(ui, "app_update.charging_only_hint", |ui| widgets::toggle(ui, theme, t("app_update.charging_only"), &mut state.updates.updater.charging_only)) {
+        state.prefs.settings_dirty = true;
+    }
+    widgets::setting_hint(ui, theme, state.prefs.settings.hint_display, t("app_update.charging_only_hint"));
 }
 
 #[cfg(test)]

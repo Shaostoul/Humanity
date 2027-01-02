@@ -1,5 +1,5 @@
 // The website's sound levels (2026-11-06): web/shared/sound-levels.js, the twin of the desktop
-// app's Settings > Audio > Sound levels (crates/humanity-core/src/audio/sound_levels.rs). The
+// app's Settings > Sound > Sound levels (crates/humanity-core/src/audio/sound_levels.rs). The
 // website plays only notification sounds, so those are the sounds it levels. Pure node, no
 // browser: the browser's storage a map, Audio and AudioContext stand-ins, a stand-in document.
 // Runs in `just rig-tests`.

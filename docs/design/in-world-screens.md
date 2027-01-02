@@ -1532,9 +1532,9 @@ bedroom's walls are the one place that has all the game's pages at once.
 code that day): the acre went with the seed ship, and the homestead on a cell of the generated ring
 (data/homes/homestead.ron, its household data/machines/home_cell.ron) puts the same ten pages round
 its command seat, as minimum-home.md section 5.1 asks ("one swivel seat facing the trunk's screens,
-every page of the game on them at once"): Maps and Your home on the trunk's face in front of the
-seat (Your home since 2026-12-18, when the Ship status page folded into it); Inventory, Crafting, Quests and Home on the back wall; Chat, Tasks, Calendar and the Profile
-page on the north wall behind it. The room is 3 x 2 m, so each picture is 0.80 x 0.45 m (36 inches),
+every page of the game on them at once"). Since 2027-01-01 they hang on the two walls of the corner the
+seat stands in, so that nothing stands in the way in from the living room: Maps, Your home, your character and Homes on the
+back wall; Chat, Tasks, Calendar and the Profile page on the wall beside it. The room is 3 x 2 m, so each picture is 0.80 x 0.45 m (36 inches),
 read from about 0.7 m by the rule under "Reading them" below (14 px x 0.45 / 0.72 = 8.75 px). The
 acre's walls, as they were, are in the table: its households (home.ron, home_solo.ron) stay as files
 no start names.

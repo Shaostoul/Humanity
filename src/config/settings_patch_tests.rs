@@ -36,7 +36,7 @@ fn change(state: &crate::gui::GuiState) -> Option<serde_json::Value> {
 #[test]
 fn a_save_names_only_what_changed() {
     let first = change(&loaded("{}")).expect("the start filled in what an empty config left out");
-    assert!(first.get("user_name").is_some() && first.get("fov").is_none(), "only what the start filled in: {first}");
+    assert!(first.get("timestamp_zone").is_some() && first.get("fov").is_none(), "only what the start filled in: {first}");
     let mut state = loaded_and_saved("{}");
     assert_eq!(change(&state), None, "nothing changed since the first save");
     state.prefs.settings.fov = 61.0;
