@@ -113,6 +113,7 @@ fn points_told_dear_are_kept_longer() {
 }
 
 /// The same list every time, and nothing of nothing.
+/// Seen red on 2027-01-02: with the order of the edges changed between two calls.
 #[test]
 fn the_same_surface_gives_the_same_list() {
     let (points, of) = sleeve(40, 20);
