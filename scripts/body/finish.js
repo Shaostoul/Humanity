@@ -178,17 +178,27 @@ function finish(which, gender, r, say, bones, part = 0) {
   }
   const grMoved = R ? fair(S, groin) : [0, 0]; // (and between the legs)
   say(`${which} ${gender}: the two sides differed by at most ${(un * 1000).toFixed(1)} mm; size x${f.toFixed(3)}; the chest's tips: ${inside.size} points, moved ${tipMoved.map((x) => (x * 1000).toFixed(1)).join(" out, ")} along; between the legs at ${cr.toFixed(3)}: ${groin.size} points, moved ${grMoved.map((x) => (x * 1000).toFixed(1)).join(" out, ")} along`);
-  // the bones and muscles of a sculpted figure (relief.js)
+  // the bones and muscles of a sculpted figure (relief.js), and part of the way to its fullness (toward.js)
+  let joints = null;
   if (bones) {
     const theirs = Float64Array.from({ length: NB * 3 }, (_, i) => body.P[Math.floor(i / 3)][i % 3] + bones[i]);
     if (part) {
+      // Two places stay as they are: between the legs, where the lap is a doll's and trousers sit, and the point low on the back that the root of the
+      // skeleton hangs on. From each of them on he goes more and more of the way.
+      const r = T.jointVerts[0][0] * 3, places = [[0, cr, cz, 0.03, 0.08], [S[r], S[r + 1], S[r + 2], 0, 0.05]];
+      const way = (x, y, z) => places.reduce((w, [a, b, c, from, over]) => Math.min(w, Math.max(0, (Math.hypot(x - a, y - b, z - c) - from) / over)), 1);
+      const before = carried(body, S), at = jointsAt(body, before);
       const skeleton = { names: T.joints, parents: T.parents, weights: T.weights, child: (j) => (CHILD[T.joints[j]] ? T.joints.indexOf(CHILD[T.joints[j]]) : undefined) };
-      toward(S, theirs, skeleton, { ours: jointsAt(body, carried(body, S)), theirs: jointsAt(body, bones) }, part);
+      const went = toward(S, theirs, skeleton, { ours: at, theirs: jointsAt(body, bones) }, (x, y, z) => part * way(x, y, z));
+      joints = { before, went };
     }
     const most = lend(S, theirs, D.TR, { region: (i) => COVER_REGIONS[T.regions[i]], twin: (i) => tw[i], tips: [c, [-c[0], c[1], c[2]]], between: cr });
     say(`${which} ${gender}: bones and muscles lent, ${most.map((x) => (x * 1000).toFixed(1)).join(' to ')} mm`);
   }
-  return { S, delta: carried(body, S), tip: c[1] };
+  const delta = carried(body, S);
+  // (flesh that grew does not take the joints along: they are where they were, or out with the shoulders)
+  if (joints) T.jointVerts.forEach((l, j) => l.forEach((v) => { if (v >= NB) for (let k = 0; k < 3; k++) delta[v * 3 + k] = joints.before[v * 3 + k] + joints.went[j][k]; }));
+  return { S, delta, tip: c[1] };
 }
 /** how well the triangles stand: the sharpest corner, folds over, the widest turn between neighbours, against today's */
 function check(P) {

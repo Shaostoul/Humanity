@@ -2731,7 +2731,8 @@ fn another_makers_figure_is_that_makers_body() {
     let mut wrong = Vec::new();
     for (choice, figure, want) in [
         ("female", "", [78.1_f32, 60.5, 94.3]),
-        ("male", "", [91.8, 72.3, 96.7]),
+        // (Halfway to the sculpted figure since 2027-01-02; before 91.8, 72.3, 96.7.)
+        ("male", "", [100.5, 77.4, 99.3]),
         ("female", "figure_makehuman", [83.0, 65.3, 94.6]),
         // (His hips at 0.84 m, where hips are: below them it only gets wider, down to the thighs.)
         ("male", "figure_makehuman", [94.3, 74.7, 94.6]),

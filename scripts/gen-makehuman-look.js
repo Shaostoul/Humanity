@@ -374,7 +374,7 @@ function plainTargets(targets, shared) {
 
 /** How much more hangs in a chest at the far end of `breast_larger` (litres), how much longer its skin is, and how it weighs: an S by the
  * tape (data/characters/sizes.ron), 19 inches more round it than under it. */
-const LARGER = { female: { litres: 7.7, grown: 1.8, weight: 1.75 }, male: { litres: 13.5, grown: 2.3, weight: 2 } };
+const LARGER = { female: { litres: 7.7, grown: 1.8, weight: 1.75 }, male: { litres: 16.5, grown: 2.55, weight: 2 } };
 
 /** The chest past MakeHuman's largest, for each body (scripts/lib/chest-shape.js). */
 function largerChests(targets, { shared, bodies }, sliders) {
