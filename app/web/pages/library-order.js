@@ -57,26 +57,17 @@
   /**
    * The rail's order for a manifest (data/library/index.json): one group per
    * section, in the manifest's declared order (then any section a category names
-   * that the list forgot, then a final headerless group for any category with no
-   * section, so every category appears exactly once), each holding its shelves
-   * as { ci, dis }: indices into
+   * that the list forgot), each holding its shelves as { ci, dis }: indices into
    * manifest.categories and that category's docs. Indices, never copies, so
    * openDoc(ci, di), the folds and the Next footer keep addressing the catalog
    * as loaded. A manifest with no sections at all is one group named null.
    */
   function railOrder(manifest, suggested) {
     var cats = (manifest && manifest.categories) || [];
-    var order = [];
-    ((manifest && manifest.sections) || []).forEach(function(name) {
-      if (name && order.indexOf(name) < 0) order.push(name);
-    });
+    var order = ((manifest && manifest.sections) || []).slice();
     cats.forEach(function(c) {
       if (c.section && order.indexOf(c.section) < 0) order.push(c.section);
     });
-    // A shelf with no section is still a shelf: it goes in a final group with
-    // no header (section null, as a manifest with no sections at all does),
-    // rather than matching no group and vanishing from the rail.
-    if (cats.some(function(c) { return !c.section; })) order.push(null);
     if (!order.length) order = [null];
     return order.map(function(name) {
       var mine = [];
