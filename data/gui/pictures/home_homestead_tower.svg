@@ -27,7 +27,10 @@
 <rect x="564" y="156" width="96" height="96" fill="#ece2cb"/>
 <rect x="408" y="156" width="60" height="96" fill="#e7cf93"/>
 <rect x="0" y="0" width="408" height="408" fill="#79bb62"/>
-<rect x="283.2" y="0" width="124.8" height="408" fill="#93cd78"/>
+<rect x="283.2" y="10.8" width="124.8" height="397.2" fill="#93cd78"/>
+<rect x="283.2" y="0" width="37.2" height="10.8" fill="#a9d790"/>
+<rect x="320.4" y="0" width="19.2" height="10.8" fill="#93cd78"/>
+<rect x="339.6" y="0" width="68.4" height="10.8" fill="#a9d790"/>
 <rect x="356.4" y="220.8" width="16.2" height="172.8" fill="#7a5638" rx="3"/>
 <rect x="390" y="285.6" width="10.8" height="108" fill="#7a5638" rx="3"/>
 <rect x="408" y="252" width="252" height="156" fill="#93cd78"/>
