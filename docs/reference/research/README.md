@@ -75,5 +75,6 @@ you add a folder.
 - [`2026-12-25-joined-home/`](2026-12-25-joined-home/README.md): A joined home for ten, seen from above: three layouts and the garage below, to scale (2026-12-25)
 - [`2026-12-25-language-projects/`](2026-12-25-language-projects/README.md): A small language game: how open projects do it, and what is known to work (read 2026-12-25)
 - [`2027-01-01-servers-by-region/`](2027-01-01-servers-by-region/README.md): What a strong server costs in each part of the world, and how many people it holds (read 2027-01-01)
+- [`2027-01-02-allocators/`](2027-01-02-allocators/README.md): Who hands out the game's memory on Windows: four choices compared (read 2027-01-02)
 - [`2026-12-31-ship-network/`](2026-12-31-ship-network/README.md): The ship's one network: what moves, and real ways to measure ours by (2026-12-31)
 - [`2027-01-01-servers-by-region/`](2027-01-01-servers-by-region/README.md): What a strong server costs in each part of the world, and how many people it holds (read 2027-01-01)
