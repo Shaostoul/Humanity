@@ -163,6 +163,13 @@ fn go(state: &mut GuiState, place: &Place) {
     }
 }
 
+/// How much of the window's foot the card leaves free: the unfinished-software warning, and on the Chat page the
+/// typing row too, whose Send it covered (2027-01-01).
+fn foot(ctx: &egui::Context) -> f32 {
+    let row = crate::gui::pages::chat::composer::page_row_top(ctx).map_or(0.0, |top| ctx.content_rect().bottom() - top);
+    row.max(crate::gui::bottom_strip::height(ctx))
+}
+
 /// Draw the tour card, bottom right, over whatever page is open. Not over the
 /// 3D world (the mouse is steering there; the controls note covers it), not
 /// before the first-run setup has finished.
@@ -188,7 +195,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         .resizable(false)
         // Standing on the unfinished-software warning, beside the corners' icons: egui anchors to the
         // whole screen.
-        .anchor(Align2::RIGHT_BOTTOM, Vec2::new(-16.0 - crate::gui::pages::menu::corners::sides(ctx).1, -16.0 - crate::gui::bottom_strip::height(ctx)))
+        .anchor(Align2::RIGHT_BOTTOM, Vec2::new(-16.0 - crate::gui::pages::menu::corners::sides(ctx).1, -16.0 - foot(ctx)))
         .fixed_size(Vec2::new(340.0, 0.0))
         .frame(egui::Frame::window(&ctx.global_style()).fill(theme.bg_card()))
         .show_fitted(ctx, |ui| {
@@ -283,6 +290,35 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// On the Chat page the card stands above the typing row, whose Send it covered (2027-01-01), and it is
+    /// back at the foot of the window on a page without one.
+    #[test]
+    fn the_card_stands_above_the_chats_typing_row() {
+        let (ctx, theme) = (egui::Context::default(), Theme::default());
+        let mut state = GuiState::default();
+        state.shell.onboarding_complete = true;
+        state.shell.first_minutes.start();
+        state.shell.active_page = GuiPage::Chat;
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(1280.0, 720.0));
+        let mut frames = |row: Option<f32>| {
+            for _ in 0..4 {
+                let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
+                let _ = ctx.run_pass(input, |ctx| {
+                    if let Some(top) = row {
+                        let drawn = (top, ctx.cumulative_pass_nr());
+                        ctx.data_mut(|d| d.insert_temp(crate::gui::pages::chat::composer::Place::Page.id("typing_row_top"), drawn));
+                    }
+                    draw(ctx, &theme, &mut state);
+                });
+            }
+            ctx.memory(|m| m.area_rect(egui::Id::unique("first_minutes_card"))).expect("the card is drawn")
+        };
+        let over = frames(Some(600.0));
+        assert!(over.bottom() <= 600.0, "the card {over:?} covers the typing row, which begins at 600");
+        let alone = frames(None);
+        assert!(alone.bottom() > 640.0, "with no typing row the card {alone:?} is not at the foot of the window");
     }
 
     /// Skippable and resumable: Hide keeps the place, Continue brings it back there,

@@ -231,6 +231,16 @@ fn a_world_not_made_yet_opens_on_somebody_new() {
     assert!(!gs.player.launcher_new_character, "once");
 }
 
+/// Somebody new is called what the person calls themselves, and the plain name only when they said none.
+#[test]
+fn somebody_new_takes_the_chosen_name() {
+    let mut gs = new_home_state();
+    assert_eq!(name_for_new(&gs), t("characters.default_name"));
+    gs.profile.user_name = " Nia ".into();
+    new_character(&mut gs);
+    assert_eq!(gs.player.character_name, "Nia");
+}
+
 /// SO DOES EVERY OTHER WAY IN WHILE THERE IS NOBODY TO GO ON WITH (2027-01-01): the corner's Start opened it on the world's own plain
 /// "Player". Not once somebody is saved here, nor on the way to a server.
 #[test]

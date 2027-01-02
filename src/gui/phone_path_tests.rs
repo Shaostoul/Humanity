@@ -368,10 +368,9 @@ fn first_run(name: &str, setup: impl Fn(&mut GuiState) + 'static) -> Scene {
 /// Every scene on the tester's path.
 pub(super) fn scenes() -> Vec<Scene> {
     let mut out = vec![
-        // The language step, first of all (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md).
-        first_run("first_run_language", |s| s.shell.onboarding_step = crate::gui::pages::title::language::STEP),
-        first_run("first_run_welcome", |s| s.shell.onboarding_step = 0),
-        // The welcome's "What is protected, and what is not" (2026-12-08, gap F3): the Library's
+        // The one window (2027-01-01): the languages, the name and Join.
+        first_run("first_run_window", |s| s.shell.onboarding_step = crate::gui::pages::title::language::STEP),
+        // Its "What is protected, and what is not" (2026-12-08, gap F3): the Library's
         // page in a window over the setup.
         Scene {
             name: "first_run_what_is_protected".into(),
@@ -379,7 +378,7 @@ pub(super) fn scenes() -> Vec<Scene> {
             setup: Box::new(|s| {
                 s.shell.active_page = GuiPage::Title;
                 s.shell.onboarding_complete = false;
-                s.shell.onboarding_step = 0;
+                s.shell.onboarding_step = crate::gui::pages::title::language::STEP;
                 s.tools.library = crate::gui::load_library(std::path::Path::new("data")).sections;
             }),
             draw: Box::new(|ctx, theme, state| {
@@ -388,25 +387,21 @@ pub(super) fn scenes() -> Vec<Scene> {
             }),
         },
         first_run("first_run_server", |s| s.shell.onboarding_step = 1),
-        first_run("first_run_identity", |s| s.shell.onboarding_step = 2),
         first_run("first_run_phrase", |s| {
-            s.shell.onboarding_step = 2;
+            s.shell.onboarding_step = 3;
             s.prefs.settings.seed_phrase_visible = true;
             s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             s.profile.profile_public_key = "ab".repeat(32);
         }),
-        first_run("first_run_restore", |s| {
-            s.shell.onboarding_step = 2;
-            s.prefs.settings.seed_phrase_show_recover = true;
-        }),
+        first_run("first_run_restore", |s| s.shell.onboarding_step = 2),
         first_run("first_run_passphrase", |s| {
-            s.shell.onboarding_step = 2;
+            s.shell.onboarding_step = 3;
             s.prefs.settings.seed_phrase_visible = true;
             s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             s.identity.passphrase_needed = true;
             s.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
         }),
-        first_run("first_run_ready", |s| s.shell.onboarding_step = 3),
+        first_run("first_run_where", |s| s.shell.onboarding_step = 3),
         // The offer of staying connected while closed (2026-11-30, gap C1): a phone, a server chosen.
         first_run("first_run_stay_connected", |s| {
             s.servers.server_connected = true;
@@ -435,7 +430,7 @@ pub(super) fn scenes() -> Vec<Scene> {
             held: true,
             setup: Box::new(|s| {
                 s.shell.onboarding_complete = false;
-                s.shell.onboarding_step = 0;
+                s.shell.onboarding_step = crate::gui::pages::title::language::STEP;
                 s.tools.links.join_ask = Some(crate::links::join::Ask { server: "https://village.example".into(), name: "village.example".into(), named_by_link: false });
             }),
             draw: Box::new(|ctx, theme, state| {

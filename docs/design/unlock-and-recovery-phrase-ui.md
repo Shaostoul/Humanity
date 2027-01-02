@@ -5,7 +5,8 @@ passphrase window dates from the vault (v0.277.0 raised its rounds, v0.278.0 add
 this device" and the Quick PIN); the covered recovery phrase 2026-10-16; the Show button on secret
 boxes and the numbered typed phrase 2026-11-22; the identity in its own file and the start
 screen's offer of a kept copy 2026-12-01 (after BUG-443 and BUG-445). Nothing in this document is
-planned work; the gaps are in section 6.
+planned work; the gaps are in section 6. Since 2027-01-01 the computer keeps a new account by itself,
+with no passphrase asked for (section 2.1, "A new account"; checked against the code that day).
 **Code:** `src/gui/widgets/passphrase_modal.rs` (the passphrase window, six modes),
 `secret_field.rs`, `phrase_cover.rs`, `phrase_typed.rs`, `identity_restore.rs`; its callers in
 `src/gui/pages/title.rs` (first run), `src/gui/pages/settings.rs` (Settings > Account),
@@ -51,9 +52,21 @@ The vault itself (how the key is sealed with the passphrase) is described in
   wipes the bytes when its last copy drops; the app derives the chat identity, the message key and
   the wallet through it (`state.apply_pq_identity()`). Only the code that stores the key reads the
   bytes (`secret()`), and `tests/key_holder_lint.rs` holds that line.
-- **Remembered** (only if the person chose it): in the computer's own key store, or Android's
+- **Remembered**: in the computer's own key store, or Android's
   ([cryptography.md](../reference/cryptography.md), "Auto-unlock" and "Remembering the key on a
-  phone").
+  phone"), because the person chose it, or because the account is new:
+- **A new account** (2027-01-01; `passphrase_modal::keep_new`) is put in that key store the moment it
+  is made or restored, read back to be sure, and named in identity.json (the public key, and
+  `auto_unlock_mode` Keychain with no sealed key). Nobody is asked for a passphrase; Settings,
+  Account, Security says who can open it ("Anyone who signs in to this computer as you") and offers
+  one. Until then the "Encrypt Your Private Key" window stood over the 24 words just made, and its
+  "Skip (not kept after the app closes)" threw the account away (docs/design/first-hour-2027-01.md,
+  row 28). A passphrase IS asked for on a portable install (its files travel to computers whose key
+  stores know nothing of it), where no key store keeps the key, and where the account replaces one
+  that had a passphrase. On the first run that window comes with Finish Setup, never over the words.
+- **The only copy is never forgotten**: while an account has no passphrase, Always ask and Quick PIN
+  first ask for one (`ask_password_then`), and `set_unlock_mode_in` refuses to forget the key
+  ("unlock.password_first").
 
 ### 2.2 At launch
 
@@ -66,6 +79,7 @@ over the start screen:
 | Remember on this device (`Keychain`) | The seed is read from the key store and the key is unlocked silently |
 | Quick PIN (`KeychainPin`) | The device key is found; the key stays locked until the PIN is typed |
 | A remembered mode whose secret is gone (a new device, a cleared entry) | Treated as Always ask, so Settings shows that and one click remembers again |
+| The same, for an account with no passphrase | It stays locked and the screens say what happened ("unlock.key_gone"): the chat's button reads "Bring your account back", asks the key store once more, and otherwise opens Settings, Account, where the 24 words are typed |
 
 The person unlocks when they need to: the chat's left panel shows "Unlock with Passphrase" (or
 "Unlock with PIN" in Quick PIN mode; `chat/left_panel.rs:100-110`), and Settings > Account has
@@ -79,7 +93,7 @@ Unlock Key.
 
 | Mode | Title the person sees | Opened by | What it does |
 |---|---|---|---|
-| `SetNew` | "Encrypt Your Private Key" | Generate New Identity (first run and Settings), a restore from the recovery phrase, Set Passphrase | Passphrase and Confirm; Encrypt Key seals the key and writes identity.json. "Skip (not kept after the app closes)" leaves the key in memory only, and says so |
+| `SetNew` | "Choose a passphrase" | Set Passphrase in Settings, and a new or restored account the computer cannot keep by itself | Passphrase and Confirm; Set passphrase seals the key and writes identity.json. "Skip (not kept after the app closes)" leaves the key in memory only, and says so |
 | `Unlock` | "Unlock Private Key" | the chat's Unlock button, Settings' Unlock Key, Restore my identity | The passphrase; "Remember on this device (OS keychain)", off by default; Unlock runs the slow unlock on a worker thread with "Unlocking..." in place of the button; "Skip (limited mode)" |
 | `Change` | "Change Passphrase" | Settings > Account > Change Passphrase | Old and new passphrase |
 | `PinSetup` | "Set a Quick PIN" | Settings > Account, choosing Quick PIN | A 4 to 12 digit PIN (`auto_unlock::validate_pin`), twice; needs the key unlocked |
@@ -124,8 +138,8 @@ downloaded or restored from, and Settings, Security and Chat's reminder go by th
 
 **On first run** (`pages/title.rs`, the identity step): Generate New Identity makes the seed,
 derives the identity, shows the 24 words right there ("Identity created. Your 24 recovery words are
-below, covered until you show them: write them down before you continue."), and opens the
-passphrase window in `SetNew`. The person can mark the words as written on paper.
+below, covered until you show them: write them down before you continue."), and keeps the account on
+this computer (section 2.1). "I wrote them down" can be pressed once the words have been shown.
 
 **Later, in Settings > Account**: Reveal recovery phrase asks for the passphrase again, so the words
 cannot be shown from an unlocked but unattended screen with one click. With the protected setup on,

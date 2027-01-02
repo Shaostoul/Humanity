@@ -19,7 +19,7 @@ the relay rather than on top of it.
 - **Size:** 44,926 lines in 85 files, 7,845 of them in 27 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 59.
 - **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 129, protocol 86.
-- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 712, engine 99, base 12.
+- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 713, engine 99, base 12.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 432 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -31,7 +31,7 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 
 | Item | References | From |
 |---|---:|---|
-| `net::keys::IdentityKeys` | 55 | gui 51, base 3, engine 1 |
+| `net::keys::IdentityKeys` | 56 | gui 52, base 3, engine 1 |
 | `net::http::RequestExt` | 28 | gui 28 |
 | `net::http::get` | 27 | gui 27 |
 | `net::http::text` | 20 | gui 20 |

@@ -218,11 +218,17 @@ fn nobody_yet(state: &GuiState) -> bool {
 fn new_character(state: &mut GuiState) {
     state.player.launcher_who.clear();
     state.player.launcher_selected_world.clear();
-    state.player.character_name = t("characters.default_name").to_string();
+    state.player.character_name = name_for_new(state);
     state.player.appearance = state.player.characters.faces.as_ref().and_then(|f| f.anybody(faces::fresh_seed())).unwrap_or_default();
     state.player.outfit = Default::default();
     state.player.appearance_dirty = true;
     state.player.outfit_dirty = true;
+}
+
+/// What somebody new is called until they change it: the name the person chose for themselves (the first window's,
+/// 2027-01-01: everybody began as the same "Wanderer"), or the plain one for who chose none.
+pub(crate) fn name_for_new(state: &GuiState) -> String {
+    display_name(&state.profile.user_name)
 }
 
 /// WHO column: the hint, then one card per local character (its name, and the home it lives in)

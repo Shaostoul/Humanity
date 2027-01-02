@@ -69,7 +69,9 @@ pub struct ProfileArea {
 impl Default for ProfileArea {
     fn default() -> Self {
         Self {
-            user_name: "Player".to_string(),
+            // Nobody is called anything until they say so: the first window's box is empty (it said "Player", in red,
+            // until 2027-01-01), and an account brought back takes the name its server knows it by.
+            user_name: String::new(),
             profile_name: String::new(),
             profile_public_key: String::new(),
             profile_section: ProfileSection::Identity,

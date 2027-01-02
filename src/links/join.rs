@@ -71,22 +71,6 @@ pub fn answer(state: &mut GuiState, answer: Answer) {
         }
         return;
     }
-    if !state.shell.onboarding_complete {
-        // The first run: the server step with this address in it; its Connect is the next tap.
-        state.servers.server_url = ask.server.clone();
-        state.servers.server_connected = false;
-        state.servers.server_check_error.clear();
-        state.servers.server_check_rx = None;
-        state.hold_dialling_until_connect();
-        // The language step stays first (2026-12-08, mobile-pilot.md C10 (b)): a village's link
-        // that opens the app for the first time must not skip it. The address waits in the server
-        // step, which follows the welcome.
-        if state.shell.onboarding_step != crate::gui::pages::title::language::STEP {
-            state.shell.onboarding_step = 1;
-        }
-        log::info!("links: a join link filled the first run's server step");
-        return;
-    }
     let norm = crate::gui::pages::chat::norm_server_url;
     let url = norm(&ask.server);
     if !state.chat.chat_servers.iter().any(|s| norm(&s.url) == url) {
@@ -98,7 +82,20 @@ pub fn answer(state: &mut GuiState, answer: Answer) {
             channels: Vec::new(),
             voice_channels: Vec::new(),
         });
-        state.prefs.settings_dirty = true;
+        state.prefs.settings_dirty = true; // written once the person's files have a place (config.rs)
+    }
+    if !state.shell.onboarding_complete {
+        // The first run (2027-01-01: one window, which asks for no server): the yes is the choice. The
+        // window names this server under its Join, and the chat dials it once the person is in. Whatever
+        // step is open stays open, the languages first of all (2026-12-08, mobile-pilot.md C10 (b)).
+        state.servers.server_url = url.clone();
+        state.servers.server_before_step = url;
+        state.servers.server_field_draft = false;
+        state.servers.server_connected = false;
+        state.servers.server_check_error.clear();
+        state.servers.server_check_rx = None;
+        log::info!("links: a join link chose the first run's server");
+        return;
     }
     if norm(&state.servers.server_url) != url || state.chat.ws_client.is_none() {
         log::info!("links: joining the server a link named, at the person's yes");

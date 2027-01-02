@@ -1026,26 +1026,15 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             // DMs need the seed for the post-quantum key. The
                             // unlock button routes to the SAME passphrase/PIN
                             // modal (it draws over everything, world included).
-                            let identity_locked = state.identity.identity_keys.is_none()
-                                && !state.identity.encrypted_private_key.is_empty();
-                            if identity_locked {
+                            if state.identity.locked() {
                                 ui.add_space(theme.spacing_xs);
                                 ui.label(
                                     RichText::new(t("chat.page.panel_locked"))
                                     .color(theme.warning())
                                     .size(theme.font_size_small),
                                 );
-                                let (btn_label, target_mode) = match state.identity.auto_unlock_mode {
-                                    humanity_core::auto_unlock::AutoUnlockMode::KeychainPin
-                                        if !state.identity.pin_encrypted_seed.is_empty() =>
-                                    {
-                                        (t("chat.page.unlock_pin"), crate::gui::PassphraseMode::PinUnlock)
-                                    }
-                                    _ => (t("chat.page.unlock_passphrase"), crate::gui::PassphraseMode::Unlock),
-                                };
-                                if ui.button(btn_label).hint("chat.page.unlock_hint").clicked() {
-                                    state.identity.passphrase_needed = true;
-                                    state.identity.passphrase_mode = target_mode;
+                                if ui.button(widgets::passphrase_modal::open_label(state)).hint("chat.page.unlock_hint").clicked() {
+                                    widgets::passphrase_modal::ask_to_open(state);
                                 }
                             } else if state.identity.identity_keys.is_none() {
                                 ui.add_space(theme.spacing_xs);

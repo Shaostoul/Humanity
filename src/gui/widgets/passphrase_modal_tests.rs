@@ -24,6 +24,8 @@ struct Store {
     kept: std::collections::HashMap<String, [u8; 32]>,
     refuse_stash: bool,
     refuse_clear: bool,
+    /// Says it keeps, and keeps nothing.
+    forgets: bool,
 }
 
 fn entry(slot: KeychainSlot, pk: &str) -> String {
@@ -35,7 +37,9 @@ impl SecretStore for Store {
         if self.refuse_stash {
             return Err("java.security.ProviderException: Keystore operation failed".into());
         }
-        self.kept.insert(entry(slot, pk), *secret);
+        if !self.forgets {
+            self.kept.insert(entry(slot, pk), *secret);
+        }
         Ok(())
     }
     fn load(&mut self, slot: KeychainSlot, pk: &str) -> Result<Option<[u8; 32]>, String> {
@@ -80,6 +84,7 @@ fn always_ask_with_no_identity_switches() {
 fn a_failed_forget_is_said_and_try_again_finishes_it() {
     let mut store = Store::default();
     let mut state = state(PK);
+    state.identity.encrypted_private_key = "sealed with a passphrase".into();
     set_unlock_mode_in(&mut store, &mut state, AutoUnlockMode::Keychain, Some(&[1u8; 32]), None).unwrap();
     store.refuse_clear = true;
     assert_eq!(set_unlock_mode_in(&mut store, &mut state, AutoUnlockMode::AlwaysPrompt, None, None), Err("unlock.forget_failed"));
@@ -119,4 +124,85 @@ fn a_failed_remember_after_unlock_is_said_in_words() {
     assert_eq!(state.identity.unlock_alert, Some("unlock.stash_failed"));
     assert_eq!(state.identity.auto_unlock_mode, AutoUnlockMode::AlwaysPrompt, "nothing changed");
     assert!(store.kept.is_empty());
+}
+
+/// A state whose new account, made from `seed`, is open and not kept anywhere yet.
+fn new_account(seed: [u8; 32]) -> GuiState {
+    let mut s = state(PK);
+    s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+    s
+}
+
+/// The first hour's worst finding (2027-01-01, docs/design/first-hour-2027-01.md row 28): a new
+/// account is kept by the computer at once, with no passphrase asked for, and is there when the app
+/// starts again.
+#[test]
+fn a_new_account_is_kept_by_the_computer() {
+    let mut store = Store::default();
+    let mut s = new_account([7u8; 32]);
+    assert!(keep_new_in(&mut store, &mut s, true), "the new account is not kept");
+    assert!(!s.identity.passphrase_needed, "a passphrase is asked for over the new words");
+    assert_eq!(store.load(KeychainSlot::Seed, PK).unwrap(), Some([7u8; 32]), "the computer's key store holds the account's key");
+    let saved = crate::config::identity_file::Identity::of_state(&s);
+    assert!(saved.holds(), "the identity file says it holds none");
+    let mut next = crate::config::AppConfig::default();
+    saved.lay_into(&mut next);
+    assert!(next.holds_account(), "the next start does not look for the account");
+}
+
+/// Where the computer cannot keep it, nothing is claimed: no key store, one that loses what it is
+/// given, a portable install, and an account that stood behind a passphrase before.
+#[test]
+fn an_account_the_computer_cannot_keep_asks_for_a_passphrase() {
+    let none = Store { refuse_stash: true, ..Default::default() };
+    let losing = Store { forgets: true, ..Default::default() };
+    for (what, mut store, may) in [("no key store", none, true), ("a key store that loses it", losing, true), ("a portable install", Store::default(), false)] {
+        let mut s = new_account([7u8; 32]);
+        assert!(!keep_new_in(&mut store, &mut s, may), "{what}: said to be kept");
+        assert!(!s.identity.kept_here() && store.kept.is_empty(), "{what}: taken for an account that is kept");
+        assert_eq!(s.identity.unlock_alert, None, "{what}: an alert about a passphrase that was never set");
+    }
+    let mut store = Store::default();
+    let mut s = new_account([8u8; 32]);
+    s.identity.encrypted_private_key = "the account before, sealed".into();
+    s.identity.key_salt = "salt".into();
+    assert!(!keep_new_in(&mut store, &mut s, true), "an account behind a passphrase was replaced by one without");
+    assert!(s.identity.encrypted_private_key.is_empty() && s.identity.key_salt.is_empty(), "what sealed the account before stands beside the new one's key");
+}
+
+/// Nothing makes the computer forget an account only it keeps: Always ask and Quick PIN wait until
+/// a passphrase is set, and then happen.
+#[test]
+fn the_only_copy_is_not_forgotten_before_a_passphrase_is_set() {
+    let mut store = Store::default();
+    let mut s = new_account([9u8; 32]);
+    assert!(keep_new_in(&mut store, &mut s, true));
+    assert_eq!(set_unlock_mode_in(&mut store, &mut s, AutoUnlockMode::AlwaysPrompt, None, None), Err("unlock.password_first"));
+    assert_eq!(store.load(KeychainSlot::Seed, PK).unwrap(), Some([9u8; 32]), "Always ask threw the only copy away");
+    ask_password_then(&mut s, Some(AutoUnlockMode::AlwaysPrompt));
+    assert!(s.identity.passphrase_needed && s.identity.passphrase_mode == PassphraseMode::SetNew);
+    s.identity.encrypted_private_key = "sealed".into(); // the window's Set passphrase
+    after_password(&mut store, &mut s);
+    assert_eq!(s.identity.auto_unlock_mode, AutoUnlockMode::AlwaysPrompt, "the passphrase they set is not asked for");
+    assert!(store.kept.is_empty(), "the computer still opens it by itself");
+}
+
+/// An account only the computer kept, locked: its key store is asked once more, and when it has
+/// nothing the 24 words are asked for, never a passphrase that was never set.
+#[test]
+fn a_lost_key_asks_for_the_words_never_a_passphrase() {
+    let mut store = Store::default();
+    let mut s = new_account([5u8; 32]);
+    assert!(keep_new_in(&mut store, &mut s, true));
+    s.identity.identity_keys = None;
+    assert!(s.identity.locked(), "an account that is here counts as none");
+    ask_to_open_in(&mut store, &mut s);
+    assert!(s.identity.identity_keys.is_some(), "the key store has the key and the account stays locked");
+    s.identity.identity_keys = None;
+    s.profile.profile_public_key = PK.into();
+    store.kept.clear();
+    ask_to_open_in(&mut store, &mut s);
+    assert!(!s.identity.passphrase_needed, "asks for a passphrase nobody ever set");
+    assert_eq!(s.identity.unlock_alert, Some("unlock.key_gone"));
+    assert!(s.shell.active_page == crate::gui::GuiPage::Settings && s.prefs.settings.seed_phrase_show_recover, "the place for the 24 words is not open");
 }

@@ -1728,6 +1728,13 @@ pub fn decrypt_private_key(encrypted: &str, salt: &str, passphrase: &str, iterat
     Ok(plaintext)
 }
 
+/// A fresh copy whose person has not said yet where their files go (the box in the first window,
+/// gui/pages/title_begin.rs) writes no settings: a file in the user folder would settle it for them. Joining,
+/// or looking round without an account, settles it and saves everything there is.
+fn files_have_no_place() -> bool {
+    humanity_core::storage::mode() == humanity_core::storage::StorageMode::Undecided
+}
+
 impl AppConfig {
     pub fn config_path() -> std::path::PathBuf {
         // Explicit override: HUMANITY_DATA_DIR=<dir> puts config.json and
@@ -1856,6 +1863,9 @@ impl AppConfig {
         if SAVES_OFF_DISK.with(|off| off.get()) {
             return;
         }
+        if files_have_no_place() {
+            return;
+        }
         self.save_at(&Self::config_path());
     }
 
@@ -1888,6 +1898,9 @@ impl AppConfig {
         if SAVES_OFF_DISK.with(|off| off.get()) {
             return;
         }
+        if files_have_no_place() {
+            return;
+        }
         save_order::soon(save_order::next_number(), Self::config_path(), self.prepare_save());
     }
 
@@ -1904,9 +1917,20 @@ impl AppConfig {
         !self.private_key_hex.is_empty() && self.encrypted_private_key.is_empty()
     }
 
-    /// Returns true if an encrypted key exists and needs passphrase to unlock.
-    pub fn needs_passphrase(&self) -> bool {
-        !self.encrypted_private_key.is_empty()
+    /// Whether these settings hold an account to open at the start: sealed with its passphrase, or,
+    /// since 2027-01-01, kept by the computer's own key store alone (a new account that was never
+    /// given a passphrase; widgets/passphrase_modal.rs `keep_new`).
+    #[cfg(feature = "native")]
+    pub fn holds_account(&self) -> bool {
+        !self.encrypted_private_key.is_empty() || self.kept_by_device_alone()
+    }
+
+    /// An account with no passphrase, kept by the computer's own key store.
+    #[cfg(feature = "native")]
+    pub fn kept_by_device_alone(&self) -> bool {
+        self.encrypted_private_key.is_empty()
+            && !self.public_key_hex.is_empty()
+            && self.auto_unlock_mode == humanity_core::auto_unlock::AutoUnlockMode::Keychain
     }
 
     /// Build an AppConfig snapshot from the current GuiState.
@@ -2711,7 +2735,7 @@ impl AppConfig {
                     state.apply_pq_identity();
                 }
             }
-        } else if self.needs_passphrase() {
+        } else if self.holds_account() {
             // v0.278.0 auto-unlock: honor the user's mode choice on startup.
             // Default (AlwaysPrompt) preserves the pre-v0.278 behavior — no
             // modal, user clicks Unlock when they need signing.
@@ -2753,6 +2777,17 @@ impl AppConfig {
                         // no modal pops over the splash. The seed stays locked until the PIN.
                         humanity_core::platform::key_wrap::wipe(&mut device_key);
                         log::info!("Auto-unlock (KeychainPin): waiting for user PIN entry");
+                    }
+                    // No passphrase was ever set, so nothing else opens it: the mode stays (the
+                    // account is not gone from the settings, and a key store that answers again
+                    // opens it), and the screens say what brings it back: its 24 words.
+                    (_, StartUp::Forgotten) if self.kept_by_device_alone() => {
+                        log::warn!("Auto-unlock (Keychain): this computer's key store no longer holds the account's key, and it has no passphrase");
+                        state.identity.unlock_alert = Some("unlock.key_gone");
+                    }
+                    (_, StartUp::Failed(e)) if self.kept_by_device_alone() => {
+                        log::warn!("Auto-unlock (Keychain): the key store could not be asked: {e}. The account has no passphrase to fall back to");
+                        state.identity.unlock_alert = Some("unlock.store_closed");
                     }
                     (mode, StartUp::Forgotten) => {
                         log::warn!("Auto-unlock ({mode:?}): the key store holds nothing for it; treating it as Always ask");

@@ -5472,14 +5472,14 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
     };
     // SAFETY GUARD (2026-07-12 incident): the autopilot is a THROWAWAY dev
     // tool that fabricates a "DevBot" identity + name. It must NEVER hijack a
-    // REAL user's install. If an encrypted vault already exists (a real
+    // REAL user's install. If an account is already kept here (a real
     // onboarded identity, loaded from %APPDATA%), refuse outright -- otherwise
     // (as happened) it activates the DevBot key + overwrites `user_name`, and
     // the next config save persists "DevBot" over the real identity, so the
     // operator's chat posted as DevBot. Dev/agent verify runs MUST use a
     // fresh/portable scratch folder (drop `portable.txt` beside the exe),
     // which has no real vault, so this guard never fires there.
-    if !state.gui_state.identity.encrypted_private_key.is_empty() {
+    if state.gui_state.identity.kept_here() {
         log::warn!(
             "Autopilot: REFUSING to run -- a real encrypted identity is present. \
              The autopilot must run in a portable/fresh scratch folder (drop \

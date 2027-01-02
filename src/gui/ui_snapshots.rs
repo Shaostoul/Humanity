@@ -4421,8 +4421,7 @@ fn snapshot_wip_strip_title() {
     crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
     render_page_png("wip_strip_title", 1280, 720, |ctx, theme, state| {
         state.shell.active_page = crate::gui::GuiPage::Title;
-        // The welcome (a new first run starts on the language step since 2026-12-08).
-        state.shell.onboarding_step = 0;
+        state.shell.onboarding_step = crate::gui::pages::title::language::STEP;
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
         crate::gui::pages::title::draw(ctx, theme, state);
     });
@@ -4509,7 +4508,7 @@ fn snapshot_wip_details_setup() {
     render_page_png("wip_details_setup", 1280, 900, |ctx, theme, state| {
         state.shell.active_page = crate::gui::GuiPage::Title;
         state.shell.onboarding_complete = false;
-        state.shell.onboarding_step = 0;
+        state.shell.onboarding_step = crate::gui::pages::title::language::STEP;
         crate::gui::bottom_strip::open_details_for_snapshot(ctx, state);
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
         crate::gui::pages::title::draw(ctx, theme, state);
@@ -4969,12 +4968,12 @@ fn snapshot_files_edit_one_file() {
 
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_onboarding_identity() {
-    render_page_png("onboarding_identity", 1280, 900, |ctx, theme, state| {
-        // First-run identity step WITH the in-place 24-word backup card
+fn snapshot_onboarding_words() {
+    render_page_png("onboarding_words", 1280, 900, |ctx, theme, state| {
+        // The window after Join WITH the in-place 24-word backup card open
         // (v0.673): a fixed seed makes the rendered words deterministic.
         state.shell.onboarding_complete = false;
-        state.shell.onboarding_step = 2;
+        state.shell.onboarding_step = 3;
         state.profile.user_name = "Explorer".to_string();
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         state.prefs.settings.seed_phrase_visible = true;
@@ -4983,42 +4982,40 @@ fn snapshot_onboarding_identity() {
     });
 }
 
-/// The same step for somebody whose name is somebody else's here (2027-01-01): said under the box,
+/// The first window for somebody whose name is somebody else's here (2027-01-01): said under the box,
 /// before an account is made (pages/own_name/first_run.rs).
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_onboarding_name_taken() {
     render_page_png("onboarding_name_taken", 1280, 900, |ctx, theme, state| {
         state.shell.onboarding_complete = false;
-        state.shell.onboarding_step = 2;
+        state.shell.onboarding_step = crate::gui::pages::title::language::STEP;
         state.profile.user_name = "Maria-Lopez".to_string();
         crate::gui::pages::own_name::first_run::answered(state, serde_json::json!({ "refused": "taken" }));
         crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
 
-/// The last onboarding page (first-hour audit 2026-10-04, Blocker 1): it says where Enter puts
-/// the player, their own home and alone unless they connected to a server on the server step,
-/// and where the shared world is (Characters, then a server).
+/// The window after Join (2027-01-01): where to go first, in three pictures, and the way to the 24 words.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_onboarding_ready() {
-    render_page_png("onboarding_ready", 1280, 900, |ctx, theme, state| {
+fn snapshot_onboarding_where() {
+    render_page_png("onboarding_where", 1280, 900, |ctx, theme, state| {
         state.shell.onboarding_complete = false;
         state.shell.onboarding_step = 3;
         state.profile.user_name = "Explorer".to_string();
         state.servers.server_connected = false;
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
 
-/// The first run's first step (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md): every
-/// language file by its own name, English chosen (a test build reads no device language), the line
-/// saying an untranslated word shows in English, and Continue.
+/// The app's one window (2027-01-01): every language file by its own name, English chosen (a test build
+/// reads no device language), the name, Join, and the lines under it.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_first_run_language() {
-    render_page_png("first_run_language", 1280, 900, |ctx, theme, state| {
+fn snapshot_first_run_window() {
+    render_page_png("first_run_window", 1280, 900, |ctx, theme, state| {
         state.shell.onboarding_complete = false;
         state.shell.onboarding_step = crate::gui::pages::title::language::STEP;
         crate::gui::pages::title::draw(ctx, theme, state);
@@ -5027,7 +5024,7 @@ fn snapshot_first_run_language() {
 
 /// The worst first start there is (2027-01-01): a computer with no Chinese or Japanese letters of its own, no
 /// internet, and the collection of them not here yet. First as it was before there was a small file of letters,
-/// then with it: the list of languages, and the welcome in Chinese. A box panics in the last two.
+/// then with it: the first window, and bringing an account back in Chinese. A box panics in the last two.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_bare_computer_first_start() {
@@ -5041,17 +5038,17 @@ fn snapshot_bare_computer_first_start() {
         });
         humanity_core::i18n::set_language("en");
     };
-    draw("bare_first_start_zh_without_the_small_file", false, "zh", 0);
+    draw("bare_first_start_zh_without_the_small_file", false, "zh", 2);
     draw("bare_first_start_languages", true, "en", crate::gui::pages::title::language::STEP);
-    draw("bare_first_start_zh", true, "zh", 0);
+    draw("bare_first_start_zh", true, "zh", 2);
 }
 
 /// The same on a phone held upright (412 x 915 points, drawn at 2x, its bars painted grey): each
 /// language a finger-sized button, two to a row.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_first_run_language_phone() {
-    render_page_png_covered("first_run_language_phone", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, 200.0, PHONE_BARS, |ctx, theme, state| {
+fn snapshot_first_run_window_phone() {
+    render_page_png_covered("first_run_window_phone", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, 200.0, PHONE_BARS, |ctx, theme, state| {
         state.shell.active_page = crate::gui::GuiPage::Title;
         state.shell.onboarding_complete = false;
         state.shell.onboarding_step = crate::gui::pages::title::language::STEP;
@@ -5060,7 +5057,7 @@ fn snapshot_first_run_language_phone() {
     });
 }
 
-/// The welcome step's "What is protected, and what is not" (2026-12-08, gap F3): the Library's page
+/// The first window's "What is protected, and what is not" (2026-12-08, gap F3): the Library's page
 /// in a window over the setup, never the Library page itself.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
@@ -5069,7 +5066,7 @@ fn snapshot_first_run_what_is_protected() {
     render_page_png("first_run_what_is_protected", 1280, 900, |ctx, theme, state| {
         state.shell.active_page = crate::gui::GuiPage::Title;
         state.shell.onboarding_complete = false;
-        state.shell.onboarding_step = 0;
+        state.shell.onboarding_step = crate::gui::pages::title::language::STEP;
         crate::gui::bottom_strip::open_library_doc(ctx, state, crate::gui::pages::title::PROTECTED_SLUG, "protected_page.body");
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
         crate::gui::pages::title::draw(ctx, theme, state);
@@ -5251,13 +5248,12 @@ fn snapshot_title_restore_phone_bars() {
     });
 }
 
-/// The identity step with the restore section open and twelve words typed, the seventh misspelled.
+/// The restore step with twelve words typed, the seventh misspelled.
 fn restore_on_phone(state: &mut GuiState) {
     state.shell.onboarding_complete = false;
     state.shell.onboarding_step = 2;
     state.identity.identity_keys = None;
     state.prefs.settings.seed_phrase_visible = false;
-    state.prefs.settings.seed_phrase_show_recover = true;
     state.prefs.settings.seed_phrase_input = "legal winner thank year wave sausage abandn ocean country dumb snake trial".to_string();
 }
 
@@ -5325,7 +5321,7 @@ fn snapshot_title_phrase_phone() {
     let bars = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
     render_page_png_covered("title_phrase_phone", 824, 1830, 200.0, bars, |ctx, theme, state| {
         state.shell.onboarding_complete = false;
-        state.shell.onboarding_step = 2;
+        state.shell.onboarding_step = 3;
         state.prefs.settings.seed_phrase_visible = true;
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         crate::gui::pages::title::draw(ctx, theme, state);
@@ -5420,8 +5416,7 @@ fn snapshot_file_picker_phone() {
 fn snapshot_title() {
     crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
     render_page_png("title", 1280, 900, |ctx, theme, state| {
-        // The welcome (a new first run starts on the language step since 2026-12-08).
-        state.shell.onboarding_step = 0;
+        state.shell.onboarding_step = crate::gui::pages::title::language::STEP;
         crate::gui::pages::title::draw(ctx, theme, state);
     });
     crate::gui::pages::title::set_version_for_snapshot(None);

@@ -430,7 +430,8 @@ pub(crate) fn build_link_qr_texture(ctx: &egui::Context, payload: &str) -> Optio
 /// Phrase" below, shared since 2026-10-21 with Recovery through trusted people, which rebuilds the
 /// phrase from the pieces a person's trusted people send back (settings/recovery.rs). The words
 /// are checked (`seed_from_phrase`), the account is put on this device, the connection starts
-/// again as it, and a passphrase to lock it here is asked for.
+/// again as it, and it is kept here (`passphrase_modal::keep_new`: by the computer, or by a
+/// passphrase asked for).
 pub(crate) fn restore_from_phrase(state: &mut GuiState, phrase: &str) -> Result<(), String> {
     let privkey_bytes = crate::net::identity::seed_from_phrase(phrase)?.to_vec();
     // The 32 bytes are the identity's root: apply_pq_identity() derives the Dilithium3 chat
@@ -443,10 +444,17 @@ pub(crate) fn restore_from_phrase(state: &mut GuiState, phrase: &str) -> Result<
     state.chat.ws_status = humanity_core::i18n::t("settings.account.reconnecting").to_string();
     state.identity.identity_recovered = true;
     state.chat.history_fetched = false;
-    // Prompt for passphrase to encrypt the recovered key
-    state.identity.passphrase_needed = true;
-    state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+    keep_here(state);
     Ok(())
+}
+
+/// The account just made or restored is kept on this device: by the computer's own key store, or, where
+/// that cannot, by a passphrase the window asks for.
+fn keep_here(state: &mut GuiState) {
+    use crate::gui::widgets::passphrase_modal as unlock;
+    if !unlock::keep_new(state) {
+        unlock::ask_password_then(state, None);
+    }
 }
 
 /// Does the line under Recover Identity say it failed? It begins with the failure's own words
@@ -471,7 +479,7 @@ pub(crate) enum IdentityOnDevice {
 pub(crate) fn identity_on_device(state: &GuiState) -> IdentityOnDevice {
     if state.identity.identity_keys.is_some() {
         IdentityOnDevice::Unlocked
-    } else if !state.identity.encrypted_private_key.is_empty() {
+    } else if state.identity.kept_here() {
         IdentityOnDevice::Locked
     } else {
         IdentityOnDevice::None
@@ -486,6 +494,17 @@ pub(crate) fn identity_on_device(state: &GuiState) -> IdentityOnDevice {
 /// unlocked identity, so the order is the same either way: PIN, then passphrase.
 fn draw_locked_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t;
+    // No passphrase opens an account only this computer kept (2027-01-01): what happened, and the two
+    // things that bring it back.
+    if state.identity.kept_by_device_alone() {
+        use crate::gui::widgets::{passphrase_modal as unlock, Hint};
+        widgets::alert(ui, theme, widgets::AlertKind::Warning, t(state.identity.unlock_alert.unwrap_or("unlock.key_gone")));
+        ui.add_space(theme.spacing_sm);
+        if widgets::Button::secondary(t("common.try_again")).hint("unlock.ask_again_hint").show(ui, theme) {
+            unlock::ask_to_open(state);
+        }
+        return;
+    }
     ui.label(RichText::new(t("settings.identity_locked")).color(theme.text_muted()).size(theme.font_size_small));
     ui.add_space(theme.spacing_xs);
     if let Some(lock) = crate::gui::pages::safety_protected::phrase_lock(state) {
@@ -640,7 +659,7 @@ fn mode_words(
 }
 
 /// A brand-new account in place of the one on this device: its key, no name (the old one's is never
-/// offered under the new key), its recovery phrase on screen, and a passphrase asked for to lock it.
+/// offered under the new key), its recovery phrase on screen, and kept here as the old one was.
 pub(crate) fn replace_identity(state: &mut GuiState) {
     use humanity_core::i18n::t;
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&crate::net::identity::generate_new_seed());
@@ -648,8 +667,7 @@ pub(crate) fn replace_identity(state: &mut GuiState) {
     state.apply_pq_identity();
     state.prefs.settings.seed_phrase_visible = true;
     state.prefs.settings.seed_phrase_recovery_status = t("settings.account.generated_above").to_string();
-    state.identity.passphrase_needed = true;
-    state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+    keep_here(state);
     // Drop the cached device-link QR so it rebuilds for the NEW identity.
     state.identity.link_device_qr = None;
     state.identity.link_device_qr_show = false;
@@ -875,9 +893,7 @@ fn recovery_phrase(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             state.apply_pq_identity();
             state.prefs.settings.seed_phrase_visible = true;
             state.prefs.settings.seed_phrase_recovery_status = t("settings.account.generated_below").to_string();
-            // Prompt to encrypt the new seed with a passphrase.
-            state.identity.passphrase_needed = true;
-            state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+            keep_here(state);
         }
         if !state.prefs.settings.seed_phrase_recovery_status.is_empty() {
             ui.add_space(theme.spacing_xs);
@@ -1143,6 +1159,14 @@ fn key_encryption(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             state.identity.passphrase_mode = crate::gui::PassphraseMode::Change;
             state.identity.passphrase_status.clear();
         }
+    } else if state.identity.kept_by_device_alone() && state.identity.identity_keys.is_some() {
+        // Kept by the computer's own key store, and never given a passphrase (2027-01-01).
+        ui.label(RichText::new(t("settings.account.key_by_computer")).color(theme.text_muted()).size(theme.font_size_small));
+        ui.add_space(theme.spacing_sm);
+        if widgets::Button::secondary(t("settings.account.set_passphrase")).hint("settings.account.set_passphrase_hint").show(ui, theme) {
+            // They asked for a passphrase, so from now on the app asks for it.
+            widgets::passphrase_modal::ask_password_then(state, Some(humanity_core::auto_unlock::AutoUnlockMode::AlwaysPrompt));
+        }
     } else if !state.identity.encrypted_private_key.is_empty() && state.identity.identity_keys.is_none() {
         // Key is encrypted but NOT unlocked (limited mode)
         widgets::glossary_words(ui, theme, t_marked("settings.account.key_locked"), theme.font_size_small, theme.warning());
@@ -1159,9 +1183,7 @@ fn key_encryption(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .color(theme.warning()).size(theme.font_size_small));
         ui.add_space(theme.spacing_sm);
         if widgets::Button::primary(t("settings.account.set_passphrase")).hint("settings.account.set_passphrase_hint").show(ui, theme) {
-            state.identity.passphrase_needed = true;
-            state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
-            state.identity.passphrase_status.clear();
+            widgets::passphrase_modal::ask_password_then(state, None);
         }
     } else {
         ui.label(RichText::new(t("settings.account.no_key_loaded"))
@@ -1193,8 +1215,13 @@ fn unlock_at_start(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if ui.radio_value(&mut sel_always, true, t("settings.account.always_ask")).hint("settings.account.always_ask_hint").clicked() {
         // Switching INTO AlwaysPrompt: forget every remembered secret and the PIN blob, so
         // nothing the person thinks they revoked stays behind; a failure is said, not dropped.
-        // Clicked when already chosen, it forgets again (the retry the alert offers).
-        let _ = unlock::set_unlock_mode(state, AutoUnlockMode::AlwaysPrompt, None, None);
+        // Clicked when already chosen, it forgets again (the retry the alert offers). An account with
+        // no passphrase is given one first: there is nothing to ask for without it.
+        if state.identity.kept_by_device_alone() {
+            unlock::ask_password_then(state, Some(AutoUnlockMode::AlwaysPrompt));
+        } else {
+            let _ = unlock::set_unlock_mode(state, AutoUnlockMode::AlwaysPrompt, None, None);
+        }
     }
     ui.label(RichText::new(t("settings.account.always_ask_note"))
         .color(theme.text_muted()).size(theme.font_size_small));
@@ -1260,12 +1287,13 @@ fn unlock_at_start(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if resp_pin.clicked() && !sel_pin {
         // Switching INTO KeychainPin: open the PinSetup modal so
         // the user can pick a PIN. Mode flips only after a
-        // successful setup (the modal's "Set PIN" handler).
-        state.identity.passphrase_needed = true;
-        state.identity.passphrase_mode = crate::gui::PassphraseMode::PinSetup;
-        state.identity.pin_status.clear();
-        state.identity.pin_input.clear();
-        state.identity.pin_confirm.clear();
+        // successful setup (the modal's "Set PIN" handler). The passphrase opens the account
+        // when the PIN is forgotten, so one without is given it first.
+        if state.identity.kept_by_device_alone() {
+            unlock::ask_password_then(state, Some(AutoUnlockMode::KeychainPin));
+        } else {
+            unlock::ask_pin(state);
+        }
     }
     let _ = sel_pin;
     if key_locked && current != AutoUnlockMode::KeychainPin {

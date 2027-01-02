@@ -25,7 +25,7 @@ type Page = (String, GuiPage, Box<dyn Fn(&mut GuiState)>);
 /// scrolls through all of its sections, so it is drawn once, in the tall window.
 fn pages() -> Vec<Page> {
     let mut all: Vec<Page> = Vec::new();
-    for step in 0..=crate::gui::pages::title::language::STEP {
+    for step in 1..=crate::gui::pages::title::language::STEP {
         all.push((format!("first start, step {step}"), GuiPage::Title, Box::new(move |s| {
             s.shell.onboarding_complete = false;
             s.shell.onboarding_step = step;
