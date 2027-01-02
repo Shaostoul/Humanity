@@ -10,6 +10,7 @@ const THEIR_OWN: &[(&str, &str)] = &[
 ];
 
 /// The list is what the registry says: the same entry with the same switches is the same shader.
+/// Seen red on 2027-01-02: with the water pair missing from the list.
 #[test]
 fn the_list_of_shared_shaders_is_what_the_registry_says() {
     for (label, why) in THEIR_OWN {
@@ -27,6 +28,7 @@ fn the_list_of_shared_shaders_is_what_the_registry_says() {
 }
 
 /// Wherever one of them is built, its worker waits for the first before it starts.
+/// Seen red on 2027-01-02: with the see-through people not waiting.
 #[test]
 fn whoever_shares_a_shader_waits_for_the_first() {
     let source = include_str!("pipeline.rs").replace("\r\n", "\n");
