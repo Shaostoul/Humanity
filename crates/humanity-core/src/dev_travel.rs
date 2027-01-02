@@ -115,7 +115,7 @@ pub fn planet_spin_from_time(hour: f64, sun_azimuth_rad: f64) -> f64 {
 /// centre (DVec3::ZERO for Earth, the frame origin); `rot` is the body's
 /// current turn, its unrotated frame to the world: Earth's spin
 /// (`planet_spin_from_time`, v0.878) or another body's own
-/// (`engine::planet_build::body_world_rot`, 2026-10-21; it was Earth's spin
+/// (`cosmos::body_world_rot`, 2026-10-21; it was Earth's spin
 /// angle for every body until then).
 pub fn frame_lock_capture(body_center_m: DVec3, rot: glam::DQuat, cam_world_m: DVec3) -> DVec3 {
     rot.inverse() * (cam_world_m - body_center_m)

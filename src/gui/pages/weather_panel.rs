@@ -23,6 +23,7 @@
 
 use egui::{Context, RichText};
 use humanity_core::i18n::{t, tf};
+use humanity_ship::station::PointsAt;
 
 use crate::gui::theme::Theme;
 use crate::gui::GuiState;
@@ -167,6 +168,16 @@ pub fn sea_description(wind: f32) -> &'static str {
 /// time, so the speed slider says something concrete instead of a bare number.
 pub fn fmt_day_length(hours: u32, scale: f32) -> String {
     crate::gui::pages::settings_time::day_in_real_time(hours, scale)
+}
+
+/// A way for the ship to point: its button's words, and what it does.
+fn points_words(at: PointsAt) -> (&'static str, &'static str) {
+    match at {
+        PointsAt::SternAtStar => (t("weather_panel.point_stern"), t("weather_panel.point_stern_is")),
+        PointsAt::BowAtStar => (t("weather_panel.point_bow"), t("weather_panel.point_bow_is")),
+        PointsAt::FloorAtPlanet => (t("weather_panel.point_floor"), t("weather_panel.point_floor_is")),
+        PointsAt::Fixed => (t("weather_panel.point_fixed"), t("weather_panel.point_fixed_is")),
+    }
 }
 
 /// Draw the panel. Returns true when the operator changed something, so the
@@ -334,7 +345,8 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
             // could work: the sun is 1 AU away, so moving the station around a
             // whole synchronous orbit shifts the sun direction by 0.03 degrees.
             // A hull only gets a day if it TURNS. This is a lighting control,
-            // which is why it sits with the clock and not in Settings.
+            // which is why it sits with the clock and not in Settings. (The rings have
+            // had a day of their own since the sunline; this one is the ship's outside.)
             // The ship's own name (data/stations/home.ron, through the Maps feed), not a
             // second one for the same thing (Maps increment 1, decision 8).
             let ship = state.tools.maps.me.as_ref().map_or(t("weather_panel.your_ship"), |m| m.ship_name.as_str()).to_string();
@@ -347,27 +359,19 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) -> bool {
                         .color(theme.text_secondary()),
                 );
             }
-            let mut nadir = state.world.station_nadir;
-            if ui
-                .checkbox(&mut nadir, t("weather_panel.floor_at_planet"))
-                .changed()
-            {
-                state.world.station_nadir = nadir;
-                state.world.station_attitude_dirty = true;
-            }
-            ui.label(
-                RichText::new(if state.world.station_nadir {
-                    t("weather_panel.floor_at_planet_on")
-                } else {
-                    t("weather_panel.floor_at_planet_off")
-                })
-                .size(theme.font_size_small)
-                .color(theme.text_muted()),
-            );
+            ui.label(t("weather_panel.points_at"));
+            let words = PointsAt::ALL.map(points_words);
+            let chosen = PointsAt::ALL.iter().position(|p| *p == state.world.station_points_at).unwrap_or(0);
+            ui.horizontal_wrapped(|ui| {
+                if let Some(i) = crate::gui::widgets::cover_tile::choice_pills(ui, theme, &words.map(|w| w.0.to_string()), chosen, &words.map(|w| w.1)) {
+                    state.world.station_points_at = PointsAt::ALL[i];
+                    state.world.station_attitude_dirty = true;
+                }
+            });
+            ui.label(RichText::new(points_words(state.world.station_points_at).1).size(theme.font_size_small).color(theme.text_muted()));
             ui.add_space(2.0);
-            // Trim: how the hull sits within whichever mode is chosen. Under
-            // nadir pointing these turn the home on its own axes without
-            // breaking the floor-down rule.
+            // Trim: how the hull sits within whichever way is chosen, about
+            // its own axes.
             let mut trimmed = false;
             trimmed |= crate::gui::widgets::slider(ui, theme,
                     egui::Slider::new(&mut state.world.station_yaw_deg, -180.0..=180.0)

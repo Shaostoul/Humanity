@@ -388,22 +388,25 @@ pub(crate) enum Asked {
     Again,
 }
 
+/// Open the steps, as its button does and as the Donate page's tiles for pictures and guides do.
+pub(crate) fn start(state: &mut GuiState) {
+    let setup = humanity_core::credits::load_give_setup(&humanity_core::storage::data_dir());
+    // Ask for each receiver's key card now, so it is here by the time the file is.
+    for person in &setup.send_to {
+        crate::engine::key_cards::want(state, &person.key, false);
+    }
+    with_panel(|p| {
+        p.setup = setup;
+        p.open = true;
+    });
+}
+
 /// The section on the Donate page: its heading and what it is for, then the steps when open.
 pub(crate) fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let view = View::of(state);
     let asked = with_panel(|p| draw(ui, theme, p, &view));
     match asked {
-        Some(Asked::Start) => {
-            let setup = humanity_core::credits::load_give_setup(&humanity_core::storage::data_dir());
-            // Ask for each receiver's key card now, so it is here by the time the file is.
-            for person in &setup.send_to {
-                crate::engine::key_cards::want(state, &person.key, false);
-            }
-            with_panel(|p| {
-                p.setup = setup;
-                p.open = true;
-            });
-        }
+        Some(Asked::Start) => start(state),
         Some(Asked::Close) => with_panel(|p| {
             p.open = false;
             p.picker = None;

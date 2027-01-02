@@ -18,7 +18,8 @@ use super::world_line::Rules;
 
 /// The first few it takes after it was too much, in percent and in people: twice as many at every look that is on time.
 const A_FEW: u32 = 2;
-/// So many people have to have answered before it says anything.
+/// So many people have to be late at one time before it says anything: with six people in the world two slow computers are a third of
+/// them, and say nothing about the server.
 const ENOUGH: usize = 5;
 /// Somebody is asked only when they were sent something so many beats ago or fewer. An app that is sent nothing looks at its
 /// connection less and less often (the desktop app every 100 ms), and that wait would be taken for the server's.
@@ -97,7 +98,7 @@ impl Room {
     /// One look, with so many people inside: how many the world takes until the next one.
     pub fn looks(&mut self, inside: usize, late: Late, rules: &Rules, now: Instant) -> usize {
         let some = |percent: u32, least: u32| (inside * percent as usize / 100).max(least as usize);
-        if late.of >= ENOUGH && late.late * 100 > late.of * rules.late_percent as usize {
+        if late.late >= ENOUGH && late.late * 100 > late.of * rules.late_percent as usize {
             if !self.is_full(rules, now) {
                 let longest = Duration::from_secs(u64::from(rules.longest_wait_seconds));
                 let again = inside * 4 <= self.good * 5 && self.too_much.is_some_and(|at| now.saturating_duration_since(at) < longest * 2);
@@ -243,5 +244,8 @@ mod tests {
         let (rules, mut room) = (Rules { late_percent: 25, ..Rules::from_file() }, Room::default());
         assert!(room.looks(200, Late { late: 50, of: 200 }, &rules, Instant::now()) > 200);
         assert!(room.looks(4, Late { late: 4, of: 4 }, &rules, Instant::now()) > 4, "four phones in one lift");
+        assert!(room.looks(6, Late { late: 2, of: 6 }, &rules, Instant::now()) > 6, "two slow computers among six people");
+        assert!(room.looks(9, Late { late: 4, of: 9 }, &rules, Instant::now()) > 9, "nor four among nine");
+        assert_eq!(room.looks(9, Late { late: 8, of: 9 }, &rules, Instant::now()), 9, "nearly everybody at once is the server's");
     }
 }

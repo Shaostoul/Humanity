@@ -8,9 +8,10 @@
 //   --try    four pictures a second and a sheet of one still a second, to judge the way before a film is made
 //   --stay   keep the game open and do what .probe-rig/films/ask.json says next ({"only":"id","try":true}), the numbers
 //            read afresh each time; {"stop":true}, or ten minutes without a word, ends it
-//   --data   the data folder that belongs to the exe (this tree's own if left out). It is COPIED into the rig, because one
-//            line of data/stations/home.ron is changed there and nowhere else: yaw_deg 90, so that the ship flies bow first,
-//            the Earth lies beside it and the Sun can shine on its bow
+//   --data   the data folder that belongs to the exe (this tree's own if left out). It is COPIED into the rig, so that nobody's
+//            work on it reaches a film that is being made. The ship flies as its file says (data/stations/home.ron): its disc to
+//            the Sun. Films made before 2027-01-01 had the floor to the Earth and the bow ahead: to make one again, give this a
+//            copy of the data whose home.ron says attitude: Lvlh(yaw_deg: 90.0, pitch_deg: 0.0, roll_deg: 0.0)
 //
 // ONE GPU (CLAUDE.md): refuses while a game runs. The game starts in the background, silent, in its own sandbox, and
 // cannot outlive this script (make-clips.js launchGame's reasons: not detached, and killed on every way out).
@@ -51,13 +52,6 @@ function setup(fresh) {
     const r = spawnSync("robocopy", [DATA, path.join(RIG, "data"), "/MIR", "/NFL", "/NDL", "/NJH", "/NJS", "/NP"], { stdio: "ignore" });
     if (r.status >= 8) die(`the data folder could not be copied (robocopy ${r.status})`);
   } else fs.cpSync(DATA, path.join(RIG, "data"), { recursive: true });
-  const at = path.join(RIG, "data", "stations", "home.ron");
-  let v = fs.readFileSync(at, "utf8");
-  for (const [from, to] of [[/^(\s*)yaw_deg: 0\.0,/m, "$1yaw_deg: 90.0,"]]) {
-    if (!from.test(v)) die(`data/stations/home.ron no longer has ${from}`);
-    v = v.replace(from, to);
-  }
-  fs.writeFileSync(at, v);
   const link = path.join(RIG, "assets");
   if (!fs.existsSync(link) || fs.realpathSync(link).toLowerCase() !== fs.realpathSync(ASSETS).toLowerCase()) {
     try { fs.unlinkSync(link); } catch {}

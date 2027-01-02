@@ -32,8 +32,6 @@
   },
   "funding": {
     "enabled": true,
-    "goal_usd": 100000,
-    "goal_label": "Full-time development for 1 year",
     "addresses": [
       {
         "network": "GitHub Sponsors",

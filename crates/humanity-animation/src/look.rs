@@ -333,6 +333,11 @@ pub fn read_hair_defs(text: &str) -> Result<Vec<GarmentDef>, String> {
 }
 
 impl GarmentDef {
+    /// The colour of its top and of its legs as made, for what covers chest or legs and could be taken for skin; None for the rest.
+    pub fn colours_over_skin(&self) -> Option<[[f32; 3]; 2]> {
+        (self.kind == GarmentKind::Clothes).then(|| [self.colour.into(), self.legs.unwrap_or(self.colour).into()])
+    }
+
     /// What the right half of its picture is, as its material says it (renderer/materials.rs, `params2`'s y): 0 flat,
     /// 1 a normal map, 2 how far the hairs wind.
     pub fn right_half(&self) -> f32 {
@@ -939,7 +944,7 @@ impl LookLibrary {
                 return Err(format!("{ff}: face {} has {what:?}, which there is none of", p.id));
             }
         }
-        let dyes = crate::dyes::Dyes::read(&text("dyes.ron")?)?;
+        let dyes = crate::dyes::Dyes::read(&text("dyes.ron")?, &|id| garments.iter().find(|g: &&Garment| g.def.id == id)?.def.colours_over_skin())?;
         let sizes = crate::sizes::SizesDef::read(&text("sizes.ron")?, |id| details_def.sliders.iter().any(|s| s.id == id))?;
         let cloth = crate::cloth_moves::ClothMoves::read(&text("cloth.ron")?)?;
         // (Behind everything else: a garment's place in the list is its picture's place in the files' rows.)
