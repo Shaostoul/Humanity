@@ -733,6 +733,7 @@ mod tests {
 
     /// BOTH PROGRAMS ASK FOR WINDOWS' NEWER MEMORY MANAGER: the one that is a file of its own, and the small one a release starts, whose
     /// word counts for the game it loads. Windows reads it from the program's settings when it starts it, so nothing later can choose.
+    /// Seen red: with another heap named in the file, and with the small program built without it.
     #[test]
     fn both_programs_ask_for_the_newer_heap() {
         let settings = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/crates/windows.manifest"));
