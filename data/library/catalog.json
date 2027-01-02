@@ -2001,6 +2001,14 @@
           ]
         },
         {
+          "title": "Patterns on Cloth",
+          "src": "docs/user/creating/patterns.md",
+          "tags": [
+            "guide",
+            "contributor"
+          ]
+        },
+        {
           "title": "Make a Theme",
           "src": "docs/user/creating/themes.md",
           "tags": [

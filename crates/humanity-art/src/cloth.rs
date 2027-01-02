@@ -504,7 +504,7 @@ pub struct Painter<'a> {
 impl<'a> Painter<'a> {
     /// For a picture `px` dots wide and high.
     pub fn new(pattern: &Pattern, worn: &Worn, plan: &'a Plan, signs: &Signs, px: usize) -> Self {
-        let dyed = pattern.dyed(&worn.palette());
+        let dyed = pattern.dyed(&worn.colors);
         let on = |l: &Layer| l.kind.on_cloth() && (l.on.is_empty() || l.on.contains(&plan.of));
         let layers: Vec<Ready> = dyed.layers.iter().enumerate().filter(|(_, l)| on(l)).map(|(n, l)| Ready::new(l, n, worn, plan, signs)).collect();
         let hems = if layers.iter().any(|l| l.of.from == Some(From::Hem)) { plan.hem(px) } else { Vec::new() };
