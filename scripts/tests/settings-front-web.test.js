@@ -12,7 +12,8 @@
 //  5. Without the data file every section is still in the row at the top.
 //  6. A setting's words are behind its ?: pressed, they open under it and close again; with "Always" they are there from
 //     the start, with "Off" nowhere. The ? is a button that says what it is for. What says how something stands never hides.
-// 2 to 6 run the page in a headless browser and skip, saying so, where there is none. CI has one.
+//  8. No section says the same sentence twice in what stands open on it (not behind a ?), and the microphone's meter is seen before anybody speaks.
+// 2 to 8 run the page in a headless browser and skip, saying so, where there is none. CI has one.
 
 'use strict';
 const test = require('node:test');
@@ -170,6 +171,26 @@ test('7. the microphone and the camera chosen are the ones a call asks for; the 
   assert.deepEqual(d, { was: 'mic-b', opened: [true, 'spk-1'], kept: ['mic-a', 'cam-a'], none: null, loud: '40%', size: '125%', again: '70%' });
 });
 
+test('8. nothing is said twice, and the meter stands there at rest', { skip }, async () => {
+  const d = await (await open('/settings#sound'))(async () => {
+    await new Promise((r) => setTimeout(r, 300));
+    const canvas = document.getElementById('mic-level'), ink = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    const twice = [];
+    for (const sec of document.querySelectorAll('.settings-section')) {
+      const seen = new Set();
+      for (const p of sec.querySelectorAll('p')) for (const said of p.textContent.split(/(?<=[.!?])\s+/).map((x) => x.trim().replace(/\s+/g, ' ').toLowerCase())) {
+        // "A direct message" and "Any direct message" say the same.
+        const words = said.replace(/^(a|an|any|the) /, '');
+        if (words.split(' ').length < 6) continue;
+        if (seen.has(words)) twice.push(sec.id + ': ' + said);
+        seen.add(words);
+      }
+    }
+    return { drawn: ink.some((v, i) => i % 4 === 3 && v > 0), twice };
+  });
+  assert.deepEqual(d, { drawn: true, twice: [] });
+});
+
 // Seen red 2027-01-01, each break alone in a copy of web/:
 //  2: the pictures left standing beside an open part; a press that replaced the step of the browser's history.
 //  3: a group's name not read from the address.
@@ -177,3 +198,4 @@ test('7. the microphone and the camera chosen are the ones a call asks for; the 
 //  5: nothing done without the data file.
 //  6: the words never hidden; a status line hidden with them; no ? on the rows a script writes later.
 //  7: the microphone kept among the page's own settings; the dial not told when the settings are brought back or put back.
+//  8: the page as it was: no bar drawn until Start was pressed, and the sentence about the signature twice on Privacy.

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3105 Rust files (1,304,548 lines) under `src/` and `crates/*/src/`; 276 JavaScript files (156,336 lines) under `web/`.
+3105 Rust files (1,304,548 lines) under `src/` and `crates/*/src/`; 276 JavaScript files (156,343 lines) under `web/`.
 
 ## Folders
 
@@ -3047,7 +3047,7 @@
 - `server-settings-books.js` (594): server-settings-books.js: Server settings > The server's books (docs/design/money-page.md, 2026-12-22): Main items: el, watched, names, incomeKinds, start.
 - `server-settings-console.js` (984): The Server settings page's console on the server's action registry (2026-10-22; Main items: el, btn, box, askFirst, small, status, run, kindWords (+34 more).
 - `settings-account.js` (228): settings-account.js: Settings > Account on the website (2026-12-21, GitHub #87, #88 and #90; Main items: answerWords, createAccountSection, pageIdentity, pageSession, forgetOldAccount, replaceAccount.
-- `settings-app.js` (2530): The web Settings page's script (pages/settings.html): preferences, accessibility, keybinds, devices, notifications, wallet, Vault and backup. Main items: settingsIdentity, loadPrefs, saveEli5Pref, savePref, applyPrefs, showLively, sampleSize, saveSize (+123 more).
+- `settings-app.js` (2537): The web Settings page's script (pages/settings.html): preferences, accessibility, keybinds, devices, notifications, wallet, Vault and backup. Main items: settingsIdentity, loadPrefs, saveEli5Pref, savePref, applyPrefs, showLively, sampleSize, saveSize (+123 more).
 - `settings-find.js` (130): Settings > "Find a setting" (2026-12-24), as the app's (src/gui/pages/settings/find.rs): a word typed in Main items: read, rank, found, mark, go, draw.
 - `settings-front.js` (232): Settings as it opens (2027-01-01, docs/design/settings-page.md, section 7), as the app's (src/gui/pages/settings/front.rs, Main items: facts, standing, draw, arc, drawFront, show, toTop, showFromAddress (+1 more).
 - `settings-privacy.js` (262): ── settings-privacy.js ─────────────────────────────────────────────────── Main items: createPrivacySection, mountInBrowser.
