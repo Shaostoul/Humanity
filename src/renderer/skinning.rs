@@ -104,6 +104,8 @@ pub struct SkinnedBody {
     /// The room behind the body's own vertices and indices for the clothes sewn for it
     /// (`renderer::skin_wardrobe`); None for a person's own mesh.
     pub(super) room: Option<Room>,
+    /// Its simpler figures and its clothes' (renderer/simpler_figures.rs); None for a person's own mesh.
+    pub(super) simpler: Option<super::simpler_figures::Simpler>,
     /// The VS path's group 1 for this body: the identity object uniform, the palette, its morphs.
     vs_bind: wgpu::BindGroup,
     /// The body in the blocks the bounced light walks through, each spot on its joint (renderer/room_blocks.rs).
@@ -161,8 +163,16 @@ pub(super) struct Drawn<'a> {
 }
 
 impl SkinnedBody {
-    /// Its region `region`: one of its own, or one of its wardrobe's (from `WARDROBE_REGION` on).
-    fn drawn(&self, region: usize) -> Option<Drawn<'_>> {
+    /// Its region `region`: one of its own, or one of its wardrobe's (from `WARDROBE_REGION` on), in the figure `simpler` (0: the whole one).
+    fn drawn(&self, region: usize, simpler: usize) -> Option<Drawn<'_>> {
+        let mut whole = self.whole(region)?;
+        if let Some(range) = self.simpler.as_ref().filter(|_| simpler > 0).and_then(|s| s.range(region, simpler)) {
+            (whole.first, whole.count) = range;
+        }
+        Some(whole)
+    }
+
+    fn whole(&self, region: usize) -> Option<Drawn<'_>> {
         match region.checked_sub(WARDROBE_REGION) {
             None => self.regions.get(region).map(|(indices, first, count)| Drawn { indices, first: *first, count: *count, base_vertex: self.base_vertex, vertex_base: self.base_vertex, vertex_count: self.vertex_count }),
             Some(k) => {
@@ -180,6 +190,8 @@ struct MiddleDraw {
     region: usize,
     material: usize,
     model_index: u32,
+    /// Which figure of it: 0 the whole one (renderer/simpler_figures.rs).
+    simpler: usize,
 }
 
 /// The VS PSO and what it was built for, with its two shadow twins (2026-11-10, the shadow atlas:
@@ -208,6 +220,8 @@ const BODY_BOUNDS: [f32; 4] = [
 /// Everything the skinned path keeps on the renderer.
 pub struct Skinning {
     pub(super) bodies: Vec<SkinnedBody>,
+    /// Who makes the simpler figures (renderer/simpler_figures.rs).
+    pub(super) thinning: super::simpler_figures::Thinning,
     compute: wgpu::ComputePipeline,
     compute_layout: wgpu::BindGroupLayout,
     palette: wgpu::Buffer,
@@ -342,8 +356,9 @@ impl Renderer {
     /// own mesh goes to the own-mesh pool instead (`skin_own_place`). The pool's handles come after
     /// the shared bodies, so registering one lets the pool go (the engine plans it again on the
     /// next frame that draws bodies; a body is registered only when the library is read). `room` is how
-    /// many vertices and indices of clothes it has room for (`renderer::skin_wardrobe`).
-    pub fn skin_register_body(&mut self, model: &SkinnedModelData, room: (usize, usize)) -> usize {
+    /// many vertices and indices of clothes it has room for (`renderer::skin_wardrobe`), `simpler_m` how far each of its simpler figures
+    /// may lie from the whole one, metres (renderer/simpler_figures.rs; 0: none).
+    pub fn skin_register_body(&mut self, model: &SkinnedModelData, room: (usize, usize), simpler_m: [f32; super::simpler_figures::LEVELS]) -> usize {
         if self.skinning.is_none() {
             self.skinning = Some(Box::new(Skinning::new(self)));
         }
@@ -355,7 +370,16 @@ impl Renderer {
         let sk = self.skinning.as_mut().expect("made above");
         sk.bodies.push(body);
         sk.slots.push(Vec::new());
-        sk.bodies.len() - 1
+        sk.thinning.off_m = simpler_m;
+        let id = sk.bodies.len() - 1;
+        let all: Vec<SkinnedVertex> = model.primitives.iter().flat_map(|p| p.vertices.iter().copied()).collect();
+        self.simpler_points(id, 0, super::simpler_figures::points_of(&all));
+        let mut base = 0u32;
+        for (region, prim) in model.primitives.iter().enumerate() {
+            self.simpler_ask(id, region, 0, &prim.indices.iter().map(|i| i + base).collect::<Vec<u32>>());
+            base += prim.vertices.len() as u32;
+        }
+        id
     }
 
     /// Release a person's own body (they left, or stayed out of the near tier long enough, or gave
@@ -430,7 +454,7 @@ impl Renderer {
                 mapped_at_creation: false,
             });
             let bind = Skinning::compute_bind_group(&self.device, &sk.compute_layout, (&sk.palette, &sk.prev_palette), &sources, (&outputs, &prev_outputs), &params, &zero_morphs);
-            sk.bodies.push(SkinnedBody { vertices: sources.clone(), base_vertex: 0, vertex_count: 0, joint_count: 0, regions: Vec::new(), morphs: zero_morphs.clone(), room: None, vs_bind, spots: Vec::new() });
+            sk.bodies.push(SkinnedBody { vertices: sources.clone(), base_vertex: 0, vertex_count: 0, joint_count: 0, regions: Vec::new(), morphs: zero_morphs.clone(), room: None, simpler: None, vs_bind, spots: Vec::new() });
             sk.slots.push(vec![NearSlot { params, bind, out: outputs.clone(), prev: prev_outputs.clone(), meshes: Vec::new(), regions: 0 }]);
         }
         // The shared bodies' near places for a full near tier.
@@ -637,7 +661,9 @@ impl Renderer {
             self.queue.write_buffer(&made, 0, contents);
             made
         };
-        let ib = filled("Skinned Body Indices", bytemuck::cast_slice(&indices), room.1 * 4, wgpu::BufferUsages::INDEX);
+        // Behind them as much again by half for the simpler figures of it all (renderer/simpler_figures.rs).
+        let whole = indices.len() + room.1;
+        let ib = filled("Skinned Body Indices", bytemuck::cast_slice(&indices), (room.1 + whole / 2) * 4, wgpu::BufferUsages::INDEX);
         let regions: Vec<(wgpu::Buffer, u32, u32)> = ranges.into_iter().map(|(first, count)| (ib.clone(), first, count)).collect();
         // A storage binding may not be empty.
         if vertices.is_empty() {
@@ -646,10 +672,11 @@ impl Renderer {
         let vb = filled("Skinned Body Vertices", bytemuck::cast_slice(&vertices), room.0 * SkinnedVertex::BYTES, wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::STORAGE);
         let (deltas, targets) = (morph_deltas(model), morph_targets(model));
         let morphs = filled("Skinned Body Morph Targets", bytemuck::cast_slice(&deltas), room.0 * targets * MORPH_DELTA_BYTES, wgpu::BufferUsages::STORAGE);
-        let sk = self.skinning.as_ref().expect("made by the caller");
+        let sk = self.skinning.as_mut().expect("made by the caller");
+        let simpler = super::simpler_figures::Simpler::new(whole as u32, (whole + whole / 2) as u32, sk.thinning.round());
         let vs_bind = Skinning::vs_bind_group(&self.device, &sk.vs_layout, &sk.vs_object, &sk.palette, &sk.prev_palette, &morphs);
         let room = Room::new((vertices.len(), room.0), (indices.len(), room.1), targets);
-        SkinnedBody { vertices: vb, base_vertex: 0, vertex_count: vertices.len() as u32, joint_count: model.joints.len() as u32, regions, morphs, room: Some(room), vs_bind, spots: super::room_blocks::person_shape(model) }
+        SkinnedBody { vertices: vb, base_vertex: 0, vertex_count: vertices.len() as u32, joint_count: model.joints.len() as u32, regions, morphs, room: Some(room), simpler: Some(simpler), vs_bind, spots: super::room_blocks::person_shape(model) }
     }
 
     /// Forget every body, near place and the own-mesh pool (a reload of the character data). The
@@ -699,6 +726,7 @@ impl Renderer {
         }
         // The eye-only meshes are this frame's too (renderer/mirror.rs).
         self.mirror.eye_only.clear();
+        self.simpler_take_in();
     }
 
     /// Append one body's matrices to this frame's palette: its model matrix's rows, its morph block
@@ -789,10 +817,11 @@ impl Renderer {
         matches!(sk.vs_pso.ready(), Some(p) if p.format == format)
     }
 
-    /// Queue one region of a middle body, its own or its wardrobe's (call `skin_middle_ready` first).
-    pub fn skin_middle(&mut self, body: usize, region: usize, material: usize, model_index: u32) {
+    /// Queue one region of a middle body, its own or its wardrobe's (call `skin_middle_ready` first), in the figure `simpler` (0: the
+    /// whole one; renderer/simpler_figures.rs).
+    pub fn skin_middle(&mut self, body: usize, region: usize, material: usize, model_index: u32, simpler: usize) {
         if let Some(sk) = self.skinning.as_mut() {
-            sk.middle.push(MiddleDraw { body, region, material, model_index });
+            sk.middle.push(MiddleDraw { body, region, material, model_index, simpler });
         }
     }
 
@@ -802,7 +831,7 @@ impl Renderer {
     /// `shadow_casters_wanted()` (the palette rows cost a body's worth otherwise).
     pub fn skin_shadow_only(&mut self, body: usize, region: usize, material: usize, model_index: u32) {
         if let Some(sk) = self.skinning.as_mut() {
-            sk.shadow_only.push(MiddleDraw { body, region, material, model_index });
+            sk.shadow_only.push(MiddleDraw { body, region, material, model_index, simpler: 0 });
         }
     }
 
@@ -813,7 +842,7 @@ impl Renderer {
     /// view or a shadow map. Call only while a mirror reflects (`engine::mirrors::wants_my_body`).
     pub fn skin_mirror_twin(&mut self, body: usize, region: usize, material: usize, model_index: u32) {
         if let Some(sk) = self.skinning.as_mut() {
-            sk.mirror_twins.push(MiddleDraw { body, region, material, model_index });
+            sk.mirror_twins.push(MiddleDraw { body, region, material, model_index, simpler: 0 });
         }
     }
 
@@ -896,7 +925,7 @@ impl Renderer {
 
     /// Draw the queued middle bodies into a scene pass whose group 0 is already bound. Called by
     /// `render_scene_onto` after the opaque list.
-    pub(super) fn draw_skinned_middle(&self, pass: &mut wgpu::RenderPass<'_>) {
+    pub(super) fn draw_skinned_middle(&self, pass: &mut wgpu::RenderPass<'_>, seen: &super::in_view::InView) {
         // A room's picture leaves the people out (renderer/room_capture.rs).
         if self.reflect.rooms.drawing {
             return;
@@ -915,8 +944,12 @@ impl Renderer {
         let mut bound_material = usize::MAX;
         let mut bound_body = usize::MAX;
         for d in sk.middle.iter().chain(twins.iter()) {
+            // Not whoever is out of this view, by the ball their shadow is asked with.
+            if !shadow_sphere(&sk.staging, d.model_index).is_none_or(|(centre, radius)| seen.has_ball(centre, radius)) {
+                continue;
+            }
             let Some(body) = sk.bodies.get(d.body) else { continue };
-            let Some(r) = body.drawn(d.region) else { continue };
+            let Some(r) = body.drawn(d.region, d.simpler) else { continue };
             let Some(material) = self.materials.get(d.material) else { continue };
             if bound_material != d.material {
                 bound_material = d.material;
@@ -963,7 +996,7 @@ impl Renderer {
                     continue;
                 }
                 let Some(body) = sk.bodies.get(d.body) else { continue };
-                let Some(r) = body.drawn(d.region) else { continue };
+                let Some(r) = body.drawn(d.region, d.simpler) else { continue };
                 let Some((centre, radius)) = shadow_sphere(&sk.staging, d.model_index) else { continue };
                 if !keep(centre, radius) {
                     continue;
@@ -1012,7 +1045,7 @@ impl Renderer {
             .enumerate()
             .filter_map(|(draw, d)| {
                 let body = sk.bodies.get(d.body)?;
-                let of = body.drawn(d.region)?;
+                let of = body.drawn(d.region, d.simpler)?;
                 let (centre, radius) = shadow_sphere(&sk.staging, d.model_index)?;
                 let r = d.model_index as usize * 3;
                 let model = rows_to_model(sk.staging.get(r..r + 3)?);
@@ -1278,6 +1311,7 @@ impl Skinning {
         });
         Skinning {
             bodies: Vec::new(),
+            thinning: super::simpler_figures::Thinning::new(),
             compute,
             compute_layout,
             palette,

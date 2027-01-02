@@ -48,7 +48,7 @@ here.
 | Tasks | Rung 1, Mine, in both apps (2026-11-02) | Later rungs | [tasks.md](design/tasks.md) |
 | Stuff | Rung 1 (2026-12-10): your things, kept encrypted on the device | Later rungs | [stuff.md](design/stuff.md) |
 | Market | Real listings, in the Directory and the Classifieds; nothing in the game is bought or sold (2026-12-24) | The federated directory of providers | [market-directory.md](design/market-directory.md) |
-| Wallet | A wallet key under its own label from the same seed, never the identity's root (since 2026-11-19); Check a coin, what the Solana blockchain says about any coin, in both apps (2026-12-23) | The phases its design lists | [wallet.md](design/wallet.md) |
+| Check a coin | What the Solana blockchain says about any coin, in both apps, on the Donate page (2026-12-23). The crypto wallet was removed on 2027-01-01 ([wallet.md](design/wallet.md)) | Launch sites other than Pump.fun | [coin-check.md](design/coin-check.md) |
 | Organisations | Rung 1 (members, roles, invitations, the directory, the audit log) and rung 2, both apps | Organisation votes (rung 6), not built | [organisations.md](design/organisations.md) |
 | Laws | The page, the data model and nested jurisdictions (v0.496); the web mirror (2026-07-01) | More content, location auto-detect | [laws.md](design/laws.md) |
 | Files | Built on both apps: one page for this computer, a server and in between (since 2026-10-19), with homes as a fifth kind of item (2026-12-25) | Tiles and Content views; sealed private files on a server | [files-page.md](design/files-page.md) |

@@ -62,7 +62,12 @@ fn the_scripts_and_the_app_agree_on_every_byte() {
         }
         paces.push((every, rows));
     }
+    let out: Vec<u64> = shown["crowded_out"].as_array().unwrap().iter().filter_map(Value::as_u64).collect();
+    let mut ids = Vec::new();
+    out.iter().for_each(|id| put_varint(&mut ids, *id));
+    paces.push((CROWDED_OUT_S, ids));
     assert_eq!(message(round_m, &paces).as_ref(), Some(&bytes), "written");
+    assert_eq!(crowded_out(&bytes), out);
     let got = Reader::default().read(&bytes, nums(&shown["me"]).try_into().unwrap());
     assert_eq!(got.len(), said.len());
     for ((got, got_every), (row, every)) in got.iter().zip(&said) {
@@ -192,4 +197,20 @@ fn standing_still_is_told_from_moving_by_everything_but_the_time() {
     assert!(!same_but_time(&MoveRow { rotation: [0.0, 0.8, 0.0, 0.6], ..a.clone() }.pack(None), &a.pack(None)), "turning on the spot is not still");
     let crouching = MoveRow { stance: Posture::from_json(Some(&json!(1))), ..a.clone() };
     assert!(!same_but_time(&crouching.pack(None), &a.pack(None)), "nor is crouching down");
+}
+
+/// Who was crowded out is said beside the rows, and neither is read for the other; a cut message says those before the cut.
+#[test]
+fn the_crowded_out_stand_beside_the_rows() {
+    let out = [5u64, 300, 70_000];
+    let mut ids = Vec::new();
+    out.iter().for_each(|id| put_varint(&mut ids, *id));
+    let bytes = message(None, &[(0.0, walking().pack(None)), (CROWDED_OUT_S, ids), (0.5, MoveRow { player_id: 9, ..walking() }.pack(None))]).unwrap();
+    assert_eq!(crowded_out(&bytes), out);
+    let rows: Vec<u64> = Reader::default().read(&bytes, walking().position).iter().map(|(r, _)| r.player_id).collect();
+    assert_eq!(rows, [12, 9]);
+    assert!(crowded_out(&[1, 2, 3]).is_empty(), "an attack's pictures");
+    let alone = message(None, &[(CROWDED_OUT_S, vec![5, 0x80])]).unwrap();
+    assert_eq!(crowded_out(&alone), [5]);
+    assert!(crowded_out(&alone[..alone.len() - 1]).is_empty());
 }

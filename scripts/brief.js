@@ -15,6 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
+const ourServers = require('./lib/servers.js');
 
 const root = path.join(__dirname, '..');
 
@@ -136,10 +137,10 @@ L.push('DELIVERY: ' + (sh('node "' + path.join(root, 'scripts', 'check-delivery.
 // remembered under (data/erased-accounts.key) is kept across restarts; "this_run_only" means
 // the file is damaged and every restart forgets every remembered erase (BUG-135 option 2,
 // review finding 7). A relay older than that field says nothing about it.
-// Both servers, from OUTSIDE (2026-11-20): public.guide was unreachable for six hours after a
+// Every server of data/admin/servers.json, from OUTSIDE (2026-11-20; the whole table: `just servers`): public.guide was unreachable for six hours after a
 // reboot started a firewall that allowed only SSH, while its relay and nginx ran fine, and
 // nothing here said so. An answer from outside is the only check that sees a closed port.
-for (const [host, ssh] of [['united-humanity.us', 'humanity-vps'], ['public.guide', 'humanity-vps2']]) {
+for (const { name: host, alias: ssh } of ourServers.asManifest(ourServers.load())) {
   const raw = sh(`curl -s --max-time 6 https://${host}/health`);
   let row;
   try {

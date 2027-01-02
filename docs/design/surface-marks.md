@@ -80,6 +80,9 @@ everything looks stunning."
 - **The town centres shine** (`shines`): from high up the streets glow unevenly, as a city does. All of the light is round the
   eight centres and along their own Main Streets, less than a third far from them, and there it differs from one stretch between
   two crossings to the next. The grass beside them does as the stones do.
+- **Only what shows is worked out** (2027-01-01). Of the stones near a spot the shader works out the light of the one that lies there, and
+  goes on to the next only where that one's edge lets it through; the average of a street's colors is asked once for a pixel. The
+  single stones had taken 3.9 ms of the card's 53 at the town square by day.
 - **Three distances, one light.** Near, each stone is drawn, never narrower than a pixel and as much dimmer. Further,
   where a square is smaller than a pixel, the pixel takes the average of its stones and a chance of being brighter or
   dimmer, less of it the more stones it holds, and none past about 100 m. Far, where a sidewalk is thinner than a pixel, the
@@ -381,6 +384,12 @@ the roads' paint were 4.7 ms before, so the layers and the lines are 2 to 4 toge
 The living lines' budget, stated before they were built: 0.5 ms of processor time and 1.0 ms of graphics time with all five in view,
 5 MB of shapes. They are in the street's measured sum above, not measured alone. Everything has a second, simpler shape for more than `fine_m` (4.5 m) away: fewer sides, a third of
 the pebbles, no veins. That took a street with all five lines from 8.9 million triangles to under 2 million, which a test holds.
+
+In a crowd on the town square they took about 3 ms of the main thread (profile of 2027-01-01, build c7fdf26758), six times the
+budget. Two thirds of it was asking where on the ring's floor each point stands, for every point of every street near, one every
+5 cm, before most of them were left out as too far off. Since then only the part of a street within reach of the eye is looked at
+(`Tracks::near_part`), and the turn of the floor's plate is worked out once for what lies on it (`NearStreet::on_plate`). Nothing is
+kept from one picture to the next. Not measured again yet.
 
 The drawings take 8 MB of video memory for good (`ART_BYTES`), written once. A pixel on a drawing reads four to sixteen dots of it.
 

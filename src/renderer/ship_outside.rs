@@ -170,15 +170,19 @@ pub fn shade_source() -> String {
     big_leaves::from_the_star(&source())
 }
 
+fn uniform(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGroupLayoutEntry {
+    wgpu::BindGroupLayoutEntry {
+        binding,
+        visibility,
+        ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
+        count: None,
+    }
+}
+
 fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout) -> Step {
     let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
         label: Some("ship_outside"),
-        entries: &[(0, wgpu::ShaderStages::VERTEX_FRAGMENT), (1, wgpu::ShaderStages::FRAGMENT)].map(|(binding, visibility)| wgpu::BindGroupLayoutEntry {
-            binding,
-            visibility,
-            ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
-            count: None,
-        }),
+        entries: &[uniform(0, wgpu::ShaderStages::VERTEX_FRAGMENT), uniform(1, wgpu::ShaderStages::FRAGMENT)],
     });
     let [told, paint] = [TOLD, PAINT].map(|size| {
         device.create_buffer(&wgpu::BufferDescriptor {

@@ -182,7 +182,7 @@ fn the_glow_is_always_the_same_and_the_opposite_one_waits_for_the_dark() {
     let module = Evaluator::parse(&shader(Some(&two(&other, "rainbow")))).expect("the part parses");
     let ev = Evaluator::new(&module);
     let up: Vec<f32> = (0..4000).map(|i| {
-        let m = mixed(dice(i, 1) * 5.0, 0.0, 0.0, path_colors::woken(dusk));
+        let m = mixed(&ev, dice(i, 1) * 5.0, 0.0, 0.0, path_colors::woken(dusk));
         let Value::Composite(dye) = ev.call("path_dye", vec![m, v2(0.0, 0.1 * (dice(i, 2) - 0.5))]).expect("path_dye runs") else { panic!("a struct") };
         dye[2].floats().unwrap()[0]
     }).collect();
@@ -265,7 +265,7 @@ fn every_street_has_its_own_colors() {
     let module = Evaluator::parse(&shader(Some(&two(&p, "rainbow")))).expect("the part parses");
     let ev = Evaluator::new(&module);
     let along = |y: f32| {
-        let Value::Composite(dye) = ev.call("path_dye", vec![mixed(y, 0.0, 0.0, 1.0), v2(0.0, 0.0)]).expect("path_dye runs") else { panic!("a struct") };
+        let Value::Composite(dye) = ev.call("path_dye", vec![mixed(&ev, y, 0.0, 0.0, 1.0), v2(0.0, 0.0)]).expect("path_dye runs") else { panic!("a struct") };
         <[f32; 3]>::try_from(dye[0].floats().unwrap()).unwrap()
     };
     let brightest = (0..100).map(|i| along(i as f32 * 0.01).into_iter().fold(0.0, f32::max)).fold(0.0, f32::max);
@@ -481,7 +481,7 @@ fn a_sidewalk_is_as_bright_from_far_off_as_from_near() {
             let at = v2((dice(i, 1) - 0.5) * 1.8, (dice(i, 2) - 0.5) * 60.0);
             let town = Value::vec(&[0.0, 0.0, 0.07, 0.95]);
             let lies = ev.call("path_share", vec![town, Value::U32(pattern), at.clone(), v2(half[0], half[1]), v2(pixel[0], pixel[1]), Value::F32(0.3), Value::F32(0.07)]).expect("path_share runs").floats().unwrap();
-            let (share, mix) = (lies[0], mixed(lies[3], lies[1], 0.07, 1.0));
+            let (share, mix) = (lies[0], mixed(&ev, lies[3], lies[1], 0.07, 1.0));
             let Value::Composite(average) = ev.call("path_average", vec![mix.clone(), Value::F32(share)]).expect("path_average runs") else { panic!("a struct") };
             let args = vec![mix, Value::F32(share), at, v2(pixel[0], 0.0), v2(0.0, pixel[1]), Value::F32(1.0), Value::Vector(vec![Value::I32(0), Value::I32(0)])];
             let Value::Composite(light) = ev.call("path_light", args).expect("path_light runs") else { panic!("a struct") };
@@ -510,8 +510,11 @@ fn two(p: &Paths, palette: &str) -> Vec<[f32; 4]> {
 
 /// The shader's PathMix for those two at the buffer's start, so far round the palette, with so many of the second color and so many
 /// strewn, when the dusk is so far on.
-fn mixed(at: f32, tone: f32, thin: f32, woken: f32) -> Value {
-    Value::Composite(vec![Value::U32(0), Value::U32(STONE_ROWS as u32), Value::F32(at), Value::F32(0.0), Value::F32(tone), Value::F32(thin), Value::F32(woken)])
+fn mixed(ev: &Evaluator, at: f32, tone: f32, thin: f32, woken: f32) -> Value {
+    let args = vec![Value::U32(0), Value::U32(STONE_ROWS as u32), Value::F32(thin), Value::F32(woken)];
+    let Value::Composite(mut m) = ev.call("path_mix", args).expect("path_mix runs") else { panic!("a struct") };
+    (m[2], m[4]) = (Value::F32(at), Value::F32(tone));
+    Value::Composite(m)
 }
 
 pub(in crate::engine) fn no_doors() -> &'static Places {
@@ -1044,11 +1047,11 @@ fn striped(deal: &Deal, kind: &[[f32; 4]], among: &Among, lux: f32, walks: &[(f3
         let lies = ev.call("path_share", args).expect("path_share runs").floats().unwrap();
         let (share, tone, thin) = (lies[0], lies[1], deal.thick.0);
         let covers = share * (kind[3][0] + (kind[3][1] - kind[3][0]) * share);
-        let [glows, day] = bright(mixed(lies[3], tone, thin, 1.0), share);
+        let [glows, day] = bright(mixed(&ev, lies[3], tone, thin, 1.0), share);
         let sent = covers * kind[3][2] * (1.0 + BED) * glows * light::LUX_PER_UNIT;
         let sand = light::luminance([kind[1][0], kind[1][1], kind[1][2]]);
         let takes = kind[2][0] * (share - thin).max(0.0);
-        let sand = sand + (bright(mixed(lies[3], tone, 0.0, 1.0), 1.0)[1] * 1.15 - sand) * takes;
+        let sand = sand + (bright(mixed(&ev, lies[3], tone, 0.0, 1.0), 1.0)[1] * 1.15 - sand) * takes;
         let stones = sent + 0.002 + of_day * (sand + (day - sand) * covers);
         // Over them the strips.
         let wide = wide.floats().unwrap();

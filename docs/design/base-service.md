@@ -469,7 +469,7 @@ field is needless nesting. 409 fields are the base service's, 412 the game's, 54
 | Profile and people (`profile`) | Base service | 41 | `profile_*` (the person's own profile, not the character), `own_profile`, privacy tiers |
 | Servers: settings, admin, relay control, host node, backups (`servers`) | Base service | 43 | `server_*`, `relay_*`, `vps_*`, `game_bans` and `game_admin_*` (issued to the server from a tool page), `system_health*` |
 | Governance, laws, civilization, donations (`governance`) | Base service | 41 | `governance_*`, `laws_*`, `civ_*`, `donate_*` |
-| Market, listings, trades, wallet (`market`) | Base service | 29 | `listing_*`, `wallet_*`, `trades`, reviews |
+| Market, listings, Check a coin (`market`) | Base service | 24 | `listing_*`, `coin_check`, reviews |
 | Tool pages (`tools`) | Base service | 55 | Tasks, Calendar, Notes, Calculator, Files, Websites, Library, How-to, the Maps page's data, Stuff, Watch (`watch_*`), Music, Testing (`qa_*`) |
 | Updates and notices (`updates`) | Base service | 3 | `updater`, the update toast, `notify` |
 | The world mirrored each frame (`world`) | Game | 76 | the block the engine writes every frame: vitals, inventory, `game_time`, `weather_*`, `power_*`, `water_*`, `air_*`, `station_*`, `time_*`, the HUD's `show_*`, the sky's downloads, the wall screens' settings |
@@ -1050,7 +1050,7 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
         service whether the text holds it.
      3. *The game asks for each signature.* `IdentityKeys` takes two forms: held (the base service,
         and the phone, which stays one program) and asked (the game). An asked one carries what is
-        public (the public key, the wallet address, the key card's keys) and sends every signature and
+        public (the public key, the key card's keys) and sends every signature and
         every opening of a private message to the base service on a connection of its own, by kind;
         the file keys of the person's stores at rest come once, by name, when the line opens. That one
         trade-off said plainly: a file key opens only files the game already shows in full, so a bad

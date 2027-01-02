@@ -427,7 +427,9 @@ Chinese, Japanese or Korean character appears, and draws each in the design of t
   `Sans/LICENSE`, unchanged), and the same words in each face's licence field. The same conditions
   as the other Noto fonts above: keep `OFL.txt` beside the font, never sell the font by itself,
   and it stays under the OFL.
-- **No Reserved Font Name** is declared, and the file is not modified.
+- **No Reserved Font Name** is declared, and the collection is not modified. A small part of it,
+  `data/fonts/noto-cjk-first/NotoSansCJK-First.otf` (4,827 letters, made by `scripts/first-letters.js`),
+  ships beside it under the same licence, with its own copy of `OFL.txt`.
 - **The research, quoted and dated:** `docs/reference/findings/2026-12-13-noto-sans-cjk.md`.
 
 ## The word lists that wrap Thai, Lao, Khmer and Burmese (Unicode-3.0, and two BSD-style notices)

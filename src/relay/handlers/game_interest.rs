@@ -95,7 +95,7 @@ impl GameEntity {
     /// What the crowd's beats read of this one. Of a player, more than everybody is told: names_shown.rs `person_seen` says
     /// what of it a viewer is.
     fn card(&self) -> Arc<Card> {
-        let of_player = || ["name", "is", "appearance"].iter().filter_map(|k| Some((k.to_string(), self.components.get(*k)?.clone()))).collect();
+        let of_player = || ["name", "is", "visitor", "appearance"].iter().filter_map(|k| Some((k.to_string(), self.components.get(*k)?.clone()))).collect();
         let components = if self.entity_type == "player" { serde_json::Value::Object(of_player()) } else { anybody_told(self) };
         Arc::new(Card { kind: self.entity_type.clone(), components })
     }
@@ -180,9 +180,10 @@ impl GameWorld {
 }
 
 /// `game_view_again {drawn}`: `who`'s connection missed messages, and these are the people and crew they draw. The next beat
-/// sends them what is not so.
+/// sends them what is not so, and their next check names the building pieces they should hold (shared_build.rs `send_checks`).
 pub fn view_again(state: &RelayState, who: &KeyId, asked: &serde_json::Value) {
     let (Some(drawn), Some(w)) = (asked["drawn"].as_array(), state.game_world.crowd.walker(who)) else { return };
+    w.now().missed = true;
     w.draws(drawn.iter().take(DRAWN_MOST).filter_map(|id| id.as_u64()), AGAIN_AFTER);
 }
 

@@ -161,10 +161,10 @@ test("only an APK signed with the project's key goes on a release", () => {
 // The phone's files: the release's, less what only the 3D world reads, and never the app's own
 // words or theme left out. Broken by adding data/i18n/ to WORLD: "data/i18n/en.json is not in".
 test("the phone app carries the pages' files and not the 3D world's", () => {
-  const files = release.firstFiles(ROOT);
+  const files = release.phoneFiles(ROOT);
   const all = release.releaseFiles(ROOT);
   assert.ok(files.length > 0 && files.length < all.length, "the phone list is empty or the whole release");
-  for (const rel of ["data/i18n/en.json", "data/gui/theme.ron", "data/gui/navigation.json"]) {
+  for (const rel of ["data/i18n/en.json", "data/gui/theme.ron", "data/gui/navigation.json", "data/fonts/noto-cjk/NotoSansCJK-Regular.ttc"]) {
     if (all.includes(rel)) assert.ok(files.includes(rel), `${rel} is not in the phone's files`);
   }
   // What the Colony page reads for a planet colony: the planet file each colony names (Earth's card).
@@ -178,5 +178,5 @@ test("the phone app carries the pages' files and not the 3D world's", () => {
     assert.ok(!rel.startsWith("assets/models/") && !rel.startsWith("assets/textures/") && !planetMap, `${rel} is the 3D world's`);
     assert.ok(!rel.split("/").includes(".."), `${rel} leaves the folder`);
   }
-  assert.ok(read("android/build-apk.sh").includes("release-files.js --first-list"), "build-apk.sh does not package the phone list");
+  assert.ok(read("android/build-apk.sh").includes("release-files.js --phone-list"), "build-apk.sh does not package the phone list");
 });

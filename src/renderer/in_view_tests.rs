@@ -228,11 +228,27 @@ fn what_is_not_certain_is_drawn() {
     }
 }
 
+/// SOMEBODY BEHIND THE EYE IS NOT DRAWN, and somebody whose hand alone may reach into the picture is: whoever stands past the nearest is asked
+/// by the ball their shadow is asked with (renderer/skinning.rs). Until 2027-01-01 a whole crowd behind the eye was worked out for nothing.
+#[test]
+fn a_person_behind_the_eye_is_not_drawn_and_one_at_the_edge_is() {
+    let at = |x: f32, z: f32| Vec3::new(x, 0.9, z);
+    let view = glam::camera::rh::proj::directx::perspective_infinite_reverse(1.0, 16.0 / 9.0, 0.05) * glam::camera::rh::view::look_at_mat4(Vec3::Y * 1.7, at(0.0, -10.0), Vec3::Y);
+    let seen = InView(Some((Vec::new(), sides(view))));
+    let r = local_shadows::BODY_RADIUS_M;
+    assert!(seen.has_ball(at(0.0, -10.0), r) && seen.has_ball(at(0.0, 1.0), r), "before the eye, and a step behind it, whose arm may reach past it");
+    assert!(!seen.has_ball(at(0.0, 10.0), r) && !seen.has_ball(at(60.0, -10.0), r), "behind the eye, and far to the side");
+    // The picture's right edge, 10 m ahead: half its height is tan(0.5) of that, its width 16 to 9 as much.
+    let edge = 0.5_f32.tan() * 10.0 * 16.0 / 9.0;
+    assert!(seen.has_ball(at(edge + 1.5, -10.0), r), "a metre and a half past the edge");
+    assert!(InView(None).has_ball(at(0.0, 10.0), r), "with the switch on, everybody");
+}
+
 /// The switch: with it on, every object of a list is drawn, in a list of any length.
 #[test]
 fn a_view_that_was_not_asked_about_draws_everything() {
     let all = InView(None);
-    let some = InView(Some(vec![true, false]));
+    let some = InView(Some((vec![true, false], [Vec4::ZERO; 6])));
     assert!((0..5).all(|i| all.has(i)));
     assert_eq!([some.has(0), some.has(1), some.has(2)], [true, false, true], "past the end of its answers it draws");
 }

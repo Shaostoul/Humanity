@@ -905,6 +905,10 @@ const SHADOW_SOFT_TURNED: u32 = 8u;
 // be and still blur in full, metres.
 const SHADOW_STRIP_SLOPE: f32 = 0.05;
 const SHADOW_STRIP_HIGH_M: f32 = 8.0;
+// ON A WALL NEARLY ALONG THE LIGHT (2027-01-01) a dot of the map is drawn out long: the chin's shadow on a white coat under a high
+// Sun had teeth 1 cm deep, the steps of a map of 1.6 mm a dot. There the least blur is wider, up to this many dots, so the steps run
+// into each other. A wall that looks at the light keeps its sharp edge, and no more places are asked than before.
+const SHADOW_STEEP_DOTS: f32 = 2.5;
 fn shadow_soft(base: u32, uv: vec2<f32>, ndc: vec3<f32>, lo: vec2<f32>, hi: vec2<f32>, n: vec3<f32>, at: vec3<f32>, spread: f32) -> f32 {
     let rect = shadow_table[base + 4u];
     let info = shadow_table[base + 5u];
@@ -916,13 +920,15 @@ fn shadow_soft(base: u32, uv: vec2<f32>, ndc: vec3<f32>, lo: vec2<f32>, hi: vec2
         dot(n, vec3<f32>(shadow_table[base].y, shadow_table[base + 1u].y, shadow_table[base + 2u].y)));
     var tilt = vec2<f32>(0.0);
     var look = 0.0;
+    var facing = 1.0;
     if (info.w < 0.0) {
-        let facing = row6.w * dot(n, vec3<f32>(shadow_table[base].z, shadow_table[base + 1u].z, shadow_table[base + 2u].z));
+        facing = row6.w * dot(n, vec3<f32>(shadow_table[base].z, shadow_table[base + 1u].z, shadow_table[base + 2u].z));
         tilt = -way / (row6.w * select(min(facing, -0.05), max(facing, 0.05), facing > 0.0));
         look = spread * ndc.z;
     } else {
         let deep = row6.x / (row6.x - SHADOW_NEAR_M);
         let off = dot(n, at - info.xyz);
+        facing = off / max(distance(at, info.xyz), 0.02);
         tilt = -way * deep * SHADOW_NEAR_M / select(min(off, -0.02), max(off, 0.02), off > 0.0);
         // What hangs nearer the lamp than a third of the way is looked for no wider than what hangs there.
         look = spread * (deep - ndc.z) * 2.0;
@@ -934,8 +940,9 @@ fn shadow_soft(base: u32, uv: vec2<f32>, ndc: vec3<f32>, lo: vec2<f32>, hi: vec2
     if (strip) {
         widest = min(rect.z / SHADOW_SOFT_SHARE, spread * SHADOW_STRIP_HIGH_M / row6.w);
     }
-    let most = max(widest * select(0.4, 1.0, turned), rect.w);
-    look = clamp(look, rect.w, most);
+    let least = rect.w * clamp(0.5 / max(abs(facing), 0.05), 1.0, SHADOW_STEEP_DOTS);
+    let most = max(widest * select(0.4, 1.0, turned), least);
+    look = clamp(look, least, most);
     let first = select(vec2<f32>(1.0, 0.0), g_soft_turn, turned);
     // A Vogel disk, each place a golden angle on from the last.
     let taps = select(u32(shadow_table[0].w), SHADOW_SOFT_TURNED, turned);
@@ -955,7 +962,7 @@ fn shadow_soft(base: u32, uv: vec2<f32>, ndc: vec3<f32>, lo: vec2<f32>, hi: vec2
     if (found < 0.5) {
         return 1.0;
     }
-    let wide = clamp(spread * ahead / found, rect.w, most);
+    let wide = clamp(spread * ahead / found, least, most);
     if (found > f32(taps) - 0.5 && wide <= look) {
         return 0.0;
     }

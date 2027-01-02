@@ -1595,6 +1595,7 @@ impl Updater {
         let (manifest, sig, list) = (on_host(MANIFEST_NAME), on_host(MANIFEST_SIG_NAME), files.data_manifest_url.clone().unwrap_or_default());
         let rules = choices::large_download();
         Some(world_files::Job {
+            first: rules.first_to_come.clone(),
             packages: world_urls(&tag, whole, &on_host(whole), self.world.tries()),
             signed_list: Box::new(move || signed_list(&tag, &manifest, &sig, &list, &humanity_protocol::release_signature::embedded_pubkeys())),
             metered: crate::gui::new_packs::metered,

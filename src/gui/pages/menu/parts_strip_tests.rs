@@ -87,7 +87,6 @@ fn the_operators_folds_lose_no_page() {
         ("library", vec!["library", "how_to"]),
         ("apps", vec!["apps", "calculator", "music", "websites"]),
         ("tasks", vec!["tasks", "calendar", "notes"]),
-        ("profile", vec!["profile", "wallet"]),
         ("dev", vec!["dev", "ai", "claude", "journal", "performance", "planet_tuner", "testing"]),
         ("relay_control", vec!["relay_control", "server_settings"]),
         ("humanity", vec!["humanity", "mission"]),

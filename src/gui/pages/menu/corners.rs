@@ -4,7 +4,7 @@
 //! would stay consistent for what they're for. Instead of squares we could have the buttons at right
 //! angles at the corners icon in the very corner".
 //!
-//! `[◤ Life] /2026:12:22:14:03:09/ [Back][Forward] /Profile/Wallet/   \bell\EN\100%\WIP\ [System ◥]`
+//! `[◤ Life] /2026:12:22:14:03:09/ [Back][Forward] /Library/How-to/  \bell\EN\100%\WIP\ [System ◥]`
 //! `[icons ]                    (the page)                      [icons  ]`
 //! `[◣ Play] \door\                                             [Chat ◢]`
 //!

@@ -76,8 +76,7 @@ Never translate from a branch: only English that is on main.
   translation. Beside its words it keeps `made_from`, a fingerprint of the English each line came from.
   When the English changes, the line is outdated and both apps show English until it is done again.
   Only the tool writes fingerprints, so lines go in through `merge` or `set`, never by typing.
-- **The longer texts** (help, how-tos, dictionary, guides, names of items, plants and recipes, laws,
-  the wallet guide): the English stays in its own data file, the translation is `data/i18n/<code>/`
+- **The longer texts** (help, how-tos, dictionary, guides, names of items, plants and recipes, laws): the English stays in its own data file, the translation is `data/i18n/<code>/`
   with the same path and `.json` behind it (a guide stays `.md`). `data/i18n/translating/texts.json`
   lists all of them. The tool sees them with `--texts all`, or `--texts "<name>"` for one kind.
 - **What steers a translator**, in `data/i18n/translating/`: `<code>-terms.json` (rules, voice, words,

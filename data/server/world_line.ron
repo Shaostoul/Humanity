@@ -6,10 +6,20 @@
 //
 // Chat, the website and playing in your own world are never in this line: it is only for the world everybody shares.
 (
-    // WHO MAY ENTER THE SHARED WORLD. true: verified people only, and moderators, admins and the owner; you give somebody the badge
-    // in Server Settings > Members (the button "Verify"). false: everybody with an account here, for a server you host for friends. Whoever
-    // loses the badge while inside leaves within ten seconds. The chat and the website are open as before either way.
-    verified_only: true,
+    // WHO MAY ENTER THE SHARED WORLD, one of four words:
+    //   "verified"   people you checked, and moderators, admins and you. You give somebody the badge in Server Settings > Members (the
+    //                button "Verify").
+    //   "visitors"   everybody. Whoever has no badge is a visitor: they walk, look, ride and see everybody. They can't have a home,
+    //                build, put down or pick up things, or take from the ship's stores (src/relay/visitors.rs has the whole list).
+    //   "everybody"  everybody, as people who live here: for a server you host for friends.
+    //   "nobody"     nobody but moderators, admins and you: closed for now.
+    // A change reaches whoever is inside within ten seconds. The chat and the website are open as before in all four.
+    who: verified,
+
+    // VISITORS. The most of the places in the world, percent, that they may hold together: the rest stays free for whoever lives here,
+    // who also stands before every visitor in line. And how long a visitor stays out whom a moderator sent out, minutes.
+    visitors_share_percent: 80,
+    sent_out_minutes: 60,
 
     // Whoever is not verified can ask to be let in, on the Game page of the app and the website: they say where they found this
     // server, and you find name and answer in Server Settings > Waiting line, with "Mark verified" beside each.

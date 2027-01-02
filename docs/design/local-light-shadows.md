@@ -915,6 +915,9 @@ cut out of paper, and the leaves of a tree 10 m up drew hard lines on the grass.
 
 - 16 looks round the place find what stands nearer the light. None: lit. Otherwise their mean distance says how wide
   the lamp's edge is seen past them, and 16 comparisons over a disk that wide say how much light is left.
+- **No teeth on a wall nearly along the light** (2027-01-01). There a dot of the map is drawn out long, and the chin's shadow on a
+  white coat under a high Sun had teeth 1 cm deep. The least blur, one dot elsewhere, grows there to 2.5 dots
+  (`SHADOW_STEEP_DOTS`), with no more looks than before.
 - **One number per view.** In a map from a lamp the blur is radius x (1 / blocker - 1 / receiver), and what the map
   stores is 1 - near / distance, so the blur is a plain multiple of the difference of two stored depths. The Sun's map
   stores metres, so it is there too. `local_shadows::spread` works the multiple out and the table carries it in a place
