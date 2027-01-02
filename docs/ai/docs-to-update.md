@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, the crypto wallet is gone; "Check a coin" is on the Donate page (branch claude/no-wallet, docs/design/wallet.md)
+- There is no Wallet page, no Wallet guide and no Wallet part in Settings, in the app or on the website. "Check a coin" is a bar under the Money part of
+  the Donate page. Whoever has coins in an old wallet gets its key with `node scripts/wallet-key-out.js`.
+- Done in the same change: the help topics, the dictionary, the how-to on the recovery phrase, FEATURES, PAGES, STATUS, OVERVIEW, the README, SELF-HOSTING,
+  the privacy page, the getting-started guide.
+- Out of date: older plans that list Wallet in a menu (`docs/design/navigation.md`, `navigation-redesign.md`), and pictures that show it beside Profile.
+
 ### 2027-01-01, what anybody can do right away, said before the download (branch claude/before-you-download)
 - The front page, the Download page and the Game page, on the website and in the app, say that with the desktop app you can play in your own world, chat and
   use every tool right away, and that the shared world opens with a small group first, with a link "How to ask to be let in". On the website's Game page
