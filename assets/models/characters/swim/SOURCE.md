@@ -12,10 +12,10 @@ cut from: MakeHuman's base mesh, CC0 (`../makehuman/SOURCE.md` has the record an
 
 `node scripts/gen-swimwear.js --check` compares the files with these when the sources are not on the machine.
 
-- `assets/models/characters/swim/swimsuit.bin` `a4a98453ab9b38822b048811dddb8b1effdad941747cdfcd3a0fedae3175d675`
-- `assets/models/characters/swim/swimsuit.dds` `f05ec2a05e3fd5cdedae6c1152dfca8a34ea66c23f9b9e435030ae78dd2accf9`
-- `assets/models/characters/swim/swimsuit.plan.ron` `36df9548f1d52b785557e401f570876a9c98fd00a51af646476007fd165a7d08`
-- `assets/models/characters/swim/swim_shorts.bin` `c6ce9799b1f319c078ae6daa6abb9bfa87308569e16a2dfcb040692df49a2bc0`
-- `assets/models/characters/swim/swim_shorts.dds` `7b4e164bc101699ab552d7c41f4929a8e737a023f7dda965be6c94f016f38ed0`
-- `assets/models/characters/swim/swim_shorts.plan.ron` `092547e8ae235ff0a657ad74b74b76646ded4373bec86af34eab7f2c764e64fb`
+- `assets/models/characters/swim/swimsuit.bin` `b27314d16c29665039f2ffeeeb7dede610d2cf38628ae558e7032d46075f0caf`
+- `assets/models/characters/swim/swimsuit.dds` `3a6c14820b4a5112f7129d0f35e35b2e8c7b23dd16541d5f2e79847080e18808`
+- `assets/models/characters/swim/swimsuit.plan.ron` `9845f626608dbb7bb3276a26d867643842c417c5d59f06c27f5b02a948f70321`
+- `assets/models/characters/swim/swim_shorts.bin` `84bfdd48206cfc69ed662647f2e709b1e214df76ff9912ddb47fc2f46472f2c4`
+- `assets/models/characters/swim/swim_shorts.dds` `356ea4fbdeb90fcecd9388fe3309d27907f0d3104e3a344314e83345ab14045b`
+- `assets/models/characters/swim/swim_shorts.plan.ron` `044b587c5c4b2a3399820af8fd0d88e7ca8e6e12d117859266e51532861cc8f9`
 - `data/characters/swimwear.ron` `0eaa278d3c95676b6f3f1c1fe1e66ff9ba667d8015d4abcf573ef69e4ed72d86`

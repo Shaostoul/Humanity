@@ -419,8 +419,8 @@ A body is judged in them.
   point of the cloth is a fixed blend of those points, the one that gives its place on that smooth surface, then 1.6 mm out. No slider
   and no better base body needs it made again.
 - **The cut is a formula** (`CUT`: above 0 is cloth, 0 its hem), and the cloth is cut along it, so a hem is a line and not steps of faces.
-- **The skin ends 2.5 mm inside the hem,** and covers no region whole. A region that is covered whole is drawn as made, not finer, and his
-  chest above his shorts would be. The file lists the points whose faces all lie that far in (`hidden`), and for the faces a line 2.5 mm
+- **The skin ends 1.5 mm inside the hem,** and covers no region whole. A region that is covered whole is drawn as made, not finer, and his
+  chest above his shorts would be. The file lists the points whose faces all lie that far in (`hidden`), and for the faces a line 1.5 mm
   inside the hem crosses how far in their corners lie (`under`): `look.rs` cuts the skin along that line once it is as fine as it
   gets. Left out by whole faces only, skin reached 2 cm in, and between the legs of somebody who crouched, sat or climbed it stood before
   the cloth (2027-01-01). What is left of it lies 9 mm under the cloth (`TUCKED`).
