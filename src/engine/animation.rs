@@ -2810,8 +2810,8 @@ pub(crate) fn draw_people(
         let gui = &mut state.gui_state.player;
         if std::mem::take(&mut gui.characters.patterns_asked) {
             let body = lib.bodies.iter().find(|b| b.choice == gui.appearance.body_type).map_or("", |b| b.like.as_str());
-            if let Some(there_are) = rt.worn_patterns.choices(&data_dir, look, body) {
-                gui.characters.patterns = std::sync::Arc::new(there_are);
+            if let Some(there_are) = rt.worn_patterns.choices(&data_dir, look, body, &gui.characters.patterns_worn) {
+                gui.characters.patterns = there_are;
             }
         }
         let at_first = humanity_core::patterns::Worn::default();

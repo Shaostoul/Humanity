@@ -1,6 +1,6 @@
 //! WHAT SWIMWEAR IS MADE OF, in Edit look (2027-01-01, docs/design/bodies-from-bones.md, "Patterns on cloth"; the operator: "That way it's not
-//! all just simple colors. Simply colors + complex"). Its colors, a picture of each pattern of data/patterns/ that cloth can be made of, how large
-//! and how far turned it is, and a button that picks for you. The pictures are painted by the engine (engine/worn_patterns.rs).
+//! all just simple colors. Simply colors + complex"). A picture of each pattern of data/patterns/ that cloth can be made of, as one would wear it,
+//! a button that picks for you, and under them its colors, how large and how far turned it is. The pictures are painted by the engine (engine/worn_patterns.rs).
 
 use egui::{Color32, RichText, Sense, Stroke, Vec2};
 use humanity_animation::dyes;
@@ -14,7 +14,7 @@ use crate::gui::widgets::{self, Hint};
 use crate::gui::GuiState;
 
 /// A picture's side, points.
-const TILE: f32 = 48.0;
+const TILE: f32 = 44.0;
 
 pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let look = &state.player.appearance;
@@ -26,10 +26,33 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     state.player.characters.patterns_asked = true;
     let there_are = state.player.characters.patterns.clone();
     let mine = there_are.iter().find(|c| c.name == worn.pattern);
+    // (As it is worn now, so that going back to it brings all of it back.)
+    let as_worn = &mut state.player.characters.patterns_worn;
+    if as_worn.get(&worn.pattern) != Some(&worn) {
+        as_worn.insert(worn.pattern.clone(), worn.clone());
+    }
+    let as_worn = as_worn.clone();
+    // Another pattern, which the rows under the pictures have from the next frame on: until then they are the old one's.
+    let mut other = None;
 
     ui.add_space(theme.spacing_sm);
-    ui.horizontal_wrapped(|ui| {
+    ui.horizontal(|ui| {
         ui.label(RichText::new(t("characters.swim")).color(theme.text_secondary())).hint("characters.swim_hint");
+        ui.label(RichText::new(name(&worn.pattern)).color(theme.text_muted()));
+    });
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = Vec2::splat(theme.spacing_xs);
+        for choice in there_are.iter() {
+            if tile(ui, theme, choice, choice.name == worn.pattern) && choice.name != worn.pattern {
+                other = Some(taken(&as_worn, choice));
+            }
+        }
+        if widgets::Button::secondary(t("characters.surprise")).hint("characters.surprise_hint").show(ui, theme) {
+            let skin = state.player.appearance.skin_tone;
+            other = surprise(&there_are, skin, &mut rand::random::<f32>);
+        }
+    });
+    ui.horizontal_wrapped(|ui| {
         for (n, own) in mine.map_or(&[][..], |c| &c.colors[..]).iter().enumerate() {
             let mut color = bytes(worn.colors.get(n).unwrap_or(own));
             if ui.color_edit_button_srgb(&mut color).hint("characters.swim_color_hint").changed() {
@@ -41,15 +64,6 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 worn.colors[n] = format!("#{:02x}{:02x}{:02x}", color[0], color[1], color[2]);
             }
         }
-        ui.label(RichText::new(name(&worn.pattern)).color(theme.text_muted()));
-    });
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = Vec2::splat(theme.spacing_xs);
-        for choice in there_are.iter() {
-            if tile(ui, theme, choice, choice.name == worn.pattern) && choice.name != worn.pattern {
-                worn = Worn { pattern: choice.name.clone(), number: worn.number, ..Worn::default() };
-            }
-        }
     });
     if mine.is_some_and(|c| c.repeats) {
         let (least, most) = Worn::SIZES;
@@ -57,14 +71,16 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let (left, right) = Worn::TURNS;
         rows::slider(ui, theme, t("characters.swim_turn"), "characters.swim_turn_hint", ("", ""), &mut worn.turn, left..=right, (0.0, 1.0, "°"));
     }
-    if widgets::Button::secondary(t("characters.surprise")).hint("characters.surprise_hint").show(ui, theme) {
-        let skin = state.player.appearance.skin_tone;
-        worn = surprise(&there_are, skin, &mut rand::random::<f32>).unwrap_or(worn);
-    }
+    let worn = other.unwrap_or(worn);
     if worn != state.player.appearance.swim {
         state.player.appearance.swim = worn;
         state.player.appearance_dirty = true;
     }
+}
+
+/// What whoever clicks this picture wears: as they wore it last, or what it shows.
+fn taken(as_worn: &std::collections::BTreeMap<String, Worn>, choice: &PatternChoice) -> Worn {
+    as_worn.get(&choice.name).unwrap_or(&choice.shown).clone()
 }
 
 fn bytes(color: &str) -> [u8; 3] {
@@ -154,7 +170,7 @@ mod tests {
     /// clear of a light and of a dark skin.
     #[test]
     fn a_surprise_can_be_worn() {
-        let choice = |name: &str, colors: usize, repeats: bool| PatternChoice { name: name.into(), colors: vec!["#123456".into(); colors], repeats, picture: Default::default() };
+        let choice = |name: &str, colors: usize, repeats: bool| PatternChoice { name: name.into(), colors: vec!["#123456".into(); colors], repeats, picture: Default::default(), shown: Worn { pattern: name.into(), ..Worn::default() } };
         let from = [choice(PLAIN, 1, false), choice("fleet_kit", 2, false), choice("waves", 3, true), choice("tiles", 4, true)];
         let mut seed = 1u32;
         let mut dice = || {
@@ -175,5 +191,9 @@ mod tests {
         }
         assert!(seen.len() > 300, "{} colors", seen.len());
         assert_eq!(surprise(&from[..2], [0.5; 3], &mut dice), None);
+        // And the picture from before brings back what was worn before it, colors and all.
+        let mine = Worn { pattern: "waves".into(), size: 1.4, colors: vec!["#c01818".into()], ..Worn::default() };
+        let as_worn: std::collections::BTreeMap<String, Worn> = [("waves".to_string(), mine.clone())].into();
+        assert_eq!((taken(&as_worn, &from[2]), taken(&as_worn, &from[3])), (mine, from[3].shown.clone()));
     }
 }

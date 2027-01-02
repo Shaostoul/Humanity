@@ -76,6 +76,8 @@ pub struct PatternChoice {
     /// Does it repeat, so that it can be larger and turned? A kit's pieces have their places.
     pub repeats: bool,
     pub picture: std::sync::Arc<egui::ColorImage>,
+    /// What the picture shows, which is what whoever clicks it wears: as they wore it last, or as its file has it.
+    pub shown: humanity_core::patterns::Worn,
 }
 
 /// `GuiState.player.characters`.
@@ -135,6 +137,8 @@ pub struct CharactersGui {
     /// What swimwear can be made of, for the body one has, once the page asks for it (`patterns_asked`; engine/worn_patterns.rs paints them).
     pub patterns: std::sync::Arc<Vec<PatternChoice>>,
     pub patterns_asked: bool,
+    /// How each of them was worn last since the game started, by name: whoever goes back to one has it as it was.
+    pub patterns_worn: std::collections::BTreeMap<String, humanity_core::patterns::Worn>,
     /// Those of the hair styles that are grown from the recipe (data/characters/hair.ron): the page shows
     /// their sliders while one of them is worn.
     pub grown_hair: Vec<String>,
@@ -169,6 +173,7 @@ impl Default for CharactersGui {
             known_as: Default::default(),
             patterns: Default::default(),
             patterns_asked: false,
+            patterns_worn: Default::default(),
             grown_hair: Vec::new(),
             faces: None,
             wall: Default::default(),

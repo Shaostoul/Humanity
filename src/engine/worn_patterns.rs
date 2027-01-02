@@ -5,7 +5,7 @@
 //!
 //! What it costs: nothing per frame beside the slot's memory, 2.7 MB at 1024 dots a side and 11 MB at 2048, and the painting, once.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
@@ -53,8 +53,17 @@ pub(crate) struct WornPatterns {
     coming: HashMap<FigureKey, usize>,
     means: Vec<(Worn, [f32; 3])>,
     version: u32,
-    /// What the page shows to choose from: of which garment and files, and where it comes from while it is painted.
-    offer: Option<(usize, u32, Receiver<Vec<PatternChoice>>)>,
+    offer: Option<Offer>,
+}
+
+/// What the page shows to choose from.
+struct Offer {
+    /// Of which garment and files.
+    of: (usize, u32),
+    /// None until all were painted once.
+    there_are: Option<Arc<Vec<PatternChoice>>>,
+    /// Where the next pictures come from while they are painted.
+    coming: Option<Receiver<Vec<PatternChoice>>>,
 }
 
 /// A picture to paint, and where it goes.
@@ -154,29 +163,57 @@ impl WornPatterns {
     }
 
     /// EVERY PATTERN CLOTH CAN BE MADE OF, on the garment this body wears, for the page that asks: painted once on a thread of its own, and again when
-    /// a file or the body changes. None: nothing new.
-    pub fn choices(&mut self, data_dir: &Path, look: &LookLibrary, body: &str) -> Option<Vec<PatternChoice>> {
+    /// a file or the body changes. One that is in `worn` is shown as it is worn there, and painted again when that changes, one picture after the
+    /// other, so that a slider pulled along paints no hundred. None: nothing new.
+    pub fn choices(&mut self, data_dir: &Path, look: &LookLibrary, body: &str, worn: &BTreeMap<String, Worn>) -> Option<Arc<Vec<PatternChoice>>> {
         let made_of = |x: &humanity_animation::look::Garment, of: &str| x.def.tags.iter().any(|t| t == of);
         let g = look.garments.iter().position(|x| made_of(x, "skin_tight") && made_of(x, body)).or_else(|| look.garments.iter().position(|x| made_of(x, "skin_tight")))?;
-        if let Some((_, _, rx)) = self.offer.as_ref().filter(|(of, version, _)| (*of, *version) == (g, self.version)) {
-            return rx.try_recv().ok();
+        let of = (g, self.version);
+        let mut offer = self.offer.take().filter(|o| o.of == of).unwrap_or(Offer { of, there_are: None, coming: None });
+        let painted = offer.coming.as_ref().and_then(|rx| rx.try_recv().ok());
+        let news = painted.is_some();
+        if let Some(painted) = painted {
+            offer.coming = None;
+            match &mut offer.there_are {
+                None => offer.there_are = Some(Arc::new(painted)),
+                Some(all) => {
+                    let all = Arc::make_mut(all);
+                    for new in painted {
+                        if let Some(old) = all.iter_mut().find(|c| c.name == new.name) {
+                            *old = new;
+                        }
+                    }
+                }
+            }
         }
+        // All of them at first, then those that are worn otherwise than they are shown.
+        let others: Option<Vec<String>> = offer.there_are.as_ref().map(|all| all.iter().filter(|c| worn.get(&c.name).is_some_and(|w| *w != c.shown)).map(|c| c.name.clone()).collect());
+        if offer.coming.is_none() && others.as_ref().is_none_or(|o| !o.is_empty()) {
+            offer.coming = self.paint_choices(data_dir, look, g, others, worn.clone());
+        }
+        let there_are = offer.there_are.clone().filter(|_| news);
+        self.offer = Some(offer);
+        there_are
+    }
+
+    /// Paints these patterns' pictures for the page, or all there are, on a thread of its own.
+    fn paint_choices(&mut self, data_dir: &Path, look: &LookLibrary, g: usize, which: Option<Vec<String>>, worn: BTreeMap<String, Worn>) -> Option<Receiver<Vec<PatternChoice>>> {
         let (plan, signs) = (self.plan(data_dir, look, g)?, self.signs(data_dir)?);
         let (tx, rx) = channel();
         let dir = data_dir.to_path_buf();
         let paint = move || {
             let one = |name: String| {
                 let pattern = Pattern::named(&dir, &name).ok()?;
-                let (wide, dots) = front(&pattern, &Worn { pattern: name.clone(), ..Worn::default() }, &plan, &signs, TILE_PX);
+                let shown = worn.get(&name).cloned().unwrap_or_else(|| Worn { pattern: name.clone(), ..Worn::default() });
+                let (wide, dots) = front(&pattern, &shown, &plan, &signs, TILE_PX);
                 let bytes: Vec<u8> = dots.into_iter().flatten().collect();
                 let picture = Arc::new(egui::ColorImage::from_rgba_unmultiplied([wide, bytes.len() / 4 / wide], &bytes));
-                Some(PatternChoice { colors: pattern.palette.clone(), repeats: pattern.repeats(), picture, name })
+                Some(PatternChoice { colors: pattern.palette.clone(), repeats: pattern.repeats(), picture, shown, name })
             };
-            let _ = tx.send(Pattern::for_cloth(&dir).into_iter().filter_map(one).collect());
+            let _ = tx.send(which.unwrap_or_else(|| Pattern::for_cloth(&dir)).into_iter().filter_map(one).collect());
         };
         std::thread::Builder::new().name("patterns-to-choose".into()).spawn(paint).map_err(|e| log::warn!("Patterns: {e}")).ok()?;
-        self.offer = Some((g, self.version, rx));
-        None
+        Some(rx)
     }
 
     /// The picture `who` is to be seen in, wearing garment `g` of `worn`. None: it is none of ours, or as many as there can be are worn.

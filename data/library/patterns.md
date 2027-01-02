@@ -9,10 +9,11 @@ Each is one small text file in `data/patterns/`. Change a number, save, and the 
 
 Open your character, then **Edit look**, and take everything off. In the row **Swimwear**:
 
-- click one of the small pictures to wear that pattern;
-- click a color beside the word to change it;
-- pull **Pattern size** and **Pattern turn**;
-- press **Surprise me** for a pattern and colors that go together.
+- click one of the small pictures to wear that pattern, or press **Surprise me** for a pattern and colors that go together;
+- click a color under them to change it;
+- pull **Size of the pattern** and **Turn the pattern**.
+
+The small pictures show each pattern as you wore it last, so you can go back to one. **Undo** takes a whole surprise back at once.
 
 ## Make your own
 

@@ -85,25 +85,32 @@ fn a_painted_picture_fills_a_slot() {
     }
 }
 
-/// THE PAGE IS GIVEN EVERY PATTERN CLOTH CAN BE MADE OF, plain first and the fleet's after it, each with its colors and its picture.
+/// THE PAGE IS GIVEN EVERY PATTERN CLOTH CAN BE MADE OF, plain first and the fleet's after it, each with its colors and its picture; and one that is
+/// worn in other colors is shown in those, the others staying as they are.
 #[test]
 fn the_page_is_given_every_pattern() {
     let (data, lib) = read();
     let look = lib.look.as_ref().unwrap();
     for body in ["female", "male"] {
         let mut it = WornPatterns::default();
-        let mut there_are = it.choices(&data, look, body);
-        for _ in 0..600 {
-            if there_are.is_some() {
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(100));
-            there_are = it.choices(&data, look, body);
-        }
-        let there_are = there_are.expect("they are painted within a minute");
+        let mut get = |as_worn: &std::collections::BTreeMap<String, Worn>| {
+            (0..600).find_map(|n| {
+                std::thread::sleep(std::time::Duration::from_millis(if n == 0 { 0 } else { 100 }));
+                it.choices(&data, look, body, as_worn)
+            })
+        };
+        let there_are = get(&Default::default()).expect("they are painted within a minute");
         assert_eq!(there_are[0].name, PLAIN);
         assert!(there_are[1].name.starts_with("fleet") && there_are.len() > 9, "{:?}", there_are.iter().map(|c| &c.name).collect::<Vec<_>>());
         assert!(there_are.iter().all(|c| !c.colors.is_empty() && c.picture.size() == [TILE_PX; 2]));
-        assert!(it.choices(&data, look, body).is_none(), "once");
+        let red = Worn { pattern: "waves".into(), colors: vec!["#c01818".into()], ..Worn::default() };
+        let as_worn: std::collections::BTreeMap<String, Worn> = [("waves".to_string(), red.clone())].into();
+        let after = get(&as_worn).expect("painted again");
+        for (a, b) in there_are.iter().zip(after.iter()) {
+            assert_eq!(a.name, b.name);
+            assert_eq!((a.picture == b.picture, a.shown == b.shown), (a.name != "waves", a.name != "waves"), "{}", a.name);
+        }
+        assert!(after.iter().any(|c| c.shown == red));
+        assert!(it.choices(&data, look, body, &as_worn).is_none(), "once");
     }
 }
