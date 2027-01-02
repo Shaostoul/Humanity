@@ -83,7 +83,7 @@ fn a_wish_opens_into_its_parts() {
         let mut said: Vec<String> = list.sums.iter().map(|s| tf("wish_parts.sum", &[("amount", &dollars(list.sum(s.take))), ("line", &s.line)])).collect();
         said.extend(["wish_parts.ask_button", "wish_parts.real"].map(|key| t(key).to_string()));
         said.extend(list.parts.iter().map(|p| tf("wish_parts.real_part", &[("part", &p.part)])));
-        let names = list.parts.iter().flat_map(|p| [&p.name, &p.why].into_iter().chain(p.less.iter().flat_map(|l| [&l.name, &l.loses]))).chain(list.cases.iter().map(|c| &c.name)).chain(list.checks.iter().map(|c| &c.line));
+        let names = list.parts.iter().flat_map(|p| [&p.name, &p.why].into_iter().chain(p.less.iter().flat_map(|l| [&l.name, &l.loses]))).chain(list.cases.iter().map(|c| &c.of.name)).chain(list.checks.iter().map(|c| &c.line));
         for text in names.chain(&said) {
             let at = find_text_in_shapes(&open, text).unwrap_or_else(|| panic!("no {text} at {width}")).rect;
             assert!(at.left() >= 0.0 && at.right() <= width, "{text} at {width}: {at:?}");
