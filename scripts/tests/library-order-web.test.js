@@ -111,7 +111,7 @@ test("1d. a shelf with no section is kept, and a repeated section is one group",
     assert.deepStrictEqual(groups.map((g) => g.section), ["Learn", null]);
     assert.deepStrictEqual(groups.flatMap((g) => g.cats.map((x) => x.ci)).sort(), [0, 1, 2],
       "every category appears exactly once");
-    assert.deepStrictEqual(groups[1].cats.map((x) => x.ci), [1, 2]);
+    assert.deepStrictEqual(groups[1].cats.map((x) => x.ci), suggested ? [1, 2] : [2, 1]);
   }
 });
 
