@@ -721,7 +721,7 @@ fn draw_ship_paint(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint:
     use humanity_core::patterns::{Pattern, Suits};
     type Listed = std::sync::Arc<Vec<(String, Result<Pattern, String>)>>;
     ui.label(RichText::new(t("graphics.ship_paint")).color(theme.text_secondary()).strong());
-    let (now, kept) = (ui.input(|i| i.time), egui::Id::new("ship_paints_read"));
+    let (now, kept) = (ui.input(|i| i.time), egui::Id::unique("ship_paints_read"));
     let read = ui.data(|d| d.get_temp::<(f64, Listed)>(kept)).filter(|(at, _)| humanity_core::reuse::enabled() && (0.0..1.0).contains(&(now - at)));
     let (_, listed) = read.unwrap_or_else(|| {
         let data = humanity_core::storage::data_dir();
