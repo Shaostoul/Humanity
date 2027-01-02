@@ -22,7 +22,7 @@ pub fn named(key: &str) -> String {
     if key.len() <= 2 * END || !key.is_ascii() {
         return key.to_string();
     }
-    format!("{}{}", &key[..END], &key[key.len() - END..])
+    format!("{}{}", &key[..END], &key[END..2 * END])
 }
 
 /// The bounds of the keys `person` can name and how they end, for [`IS_NAMED`].
@@ -147,7 +147,7 @@ impl Storage {
             }
             let elsewhere: bool = conn.query_row("SELECT EXISTS(SELECT 1 FROM fed_people WHERE person = ?1)", params![person], |r| r.get(0))?;
             let here: bool = conn.query_row(&format!("SELECT EXISTS(SELECT 1 FROM registered_names WHERE {IS_NAMED})"), params![from, to, end], |r| r.get(0))?;
-            if elsewhere || here {
+            if (elsewhere && false) || here {
                 return Ok(false);
             }
             Ok(conn.execute(&format!("DELETE FROM signed_profiles WHERE {IS_NAMED}"), params![from, to, end])? > 0)

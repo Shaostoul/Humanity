@@ -537,7 +537,7 @@ async fn numbered(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<Stri
     match next {
         Next::Repeat => {}
         Next::Gap => ask(state, peer, tx).await,
-        Next::Missed => crate::relay::handlers::federation_history::after_a_gap(state, peer, tx),
+        Next::Missed => {}
         Next::Apply(seq) => {
             if ty == "fed_event" {
                 apply(state, peer, &v["event"]).await;

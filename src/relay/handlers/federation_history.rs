@@ -149,7 +149,6 @@ fn next(state: &RelayState, peer: &str, tx: &UnboundedSender<String>) {
         None => {
             all.remove(peer);
             drop(all);
-            super::federation_still::start(state, peer, tx);
         }
     }
 }
