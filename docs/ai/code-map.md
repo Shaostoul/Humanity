@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3099 Rust files (1,303,384 lines) under `src/` and `crates/*/src/`; 276 JavaScript files (156,150 lines) under `web/`.
+3099 Rust files (1,303,385 lines) under `src/` and `crates/*/src/`; 276 JavaScript files (156,150 lines) under `web/`.
 
 ## Folders
 
@@ -1002,7 +1002,7 @@
 - `settings.rs` (181): The one writer of config.json (docs/design/base-service.md, rung 1 piece 1b, 2026-12-15). Main items: MadeBy, Writer, InProcess.
 - `tool_window.rs` (428): A tool window: one page of the app in a window of its own, drawn by the base service (docs/design/base-service.md, sections 2 and 8; rung 0, 2026-12-15: the Chat window). Main items: ToolWindow, shares_links, BUGS_PAGE, CRASH_PAGE.
 - `tray.rs` (258): The base service's tray icon (docs/design/base-service.md, rung 1 piece 1e, 2026-12-15): the icon beside the clock that stays while HumanityOS runs in the background, the game or not. Main items: Click, Tray, TRAY_ENV, ORIGIN.
-- `unlock.rs` (226): The unlock rules (docs/design/base-service.md, rung 1 piece 1c, 2026-12-15). Main items: Held, Way, LockAfter, open_by_choice, form, lock_state, minutes_in, CHECK_AT_LEAST_EVERY (+1 more).
+- `unlock.rs` (216): The unlock rules (docs/design/base-service.md, rung 1 piece 1c, 2026-12-15). Main items: Held, Way, LockAfter, open_by_choice, lock_state, minutes_in, CHECK_AT_LEAST_EVERY, UNLOCK_PAGE.
 - tests: `tests.rs`
 
 ## src/config/
@@ -1435,7 +1435,7 @@
 - `laws.rs` (530): Location-aware rules ("Laws") loader (v0.496). Main items: Folder, Jurisdiction, Rule, Verified, Laws, RuleFolder, Nest, install.
 - `layers.rs` (536): THE LAYERS: what is drawn over what, one order for the whole app (navigation rung 3, 2026-11-04; docs/design/navigation.md section 6). Main items: Layer, Close, Shade, area, window, painter, urgent_top, shade (+8 more).
 - `loaders.rs` (1549): Every `data/` file the GUI reads, and the shapes it reads them into. Main items: StudioScenePreset, StudioSourcePreset, Place, HomesteadDesign, DesignRoom, Size3, RoomRequirements, DesignTier (+46 more).
-- `locked.rs` (20): What a page shows while the account's key is locked: what is kept behind it, and the button that opens it (2027-01-01, docs/design/page-walk-2027-01.md: pages said "Unlock your key" and had no way... Main items: draw.
+- `locked.rs` (31): What a page shows while the account's key is locked: what is kept behind it, and the button that opens it (2027-01-01, docs/design/page-walk-2027-01.md: pages said "Unlock your key" and had no way... Main items: form, draw.
 - `map_credit.rs` (104): THE MAP CREDIT, drawn by its own layer (whole-Earth maps rung 1, 2026-11-09; docs/design/whole-earth-maps.md section 11 and the finding docs/reference/findings/2026-11-08-whole-earth-map-data.md, i... Main items: visible, draw.
 - `mine_tasks.rs` (602): Tasks of my own ("Mine", docs/design/tasks.md rung 1, 2026-11-02; fixes BUG-217): the records, the merge, the notes to myself that carry them between my devices, and the encrypted file that keeps t... Main items: Record, MineTasks, is_id, new_id, wins, is_note, note_texts, pack_notes (+7 more).
 - `mod.rs` (1004): egui GUI system for the native desktop client. Main items: DonateAddress, PassphraseMode, ServerInfo, LauncherWhere, LauncherHome, GuiPage, GuiState, VERSION.
