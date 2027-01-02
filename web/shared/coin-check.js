@@ -1,6 +1,6 @@
 // Check a coin, a bar on the Donate page under the Money part (2026-12-22 on the Wallet page, here since
 // 2027-01-01, when that page left: docs/design/wallet.md). Paste any coin's address, and see what the Solana
-// blockchain says about who can change it (docs/design/coin-check.md). It needs no key and no account, and
+// blockchain says about who can change it (docs/design/coin-check.md). It needs no key and no name, and
 // while the bar is closed nobody is asked anything.
 //
 // The markup is the page's (web/pages/donate.html); asking and drawing are coin-facts.js. The desktop's twin
