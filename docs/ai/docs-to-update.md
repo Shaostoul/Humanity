@@ -29,7 +29,7 @@ make sure you inform the duet to update docs as you develop them."
 
 ### 2027-01-02, one must be 18 or older to join (GitHub #285, branch claude/write-step)
 - The number is `data/rules/age.json` alone. Any guide that tells how to join (`docs/user/locale/`, `docs/admin/`) may say "You must be 18 or older to join"; no guide may give another age.
-- **For the other languages:** eight new words: `rules.age_line`, and `line.age_title`, `age_body`, `age_yes`, `age_yes_hint`, `age_no`, `age_no_hint`, `out_age` (keep `{{age}}` as it is);
+- **For the other languages:** eight new words: `rules.age_line`, and `line.age_title`, `age_body`, `age_yes`, `age_yes_hint`, `age_no`, `age_no_hint`, `out_age` (keep `{{age}}` as it is); `rules.published` has one more date;
   the privacy notice (section Children) and the page for families changed too. `chat.login.age_lead`, `age_strong` and `age_after` are gone.
 
 ### 2027-01-02, the help of Settings tells of the page as it is (GitHub #303, branch claude/write-step)
