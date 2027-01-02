@@ -1012,6 +1012,14 @@ pub fn world_to_local_xz(pos: (f32, f32, f32), yaw_rad: f32, px: f32, pz: f32) -
     (dx * c - dz * s, dx * s + dz * c)
 }
 
+/// How far from its own place, along X or along Z, any piece of any type can be stood on, however it is turned: a foot farther off
+/// than this is over none of it, and need not look up what type it is (every foot of every person asked that of every stair and
+/// lift of the ship in every picture, 1 ms on the busy square, 2027-01-02).
+pub fn farthest_reach() -> f32 {
+    // Half of both sides together is never less than half the diagonal, and the edges' tolerance of 0.05 m turned is under 0.1.
+    structure_types().iter().map(|t| (t.size.0 + t.size.2) * 0.5 + 0.1).fold(0.0, f32::max)
+}
+
 /// Is world (px,pz) within this piece's footprint (a small tolerance so edges count)? (v0.584)
 pub fn in_footprint(ty: &StructureType, pos: (f32, f32, f32), yaw_rad: f32, px: f32, pz: f32) -> bool {
     let (w, _, d) = ty.size;
@@ -1182,6 +1190,27 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn no_piece_reaches_farther_than_the_farthest() {
+        // EVERY TYPE, TURNED EVERY 5 DEGREES, is stood on only within `farthest_reach` of its place, along X and along Z: the feet
+        // pass over whatever lies farther off without asking.
+        let reach = farthest_reach();
+        let mut met = 0;
+        for ty in structure_types() {
+            for turn in 0..72 {
+                let yaw = (turn as f32 * 5.0).to_radians();
+                for along in 0..=40 {
+                    let other = reach * (along as f32 / 20.0 - 1.0);
+                    for (x, z) in [(reach + 0.01, other), (-reach - 0.01, other), (other, reach + 0.01), (other, -reach - 0.01)] {
+                        assert!(!in_footprint(ty, (0.0, 0.0, 0.0), yaw, x, z), "{} turned by {} degrees reaches ({x}, {z})", ty.id, turn * 5);
+                    }
+                    met += usize::from(in_footprint(ty, (0.0, 0.0, 0.0), yaw, other * 0.5, 0.0));
+                }
+            }
+        }
+        assert!(met > 1000, "and within it there is something to stand on: {met}");
     }
 
     #[test]

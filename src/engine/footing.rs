@@ -212,6 +212,7 @@ impl<'a> Footing<'a> {
             }
         };
         if let Some(ship) = self.ship {
+            let reaches = structure::farthest_reach();
             for (_, zone) in ship.fitted() {
                 let o = zone.origin;
                 for slab in &zone.body.floors {
@@ -220,8 +221,11 @@ impl<'a> Footing<'a> {
                     }
                 }
                 for ps in &zone.body.structures {
-                    let Some(ty) = structure::structure_type(&ps.type_id) else { continue };
                     let wpos = (ps.pos.0 + o.0, ps.pos.1 + o.1, ps.pos.2 + o.2);
+                    if (at.x - wpos.0).abs() > reaches || (at.z - wpos.2).abs() > reaches {
+                        continue;
+                    }
+                    let Some(ty) = structure::structure_type(&ps.type_id) else { continue };
                     let yaw = ps.rot_deg.to_radians();
                     let surf = if ty.kind == StructureKind::Elevator {
                         structure::in_footprint(ty, wpos, yaw, at.x, at.z).then(|| wpos.1 + car_of(self.cars, &zone.id, &ps.id).map_or(0.0, |e| e.0))
@@ -248,14 +252,18 @@ impl<'a> Footing<'a> {
     /// piece's own size and riser count (character animation rung 2a, 2026-11-09: a footstep is put
     /// on the tread's middle, docs/design/character-animation.md section 4). None anywhere else.
     pub fn tread_at(&self, at: Vec3, floor: f32) -> Option<(Vec3, f32, f32)> {
+        let reaches = structure::farthest_reach();
         for (_, zone) in self.ship?.fitted() {
             let o = zone.origin;
             for ps in &zone.body.structures {
+                let wpos = (ps.pos.0 + o.0, ps.pos.1 + o.1, ps.pos.2 + o.2);
+                if (at.x - wpos.0).abs() > reaches || (at.z - wpos.2).abs() > reaches {
+                    continue;
+                }
                 let Some(ty) = structure::structure_type(&ps.type_id) else { continue };
                 if ty.shape != structure::MeshShape::Steps {
                     continue;
                 }
-                let wpos = (ps.pos.0 + o.0, ps.pos.1 + o.1, ps.pos.2 + o.2);
                 let yaw = ps.rot_deg.to_radians();
                 let Some(top) = structure::walk_surface(ty, wpos, yaw, at.x, at.z) else { continue };
                 if (top - floor).abs() > 0.01 {
