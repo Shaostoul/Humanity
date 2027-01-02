@@ -13,6 +13,10 @@
 //! the ring's grid deals each cell: a home's lawn with a house on it, a park, a street, the herds' grass. It is
 //! the plan's own list of cells (`RingGrid::cell_kinds`), so a ring dealt another way shows another floor.
 //!
+//! WHAT STANDS ROUND THE HULL (GitHub issue 220): the 39 leaves of film in the cup they stand in every day, with their solar cells and
+//! their keels, the lotus of armor open, the still rings and the posts that carry them (`leaves_and_armor`). The world draws those with
+//! shaders of their own; here each is a few flat-coloured sheets. Their numbers, ribs, rams and lights are not on it.
+//!
 //! THE FRAME. Metres, y up, the ship's middle at the zero, turned half round so that the open bow faces the
 //! side the 3D view looks from.
 //!
@@ -27,6 +31,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::det_math;
 use crate::drums::Drums;
+use crate::leaves_and_armor::{Color, Kind, LeavesAndArmor, ShipEdges};
 use crate::pipe_materials::srgb_to_linear;
 use crate::ship_gen::shell::{Cutaway, Face, Shell, ShellSurface, SurfaceShape};
 use crate::ship_gen::sizing::{CellKind, RingGrid};
@@ -140,6 +145,32 @@ impl Mesh {
         }
     }
 
+    /// The rows `rows` of a leaf or a petal, `put` where it stands on the ship.
+    fn skin(&mut self, frame: &Frame, s: &crate::leaves_and_armor::Skin, rows: std::ops::Range<usize>, put: &dyn Fn(DVec3) -> DVec3) {
+        let (row, first, from) = (s.across + 1, self.at.len() as u32, rows.start);
+        for i in rows.clone().chain([rows.end]) {
+            for k in i * row..(i + 1) * row {
+                self.at.push(frame.at(put(s.at[k])));
+                self.normals.push(frame.way(s.out[k]));
+                self.uvs.push([0.0; 2]);
+            }
+        }
+        let on = |i: usize, j: usize| first + ((i - from) * row + j) as u32;
+        for (i, j) in rows.flat_map(|i| (0..s.across).map(move |j| (i, j))) {
+            self.indices.extend([on(i, j), on(i + 1, j), on(i + 1, j + 1), on(i, j), on(i + 1, j + 1), on(i, j + 1)]);
+        }
+    }
+
+    /// A ring of four faces all round the ship, from `a` to `b` along it and from `r_in` to `r_out` off its middle line.
+    fn hoop(&mut self, frame: &Frame, round: u32, (a, b): (f64, f64), (r_in, r_out): (f64, f64)) {
+        for (from, to, nx, nr) in [((a, r_in), (b, r_in), 0.0, -1.0), ((a, r_out), (b, r_out), 0.0, 1.0), ((a, r_in), (a, r_out), -1.0, 0.0), ((b, r_in), (b, r_out), 1.0, 0.0)] {
+            self.sheet(frame, round, 1, &|u, v| {
+                let p = round_the_axis(from.0 + (to.0 - from.0) * v, from.1 + (to.1 - from.1) * v, TAU * u);
+                (p, round_the_axis(nx, nr, TAU * u), [0.0; 2])
+            });
+        }
+    }
+
     /// A flat four-sided face.
     fn quad(&mut self, frame: &Frame, q: [DVec3; 4], normal: DVec3) {
         self.sheet(frame, 1, 1, &|u, v| (q[0].lerp(q[1], u).lerp(q[3].lerp(q[2], u), v), normal, [0.0; 2]));
@@ -167,21 +198,20 @@ fn round_the_axis(x: f64, r: f64, turn: f64) -> DVec3 {
 fn pieces(shape: &SurfaceShape, set: &SmallModel) -> (u32, u32) {
     let part = |turn: f64| ((set.round as f64 * turn / TAU).ceil() as u32).max(1);
     match *shape {
-        SurfaceShape::Revolved { theta0, theta1, .. } | SurfaceShape::Leaning { theta0, theta1, .. } => (part(theta1 - theta0), 1),
+        SurfaceShape::Revolved { theta0, theta1, .. } => (part(theta1 - theta0), 1),
         SurfaceShape::RoundVault { theta0, theta1, .. } | SurfaceShape::FrontGlass { theta0, theta1, .. } => (part(theta1 - theta0), set.across_a_vault),
         SurfaceShape::Vaults { first, last, .. } => ((last - first) as u32 * set.across_a_vault, 1),
-        SurfaceShape::Ball { .. } => (24, 16),
         SurfaceShape::Flat { .. } | SurfaceShape::Walls { .. } | SurfaceShape::Members { .. } => (1, 1),
     }
 }
 
 /// [`glb`] with the looks and the rules of `data_dir`.
 pub fn load_glb(data_dir: &std::path::Path, plan: &ShipPlan, hull: &str) -> Result<Vec<u8>, String> {
-    glb(plan, hull, &GenData::load(data_dir)?.rules, &Drums::load(data_dir)?, &ShipLooks::load(data_dir)?)
+    glb(plan, hull, &GenData::load(data_dir)?.rules, &Drums::load(data_dir)?, &ShipLooks::load(data_dir)?, Some(&LeavesAndArmor::load(data_dir).0))
 }
 
-/// The whole ship of `plan` as a `.glb` file. `hull` is its order's hull material.
-pub fn glb(plan: &ShipPlan, hull: &str, rules: &GenRules, drums: &Drums, looks: &ShipLooks) -> Result<Vec<u8>, String> {
+/// The whole ship of `plan` as a `.glb` file. `hull` is its order's hull material; `outside`, what stands round its hull (None: the hull alone).
+pub fn glb(plan: &ShipPlan, hull: &str, rules: &GenRules, drums: &Drums, looks: &ShipLooks, outside: Option<&LeavesAndArmor>) -> Result<Vec<u8>, String> {
     let set = &drums.small_model;
     let look_of = |role: &str, face: Face| looks.of(&drums.face_material(role, 1.0, hull, face).0);
     let hidden = |role: &str| set.leave_out.iter().any(|r| r == role) || looks.of(&drums.material_of(role, 1.0, hull).0).pattern == Pattern::Void;
@@ -240,20 +270,108 @@ pub fn glb(plan: &ShipPlan, hull: &str, rules: &GenRules, drums: &Drums, looks: 
             Shape::RingsAlong { x0, pitch_m, count, width_m, r_in, r_out } if width_m >= set.bars_from_m => {
                 let mesh = meshes.entry(skin(look, false, None)).or_default();
                 for k in 0..count {
-                    let (a, b) = (x0 + k as f64 * pitch_m, x0 + k as f64 * pitch_m + width_m);
-                    for (from, to, nx, nr) in [((a, r_in), (b, r_in), 0.0, -1.0), ((a, r_out), (b, r_out), 0.0, 1.0), ((a, r_in), (a, r_out), -1.0, 0.0), ((b, r_in), (b, r_out), 1.0, 0.0)] {
-                        mesh.sheet(&frame, set.round, 1, &|u, v| {
-                            let p = round_the_axis(from.0 + (to.0 - from.0) * v, from.1 + (to.1 - from.1) * v, TAU * u);
-                            (p, round_the_axis(nx, nr, TAU * u), [0.0; 2])
-                        });
-                    }
+                    let a = x0 + k as f64 * pitch_m;
+                    mesh.hoop(&frame, set.round, (a, a + width_m), (r_in, r_out));
                 }
             }
             _ => {}
         }
     }
+    let mut coats = BTreeMap::new();
+    if let (Some(outside), Some(edges)) = (outside, edges_of(plan)) {
+        round_the_hull(outside, &edges, &frame, set.round, &mut meshes, &mut coats);
+    }
     let maps = floors.iter().map(|g| png(&floor_map(g, rules, set, looks))).collect::<Result<Vec<_>, _>>()?;
-    Ok(write_glb(&meshes, looks, &maps))
+    Ok(write_glb(&meshes, looks, &coats, &maps))
+}
+
+/// The colour of something that no material of looks.ron is: linear, with how much it hides; how metallic and how rough it is.
+struct Coat {
+    colour: [f32; 4],
+    metallic: f32,
+    roughness: f32,
+}
+
+/// The sizes of the ship of `plan` that its leaves, armor and still rings stand on, as the world has them (engine/zone_view.rs). None: it has
+/// no ring.
+fn edges_of(plan: &ShipPlan) -> Option<ShipEdges> {
+    let r = plan.rings.first()?;
+    let drums = plan.rings.iter().map(|r| (r.x0, r.x1)).collect();
+    Some(ShipEdges { blocks: r.grid.blocks as u32, floor_r: r.radius_m, hull_r: r.hull_radius_m, drums, disc: None })
+}
+
+/// How many pieces a leaf and a petal of armor are drawn with, along and across (an even number: the keel runs down the middle).
+const LEAF_PIECES: (usize, usize) = (20, 6);
+const PETAL_PIECES: (usize, usize) = (12, 4);
+/// Of the posts and axles only the long ones, metres: the rest is less than a pixel.
+const BAR_FROM_M: f64 = 100.0;
+
+/// What stands round the hull: the leaves as they stand every day, the lotus of armor open, the still rings, and the posts of both.
+fn round_the_hull(o: &LeavesAndArmor, edges: &ShipEdges, frame: &Frame, round: u32, meshes: &mut BTreeMap<Skin, Mesh>, coats: &mut BTreeMap<String, Coat>) {
+    let (flower, armor, film, metal) = (&o.flower, &o.armor, &o.look.natural.film, &o.look.natural.metal);
+    let rings = edges.still_rings(o.ring.gap_m);
+    let (Some(&bow), Some(&stern)) = (rings.first(), rings.last()) else { return };
+    // FILM AS THIS SIMPLE PICTURE CAN SHOW IT: what it throws back, and the share of what goes through it that is thrown to all sides, so that
+    // a leaf is amber from both its faces; what is left goes straight through, and hides so much less of what is behind.
+    let see_through = |back: Color, through: Color| {
+        let colour = [(back.0, through.0), (back.1, through.1), (back.2, through.2)].map(|(b, t)| (b + film.haze * t).min(1.0));
+        let light = 0.2126 * through.0 + 0.7152 * through.1 + 0.0722 * through.2;
+        Coat { colour: [colour[0], colour[1], colour[2], 1.0 - light * (1.0 - film.haze)], metallic: 0.0, roughness: 0.4 }
+    };
+    let solid = |c: Color, metallic: f32, roughness: f32| Coat { colour: [c.0, c.1, c.2, 1.0], metallic, roughness };
+    coats.insert("leaf_film".into(), see_through(film.film_back, film.film));
+    coats.insert("leaf_solar_cells".into(), see_through(film.cells_back, film.cells));
+    coats.insert("leaf_keel_carbon".into(), solid(film.carbon, 0.0, 0.5));
+    coats.insert("armor_steel".into(), solid(metal.steel, 0.6, metal.rough.1));
+    let skin = |material: &str, glass: bool, both: bool| Skin { glass, material: material.into(), both, floor: None };
+
+    let scale = flower.scale(edges.blocks);
+    let put = |p: DVec3| p * scale + DVec3::X * stern;
+    let turn = flower.turn_deg(flower.position(&flower.every_day).unwrap_or(0.0));
+    for crown in 0..flower.crowns.len() {
+        let rows: Vec<_> = flower.rows(crown, flower.whole(crown, turn), LEAF_PIECES.0).collect();
+        let cells = rows.iter().take_while(|r| flower.drawn_out(crown, r.along) < flower.film.cells_to_m).count().min(LEAF_PIECES.0);
+        for leaf in 0..flower.leaves as usize {
+            let s = flower.skin(crown, leaf, turn, LEAF_PIECES.0, LEAF_PIECES.1);
+            meshes.entry(skin("leaf_solar_cells", true, true)).or_default().skin(frame, &s, 0..cells, &put);
+            meshes.entry(skin("leaf_film", true, true)).or_default().skin(frame, &s, cells..LEAF_PIECES.0, &put);
+            // The keel on the star's side, which is the stern's: an edge as deep as it is there, its two sides meeting the film.
+            let keel = meshes.entry(skin("leaf_keel_carbon", false, true)).or_default();
+            let ribs: Vec<[DVec3; 3]> = (0..=LEAF_PIECES.0)
+                .map(|i| {
+                    let mid = i * (LEAF_PIECES.1 + 1) + LEAF_PIECES.1 / 2;
+                    let (at, out) = (s.at[mid], if s.out[mid].x < 0.0 { -s.out[mid] } else { s.out[mid] });
+                    let side = (s.at[mid + 1] - s.at[mid - 1]).normalize_or_zero() * flower.keel_half_m(crown, rows[i].along);
+                    [at - side, at + out * flower.keel_deep_m(crown, rows[i].along), at + side].map(put)
+                })
+                .collect();
+            for (a, b) in ribs.iter().zip(&ribs[1..]) {
+                for k in 0..2 {
+                    let q = [a[k], a[k + 1], b[k + 1], b[k]];
+                    keel.quad(frame, q, (q[1] - q[0]).cross(q[3] - q[0]).normalize_or_zero());
+                }
+            }
+        }
+    }
+
+    let scale = armor.scale(edges.blocks);
+    let mesh = meshes.entry(skin("armor_steel", false, true)).or_default();
+    for (row, petal) in (0..armor.rows.len()).flat_map(|row| (0..armor.petals as usize).map(move |petal| (row, petal))) {
+        mesh.skin(frame, &armor.skin(row, petal, 0.0, 0.0, PETAL_PIECES.0, PETAL_PIECES.1), 0..PETAL_PIECES.0, &|p| p * scale + DVec3::X * bow);
+    }
+
+    // The still rings, each where its inner face is (two drums close to each other have none between them), and the posts on them.
+    let mesh = meshes.entry(skin("armor_steel", false, false)).or_default();
+    for h in o.hoops(edges).iter().filter(|h| h.drum.is_none() && h.kind == Kind::RingIn) {
+        mesh.hoop(frame, round, (h.from.0.min(h.to.0), h.from.0.max(h.to.0)), o.ring.edges_m(edges.floor_r));
+    }
+    for b in o.bars(edges, 0.0).iter().filter(|b| matches!(b.kind, Kind::Leg | Kind::Axle) && (b.b - b.a).length() > BAR_FROM_M) {
+        let (along, side) = ((b.b - b.a) / 2.0, b.side.normalize_or_zero());
+        // Square to the bar, for a leg leans.
+        let way = along.normalize_or_zero();
+        let side = (side - way * side.dot(way)).normalize_or_zero();
+        mesh.block(frame, (b.a + b.b) / 2.0, [along, side * b.half.0, way.cross(side) * b.half.1]);
+    }
 }
 
 /// A corner of a surface: its place, its normal, and where it is on its ring's map (`ring`: where that ring starts
@@ -379,8 +497,8 @@ fn png(map: &Map) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-/// The meshes, their materials and the floors' maps as one binary glTF 2.0 file.
-fn write_glb(meshes: &BTreeMap<Skin, Mesh>, looks: &ShipLooks, maps: &[Vec<u8>]) -> Vec<u8> {
+/// The meshes, their materials (a row of `coats`, or looks.ron's) and the floors' maps as one binary glTF 2.0 file.
+fn write_glb(meshes: &BTreeMap<Skin, Mesh>, looks: &ShipLooks, coats: &BTreeMap<String, Coat>, maps: &[Vec<u8>]) -> Vec<u8> {
     use serde_json::{json, Value};
     let mut bin: Vec<u8> = Vec::new();
     let mut views: Vec<Value> = Vec::new();
@@ -421,11 +539,12 @@ fn write_glb(meshes: &BTreeMap<Skin, Mesh>, looks: &ShipLooks, maps: &[Vec<u8>])
         let bytes: Vec<u8> = if small { m.indices.iter().flat_map(|i| (*i as u16).to_le_bytes()).collect() } else { m.indices.iter().flat_map(|i| i.to_le_bytes()).collect() };
         accessors.push(json!({ "bufferView": view(&bytes, Some(34963)), "componentType": if small { 5123 } else { 5125 }, "count": m.indices.len(), "type": "SCALAR" }));
         primitives.push(json!({ "attributes": attributes, "indices": accessors.len() - 1, "material": materials.len() }));
-        let look = looks.of(&skin.material);
-        let mut surface = json!({ "metallicFactor": look.metallic, "roughnessFactor": look.roughness });
+        let of_look = |look: &Look| Coat { colour: far_colour(look), metallic: look.metallic, roughness: look.roughness };
+        let coat = coats.get(&skin.material).map_or_else(|| of_look(looks.of(&skin.material)), |c| Coat { ..*c });
+        let mut surface = json!({ "metallicFactor": coat.metallic, "roughnessFactor": coat.roughness });
         match skin.floor {
             Some(n) => surface["baseColorTexture"] = json!({ "index": n }),
-            None => surface["baseColorFactor"] = json!(far_colour(look)),
+            None => surface["baseColorFactor"] = json!(coat.colour),
         }
         let mut material = json!({ "name": skin.material, "pbrMetallicRoughness": surface, "doubleSided": skin.both });
         if skin.glass {

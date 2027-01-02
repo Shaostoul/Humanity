@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300">
+<!-- Watch while nobody streams (src/gui/widgets/empty_page.rs, web/shared/empty-page.js): somebody showing how they
+     garden, and the camera that lets others watch. -->
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7b267"/><stop offset="1" stop-color="#fbe8c6"/></linearGradient>
+<clipPath id="frame"><rect width="640" height="300" rx="16"/></clipPath>
+</defs>
+<g clip-path="url(#frame)">
+<rect width="640" height="300" fill="url(#sky)"/>
+<circle cx="120" cy="92" r="36" fill="#fff3d2"/>
+<path d="M0 196Q160 146 330 182T640 160V300H0Z" fill="#9fcf8b"/>
+<path d="M0 236Q220 214 420 232T640 224V300H0Z" fill="#62ad62"/>
+<g><path d="M52 246h250l14 34H38z" fill="#7a5233"/><path d="M52 246h250l4 10H48z" fill="#94683f"/></g>
+<g stroke="#3f8f52" stroke-width="6" stroke-linecap="round" fill="none"><path d="M84 248v-52M138 248v-70M192 248v-56M84 222l-16-12M84 212l15-10M138 224l-18-12M138 208l18-12M138 194l-14-9M192 226l-16-10M192 214l16-10"/></g>
+<g fill="#e5483b"><circle cx="66" cy="214" r="9"/><circle cx="100" cy="206" r="9"/><circle cx="118" cy="216" r="10"/><circle cx="157" cy="200" r="10"/><circle cx="208" cy="208" r="9"/></g>
+<ellipse cx="330" cy="284" rx="52" ry="8" fill="#000" opacity=".15"/>
+<g stroke="#3b4a6b" stroke-width="20" stroke-linecap="round"><path d="M318 222v56M344 222v56"/></g>
+<path d="M300 232v-62q0-30 31-30t31 30v62z" fill="#3fa79a"/>
+<path d="M316 166Q286 172 262 184" stroke="#2f8a7f" stroke-width="17" stroke-linecap="round" fill="none"/>
+<circle cx="256" cy="186" r="10" fill="#8d5a3b"/>
+<circle cx="331" cy="112" r="28" fill="#8d5a3b"/><path d="M296 102h70q-6-32-35-32t-35 32z" fill="#f2cf72"/><path d="M284 102h94" stroke="#d9ac45" stroke-width="8" stroke-linecap="round"/>
+<g fill="#26262c"><circle cx="320" cy="115" r="3.500"/><circle cx="342" cy="115" r="3.500"/></g><path d="M322 126q9 8 18 0" stroke="#26262c" stroke-width="3" fill="none" stroke-linecap="round"/>
+<g><path d="M222 168h40v34h-40z" fill="#5b84c4"/><path d="M222 190l-34-26" stroke="#5b84c4" stroke-width="9" stroke-linecap="round"/><path d="M226 168q16-22 32 0" stroke="#4a6fa8" stroke-width="5" fill="none"/></g>
+<g stroke="#7cc4ea" stroke-width="4" stroke-linecap="round"><path d="M182 172l-4 12M174 168l-8 12M186 184l-3 12"/></g>
+<ellipse cx="516" cy="286" rx="60" ry="8" fill="#000" opacity=".15"/>
+<g stroke="#33333b" stroke-width="8" stroke-linecap="round"><path d="M516 184l-42 100M516 184l42 100M516 184v94"/></g>
+<rect x="470" y="120" width="104" height="62" rx="10" fill="#26262c"/><path d="M470 138l-28-14v54l-28 0" fill="none"/><path d="M472 134l-34-14v62l34-14z" fill="#3c3c46"/>
+<circle cx="546" cy="106" r="17" fill="#3c3c46"/><circle cx="506" cy="106" r="17" fill="#3c3c46"/>
+<rect x="500" y="134" width="60" height="34" rx="4" fill="#9fcf8b"/><path d="M500 158h60v10h-60z" fill="#7a5233"/><circle cx="542" cy="146" r="6" fill="#8d5a3b"/><path d="M536 152h12v10h-12z" fill="#3fa79a"/><path d="M514 158v-13" stroke="#3f8f52" stroke-width="4"/>
+<circle cx="485" cy="134" r="6" fill="#ff4b3e"/><circle cx="485" cy="134" r="11" fill="#ff4b3e" opacity=".3"/>
+</g>
+</svg>

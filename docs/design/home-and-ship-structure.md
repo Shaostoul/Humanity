@@ -272,7 +272,9 @@ The live-reload picture across the whole game is in [hot-reload.md](hot-reload.m
   house's wall too (`HomeStructure::greenhouse_beside`). A doorway that stands `open` has its frame and no door in it: the command center, a court's
   gateways (`Opening::has_leaf`); `fixed` is a window's pane, never a door. A door that waits for a hand (`auto_open: false`) and has no panel and
   no lock is opened at its leaf with E (`PanelPlacement::opened_at`): the trunk's access door. What a leaf is made of is in the same rows (`leaf`: colour, sunk fields, slats, handle;
-  `humanity_systems::door_leaf`), drawn of its boxes within 20 m and as one slab farther off. Pressure doors between big sections and airlocks are Ship design's. Each
+  `humanity_systems::door_leaf`), drawn of its boxes within 20 m and as one slab farther off. A room that has to hold
+  its air has a `pressure` door, steel with a wheel on both sides ([ship-life-support.md](ship-life-support.md) 13.9): so far the refuge at the foot of
+  the lift. Airlocks are still to come. Each
   computer moves the doors it sees, so a door you shut may still stand open for somebody else in the room.
 - **Add or move a door or window:** an `Opening` on the wall; `at` is from corner `a`. The style must be
   an id in `opening_styles.ron`; `home_walk_tests.rs` walks into every room of every shipped home from its front door, so a room nobody can get into, or a

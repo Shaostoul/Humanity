@@ -27,6 +27,10 @@ pub struct ToolsArea {
     /// Your stuff (the Stuff page): what you own and where it is kept, and whose file it came from
     /// (`stuff_store`, encrypted on this device, never sent).
     pub stuff: crate::gui::stuff_store::Keep,
+    /// Your earnings (the Earnings page): what you earned, paid and sold (`earnings_store`, encrypted on this device, never sent).
+    pub earnings: crate::gui::earnings_store::Keep,
+    /// The US agency's list of recalls, which the numbers on your things are looked up in here (pages/stuff_recalls.rs).
+    pub recalls: crate::gui::pages::stuff_recalls::Recalls,
     /// The Calculator page's keypad: its sum, the answer and the past ones.
     pub calc: crate::gui::pages::calculator::sums::Pad,
     /// Which calculator the Calculator page shows (the keypad, or the pulley designer).
@@ -146,6 +150,8 @@ impl Default for ToolsArea {
             task_new_priority: TaskPriority::Medium,
             task_open_id: None,
             stuff: Default::default(),
+            earnings: Default::default(),
+            recalls: Default::default(),
             calc: Default::default(),
             calc_mode: Default::default(),
             pulley: Default::default(),

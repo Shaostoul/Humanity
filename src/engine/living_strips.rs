@@ -209,7 +209,7 @@ pub(super) fn standing(strip: &Strip, things: &[&String], tracks: &Tracks, names
     for (row, st) in strip.stands.iter().enumerate() {
         let every = f64::from(st.every_cm) * cm;
         let reach = st.near_m.unwrap_or(strip.seen_m).min(strip.seen_m);
-        for (i, s, number, left) in tracks.each(every, (f64::from(st.shift_cm) * cm).rem_euclid(every)) {
+        for (i, s, number, left) in tracks.each(every, (f64::from(st.shift_cm) * cm).rem_euclid(every), reach) {
             let until = if st.spans { s + every } else { s };
             if names[i].iter().any(|(a, z)| until > *a && s < *z) {
                 continue;
@@ -243,8 +243,8 @@ pub(super) fn going(strip: &Strip, things: &[&String], tracks: &Tracks, uses: Us
         let went = now_s * lively.speed;
         // The place in the row where the first one stands moves toward the door, and each keeps its number.
         let whole = (-went / lively.apart_m).floor();
-        for (i, s, number, left) in tracks.each(lively.apart_m, -went - whole * lively.apart_m) {
-            let reach = g.near_m.unwrap_or(strip.seen_m).min(strip.seen_m);
+        let reach = g.near_m.unwrap_or(strip.seen_m).min(strip.seen_m);
+        for (i, s, number, left) in tracks.each(lively.apart_m, -went - whole * lively.apart_m, reach) {
             let Some(mut on) = tracks.at(i, s).filter(|on| on.at.distance_squared(eye) < reach * reach) else { continue };
             let d = |k: u32| dice([number - whole as i64, row as i64, 0, 4], k);
             let (mut aside, mut up) = (between(g.aside_cm, d(0)) * cm, between(g.up_cm, d(1)) * cm);

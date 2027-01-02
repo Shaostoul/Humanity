@@ -156,8 +156,8 @@ about 10 minutes); `-f tests="--crate humanity-ship recipe"` builds one member o
 thing at once in ONE throwaway commit and expect every named test red: never a run a test. Use a branch
 of its own, since a newer run on a branch cancels the older one's tests. It is no landing check.
 
-**A file only the app can write, written on GitHub (2027-01-01):** the web ship plan and its finds, the spec sheets, the sounds'
-loudness and the lookalike names go stale when what they are made of changes. Push the branch, then `gh workflow run verify.yml
+**A file only the app can write, written on GitHub (2027-01-01):** the web ship plan and its finds, the rigs' door points
+(`-f tests="the_rigs_fixture"`), the spec sheets, the sounds' loudness and the lookalike names go stale when what they are made of changes. Push the branch, then `gh workflow run verify.yml
 --ref <branch> -f tests="the_web_ship_plan" -f write=true`; `gh run download <run> -n written -D .` puts the new files in their
 places. The run is red for as long as the branch does not hold them.
 

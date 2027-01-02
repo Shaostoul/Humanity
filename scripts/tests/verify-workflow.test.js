@@ -54,7 +54,7 @@ test('the tests typed never become the shell\'s own text, and only plain ones pa
 // Seen red 2027-01-01 in a copy whose step no longer fails: "red while a file of the branch is another".
 test('asked to, the tests write their files anew and hand them over, and the run is red until they are in the branch', () => {
   const job = YML.slice(YML.indexOf('\n  native-tests-linux:\n'));
-  for (const what of ['SHIP_PLAN', 'SPEC_SHEETS', 'LOUDNESS', 'NAME_LOOKS']) {
+  for (const what of ['SHIP_PLAN', 'RIG_FIXTURE', 'SPEC_SHEETS', 'LOUDNESS', 'NAME_LOOKS']) {
     assert.ok(job.includes(`HUMANITY_WRITE_${what}: \${{ inputs.write && '1' || '0' }}`), `written only when asked for: ${what}`);
   }
   assert.ok(!/HUMANITY_WRITE_GOLDEN:/.test(YML), "the garden's golden state is never written here");
