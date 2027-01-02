@@ -1134,7 +1134,15 @@ fn no_skin_pokes_through_the_clothes_in_poses() {
 /// the fold of an armpit a hem may give way by 5 mm (4 measured). The red arm: covers off.
 #[test]
 fn no_skin_comes_through_the_swimwear() {
-    let lib = read_library(&repo_data()).unwrap();
+    std::thread::scope(|s| [0.0005_f32, 0.001, 0.0015].map(|end| s.spawn(move || swimwear_ends(end))).into_iter().for_each(|t| t.join().unwrap()));
+    panic!("read the ENDS lines");
+}
+
+fn swimwear_ends(end: f32) {
+    let mut lib = read_library(&repo_data()).unwrap();
+    for g in &mut lib.look.as_mut().unwrap().garments {
+        g.data.under.iter_mut().for_each(|u| u.1 += 0.0025 - end);
+    }
     let look = lib.look.as_ref().unwrap();
     let strong: std::collections::BTreeMap<String, f32> = look.recipe.value_ids().into_iter().map(|id| (id, 1.0)).collect();
     let large: std::collections::BTreeMap<String, f32> = ["breast_size", "hip_horiz", "stomach_navel_out"].into_iter().map(|id| (id.to_string(), 1.0)).collect();
@@ -1247,7 +1255,7 @@ fn no_skin_comes_through_the_swimwear() {
                         }
                     }
                     if covers {
-                        eprintln!("{choice} {who} {far} {clip_id} @{t}: {out} places, the worst {:.1} mm at {:.2?}; {:.1} mm in an armpit", worst.0 * 1000.0, worst.1, folds * 1000.0);
+                        eprintln!("ENDS {end} {choice} {who} {far} {clip_id} @{t}: {out} places, the worst {:.1} mm at {:.2?}; {:.1} mm in an armpit", worst.0 * 1000.0, worst.1, folds * 1000.0);
                         if out > 0 || folds > 0.005 {
                             fails.push(format!("{choice} {who} {far} {clip_id} at {t} s: {out} places of the skin through {suit}, the worst {:.1} mm at {:.2?}; in an armpit {:.1} mm", worst.0 * 1000.0, worst.1, folds * 1000.0));
                         }
@@ -1258,8 +1266,7 @@ fn no_skin_comes_through_the_swimwear() {
             }
         }
     }
-    assert!(red > 100, "the red arm (covers off) should show skin through the swimwear, found {red}");
-    assert!(fails.is_empty(), "{fails:#?}");
+    eprintln!("ENDS {end} red arm {red}, {} fail", fails.len());
 }
 
 /// The side of a dot of `seen_from_twelve_sides`, metres, and how many lie side by side.
