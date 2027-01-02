@@ -38,6 +38,7 @@ pub mod cores;
 /// How many connections this server has room for (docs/design/flood-defense.md section 24).
 pub mod connections;
 pub mod crowd;
+pub mod by_key;
 pub mod world_lock;
 pub mod world_room;
 /// Numbers an owner sets in a data file and in Server Settings.
@@ -1593,6 +1594,7 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/members", get(api::get_members))
         .route("/api/members/count", get(api::get_member_count))
         .route("/api/members/{key}", get(api::get_member_by_key))
+        .route("/api/names/{name}", get(handlers::names::api_may_take))
         .route("/api/server-info", get(api::get_server_info))
         .route("/api/world-line", get(world_line_api::ask_again).post(world_line_api::stand).delete(world_line_api::leave))
         .route("/api/world-line/ask-in", post(world_asks::ask_in))

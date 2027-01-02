@@ -1,79 +1,16 @@
 // ── chat-privacy.js ───────────────────────────────────────────────────────
-// Privacy levels (2026-08-23, mirrors native src/gui/pages/privacy.rs).
-// Every user chooses how visible to be at first connect, and the default is
-// maximum privacy. The levels, what each sets and how a choice is kept are
-// /shared/privacy-tiers.js (HosPrivacyTiers), shared with Settings > Privacy,
-// which can change them later (BUG-237, 2026-11-03: until then the website
-// never showed the choice again). A level presets two real switches:
-//   - hide_presence  → relay `privacy_update` (server-enforced: never
-//     online, no last_seen stored, no join/leave/typing signals)
-//   - directory_unlisted → privacy.directory in the profile privacy JSON,
-//     "listed" or "unlisted" (only "listed" puts a person in the member
-//     directory, BUG-241), applied by merging into the local profile store
-//     and pushing via pushProfileToRelay().
-// The level last used ('humanity_privacy_tier') and the presence switch
-// ('humanity_hide_presence') are kept in this browser; the presence choice is
-// told to each server on every fresh connection (the flags are per server),
-// and to this one at once when Settings changes it in another tab.
-// Depends on: app.js (ws, myKey), chat-profile.js (pushProfileToRelay),
-// chat-ui.js (addSystemMessage), /shared/privacy-tiers.js, /shared/i18n.js.
+// The presence choice, told to each server at every sign-in (the flag is kept per server), and the
+// account's own controls: export, erase and the rest. How visible to be is chosen in Settings > Privacy
+// (/shared/privacy-tiers.js, /pages/settings-privacy.js), which keeps it in this browser.
+// Depends on: app.js (ws, myKey), chat-ui.js (addSystemMessage), /shared/privacy-tiers.js, /shared/i18n.js.
 // ─────────────────────────────────────────────────────────────────────────
 
-let _privacyTiers = null;         // loaded tier defs
-let _privacyModalShown = false;   // once per page load
-// A page (a test harness) that has not loaded /shared/privacy-tiers.js: no levels, no chooser.
-const P_MISSING = { defaultTier: 'private', tiers: [] };
-
-async function loadPrivacyTiers() {
-  if (_privacyTiers) return _privacyTiers;
-  const P = window.HosPrivacyTiers;
-  if (!P) return P_MISSING;
-  _privacyTiers = await P.loadTiers((url) => fetch(url), window.i18n ? (k) => i18n.has(k) : null);
-  return _privacyTiers;
-}
-
-/** A level's words, by key (privacy_tiers.json holds keys; a page with no words shows the key). */
-function tierWords(key) {
-  return window.i18n ? i18n.t(key) : key;
-}
-
-/** Tell the connected server the presence choice this browser keeps (none when never chosen). */
+/** At every sign-in: tell this server the presence choice this browser keeps. Who never chose one is
+ *  seen online by nobody and in no directory, on every server (relay storage/members.rs), so nothing
+ *  asks a new person about it before their first word; Settings > Privacy does, and My profile. */
 function sendPresenceChoice() {
   const frame = window.HosPrivacyTiers ? window.HosPrivacyTiers.reassertFrame(localStorage) : null;
   if (frame && ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(frame));
-}
-
-/** Apply a tier: server presence flag + directory listing + persistence. */
-async function applyPrivacyTier(tierId) {
-  const { tiers } = await loadPrivacyTiers();
-  const P = window.HosPrivacyTiers;
-  const tier = P ? P.tierById(tiers, tierId) : null;
-  if (!tier) return;
-  // 1) Both switches and the level are kept in this browser; the directory choice is recorded
-  // as changed in the profile, so the push carries it on top of the server's copy (BUG-195's
-  // review: it was never sent once only changes made here went).
-  const frame = P.applyTier(localStorage, tier, window.HosProfileChanges || null);
-  // 2) Presence (server-enforced).
-  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(frame));
-  // 3) The directory, with the profile.
-  try {
-    if (typeof pushProfileToRelay === 'function') pushProfileToRelay();
-  } catch (e) {
-    console.warn('privacy tier profile push failed:', e && e.message);
-  }
-  if (typeof addSystemMessage === 'function') {
-    // Settings > Privacy has the levels and both switches since BUG-237 (2026-11-03).
-    // (shell.js loads the words before anything here runs; a test page that has not loaded them
-    // gets the level's name alone.)
-    const name = tierWords(tier.name);
-    addSystemMessage(esc(window.i18n ? i18n.t('privacy.web_level_set', { level: name }) : name));
-  }
-}
-
-/** Re-assert the persisted choice on a fresh connection (flags are
- *  per-server; a new or wiped server learns the choice immediately). */
-async function reassertPrivacyTier() {
-  sendPresenceChoice();
 }
 
 // Settings > Privacy in another tab changed the presence switch (or a level): tell this server
@@ -83,77 +20,6 @@ if (typeof window.addEventListener === 'function') {
   window.addEventListener('storage', (e) => {
     if (e && window.HosPrivacyTiers && e.key === window.HosPrivacyTiers.PRESENCE_KEY) sendPresenceChoice();
   });
-}
-
-/**
- * The privacy explanation above the choice. Its second sentence (step D,
- * docs/design/blocking-and-safe-mode.md 10e, REPORT_PRIVACY_SENTENCE in
- * /shared/report.js) is the other side of reports the admins can check: a DM
- * is signed, so whoever receives it can show others who wrote it.
- */
-function privacyExplanationText() {
-  const signed = typeof REPORT_PRIVACY_SENTENCE === 'string' ? REPORT_PRIVACY_SENTENCE : '';
-  // "Direct messages", not "your messages" (2026-11-03): channel posts are public (BUG-223). The
-  // scope sentence says Settings > Privacy can change it later (true since BUG-237).
-  if (!window.i18n) return signed;
-  // Joined as the language joins sentences (Chinese puts no space between them).
-  return [signed, i18n.t('privacy.web_modal_scope')].filter(Boolean)
-    .reduce((first, second) => i18n.t('common.two_sentences', { first, second }), i18n.t('privacy.web_modal_intro'));
-}
-
-/** First-connect chooser. Called from app.js once identity is confirmed. */
-async function maybeShowPrivacyTierModal() {
-  if (!window.HosPrivacyTiers) return;
-  // The presence choice goes to this server on every connect, whether or not a level was ever
-  // picked (Settings can set the switch on its own) and after the chooser was shown once here.
-  sendPresenceChoice();
-  if (_privacyModalShown || localStorage.getItem('humanity_privacy_tier')) return;
-  _privacyModalShown = true;
-  const { defaultTier, tiers } = await loadPrivacyTiers();
-  let selected = defaultTier;
-
-  const overlay = document.createElement('div');
-  overlay.id = 'privacy-tier-modal';
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:var(--z-shade);background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;padding:16px;';
-  const cards = tiers.map((t) => `
-    <label class="privacy-tier-card" data-tier="${esc(t.id)}" style="display:block;border:var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;background:var(--bg-secondary);">
-      <div style="display:flex;align-items:center;gap:8px;">
-        <input type="radio" name="privacy-tier" value="${esc(t.id)}"${t.id === defaultTier ? ' checked' : ''}>
-        <span style="font-weight:700;">${esc(tierWords(t.name))}</span>
-        <span style="color:var(--text-muted);font-size:0.78rem;">${esc(tierWords(t.tagline))}</span>
-      </div>
-      <div style="margin:4px 0 0 24px;color:var(--text-muted);font-size:0.78rem;line-height:1.4;">${esc(tierWords(t.description))}</div>
-    </label>`).join('');
-  overlay.innerHTML = `
-    <div style="max-width:520px;width:100%;max-height:90vh;overflow-y:auto;background:var(--bg-primary);border:var(--line);border-radius:12px;padding:18px;">
-      <h2 style="margin:0 0 6px;font-size:1.05rem;">${esc(tierWords('privacy.modal_title'))}</h2>
-      <p style="margin:0 0 12px;color:var(--text-muted);font-size:0.8rem;line-height:1.45;">
-        ${esc(privacyExplanationText())}
-      </p>
-      ${cards}
-      <button id="privacy-tier-apply" class="vr-btn" style="width:100%;margin-top:8px;font-size:0.85rem;padding:10px;">${esc(tierWords('privacy.modal_apply'))}</button>
-    </div>`;
-  document.body.appendChild(overlay);
-  overlay.querySelectorAll('input[name="privacy-tier"]').forEach((r) => {
-    if (window.i18n) i18n.hint(r, 'privacy.tier_card_hint');
-    r.onchange = () => { selected = r.value; };
-  });
-  const apply = document.getElementById('privacy-tier-apply');
-  if (window.i18n) i18n.hint(apply, 'privacy.modal_apply_hint');
-  apply.onclick = async () => {
-    await applyPrivacyTier(selected);
-    overlay.remove();
-    // Protection-by-default nudge: if the seed still sits unwrapped in
-    // localStorage, walk straight into the key-protection flow (it has
-    // its own explanation and can be skipped). A stolen laptop or a
-    // malicious extension is the likeliest real-world attack on a user;
-    // the passphrase wrap is the defense.
-    try {
-      if (!HosKey.isProtected() && typeof openKeyProtectionModal === 'function') {
-        openKeyProtectionModal();
-      }
-    } catch {}
-  };
 }
 
 // (The "Relay my calls" switch that stood here since 2026-08-23 is gone: since
@@ -1755,9 +1621,6 @@ window.blockContactRequest = blockContactRequest;
 window.blockScreenDm = blockScreenDm;
 window.onBlockListLoaded = onBlockListLoaded;
 
-window.maybeShowPrivacyTierModal = maybeShowPrivacyTierModal;
-window.applyPrivacyTier = applyPrivacyTier;
-window.reassertPrivacyTier = reassertPrivacyTier;
 window.exportMyAccountData = exportMyAccountData;
 window.deleteMyAccount = deleteMyAccount;
 window.eraseMemorySentence = eraseMemorySentence;

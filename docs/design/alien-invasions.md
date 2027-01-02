@@ -637,6 +637,8 @@ section 10, 5c.
 | What broke, and who repaired it | How the broken plate looks |
 | Which sections are held or lost | Attackers too far away to matter |
 
+**Checked against the code 2027-01-01 (B2):** who holds a street and a town is `combat::hold`, from how many stand there and for how long (`data/combat/hold.ron`). It is not yet sent with an attack.
+
 **Network, for each player in the thick of it**
 
 | What | Size and rate | Bytes a second |
@@ -654,7 +656,9 @@ section 10, 5c.
 
 **The server's own work:** 1,000 attackers finding their way 10 times a second is about 2 ms a
 time on one core by crowd-navigation.md's figures, or 2% of that core. Today's creature code
-compares every creature with every other, so it must use a grid first.
+compares every creature with every other, so it must use a grid first. **Checked against the code
+2027-01-01 (B1):** the grid is still unbuilt; the B1 test prints what a fight with 6, 50, 100 and
+200 costs, with one person and with twenty.
 
 **Your computer**
 
@@ -927,7 +931,8 @@ in the game.
 - **In the ship's metres.** Your own game counts from your home and each home is somewhere else, so whatever is sent
   is counted from the attacked place's own corner.
 - **The grid waits.** Every creature looks at every other one, which is nothing with the six that can come today. It has to be
-  there before a wave is bigger than that (section 7).
+  there before a wave is bigger than that (section 7). **Checked against the code 2027-01-01 (B1):** a test times a
+  fight with 6, 50, 100 and 200 attackers, with one person and with twenty, and prints what costs the most; the grid is still unbuilt.
 - *Checked by:* four attackers with nobody near take as long over every step on a server as in your own world, and it ends
   the same way. The walls, doors and furniture round the door are the same for both.
 

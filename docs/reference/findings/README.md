@@ -1230,3 +1230,28 @@ what we will say about it.
   does the Install button make HumanityOS an application store under California's age-signal law, in force since that day?
   Not settled, more likely outside. A button that opens the maker's own page is the safest form; "off by default" changes
   nothing; physical goods are excluded by name. An addition to the finding of 10 October 2026. Not legal advice.
+- [`2027-01-01-us-tax-records-for-a-free-software-maker.md`](2027-01-01-us-tax-records-for-a-free-software-maker.md),
+  what does somebody in the US who makes free software have to write down about money and coins they receive? Coins are income
+  at their dollar value when received; whether a creator fee is received when it can be claimed or when it is claimed is open.
+  Memberships, ad shares, tips and commissions; business or hobby; the payment days in January and April 2027; the fields of a
+  record and how long to keep it; Washington's B&O tax, its eight reasons to register, and trade names; where to read an hour's price; questions for a tax adviser. General
+  information, not advice to one person.
+- [`2027-01-01-craft-patterns-with-respect.md`](2027-01-01-craft-patterns-with-respect.md),
+  which craft patterns from around the world may we draw on the ship, with respect? Plain techniques (basket weave, checks,
+  diamonds, log cabin, running stitch, stripes, twill, zigzag) are free; Aboriginal, adinkra, Guna, kente, Maasai, Māori and
+  Navajo designs wait until somebody from there makes the patch, two of them by law; batik and kintsugi as techniques only; what a
+  credit line says. Not legal advice.
+- [`2027-01-01-real-makers-products-in-the-app.md`](2027-01-01-real-makers-products-in-the-app.md),
+  may we show real makers and their products, and how? Free: the name in plain letters, facts we write down ourselves, a simple
+  shape of our own, a link to the maker's shop, US recall notices. Logos, photos, faithful 3D models and live prices only with the
+  maker's yes; no reading of shop pages by program. Who gives models and data away, what Apple asks of a web app, and a letter the
+  operator can send. Not legal advice.
+- [`2027-01-01-unclothed-figure-and-anatomy-lesson.md`](2027-01-01-unclothed-figure-and-anatomy-lesson.md),
+  may the app hold an unclothed, non-sexual figure of an adult, and does it need an age check? By the US laws read, a schoolbook
+  figure needs no check, and an "over 18" click adds nothing: a plain notice, off by default, is better. Locked content counts for
+  a game's rating, and Apple may refuse a full figure, so a lesson would be a download of its own. Never a figure under 18.
+  Nothing in the app changed. Not legal advice.
+- [`2027-01-01-selling-3d-print-files.md`](2027-01-01-selling-3d-print-files.md),
+  selling 3D models as files for printing, from Washington State: very likely a taxed "digital good"; a marketplace that collects the
+  sales tax does not replace registering; what CGTrader, Gumroad and Patreon say about tax, share and rights, and which shops
+  refused our reading; naming the phone a case fits, and whether its shape is free. General information, not advice to one person.

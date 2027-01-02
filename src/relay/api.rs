@@ -1496,6 +1496,9 @@ pub struct ServerInfoResponse {
     /// The rules its shared world plays by, as a game is sent them (storage/gameplay_rules.rs): the preset, and
     /// whether it is Peaceful or Combat. Public, because a person has to know before they join.
     pub rules: serde_json::Value,
+    /// Its shared world lets in verified people only (world_line.rs `Rules::verified_only`). Public, because a person has to know
+    /// before they download the app for it. False too where there is no shared world.
+    pub world_verified_only: bool,
 }
 
 /// GET /api/server-info — public server metadata for federation discovery.
@@ -1556,6 +1559,7 @@ pub async fn get_server_info(
         f.get("enabled").and_then(|v| v.as_bool()).unwrap_or(false)
     });
 
+    let world_verified_only = state.features.enabled(crate::relay::features::Feature::Game) && state.line().rules.verified_only;
     Json(ServerInfoResponse {
         server_id: pk.clone(),
         name: server_name,
@@ -1577,6 +1581,7 @@ pub async fn get_server_info(
         // An unreadable setting is off: never seed on a guess.
         release_seeding: state.db.get_server_settings().map(|s| s.p2p_distribution_enabled).unwrap_or(false),
         rules: crate::relay::handlers::gameplay_rules::welcome_field(&state),
+        world_verified_only,
     })
 }
 
@@ -2658,6 +2663,7 @@ pub async fn post_admin_stats(
     let game_entities = game_world.entity_count();
     let game_time = game_world.game_time;
     let game_time_scale = game_world.time_scale;
+    let game_date = humanity_core::civil_date::day_text(game_world.date());
     let world_unread = game_world.unread_at_start;
     drop(game_world);
 
@@ -2687,6 +2693,7 @@ pub async fn post_admin_stats(
         "game_entities": game_entities,
         "game_time": game_time,
         "game_time_scale": game_time_scale,
+        "game_date": game_date,
         // What this start could not read of the stored world (handlers/stored_world.rs); null: all of it was read.
         "world_unread": world_unread,
         "system": system,

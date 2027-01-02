@@ -405,20 +405,11 @@ pub async fn broadcast_voice_channel_list(state: &Arc<RelayState>) {
 
 /// Remove a user from any voice room they're in.
 pub async fn leave_voice_room(state: &Arc<RelayState>, key: &str) {
-    let mut rooms = state.voice_rooms.write().await;
-    let mut empty_rooms = Vec::new();
-    for (rid, room) in rooms.iter_mut() {
-        room.participants.retain(|(k, _)| k != key);
-        if room.participants.is_empty() {
-            empty_rooms.push(rid.clone());
-        }
+    // (An empty room goes from memory; its channel stays in the database.)
+    let was_in = super::live_conns::take_out_of(&mut *state.voice_rooms.write().await, key);
+    if was_in {
+        broadcast_voice_channel_list(state).await;
     }
-    // Remove empty in-memory rooms but keep channels in DB.
-    for rid in empty_rooms {
-        rooms.remove(&rid);
-    }
-    drop(rooms);
-    broadcast_voice_channel_list(state).await;
 }
 
 // NOTE: send_dm_list_update was deleted in the sealed-sender DM cutover

@@ -281,7 +281,7 @@
   // ── The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15; the desktop's
   // twin is src/gui/pages/server_settings/world_line.rs, the same fields in the same order) ──
 
-  const LINE_NUMBERS = ['people', 'address_share_percent', 'friends_share_percent', 'turn_seconds', 'kept_minutes', 'idle_minutes_in_line', 'idle_minutes_always'];
+  const LINE_NUMBERS = ['people', 'address_share_percent', 'friends_share_percent', 'turn_seconds', 'kept_minutes', 'app_minutes', 'idle_minutes_in_line', 'idle_minutes_always'];
   const LINE_SWITCHES = ['verified_only', 'staff_go_ahead', 'members_go_ahead'];
 
   /** Who asks to be let in (src/relay/world_asks.rs `list`): name, when and what they wrote, with what an admin can do about each. */
@@ -313,9 +313,10 @@
     });
     const save = btn('primary', 'line_admin.save', 'line_admin.save_hint', function () { run('line.set', floodTyped(boxes), 'line-status', drawn); });
     const room = view.full === true ? [small(t('line_admin.room_full'))] : Number.isInteger(view.room_now) ? [small(t('line_admin.room', { people: view.room_now }))] : [];
+    const getting = view.getting_app > 0 ? [small(t('line_admin.getting_app', { people: view.getting_app }))] : [];
     const fewer = Number.isInteger(view.people_now) ? [small(t('line_admin.traffic_fewer', { people: view.people_now }))] : [];
     const asks = view.rules.verified_only === true ? lineAsks(view.asks, drawn).filter(Boolean) : [];
-    box.replaceChildren(el('p', { text: t('line_admin.now', { inside: view.in_world || 0, waiting: view.waiting || 0 }) }), ...room, ...fewer, ...asks, small(t('line_admin.cost')),
+    box.replaceChildren(el('p', { text: t('line_admin.now', { inside: view.in_world || 0, waiting: view.waiting || 0 }) }), ...getting, ...room, ...fewer, ...asks, small(t('line_admin.cost')),
       numbers, ...switches, small(t('line_admin.empty_keeps')), el('div', { cls: 'srv-row' }, [save]));
   }
 

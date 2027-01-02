@@ -30,6 +30,30 @@ const MIDDLE_M: f32 = 0.07;
 /// Rays start this far off the skin.
 const OFF_M: f32 = 0.0006;
 const WAYS: usize = 128;
+/// Skin with cloth this close over it is seen by nobody: only its triangle comes out from under the cloth.
+const UNDER_M: f32 = 0.01;
+
+/// A CORNER RIGHT UNDER CLOTH sees nothing, and told so it darkened the whole of its triangle, the part beside the cloth too: dark
+/// teeth one triangle high stood on a collar (BUG-933). Nobody sees that corner, so it is told what the corners beside it in the open
+/// see, as the covered points of a light map are. `under`: which of the points those are; `triangles`: three points each.
+fn beside_the_cloth(points: &[(Vec3, Vec3)], triangles: impl Iterator<Item = [usize; 3]>, under: &[bool], cones: &mut [(Vec3, f32)]) {
+    // The copies of a point along a seam of the skin's picture stay one: by its place, to a hundredth of a millimetre.
+    let place = |i: usize| (points[i].0 * 1.0e5).round().as_ivec3();
+    let mut beside: std::collections::HashMap<glam::IVec3, (Vec3, f32, f32)> = Default::default();
+    for t in triangles {
+        for i in t.into_iter().filter(|&i| under[i]) {
+            for j in t.into_iter().filter(|&j| !under[j]) {
+                let all = beside.entry(place(i)).or_default();
+                *all = (all.0 + cones[j].0, all.1 + cones[j].1, all.2 + 1.0);
+            }
+        }
+    }
+    for i in (0..points.len()).filter(|&i| under[i]) {
+        if let Some(&(way, cosine, many)) = beside.get(&place(i)) {
+            cones[i] = (way.try_normalize().unwrap_or(cones[i].0), cosine / many);
+        }
+    }
+}
 
 /// What a point is told: the way it is most open, times how much of the light goes by its cone (0 where the head ends), and the cosine
 /// of how wide.
@@ -184,13 +208,19 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
             .map(move |t| [t[0], t[1], t[2]].map(|i| Vec3::from(q.vertices[i as usize].position)))
             .filter(move |t: &Triangle| t.iter().any(|p| p.distance(middle) < NONE_M + SELF_M))
     };
-    let (mut hair, mut solid) = (Vec::new(), Vec::new());
+    let (mut hair, mut solid, mut cloth) = (Vec::new(), Vec::new(), Vec::new());
     for (k, part) in mesh.parts.iter().enumerate().take(mesh.model.primitives.len()) {
         match kind(part) {
             Some((K::Hair, both_sides)) => hair.extend(near(k).map(|t| (t, if both_sides { 0.5 } else { 1.0 }))),
             Some((K::Brows | K::Lashes, _)) => {}
             _ if of(part, "eye") => {}
-            _ => solid.extend(near(k)),
+            worn => {
+                let from = solid.len();
+                solid.extend(near(k));
+                if worn.is_some() {
+                    cloth.extend_from_slice(&solid[from..]);
+                }
+            }
         }
     }
     let share = |p: Vec3| {
@@ -215,21 +245,38 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
     };
     let asked = |p: Vec3| p.distance(middle) < NONE_M + ASKED_M;
     let mut points = Vec::new();
+    // Where among `points` each vertex of such a primitive is; MAX: not asked.
+    let mut which: Vec<Vec<usize>> = Vec::new();
     let mut told: Vec<(usize, Vec<Told>)> = Vec::new();
     for (k, _) in mesh.parts.iter().enumerate().take(mesh.model.primitives.len()).filter(|(_, part)| skin(part)) {
         let vertices = &mesh.model.primitives[k].vertices;
         if !vertices.iter().any(|v| share(Vec3::from(v.position)) > 0.0) {
             continue;
         }
-        points.extend(vertices.iter().map(|v| stands(k, v)).filter(|(p, _)| asked(*p)));
+        which.push(
+            vertices
+                .iter()
+                .map(|v| {
+                    let at = stands(k, v);
+                    let ask = asked(at.0);
+                    if ask {
+                        points.push(at);
+                    }
+                    if ask { points.len() - 1 } else { usize::MAX }
+                })
+                .collect(),
+        );
         told.push((k, Vec::with_capacity(vertices.len())));
     }
-    let mut cones = cones(&points, solid, &hair).into_iter();
-    for (k, told) in &mut told {
-        for v in &mesh.model.primitives[*k].vertices {
-            let (p, _) = stands(*k, v);
-            let part = share(p);
-            let (way, cosine) = if asked(p) { cones.next().unwrap_or((Vec3::Y, 0.0)) } else { (Vec3::Y, 0.0) };
+    let mut cones = cones(&points, solid, &hair);
+    let cloth = Boxes::new(cloth);
+    let under: Vec<bool> = points.iter().map(|&(p, n)| cloth.anything(p + n * OFF_M, n, UNDER_M)).collect();
+    let triangles = told.iter().zip(&which).flat_map(|((k, _), at)| mesh.model.primitives[*k].indices.chunks_exact(3).map(move |t| [t[0], t[1], t[2]].map(|i| at[i as usize])));
+    beside_the_cloth(&points, triangles.filter(|t| t.iter().all(|&i| i != usize::MAX)), &under, &mut cones);
+    for ((k, told), at) in told.iter_mut().zip(&which) {
+        for (v, &i) in mesh.model.primitives[*k].vertices.iter().zip(at) {
+            let part = share(stands(*k, v).0);
+            let (way, cosine) = cones.get(i).copied().unwrap_or((Vec3::Y, 0.0));
             told.push(Told { way: way * part, cosine });
         }
     }
@@ -239,6 +286,52 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// How much of all round comes in by a cone. LOCKSTEP with `cap_open` and `skin_open` in pbr/88-surface-finishes.wgsl.
+    fn cap_open(c: f32, d: f32) -> f32 {
+        let (e, f) = (c.abs().min(0.9999), if c < 0.0 { -d } else { d });
+        let s2 = 1.0 - e * e;
+        let (s, t, x) = (s2.sqrt(), (1.0 - f * f).max(1.0e-6).sqrt(), e / s2.sqrt());
+        let y = (-x * f / t).clamp(-1.0, 1.0);
+        let q = t * (1.0 - y * y).sqrt();
+        let part = if f >= s {
+            s2 * f
+        } else if f <= -s {
+            0.0
+        } else {
+            ((f * y.acos() - x * q) * s2 + q.atan2(x)) / std::f32::consts::PI
+        };
+        if c < 0.0 { 1.0 - part } else { part }
+    }
+
+    fn open(way: Vec3, cosine: f32, n: Vec3) -> f32 {
+        const SPREAD: f32 = 0.112;
+        0.5 * (cap_open(cosine - SPREAD, way.dot(n)) + cap_open(cosine + SPREAD, way.dot(n)))
+    }
+
+    /// UNDER A JAW IT IS AS DARK AS WHAT THE SKIN THERE SEES, and not black (BUG-939): skin that faces down, behind it a neck that leans over it or
+    /// away. Seen red with the formula until 2027-01-01, `(1 - cosine^2) * n.way`: 0 for 0.07, and 0.07 for 0.18.
+    #[test]
+    fn under_a_jaw_skin_is_as_open_as_what_it_sees() {
+        let n = Vec3::NEG_Y;
+        for lean in [-60.0f32, -40.0, -20.0, 0.0, 20.0, 40.0, 60.0] {
+            let (s, c) = lean.to_radians().sin_cos();
+            let (behind, up) = (Vec3::new(0.0, s, -c), Vec3::new(0.0, c, s));
+            let at = |x: f32, y: f32| behind * 0.002 + Vec3::X * x + up * y;
+            let neck = vec![[at(-3.0, -3.0), at(3.0, -3.0), at(3.0, 3.0)], [at(-3.0, -3.0), at(3.0, 3.0), at(-3.0, 3.0)]];
+            let (way, cosine) = cones(&[(Vec3::ZERO, n)], neck, &[])[0];
+            let (mut sees, mut all) = (0.0, 0.0);
+            for i in 0..4000 {
+                let y = 1.0 - 2.0 * (i as f32 + 0.5) / 4000.0;
+                let (s, c) = (i as f32 * 2.399_963).sin_cos();
+                let w = Vec3::new((1.0 - y * y).sqrt() * c, y, (1.0 - y * y).sqrt() * s);
+                all += w.dot(n).max(0.0);
+                sees += if w.dot(behind) > 0.01 { 0.0 } else { w.dot(n).max(0.0) };
+            }
+            let (told, true_) = (open(way, cosine, n), sees / all);
+            assert!((told - true_).abs() < 0.06, "a neck leaning {lean}: told {told:.2}, sees {true_:.2}");
+        }
+    }
 
     /// A floor 40 cm wide, and on it half a ball of 2 cm: a nose on a cheek.
     fn nose() -> Vec<Triangle> {
@@ -278,6 +371,36 @@ mod tests {
             worst = worst.max((by(&|d| sees(way, cosine, d)) - exact).abs());
         }
         assert!(worst < 0.08, "the light on the cheek is {worst} off");
+    }
+
+    /// SKIN BESIDE A COLLAR IS LIT UP TO IT (BUG-933). A strip of skin in steps of a centimetre goes on under a collar that lies two
+    /// millimetres off it and ends at 3.5 cm, between two rows of corners. Where light that comes
+    /// low over the collar just clears it, two millimetres out, it arrives. Without `beside_the_cloth` a third of it does.
+    #[test]
+    fn skin_is_lit_up_to_the_cloth_over_it() {
+        let at = |i: usize, j: usize| Vec3::new(i as f32 * 0.01, 0.0, j as f32 * 0.01 - 0.01);
+        let points: Vec<(Vec3, Vec3)> = (0..8).flat_map(|i| (0..3).map(move |j| (at(i, j), Vec3::Y))).collect();
+        let row = |i: usize, j: usize| i * 3 + j;
+        let triangles: Vec<[usize; 3]> =
+            (0..7).flat_map(|i| (0..2).flat_map(move |j| [[row(i, j), row(i, j + 1), row(i + 1, j)], [row(i + 1, j), row(i, j + 1), row(i + 1, j + 1)]])).collect();
+        let [a, b, c, d] = [(-0.5, -0.5), (0.035, -0.5), (0.035, 0.5), (-0.5, 0.5)].map(|(x, z)| Vec3::new(x, 0.002, z));
+        let collar = vec![[a, b, c], [a, c, d]];
+        let boxes = Boxes::new(collar.clone());
+        let under: Vec<bool> = points.iter().map(|&(p, n)| boxes.anything(p + n * OFF_M, n, UNDER_M)).collect();
+        assert!((0..8).all(|i| under[row(i, 1)] == (i < 4)), "the four rows under the collar are known: {under:?}");
+        let before = cones(&points, collar, &[]);
+        let mut after = before.clone();
+        beside_the_cloth(&points, triangles.into_iter(), &under, &mut after);
+        let light = Vec3::new(-1.0, 1.0, 0.0).normalize();
+        // As the card does between two corners: from the last one under the cloth 0.7 of the way to the first in the open.
+        let between = |cones: &[(Vec3, f32)]| {
+            let ((w0, c0), (w1, c1)) = (cones[row(3, 1)], cones[row(4, 1)]);
+            sees(w0.lerp(w1, 0.7).normalize(), c0 + (c1 - c0) * 0.7, light)
+        };
+        assert!(between(&before) < 0.5, "told only what it sees, the corner under the cloth darkens the skin beside it: {}", between(&before));
+        assert!(between(&after) > 0.9, "beside the collar {} of the light arrives", between(&after));
+        assert_eq!(&before[row(4, 0)..], &after[row(4, 0)..], "what is in the open is told what it sees");
+        assert_eq!(before[row(0, 1)], after[row(0, 1)], "far under the cloth nothing changes");
     }
 
     /// Hair over a place takes a part of the light there and not all, more where it is thicker.

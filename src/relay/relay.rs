@@ -784,7 +784,7 @@ pub enum RelayMessage {
     /// One of the sender's channel chat lines was NOT posted (2026-10-24): which one (its
     /// `timestamp`, which the sender's own copy on the page also carries) and why, so the page can
     /// mark that copy "not sent" instead of leaving it looking sent. Reasons: `too_long` (with
-    /// `limit`), `too_fast`, `new_account_wait`. Delivered only to `to`, which is never sent.
+    /// `limit`), and `too_fast` and `new_account_wait` with `wait_s`. Delivered only to `to`, which is never sent.
     #[serde(rename = "chat_refused")]
     ChatRefused {
         #[serde(skip_serializing, default)]
@@ -797,6 +797,10 @@ pub enum RelayMessage {
         /// that room's, never as the sender's limit everywhere.
         #[serde(skip_serializing_if = "std::ops::Not::not", default)]
         channel_limit: bool,
+        /// The same line is taken in so many whole seconds: the app counts them down and sends it by itself (2027-01-01).
+        /// None: it never is.
+        #[serde(skip_serializing_if = "Option::is_none", default)]
+        wait_s: Option<u64>,
     },
 
     /// How long one of this person's chat lines may be here now (2026-10-24): their role's own
@@ -1098,6 +1102,10 @@ pub enum RelayMessage {
         /// The shared world's clock speed, game seconds per real second (2026-10-04).
         #[serde(default)]
         world_time_scale: Option<f64>,
+        /// The date the shared world is on from now ("2027-05-01"): moves the world's own calendar,
+        /// which is kept with the world, not with the settings (handlers/server_settings_update.rs).
+        #[serde(default)]
+        world_date: Option<String>,
         /// The fleet's supply, "unlimited" or "stocked" (2026-10-04, handlers/fleet_ledger.rs).
         #[serde(default)]
         fleet_supply_mode: Option<String>,
@@ -3508,15 +3516,20 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             if state_clone.kicked_keys.read().await.contains(&my_key_for_recv) {
                 break;
             }
-            // The key's message allowance by its tier (flood.rs): over it, a message is dropped and
-            // the person told once per wait; the socket stays open.
+            // The key's message allowance by its tier (flood.rs): past it a message waits for its turn, and what comes after it on this
+            // socket stays with the sender until then. Who keeps on too fast has messages dropped and is told once per wait; the
+            // socket stays open.
             if matches!(msg, Message::Text(_) | Message::Binary(_)) {
-                if let Err(told) = state_clone.flood.take_message(&my_id, my_tier, Instant::now()) {
-                    if let Some(wait) = told {
-                        let message = format!("You are sending faster than this server allows for your account; messages are dropped for the next {wait} second{}.", if wait == 1 { "" } else { "s" });
-                        let _ = state_clone.broadcast_tx.send(RelayMessage::Private { to: my_key_for_recv.clone(), message });
+                match state_clone.flood.take_message(&my_id, my_tier, Instant::now()) {
+                    Ok(turn) if turn.is_zero() => {}
+                    Ok(turn) => tokio::time::sleep(turn).await,
+                    Err(told) => {
+                        if let Some(wait) = told {
+                            let message = format!("You are sending faster than this server allows for your account; messages are dropped for the next {wait} second{}.", if wait == 1 { "" } else { "s" });
+                            let _ = state_clone.broadcast_tx.send(RelayMessage::Private { to: my_key_for_recv.clone(), message });
+                        }
+                        continue;
                     }
-                    continue;
                 }
             }
             match msg {

@@ -49,7 +49,10 @@
 > - **The wishlist** (`data/donate/wishlist.json`): needs and wants, each with why it would help, a picture
 >   and a price only where one was read, with its day. What came stands last, with a thank-you. One line
 >   under it says that what is bought is used to build HumanityOS, does not become the giver's, earns
->   nothing in the game, and that wishes may change. A wish is a tip with a purpose, never a sale.
+>   nothing in the game, and that wishes may change. A wish is a tip with a purpose, never a sale. No
+>   wish asks for hardware and nothing on the page invites anybody to send a thing by post (operator,
+>   2027-01-01: "I don't want people sending me old hardware. If they want to test on their end, sure"):
+>   testing stands under "Give without money", on the person's own phone or computer.
 > - **A server near you** (`data/donate/servers.json`, read from the hosts' own pages:
 >   [research](../reference/research/2027-01-01-servers-by-region/README.md)): one card a part of the world,
 >   with what a server costs a month there, how many people it holds at the same moment and what that is

@@ -233,8 +233,8 @@ const MAX_PANEL_WIDTH: f32 = 400.0;
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     before(ctx, theme, state, true);
     // The rooms, the open room and the people: three columns on a desktop, one at a time on a
-    // phone (Android rung A1, chat/phone.rs).
-    if humanity_core::platform::device::phone() {
+    // phone (Android rung A1, chat/phone.rs) and in a window too narrow for three.
+    if phone::one_column(ctx) {
         phone::columns(ctx, theme, state);
     } else {
         desktop_columns(ctx, theme, state);
@@ -389,16 +389,22 @@ pub(crate) fn windows(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
 // ─────────────────────────────── CENTER PANEL ─────────────────────────────
 
 /// Chat's three columns on a desktop: the rooms, the people and the open room between them, and
-/// the lock buttons on the open room's top corners. A phone draws `phone::columns` instead.
+/// the lock buttons on the open room's top corners. A phone and a narrow window draw
+/// `phone::columns` instead.
 fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    // The side lists are never so wide that the conversation is squeezed out (BUG-941): two lists
+    // dragged wide on a large window still leave it its room in a small one. (The first size too:
+    // egui widens a panel's range to hold the first size it is given.)
+    let most = ((ctx.content_rect().width() - phone::CONVERSATION_LEAST) / 2.0).clamp(MIN_PANEL_WIDTH, MAX_PANEL_WIDTH);
+
     // ── LEFT PANEL ──
     let left_panel = egui::Panel::left("chat_left_panel")
         .frame(Frame::NONE.fill(theme.bg_sidebar_dark()).inner_margin(0.0))
-        .size_range(MIN_PANEL_WIDTH..=MAX_PANEL_WIDTH);
+        .size_range(MIN_PANEL_WIDTH..=most);
     let left_panel = if state.chat.chat_left_panel_locked {
-        left_panel.exact_size(state.chat.chat_left_panel_width).resizable(false)
+        left_panel.exact_size(state.chat.chat_left_panel_width.min(most)).resizable(false)
     } else {
-        left_panel.default_size(state.chat.chat_left_panel_width).resizable(true)
+        left_panel.default_size(state.chat.chat_left_panel_width.min(most)).resizable(true)
     };
     // Panel lock buttons MOVED to center panel header in v0.188.0.
     // The sidebar panels just render their content; the lock toggle is a
@@ -415,11 +421,11 @@ fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // ── RIGHT PANEL ──
     let right_panel = egui::Panel::right("chat_right_panel")
         .frame(Frame::NONE.fill(theme.bg_sidebar_dark()).inner_margin(0.0))
-        .size_range(MIN_PANEL_WIDTH..=MAX_PANEL_WIDTH);
+        .size_range(MIN_PANEL_WIDTH..=most);
     let right_panel = if state.chat.chat_right_panel_locked {
-        right_panel.exact_size(state.chat.chat_right_panel_width).resizable(false)
+        right_panel.exact_size(state.chat.chat_right_panel_width.min(most)).resizable(false)
     } else {
-        right_panel.default_size(state.chat.chat_right_panel_width).resizable(true)
+        right_panel.default_size(state.chat.chat_right_panel_width.min(most)).resizable(true)
     };
     let right_response = ctx.root_ui(|root| right_panel.show(root, |ui| {
         draw_right_panel(ui, theme, state);
@@ -1472,20 +1478,19 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
             };
             // Before sign-in, behind lines that wait, or inside the relay's pace, it waits too.
             let now = std::time::Instant::now();
-            match (json_str_opt, state.chat.ws_client.as_ref().filter(|_| outbox::line_may_go_now(state, now))) {
-                (Some(json_str), Some(client)) => {
+            match json_str_opt {
+                Some(json_str) if outbox::line_may_go_now(state, now) => {
                     humanity_core::debug::push_debug(format!("WS >>> {}", json_str));
-                    client.send(&json_str);
                     room_line_sent = line_limit::measured(&channel);
                     state.chat.chat_sent_timestamps.push(ts);
-                    outbox::line_went_now(state, now);
+                    outbox::send_line(state, &wire_channel, ts, json_str, now);
                 }
                 // Not connected: a room line waits while the app runs (chat/outbox.rs).
-                (Some(json_str), None) => {
+                Some(json_str) => {
                     outbox::keep_line(state, &wire_channel, ts, json_str);
                     waiting = true;
                 }
-                (None, _) => send_aborted = true,
+                None => send_aborted = true,
             }
             if state.chat.chat_sent_timestamps.len() > 20 {
                 state.chat.chat_sent_timestamps.remove(0);
@@ -1601,7 +1606,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
         channel: wire_channel,
         reply_to: local_reply_to,
         server: norm_server_url(&state.servers.server_url),
-        send_state: if waiting { line_limit::LineSend::Waiting } else if room_line_sent { line_limit::LineSend::Sending } else { line_limit::LineSend::Posted },
+        send_state: if waiting { outbox::waits(state, ts, std::time::Instant::now()) } else if room_line_sent { line_limit::LineSend::Sending } else { line_limit::LineSend::Posted },
         ..Default::default()
     });
     state.chat.chat_reply_to = None;

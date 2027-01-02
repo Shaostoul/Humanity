@@ -32,7 +32,7 @@ pub(super) fn home_of<'a>(world: &'a GameWorld, key: &str) -> Option<&'a str> {
 
 /// The key of whoever lives at `plot`, when they are in the world.
 fn person_at(world: &GameWorld, plot: &str) -> Option<String> {
-    let theirs = world.entities.values().find(|e| e.entity_type == "player" && e.components.pointer("/home_plot/id").and_then(|v| v.as_str()) == Some(plot))?;
+    let theirs = world.entities.people().values().find(|e| e.components.pointer("/home_plot/id").and_then(|v| v.as_str()) == Some(plot))?;
     theirs.owner.clone()
 }
 

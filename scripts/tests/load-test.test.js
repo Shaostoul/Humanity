@@ -114,6 +114,7 @@ test("each thing that gives way is said, and a step that held says nothing", () 
 test("the world's limit is one line in the file the relay reads", () => {
   const file = fs.readFileSync(path.join(__dirname, "..", "..", "data", "server", "world_line.ron"), "utf8");
   assert.equal([...file.matchAll(/^(\s*people:) \d+,/gm)].length, 1);
+  assert.equal(LT.parseOptions(["200", "--world-people", "100000"]).worldPeople, 100_000, "no limit, as the help says it");
   const o = LT.parseOptions(["200", "--world-people", "0", "--waiting", "2000", "--line", "100"]);
   assert.deepEqual([o.worldPeople, o.waiting, o.line], [0, 2000, 100]);
 });
@@ -136,6 +137,42 @@ test("people at home: evenly among those who arrive, and where on the ring", () 
   assert.equal(Array.from({ length: 10 }, (_, i) => LT.hasHome(i, 10, 0)).some(Boolean), false);
   assert.equal(LT.homesOf([{ home: false, z: 3 }]), null);
   assert.deepEqual(LT.homesOf([{ home: false, z: 9000 }, { home: true, z: -310 }, { home: true, z: 20 }, { home: true, z: 250 }]), { people: 3, fromZ: -310, toZ: 250, stretches: 2 });
+});
+
+// 2027-01-01, --all-round and --to-square (section 26 there): the homes spread over a whole ring, and everybody on their way to one square.
+const RING = { ring: 0, rows: 4, cols: 256, along_m: 34, path_m: 8, cross_m: 8, margin_m: 5 };
+const LETTERS = (shut) => Array.from({ length: 4 * 256 }, (_, k) => (shut(Math.floor(k / 256), k % 256) ? "c" : "h")).join("");
+
+// Seen red 2027-01-01 with the first so many free homes taken, as the ship gives them out: "as many as there are homes in each quarter".
+test("homes all round: each its own, and as many in one part of the ring as in another", () => {
+  assert.throws(() => LT.parseOptions(["100", "--all-round"]), /--homes/);
+  const map = { ...RING, kinds: LETTERS((row, col) => row === 1 && col < 128) };
+  const homes = LT.homesAllRound([map], 224);
+  assert.equal(new Set(homes.map((h) => h.plot)).size, 224, "nobody is given another's home");
+  const column = (h) => ((out) => (out % 2 ? 255 - (out - 1) / 2 : out / 2))(Number(h.plot.split("-")[2]));
+  assert.ok(homes.every((h) => map.kinds[h.row * 256 + column(h)] === "h" && h.plot.startsWith(`r0-${h.row}-`)), "a free home, by the name the ship gives it");
+  const quarter = (list) => [0, 1, 2, 3].map((q) => list.filter((h) => Math.floor(column(h) / 64) === q).length);
+  assert.deepEqual(quarter(homes), [48, 48, 64, 64], "as many as there are homes in each quarter");
+  // The first half of those who come is already all round.
+  assert.ok(quarter(homes.slice(0, 112)).every((n, q) => Math.abs(n - [24, 24, 32, 32][q]) <= 6), String(quarter(homes.slice(0, 112))));
+  const two = LT.homesAllRound([map, { ...map, ring: 1 }], 448);
+  assert.equal(two.filter((h) => h.ring === 1).length, 224, "and on each ring");
+  assert.equal(LT.homesAllRound([map], 5000).length, 896, "never more than there are");
+});
+
+// Seen red 2027-01-01 with the streets counted from the even rows alone: everybody walks 6 m beside their street.
+test("the way to the square keeps to the streets", () => {
+  // The ship's plane begins 100 m before the map does; everybody arrives 6 m before the middle of their plot, which a home turned half
+  // round has behind it.
+  const rowX = [13, 47, 89, 123];
+  const home = (row, z) => ({ home: true, row, at: [-100 + rowX[row] + 17 + (row % 2 ? 6 : -6), 0.5, z] });
+  const at = [home(0, 900), home(1, -2000), home(2, 40), home(3, 7000), home(0, 5), home(1, 9), { home: false, row: null, at: [-30, 0, 20] }];
+  const way = LT.wayToSquare(RING, at);
+  assert.deepEqual(way.streets, [-91, -15, -15, 61], "rows 1 and 2 face the same street");
+  assert.deepEqual([way.square, way.mainStreetZ, way.ring], [[-30, 0, 20], -4, 0]);
+  assert.throws(() => LT.wayToSquare(RING, at.slice(0, 6)), /somebody in the square/);
+  assert.equal(LT.parseOptions(["100", "--homes", "90", "--to-square", "18"]).toSquare, 18);
+  assert.throws(() => LT.parseOptions(["100", "--homes", "90", "--to-square", "200"]), /--to-square takes a number/);
 });
 
 // 2026-12-24, --slow (docs/design/flood-defense.md section 20): a phone's line that stops.
