@@ -5,10 +5,9 @@
 
 use crate::net::http::RequestExt;
 use egui::{Color32, Frame, RichText, CornerRadius, ScrollArea, Stroke, Vec2};
-use crate::gui::widgets::TouchField;
 use crate::gui::{GuiState, SettingsCategory};
 use crate::gui::theme::Theme;
-use crate::gui::widgets;
+use crate::gui::widgets::{self, touch::TouchField as _};
 
 /// Settings > AI (2026-11-09, docs/design/embeddable-ai.md rung 1): "No AI is installed", Your
 /// computer, and what each later AI choice will need.
@@ -32,7 +31,7 @@ mod synced_folders;
 /// Settings > Account > "Your key's fingerprint" (2026-11-21): the groups a person reads to an
 /// owner who names them, from their own screen.
 pub(crate) mod own_fingerprint;
-/// Settings > Audio > Instruments (2026-11-06, docs/design/music.md rung 6): the instrument packs
+/// Settings > Sound > Instruments (2026-11-06, docs/design/music.md rung 6): the instrument packs
 /// that come with the app and the ones to download, the star catalog's way.
 pub(crate) mod instruments;
 #[cfg(test)]
@@ -76,9 +75,11 @@ pub(crate) mod notifications;
 /// asking for help on a new device. `recovery_net` is the work it runs on threads.
 pub mod recovery;
 pub mod recovery_net;
-/// Settings > Audio > "Sound levels" (2026-11-06): the person's own level for each shipped sound,
+/// Settings > Sound > "Sound levels" (2026-11-06): the person's own level for each shipped sound,
 /// with Play and Reset; `play_preview` is the engine's half of Play.
 pub(crate) mod sound_levels;
+/// Settings > Sound > Audio (2027-01-01): how loud each kind of sound is, and the microphone.
+pub(crate) mod sound;
 /// Settings > Updates (moved here 2026-11-27, when the phone app began updating itself): "Look for
 /// updates", what the updater has to say in the update line's own words, and the version picker.
 mod updates;
@@ -89,15 +90,28 @@ use updates::draw_updates_content;
 pub(crate) mod release_hold;
 #[cfg(test)]
 mod identity_tests;
-/// "Find a setting", over the sections (2026-12-24): type a word, press the setting, be there.
+#[cfg(test)]
+mod one_line_tests;
+/// "Find a setting", at the top (2026-12-24): type a word, press the setting, be there.
 pub mod find;
+/// Which sections stand under which picture, and the pictures Settings opens on (2027-01-01).
+pub(crate) mod groups;
+mod front;
+/// Settings > Graphics: its one choice, its everyday settings, and a setting of a few levels on one line.
+mod choice;
+mod everyday;
+/// What the screen shows while you play: the survival bars, as small screens to choose from.
+pub(crate) mod play_screen;
+/// The picture in a graphics setting's opened row, and the four bars of what it costs.
+mod row_picture;
+pub(crate) mod levels;
 
 // Full-PQ: the web "import ECDH key" flow is gone. DMs are pure Kyber768
 // derived from the BIP39 seed — identical on web and native with no manual
 // key import, ever (that import existed only to bridge the old random
 // per-browser ECDH key, the very thing that caused the cross-client bug).
 
-/// The Settings sections, in the sidebar's order, with their English names. Also what a How-to's go
+/// The Settings sections, with their English names. Also what a How-to's go
 /// step may open (pages/how_to.rs `app_pages`, by the section's id in lower case: "account", "data"),
 /// and what the phone sweep names its scenes by (gui/phone_path_tests.rs). The words a person reads
 /// are [`section_name`]'s, from data/i18n/.
@@ -119,8 +133,7 @@ pub const SECTIONS: &[(&str, SettingsCategory)] = &[
     ("Credits", SettingsCategory::Credits),
 ];
 
-/// A section's name in the person's language: the sidebar's, the narrow screen's list and each
-/// section's heading. Where Settings already had the same words by key, that key.
+/// A section's name in the person's language: each section's heading, and the row of them at the top. Where Settings already had the same words by key, that key.
 pub(crate) fn section_name(cat: SettingsCategory) -> &'static str {
     use humanity_core::i18n::t;
     match cat {
@@ -142,211 +155,215 @@ pub(crate) fn section_name(cat: SettingsCategory) -> &'static str {
     }
 }
 
-/// The sections on a narrow screen: their names in one box across the top, a tap jumps to one (the
-/// sidebar's job on a wider screen, and a step of the history the same way).
-fn draw_sections_narrow(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    use humanity_core::i18n::t;
-    use crate::gui::widgets::Hint;
-    ctx.root_ui(|root| egui::Panel::top("settings_sections_narrow")
-        .frame(Frame::NONE
-            .fill(theme.bg_sidebar())
-            .inner_margin(egui::Margin::symmetric(8, 6))
-            .stroke(Stroke::new(1.0_f32, theme.border())))
-        .show(root, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(t("settings.sections_title")).size(theme.font_size_heading).color(theme.text_primary()));
-                let current = section_name(state.prefs.settings.category);
-                let mut chosen = None;
-                egui::ComboBox::from_id_salt("settings_section_pick")
-                    .selected_text(current)
-                    .width(ui.available_width() - ui.spacing().item_spacing.x)
-                    .show_ui(ui, |ui| {
-                        for (_, cat) in SECTIONS {
-                            if ui.selectable_label(state.prefs.settings.category == *cat, section_name(*cat)).hint("settings.section_option_hint").clicked() {
-                                chosen = Some(*cat);
-                            }
-                        }
-                    })
-                    .response
-                    .hint("settings.section_pick_hint");
-                if let Some(cat) = chosen {
-                    state.go_to(crate::gui::history::Place::settings(cat), crate::gui::How::Beside);
-                }
-            });
-            // Under it, and what it means at most half the window, so a setting gone to still shows.
-            find::show(ui, theme, state, ctx.content_rect().height() * 0.5);
-        }));
-}
+/// How wide the page's column is at most, in points: three pictures side by side (front.rs).
+const COLUMN: f32 = 1290.0;
+/// On a screen lower than this (a phone turned sideways), in points, the top of an open part scrolls away with it: with the
+/// keyboard up it would leave the box being typed in no room (phone_path_tests.rs).
+const LOW: f32 = 700.0;
+/// How wide "Find a setting" is beside the title.
+const FIND_WIDE: f32 = 320.0;
 
+/// SETTINGS (2027-01-01, docs/design/settings-page.md, section 7): it opens on nine pictures (front.rs), a press
+/// opens that part alone, and "Find a setting" at the top finds every setting of every part. Until that day all
+/// sixteen sections stood in one scroll beside a list of them.
 pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
-    // On a phone held upright, or any window narrower than widgets::window_fit::SMALL points, the
-    // sections are one list at the top instead of a column beside them, so each section gets the
-    // whole width (2026-11-27, docs/design/phone-tester-path.md: at 412 points the column left the
-    // sections about 200, and their words ran past the right edge).
+    // On a phone held upright, or any window narrower than widgets::window_fit::SMALL points, the box
+    // stands under the title.
     let narrow = ctx.content_rect().width() < crate::gui::widgets::window_fit::SMALL;
-    if narrow {
-        draw_sections_narrow(ctx, theme, state);
+    // A section asked for opens the part it is in.
+    if let Some(section) = state.prefs.settings.scroll_to_section {
+        state.prefs.settings.category = section;
+        state.prefs.settings.front = false;
     }
-    // Left sidebar: Table of Contents with jump links. Shown whenever the window is wide enough: since
-    // egui 0.35 a collapsible panel can be dragged shut by its edge, but its open flag here is made
-    // fresh each frame from the window's width, so a drag never hides it for good.
-    let mut wide = !narrow;
-    ctx.root_ui(|root| egui::Panel::left("settings_sidebar")
-        .default_size(180.0)
-        .min_size(140.0)
-        .max_size(240.0)
-        .frame(Frame::NONE
-            .fill(theme.bg_sidebar())
-            .inner_margin(egui::Margin::symmetric(8, 12))
-            .stroke(Stroke::new(1.0_f32, theme.border())))
-        .show_collapsible(root, &mut wide, |ui| {
-            ui.label(RichText::new(humanity_core::i18n::t("settings.sections_title")).size(theme.font_size_heading).color(theme.text_primary()));
-            ui.add_space(theme.spacing_sm);
-            if find::show(ui, theme, state, f32::INFINITY) {
-                return;
-            }
-            ui.add_space(theme.spacing_md);
-
-            let categories = SECTIONS;
-
-            // The nav mirrors the section tints on the right: each item wears
-            // its own section colour, and the active one gets the SAME animated
-            // border as the main header nav (operator, 2026-08-12), driven by
-            // the shared `channeling_color` (RGB cycle / solid / pulse / off,
-            // set on the Theme page, Movement).
-            let time = ui.ctx().input(|i| i.time) as f32;
-            let attack_pulse = state.acting.attack_pulse_active;
-            for (_, cat) in categories {
-                let is_active = state.prefs.settings.category == *cat;
-                let accent = section_accent(*cat, theme);
-                // Inactive items wear their section colour; the active one takes the
-                // strongest ink so the animated border is the highlight.
-                let text_color = if is_active { theme.text_strong() } else { accent };
-                let a = accent;
-                let bg = if is_active {
-                    crate::gui::theme::translucent(a, 34)
-                } else {
-                    Color32::TRANSPARENT
-                };
-                let stroke = if is_active {
-                    // Keep the border animating even while the menu is idle.
-                    ui.ctx().request_repaint();
-                    Stroke::new(
-                        theme.nav_active_border_width,
-                        crate::gui::pages::escape_menu::channeling_color(theme, time, attack_pulse, accent),
-                    )
-                } else {
-                    Stroke::NONE
-                };
-
-                use crate::gui::widgets::Hint;
-                let clicked = ui.add(egui::Button::new(
-                    RichText::new(section_name(*cat)).size(theme.font_size_body).color(text_color),
-                )
-                .fill(bg)
-                .stroke(stroke)
-                .corner_radius(CornerRadius::same(4))
-                .min_size(Vec2::new(ui.available_width(), 28.0)))
-                .hint("settings.section_option_hint")
-                .clicked();
-                if clicked {
-                    // A section chosen is a step of the history (Back returns to the one before;
-                    // scrolling to one is not a step: gui/history.rs).
-                    state.go_to(crate::gui::history::Place::settings(*cat), crate::gui::How::Beside);
-                }
-            }
-        }));
-
-    // Right content area: all sections in one infinite scroll
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
         .show(root, |ui| {
-            // A finger's flick keeps the page going, off with Reduce motion (widgets/fling.rs).
-            let reduce = state.prefs.settings.reduce_motion;
-            crate::gui::widgets::fling::vertical(ui, "settings_scroll", reduce, ScrollArea::vertical(), |ui| {
-                    let visible_top = ui.clip_rect().top();
-                    let mut section_rects: Vec<(SettingsCategory, egui::Rect)> = Vec::new();
-
-                    theme_link(ui, theme, state);
-                    // Every row the sections draw is heard, for "Find a setting".
-                    widgets::named_rows::listen(ui.ctx());
-                    let mut rows = Vec::new();
-                    // The sidebar's own list, so a section listed there is always here (BUG-792:
-                    // it was a second list, and Credits was not in it).
-                    for (i, (_, cat)) in SECTIONS.iter().enumerate() {
-                        if i > 0 {
-                            ui.add_space(theme.section_gap);
-                        }
-
-                        // Section heading text
-                        let heading_text = section_name(*cat);
-
-                        // Each section sits in a faint accent-tinted band with a
-                        // coloured edge and a coloured title, so a long scroll
-                        // reads as distinct areas instead of one wall of dark
-                        // cards (operator, 2026-08-12). Accents come from
-                        // existing theme tokens (see `section_accent`), so they
-                        // stay editable and adjacent sections differ at a glance.
-                        let accent = section_accent(*cat, theme);
-                        let tint = crate::gui::theme::translucent(accent, 12);
-                        let edge = crate::gui::theme::translucent(accent, 110);
-                        let mut heading_rect = egui::Rect::NOTHING;
-                        Frame::NONE
-                            .fill(tint)
-                            .corner_radius(CornerRadius::same(theme.border_radius as u8))
-                            .stroke(Stroke::new(1.0_f32, edge))
-                            .inner_margin(theme.card_padding)
-                            .show(ui, |ui| {
-                                let hr = ui.label(
-                                    RichText::new(heading_text)
-                                        .size(theme.font_size_title)
-                                        .color(accent)
-                                        .strong(),
-                                );
-                                heading_rect = hr.rect;
-                                ui.add_space(theme.spacing_md);
-
-                                match cat {
-                                    SettingsCategory::Account => draw_account_content(ui, theme, state),
-                                    SettingsCategory::Basics => draw_basics_content(ui, theme, state),
-                                    SettingsCategory::Notifications => draw_notifications_content(ui, theme, state),
-                                    SettingsCategory::Audio => draw_audio_content(ui, theme, state),
-                                    SettingsCategory::Music => crate::gui::pages::settings_music::draw(ui, theme, state, accent),
-                                    SettingsCategory::Graphics => graphics::draw_graphics_content(ui, theme, state),
-                                    SettingsCategory::Gameplay => draw_gameplay_content(ui, theme, state),
-                                    SettingsCategory::Controls => draw_controls_content(ui, theme, state),
-                                    SettingsCategory::Privacy => draw_privacy_content(ui, theme, state),
-                                    SettingsCategory::Safety => crate::gui::pages::safety::draw_safety_content(ui, theme, state, accent),
-                                    SettingsCategory::Media => draw_media_content(ui, theme, state),
-                                    SettingsCategory::Ai => ai::draw(ui, theme, state, accent),
-                                    SettingsCategory::Data => draw_data_content(ui, theme, state),
-                                    SettingsCategory::Updates => draw_updates_content(ui, theme, state),
-                                    SettingsCategory::Credits => draw_credits_content(ui, theme, state),
-                                }
-                            });
-                        section_rects.push((*cat, heading_rect));
-                        rows.extend(widgets::named_rows::take(ui.ctx()).into_iter().map(|r| (*cat, r)));
+            let all = ui.available_rect_before_wrap();
+            let most = if state.prefs.settings.front && !narrow { front::wide(theme, all.height()).min(COLUMN) } else { COLUMN };
+            let column = egui::Rect::from_center_size(all.center(), Vec2::new(all.width().min(most), all.height()));
+            ui.scope_builder(egui::UiBuilder::new().max_rect(column), |ui| {
+                // Which part is open, before the head: a press in it shows from the next frame on.
+                let group = (!state.prefs.settings.front).then(|| groups::of(state.prefs.settings.category));
+                // Measured without the keyboard: nothing may move to another place as it comes up.
+                let away = crate::gui::visible_area::covered(ctx);
+                let low = ctx.content_rect().height() + away.top + away.bottom < LOW;
+                let rides = low && group.is_some() && !state.prefs.settings.find.searching();
+                if !rides {
+                    head(ui, theme, state, group, narrow);
+                    ui.add_space(theme.spacing_md);
+                }
+                if !rides && state.prefs.settings.find.searching() {
+                    hear_all(ui, theme, state);
+                    find::results(ui, theme, state);
+                    return;
+                }
+                // A finger's flick keeps the page going, off with Reduce motion (widgets/fling.rs).
+                let reduce = state.prefs.settings.reduce_motion;
+                let Some(group) = group else {
+                    widgets::fling::vertical(ui, "settings_front", reduce, ScrollArea::vertical(), |ui| front::show(ui, theme, state, narrow));
+                    return;
+                };
+                if !rides {
+                    parts(ui, theme, state, group);
+                }
+                widgets::fling::vertical(ui, &format!("settings_scroll_{}", group.id), reduce, ScrollArea::vertical(), |ui| {
+                    if rides {
+                        head(ui, theme, state, Some(group), narrow);
+                        ui.add_space(theme.spacing_md);
+                        parts(ui, theme, state, group);
                     }
-                    widgets::named_rows::stop(ui.ctx());
-                    state.prefs.settings.find.rows = rows;
-                    find::mark(ui, theme, state);
-
-                    // Handle scroll-to-section: held at the top while the page settles (BUG-450).
-                    jump_to_section(ui, state, &section_rects);
-
-                    // Track which section is currently visible for TOC highlight
-                    let mut active_section = SettingsCategory::Account;
-                    for (cat, rect) in &section_rects {
-                        if rect.top() <= visible_top + 60.0 {
-                            active_section = *cat;
-                        }
-                    }
-                    state.prefs.settings.category = active_section;
+                    draw_group(ui, theme, state, group)
                 });
+            });
         }));
 }
 
-/// The first line of Settings: how the app looks is on the Theme page (the operator, 2026-12-22: "we want
+/// The top of the page: the way back to the nine pictures, where one is, and "Find a setting".
+fn head(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, group: Option<&groups::Group>, narrow: bool) {
+    use humanity_core::i18n::{t, t_dyn};
+    let name = group.map_or(t("settings.sections_title"), |g| t_dyn(&g.name));
+    let title = |ui: &mut egui::Ui| ui.add(egui::Label::new(RichText::new(name).size(theme.font_size_title).color(theme.text_strong()).strong()).wrap());
+    let way_back = |ui: &mut egui::Ui| group.is_some() && widgets::Button::secondary(t("settings.front.back")).hint("settings.front.back_hint").show(ui, theme);
+    let mut back = false;
+    if narrow {
+        // The way back and the box share the first line, and the part's name, which can be long, has the next to itself.
+        if group.is_none() {
+            title(ui);
+        }
+        ui.horizontal(|ui| {
+            back = way_back(ui);
+            let wide = ui.available_width();
+            find::field(ui, state, wide);
+        });
+        if group.is_some() {
+            title(ui);
+        }
+    } else {
+        // As high as the title from the start, so that the button before it stands in its middle.
+        let size = Vec2::new(ui.available_width(), theme.font_size_title * 1.6);
+        ui.allocate_ui_with_layout(size, egui::Layout::left_to_right(egui::Align::Center), |ui| {
+            back = way_back(ui);
+            if group.is_some() {
+                ui.add_space(theme.spacing_sm);
+            }
+            title(ui);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let wide = ui.available_width().min(FIND_WIDE);
+                find::field(ui, state, wide);
+            });
+        });
+    }
+    if back {
+        state.go_to(crate::gui::history::Place::page(crate::gui::GuiPage::Settings), crate::gui::How::Beside);
+    }
+}
+
+/// The sections of an open part, side by side, where it has more than one: a press goes to it, a step of the
+/// history (scrolling to one is not a step: gui/history.rs).
+fn parts(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, group: &groups::Group) {
+    use crate::gui::widgets::view_toggle::{show_choices, Choice, Picture};
+    if group.sections.len() < 2 {
+        return;
+    }
+    let choices: Vec<Choice> = group.sections.iter().map(|c| Choice { word: section_name(*c), hint: "settings.section_option_hint", picture: Picture::None }).collect();
+    let mut chosen = group.sections.iter().position(|c| *c == state.prefs.settings.category).unwrap_or(0);
+    if show_choices(ui, theme, "settings_parts", &choices, &mut chosen) {
+        state.go_to(crate::gui::history::Place::settings(group.sections[chosen]), crate::gui::How::Beside);
+    }
+    ui.add_space(theme.spacing_md);
+}
+
+/// One section's rows.
+fn draw_section(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState, cat: SettingsCategory) {
+    match cat {
+        SettingsCategory::Account => draw_account_content(ui, theme, state),
+        SettingsCategory::Basics => {
+            theme_link(ui, theme, state);
+            draw_basics_content(ui, theme, state);
+        }
+        SettingsCategory::Notifications => draw_notifications_content(ui, theme, state),
+        SettingsCategory::Audio => sound::draw_audio_content(ui, theme, state),
+        SettingsCategory::Music => crate::gui::pages::settings_music::draw(ui, theme, state),
+        SettingsCategory::Graphics => graphics::draw_graphics_content(ui, theme, state),
+        SettingsCategory::Gameplay => draw_gameplay_content(ui, theme, state),
+        SettingsCategory::Controls => draw_controls_content(ui, theme, state),
+        SettingsCategory::Privacy => draw_privacy_content(ui, theme, state),
+        SettingsCategory::Safety => crate::gui::pages::safety::draw_safety_content(ui, theme, state),
+        SettingsCategory::Media => draw_media_content(ui, theme, state),
+        SettingsCategory::Ai => ai::draw(ui, theme, state),
+        SettingsCategory::Data => draw_data_content(ui, theme, state),
+        SettingsCategory::Updates => draw_updates_content(ui, theme, state),
+        SettingsCategory::Credits => draw_credits_content(ui, theme, state),
+    }
+}
+
+/// An open part: its sections under each other, each under its name where there is more than one.
+fn draw_group(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState, group: &groups::Group) {
+    let visible_top = ui.clip_rect().top();
+    let mut section_rects: Vec<(SettingsCategory, egui::Rect)> = Vec::new();
+    // Every row the sections draw is heard, for the ring round a setting gone to.
+    widgets::named_rows::listen(ui.ctx());
+    let mut rows = Vec::new();
+    for (i, cat) in group.sections.iter().enumerate() {
+        if i > 0 {
+            ui.add_space(theme.section_gap);
+        }
+        let mut heading = egui::Rect::from_min_size(ui.cursor().min, Vec2::new(1.0, 1.0));
+        if group.sections.len() > 1 {
+            // In the section's own colour, so a scroll through several reads as distinct areas
+            // (operator, 2026-08-12).
+            let accent = section_accent(*cat, theme);
+            heading = ui.label(RichText::new(section_name(*cat)).size(theme.font_size_title).color(accent).strong()).rect;
+            ui.add_space(theme.spacing_sm);
+        }
+        // Each section has ids of its own: Sound's "Music" and Music's "Music" are two settings.
+        ui.push_id(("settings_section", i), |ui| draw_section(ui, theme, state, *cat));
+        section_rects.push((*cat, heading));
+        rows.extend(widgets::named_rows::take(ui.ctx()).into_iter().map(|r| (*cat, r)));
+    }
+    widgets::named_rows::stop(ui.ctx());
+    state.prefs.settings.find.rows = rows;
+    find::mark(ui, theme, state);
+
+    // Handle scroll-to-section: held at the top while the page settles (BUG-450).
+    jump_to_section(ui, state, &section_rects);
+
+    // Which section is in sight, for the row of them at the top.
+    let seen = section_rects.iter().rev().find(|(_, rect)| rect.top() <= visible_top + 60.0);
+    state.prefs.settings.category = seen.map_or(group.sections[0], |(cat, _)| *cat);
+}
+
+/// A PART OF A SECTION THAT OPENS (widgets/fold.rs): what is wanted once in a while stands behind one line, which says
+/// what is in it.
+pub(crate) fn folded(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: &'static str, name: &str, says: &str, draw: impl FnOnce(&mut egui::Ui, &mut GuiState)) {
+    // Lent out while the rows are drawn: they have the rest of the state to themselves.
+    let mut open = std::mem::take(&mut state.prefs.settings.folds);
+    widgets::fold::show(ui, theme, &mut open, id, name, says, |ui| draw(ui, state));
+    state.prefs.settings.folds.append(&mut open);
+}
+
+/// EVERY SECTION IS HEARD while something is looked for, though none shows: drawn far off the screen, seen and
+/// pressed by nobody, so "Find a setting" finds what the whole of Settings has, with no second list of settings.
+fn hear_all(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState) {
+    let away = egui::Rect::from_min_size(egui::pos2(0.0, -200_000.0), Vec2::new(ui.available_width(), 100_000.0));
+    let mut unseen = ui.new_child(egui::UiBuilder::new().id_salt("settings_unseen").max_rect(away).invisible());
+    widgets::named_rows::listen(ui.ctx());
+    widgets::fold::open_all(ui.ctx(), true);
+    let mut rows = Vec::new();
+    for (_, cat) in SECTIONS {
+        draw_section(&mut unseen, theme, state, *cat);
+        rows.extend(widgets::named_rows::take(ui.ctx()).into_iter().map(|r| (*cat, r)));
+    }
+    widgets::fold::open_all(ui.ctx(), false);
+    widgets::named_rows::stop(ui.ctx());
+    if state.prefs.settings.find.rows.len() != rows.len() {
+        // What is found is read from here in the next frame.
+        ui.ctx().request_repaint();
+    }
+    state.prefs.settings.find.rows = rows;
+}
+
+/// The first line of Look and language: how the app looks is on the Theme page (the operator, 2026-12-22: "we want
 /// to have a link to the theme page in settings").
 fn theme_link(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t;
@@ -373,20 +390,23 @@ const SECTION_HOLD_FRAMES: u8 = 30;
 /// drawing, and the person's first touch or scroll lets go of it at once. A setting pressed in "Find a
 /// setting" is held the same way, by its own row.
 fn jump_to_section(ui: &mut egui::Ui, state: &mut GuiState, section_rects: &[(SettingsCategory, egui::Rect)]) {
-    /// The section, the setting in it when one was asked for, and the frames left.
-    type Hold = (SettingsCategory, Option<String>, u8);
+    /// The section, the setting in it when one was asked for, the frames left, and what the keyboard was in.
+    type Hold = (SettingsCategory, Option<String>, u8, Option<egui::Id>);
+    let keys_in = ui.ctx().memory(|m| m.focused());
     let id = egui::Id::unique("settings_section_hold");
     let fresh = if ui.ctx().will_discard() { None } else { state.prefs.settings.scroll_to_section.take() };
     if let Some(target) = fresh {
         let setting = state.prefs.settings.find.jump_begins(target, ui.input(|i| i.time));
-        ui.ctx().data_mut(|d| d.insert_temp::<Hold>(id, (target, setting, SECTION_HOLD_FRAMES)));
+        ui.ctx().data_mut(|d| d.insert_temp::<Hold>(id, (target, setting, SECTION_HOLD_FRAMES, keys_in)));
     }
-    let Some((target, setting, left)) = ui.ctx().data(|d| d.get_temp::<Hold>(id)) else { return };
+    let Some((target, setting, left, was_in)) = ui.ctx().data(|d| d.get_temp::<Hold>(id)) else { return };
     // Not on the frame the jump is asked for: the tap that chose a section (the narrow section box,
     // whose press and release a phone can hand over in one frame) is not the person scrolling away.
     let person = fresh.is_none()
         && ui.input(|i| i.pointer.any_pressed() || i.events.iter().any(|e| matches!(e, egui::Event::MouseWheel { .. })));
-    if person || left == 0 {
+    // A box being typed in goes above a phone's keyboard, not back under it.
+    let typing = keys_in.is_some() && keys_in != was_in;
+    if person || typing || left == 0 {
         ui.ctx().data_mut(|d| d.remove::<Hold>(id));
         return;
     }
@@ -396,7 +416,7 @@ fn jump_to_section(ui: &mut egui::Ui, state: &mut GuiState, section_rects: &[(Se
         ui.scroll_to_rect_animation(rect, Some(egui::Align::TOP), egui::style::ScrollAnimation::none());
     }
     ui.ctx().request_repaint();
-    ui.ctx().data_mut(|d| d.insert_temp::<Hold>(id, (target, setting, left - 1)));
+    ui.ctx().data_mut(|d| d.insert_temp::<Hold>(id, (target, setting, left - 1, was_in)));
 }
 
 /// Build a scannable QR texture for a device-link payload (widgets/qr.rs, which My code's QR shares).
@@ -410,7 +430,8 @@ pub(crate) fn build_link_qr_texture(ctx: &egui::Context, payload: &str) -> Optio
 /// Phrase" below, shared since 2026-10-21 with Recovery through trusted people, which rebuilds the
 /// phrase from the pieces a person's trusted people send back (settings/recovery.rs). The words
 /// are checked (`seed_from_phrase`), the account is put on this device, the connection starts
-/// again as it, and a passphrase to lock it here is asked for.
+/// again as it, and it is kept here (`passphrase_modal::keep_new`: by the computer, or by a
+/// passphrase asked for).
 pub(crate) fn restore_from_phrase(state: &mut GuiState, phrase: &str) -> Result<(), String> {
     let privkey_bytes = crate::net::identity::seed_from_phrase(phrase)?.to_vec();
     // The 32 bytes are the identity's root: apply_pq_identity() derives the Dilithium3 chat
@@ -423,10 +444,14 @@ pub(crate) fn restore_from_phrase(state: &mut GuiState, phrase: &str) -> Result<
     state.chat.ws_status = humanity_core::i18n::t("settings.account.reconnecting").to_string();
     state.identity.identity_recovered = true;
     state.chat.history_fetched = false;
-    // Prompt for passphrase to encrypt the recovered key
-    state.identity.passphrase_needed = true;
-    state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+    keep_here(state);
     Ok(())
+}
+
+/// The account just made or restored is kept on this device: by the computer's own key store, or, where
+/// that cannot, by a passphrase the window asks for.
+fn keep_here(state: &mut GuiState) {
+    crate::gui::widgets::passphrase_modal::keep_or_ask(state);
 }
 
 /// Does the line under Recover Identity say it failed? It begins with the failure's own words
@@ -451,7 +476,7 @@ pub(crate) enum IdentityOnDevice {
 pub(crate) fn identity_on_device(state: &GuiState) -> IdentityOnDevice {
     if state.identity.identity_keys.is_some() {
         IdentityOnDevice::Unlocked
-    } else if !state.identity.encrypted_private_key.is_empty() {
+    } else if state.identity.kept_here() {
         IdentityOnDevice::Locked
     } else {
         IdentityOnDevice::None
@@ -466,6 +491,17 @@ pub(crate) fn identity_on_device(state: &GuiState) -> IdentityOnDevice {
 /// unlocked identity, so the order is the same either way: PIN, then passphrase.
 fn draw_locked_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t;
+    // No passphrase opens an account only this computer kept (2027-01-01): what happened, and the two
+    // things that bring it back.
+    if state.identity.kept_by_device_alone() {
+        use crate::gui::widgets::passphrase_modal as unlock;
+        widgets::alert(ui, theme, widgets::AlertKind::Warning, t(state.identity.unlock_alert.unwrap_or("unlock.key_gone")));
+        ui.add_space(theme.spacing_sm);
+        if widgets::Button::secondary(t("common.try_again")).hint("unlock.ask_again_hint").show(ui, theme) {
+            unlock::ask_to_open(state);
+        }
+        return;
+    }
     ui.label(RichText::new(t("settings.identity_locked")).color(theme.text_muted()).size(theme.font_size_small));
     ui.add_space(theme.spacing_xs);
     if let Some(lock) = crate::gui::pages::safety_protected::phrase_lock(state) {
@@ -620,7 +656,7 @@ fn mode_words(
 }
 
 /// A brand-new account in place of the one on this device: its key, no name (the old one's is never
-/// offered under the new key), its recovery phrase on screen, and a passphrase asked for to lock it.
+/// offered under the new key), its recovery phrase on screen, and kept here as the old one was.
 pub(crate) fn replace_identity(state: &mut GuiState) {
     use humanity_core::i18n::t;
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&crate::net::identity::generate_new_seed());
@@ -628,779 +664,804 @@ pub(crate) fn replace_identity(state: &mut GuiState) {
     state.apply_pq_identity();
     state.prefs.settings.seed_phrase_visible = true;
     state.prefs.settings.seed_phrase_recovery_status = t("settings.account.generated_above").to_string();
-    state.identity.passphrase_needed = true;
-    state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+    keep_here(state);
     // Drop the cached device-link QR so it rebuilds for the NEW identity.
     state.identity.link_device_qr = None;
     state.identity.link_device_qr_show = false;
 }
 
 pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::t;
+    let hint = state.prefs.settings.hint_display;
+    // What everybody needs stands open: who you are, and the words that bring the account back. What is done once in a
+    // while stands behind a line that says what it is (2027-01-01, docs/design/settings-page.md, section 7).
+    widgets::card_titled(ui, theme, hint, t("settings.account.identity"), "", |ui| who_you_are(ui, theme, state));
+    widgets::card_titled(ui, theme, hint, t("settings.account.phrase_heading"), "", |ui| recovery_phrase(ui, theme, state));
+    // Only an account that is here and open can be shown to another device, or be replaced.
+    if identity_on_device(state) == IdentityOnDevice::Unlocked {
+        folded(ui, theme, state, "link_device", t("settings.account.link_heading"), t("settings.account.link_says"), |ui, state| link_device(ui, theme, state));
+    }
+    folded(ui, theme, state, "restore_phrase", t("settings.account.restore_heading"), t("settings.account.restore_says"), |ui, state| restore_phrase(ui, theme, state));
+    folded(ui, theme, state, "account_security", t("settings.account.security"), t("settings.account.security_says"), |ui, state| {
+        key_encryption(ui, theme, state);
+        unlock_at_start(ui, theme, state);
+    });
+    // Recovery through trusted people (2026-10-20): the Platform tab's Recovery page, moved
+    // here beside the recovery phrase when that tab was retired (settings/recovery.rs).
+    folded(ui, theme, state, "trusted_people", recovery::title(), t("settings.recovery.says"), |ui, state| recovery::draw(ui, theme, state));
+    folded(ui, theme, state, "your_data", t("settings.account.your_data"), t("settings.account.your_data_says"), |ui, state| your_data(ui, theme, state));
+    if identity_on_device(state) == IdentityOnDevice::Unlocked {
+        folded(ui, theme, state, "replace_identity", t("settings.account.replace_heading"), t("settings.account.replace_says"), |ui, state| replace_by_new(ui, theme, state));
+    }
+    folded(ui, theme, state, "tip_addresses", t("settings.account.tip_addresses"), t("settings.account.tip_says"), |ui, state| tip_addresses(ui, theme, state));
+}
+
+/// Your data: export + erase (sovereignty, 2026-08-23).
+fn your_data(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::{t, t_marked, tf};
     use crate::gui::widgets::Hint;
-    let accent = section_accent(SettingsCategory::Account, theme);
-
-    // ── Your data: export + erase (sovereignty, 2026-08-23) ──
-    widgets::subsection_header(ui, theme, accent, t("settings.account.your_data"), "");
-    widgets::card(ui, theme, |ui| {
-        // This used to say "download everything ... or erase it all". It was not
-        // true in either half: the export named two tables that do not exist and
-        // silently returned empty arrays for them, and the erase list was wider
-        // than the export list. Both are fixed, but the copy stays specific
-        // rather than absolute, because "everything" is a promise that quietly
-        // breaks every time a table is added.
-        widgets::glossary_words(ui, theme, t_marked("settings.account.export_note"), theme.font_size_small, theme.text_muted());
-        let connected = state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected());
-        // Wrapping (BUG-432, 2026-11-29): the button and the words beside it ran past a phone's edge,
-        // the first thing on the Settings page to do so, and every row after it was laid out wider.
-        ui.horizontal_wrapped(|ui| {
-            if connected && widgets::Button::secondary(t("settings.account.export")).hint("settings.account.export_hint").show(ui, theme) {
-                // POST /api/account/export, signed, on a worker thread. This was
-                // a WebSocket request until 2026-09-06; the reply came back as
-                // one broadcast message that every connected client's task
-                // cloned before it was filtered down to us, against a 128 KB
-                // socket ceiling. An export is a file download, so it is one.
-                match (state.identity.identity_keys.clone(), state.servers.server_url.clone()) {
-                    (Some(seed), server) if !server.is_empty() => {
-                        let key = state.profile.profile_public_key.clone();
-                        let (tx, rx) = std::sync::mpsc::channel();
-                        std::thread::spawn(move || {
-                            let _ = tx.send(fetch_account_export_blocking(&server, &key, &seed));
-                        });
-                        state.identity.account_export_rx = Some(rx);
-                        state.identity.account_export_status = t("settings.account.export_requesting").to_string();
-                    }
-                    _ => {
-                        state.identity.account_export_status = t("settings.account.export_unlock_first").to_string();
-                    }
+    // This used to say "download everything ... or erase it all". It was not
+    // true in either half: the export named two tables that do not exist and
+    // silently returned empty arrays for them, and the erase list was wider
+    // than the export list. Both are fixed, but the copy stays specific
+    // rather than absolute, because "everything" is a promise that quietly
+    // breaks every time a table is added.
+    widgets::glossary_words(ui, theme, t_marked("settings.account.export_note"), theme.font_size_small, theme.text_muted());
+    let connected = state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected());
+    // Wrapping (BUG-432, 2026-11-29): the button and the words beside it ran past a phone's edge,
+    // the first thing on the Settings page to do so, and every row after it was laid out wider.
+    ui.horizontal_wrapped(|ui| {
+        if connected && widgets::Button::secondary(t("settings.account.export")).hint("settings.account.export_hint").show(ui, theme) {
+            // POST /api/account/export, signed, on a worker thread. This was
+            // a WebSocket request until 2026-09-06; the reply came back as
+            // one broadcast message that every connected client's task
+            // cloned before it was filtered down to us, against a 128 KB
+            // socket ceiling. An export is a file download, so it is one.
+            match (state.identity.identity_keys.clone(), state.servers.server_url.clone()) {
+                (Some(seed), server) if !server.is_empty() => {
+                    let key = state.profile.profile_public_key.clone();
+                    let (tx, rx) = std::sync::mpsc::channel();
+                    std::thread::spawn(move || {
+                        let _ = tx.send(fetch_account_export_blocking(&server, &key, &seed));
+                    });
+                    state.identity.account_export_rx = Some(rx);
+                    state.identity.account_export_status = t("settings.account.export_requesting").to_string();
                 }
-            }
-            if !connected {
-                ui.label(
-                    egui::RichText::new(t("settings.account.connect_first"))
-                        .color(theme.text_muted())
-                        .size(theme.font_size_small),
-                );
-            }
-        });
-        // Collect the worker's result. try_recv so the UI never blocks; the
-        // channel is dropped either way once an answer arrives.
-        if let Some(rx) = &state.identity.account_export_rx {
-            match rx.try_recv() {
-                Ok(result) => {
-                    state.identity.account_export_status = match result {
-                        Ok(path) => tf("settings.account.export_saved", &[("path", &path)]),
-                        Err(e) => tf("settings.account.export_failed", &[("reason", &e)]),
-                    };
-                    state.identity.account_export_rx = None;
+                _ => {
+                    state.identity.account_export_status = t("settings.account.export_unlock_first").to_string();
                 }
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    state.identity.account_export_status = t("settings.account.export_thread_stopped").to_string();
-                    state.identity.account_export_rx = None;
-                }
-                Err(std::sync::mpsc::TryRecvError::Empty) => {}
             }
         }
-        if !state.identity.account_export_status.is_empty() {
+        if !connected {
             ui.label(
-                egui::RichText::new(&state.identity.account_export_status)
-                    .color(theme.text_secondary())
+                egui::RichText::new(t("settings.account.connect_first"))
+                    .color(theme.text_muted())
                     .size(theme.font_size_small),
             );
         }
-        ui.add_space(theme.spacing_sm);
-        widgets::body_hint(ui, theme, t("settings.account.erase_note"));
-        ui.add_space(theme.spacing_sm);
-        // Saying what SURVIVES is the part that was missing, and it is the part a
-        // person is entitled to know before they press the button. The old copy
-        // said "permanently" and listed `follows`, a table dropped 2026-08-24; the
-        // next said reputation stayed, which the erase no longer keeps (BUG-279,
-        // 2026-11-07). One text with the website's (`privacy.erase_what_stays`).
-        widgets::body_hint(ui, theme, &humanity_core::i18n::t("privacy.erase_what_stays"));
-        // What the server keeps AFTER the erase, with its real number of days (BUG-135, the
-        // operator's option 2), said only when this server sent the number (`erase_memory_note`).
-        if let Some(note) = erase_memory_note(state.identity.erase_memory_days) {
-            widgets::body_hint(ui, theme, &note);
-        }
-        ui.horizontal_wrapped(|ui| {
-            ui.add(
-                egui::TextEdit::singleline(&mut state.identity.account_delete_confirm_input).touch(ui)
-                    .hint_text(t("settings.account.erase_confirm_placeholder"))
-                    .desired_width(180.0),
-            )
-            .hint("settings.account.erase_confirm_hint");
-            let armed = connected
-                && !state.identity.account_delete_confirm_input.trim().is_empty()
-                && state.identity.account_delete_confirm_input.trim() == state.profile.user_name;
-            if armed
-                && widgets::Button::danger(t("settings.account.erase")).hint("settings.account.erase_hint").show(ui, theme)
-            {
-                // With the withdrawal of the copy of their profile that other servers keep,
-                // signed here, so the server takes it off its linked servers first (BUG-191).
-                let typed = state.identity.account_delete_confirm_input.trim().to_string();
-                let frame = crate::gui::pages::own_profile::erase_frame(state, &typed);
-                if let Some(ref client) = state.chat.ws_client {
-                    client.send(&frame.to_string());
-                }
-                state.identity.account_delete_confirm_input.clear();
-            }
-        });
     });
-    ui.add_space(theme.spacing_md);
-
-    // ── Identity: who you are (name, key, recovery phrase, device linking) ──
-    widgets::subsection_header(ui, theme, accent, t("settings.account.identity"), "");
-    widgets::card(ui, theme, |ui| {
-        crate::gui::pages::own_name::draw(ui, theme, state);
-
-        // The page the app opens on: the title screen (the default, 2026-12-11) or any page of the
-        // menu's rows, named by the menu's own words (navigation::Menu::boot_pages).
-        widgets::form_row(ui, theme, humanity_core::i18n::t("settings.boot_page"), |ui| {
-            use crate::gui::widgets::Hint;
-            let menu = crate::gui::navigation::menu();
-            let choices = menu.boot_pages();
-            // A page written into config.json by hand that is not a choice shows its id. A developer's
-            // page chosen before Developer mode was turned off still has its name.
-            let current = menu
-                .whole()
-                .boot_pages()
-                .iter()
-                .find(|b| b.page == state.shell.default_page)
-                .map(|b| humanity_core::i18n::t_dyn(&b.label).to_string())
-                .unwrap_or_else(|| crate::gui::dispatch::page_id(state.shell.default_page).to_string());
-            egui::ComboBox::from_id_salt("boot_page_combo")
-                .selected_text(current)
-                .width(240.0)
-                .show_ui(ui, |ui| {
-                    for b in &choices {
-                        if ui.selectable_value(&mut state.shell.default_page, b.page, humanity_core::i18n::t_dyn(&b.label)).hint("settings.boot_page_hint").changed() {
-                            state.save_settings();
-                        }
-                    }
-                })
-                .response
-                .hint("settings.boot_page_hint");
-        });
-        // When the computer opens it at all: the start-up entry (2026-12-09).
-        start_at_sign_in::row(ui, theme, state);
-
-        widgets::form_row(ui, theme, t("settings.account.public_key"), |ui| {
-            let key_display = if state.profile.profile_public_key.is_empty() {
-                t("settings.account.no_key").to_string()
-            } else if state.profile.profile_public_key.len() > 16 {
-                format!("{}…{}", humanity_core::text::prefix(&state.profile.profile_public_key, 8), humanity_core::text::suffix(&state.profile.profile_public_key, 8))
-            } else {
-                state.profile.profile_public_key.clone()
-            };
-            // Monospace: a public key is read character by character when
-            // someone verifies it against another screen.
-            ui.label(RichText::new(&key_display).monospace().color(theme.text_muted()).size(theme.font_size_small));
-            ui.add_space(theme.spacing_sm);
-            if widgets::Button::secondary(t("common.copy")).hint("settings.account.copy_key_hint").show(ui, theme) {
-                ui.ctx().copy_text(state.profile.profile_public_key.clone());
-            }
-        });
-        own_fingerprint::draw(ui, theme, state);
-
-        ui.add_space(theme.spacing_md);
-
-        // Full-PQ: there is no DM-key UI. The Kyber768 DM key (and the
-        // Dilithium3 identity) derive deterministically from the seed
-        // phrase below — identical on every device, nothing to copy or
-        // import. The old "ECDH public / Import JSON" panel was removed.
-
-        // Account & recovery phrase
-        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.account.phrase_heading"));
-        ui.add_space(theme.spacing_xs);
-
-        // What is on this device decides what this section offers (BUG-213). An identity that is
-        // here but LOCKED (encrypted, its passphrase not typed since the app opened, which is how
-        // the app opens by default) used to be shown as "no identity" with Generate New Identity,
-        // whose passphrase prompt then encrypted the NEW key over the real one and saved it.
-        let on_device = identity_on_device(state);
-        if on_device == IdentityOnDevice::Locked {
-            draw_locked_identity(ui, theme, state);
-        } else if on_device == IdentityOnDevice::None {
-            // No identity on this device — let the user CREATE one. This
-            // is the primitive native was missing entirely (web had it):
-            // without it a first-time native user can never get a seed.
-            widgets::glossary_words(ui, theme, t_marked("settings.account.no_identity_note"), theme.font_size_small, theme.text_muted());
-            ui.add_space(theme.spacing_xs);
-            if widgets::Button::primary(t("settings.account.generate")).hint("settings.account.generate_hint").show(ui, theme) {
-                let seed = crate::net::identity::generate_new_seed();
-                state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
-                // Derive Dilithium+Kyber + reconnect to advertise it.
-                state.apply_pq_identity();
-                state.prefs.settings.seed_phrase_visible = true;
-                state.prefs.settings.seed_phrase_recovery_status = t("settings.account.generated_below").to_string();
-                // Prompt to encrypt the new seed with a passphrase.
-                state.identity.passphrase_needed = true;
-                state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
-            }
-            if !state.prefs.settings.seed_phrase_recovery_status.is_empty() {
-                ui.add_space(theme.spacing_xs);
-                ui.label(RichText::new(&state.prefs.settings.seed_phrase_recovery_status).color(theme.success()).size(theme.font_size_small));
-            }
-        } else {
-            widgets::glossary_words(ui, theme, t_marked("settings.account.phrase_note"), theme.font_size_small, theme.text_muted());
-            ui.add_space(theme.spacing_xs);
-
-            // Passphrase-gated reveal (v0.356). The seed is your account's master
-            // key, so showing it now requires RE-ENTERING the vault passphrase —
-            // it can no longer be revealed from an unlocked-but-unattended screen
-            // with one click. Re-locks on Lock / restart. If no passphrase vault
-            // exists yet (a just-generated seed not encrypted yet), fall back to
-            // the plain show/hide so the user can still write down their words.
-            let enc = state.identity.encrypted_private_key.clone();
-            let salt = state.identity.key_salt.clone();
-            let iters = state.identity.key_iterations;
-            // Step G: while the protected setup is on, showing the phrase needs its PIN first,
-            // because whoever has the phrase can change the PIN (10h, "Forgot the PIN?"). The
-            // locked button and its line are the preset's words (`show_phrase`, `phrase_needs_pin`).
-            let phrase_lock = crate::gui::pages::safety_protected::phrase_lock(state);
-            let reveal = if let Some(lock) = &phrase_lock {
-                crate::gui::pages::safety_protected::draw_phrase_lock(ui, theme, state, lock);
-                false
-            } else if !enc.is_empty() && !salt.is_empty() {
-                let lock = state.chat.section_locks.entry("seed_phrase".to_string()).or_default();
-                widgets::lockable_gate(ui, theme, lock, t("settings.reveal_phrase"), |pass| {
-                    crate::config::decrypt_private_key(&enc, &salt, pass, iters).is_ok()
-                })
-            } else {
-                // No passphrase vault yet (a just-made identity): the box is shown, and the
-                // words in it stay covered until the person shows them (phrase_cover).
-                true
-            };
-            if reveal {
-                ui.add_space(theme.spacing_xs);
-                // Render the REAL phrase from the in-memory seed (this was
-                // previously a stub that always said "not generated yet").
-                let phrase = state.identity.identity_keys.as_ref()
-                    .map(|keys| keys.recovery_phrase())
-                    .unwrap_or_else(|| t("settings.account.no_phrase").to_string());
-                // Recovery-phrase box: a warm wash of the warning token (it holds the
-                // single most dangerous string in the app), derived from the token
-                // via alpha rather than a hardcoded brown.
-                let w = theme.warning();
-                egui::Frame::NONE
-                    .fill(crate::gui::theme::translucent(w, 40))
-                    .corner_radius(CornerRadius::same(4))
-                    .inner_margin(8.0)
-                    .stroke(Stroke::new(1.0_f32, theme.warning()))
-                    .show(ui, |ui| {
-                        // MONOSPACE and numbered in columns, by the same widget the first run
-                        // uses (pages/title.rs), and that is a safety requirement rather than
-                        // a style choice: these 24 words are the one string a person copies by
-                        // hand, and a proportional face packs them so the eye loses its place
-                        // (docs/design/typography.md).
-                        // Covered until the person shows them, every time this opens
-                        // (widgets/phrase_cover.rs, 2026-10-16: livestreams, public places).
-                        let shown = widgets::phrase_cover::words(ui, theme, "settings_phrase", &phrase);
-                        // Copy only while the words are shown (BUG-214): covered, a stray click
-                        // would put them on the clipboard, which the cover's hold prevents.
-                        if shown {
-                            ui.add_space(theme.spacing_xs);
-                            if widgets::Button::secondary(t("common.copy")).hint("settings.account.copy_phrase_hint").show(ui, theme) {
-                                ui.ctx().copy_text(phrase.clone());
-                            }
-                        }
-                    });
-            }
-
-            // ── Link a Device (v0.838) ──
-            // Standalone + discoverable. In v0.837 this QR lived INSIDE the
-            // seed-words reveal above, so it was invisible until you unlocked the
-            // seed and nobody found it. It is now its own labelled action with its
-            // OWN passphrase gate (the QR encodes your seed, so it must still be
-            // gated). A phone scans it to bring this identity onto it.
-            ui.add_space(theme.spacing_lg);
-            crate::gui::widgets::named_rows::heading(ui, theme, t("settings.account.link_heading"));
-            ui.add_space(theme.spacing_xs);
-            // The phone app scans it on its first screen since 2026-12-08 (gui/scan/, gap C11 (c)).
-            ui.label(RichText::new(humanity_core::i18n::t("settings.link_device_how")).color(theme.text_muted()).size(theme.font_size_small));
-            ui.add_space(theme.spacing_xs);
-            // Step G: the QR carries the seed, from which the recovery phrase follows, so while the
-            // protected setup is on it needs the PIN exactly as the phrase does (the same gate and
-            // the same flag; the web chat gates its device-link code the same way).
-            let qr_lock = crate::gui::pages::safety_protected::phrase_lock(state);
-            let qr_reveal = if let Some(lock) = &qr_lock {
-                crate::gui::pages::safety_protected::draw_phrase_lock(ui, theme, state, lock);
-                false
-            } else if !enc.is_empty() && !salt.is_empty() {
-                let lock = state.chat.section_locks.entry("link_device_qr".to_string()).or_default();
-                widgets::lockable_gate(ui, theme, lock, t("settings.account.link_show_gate"), |pass| {
-                    crate::config::decrypt_private_key(&enc, &salt, pass, iters).is_ok()
-                })
-            } else {
-                let words = if state.identity.link_device_qr_show { t("settings.account.link_hide") } else { t("settings.account.link_show") };
-                if widgets::Button::secondary(words).hint("settings.account.link_toggle_hint").show(ui, theme) {
-                    state.identity.link_device_qr_show = !state.identity.link_device_qr_show;
-                    if !state.identity.link_device_qr_show { state.identity.link_device_qr = None; }
-                }
-                state.identity.link_device_qr_show
-            };
-            if qr_reveal {
-                // Encode a fragment URL (not raw JSON): a system camera then
-                // NAVIGATES to the chat page instead of searching the seed. See
-                // net::identity::device_link_url.
-                let payload = state.identity.identity_keys.as_ref()
-                    .map(|keys| keys.device_link_url(&state.profile.user_name));
-                match payload {
-                    Some(payload) => {
-                        let stale = match &state.identity.link_device_qr {
-                            Some((p, _)) => *p != payload,
-                            None => true,
-                        };
-                        if stale {
-                            state.identity.link_device_qr = build_link_qr_texture(ui.ctx(), &payload)
-                                .map(|tex| (payload.clone(), tex));
-                        }
-                        if let Some((_, tex)) = &state.identity.link_device_qr {
-                            ui.add_space(theme.spacing_xs);
-                            // The code carries the account: covered until shown, like the words.
-                            let side = tex.resolution_vec2().x;
-                            widgets::phrase_cover::code(ui, theme, "link_device_qr", side, |ui| {
-                                ui.image(egui::load::SizedTexture::from_handle(tex));
-                            });
-                            ui.add_space(theme.spacing_xs);
-                            ui.label(RichText::new(t("settings.account.link_warning")).color(theme.warning()).size(theme.font_size_small));
-                        } else {
-                            ui.label(RichText::new(t("settings.account.qr_failed")).color(theme.text_muted()).size(theme.font_size_small));
-                        }
-                    }
-                    None => {
-                        ui.label(RichText::new(t("settings.account.qr_impossible")).color(theme.text_muted()).size(theme.font_size_small));
-                    }
-                }
-            }
-
-            // ── Replace Identity (v0.842) ──
-            // Generate a fresh identity that REPLACES the current one. The
-            // "Generate New Identity" button (above) only renders when the device
-            // has NO identity yet, so once you have one -- which is everyone after
-            // first run -- there was no in-app way to ROTATE, e.g. away from a
-            // compromised/exposed key. Two-click confirm since it replaces the key.
-            ui.add_space(theme.spacing_lg);
-            crate::gui::widgets::named_rows::heading(ui, theme, t("settings.account.replace_heading"));
-            ui.add_space(theme.spacing_xs);
-            ui.label(RichText::new(t("settings.account.replace_note")).color(theme.text_muted()).size(theme.font_size_small));
-            ui.add_space(theme.spacing_xs);
-            let regen_id = egui::Id::unique("regen_identity_confirm");
-            let regen_confirming = ui.ctx().data(|d| d.get_temp::<bool>(regen_id).unwrap_or(false));
-            if !regen_confirming {
-                if widgets::Button::secondary(t("settings.account.replace")).hint("settings.account.replace_hint").show(ui, theme) {
-                    ui.ctx().data_mut(|d| d.insert_temp(regen_id, true));
-                }
-            } else {
-                ui.label(RichText::new(t("settings.account.replace_confirm_note")).color(theme.warning()).size(theme.font_size_small));
-                ui.add_space(theme.spacing_xs);
-                if widgets::Button::primary(t("settings.account.replace_yes")).hint("settings.account.replace_yes_hint").show(ui, theme) {
-                    replace_identity(state);
-                    ui.ctx().data_mut(|d| d.insert_temp(regen_id, false));
-                }
-                if widgets::Button::secondary(t("common.cancel")).hint("settings.account.replace_cancel_hint").show(ui, theme) {
-                    ui.ctx().data_mut(|d| d.insert_temp(regen_id, false));
-                }
-            }
-        }
-
-        ui.add_space(theme.spacing_lg);
-
-        // ── Restore from Recovery Phrase ──
-        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.account.restore_heading"));
-        ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(t("settings.account.restore_note")).color(theme.text_muted()).size(theme.font_size_small));
-        if on_device != IdentityOnDevice::None {
-            // A restore puts the phrase's identity in place of this one, locked or not.
-            ui.label(RichText::new(t("settings.restore_replaces")).color(theme.warning()).size(theme.font_size_small));
-        }
-        ui.add_space(theme.spacing_xs);
-
-        let words = if state.prefs.settings.seed_phrase_show_recover { t("settings.account.restore_cancel") } else { t("settings.account.restore_open") };
-        if widgets::Button::secondary(words).hint("settings.account.restore_toggle_hint").show(ui, theme) {
-            state.prefs.settings.seed_phrase_show_recover = !state.prefs.settings.seed_phrase_show_recover;
-            state.prefs.settings.seed_phrase_recovery_status.clear();
-        }
-
-        if state.prefs.settings.seed_phrase_show_recover {
-            ui.add_space(theme.spacing_sm);
-            ui.label(RichText::new(t("settings.account.restore_enter")).color(theme.text_secondary()).size(theme.font_size_small));
-            ui.add_space(theme.spacing_xs);
-
-            // TextEdit takes no RichText, so monospace is selected with
-            // .font(). Typing 24 recovery words is the highest-stakes text
-            // entry in the product and it belongs in a face where the
-            // letterforms separate.
-            let phrase_box = crate::gui::visible_area::add_kept(ui, egui::TextEdit::multiline(&mut state.prefs.settings.seed_phrase_input)
-                .font(egui::FontId::monospace(theme.font_size_small))
-                .desired_width(ui.available_width())
-                .desired_rows(3)
-                .hint_text(t("settings.account.restore_placeholder")))
-                .hint("settings.account.restore_box_hint");
-            // On a phone, a keyboard with no suggestions that learns nothing (BUG-461).
-            crate::gui::text_input::mark_private(ui.ctx(), phrase_box.id);
-            // Above a phone's keyboard, and the words numbered under it (2026-11-22).
-            crate::gui::visible_area::keep_in_view(ui, &phrase_box);
-            widgets::phrase_typed::numbered(ui, theme, "settings_restore", &state.prefs.settings.seed_phrase_input);
-
-            ui.add_space(theme.spacing_sm);
-
-            if widgets::Button::primary(t("settings.account.recover")).hint("settings.account.recover_hint").show(ui, theme) {
-                let phrase = state.prefs.settings.seed_phrase_input.trim().to_string();
-                match restore_from_phrase(state, &phrase) {
-                    Ok(()) => {
-                        let key = format!(
-                            "{}…{}",
-                            humanity_core::text::prefix(&state.profile.profile_public_key, 8),
-                            humanity_core::text::suffix(&state.profile.profile_public_key, 8)
-                        );
-                        state.prefs.settings.seed_phrase_recovery_status = tf("settings.account.recovered", &[("key", &key)]);
-                        // Clear the input
-                        state.prefs.settings.seed_phrase_input.clear();
-                        state.prefs.settings.seed_phrase_show_recover = false;
-                    }
-                    Err(e) => {
-                        state.prefs.settings.seed_phrase_recovery_status = tf("settings.account.recover_error", &[("reason", &e)]);
-                    }
-                }
-            }
-
-            if !state.prefs.settings.seed_phrase_recovery_status.is_empty() {
-                ui.add_space(theme.spacing_xs);
-                let color = if recover_failed(&state.prefs.settings.seed_phrase_recovery_status) {
-                    theme.danger()
-                } else {
-                    theme.success()
+    // Collect the worker's result. try_recv so the UI never blocks; the
+    // channel is dropped either way once an answer arrives.
+    if let Some(rx) = &state.identity.account_export_rx {
+        match rx.try_recv() {
+            Ok(result) => {
+                state.identity.account_export_status = match result {
+                    Ok(path) => tf("settings.account.export_saved", &[("path", &path)]),
+                    Err(e) => tf("settings.account.export_failed", &[("reason", &e)]),
                 };
-                // Fixed-width: it names the key just restored, to be compared letter by letter (BUG-624).
-                ui.label(RichText::new(&state.prefs.settings.seed_phrase_recovery_status).monospace().color(color).size(theme.font_size_small));
+                state.identity.account_export_rx = None;
             }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                state.identity.account_export_status = t("settings.account.export_thread_stopped").to_string();
+                state.identity.account_export_rx = None;
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {}
+        }
+    }
+    if !state.identity.account_export_status.is_empty() {
+        ui.label(
+            egui::RichText::new(&state.identity.account_export_status)
+                .color(theme.text_secondary())
+                .size(theme.font_size_small),
+        );
+    }
+    ui.add_space(theme.spacing_sm);
+    widgets::body_hint(ui, theme, t("settings.account.erase_note"));
+    ui.add_space(theme.spacing_sm);
+    // Saying what SURVIVES is the part that was missing, and it is the part a
+    // person is entitled to know before they press the button. The old copy
+    // said "permanently" and listed `follows`, a table dropped 2026-08-24; the
+    // next said reputation stayed, which the erase no longer keeps (BUG-279,
+    // 2026-11-07). One text with the website's (`privacy.erase_what_stays`).
+    widgets::body_hint(ui, theme, &humanity_core::i18n::t("privacy.erase_what_stays"));
+    // What the server keeps AFTER the erase, with its real number of days (BUG-135, the
+    // operator's option 2), said only when this server sent the number (`erase_memory_note`).
+    if let Some(note) = erase_memory_note(state.identity.erase_memory_days) {
+        widgets::body_hint(ui, theme, &note);
+    }
+    ui.horizontal_wrapped(|ui| {
+        ui.add(
+            egui::TextEdit::singleline(&mut state.identity.account_delete_confirm_input).touch(ui)
+                .hint_text(t("settings.account.erase_confirm_placeholder"))
+                .desired_width(180.0),
+        )
+        .hint("settings.account.erase_confirm_hint");
+        let armed = connected
+            && !state.identity.account_delete_confirm_input.trim().is_empty()
+            && state.identity.account_delete_confirm_input.trim() == state.profile.user_name;
+        if armed
+            && widgets::Button::danger(t("settings.account.erase")).hint("settings.account.erase_hint").show(ui, theme)
+        {
+            // With the withdrawal of the copy of their profile that other servers keep,
+            // signed here, so the server takes it off its linked servers first (BUG-191).
+            let typed = state.identity.account_delete_confirm_input.trim().to_string();
+            let frame = crate::gui::pages::own_profile::erase_frame(state, &typed);
+            if let Some(ref client) = state.chat.ws_client {
+                client.send(&frame.to_string());
+            }
+            state.identity.account_delete_confirm_input.clear();
         }
     });
+}
 
-    ui.add_space(theme.spacing_md);
+/// Who you are here: the name, where the app opens, and the key others know you by.
+fn who_you_are(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::t;
+    use crate::gui::widgets::Hint;
+    let hint = state.prefs.settings.hint_display;
+    crate::gui::pages::own_name::draw(ui, theme, state);
 
-    // ── Security: how the key is protected at rest and at launch ──
-    widgets::subsection_header(ui, theme, accent, t("settings.account.security"), "");
+    // The page the app opens on: the title screen (the default, 2026-12-11) or any page of the
+    // menu's rows, named by the menu's own words (navigation::Menu::boot_pages).
+    widgets::settings_row(ui, theme, t("settings.boot_page"), |ui| {
+        let menu = crate::gui::navigation::menu();
+        let choices = menu.boot_pages();
+        // A page written into config.json by hand that is not a choice shows its id. A developer's
+        // page chosen before Developer mode was turned off still has its name.
+        let current = menu
+            .whole()
+            .boot_pages()
+            .iter()
+            .find(|b| b.page == state.shell.default_page)
+            .map(|b| humanity_core::i18n::t_dyn(&b.label).to_string())
+            .unwrap_or_else(|| crate::gui::dispatch::page_id(state.shell.default_page).to_string());
+        egui::ComboBox::from_id_salt("boot_page_combo")
+            .selected_text(current)
+            .width(240.0)
+            .show_ui(ui, |ui| {
+                for b in &choices {
+                    if ui.selectable_value(&mut state.shell.default_page, b.page, humanity_core::i18n::t_dyn(&b.label)).hint("settings.boot_page_hint").changed() {
+                        state.save_settings();
+                    }
+                }
+            })
+            .response
+            .hint("settings.boot_page_hint");
+    });
+    widgets::setting_hint(ui, theme, hint, t("settings.boot_page_hint"));
+    // When the computer opens it at all: the start-up entry (2026-12-09).
+    start_at_sign_in::row(ui, theme, state);
 
-    // Change Passphrase section
-    widgets::card(ui, theme, |ui| {
-        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.account.key_heading"));
+    widgets::settings_row(ui, theme, t("settings.account.public_key"), |ui| {
+        let key_display = if state.profile.profile_public_key.is_empty() {
+            t("settings.account.no_key").to_string()
+        } else if state.profile.profile_public_key.len() > 16 {
+            format!("{}…{}", humanity_core::text::prefix(&state.profile.profile_public_key, 8), humanity_core::text::suffix(&state.profile.profile_public_key, 8))
+        } else {
+            state.profile.profile_public_key.clone()
+        };
+        // Monospace: a public key is read character by character when
+        // someone verifies it against another screen.
+        ui.label(RichText::new(&key_display).monospace().color(theme.text_muted()).size(theme.font_size_small));
+        ui.add_space(theme.spacing_sm);
+        if widgets::Button::secondary(t("common.copy")).hint("settings.account.copy_key_hint").show(ui, theme) {
+            ui.ctx().copy_text(state.profile.profile_public_key.clone());
+        }
+    });
+    widgets::setting_hint(ui, theme, hint, t("settings.account.public_key_says"));
+    own_fingerprint::draw(ui, theme, state);
+}
+
+/// The 24 words that bring the account back: shown, made, or asked for, by what this device holds.
+fn recovery_phrase(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::{t, t_marked};
+    // Full-PQ: there is no DM-key UI. The Kyber768 DM key (and the
+    // Dilithium3 identity) derive deterministically from the seed
+    // phrase below — identical on every device, nothing to copy or
+    // import. The old "ECDH public / Import JSON" panel was removed.
+
+    // What is on this device decides what this section offers (BUG-213). An identity that is
+    // here but LOCKED (encrypted, its passphrase not typed since the app opened, which is how
+    // the app opens by default) used to be shown as "no identity" with Generate New Identity,
+    // whose passphrase prompt then encrypted the NEW key over the real one and saved it.
+    let on_device = identity_on_device(state);
+    if on_device == IdentityOnDevice::Locked {
+        draw_locked_identity(ui, theme, state);
+    } else if on_device == IdentityOnDevice::None {
+        // No identity on this device — let the user CREATE one. This
+        // is the primitive native was missing entirely (web had it):
+        // without it a first-time native user can never get a seed.
+        widgets::glossary_words(ui, theme, t_marked("settings.account.no_identity_note"), theme.font_size_small, theme.text_muted());
+        ui.add_space(theme.spacing_xs);
+        if widgets::Button::primary(t("settings.account.generate")).hint("settings.account.generate_hint").show(ui, theme) {
+            let seed = crate::net::identity::generate_new_seed();
+            state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+            // Derive Dilithium+Kyber + reconnect to advertise it.
+            state.apply_pq_identity();
+            state.prefs.settings.seed_phrase_visible = true;
+            state.prefs.settings.seed_phrase_recovery_status = t("settings.account.generated_below").to_string();
+            keep_here(state);
+        }
+        if !state.prefs.settings.seed_phrase_recovery_status.is_empty() {
+            ui.add_space(theme.spacing_xs);
+            ui.label(RichText::new(&state.prefs.settings.seed_phrase_recovery_status).color(theme.success()).size(theme.font_size_small));
+        }
+    } else {
+        widgets::glossary_words(ui, theme, t_marked("settings.account.phrase_note"), theme.font_size_small, theme.text_muted());
         ui.add_space(theme.spacing_xs);
 
-        if !state.identity.encrypted_private_key.is_empty() && state.identity.identity_keys.is_some() {
-            // Key is encrypted AND unlocked
-            widgets::glossary_words(ui, theme, t_marked("settings.account.key_unlocked"), theme.font_size_small, theme.text_muted());
-            ui.add_space(theme.spacing_sm);
-            if widgets::Button::secondary(t("settings.account.change_passphrase")).hint("settings.account.change_passphrase_hint").show(ui, theme) {
-                state.identity.passphrase_needed = true;
-                state.identity.passphrase_mode = crate::gui::PassphraseMode::Change;
-                state.identity.passphrase_status.clear();
-            }
-        } else if !state.identity.encrypted_private_key.is_empty() && state.identity.identity_keys.is_none() {
-            // Key is encrypted but NOT unlocked (limited mode)
-            widgets::glossary_words(ui, theme, t_marked("settings.account.key_locked"), theme.font_size_small, theme.warning());
-            ui.add_space(theme.spacing_sm);
-            if widgets::Button::primary(t("settings.account.unlock_key")).hint("settings.account.unlock_key_hint").show(ui, theme) {
-                state.identity.passphrase_needed = true;
-                state.identity.passphrase_mode = crate::gui::PassphraseMode::Unlock;
-                state.identity.passphrase_status.clear();
-            }
-        } else if state.identity.identity_keys.is_some() {
-            // In memory and never encrypted, so never saved (from_gui_state writes no plain key,
-            // and the keychain is read at launch only beside an encrypted one): say so plainly.
-            ui.label(RichText::new(humanity_core::i18n::t("settings.key_not_kept"))
-                .color(theme.warning()).size(theme.font_size_small));
-            ui.add_space(theme.spacing_sm);
-            if widgets::Button::primary(t("settings.account.set_passphrase")).hint("settings.account.set_passphrase_hint").show(ui, theme) {
-                state.identity.passphrase_needed = true;
-                state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
-                state.identity.passphrase_status.clear();
-            }
+        // Passphrase-gated reveal (v0.356). The seed is your account's master
+        // key, so showing it now requires RE-ENTERING the vault passphrase —
+        // it can no longer be revealed from an unlocked-but-unattended screen
+        // with one click. Re-locks on Lock / restart. If no passphrase vault
+        // exists yet (a just-generated seed not encrypted yet), fall back to
+        // the plain show/hide so the user can still write down their words.
+        let enc = state.identity.encrypted_private_key.clone();
+        let salt = state.identity.key_salt.clone();
+        let iters = state.identity.key_iterations;
+        // Step G: while the protected setup is on, showing the phrase needs its PIN first,
+        // because whoever has the phrase can change the PIN (10h, "Forgot the PIN?"). The
+        // locked button and its line are the preset's words (`show_phrase`, `phrase_needs_pin`).
+        let phrase_lock = crate::gui::pages::safety_protected::phrase_lock(state);
+        let reveal = if let Some(lock) = &phrase_lock {
+            crate::gui::pages::safety_protected::draw_phrase_lock(ui, theme, state, lock);
+            false
+        } else if !enc.is_empty() && !salt.is_empty() {
+            let lock = state.chat.section_locks.entry("seed_phrase".to_string()).or_default();
+            widgets::lockable_gate(ui, theme, lock, t("settings.reveal_phrase"), |pass| {
+                crate::config::decrypt_private_key(&enc, &salt, pass, iters).is_ok()
+            })
         } else {
-            ui.label(RichText::new(t("settings.account.no_key_loaded"))
-                .color(theme.text_muted()).size(theme.font_size_small));
+            // No passphrase vault yet (a just-made identity): the box is shown, and the
+            // words in it stay covered until the person shows them (phrase_cover).
+            true
+        };
+        if reveal {
+            ui.add_space(theme.spacing_xs);
+            // Render the REAL phrase from the in-memory seed (this was
+            // previously a stub that always said "not generated yet").
+            let phrase = state.identity.identity_keys.as_ref()
+                .map(|keys| keys.recovery_phrase())
+                .unwrap_or_else(|| t("settings.account.no_phrase").to_string());
+            // Recovery-phrase box: a warm wash of the warning token (it holds the
+            // single most dangerous string in the app), derived from the token
+            // via alpha rather than a hardcoded brown.
+            let w = theme.warning();
+            egui::Frame::NONE
+                .fill(crate::gui::theme::translucent(w, 40))
+                .corner_radius(CornerRadius::same(4))
+                .inner_margin(8.0)
+                .stroke(Stroke::new(1.0_f32, theme.warning()))
+                .show(ui, |ui| {
+                    // MONOSPACE and numbered in columns, by the same widget the first run
+                    // uses (pages/title.rs), and that is a safety requirement rather than
+                    // a style choice: these 24 words are the one string a person copies by
+                    // hand, and a proportional face packs them so the eye loses its place
+                    // (docs/design/typography.md).
+                    // Covered until the person shows them, every time this opens
+                    // (widgets/phrase_cover.rs, 2026-10-16: livestreams, public places).
+                    let shown = widgets::phrase_cover::words(ui, theme, "settings_phrase", &phrase);
+                    // Copy only while the words are shown (BUG-214): covered, a stray click
+                    // would put them on the clipboard, which the cover's hold prevents.
+                    if shown {
+                        ui.add_space(theme.spacing_xs);
+                        if widgets::Button::secondary(t("common.copy")).hint("settings.account.copy_phrase_hint").show(ui, theme) {
+                            ui.ctx().copy_text(phrase.clone());
+                        }
+                    }
+                });
         }
-    });
 
+    }
+}
+
+/// Another device of yours becomes this same account: the code it scans.
+fn link_device(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::t;
+    let enc = state.identity.encrypted_private_key.clone();
+    let salt = state.identity.key_salt.clone();
+    let iters = state.identity.key_iterations;
+    // ── Link a Device (v0.838) ──
+    // Standalone + discoverable. In v0.837 this QR lived INSIDE the
+    // seed-words reveal above, so it was invisible until you unlocked the
+    // seed and nobody found it. It is now its own labelled action with its
+    // OWN passphrase gate (the QR encodes your seed, so it must still be
+    // gated). A phone scans it to bring this identity onto it.
+    // The phone app scans it on its first screen since 2026-12-08 (gui/scan/, gap C11 (c)).
+    ui.label(RichText::new(humanity_core::i18n::t("settings.link_device_how")).color(theme.text_muted()).size(theme.font_size_small));
+    ui.add_space(theme.spacing_xs);
+    // Step G: the QR carries the seed, from which the recovery phrase follows, so while the
+    // protected setup is on it needs the PIN exactly as the phrase does (the same gate and
+    // the same flag; the web chat gates its device-link code the same way).
+    let qr_lock = crate::gui::pages::safety_protected::phrase_lock(state);
+    let qr_reveal = if let Some(lock) = &qr_lock {
+        crate::gui::pages::safety_protected::draw_phrase_lock(ui, theme, state, lock);
+        false
+    } else if !enc.is_empty() && !salt.is_empty() {
+        let lock = state.chat.section_locks.entry("link_device_qr".to_string()).or_default();
+        widgets::lockable_gate(ui, theme, lock, t("settings.account.link_show_gate"), |pass| {
+            crate::config::decrypt_private_key(&enc, &salt, pass, iters).is_ok()
+        })
+    } else {
+        let words = if state.identity.link_device_qr_show { t("settings.account.link_hide") } else { t("settings.account.link_show") };
+        if widgets::Button::secondary(words).hint("settings.account.link_toggle_hint").show(ui, theme) {
+            state.identity.link_device_qr_show = !state.identity.link_device_qr_show;
+            if !state.identity.link_device_qr_show { state.identity.link_device_qr = None; }
+        }
+        state.identity.link_device_qr_show
+    };
+    if qr_reveal {
+        // Encode a fragment URL (not raw JSON): a system camera then
+        // NAVIGATES to the chat page instead of searching the seed. See
+        // net::identity::device_link_url.
+        let payload = state.identity.identity_keys.as_ref()
+            .map(|keys| keys.device_link_url(&state.profile.user_name));
+        match payload {
+            Some(payload) => {
+                let stale = match &state.identity.link_device_qr {
+                    Some((p, _)) => *p != payload,
+                    None => true,
+                };
+                if stale {
+                    state.identity.link_device_qr = build_link_qr_texture(ui.ctx(), &payload)
+                        .map(|tex| (payload.clone(), tex));
+                }
+                if let Some((_, tex)) = &state.identity.link_device_qr {
+                    ui.add_space(theme.spacing_xs);
+                    // The code carries the account: covered until shown, like the words.
+                    let side = tex.resolution_vec2().x;
+                    widgets::phrase_cover::code(ui, theme, "link_device_qr", side, |ui| {
+                        ui.image(egui::load::SizedTexture::from_handle(tex));
+                    });
+                    ui.add_space(theme.spacing_xs);
+                    ui.label(RichText::new(t("settings.account.link_warning")).color(theme.warning()).size(theme.font_size_small));
+                } else {
+                    ui.label(RichText::new(t("settings.account.qr_failed")).color(theme.text_muted()).size(theme.font_size_small));
+                }
+            }
+            None => {
+                ui.label(RichText::new(t("settings.account.qr_impossible")).color(theme.text_muted()).size(theme.font_size_small));
+            }
+        }
+    }
+}
+
+/// A new account in the place of this one.
+fn replace_by_new(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::t;
+    // ── Replace Identity (v0.842) ──
+    // Generate a fresh identity that REPLACES the current one. The
+    // "Generate New Identity" button (above) only renders when the device
+    // has NO identity yet, so once you have one -- which is everyone after
+    // first run -- there was no in-app way to ROTATE, e.g. away from a
+    // compromised/exposed key. Two-click confirm since it replaces the key.
+    ui.label(RichText::new(t("settings.account.replace_note")).color(theme.text_muted()).size(theme.font_size_small));
+    ui.add_space(theme.spacing_xs);
+    let regen_id = egui::Id::unique("regen_identity_confirm");
+    let regen_confirming = ui.ctx().data(|d| d.get_temp::<bool>(regen_id).unwrap_or(false));
+    if !regen_confirming {
+        if widgets::Button::secondary(t("settings.account.replace")).hint("settings.account.replace_hint").show(ui, theme) {
+            ui.ctx().data_mut(|d| d.insert_temp(regen_id, true));
+        }
+    } else {
+        ui.label(RichText::new(t("settings.account.replace_confirm_note")).color(theme.warning()).size(theme.font_size_small));
+        ui.add_space(theme.spacing_xs);
+        if widgets::Button::primary(t("settings.account.replace_yes")).hint("settings.account.replace_yes_hint").show(ui, theme) {
+            replace_identity(state);
+            ui.ctx().data_mut(|d| d.insert_temp(regen_id, false));
+        }
+        if widgets::Button::secondary(t("common.cancel")).hint("settings.account.replace_cancel_hint").show(ui, theme) {
+            ui.ctx().data_mut(|d| d.insert_temp(regen_id, false));
+        }
+    }
+}
+
+/// The account of a recovery phrase, put on this device.
+fn restore_phrase(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::{t, tf};
+    use crate::gui::widgets::Hint;
+    let on_device = identity_on_device(state);
+    // ── Restore from Recovery Phrase ──
+    ui.label(RichText::new(t("settings.account.restore_note")).color(theme.text_muted()).size(theme.font_size_small));
+    if on_device != IdentityOnDevice::None {
+        // A restore puts the phrase's identity in place of this one, locked or not.
+        ui.label(RichText::new(t("settings.restore_replaces")).color(theme.warning()).size(theme.font_size_small));
+    }
+    ui.add_space(theme.spacing_xs);
+
+    let words = if state.prefs.settings.seed_phrase_show_recover { t("settings.account.restore_cancel") } else { t("settings.account.restore_open") };
+    if widgets::Button::secondary(words).hint("settings.account.restore_toggle_hint").show(ui, theme) {
+        state.prefs.settings.seed_phrase_show_recover = !state.prefs.settings.seed_phrase_show_recover;
+        state.prefs.settings.seed_phrase_recovery_status.clear();
+    }
+
+    if state.prefs.settings.seed_phrase_show_recover {
+        ui.add_space(theme.spacing_sm);
+        ui.label(RichText::new(t("settings.account.restore_enter")).color(theme.text_secondary()).size(theme.font_size_small));
+        ui.add_space(theme.spacing_xs);
+
+        // TextEdit takes no RichText, so monospace is selected with
+        // .font(). Typing 24 recovery words is the highest-stakes text
+        // entry in the product and it belongs in a face where the
+        // letterforms separate.
+        let phrase_box = crate::gui::visible_area::add_kept(ui, egui::TextEdit::multiline(&mut state.prefs.settings.seed_phrase_input)
+            .font(egui::FontId::monospace(theme.font_size_small))
+            .desired_width(ui.available_width())
+            .desired_rows(3)
+            .hint_text(t("settings.account.restore_placeholder")))
+            .hint("settings.account.restore_box_hint");
+        // On a phone, a keyboard with no suggestions that learns nothing (BUG-461).
+        crate::gui::text_input::mark_private(ui.ctx(), phrase_box.id);
+        // Above a phone's keyboard, and the words numbered under it (2026-11-22).
+        crate::gui::visible_area::keep_in_view(ui, &phrase_box);
+        widgets::phrase_typed::numbered(ui, theme, "settings_restore", &state.prefs.settings.seed_phrase_input);
+
+        ui.add_space(theme.spacing_sm);
+
+        if widgets::Button::primary(t("settings.account.recover")).hint("settings.account.recover_hint").show(ui, theme) {
+            let phrase = state.prefs.settings.seed_phrase_input.trim().to_string();
+            match restore_from_phrase(state, &phrase) {
+                Ok(()) => {
+                    let key = format!(
+                        "{}…{}",
+                        humanity_core::text::prefix(&state.profile.profile_public_key, 8),
+                        humanity_core::text::suffix(&state.profile.profile_public_key, 8)
+                    );
+                    state.prefs.settings.seed_phrase_recovery_status = tf("settings.account.recovered", &[("key", &key)]);
+                    // Clear the input
+                    state.prefs.settings.seed_phrase_input.clear();
+                    state.prefs.settings.seed_phrase_show_recover = false;
+                }
+                Err(e) => {
+                    state.prefs.settings.seed_phrase_recovery_status = tf("settings.account.recover_error", &[("reason", &e)]);
+                }
+            }
+        }
+
+        if !state.prefs.settings.seed_phrase_recovery_status.is_empty() {
+            ui.add_space(theme.spacing_xs);
+            let color = if recover_failed(&state.prefs.settings.seed_phrase_recovery_status) {
+                theme.danger()
+            } else {
+                theme.success()
+            };
+            // Fixed-width: it names the key just restored, to be compared letter by letter (BUG-624).
+            ui.label(RichText::new(&state.prefs.settings.seed_phrase_recovery_status).monospace().color(color).size(theme.font_size_small));
+        }
+    }
+}
+
+/// How the key is protected at rest: its passphrase.
+fn key_encryption(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::{t, t_marked};
+    crate::gui::widgets::named_rows::heading(ui, theme, t("settings.account.key_heading"));
+    ui.add_space(theme.spacing_xs);
+
+    if !state.identity.encrypted_private_key.is_empty() && state.identity.identity_keys.is_some() {
+        // Key is encrypted AND unlocked
+        widgets::glossary_words(ui, theme, t_marked("settings.account.key_unlocked"), theme.font_size_small, theme.text_muted());
+        ui.add_space(theme.spacing_sm);
+        if widgets::Button::secondary(t("settings.account.change_passphrase")).hint("settings.account.change_passphrase_hint").show(ui, theme) {
+            state.identity.passphrase_needed = true;
+            state.identity.passphrase_mode = crate::gui::PassphraseMode::Change;
+            state.identity.passphrase_status.clear();
+        }
+    } else if state.identity.kept_by_device_alone() && state.identity.identity_keys.is_some() {
+        // Kept by the computer's own key store, and never given a passphrase (2027-01-01).
+        ui.label(RichText::new(t("settings.account.key_by_computer")).color(theme.text_muted()).size(theme.font_size_small));
+        ui.add_space(theme.spacing_sm);
+        if widgets::Button::secondary(t("settings.account.set_passphrase")).hint("settings.account.set_passphrase_hint").show(ui, theme) {
+            // They asked for a passphrase, so from now on the app asks for it.
+            widgets::passphrase_modal::ask_password_then(state, Some(humanity_core::auto_unlock::AutoUnlockMode::AlwaysPrompt));
+        }
+    } else if !state.identity.encrypted_private_key.is_empty() && state.identity.identity_keys.is_none() {
+        // Key is encrypted but NOT unlocked (limited mode)
+        widgets::glossary_words(ui, theme, t_marked("settings.account.key_locked"), theme.font_size_small, theme.warning());
+        ui.add_space(theme.spacing_sm);
+        if widgets::Button::primary(t("settings.account.unlock_key")).hint("settings.account.unlock_key_hint").show(ui, theme) {
+            state.identity.passphrase_needed = true;
+            state.identity.passphrase_mode = crate::gui::PassphraseMode::Unlock;
+            state.identity.passphrase_status.clear();
+        }
+    } else if state.identity.identity_keys.is_some() {
+        // In memory and never encrypted, so never saved (from_gui_state writes no plain key,
+        // and the keychain is read at launch only beside an encrypted one): say so plainly.
+        ui.label(RichText::new(humanity_core::i18n::t("settings.key_not_kept"))
+            .color(theme.warning()).size(theme.font_size_small));
+        ui.add_space(theme.spacing_sm);
+        if widgets::Button::primary(t("settings.account.set_passphrase")).hint("settings.account.set_passphrase_hint").show(ui, theme) {
+            widgets::passphrase_modal::ask_password_then(state, None);
+        }
+    } else {
+        ui.label(RichText::new(t("settings.account.no_key_loaded"))
+            .color(theme.text_muted()).size(theme.font_size_small));
+    }
+    ui.add_space(theme.spacing_lg);
+}
+
+/// How the app is unlocked when it starts, and how long it stays so.
+fn unlock_at_start(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::t;
+    use crate::gui::widgets::Hint;
+    let hint = state.prefs.settings.hint_display;
     // ── v0.278.0: Auto-unlock on app launch ────────────────────────────
     // Three opt-in modes that coexist alongside the always-available
     // passphrase. UI mirrors the auto_unlock::AutoUnlockMode enum.
-    widgets::card(ui, theme, |ui| {
-        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.account.unlock_heading"));
-        ui.add_space(theme.spacing_xs);
-        widgets::glossary_words(ui, theme, t_marked("settings.account.unlock_note"), theme.font_size_small, theme.text_muted());
-        ui.add_space(theme.spacing_sm);
+    crate::gui::widgets::named_rows::heading(ui, theme, t("settings.account.unlock_heading"));
+    widgets::setting_hint_marked(ui, theme, hint, "settings.account.unlock_note");
 
-        let current = state.identity.auto_unlock_mode;
-        use humanity_core::auto_unlock::AutoUnlockMode;
-        use crate::gui::widgets::passphrase_modal as unlock;
-        // A switch or forget that did not fully happen says so below, by key (the details are in
-        // the log): every switch goes through set_unlock_mode (BUG-335), which keeps the words in
-        // state.unlock_alert, as start-up does for a leftover it still could not forget.
+    let current = state.identity.auto_unlock_mode;
+    use humanity_core::auto_unlock::AutoUnlockMode;
+    use crate::gui::widgets::passphrase_modal as unlock;
+    // A switch or forget that did not fully happen says so below, by key (the details are in
+    // the log): every switch goes through set_unlock_mode (BUG-335), which keeps the words in
+    // state.unlock_alert, as start-up does for a leftover it still could not forget.
 
-        // Mode 1: Always prompt
-        let mut sel_always = current == AutoUnlockMode::AlwaysPrompt;
-        if ui.radio_value(&mut sel_always, true, t("settings.account.always_ask")).hint("settings.account.always_ask_hint").clicked() {
-            // Switching INTO AlwaysPrompt: forget every remembered secret and the PIN blob, so
-            // nothing the person thinks they revoked stays behind; a failure is said, not dropped.
-            // Clicked when already chosen, it forgets again (the retry the alert offers).
+    // Mode 1: Always prompt
+    let mut sel_always = current == AutoUnlockMode::AlwaysPrompt;
+    if ui.radio_value(&mut sel_always, true, t("settings.account.always_ask")).hint("settings.account.always_ask_hint").clicked() {
+        // Switching INTO AlwaysPrompt: forget every remembered secret and the PIN blob, so
+        // nothing the person thinks they revoked stays behind; a failure is said, not dropped.
+        // Clicked when already chosen, it forgets again (the retry the alert offers). An account with
+        // no passphrase is given one first: there is nothing to ask for without it.
+        if state.identity.kept_by_device_alone() {
+            unlock::ask_password_then(state, Some(AutoUnlockMode::AlwaysPrompt));
+        } else {
             let _ = unlock::set_unlock_mode(state, AutoUnlockMode::AlwaysPrompt, None, None);
         }
-        ui.label(RichText::new(t("settings.account.always_ask_note"))
+    }
+    ui.label(RichText::new(t("settings.account.always_ask_note"))
+        .color(theme.text_muted()).size(theme.font_size_small));
+    ui.add_space(theme.spacing_xs);
+
+    // The key store the two modes below remember with: the computer's own, or on a phone
+    // (Android rung A1, 2026-11-20) Android's key store, which seals the same secret instead
+    // of keeping it (humanity_core::auto_unlock::KeyStoreKind). The words follow what the
+    // pages show, so the phone preview shows a phone's.
+    use humanity_core::auto_unlock::{KeyStoreKind, KeychainSlot};
+    let kind = KeyStoreKind::for_view(humanity_core::platform::device::phone());
+
+    // Mode 2: Remember on this device (Keychain)
+    let sel_keychain = current == AutoUnlockMode::Keychain;
+    let key_locked = state.identity.identity_keys.is_none();
+    let resp = ui.add_enabled(
+        !key_locked, // can only enable Keychain when seed is in memory
+        egui::RadioButton::new(sel_keychain, t("settings.account.remember")),
+    )
+    .hint("settings.account.remember_hint");
+    if resp.clicked() && !sel_keychain {
+        // Switching INTO Keychain. Need the seed in memory; stash it (a Quick PIN set up
+        // before is forgotten with it).
+        if let Some(ref kb) = state.identity.identity_keys {
+            if !state.profile.profile_public_key.is_empty() {
+                let mut seed = *kb.secret();
+                // A failure is said on the screen, not only in the log (state.unlock_alert,
+                // below): on a phone Android's key store can refuse in ways a desktop's never
+                // does. A sentence by key, never the error's own text (a phone's can be a Java
+                // stack trace).
+                let _ = unlock::set_unlock_mode(state, AutoUnlockMode::Keychain, Some(&seed), None);
+                humanity_core::platform::key_wrap::wipe(&mut seed);
+            }
+        }
+    }
+    if let Some(key) = state.identity.unlock_alert {
+        widgets::alert(ui, theme, widgets::AlertKind::Warning, humanity_core::i18n::t(key));
+        if key == "unlock.forget_failed" {
+            // The retry: forget again what the modes not chosen still keep (no secret needed).
+            let again = widgets::hint::with_hint(ui, "unlock.try_again_hint", |ui| {
+                widgets::secondary_button(ui, theme, humanity_core::i18n::t("unlock.try_again"))
+            });
+            if again {
+                let _ = unlock::forget_other_modes(state);
+            }
+        }
+    }
+    if key_locked && current != AutoUnlockMode::Keychain {
+        ui.label(RichText::new(t("settings.account.unlock_first"))
             .color(theme.text_muted()).size(theme.font_size_small));
-        ui.add_space(theme.spacing_xs);
+    } else {
+        mode_words(ui, theme, state, AutoUnlockMode::Keychain, kind, KeychainSlot::Seed);
+    }
+    ui.add_space(theme.spacing_xs);
 
-        // The key store the two modes below remember with: the computer's own, or on a phone
-        // (Android rung A1, 2026-11-20) Android's key store, which seals the same secret instead
-        // of keeping it (humanity_core::auto_unlock::KeyStoreKind). The words follow what the
-        // pages show, so the phone preview shows a phone's.
-        use humanity_core::auto_unlock::{KeyStoreKind, KeychainSlot};
-        let kind = KeyStoreKind::for_view(humanity_core::platform::device::phone());
-
-        // Mode 2: Remember on this device (Keychain)
-        let sel_keychain = current == AutoUnlockMode::Keychain;
-        let key_locked = state.identity.identity_keys.is_none();
-        let resp = ui.add_enabled(
-            !key_locked, // can only enable Keychain when seed is in memory
-            egui::RadioButton::new(sel_keychain, t("settings.account.remember")),
-        )
-        .hint("settings.account.remember_hint");
-        if resp.clicked() && !sel_keychain {
-            // Switching INTO Keychain. Need the seed in memory; stash it (a Quick PIN set up
-            // before is forgotten with it).
-            if let Some(ref kb) = state.identity.identity_keys {
-                if !state.profile.profile_public_key.is_empty() {
-                    let mut seed = *kb.secret();
-                    // A failure is said on the screen, not only in the log (state.unlock_alert,
-                    // below): on a phone Android's key store can refuse in ways a desktop's never
-                    // does. A sentence by key, never the error's own text (a phone's can be a Java
-                    // stack trace).
-                    let _ = unlock::set_unlock_mode(state, AutoUnlockMode::Keychain, Some(&seed), None);
-                    humanity_core::platform::key_wrap::wipe(&mut seed);
-                }
-            }
-        }
-        if let Some(key) = state.identity.unlock_alert {
-            widgets::alert(ui, theme, widgets::AlertKind::Warning, humanity_core::i18n::t(key));
-            if key == "unlock.forget_failed" {
-                // The retry: forget again what the modes not chosen still keep (no secret needed).
-                let again = widgets::hint::with_hint(ui, "unlock.try_again_hint", |ui| {
-                    widgets::secondary_button(ui, theme, humanity_core::i18n::t("unlock.try_again"))
-                });
-                if again {
-                    let _ = unlock::forget_other_modes(state);
-                }
-            }
-        }
-        if key_locked && current != AutoUnlockMode::Keychain {
-            ui.label(RichText::new(t("settings.account.unlock_first"))
-                .color(theme.text_muted()).size(theme.font_size_small));
+    // Mode 3: Quick PIN
+    let sel_pin = current == AutoUnlockMode::KeychainPin;
+    let resp_pin = ui.add_enabled(
+        !key_locked,
+        egui::RadioButton::new(sel_pin, t("settings.account.quick_pin")),
+    )
+    .hint("settings.account.quick_pin_hint");
+    if resp_pin.clicked() && !sel_pin {
+        // Switching INTO KeychainPin: open the PinSetup modal so
+        // the user can pick a PIN. Mode flips only after a
+        // successful setup (the modal's "Set PIN" handler). The passphrase opens the account
+        // when the PIN is forgotten, so one without is given it first.
+        if state.identity.kept_by_device_alone() {
+            unlock::ask_password_then(state, Some(AutoUnlockMode::KeychainPin));
         } else {
-            mode_words(ui, theme, state, AutoUnlockMode::Keychain, kind, KeychainSlot::Seed);
+            unlock::ask_pin(state);
         }
-        ui.add_space(theme.spacing_xs);
+    }
+    let _ = sel_pin;
+    if key_locked && current != AutoUnlockMode::KeychainPin {
+        ui.label(RichText::new(t("settings.account.unlock_first"))
+            .color(theme.text_muted()).size(theme.font_size_small));
+    } else {
+        mode_words(ui, theme, state, AutoUnlockMode::KeychainPin, kind, KeychainSlot::DeviceKey);
+    }
 
-        // Mode 3: Quick PIN
-        let sel_pin = current == AutoUnlockMode::KeychainPin;
-        let resp_pin = ui.add_enabled(
-            !key_locked,
-            egui::RadioButton::new(sel_pin, t("settings.account.quick_pin")),
-        )
-        .hint("settings.account.quick_pin_hint");
-        if resp_pin.clicked() && !sel_pin {
-            // Switching INTO KeychainPin: open the PinSetup modal so
-            // the user can pick a PIN. Mode flips only after a
-            // successful setup (the modal's "Set PIN" handler).
-            state.identity.passphrase_needed = true;
-            state.identity.passphrase_mode = crate::gui::PassphraseMode::PinSetup;
-            state.identity.pin_status.clear();
-            state.identity.pin_input.clear();
-            state.identity.pin_confirm.clear();
+    ui.add_space(theme.spacing_sm);
+
+    // PIN management buttons, only relevant in KeychainPin mode
+    if current == AutoUnlockMode::KeychainPin {
+        ui.horizontal(|ui| {
+            if widgets::Button::secondary(t("settings.account.change_pin")).hint("settings.account.change_pin_hint").show(ui, theme) {
+                state.identity.passphrase_needed = true;
+                state.identity.passphrase_mode = crate::gui::PassphraseMode::PinChange;
+                state.identity.pin_status.clear();
+                state.identity.pin_old_input.clear();
+                state.identity.pin_input.clear();
+                state.identity.pin_confirm.clear();
+            }
+        });
+    }
+
+    // How long the base service keeps the identity unlocked once it is unlocked
+    // (docs/design/base-service.md, rung 1 piece 1c; the operator's answer 4, "Default until
+    // sign-out"), saved as config.json's `lock_after_minutes` and read by src/base/unlock.rs. A
+    // desktop's: a phone runs no base service.
+    #[cfg(not(target_os = "android"))]
+    {
+        /// The time first offered when the person picks "For a time I choose".
+        const FIRST_MINUTES: u32 = 30;
+        ui.add_space(theme.spacing_md);
+        let ways = [
+            (true, t("settings.account.keep_until_sign_out"), "settings.account.keep_until_sign_out_hint"),
+            (false, t("settings.account.keep_for_minutes"), "settings.account.keep_for_minutes_hint"),
+        ];
+        let says = [humanity_core::i18n::t_marked("settings.account.keep_unlocked_note")];
+        if let Some(until_sign_out) = levels::one_of(ui, theme, hint, "keep_unlocked", t("settings.account.keep_unlocked"), &ways, state.identity.lock_after_minutes == 0, &says) {
+            state.identity.lock_after_minutes = if until_sign_out { 0 } else { FIRST_MINUTES };
+            state.prefs.settings_dirty = true;
         }
-        let _ = sel_pin;
-        if key_locked && current != AutoUnlockMode::KeychainPin {
-            ui.label(RichText::new(t("settings.account.unlock_first"))
-                .color(theme.text_muted()).size(theme.font_size_small));
-        } else {
-            mode_words(ui, theme, state, AutoUnlockMode::KeychainPin, kind, KeychainSlot::DeviceKey);
-        }
-
-        ui.add_space(theme.spacing_sm);
-
-        // PIN management buttons, only relevant in KeychainPin mode
-        if current == AutoUnlockMode::KeychainPin {
+        if state.identity.lock_after_minutes > 0 {
             ui.horizontal(|ui| {
-                if widgets::Button::secondary(t("settings.account.change_pin")).hint("settings.account.change_pin_hint").show(ui, theme) {
-                    state.identity.passphrase_needed = true;
-                    state.identity.passphrase_mode = crate::gui::PassphraseMode::PinChange;
-                    state.identity.pin_status.clear();
-                    state.identity.pin_old_input.clear();
-                    state.identity.pin_input.clear();
-                    state.identity.pin_confirm.clear();
+                // Up to a week by dragging; config.json takes any number of minutes, which this
+                // row shows as it is until the person drags it.
+                if ui.add(egui::DragValue::new(&mut state.identity.lock_after_minutes).range(1..=10_080).clamp_existing_to_range(false).speed(1.0)).hint("settings.account.keep_minutes_hint").changed() {
+                    state.prefs.settings_dirty = true;
                 }
+                ui.label(RichText::new(t("settings.account.keep_minutes_label")).color(theme.text_secondary()));
             });
         }
+    }
+}
 
-        // How long the base service keeps the identity unlocked once it is unlocked
-        // (docs/design/base-service.md, rung 1 piece 1c; the operator's answer 4, "Default until
-        // sign-out"), saved as config.json's `lock_after_minutes` and read by src/base/unlock.rs. A
-        // desktop's: a phone runs no base service.
-        #[cfg(not(target_os = "android"))]
-        {
-            /// The time first offered when the person picks "For a time I choose".
-            const FIRST_MINUTES: u32 = 30;
-            ui.add_space(theme.spacing_md);
-            crate::gui::widgets::named_rows::heading(ui, theme, t("settings.account.keep_unlocked"));
-            ui.add_space(theme.spacing_xs);
-            widgets::glossary_words(ui, theme, t_marked("settings.account.keep_unlocked_note"), theme.font_size_small, theme.text_muted());
-            ui.add_space(theme.spacing_sm);
-            let mut until_sign_out = state.identity.lock_after_minutes == 0;
-            if ui.radio_value(&mut until_sign_out, true, t("settings.account.keep_until_sign_out")).hint("settings.account.keep_until_sign_out_hint").clicked() {
-                state.identity.lock_after_minutes = 0;
-                state.prefs.settings_dirty = true;
-            }
-            if ui.radio_value(&mut until_sign_out, false, t("settings.account.keep_for_minutes")).hint("settings.account.keep_for_minutes_hint").clicked() && state.identity.lock_after_minutes == 0 {
-                state.identity.lock_after_minutes = FIRST_MINUTES;
-                state.prefs.settings_dirty = true;
-            }
-            if state.identity.lock_after_minutes > 0 {
-                ui.horizontal(|ui| {
-                    // Up to a week by dragging; config.json takes any number of minutes, which this
-                    // row shows as it is until the person drags it.
-                    if ui.add(egui::DragValue::new(&mut state.identity.lock_after_minutes).range(1..=10_080).clamp_existing_to_range(false).speed(1.0)).hint("settings.account.keep_minutes_hint").changed() {
-                        state.prefs.settings_dirty = true;
+/// Addresses for tips (admin/owner).
+fn tip_addresses(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use humanity_core::i18n::t;
+    use crate::gui::widgets::Hint;
+    ui.label(RichText::new(t("settings.account.tip_addresses_note"))
+        .color(theme.text_muted()).size(theme.font_size_small));
+    ui.add_space(theme.spacing_sm);
+
+    // The address list: any network, coin or link. (A Solana field and a Bitcoin field stood
+    // above it until 2026-12-15, kept for compatibility; the list already did their job.)
+
+    let mut remove_idx: Option<usize> = None;
+    let mut swap_up_idx: Option<usize> = None;
+
+    for (i, addr) in state.governance.donate_addresses.iter_mut().enumerate() {
+        let frame = egui::Frame::NONE
+            .fill(theme.bg_secondary())
+            .corner_radius(egui::CornerRadius::same(4))
+            .inner_margin(8.0);
+
+        frame.show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(format!("{}.", i + 1)).color(theme.text_muted()).size(theme.font_size_small));
+
+                ui.vertical(|ui| {
+                    widgets::form_row(ui, theme, t("settings.account.network"), |ui| {
+                        crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.network)
+                            .desired_width(150.0)
+                            .hint_text(t("settings.account.network_placeholder")))
+                            .hint("settings.account.network_hint");
+                    });
+                    widgets::form_row(ui, theme, t("settings.account.value"), |ui| {
+                        crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.value)
+                            .desired_width(250.0)
+                            .hint_text(t("settings.account.value_placeholder")))
+                            .hint("settings.account.value_hint");
+                    });
+                    widgets::form_row(ui, theme, t("settings.account.label"), |ui| {
+                        crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.label)
+                            .desired_width(200.0)
+                            .hint_text(t("settings.account.label_placeholder")))
+                            .hint("settings.account.label_hint");
+                    });
+                    widgets::form_row(ui, theme, t("settings.account.type"), |ui| {
+                        donate_type_combo(ui, format!("donate_type_{}", i), &mut addr.addr_type);
+                    });
+                });
+
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if crate::gui::widgets::touch::small_button(ui, "X").hint("settings.account.remove_hint").clicked() {
+                        remove_idx = Some(i);
                     }
-                    ui.label(RichText::new(t("settings.account.keep_minutes_label")).color(theme.text_secondary()));
-                });
-            }
-        }
-    });
-
-    ui.add_space(theme.spacing_md);
-
-    // ── Recovery through trusted people (2026-10-20): the Platform tab's Recovery page, moved
-    // here beside the recovery phrase when that tab was retired (settings/recovery.rs) ──
-    recovery::draw(ui, theme, state, accent);
-
-    ui.add_space(theme.spacing_md);
-
-    // ── Addresses for tips (admin/owner): the header carries the title, so
-    // the card no longer repeats it inside ──
-    widgets::subsection_header(ui, theme, accent, t("settings.account.tip_addresses"), "");
-    widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new(t("settings.account.tip_addresses_note"))
-            .color(theme.text_muted()).size(theme.font_size_small));
-        ui.add_space(theme.spacing_sm);
-
-        // The address list: any network, coin or link. (A Solana field and a Bitcoin field stood
-        // above it until 2026-12-15, kept for compatibility; the list already did their job.)
-
-        let mut remove_idx: Option<usize> = None;
-        let mut swap_up_idx: Option<usize> = None;
-
-        for (i, addr) in state.governance.donate_addresses.iter_mut().enumerate() {
-            let frame = egui::Frame::NONE
-                .fill(theme.bg_secondary())
-                .corner_radius(egui::CornerRadius::same(4))
-                .inner_margin(8.0);
-
-            frame.show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(format!("{}.", i + 1)).color(theme.text_muted()).size(theme.font_size_small));
-
-                    ui.vertical(|ui| {
-                        widgets::form_row(ui, theme, t("settings.account.network"), |ui| {
-                            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.network)
-                                .desired_width(150.0)
-                                .hint_text(t("settings.account.network_placeholder")))
-                                .hint("settings.account.network_hint");
-                        });
-                        widgets::form_row(ui, theme, t("settings.account.value"), |ui| {
-                            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.value)
-                                .desired_width(250.0)
-                                .hint_text(t("settings.account.value_placeholder")))
-                                .hint("settings.account.value_hint");
-                        });
-                        widgets::form_row(ui, theme, t("settings.account.label"), |ui| {
-                            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut addr.label)
-                                .desired_width(200.0)
-                                .hint_text(t("settings.account.label_placeholder")))
-                                .hint("settings.account.label_hint");
-                        });
-                        widgets::form_row(ui, theme, t("settings.account.type"), |ui| {
-                            donate_type_combo(ui, format!("donate_type_{}", i), &mut addr.addr_type);
-                        });
-                    });
-
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if crate::gui::widgets::touch::small_button(ui, "X").hint("settings.account.remove_hint").clicked() {
-                            remove_idx = Some(i);
-                        }
-                        if i > 0 && crate::gui::widgets::touch::small_button(ui, t("settings.account.up")).hint("settings.account.up_hint").clicked() {
-                            swap_up_idx = Some(i);
-                        }
-                    });
+                    if i > 0 && crate::gui::widgets::touch::small_button(ui, t("settings.account.up")).hint("settings.account.up_hint").clicked() {
+                        swap_up_idx = Some(i);
+                    }
                 });
             });
-            ui.add_space(theme.section_gap);
-        }
-
-        // Process removals and reordering
-        if let Some(idx) = remove_idx {
-            state.governance.donate_addresses.remove(idx);
-        }
-        if let Some(idx) = swap_up_idx {
-            state.governance.donate_addresses.swap(idx, idx - 1);
-        }
-
-        ui.add_space(theme.spacing_sm);
-
-        // Add new address form
-        ui.label(RichText::new(t("settings.account.add_address")).color(theme.text_muted()).size(theme.font_size_small));
-        ui.add_space(theme.spacing_xs);
-        widgets::form_row(ui, theme, t("settings.account.network"), |ui| {
-            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_new_network)
-                .desired_width(150.0)
-                .hint_text(t("settings.account.network_new_placeholder")))
-                .hint("settings.account.network_hint");
         });
-        widgets::form_row(ui, theme, t("settings.account.value"), |ui| {
-            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_new_value)
-                .desired_width(250.0)
-                .hint_text(t("settings.account.value_placeholder")))
-                .hint("settings.account.value_hint");
-        });
-        widgets::form_row(ui, theme, t("settings.account.label"), |ui| {
-            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_new_label)
-                .desired_width(200.0)
-                .hint_text(t("settings.account.label_placeholder")))
-                .hint("settings.account.label_hint");
-        });
-        widgets::form_row(ui, theme, t("settings.account.type"), |ui| {
-            donate_type_combo(ui, "donate_new_type", &mut state.governance.donate_new_type);
-        });
+        ui.add_space(theme.section_gap);
+    }
 
-        ui.add_space(theme.spacing_xs);
-        if widgets::Button::secondary(t("settings.account.add_address")).hint("settings.account.add_address_hint").show(ui, theme) && !state.governance.donate_new_network.is_empty() {
-            state.governance.donate_addresses.push(crate::gui::DonateAddress {
-                network: state.governance.donate_new_network.clone(),
-                addr_type: state.governance.donate_new_type.clone(),
-                value: state.governance.donate_new_value.clone(),
-                label: state.governance.donate_new_label.clone(),
-            });
-            state.governance.donate_new_network.clear();
-            state.governance.donate_new_value.clear();
-            state.governance.donate_new_label.clear();
-            state.governance.donate_new_type = DONATE_ADDRESS.to_string();
-        }
+    // Process removals and reordering
+    if let Some(idx) = remove_idx {
+        state.governance.donate_addresses.remove(idx);
+    }
+    if let Some(idx) = swap_up_idx {
+        state.governance.donate_addresses.swap(idx, idx - 1);
+    }
 
-        ui.add_space(theme.spacing_sm);
+    ui.add_space(theme.spacing_sm);
 
-        if widgets::Button::secondary(t("settings.account.save_addresses")).hint("settings.account.save_addresses_hint").show(ui, theme) {
-            state.save_settings();
-        }
+    // Add new address form
+    ui.label(RichText::new(t("settings.account.add_address")).color(theme.text_muted()).size(theme.font_size_small));
+    ui.add_space(theme.spacing_xs);
+    widgets::form_row(ui, theme, t("settings.account.network"), |ui| {
+        crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_new_network)
+            .desired_width(150.0)
+            .hint_text(t("settings.account.network_new_placeholder")))
+            .hint("settings.account.network_hint");
     });
+    widgets::form_row(ui, theme, t("settings.account.value"), |ui| {
+        crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_new_value)
+            .desired_width(250.0)
+            .hint_text(t("settings.account.value_placeholder")))
+            .hint("settings.account.value_hint");
+    });
+    widgets::form_row(ui, theme, t("settings.account.label"), |ui| {
+        crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.governance.donate_new_label)
+            .desired_width(200.0)
+            .hint_text(t("settings.account.label_placeholder")))
+            .hint("settings.account.label_hint");
+    });
+    widgets::form_row(ui, theme, t("settings.account.type"), |ui| {
+        donate_type_combo(ui, "donate_new_type", &mut state.governance.donate_new_type);
+    });
+
+    ui.add_space(theme.spacing_xs);
+    if widgets::Button::secondary(t("settings.account.add_address")).hint("settings.account.add_address_hint").show(ui, theme) && !state.governance.donate_new_network.is_empty() {
+        state.governance.donate_addresses.push(crate::gui::DonateAddress {
+            network: state.governance.donate_new_network.clone(),
+            addr_type: state.governance.donate_new_type.clone(),
+            value: state.governance.donate_new_value.clone(),
+            label: state.governance.donate_new_label.clone(),
+        });
+        state.governance.donate_new_network.clear();
+        state.governance.donate_new_value.clear();
+        state.governance.donate_new_label.clear();
+        state.governance.donate_new_type = DONATE_ADDRESS.to_string();
+    }
+
+    ui.add_space(theme.spacing_sm);
+
+    if widgets::Button::secondary(t("settings.account.save_addresses")).hint("settings.account.save_addresses_hint").show(ui, theme) {
+        state.save_settings();
+    }
 }
 
 /// A tip address's kind as config.json saves it (`DonateAddress::addr_type`): an address to
@@ -1433,7 +1494,7 @@ fn donate_type_combo(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Deb
         .hint("settings.account.type_hint");
 }
 
-/// Settings > Basics: what a person looks for first. Text size and Reduce motion are on the Theme page too.
+/// Settings > Look and language: what a person looks for first. Text size and Reduce motion are on the Theme page too.
 pub(crate) fn draw_basics_content(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState) {
     let mut dev = theme.nav_dev_visible;
     // Read the hint-display mode ONCE up front; every `setting_hint` call below
@@ -1444,7 +1505,7 @@ pub(crate) fn draw_basics_content(ui: &mut egui::Ui, theme: &mut Theme, state: &
     // sentence explains it inline (Full), behind the (?) (Hover), and on hover.
     use humanity_core::i18n::t;
     use crate::gui::widgets::{with_hint, Hint};
-    widgets::card(ui, theme, |ui| {
+    widgets::card_wide(ui, theme, |ui| {
         // The whole app's zoom, 100% to 200%, applied when the slider is let go (gui/font_size.rs,
         // BUG-225); its hint is the same description line.
         if crate::gui::font_size::setting_row(ui, theme, &mut state.prefs.settings.font_size) {
@@ -1463,13 +1524,22 @@ pub(crate) fn draw_basics_content(ui: &mut egui::Ui, theme: &mut Theme, state: &
         if with_hint(ui, "settings.press_once_hint", |ui| widgets::toggle(ui, theme, t("settings.press_once"), &mut state.prefs.settings.press_once)) {
             state.prefs.settings_dirty = true;
         }
+        widgets::setting_hint(ui, theme, hint, t("settings.press_once_hint"));
 
         // The hint-display mode itself (Full / Hover / Off): how every
         // description on this page, and every control's hover hint, is shown.
-        if hint_display_picker(ui, theme, &mut state.prefs.settings.hint_display) {
-            state.prefs.settings_dirty = true;
+        {
+            use crate::gui::HintDisplay;
+            let modes = [
+                (HintDisplay::Asked, t("settings.hints_asked"), "settings.hints_asked_hint"),
+                (HintDisplay::Always, t("settings.hints_always"), "settings.hints_always_hint"),
+                (HintDisplay::Off, t("settings.hints_off"), "settings.hints_off_hint"),
+            ];
+            if let Some(mode) = levels::one_of(ui, theme, hint, "hints", t("settings.hints"), &modes, hint, &[t("settings.hints_desc")]) {
+                state.prefs.settings.hint_display = mode;
+                state.prefs.settings_dirty = true;
+            }
         }
-        widgets::setting_hint(ui, theme, hint, t("settings.hints_desc"));
 
         // The language the app's words are shown in (2026-10-22): every
         // data/i18n/<code>.json, each with how much of it is translated so far.
@@ -1501,12 +1571,12 @@ pub(crate) fn draw_basics_content(ui: &mut egui::Ui, theme: &mut Theme, state: &
 
         // Chat timestamp display format (operator request). Applies app-wide and
         // instantly, re-formatting already-shown messages too, in the zone below.
-        widgets::form_row(ui, theme, t("settings.timestamp_format"), |ui| {
+        widgets::settings_row(ui, theme, t("settings.timestamp_format"), |ui| {
             let mut current = crate::gui::pages::chat::timestamp_format();
             let before = current;
             egui::ComboBox::from_id_salt("timestamp_format_combo")
                 .selected_text(current.label())
-                .width(320.0)
+                .width(ui.available_width().min(320.0))
                 .show_ui(ui, |ui| {
                     for fmt in crate::gui::pages::chat::TimestampFormat::ALL {
                         ui.selectable_value(&mut current, fmt, fmt.label()).hint("settings.timestamp_format_hint");
@@ -1525,14 +1595,15 @@ pub(crate) fn draw_basics_content(ui: &mut egui::Ui, theme: &mut Theme, state: &
                 }
             }
         });
+        widgets::setting_hint(ui, theme, hint, t("settings.timestamp_format_hint"));
         // The time zone those times are in: this computer's (the default, as the website shows
         // them) or UTC (2026-10-24, chat/timestamps.rs).
-        widgets::form_row(ui, theme, t("settings.timestamp_zone"), |ui| {
+        widgets::settings_row(ui, theme, t("settings.timestamp_zone"), |ui| {
             let mut current = crate::gui::pages::chat::timestamp_zone();
             let before = current;
             egui::ComboBox::from_id_salt("timestamp_zone_combo")
                 .selected_text(current.label())
-                .width(320.0)
+                .width(ui.available_width().min(320.0))
                 .show_ui(ui, |ui| {
                     for zone in crate::gui::pages::chat::TimestampZone::ALL {
                         ui.selectable_value(&mut current, zone, zone.label()).hint("settings.timestamp_zone_hint");
@@ -1550,6 +1621,7 @@ pub(crate) fn draw_basics_content(ui: &mut egui::Ui, theme: &mut Theme, state: &
                 }
             }
         });
+        widgets::setting_hint(ui, theme, hint, t("settings.timestamp_zone_hint"));
 
         // Developer mode: the Dev pages in the menu. It is one of the theme file's values, so it is kept
         // there, at the frame's end (as the cheats switch is, pages/cheats.rs).
@@ -1586,7 +1658,7 @@ fn language_picker(ui: &mut egui::Ui, theme: &Theme, value: &mut String) -> bool
             .unwrap_or_else(|| value.clone());
         egui::ComboBox::from_id_salt("language_combo")
             .selected_text(shown)
-            .width(320.0)
+            .width(ui.available_width().min(320.0))
             .show_ui(ui, |ui| {
                 for (code, name) in &langs {
                     let on = value.as_str() == *code;
@@ -1607,70 +1679,33 @@ fn language_picker(ui: &mut egui::Ui, theme: &Theme, value: &mut String) -> bool
     changed
 }
 
-/// Segmented picker for the per-setting description mode (Full / Hover / Off).
-/// Same look as the Theme page's pickers; returns true if the value changed. Kept
-/// generic over `HintDisplay::ALL` so a new mode appears here automatically.
-fn hint_display_picker(
-    ui: &mut egui::Ui,
-    theme: &Theme,
-    value: &mut crate::gui::HintDisplay,
-) -> bool {
-    use humanity_core::i18n::t;
-    use crate::gui::HintDisplay;
-    let mut changed = false;
-    widgets::settings_row(ui, theme, t("settings.hints"), |ui| {
-        for mode in HintDisplay::ALL {
-            let active = *value == mode;
-            let (label, hint) = match mode {
-                HintDisplay::Full => (t("settings.hints_full"), "settings.hints_full_hint"),
-                HintDisplay::Hover => (t("settings.hints_hover"), "settings.hints_hover_hint"),
-                HintDisplay::Off => (t("settings.hints_off"), "settings.hints_off_hint"),
-            };
-            if widgets::Button::secondary(label).hint(hint).active(active).show(ui, theme) {
-                if !active {
-                    *value = mode;
-                    changed = true;
-                }
-            }
-        }
-    });
-    changed
-}
-
 /// Settings > Notifications: the whole set, in settings/notifications.rs (2026-10-30,
 /// docs/design/notifications.md). It replaced the v0.980 card here, which edited the same synced
 /// switches with its words written into the code and quiet hours typed as free text.
 pub(crate) fn draw_notifications_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let accent = section_accent(SettingsCategory::Notifications, theme);
-    notifications::draw(ui, theme, state, accent);
+    notifications::draw(ui, theme, state);
 }
 
-/// Settings > Audio > Videos: where a new video's volume comes from, "My last volume" or "A set
+/// Settings > Sound > Videos: where a new video's volume comes from, "My last volume" or "A set
 /// volume" with its slider (shown when chosen). The choice is held process-wide
 /// (humanity_core::audio::start_volume), edited here; true when it changed (the caller saves).
 /// Two choices and a slider, not a third "full" choice: full is the set volume at 100% (the
 /// module's doc says why).
-fn video_start_choices(ui: &mut egui::Ui, theme: &Theme, hint: crate::gui::HintDisplay, accent: Color32) -> bool {
+fn video_start_choices(ui: &mut egui::Ui, theme: &Theme, hint: crate::gui::HintDisplay) -> bool {
     use humanity_core::audio::start_volume::{self as start, StartAt};
     use humanity_core::i18n::t;
     use crate::gui::widgets::with_hint;
     let (mut at, mut set) = start::choice();
     let mut changed = false;
-    widgets::subsection_header(ui, theme, accent, t("settings.videos"), "");
-    widgets::card(ui, theme, |ui| {
-        widgets::settings_row(ui, theme, t("settings.video_start"), |ui| {
-            for (choice, label, hint_key) in [
-                (StartAt::Last, t("settings.video_start_last"), "settings.video_start_last_hint"),
-                (StartAt::Set, t("settings.video_start_set"), "settings.video_start_set_hint"),
-            ] {
-                let active = at == choice;
-                if widgets::Button::secondary(label).hint(hint_key).active(active).show(ui, theme) && !active {
-                    at = choice;
-                    changed = true;
-                }
-            }
-        });
-        widgets::setting_hint(ui, theme, hint, t("settings.video_start_hint"));
+    ui.scope(|ui| {
+        let ways = [
+            (StartAt::Last, t("settings.video_start_last"), "settings.video_start_last_hint"),
+            (StartAt::Set, t("settings.video_start_set"), "settings.video_start_set_hint"),
+        ];
+        if let Some(way) = levels::one_of(ui, theme, hint, "video_start", t("settings.video_start"), &ways, at, &[t("settings.video_start_hint")]) {
+            at = way;
+            changed = true;
+        }
         if at == StartAt::Set {
             let mut pct = set * 100.0;
             if with_hint(ui, "settings.video_start_volume_hint", |ui| widgets::labeled_slider(ui, theme, t("settings.video_start_volume"), &mut pct, 0.0..=100.0)) {
@@ -1688,279 +1723,29 @@ fn video_start_choices(ui: &mut egui::Ui, theme: &Theme, hint: crate::gui::HintD
     changed
 }
 
-pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    use humanity_core::i18n::t;
-    use crate::gui::widgets::{with_hint, Hint};
-    let hint = state.prefs.settings.hint_display;
-    let accent = section_accent(SettingsCategory::Audio, theme);
-    widgets::subsection_header(ui, theme, accent, t("settings.audio.volumes"), "");
-    widgets::card(ui, theme, |ui| {
-        if widgets::labeled_slider(ui, theme, t("settings.audio.master"), &mut state.prefs.settings.master_volume, 0.0..=1.0) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.audio.master_desc"));
-        if widgets::labeled_slider(ui, theme, t("settings.audio.music"), &mut state.prefs.settings.music_volume, 0.0..=1.0) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.audio.music_desc"));
-        if widgets::labeled_slider(ui, theme, t("settings.audio.sfx"), &mut state.prefs.settings.sfx_volume, 0.0..=1.0) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.audio.sfx_desc"));
-        // Interface sounds (v0.1112): button clicks and other UI feedback ride
-        // their own "ui" bus, so they can be quieted or silenced without
-        // touching game SFX. The toggle is the master switch; the slider is the
-        // level. Answers "clicking makes a sound even if I don't click anything
-        // is fairly loud" - the click is now gentle by default and fully
-        // adjustable here.
-        if widgets::toggle(ui, theme, t("settings.audio.ui_sounds"), &mut state.prefs.settings.ui_sounds_enabled) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.audio.ui_sounds_desc"));
-        if widgets::labeled_slider(ui, theme, t("settings.audio.ui_volume"), &mut state.prefs.settings.ui_volume, 0.0..=1.0) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.audio.ui_volume_desc"));
-        // Notifications (2026-11-07, BUG-265; docs/design/loudness.md rung 4): every notice's chime
-        // rides its own bus, so the clicks above can go silent without silencing a notice.
-        if with_hint(ui, "settings.notifications_volume_hint", |ui| widgets::labeled_slider(ui, theme, t("settings.notifications_volume"), &mut state.prefs.settings.notifications_volume, 0.0..=1.0)) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.notifications_volume_hint"));
-        // Even out loudness (2026-11-06, docs/design/loudness.md): every sound at its kind's
-        // loudness (humanity_core::audio::levels). Words by key, its hint its description.
-        if with_hint(ui, "settings.even_loudness_hint", |ui| widgets::toggle(ui, theme, t("settings.even_loudness"), &mut state.prefs.settings.even_loudness)) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.even_loudness_hint"));
-    });
-    // Sound levels (2026-11-06; settings/sound_levels.rs): each shipped sound's own level, on top
-    // of Even out loudness, with Play and Reset.
-    if sound_levels::draw_kept(ui, theme, hint, accent) {
-        state.prefs.settings_dirty = true;
-    }
-    // What volume a new video starts at (2026-11-06; humanity_core::audio::start_volume): every
-    // video the app plays, in chat, on the Files page and on a screen in the world.
-    if video_start_choices(ui, theme, hint, accent) {
-        state.prefs.settings_dirty = true;
-    }
-    // Instruments (2026-11-06, music.md rung 6): the recorded instruments the music plays.
-    instruments::draw_instruments(ui, theme, hint, accent, &mut crate::instrument_packs::ui::shared());
-    // Voice (v0.485). Device selectors + a mic loopback test (toggle) with a live
-    // level meter, so you can confirm capture + playback and pick devices. The
-    // full in-app voice transport is being built in phases.
-    widgets::subsection_header(ui, theme, accent, t("settings.audio.voice"), "");
-    widgets::card(ui, theme, |ui| {
-        // Enumerate audio devices once (cpal enumeration is slow, and the active
-        // test repaints at 60fps, so never enumerate per frame). Refresh on demand.
-        if !state.prefs.audio_devices_loaded {
-            state.prefs.audio_input_devices = crate::net::voice::list_input_devices();
-            state.prefs.audio_output_devices = crate::net::voice::list_output_devices();
-            state.prefs.audio_devices_loaded = true;
-        }
-        let in_devs = state.prefs.audio_input_devices.clone();
-        let out_devs = state.prefs.audio_output_devices.clone();
-        // Mark settings dirty on a device pick so the choice persists to
-        // config.json (the combos alone never set the dirty flag, so a
-        // device selection silently failed to save; wiring-audit fix).
-        let mut dev_changed = false;
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(t("settings.audio.input")).size(theme.font_size_small).color(theme.text_secondary()));
-            egui::ComboBox::from_id_salt("audio_in_dev")
-                .selected_text(if state.prefs.audio_input_device.is_empty() { t("settings.audio.system_default").to_string() } else { state.prefs.audio_input_device.clone() })
-                .show_ui(ui, |ui| {
-                    if ui.selectable_value(&mut state.prefs.audio_input_device, String::new(), t("settings.audio.system_default")).hint("settings.audio.input_default_hint").changed() {
-                        dev_changed = true;
-                    }
-                    for d in &in_devs {
-                        if ui.selectable_value(&mut state.prefs.audio_input_device, d.clone(), d).hint("settings.audio.input_device_hint").changed() {
-                            dev_changed = true;
-                        }
-                    }
-                })
-                .response
-                .hint("settings.audio.input_hint");
-        });
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(t("settings.audio.output")).size(theme.font_size_small).color(theme.text_secondary()));
-            egui::ComboBox::from_id_salt("audio_out_dev")
-                .selected_text(if state.prefs.audio_output_device.is_empty() { t("settings.audio.system_default").to_string() } else { state.prefs.audio_output_device.clone() })
-                .show_ui(ui, |ui| {
-                    if ui.selectable_value(&mut state.prefs.audio_output_device, String::new(), t("settings.audio.system_default")).hint("settings.audio.output_default_hint").changed() {
-                        dev_changed = true;
-                    }
-                    for d in &out_devs {
-                        if ui.selectable_value(&mut state.prefs.audio_output_device, d.clone(), d).hint("settings.audio.output_device_hint").changed() {
-                            dev_changed = true;
-                        }
-                    }
-                })
-                .response
-                .hint("settings.audio.output_hint");
-        });
-        if dev_changed {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.audio.devices_desc"));
-        if widgets::Button::ghost(t("settings.audio.refresh")).hint("settings.audio.refresh_hint").show(ui, theme) {
-            state.prefs.audio_devices_loaded = false;
-        }
-
-        // ── Input processing (v0.488): gain, noise filter, transmit mode ──
-        ui.add_space(theme.spacing_sm);
-        // Mic gain, 0-200% (100% = unchanged). Stored as a 0.0..=2.0 multiplier.
-        let mut gain_pct = state.calls.voice_gain * 100.0;
-        if widgets::labeled_slider(ui, theme, t("settings.audio.gain"), &mut gain_pct, 0.0..=200.0) {
-            state.calls.voice_gain = (gain_pct / 100.0).clamp(0.0, 2.0);
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.audio.gain_desc"));
-
-        // Noise filter mode.
-        ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(t("settings.audio.noise_filter")).size(theme.font_size_small).color(theme.text_secondary()));
-        ui.horizontal_wrapped(|ui| {
-            for m in crate::net::voice::VoiceFilterMode::ALL {
-                let selected = state.calls.voice_filter_mode == m;
-                // Each choice's words say "No AI" or "AI" (the AI rule: only RNNoise is AI).
-                if ui.selectable_label(selected, t(m.label_key())).hint(m.hint_key()).clicked() && !selected {
-                    state.calls.voice_filter_mode = m;
-                    state.prefs.settings_dirty = true;
-                }
-            }
-        });
-        widgets::setting_hint(ui, theme, hint, humanity_core::i18n::t(state.calls.voice_filter_mode.hint_key()));
-
-        // Echo cancelling (2026-12-02): ours on the desktop; on a phone, the phone's own.
-        if crate::net::voice::OWN_ECHO_CANCELLER {
-            if widgets::toggle(ui, theme, humanity_core::i18n::t("settings.voice_echo_cancel"), &mut state.calls.voice_echo_cancel) {
-                state.prefs.settings_dirty = true;
-            }
-            widgets::setting_hint(ui, theme, hint, humanity_core::i18n::t("settings.voice_echo_cancel_hint"));
-        } else {
-            widgets::setting_hint(ui, theme, hint, humanity_core::i18n::t("settings.voice_echo_cancel_phone"));
-        }
-
-        // Transmit mode.
-        ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(t("settings.audio.transmit")).size(theme.font_size_small).color(theme.text_secondary()));
-        ui.horizontal_wrapped(|ui| {
-            use crate::net::voice::VoiceTransmitMode;
-            for m in VoiceTransmitMode::ALL {
-                let selected = state.calls.voice_transmit_mode == m;
-                if ui.selectable_label(selected, t(m.label_key())).hint(m.hint_key()).clicked() && !selected {
-                    state.calls.voice_transmit_mode = m;
-                    state.prefs.settings_dirty = true;
-                }
-            }
-        });
-        widgets::setting_hint(ui, theme, hint, t(state.calls.voice_transmit_mode.hint_key()));
-
-        // Push key binding (push-to-talk / push-to-mute only): the keymap's push_to_talk, armed
-        // here as on the Controls page (the raw winit handler takes the key, so it can bind
-        // CapsLock and read it in-game; settings_controls.rs).
-        if state.calls.voice_transmit_mode.uses_key() {
-            ui.add_space(theme.spacing_xs);
-            super::settings_controls::push_key_row(ui, theme, state);
-        }
-
-        // Activation threshold (voice-activated only). Stored 0.0..=1.0, shown as %.
-        if state.calls.voice_transmit_mode == crate::net::voice::VoiceTransmitMode::VoiceActivated {
-            let mut vad_pct = state.calls.voice_vad_threshold * 100.0;
-            if widgets::labeled_slider(ui, theme, t("settings.audio.threshold"), &mut vad_pct, 0.0..=30.0) {
-                state.calls.voice_vad_threshold = (vad_pct / 100.0).clamp(0.0, 1.0);
-                state.prefs.settings_dirty = true;
-            }
-            widgets::setting_hint(ui, theme, hint, t("settings.audio.threshold_desc"));
-        }
-
-        ui.add_space(theme.spacing_sm);
-        widgets::body_hint(ui, theme, t("settings.audio.test_note"));
-        ui.add_space(theme.spacing_xs);
-
-        // Toggle button. While active it gets an animated RGB border (same channeling
-        // color as the nav) so it is unmistakably live, and the section repaints so
-        // the meter stays live.
-        let active = state.calls.mic_test_active;
-        let label = if active { t("settings.audio.test_stop") } else { t("settings.audio.test_start") };
-        let btn = ui.horizontal(|ui| widgets::Button::secondary(label).hint("settings.audio.test_hint").active(active).show(ui, theme));
-        if active {
-            let time = ui.ctx().input(|i| i.time) as f32;
-            let col = crate::gui::pages::escape_menu::channeling_color(theme, time, false, theme.accent());
-            ui.painter().rect_stroke(
-                btn.response.rect.expand(2.0),
-                egui::CornerRadius::same(theme.border_radius as u8),
-                egui::Stroke::new(2.0_f32, col),
-                egui::StrokeKind::Outside,
-            );
-            ui.ctx().request_repaint();
-        }
-        if btn.inner {
-            state.calls.mic_test_active = !state.calls.mic_test_active;
-        }
-
-        // Live mic level meter + status.
-        ui.add_space(theme.spacing_xs);
-        let lvl = state.calls.mic_meter.clamp(0.0, 1.0);
-        let (rect, _) = ui.allocate_exact_size(
-            egui::vec2(ui.available_width().min(280.0), 10.0),
-            egui::Sense::hover(),
-        );
-        ui.painter().rect_filled(rect, egui::CornerRadius::same(2), theme.bg_card());
-        if lvl > 0.001 {
-            let fill = egui::Rect::from_min_size(rect.min, egui::vec2(rect.width() * lvl, rect.height()));
-            let col = if lvl > 0.7 { theme.danger() } else { theme.success() };
-            ui.painter().rect_filled(fill, egui::CornerRadius::same(2), col);
-        }
-        let status = crate::net::voice::mic_status();
-        if !status.is_empty() {
-            ui.label(RichText::new(status).size(theme.font_size_small).color(theme.text_secondary()));
-        }
-        // While the test runs, show whether the transmit gate is open right now,
-        // so push-to-talk / voice-activated modes are visibly working.
-        if state.calls.mic_test_active {
-            let (txt, col) = if crate::net::voice::is_transmitting() {
-                (t("settings.audio.transmitting"), theme.success())
-            } else {
-                (t("settings.audio.silent"), theme.text_muted())
-            };
-            ui.label(RichText::new(txt).size(theme.font_size_small).color(col));
-        }
-    });
-}
-
 /// Settings > Gameplay (v0.791): survival tuning + which home design loads.
 /// Born from an operator field report ("disable the wolves... extend the
 /// dehydration time. I keep getting killed and its annoying").
 pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t;
-    use crate::gui::widgets::Hint;
     let hint = state.prefs.settings.hint_display;
     // ── Play mode (task #50): Normal | Creative | Dev ──
     // The one ladder every cheat/scope gate hangs off; see
     // crate::config::PlayMode for the full design + tested truth table.
     // Applies LIVE: the gates (construction scope, Dev page, creative flag,
     // fly/FTL) read the mode per frame, no world reload needed.
-    widgets::card(ui, theme, |ui| {
-        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.gameplay.play_mode"));
-        widgets::setting_hint(ui, theme, hint, t("settings.gameplay.play_mode_desc"));
-        for mode in crate::config::PlayMode::ALL {
-            let selected = state.prefs.settings.play_mode == mode;
-            if ui.radio(selected, RichText::new(t(mode.label_key())).color(theme.text_primary())).clicked()
-                && !selected
-            {
-                state.prefs.settings.play_mode = mode;
-                // The mode PRESETS the creative (free resources) flag right
-                // now; the per-frame bridge in lib.rs keeps Normal honest even
-                // if something else flips the flag later. Deliberately does
-                // NOT touch the Vitals drain slider below -- vitals stay a
-                // separate knob you pair with Creative if you want needs
-                // paused (per the mode's own description).
-                state.player.creative_mode =
-                    mode.allows(crate::config::Capability::FreeResources);
-                state.prefs.settings_dirty = true; // persists play_mode to config.json
-            }
-            widgets::setting_hint(ui, theme, hint, t(mode.hint_key()));
+    widgets::card_wide(ui, theme, |ui| {
+        let modes = crate::config::PlayMode::ALL.map(|m| (m, t(m.label_key()), m.hint_key()));
+        if let Some(mode) = levels::one_of(ui, theme, hint, "play_mode", t("settings.gameplay.play_mode"), &modes, state.prefs.settings.play_mode, &[t("settings.gameplay.play_mode_desc")]) {
+            state.prefs.settings.play_mode = mode;
+            // The mode PRESETS the creative (free resources) flag right
+            // now; the per-frame bridge in lib.rs keeps Normal honest even
+            // if something else flips the flag later. Deliberately does
+            // NOT touch the Vitals drain below -- vitals stay a
+            // separate knob you pair with Creative if you want needs
+            // paused (per the mode's own description).
+            state.player.creative_mode = mode.allows(crate::config::Capability::FreeResources);
+            state.prefs.settings_dirty = true; // persists play_mode to config.json
         }
         // Multiplayer honesty note (task #50; ship homes increment 5,
         // 2026-10-05): in a shared world the ship is the server's, so even the
@@ -1970,111 +1755,79 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
         // tag is force-shown so nobody can pass off a Dev-mode screenshot as
         // survival play.
         if state.world_people.copresence_active {
-            ui.label(
-                RichText::new(t("settings.gameplay.shared_world_note"))
-                .color(theme.warning())
-                .size(theme.font_size_small),
-            );
+            ui.label(RichText::new(t("settings.gameplay.shared_world_note")).color(theme.warning()).size(theme.font_size_small));
         }
     });
-    ui.add_space(theme.spacing_md);
-    widgets::card(ui, theme, |ui| {
-        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.gameplay.survival"));
-        ui.add_space(theme.spacing_xs);
-        // The settings with levels (2026-11-11): hostile wildlife, the vitals drain, body heat,
-        // illness and injury, farm animals, the walking pace, animation, carrying weight, death and
-        // the mining drone, each a row of data/gameplay/levels.json (settings_gameplay.rs); its
-        // "garden" group is drawn further down.
+    ui.add_space(theme.spacing_sm);
+    // The settings with levels (2026-11-11): hostile wildlife, the vitals drain, body heat,
+    // illness and injury, farm animals, the walking pace, animation, carrying weight, death and
+    // the mining drone, each a row of data/gameplay/levels.json (settings_gameplay.rs); its
+    // "garden" group is drawn further down.
+    widgets::card_titled(ui, theme, hint, t("settings.gameplay.survival"), "", |ui| {
         super::settings_gameplay::draw_group(ui, theme, state, hint, crate::gui::gameplay_levels::SURVIVAL);
-
+    });
+    widgets::card_titled(ui, theme, hint, t("settings.gameplay.on_screen"), "", |ui| {
+        // Survival bars on the HUD (2026-09-25), chosen by what the screen then shows (2027-01-01).
+        play_screen::draw(ui, theme, state, hint);
+        ui.add_space(theme.spacing_sm);
         // Your body in first person (2026-11-10, character animation rung 2b): the operator's question 4,
         // "yes, with a Settings switch and a Reduce motion option" (that one is in Basics).
-        ui.add_space(theme.spacing_sm);
         if crate::gui::widgets::with_hint(ui, "settings.fp_body_hint", |ui| widgets::toggle(ui, theme, t("settings.fp_body"), &mut state.prefs.settings.fp_body)) {
             state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.fp_body_note"));
-        ui.add_space(theme.spacing_sm);
-        // Survival bars on the HUD (2026-09-25): the simple and full modes of
-        // the same readout, plus the default that shows a need when it matters.
-        ui.add_space(theme.spacing_sm);
-        ui.label(RichText::new(t("settings.gameplay.hud_vitals")).color(theme.text_secondary()));
-        ui.horizontal(|ui| {
-            for mode in crate::config::HudVitals::ALL {
-                let selected = state.prefs.settings.hud_vitals == mode;
-                if ui.radio(selected, RichText::new(t(mode.label_key())).color(theme.text_primary())).hint("settings.gameplay.hud_vitals_desc").clicked()
-                    && !selected
-                {
-                    state.prefs.settings.hud_vitals = mode;
-                    state.prefs.settings_dirty = true;
-                }
-            }
-        });
-        widgets::setting_hint(ui, theme, hint, t("settings.gameplay.hud_vitals_desc"));
-
-        ui.add_space(theme.spacing_lg);
-        // The garden's and the ship's levels (2026-11-12): garden pests, pollination, soil pH,
-        // picking and ship life support, the rows of data/gameplay/levels.json's "garden" group
-        // (settings_gameplay.rs), each level saying what it changes. They were hand-drawn
-        // switches here until then (pollination and soil pH only Off / On).
-        crate::gui::widgets::named_rows::heading(ui, theme, t("gameplay.garden_heading"));
+        // Pipe markings (2026-10-04, engine::pipe_markers; the dual-mode house rule). The colours are the ship's scheme,
+        // ISO 14726 (data/piping/marking_schemes.ron), and the words are built from the scheme's data (its name, the marker
+        // interval, the colours), so they cannot drift from what the pipes show (2026-10-04 review).
+        let pipes = [
+            (false, t("settings.gameplay.pipes_simplified"), "settings.gameplay.pipes_simplified_hint"),
+            (true, t("settings.gameplay.pipes_full"), "settings.gameplay.pipes_full_hint"),
+        ];
+        let says = humanity_ship::pipe_marking::settings_hint_text();
+        if let Some(full) = levels::one_of(ui, theme, hint, "pipe_markings", t("settings.gameplay.pipes"), &pipes, state.prefs.settings.pipe_marking_full, &[says]) {
+            state.prefs.settings.pipe_marking_full = full;
+            state.prefs.settings_dirty = true;
+        }
+    });
+    // The garden's and the ship's levels (2026-11-12): garden pests, pollination, soil pH,
+    // picking and ship life support, the rows of data/gameplay/levels.json's "garden" group
+    // (settings_gameplay.rs), each level saying what it changes. They were hand-drawn
+    // switches here until then (pollination and soil pH only Off / On).
+    widgets::card_titled(ui, theme, hint, t("gameplay.garden_heading"), "", |ui| {
         super::settings_gameplay::draw_group(ui, theme, state, hint, "garden");
-        ui.add_space(theme.spacing_lg);
-        // Time (2026-09-27): the one game clock's three settings, in their
-        // own module because this file is past its size.
-        super::settings_time::draw(ui, theme, state, hint);
         // Garden updates (2026-10-31, farm-clock.md rung 2): how often the farm advances.
         super::settings_garden::draw(ui, theme, state, hint);
+    });
+    // Time (2026-09-27): the one game clock's three settings, in their
+    // own module because this file is past its size.
+    widgets::card_titled(ui, theme, hint, t("settings.time.title"), t("settings.time.speed_desc"), |ui| super::settings_time::draw(ui, theme, state, hint));
+    // Where you live (ship homes increment 6, lane 1E, where_you_live.rs): the live save's
+    // start and household, with the household sub-choice (a homestead's "A family of three"
+    // or "Just you", which picks data/machines/home.ron or home_solo.ron). It replaced "Home
+    // Design", one Family/Solo setting per install in AppConfig, which did nothing once the
+    // household file followed the save (Wave 0). The household is the save's, never AppConfig's.
+    widgets::card_titled(ui, theme, hint, t("where_you_live.heading"), t("where_you_live.elsewhere"), |ui| {
+        super::where_you_live::draw_settings_section(ui, theme, state);
         // Fresh world each launch (operator, 2026-09-25): every session starts
         // from the default home, so what you see is what a new player gets. Off
         // by default since 2026-10-04 (progress is kept between launches).
-        ui.add_space(theme.spacing_sm);
         if widgets::toggle(ui, theme, t("settings.gameplay.fresh_world"), &mut state.prefs.settings.fresh_world_each_launch) {
             state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.gameplay.fresh_world_desc"));
         // Offline progression (operator, 2026-09-21). The companion to 1x: at
         // real agricultural time the wait happens while you are away.
-        ui.add_space(theme.spacing_sm);
         if widgets::toggle(ui, theme, t("settings.gameplay.offline"), &mut state.prefs.settings.offline_progression) {
             state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.gameplay.offline_desc"));
-
-        ui.add_space(theme.spacing_lg);
-        // Where you live (ship homes increment 6, lane 1E, where_you_live.rs): the live save's
-        // start and household, with the household sub-choice (a homestead's "A family of three"
-        // or "Just you", which picks data/machines/home.ron or home_solo.ron). It replaced "Home
-        // Design", one Family/Solo setting per install in AppConfig, which did nothing once the
-        // household file followed the save (Wave 0). The household is the save's, never AppConfig's.
-        super::where_you_live::draw_settings_section(ui, theme, state);
-        // Pipe markings (2026-10-04, engine::pipe_markers; the dual-mode house rule). The
-        // colours are the ship's scheme, ISO 14726 (data/piping/marking_schemes.ron).
-        ui.add_space(theme.spacing_lg);
-        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.gameplay.pipes"));
-        ui.add_space(theme.spacing_xs);
-        // The explanation is built from the scheme's data (its name, the marker interval, the
-        // colours), so it cannot drift from what the pipes show (2026-10-04 review).
-        widgets::setting_hint(ui, theme, hint, humanity_ship::pipe_marking::settings_hint_text());
-        ui.horizontal(|ui| {
-            for (full, label, tip) in [
-                (false, t("settings.gameplay.pipes_simplified"), "settings.gameplay.pipes_simplified_hint"),
-                (true, t("settings.gameplay.pipes_full"), "settings.gameplay.pipes_full_hint"),
-            ] {
-                let selected = state.prefs.settings.pipe_marking_full == full;
-                if ui.radio(selected, RichText::new(label).color(theme.text_primary())).hint(tip).clicked() && !selected {
-                    state.prefs.settings.pipe_marking_full = full;
-                    state.prefs.settings_dirty = true;
-                }
-            }
-        });
     });
 }
 
 pub(crate) fn draw_controls_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t;
     let hint = state.prefs.settings.hint_display;
-    widgets::card(ui, theme, |ui| {
+    widgets::card_wide(ui, theme, |ui| {
         // Range max 1.0 keeps the slider in the usable band AND selects the widget's
         // 2-decimal display (max <= 1.0), so a low value like 0.11 is visible and tunable
         // instead of rounding to "0.1". 1.0 here is a fast 0.01 rad per mouse-pixel.
@@ -2086,6 +1839,15 @@ pub(crate) fn draw_controls_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
             state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.controls.invert_y_desc"));
+        // Somewhere to try both, turning exactly as in the game.
+        {
+            use crate::gui::widgets::{look_field, with_hint};
+            let s = &state.prefs.settings;
+            let look = look_field::Look { speed: s.mouse_sensitivity, invert_y: s.invert_y, fov: s.fov, how: t("lively.field_how") };
+            let size = Vec2::new(ui.available_width().min(560.0), 200.0);
+            with_hint(ui, "settings.controls.try_hint", |ui| look_field::show(ui, theme, "settings_mouse", size, &look));
+            ui.add_space(theme.spacing_md);
+        }
         // Aim assist on in-world screens (2026-11-06, docs/design/in-world-screens.md): on by
         // default; the cone's range is data/gui/screens.json's.
         {
@@ -2100,25 +1862,17 @@ pub(crate) fn draw_controls_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
             widgets::setting_hint(ui, theme, hint, t("settings.screen_aim_cone_hint"));
             // Crouch: held or toggled (2026-11-09, the look's small step from rung 2a's report), so
             // someone who cannot hold a key can still crouch. Hold is the default.
-            use crate::gui::widgets::Hint;
-            ui.add_space(theme.spacing_sm);
-            ui.label(RichText::new(t("settings.crouch_mode")).color(theme.text_secondary()));
-            ui.horizontal(|ui| {
-                for (toggle, label, tip) in [(false, "settings.crouch_hold", "settings.crouch_hold_hint"), (true, "settings.crouch_toggle", "settings.crouch_toggle_hint")] {
-                    let selected = state.prefs.settings.crouch_toggle == toggle;
-                    if ui.radio(selected, RichText::new(t(label)).color(theme.text_primary())).hint(tip).clicked() && !selected {
-                        state.prefs.settings.crouch_toggle = toggle;
-                        state.prefs.settings_dirty = true;
-                    }
-                }
-            });
-            widgets::setting_hint(ui, theme, hint, t("settings.crouch_mode_hint"));
+            let ways = [(false, t("settings.crouch_hold"), "settings.crouch_hold_hint"), (true, t("settings.crouch_toggle"), "settings.crouch_toggle_hint")];
+            if let Some(toggle) = levels::one_of(ui, theme, hint, "crouch", t("settings.crouch_mode"), &ways, state.prefs.settings.crouch_toggle, &[t("settings.crouch_mode_hint")]) {
+                state.prefs.settings.crouch_toggle = toggle;
+                state.prefs.settings_dirty = true;
+            }
         }
-
-        // The keys (2026-12-08): every action by group, from data/keybinds.toml and the
-        // person's own key file, which this page writes (settings_controls.rs).
-        super::settings_controls::draw_keys(ui, theme, state);
     });
+    ui.add_space(theme.spacing_sm);
+    // The keys (2026-12-08): every action by group, from data/keybinds.toml and the
+    // person's own key file, which this page writes (settings_controls.rs).
+    super::settings_controls::draw_keys(ui, theme, state);
     // The key files are plain text a person may change by hand (operator, 2026-12-08), and the
     // keys the operating system keeps are listed with why.
     super::settings_controls::draw_file_card(ui, theme, state);
@@ -2129,20 +1883,16 @@ pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     use humanity_core::i18n::t;
     let hint = state.prefs.settings.hint_display;
     // Privacy tiers (2026-08-23): the preset chooser + the server-enforced
-    // presence switch live in pages::privacy (shared with the first-connect
-    // modal). The old standalone "Show Online Status" toggle merged into it
+    // presence switch live in pages::privacy. The old standalone "Show Online Status" toggle merged into it
     // — it used to be written to config and read by NOTHING; the same field
     // now drives the relay's privacy_update.
-    widgets::card(ui, theme, |ui| {
-        crate::gui::pages::privacy::draw_privacy_content(ui, theme, state);
-    });
-    ui.add_space(theme.spacing_sm);
+    crate::gui::pages::privacy::draw_privacy_content(ui, theme, state);
     // Files in messages (2026-10-11): who files are taken from, pictures, the attach button.
-    widgets::card(ui, theme, |ui| crate::gui::pages::files::in_messages::draw_files_in_messages(ui, theme, state));
-    ui.add_space(theme.spacing_sm);
+    widgets::card_titled(ui, theme, hint, t("files.in_messages.title"), t("files.in_messages.about"), |ui| {
+        crate::gui::pages::files::in_messages::draw_files_in_messages(ui, theme, state);
+    });
     // Calls and voice rooms (10p, 2026-10-22): how they connect, and who sees the person's address.
-    widgets::card(ui, theme, |ui| calls::draw_calls(ui, theme, state));
-    ui.add_space(theme.spacing_sm);
+    widgets::card_titled(ui, theme, hint, calls::heading(), "", |ui| calls::draw_calls(ui, theme, state));
     // (A "Profile Visible to Others" toggle stood here until 2026-11-03, BUG-235: saved, loaded
     // and read by nothing, so turning it off hid nothing. Removed; the privacy card above now
     // says what each switch hides and what stays visible. A real one is a design question:
@@ -2152,7 +1902,7 @@ pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     // so choosing a tier never quietly turns web access on. The hint says
     // exactly what leaves the machine, per the GUI-first rule: nobody should
     // have to read a design doc to know what a switch sends.
-    widgets::card(ui, theme, |ui| {
+    widgets::card_wide(ui, theme, |ui| {
         if widgets::toggle(ui, theme, t("settings.readable_web.toggle"), &mut state.prefs.settings.readable_web) {
             state.prefs.settings_dirty = true;
         }
@@ -2171,15 +1921,16 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     use humanity_core::i18n::t;
     use crate::gui::widgets::Hint;
     let hint = state.prefs.settings.hint_display;
-    widgets::card(ui, theme, |ui| {
+    widgets::card_wide(ui, theme, |ui| {
         // The buttons go on under the box where the row is too narrow for all three (Spanish at 200%).
-        widgets::form_row(ui, theme, t("settings.media.ffmpeg_path"), |ui| { ui.horizontal_wrapped(|ui| {
+        widgets::settings_row(ui, theme, t("settings.media.ffmpeg_path"), |ui| {
             let resp = ui.add(
                 egui::TextEdit::singleline(&mut state.prefs.settings.ffmpeg_path).touch(ui)
-                    .desired_width(320.0)
+                    .desired_width(ui.available_width().min(320.0))
                     .hint_text(t("settings.media.ffmpeg_placeholder")),
             )
             .hint("settings.media.ffmpeg_box_hint");
+            crate::gui::visible_area::keep_in_view(ui, &resp);
             // Commit on Enter, on leaving the field, or with Save: the
             // value is read live by the next conversion, so it is written
             // to config as soon as it settles.
@@ -2202,17 +1953,12 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             if enter || save {
                 state.save_settings();
             }
-        }); });
+        });
+        widgets::setting_hint(ui, theme, hint, t("settings.media_ffmpeg_hint"));
         // What the setting resolves to right now, so a wrong path is
         // visible here and not only on a wall screen's error page.
         let status = media_status_line(&state.prefs.settings.ffmpeg_path);
         ui.label(RichText::new(status).size(theme.font_size_small).color(theme.text_muted()));
-        widgets::setting_hint(
-            ui,
-            theme,
-            hint,
-            &humanity_core::i18n::t("settings.media_ffmpeg_hint"),
-        );
     });
     // The ffmpeg picker modal (take/put keeps the borrow simple).
     if let Some(mut picker) = state.tools.ffmpeg_picker.take() {
@@ -2328,14 +2074,11 @@ fn draw_save_snapshots(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_systems::persistence;
     use humanity_core::i18n::{t, tf};
     use crate::gui::widgets::with_hint;
-    let hint = state.prefs.settings.hint_display;
-    crate::gui::widgets::named_rows::heading(ui, theme, t("settings.data.snapshots"));
-    ui.add_space(theme.spacing_xs);
     let desc = tf("settings.data.snapshots_desc", &[
         ("kept", &persistence::SNAPSHOTS_KEPT),
         ("minutes", &(persistence::SNAPSHOT_SPACING_SECS / 60)),
     ]);
-    widgets::setting_hint(ui, theme, hint, &desc);
+    widgets::body_hint(ui, theme, &desc);
     storage_path_row(ui, theme, t("settings.data.backups"), &persistence::backups_dir());
 
     // The listing reads a folder per save slot plus each file's size, so it
@@ -2522,28 +2265,20 @@ pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
     // "Send my log" (2026-12-03, pages/send_log.rs): first in this section, where a person in
     // trouble finds it without reading past the storage paths. Web: no mirror, the website has no
     // game.log to send (send_log.rs says so in full).
-    widgets::card(ui, theme, |ui| crate::gui::pages::send_log::draw_block(ui, theme, state));
-    ui.add_space(theme.spacing_md);
-    widgets::card(ui, theme, |ui| {
+    widgets::card_wide(ui, theme, |ui| crate::gui::pages::send_log::draw_block(ui, theme, state));
+    ui.add_space(theme.spacing_sm);
+    let (mode_name, mode_note) = match humanity_core::storage::mode() {
+        humanity_core::storage::StorageMode::Portable => (t("settings.data.mode_portable"), t("settings.data.mode_portable_note")),
+        humanity_core::storage::StorageMode::Installed => (t("settings.data.mode_installed"), t("settings.data.mode_installed_note")),
+        humanity_core::storage::StorageMode::LegacyBesideExe => (t("settings.data.mode_legacy"), t("settings.data.mode_legacy_note")),
+        humanity_core::storage::StorageMode::Undecided => (t("settings.data.mode_undecided"), t("settings.data.mode_undecided_note")),
+    };
+    widgets::card_titled(ui, theme, hint, t("settings.data.storage"), mode_note, |ui| {
         // Where your files live (v0.741, GUI-first + the v0.707 storage-chooser
         // follow-up): show the ACTIVE storage mode + every real path, each with
         // an Open button, so nobody needs a terminal (or a doc) to find their
         // saves, identity, or modding data.
-        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.data.storage"));
-        ui.add_space(theme.spacing_xs);
-        let (mode_name, mode_note) = match humanity_core::storage::mode() {
-            humanity_core::storage::StorageMode::Portable => (t("settings.data.mode_portable"), t("settings.data.mode_portable_note")),
-            humanity_core::storage::StorageMode::Installed => (t("settings.data.mode_installed"), t("settings.data.mode_installed_note")),
-            humanity_core::storage::StorageMode::LegacyBesideExe => (t("settings.data.mode_legacy"), t("settings.data.mode_legacy_note")),
-            humanity_core::storage::StorageMode::Undecided => (t("settings.data.mode_undecided"), t("settings.data.mode_undecided_note")),
-        };
         ui.label(RichText::new(tf("settings.data.mode", &[("mode", &mode_name)])).color(theme.text_primary()));
-        ui.label(
-            RichText::new(mode_note)
-                .size(theme.font_size_small)
-                .color(theme.text_muted()),
-        );
-        ui.add_space(theme.spacing_sm);
         if let Some(p) = humanity_core::storage::writable_data_dir() {
             storage_path_row(ui, theme, t("settings.data.game_data"), &p);
         }
@@ -2554,26 +2289,25 @@ pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
         // in-app. Copy-first, commit-last, originals kept (storage.rs's migration safety contract), on a
         // worker thread with a progress line since BUG-489: settings/storage_switch.rs.
         storage_switch::draw(ui, theme, state, hint);
-
-        data_folder::draw_data_folder(ui, theme, &state.world_dev.data_reload, hint);
-        data_reload::draw(ui, theme, state, hint);
-        map_packs::draw_map_packs(ui, theme, state, hint);
-        synced_folders::draw(ui, theme, state, hint);
-
-        ui.add_space(theme.spacing_lg);
-        draw_save_snapshots(ui, theme, state);
-
-        ui.add_space(theme.spacing_lg);
-        crate::gui::pages::files::in_messages::draw_kept_files(ui, theme, state);
-        // (Home Design moved to Settings > Gameplay in v0.791, and became Where you live, the
-        // save's own household, in ship homes increment 6.)
-        // (Four buttons that did nothing stood here until 2026-12-14: Export Profile Data, Export Save
-        // Data, Clear Cache and Delete Account, each saying it was "not wired up yet". Removed under
-        // CLAUDE.md's Keep It Stupid Simple rule: the server's copy of your data and erasing your
-        // account there are Settings > Account's "Export my data" and "Erase my account on this
-        // server"; copies of the save are the snapshots above; the app keeps no cache across runs
-        // (CLAUDE.md's no-caches rule), so there is nothing to clear.)
     });
+    folded(ui, theme, state, "save_snapshots", t("settings.data.snapshots"), t("settings.data.snapshots_says"), |ui, state| draw_save_snapshots(ui, theme, state));
+    folded(ui, theme, state, "map_packs", t("map_packs.title"), t("map_packs.says"), |ui, state| map_packs::draw_map_packs(ui, theme, state));
+    folded(ui, theme, state, "synced_folders", t("settings.synced.title"), t("settings.synced.says"), |ui, state| synced_folders::draw(ui, theme, state));
+    folded(ui, theme, state, "kept_files", t("files.in_messages.kept_files"), t("files.in_messages.kept_says"), |ui, state| {
+        crate::gui::pages::files::in_messages::draw_kept_files(ui, theme, state);
+    });
+    folded(ui, theme, state, "data_folder", t("settings.data_folder.title"), t("settings.data_folder.says"), |ui, state| {
+        data_folder::draw_data_folder(ui, theme, &state.world_dev.data_reload);
+        data_reload::draw(ui, theme, state, hint);
+    });
+    // (Home Design moved to Settings > Gameplay in v0.791, and became Where you live, the
+    // save's own household, in ship homes increment 6.)
+    // (Four buttons that did nothing stood here until 2026-12-14: Export Profile Data, Export Save
+    // Data, Clear Cache and Delete Account, each saying it was "not wired up yet". Removed under
+    // CLAUDE.md's Keep It Stupid Simple rule: the server's copy of your data and erasing your
+    // account there are Settings > Account's "Export my data" and "Erase my account on this
+    // server"; copies of the save are the snapshots above; the app keeps no cache across runs
+    // (CLAUDE.md's no-caches rule), so there is nothing to clear.)
 }
 
 /// Third-party attributions, from `data/credits.ron`.

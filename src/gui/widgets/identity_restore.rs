@@ -20,7 +20,7 @@ use crate::gui::layers;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::window_fit::Fitted as _;
 use crate::gui::widgets::Button;
-use crate::gui::{GuiState, PassphraseMode};
+use crate::gui::GuiState;
 
 /// The popup's id.
 const ID: &str = "identity_restore";
@@ -45,7 +45,7 @@ pub fn on_start(state: &mut GuiState) {
 
 /// [`on_start`] for the folder `dir`.
 pub fn on_start_in(state: &mut GuiState, dir: &std::path::Path) {
-    let holds = !state.identity.encrypted_private_key.is_empty() || !state.identity.pin_encrypted_seed.is_empty() || state.identity.identity_keys.is_some();
+    let holds = state.identity.kept_here() || !state.identity.pin_encrypted_seed.is_empty() || state.identity.identity_keys.is_some();
     state.identity.identity_restore = if holds {
         None
     } else {
@@ -91,16 +91,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 }
 
 /// Restore my identity: the kept copy into the app and into identity.json (an identity action),
-/// then the passphrase window to unlock it.
+/// then what opens it: the passphrase window, or this computer's key store for one without a passphrase.
 pub(crate) fn restore(state: &mut GuiState, offer: &Offer, now: f64) {
     match identity_file::read_at(&offer.path) {
         Read::Held(id) if id.holds() => {
             id.lay_into_state(state);
             identity_file::save_from_state(state, "restored from a kept copy");
             state.identity.identity_restore = None;
-            state.identity.passphrase_mode = PassphraseMode::Unlock;
-            state.identity.passphrase_status.clear();
-            state.identity.passphrase_needed = true;
+            crate::gui::widgets::passphrase_modal::ask_to_open(state);
         }
         _ => {
             state.identity.identity_restore = None;
@@ -170,7 +168,7 @@ mod tests {
 
         restore(&mut state, &offer, 0.0);
         assert_eq!(state.identity.encrypted_private_key, kept.encrypted_private_key, "Restore did not put the identity back");
-        assert!(state.identity.passphrase_needed && state.identity.passphrase_mode == PassphraseMode::Unlock, "Restore did not ask for the passphrase");
+        assert!(state.identity.passphrase_needed && state.identity.passphrase_mode == crate::gui::PassphraseMode::Unlock, "Restore did not ask for the passphrase");
 
         // With an identity in the app: no offer.
         on_start_in(&mut state, &dir);

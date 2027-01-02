@@ -131,7 +131,7 @@ impl VideoView {
     pub fn start(&mut self, ffmpeg_setting: &str, name: &str, fetch: impl FnOnce() -> Result<PathBuf, String> + Send + 'static) {
         let (tx, rx) = std::sync::mpsc::channel();
         self.name = name.to_string();
-        // A new video starts at Settings > Audio's start volume (2026-11-06): my last volume, or a
+        // A new video starts at Settings > Sound's start volume (2026-11-06): my last volume, or a
         // set one (humanity_core::audio::start_volume).
         self.volume = humanity_core::audio::start_volume::start_volume();
         let (ffmpeg_setting, name) = (ffmpeg_setting.to_string(), name.to_string());
@@ -355,7 +355,7 @@ impl VideoView {
                 if player.has_audio() && widgets::Button::ghost(if self.muted { t("chat_video.unmute") } else { t("chat_video.mute") }).show(ui, theme) {
                     self.muted = !self.muted;
                 }
-                // Its own volume (2026-11-06): a new video starts at Settings > Audio's start volume,
+                // Its own volume (2026-11-06): a new video starts at Settings > Sound's start volume,
                 // and a move here is the last volume the next one starts at with "my last volume".
                 if player.has_audio() {
                     if let Some(v) = track_bar(ui, theme, "video_volume", self.volume, VOLUME_BAR_WIDTH, !self.muted, TrackReport::Live, "video.volume_hint") {
@@ -569,7 +569,7 @@ pub fn track_bar_at(ui: &mut egui::Ui, theme: &Theme, id_salt: impl egui::AsIdSa
 
 /// The small "Volume settings" mark beside a video's volume bar (2026-11-06): a cog, drawn (no
 /// glyph), its words a hint and its name for a screen reader. True when it was pressed; the caller
-/// opens Settings > Audio, where the choice of what volume a new video starts at is.
+/// opens Settings > Sound, where the choice of what volume a new video starts at is.
 pub fn volume_settings_mark(ui: &mut egui::Ui, theme: &Theme) -> bool {
     use crate::gui::widgets::hint::Hint;
     let size = theme.font_size_small + 4.0;

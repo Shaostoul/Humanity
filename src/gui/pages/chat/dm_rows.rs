@@ -88,6 +88,14 @@ pub(crate) fn picker(ui: &mut egui::Ui, theme: &Theme, current: u8) -> Option<u8
     picked
 }
 
+/// The same choice as a setting's one line, in Settings > Privacy. Returns the lines of the level picked.
+pub(crate) fn line(ui: &mut egui::Ui, theme: &Theme, mode: crate::gui::HintDisplay, current: u8) -> Option<u8> {
+    use crate::gui::pages::settings::levels as row;
+    let all: Vec<row::Level> = levels().levels.iter().map(|l| row::Level::by_key(&l.lines.to_string(), &l.label, &l.hint).hinted(&l.hint)).collect();
+    let says = [t_dyn("chat.dm_preview_intro")];
+    row::plain(ui, theme, mode, "dm_preview", t_dyn("chat.dm_preview_title"), "chat.dm_preview_intro", &all, &current.to_string(), &says)?.parse().ok()
+}
+
 /// A conversation's last message laid out for its row: on one paragraph (line breaks become
 /// spaces), cut to `lines` rows at `width`, ending with an ellipsis when cut. `None` when the row
 /// shows no preview: names only, or nothing to show.

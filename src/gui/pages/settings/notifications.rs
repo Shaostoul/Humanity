@@ -17,9 +17,10 @@
 //!
 //! Every word is a key in `data/i18n/en.json`; every control carries its plain-language hint.
 
-use egui::{Color32, RichText};
+use egui::RichText;
 
 use humanity_core::i18n::{t, t_dyn, tf};
+use super::levels;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, with_hint, Hint};
 use crate::gui::GuiState;
@@ -163,8 +164,25 @@ pub(crate) fn mute_choices(ui: &mut egui::Ui) -> Option<u64> {
     chosen
 }
 
+/// How wide the example notice is, in points.
+const EXAMPLE_WIDE: f32 = 320.0;
+
+/// A notice of a made-up message, in the words a real one has for this choice (`decide::words`).
+fn example(ui: &mut egui::Ui, theme: &Theme, show: Show) {
+    let message = n::decide::Candidate { kind: "dm".into(), sender: t("notifications.example_name").into(), text: t("notifications.example_text").into(), ..Default::default() };
+    let (title, body) = n::decide::words(n::data::get(), &message, show);
+    egui::Frame::NONE.fill(theme.bg_secondary()).stroke(egui::Stroke::new(1.0_f32, theme.border())).corner_radius(theme.border_radius as u8).inner_margin(theme.spacing_md).show(ui, |ui| {
+        ui.set_width(EXAMPLE_WIDE - 2.0 * theme.spacing_md);
+        ui.vertical(|ui| {
+            ui.label(RichText::new("HumanityOS").size(theme.font_size_small).color(theme.text_muted())); // i18n-exempt: the app's name
+            ui.label(RichText::new(title).strong().color(theme.text_strong()));
+            ui.label(RichText::new(body).color(theme.text_secondary()));
+        });
+    });
+}
+
 /// Settings > Notifications.
-pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Color32) {
+pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let hint = state.prefs.settings.hint_display;
     let now = n::now_secs();
     if state.prefs.settings.notifications.mutes.prune(now) {
@@ -172,22 +190,23 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
     }
 
     // ── On this computer ──
-    widgets::subsection_header(ui, theme, accent, t("notifications.device_heading"), "");
-    widgets::card(ui, theme, |ui| {
-        widgets::setting_hint(ui, theme, hint, t("notifications.device_note"));
+    widgets::card_titled(ui, theme, hint, t("notifications.device_heading"), t("notifications.device_note"), |ui| {
         let s = &mut state.prefs.settings.notifications;
         let mut dirty = false;
         dirty |= with_hint(ui, "notifications.desktop_hint", |ui| widgets::toggle(ui, theme, t("notifications.desktop"), &mut s.desktop));
         widgets::setting_hint(ui, theme, hint, t("notifications.desktop_hint"));
 
-        ui.label(RichText::new(t("notifications.show")).color(theme.text_primary()));
-        let before = s.show;
-        for choice in Show::ALL {
-            let (label, choice_hint) = show_words(choice);
-            ui.radio_value(&mut s.show, choice, RichText::new(t(label)).color(theme.text_primary())).hint(choice_hint);
+        let ways = Show::ALL.map(|show| {
+            let (label, choice_hint) = show_words(show);
+            (show, t(label), choice_hint)
+        });
+        if let Some(show) = levels::one_of(ui, theme, hint, "notice_shows", t("notifications.show"), &ways, s.show, &[t("notifications.show_hint")]) {
+            s.show = show;
+            dirty = true;
         }
-        dirty |= s.show != before;
-        widgets::setting_hint(ui, theme, hint, t("notifications.show_hint"));
+        // A notice as it will be, which follows the choice.
+        example(ui, theme, s.show);
+        ui.add_space(theme.spacing_md);
 
         dirty |= with_hint(ui, "notifications.sound_hint", |ui| widgets::toggle(ui, theme, t("notifications.sound"), &mut s.sound));
         widgets::setting_hint(ui, theme, hint, t("notifications.sound_hint"));
@@ -195,55 +214,58 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
         // Sounds (rung 3): one row per kind that notifies, its sound or None, with Play.
         let file = n::data::get();
         let mut preview = None;
-        ui.label(RichText::new(t("notifications.sounds_heading")).color(theme.text_primary()));
-        widgets::setting_hint(ui, theme, hint, t("notifications.sounds_note"));
-        ui.add_enabled_ui(s.sound, |ui| {
-            for kind in file.kinds.iter().filter(|k| k.built) {
-                let current = s.sound_of(file, &kind.id).map(str::to_string);
-                let shown = current.as_deref().and_then(|id| file.sounds.iter().find(|x| x.id == id)).map_or(t("notifications.sound_none"), |x| t_dyn(&x.label));
-                let mut picked: Option<String> = None;
-                widgets::form_row(ui, theme, t_dyn(&kind.label), |ui| {
-                    egui::ComboBox::from_id_salt(("notify_sound_combo", kind.id.as_str()))
-                        .selected_text(shown)
-                        .show_ui(ui, |ui| {
-                            for snd in &file.sounds {
-                                if ui.selectable_label(current.as_deref() == Some(snd.id.as_str()), t_dyn(&snd.label)).hint("notifications.sound_kind_hint").clicked() {
-                                    picked = Some(snd.id.clone());
+        widgets::fold::show(ui, theme, &mut state.prefs.settings.folds, "notice_sounds", t("notifications.sounds_heading"), t("notifications.sounds_says"), |ui| {
+            widgets::body_hint(ui, theme, t("notifications.sounds_note"));
+            ui.add_enabled_ui(s.sound, |ui| {
+                for kind in file.kinds.iter().filter(|k| k.built) {
+                    let current = s.sound_of(file, &kind.id).map(str::to_string);
+                    let shown = current.as_deref().and_then(|id| file.sounds.iter().find(|x| x.id == id)).map_or(t("notifications.sound_none"), |x| t_dyn(&x.label));
+                    let mut picked: Option<String> = None;
+                    widgets::settings_row(ui, theme, t_dyn(&kind.label), |ui| {
+                        egui::ComboBox::from_id_salt(("notify_sound_combo", kind.id.as_str()))
+                            .selected_text(shown)
+                            .show_ui(ui, |ui| {
+                                for snd in &file.sounds {
+                                    if ui.selectable_label(current.as_deref() == Some(snd.id.as_str()), t_dyn(&snd.label)).hint("notifications.sound_kind_hint").clicked() {
+                                        picked = Some(snd.id.clone());
+                                    }
                                 }
+                                if ui.selectable_label(current.is_none(), t("notifications.sound_none")).hint("notifications.sound_kind_hint").clicked() {
+                                    picked = Some(n::settings::NO_SOUND.to_string());
+                                }
+                            })
+                            .response
+                            .hint("notifications.sound_kind_hint");
+                        ui.add_enabled_ui(current.is_some(), |ui| {
+                            if widgets::Button::secondary(t("notifications.sound_play")).hint("notifications.sound_play_hint").show(ui, theme) {
+                                preview = current.clone();
                             }
-                            if ui.selectable_label(current.is_none(), t("notifications.sound_none")).hint("notifications.sound_kind_hint").clicked() {
-                                picked = Some(n::settings::NO_SOUND.to_string());
-                            }
-                        })
-                        .response
-                        .hint("notifications.sound_kind_hint");
-                    ui.add_enabled_ui(current.is_some(), |ui| {
-                        if widgets::Button::secondary(t("notifications.sound_play")).hint("notifications.sound_play_hint").show(ui, theme) {
-                            preview = current.clone();
-                        }
+                        });
                     });
-                });
-                if let Some(id) = picked {
-                    s.set_sound(file, &kind.id, &id);
-                    dirty = true;
+                    if let Some(id) = picked {
+                        s.set_sound(file, &kind.id, &id);
+                        dirty = true;
+                    }
                 }
-            }
+            });
         });
         if preview.is_some() {
             state.updates.notify.preview_sound = preview;
         }
 
         let shown_at = egui::Id::unique("notify_test_shown_at");
-        if widgets::Button::secondary(t("notifications.test")).hint("notifications.test_hint").show(ui, theme) {
-            state.updates.notify.test_requested = true;
-            let now_t = ui.ctx().input(|i| i.time);
-            ui.ctx().data_mut(|d| d.insert_temp(shown_at, now_t));
-        }
+        widgets::settings_row(ui, theme, t("notifications.try_one"), |ui| {
+            if widgets::Button::secondary(t("notifications.test")).hint("notifications.test_hint").show(ui, theme) {
+                state.updates.notify.test_requested = true;
+                let now_t = ui.ctx().input(|i| i.time);
+                ui.ctx().data_mut(|d| d.insert_temp(shown_at, now_t));
+            }
+        });
+        widgets::setting_hint(ui, theme, hint, t("notifications.test_hint"));
         let pressed = ui.ctx().data(|d| d.get_temp::<f64>(shown_at));
         if pressed.is_some_and(|at| ui.ctx().input(|i| i.time) - at < 12.0) {
             ui.label(RichText::new(t("notifications.test_shown")).size(theme.font_size_small).color(theme.text_secondary()));
         }
-        widgets::setting_hint(ui, theme, hint, t("notifications.test_hint"));
 
         // On a phone (Android rung A4, 2026-11-20) there is no tray: staying connected while closed
         // is a foreground service instead, and Android may be blocking the notices outright.
@@ -259,12 +281,14 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
         // tray icon, and HumanityOS staying beside the clock after the game closes.
         let s = &mut state.prefs.settings.notifications;
         dirty |= with_hint(ui, "notifications.tray_hint", |ui| widgets::toggle(ui, theme, t("notifications.tray"), &mut s.tray));
-        widgets::setting_hint(ui, theme, hint, t("notifications.tray_hint"));
         // A desktop's own rule, said where a person meets it (CLAUDE.md, "Saying what we will not
         // build"): GNOME shows no tray icons without its AppIndicator extension.
-        if cfg!(target_os = "linux") {
-            widgets::setting_hint(ui, theme, hint, t("notifications.tray_linux_note"));
-        }
+        let linux = if cfg!(target_os = "linux") { t("notifications.tray_linux_note") } else { "" };
+        widgets::setting_more::show(ui, theme, hint, t("notifications.tray_hint"), None, |ui| {
+            for words in [t("notifications.tray_hint"), linux].into_iter().filter(|w| !w.is_empty()) {
+                ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_secondary()));
+            }
+        });
         ui.add_enabled_ui(s.tray, |ui| {
             dirty |= with_hint(ui, "notifications.background_hint", |ui| widgets::toggle(ui, theme, t("notifications.background"), &mut s.background));
         });
@@ -287,11 +311,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
     });
 
     // ── What notifies you (kept on the server) ──
-    widgets::subsection_header(ui, theme, accent, t("notifications.synced_heading"), "");
     let connected = state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected());
     let mut changed = false;
-    widgets::card(ui, theme, |ui| {
-        widgets::setting_hint(ui, theme, hint, t("notifications.synced_note"));
+    widgets::card_titled(ui, theme, hint, t("notifications.synced_heading"), t("notifications.synced_note"), |ui| {
         if !connected {
             ui.label(RichText::new(t("notifications.not_connected")).size(theme.font_size_small).color(theme.text_muted()));
         } else if !state.chat.notif_prefs_loaded {
@@ -322,14 +344,16 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
             widgets::setting_hint(ui, theme, hint, t("notifications.quiet_hint"));
             // The operator, 2026-11-01: calls wait during quiet hours unless the person added the
             // caller to the always-allow list, "and we should include that information in the quiet
-            // hours gui element": said here, always, in plain words.
-            ui.label(RichText::new(t("notifications.quiet_allow_note")).size(theme.font_size_small).color(theme.text_secondary()));
+            // hours gui element": said here, always, in plain words (while quiet hours are on, since 2027-01-01).
+            if on {
+                ui.label(RichText::new(t("notifications.quiet_allow_note")).size(theme.font_size_small).color(theme.text_secondary()));
+            }
             if let Some((start, end)) = n::quiet::window(state.chat.notif_dnd_start.as_deref(), state.chat.notif_dnd_end.as_deref()) {
                 for (label, key, id, value, is_start) in [
                     (t("notifications.quiet_from"), "notifications.quiet_from_hint", "notify_quiet_from", start, true),
                     (t("notifications.quiet_to"), "notifications.quiet_to_hint", "notify_quiet_to", end, false),
                 ] {
-                    widgets::form_row(ui, theme, label, |ui| {
+                    widgets::settings_row(ui, theme, label, |ui| {
                         let mut hour = value / 60;
                         let before = hour;
                         egui::ComboBox::from_id_salt(id)
@@ -371,12 +395,10 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
     }
 
     // ── Your home (rung 3: the game events, on this computer) ──
-    widgets::subsection_header(ui, theme, accent, t("notifications.events_heading"), "");
-    widgets::card(ui, theme, |ui| draw_events(ui, theme, state));
+    super::folded(ui, theme, state, "notice_events", t("notifications.events_heading"), t("notifications.events_note"), |ui, state| draw_events(ui, theme, state));
 
     // ── Muted ──
-    widgets::subsection_header(ui, theme, accent, t("notifications.muted_heading"), "");
-    widgets::card(ui, theme, |ui| draw_muted(ui, theme, state, now));
+    widgets::card_titled(ui, theme, hint, t("notifications.muted_heading"), "", |ui| draw_muted(ui, theme, state, now));
 }
 
 /// The always-allow list (rung 3): everyone on it, each with Remove, or "Nobody yet." Adding is in a
@@ -402,7 +424,6 @@ fn draw_allow_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 fn draw_events(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let hint = state.prefs.settings.hint_display;
     let file = n::data::get();
-    widgets::setting_hint(ui, theme, hint, t("notifications.events_note"));
     for e in file.game_events.iter().filter(|e| e.built) {
         let mut on = state.prefs.settings.notifications.event_on(file, &e.id);
         if with_hint(ui, e.hint.as_str(), |ui| widgets::toggle(ui, theme, t_dyn(&e.label), &mut on)) {
@@ -417,16 +438,13 @@ fn draw_events(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 fn draw_muted(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, now: i64) {
     let hint = state.prefs.settings.hint_display;
     let mutes = state.prefs.settings.notifications.mutes.clone();
-    match mutes.everything_muted(now) {
+    widgets::settings_row(ui, theme, t("notifications.muted_everything"), |ui| match mutes.everything_muted(now) {
         Some(until) => {
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(t("notifications.muted_everything")).color(theme.text_primary()));
-                ui.label(RichText::new(until_words(until)).size(theme.font_size_small).color(theme.text_secondary()));
-                if widgets::Button::secondary(t("notifications.unmute")).hint("notifications.unmute_hint").show(ui, theme) {
-                    state.prefs.settings.notifications.mutes.unmute_everything();
-                    state.prefs.settings_dirty = true;
-                }
-            });
+            ui.label(RichText::new(until_words(until)).size(theme.font_size_small).color(theme.text_secondary()));
+            if widgets::Button::secondary(t("notifications.unmute")).hint("notifications.unmute_hint").show(ui, theme) {
+                state.prefs.settings.notifications.mutes.unmute_everything();
+                state.prefs.settings_dirty = true;
+            }
         }
         None => {
             let menu = ui.menu_button(t("notifications.mute_everything"), |ui| mute_choices(ui));
@@ -436,7 +454,7 @@ fn draw_muted(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, now: i64) 
                 state.prefs.settings_dirty = true;
             }
         }
-    }
+    });
     widgets::setting_hint(ui, theme, hint, t("notifications.mute_everything_hint"));
 
     let live = |m: &std::collections::BTreeMap<String, i64>| -> Vec<(String, i64)> {
@@ -501,7 +519,8 @@ fn draw_room_levels(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
     let hint = state.prefs.settings.hint_display;
     ui.separator();
-    ui.label(RichText::new(t("notifications.levels_heading")).size(theme.font_size_small).color(theme.text_secondary()).strong());
+    widgets::named_rows::heading(ui, theme, t("notifications.levels_heading"));
+    widgets::setting_hint(ui, theme, hint, t("notifications.level_reset_hint"));
     let levels: Vec<(String, n::Level)> = state.prefs.settings.notifications.room_levels.iter().map(|(k, l)| (k.clone(), *l)).collect();
     for (key, level) in levels {
         let (url, room) = key.split_once('|').unwrap_or((key.as_str(), ""));
@@ -514,7 +533,6 @@ fn draw_room_levels(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         });
     }
-    widgets::setting_hint(ui, theme, hint, t("notifications.level_reset_hint"));
 }
 
 #[cfg(test)]

@@ -999,8 +999,8 @@ conversation, and joining the village server must not mean typing its address.
 **What was built.**
 
 1. **The first run offers staying connected, once** (`src/gui/pages/title_stay.rs`). On a phone,
-   right after the person chose a server on the server step (with no server, nothing could
-   arrive), a step between the identity step and the ready step asks "Get messages while
+   right after Join (not when no server is set: nothing could
+   arrive), a step before "Where first?" asks "Get messages while
    HumanityOS is closed?" with what it does and costs in plain words (a small connection stays
    open, a little battery, a notice in the bar while on; messages come from their own server, not
    through Google or anyone else) and Turn on or Not now. It stays OFF unless they press Turn on,

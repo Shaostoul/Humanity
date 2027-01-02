@@ -77,6 +77,11 @@ fn draw_set_new(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         .size(theme.font_size_heading)
         .color(theme.text_primary()));
     ui.add_space(theme.spacing_sm);
+    // Why this computer does not keep the account by itself, where it does not.
+    if let Some(why) = state.identity.passphrase_why {
+        ui.label(RichText::new(humanity_core::i18n::t_dyn(why)).size(theme.font_size_small).color(theme.warning()));
+        ui.add_space(theme.spacing_xs);
+    }
     ui.label(RichText::new(
         t("passphrase.set_new_intro"))
         .size(theme.font_size_small)
@@ -123,6 +128,7 @@ fn draw_set_new(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                             "Private key encrypted and saved successfully ({} PBKDF2 iters)",
                             iterations
                         );
+                        after_password(&mut humanity_core::auto_unlock::ThisDevice, state);
                     }
                     Err(e) => {
                         state.identity.passphrase_status = tf("passphrase.encrypt_failed", &[("error", &e)]);
@@ -133,12 +139,14 @@ fn draw_set_new(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         }
 
-        // The words say what a skip costs: the key stays in memory only, and the saved settings
-        // never hold a key that is not encrypted (config.rs, from_gui_state), so a new identity
-        // skipped here is gone when the app closes unless its words were written down.
-        if widgets::secondary_button(ui, theme, humanity_core::i18n::t("passphrase.skip_not_kept")) {
-            // User skips: key stays in memory but is not persisted encrypted
+        // An account the computer's key store keeps loses nothing by a "Not now". For one it does not
+        // keep, the words say what a skip costs: the key stays in memory only, and the saved settings
+        // never hold a key that is not encrypted (config.rs, from_gui_state), so it is gone when the
+        // app closes unless its words were written down.
+        let skip = if state.identity.kept_here() { t("passphrase.not_now") } else { t("passphrase.skip_not_kept") };
+        if widgets::secondary_button(ui, theme, skip) {
             state.identity.passphrase_needed = false;
+            state.identity.after_passphrase = None;
             state.identity.passphrase_input.clear();
             state.identity.passphrase_confirm.clear();
             state.identity.passphrase_status.clear();
@@ -442,6 +450,13 @@ pub(crate) fn set_unlock_mode_in(
     // An empty identity is `remember`'s to judge: nothing to forget is not a failure, so Always
     // ask always works; a remembering mode is refused there (the second review).
     let identity = state.profile.profile_public_key.clone();
+    // The key store alone keeps an account that has no passphrase: nothing may make it forget
+    // before there is one (the screens ask for it first, `ask_password_then`).
+    if mode != AutoUnlockMode::Keychain && state.identity.kept_by_device_alone() {
+        log::warn!("unlock on launch: {mode:?} refused: the account has no passphrase, and the key store alone keeps it");
+        state.identity.unlock_alert = Some("unlock.password_first");
+        return Err("unlock.password_first");
+    }
     let result = au::remember(store, mode, &identity, secret);
     if let Err(e) = &result {
         log::warn!("unlock on launch: switching to {mode:?}: {}", e.details());
@@ -459,6 +474,151 @@ pub(crate) fn set_unlock_mode_in(
     let result = result.map_err(|e| e.words_key());
     state.identity.unlock_alert = result.err();
     result
+}
+
+// ── A new account is kept (2027-01-01) ───────────────────────────────
+//
+// WHY. Until today a new account was kept only once a passphrase was set: the window that asked for
+// one stood over the 24 words just made, and its second button threw the account away when the app
+// closed. A newcomer who pressed it lost everything at the next start (docs/design/first-hour-2027-01.md,
+// row 28). Now the computer's own key store keeps a new account at once, the way "Remember on this
+// device" always has, and a passphrase is a choice in Settings, Account.
+//
+// WHEN A PASSPHRASE IS STILL ASKED FOR: on a portable install (its files travel to other computers,
+// whose key stores know nothing of it), where the computer has no key store that keeps what it is
+// given (checked by reading it back), and where the account it replaces had one.
+
+/// The account just made or restored is kept on this device: by the computer's own key store, or, where
+/// that cannot, by a passphrase the window asks for, which says why it asks.
+pub(crate) fn keep_or_ask(state: &mut GuiState) {
+    keep_or_ask_in(&mut humanity_core::auto_unlock::ThisDevice, may_keep_here(), state);
+}
+
+/// Whether the computer's key store may keep an account: not for files that stand beside the app, which
+/// travel to other computers. A test never reaches this computer's real key store; the rules are tested on
+/// a stand-in one.
+pub(crate) fn may_keep_here() -> bool {
+    use humanity_core::storage::{mode, StorageMode};
+    !cfg!(test) && mode() != StorageMode::Portable
+}
+
+/// [`keep_or_ask`] with the key store named, and whether it may keep the account (`may`).
+pub(crate) fn keep_or_ask_in(store: &mut impl humanity_core::auto_unlock::SecretStore, may: bool, state: &mut GuiState) {
+    let had_passphrase = !state.identity.encrypted_private_key.is_empty();
+    if keep_new_in(store, state, may) {
+        return;
+    }
+    ask_password_then(state, None);
+    state.identity.passphrase_why = Some(match (had_passphrase, may) {
+        (true, _) => "passphrase.why_had_one",
+        (false, false) => "passphrase.why_beside_app",
+        (false, true) => "passphrase.why_no_store",
+    });
+}
+
+/// Keep the account just made or restored in `store`, if it `may`. True when it is kept; false when a
+/// passphrase has to be asked for ([`keep_or_ask_in`]).
+pub(crate) fn keep_new_in(store: &mut impl humanity_core::auto_unlock::SecretStore, state: &mut GuiState, may: bool) -> bool {
+    use humanity_core::auto_unlock::{AutoUnlockMode, KeychainSlot};
+    let had_passphrase = !state.identity.encrypted_private_key.is_empty();
+    // What sealed another account never stands beside this one's key (identity.json keeps a copy of
+    // the account it replaces: config/identity_file.rs).
+    state.identity.encrypted_private_key.clear();
+    state.identity.key_salt.clear();
+    state.identity.pin_encrypted_seed.clear();
+    state.identity.pin_salt.clear();
+    state.identity.auto_unlock_mode = AutoUnlockMode::AlwaysPrompt;
+    state.identity.unlock_alert = None;
+    let Some(mut seed) = state.identity.identity_keys.as_ref().map(|k| *k.secret()).filter(|_| may && !had_passphrase) else { return false };
+    let identity = state.profile.profile_public_key.clone();
+    let _ = set_unlock_mode_in(store, state, AutoUnlockMode::Keychain, Some(&seed), None);
+    // It alone keeps the account, so it is asked whether it does.
+    let back = store.load(KeychainSlot::Seed, &identity);
+    let kept = state.identity.auto_unlock_mode == AutoUnlockMode::Keychain && matches!(&back, Ok(Some(s)) if *s == seed);
+    if let Ok(Some(mut s)) = back {
+        humanity_core::platform::key_wrap::wipe(&mut s);
+    }
+    humanity_core::platform::key_wrap::wipe(&mut seed);
+    if !kept {
+        log::warn!("a new account: this computer's key store does not keep it, so a passphrase is asked for");
+        state.identity.auto_unlock_mode = AutoUnlockMode::AlwaysPrompt;
+        state.identity.unlock_alert = None;
+    }
+    kept
+}
+
+/// Ask for a new passphrase, and then switch to `then` (the unlock mode the person chose, which needs
+/// a passphrase beside it), or to nothing else.
+pub(crate) fn ask_password_then(state: &mut GuiState, then: Option<humanity_core::auto_unlock::AutoUnlockMode>) {
+    state.identity.passphrase_needed = true;
+    state.identity.passphrase_mode = PassphraseMode::SetNew;
+    state.identity.passphrase_status.clear();
+    state.identity.after_passphrase = then;
+    state.identity.passphrase_why = None;
+}
+
+/// Once the passphrase is set: the unlock mode that was waiting for it.
+pub(crate) fn after_password(store: &mut impl humanity_core::auto_unlock::SecretStore, state: &mut GuiState) {
+    use humanity_core::auto_unlock::AutoUnlockMode;
+    match state.identity.after_passphrase.take() {
+        Some(AutoUnlockMode::AlwaysPrompt) => {
+            let _ = set_unlock_mode_in(store, state, AutoUnlockMode::AlwaysPrompt, None, None);
+        }
+        Some(AutoUnlockMode::KeychainPin) => ask_pin(state),
+        _ => {}
+    }
+}
+
+/// Open the window that sets a Quick PIN.
+pub(crate) fn ask_pin(state: &mut GuiState) {
+    state.identity.passphrase_needed = true;
+    state.identity.passphrase_mode = PassphraseMode::PinSetup;
+    state.identity.pin_status.clear();
+    state.identity.pin_input.clear();
+    state.identity.pin_confirm.clear();
+}
+
+/// What the button that opens a locked account says: its PIN, its passphrase, or, for an account this
+/// computer alone kept and no longer has the key of, its 24 words.
+pub(crate) fn open_label(state: &GuiState) -> &'static str {
+    use humanity_core::auto_unlock::AutoUnlockMode;
+    if state.identity.kept_by_device_alone() {
+        t("unlock.bring_back")
+    } else if state.identity.auto_unlock_mode == AutoUnlockMode::KeychainPin && !state.identity.pin_encrypted_seed.is_empty() {
+        t("chat.page.unlock_pin")
+    } else {
+        t("chat.page.unlock_passphrase")
+    }
+}
+
+/// That button pressed. An account the computer alone keeps is asked of its key store once more (it
+/// may have been closed when the app started); if it still has nothing, Settings, Account opens, where
+/// the 24 words are typed.
+pub(crate) fn ask_to_open(state: &mut GuiState) {
+    ask_to_open_in(&mut humanity_core::auto_unlock::ThisDevice, state)
+}
+
+/// [`ask_to_open`] with the key store named.
+pub(crate) fn ask_to_open_in(store: &mut impl humanity_core::auto_unlock::SecretStore, state: &mut GuiState) {
+    use humanity_core::auto_unlock::{AutoUnlockMode, KeychainSlot};
+    if state.identity.kept_by_device_alone() {
+        if let Ok(Some(mut seed)) = store.load(KeychainSlot::Seed, &state.profile.profile_public_key) {
+            state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+            humanity_core::platform::key_wrap::wipe(&mut seed);
+            state.identity.unlock_alert = None;
+            state.apply_pq_identity();
+            return;
+        }
+        state.identity.unlock_alert.get_or_insert("unlock.key_gone");
+        state.prefs.settings.seed_phrase_show_recover = true;
+        let account = crate::gui::SettingsCategory::Account;
+        state.go_to(crate::gui::history::Place::settings(account), crate::gui::How::Beside);
+        return;
+    }
+    let pin = state.identity.auto_unlock_mode == AutoUnlockMode::KeychainPin && !state.identity.pin_encrypted_seed.is_empty();
+    state.identity.passphrase_mode = if pin { PassphraseMode::PinUnlock } else { PassphraseMode::Unlock };
+    state.identity.passphrase_status.clear();
+    state.identity.passphrase_needed = true;
 }
 
 /// Settings' Try again beside a forget that failed (and choosing Always ask again): forget what

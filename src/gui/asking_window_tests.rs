@@ -1,30 +1,28 @@
-// Child of gui/pages/privacy.rs (#[path]): the first-run "Choose your privacy" window answered by
-// a click, as a person answers it, over the first-person world as engine/frame_ui_run.rs draws it
-// (BUG-316, 2026-11-15).
+// Child of gui/layers.rs (#[path]): a window that asks for a decision, answered by a click as a person answers it, over the
+// first-person world as engine/frame_ui_run.rs draws it (BUG-316, 2026-11-15). The window is the death screen's "Wake up":
+// until 2027-01-01 it was the first-run "Choose your privacy", which is gone (nobody new is asked anything before their first
+// word; docs/design/first-hour-2027-01.md, point 4).
 //
-// RED FIRST, 2026-11-15. Run against the app's behaviour before the fix (toasts drawn as egui
+// RED FIRST, 2026-11-15, with that window. Run against the app's behaviour before the fix (toasts drawn as egui
 // Areas, the same words stacked again, the world's notices let out under a decision popup, all
-// three put back on purpose, this file unchanged): "1 passed; 3 failed".
-// - a_click_closes_the_first_run_window_with_the_garden_notices_over_it: "with the garden's
+// three put back on purpose): "1 passed; 3 failed".
+// - a_click_answers_the_window_with_the_garden_notices_over_it: "with the garden's
 //   notices over the window: the click closed the window" (its precondition, a toast over the
 //   button, held): the press landed on the top toast (an Area's widget rect; egui's hit test
 //   stops at the topmost layer with a widget over the pointer), as verify-copresence's fresh
-//   sandbox showed that day ("the press landed on {layer: Tooltip ..., rect_px: [916.9, 879.5,
-//   1660.1, 989.5]}", seven garden notices piled over the window in its view_fail.png).
+//   sandbox showed that day (seven garden notices piled over the window in its view_fail.png).
 // - the_same_notice_is_never_stacked_twice: "the same words are shown once" (seven, the cap).
-// - the_worlds_notices_wait_while_the_privacy_window_asks: "no world notice over the question:
+// - the_worlds_notices_wait_while_a_window_asks: "no world notice over the question:
 //   ["The sunflower plants in oilbed 5 are flowering, ...".
-// The first test, a click with nothing over the window, passed throughout: the window and its
-// button were never the fault.
 
-use super::*;
 use crate::gui::screen_surface::find_text_in_shapes;
-use crate::gui::GuiPage;
+use crate::gui::theme::Theme;
+use crate::gui::{GuiPage, GuiState};
 
-/// The rig's window (2560x1387 at 100% scaling, the screenshot of run 20261115-203629).
-const W: f32 = 2560.0;
-const H: f32 = 1387.0;
-const APPLY: &str = "Use this privacy level";
+/// A small window, so that four notices stacked from its bottom stand over the button in its middle.
+const W: f32 = 1280.0;
+const H: f32 = 720.0;
+const ANSWER: &str = "Wake up";
 
 /// The world's notices a brand-new identity's homestead gave on entering, each TWICE (the home's
 /// world, then the server's), as verify-copresence's view_fail.png of 2026-11-15 shows them.
@@ -52,13 +50,10 @@ struct World {
     theme: Theme,
     state: GuiState,
     t: f64,
-    /// The window's size, points: the rig's, or a small one.
-    size: egui::Vec2,
 }
 
 impl World {
-    /// A brand-new identity standing in the world: connected and identified, no level ever chosen,
-    /// the world entered and running.
+    /// Somebody in the world, connected, who has just fallen asleep: the world entered and running.
     fn new() -> Self {
         crate::config::keep_saves_off_disk();
         let ctx = crate::gui::headless::context();
@@ -72,8 +67,8 @@ impl World {
         state.chat.ws_identified = true;
         state.shell.cursor_free = true;
         state.world.world_entered = true;
-        assert!(state.prefs.settings.privacy_tier.is_empty(), "a new identity has chosen no level");
-        World { ctx, theme, state, t: 1.0, size: egui::vec2(W, H) }
+        state.world.player_death_cause = Some("a fall".into());
+        World { ctx, theme, state, t: 1.0 }
     }
 
     /// One frame as the engine runs it: the world's frame note before the systems tick
@@ -83,7 +78,7 @@ impl World {
         self.t += 1.0 / 30.0;
         self.state.note_world_frame(true);
         let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, self.size)),
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(W, H))),
             time: Some(self.t),
             events,
             ..Default::default()
@@ -96,7 +91,11 @@ impl World {
                 crate::gui::pages::hud::draw(ctx, theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO);
                 crate::gui::pages::hud::draw_machine_recipe_selector(ctx, theme, state);
             }
-            first_connect_prompt(ctx, theme, state);
+            crate::gui::pages::hud::draw_death_screen(ctx, theme, state);
+            // The engine wakes them (engine/frame_settles.rs).
+            if std::mem::take(&mut state.acting.pending_respawn) {
+                state.world.player_death_cause = None;
+            }
             crate::gui::pages::safety_protected::draw_pin_prompt(ctx, theme, state);
             if crate::gui::pages::hud::crosshair_visible(state) {
                 let painter = crate::gui::layers::painter(ctx, egui::Id::unique("crosshair"), crate::gui::layers::Layer::Page);
@@ -125,8 +124,8 @@ impl World {
     }
 
     /// Where the button is drawn in `out`, if it is.
-    fn apply_button(out: &egui::FullOutput) -> Option<egui::Rect> {
-        find_text_in_shapes(&out.shapes, APPLY).filter(|f| f.text == APPLY).map(|f| f.rect)
+    fn button(out: &egui::FullOutput) -> Option<egui::Rect> {
+        find_text_in_shapes(&out.shapes, ANSWER).filter(|f| f.text == ANSWER).map(|f| f.rect)
     }
 
     /// A hand on a mouse: move onto `pos`, press, let go, one frame each (what the dev IPC's
@@ -140,80 +139,22 @@ impl World {
         self.settle(4)
     }
 
-    /// The window answered: the level applied and kept, the window not drawn.
+    /// The window answered: the person is awake, the window not drawn.
     fn assert_answered(&self, after: &egui::FullOutput, what: &str) {
-        assert!(!self.state.profile.privacy_tier_prompt_open, "{what}: the click closed the window");
-        assert_eq!(self.state.prefs.settings.privacy_tier, "private", "{what}: the click applied the level picked (Private, the default)");
-        assert!(World::apply_button(after).is_none(), "{what}: the window is not drawn on the frames after the click");
+        assert!(self.state.world.player_death_cause.is_none(), "{what}: the click closed the window");
+        assert!(World::button(after).is_none(), "{what}: the window is not drawn on the frames after the click");
     }
 }
 
-/// A PERSON'S CLICK ANSWERS THE FIRST-RUN PRIVACY WINDOW. The window, drawn over the world for a
-/// brand-new identity, is answered by a pointer press and release on "Use this privacy level"
-/// through egui's own input, and is gone on the frames after: the level applied and kept, so it
-/// never asks again.
+/// A PERSON'S CLICK ANSWERS A WINDOW THAT ASKS, drawn over the world: a pointer press and release on its button through
+/// egui's own input, and it is gone on the frames after.
 #[test]
-fn a_click_on_use_this_privacy_level_closes_the_first_run_window_over_the_world() {
+fn a_click_answers_a_window_that_asks_over_the_world() {
     let mut w = World::new();
     let out = w.settle(5);
-    assert!(w.state.profile.privacy_tier_prompt_open, "a new identity in the world is asked");
-    let rect = World::apply_button(&out).expect("the window draws its button");
+    let rect = World::button(&out).expect("the window draws its button");
     let after = w.click(rect.center());
     w.assert_answered(&after, "nothing over the window");
-}
-
-/// THE FIRST-RUN WINDOW FITS A PHONE AND A SMALL WINDOW (BUG-940): every word of its three cards, and
-/// each card's own border, ends inside the part of the window that shows. A card was drawn its border's
-/// width wider than its room, so a small screen's window cut its right edge off.
-///
-/// Seen red 2027-01-01 on the page before: "[412.0 915.0]: the card of "Private" ends at 398.0, the
-/// window shows up to 394.0".
-#[test]
-fn the_first_run_windows_cards_are_not_cut_off_in_a_small_window() {
-    /// Each text (its words and place) and each bordered box (no words, its outer edge).
-    fn walk(shape: &egui::Shape, f: &mut impl FnMut(Option<&str>, egui::Rect)) {
-        match shape {
-            egui::Shape::Text(t) => f(Some(t.galley.text()), t.galley.rect.translate(t.pos.to_vec2())),
-            egui::Shape::Rect(r) if r.stroke.width > 0.0 => f(None, r.visual_bounding_rect()),
-            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, f)),
-            _ => {}
-        }
-    }
-    for size in [egui::vec2(412.0, 915.0), egui::vec2(360.0, 780.0), egui::vec2(640.0, 720.0)] {
-        let mut w = World::new();
-        w.size = size;
-        let out = w.settle(8);
-        assert!(w.state.profile.privacy_tier_prompt_open, "a new identity in the world is asked");
-        let tiers = w.state.profile.privacy_tiers_cache.clone();
-        assert!(tiers.len() >= 3, "the three levels are read");
-        for tier in &tiers {
-            for key in [&tier.name, &tier.tagline, &tier.description] {
-                let words = humanity_core::i18n::t_dyn(key);
-                let (mut at, mut edge) = (None, size.x);
-                for cs in &out.shapes {
-                    walk(&cs.shape, &mut |text, rect| {
-                        if text == Some(words) {
-                            at = Some(rect);
-                            edge = cs.clip_rect.right().min(size.x);
-                        }
-                    });
-                }
-                let at = at.unwrap_or_else(|| panic!("{size:?}: {words:?} is drawn"));
-                assert!(at.right() <= edge + 0.5, "{size:?}: {words:?} ends at {:.1}, the window shows up to {edge:.1}", at.right());
-                // The card: the smallest bordered box round the words.
-                let mut card: Option<egui::Rect> = None;
-                for cs in &out.shapes {
-                    walk(&cs.shape, &mut |text, rect| {
-                        if text.is_none() && rect.contains_rect(at) && card.is_none_or(|c| rect.area() < c.area()) {
-                            card = Some(rect);
-                        }
-                    });
-                }
-                let card = card.unwrap_or_else(|| panic!("{size:?}: {words:?} stands in a card"));
-                assert!(card.right() <= edge + 0.5, "{size:?}: the card of {words:?} ends at {:.1}, the window shows up to {edge:.1}", card.right());
-            }
-        }
-    }
 }
 
 /// TOASTS TAKE NO CLICK (BUG-316). The garden's notices already on screen when the window is
@@ -221,7 +162,7 @@ fn the_first_run_windows_cards_are_not_cut_off_in_a_small_window() {
 /// must let the click through to the button under them: a toast is a tooltip of the whole app,
 /// over everything, no click (gui/layers.rs layer 1).
 #[test]
-fn a_click_closes_the_first_run_window_with_the_garden_notices_over_it() {
+fn a_click_answers_the_window_with_the_garden_notices_over_it() {
     let mut w = World::new();
     w.settle(3);
     // Already toasts (shown before the window asked, so not held), the newest highest.
@@ -230,7 +171,7 @@ fn a_click_closes_the_first_run_window_with_the_garden_notices_over_it() {
         w.state.notice(n, now);
     }
     let out = w.settle(3);
-    let rect = World::apply_button(&out).expect("the window draws its button");
+    let rect = World::button(&out).expect("the window draws its button");
     // The precondition, so this cannot pass by the toasts standing elsewhere: a notice's text sits
     // over the button, its frame round it.
     let notices: Vec<egui::Rect> = out
@@ -268,15 +209,15 @@ fn the_same_notice_is_never_stacked_twice() {
     assert_eq!(w.state.shell.toasts.last().map(|t| t.created), Some(6.0));
 }
 
-/// THE WORLD'S NOTICES WAIT WHILE THE PRIVACY WINDOW ASKS (BUG-316). Entering the world let the
+/// THE WORLD'S NOTICES WAIT WHILE A WINDOW ASKS (BUG-316). Entering the world let the
 /// garden's held notices out on the frame the window was asking: now they wait for the answer, so
 /// nothing stands over the question, and are shown on the frame after it. The app's own notices
 /// (a reply to what the person did) are not held.
 #[test]
-fn the_worlds_notices_wait_while_the_privacy_window_asks() {
+fn the_worlds_notices_wait_while_a_window_asks() {
     let mut w = World::new();
     w.settle(3);
-    assert!(w.state.shell.decision_open, "the privacy window asks for a decision");
+    assert!(w.state.shell.decision_open, "the window asks for a decision");
     for n in garden_notices() {
         w.state.world_notice(n);
     }
@@ -288,7 +229,7 @@ fn the_worlds_notices_wait_while_the_privacy_window_asks() {
         w.state.shell.toasts.iter().map(|t| &t.text).collect::<Vec<_>>()
     );
     assert!(w.state.shell.toasts.iter().any(|t| t.text.starts_with("Nothing to plant")), "a reply is shown at once");
-    let rect = World::apply_button(&out).expect("the window draws its button");
+    let rect = World::button(&out).expect("the window draws its button");
     let after = w.click(rect.center());
     w.assert_answered(&after, "with the world's notices waiting");
     assert!(!w.state.shell.decision_open, "nothing asks any more");

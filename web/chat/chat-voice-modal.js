@@ -50,8 +50,7 @@
                   volume: prefs.volume, muted: prefs.muted,
                   squelch: prefs.squelch, squelchThreshold: prefs.squelchThreshold };
     try {
-      var ctx = window._voiceAudioCtx ||
-        (window._voiceAudioCtx = new (window.AudioContext || window.webkitAudioContext)());
+      var ctx = HosCallSound.context();
       if (ctx.state === 'suspended') { ctx.resume().catch(function () {}); }
       var src = ctx.createMediaStreamSource(stream);
       var gain = ctx.createGain();
@@ -59,7 +58,7 @@
       analyser.fftSize = 256;
       src.connect(gain);
       src.connect(analyser); // tap for squelch level, does not affect output
-      gain.connect(ctx.destination);
+      gain.connect(HosCallSound.way(ctx));
       entry.gain = gain;
       entry.analyser = analyser;
       // Play through the gain graph and mute the element so we do not double
@@ -95,6 +94,7 @@
       // Fallback: element only (caps at 100 percent, no squelch).
     }
     window._peerAudio[peerKey] = entry;
+    HosCallSound.playOn(audioEl);
     applyPeerGain(peerKey);
     ensureSquelchPoll();
   };
@@ -109,18 +109,21 @@
     window._peerAudio = {};
   };
 
+  // How loud one person is: their own Volume, times how loud everything is here (chat-voice-sound.js).
   function applyPeerGain(peerKey) {
     var pa = (window._peerAudio || {})[peerKey];
     if (!pa) return;
-    var g = pa.muted ? 0 : (pa.volume / 100);
+    var loud = (pa.volume / 100) * HosCallSound.loud();
+    var g = pa.muted ? 0 : loud;
     if (pa.squelch && pa.gated) g = 0;
     if (pa.gain) {
       pa.gain.gain.value = g;
     } else if (pa.audioEl) {
       pa.audioEl.muted = pa.muted;
-      pa.audioEl.volume = Math.min(1, Math.max(0, pa.volume / 100));
+      pa.audioEl.volume = Math.min(1, Math.max(0, loud));
     }
   }
+  HosCallSound.changed(function () { Object.keys(window._peerAudio || {}).forEach(applyPeerGain); });
 
   // One shared poll gates squelched peers below their threshold.
   function ensureSquelchPoll() {

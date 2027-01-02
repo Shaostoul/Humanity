@@ -109,6 +109,10 @@ pub(crate) fn reserve(ctx: &egui::Context, state: &GuiState, place: Place, area_
 /// Draw the input bar in `input_rect` (from [`reserve`]), and note its parts' heights for the next
 /// frame's reservation.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place: Place, input_rect: egui::Rect, composer_cap: f32) {
+    if place == Place::Page {
+        let drawn = (input_rect.top(), ui.ctx().cumulative_pass_nr());
+        ui.ctx().data_mut(|d| d.insert_temp(Place::Page.id("typing_row_top"), drawn)); // `page_row_top`
+    }
     // The bar's top and bottom padding (see the frame below), also added to its drawn height.
     let bar_pad_v = theme.spacing_xs.round().clamp(0.0, 40.0);
     // ON A PHONE the Chat page's box takes the bar's whole width, with Attach, the message tools and
@@ -626,6 +630,13 @@ pub(crate) const INPUT_BAR_REST_ID: &str = "chat_input_bar_rest_h";
 /// Where the chat's text box keeps the height it was offered this frame (for `INPUT_BAR_REST_ID`:
 /// the reservation adds the same offer back, so the two agree; BUG-423).
 pub(crate) const INPUT_BOX_H_ID: &str = "chat_input_box_h";
+
+/// Where the page's typing row begins, for what floats at the foot of the window (the guide's box covered
+/// its Send until 2027-01-01: gui/first_minutes.rs). None while the Chat page shows no typing row.
+pub(crate) fn page_row_top(ctx: &egui::Context) -> Option<f32> {
+    let (top, drawn) = ctx.data(|d| d.get_temp::<(f32, u64)>(Place::Page.id("typing_row_top")))?;
+    (ctx.cumulative_pass_nr().saturating_sub(drawn) <= 2).then_some(top)
+}
 
 /// Where the composer's measured extra height (its lines beyond the first) is kept between frames.
 pub(crate) const COMPOSER_EXTRA_ID: &str = "chat_composer_extra_h";

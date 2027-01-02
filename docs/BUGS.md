@@ -14246,3 +14246,31 @@ a visitor can pick nothing up. And a visitor who chose a home in Characters and 
 **Fix:** a visitor's card says that they are one, and offers nothing (`gui/pages/person_card.rs`); the refusal of a home asked for in Characters is also
 said in the world, once (`engine/save_slot.rs` `take_answer`). Tests: `a_moderator_finds_on_a_visitors_card_what_to_do`,
 `a_home_asked_for_and_refused_is_said_in_the_world`.
+## BUG-NEW-2: a setting changed on the website jumped back at a later sign-in (FIXED 2027-01-01, found 2027-01-01)
+
+- **What a person saw:** with two devices on one account, a theme, a color or the text size chosen on the Settings page was the old
+  one again after the chat had been opened, and the phone took the computer's text size and speaker.
+- **Why** (`web/chat/app.js`, "User Data Sync"): a change was noticed by taking over `localStorage.setItem` on the chat page only. Settings
+  and Theme are pages of their own, so what was changed there was never marked as newer, and the other device's copy was laid over
+  it by the clock. Firefox ignores such a takeover altogether. Nine of the eleven things it named no longer exist.
+- **Mended:** only the settings travel, without what belongs to one device (text size, speaker, loudness, microphone's loudness). Every
+  sign-in and every change fetches the server's copy and lays the two together setting by setting: what was changed here since the
+  last copy stands, everything else comes from there. A copy counts as carried once the server says it is kept, which it no longer
+  says when its database failed (`msg_handlers.rs`).
+- **Checked:** `scripts/tests/sync-sealed-web.test.js`, two devices, both open at once, a line that breaks; each seen red.
+
+## BUG-NEW: The website's Settings chose a microphone, a camera, a speaker and a loudness that no call used (FIXED 2027-01-01)
+
+**Seen:** while Settings > Sound got its dial: Settings on the website kept the microphone, the camera, the speaker, "Input Gain" and "Output
+Volume" among its own settings, and nothing else on the website read any of the five. A call takes the microphone and the camera kept as
+`humanity-preferred-mic` and `humanity-preferred-camera` (chat-voice-webrtc.js), which only the Studio and the camera's own list wrote.
+
+**Fix, the microphone and the camera:** Settings reads and writes those two (`saveDevice`, settings-app.js), so a call and Settings have one choice.
+Test: `the microphone and the camera chosen are the ones a call asks for` (scripts/tests/settings-front-web.test.js).
+
+**Fix, the speaker and the two loudnesses:** `web/chat/chat-voice-sound.js`. Every voice is multiplied by the dial for everything
+(`applyPeerGain`, chat-voice-modal.js; a call between two: `HosCallSound.hear`) and plays on the speaker chosen (`setSinkId`); the microphone
+goes out through a gain of its own where "How loud others hear you" is not 100 %. A change in Settings in another tab is heard at once. On the
+way: a voice room's own Volume turned a sound that was already silent (the audio elements, while the voices play through the gain graph), so
+that slider did nothing either; it goes the same way now.
+Test: `scripts/tests/call-sound-web.test.js`, measured with a steady tone in a real browser.

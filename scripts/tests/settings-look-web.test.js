@@ -52,7 +52,7 @@ const APP = read(path.join(WEB, 'pages', 'settings-app.js'));
 const THEME = strip(read(path.join(WEB, 'shared', 'theme.css')));
 
 test('every section in the list has its colour, on its name and its band, mixed as the app mixes it', () => {
-  const secs = [...PAGE.matchAll(/<div class="s-nav[^"]*" data-sec="([a-z-]+)"/g)].map((m) => m[1]);
+  const secs = [...PAGE.matchAll(/<button type="button" class="s-nav[^"]*" data-sec="([a-z-]+)"/g)].map((m) => m[1]);
   assert.ok(secs.length >= 10, 'the list of sections');
   for (const id of secs) {
     const body = rule(CSS, '#sec-' + id + ', .s-nav[data-sec="' + id + '"]');
@@ -73,7 +73,7 @@ test('every section in the list has its colour, on its name and its band, mixed 
 test("every group's title is a heading above its card", () => {
   assert.doesNotMatch(PAGE, /<div class="settings-group-title"/, 'no title drawn inside a group in settings.html');
   const titles = (PAGE.match(/<h2 class="settings-group-title"[^>]*>[^<]*<\/h2>\s*<div class="settings-group[^"]*hos-card"/g) || []).length;
-  assert.ok(titles >= 39, 'each title stands right above its group, the shared card (' + titles + ')');
+  assert.ok(titles >= 37, 'each title stands right above its group, the shared card (' + titles + ')');
   assert.match(APP, /<h2 class="settings-group-title">\$\{hosEsc\(keybindGroup\(g\)\)\}<\/h2>\s*<div class="settings-group hos-card">/, 'the shortcut groups settings-app.js draws: the same');
   const tick = rule(CSS, '.settings-group-title::before') || '';
   assert.match(tick, /flex:\s*0 0 4px/, 'a 4 px tick before the title');
@@ -101,8 +101,9 @@ test('the sliders, text boxes and buttons are the shared ones, and the sliders a
   for (const old of ['setting-range', 'setting-input', 'btn-danger', 'tc-reset', 'privacy-apply"', 'btn-reset']) {
     assert.ok(!PAGE.includes('class="' + old.replace(/"$/, '') + '"'), 'no ' + old + ' left');
   }
-  const sliders = (PAGE.match(/<input type="range"[^>]*>/g) || []);
-  assert.ok(sliders.length >= 4, 'the sliders');
+  // The loudness of everything is a dial (shared/lively.js), drawn round its own slider.
+  const sliders = (PAGE.replace(/<div class="hos-dial"[^>]*><input type="range"[^>]*>/g, '').match(/<input type="range"[^>]*>/g) || []);
+  assert.ok(sliders.length >= 3 && /class="hos-dial"/.test(PAGE), 'the sliders and the dial');
   for (const s of sliders) assert.match(s, /class="hos-slider"/, 'a shared slider: ' + s.slice(0, 60));
   assert.ok(!/accent-color/.test(PAGE), 'no browser slider coloured by hand');
   const widgets = PAGE.indexOf('src="/shared/widgets.js');

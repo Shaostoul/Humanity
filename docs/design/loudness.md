@@ -25,7 +25,7 @@ section 2).
 
 ## 1. The volume a new video starts at (built)
 
-**Settings > Audio > Videos**, one choice for every video the app plays (a video posted in chat,
+**Settings > Sound > Videos**, one choice for every video the app plays (a video posted in chat,
 the Media page's player, a video on a screen in the world), saved in the config:
 
 - **My last volume** (the default): a new video starts where the last video's volume bar was left,
@@ -55,7 +55,7 @@ How it is built:
 - The chat video's volume bar has a small cog beside it, "Volume settings", which opens Settings >
   Audio (`chat::follow_volume_settings_link`).
 - **The website** (`web/shared/video-volume.js`, loaded by the chat and the Media page): the same
-  choice in Settings > Audio & Video > Videos, kept in the browser (`video-start`,
+  choice in Settings > Sound > Videos, kept in the browser (`video-start`,
   `video-start-pct` in the shared preferences; the last volume under `hos_video_last_volume`). It
   gives each `<video>` its start volume on its first play and keeps the person's moves of the
   browser's own volume bar as the last volume.
@@ -148,7 +148,7 @@ about +8.9 dB (its file is among the quietest interface sounds, -28.9 LUFS), the
 -11 dB; the item pickup (-33.9 LUFS) is held by the 12 dB raise limit, 1.9 LU short of its kind.
 The authored volumes were tuned by ear against the raw files; with levelling on they mean "how far
 under the kind", and any that now sounds wrong is a one-number change in `sounds.toml`, or, for the
-person's own ear, a slider in Settings > Audio > Sound levels (section 3).
+person's own ear, a slider in Settings > Sound > Sound levels (section 3).
 
 ### Mechanism, per kind of source
 
@@ -180,12 +180,12 @@ person's own ear, a slider in Settings > Audio > Sound levels (section 3).
    ceiling), so everyone in a call is as loud as everyone else whatever their microphone, and the
    listener stays in control. An opt-in "Automatic mic level" on the sending side (rung 5) helps the
    people hearing someone on the website or an older app.
-4. **Per-kind sliders: rung 4.** Settings > Audio gains a slider per kind the person meets (Speech,
+4. **Per-kind sliders: rung 4.** Settings > Sound gains a slider per kind the person meets (Speech,
    Video, Notifications beside the existing Music, Sound effects and Interface), read from the kinds
    in the data file, so a new kind brings its slider. (Each single sound already has its own level,
    section 3; a kind's slider will sit between the bus sliders and those.) **Notifications is
    built (2026-11-07, BUG-265)**: a "notifications" bus in `AudioManager` with its own slider,
-   Settings > Audio > Volumes' Notifications Volume (saved as `AppConfig::notifications_volume`).
+   "Notifications" in Settings > Sound (saved as `AppConfig::notifications_volume`).
    The chimes are catalogued on it (`sfx.notification`, `sfx.chat_message` and `sfx.success`, the
    three sounds a notice plays and nothing else does; `[buses]` maps it to the notification kind),
    and a notice plays its chosen sound on it whatever that sound's own bus (the "soft" and "pop"
@@ -203,7 +203,7 @@ files, and the table itself: with reuse off every sound is decoded and measured 
 time it plays and the table is not trusted, so a stale table is ruled in or out with one click
 (`levels::level_for`'s `trust_data`; `with_reuse_off_a_sound_is_measured_not_looked_up`). With reuse
 off the mixer also reads the sound catalogue and the targets again at every play (`read_data`), and
-Settings > Audio > Sound levels reads its list of shipped sounds every frame instead of every 5 s.
+Settings > Sound > Sound levels reads its list of shipped sounds every frame instead of every 5 s.
 The live levellers of rungs 2 and 3 keep only the state of the sound playing (its meter and gain),
 which is not reuse; anything they keep across sources will obey the switch.
 
@@ -253,7 +253,7 @@ is "a one-number change in the sound data":
 
 > "Can we edit them in the settings menu?"
 
-**Settings > Audio > Sound levels** lists every sound the game ships (each entry of
+**Settings > Sound > Sound levels** lists every sound the game ships (each entry of
 `data/sounds.toml` whose file exists; a catalogue entry with no file plays nothing), grouped by its
 kind (the kinds above, by their names in the person's words), each with its name by key
 (`sound_names.<id>` in `data/i18n/en.json`), a level slider from -24 dB to +12 dB, the level in dB,
@@ -295,7 +295,7 @@ of "Even out loudness".
   `data/notifications/notifications.json` (`sounds`: the chat message chime, the alert, and the
   bright, soft and pop sounds a person can pick for a kind of notice), played by the chat
   (`chat-notify.js` `playSound`) and Settings' Play buttons, always at 60% volume before this. So
-  its Settings > Audio & Video > Sound levels lists those five, named as the notification sound
+  its Settings > Sound > Sound levels lists those five, named as the notification sound
   picker names them, with the same slider, Play, Reset and Reset all, and says every other sound is
   set in the desktop app (`web/shared/sound-levels.js`). Kept in the browser (`hos_sound_levels`),
   separate from the desktop app's. It has no Notifications volume (BUG-265 gave the desktop one):
@@ -314,3 +314,16 @@ of "Even out loudness".
   only shipped files and every one has its name; a drawn press on the click's slider then its Play
   previews at -24 dB through the engine's half; Reset and Reset all as drawn; the search), and
   `scripts/tests/sound-levels-web.test.js`.
+
+## 4. What you hear now (built 2027-01-01)
+
+Settings > Sound opens on a dial, "Everything", and beside it a row of bars that moves with what the app is playing. The bars
+show what really leaves the app's mixer, after every volume: a silent effect at the mixer's very end keeps the loudest value it
+has let through since the page last asked (`crates/humanity-core/src/audio/output_meter.rs`, `heard()`; `it_hears_what_is_played`
+holds it). It changes no sound and costs one comparison a sample. Each kind's row (music, effects, buttons, notifications) has a
+Play, and letting its slider go plays one sound of that kind at the new loudness, so a loudness is heard and not only read
+(`src/gui/pages/settings/sound.rs`).
+
+On the website the dial is there and the bars are the microphone's only: a web page cannot measure what it plays across its
+pages. Its dial, speaker and microphone loudness reach every call through
+`web/chat/chat-voice-sound.js` (2027-01-01; no recording of a voice note yet).

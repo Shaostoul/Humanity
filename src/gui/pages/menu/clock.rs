@@ -74,7 +74,7 @@ fn now() -> (i64, i64, u32) {
     (secs, offset, d.subsec_nanos())
 }
 
-/// Whether the clock shows UTC (Settings > Basics > Time zone): an atomic's read, cheap each
+/// Whether the clock shows UTC (Settings > Look and language > Time zone): an atomic's read, cheap each
 /// frame. Not the same as an offset of 0: London is at 0 in winter and is still local time.
 pub(crate) fn utc() -> bool {
     crate::gui::pages::chat::timestamp_zone() == crate::gui::pages::chat::TimestampZone::Utc

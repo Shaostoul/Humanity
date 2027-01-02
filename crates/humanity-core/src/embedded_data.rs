@@ -177,6 +177,8 @@ pub const COINS_KNOWN_PROGRAMS_JSON: &str = include_str!(concat!(env!("HUMANITY_
 /// without the file still offers the choice. Ungated though only the desktop app reads it, as
 /// NAVIGATION_JSON is.
 pub const DM_PREVIEW_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/dm_preview.json"));
+/// Which sections stand under which picture on the front of Settings (src/gui/pages/settings/groups.rs).
+pub const SETTINGS_GROUPS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/settings_groups.json"));
 
 /// The Calendar event form's choices (src/gui/pages/calendar.rs): the reminder choices and the colour
 /// a new event starts with. Ungated though only the desktop app reads it, as DM_PREVIEW_JSON is.
@@ -754,6 +756,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "server/homes.ron" => Some(HOMES_RON),
         "coins/known_programs.json" => Some(COINS_KNOWN_PROGRAMS_JSON),
         "gui/dm_preview.json" => Some(DM_PREVIEW_JSON),
+        "gui/settings_groups.json" => Some(SETTINGS_GROUPS_JSON),
         "calendar/event_form.json" => Some(CALENDAR_EVENT_FORM_JSON),
         "external/catalog.json" => Some(EXTERNAL_CATALOG_JSON),
         "external/start_menu.json" => Some(START_MENU_LEFT_OUT_JSON),
@@ -1761,6 +1764,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "gui/avatar.ron",
     "social/sites.json",
     "gui/dm_preview.json",
+    "gui/settings_groups.json",
     "calendar/event_form.json",
     "gameplay/levels.json",
     "coins/known_programs.json",

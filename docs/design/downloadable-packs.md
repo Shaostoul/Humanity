@@ -48,7 +48,7 @@ worked out again from anything, and removing it changes what the app does.
   (an HTTP `Range` request), hashing on from where it stopped.
 - **Storage:** unpacked into `<id>.installing/`, then renamed to `<data>/music/packs/<id>/`, so a pack is
   never half-installed where the music reads it.
-- **Choosing:** Settings > Audio > Instruments: each family with its size, Download, Remove, progress.
+- **Choosing:** Settings > Sound > Instruments: each family with its size, Download, Remove, progress.
 - **Without it:** each part of the score plays the best instrument installed, else its synthesised
   voice from `data/music/parts.ron`.
 

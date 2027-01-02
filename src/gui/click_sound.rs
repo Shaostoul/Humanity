@@ -12,7 +12,7 @@
 /// click anything"). `PlatformOutput::events` carries an `OutputEvent::Clicked`
 /// (or `DoubleClicked`) only when a widget genuinely activated, so scanning it
 /// is the precise gate. `ui_sounds_enabled` is the user's master switch for
-/// interface sounds (Settings > Audio) - off means never play the click.
+/// interface sounds (Settings > Sound) - off means never play the click.
 ///
 /// Kept as a small pure function so the decision is unit-testable without a
 /// running egui context (a headless click-test is not possible).

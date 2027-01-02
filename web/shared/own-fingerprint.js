@@ -28,10 +28,11 @@
    * Fill `el` with the fingerprint of `keyHex` ("Your key's fingerprint: 3fa2 91c0 ...", monospace,
    * one line, with its hint) and, beneath it, why it is there and that it is shown only here (the
    * sixth review's H1 (b)). `deriveKey(context, bytes)` is BLAKE3 derive_key (32
-   * bytes out); `K` is /shared/key-card.js. Empties `el` when there is no key. Returns the
+   * bytes out); `K` is /shared/key-card.js. `short` (Settings, 2027-01-01) leaves out why it is there
+   * and how far to trust it: its row says those behind its ?. Empties `el` when there is no key. Returns the
    * fingerprint ('' for none).
    */
-  function fill(el, keyHex, deriveKey, K) {
+  function fill(el, keyHex, deriveKey, K, short) {
     if (!el) return '';
     const fp = K && typeof K.fingerprint === 'function' && keyHex ? K.fingerprint(String(keyHex), deriveKey) : '';
     el.textContent = '';
@@ -61,9 +62,9 @@
     trust.style.color = 'var(--text-muted)';
     trust.style.fontSize = 'var(--text-sm)';
     el.appendChild(line);
-    el.appendChild(why);
+    if (!short) el.appendChild(why);
     el.appendChild(only);
-    el.appendChild(trust);
+    if (!short) el.appendChild(trust);
     return fp;
   }
 
@@ -77,7 +78,7 @@
       const [id, noble] = await Promise.all([root.getPqIdentity(), root._pqLoad()]);
       if (!id || !noble || !noble.blake3) return '';
       const derive = (ctx, bytes) => noble.blake3.create({ context: new TextEncoder().encode(ctx), dkLen: 32 }).update(bytes).digest();
-      return fill(el, id.dilithiumPublicHex, derive, root.HosKeyCard);
+      return fill(el, id.dilithiumPublicHex, derive, root.HosKeyCard, true);
     } catch (e) {
       console.warn('Settings: the fingerprint could not be shown:', e);
       return '';
