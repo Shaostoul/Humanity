@@ -993,7 +993,7 @@ svg { paint-order: normal; }
 .hos-empty-thing small { font-size: var(--text-sm); color: var(--text-muted); }
 .hos-empty-thing > .hos-icon { flex: none; color: var(--accent); }
 /* A broken line: nobody put this up. */
-.hos-empty-example { box-sizing: border-box; width: 100%; max-width: 30rem; padding: var(--card-padding); border: 1px dashed var(--text-muted); border-radius: var(--radius); text-align: left; }
+.hos-empty-example { box-sizing: border-box; width: 100%; max-width: 30rem; padding: var(--card-padding); border: var(--line-edge) dashed var(--text-muted); border-radius: var(--radius); text-align: left; }
 .hos-empty-example > .hos-empty-thing { margin-top: var(--space-xs); }
 .hos-empty p, main .hos-empty .hos-button { margin: 0; }
 
