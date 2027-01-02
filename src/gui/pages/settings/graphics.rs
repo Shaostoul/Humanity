@@ -1335,6 +1335,8 @@ fn group_sky(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // Standard tier: always installed, nothing to download or remove.
         muted(ui, theme, t("graphics.star_catalog_standard"));
         ui.add_space(theme.spacing_xs);
+        crate::gui::widgets::named_rows::heading(ui, theme, t("graphics.star_catalog_more"));
+        graphics_hint(ui, theme, hint, "star_catalog_download");
 
         // One download slot: every Download button disables while a
         // transfer is ACTIVELY running; a FAILED attempt re-enables them
@@ -1370,7 +1372,6 @@ fn group_sky(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
                 ui.add(egui::ProgressBar::new(frac).text(words));
             }
         }
-        graphics_hint(ui, theme, hint, "star_catalog_download");
         muted(ui, theme, t("graphics.star_catalog_footer"));
     }
 }
