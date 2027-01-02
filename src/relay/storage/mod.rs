@@ -882,8 +882,8 @@ impl Storage {
         // storage/world_pieces.rs): one row per piece, in a FRAME (`plot:r0-38-0`, `zone:commons`),
         // its pose measured from the frame's corner, and its builder's `did:hum:`, which is
         // never sent anywhere. Its own batch; `packed_for` comes with the ALTER below. AUTOINCREMENT, so a piece's number is never given to another piece,
-        // even after it is taken down or the relay restarts. No index: a ship holds at most
-        // 4,096 pieces, read whole when the relay starts.
+        // even after it is taken down or the relay restarts. Its indexes come with the
+        // ALTER below too.
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS world_pieces (
                 piece_id     INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -919,6 +919,8 @@ impl Storage {
         conn.execute_batch(
             "CREATE INDEX IF NOT EXISTS idx_game_plots_owner ON game_plots(owner_did);
              CREATE INDEX IF NOT EXISTS idx_world_pieces_packed ON world_pieces(packed_for) WHERE packed_for IS NOT NULL;
+             CREATE INDEX IF NOT EXISTS idx_world_pieces_frame ON world_pieces(world_id, frame);
+             CREATE INDEX IF NOT EXISTS idx_world_pieces_owner ON world_pieces(owner_did);
              CREATE TABLE IF NOT EXISTS homes_let_go (
                 world_id  TEXT NOT NULL,
                 owner_did TEXT NOT NULL,
@@ -3535,7 +3537,7 @@ impl Storage {
         // And everybody may enter the shared world, as on a server somebody hosts for friends: a test's people have fresh keys.
         // The lock's own tests (features.rs) set data/server/world_line.ron's rule back.
         if self.get_state("world_line").expect("the test db reads").is_none() {
-            self.set_state("world_line", r#"{"verified_only":false}"#).expect("the test db writes");
+            self.set_state("world_line", r#"{"who":"everybody"}"#).expect("the test db writes");
         }
         self
     }

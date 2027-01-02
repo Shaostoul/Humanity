@@ -509,6 +509,8 @@ pub struct SettingsState {
     pub privacy_tier: String,
     /// Settings > Safety, "Warnings on messages" (step F, 10g): On by default; Off hides them all.
     pub warnings_on_messages: bool,
+    /// People the server has not verified are seen and heard in the shared world (engine/block.rs `hides`).
+    pub see_visitors: bool,
     /// How many lines of each conversation's last message the DM list shows, 0 for names only
     /// (2026-11-03; Settings > Privacy and the DMs cog; pages/chat/dm_rows.rs).
     pub dm_preview_lines: u8,
@@ -715,6 +717,7 @@ impl Default for SettingsState {
             online_status_visible: false,
             privacy_tier: String::new(),
             warnings_on_messages: true,
+            see_visitors: true,
             dm_preview_lines: crate::gui::pages::chat::dm_rows::DEFAULT_LINES,
             outside_help_country: String::new(),
             place: String::new(),

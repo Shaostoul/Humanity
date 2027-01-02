@@ -23722,9 +23722,7 @@
     "title": "La fila del mundo compartido",
     "traffic_fewer": "Por ahora el mundo compartido admite a {{people}} a la vez, para que alcance el tráfico de este mes. Mira Tráfico.",
     "turn_seconds": "Tiempo para decir que sí cuando te toca",
-    "turn_seconds_hint": "Después, el lugar es para la siguiente persona de la cola.",
-    "verified_only": "Solo pueden entrar personas verificadas",
-    "verified_only_hint": "Mientras esto esté activado, al mundo compartido entran solo las personas que marcaste como verificadas, quienes moderan, los admins y tú. Quien pierde la insignia sale en menos de diez segundos. Desactívalo para dejar entrar a todo el mundo, por ejemplo en un servidor que tienes para tus amistades. El chat y el sitio web siguen abiertos para todo el mundo."
+    "turn_seconds_hint": "Después, el lugar es para la siguiente persona de la cola."
   },
   "links": {
     "join_address": "Dirección: {{address}}",

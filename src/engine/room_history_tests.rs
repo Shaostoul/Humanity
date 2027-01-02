@@ -192,6 +192,21 @@ fn a_gap_longer_than_one_read_is_marked_never_silent() {
     assert_eq!(shown(&gs).iter().filter(|s| *s == "[chat.room_gap]").count(), 1, "the same gap is marked once");
 }
 
+/// A ROOM BUSIER THAN ANYBODY CAN READ SAYS HOW MANY LINES THERE WERE beside those that came (the relay's room_pace.rs, 2027-01-01): in the
+/// open room, in the app's own voice, and not for another room. Opened again, the room has them all and the note is gone.
+#[test]
+fn a_busy_room_says_how_many_lines_there_were_besides() {
+    let (mut gs, _sent) = room_app();
+    live(&mut gs, ANN, "Ann", 1_000, "Seeds are in.");
+    frame(&mut gs, json!({ "type": "room_more", "channel": "help", "count": 7 }));
+    frame(&mut gs, json!({ "type": "room_more", "channel": "global", "count": 0 }));
+    assert_eq!(shown(&gs), ["Seeds are in."]);
+    frame(&mut gs, json!({ "type": "room_more", "channel": "global", "count": 1_234 }));
+    assert_eq!(shown(&gs), ["Seeds are in.", "[chat.room_more]"]);
+    let note = gs.chat.chat_messages.last().and_then(|m| m.origin.voice()).expect("the app's own voice").text().to_string();
+    assert!(note.contains("234"), "{note}");
+}
+
 /// A READ THAT REACHES BACK TO WHAT WAS SHOWN MARKS NOTHING: its oldest line was shown; it is not
 /// full (so it is the whole room); or nothing was shown yet (a room just opened).
 #[test]

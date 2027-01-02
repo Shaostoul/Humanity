@@ -22,7 +22,7 @@ side (net) and the server (relay) compile side by side.
 - **Size:** 33,613 lines in 76 files, 6,451 of them in 25 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `test-support` 6, `native` 1.
 - **May use** (the plan): core. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): relay, net, gui, engine, base, app, big-part. **Used today by:** gui 302, relay 249, net 85, engine 12, base 7, app 3.
+- **May be used by** (the plan): relay, net, gui, engine, base, app, big-part. **Used today by:** gui 303, relay 252, net 86, engine 12, base 7, app 3.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 402 tests, and this runs exactly them, checked against every test's name:
 
@@ -39,18 +39,18 @@ just test-lib --crate humanity-protocol
 | `object::Object` | 27 | relay 15, gui 9, net 3 |
 | `pq_crypto` | 18 | relay 11, gui 4, net 3 |
 | `encoding::from_canonical_bytes` | 17 | relay 13, gui 3, net 1 |
+| `chat_access` | 10 | relay 6, gui 4 |
 | `key_card` | 10 | relay 4, gui 3, net 3 |
 | `org` | 10 | gui 10 |
 | `calendar` | 9 | gui 8, relay 1 |
-| `chat_access` | 9 | relay 5, gui 4 |
 | `chat_access::PostLevel` | 9 | relay 5, gui 4 |
-| `chat_access::ReadLevel` | 9 | gui 5, relay 4 |
+| `did::WhoIs` | 9 | gui 3, net 3, engine 2, relay 1 |
+| `chat_access::ReadLevel` | 8 | gui 4, relay 4 |
 | `pq_crypto::DilithiumKeypair` | 8 | net 6, gui 2 |
 | `server_books` | 8 | gui 7, relay 1 |
 | `chat_access::CHANNEL_LINE_CEILING` | 7 | relay 5, gui 2 |
-| `did::WhoIs` | 7 | engine 2, gui 2, net 2, relay 1 |
 
-And 186 more items, 417 references (`node scripts/crate-cards.js --interface humanity-protocol` lists them all).
+And 187 more items, 420 references (`node scripts/crate-cards.js --interface humanity-protocol` lists them all).
 <!-- end generated -->
 
 ## Rules

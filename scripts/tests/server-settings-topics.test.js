@@ -63,7 +63,9 @@ test('what only an expert needs stands last in its topic, and never alone', () =
 // Seen red 2026-12-25 with the word "flood" in one of Security's sentences.
 test('no two topics of one language have one name, and none is about a machine', () => {
   for (const [code, words] of Object.entries(languages)) {
-    const names = topics.map((t) => word(words, `server_settings.topics.${t.id}.name`));
+    // As it is read: a name nobody has translated yet stands in English.
+    const names = topics.map((t) => [words, languages.en].map((w) => word(w, `server_settings.topics.${t.id}.name`)).find((name) => typeof name === 'string'));
+    assert.ok(names.every(Boolean), `${code}: a topic without a name`);
     assert.strictEqual(new Set(names).size, names.length, `${code}: ${names.join(', ')}`);
   }
   // The operator: "Just gotta make it tech illiterate friendly is the main thing." The technical word is

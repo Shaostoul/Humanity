@@ -960,6 +960,7 @@ fn says(state: &mut EngineState, s: Says) {
                 "too_far" => i18n::t("giving.why_too_far"),
                 "shut" => i18n::t("giving.why_shut"),
                 "too_many" => i18n::t("giving.why_too_many"),
+                "visitor" => i18n::t("giving.why_visitor"),
                 "not_from_you" => &i18n::tf("giving.why_not_from_you", &[("name", &to), ("key", &key_name(state, GameAction::DropThing))]),
                 "hands_full" => i18n::t("giving.why_hands_full"),
                 _ => i18n::t("giving.why_not_kept"),
