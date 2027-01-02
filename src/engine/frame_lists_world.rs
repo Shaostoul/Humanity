@@ -113,6 +113,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         crate::engine::effects_row::push_render_objects(state, &mut f.all_objects, &mut f.transparent_objects);
         // The boards at the gates of the open houses near you.
         crate::engine::home_sign::push_render_objects(state, &mut f.all_objects);
+        // The names over the doors of the shared places.
+        crate::engine::door_signs::push_render_objects(state, &mut f.all_objects);
         // And what stands in the one nearest to you.
         crate::engine::shown_home::push_render_objects(state, &mut f.all_objects, &mut f.transparent_objects);
         // And the benches and the rest along the streets.

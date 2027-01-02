@@ -14199,6 +14199,26 @@ and a wishlist; the description that search engines and shared links show still 
 
 **Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.
 
+## BUG-NEW: most of the ring is one flat green underfoot
+
+**Status:** fixed 2027-01-01 (branch claude/bare-places).
+
+**Symptom:** in the second town, in the pasture, on the rows behind the glass front and between the homes nobody can have yet, the ground near you is one flat colour: no grass, no paths, no beds, however long you wait.
+
+**Cause:** a garden's ground and its grass are laid for the two dozen homes that stand as themselves, and for no others. The picture of every other home shows from 15 m off, so nearer than that only the ring's own floor is there. The free rows behind the glass front hold no home, so no plot is made of them at all.
+
+**Fix:** the ground of every cell within 92 m of you that does not stand is laid with the gardens' (crates/humanity-ship/src/near_ground.rs), and again each dozen metres you walk. `near_ground_covers_every_cell_nothing_stands_on` holds it.
+
+## BUG-NEW-2: the medbay, the barracks and the shops' counters are grey boxes
+
+**Status:** fixed 2027-01-01 (branch claude/bare-places).
+
+**Symptom:** for who has not downloaded the Medical Bay pack, the medbay's beds, cabinets, screens and stools are plain boxes; the barracks' ten bunks, the counters of the shops and the looms are boxes for everybody.
+
+**Cause:** the first four rows of data/machines/catalog.ron named the download's models and nothing else; the other three had none.
+
+**Fix:** seven models of our own in the app. The download's stand in their place once it is installed (`MachineDef::finer_model`, src/engine/machine_models.rs `take_finer`).
+
 ## BUG-967: A visitor in the shared world was offered a home, and told "You knocked." (fixed 2027-01-01)
 
 **Seen:** in the first look at the newest game as a visitor beside a verified person. The map in the square said "Hold F at a free one to live there", though homes

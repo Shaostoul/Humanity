@@ -16,6 +16,7 @@ use crate::assets::{AssetManager, GltfCpuMesh};
 use crate::engine::state::EngineState;
 use crate::renderer::mesh::Mesh;
 use crate::renderer::model_materials::{model_look, ModelLook};
+use humanity_ship::machines::PlacedMachine;
 
 /// One model file: its mesh as authored, and its materials, solid ones first, each with the run of
 /// the mesh's index list it covers.
@@ -30,6 +31,19 @@ pub(crate) struct ReadPart {
     pub indices: Range<usize>,
     pub look: Option<ModelLook>,
     pub clear: bool,
+}
+
+/// Each of `placements` whose row names a finer model that is on this computer draws that one (`MachineDef::finer_model`, out of a
+/// download of data/models/packs.ron). `types`: each one's row, by its id.
+pub(crate) fn take_finer(state: &EngineState, types: &HashMap<String, String>, placements: &mut [PlacedMachine]) {
+    let Some(rows) = state.gui_state.homes.home_machines.as_ref().map(|h| &h.catalog) else { return };
+    for p in placements {
+        let Some(row) = types.get(&p.id).and_then(|ty| rows.get(ty)) else { continue };
+        if let Some(m) = row.finer_model.as_ref().filter(|m| state.asset_manager.resolve_model_path(m).is_file()) {
+            p.model = Some(m.clone());
+            p.model_yaw = row.finer_yaw;
+        }
+    }
 }
 
 /// What a model's `part`th material is kept under (`EngineState::machine_model_materials`): the
