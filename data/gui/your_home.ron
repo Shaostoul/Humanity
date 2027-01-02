@@ -47,9 +47,6 @@
 (
     widgets: [
         (id: "where", show: true, icon: ""),
-        (id: "show", show: true, icon: ""),
-        (id: "house", show: true, icon: ""),
-        (id: "household", show: true, icon: ""),
         (id: "status", show: true, icon: ""),
         (id: "needs", show: true, icon: "✋"),
         (id: "crops", show: true, icon: "🌱"),
@@ -61,6 +58,9 @@
         (id: "machines", show: true, icon: "⚙️"),
         (id: "drone", show: true, icon: "⛏️"),
         (id: "loops", show: true, icon: "🔁"),
+        (id: "show", show: true, icon: ""),
+        (id: "house", show: true, icon: ""),
+        (id: "household", show: true, icon: ""),
         (id: "things", show: true, icon: "🧺"),
     ],
     things: ["storage", "garden", "mining", "vehicles"],

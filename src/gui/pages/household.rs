@@ -210,6 +210,9 @@ fn say(ui: &mut egui::Ui, theme: &Theme, text: &str, color: Color32) {
 /// The card's body: the intro, then "Your plot" and "Homes you may walk into".
 fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, lengths: &Lengths) {
     widgets::body_hint(ui, theme, t("household.intro"));
+    if widgets::cards::fold(ui, theme, "household_about", t("household.about"), "household.about_hint") {
+        widgets::body_hint(ui, theme, t("household.about_more"));
+    }
     ui.add_space(theme.spacing_xs);
     if state.identity.identity_keys.is_none() || state.profile.profile_public_key.is_empty() {
         say(ui, theme, t("household.locked"), theme.text_secondary());

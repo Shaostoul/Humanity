@@ -17435,6 +17435,9 @@ window.HOS_I18N_EN = {
     "who_network_note": "Anyone on the same network can connect. The first time, Windows may ask whether to let HumanityOS through its firewall: allow it on private networks, or other devices will not get in."
   },
   "household": {
+    "about": "How permits work",
+    "about_hint": "Opens what else a permit can allow, where it is kept and how to end it.",
+    "about_more": "If you allow it, your friend can also build there, or live there with you. Permits are kept on your devices; the server checks each one when it is used. You can take a permit back at any time.",
     "act_locked": "Unlock your identity to give or take back household permits.",
     "bad": "It does not check out. Ask {{name}} for a new one.",
     "bad_length": "A household permit lasts 1 to 90 days.",
@@ -17469,7 +17472,7 @@ window.HOS_I18N_EN = {
     "held_ran_out": "Ran out on {{date}}. Ask {{name}} for a new one.",
     "holds_none": "{{name}} holds no permit from you to take back.",
     "inside_title": "In your home now",
-    "intro": "A household permit lets a friend walk into your home on this server until the date you choose, and build there or live there with you if you allow it. Permits are kept on your devices; the server checks each one when it is used. You can take a permit back at any time.",
+    "intro": "A household permit lets a friend walk into your home on this server until the date you choose.",
     "joining": "Joining this server's shared world...",
     "locked": "Unlock your identity to see your household permits.",
     "may_build": "Walk in and build",

@@ -356,7 +356,8 @@ fn the_household_card_in_words() {
     let date = hh::date_words;
     let out = body_frame(&ctx, &theme, &mut gs);
     let want: Vec<String> = [
-        "A household permit lets a friend walk into your home on this server until the date you choose, and build there or live there with you if you allow it. Permits are kept on your devices; the server checks each one when it is used. You can take a permit back at any time.".to_string(),
+        "A household permit lets a friend walk into your home on this server until the date you choose.".to_string(),
+        "How permits work".into(),
         "Your plot".into(),
         "Your plot on this server: 1 Street 16.".into(),
         format!("Can walk into your home until {} (29 days left).", date(bo)),

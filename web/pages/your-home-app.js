@@ -24,6 +24,7 @@
   function sectionsOf(id, lay) {
     if (id === 'status') return ['home'];
     if (id === 'things') return lay.things;
+    // The rest need a home of your own in the game: its map, a copy to show, its looks, who may come in.
     return [];
   }
 
