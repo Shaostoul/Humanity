@@ -986,6 +986,16 @@ measured.
   take; showcase `{"still_faces":"0"}` draws everything for every picture again, as does "turn off all reuse".
 - **The network carries nothing of it.** Budget on Full: under 1 ms for `gpu.shadow_local` and `gpu.shadow_still` together in the halls and on the square.
 
+### Built: under the deck no lamp from over it counts (2027-01-01)
+
+Measured in the town's goods store, 18 m under the gardens (RTX 4070, highest graphics, build c7fdf26758): 35 lamp faces in every picture, 47.9 million triangles in
+them, `gpu.shadow_local` 5.9 ms. 15 million were one garden's leaves, drawn into 22 faces of lamps that stand in that garden, and leaves sway, so rung 2d could not
+have kept them. Now the lamps over the deck are left out of the frame's lights while the eye is in the halls, the pods or the tram, and the shadow atlas is given
+only what stands down there (`src/engine/closed_rooms.rs` `lamps_that_arrive`, `reached_of`), by the rule the scene itself has gone by since 2026-12-23. The ones
+left are the hall's own, which face down and have one face each. Showcase `{"closed_rooms":"0"}` is its red twin. What is left of the cost: not yet measured.
+
+**Still dear:** a garden's leaves by night, seen from that garden: they count as moving in every face. A leaf that sways by less than a texel of the face could stand still in it.
+
 ### Built: by day a lamp's shadows end where nobody sees them (2027-01-01, before rung 2d)
 
 **What was wrong.** A lamp's sharp shadows went to where it still gives 2 lux, by day as by night. An eye closed for noon sees nothing of 2 lux, and yet

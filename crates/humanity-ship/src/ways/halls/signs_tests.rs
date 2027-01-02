@@ -71,6 +71,19 @@ fn halls_a_lane_s_door_says_how_high_and_how_heavy() {
     assert!(with.iter().all(|n| *n > 10), "{with:?} lanes looked at");
 }
 
+/// WHAT A LIMIT SAYS STANDS INSIDE ITS RED RING, every corner of it: seen in the game on 1 Jan 2027, "8.5 m" and "185 t" ran over it.
+#[test]
+fn signs_a_limit_is_written_inside_its_ring() {
+    let (_, _, signs, _) = aboard();
+    for says in ["8.5 m", "12.5 m", "185 t", "24 t", "3 t"] {
+        let (tall, long) = (signs.tall_in_the_ring(says), signs.long(says));
+        assert!(long > 0.9, "{says}: {long}");
+        let corner = (0.5 * tall).hypot(0.5 * tall * long);
+        assert!(corner < RING - signs.stroke * 0.5, "{says}, {tall} tall, reaches {corner}");
+        assert!(tall > 0.14, "{says} is only {tall} tall");
+    }
+}
+
 /// A number on a wall is read from left to right by who looks at it, and a board's face is toward who comes.
 #[test]
 fn halls_a_sign_is_read_from_its_front() {

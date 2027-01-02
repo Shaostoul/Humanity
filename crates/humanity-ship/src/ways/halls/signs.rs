@@ -21,6 +21,8 @@ const PROUD_M: f32 = 0.008;
 const THICK_M: f32 = 0.05;
 /// How thick a plate is that says how high and how heavy.
 const PLATE_M: f32 = 0.012;
+/// The red ring on it, from its middle to the middle of the stroke, as a share of the plate.
+const RING: f32 = 0.42;
 /// How far over a door its picture hangs: over the lamp there.
 const OVER_DOOR_M: f32 = 1.0;
 
@@ -241,7 +243,7 @@ impl Signs {
     /// How high and how heavy, side by side with their middle at `at` on a wall that faces `normal`.
     fn limits_at(&self, b: &mut Builder, clear_m: f64, most_t: Option<f64>, at: Vec3, normal: Vec3, size: f32) {
         let (l, right) = (&self.limits, Vec3::Y.cross(normal));
-        let ring = [Stroke::Round((0.5, 0.5), (0.42, 0.42), (0.0, 1.0))];
+        let ring = [Stroke::Round((0.5, 0.5), (RING, RING), (0.0, 1.0))];
         for (side, says) in [(-0.625, Some(format!("{clear_m:.1} m"))), (0.625, most_t.map(|t| format!("{t:.0} t")))] {
             let Some(says) = says else { continue };
             let middle = at + right * (side * size);
@@ -250,18 +252,30 @@ impl Signs {
             slab(b, &l.face, back.min(back + normal * PLATE_M), front.max(front + normal * PLATE_M));
             let face = middle + normal * (PLATE_M + PROUD_M);
             self.picture(b, &l.ring, &ring, face - right * (size * 0.5) - Vec3::Y * (size * 0.5), normal, size);
-            let tall = size * 0.27;
+            let tall = size * self.tall_in_the_ring(&says);
             self.write(b, &l.ink, &says, face - Vec3::Y * (tall * 0.47), normal, tall);
         }
+    }
+
+    /// How tall `text` is written in the ring round it, as a share of the plate: as long as it goes across without touching the ring.
+    fn tall_in_the_ring(&self, text: &str) -> f32 {
+        let within = 2.0 * (RING - self.stroke * 0.5) * 0.92;
+        // The corners of what is written lie on that circle.
+        (within / (1.0 + self.long(text).powi(2)).sqrt()).min(0.34)
+    }
+
+    /// How long `text` is, as a share of how tall.
+    fn long(&self, text: &str) -> f32 {
+        let Some(d) = &self.digits else { return 0.0 };
+        text.chars().filter_map(|c| d.letters.get(&c)).map(|l| l.0 + d.apart).sum::<f32>() - d.apart
     }
 
     /// `text` with its middle at `at`, its foot there, facing `normal`.
     fn write(&self, b: &mut Builder, ink: &str, text: &str, at: Vec3, normal: Vec3, tall: f32) {
         let Some(d) = &self.digits else { return };
         let letters: Vec<&Letter> = text.chars().filter_map(|c| d.letters.get(&c)).collect();
-        let long: f32 = letters.iter().map(|l| l.0 + d.apart).sum::<f32>() - d.apart;
         let right = Vec3::Y.cross(normal);
-        let mut from = at - right * (long * 0.5 * tall);
+        let mut from = at - right * (self.long(text) * 0.5 * tall);
         for l in letters {
             paint(b, ink, &d.letter_mesh(l), from, normal, tall);
             from += right * ((l.0 + d.apart) * tall);
