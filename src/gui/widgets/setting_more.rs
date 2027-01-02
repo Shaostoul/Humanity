@@ -15,7 +15,7 @@ use crate::gui::HintDisplay;
 const SIZE: f32 = 18.0;
 
 /// What a row leaves free at its end for the ?, where its control would else reach the edge (a phone).
-pub(super) fn room(ui: &Ui) -> f32 {
+pub(crate) fn room(ui: &Ui) -> f32 {
     if super::hint::mode(ui.ctx()) == HintDisplay::Asked {
         SIZE + ui.spacing().item_spacing.x
     } else {

@@ -407,6 +407,11 @@ pub struct SettingsState {
     pub cloud_quality: String,
     /// Everything at its best (2026-12-23, gui/graphics_presets.rs): the graphics choice that stays chosen.
     pub best: crate::gui::graphics_presets::Kept,
+    /// The person's own mix, put by while a ready-made choice is on.
+    pub graphics_own: serde_json::Map<String, serde_json::Value>,
+    /// The folded groups standing open (widgets/fold.rs), by their ids, and which everyday setting the live picture is of.
+    pub folds: std::collections::BTreeSet<&'static str>,
+    pub looked_at: &'static str,
     /// What a page shows of a setting before it is chosen (gui/widgets/setting_preview.rs). Never saved.
     pub preview: crate::gui::widgets::setting_preview::Previews,
     /// Download new packs as they come (2026-12-23, src/gui/new_packs.rs): off until the person turns it on.
@@ -689,6 +694,9 @@ impl Default for SettingsState {
             far_tree_sheet: false,
             cloud_quality: "high".to_string(),
             best: Default::default(),
+            graphics_own: Default::default(),
+            folds: Default::default(),
+            looked_at: "",
             preview: Default::default(),
             new_packs: Default::default(),
             lights_tiled: false,

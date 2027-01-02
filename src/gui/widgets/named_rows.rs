@@ -11,6 +11,8 @@ use crate::gui::theme::Theme;
 #[derive(Debug, Clone, PartialEq)]
 pub struct NamedRow {
     pub name: String,
+    /// The group it stands in ([`super::fold`]), empty for none.
+    pub fold: &'static str,
     pub rect: Rect,
 }
 
@@ -46,7 +48,7 @@ pub fn heading(ui: &mut Ui, theme: &Theme, name: &str) -> Response {
 /// Something with no row of its own (a round button and its words) says where it stands, so that the ? of its words
 /// ([`super::setting_more`]) stands beside it. It is not found by its name.
 pub fn beside(ui: &Ui, name: &str, rect: Rect) {
-    ui.data_mut(|d| d.insert_temp(last_id(), Some((ui.ctx().cumulative_pass_nr(), NamedRow { name: name.to_string(), rect }))));
+    ui.data_mut(|d| d.insert_temp(last_id(), Some((ui.ctx().cumulative_pass_nr(), NamedRow { name: name.to_string(), fold: super::fold::now(ui), rect }))));
 }
 
 fn last_id() -> Id {
@@ -63,9 +65,10 @@ pub(super) fn take_last(ui: &Ui) -> Option<NamedRow> {
 pub(super) fn note(ui: &Ui, name: &str, rect: Rect) {
     super::finder::note(ui, name, rect);
     beside(ui, name, rect);
+    let fold = super::fold::now(ui);
     ui.data_mut(|d| {
         if let Some(rows) = d.get_temp_mut_or_default::<Heard>(id()) {
-            rows.push(NamedRow { name: name.to_string(), rect });
+            rows.push(NamedRow { name: name.to_string(), fold, rect });
         }
     });
 }

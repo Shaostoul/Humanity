@@ -94,6 +94,10 @@ pub mod find;
 /// Which sections stand under which picture, and the pictures Settings opens on (2027-01-01).
 pub(crate) mod groups;
 mod front;
+/// Settings > Graphics: its one choice, its everyday settings, and a setting of a few levels on one line.
+mod choice;
+mod everyday;
+pub(crate) mod levels;
 
 // Full-PQ: the web "import ECDH key" flow is gone. DMs are pure Kyber768
 // derived from the BIP39 seed — identical on web and native with no manual
@@ -302,11 +306,13 @@ fn hear_all(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState) {
     let away = egui::Rect::from_min_size(egui::pos2(0.0, -200_000.0), Vec2::new(ui.available_width(), 100_000.0));
     let mut unseen = ui.new_child(egui::UiBuilder::new().id_salt("settings_unseen").max_rect(away).invisible());
     widgets::named_rows::listen(ui.ctx());
+    widgets::fold::open_all(ui.ctx(), true);
     let mut rows = Vec::new();
     for (_, cat) in SECTIONS {
         draw_section(&mut unseen, theme, state, *cat);
         rows.extend(widgets::named_rows::take(ui.ctx()).into_iter().map(|r| (*cat, r)));
     }
+    widgets::fold::open_all(ui.ctx(), false);
     widgets::named_rows::stop(ui.ctx());
     if state.prefs.settings.find.rows.len() != rows.len() {
         // What is found is read from here in the next frame.

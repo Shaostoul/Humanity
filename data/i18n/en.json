@@ -4259,6 +4259,7 @@
         "window": "full screen, windowed, borderless, maximized"
       }
     },
+    "fold_hint": "Opens this group of settings, or folds it away again.",
     "font_size": "Size of everything",
     "font_size_desc": "How big everything in the app is drawn: the words, buttons and menus together, from 100% to 200%. Bigger is easier to read and fits less on the screen. Ctrl with + or - changes it anywhere in the app, and Ctrl with 0 puts it back to 100%. The size of each kind of text on its own is on the Theme page, under Text.",
     "time": {
@@ -25608,12 +25609,6 @@
     "night_sight_hint": "By starlight your eyes see hardly any colour: red things turn nearly black and everything looks a little blue. On: the picture does the same wherever it is that dark, and a lit window keeps its colours. Off: every colour stays, however dark the place is.",
     "screens_light": "Screens light the room",
     "screens_light_hint": "Wall screens, televisions and control panels throw the colours of what they show on the floor, the walls and whoever is near, as they do in a dark room at home. Off: a screen shows its picture and lights nothing.",
-    "section_general": "General",
-    "section_planets": "Planets seen from space",
-    "section_planets_note": "Shapes how worlds look from orbit; does nothing while you are on the ground.",
-    "section_planets_hint": "Planets in the sky subdivide as they grow on screen: one more detail level each time a planet's size on screen doubles past the pixel threshold below. Changes apply live.",
-    "section_ground": "Ground detail (on a planet)",
-    "section_ground_note": "Drives the terrain while you are on or near a surface.",
     "render_scale": "Render scale",
     "render_scale_blurry": "Only {{lines}} lines are drawn at this level and window size, which looks blurry. A higher level or a larger window helps.",
     "render_scale_choice": {
@@ -25625,12 +25620,6 @@
     "render_scale_choice_hint": "Draw the world at this size.",
     "render_scale_hint": "Draws the world smaller than your window and builds it up to its size over the next frames. It saves graphics time and costs some sharpness, most of all on thin things while you move. Native draws every pixel. Menus and text are always drawn at full size.",
     "render_scale_says": "Draws {{drawn}}, shown at {{shown}}.",
-    "section_distances": "Detail distances by item type",
-    "section_distances_hint": "How far each kind of thing keeps its detail. Planet terrain has its own controls above; more kinds appear here as their detail stages ship.",
-    "section_distances_entry_hint": "Each distance below is a slider and a number box: drag the slider for the everyday range, or click the number and type to go past it, up to the engine's own limit.",
-    "section_light": "Light and sky",
-    "section_experimental": "Experimental",
-    "section_labels": "Machine labels and Home view",
     "new_packs": "Download new packs as they come",
     "new_packs_hint": "What we publish for the app comes to this computer by itself: sharper clothes and furniture, recorded instruments for the music, the stars and the Milky Way, the maps. They come one at a time, the smallest first. Each is checked before it is used, and goes on where it stopped after a break. It never uses a connection that the system calls paid by the amount, always leaves room on your disk, and never fetches programs or AI models. What you remove stays away until you download it yourself. What is drawn stays your choice; with Everything at its best it is the highest there is.",
     "not_connected": "NOT CONNECTED YET: {{names}}. These save and reload correctly and the cost estimates below are real, but the renderer does not read them yet, so moving them will not change what you see.",
@@ -25660,6 +25649,20 @@
       "fps_background": "It only matters while the game is behind other windows: the lower the cap, the more of your graphics card and processor go to what you switched to.",
       "shader_number": "Nothing measurable: it changes a number the shading already uses, with no extra pass.",
       "live_weather": "It downloads NASA's cloud map once a day, about 0.4 MB (never more than 16 MB), and keeps the last one for offline play."
+    },
+    "overall": {
+      "balanced": "Balanced",
+      "best": "Beautiful",
+      "own": "My own",
+      "smooth": "Smooth"
+    },
+    "overall_says": {
+      "balanced": "What the game comes with: good looks at a good speed.",
+      "best": "Everything at its best, and it stays that way.",
+      "own": "Your own mix, just as you set it.",
+      "own_kept": "Back to your own mix. It was kept for you.",
+      "own_none": "Change any setting below, and this one lights up.",
+      "smooth": "Moves best. Good for an older computer."
     },
     "pass": {
       "scene": "the scene pass (the home, objects, people and plants)",
@@ -26086,7 +26089,6 @@
     "planet_surface_detail_hint": "Up close, oceans get moving waves and sun sparkle, and land keeps showing finer texture as you descend. The view from orbit looks the same either way.",
     "water_clarity": "Underwater clarity",
     "water_clarity_hint": "How far you can see underwater. 0 is physical: real seawater swallows red within a few metres, then green, so the world goes blue and then black as you descend. 1 keeps the old unlimited view, far better for finding places like Challenger Deep.",
-    "sky_lines": "Sky and map lines",
     "sky_lines_hint": "The line overlays in the night sky. Their colours are on the Theme page, under Colors (Sky: orbit lines, Sky: constellation lines). Ships' orbits, collision warnings and chosen-object modes arrive as those systems come online.",
     "sky_orbit_mode": "Orbit rings",
     "sky_orbit_mode_choice": {
@@ -26167,6 +26169,9 @@
     "star_catalog_download_hint": "The larger catalogues are downloads, made only when you press their button. Extended is 36 MB and takes about 29 MB of video memory; Ultra is 241 MB and takes about 286 MB (worked out: 12 bytes a star in video memory).",
     "star_catalog_progress": "{{tier}}: {{status}} ({{done}} of {{total}} MB)",
     "star_catalog_footer": "Catalogue changes apply the next time you enter the world.",
+    "every_setting": "All the other graphics settings",
+    "everyday": "The settings people change most",
+    "everyday_now": "Now: {{level}}",
     "eyes_adapt_colour": "Eyes get used to a light's colour",
     "eyes_adapt_colour_hint": "Under a warm lamp paper soon looks nearly white, and so do walls and faces: your eyes turn down the colour the lamp has too much of. On: the picture does the same, most of it at once and the rest within a minute, so a lamp-lit street is warm and not orange. Off: every light keeps its full colour, as in a photograph taken with a camera set for daylight.",
     "eyes_adapt_gradually": "Eyes get used to the light gradually",
@@ -26182,6 +26187,30 @@
     "machine_label_dot": "Dot",
     "machine_label_name": "Name",
     "machine_label_card": "Info card",
+    "group": {
+      "building": "For building and testing",
+      "ground": "Ground, planets and the ship",
+      "light": "Light and shadows",
+      "people": "People and effects",
+      "picture": "The picture",
+      "plants": "Plants and grass",
+      "sky": "The sky and its stars",
+      "things": "Surfaces and things",
+      "water": "Water, clouds and weather",
+      "window": "The window and its frames"
+    },
+    "group_says": {
+      "building": "Ready-made settings for measuring, labels, looking into the ship",
+      "ground": "How finely the ship, the ground and the planets are drawn",
+      "light": "Sunlight, lamps, reflections, mirrors, light in the air",
+      "people": "Townspeople, hair, skin, fire and smoke",
+      "picture": "Sharpness, glow, looks, blur, photo mode, where pictures go",
+      "plants": "Trees, grass, leaves and far gardens",
+      "sky": "Orbits, constellations, the Milky Way, star lists to download",
+      "things": "Wear and stains, furniture, clothes, packs to download",
+      "water": "Waves, how clear the water is, clouds, lightning",
+      "window": "Full screen, frames a second, field of view, HDR"
+    },
     "hdr_display": "HDR display",
     "hdr_display_hint": "Uses all the brightness your display has: the Sun, lamps and their shine on things are truly bright, while the rest of the picture and the menus stay as they are. It needs a display with [[HDR]], with HDR turned on in Windows' display settings. On any other display it changes nothing and costs nothing.",
     "hdr_display_no_room": "Your display is in HDR, but its brightest is hardly above its white, so you see the ordinary picture. Lowering \"SDR content brightness\" in Windows' HDR settings makes room.",
@@ -26194,7 +26223,6 @@
     "hdr_peak_nits_hint": "In nits, a measure of brightness. Look for \"peak brightness\" in your display's data sheet. Too high, and the Sun and lamps turn into flat white patches.",
     "hdr_white_nits": "White, for the menus and paper (nits)",
     "hdr_white_nits_hint": "How bright an ordinary white is. 200 suits most rooms, more a sunny one.",
-    "home": "Home",
     "ship_detail": "How far ship detail is drawn",
     "ship_detail_hint": "Inside the big ship, the homes along the streets and their trees are built in 3D out to a distance. Past it, a home is a flat picture of itself on the ground. Higher: more of the town stands up as you look down a street. Lower: faster, with the flat pictures starting nearer to you. At 0, every home past the ones next to yours is flat.",
     "ship_detail_now": "Now: homes with windows and doors to {{windows}} m, plainer homes to {{homes}} m, trees to {{trees}} m.",
@@ -26236,7 +26264,6 @@
     "local_shadows_level_hint": "Choose this level of room light shadows. The line beside it says how many lights cast shadows at it, how sharp they are and how much video memory it takes.",
     "local_shadows_code_out": "Off costs nothing in the scene pass: the shading has been rebuilt without the shadow lookups.",
     "local_shadows_code_building": "Rebuilding the shading for this choice in the background, a second or two. Until it is done the shading still carries the shadow lookups, which slow the scene pass a little even with shadows Off.",
-    "section_image": "Image",
     "anti_aliasing": "Anti-aliasing",
     "anti_aliasing_hint": "Smooths the stair-steps on edges ([[anti-aliasing|anti_aliasing]]). Temporal also steadies thin things that shimmer (hair, grass, leaves, far railings) by blending each frame with the last few, which softens the picture slightly. Edges only works on each frame by itself, so it stays crisp and nothing trails, but thin things still shimmer. Off smooths nothing.",
     "anti_aliasing_choice_hint": "Choose how the picture's edges are smoothed.",

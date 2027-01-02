@@ -17,6 +17,7 @@ use egui::{Color32, RichText};
 use humanity_core::i18n::{t, t_dyn, t_marked_dyn, tf};
 
 use super::graphics::graphics_hint;
+use super::levels::{self, Level};
 use crate::gui::furniture_detail as fd;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Button, Hint};
@@ -38,43 +39,37 @@ fn warn(ui: &mut egui::Ui, color: Color32, theme: &Theme, text: impl Into<String
 }
 
 /// The subsection, drawn inside Settings > Graphics.
-pub(crate) fn draw_furniture(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay, accent: Color32) {
-    widgets::subsection_header(ui, theme, accent, t("furniture_detail.title"), "");
+pub(crate) fn draw_furniture(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
     draw_detail(ui, theme, state, hint);
     ui.add_space(theme.spacing_md);
     draw_packs(ui, theme, hint, &mut crate::model_packs::ui::shared());
 }
 
 fn draw_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
-    // A grid, so the memory figures line up for comparing.
-    crate::gui::widgets::fitted_grid("furniture_detail_levels", 3, ui).show(ui, |ui| {
-        for level in fd::levels() {
-            let sel = fd::level(&state.prefs.settings.furniture_detail).id == level.id;
-            if ui.selectable_label(sel, RichText::new(t_dyn(&level.words)).size(theme.font_size_small)).hint("furniture_detail.level_hint").clicked() && !sel {
-                state.prefs.settings.furniture_detail = level.id.clone();
-                state.prefs.settings_dirty = true;
-            }
-            muted(ui, theme, t_dyn(&level.note));
-            let memory = fd::level_memory_words(&level.id).map(|m| tf("furniture_detail.memory", &[("memory", &m)])).unwrap_or_default();
-            muted(ui, theme, memory);
-            ui.end_row();
+    let memory = |id: &str| fd::level_memory_words(id).map(|m| tf("furniture_detail.memory", &[("memory", &m)])).unwrap_or_default();
+    let says = |l: &fd::DetailLevel| humanity_core::i18n::sentences(&[t_dyn(&l.note), &memory(&l.id)]);
+    let all: Vec<Level> = fd::levels().iter().map(|l| Level::new(&l.id, t_dyn(&l.words), says(l))).collect();
+    let chosen = state.prefs.settings.furniture_detail.clone();
+    let now = fd::level(&chosen);
+    let (line, warning) = fd::hardware_notice(&chosen);
+    let more = |ui: &mut egui::Ui| {
+        if fd::measured_full_bytes().is_none() {
+            muted(ui, theme, t("furniture_detail.memory_unmeasured"));
         }
-    });
-    graphics_hint(ui, theme, hint, "furniture_detail");
-    if fd::measured_full_bytes().is_none() {
-        muted(ui, theme, t("furniture_detail.memory_unmeasured"));
+        if now.texture_divisor.is_none() {
+            let level = match fd::texture_divisor(&chosen, crate::renderer::bounced_light_detail::adapter_memory()) {
+                2 => t("furniture_detail.level.simple"),
+                0 => t("furniture_detail.level.boxes"),
+                _ => t("furniture_detail.level.full"),
+            };
+            muted(ui, theme, tf("furniture_detail.auto_now", &[("level", &level)]));
+        }
+        muted(ui, theme, line);
+    };
+    if let Some(v) = levels::row(ui, theme, hint, "furniture_detail", t("furniture_detail.title"), "furniture_detail.level_hint", &all, &now.id, more) {
+        state.prefs.settings.furniture_detail = v;
+        state.prefs.settings_dirty = true;
     }
-    let card = crate::renderer::bounced_light_detail::adapter_memory();
-    if fd::level(&state.prefs.settings.furniture_detail).texture_divisor.is_none() {
-        let now = match fd::texture_divisor(&state.prefs.settings.furniture_detail, card) {
-            2 => t("furniture_detail.level.simple"),
-            0 => t("furniture_detail.level.boxes"),
-            _ => t("furniture_detail.level.full"),
-        };
-        muted(ui, theme, tf("furniture_detail.auto_now", &[("level", &now)]));
-    }
-    let (line, warning) = fd::hardware_notice(&state.prefs.settings.furniture_detail);
-    muted(ui, theme, line);
     if let Some(w) = warning {
         warn(ui, theme.warning(), theme, w);
     }

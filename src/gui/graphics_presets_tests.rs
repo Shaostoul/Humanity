@@ -199,3 +199,44 @@ fn the_shipped_choice_is_taken_as_it_is_written() {
         assert!(!["blur", "depth_of_field", "dof"].iter().any(|w| k.contains(w)), "{k} is left to the person");
     }
 }
+
+/// THE CHOICES AT THE TOP OF GRAPHICS: a new install stands at Balanced (what the app comes with); Smooth is known for
+/// Smooth after it was pressed, and after a save and a start; one setting changed makes it a mix of one's own.
+#[test]
+fn a_choice_is_known_by_its_settings() {
+    let all = all();
+    let named = |state: &GuiState| chosen(state, &all).map(|i| choices(&all)[i].id.clone());
+    let pick = |id: &str| choices(&all).into_iter().find(|p| p.id == id).unwrap_or_else(|| panic!("{FILE} has {id}")).clone();
+    let mut state = started(&json!({}));
+    assert_eq!(named(&state).as_deref(), Some("balanced"), "a new install");
+    choose(&mut state, &pick("smooth"));
+    assert_eq!(named(&state).as_deref(), Some("smooth"));
+    let again = saved(&mut state);
+    assert_eq!(named(&started(&again)).as_deref(), Some("smooth"), "after a start");
+    assert!(state.prefs.settings.graphics_own.is_empty(), "nobody's own mix was lost, so none is kept");
+    state.prefs.settings.grass_density = 2.0;
+    assert_eq!(named(&state), None, "a mix of one's own");
+    choose(&mut state, &pick("best"));
+    assert_eq!(named(&state).as_deref(), Some("best"));
+}
+
+/// NOBODY'S OWN MIX IS LOST by a look at another choice: it is put by, through a save and a start too, and My own brings
+/// every value back.
+#[test]
+fn ones_own_mix_comes_back() {
+    let all = all();
+    let pick = |id: &str| choices(&all).into_iter().find(|p| p.id == id).unwrap().clone();
+    let mut state = started(&json!({ "grass_density": 1.7, "local_shadows": "simplified", "water_clarity": 0.9 }));
+    for first in ["smooth", "best"] {
+        choose(&mut state, &pick(first));
+        choose(&mut state, &pick("balanced"));
+        assert_eq!(chosen(&state, &all).map(|i| choices(&all)[i].id.as_str()), Some("balanced"));
+        let after_a_start = saved(&mut state);
+        state = started(&after_a_start);
+        assert!(choose_own(&mut state), "there is a mix to go back to, by way of {first}");
+        let s = &state.prefs.settings;
+        assert!((s.grass_density - 1.7).abs() < 1e-4 && s.local_shadows == "simplified" && (s.water_clarity - 0.9).abs() < 1e-4, "by way of {first}");
+        assert!(s.graphics_own.is_empty(), "from here on the settings are it");
+    }
+    assert!(!choose_own(&mut started(&json!({}))), "a new install has none");
+}

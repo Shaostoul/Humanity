@@ -1153,6 +1153,10 @@ pub struct AppConfig {
     pub graphics_best: bool,
     #[serde(default)]
     pub graphics_held: Vec<String>,
+    /// The person's own mix of graphics settings, put by while one of the ready-made choices is on
+    /// (2027-01-01, gui/graphics_presets.rs `choose`).
+    #[serde(default)]
+    pub graphics_own: serde_json::Map<String, serde_json::Value>,
     /// Download new packs as they come (2026-12-23, src/gui/new_packs.rs), and what the person removed, which
     /// stays away until they download it themselves.
     #[serde(default)]
@@ -2113,6 +2117,7 @@ impl AppConfig {
             cloud_quality: state.prefs.settings.cloud_quality.clone(),
             graphics_best: state.prefs.settings.best.on,
             graphics_held: state.prefs.settings.best.held.iter().cloned().collect(),
+            graphics_own: state.prefs.settings.graphics_own.clone(),
             best_laid: state.prefs.settings.best.clone(),
             new_packs: state.prefs.settings.new_packs.on,
             new_packs_left_out: state.prefs.settings.new_packs.left_out.iter().cloned().collect(),
@@ -2218,6 +2223,7 @@ impl AppConfig {
         let (kept, over) = crate::gui::graphics_presets::over(self);
         over.as_ref().unwrap_or(self).put_settings(state);
         state.prefs.settings.best = kept;
+        state.prefs.settings.graphics_own = self.graphics_own.clone();
         crate::gui::graphics_presets::read_back(state);
     }
 
@@ -2950,6 +2956,16 @@ pub fn take_settings(state: &mut crate::gui::GuiState, patch: &serde_json::Value
 #[cfg(feature = "native")]
 pub fn settings_now(state: &crate::gui::GuiState) -> Option<serde_json::Value> {
     serde_json::to_value(AppConfig::from_gui_state(state)).ok()
+}
+
+/// The same with what everything at its best laid over them taken out again: the person's own settings.
+#[cfg(feature = "native")]
+pub fn settings_own(state: &crate::gui::GuiState) -> Option<serde_json::Value> {
+    let cfg = AppConfig::from_gui_state(state);
+    let now = serde_json::to_value(&cfg).ok()?;
+    let mut own = now.clone();
+    cfg.best_laid.take_out(&now, &mut own);
+    Some(own)
 }
 
 /// Put `patch` over a running program's settings, as its start puts them. False: it does not read as

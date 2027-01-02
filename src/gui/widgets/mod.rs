@@ -95,6 +95,7 @@ pub mod contents_list;
 /// A switch that says in words what it does now.
 pub mod said_switch;
 pub mod setting_more;
+pub mod fold;
 /// A row that says how something stands, with the one button that goes there.
 pub mod said_row;
 /// A press that asks first, and says what is lost.

@@ -2985,15 +2985,20 @@ fn snapshot_server_settings_channels_small() {
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_graphics_settings() {
-    // Tall canvas (v0.1117): Graphics gained pronounced subsections (General /
-    // Planets seen from space / Ground detail / Detail distances / Light and
-    // sky / Experimental / Machine labels and Home view), and a 900 px crop
-    // showed only the first two. Render the whole section so the subsection
-    // ladder is reviewable in one image. Taller since 2026-11-10: every control has its cost line
-    // under its description (docs/design/graphics-settings.md); a snapshot has drawn no world frame,
-    // so the measured lines say they are measured in the world.
-    render_page_png("graphics_settings", 960, 6400, |ctx, theme, state| {
-        settings_panel(ctx, theme, state, crate::gui::pages::settings::graphics::draw_graphics_content);
+    // Settings > Graphics as it opens (2027-01-01): the choice, the everyday settings beside their picture, and the
+    // groups folded; on a computer and on a phone. Then every group open, each setting on its one line.
+    for (name, w, h) in [("graphics_settings", 1100, 1700), ("graphics_settings_phone", 412, 2600)] {
+        humanity_core::platform::device::set_phone_preview_here(Some(w < 600));
+        render_page_png(name, w, h, |ctx, theme, state| {
+            settings_panel(ctx, theme, state, crate::gui::pages::settings::graphics::draw_graphics_content);
+        });
+    }
+    humanity_core::platform::device::set_phone_preview_here(None);
+    render_page_png("graphics_settings_open", 1100, 6400, |ctx, theme, state| {
+        settings_panel(ctx, theme, state, |ui, theme, state| {
+            crate::gui::widgets::fold::open_all(ui.ctx(), true);
+            crate::gui::pages::settings::graphics::draw_graphics_content(ui, theme, state);
+        });
     });
 }
 
@@ -3007,7 +3012,7 @@ fn snapshot_garment_textures() {
     // chosen, the card's line, the own-mesh pool's line under them
     // (2026-11-10: the shipped library's plan, its buffers for 17 people of the largest dressed
     // person and the shared bodies' near places, `shipped_mesh_plan`), and the card's line. (The
-    // whole Graphics page's snapshot, `graphics_settings`, stops before Furniture and this section.)
+    // whole Graphics page is the snapshot `graphics_settings_open`.)
     render_page_png("garment_textures", 960, 460, |ctx, theme, state| {
         settings_panel(ctx, theme, state, |ui, theme, state| {
             let plan = shipped_garment_plan(true);
@@ -3017,7 +3022,7 @@ fn snapshot_garment_textures() {
             let hint = state.prefs.settings.hint_display;
             let partial = Default::default();
             let view = crate::gui::pages::settings::garments::View { plan: Some(&plan), meshes: Some(&meshes), line: line.as_deref(), notice: None, card: Some(&card), installed: &[], download: None, partial: &partial, read_error: None, remove_error: None };
-            crate::gui::pages::settings::garments::draw_with(ui, theme, state, hint, theme.accent(), &view);
+            crate::gui::pages::settings::garments::draw_with(ui, theme, state, hint, &view);
         });
     });
 }
@@ -3040,7 +3045,7 @@ fn snapshot_garment_textures_2k() {
             let progress = crate::instrument_packs::install::Progress { done: 40 << 20, total: pack.1, stage: crate::instrument_packs::install::Stage::Downloading, stop: false };
             let partial = Default::default();
             let view = crate::gui::pages::settings::garments::View { plan: Some(&plan), meshes: Some(&meshes), line: line.as_deref(), notice: None, card: Some(&card), installed: &[], download: Some((pack.0, progress)), partial: &partial, read_error: None, remove_error: None };
-            crate::gui::pages::settings::garments::draw_with(ui, theme, state, hint, theme.accent(), &view);
+            crate::gui::pages::settings::garments::draw_with(ui, theme, state, hint, &view);
         });
     });
 }
@@ -3116,7 +3121,7 @@ fn snapshot_garment_textures_no_bc() {
             let installed: Vec<String> = crate::gui::garment_textures::packs::catalog().packs.iter().map(|p| p.id.clone()).collect();
             let partial = Default::default();
             let view = crate::gui::pages::settings::garments::View { plan: Some(&plan), meshes: Some(&meshes), line: None, notice: notice.as_deref(), card: Some(&card), installed: &installed, download: None, partial: &partial, read_error: None, remove_error: None };
-            crate::gui::pages::settings::garments::draw_with(ui, theme, state, hint, theme.accent(), &view);
+            crate::gui::pages::settings::garments::draw_with(ui, theme, state, hint, &view);
         });
     });
 }

@@ -10,6 +10,7 @@ use super::graphics::{registry, Cost};
 /// The page's file, and the sections it hands to other files (each with the call that draws it).
 const PAGE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/graphics.rs"));
 const CHILDREN: &[(&str, &str, &str)] = &[
+    ("everyday.rs", "everyday::draw(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/everyday.rs"))),
     ("best.rs", "best::draw_best(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/best.rs"))),
     ("furniture.rs", "furniture::draw_furniture(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/furniture.rs"))),
     ("garments.rs", "garments::draw_garment_textures(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/garments.rs"))),
@@ -41,10 +42,11 @@ fn is_control(line: &str) -> bool {
     CONTROLS.iter().any(|k| c.contains(k))
 }
 
-/// The id a `graphics_hint(.., "id")` call on this line names.
+/// The id a `graphics_hint(.., "id")` call on this line names, or one of its two other forms: with more to say, and a
+/// line of levels (levels.rs).
 fn hint_id(line: &str) -> Option<&str> {
     let c = code(line);
-    let at = c.find("graphics_hint(")?;
+    let at = ["graphics_hint(", "graphics_more(", "levels::row("].iter().find_map(|call| c.find(call))?;
     let rest = &c[at..];
     let q = rest.find('"')?;
     let end = rest[q + 1..].find('"')?;

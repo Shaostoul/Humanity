@@ -40,6 +40,13 @@ pub struct GraphicsPreset {
     /// settings, base service piece 1e, 2026-12-15).
     #[serde(default)]
     pub unlisted: bool,
+    /// It is one of the few choices with a picture at the top of Settings > Graphics (2027-01-01), and this is its
+    /// picture, in data/gui/pictures. Its words there are `graphics.overall.<id>`.
+    #[serde(default)]
+    pub picture: String,
+    /// Its values are what the app comes with, for every setting any preset names ([`values`]).
+    #[serde(default)]
+    pub shipped: bool,
     /// It stays chosen, and is worked out again at each start (the notes above). One preset has it.
     #[serde(default)]
     pub kept: bool,
@@ -71,8 +78,9 @@ fn parse(text: &str) -> Result<Vec<GraphicsPreset>, String> {
     serde_json::from_str::<File>(text).map(|f| f.presets).map_err(|e| e.to_string())
 }
 
-/// Every preset of the file, read from the disk each time (a click or a start, never a frame).
-fn all() -> Vec<GraphicsPreset> {
+/// Every preset of the file, read from the disk each time: a click, a start, or a frame that shows the choices, so a
+/// change made in a text editor is there at once.
+pub fn all() -> Vec<GraphicsPreset> {
     let path = humanity_core::storage::data_dir().join(FILE);
     let read = std::fs::read_to_string(&path).map_err(|e| e.to_string());
     read.and_then(|t| parse(&humanity_core::data_words::text(FILE, t))).unwrap_or_else(|e| {
@@ -81,9 +89,47 @@ fn all() -> Vec<GraphicsPreset> {
     })
 }
 
-/// The presets Settings lists.
-pub fn listed() -> Vec<GraphicsPreset> {
-    all().into_iter().filter(|p| !p.unlisted).collect()
+/// The choices with a picture, in the file's order, out of [`all`].
+pub fn choices(all: &[GraphicsPreset]) -> Vec<&GraphicsPreset> {
+    all.iter().filter(|p| !p.picture.is_empty()).collect()
+}
+
+/// The others Settings lists: the ones made for measuring.
+pub fn listed(all: &[GraphicsPreset]) -> Vec<&GraphicsPreset> {
+    all.iter().filter(|p| !p.unlisted && p.picture.is_empty()).collect()
+}
+
+/// What a preset sets: its own values, or what the app comes with for every setting the listed presets name.
+pub fn values(all: &[GraphicsPreset], p: &GraphicsPreset) -> Map<String, Value> {
+    if !p.shipped {
+        return p.values.clone();
+    }
+    let Ok(Value::Object(shipped)) = serde_json::to_value(AppConfig::default()) else { return Map::new() };
+    let named: BTreeSet<&String> = all.iter().filter(|p| !p.unlisted).flat_map(|p| p.values.keys()).collect();
+    shipped.into_iter().filter(|(k, _)| named.contains(k)).collect()
+}
+
+/// The same value, a number as near as a saved one comes back.
+fn same(a: &Value, b: &Value) -> bool {
+    match (a.as_f64(), b.as_f64()) {
+        (Some(a), Some(b)) => (a - b).abs() < 1e-4,
+        _ => a == b,
+    }
+}
+
+/// Which of [`choices`] the settings are at now: the kept one while it is chosen, else the one whose every value they
+/// have. None: a mix of the person's own.
+pub fn chosen(state: &crate::gui::GuiState, all: &[GraphicsPreset]) -> Option<usize> {
+    let choices = choices(all);
+    if state.prefs.settings.best.on {
+        return choices.iter().position(|p| p.kept);
+    }
+    let now = crate::config::settings_now(state)?;
+    choices.iter().position(|p| !p.kept && is_at(&now, &values(all, p)))
+}
+
+fn is_at(now: &Value, values: &Map<String, Value>) -> bool {
+    !values.is_empty() && values.iter().all(|(k, v)| now.get(k).is_some_and(|n| same(n, v)))
 }
 
 /// One level of a setting's list, as the choice weighs it.
@@ -339,12 +385,46 @@ pub fn settle(state: &mut crate::gui::GuiState) {
 
 /// Choose a preset. The kept one stays chosen, and holds back what was held before; any other sets its
 /// values once and ends the choice.
+///
+/// The person's own mix is put by first (`graphics_own`), so [`choose_own`] has it again: a press to see what Smooth looks
+/// like must not cost anybody the evening they spent on their settings.
 pub fn choose(state: &mut crate::gui::GuiState, p: &GraphicsPreset) {
-    let mut patch = if p.kept { Map::new() } else { p.values.clone() };
+    let all = all();
+    let mut patch = if p.kept { Map::new() } else { values(&all, p) };
+    if let Some(own) = own_mix(state, &all).filter(|_| !p.kept) {
+        patch.insert("graphics_own".to_string(), Value::Object(own));
+    }
     patch.insert("graphics_best".to_string(), Value::from(p.kept));
     if crate::config::change_settings(state, &Value::from(patch)) {
         log::info!("[GraphicsPreset] {} was chosen", p.id);
     }
+}
+
+/// The person's own settings as a mix of their own, beneath the kept choice where that is on. None: they are one of the
+/// other choices as it stands, so there is nothing to put by.
+fn own_mix(state: &crate::gui::GuiState, all: &[GraphicsPreset]) -> Option<Map<String, Value>> {
+    let own = crate::config::settings_own(state)?;
+    if choices(all).iter().any(|p| !p.kept && is_at(&own, &values(all, p))) {
+        return None;
+    }
+    let named: BTreeSet<&String> = all.iter().filter(|p| !p.unlisted).flat_map(|p| p.values.keys()).collect();
+    Some(named.into_iter().filter_map(|k| Some((k.clone(), own.get(k)?.clone()))).collect())
+}
+
+/// Back to the person's own mix. While the kept choice is on it lies beneath it; else it is what was put by. False: there
+/// is none yet.
+pub fn choose_own(state: &mut crate::gui::GuiState) -> bool {
+    if state.prefs.settings.best.on {
+        end(state);
+        return true;
+    }
+    let mut patch = state.prefs.settings.graphics_own.clone();
+    if patch.is_empty() {
+        return false;
+    }
+    // Put by once: from here on the settings themselves are it.
+    patch.insert("graphics_own".to_string(), Value::Null);
+    crate::config::change_settings(state, &Value::from(patch))
 }
 
 /// End the choice: every setting it covered is the person's own again.

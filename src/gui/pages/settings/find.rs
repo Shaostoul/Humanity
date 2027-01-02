@@ -230,6 +230,12 @@ fn open(state: &mut GuiState, found: Found) {
     match found {
         Found::Section(cat) => state.go_to(Place::settings(cat), How::Beside),
         Found::Setting(cat, name) => {
+            // The group it stands in opens, where it stands in one.
+            let fold = finder.rows.iter().find(|(c, row)| *c == cat && row.name == name).map_or("", |(_, row)| row.fold);
+            if !fold.is_empty() {
+                state.prefs.settings.folds.insert(fold);
+            }
+            let finder = &mut state.prefs.settings.find;
             finder.wanted = Some((cat, name));
             state.go_to(Place::settings(cat), How::Beside);
         }

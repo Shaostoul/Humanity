@@ -39,6 +39,8 @@ fn read(rel: &str) -> String {
 const INTENTIONALLY_TRANSIENT: &[&str] = &[
     "category",                    // which settings section is open
     "front",                       // whether the page of pictures stands there
+    "folds",                       // which groups of settings stand open
+    "looked_at",                   // which setting the live picture is of
     "scroll_to_section",           // one-frame scroll request
     "find",                        // what is typed in "Find a setting"
     "seed_phrase_input",           // typed recovery phrase, never persist

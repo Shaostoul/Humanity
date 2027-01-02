@@ -242,3 +242,22 @@ fn the_other_words_are_for_real_settings() {
     }
     said(&other.theme_page);
 }
+
+/// A SETTING IN A FOLDED GROUP is found by its name, and a press opens its group: Graphics keeps most of its settings
+/// folded (graphics.rs, widgets/fold.rs), and a setting nobody can find is a setting taken away.
+#[test]
+fn a_setting_in_a_folded_group_is_found_and_opened() {
+    let mut page = page(Vec2::new(1200.0, 900.0));
+    page.draw(3, 0.0);
+    assert!(page.state.prefs.settings.folds.is_empty(), "every group starts folded");
+    page.look_for(t("graphics.grass_far_m"));
+    let found = page.found();
+    assert!(
+        found.iter().any(|f| matches!(f, Found::Setting(SettingsCategory::Graphics, name) if name == t("graphics.grass_far_m"))),
+        "the far grass, in the folded Plants and grass, is found: {} others were",
+        found.len()
+    );
+    super::open_first(&mut page.state);
+    page.draw(3, 0.0);
+    assert!(page.state.prefs.settings.folds.contains("plants"), "its group is open: {:?}", page.state.prefs.settings.folds);
+}
