@@ -265,10 +265,12 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, given: &DonateGiving, name: &str, 
     ui.add_space(theme.spacing_md);
 
     cards::group_heading(ui, theme, t("wish_parts.parts"), None);
+    words(ui, t("wish_parts.real"), body, second);
+    ui.add_space(theme.spacing_xs);
     cards::Grid::new("wish_parts_parts").min_width(theme.font_size_body * 12.5).max_columns(4).gap(theme.spacing_sm).show(ui, theme, list.parts.len(), |ui, i| {
         let p = &list.parts[i];
         picture(ui, &p.picture, 150.0 / 320.0, 400.0);
-        words(ui, &said(&p.part), small, second);
+        words(ui, &tf("wish_parts.real_part", &[("part", &said(&p.part))]), small, second);
         words(ui, &said(&p.name), body, first);
         words(ui, &said(&p.why), small, second);
         price(ui, theme, &p.price, &p.link);
@@ -290,6 +292,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, given: &DonateGiving, name: &str, 
         cards::Grid::new("wish_parts_cases").min_width(theme.font_size_body * 9.75).max_columns(5).gap(theme.spacing_sm).show(ui, theme, list.cases.len(), |ui, i| {
             let c = &list.cases[i];
             picture(ui, &c.picture, 342.0 / 360.0, 360.0);
+            words(ui, t("wish_parts.real_case"), small, second);
             words(ui, &c.name, body, first);
             words(ui, &said(&c.line), small, second);
             let cm = |mm: f64| format!("{:.0}", mm / 10.0);

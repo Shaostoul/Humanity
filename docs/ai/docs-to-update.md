@@ -27,6 +27,40 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
+
+What a person sees: the great disc at the ship's stern faces the Sun always, the rings ride in its shade, and Earth goes round the ship once a
+day in place of lying under the floor. Earth lights the hull from outside, brightest at the ship's noon. Aboard, the compass names BOW and STERN. F11's
+card chooses which way the ship points: the disc at the Sun, the bow at the Sun, the floor at the planet, or the same way always.
+
+- Done in the same change: world-frames-and-coordinates.md, ship-generator.md, FEATURES.md.
+- Out of date: any guide or picture that has Earth under the ship's floor, sunlight that crosses the deck once a day, or N, E, S and W aboard;
+  the F11 card's new words in the other languages.
+
+### 2027-01-01, every world has one calendar (docs/design/game-clock.md, "One calendar per world")
+
+A new home begins on today's date, or on the one written beside the other choices on Characters > A new home. The sky, the season, the
+weather and the outdoor crops follow that date; the clock line on the screen shows it instead of "Day 12"; a field crop out of its season
+says on its card when it grows again; the days the game is closed count on it; an admin can set a server's date (Shared world clock, app
+and website). To bring up to date: whatever guide or help says a world begins in spring or shows "Day N" (grep `docs/user`, `data/help`),
+the guide to starting a home (the date it begins), the server owner's guide to the shared world's clock (its date), and the gardening
+guides (a winter start: plant under a roof first; the season's row on a crop's card). The Earth leans by its real tilt since the same
+day: the noon Sun stands low in December and high in June, days are short and long with it, and a solar panel on the ground gives less in
+winter. A guide that calls the days equally long on a planet's ground, or a panel's yield the same all year, is out of date; aboard the
+ship the day is twelve hours all year, as it was.
+
+### 2027-01-01, small windows (branch claude/small-windows)
+- Chat in a narrow window on a computer (under 720 points) shows one column at a time, as on a phone: the messages first, the rooms behind the arrow, the
+  people behind the person sign. "Choose your privacy" is no longer cut off. In the world the needs and the quest stand under the clock and the power.
+- Docs: `docs/user/` on Chat, where it describes three columns.
+
+### 2027-01-01, people shift their weight, Edit look is lit like the place behind it, and no clothes in the colour of skin (branch claude/other-leg)
+What a person sees: everybody who stands, their own figure too, moves their weight to the other leg every 25 to 70 seconds and keeps their
+feet where they are. In Edit look the lamps follow how bright the backdrop is, so the figure is well lit before all of them. People who did
+not choose their clothes never wear a shirt, trousers or a skirt close to the colour of their own skin. Out of date: `docs/FEATURES.md`, the
+lines on ways of standing (one leg for good), on Edit look's lamps and on the colours of clothes. Right already:
+`docs/design/character-animation.md`, `docs/design/bodies-from-bones.md`, `docs/user/creating/characters.md`.
+
 ### 2027-01-01, the ship hangs still on the Maps page (branch claude/still-map)
 - On Maps the whole ship stands still in the view and its rings turn. Before, your home stood still and the ship and the Sun went round it every 97 seconds.
 - After you drag the map or press "Stop following" near the ship, the view stays beside the ship as it flies, instead of losing it.
@@ -166,6 +200,14 @@ Shirts, coat and jumper lie better over a large chest, and trousers no longer co
 paragraph "The bodies are MakeHuman's (CC0)" (and the heights in it); `docs/user/creating/characters.md`, the lines on the sliders, on the
 suit under the clothes, on the files of our own (add `swimwear.ron`) and on `clothes`. Right already: `docs/design/bodies-from-bones.md`,
 the finding and the notices.
+
+### 2027-01-01, meadows behind the last gardens, a gate for the hens (branch claude/stream-meadow)
+- A row of the ring kept free for the stream, and the places where a stair or a ramp will come up one day, are open meadows now: tall grass with flowers
+  and a mown way, and people walk over them to the next street. They are in the ship's search as "Meadow" with their address.
+- Every kind of garden has flowers along the line to the garden behind. The line between a garden and its own grass is an oak board in the ground.
+- The hens' run has a garden gate of boards with narrow gaps. "Garden gate" is a new kind of door in the building editor.
+- The station's glass head on the square has glass doors, and they open for everybody who comes near.
+- Docs: `docs/user/creating/ship-and-home.md` (the styles of a door: `gate`; `bare_design` in `data/ship/gen_rules.ron`), any guide with a walk through the gardens.
 
 ### 2027-01-01, room for many people behind one address (branch local/three)
 - Server Settings, Flood defense has a new switch, "Room for many people behind one address", off as shipped: for a server whose people sit
@@ -450,7 +492,7 @@ Single hairs (Off, Some, Full; Full as it ships).
   texts of `data/donate/steps.json` and `data/donate/wishlist.json`. **Never translate `cite` in steps.json**: it is the line MIT asks for, word for word. Guides
   that speak of a goal of $100,000 a year, or of a "funding goal", can say "what it costs each month" instead.
 - 2027-01-01, for the Claude Duet and Grok: a wish on the Donate page can open into its parts (docs/design/funding.md, "A wish that opens into its parts").
-  New to translate: `wish_parts` (25 lines) in `data/i18n/en.json`, one wish in `data/donate/wishlist.json`, and the texts of `data/donate/parts/dream-pc.json`
+  New to translate: `wish_parts` (28 lines) in `data/i18n/en.json`, one wish in `data/donate/wishlist.json`, and the texts of `data/donate/parts/dream-pc.json`
   (names of products stay as they are).
 - 2027-01-01, the lowest floor is a place you can walk, ride and drive through (docs/FEATURES.md, "The lowest floor, one line complete"; docs/design/ship-network.md): your pod has a roller door into a yard, a hall road and a lane lead to the cargo hall and to the foot of the town's tram stop, and the tram hangs 9 m under the deck with a view into the halls. `docs/user/getting-started.md` says "ride the tram" and nothing about the floor under the homes; `docs/outreach/since-last-update.md` names the pod and the first tram only.
 - 2027-01-01, for the Claude Duet and Grok: pages with nothing in them yet, and Home plans (docs/FEATURES.md, "Pages with nothing in them yet"). New to

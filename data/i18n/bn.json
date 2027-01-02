@@ -4639,7 +4639,7 @@
     "chat_empty": "এখনো কোনো মেসেজ নেই - হ্যালো বলুন (Enter চাপলে চ্যাট খোলে)।",
     "chat_offline": "{{channel}} - অফলাইন",
     "chat_sign_in": "চ্যাটে যোগ দিতে সাইন ইন করুন (সেটিংস > অ্যাকাউন্ট > চাবি আনলক করুন)।",
-    "clock": "দিন {{day}} {{time}} {{season}}",
+    "clock": "{{date}} {{time}} {{season}}",
     "compass": {
       "e": "পূর্ব",
       "n": "উত্তর",
@@ -10882,7 +10882,7 @@
       "chat_empty": "1e2abe",
       "chat_offline": "bb285e",
       "chat_sign_in": "ceffd0",
-      "clock": "30387f",
+      "clock": "3e302c",
       "compass": {
         "e": "0bf040",
         "n": "0c011a",

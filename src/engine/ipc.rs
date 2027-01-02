@@ -1866,15 +1866,15 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         }
     }
     // Optional "sky_date":"2026-12-08" holds the sky at midnight UTC of that day; "auto" hands it back
-    // to the real date (BUG-666). Every body but Earth is placed and turned by the real date, so a view
-    // of the Moon's ground at a fixed place has two weeks of day and two of night, and "time" (Earth's
+    // to the world's own date (BUG-666). A new world begins on the real date, so without it a view of
+    // the Moon's ground at a fixed place has two weeks of day and two of night, and "time" (Earth's
     // own turn) does not reach it. It holds the Sun's place on the star map and the season with it.
     if let Some(d) = grab("sky_date") {
         match parse_sky_date(&d) {
             Some(pin) => {
-                state.sky_date_pin = pin;
+                humanity_systems::time::hold_sky(&state.data_store, pin);
                 // Now, not at the next frame: a camera request read in this same frame parks by it.
-                state.clock.sim_epoch_s = pin.unwrap_or_else(humanity_core::cosmos::real_sky_seconds);
+                state.clock.sim_epoch_s = humanity_systems::time::sky_seconds(&state.data_store);
                 log::info!("Showcase: sky_date -> {d}");
             }
             None => log::warn!("Showcase: sky_date \"{d}\" is not a date (2026-12-08) or \"auto\" - pin unchanged"),
@@ -2465,6 +2465,19 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("skin_light") {
         gpu!(state).renderer.leave_out(|l| l.light = t == "0");
         log::info!("Showcase: skin_light -> {t}");
+    }
+    // {"ship_points":"floor_at_planet"}: how the ship lies, the F11 card's four ways by name ("disc_at_sun", "bow_at_sun",
+    // "floor_at_planet" as until the disc faced the Sun, "fixed"); "auto" is what data/stations/home.ron says.
+    if let Some(t) = grab("ship_points") {
+        let at = match t.as_str() {
+            "auto" => Some(humanity_ship::station::home(&humanity_ship::station::load_all(&state.data_dir)).attitude.points_at()),
+            word => humanity_ship::station::PointsAt::named(word),
+        };
+        if let Some(at) = at {
+            state.gui_state.world.station_points_at = at;
+            state.gui_state.world.station_attitude_dirty = true;
+        }
+        log::info!("Showcase: ship_points -> {t} ({at:?})");
     }
     if let Some(t) = grab("own_eyes") {
         gpu!(state).renderer.leave_out(|l| l.eyes = t == "0");
@@ -3596,13 +3609,11 @@ pub(crate) fn star_fades(state: &EngineState) -> crate::renderer::sky_frame::Sky
 /// The star camera's turn (`StarRenderer::update_camera`'s `sky_rot`): render
 /// frame to world (the hull frame aboard the homestead,
 /// `station::render_to_world_rot`), then world to the star catalogue's
-/// equatorial axes for today's date (`sky_frame::equatorial_to_world`, which
-/// sets the world sun on the real sun's right ascension, BUG-139). The one
+/// equatorial axes (`sky_frame::equatorial_to_world`, BUG-139). The one
 /// rule for the live frame and every off-screen view, so a camera screen and
 /// the player can never see two different skies.
 pub(crate) fn sky_rotation(state: &EngineState) -> glam::Quat {
-    let days_since_j2000 = state.clock.sim_epoch_s / 86_400.0; // the frame's clock (frame_sim::FrameClock)
-    let to_catalogue = crate::renderer::sky_frame::equatorial_to_world(state.sun_world_pos, days_since_j2000).inverse();
+    let to_catalogue = crate::renderer::sky_frame::equatorial_to_world().inverse();
     (to_catalogue * humanity_ship::station::render_to_world_rot(state.station_ride, state.station_world_rot)).as_quat()
 }
 
@@ -3632,10 +3643,10 @@ mod celestial_sun_tests {
     use super::*;
     use humanity_ship::station::orbit;
 
-    /// Aboard at local noon over the ship (the Sun straight above it), the
+    /// Aboard a ship whose floor faces the planet, at local noon (the Sun straight above it), the
     /// celestial pass's Sun is the hull's own up, +Y, so the Earth under the
     /// ship shows its whole day side; off the station it is the world's
-    /// direction, unchanged.
+    /// direction, unchanged. Aboard ours, which holds its disc at the Sun, it is straight aft at any hour.
     ///
     /// Seen red 2026-10-21 on the old world-axes direction: "aboard at local
     /// noon the celestial Sun is (-0.534, -0.000, 0.845), not the hull's up"
@@ -3645,8 +3656,13 @@ mod celestial_sun_tests {
         let def = humanity_ship::station::default_home();
         for t in [0.0, 6.0 * 3600.0, 14.5 * 3600.0] {
             let (pos, vel) = orbit::propagate(&def.orbit, orbit::MU_EARTH, orbit::REAL_SECONDS_PER_DAY, t, 86_400.0);
-            let rot = orbit::attitude(&def.attitude, pos, vel);
+            let sky = 8.4e8;
+            let ours = orbit::attitude_round_earth(&def.attitude, pos, vel, sky);
+            let sun = humanity_core::cosmos::sun_from_earth(sky) * humanity_core::cosmos::M_PER_AU;
+            let aft = celestial_sun_dir_from(true, ours, sun, pos);
+            assert!(aft.x > 0.999_999, "aboard the mothership the Sun is behind the disc, straight aft: {aft}");
             let sun = pos.normalize() * 1.496e11; // straight above the ship
+            let rot = orbit::attitude(&orbit::AttitudeMode::default(), pos, vel, sun - pos, glam::DVec3::Y);
             let d = celestial_sun_dir_from(true, rot, sun, pos);
             assert!(
                 d.y > 0.999,
@@ -5164,7 +5180,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
     let dir_out = if let Some((lat, lon)) = latlon {
         // The body's own turn (2026-10-21): a lat/lon is on THAT body's ground.
         let d = humanity_terrain::planet_heightmap::latlon_to_dir(lat as f32, lon as f32);
-        let world = crate::engine::planet_build::body_world_rot(&body_id, state.current_spin, sim_t)
+        let world = humanity_core::cosmos::body_world_rot(&body_id, state.current_spin, sim_t)
             * glam::DVec3::new(d.x as f64, d.y as f64, d.z as f64);
         world.normalize_or_zero()
     } else {
@@ -5293,7 +5309,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
         state.surface_vr = 0.0;
         state.gui_state.world_dev.cheat_travel_away = true;
         {
-            let rot = crate::engine::planet_build::body_world_rot(&body_id, state.current_spin, sim_t);
+            let rot = humanity_core::cosmos::body_world_rot(&body_id, state.current_spin, sim_t);
             let cam_local = glam::DVec3::new(
                 state.camera.position.x as f64,
                 state.camera.position.y as f64,
@@ -5365,7 +5381,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
     // surface holds still instead of spinning past at tens of km/s. Capture
     // the anchor at the current spin from where the camera ends up.
     {
-        let rot = crate::engine::planet_build::body_world_rot(&body_id, state.current_spin, sim_t);
+        let rot = humanity_core::cosmos::body_world_rot(&body_id, state.current_spin, sim_t);
         let cam_local = glam::DVec3::new(
             state.camera.position.x as f64,
             state.camera.position.y as f64,
