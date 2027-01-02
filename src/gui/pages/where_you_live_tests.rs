@@ -1,5 +1,5 @@
 //! Tests of "Choose where you live" (where_you_live.rs; ship homes increment 6, lane 1E): the widget
-//! drawn headlessly where the app draws it (Settings > Gameplay's own content, the Home page, the
+//! drawn headlessly where the app draws it (Settings > Gameplay's own content, Home, under Game, the
 //! choice, a server's card), its words read back from what was DRAWN, and its household choice
 //! clicked. Each was seen failing once on purpose; the break and the failure text are in its comment.
 
@@ -137,9 +137,9 @@ fn frame(ctx: &egui::Context, events: Vec<egui::Event>, draw: &mut dyn FnMut(&mu
     })
 }
 
-/// One frame of the Home page as the app draws it.
+/// One frame of Home, under Game, as the app draws it.
 fn home_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> egui::FullOutput {
-    ctx.run_pass(screen(Vec::new()), |ctx| crate::gui::pages::homes::draw(ctx, theme, state))
+    ctx.run_pass(screen(Vec::new()), |ctx| crate::gui::pages::your_home::draw(ctx, theme, state))
 }
 
 fn visit<'a>(shape: &'a egui::Shape, f: &mut dyn FnMut(&'a egui::epaint::TextShape)) {
@@ -222,9 +222,7 @@ fn nth_center(out: &egui::FullOutput, text: &str, n: usize) -> egui::Pos2 {
 ///   you live", "In this world you live in a Homestead (just you).", and how to live somewhere
 ///   else; the shipped Homestead has one household, so there is no household to pick (and no
 ///   "Takes effect the next time you enter the world."), and no "Home Design" or its Family/Solo
-///   radios. The Home page says the same line; it shows the homestead's section for a household
-///   file with loops (the acre's home.ron, and the shipped home_cell.ron since its Food loop,
-///   2026-12-20, BUG-568) and none for one without (home_cell.ron with its loops taken away).
+///   radios. Home, under Game, says the same line, and Home plans does not (2027-01-01).
 /// - The new-home choice, over the made starts (`made_starts`): the title and hint, then every
 ///   start in the file's order: the Cottage with its sentence, the places it shares aboard and its
 ///   food and water line; the Flat GREYED (muted, no radio) with its sentence and why it is not
@@ -268,32 +266,12 @@ fn where_you_live_in_words() {
         "and no longer says these (the shipped Homestead has one household, so none to pick)"
     );
 
-    // (file, its loops taken away, the section shown): both shipped households close loops, so the
-    // no-loops case is home_cell.ron with them taken away.
-    for (file, no_loops, section) in [("home.ron", false, true), ("home_cell.ron", false, true), ("home_cell.ron", true, false)] {
-        let mut gs = GuiState::default();
-        gs.homes.homestead_design = crate::gui::load_homestead_design(Path::new("data"));
-        gs.homes.home_machines = humanity_systems::grow_machines::load_home(&Path::new("data").join("machines").join(file));
-        if no_loops {
-            gs.homes.home_machines.as_mut().expect("home_cell.ron loads").loops.clear();
-        }
-        let what = if no_loops { format!("{file} with no loops") } else { file.to_string() };
-        let out = home_page(&ctx, &theme, &mut gs);
-        assert_eq!(
-            missing(&out, &["Where you live", "In this world you live in a Homestead (just you)."]),
-            Vec::<String>::new(),
-            "the Home page of a homestead, with {what}"
-        );
-        let shown = present(&out, &["Your Home"]);
-        assert_eq!(!shown.is_empty(), section, "{what}: the homestead's section shown is {}", !shown.is_empty());
-        if !section {
-            assert_eq!(
-                present(&out, &["Closed-loop self-sufficiency", "What one home cannot close"]),
-                Vec::<String>::new(),
-                "{what} has no homestead section"
-            );
-        }
-    }
+    // Home, under Game, says it too; Home plans is about homes to look at, and says nothing of which one is yours.
+    let mut gs = GuiState::default();
+    let out = home_page(&ctx, &theme, &mut gs);
+    assert_eq!(missing(&out, &["Where you live", "In this world you live in a Homestead (just you)."]), Vec::<String>::new(), "Home of a homestead");
+    let plans = ctx.run_pass(screen(Vec::new()), |ctx| crate::gui::pages::homes::draw(ctx, &theme, &mut gs));
+    assert_eq!(present(&plans, &["In this world you live in a Homestead (just you)."]), Vec::<String>::new(), "Home plans");
 
     // ── The new-home choice, over the made starts ──
     reset_draft();

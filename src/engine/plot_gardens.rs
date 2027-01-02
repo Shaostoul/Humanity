@@ -441,12 +441,13 @@ pub fn plot_plans(ship: &ShipStructure, data_dir: &std::path::Path) -> SitePlans
     let mut out = SitePlans::new();
     let view = humanity_ship::neighbours::neighbour_view(ship);
     // A home shown as its owner built it has its owner's machines and crops in its greenhouses, as your own has.
-    let theirs = view.neighbours.iter().map(|n| (&n.plot, n.design_id, n.design.body.zones.as_slice(), matches!(n.design, House::Shown(_))));
-    let own = own_rooms(ship).map(|(p, home)| (p, p.kind.as_str(), home.body.zones.as_slice(), true));
-    for (p, design, zones, own) in theirs.chain(own) {
+    let theirs = view.neighbours.iter().map(|n| (&n.plot, n.design_id, n.design.body.zones.as_slice(), matches!(n.design, House::Shown(_)), None));
+    // Your home may name its garden itself: a home of the Home plans page does, looked round (engine/home_look.rs `plan`).
+    let own = own_rooms(ship).map(|(p, home)| (p, p.kind.as_str(), home.body.zones.as_slice(), true, home.body.finishes.get(GARDEN_CHOICE)));
+    for (p, design, zones, own, named) in theirs.chain(own) {
         let rooms = Site::of_plot(p, zones).rooms();
         let mut plans_of = |picked| dealt.entry((design, picked)).or_insert_with(|| GardenPlan::for_plot(data_dir, &p.kind, design, picked)).clone();
-        let mut plans = plans_of(looks.get(&p.id).and_then(|l| l.pick(GARDEN_CHOICE)));
+        let mut plans = plans_of(named.map(String::as_str).or_else(|| looks.get(&p.id).and_then(|l| l.pick(GARDEN_CHOICE))));
         // A garden with a tree or a bed where the room two homes share stands gives way to its kind's usual one, which has none there.
         if plans.iter().any(|(_, plan)| humanity_ship::joined::garden_in_the_way(plan, &rooms)) {
             plans = plans_of(None);

@@ -5104,6 +5104,25 @@ amounts decimal text (`dirDecimal`), never floats; encoder untouched, byte-lock 
 `scripts/group-object-kat.mjs`.
 - Web: `web/pages/market-app.js`, `web/pages/market.html`, `web/shared/canonical-cbor.js`
 
+### Home plans: a home to look at, to walk through and to build (2027-01-01)
+One page, the same in the app and on the website. One of the game's five houses stands large, seen from above, with four
+tanks beside it: how much of its food, water, power and air it makes by itself in a day, for how many people. A press on a
+small picture shows another house. **Walk through it** starts the game inside that very house, planted, in the garden the
+picture shows; your own home waits and nothing done there is kept. **Build it for real** lists the Library's books about
+building a house, in the order one needs them. The sums and the old spiral house are behind a press each, under them.
+Who may come in, and how your house looks, moved to Home, under Game.
+- **Native**: `src/gui/pages/home_plans.rs`, `src/gui/pages/homes.rs`; the walk: `src/gui/home_look.rs` (`walk_plan`),
+  `src/engine/home_look.rs` (`plan`, `moved`). A rig asks for one with `{"home_look":"plan:homestead_barn"}`.
+- **Web**: `web/pages/home.html`, `web/pages/home-app.js`.
+- **Data**: `data/homes/plans.json` (houses, gardens, people, words, books), `data/homes/figures.json` (the tanks),
+  `data/gui/pictures/home_homestead.svg` and its four neighbours, written by `scripts/gen-home-pictures.js` from
+  `data/homes/shipped/` and `data/homes/gardens/` (an old picture is refused). The
+  figures are never typed: `the_home_plans_page_shows_what_the_game_measures`
+  (`src/engine/crossing_tests/farming_life_support.rs`) runs each home for a day as the game does, compares, and with
+  `HUMANITY_WRITE_HOME_FIGURES=1` writes the file.
+- **Tests**: `src/gui/pages/home_plans_tests.rs`, `scripts/tests/home-pictures.test.js`, and
+  `every_home_of_the_plans_page_can_be_walked_through` in `src/engine/home_look_tests.rs`.
+
 ### Votes with answers of their own, and a vote that leads to another (2027-01-01)
 A new kind of proposal, the open question: 2 to 12 answers, each with words and a picture if it has one, and no last day.
 Everybody counts once and the same, and may change their vote at any time (the newest counts, the older one is kept). The
@@ -5129,20 +5148,16 @@ button to its maker's own page. Each says that it is a real product. Nothing is 
 - **"I own one"** on a card puts the product on the person's Stuff list, with its model number where we know it.
 - **Design and the next rungs** (3D at true size, adding what you own): docs/design/real-products.md. Tests: `real_products_tests.rs`, `scripts/tests/real-products-web.test.js`.
 
-### Pages with nothing in them yet, and the houses of Home plans (2027-01-01)
+### Pages with nothing in them yet (2027-01-01)
 A newcomer meets Market, Votes and Watch before anybody has put anything there. Each shows one picture, two sentences
 (what the page is good for; that nothing is there yet) and one button for what a person can do now: offer something,
 propose a vote, stream. The website's Music page does the same for Now playing, whose eight buttons did nothing there:
-it says that the music plays in the app and gets you the app. Home plans opens with the five houses of the game seen
-from above, drawn from the files they are built from, and the sums ("How a home makes what it needs, in numbers") are
-behind a press. Under the button stand the things the page is for (the Market: time and help, lessons, tools to lend, seeds,
+it says that the music plays in the app and gets you the app. Under the button stand the things the page is for (the Market: time and help, lessons, tools to lend, seeds,
 repairs, things made at home, 3D-print plans, free things) and one example, in a broken line and marked as one.
-- **Web**: `web/shared/empty-page.js` (`.hos-empty` in `web/shared/theme.css`), `web/pages/home-app.js`.
-- **Native**: `src/gui/widgets/empty_page.rs`, `src/gui/pages/home_plans.rs`.
-- **Data**: `data/gui/empty_pages.json` (what each page is for, its example); `data/gui/pictures/page_market.svg`, `page_votes.svg`, `page_watch.svg`, `page_music.svg`;
-  `data/homes/plans.json` (which houses, their words) and `data/gui/pictures/home_homestead.svg` and its four
-  neighbours, written by `scripts/gen-home-pictures.js` from `data/homes/shipped/` and `data/homes/gardens/`.
-- **Tests**: `scripts/tests/empty-page-web.test.js`, `scripts/tests/home-pictures.test.js` (an old picture is refused).
+- **Web**: `web/shared/empty-page.js` (`.hos-empty` in `web/shared/theme.css`).
+- **Native**: `src/gui/widgets/empty_page.rs`.
+- **Data**: `data/gui/empty_pages.json` (what each page is for, its example); `data/gui/pictures/page_market.svg`, `page_votes.svg`, `page_watch.svg`, `page_music.svg`.
+- **Tests**: `scripts/tests/empty-page-web.test.js`.
 - Design: `docs/design/ui-system.md`, "A page with nothing in it yet".
 
 ### The Game page: every place you can play in (2026-12-31)
