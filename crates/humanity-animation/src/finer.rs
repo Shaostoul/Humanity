@@ -65,6 +65,14 @@ pub struct Asked {
     pub room: usize,
 }
 
+impl Asked {
+    /// For one that is shown until the whole one is there: no room for any more points. (Cloth is evened all the same, or a shirt
+    /// on a large chest would change its shape when the whole one comes.)
+    pub fn quick(self) -> Self {
+        Self { room: 0, ..self }
+    }
+}
+
 impl Default for Asked {
     fn default() -> Self {
         Self { times: 1.0, room: usize::MAX }

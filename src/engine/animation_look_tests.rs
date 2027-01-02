@@ -3157,7 +3157,7 @@ fn hair_is_told_how_much_light_reaches_it() {
         let inputs = humanity_animation::PersonInputs { shape: &[], detail: &Default::default(), garments: &worn, plates: &[], covers: true, soles: true, finer: Default::default() };
         let base = b.base.as_ref().unwrap();
         let plain = humanity_animation::look::build_person(b, base, look, &lib.humanoid, &inputs, 1);
-        let told = super::person_mesh(b, base, look, &lib.humanoid, &inputs, 1);
+        let told = crate::engine::person_build::person_mesh(b, base, look, &lib.humanoid, &inputs, 1, &|| false).unwrap();
         let (mut top, mut points) = ((f32::MIN, [0.0; 4]), 0);
         // THE SCALP IS TOLD HOW FAR INSIDE THE HAIRLINE IT LIES: nothing at the line, centimetres at the crown.
         let hairline = told.hairline.as_ref().filter(|_| look.garments[worn[1]].grown.is_some());

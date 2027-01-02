@@ -161,6 +161,8 @@ pub mod ship_air_events;
 pub mod attack_events;
 /// People's blows on each other in a server's shared world, into the game.
 pub mod people_blows;
+/// A person's own mesh, made off the frame: a quick one at once, then the whole one (the look editor's speed, 2027-01-01).
+pub(crate) mod person_build;
 pub mod giving;
 // Whose whole key this app asks the server for in the shared world.
 pub mod whose_key;
