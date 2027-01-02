@@ -191,7 +191,7 @@ pub fn light_of(color: &str) -> Option<[f32; 3]> {
     parse_hex_rgb(color).map(|c| {
         c.map(|v| {
             let v = f32::from(v) / 255.0;
-            if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+            if v <= 0.04045 { v / 12.92 } else { crate::det_math::powf((v + 0.055) / 1.055, 2.4) }
         })
     })
 }
@@ -311,10 +311,8 @@ impl Pattern {
             return Err(format!("\"{name}\" is no pattern's name: letters, figures, _ and -"));
         }
         let file = format!("{PATTERNS}/{name}.ron");
-        match std::fs::read_to_string(data_dir.join(&file)) {
-            Ok(text) => Self::from_ron(&file, &text),
-            Err(e) => embedded_data::get_embedded(&file).ok_or_else(|| format!("{file}: {e}")).and_then(|t| Self::from_ron(&file, t)),
-        }
+        let text = embedded_data::read_data_or_embedded(data_dir, &file).ok_or_else(|| format!("{file} is not there, or cannot be read"))?;
+        Self::from_ron(&file, &text)
     }
 
     /// Every pattern there is, by its name, from A to Z.

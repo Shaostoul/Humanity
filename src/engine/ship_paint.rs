@@ -16,8 +16,19 @@ fn four(c: [f32; 3], w: f32) -> [f32; 4] {
     [c[0], c[1], c[2], w]
 }
 
-/// The numbers of one layer.
-fn layer(l: &Layer) -> ship_paint::Layer {
+/// The number by which the painter knows a kind of layer; nothing for one it has no way to paint, which is then left out.
+/// LOCKSTEP: ship_paint.wgsl `paint_at`.
+fn known(kind: LayerKind) -> Option<f32> {
+    Some(match kind {
+        LayerKind::Wash => 0.0,
+        LayerKind::Cells => 1.0,
+        LayerKind::LightNet => 2.0,
+        LayerKind::Points => 3.0,
+    })
+}
+
+/// The numbers of one layer, whose kind the painter knows by `kind`.
+fn layer(l: &Layer, kind: f32) -> ship_paint::Layer {
     let colors: Vec<[f32; 3]> = l.colors.iter().map(|c| light(c)).collect();
     let count = colors.len() as f32;
     // From afar it is the mean of its colors, as much of it as is there.
@@ -33,12 +44,6 @@ fn layer(l: &Layer) -> ship_paint::Layer {
         Some(Way::Round) => 3.0,
     };
     let follows = if l.kind == LayerKind::Wash { way } else { f32::from(u8::from(l.over == Over::Flower)) };
-    let kind = match l.kind {
-        LayerKind::Wash => 0.0,
-        LayerKind::Cells => 1.0,
-        LayerKind::LightNet => 2.0,
-        LayerKind::Points => 3.0,
-    };
     let mut out = ship_paint::Layer {
         what: [kind, l.size_m, l.amount, l.share],
         finish: [l.finish.rough.unwrap_or(-1.0), l.finish.metal.unwrap_or(-1.0), l.finish.pearl.unwrap_or(-1.0), l.finish.glow],
@@ -65,10 +70,10 @@ pub(crate) fn told(paint: &Pattern, detail: u8, clock_s: f64) -> Paint {
     let g = &paint.ground;
     let least = LEAST_M[usize::from(detail).min(LEAST_M.len() - 1)];
     let mut out = Paint { ground: four(light(&g.color), g.rough), ..Default::default() };
-    let drawn = paint.layers.iter().filter(|l| l.size_m >= least).take(LAYERS);
+    let drawn = paint.layers.iter().filter(|l| l.size_m >= least).filter_map(|l| Some((l, known(l.kind)?))).take(LAYERS);
     let mut count = 0;
-    for (to, l) in out.layers.iter_mut().zip(drawn) {
-        *to = layer(l);
+    for (to, (l, kind)) in out.layers.iter_mut().zip(drawn) {
+        *to = layer(l, kind);
         count += 1;
     }
     // An f32 of seconds since 1970 stands still: every 4 hours the clock begins again.
@@ -116,6 +121,19 @@ mod tests {
     use super::*;
 
     use std::path::Path;
+
+    use humanity_core::patterns::Suits;
+
+    #[test]
+    fn the_painter_knows_every_kind_of_layer_a_pattern_for_the_ship_has() {
+        let data = Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        for name in Pattern::all(&data) {
+            let pattern = Pattern::named(&data, &name).unwrap_or_else(|e| panic!("{e}"));
+            for l in pattern.layers.iter().filter(|_| pattern.is_for(Suits::Ship)) {
+                assert!(known(l.kind).is_some(), "data/patterns/{name}.ron suits the ship, whose painter has no {:?}", l.kind);
+            }
+        }
+    }
 
     #[test]
     fn the_lagoon_reaches_the_card_whole_and_a_simpler_setting_gets_its_large_layers() {
