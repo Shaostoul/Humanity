@@ -164,8 +164,10 @@ pub struct DressChoice {
     pub outfit: BTreeMap<String, String>,
     /// Do they look like an adult (`humanity_core::player_look::grown_up`)? Nobody else is seen in less than the space suit.
     pub grown_up: bool,
-    /// The colour of their swimwear; None: as it is for whoever has not chosen.
-    pub swim: Option<[f32; 3]>,
+    /// What their swimwear is made of; None: as it is for whoever has not chosen.
+    pub swim: Option<humanity_core::patterns::Worn>,
+    /// The color that is from far away, linear red, green and blue (the engine works it out).
+    pub swim_afar: [f32; 3],
     /// The bare form, as a sculptor's study in clay: nothing on, no hair, and one colour all over (Edit look's "Show the bare form"). An
     /// adult's alone: on anybody else it changes nothing.
     pub clay: bool,

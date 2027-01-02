@@ -300,6 +300,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.replace('\\', "/").contains("characters/")) {
         state.animation.request_reread();
     }
+    // What swimwear is made of (2027-01-01): saving a file of data/patterns/ paints it again.
+    if changes.iter().any(|c| crate::engine::worn_patterns::is_ours(c)) {
+        state.animation.read_patterns_again();
+    }
     // game.csv hot-reload (v0.1119): the interior-gravity knob
     // (gravity_m_s2) tunes live, like the file's own header always
     // promised. The watcher already dropped the stale cache entry, so

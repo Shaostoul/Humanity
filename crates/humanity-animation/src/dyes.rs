@@ -30,6 +30,14 @@ fn to_the_eye([r, g, b]: [f32; 3]) -> [f32; 3] {
     [(116.0 * y - 16.0) / 2.0, 500.0 * (x - y), 200.0 * (y - z)]
 }
 
+/// Is a cloth of this color, in light, clearly another thing than the skin of who wears it?
+pub fn clear_of_skin(cloth: [f32; 3], skin: [f32; 3]) -> bool {
+    apart(to_the_eye(cloth), to_the_eye(skin)) >= CLEAR
+}
+
+/// As the lists of dyes have it (data/characters/dyes.ron, `apart_from_skin`).
+const CLEAR: f32 = 16.0;
+
 fn apart(a: [f32; 3], b: [f32; 3]) -> f32 {
     glam::Vec3::from(a).distance(glam::Vec3::from(b))
 }

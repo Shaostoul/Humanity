@@ -1,0 +1,12 @@
+// WAVES: bands of water, a line of foam on each.
+// What every field does: crates/humanity-core/src/patterns.rs. Lengths are in metres, colors as on a screen. Change a number, save, and it is made anew.
+(
+    suits: [Cloth],
+    palette: ["#0f5a6e", "#bfe6df", "#1d8696"],
+    ground: (color: "1", rough: 0.6),
+    layers: [
+        (kind: Bands, turn: 90.0, size_m: 0.022, every_m: 0.044, wave_m: (0.15, 0.026), colors: ["3"]),
+        (kind: Bands, turn: 90.0, size_m: 0.0035, every_m: 0.044, shift_m: 0.014, wave_m: (0.15, 0.026), colors: ["2"]),
+        (kind: Bands, from: Hem, at_m: [0.0035], size_m: 0.007, amount: 0.35, colors: ["#000000"]),
+    ],
+)

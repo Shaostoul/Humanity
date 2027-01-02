@@ -45,6 +45,17 @@ pub(crate) fn shipped_faces() -> humanity_core::faces::Faces {
 }
 
 /// `GuiState.player.characters`.
+/// A pattern swimwear can be made of (data/patterns/), as the page shows it.
+#[derive(Debug, Clone)]
+pub struct PatternChoice {
+    pub name: String,
+    /// Its own colors.
+    pub colors: Vec<String>,
+    /// Does it repeat, so that it can be larger and turned? A kit's pieces have their places.
+    pub repeats: bool,
+    pub picture: std::sync::Arc<egui::ColorImage>,
+}
+
 #[derive(Debug, Clone)]
 pub struct CharactersGui {
     /// The bodies a character can be drawn with (data/characters/characters.ron's choice ids,
@@ -96,6 +107,9 @@ pub struct CharactersGui {
     pub dressed_slots: std::collections::BTreeSet<String>,
     /// Colors that living people have, to click beside the free picker: of "skin", "hair" and "eyes" (characters.ron `real_colors`).
     pub real_colors: std::collections::BTreeMap<String, Vec<[f32; 3]>>,
+    /// What swimwear can be made of, for the body one has, once the page asks for it (`patterns_asked`; engine/worn_patterns.rs paints them).
+    pub patterns: std::sync::Arc<Vec<PatternChoice>>,
+    pub patterns_asked: bool,
     /// Those of the hair styles that are grown from the recipe (data/characters/hair.ron): the page shows
     /// their sliders while one of them is worn.
     pub grown_hair: Vec<String>,
@@ -127,6 +141,8 @@ impl Default for CharactersGui {
             wearables: Default::default(),
             dressed_slots: Default::default(),
             real_colors: Default::default(),
+            patterns: Default::default(),
+            patterns_asked: false,
             grown_hair: Vec::new(),
             faces: None,
             wall: Default::default(),

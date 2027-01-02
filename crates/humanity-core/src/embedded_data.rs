@@ -406,6 +406,20 @@ pub const SHIP_STILL_RING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_R
 pub const SHIP_OUTSIDE_LOOK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/outside_look.ron"));
 pub const SHIP_OUTSIDE_LAMPS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/outside_lamps.ron"));
 pub const SHIP_LETTERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/letters.ron"));
+pub const PATTERN_BRUSH_STROKES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/patterns/brush_strokes.ron"));
+pub const PATTERN_FLEET_KIT_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/patterns/fleet_kit.ron"));
+pub const PATTERN_FLEET_KIT_AMBER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/patterns/fleet_kit_amber.ron"));
+pub const PATTERN_FLEET_KIT_CHEVRON_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/patterns/fleet_kit_chevron.ron"));
+pub const PATTERN_LAGOON_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/patterns/lagoon.ron"));
+pub const PATTERN_LEAVES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/patterns/leaves.ron"));
+pub const PATTERN_PLAIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/patterns/plain.ron"));
+pub const PATTERN_SCALES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/patterns/scales.ron"));
+pub const PATTERN_STAR_CHART_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/patterns/star_chart.ron"));
+pub const PATTERN_STRIPES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/patterns/stripes.ron"));
+pub const PATTERN_TILES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/patterns/tiles.ron"));
+pub const PATTERN_WAVES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/patterns/waves.ron"));
+pub const ART_SEWN_LETTERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/art/sewn_letters.ron"));
+pub const ART_SIGNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/art/signs.ron"));
 pub const SHIP_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/looks.ron"));
 pub const SHIP_ORDER_SECTOR_CAR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/sector_car.ron"));
 pub const SHIP_ORDER_DRUM1_TRAIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/drum1_train.ron"));
@@ -858,6 +872,20 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/outside_look.ron" => Some(SHIP_OUTSIDE_LOOK_RON),
         "ship/outside_lamps.ron" => Some(SHIP_OUTSIDE_LAMPS_RON),
         "ship/letters.ron" => Some(SHIP_LETTERS_RON),
+        "patterns/brush_strokes.ron" => Some(PATTERN_BRUSH_STROKES_RON),
+        "patterns/fleet_kit.ron" => Some(PATTERN_FLEET_KIT_RON),
+        "patterns/fleet_kit_amber.ron" => Some(PATTERN_FLEET_KIT_AMBER_RON),
+        "patterns/fleet_kit_chevron.ron" => Some(PATTERN_FLEET_KIT_CHEVRON_RON),
+        "patterns/lagoon.ron" => Some(PATTERN_LAGOON_RON),
+        "patterns/leaves.ron" => Some(PATTERN_LEAVES_RON),
+        "patterns/plain.ron" => Some(PATTERN_PLAIN_RON),
+        "patterns/scales.ron" => Some(PATTERN_SCALES_RON),
+        "patterns/star_chart.ron" => Some(PATTERN_STAR_CHART_RON),
+        "patterns/stripes.ron" => Some(PATTERN_STRIPES_RON),
+        "patterns/tiles.ron" => Some(PATTERN_TILES_RON),
+        "patterns/waves.ron" => Some(PATTERN_WAVES_RON),
+        "art/sewn_letters.ron" => Some(ART_SEWN_LETTERS_RON),
+        "art/signs.ron" => Some(ART_SIGNS_RON),
         "ship/gen_rules.ron" => Some(SHIP_GEN_RULES_RON),
         "ship/zone_kinds.ron" => Some(SHIP_ZONE_KINDS_RON),
         "ship/space_program.toml" => Some(SHIP_SPACE_PROGRAM_TOML),
@@ -1591,6 +1619,20 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/outside_look.ron",
     "ship/outside_lamps.ron",
     "ship/letters.ron",
+    "patterns/brush_strokes.ron",
+    "patterns/fleet_kit.ron",
+    "patterns/fleet_kit_amber.ron",
+    "patterns/fleet_kit_chevron.ron",
+    "patterns/lagoon.ron",
+    "patterns/leaves.ron",
+    "patterns/plain.ron",
+    "patterns/scales.ron",
+    "patterns/star_chart.ron",
+    "patterns/stripes.ron",
+    "patterns/tiles.ron",
+    "patterns/waves.ron",
+    "art/sewn_letters.ron",
+    "art/signs.ron",
     "ship/gen_rules.ron",
     "ship/zone_kinds.ron",
     "ship/space_program.toml",

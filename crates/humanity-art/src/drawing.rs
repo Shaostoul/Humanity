@@ -133,7 +133,7 @@ impl Stroke {
     }
 
     /// Its lines, each a row of points and whether it is smooth.
-    fn lines(&self, letters: &Letters) -> Vec<(Vec<At>, bool)> {
+    pub(crate) fn lines(&self, letters: &Letters) -> Vec<(Vec<At>, bool)> {
         match self {
             Self::Line(p) => p.windows(2).map(|w| (w.to_vec(), false)).collect(),
             Self::Curve(p) => vec![(p.clone(), true)],

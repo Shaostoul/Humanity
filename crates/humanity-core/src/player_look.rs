@@ -174,8 +174,8 @@ pub struct LookWear {
     /// The age of their photographed skin, one of `data/characters/skins.ron`'s (2026-12-24).
     pub skin: String,
     pub outfit: BTreeMap<String, String>,
-    /// The colour of their swimwear, linear RGB 0 to 1; None: as it is for whoever has not chosen.
-    pub swim: Option<[f32; 3]>,
+    /// What their swimwear is made of; None: as it is for whoever has not chosen.
+    pub swim: Option<crate::patterns::Worn>,
 }
 
 impl LookWear {
@@ -404,7 +404,7 @@ impl PlayerLook {
                 .and_then(|o| o.as_object())
                 .map(|o| o.iter().take(OUTFIT_MAX * 4).filter_map(|(slot, id)| Some((slot.clone(), id.as_str()?.to_string()))).collect::<Vec<_>>())
                 .unwrap_or_default();
-            LookWear { swim: colour(w.get("swim")), ..clean_wear(s("hair"), s("brows"), s("lashes"), s("skin"), outfit, ids) }
+            LookWear { swim: w.get("swim").and_then(crate::patterns::Worn::received), ..clean_wear(s("hair"), s("brows"), s("lashes"), s("skin"), outfit, ids) }
         });
         Some(Self { skin, hair, height: h.clamp(HEIGHT_MIN, HEIGHT_MAX), body, shape, eyes, detail, wear })
     }
@@ -435,8 +435,8 @@ impl PlayerLook {
             if !self.wear.outfit.is_empty() {
                 w.insert("outfit".to_string(), json!(self.wear.outfit));
             }
-            if let Some(c) = self.wear.swim {
-                w.insert("swim".to_string(), json!(c));
+            if let Some(worn) = &self.wear.swim {
+                w.insert("swim".to_string(), json!(worn));
             }
             v["wear"] = Value::Object(w);
         }
@@ -461,7 +461,7 @@ impl PlayerLook {
             eyes: Some(a.eye_color.map(|c| c.clamp(0.0, 1.0))),
             detail: clean_detail(a.detail.iter().map(|(k, v)| (k.as_str(), *v)), ids),
             wear: LookWear {
-                swim: (a.swim_color != crate::ecs::components::swim_color()).then(|| a.swim_color.map(|c| c.clamp(0.0, 1.0))),
+                swim: a.swim.sent(),
                 ..clean_wear(&a.hair_style, &a.brows, &a.lashes, &a.skin_age, outfit.iter().map(|(k, v)| (k.clone(), v.clone())), ids)
             },
         }
@@ -600,7 +600,7 @@ mod tests {
             body: "female".into(),
             eyes: Some([0.2, 0.3, 0.4]),
             detail,
-            wear: LookWear { swim: Some([0.5, 0.25, 0.125]), hair: "bob01".into(), brows: "none".into(), lashes: String::new(), skin: "old".into(), outfit: [("feet".to_string(), "mh_shoes01".to_string())].into_iter().collect() },
+            wear: LookWear { swim: Some(crate::patterns::Worn { pattern: "waves".into(), size: 1.25, turn: -15.0, number: 7, colors: vec!["#d04020".into()] }), hair: "bob01".into(), brows: "none".into(), lashes: String::new(), skin: "old".into(), outfit: [("feet".to_string(), "mh_shoes01".to_string())].into_iter().collect() },
             ..Default::default()
         };
         assert_eq!(PlayerLook::from_json(&good.to_json()), Some(good.clone()), "a good look round-trips");

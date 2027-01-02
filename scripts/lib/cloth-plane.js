@@ -7,7 +7,7 @@
 // 2. Evened (`even`), so that lengths stay as they are on the body: each triangle is turned, never stretched, and the points go where their
 //    triangles agree best.
 //
-//   plane(faces, P) -> { corners: [{ i, a, h, side, hem }], faces, top }   top: how high the side line goes, to the armhole or the waist; a corner is a point of the cloth on one side of a joint;
+//   plane(faces, P) -> { corners: [{ i, a, h, side, hem }], faces, top, sideAt }   sideAt(h): how far round the side line is; top: how high the side line goes, to the armhole or the waist; a corner is a point of the cloth on one side of a joint;
 //   side: metres from the side line (behind it +), hem: metres to the nearest edge of the cloth.
 
 const sub = (a, b) => a.map((x, i) => x - b[i]), len = (a) => Math.hypot(...a);
@@ -157,7 +157,7 @@ function plane(cloth, P) {
     c.side = Math.abs(c.a) - (table[k] + (table[k + 1] - table[k]) * (f - k));
     c.hem = Math.min(...hems.map(([v, w]) => { const u = sub(P[w], P[v]), q = sub(P[c.i], P[v]), l = u[0] ** 2 + u[1] ** 2 + u[2] ** 2, s = l ? Math.min(1, Math.max(0, (q[0] * u[0] + q[1] * u[1] + q[2] * u[2]) / l)) : 0; return len(q.map((x, i) => x - s * u[i])); }));
   }
-  return { corners: out, faces, top };
+  return { corners: out, faces, top, sideAt };
 }
 
 /** Move the corners so that lengths are those on the body (Liu and others 2008, "as rigid as possible"), held lightly where they were. */

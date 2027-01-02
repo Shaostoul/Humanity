@@ -1,0 +1,11 @@
+// BRUSH STROKES: a wide dry brush in three colors, aslant.
+// What every field does: crates/humanity-core/src/patterns.rs. Lengths are in metres, colors as on a screen. Change a number, save, and it is made anew.
+(
+    suits: [Cloth],
+    palette: ["#f2e7d5", "#d9573f", "#2f6f8f", "#e7a93b"],
+    ground: (color: "1", rough: 0.6),
+    layers: [
+        (kind: Brush, turn: 28.0, size_m: 0.042, share: 0.62, colors: ["2", "3", "4"]),
+        (kind: Bands, from: Hem, at_m: [0.0035], size_m: 0.007, colors: ["3"]),
+    ],
+)

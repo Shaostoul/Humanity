@@ -12429,6 +12429,36 @@ window.HOS_I18N_EN = {
     "window_title": "Passphrase Required",
     "wrong": "Wrong passphrase: {{error}}"
   },
+  "patterns": {
+    "name": {
+      "brush_strokes": "Brush strokes",
+      "fleet_kit": "Fleet kit, navy",
+      "fleet_kit_amber": "Fleet kit, amber",
+      "fleet_kit_chevron": "Fleet kit, chevron",
+      "lagoon": "Lagoon",
+      "leaves": "Leaves",
+      "plain": "Plain",
+      "scales": "Scales",
+      "star_chart": "Star chart",
+      "stripes": "Stripes",
+      "tiles": "Tiles",
+      "waves": "Waves"
+    },
+    "says": {
+      "brush_strokes": "Broad strokes of a dry brush in three colors.",
+      "fleet_kit": "The fleet's sports kit: navy with a pale stripe down each side.",
+      "fleet_kit_amber": "The fleet's sports kit: dark gray with two fine amber lines down each side.",
+      "fleet_kit_chevron": "The fleet's sports kit: teal with a pale chevron.",
+      "lagoon": "Clear water over a coral reef, from white sand to the blue of the open sea, with nets of light moving over it.",
+      "leaves": "Fallen leaves on a dark ground.",
+      "plain": "One color, with the seam of its hem.",
+      "scales": "Rows of round scales, each with a bright edge.",
+      "star_chart": "Fine stars, and large ones joined by lines.",
+      "stripes": "Broad and fine stripes from top to bottom.",
+      "tiles": "Small glazed pieces in four colors, laid close.",
+      "waves": "Bands of water with a line of foam on each."
+    }
+  },
   "people": {
     "asking": "Asking {{server}}...",
     "builders_title": "Who builds HumanityOS",
@@ -14450,8 +14480,15 @@ window.HOS_I18N_EN = {
     "place_southern_africa": "Southern Africa",
     "place_southern_europe": "Southern Europe",
     "place_west_africa": "West Africa",
+    "surprise": "Surprise me",
+    "surprise_hint": "Picks a pattern and colors that go together. Press it again for another one.",
     "swim": "Swimwear",
-    "swim_hint": "The color of your swimwear. You wear it when you take everything else off.",
+    "swim_color_hint": "One of the pattern's colors. Click to change it.",
+    "swim_hint": "What your swimwear is made of: its colors and its pattern. You wear it when you take everything else off.",
+    "swim_size": "Pattern size",
+    "swim_size_hint": "How large the pattern's pieces are.",
+    "swim_turn": "Pattern turn",
+    "swim_turn_hint": "How far the pattern is turned on the cloth.",
     "take_off_hint": "Takes this off. The space suit underneath stays on: everybody wears one.",
     "stance": "Pose",
     "stance_hint": "What the figure does on this page, so you can see the body and the clothes move.",

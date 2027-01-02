@@ -1,0 +1,12 @@
+// STRIPES from top to bottom, a broad one and a fine one beside it.
+// What every field does: crates/humanity-core/src/patterns.rs. Lengths are in metres, colors as on a screen. Change a number, save, and it is made anew.
+(
+    suits: [Cloth],
+    palette: ["#1c3d5a", "#e9e3d3", "#c8553d"],
+    ground: (color: "1", rough: 0.6),
+    layers: [
+        (kind: Bands, size_m: 0.016, every_m: 0.048, colors: ["2"]),
+        (kind: Bands, size_m: 0.0035, every_m: 0.048, shift_m: 0.0155, colors: ["3"]),
+        (kind: Bands, from: Hem, at_m: [0.0035], size_m: 0.007, amount: 0.3, colors: ["#000000"]),
+    ],
+)

@@ -1,0 +1,11 @@
+// TILES: pieces of glaze in four colors, laid close.
+// What every field does: crates/humanity-core/src/patterns.rs. Lengths are in metres, colors as on a screen. Change a number, save, and it is made anew.
+(
+    suits: [Cloth],
+    palette: ["#f0e8da", "#2b6ca3", "#3fa7a0", "#d98b3a"],
+    ground: (color: "1", rough: 0.6),
+    layers: [
+        (kind: Cells, size_m: 0.030, loose: 0.75, differs: 0.3, colors: ["2", "3", "2", "4"], line: (color: "1", wide_m: 0.0028)),
+        (kind: Bands, from: Hem, at_m: [0.0035], size_m: 0.007, colors: ["2"]),
+    ],
+)

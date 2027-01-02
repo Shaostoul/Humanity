@@ -26,6 +26,7 @@ mod edit;
 mod faces;
 mod figures;
 mod rows;
+mod swimwear;
 mod typed;
 
 pub use edit::EditLook;
@@ -408,14 +409,15 @@ fn display_name(name: &str) -> String {
 
 /// A color of the look: the skin's, the hair's or the eyes'.
 fn draw_color(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tint: edit::Tint) {
+    if tint == edit::Tint::Swim {
+        return swimwear::draw(ui, theme, state);
+    }
     let look = &mut state.player.appearance;
     let (of, words, hint_key, colour) = match tint {
         edit::Tint::Skin => ("skin", t("characters.skin"), "characters.skin_hint", &mut look.skin_tone),
         edit::Tint::Hair => ("hair", t("characters.hair"), "characters.hair_hint", &mut look.hair_color),
         edit::Tint::Eyes => ("eyes", t("characters.eyes"), "characters.eyes_hint", &mut look.eye_color),
-        // (Nobody who looks younger than an adult wears it.)
-        edit::Tint::Swim if !humanity_core::player_look::grown_up(&look.body_type, &look.skin_age, look.height_scale, &look.detail) => return,
-        edit::Tint::Swim => ("swim", t("characters.swim"), "characters.swim_hint", &mut look.swim_color),
+        edit::Tint::Swim => return,
     };
     ui.add_space(theme.spacing_sm);
     ui.horizontal(|ui| {
