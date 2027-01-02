@@ -247,10 +247,34 @@ impl ShipAttacks {
         let (walls, furniture, doors) = ground.counts();
         tracing::info!("Attacks: the ship has {walls} walls, {furniture} pieces of furniture and {doors} doors in their way");
         let systems: Vec<Box<dyn System>> = vec![Box::new(AttackSystem::default()), Box::new(AISystem::new()), Box::new(combat::CombatSystem::new())];
-        let hold_rules = load_data_or_embedded(data_dir, hold::FILE, Hold::from_ron).unwrap_or_else(|e| {
-            tracing::error!("Attacks: hold.ron was not read, so ring 2 stays as it starts: {e}");
-            Hold::from_ron(humanity_core::embedded_data::COMBAT_HOLD_RON.as_bytes()).expect("the built-in hold.ron")
-        });
+        let (hold_rules, hold_file) = match load_data_or_embedded(data_dir, hold::FILE, Hold::from_ron) {
+            Ok(h) => (h, true),
+            Err(e) => {
+                tracing::error!("Attacks: hold.ron was not read, so hold is not counted: {e}");
+                // load_data_or_embedded already tried the copy built into the exe. Without the file,
+                // invent no rates: hold stays off, and the live streets stay empty.
+                (
+                    Hold {
+                        start_ring1: 1.0,
+                        start_ring2: 0.0,
+                        held_at: 1.0,
+                        lost_at: 0.0,
+                        take_per_person_hour: 0.0,
+                        most_count: 1,
+                        lose_per_alien_hour: 0.0,
+                        back_per_hour: 0.0,
+                        floor: 0.0,
+                        few: 1,
+                        town_held_share: 1.0,
+                        streets: 0,
+                        towns: 0,
+                        first_ring: 2,
+                        first_town: 1,
+                    },
+                    false,
+                )
+            }
+        };
         let hold = Live::start(&hold_rules);
         let hold_sent = hold.percents();
         let towns_sent: Vec<&'static str> = (1..=hold_rules.towns)
@@ -286,7 +310,7 @@ impl ShipAttacks {
             hold_sent,
             towns_sent,
             hold_clock_s: 0.0,
-            hold_on: ring2_shift.is_some(),
+            hold_on: hold_file && ring2_shift.is_some(),
             runs: load_data_or_embedded(data_dir, "game.csv", run_speeds).unwrap_or_default(),
             level: Level::default(),
             fighting: Fighting::default(),
