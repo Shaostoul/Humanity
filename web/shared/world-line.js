@@ -11,7 +11,7 @@
 
   const KEPT = 'humanity_world_line';
 
-  /** What the server says of a place: { kind: 'line' | 'next' | 'turn' | 'in' | 'full' | 'closed' | 'verified' | 'let_in', ... }, or null for words this page
+  /** What the server says of a place: { kind: 'line' | 'next' | 'turn' | 'in' | 'full' | 'closed' | 'shut' | 'sent_out' | 'verified' | 'let_in', ... }, or null for words this page
    *  does not know. */
   function read(v) {
     if (!v) return null;
@@ -19,7 +19,10 @@
     if (v.full === true) return { kind: 'full' };
     if (v.closed === true) return { kind: 'closed', until: String(v.until || '') };
     if (v.verified_only === true) return { kind: 'verified', owner: String(v.owner || ''), asked: v.asked === true, days: Number(v.days) || 0 };
-    if (v.let_in === true) return { kind: 'let_in' };
+    if (v.shut === true) return { kind: 'shut' };
+    if (v.sent_out === true) return { kind: 'sent_out', minutes: Number(v.minutes) || 0 };
+    // (Or as a visitor, for somebody who asked while only verified people could.)
+    if (v.let_in === true || v.visitor === true) return { kind: 'let_in' };
     if (v.next === true) return { kind: 'next', seconds: Number(v.seconds) || 0, again: Math.max(Number(v.again_s) || 0, 5) };
     if (v.turn === true) return { kind: 'turn', seconds: Number(v.seconds) || 0, again: Math.min(Number(v.seconds) || 0, 10) + 1 };
     if (!Number.isInteger(v.place) || !Number.isInteger(v.of)) return null;
@@ -52,11 +55,11 @@
     return i18n.t('files.item_view.day', { day: p[2], month: i18n.t('calendar.month_' + p[1]), year: p[0] });
   }
 
-  /** The card, in `box`. Its `group(small)` is told whether this server's shared world is for verified people only: then the card
-   *  starts with how to ask to be let in, not with the line. */
+  /** The card, in `box`. Its `worldFor(who)` is told who may come into this server's shared world (`world_for`): for verified
+   *  people only the card starts with how to ask to be let in, not with the line, and while the world is closed it only says so. */
   function start(box) {
     const i18n = window.i18n, t = function (k, v) { return i18n.t(k, v); };
-    let ticket = '', now = null, until = 0, timer = 0, said = '', found = '', small = false;
+    let ticket = '', now = null, until = 0, timer = 0, said = '', found = '', small = false, shut = false;
 
     function el(tag, cls, words) {
       const n = document.createElement(tag);
@@ -96,6 +99,8 @@
         if (now.asked) parts.push(el('p', '', t('line.asked'))); else parts.push.apply(parts, askForm());
         if (said) parts.push(el('p', '', said));
         parts.push(button('line.try_again', stand));
+      } else if (shut && !kind) {
+        parts.push(el('p', '', t('line.out_shut')));
       } else {
         const ask = small && !kind;
         parts.push(el('p', '', t(kind === 'let_in' ? 'line.let_in' : kind === 'in' ? 'line.web_in' : ask ? 'line.ask_begin_body' : 'line.web_intro')));
@@ -145,9 +150,9 @@
       const was = now && now.kind;
       now = read(v);
       if (v && v.ticket) keep(v.ticket);
-      if (!now || now.kind === 'full' || now.kind === 'closed') {
+      if (!now || ['full', 'closed', 'shut', 'sent_out'].includes(now.kind)) {
         keep('');
-        said = !now ? '' : now.kind === 'full' ? t('line.out_full') : t('line.out_closed', { date: dateWords(i18n, now.until) });
+        said = !now ? '' : now.kind === 'full' ? t('line.out_full') : now.kind === 'shut' ? t('line.out_shut') : now.kind === 'sent_out' ? t('line.out_sent_out', { minutes: now.minutes }) : t('line.out_closed', { date: dateWords(i18n, now.until) });
         now = null;
       } else if (now.kind === 'verified' || now.kind === 'let_in') {
         keep('');
@@ -210,7 +215,10 @@
     if (/^[0-9a-f]{32}$/.test(ticket)) ask(); else ticket = '';
     // The seconds left of a turn.
     setInterval(function () { if (now && now.kind === 'turn') draw(); }, 1000);
-    return { group: function (is) { if (is !== small) { small = is; draw(); } } };
+    return { worldFor: function (who) {
+      const is = [who === 'verified', who === 'nobody'];
+      if (is[0] !== small || is[1] !== shut) { small = is[0]; shut = is[1]; draw(); }
+    } };
   }
 
   window.HosWorldLine = { read: read, placeWords: placeWords, timeWords: timeWords, whoSeesWords: whoSeesWords, dateWords: dateWords, start: start };

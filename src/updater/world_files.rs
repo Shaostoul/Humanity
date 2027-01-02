@@ -45,6 +45,9 @@ pub const STRETCH_BYTES: u64 = 8 * 1024 * 1024;
 /// In the updates folder: the stretch under way and the file being unpacked.
 const FOLDER: &str = "world-arriving";
 
+/// Where the files of letters are: once one came, the words are drawn again.
+const LETTERS: &str = "data/fonts/";
+
 /// How long a wait for the line's sake is at the most before it asks again whether it still has to be.
 const LOOK_UP: Duration = Duration::from_millis(100);
 
@@ -178,8 +181,10 @@ pub struct Stretch<'a> {
     pub files: Vec<(Missing<'a>, Entry)>,
 }
 
-/// `wanted` as stretches of the package `dir` lists, in the order they lie there.
-pub fn stretches<'a>(dir: &Directory, wanted: &[Missing<'a>]) -> Result<Vec<Stretch<'a>>, String> {
+/// `wanted` as stretches of the package `dir` lists: what begins with one of `first` before the rest, in
+/// its order, and otherwise in the order they lie there.
+pub fn stretches<'a>(dir: &Directory, wanted: &[Missing<'a>], first: &[String]) -> Result<Vec<Stretch<'a>>, String> {
+    let turn = |path: &str| first.iter().position(|f| path.starts_with(f.as_str())).unwrap_or(first.len());
     let mut left: HashMap<&str, &Missing<'a>> = wanted.iter().map(|m| (m.file.path.as_str(), m)).collect();
     let mut out: Vec<Stretch<'a>> = Vec::new();
     for (i, e) in dir.entries.iter().enumerate() {
@@ -192,7 +197,7 @@ pub fn stretches<'a>(dir: &Directory, wanted: &[Missing<'a>]) -> Result<Vec<Stre
             return Err(format!("{}: the package's list puts it over its neighbour", e.path));
         };
         match out.last_mut() {
-            Some(s) if s.start + s.len == e.at && s.len + len <= STRETCH_BYTES => {
+            Some(s) if s.start + s.len == e.at && s.len + len <= STRETCH_BYTES && s.files.iter().all(|(m, _)| turn(&m.file.path) == turn(&e.path)) => {
                 s.len += len;
                 s.files.push((m.clone(), e.clone()));
             }
@@ -201,7 +206,10 @@ pub fn stretches<'a>(dir: &Directory, wanted: &[Missing<'a>]) -> Result<Vec<Stre
     }
     match left.keys().next() {
         Some(gone) => Err(format!("{gone} is not in the package")),
-        None => Ok(out),
+        None => {
+            out.sort_by_key(|s| s.files.first().map_or(first.len(), |(m, _)| turn(&m.file.path)));
+            Ok(out)
+        }
     }
 }
 
@@ -268,6 +276,8 @@ pub struct Job {
     /// that speed is not known.
     pub busy_share: f64,
     pub busy_start: f64,
+    /// What begins with one of these comes before the rest (large_download.json `first_to_come`).
+    pub first: Vec<String>,
 }
 
 /// What the thread that brings them and the app tell each other.
@@ -282,6 +292,8 @@ pub struct Told {
     /// The thread: the first stretch is on its way, and this many packed bytes are still to come.
     pub coming: AtomicBool,
     pub left: AtomicU64,
+    /// The thread: files of letters took their place, so words can be drawn with them from now on.
+    pub letters: AtomicBool,
     /// The thread: how it ended.
     pub end: Mutex<Option<End>>,
 }
@@ -468,7 +480,7 @@ fn from_package(job: &Job, told: &Told, wake: &dyn Fn(), url: &str, wanted: &[Mi
     // One agent for all of it, so its connections stay open between the stretches.
     let agent = fetch::agent();
     let dir = directory(&agent, url).map_err(End::Failed)?;
-    let stretches = stretches(&dir, wanted).map_err(End::Failed)?;
+    let stretches = stretches(&dir, wanted, &job.first).map_err(End::Failed)?;
     let mut left: u64 = stretches.iter().map(|s| s.len).sum();
     log::info!("World files: {} files of v{version} in {} stretches, {left} bytes packed, from {url}", wanted.len(), stretches.len());
     let folder = updates.join(FOLDER);
@@ -481,6 +493,9 @@ fn from_package(job: &Job, told: &Told, wake: &dyn Fn(), url: &str, wanted: &[Mi
         may_go_on(job, told)?;
         bring_stretch(&agent, url, &folder, version, root, s, told, pace, left)?;
         note_held(updates, s).map_err(End::Failed)?;
+        if s.files.iter().any(|(m, _)| m.file.path.starts_with(LETTERS)) {
+            told.letters.store(true, Ordering::Relaxed);
+        }
         left -= s.len;
         told.left.store(left, Ordering::Relaxed);
         wake();
@@ -633,6 +648,8 @@ pub struct World {
     pub asked: bool,
     /// Somebody plays or talks (gui/bottom_strip/world_files.rs `line_is_needed`).
     busy: bool,
+    /// Files of letters came ([`World::take_letters`]).
+    letters: bool,
     told: Option<Arc<Told>>,
     /// What the last run of the thread came to.
     ended: Option<End>,
@@ -739,6 +756,12 @@ impl World {
         }
     }
 
+    /// Whether files of letters came since the last time this was asked: the words are drawn again then
+    /// (`gui::fonts::letters_came`).
+    pub fn take_letters(&mut self) -> bool {
+        std::mem::take(&mut self.letters)
+    }
+
     /// Follow the thread, once a frame. True on the frame the last file came.
     pub fn follow(&mut self, now: Instant) -> bool {
         let Some(told) = self.told.clone() else { return false };
@@ -748,6 +771,8 @@ impl World {
             self.measure(now, left);
         }
         let end = told.end.lock().unwrap_or_else(|e| e.into_inner()).take();
+        // After the end was looked at: the last files may be letters.
+        self.letters |= told.letters.swap(false, Ordering::Relaxed);
         end.is_some_and(|end| self.finish(end, now))
     }
 

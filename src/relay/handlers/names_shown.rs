@@ -118,7 +118,7 @@ impl Names {
 
     /// `person` for `viewer`, who may know their `name`, or may not (None).
     fn person(&self, viewer: &str, person: &str, name: Option<String>) -> Person {
-        Person { who: self.code(viewer, person), key: name.is_some().then(|| person.to_string()), name }
+        Person { who: self.code(viewer, person), key: name.is_some().then(|| person.to_string()), name, visitor: false }
     }
 
     /// May `viewer` be told the name of `person`, who shows it to `whom`?
@@ -145,11 +145,14 @@ impl Names {
     }
 
     /// Who `person` is, for `viewer` who sees them: the code, and only if they may know it the name and the short id. Both
-    /// are in `seen`, what the server knows of `person`.
+    /// are in `seen`, what the server knows of `person`. That they are a visitor (visitors.rs) everybody who sees them is told.
     pub fn person_seen(&self, viewer: &KeyId, person: &KeyId, seen: &Value) -> Value {
         let mut told = json!({ "who": self.code_of(viewer, person) });
         for known in ["name", "is"].iter().filter(|_| self.is_told(viewer, person)) {
             told[known] = seen[known].clone();
+        }
+        if seen["visitor"] == true {
+            told["visitor"] = json!(true);
         }
         told
     }

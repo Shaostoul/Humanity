@@ -14,8 +14,8 @@ const HIGH: f32 = 2.5;
 const REACH: f32 = 9.0;
 
 /// One lamp over a floor: its radius, how the floor leans (metres up for each metre along x), and the height of a
-/// sheet that covers everything on the side x < 0 (None: no sheet).
-struct Room(f32, f32, Option<f32>);
+/// sheet that covers everything on the side x < 0 (None: no sheet), with an edge that goes that much further along x for each metre of z.
+struct Room(f32, f32, Option<f32>, f32);
 
 /// A place asked about: which room, where, and the way the surface there faces.
 type Place = (usize, Vec3, Vec3);
@@ -23,6 +23,11 @@ type Place = (usize, Vec3, Vec3);
 /// What the shader answers for each place: with a filter that turns from frame to frame (the mean of 16 turns, as
 /// temporal anti-aliasing puts them together), and with one that never turns. None without a graphics card.
 fn ask(rooms: &[Room], places: &[Place]) -> Option<Vec<[f32; 2]>> {
+    ask_with(rooms, places, SHADER)
+}
+
+/// The same of a shader that is not the shipped one.
+fn ask_with(rooms: &[Room], places: &[Place], shader: &str) -> Option<Vec<[f32; 2]>> {
     let gpu = test_gpu::open(test_gpu::Ask::new("soft shadows test"))?;
     let (device, queue) = (&gpu.device, &gpu.queue);
     let lamp = Vec3::new(0.0, HIGH, 0.0);
@@ -78,7 +83,7 @@ fn ask(rooms: &[Room], places: &[Place]) -> Option<Vec<[f32; 2]>> {
             ..Default::default()
         });
         pass.set_pipeline(&draw);
-        for (i, &Room(light, lean, sheet)) in rooms.iter().enumerate() {
+        for (i, &Room(light, lean, sheet, slant)) in rooms.iter().enumerate() {
             lookups.push((i, KIND_CUBE * KIND_STRIDE + views.len() as u32 + 1));
             let (x, y) = (i as u32 % 3 * RES, i as u32 / 3 * RES);
             for face in 0..6 {
@@ -93,7 +98,9 @@ fn ask(rooms: &[Room], places: &[Place]) -> Option<Vec<[f32; 2]>> {
             };
             quad(-6.0, 6.0, &|x| x * lean);
             if let Some(h) = sheet {
-                quad(-6.0, 0.0, &|_| h);
+                for (x, z) in [(-6.0, -6.0), (-6.0 * slant, -6.0), (6.0 * slant, 6.0), (-6.0, -6.0), (6.0 * slant, 6.0), (-6.0, 6.0)] {
+                    corners.push([x, h, z, 1.0]);
+                }
             }
             let bytes = |b: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: b, usage });
             let view = bytes(bytemuck::cast_slice(&views[views.len() - 3].view_proj.to_cols_array()), wgpu::BufferUsages::UNIFORM);
@@ -107,7 +114,7 @@ fn ask(rooms: &[Room], places: &[Place]) -> Option<Vec<[f32; 2]>> {
     }
     let table = pack_table(&lookups, &[], &views, None, Default::default(), ATLAS, 1.75, 16);
     let words: Vec<[f32; 4]> = places.iter().flat_map(|&(room, p, n)| [p.extend(room as f32).to_array(), n.extend(n.dot((lamp - p).normalize())).to_array()]).collect();
-    let text = [SHADER, include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/82-from-above.wgsl"))].concat().replace('\r', "");
+    let text = [shader, include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/82-from-above.wgsl"))].concat().replace('\r', "");
     let part = |start: &str| {
         let i = text.find(start).unwrap_or_else(|| panic!("the shader has {start}"));
         text[i..i + text[i..].find("\n}\n").expect("it ends") + 3].to_owned()
@@ -180,7 +187,7 @@ fn seen_from(light: f32, h: f32, x: f32, y: f32) -> f32 {
 #[test]
 fn a_shadow_blurs_as_a_round_lamp_does() {
     // A bulb and a panel, each under a sheet 1 m up and one 3 cm up.
-    let rooms = [Room(0.09, 0.0, Some(1.0)), Room(0.2, 0.0, Some(1.0)), Room(0.09, 0.0, Some(0.03)), Room(0.2, 0.0, Some(0.03))];
+    let rooms = [(0.09, 1.0), (0.2, 1.0), (0.09, 0.03), (0.2, 0.03)].map(|(light, h)| Room(light, 0.0, Some(h), 0.0));
     let mut places: Vec<Place> = Vec::new();
     for room in 0..rooms.len() {
         for i in -60..=60 {
@@ -193,7 +200,7 @@ fn a_shadow_blurs_as_a_round_lamp_does() {
         println!("no graphics card here: skipped");
         return;
     };
-    for (room, &Room(light, _, sheet)) in rooms.iter().enumerate() {
+    for (room, &Room(light, _, sheet, _)) in rooms.iter().enumerate() {
         let h = sheet.expect("each has a sheet");
         let of = || places.iter().zip(&got).filter(move |((r, ..), _)| *r == room);
         let off: f32 = of().map(|((_, p, _), g)| (g[0] - seen(light, h, p.x)).abs()).sum::<f32>() / of().count() as f32;
@@ -216,10 +223,10 @@ fn a_shadow_blurs_as_a_round_lamp_does() {
 #[test]
 fn a_leaning_floor_does_not_shade_itself() {
     let leans = [0.0, 0.3, 0.8, -0.8, 1.5];
-    let mut rooms: Vec<Room> = leans.iter().map(|&l| Room(0.3, l, None)).collect();
-    rooms.extend([0.3, 0.8].map(|l| Room(0.1, l, Some(1.4))));
+    let mut rooms: Vec<Room> = leans.iter().map(|&l| Room(0.3, l, None, 0.0)).collect();
+    rooms.extend([0.3, 0.8].map(|l| Room(0.1, l, Some(1.4), 0.0)));
     let mut places: Vec<Place> = Vec::new();
-    for (room, &Room(_, lean, _)) in rooms.iter().enumerate() {
+    for (room, &Room(_, lean, ..)) in rooms.iter().enumerate() {
         for i in -12..=12 {
             for z in -12..=12 {
                 let (x, z) = (i as f32 * 0.09, z as f32 * 0.09);
@@ -254,6 +261,38 @@ fn a_leaning_floor_does_not_shade_itself() {
     let off = edge.iter().sum::<f32>() / edge.len() as f32;
     println!("at the edge on a floor that leans: {off:.4} off on average, over {} places", edge.len());
     assert!(edge.len() > 200 && off < 0.012, "{off} off");
+}
+
+/// NO TEETH ON A WALL NEARLY ALONG THE LIGHT: there a dot of the map is drawn out long, and a slanted edge showed the map's steps (the
+/// chin's shadow on a white coat, 2027-01-01). How far the edge wanders from its straight line is asked of the shader as it is, and of
+/// one whose least blur is a dot everywhere, as it was.
+#[test]
+fn a_slanted_edge_has_no_teeth_on_a_wall_along_the_light() {
+    // The wall goes up 6 m for each metre along x, so the lamp's light meets it at about 10 degrees.
+    let rooms = [Room(0.02, 6.0, Some(1.0), 0.5)];
+    let (rows, across, step) = (60, 101, 0.001);
+    let mut places: Vec<Place> = Vec::new();
+    for row in 0..rows {
+        let y = 0.5 + row as f32 * 0.007;
+        // The shadow's edge on the wall, for a lamp of no size, is where z is a third of the height.
+        places.extend((0..across).map(|k| (0, Vec3::new(y / 6.0, y, y / 3.0 + (k as f32 - 50.0) * step), Vec3::new(-6.0, 1.0, 0.0).normalize())));
+    }
+    let wanders = |shader: &str| {
+        let got = ask_with(&rooms, &places, shader)?;
+        // As much of the row as is lit says where its edge is, metres from where it should be.
+        let edges: Vec<f32> = got.chunks(across).map(|row| row.iter().map(|g| g[0]).sum::<f32>() * step - across as f32 * 0.5 * step).collect();
+        let mean = edges.iter().sum::<f32>() / edges.len() as f32;
+        Some((mean, (edges.iter().map(|e| (e - mean).powi(2)).sum::<f32>() / edges.len() as f32).sqrt()))
+    };
+    let was = SHADER.replace("const SHADOW_STEEP_DOTS: f32 = 2.5;", "const SHADOW_STEEP_DOTS: f32 = 1.0;");
+    assert!(was != SHADER, "the shader has its number of dots");
+    let Some((now, was)) = wanders(SHADER).zip(wanders(&was)) else {
+        println!("no graphics card here: skipped");
+        return;
+    };
+    println!("the edge lies {:.2} mm off and wanders {:.2} mm; with the least blur of a dot {:.2} and {:.2} mm", now.0 * 1e3, now.1 * 1e3, was.0 * 1e3, was.1 * 1e3);
+    assert!(now.1 < was.1 * 0.6, "the edge wanders {} m, and {} m with the least blur of a dot", now.1, was.1);
+    assert!((now.0 - was.0).abs() < 0.004, "the shadow moved from {} to {} m", was.0, now.0);
 }
 
 /// The shader's own numbers are this file's, and every lamp has a size.

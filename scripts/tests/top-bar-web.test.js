@@ -67,7 +67,7 @@ async function open(where, width, name) {
 }
 
 test('the pages folded together are slanted tabs right of the arrows, no strip under the bar', { skip }, async () => {
-  const { run } = await open('/profile', 1600);
+  const { run } = await open('/library', 1600);
   const d = await run(() => {
     const tabs = [...document.querySelectorAll('.hos-bar-tabs .hos-part')].map((a) => { const r = a.getBoundingClientRect(); return { name: a.textContent.trim(), open: a.getAttribute('aria-current'), x: r.left, right: r.right, top: r.top, bottom: r.bottom, href: a.getAttribute('href') }; });
     const y = (at) => (tabs[0].top + tabs[0].bottom) / 2 + at * 14;
@@ -75,7 +75,7 @@ test('the pages folded together are slanted tabs right of the arrows, no strip u
     const reach = (at) => { for (let x = tabs[1].x; x < tabs[0].right; x++) { const e = document.elementFromPoint(x, y(at)); if (e && !e.closest('.hos-part')) return x; } return null; };
     return { tabs, forward: B.at('.hos-bar-forward'), bell: B.at('.hos-band-bell'), strip: B.at('.hos-parts'), meet: [reach(-1), reach(1)], nav: B.one('.hos-bar-tabs').getAttribute('aria-label') };
   });
-  assert.deepEqual(d.tabs.map((t) => [t.name, t.open, t.href]), [['Profile', 'page', '/profile'], ['Wallet', null, '/wallet']]);
+  assert.deepEqual(d.tabs.map((t) => [t.name, t.open, t.href]), [['Library', 'page', '/library'], ['How-to', null, '/how-to']]);
   const tall = d.tabs[0].bottom - d.tabs[0].top;
   assert.ok(Math.abs(d.tabs[0].x - (d.forward.right - tall)) <= 4 && d.tabs[1].right < d.bell.x, 'along Forward\'s slanted end, and before the bell: ' + JSON.stringify([d.forward, d.tabs]));
   assert.equal(d.strip, null, 'no strip under the bar');
@@ -87,7 +87,7 @@ test('the pages folded together are slanted tabs right of the arrows, no strip u
 test('the top left fades to the right: the clock, Back, Forward and each tab a step darker', { skip }, async () => {
   const T = require(path.join(ROOT, 'web', 'shared', 'theme-values.js')).shades;
   // Life's two and three, seven of System's, and a page that stands alone.
-  for (const [where, realm, tabs] of [['/profile', 'life', 2], ['/notes', 'life', 3], ['/dev', 'system', 8], ['/laws', 'society', 2], ['/files', 'life', 0]]) {
+  for (const [where, realm, tabs] of [['/library', 'life', 2], ['/notes', 'life', 3], ['/dev', 'system', 8], ['/laws', 'society', 2], ['/files', 'life', 0]]) {
     const { run } = await open(where, 2560);
     const d = await run((r) => {
       const seen = (e, part) => getComputedStyle(e, part).backgroundColor;

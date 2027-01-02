@@ -45,7 +45,7 @@ Algorithms:
 - Hash: BLAKE3
 - Signatures: **ML-DSA-65 (Dilithium3)**, FIPS 204 (see CLAUDE.md "Cryptography"
   table). Ed25519 is not used for objects; it is retained only for the legacy
-  migration bridge and the optional Solana wallet, neither of which are objects.
+  migration bridge, which is no object.
 
 ## Definitions
 - Object: a signed, immutable record with structured payload.

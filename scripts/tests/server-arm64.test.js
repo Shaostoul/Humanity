@@ -167,24 +167,12 @@ test("THIRD-PARTY-NOTICES.txt is published once, by the release-wide job", () =>
 
 // ── 2. The deploy ───────────────────────────────────────────────────────────────────────────────
 
-// Seen red on deploy.yml as it was: "the plan reads the VPS's machine type" (the build ran on
-// ubuntu-22.04 whatever the VPS was).
-test("the deploy builds the relay on the runner of the VPS's own kind", () => {
+// What the plan decides for each kind of machine, a 32-bit one included, is scripts/tests/servers.test.js.
+test("the deploy builds the relay on the runner of each server's own kind", () => {
   const yml = read(".github/workflows/deploy.yml");
-  const plan = job(yml, "plan");
-  assert.match(plan, /machine=\$\(\$SSH 'echo "\$\(uname -m\)\/\$\(getconf LONG_BIT\)"'\)/, "the plan reads the VPS's machine type");
-  assert.match(plan, /runner: \$\{\{ steps\.plan\.outputs\.runner \}\}/, "and hands the runner on");
-  assert.match(job(yml, "build"), /^    runs-on: \$\{\{ needs\.plan\.outputs\.runner \}\}$/m, "the build runs on that runner");
-  const choose = /case "\$machine" in\n[\s\S]*?\n\s*esac/.exec(plan);
-  assert.ok(choose, "the plan chooses with a case on the machine");
-  for (const [machine, want] of [["x86_64/64", "runner=ubuntu-22.04"], ["aarch64/64", "runner=ubuntu-22.04-arm"]]) {
-    const r = onMachine("x", "64", `machine='${machine}'; ${choose[0]}; echo "runner=$runner"`);
-    assert.strictEqual(r.code, 0, r.out);
-    assert.ok(r.out.trim().endsWith(want), `${machine} builds with ${want}: ${r.out}`);
-  }
-  const r = onMachine("x", "32", `machine='armv7l/32'; ${choose[0]}; echo "runner=$runner"`);
-  assert.strictEqual(r.code, 1, `a 32-bit VPS fails the plan: ${r.out}`);
-  assert.match(r.out, /64-bit x86-64 and arm64 systems only/);
+  assert.match(job(yml, "build"), /^        kind: \$\{\{ fromJSON\(needs\.plan\.outputs\.builds\) \}\}$/m, "the build runs once for each kind the plan names");
+  assert.match(job(yml, "build"), /^    runs-on: \$\{\{ matrix\.kind\.runner \}\}$/m, "on that kind's runner");
+  assert.match(job(yml, "deploy"), /name: relay-\$\{\{ matrix\.server\.arch \}\}/, "and each server gets the program of its own kind");
 });
 
 // ── 3. The fetchers ─────────────────────────────────────────────────────────────────────────────

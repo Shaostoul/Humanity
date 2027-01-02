@@ -62,11 +62,11 @@ mkdir -p "$WORK/lib/$ABI" "$WORK/res/mipmap-xxxhdpi" "$OUT"
 "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-debug -o "$WORK/lib/$ABI/libhumanity_engine.so" "$LIB"
 ls -l "$LIB" "$WORK/lib/$ABI/libhumanity_engine.so"
 
-# 2. The app's files for its pages (scripts/lib/release-files.js --first-list: the release's files
+# 2. The app's files for its pages (scripts/lib/release-files.js --phone-list: the release's files
 #    less what only the 3D world reads), as APK assets under files/, with their list in files.txt.
 #    The first start copies them into the app's own folder (src/android.rs, unpack_apk_files).
 mkdir -p "$WORK/assets/files"
-node scripts/lib/release-files.js --first-list > "$WORK/assets/files.txt"
+node scripts/lib/release-files.js --phone-list > "$WORK/assets/files.txt"
 while IFS= read -r rel; do
   [ -n "$rel" ] || continue
   mkdir -p "$WORK/assets/files/$(dirname "$rel")"
