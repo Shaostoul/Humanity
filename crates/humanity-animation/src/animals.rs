@@ -194,17 +194,22 @@ impl Body {
         let ahead = if step < HELD { way * HELD * (0.5 - step / HELD) } else { way * HELD * (ease((step - HELD) / (1.0 - HELD)) - 0.5) };
         let ahead = ahead * self.holds_head * walks;
 
-        // The trunk turns about its middle over the legs, and sinks as far as its longest step asks of a leg.
+        // The trunk turns about its middle over the legs, and sinks as far as the leg asks that has farthest to reach: in its
+        // longest step, and with the trunk bent down, which lifts the hind legs. Standing as its model does, no leg asks.
+        let low = ease(now.low.clamp(0.0, 1.0));
         let over = self.legs.iter().map(|l| Vec3::from(l.hip)).sum::<Vec3>() / self.legs.len().max(1) as f32;
         let reach = self.stride_m * self.ground_share * 0.5 * walks;
+        let trunk = self.bones.iter().find(|b| b.of.is_none()).map(|b| b.id.as_str());
+        let bent = self.low.bones.iter().filter(|(id, _)| trunk == Some(id.as_str())).map(|(_, deg)| deg.to_radians()).sum::<f32>();
+        let tilted = about(over, Quat::from_rotation_x(bent * low), Vec3::ZERO);
         let sinks = self.legs.iter().map(|l| {
-            let (hip, knee, ankle) = (Vec3::from(l.hip), Vec3::from(l.knee), Vec3::from(l.ankle));
-            let long = (hip.distance(knee) + knee.distance(ankle)) * STRAIGHT;
+            let (stands, knee, ankle) = (Vec3::from(l.hip), Vec3::from(l.knee), Vec3::from(l.ankle));
+            let long = ((stands.distance(knee) + knee.distance(ankle)) * STRAIGHT).max(stands.distance(ankle));
+            let hip = tilted.transform_point3(stands);
             let side = reach + (hip.z - ankle.z).abs();
             (hip.y - ankle.y) - (long * long - side * side - (hip.x - ankle.x).powi(2)).max(0.0).sqrt()
         });
         let sink = sinks.fold(0.0, f32::max);
-        let low = ease(now.low.clamp(0.0, 1.0));
         let bob = self.bob_m * walks * ((stride * 2.0 * round).cos() - 1.0) - sink - self.low.sinks_m * low;
         let sway = (self.sway_deg * walks * (stride * round).sin()).to_radians();
 
