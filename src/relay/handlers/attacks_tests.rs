@@ -119,18 +119,109 @@ fn the_server_sends_hold() {
     assert!(hold["streets"].is_array(), "welcome carries hold: {}", s.welcome());
 }
 
-/// RING 1 STAYS HELD: people standing on ring 1 do not move ring 2 hold.
+/// RING 1 STAYS HELD: people and aliens on ring 1 do not move any ring 2 street.
 ///
-/// RED 2027-01-02 with every body counted on ring 2.
+/// RED 2027-01-02: the old test looked at town 1 street 5 only, so it could stay green. This one compares every street.
 #[test]
 fn people_on_ring_1_do_not_change_ring_2_hold() {
     let mut s = ship();
-    let start = s.hold_street(1, 5);
+    let before = s.hold_all();
+    let mall = someone(1).eye - Vec3::Y * EYE_HEIGHT_M;
+    s.put_alien(mall);
     let here = [someone(1), someone(2)];
     for _ in 0..3 {
         s.step(&here, 3600.0);
     }
-    assert_eq!(s.hold_street(1, 5), start, "ring 1 standing left ring 2 as it started");
+    assert_eq!(s.hold_all(), before, "ring 1 standing left every ring 2 street as it started");
+}
+
+/// ONCE A STREET HAS BEEN RAISED, THE SERVER RESTS AGAIN when nobody is on.
+///
+/// RED 2027-01-02 with idle() asking going_back: "nobody on: idle at once, even while the street goes back".
+#[test]
+fn idle_after_a_street_is_raised_and_again_at_the_floor() {
+    let mut s = ship();
+    let feet = on_hold_street(1, 5);
+    let here: Vec<Here> = (1..=4).map(|n| Here { eye: feet + Vec3::Y * EYE_HEIGHT_M + Vec3::Z * (n as f32), ..someone(n) }).collect();
+    for _ in 0..3 {
+        s.step(&here, 3600.0);
+    }
+    assert!(s.hold_street(1, 5) > 0.0, "the street was raised");
+    s.step(&[], 0.1);
+    assert!(s.idle(), "nobody on: idle at once, even while the street goes back");
+    for _ in 0..40 {
+        s.step(&[], 3600.0);
+    }
+    let floor = humanity_systems::combat::hold::Hold::load(&humanity_core::storage::data_dir()).unwrap().floor;
+    assert!((s.hold_street(1, 5) - floor).abs() < 1e-6, "empty hours brought it to the floor, got {}", s.hold_street(1, 5));
+    assert!(s.idle(), "at the floor, still idle");
+}
+
+/// SOMEBODY WHO IS DOWN DOES NOT HOLD A STREET.
+///
+/// RED 2027-01-02 with step_hold asking only away: street went from 0.0 to 1.0 while four were down.
+#[test]
+fn people_who_are_down_do_not_hold_a_street() {
+    let mut s = ship();
+    let start = s.hold_street(1, 5);
+    let feet = on_hold_street(1, 5);
+    let here: Vec<Here> = (1..=4).map(|n| Here { eye: feet + Vec3::Y * EYE_HEIGHT_M + Vec3::Z * (n as f32), ..someone(n) }).collect();
+    s.step(&here, 0.1);
+    for n in 1..=4 {
+        s.down(&format!("key{n}"), true);
+    }
+    for _ in 0..3 {
+        s.step(&here, 3600.0);
+    }
+    assert_eq!(s.hold_street(1, 5), start, "four people down did not raise the street");
+}
+
+/// DURING A WARNING, HOLD DOES NOT SEND AN OLDER TIME LEFT.
+///
+/// RED 2027-01-02 with words sending self.sent as told when only hold moved: "told left 600 is older than now 554.31116".
+#[test]
+fn hold_does_not_send_an_older_warning_clock() {
+    let mut s = ship();
+    let mall = [someone(1), someone(2)];
+    s.step(&mall, STEP_S);
+    s.with(|a| a.ask = Some(Ask::Start));
+    s.step(&mall, STEP_S);
+    let left = s.with(|a| a.now.as_ref().map(|n| n.left_s));
+    assert!(left.is_some(), "a warning is under way");
+    s.with(|a| a.now.as_mut().unwrap().left_s = 600.0);
+    let feet = on_hold_street(1, 5);
+    let mut here = mall.to_vec();
+    here.extend((3..=6).map(|n| Here { eye: feet + Vec3::Y * EYE_HEIGHT_M + Vec3::Z * (n as f32), ..someone(n) }));
+    let mut hold_msgs = 0;
+    for _ in 0..1000 {
+        for w in s.step(&here, 0.1) {
+            if w.message.get("hold").is_some() {
+                hold_msgs += 1;
+            }
+            if let Some(told) = w.message.get("told") {
+                if let Some(said) = told.get("now").and_then(|n| n.get("left_s")).and_then(|v| v.as_f64()) {
+                    let now = s.with(|a| a.now.as_ref().map(|n| n.left_s)).unwrap_or(0.0);
+                    assert!(said <= now as f64 + 0.05, "told left {said} is older than now {now}");
+                }
+            }
+        }
+    }
+    assert!(hold_msgs > 0, "hold went out at least once while the warning ran");
+}
+
+/// FOUR PEOPLE ON A STREET FOR A MINUTE MAKE AT MOST ONE OR TWO HOLD MESSAGES.
+///
+/// RED 2027-01-02 with every street sent every second: "a minute sent hold 60 times".
+#[test]
+fn a_minute_on_a_street_sends_hold_once_or_twice() {
+    let mut s = ship();
+    let feet = on_hold_street(1, 5);
+    let here: Vec<Here> = (1..=4).map(|n| Here { eye: feet + Vec3::Y * EYE_HEIGHT_M + Vec3::Z * (n as f32), ..someone(n) }).collect();
+    let mut hold_msgs = 0;
+    for _ in 0..60 {
+        hold_msgs += s.step(&here, 1.0).iter().filter(|w| w.message.get("hold").is_some()).count();
+    }
+    assert!(hold_msgs <= 2, "a minute sent hold {hold_msgs} times");
 }
 
 /// Feet on ring 2, past the first ring's aft end, `dx` metres apart along x. Ring 1 is where the mall stands, and there

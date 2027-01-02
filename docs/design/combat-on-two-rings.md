@@ -10,7 +10,7 @@ The plan for shooting, blasts and fighting aboard the mothership, as the operato
 Written 2027-01-01. **Checked against the code 2027-01-01:** nobody can fire a gun from the hand yet, the range is not
 drawn in Town 5, a whole round can be fired without a screen, Peaceful or Combat is asked by place, a shot is a line,
 a test times a fight with 6, 50, 100 and 200 attackers, with one person and with twenty,
-who holds a street and a town is asked of how many stand there, hour by hour, and the server reads the bodies on each ring 2 street,
+who holds a street and a town is asked of how many stand there, hour by hour, and the server reads the bodies standing on each ring 2 street, on its own clock,
 and every street of the back ring has several ways in, and none is ever without one.
 Code it builds on: `crates/humanity-systems/src/combat/`, `crates/humanity-systems/src/attack_guns.rs`,
 `crates/humanity-systems/src/ai/hunt.rs` (`CreatureGround`), `src/engine/attack_guns.rs`, `data/equipment.csv`, `data/combat/`.
