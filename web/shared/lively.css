@@ -8,7 +8,7 @@
 /* Two pictures of one place, and a line between them. */
 .hos-before-after {
   position: relative; display: block; overflow: hidden; max-width: 640px; aspect-ratio: 16 / 9;
-  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-tertiary);
+  border: var(--line); border-radius: var(--radius-lg); background: var(--bg-tertiary);
   cursor: ew-resize; transition: --at .3s cubic-bezier(.2, .8, .3, 1), --held .2s;
   touch-action: pan-y; user-select: none; -webkit-user-select: none;
 }
@@ -42,7 +42,7 @@
 }
 .hos-picture-card {
   position: relative; display: flex; flex-direction: column; overflow: hidden; cursor: pointer;
-  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); color: var(--text);
+  border: var(--line); border-radius: var(--radius-lg); background: var(--bg-card); color: var(--text);
   transition: border-color .2s, box-shadow .2s, background-color .2s;
 }
 .hos-picture-card > input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
@@ -117,7 +117,7 @@
 .hos-swatches > label:hover > i { scale: 1.13; box-shadow: 0 0 0 1px var(--border), 0 0 12px var(--c); }
 .hos-swatches > label:has(:checked) > i { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px color-mix(in srgb, var(--c) 65%, var(--text-strong)), 0 0 14px var(--c); }
 .hos-swatches > label:has(:focus-visible) { outline: 2px solid var(--border-focus); border-radius: var(--radius); }
-.hos-swatches input[type="color"] { width: 40px; height: 24px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: none; cursor: pointer; }
+.hos-swatches input[type="color"] { width: 40px; height: 24px; padding: 0; border: var(--line); border-radius: var(--radius); background: none; cursor: pointer; }
 @media (pointer: coarse) { .hos-swatches > label { width: var(--touch-target); height: var(--touch-target); } .hos-swatches input[type="color"] { height: var(--touch-target); } }
 
 /* A level that moves with sound: lively.js fills it (HosLively.meter). */
@@ -138,11 +138,11 @@
 .hos-lit { position: relative; }
 
 /* A quiet ground behind a heading: lively.js puts a canvas under what is in it. */
-.hos-heading-ground { position: relative; isolation: isolate; overflow: hidden; padding: var(--space-lg); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); }
+.hos-heading-ground { position: relative; isolation: isolate; overflow: hidden; padding: var(--space-lg); border: var(--line); border-radius: var(--radius-lg); background: var(--bg-card); }
 .hos-heading-ground > canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: calc(var(--z-page) - 1); pointer-events: none; }
 
 /* A switch whose light glides to the one pressed (view_toggle.rs show_choices): a <label> round each radio button. */
-.hos-switch { position: relative; display: inline-flex; max-width: 100%; border: 1px solid var(--border); border-radius: var(--pill-radius); background: var(--bg-secondary); isolation: isolate; }
+.hos-switch { position: relative; display: inline-flex; max-width: 100%; border: var(--line); border-radius: var(--pill-radius); background: var(--bg-secondary); isolation: isolate; }
 .hos-switch > label { position: relative; display: inline-flex; align-items: center; justify-content: center; padding: 3px 12px; font-size: var(--text-sm); color: var(--text-secondary); cursor: pointer; transition: color .22s; }
 .hos-switch > label > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .hos-switch > label:hover { color: var(--text); }

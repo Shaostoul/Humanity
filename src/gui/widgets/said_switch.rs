@@ -67,12 +67,13 @@ mod tests {
         assert!((tick_box.center().y - name.center().y).abs() < 1.5, "the box at {tick_box:?}, its name at {name:?}");
     }
 
-    /// AN EMPTY BOX IS AS BIG AS A TICKED ONE and stays in its own place, so the edge of a pane never cuts it.
+    /// AN EMPTY BOX IS AS BIG AS A TICKED ONE and stays in its own place, so the edge of a pane never cuts it. Each is looked at on a page
+    /// of its own, as it stands there: one that is ticked before your eyes glows a little over its edge for a moment.
     #[test]
     fn an_empty_box_is_as_big_as_a_ticked_one() {
-        let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
         let drawn = |ticked: bool| {
+            let ctx = crate::gui::headless::context();
             let mut value = ticked;
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(200.0, 100.0))), ..Default::default() };
             let out = ctx.run_pass(input, |ctx| {

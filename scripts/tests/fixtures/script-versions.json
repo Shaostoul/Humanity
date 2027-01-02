@@ -1548,6 +1548,9 @@
   "shared/keys-once.js": {
     "2026122701": "b646232d0386dc95af586f50e995527f4d1f658564fa7b5393be04b47f4f0ad1"
   },
+  "shared/lively.js": {
+    "1": "38be2f69fdc950584fffecc9ca508e1912d296e0617fe4a1abf0c648664934dc"
+  },
   "shared/market-session.js": {
     "1": "a39e386f5319932e82079d74c2564215c88da663f03838feb913f5af81803bed",
     "2": "7629060c2ec3e59b54cd476f184bf89030172b7aa0f978cc5cd4b3a4af854eb5",
