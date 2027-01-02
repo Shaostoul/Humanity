@@ -15,7 +15,7 @@
 //!   comes through it from, a rectangle the doorway's full width and `CLEAR_M` deep from the wall's
 //!   face (deeper for a swinging door whose leaf is wider: its leaf sweeps a quarter circle as
 //!   deep as it is wide) holds no piece's box at the heights the doorway stands across. The
-//!   doorways are every interior wall's door that opens (style other than "fixed") and every cut the
+//!   doorways are every interior wall's door, one that stands open too, and every cut the
 //!   shipped ship makes through the home's shell (the front door's corridor), except a cut along
 //!   an open span (a yard open to a green, as the row houses had: a line, not a doorway). An
 //!   interior door is gone through from both sides, and a swinging one swings away from whoever opens it
@@ -195,7 +195,7 @@ fn doorways(body: &HomeStructure, cuts: &[ShellCut]) -> Vec<Doorway> {
             continue;
         }
         let u = (b - a) / len;
-        for o in w.openings.iter().filter(|o| o.kind == OpeningKind::Door && o.style != "fixed") {
+        for o in w.openings.iter().filter(|o| o.kind == OpeningKind::Door) {
             let centre = a + u * (o.at + o.width * 0.5);
             let n = Vec2::new(-u.y, u.x);
             // A side whose room is a shaft, under 1.5 m across (the trunk's riser shaft, 2026-12-18:

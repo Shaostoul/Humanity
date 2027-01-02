@@ -244,29 +244,18 @@ pub(crate) fn run(state: &mut EngineState) {
                 if p.is_window {
                     continue;
                 }
-                let panel_door = p.control_panel && !p.auto_open;
-                // A door with locks is interactable while LOCKED (to unlock), and -- if
-                // MANUAL -- also once unlocked (its locks double as the open surface, so
-                // a manual lock-door needs no separate control panel). An AUTO door drops
-                // out once unlocked because it then opens on its own.
-                let lock_door = !p.locks.is_empty()
-                    && (door_locked_now(p, door_locks.get(i)) || !p.auto_open);
-                if !panel_door && !lock_door {
-                    continue;
-                }
-                // Interact point: the control panel if any, else the first lock indicator.
-                let ipos = if panel_door {
-                    p.control_panel_pos
-                } else {
-                    p.locks.first().map_or(Vec3::new(p.center.x, 1.2, p.center.z), |l| l.pos)
-                };
+                // At its control panel; at its lock while LOCKED (to unlock), and -- if MANUAL --
+                // also once unlocked; or at the leaf of a manual door that has neither (the
+                // trunk's access door, which nothing opened until 2027-01-01). An AUTO door
+                // drops out once unlocked because it then opens on its own.
+                let Some((ipos, (reach, facing))) = p.opened_at(door_locked_now(p, door_locks.get(i)), cp_pos) else { continue };
                 let to = ipos - cp_pos;
                 let dist = to.length();
-                if !(0.1..=2.5).contains(&dist) {
+                if !(0.1..=reach).contains(&dist) {
                     continue;
                 }
-                if (to / dist).dot(cf) < 0.55 {
-                    continue; // not facing it (~57-degree cone)
+                if (to / dist).dot(cf) < facing {
+                    continue; // not facing it
                 }
                 if best.map_or(true, |b| dist < b.1) {
                     best = Some((i, dist));

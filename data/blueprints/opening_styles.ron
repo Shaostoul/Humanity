@@ -37,6 +37,9 @@
 //   a home's own way for crates (its pod)       roll     a roller door, shut until somebody opens it: never a shutter, a home is private
 //   a washroom, a clinic, a quiet room          slide    opens by itself, full hands and wheelchairs too
 //   a greenhouse                                slide    of glass: keeps the damp in
+//   a doorway that stands open                  open     no door in it, only its frame: the command center, a court's gateways
+//
+// fixed is a window's pane, which never moves. A door is never fixed: nobody could go through it.
 [
     (id: "swing", anchors: ["door_swing_handle"], hand: Some((reach_m: 0.40, touch_m: 0.42, swing_rate: 1.0, sprint_mps: 5.5)),
         leaf: Some((color: (0.055, 0.115, 0.105), metallic: 0.0, roughness: 0.30, fields: [(0.10, 0.40), (0.50, 0.94)], handle_m: Some(0.95)))),
@@ -55,4 +58,5 @@
     (id: "energy"),
     (id: "nanowall"),
     (id: "fixed"),
+    (id: "open"),
 ]

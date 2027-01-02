@@ -35,9 +35,9 @@ const BEFORE_M: f32 = 0.45;
 /// The floor somebody stands on is looked for this far round such a point, metres.
 const NEAR_M: f32 = 0.3;
 
-/// Whether somebody can open this door: by walking up to it, at its panel or at its locks.
+/// Whether somebody can open this door: by walking up to it, or with E at its panel, its lock or its leaf.
 fn opens(p: &PanelPlacement) -> bool {
-    p.style != "fixed" && !p.locked && (p.auto_open || p.control_panel || !p.locks.is_empty())
+    !p.locked && (p.auto_open || p.opened_at(false, p.center).is_some())
 }
 
 /// A piece of floor: its storey, and which connected piece of that storey's floor.

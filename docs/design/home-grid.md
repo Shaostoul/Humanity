@@ -378,8 +378,8 @@ The operator's "central computer and server" (the lift scan's section 4, real pr
 | A lithium battery backup, 1,000 VA | 2U | about 50 minutes of ride-through (derived, rough) |
 | A fibre patch panel | 1U | none |
 
-**Six units in a nine-unit wall cabinet, 0.6 x 0.4 x 0.49 m**, on the command center's wall beside the
-trunk: the fibre arrives through the trunk, the person can reach it, and **their own data stays in
+**Six units in a nine-unit wall cabinet, 0.6 x 0.4 x 0.49 m**, in the command center's back corner,
+under its screens (on the wall beside the trunk until 2027-01-01, where it stood in the way in): the fibre arrives through the trunk, the person can reach it, and **their own data stays in
 their own home**. It gives off at most about 0.28 kW, two people's worth of heat, which the coolant
 carries. It runs the home's machines and holds the person's files, the same way a HumanityOS node
 runs on any computer today.

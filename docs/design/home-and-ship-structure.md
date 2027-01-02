@@ -269,11 +269,14 @@ The live-reload picture across the whole game is in [hot-reload.md](hot-reload.m
   gently, with the sound of the latch. A room's door is `room`: it stays as you leave it until somebody looks at it and presses E
   (`src/engine/room_doors.rs`). A shop, a cafe, a hall and a workshop have a `shutter`: up from 6 to 22, silent, and at night it
   rises for whoever comes near. A washroom, a clinic and a quiet room `slide`, and so does a greenhouse's door, which is of its glass, in the
-  house's wall too (`HomeStructure::greenhouse_beside`). What a leaf is made of is in the same rows (`leaf`: colour, sunk fields, slats, handle;
+  house's wall too (`HomeStructure::greenhouse_beside`). A doorway that stands `open` has its frame and no door in it: the command center, a court's
+  gateways (`Opening::has_leaf`); `fixed` is a window's pane, never a door. A door that waits for a hand (`auto_open: false`) and has no panel and
+  no lock is opened at its leaf with E (`PanelPlacement::opened_at`): the trunk's access door. What a leaf is made of is in the same rows (`leaf`: colour, sunk fields, slats, handle;
   `humanity_systems::door_leaf`), drawn of its boxes within 20 m and as one slab farther off. Pressure doors between big sections and airlocks are Ship design's. Each
   computer moves the doors it sees, so a door you shut may still stand open for somebody else in the room.
 - **Add or move a door or window:** an `Opening` on the wall; `at` is from corner `a`. The style must be
-  an id in `opening_styles.ron` (swing, slide, iris, rotate, fold, energy, nanowall, fixed); a new kind of
+  an id in `opening_styles.ron`; `home_walk_tests.rs` walks into every room of every shipped home from its front door, so a room nobody can get into, or a
+  door nobody can open, is named there; a new kind of
   motion needs a new arm in `door_anim::panel_motion`.
 - **Make a room do something:** close it with walls, then add a `Zone` covering it with
   `room_type: Some("<rooms.ron key>")`. Without one it is a nameless `room_N`.
