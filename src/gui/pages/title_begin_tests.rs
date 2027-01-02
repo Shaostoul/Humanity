@@ -6,6 +6,8 @@ use crate::gui::pages::own_name::first_run::answered;
 use crate::gui::GuiPage;
 
 /// JOIN WITH NO NAME SAYS TO TYPE ONE, and makes nothing; the box begins empty, with nothing in red.
+///
+/// Seen red 2027-01-02 with the press going on without a name: "an account was made for nobody".
 #[test]
 fn join_without_a_name_asks_for_one() {
     let mut state = first_run();
@@ -21,6 +23,8 @@ fn join_without_a_name_asks_for_one() {
 
 /// ONE NAME AND ONE PRESS: the account is there, and the next window asks where to go first, by three pictures.
 /// (A test never writes this computer's key store, so the passphrase window is what keeps the account here.)
+///
+/// Seen red 2027-01-02 with the step left where it was: "Join does not go on to the second window".
 #[test]
 fn join_makes_the_account_and_asks_where_to_go_first() {
     let mut state = first_run();
@@ -48,6 +52,8 @@ fn join_makes_the_account_and_asks_where_to_go_first() {
 }
 
 /// A name somebody has is refused before an account is made: Join cannot be pressed.
+///
+/// Seen red 2027-01-02 with Join ready whatever the name: "Join went on with a taken name".
 #[test]
 fn a_taken_name_holds_join() {
     let mut state = first_run();
@@ -59,6 +65,8 @@ fn a_taken_name_holds_join() {
 }
 
 /// Each picture leads where it says, and the person is called by their name there.
+///
+/// Seen red 2027-01-02 with the plain name for everybody: "Wanderer", not "Ada".
 #[test]
 fn each_picture_leads_where_it_says() {
     for (first, page) in [(First::Talk, GuiPage::Chat), (First::Walk, GuiPage::None), (First::Look, GuiPage::Title)] {
@@ -76,6 +84,8 @@ fn each_picture_leads_where_it_says() {
 
 /// LOOKING ROUND MAKES NOTHING: nobody signed up, no talking without a name, a way back to the first window, and no guide
 /// about 24 words that do not exist.
+///
+/// Seen red 2027-01-02 with every place offered to everybody: "the chat is offered to nobody".
 #[test]
 fn looking_round_makes_no_account() {
     let mut state = first_run();
