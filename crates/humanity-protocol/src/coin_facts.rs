@@ -85,6 +85,22 @@ pub struct KnownPrograms {
     example: Option<String>,
     #[serde(default)]
     price: Pricing,
+    /// How much a server asks Solana about old prices. Without it none are read.
+    #[serde(default)]
+    pub trades: Option<TradesRead>,
+}
+
+/// How much a server asks Solana about the trades of the coins people look at (docs/design/price-chart.md).
+#[derive(Clone, Debug, Deserialize)]
+pub struct TradesRead {
+    /// Questions a second, and in a day.
+    pub a_second: f64,
+    pub a_day: u32,
+    /// Trades of one coin read at a time. Where there were more, one price is kept instead.
+    pub a_round: usize,
+    /// Coins followed at once, and for how many days after somebody last looked at one.
+    pub coins: usize,
+    pub days: i64,
 }
 
 /// How a coin's price is worked out from the place it trades.

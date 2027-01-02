@@ -6,7 +6,7 @@ use super::*;
 use crate::candles::Series;
 
 fn pool() -> Place {
-    Place { coins: "PoolCoins".into(), sol: "PoolSol".into(), itself: false }
+    Place { coins: "PoolCoins".into(), sol: "PoolSol".into(), itself: false, more: (0.0, 0.0) }
 }
 
 /// A transaction in which the pool's coins and its SOL went from one amount to another, in the smallest units.
@@ -19,7 +19,6 @@ fn transaction(coins: [&str; 2], sol: [&str; 2]) -> Value {
         ])
     };
     json!({
-        "blockTime": 1_000_030,
         // The pool's SOL stands among the accounts taken from a table.
         "transaction": { "message": { "accountKeys": ["Somebody", "PoolCoins", "Program"] } },
         "meta": { "err": null, "loadedAddresses": { "writable": ["PoolSol"], "readonly": ["Other"] }, "preTokenBalances": held(0), "postTokenBalances": held(1),
@@ -27,15 +26,20 @@ fn transaction(coins: [&str; 2], sol: [&str; 2]) -> Value {
     })
 }
 
+/// The price and the SOL of a trade.
+fn trade(said: Said) -> (f64, f64) {
+    let Said::Trade(trade) = said else { panic!("no trade: {said:?}") };
+    ((trade.price * 1e9).round() / 1e9, (trade.sol * 1e9).round() / 1e9)
+}
+
 /// Coins out and SOL in is a trade, and so is the other way round. Red with the two changes not told apart by their sign.
 #[test]
 fn the_two_changes_are_the_trade() {
-    let bought = transaction(["100000000000", "90000000000"], ["5000000000", "5500000000"]);
-    let Said::Trade(trade) = said(&bought, &pool()) else { panic!("no trade") };
-    assert_eq!((trade.at, trade.coins, trade.sol), (1_000_030, 10_000.0, 0.5));
-    assert!((trade.price() - 0.00005).abs() < 1e-12);
-    let sold = transaction(["90000000000", "100000000000"], ["5500000000", "5000000000"]);
-    assert_eq!(said(&sold, &pool()), Said::Trade(trade), "the same price either way");
+    // 100,000 coins and 5 SOL: 0.00005 SOL each, and a little more for whoever takes a tenth of them.
+    let bought = transaction(["100000000000", "90000000000"], ["5000000000", "5555555555"]);
+    assert_eq!(trade(said(&bought, &pool())), (0.000055556, 0.555555555));
+    let sold = transaction(["90000000000", "100000000000"], ["5555555555", "5000000000"]);
+    assert_eq!(said(&sold, &pool()), said(&bought, &pool()), "the same price either way");
 
     let both = transaction(["90000000000", "100000000000"], ["5000000000", "5500000000"]);
     assert_eq!(said(&both, &pool()), Said::NoTrade, "money put into the pool");
@@ -44,12 +48,23 @@ fn the_two_changes_are_the_trade() {
     assert_eq!(said(&bought, &elsewhere), Said::NoTrade, "another place's");
 }
 
-/// In a first sale the SOL lies in the sale's own account.
+/// Somebody who bought and sold at once leaves the crumbs of both, whose ratio is no price: here 5 SOL for a coin worth
+/// 0.00005. The place's own price is taken. Red with the ratio taken as it is.
+#[test]
+fn what_is_left_of_buying_and_selling_at_once_is_no_price() {
+    let round = transaction(["100000000000", "99999998000"], ["5000000000", "5010000000"]);
+    assert_eq!(trade(said(&round, &pool())), (0.0000501, 0.01));
+    // Of a place that counts more than is there, its own way of counting: 5.01 SOL and 25 more, for 100,000 coins.
+    let propped = Place { more: (0.0, 25.0), ..pool() };
+    assert_eq!(trade(said(&round, &propped)), (0.0003001, 0.01));
+}
+
+/// In a first sale the SOL lies in the sale's own account, and the sale counts coins and SOL that are not there.
 #[test]
 fn a_first_sale_holds_its_sol_itself() {
-    let sale = Place { itself: true, ..pool() };
-    let Said::Trade(trade) = said(&transaction(["0", "6000000"], ["7", "7"]), &sale) else { panic!("no trade") };
-    assert_eq!((trade.coins, trade.sol), (6.0, 3.0));
+    let sale = Place { itself: true, more: (4.0, 6.0), ..pool() };
+    // 4 SOL and 6 more for 4 coins more than none, then 1 and 6 more for 6 and 4 more.
+    assert_eq!(trade(said(&transaction(["0", "6000000"], ["7", "7"]), &sale)), (0.7, 3.0));
 }
 
 /// One that failed changed nothing; one that is not there is not known. Red with an answer of `null` taken for no trade.
@@ -60,7 +75,7 @@ fn what_cannot_be_read_is_not_called_no_trade() {
     failed["meta"]["err"] = json!({ "InstructionError": [0, "Custom"] });
     assert_eq!(said(&failed, &pool()), Said::NoTrade);
     assert_eq!(said(&Value::Null, &pool()), Said::NotRead);
-    for hole in ["meta", "blockTime", "transaction"] {
+    for hole in ["meta", "transaction"] {
         let mut broken = good.clone();
         broken[hole] = Value::Null;
         assert_eq!(said(&broken, &pool()), Said::NotRead, "without {hole}");

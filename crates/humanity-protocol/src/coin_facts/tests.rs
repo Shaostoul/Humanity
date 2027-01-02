@@ -978,14 +978,17 @@ fn the_trades_are_read_where_the_price_is_told_from() {
     let read = |chain: &Chain| checked(chain).trading();
     let (mut chain, holds) = trading(&Trades::new());
     let first = read(&chain).expect("a place");
-    assert_eq!((first.at, first.place), (written(&pump().1.2), crate::coin_trades::Place { coins: written(&holds.0), sol: written(&holds.1), itself: false }));
+    assert_eq!((first.at, first.place), (written(&pump().1.2), crate::coin_trades::Place { coins: written(&holds.0), sol: written(&holds.1), itself: false, more: (0.0, 0.0) }));
     let dollars = known.price.dollars.as_ref().expect("one is named");
-    assert_eq!(first.dollars, Some(crate::coin_trades::Place { coins: written(&dollars.sol), sol: written(&dollars.usdc), itself: false }));
+    assert_eq!(first.dollars, Some(crate::coin_trades::Place { coins: written(&dollars.sol), sol: written(&dollars.usdc), itself: false, more: (0.0, 0.0) }));
     let another = derived(&[b"another"], &person(7)).expect("one");
     let (vault, _) = Trades { coins: 10_000, lamports: 51_000_000_000, ..Trades::new() }.put(&mut chain, another);
     chain.largest = Largest::Are(vec![(vault, 10_000)]);
     assert_eq!(read(&chain).expect("a place").at, written(&another));
     assert_eq!(read(&trading(&Trades { lamports: 1, ..Trades::new() }).0), None, "no price, no chart");
+    // What the pool counts beside the SOL that is there.
+    let propped = Trades { lamports: 53_000_000_000, fees: 3_000_000_000, pretend: 22_000_000_000, ..Trades::new() };
+    assert_eq!(read(&trading(&propped).0).expect("a place").place.more, (0.0, 22.0));
 
     // A real coin's pool keeps its coins where the rule for a first sale's says, so the rule is the right one.
     let real = checked(&Chain::saved("pump-fee-to-github.json"));
