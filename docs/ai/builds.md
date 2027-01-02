@@ -165,11 +165,17 @@ see a page: `gh workflow run pictures.yml --ref <your branch> -f names="corners 
 folder>`. A software driver draws them, so they show where things stand and what they say, never exact
 colours on a real GPU or frame time.
 
-**A test that needs a graphics card runs there too, and nowhere else on GitHub (2026-12-24).** Verify's
-machines have no driver: there every test that opens a device through `src/renderer/test_gpu.rs` only
-prints that it was not run, and counts as passed. So a green Verify says nothing about them. Name them:
-`gh workflow run pictures.yml --ref <your branch> -f tests="moving_water ground_look"` (with `-f names=`
-beside it if you want pictures as well). That run fails when one of them did not run.
+**A test that needs a graphics card has one there (2027-01-01).** Until then Verify's machines had none:
+every test that opens a device through `src/renderer/test_gpu.rs` opened nothing and passed, and eleven of
+them were red on main without anybody seeing it. Verify now installs Mesa's software card, and its
+`HUMANITY_TEST_GPU_REQUIRED=1` makes such a test FAIL when it finds no card, or one without a feature it asks
+for. At home it still passes then, and the end of the run says how many were left out. So a green Verify
+covers what these tests draw. It does not cover speed, one maker's faults, or a real card's exact colours.
+- A few by name, in minutes: `gh workflow run verify.yml --ref <your branch> -f tests="near_shade strands"`
+  (`pictures.yml -f tests=` does the same beside pictures).
+- A test that fails only by the software card's own rounding may leave it more room, by
+  `gpu.info.device_type == wgpu::DeviceType::Cpu`, and for nothing else: a real card keeps the old limit, and
+  the numbers stand beside it (`scene_target_tests.rs`, the dither).
 
 ## BUG numbers are given at the push, not at the start (2026-12-20)
 
