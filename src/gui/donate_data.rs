@@ -182,8 +182,11 @@ pub fn load_donate_giving(data_dir: &std::path::Path) -> DonateGiving {
         out.words.extend(words);
     }
     let lists: Vec<String> = out.wishes.iter().filter(|w| !w.parts.is_empty()).map(|w| w.parts.clone()).collect();
+    let shelf = super::pages::real_products::load(data_dir);
     for id in lists {
-        if let Some((list, words)) = read::<WishParts>(data_dir, &format!("donate/parts/{id}.json")) {
+        if let Some((mut list, words)) = read::<WishParts>(data_dir, &format!("donate/parts/{id}.json")) {
+            // A case is a product of the Market's shelf: one that is not there is not shown.
+            list.cases.retain_mut(|c| shelf.product(&c.product).map(|p| c.of = p.clone()).is_some());
             out.parts.insert(id, list);
             out.words.extend(words);
         }

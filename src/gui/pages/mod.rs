@@ -93,6 +93,7 @@ pub mod market;
 #[cfg(test)]
 mod large_text_tests;
 pub mod market_directory;
+pub mod real_products;
 pub mod market_publish;
 /// The card of another person in the world: hold something out to them.
 pub mod person_card;

@@ -16,6 +16,8 @@ pub struct MarketArea {
     pub listing_status: String,
     pub listing_search: String,
     pub listing_filter_category: String,
+    /// Real makers' goods (pages/real_products.rs), from `data/products/`.
+    pub shelf: crate::gui::pages::real_products::Shelf,
     /// Detail-view selection by LISTING ID (not index: live broadcasts
     /// reorder the vector under the open detail view).
     pub listing_selected: Option<String>,
@@ -53,6 +55,7 @@ impl Default for MarketArea {
             listing_status: String::new(),
             listing_search: String::new(),
             listing_filter_category: String::new(),
+            shelf: Default::default(),
             listing_selected: None,
             listing_reviews: Vec::new(),
             listing_reviews_for: String::new(),

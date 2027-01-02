@@ -404,6 +404,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [The privacy notice, the 404 page and the share previews](privacy-notice.md)
 - [Solana Wallet Integration](wallet.md)
 - [The Market: a federated directory of providers and offerings](market-directory.md)
+- [Real products: real makers' goods in the Market](real-products.md)
 - [Funding & Donation System](funding.md)
 - [Live funding: what donations bring in against what the project costs](live-funding.md)
 - [The Money page: one address for what comes in, what goes out, its history, and the coin checker](money-page.md)

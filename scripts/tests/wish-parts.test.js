@@ -24,6 +24,9 @@ const json = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const LISTS = fs.readdirSync(DIR).filter((f) => f.endsWith('.json')).map((f) => [f.slice(0, -5), json(path.join(DIR, f))]);
 const EN = json(path.join(ROOT, 'data', 'i18n', 'en.json')).wish_parts;
 const fill = (words, vars) => words.replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k]);
+const { product } = require('../gen-pc-pictures.js');
+// A case is a product of the Market's shelf (data/products/), which holds its name, its size and its picture.
+for (const [, list] of LISTS) for (const c of list.cases || []) { const p = product(c.product); Object.assign(c, { ...p, line: c.line, picture: p.picture.file }); }
 const PC = Object.fromEntries(LISTS)['dream-pc'];
 
 test('every wish that opens has its list, and every list is some wish\'s', () => {

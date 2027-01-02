@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 342" width="360" height="342">
-<!-- Drawn by scripts/gen-pc-pictures.js from the measurements in data/donate/parts/dream-pc.json: change those, then run it. -->
+<!-- Drawn by scripts/gen-pc-pictures.js from the measurements in data/products/fractal_design.json: change those, then run it. -->
 <rect x="0" y="0" width="360" height="342" fill="#dfe7f2" rx="12"/>
 <g transform="scale(0.45)"><g transform="translate(800 0) scale(-1 1)"><rect x="72" y="166" width="26" height="554" fill="#2b313d" rx="6"/><path d="M85 200V686" stroke="#4b5566" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><ellipse cx="400" cy="746" rx="314.1" ry="9" fill="#0e1420" opacity=".22"/>
 <rect x="148" y="726" width="60" height="16" fill="#20252f" rx="4"/>

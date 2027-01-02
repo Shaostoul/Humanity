@@ -41,6 +41,8 @@ impl SortOrder {
 enum MarketTab {
     Directory,
     Classifieds,
+    /// Real makers' goods (real_products.rs).
+    Real,
 }
 
 /// Page-local state for the marketplace.
@@ -188,6 +190,11 @@ fn listing_card(ui: &mut egui::Ui, theme: &Theme, cats: &[crate::gui::MarketCate
     widgets::Button::secondary(t("market.view")).hint("market.view_hint").show(ui, theme)
 }
 
+/// For a picture: the page with the real products open, or as it opens.
+pub fn open_for_snapshot(real: bool) {
+    with_state(|ps| ps.tab = if real { MarketTab::Real } else { MarketTab::Directory });
+}
+
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // Live sync with the connected relay (v0.752, ladder rung 5): first view
     // after connect pulls the live list via listing_browse; the lib.rs WS
@@ -286,6 +293,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 for (which, label, hint) in [
                     (MarketTab::Directory, t("market.tab_directory"), "market.tab_directory_hint"),
                     (MarketTab::Classifieds, t("market.tab_classifieds"), "market.tab_classifieds_hint"),
+                    (MarketTab::Real, t("market.real.title"), "market.real.tab_hint"),
                 ] {
                     if ui
                         .selectable_label(
@@ -304,6 +312,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.spacing_xs);
             if tab == MarketTab::Directory {
                 super::market_directory::draw(ui, theme, state);
+            } else if tab == MarketTab::Real {
+                super::real_products::draw(ui, theme, state);
             } else if showing_detail {
                 // ── Detail view ──
                 let sel_id = state.market.listing_selected.clone().unwrap_or_default();

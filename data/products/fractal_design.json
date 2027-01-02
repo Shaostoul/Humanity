@@ -1,0 +1,23 @@
+{
+  "_comment": "Real products of one maker, for the Market's shelf (docs/design/real-products.md). Facts written down by us from the maker's own page (link) on the day in read; no price, no photo and no logo of theirs. mm: depth, width, height.",
+  "maker": "Fractal Design",
+  "site": "https://www.fractal-design.com/",
+  "products": [
+    {
+      "id": "define-7-xl",
+      "name": "Fractal Design Define 7 XL",
+      "line": "A closed computer case, with panels that dampen sound.",
+      "category": "tools",
+      "picture": { "file": "pc_case_define", "by": "HumanityOS", "license": "CC0" },
+      "mm": [604, 240, 566],
+      "facts": [
+        { "id": "card_room", "name": "Room for a graphics card", "mm": 530 },
+        { "id": "cooler_room", "name": "Room for a cooler", "mm": 185 },
+        { "id": "drawing", "name": "In the drawing", "is": "parts that show how much room there is. The case is sold without them." }
+      ],
+      "models": ["FD-C-DEF7X-01"],
+      "link": "https://www.fractal-design.com/products/cases/define-series/define-7-xl/define-7-xl-black-light-tg/",
+      "read": "2027-01-01"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 342" width="360" height="342">
-<!-- Drawn by scripts/gen-pc-pictures.js from the measurements in data/donate/parts/dream-pc.json: change those, then run it. -->
+<!-- Drawn by scripts/gen-pc-pictures.js from the measurements in data/products/corsair.json: change those, then run it. -->
 <rect x="0" y="0" width="360" height="342" fill="#dfe7f2" rx="12"/>
 <g transform="scale(0.45)"><g transform="translate(800 0) scale(-1 1)"><rect x="25" y="34" width="26" height="686" fill="#2b313d" rx="6"/><path d="M31 50H45M31 66H45M31 82H45M31 98H45M31 114H45M31 130H45M31 146H45M31 162H45M31 178H45M31 194H45M31 210H45M31 226H45M31 242H45M31 258H45M31 274H45M31 290H45M31 306H45M31 322H45M31 338H45M31 354H45M31 370H45M31 386H45M31 402H45M31 418H45M31 434H45M31 450H45M31 466H45M31 482H45M31 498H45M31 514H45M31 530H45M31 546H45M31 562H45M31 578H45M31 594H45M31 610H45M31 626H45M31 642H45M31 658H45M31 674H45M31 690H45M31 706H45" stroke="#6c7890" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><ellipse cx="400" cy="746" rx="363" ry="9" fill="#0e1420" opacity=".22"/>
 <rect x="101" y="726" width="60" height="16" fill="#20252f" rx="4"/>

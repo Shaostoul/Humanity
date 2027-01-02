@@ -107,6 +107,7 @@ pub(crate) fn demo_state() -> GuiState {
     s.prefs.crafting_category_groups = crate::gui::load_crafting_category_groups(data);
     s.acting.craft_recipes = crate::gui::load_crafting_recipes(data);
     s.prefs.market_categories = crate::gui::load_market_categories(data);
+    s.market.shelf = crate::gui::pages::real_products::load(data);
     let lib = crate::gui::load_library(data);
     s.tools.library = lib.sections;
     s.tools.library_tags = lib.tag_groups;
@@ -7469,6 +7470,19 @@ fn snapshot_market_empty() {
         state.tools.watch_streams.clear();
         crate::gui::pages::watch::draw(ctx, theme, state);
     });
+}
+
+/// The Market's shelf of real makers' goods (pages/real_products.rs), on a computer and a phone.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_real_products() {
+    let open = |_: &mut GuiState| crate::gui::pages::market::open_for_snapshot(true);
+    render_page_png("real_products", 1400, 1200, |ctx, theme, state| {
+        open(state);
+        crate::gui::pages::market::draw(ctx, theme, state);
+    });
+    phone_snapshot_of("real_products_phone", crate::gui::GuiPage::Market, open);
+    crate::gui::pages::market::open_for_snapshot(false); // one thread draws every page
 }
 
 /// Life's Market: the line saying that nothing in the game is bought, then the real listings.

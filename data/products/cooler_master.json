@@ -1,0 +1,23 @@
+{
+  "_comment": "Real products of one maker, for the Market's shelf (docs/design/real-products.md). Facts written down by us from the maker's own page (link) on the day in read; no price, no photo and no logo of theirs. mm: depth, width, height.",
+  "maker": "Cooler Master",
+  "site": "https://www.coolermaster.com/",
+  "products": [
+    {
+      "id": "haf-700",
+      "name": "Cooler Master HAF 700",
+      "line": "A computer case made for a lot of liquid cooling: a radiator fits on four sides.",
+      "category": "tools",
+      "picture": { "file": "pc_case_haf", "by": "HumanityOS", "license": "CC0" },
+      "mm": [666, 291, 626],
+      "facts": [
+        { "id": "card_room", "name": "Room for a graphics card", "mm": 490 },
+        { "id": "cooler_room", "name": "Room for a cooler", "mm": 166 },
+        { "id": "drawing", "name": "In the drawing", "is": "parts that show how much room there is. The case is sold without them." }
+      ],
+      "models": [],
+      "link": "https://www.coolermaster.com/en-global/products/haf-700/",
+      "read": "2027-01-01"
+    }
+  ]
+}

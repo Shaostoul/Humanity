@@ -103,9 +103,9 @@ export function drawParts(section, name, list, said, close) {
     const cases = el('div', 'wish-cards wish-cases');
     for (const c of list.cases) {
       const card = el('div', 'hos-card giving-wish');
-      const [deep, wide, high] = c.mm.map((mm) => Math.round(mm / 10));
-      card.append(picture(c.picture, 'wish-picture'), el('p', 'donate-small', t('wish_parts.real_case')), el('h4', 'giving-wish-name', c.name), el('p', 'donate-about', said(c.line)), el('p', 'donate-small', t('wish_parts.case_size', { wide, high, deep })));
-      price(card, c, c.link);
+      const [deep, wide, high] = c.of.mm.map((mm) => Math.round(mm / 10));
+      card.append(picture(c.of.picture.file, 'wish-picture'), el('p', 'donate-small', t('wish_parts.real_case')), el('h4', 'giving-wish-name', c.of.name), el('p', 'donate-about', said(c.line)), el('p', 'donate-small', t('wish_parts.case_size', { wide, high, deep })));
+      price(card, c, c.of.link);
       cases.append(card);
     }
     section.append(el('h3', 'wish-part', t('wish_parts.cases')), el('p', 'donate-note', t('wish_parts.cases_line')), cases);

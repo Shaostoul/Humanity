@@ -12,6 +12,7 @@ use humanity_core::i18n::{t, tf};
 use humanity_protocol::server_books::{cents, dollars};
 
 use super::money::day_words;
+use super::real_products::Product;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, drawing, icons};
 use crate::gui::DonateGiving;
@@ -128,14 +129,14 @@ pub struct Less {
 
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct Case {
-    pub picture: String,
-    pub name: String,
+    /// On the Market's shelf (real_products.rs), "<maker>/<id>".
+    pub product: String,
     pub line: String,
-    /// Depth, width and height, as its maker says.
-    pub mm: [f64; 3],
-    pub link: String,
     #[serde(flatten)]
     pub price: Price,
+    /// What the shelf says of it, filled in as the file is read.
+    #[serde(skip)]
+    pub of: Product,
 }
 
 /// One thing that was looked up, so that it all fits.
@@ -291,13 +292,13 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, given: &DonateGiving, name: &str, 
         ui.add_space(theme.spacing_xs);
         cards::Grid::new("wish_parts_cases").min_width(theme.font_size_body * 9.75).max_columns(5).gap(theme.spacing_sm).show(ui, theme, list.cases.len(), |ui, i| {
             let c = &list.cases[i];
-            picture(ui, &c.picture, 342.0 / 360.0, 360.0);
+            picture(ui, &c.of.picture.file, 342.0 / 360.0, 360.0);
             words(ui, t("wish_parts.real_case"), small, second);
-            words(ui, &c.name, body, first);
+            words(ui, &c.of.name, body, first);
             words(ui, &said(&c.line), small, second);
             let cm = |mm: f64| format!("{:.0}", mm / 10.0);
-            words(ui, &tf("wish_parts.case_size", &[("wide", &cm(c.mm[1])), ("high", &cm(c.mm[2])), ("deep", &cm(c.mm[0]))]), small, second);
-            price(ui, theme, &c.price, &c.link);
+            words(ui, &tf("wish_parts.case_size", &[("wide", &cm(c.of.mm[1])), ("high", &cm(c.of.mm[2])), ("deep", &cm(c.of.mm[0]))]), small, second);
+            price(ui, theme, &c.price, &c.of.link);
         });
         ui.add_space(theme.spacing_md);
     }

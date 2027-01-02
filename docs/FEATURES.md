@@ -5075,6 +5075,17 @@ vote": five first ones written by Claude, and ten looks for the mothership as th
 - **Tests**: `src/relay/storage/open_votes_tests.rs`, `src/gui/pages/votes_open_tests.rs`, `scripts/tests/votes-open-web.test.js`,
   `scripts/tests/open-question-web.test.js` (the website signs the same bytes as the app).
 
+### Real products: a shelf of real makers' goods in the Market (2027-01-01)
+A third tab beside the Directory and the Classifieds (`/market#real` on the website): Framework's laptop and the five cases of
+the dream PC, each with our own drawing in true proportions, its size to the millimeter, what fits, the day it was read and a
+button to its maker's own page. Each says that it is a real product. Nothing is bought here, no link pays us, there is no price
+(the button says where it is), and the makers stand from A to Z.
+- **Code**: `src/gui/pages/real_products.rs`, `web/pages/real-products.js`; drawings: `scripts/gen-pc-pictures.js`.
+- **Data**: `data/products/makers.json` and a file for each maker: a new maker needs no code. The dream PC's cases name their
+  product there and repeat nothing.
+- **Design and the next rungs** (recalls matched on the person's own device, "I own one", 3D at true size, adding what you own):
+  docs/design/real-products.md. Tests: `real_products_tests.rs`, `scripts/tests/real-products-web.test.js`.
+
 ### Pages with nothing in them yet, and the houses of Home plans (2027-01-01)
 A newcomer meets Market, Votes and Watch before anybody has put anything there. Each shows one picture, two sentences
 (what the page is good for; that nothing is there yet) and one button for what a person can do now: offer something,

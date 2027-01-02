@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// gen-pc-pictures.js: the pictures of a computer somebody wishes for (2027-01-01), for a wish of the Donate page that
-// opens into its parts (data/donate/parts/<id>.json). Each case is drawn to scale from its maker's own measurements,
+// gen-pc-pictures.js: our own drawings of real products (data/products/, docs/design/real-products.md) and of the parts
+// of a computer somebody wishes for (data/donate/parts/<id>.json), 2027-01-01. Each case is drawn to scale from its maker's own measurements,
 // seen through its open side, with the board, the card, the cooler and the power supply inside at their real sizes: so
 // a person sees which case is large and how much room is left. Drawn by us: a maker's own photos are not ours to use.
 // No words are in them: they are the same in every language. Each part keeps one colour, in every picture.
 //
-//   node scripts/gen-pc-pictures.js            writes data/gui/pictures/pc_*.svg
+//   node scripts/gen-pc-pictures.js            writes data/gui/pictures/pc_*.svg and product_*.svg
 //   node scripts/gen-pc-pictures.js --check    says which are out of date (exit 1), writes nothing
 //
 // Its test: scripts/tests/wish-parts.test.js.
@@ -15,6 +15,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const DIR = path.join(ROOT, 'data', 'donate', 'parts');
+const SHELF = path.join(ROOT, 'data', 'products');
 const OUT = path.join(ROOT, 'data', 'gui', 'pictures');
 const n = (v) => String(Math.round(v * 10) / 10);
 
@@ -135,17 +136,60 @@ const PART = {
 /** How each case's front looks, and what it has more than the others. */
 const LOOK = { pc_case_define: { look: 'closed' }, pc_case_enthoo: {}, pc_case_corsair: { lights: '#67d5f5' }, pc_case_lianli: { second: true }, pc_case_haf: {} };
 
+/** Things that are no computer case, in their true proportions. */
+const THING = {
+  // One millimeter is one point: an open laptop from the front, and the four cards that slide into its sides.
+  product_framework_laptop_13: ({ mm: [deep, wide] }) => {
+    const x = (360 - wide) / 2, lid = 22, hinge = lid + deep - 14, front = hinge + 76;
+    const screen = [wide - 285, lid + 8, 285, 190];
+    const [sx, sy] = [x + screen[0] / 2, screen[1]];
+    const edge = (y) => x - 22 * (y - hinge) / 70; // the base widens toward us
+    const card = (y, left, tint) => rect(left ? edge(y) - 9 : 360 - edge(y) - 9, y, 18, 10, tint, ' rx="2"');
+    return [`<ellipse cx="180" cy="${n(front + 12)}" rx="172" ry="7" fill="#0e1420" opacity=".22"/>`,
+      rect(x, lid, wide, deep - 14, '#c3cbd8', ' rx="10"'), rect(x + 3, lid + 3, wide - 6, deep - 22, '#14171e', ' rx="8"'),
+      rect(sx, sy, 285, 190, '#2a4a7c', ' rx="3"'), dot(sx + 205, sy + 74, 26, '#f6b73c'),
+      `<path d="M${n(sx)} ${n(sy + 128)}Q${n(sx + 70)} ${n(sy + 78)} ${n(sx + 150)} ${n(sy + 126)}T${n(sx + 285)} ${n(sy + 112)}V${n(sy + 190)}H${n(sx)}Z" fill="#3f8f5d"/>`,
+      `<path d="M${n(sx)} ${n(sy + 160)}Q${n(sx + 120)} ${n(sy + 118)} ${n(sx + 285)} ${n(sy + 158)}V${n(sy + 190)}H${n(sx)}Z" fill="#57b36a"/>`,
+      rect(80, hinge, 200, 7, '#7d8798'),
+      card(hinge + 20, true, TINT.processor), card(hinge + 46, true, TINT.graphics), card(hinge + 20, false, TINT.cooler), card(hinge + 46, false, TINT.memory),
+      `<path d="M${n(x)} ${n(hinge + 6)}H${n(360 - x)}L${n(360 - edge(front))} ${n(front)}H${n(edge(front))}Z" fill="#d5dbe5"/>`,
+      rect(edge(front), front - 1, 360 - 2 * edge(front), 8, '#aab4c4', ' rx="4"'),
+      `<path d="M${n(x + 18)} ${n(hinge + 12)}H${n(342 - x)}L${n(350 - x)} ${n(hinge + 46)}H${n(x + 10)}Z" fill="#2b313d"/>`,
+      ...[0, 1, 2, 3].map((i) => line(`M${n(x + 24 - i * 2)} ${n(hinge + 18 + i * 7.6)}H${n(336 - x + i * 2)}`, '#5a6579', 4, ' stroke-dasharray="9 7"')),
+      `<path d="M138 ${n(hinge + 50)}H222L226 ${n(front - 5)}H134Z" fill="#bcc5d3"/>`].join('');
+  },
+};
+
+/** A product by the name others call it by, "<maker>/<id>", with the room in it as numbers. */
+function product(name) {
+  const [maker, id] = name.split('/');
+  const p = JSON.parse(fs.readFileSync(path.join(SHELF, maker + '.json'), 'utf8')).products.find((x) => x.id === id);
+  const room = (what) => (p.facts.find((f) => f.id === what) || {}).mm;
+  return { ...p, maker, card_mm: room('card_room'), cooler_mm: room('cooler_room') };
+}
+const products = () => JSON.parse(fs.readFileSync(path.join(SHELF, 'makers.json'), 'utf8')).makers
+  .flatMap((m) => JSON.parse(fs.readFileSync(path.join(SHELF, m + '.json'), 'utf8')).products.map((p) => product(m + '/' + p.id)));
+
+/** The drawings of the products that are ours to draw. */
+function shelf() {
+  const out = {};
+  for (const p of products()) {
+    const body = LOOK[p.picture.file] ? inside(p, LOOK[p.picture.file]) : THING[p.picture.file] && THING[p.picture.file](p);
+    if (body) out[p.picture.file] = svg(360, 342, body, `the measurements in data/products/${p.maker}.json`);
+  }
+  return out;
+}
+
 /** Every picture of one list of parts: { file name without .svg: its text }. */
 function pictures(list, file) {
   const out = {};
   for (const p of list.parts) if (PART[p.picture]) out[p.picture] = svg(320, 150, PART[p.picture](), `its own drawing of ${p.part.toLowerCase()}`);
-  for (const c of list.cases || []) out[c.picture] = svg(360, 342, inside(c, LOOK[c.picture]), `the measurements in data/donate/parts/${file}`);
   const first = (list.cases || [])[0];
-  if (first) out[list.picture] = svg(480, 440, inside(first, { px: 0.7, wide: 480 / 0.7, high: 440 / 0.7, look: 'closed' }), `the measurements in data/donate/parts/${file}`);
+  if (first) out[list.picture] = svg(480, 440, inside(product(first.product), { px: 0.7, wide: 480 / 0.7, high: 440 / 0.7, look: 'closed' }), `the measurements in data/donate/parts/${file}`);
   return out;
 }
 
-const all = () => Object.assign({}, ...fs.readdirSync(DIR).filter((f) => f.endsWith('.json')).sort().map((f) => pictures(JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')), f)));
+const all = () => Object.assign(shelf(), ...fs.readdirSync(DIR).filter((f) => f.endsWith('.json')).sort().map((f) => pictures(JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')), f)));
 
 function main(argv) {
   const check = argv.includes('--check'), stale = [];
@@ -158,4 +202,4 @@ function main(argv) {
   if (stale.length) { console.error(`pictures out of date: ${stale.join(', ')}. Run node scripts/gen-pc-pictures.js`); process.exit(1); }
 }
 if (require.main === module) main(process.argv.slice(2));
-module.exports = { all };
+module.exports = { all, product, products };

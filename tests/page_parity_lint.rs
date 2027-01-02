@@ -179,6 +179,16 @@ const PARITY_PAIRS: &[ParityPair] = &[
         ],
     },
     ParityPair {
+        page: "Market (the shelf of real products)",
+        native: &["src/gui/pages/real_products.rs"],
+        web: &["web/pages/real-products.js"],
+        data_file: "products/makers.json",
+        reads: &[
+            ("src/gui/pages/real_products.rs", "(data_dir, \"products/makers.json\")"),
+            ("web/pages/real-products.js", "read('products/makers.json')"),
+        ],
+    },
+    ParityPair {
         page: "Market, Votes, Watch and Music with nothing in them (what each is for, one example)",
         native: &["src/gui/widgets/empty_page.rs"],
         web: &["web/shared/empty-page.js"],

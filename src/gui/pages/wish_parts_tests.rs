@@ -37,7 +37,7 @@ fn every_part_has_a_price_somebody_read_and_a_cheaper_choice() {
     assert!(!given.parts.is_empty(), "the shipped wishlist has a wish that opens");
     for (id, list) in &given.parts {
         let ctx = egui::Context::default();
-        let pictures = std::iter::once(&list.picture).chain(list.parts.iter().map(|p| &p.picture)).chain(list.cases.iter().map(|c| &c.picture));
+        let pictures = std::iter::once(&list.picture).chain(list.parts.iter().map(|p| &p.picture)).chain(list.cases.iter().map(|c| &c.of.picture.file));
         for name in pictures {
             assert!(drawing::drawn(&ctx, name, Vec2::new(300.0, 140.0)).is_some(), "{id}: {name}");
         }
@@ -53,7 +53,7 @@ fn every_part_has_a_price_somebody_read_and_a_cheaper_choice() {
         for p in prices.filter(|p| !p.usd.is_empty()) {
             assert!(!p.shop.is_empty() && p.shop_link.starts_with("https://"), "{id}: {p:?}");
         }
-        for url in list.parts.iter().map(|p| &p.link).chain(list.cases.iter().map(|c| &c.link)) {
+        for url in list.parts.iter().map(|p| &p.link).chain(list.cases.iter().map(|c| &c.of.link)) {
             assert!(url.starts_with("https://"), "{id}: {url}");
         }
         let all = list.sum(Take::Top);

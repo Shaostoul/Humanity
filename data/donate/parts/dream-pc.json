@@ -1,5 +1,5 @@
 {
-  "_comment": "What the wish called dream-pc is made of (2027-01-01, docs/design/funding.md), for the Donate page of both apps: a wish of wishlist.json names this file by its parts. changes: what it would change for HumanityOS. parts: each with its picture (data/gui/pictures, drawn by scripts/gen-pc-pictures.js), why this one, the maker's page (link), and the price of one (usd) with how many, the shop's page it was read on (shop, shop_link) and the day it was read (read, for the whole file); less is one cheaper choice or two, the dearer one first, and what each would lose. sums: what it all comes to, a line each: top is every part as wished, middle takes the first of two cheaper choices where there are two, least the cheapest of each; THE FIRST OF THEM STANDS IN BIG LETTERS AND ON THE WISH'S CARD, so move that line to change it. cases: what to choose from, mm are the makers' own measurements (depth, width, height; the longest card and the tallest cooler that fit). checks: why it fits together. No sum is typed anywhere, the page adds the prices. Corsair's case has no price: its site's terms forbid reading it by program, so somebody has to look and type it in. Never a price nobody read, never a link that pays us, and never a request to send a part.",
+  "_comment": "What the wish called dream-pc is made of (2027-01-01, docs/design/funding.md), for the Donate page of both apps: a wish of wishlist.json names this file by its parts. changes: what it would change for HumanityOS. parts: each with its picture (data/gui/pictures, drawn by scripts/gen-pc-pictures.js), why this one, the maker's page (link), and the price of one (usd) with how many, the shop's page it was read on (shop, shop_link) and the day it was read (read, for the whole file); less is one cheaper choice or two, the dearer one first, and what each would lose. sums: what it all comes to, a line each: top is every part as wished, middle takes the first of two cheaper choices where there are two, least the cheapest of each; THE FIRST OF THEM STANDS IN BIG LETTERS AND ON THE WISH'S CARD, so move that line to change it. cases: what to choose from, each a product of data/products/ (docs/design/real-products.md), which holds its name, its size, its picture and its maker's page. checks: why it fits together. No sum is typed anywhere, the page adds the prices. Corsair's case has no price: its site's terms forbid reading it by program, so somebody has to look and type it in. Never a price nobody read, never a link that pays us, and never a request to send a part.",
   "read": "2027-01-01",
   "picture": "pc_whole",
   "sums": [
@@ -104,26 +104,21 @@
   ],
   "cases": [
     {
-      "id": "define", "picture": "pc_case_define", "name": "Fractal Design Define 7 XL", "line": "The quiet one: closed, with panels that dampen sound.",
-      "mm": [604, 240, 566], "card_mm": 530, "cooler_mm": 185, "link": "https://www.fractal-design.com/products/cases/define-series/define-7-xl/define-7-xl-black-light-tg/",
+      "product": "fractal_design/define-7-xl", "line": "The quiet one: closed, with panels that dampen sound.",
       "usd": "239.99", "shop": "Central Computers", "shop_link": "https://www.centralcomputer.com/fractal-design-fd-c-def7x-01-define-7-xl-solid-panel-black-e-atx-full-tower-case.html"
     },
     {
-      "id": "enthoo", "picture": "pc_case_enthoo", "name": "Phanteks Enthoo Pro 2 Server", "line": "Made for server boards: eleven places for cards, fifteen for fans.",
-      "mm": [560, 240, 580], "card_mm": 503, "cooler_mm": 195, "link": "https://phanteks.com/product/enthoo-pro-2-server-edition-cp/",
+      "product": "phanteks/enthoo-pro-2-server", "line": "Made for server boards: eleven places for cards, fifteen for fans.",
       "usd": "219.99", "shop": "Central Computers", "shop_link": "https://www.centralcomputer.com/phanteks-ph-es620pc-bk02-enthoo-pro-2-server-edition-ssi-eeb-motherboard-support-11-pci-slots-15x-fan-positions-closed-panel.html"
     },
     {
-      "id": "corsair", "picture": "pc_case_corsair", "name": "Corsair 9000D RGB AIRFLOW", "line": "The tallest, with room for the largest radiators, and with lights.",
-      "mm": [698, 307, 698], "card_mm": 400, "cooler_mm": 180, "link": "https://www.corsair.com/us/en/p/pc-cases/cc-9011273-ww/9000d-rgb-airflow-super-full-tower-pc-case-cc-9011273-ww"
+      "product": "corsair/9000d", "line": "The tallest, with room for the largest radiators, and with lights."
     },
     {
-      "id": "lianli", "picture": "pc_case_lianli", "name": "Lian Li V3000 PLUS", "line": "Holds two computers: a small second one beside the big one.",
-      "mm": [678.5, 279, 674], "card_mm": 589, "cooler_mm": 198, "link": "https://lian-li.com/product/v3000-plus/"
+      "product": "lian_li/v3000-plus", "line": "Holds two computers: a small second one beside the big one."
     },
     {
-      "id": "haf", "picture": "pc_case_haf", "name": "Cooler Master HAF 700", "line": "Made for a lot of liquid cooling: a radiator fits on four sides.",
-      "mm": [666, 291, 626], "card_mm": 490, "cooler_mm": 166, "link": "https://www.coolermaster.com/en-global/products/haf-700/"
+      "product": "cooler_master/haf-700", "line": "Made for a lot of liquid cooling: a radiator fits on four sides."
     }
   ],
   "checks": [

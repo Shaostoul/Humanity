@@ -13,6 +13,7 @@ import { about, amounts, months } from '/shared/giving.js';
 import { cents, dateString, dollars, grouped, isLink, ordinaryMonth, parseDate } from '/shared/server-books.js';
 import { dayWords, monthWords } from '/shared/money-view.js';
 import { drawParts, sums } from '/pages/donate-parts.js';
+import { product } from '/pages/real-products.js';
 
 const t = (key, vars) => window.i18n.t(key, vars);
 
@@ -113,6 +114,12 @@ export async function load() {
   ]);
   const ids = ((wishes && wishes.wishes) || []).map((w) => w.parts).filter(Boolean);
   const parts = Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await shipped(`parts/${id}.json`, words)])));
+  // A case is a product of the Market's shelf: one that is not there is not shown.
+  for (const list of Object.values(parts)) {
+    if (!list || !list.cases) continue;
+    const of = await Promise.all(list.cases.map((c) => product(c.product)));
+    list.cases = list.cases.map((c, i) => ({ ...c, of: of[i] })).filter((c) => c.of);
+  }
   const list = (own, file, key) => (Array.isArray(own) ? own : (file && Array.isArray(file[key]) ? file[key] : []));
   return {
     steps: list(changed.steps, steps, 'steps'),

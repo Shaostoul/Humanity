@@ -504,3 +504,6 @@ Single hairs (Off, Some, Full; Full as it ships).
   proposal is yes, no or abstain, always has a last day, or that every vote is final, are out of date: that is true of the other nine kinds.
 - 2027-01-01, for the Claude Duet and Grok: what an empty page is for, and one example on it (docs/FEATURES.md, "Pages with nothing in them yet"). New to translate:
   `empty_page` (47 lines) in `data/i18n/en.json`. No guide is out of date by it.
+- 2027-01-01, for the Claude Duet and Grok: a shelf of real products in the Market (docs/FEATURES.md, "Real products"; docs/design/real-products.md). New to translate:
+  `market.real` (13 lines) in `data/i18n/en.json` and the texts of `data/products/*.json` (listed in data/i18n/translating/texts.json; makers' and products' names stay as they are).
+  A guide that says the Market has two parts, the Directory and the Classifieds, is out of date: there are three.

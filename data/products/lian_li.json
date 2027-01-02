@@ -1,0 +1,23 @@
+{
+  "_comment": "Real products of one maker, for the Market's shelf (docs/design/real-products.md). Facts written down by us from the maker's own page (link) on the day in read; no price, no photo and no logo of theirs. mm: depth, width, height.",
+  "maker": "Lian Li",
+  "site": "https://lian-li.com/",
+  "products": [
+    {
+      "id": "v3000-plus",
+      "name": "Lian Li V3000 PLUS",
+      "line": "A computer case that holds two computers: a small second one beside the big one.",
+      "category": "tools",
+      "picture": { "file": "pc_case_lianli", "by": "HumanityOS", "license": "CC0" },
+      "mm": [678.5, 279, 674],
+      "facts": [
+        { "id": "card_room", "name": "Room for a graphics card", "mm": 589 },
+        { "id": "cooler_room", "name": "Room for a cooler", "mm": 198 },
+        { "id": "drawing", "name": "In the drawing", "is": "parts that show how much room there is. The case is sold without them." }
+      ],
+      "models": [],
+      "link": "https://lian-li.com/product/v3000-plus/",
+      "read": "2027-01-01"
+    }
+  ]
+}
