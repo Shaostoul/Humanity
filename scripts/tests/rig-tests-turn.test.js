@@ -44,11 +44,14 @@ test("a second whole batch waits for the first, and runs below normal priority",
   }
 });
 
-// Seen red 2027-01-01 with rig-tests.js as it was: "the run ended" (it waits for such a file without end, as it did that day for two).
+// Seen red 2027-01-01 with rig-tests.js as it was: "the run ended" (it waits for such a file without end, as it did that day for two). And
+// 2027-01-02 with the program that runs the files counted as the first of them ("the run itself goes on to its end"): node gives it that
+// file's name, so after ten minutes the whole run was stopped, and nobody read which tests had failed.
 test("a file that never ends is named and stopped, and the others are run", async () => {
   const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_rig_limit_"));
   const file = (name, text) => { const at = path.join(dir, name + ".test.js"); fs.writeFileSync(at, 'const { test } = require("node:test");\n' + text); return at; };
   const files = [
+    file("first", 'test("first passes", () => {});'),
     file("held-open", 'setInterval(() => {}, 1000); test("held open passes", () => {});'),
     file("stuck", 'test("stuck", () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0); });'),
     file("well", 'test("well passes", () => {});'),
@@ -68,7 +71,8 @@ test("a file that never ends is named and stopped, and the others are run", asyn
   try {
     assert.strictEqual(code, 1, "the run ended, and failed: " + said);
     for (const f of ["held-open", "stuck"]) assert.match(said, new RegExp(`${f}\\.test\\.js has not ended after 0\\.15 minutes and is stopped`), f + " is named");
-    assert.doesNotMatch(said, /well\.test\.js has not ended/);
+    assert.doesNotMatch(said, /(well|first)\.test\.js has not ended/);
+    assert.match(said, /^# pass \d+/m, "the run itself goes on to its end");
     assert.match(said, /ok \d+ - well passes/, "the others are run");
     assert.match(said.trim().split("\n").pop(), /NEVER ENDED.*(held-open|stuck).*(held-open|stuck)/, "both stand in the last line");
   } finally {

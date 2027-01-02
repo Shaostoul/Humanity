@@ -35,7 +35,7 @@ function write(version, ship, file = FILE) {
 async function shipOfBuild() {
   const { runFreshGate } = require('./lib/src-fingerprint.js');
   const { startRelay } = require('./lib/throwaway-relay.js');
-  const exe = path.join(ROOT, 'target', 'release', process.platform === 'win32' ? 'HumanityOS.exe' : 'HumanityOS');
+  const exe = require('./lib/platform.js').builtExe(ROOT);
   const gate = runFreshGate(exe, []);
   const relay = await startRelay({ sourceExe: exe, expectSha256: gate.result && gate.result.exe_sha256, prefix: 'released-ship-' });
   try {

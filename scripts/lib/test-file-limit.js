@@ -12,9 +12,9 @@ const path = require("path");
 
 const DIR = "HUMANITY_TEST_FILES_RUNNING"; // the folder where each running file has its entry, named by its process id
 
-// In a test file's own process: here from now until its end.
+// In a test file's own process: here from now until its end. The program that starts them (`--test`) is none, though node names it after the first.
 const file = process.argv[1] || "";
-if (process.env[DIR] && /\.test\.js$/.test(file) && process.execArgv.includes(__filename)) {
+if (process.env[DIR] && !process.execArgv.includes("--test") && /\.test\.js$/.test(file) && process.execArgv.includes(__filename)) {
   const entry = path.join(process.env[DIR], String(process.pid));
   fs.writeFileSync(entry, JSON.stringify({ file, since: Date.now() }));
   process.on("exit", () => fs.rmSync(entry, { force: true }));
