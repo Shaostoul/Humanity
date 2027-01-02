@@ -457,8 +457,16 @@ fn keep_here(state: &mut GuiState) {
 /// Does the line under Recover Identity say it failed? It begins with the failure's own words
 /// (`settings.account.recover_error` with its reason left out), in whatever language is shown.
 pub(crate) fn recover_failed(status: &str) -> bool {
-    let prefix = humanity_core::i18n::tf("settings.account.recover_error", &[("reason", &"")]);
-    !prefix.trim().is_empty() && status.starts_with(prefix.trim_end())
+    begins_with(status, &humanity_core::i18n::tf("settings.account.recover_error", &[("reason", &"")]))
+}
+
+/// Does it say the account is here (`settings.account.recovered`, its key left out)?
+fn recovered(status: &str) -> bool {
+    begins_with(status, &humanity_core::i18n::tf("settings.account.recovered", &[("key", &"")]))
+}
+
+fn begins_with(status: &str, words: &str) -> bool {
+    !words.trim().is_empty() && status.starts_with(words.trim_end())
 }
 
 /// The identity on this device, as Settings, Account sees it.
@@ -1127,17 +1135,14 @@ fn restore_phrase(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 }
             }
         }
-
-        if !state.prefs.settings.seed_phrase_recovery_status.is_empty() {
-            ui.add_space(theme.spacing_xs);
-            let color = if recover_failed(&state.prefs.settings.seed_phrase_recovery_status) {
-                theme.danger()
-            } else {
-                theme.success()
-            };
-            // Fixed-width: it names the key just restored, to be compared letter by letter (BUG-624).
-            ui.label(RichText::new(&state.prefs.settings.seed_phrase_recovery_status).monospace().color(color).size(theme.font_size_small));
-        }
+    }
+    // The good news outlives the box, which closes as the account arrives (BUG-NEW-3: it stood for one frame).
+    let status = &state.prefs.settings.seed_phrase_recovery_status;
+    if recovered(status) || (state.prefs.settings.seed_phrase_show_recover && !status.is_empty()) {
+        ui.add_space(theme.spacing_xs);
+        let color = if recover_failed(status) { theme.danger() } else { theme.success() };
+        // Fixed-width: it names the key just restored, to be compared letter by letter (BUG-624).
+        ui.label(RichText::new(status).monospace().color(color).size(theme.font_size_small));
     }
 }
 
