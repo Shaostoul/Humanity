@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3069 Rust files (1,294,482 lines) under `src/` and `crates/*/src/`; 271 JavaScript files (155,224 lines) under `web/`.
+3069 Rust files (1,294,481 lines) under `src/` and `crates/*/src/`; 271 JavaScript files (155,226 lines) under `web/`.
 
 ## Folders
 
@@ -1575,7 +1575,7 @@
 - `give_made.rs` (726): "Give something you made" (docs/design/contributions.md): a person gives a program, a picture, a sound, a translation or a fix to the people who look after HumanityOS, from inside the app, and the... Main items: Chosen, FolderInfo, What, NameChoice, Sending, Panel, View, Next (+13 more).
 - `give_pack.rs` (284): Packing a chosen folder into one file for "Give something you made" (2026-12-12, pages/give_made.rs, docs/design/contributions.md). Main items: Packed, PackError, matches, pack, MAX_FILES.
 - `giving.rs` (291): What giving goes to, on the Donate page (2027-01-01, docs/design/funding.md): what HumanityOS costs a month in steps, the wishlist, and what a server costs in each part of the world. Main items: amount_words, figures_words, line_words, each_words, planned_words, draw.
-- `herd.rs` (150): Home > Animals (2026-10-12, first-hour audit S6): every farm animal the home keeps, how it is (fed, watered, hungry, sick) and what it needs a day, in plain words. Main items: draw_rows_under_counts, VIEW_ID.
+- `herd.rs` (149): Home > Animals (2026-10-12, first-hour audit S6): every farm animal the home keeps, how it is (fed, watered, hungry, sick) and what it needs a day, in plain words. Main items: draw_rows_under_counts, VIEW_ID.
 - `home_loops.rs` (454): The Home page's loops as cards (operator, 2026-10-30: "the Closed-loop self-sufficiency areas are brutal walls of text. Main items: Gauge, GaugeKind, gauge_for, draw_home_loops, draw_outline, draw_cannot_close, OUTLINE_VIEW_ID.
 - `home_map.rs` (839): WHERE YOU LIVE, the map (2026-12-23; docs/design/ship-homes-and-logistics.md section 10): the ring's homes on the Home page, where a person picks which one is theirs. Main items: Ask, HomeMap, address_words, draw.
 - `home_outside.rs` (499): HOW YOUR HOUSE LOOKS: the house itself, and the roof, the walls, the fence, the paint and the flowers a person picks for their own home (2026-12-22, docs/design/home-grid.md section 13.6, rungs 5 a... Main items: draw_card, shared_room.
@@ -2974,7 +2974,7 @@
 - `files-takedown.js` (448): ── files-takedown.js ───────────────────────────────────────────────────── Main items: makeH, jsonPost, refusalWords, answerOf, dayOf, dayWords, itemNumberFrom, takedownBody (+8 more).
 - `files-upload.js` (689): ── files-upload.js ─────────────────────────────────────────────────────── Main items: hex, readSlice, defaultDigest, fingerprint, readRemembered, writeRemembered, rememberUpload, touchUpload (+8 more).
 - `game-app.js` (48): The website's Game page (/game, 2026-12-31): what this server says of its shared world, as the card on the desktop's Game page Main items: briefs, show, ask.
-- `home-app.js` (183): Moved out of web/pages/home.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: esc, homes, books, reqRow, card, table, draw.
+- `home-app.js` (185): Moved out of web/pages/home.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: esc, homes, books, reqRow, card, table, draw.
 - `how-to-app.js` (846): How-to page (web): the web mirror of the desktop app's How-to page (src/gui/pages/how_to.rs and Main items: createHowToPage, say, labelled, twoSentences, W, WF, getKept, keep (+45 more).
 - `humanity-app.js` (65): The Humanity page (web/pages/humanity.html, 2026-12-17): one card per page of the Humanity row, Main items: fillCards, bootInBrowser.
 - `join-app.js` (94): ── join-app.js ───────────────────────────────────────────────────────────── Main items: T, serverOf, linkFor, intentFor, shareFor, wire.

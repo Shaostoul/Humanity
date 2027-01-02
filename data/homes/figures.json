@@ -1,92 +1,92 @@
 {
   "homestead": {
     "air": {
-      "needs": 0.0,
-      "makes": 0.0
+      "needs": 1080.0,
+      "makes": 1300.0
     },
     "food": {
-      "needs": 0.0,
-      "makes": 0.0
+      "needs": 2200.0,
+      "makes": 3170.0
     },
     "power": {
-      "needs": 0.0,
+      "needs": 16.5,
       "makes": 0.0
     },
     "water": {
-      "needs": 0.0,
-      "makes": 0.0
+      "needs": 462.0,
+      "makes": 283.0
     }
   },
   "homestead_barn": {
     "air": {
-      "needs": 0.0,
-      "makes": 0.0
+      "needs": 1080.0,
+      "makes": 1300.0
     },
     "food": {
-      "needs": 0.0,
-      "makes": 0.0
+      "needs": 2200.0,
+      "makes": 3170.0
     },
     "power": {
-      "needs": 0.0,
+      "needs": 16.5,
       "makes": 0.0
     },
     "water": {
-      "needs": 0.0,
-      "makes": 0.0
+      "needs": 462.0,
+      "makes": 283.0
     }
   },
   "homestead_courtyard": {
     "air": {
-      "needs": 0.0,
-      "makes": 0.0
+      "needs": 1080.0,
+      "makes": 1300.0
     },
     "food": {
-      "needs": 0.0,
-      "makes": 0.0
+      "needs": 2200.0,
+      "makes": 3170.0
     },
     "power": {
-      "needs": 0.0,
+      "needs": 16.5,
       "makes": 0.0
     },
     "water": {
-      "needs": 0.0,
-      "makes": 0.0
+      "needs": 462.0,
+      "makes": 283.0
     }
   },
   "homestead_long": {
     "air": {
-      "needs": 0.0,
-      "makes": 0.0
+      "needs": 1080.0,
+      "makes": 1300.0
     },
     "food": {
-      "needs": 0.0,
-      "makes": 0.0
+      "needs": 2200.0,
+      "makes": 3170.0
     },
     "power": {
-      "needs": 0.0,
+      "needs": 16.5,
       "makes": 0.0
     },
     "water": {
-      "needs": 0.0,
-      "makes": 0.0
+      "needs": 462.0,
+      "makes": 283.0
     }
   },
   "homestead_tower": {
     "air": {
-      "needs": 0.0,
-      "makes": 0.0
+      "needs": 1080.0,
+      "makes": 1390.0
     },
     "food": {
-      "needs": 0.0,
-      "makes": 0.0
+      "needs": 2200.0,
+      "makes": 3170.0
     },
     "power": {
-      "needs": 0.0,
+      "needs": 16.1,
       "makes": 0.0
     },
     "water": {
-      "needs": 0.0,
-      "makes": 0.0
+      "needs": 462.0,
+      "makes": 267.0
     }
   }
 }

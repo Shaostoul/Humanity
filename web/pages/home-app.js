@@ -13,7 +13,8 @@
   function homes({ plans, build }, figures) {
     // The pictures' folder stands whole in each address: scripts/tests/web-root-retired.test.js reads folder names from here.
     const TANKS = ['food', 'water', 'power', 'air'];
-    const number = (n, places) => n.toLocaleString('en-US', { minimumFractionDigits: places, maximumFractionDigits: places });
+    // The smaller figures have a place after the point; nothing is a plain 0.
+    const number = (n, places) => n.toLocaleString('en-US', { minimumFractionDigits: n ? places : 0, maximumFractionDigits: places });
     let now = plans[0], street = false;
     function tank(id, day) {
       const places = day.needs < 100 ? 1 : 0, row = make('div', { className: 'plan-tank' }), shape = make('span', { className: 'tank ' + id }), words = make('div');

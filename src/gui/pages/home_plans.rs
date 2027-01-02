@@ -278,9 +278,9 @@ fn about(ui: &mut Ui, theme: &Theme, view: f32, plan: &HomePlan, figures: &HomeF
 /// One tank `high` points high: how full it is, and at its side its name and how much of how much.
 fn tank(ui: &mut Ui, theme: &Theme, day: DayOf, high: f32, ink: Color32, name: &'static str, of: &'static str, hint: &'static str) {
     let size = Vec2::new(high / 1.5, high);
-    // The smaller figures have a place after the point, the same place in both.
-    let places = usize::from(day.needs < 100.0);
-    let words = tf(of, &[("makes", &number(day.makes, places)), ("needs", &number(day.needs, places))]);
+    // The smaller figures have a place after the point; nothing is a plain 0.
+    let say = |n: f64| number(n, usize::from(day.needs < 100.0 && n > 0.0));
+    let words = tf(of, &[("makes", &say(day.makes)), ("needs", &say(day.needs))]);
     ui.horizontal(|ui| {
         level::show(ui, theme, Shape::Tank, size, day.makes as f32, day.needs as f32, ink);
         ui.add_space(theme.spacing_xs);
