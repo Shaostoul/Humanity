@@ -340,7 +340,8 @@ pub(crate) fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary
 const AGREE: (f32, f32) = (0.03, 0.08);
 
 /// The cone at each of `points`: `ask`ed for the `first` of them, and then for those the triangles join to them, the mean where all round
-/// it agree, or asked for too (at a crease, in the shade of a lock of hair), until all have one.
+/// it agree, or asked for too (at a crease, in the shade of a lock of hair), until all have one. A point waits until two round it have
+/// theirs: skin made finer twice has points whose one side is made by then and whose other is not.
 fn between(points: &[(Vec3, Vec3)], first: Vec<bool>, triangles: &[[u32; 3]], ask: &dyn Fn(&[(Vec3, Vec3)]) -> Vec<(Vec3, f32)>) -> Vec<(Vec3, f32)> {
     let mut cones = vec![(Vec3::ZERO, 0.0); points.len()];
     let mut known = vec![false; points.len()];
@@ -353,10 +354,15 @@ fn between(points: &[(Vec3, Vec3)], first: Vec<bool>, triangles: &[[u32; 3]], as
         let (all, now) = (&left, &known);
         let pairs = || all.iter().flat_map(|t| t.iter().flat_map(move |&a| t.iter().map(move |&b| (a as usize, b as usize)))).filter(move |&(a, b)| !now[a] && now[b]);
         let mut round: crate::cells::Map<usize, (Vec3, f32, f32, bool)> = Default::default();
+        let mut one: crate::cells::Map<usize, usize> = Default::default();
         for (a, b) in pairs() {
             let sum = round.entry(a).or_insert((Vec3::ZERO, 0.0, 0.0, true));
             (sum.0, sum.1, sum.2) = (sum.0 + cones[b].0, sum.1 + cones[b].1, sum.2 + 1.0);
+            if *one.entry(a).or_insert(b) != b {
+                one.insert(a, usize::MAX);
+            }
         }
+        round.retain(|a, _| one[a] == usize::MAX);
         for sum in round.values_mut() {
             (sum.0, sum.1) = (sum.0.normalize_or_zero(), sum.1 / sum.2);
         }
@@ -375,7 +381,7 @@ fn between(points: &[(Vec3, Vec3)], first: Vec<bool>, triangles: &[[u32; 3]], as
             }
         }
         if alone {
-            // (What no triangle joins to one that is known is asked for by itself.)
+            // (What no triangles join to two that are known is asked for by itself.)
             due.extend((0..points.len() as u32).filter(|&i| !known[i as usize]));
             if due.is_empty() {
                 return cones;
@@ -401,10 +407,10 @@ mod tests {
             asked.borrow_mut().extend(of.iter().map(|p| p.0.x as usize));
             of.iter().map(|p| (Vec3::Y, if p.0.x < 2.0 { 0.1 + 0.02 * p.0.x } else { 0.9 })).collect()
         };
-        // (3 between 0 and 1, 4 beyond it, 5 between 1 and 2, 6 alone.)
-        let cones = between(&points, first, &[[0, 1, 3], [3, 4, 4], [1, 2, 5]], &ask);
+        // (3 between 0 and 1, 4 between 0 and 3, 5 between 1 and 2, 6 alone.)
+        let cones = between(&points, first, &[[0, 1, 3], [0, 3, 4], [1, 2, 5]], &ask);
         assert_eq!(*asked.borrow(), vec![0, 1, 2, 5, 6]);
-        assert!((cones[3].1 - 0.11).abs() < 1e-5 && (cones[4].1 - 0.11).abs() < 1e-5 && cones[5].1 == 0.9, "{cones:?}");
+        assert!((cones[3].1 - 0.11).abs() < 1e-5 && (cones[4].1 - 0.105).abs() < 1e-5 && cones[5].1 == 0.9, "{cones:?}");
     }
 
     /// Eight ways at a time come to what one after the other does, however many there are; and the quick cone, from a quarter of the
