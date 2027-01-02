@@ -17,9 +17,11 @@ use crate::gui::GuiState;
 
 /// The operator's phone, in points.
 const PHONE: egui::Vec2 = egui::vec2(412.0, 915.0);
-/// The status bar at the top, and at the bottom the keyboard (about 330 points) sitting on the
-/// navigation bar's buttons (48), as on his phone with its three buttons.
-const KEYBOARD_UP: Covered = Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 330.0 + 48.0 };
+/// The status bar at the top, and at the bottom a keyboard at its tallest setting, with its row of
+/// suggestions (about 440 points; 330 as it comes), sitting on the navigation bar's buttons (48), as on
+/// a phone with its three buttons. (330 until 2027-01-01: the box stands higher in the one first window,
+/// so only a tall keyboard covers it.)
+const KEYBOARD_UP: Covered = Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 440.0 + 48.0 };
 /// The status bar and the navigation bar's buttons, the keyboard down.
 const KEYBOARD_DOWN: Covered = Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
 
@@ -134,7 +136,7 @@ fn the_focused_phrase_box_lies_above_the_keyboard() {
 fn turned_sideways_the_phrase_box_is_scrolled_above_the_keyboard() {
     let screen = egui::vec2(915.0, 412.0);
     let down = Covered { left: 0.0, top: 24.0, right: 48.0, bottom: 0.0 };
-    let up = Covered { left: 0.0, top: 24.0, right: 48.0, bottom: 200.0 };
+    let up = Covered { left: 0.0, top: 24.0, right: 48.0, bottom: 280.0 };
     let visible = egui::Rect::from_min_max(egui::pos2(0.0, up.top), egui::pos2(screen.x - up.right, screen.y - up.bottom));
     let (rect, focused, _) = scene_on(screen, down, up, HALF_TYPED, false, true);
     assert!(focused, "the phrase box lost its focus when the keyboard came up");

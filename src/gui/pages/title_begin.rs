@@ -53,14 +53,10 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add(egui::Label::new(RichText::new(t("front_door.welcome_intro")).size(theme.font_size_body).color(theme.text_primary())).wrap());
         ui.add_space(theme.spacing_md);
     });
-    let (ready, entered) = name_box(ui, theme, state);
+    if name_and_join(ui, theme, state) {
+        press_join(ui.ctx(), state);
+    }
     ui.vertical_centered(|ui| {
-        ui.add_space(theme.spacing_sm);
-        let join = |ui: &mut egui::Ui| widgets::Button::primary(t("front_door.welcome_join")).hint("onboarding.begin.join_hint").show(ui, theme);
-        let pressed = ui.add_enabled_ui(ready, join).inner;
-        if pressed || (entered && ready) {
-            press_join(ui.ctx(), state);
-        }
         ui.add_space(theme.spacing_sm);
         // Who keeps the account, what brings it back, and how to lock it where others sit too. Files beside
         // the app can travel to another computer, so a passphrase keeps it there.
@@ -71,28 +67,51 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     other_ways(ui, theme, state);
 }
 
-/// The name people will see: its box, and what the name itself, or somebody on the server who goes by it,
-/// has against it. Returns whether Join may be pressed, and whether Enter was.
-fn name_box(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> (bool, bool) {
-    let mut entered = false;
-    ui.vertical_centered(|ui| {
-        let label = ui.label(RichText::new(t("front_door.welcome_name_label")).size(theme.font_size_body).color(theme.text_primary()));
-        ui.add_space(theme.spacing_xs);
-        let size = Vec2::new(ui.available_width().min(NAME_WIDTH), 30.0);
+/// The name people will see, and Join: beside its box where there is room (a small window then shows both, in
+/// every language, 2027-01-01), under it on a phone. Under both, what the name itself, or somebody on the server
+/// who goes by it, has against it. Returns whether Join was pressed, by the button or by Enter.
+fn name_and_join(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
+    let label = ui.vertical_centered(|ui| ui.label(RichText::new(t("front_door.welcome_name_label")).size(theme.font_size_body).color(theme.text_primary())).id).inner;
+    ui.add_space(theme.spacing_xs);
+    let now = ui.input(|i| i.time);
+    let width = ui.available_width().min(NAME_WIDTH);
+    let mut both = |ui: &mut egui::Ui| {
         // A name may hold emoji: drawn as the pack's pictures (docs/design/emoji.md rung 5).
         let name = widgets::emoji::text_box::show_sized(
-            egui::TextEdit::singleline(&mut state.profile.user_name).touch(ui).layouter(&mut widgets::emoji::text_box::one_line),
+            egui::TextEdit::singleline(&mut state.profile.user_name).touch(ui).vertical_align(egui::Align::Center).layouter(&mut widgets::emoji::text_box::one_line),
             ui,
-            size,
+            Vec2::new(width, 30.0),
         )
         .response
         .response
-        .labelled_by(label.id)
+        .labelled_by(label)
         .hint("front_door.welcome_name_hint");
-        entered = name.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        let entered = name.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         crate::gui::visible_area::keep_in_view(ui, &name);
-    });
-    let word = first_run::word(state, ui.input(|i| i.time));
+        let word = first_run::word(state, now);
+        let ready = matches!(word, first_run::Word::Fine | first_run::Word::Note(_));
+        if ui.layout().is_vertical() {
+            ui.add_space(theme.spacing_sm);
+        }
+        let join = |ui: &mut egui::Ui| widgets::Button::primary(t("front_door.welcome_join")).hint("onboarding.begin.join_hint").show(ui, theme);
+        let pressed = ui.add_enabled_ui(ready, join).inner;
+        (word, pressed || (entered && ready))
+    };
+    let join_width = {
+        let font = egui::FontId::proportional(theme.font_size_body);
+        let words = ui.painter().layout_no_wrap(t("front_door.welcome_join").to_string(), font, theme.text_primary());
+        words.size().x + 2.0 * ui.spacing().button_padding.x
+    };
+    let beside = width + ui.spacing().item_spacing.x + join_width;
+    let (word, pressed) = if beside <= ui.available_width() {
+        ui.horizontal(|ui| {
+            ui.add_space((ui.available_width() - beside) / 2.0);
+            both(ui)
+        })
+        .inner
+    } else {
+        ui.vertical_centered(|ui| both(ui)).inner
+    };
     let nameless = state.profile.user_name.trim().is_empty();
     let asked_empty = nameless && ui.data(|d| d.get_temp::<bool>(pressed_empty())).unwrap_or(false);
     let said = match &word {
@@ -109,7 +128,7 @@ fn name_box(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> (bool, bo
     if word == first_run::Word::Asking {
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
     }
-    (matches!(word, first_run::Word::Fine | first_run::Word::Note(_)), entered)
+    pressed
 }
 
 /// Whether Join was pressed with no name in the box.
@@ -257,9 +276,17 @@ pub(super) fn draw_where(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         };
         widgets::emoji::label(ui, RichText::new(welcome).size(theme.font_size_title).color(theme.accent()));
         ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(t("onboarding.begin.where")).size(theme.font_size_body).color(theme.text_primary()));
+        if !words_open(state) {
+            ui.label(RichText::new(t("onboarding.begin.where")).size(theme.font_size_body).color(theme.text_primary()));
+        }
         ui.add_space(theme.spacing_md);
     });
+    // One thing at a time: with the 24 words open there are only they, whole on a phone too.
+    if words_open(state) {
+        words_card(ui, theme, state);
+        ui.add_space(theme.spacing_md);
+        return;
+    }
     let places = places(state);
     let corners = |p: &Painter, r: Rect| four_corners(p, r, theme);
     let cards: Vec<Card> = places
@@ -312,6 +339,11 @@ fn four_corners(p: &Painter, r: Rect, theme: &Theme) {
     }
 }
 
+/// Whether the 24 words are open in the second window.
+fn words_open(state: &GuiState) -> bool {
+    state.prefs.settings.seed_phrase_visible && state.identity.identity_keys.is_some() && !state.shell.first_minutes.phrase_written
+}
+
 /// The 24 words of an account just made here: a line and a button, and then the words themselves, covered
 /// until the person shows them (widgets/phrase_cover.rs). Gone once they are written down; the tour asks
 /// again until then.
@@ -357,6 +389,9 @@ fn words_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             state.prefs.settings.seed_phrase_visible = false;
             // The tour's first step (gui/first_minutes.rs) is already done.
             state.shell.first_minutes.phrase_written = true;
+        }
+        if widgets::Button::secondary(t("passphrase.not_now")).hint("onboarding.begin.words_done_hint").show(ui, theme) {
+            state.prefs.settings.seed_phrase_visible = false;
         }
     });
 }

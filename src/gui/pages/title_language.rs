@@ -87,9 +87,9 @@ pub(crate) fn preselect(ctx: &egui::Context, state: &mut GuiState, device: Optio
 }
 
 /// The widest the setup's card grows on this step, in points: wider than on the others (500), for
-/// four languages to a row. At 200% on a 1920 x 1080 screen (960 x 540 points) the whole step then
+/// four languages to a row (660 was eight points short of it with fourteen languages, 2027-01-01). At 200% on a 1920 x 1080 screen (960 x 540 points) the whole step then
 /// shows with no scrolling, in the language with the longest words too.
-pub(crate) const CARD_WIDTH: f32 = 660.0;
+pub(crate) const CARD_WIDTH: f32 = 720.0;
 
 /// The languages, each by its own name, the chosen one lit: as many to a row as the longest name
 /// lets fit, so a longer list grows by a row for every few languages. Returns the one tapped.
