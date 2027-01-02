@@ -173,35 +173,43 @@
   "slots": [
     {
       "id": "head",
-      "label": "Head"
+      "label": "Head",
+      "pic": "openmoji/1F9E2"
     },
     {
       "id": "chest",
-      "label": "Chest"
+      "label": "Chest",
+      "pic": "openmoji/1F455"
     },
     {
       "id": "legs",
-      "label": "Legs"
+      "label": "Legs",
+      "pic": "openmoji/1F456"
     },
     {
       "id": "feet",
-      "label": "Feet"
+      "label": "Feet",
+      "pic": "openmoji/1F45F"
     },
     {
       "id": "hands",
-      "label": "Hands"
+      "label": "Hands",
+      "pic": "openmoji/1F9E4"
     },
     {
       "id": "grip_r",
-      "label": "Right hand"
+      "label": "Right hand",
+      "pic": "openmoji/1FAF1"
     },
     {
       "id": "grip_l",
-      "label": "Left hand"
+      "label": "Left hand",
+      "pic": "openmoji/1FAF2"
     },
     {
       "id": "back",
-      "label": "Back"
+      "label": "Back",
+      "pic": "openmoji/1F392"
     }
   ],
   "pack": [

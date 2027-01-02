@@ -199,7 +199,7 @@ function build() {
     l_max: lMax,
   };
 
-  const slots = JSON.parse(read('data', 'inventory', 'equipment_slots.json')).slots.map((s) => ({ id: s.id, label: s.label }));
+  const slots = JSON.parse(read('data', 'inventory', 'equipment_slots.json')).slots.map((s) => ({ id: s.id, label: s.label, pic: pictures.file(pictures.book.slots[s.id]) }));
 
   // The household's furniture and machines, by room.
   const homeFile = path.join('data', 'machines', household.machines);

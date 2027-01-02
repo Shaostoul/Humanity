@@ -36,6 +36,7 @@ struct Written {
     kinds: HashMap<String, String>,
     animals: HashMap<String, String>,
     abilities: HashMap<String, String>,
+    slots: HashMap<String, String>,
 }
 
 /// The same, with `words` by word.
@@ -48,12 +49,13 @@ struct Book {
     kinds: HashMap<String, String>,
     animals: HashMap<String, String>,
     abilities: HashMap<String, String>,
+    slots: HashMap<String, String>,
 }
 
 impl From<Written> for Book {
     fn from(w: Written) -> Book {
         let words = w.words.iter().flat_map(|(picture, words)| words.split_whitespace().map(|word| (word.to_string(), picture.clone()))).collect();
-        Book { plants: w.plants, marks: w.marks, words, kinds: w.kinds, animals: w.animals, abilities: w.abilities }
+        Book { plants: w.plants, marks: w.marks, words, kinds: w.kinds, animals: w.animals, abilities: w.abilities, slots: w.slots }
     }
 }
 
@@ -133,6 +135,11 @@ impl Pictures {
     /// An ability's, by its id in data/abilities.csv: on Avatar's list, and in the bar at the bottom of the game.
     pub fn ability(&self, id: &str) -> Option<Shown<'_>> {
         self.book.abilities.get(id).map(|picture| Shown { picture, mark: "" })
+    }
+
+    /// What goes in a place you wear something, by the slot's id in data/inventory/equipment_slots.json.
+    pub fn slot(&self, id: &str) -> Option<Shown<'_>> {
+        self.book.slots.get(id).map(|picture| Shown { picture, mark: "" })
     }
 }
 

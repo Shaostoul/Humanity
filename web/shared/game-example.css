@@ -71,6 +71,7 @@
 .game-tile-pic .pic { position: absolute; inset: 4px; width: 46px; height: 46px; }
 .game-tile-pic .mark { position: absolute; right: -4px; bottom: -4px; width: 24px; height: 24px; background: color-mix(in srgb, var(--bg-tertiary) 84%, var(--text)); border: var(--line); border-radius: 50%; }
 .game-tile.empty { border-style: dashed; }
+.game-tile.empty .pic { opacity: 0.35; }
 .game-tile.empty .game-tile-meta { font-style: italic; }
 
 /* A place in the storage tree: a card holding its items and its own places. */
