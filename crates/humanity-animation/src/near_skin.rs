@@ -39,6 +39,10 @@ impl Line {
         Line { bone, way, long, field: Vec::new() }
     }
 
+    /// Further from a line than this, metres, it has no say, whatever the skin there faces. (Past its end it goes on straight and the numbers jump: of
+    /// two points on a forearm one lay before the collarbone and one past it, so the middle of them lay on it, and got more points than its arm.)
+    const REACH_M: f32 = 0.08;
+
     /// A place of the body as made, and which way its skin faces: metres beside the line (above 0 on the side `above` is for), how far along it
     /// (0 to 1, past either end too), and its say (0 to 1: whether the line runs behind the skin there, within `deep`).
     pub fn at(&self, p: Vec3, n: Vec3) -> Vec4 {
@@ -66,7 +70,7 @@ impl Line {
             let over = if (k == 0 && past < 0.0) || (k == last && past > 1.0) { (past - t) * long } else { 0.0 };
             let beside = (far - over * over).max(0.0).sqrt() * off.dot(n.cross(flat)).signum();
             let along = (k as f32 + t) / (last + 1) as f32 + over / self.long;
-            let say = if behind { ramp(deep, 0.0, 0.1 * self.bone.deep) * ramp(self.bone.deep - deep, 0.0, 0.3 * self.bone.deep) } else { 0.0 };
+            let say = if behind && far < Self::REACH_M * Self::REACH_M { ramp(deep, 0.0, 0.1 * self.bone.deep) * ramp(self.bone.deep - deep, 0.0, 0.3 * self.bone.deep) } else { 0.0 };
             *slot = Some((far, Vec4::new(beside, along, say, 0.0)));
         }
         best[0].or(best[1]).map_or(Vec4::ZERO, |(_, m)| m)
@@ -164,6 +168,9 @@ mod tests {
         for (what, mm) in [("5 cm beside it", at(0.06, 0.05, 0.0)), ("past its end", at(0.13, 0.0, 0.0)), ("5 cm over it", at(0.06, 0.0, 0.04)), ("behind it", at(0.06, 0.0, -0.02))] {
             assert!(mm.abs() < 0.01, "{what}: {mm} mm");
         }
+        // (Nor has it a say there: far along the way it points, a forearm would get finer skin for it.)
+        let say = |x: f32| l.at(Vec3::new(x, 0.0, 0.0), Vec3::Z).z;
+        assert!(say(0.13) > 0.9 && say(0.25) == 0.0 && say(-0.25) == 0.0, "{} just past its end, {} far off", say(0.13), say(0.25));
         let names = ["muscle_max", "weight_min", "muscle_max_weight_max"].map(String::from);
         assert!((l.shows(&names, &[(0, 1.0)]) - 1.0).abs() < 1e-6, "muscles alone hide nothing");
         assert!((l.shows(&names, &[(1, 1.0)]) - 1.5).abs() < 1e-6 && (l.shows(&names, &[(0, 0.5), (2, 0.5)]) - 0.6).abs() < 1e-6, "thin and heavy people");
