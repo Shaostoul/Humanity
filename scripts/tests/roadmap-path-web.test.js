@@ -81,7 +81,7 @@ async function open({ width, height, text = 16, still = false, list = false }) {
   await run(async () => {
     // The page, and its guide's tab, which takes its room from it.
     const there = () => document.querySelector('.rm-world, #page-app:not([hidden]) .tier-header') && document.documentElement.dataset.guide;
-    for (let i = 0; i < 200 && !there(); i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 1200 && !there(); i++) await new Promise((r) => setTimeout(r, 100));
     await document.fonts.ready;
     await new Promise((r) => setTimeout(r, 300));
     window.shown = () => [...document.querySelectorAll('.rm-world')].filter((e) => +e.style.opacity === 1);

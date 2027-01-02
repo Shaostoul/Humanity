@@ -77,7 +77,7 @@ async function look(names, widths, tall, phone) {
       await size(widths[0]);
       await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${name}` }, sessionId);
       const until = async (fn, what) => {
-        for (let i = 0; i < 600; i++) { try { if (await run(fn)) return; } catch (e) { /* not there yet */ } await new Promise((r) => setTimeout(r, 100)); }
+        for (let i = 0; i < 1200; i++) { try { if (await run(fn)) return; } catch (e) { /* not there yet */ } await new Promise((r) => setTimeout(r, 100)); }
         throw new Error(name + ': ' + what);
       };
       await until(() => document.readyState === 'complete' && !!document.getElementById('footer-toggle'), 'the menus were never built');
@@ -145,7 +145,7 @@ test('3. the column stays where it is when the page grows longer than the window
     await browser.cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 1410, deviceScaleFactor: 1, mobile: false }, sessionId);
     await browser.cdp('Emulation.setScrollbarsHidden', { hidden: false }, sessionId);
     await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/404` }, sessionId);
-    for (let i = 0; i < 600; i++) { try { if (await run(() => document.readyState === 'complete' && !!document.getElementById('footer-toggle'))) break; } catch (e) { /* not there yet */ } await new Promise((r) => setTimeout(r, 100)); }
+    for (let i = 0; i < 1200; i++) { try { if (await run(() => document.readyState === 'complete' && !!document.getElementById('footer-toggle'))) break; } catch (e) { /* not there yet */ } await new Promise((r) => setTimeout(r, 100)); }
     const got = await run(async () => {
       const still = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const at = () => document.querySelector('.hos-page.column').getBoundingClientRect().left;

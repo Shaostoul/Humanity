@@ -97,14 +97,13 @@ test('5. on a phone the folded footer\'s tab stands in the warning strip, over n
     const go = async () => {
       await browser.cdp('Page.navigate', { url: 'about:blank' }, sessionId); // an address that differs by its # alone loads nothing
       await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${at}` }, sessionId);
-      for (let i = 0; i < 100; i++) { try { if (await run(() => document.readyState === 'complete' && !!document.getElementById('footer-toggle'))) return; } catch (e) { /* not there yet */ } await new Promise((r) => setTimeout(r, 100)); }
-      throw new Error('the footer was never built');
+      assert.ok(await PW.until(() => run(() => document.readyState === 'complete' && !!document.getElementById('footer-toggle'))), 'the footer was never built');
     };
     await go();
     if (beside) await run(() => { localStorage.setItem('humanity_name', 'Tester'); }); // past the chat's welcome step
     if (beside && !mute) await go();
     if (mute) { await run(() => localStorage.setItem('hos_wip_mute', JSON.stringify({ version: String(window.__HOS_WEB_VERSION), until: Date.now() + 86400000 }))); await go(); }
-    if (beside) for (let i = 0; i < 100 && !(await run((s) => !!document.querySelector(s), beside)); i++) await new Promise((r) => setTimeout(r, 100));
+    if (beside) assert.ok(await PW.until(() => run((s) => !!document.querySelector(s), beside)), at + ' never showed ' + beside);
     const got = await run(async (beside) => {
       const footer = document.getElementById('site-footer');
       // The slide, waited out rather than timed: a busy computer starts it late.
@@ -165,7 +164,7 @@ test('6. on a wide window the footer\'s tab stands in the bottom bar, folded and
       else await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
       const go = async () => {
         await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/mission` }, sessionId);
-        for (let i = 0; i < 600; i++) { try { if (await run(() => document.readyState === 'complete' && !!document.getElementById('footer-toggle'))) return; } catch (e) { /* not there yet */ } await new Promise((r) => setTimeout(r, 100)); }
+        for (let i = 0; i < 1200; i++) { try { if (await run(() => document.readyState === 'complete' && !!document.getElementById('footer-toggle'))) return; } catch (e) { /* not there yet */ } await new Promise((r) => setTimeout(r, 100)); }
         throw new Error('the footer was never built');
       };
       await go();

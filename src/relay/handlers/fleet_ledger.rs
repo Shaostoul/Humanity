@@ -336,14 +336,16 @@ fn valid_id(id: &str) -> bool {
 /// `ledger_error` when the line could not be written: the meal was still taken) and
 /// `meal_item`, the item the meal is (a Basic Ration), so the game feeds the player its
 /// nutrition: a meal charged to the ledger is a meal eaten (finding 7 of the 2026-10-04 review).
-pub fn take_meal_and_record(world: &mut GameWorld, db: &Storage, key: &str, entity_id: u64) -> serde_json::Value {
-    let mut reply = super::ship_stores::take_meal(world, key, entity_id);
+/// Without a `ledger` it is a visitor's (visitors.rs): free, and no line of it is written.
+pub fn take_meal_and_record(world: &mut GameWorld, ledger: Option<&Storage>, key: &str, entity_id: u64) -> serde_json::Value {
+    let mut reply = super::ship_stores::take_meal(world, key, entity_id, ledger.is_none());
     if reply["success"] != true {
         return reply;
     }
     if let Some(item) = world.fleet_ledger.meal_item() {
         reply["meal_item"] = serde_json::json!(item);
     }
+    let Some(db) = ledger else { return reply };
     let Some(line) = world.fleet_ledger.line(MEAL, "", 1.0, world.game_time, None) else {
         tracing::error!("Fleet ledger: no \"meal\" kind in data/ship/fleet_ledger.ron; a meal went unrecorded");
         reply["ledger_error"] = serde_json::json!("no_meal_kind");

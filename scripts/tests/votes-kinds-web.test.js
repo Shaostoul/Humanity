@@ -107,7 +107,7 @@ async function page() {
     getPqIdentity: async () => ({ dilithiumPublicHex: 'ab'.repeat(1952), dilithiumSecret: new Uint8Array(4032) }),
     pqSignMessage: async () => new Uint8Array(3309).fill(7),
   };
-  const fetch = async (url) => (url === '/api/v2/proposal-types'
+  const fetch = async (url) => (url.startsWith('/api/v2/proposal-types')
     ? { ok: true, json: async () => ({ version: 1, types: SERVED }) }
     : { ok: false, json: async () => ({}) });
   const localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };

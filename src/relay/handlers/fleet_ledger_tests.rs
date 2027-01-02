@@ -144,7 +144,7 @@ fn an_unlimited_fleet_never_runs_dry_and_nobody_misses_a_meal() {
     let end = world.game_time + 5.0 * 86_400.0;
     while world.game_time < end {
         world.tick(0.25);
-        let r = super::super::ship_stores::take_meal(&mut world, "e11e00b0", store);
+        let r = super::super::ship_stores::take_meal(&mut world, "e11e00b0", store, false);
         if r["success"] == true {
             player_meals += 1;
             assert!(r["meals_left"].is_null() && r["supply"] == "unlimited", "{r}");
@@ -174,10 +174,10 @@ fn a_meal_taken_is_a_used_line() {
     let mut world = GameWorld::new();
     let (store, at) = store_of(&world);
     let far = world.spawn_player("e11e00b1", [at[0] + 20.0, 1.7, at[2]]);
-    assert_eq!(take_meal_and_record(&mut world, &db, "e11e00b1", store)["error"], "too_far");
+    assert_eq!(take_meal_and_record(&mut world, Some(&db), "e11e00b1", store)["error"], "too_far");
     assert!(lines_of(&db, "e11e00b1").is_empty(), "a refused meal writes nothing");
     world.update_position(far, [at[0] + 1.0, 1.7, at[2]], [0.0, 0.0, 0.0, 1.0]);
-    let r = take_meal_and_record(&mut world, &db, "e11e00b1", store);
+    let r = take_meal_and_record(&mut world, Some(&db), "e11e00b1", store);
     assert_eq!(r["success"], true, "{r}");
     let ration = kg(&world, "ration_basic_0");
     assert_eq!((r["ledger"]["measure"].as_str(), r["ledger"]["counts"].as_f64()), (Some("kg"), Some(ration)), "{r}");
@@ -191,7 +191,7 @@ fn a_meal_taken_is_a_used_line() {
     let l = ledger_json(&world, &db, "e11e00b1");
     assert_eq!(balance(&l, "kg"), (ration, 0.0, "red"), "{l}");
     // The second meal before its time is refused, and writes nothing.
-    assert_eq!(take_meal_and_record(&mut world, &db, "e11e00b1", store)["error"], "not_yet");
+    assert_eq!(take_meal_and_record(&mut world, Some(&db), "e11e00b1", store)["error"], "not_yet");
     assert_eq!(lines_of(&db, "e11e00b1").len(), 1);
     drop(db);
 }
@@ -353,8 +353,8 @@ fn one_player_cannot_see_another_players_ledger() {
     let (store, _) = store_of(&world);
     player_at_store(&mut world, "aaaa01");
     player_at_store(&mut world, "bbbb02");
-    take_meal_and_record(&mut world, &db, "aaaa01", store);
-    take_meal_and_record(&mut world, &db, "bbbb02", store);
+    take_meal_and_record(&mut world, Some(&db), "aaaa01", store);
+    take_meal_and_record(&mut world, Some(&db), "bbbb02", store);
     give(&world, &db, "aaaa01", &give_msg("g-a", store, "bread_0", 2));
     let b = ledger_json(&world, &db, "bbbb02");
     let n = b["recent"].as_array().unwrap().len();
@@ -381,7 +381,7 @@ fn the_ledger_and_the_setting_survive_a_restart() {
     let mut world = GameWorld::new();
     let (store, _) = store_of(&world);
     player_at_store(&mut world, "e11e00b5");
-    take_meal_and_record(&mut world, &db, "e11e00b5", store);
+    take_meal_and_record(&mut world, Some(&db), "e11e00b5", store);
     give(&world, &db, "e11e00b5", &give_msg("g-r", store, "bread_0", 1));
     let mut s = db.get_server_settings().unwrap();
     s.fleet_supply_mode = "stocked".into();
@@ -436,7 +436,7 @@ fn a_database_from_the_previous_code_opens_with_its_world() {
         let stock = world.entities[&store].components["meals"].as_f64().unwrap();
         assert!((stock - 93.0).abs() < 0.01, "the store's stock carried over: {stock}");
         player_at_store(&mut world, "e11e00f0");
-        let r = take_meal_and_record(&mut world, &state.db, "e11e00f0", store);
+        let r = take_meal_and_record(&mut world, Some(&state.db), "e11e00f0", store);
         assert_eq!(r["success"], true, "{r}");
         assert_eq!(world.entities[&store].components["meals"].as_f64(), Some(stock), "unlimited: the stock is not drawn on");
     }
@@ -458,9 +458,9 @@ fn erasing_an_account_deletes_its_ledger() {
     let (store, _) = store_of(&world);
     player_at_store(&mut world, "aaaa03");
     player_at_store(&mut world, "bbbb04");
-    take_meal_and_record(&mut world, &db, "aaaa03", store);
+    take_meal_and_record(&mut world, Some(&db), "aaaa03", store);
     give(&world, &db, "aaaa03", &give_msg("g-e", store, "bread_0", 1));
-    take_meal_and_record(&mut world, &db, "bbbb04", store);
+    take_meal_and_record(&mut world, Some(&db), "bbbb04", store);
     let export = db.export_account("aaaa03", "Erased");
     assert_eq!(export["fleet_ledger"].as_array().map(|a| a.len()), Some(2), "the export lists the ledger: {}", export["fleet_ledger"]);
     let receipt = db.delete_account("aaaa03", "Erased");
@@ -553,14 +553,14 @@ fn totals_are_withheld_below_the_minimum_players() {
     for k in ["adm1n1", "aaaa07", "bbbb08", "cccc09"] {
         player_at_store(&mut world, k);
     }
-    take_meal_and_record(&mut world, &db, "adm1n1", store);
-    take_meal_and_record(&mut world, &db, "aaaa07", store);
-    take_meal_and_record(&mut world, &db, "bbbb08", store);
+    take_meal_and_record(&mut world, Some(&db), "adm1n1", store);
+    take_meal_and_record(&mut world, Some(&db), "aaaa07", store);
+    take_meal_and_record(&mut world, Some(&db), "bbbb08", store);
     let t = totals_json(&world, &db, "adm1n1");
     assert_eq!(t["withheld"].as_bool(), Some(true), "with two other players the totals are withheld / left: {:?} / right: Some(true)", t["withheld"].as_bool());
     assert!(t.get("balances").is_none(), "and carry no sums: {t}");
     assert_eq!(t["others_needed"], 3, "{t}");
-    take_meal_and_record(&mut world, &db, "cccc09", store);
+    take_meal_and_record(&mut world, Some(&db), "cccc09", store);
     let t = totals_json(&world, &db, "adm1n1");
     assert_eq!((t["withheld"].as_bool(), t["players"].as_i64()), (Some(false), Some(4)), "{t}");
     assert!(near(balance(&t, "kg").0, 4.0 * kg(&world, "ration_basic_0")), "three others: the sums: {t}");
@@ -584,19 +584,19 @@ fn a_line_stores_no_time_finer_than_a_day() {
     player_at_store(&mut world, "e11e00b6");
     world.game_time = GAME_DAY_S + 12.0 * 3600.0; // day 2, noon
     world.player_next_meal.clear();
-    take_meal_and_record(&mut world, &db, "e11e00b6", store);
+    take_meal_and_record(&mut world, Some(&db), "e11e00b6", store);
     world.game_time += 6.0 * 3600.0;
     give(&world, &db, "e11e00b6", &give_msg("g-day", store, "bread_0", 1));
     world.game_time += 6.0 * 3600.0 - 1.0; // 23:59:59 of day 2
     world.player_next_meal.clear();
-    take_meal_and_record(&mut world, &db, "e11e00b6", store);
+    take_meal_and_record(&mut world, Some(&db), "e11e00b6", store);
     let mut times: Vec<f64> = lines_of(&db, "e11e00b6").iter().map(|l| l.game_time).collect();
     times.reverse();
     assert_eq!(times.len(), 3);
     assert!(times.iter().all(|t| *t == GAME_DAY_S), "two meals in one game day are stored at the same time / left: {times:?} / right: all {GAME_DAY_S}");
     world.game_time += 1.0; // day 3
     world.player_next_meal.clear();
-    take_meal_and_record(&mut world, &db, "e11e00b6", store);
+    take_meal_and_record(&mut world, Some(&db), "e11e00b6", store);
     assert_eq!(lines_of(&db, "e11e00b6")[0].game_time, 2.0 * GAME_DAY_S, "the next day's line carries the next day's start");
     drop(db);
 }

@@ -46,7 +46,7 @@ place aboard, what stands in it and what it lacks).
 | Each home's lift, the town's two lifts and stair | Yes | `data/blueprints/structure_types.ron` | `crates/humanity-ship/src/lifts.rs` |
 | The room at the lift's foot (the pod), 18 m down | Yes; its roller door is locked | `data/ship/home_pod.ron` | `crates/humanity-ship/src/ring_plots.rs` |
 | Hall roads, lanes, yards, fire walls down there | Only as bars in the model; nobody can walk there | `underside_ways` | `ship_gen/parts.rs` |
-| Spokes with lifts to the middle | No longer drawn since 2026-12-29; still counted | `structure` in `data/ship/gen_rules.ron` | `ship_gen/parts.rs` |
+| Spokes with lifts to the middle | Gone from this ship since 2027-01-01, with the spine (master plan 1.32). Drums with closed ends keep theirs | `structure` in `data/ship/gen_rules.ron` | `ship_gen/parts.rs` |
 | Rails on the disc's back | Yes, as plain shapes | `discs.back`, role `disc_rail` | `crates/humanity-ship/src/ship_gen/fittings.rs` |
 | Cars: three, made of boxes. They pass through walls, and a called car comes in a straight line | Yes | `data/vehicles/kits.ron` | `crates/humanity-systems/src/vehicles/mod.rs`, `src/engine/frame_collide_drive.rs` |
 | Directions ("Guide me") | Yes, over doors, lifts and the tram | the ship itself | `crates/humanity-ship/src/route.rs` |
@@ -449,15 +449,15 @@ Nothing came to the town before: the carts serve the homes alone. Checked agains
 
 ### Rung 3: from ring to ring, to the disc, and out
 
-- **No spokes, nothing across the middle.** The operator, 2026-12-29: "No ships could fly through that". Their rules go from the
-  generator too, with the lifts inside them. Whether the ship keeps its spine is not decided (Ship design and films, 2026-12-31), so no
-  way of this plan uses it: it holds with a spine, without one, and with a smaller ship parked there.
+- **No spokes, nothing across the middle.** The operator, 2026-12-29: "No ships could fly through that". Done 2027-01-01, with the spine
+  (master plan 1.32): on a ring open at both ends the generator lays no hub, spoke or lift to the axis, and no lift up the edge wall.
+  The middle is empty from the bow to the disc, and no way of this plan uses it.
 - **The rim car.** The still ring between the two turning rings has a track round its inside. A car holds on to the turning ring, lets go,
   and brakes along the still one for two and a half minutes while your weight fades from all to nothing. Then it speeds up again the
   other way to meet the other ring. Five minutes from ring to ring. The braking always takes 78% of one turn round the ring, whatever its
   size; only the time differs (151 s here, 75 s in a ring a quarter the size). So the time is worked out from the radius and stands in no file.
 - **To the disc:** the third still ring is clamped to the disc, so from there you float or ride a cart.
-- **The bow ring is reached through the stern ring,** whatever is decided about the spine, because the still rings do not touch each other:
+- **The bow ring is reached through the stern ring,** because the still rings do not touch each other:
   disc, third still ring, stern ring from end to end, middle still ring, bow ring. For a person that is about ten minutes of moving. For
   freight it is the bow ring's 286 pallets a day, both ways together, one every five minutes. Two lanes, one each way, and one tram line along
   the stern ring are laid for this through traffic, with a tram on that line that stops only at the two ends.
@@ -558,7 +558,7 @@ With the rung that replaces it, in the same commit, no old name kept:
 | 1a | `data/ship/streets.ron` (removed); `trams` and `underside_ways` in `data/ship/gen_rules.ron`; `trams` in `data/ship/shared_places.ron`. Their numbers move into the kinds. (`data/blueprints/road_types.ron` stays: the home editor draws its own roads from it.) |
 | 1a | The home editor's second graph, for rails (removed 2027-01-01): `rail_nodes` and `rail_edges` in every home, its panel and its words. A rail track is a kind of `data/blueprints/road_types.ron` |
 | 1e | The tram's closed tunnel on the lowest floor and its platforms there |
-| 3 | Spokes, spoke lifts and the lifts up the edge wall: their rules, parts and looks |
+| done 2027-01-01 | Spokes and spoke lifts on rings open at both ends, and the lifts up the edge wall with their rule (`edge_lift_m`). Drums with closed ends keep spokes, lifts and hub |
 | 3 | The disc's rails as shapes of their own (role `disc_rail` in `data/ship/gen_rules.ron`, `data/ship/drums.ron`, `fittings.rs` and the word list, all together; the lamps in `data/ship/outside_lamps.ron` are checked against them by Ship design and films) |
 | 4 | Cars on the streets above, and with them the car's place at the kerb, the straight-line drive of a called car. `HomeBerth` gets a height first, since it holds only a place on the house's own level; then its line moves in all six home designs |
 
@@ -578,8 +578,8 @@ With the rung that replaces it, in the same commit, no old name kept:
 
 - **The beam the tram hangs from:** a car of about 30 t (judgement) over a hall 55 m wide, with the deck above. Worked out in 1e. If it must be
   deeper than 1 m, the room under it shrinks, and the largest mining truck no longer fits.
-- **No still towers in the middle at all**, folding or not ([mothership-master-plan.md](mothership-master-plan.md) 1.32, gone over again on
-  2027-01-01). That is Ship design's recommendation; the operator decides it together with the spine, and nothing in rung 1 or 2 depends on it. The rim car stays
+- **No still towers in the middle at all**, folding or not ([mothership-master-plan.md](mothership-master-plan.md) 1.32). Decided
+  2027-01-01 with the spine: a tower would lead to nothing. The rim car stays
   the way from ring to ring. The second way off a ring is the still ring at its other end, and every home's own craft.
 - **One pair of spiral roads at the disc's end of the stern ring** (the same section): one kind more in the ways file, after rung 4, if the operator wants them.
 - **Whether the rim car can take a person's car along.** The bow ring has no spiral road of its own, so its people ask this first. Rung 3 works it out.

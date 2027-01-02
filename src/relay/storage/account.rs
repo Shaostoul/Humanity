@@ -503,6 +503,9 @@ impl Storage {
             // made (others voted on them). Said in both apps' erase dialogs.
             del("open_votes_objects", "DELETE FROM signed_objects WHERE object_id IN (SELECT v.vote_object_id FROM votes v LEFT JOIN proposals p ON p.proposal_object_id = v.proposal_object_id WHERE v.voter_did = ?1 AND (p.closes_at IS NULL OR p.closes_at > ?2))", &[&plot_owner, &now_ms]);
             del("open_votes", "DELETE FROM votes WHERE voter_did = ?1 AND proposal_object_id NOT IN (SELECT proposal_object_id FROM proposals WHERE closes_at <= ?2)", &[&plot_owner, &now_ms]);
+            // And every vote of theirs that counts nowhere: an open question keeps the ones a newer vote took the
+            // place of (storage/open_votes.rs), and a second vote on any other proposal never counted.
+            del("replaced_votes_objects", "DELETE FROM signed_objects WHERE author_fp = ?1 AND object_type = 'vote_v1' AND object_id NOT IN (SELECT vote_object_id FROM votes WHERE voter_did = ?2)", &[&author_fp, &plot_owner]);
             // Every other signed object of theirs (profiles, credentials, group requests...). The
             // copies linked servers already hold stay there (the dialogs say so).
             del("signed_objects", "DELETE FROM signed_objects WHERE author_fp = ?1 AND object_type NOT IN ('proposal_v1', 'vote_v1')", &[&author_fp]);

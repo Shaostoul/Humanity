@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300">
+<!-- Music on the website, which plays none yet (web/shared/empty-page.js): the game's own tune, written over its sky. -->
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1f4a"/><stop offset=".6" stop-color="#6b3f86"/><stop offset="1" stop-color="#f08a5d"/></linearGradient>
+<clipPath id="frame"><rect width="640" height="300" rx="16"/></clipPath>
+</defs>
+<g clip-path="url(#frame)">
+<rect width="640" height="300" fill="url(#sky)"/>
+<g fill="#fff3d2"><circle cx="40" cy="40" r="2"/><circle cx="118" cy="24" r="2.500"/><circle cx="208" cy="52" r="1.800"/><circle cx="330" cy="22" r="2.200"/><circle cx="424" cy="44" r="1.800"/><circle cx="600" cy="92" r="2"/><circle cx="64" cy="96" r="1.800"/></g>
+<circle cx="536" cy="70" r="34" fill="#f2b33d"/><path d="M478 84q58 26 116-28" stroke="#ffe2a0" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path d="M0 262Q160 222 330 252T640 236V300H0Z" fill="#33265c"/><path d="M0 282Q200 256 400 278T640 268V300H0Z" fill="#241b45"/>
+<g fill="none" stroke="#fff3d2" stroke-width="3" opacity=".75"><path d="M-10 150C120 80 220 90 330 140S540 200 660 120"/><path d="M-10 168C120 98 220 108 330 158S540 218 660 138"/><path d="M-10 186C120 116 220 126 330 176S540 236 660 156"/><path d="M-10 204C120 134 220 144 330 194S540 254 660 174"/><path d="M-10 222C120 152 220 162 330 212S540 272 660 192"/></g>
+<g stroke-linecap="round" stroke-width="6" fill="none"><path d="M105 158V92" stroke="#ff8f6b"/><path d="M105 92q26 6 24 32" stroke="#ff8f6b"/><path d="M209 154V86M273 166V98" stroke="#ffd66b"/><path d="M209 88l64 12" stroke="#ffd66b" stroke-width="12"/><path d="M369 204V136" stroke="#7fe0c3"/><path d="M455 218V150" stroke="#8fb8ff"/><path d="M455 150q26 6 24 32" stroke="#8fb8ff"/><path d="M563 196V128" stroke="#ff9fd0"/></g>
+<g><ellipse cx="92" cy="160" rx="16" ry="12" transform="rotate(-20 92 160)" fill="#ff8f6b"/><ellipse cx="196" cy="156" rx="16" ry="12" transform="rotate(-20 196 156)" fill="#ffd66b"/><ellipse cx="260" cy="168" rx="16" ry="12" transform="rotate(-20 260 168)" fill="#ffd66b"/><ellipse cx="356" cy="206" rx="16" ry="12" transform="rotate(-20 356 206)" fill="#7fe0c3"/><ellipse cx="442" cy="220" rx="16" ry="12" transform="rotate(-20 442 220)" fill="#8fb8ff"/><ellipse cx="550" cy="198" rx="16" ry="12" transform="rotate(-20 550 198)" fill="#ff9fd0"/></g>
+</g>
+</svg>

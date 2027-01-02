@@ -5,6 +5,7 @@
 
 use std::sync::Arc;
 
+use humanity_core::storage::data_dir;
 use serde_json::{json, Map, Value};
 
 use super::{Caller, Inputs, Ran, Refusal};
@@ -12,6 +13,7 @@ use crate::relay::owner_rules::OwnerRules;
 use crate::relay::flood::key_id;
 use crate::relay::handlers::role_commands;
 use crate::relay::relay::RelayState;
+use crate::relay::released_ship::Released;
 use crate::relay::storage::Asks;
 use crate::relay::world_asks;
 use crate::relay::world_line::Rules;
@@ -20,10 +22,12 @@ use crate::relay::world_line::Rules;
 pub const NUMBERS: [&str; 10] = ["people", "visitors_share_percent", "sent_out_minutes", "address_share_percent", "friends_share_percent", "turn_seconds", "kept_minutes", "app_minutes", "idle_minutes_in_line", "idle_minutes_always"];
 pub const SWITCHES: [&str; 2] = ["staff_go_ahead", "members_go_ahead"];
 
-/// What the panel shows: the line, and who asks to be let in.
-fn view(state: &RelayState) -> Value {
+/// What the panel shows: the line, who asks to be let in, and the release whose game cannot come in here, if that is so.
+async fn view(state: &RelayState) -> Value {
+    let ours = state.game_world.read().await.ship_plots.ship_hash.clone();
     let mut now = state.line().status();
     now["asks"] = world_asks::list(state);
+    now["other_ship"] = json!(Released::load(&data_dir()).and_then(|r| r.shut_out(&ours, env!("CARGO_PKG_VERSION"))));
     now
 }
 
@@ -43,19 +47,19 @@ pub async fn let_in(state: Arc<RelayState>, caller: Caller, inputs: Inputs) -> R
         return Err(Refusal::bad(words).logged_as("A change that did not apply."));
     }
     role_commands::role_given(&state, &name).await;
-    Ok(Ran::said(words).logged_as("Marked a member verified.").with_data(view(&state)))
+    Ok(Ran::said(words).logged_as("Marked a member verified.").with_data(view(&state).await))
 }
 
 /// `line.ask_away`: off the list. They may ask again.
 pub async fn ask_away(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> Result<Ran, Refusal> {
     let ask = asked_by(&state, &inputs)?;
     state.db.asks_in_no_more(&ask.key).map_err(|e| Refusal::failed(e.to_string()))?;
-    Ok(Ran::said("They are off the list. They are not told, and may ask again.").logged_as("Took somebody off the list of who asks to be let in.").with_data(view(&state)))
+    Ok(Ran::said("They are off the list. They are not told, and may ask again.").logged_as("Took somebody off the list of who asks to be let in.").with_data(view(&state).await))
 }
 
 /// `line.status`
 pub async fn status(state: Arc<RelayState>, _caller: Caller, _inputs: Inputs) -> Result<Ran, Refusal> {
-    let now = view(&state);
+    let now = view(&state).await;
     Ok(Ran::said(format!("{} in the shared world, {} waiting in line.", now["in_world"], now["waiting"])).with_data(now))
 }
 
@@ -87,5 +91,5 @@ pub async fn set(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> Res
     for ask in state.db.who_asks_in(most).unwrap_or_default().1 {
         world_asks::perhaps_let_in(&state, &ask.key);
     }
-    Ok(Ran::said(said.clone()).logged_as(said).with_data(view(&state)))
+    Ok(Ran::said(said.clone()).logged_as(said).with_data(view(&state).await))
 }

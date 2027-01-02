@@ -2563,6 +2563,7 @@ module.exports = {
   buildChatMessage,
   signIn,
   joinWorld,
+  startWalking,
   pathPoint,
   facingQuat,
   chooseCenter,

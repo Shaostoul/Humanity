@@ -287,6 +287,29 @@ fn a_home_chosen_as_a_guest_joins_again_to_take_it() {
     assert!(take_answer(&mut gui, asked).is_none());
 }
 
+/// A HOME ASKED FOR AND REFUSED IS SAID IN THE WORLD. Somebody chooses a home in Characters and plays on at once; the server's no (to a
+/// visitor, or with every home taken) stood only on the page they had left. Said once, and nothing is said of a refusal they asked for
+/// nowhere.
+/// Seen red 2027-01-02 with the answer only kept for the page: nothing was said.
+#[test]
+fn a_home_asked_for_and_refused_is_said_in_the_world() {
+    let mut gui = GuiState::default();
+    gui.profile.profile_public_key = "ab".repeat(32);
+    gui.chat.connected_server_url = "https://a.example".into();
+    gui.chat.ws_identified = true;
+    let (client, _sent) = crate::net::ws_client::WsClient::recording();
+    gui.chat.ws_client = Some(client);
+    gui.world.world_running = true;
+    let no = || HomeAnswer { refused: Some(humanity_ship::starts::HomeRefusal::Visitor), message: "A home is for verified people.".into(), ..Default::default() };
+    drop(take_answer(&mut gui, no()));
+    assert_eq!(gui.shell.pending_notices, Vec::<String>::new(), "nobody asked for a home");
+    crate::gui::pages::where_you_live::choose_on_server(&gui, "homestead").expect("the server is asked");
+    drop(take_answer(&mut gui, no()));
+    assert_eq!(gui.shell.pending_notices, vec!["A home is for verified people.".to_string()]);
+    drop(take_answer(&mut gui, no()));
+    assert_eq!(gui.shell.pending_notices.len(), 1, "said twice");
+}
+
 /// OTHERS MAY COME IN THAN BEFORE, SAYS THE SERVER, and it has let go of the copy of my home that it showed them: the next one goes at
 /// once, though two answers come in one frame and the second says what was so before the first.
 /// Seen red 2026-12-25 with the new choice passed over: "looked at again at once".

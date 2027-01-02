@@ -31,6 +31,7 @@
       "_note": "Added 2026-12-10 (docs/design/stuff.md; the operator, asked whether Stuff should name the possessions page and a category holding Files, Wallet and Market: \"Yes, use Stuff\"). Its page is your real possessions, how many and where each is kept (docs/design/two-realities.md); its row is everything else you have: your files (from Chat's row), your money and the market (from Life's row).",
       "items": [
         { "id": "files", "label": "nav.files", "hint": "nav.files_hint", "icon": "image", "page": "files", "web": "/files" },
+        { "id": "earnings", "label": "nav.earnings", "hint": "nav.earnings_hint", "icon": "wallet", "page": "earnings", "web": "/earnings" },
         { "id": "market", "label": "nav.market", "hint": "nav.market_hint", "icon": "market", "page": "market", "web": "/market",
           "_note": "Life's Market: the real listings. The Trade page joined it on 2026-11-27 (its address went with no redirect); on 2026-12-20 the game's trading left it, under the two-realities rule, and on 2026-12-24 it left the game: nothing in the game is bought or sold." }
       ]
@@ -172,7 +173,7 @@
       {
         "id": "life", "label": "realm.life", "hint": "realm.life_hint", "icon": "sunflower-ship", "colour": "realm_life", "corner": "top_left", "page": "profile", "corner_hint": "realm.life_corner_hint",
         "groups": [
-          { "id": "belongings", "label": "realm.group_belongings", "items": ["files", "market", "stuff"] },
+          { "id": "belongings", "label": "realm.group_belongings", "items": ["earnings", "files", "market", "stuff"] },
           { "id": "learning", "label": "realm.group_learning", "items": [{ "id": "library", "label": "nav.library", "hint": "nav.library_hint", "parts": ["how_to"] }] },
           { "id": "place", "label": "realm.group_place", "items": [{ "id": "own_life", "label": "realm.home_plans", "hint": "realm.home_plans_hint", "icon": "plan" }, "maps"] },
           { "id": "tools", "label": "realm.group_tools", "items": [{ "id": "apps", "label": "nav.apps", "hint": "realm.apps_hint", "parts": ["calculator", "music", "websites"] }] },
