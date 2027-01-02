@@ -14211,3 +14211,20 @@ and a wishlist; the description that search engines and shared links show still 
 **Cause:** the page's first line was rewritten with the costs and the wishlist, and `page_meta.donate` is a line of its own that nobody thought of.
 
 **Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.
+
+## BUG-NEW-30: squares of lighter and darker green on the lawns, seen from above with everything at its best
+
+**Found:** 2027-01-01, in Menus' pictures for the graphics settings: on the lawn beside home 1, from 20 m up, hard-edged squares of a few
+metres, each its own green. On the shipped settings the same lawn looked natural.
+
+**Cause:** far off a lawn's blades come in patches two and four metres wide (`Blades::patch_m`), and each patch is drawn in one colour: its
+ground's at the patch's middle, with noise finer than the patch in it, a little lighter or darker by its dice, and as dry as the spot its
+middle is on. Near by the patches are half a metre and nobody sees it. With everything at its best the wide ones cover the ground from
+20 m on.
+
+**Fix:** a patch wider than a metre shows only what changes over three patches and more (`told`, src/engine/lawns.rs), and its dice and its
+dryness go down with its size. What is uneven in a far lawn lies inside its patches instead: lighter and darker places baked into their
+blades (`Blotches`, crates/humanity-ship/src/lawns.rs), which come to nothing over the whole of a patch and are alike along all its sides, so
+that any two meet without a line.
+
+**Check:** `wide_patches_show_no_squares`. Not yet looked at in the game.

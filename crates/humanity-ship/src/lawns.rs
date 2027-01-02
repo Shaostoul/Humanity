@@ -523,6 +523,7 @@ impl Lawn {
         // Its own dice: the look's name, the row and the variant, mixed (FNV-1a).
         let name = format!("{}/{row}/{variant}", self.look);
         let mut chance = Chance(name.bytes().fold(0x811c_9dc5, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193)));
+        let blotches = Blotches::new(side, &mut chance);
         for n in 0..count {
             // An even spread with no rows in it: each blade steps on by the plastic number's two shares
             // (M. Roberts' R2 sequence), and a little to a side.
@@ -544,7 +545,7 @@ impl Lawn {
                 tint = tint.lerp(d.tint.into(), dead.max(0.0));
             }
             // Each a little lighter or darker than its tint.
-            let light = (0.8 + 0.2 * chance.next()) / most;
+            let light = (0.8 + 0.2 * chance.next()) / most * blotches.at(root);
             let blade = Blade { root, way, high, over, wide, pieces, cut: self.cut, uv: packed((tint * light).to_array(), true) };
             blade.stand(&mut out, self.tall_m());
         }
@@ -566,6 +567,53 @@ impl Lawn {
             stalk.stand(&mut out);
         }
         out
+    }
+}
+
+/// The lighter and darker places in a patch wider than a metre. Such a patch has one colour of its ground's (src/engine/lawns.rs), so without
+/// them a lawn is one flat green from where they begin. They come to nothing over the whole of it, so that no patch is a lighter square
+/// than the next, and run over its sides: these are all alike and the same from either end, so that any two patches meet, however they are
+/// turned, and no line shows between them.
+struct Blotches {
+    side: f32,
+    /// How light it is at each crossing of a grid `GRID` wide, -1 to 1.
+    grid: [[f32; Self::GRID + 1]; Self::GRID + 1],
+}
+
+impl Blotches {
+    const GRID: usize = 5;
+    /// How light each side is from one corner to the other: the same from either end.
+    const ALONG: [f32; Self::GRID + 1] = [0.45, -0.6, 0.3, 0.3, -0.6, 0.45];
+    /// How much lighter or darker a place is at the most.
+    const MOST: f32 = 0.24;
+
+    /// Those of a patch `side` wide, by its own dice: none where it is no wider than a metre.
+    fn new(side: f32, chance: &mut Chance) -> Self {
+        let mut grid = [[0.0; Self::GRID + 1]; Self::GRID + 1];
+        if side > 1.0 {
+            grid[1..Self::GRID].iter_mut().flat_map(|row| &mut row[1..Self::GRID]).for_each(|v| *v = chance.next() * 2.0 - 1.0);
+            for (k, v) in Self::ALONG.into_iter().enumerate() {
+                (grid[0][k], grid[Self::GRID][k], grid[k][0], grid[k][Self::GRID]) = (v, v, v, v);
+            }
+            // A crossing on a side belongs half to this patch, one in a corner by a quarter.
+            let share = |i: usize| if i % Self::GRID == 0 { 0.5 } else { 1.0 };
+            let all: f32 = grid.iter().enumerate().flat_map(|(i, row)| row.iter().enumerate().map(move |(k, v)| v * share(i) * share(k))).sum();
+            let mean = all / (Self::GRID - 1).pow(2) as f32;
+            grid[1..Self::GRID].iter_mut().flat_map(|row| &mut row[1..Self::GRID]).for_each(|v| *v -= mean);
+        }
+        Blotches { side, grid }
+    }
+
+    /// By how much a blade with its foot at `root` is lighter: 1 for none.
+    fn at(&self, root: Vec3) -> f32 {
+        let on = |v: f32| {
+            let v = ((v / self.side + 0.5) * Self::GRID as f32).clamp(0.0, Self::GRID as f32 - 1e-3);
+            let t = v.fract();
+            (v as usize, t * t * (3.0 - 2.0 * t))
+        };
+        let ((i, s), (k, t)) = (on(root.x), on(root.z));
+        let along = |i: usize| self.grid[i][k] + (self.grid[i][k + 1] - self.grid[i][k]) * t;
+        1.0 + Self::MOST * (along(i) + (along(i + 1) - along(i)) * s)
     }
 }
 
