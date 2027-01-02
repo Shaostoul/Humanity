@@ -288,7 +288,7 @@
       "bytes": 1074992
     },
     "clothes_rail": {
-      "script": "a1f1f321c9d42501",
+      "script": "b60519d0f5009d86",
       "triangles": 22344,
       "px": 1024,
       "pictures": [
@@ -304,7 +304,7 @@
       "row_size_m": [
         1.5,
         1.64,
-        0.56
+        0.64
       ],
       "blender": "5.3.1",
       "bytes": 1644200
@@ -462,7 +462,7 @@
       "bytes": 896020
     },
     "dress_form_coat": {
-      "script": "3363fd2aa64f38ec",
+      "script": "947b443e386186ff",
       "triangles": 11386,
       "px": 1024,
       "pictures": [
@@ -478,10 +478,10 @@
       "row_size_m": [
         0.6,
         1.56,
-        0.5
+        0.45
       ],
       "blender": "5.3.1",
-      "bytes": 1071972
+      "bytes": 1072008
     },
     "drinking_tap": {
       "script": "d1e50b8b5142e44c",
