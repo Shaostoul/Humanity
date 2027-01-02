@@ -48,7 +48,9 @@ pub fn heading(ui: &mut Ui, theme: &Theme, name: &str) -> Response {
 /// Something with no row of its own (a round button and its words) says where it stands, so that the ? of its words
 /// ([`super::setting_more`]) stands beside it. It is not found by its name.
 pub fn beside(ui: &Ui, name: &str, rect: Rect) {
-    ui.data_mut(|d| d.insert_temp(last_id(), Some((ui.ctx().cumulative_pass_nr(), NamedRow { name: name.to_string(), fold: super::fold::now(ui), rect }))));
+    // Asked for before the lock: both wait for the one data_mut holds.
+    let (pass, fold) = (ui.ctx().cumulative_pass_nr(), super::fold::now(ui));
+    ui.data_mut(|d| d.insert_temp(last_id(), Some((pass, NamedRow { name: name.to_string(), fold, rect }))));
 }
 
 fn last_id() -> Id {
