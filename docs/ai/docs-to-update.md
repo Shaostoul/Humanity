@@ -27,6 +27,31 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, bodies measured against people, and bones under the skin (branch claude/people-joined)
+What a person sees: women and men have faces of their own, hands, feet, wrists and arms as large as people's, shoulder blades, ribs, knees and
+shins, and on bare skin near them collarbones and the two cords of the neck. "Show the bare form" in Edit look shows an adult's body alone, smooth,
+in one clay color; with everything off an adult wears swimwear of real cloth in any color. Out of date: any picture of a person in the guides,
+`docs/user/creating/characters.md` where it speaks of painted clothes. Right already: `docs/FEATURES.md`, `docs/design/bodies-from-bones.md`.
+
+### 2027-01-01, hair as a mass (branch claude/hair-mass)
+What a person sees: full hair one cannot look through, finer hairs, shade within a lock, a hairline that begins thin. Nothing is out of date; right
+already: `docs/design/bodies-from-bones.md`.
+
+### 2027-01-01, real colors, brows and lashes (branch claude/person-look)
+What a person sees: in Edit look a row of real tones to click beside the free picker of skin, hair and eyes. Brows are dense and a shade darker than the hair, lashes darker and closer; before, close up, a few bright scratches. Nothing is out
+of date; right already: `docs/design/bodies-from-bones.md`.
+
+### 2027-01-01, three bodies to compare in Edit look (branch claude/three-figures)
+What a person sees: under Body in Edit look a row "Figure" with three buttons, MakeHuman's, MHR (now) and Blender's. A press shows their own figure with
+that body, N goes back and forth between the last two, and "Keep this body" makes it theirs. Only for bodies that look like an adult's. Out of date:
+`docs/FEATURES.md`, the lines on Edit look. Right already: `docs/design/bodies-from-bones.md`, `docs/user/creating/key-bindings.md`.
+
+### 2027-01-01, a summer dress, and skirts and coats that follow the legs (branch claude/a-dress)
+What a person sees: a new piece in the wardrobe, Summer Dress, a cotton dress to the knee with short sleeves and small flowers. And the front of every
+skirt, dress and long coat now lies on the leg that steps forward and its back on the other one, so knees no longer come through the cloth in a walk or
+a jog. Out of date: `docs/FEATURES.md`, the lists of clothes and the lines on clothes that move. Right already: `docs/design/bodies-from-bones.md`,
+`docs/user/creating/characters.md`.
+
 ### 2027-01-01, livelier controls, and a setting shown before it is chosen (docs/design/ui-system.md, "Lively controls")
 
 What a person sees: new kinds of controls that other pages now use: two pictures with a line between them, cards to choose by looking, a slider with marks, a
@@ -76,8 +101,6 @@ changed Colony topic in data/help/topics.json. Look through the user guides for 
 - Settings, Safety has a new switch, "See and hear visitors". Moderators find Mute, Send out and Keep out on a visitor's card in the world.
 - Docs: `docs/user/` on the shared world and on Safety, `docs/admin/` on Server Settings, Waiting line, and on moderating.
 
-
-
 ### 2027-01-01, a newcomer's first hour (branch claude/newcomer-waits)
 - A message written too soon after joining, or right after another, is no longer "Not sent": under it stands "Sends by itself in 42 s", and it goes then.
 - Who stands in line for the shared world on the website keeps the place for an hour while the app downloads. Nobody has to be there within two minutes any more.
@@ -86,8 +109,6 @@ changed Colony topic in data/help/topics.json. Look through the user guides for 
   drawn; a chat room busier than one can read says how many more lines there were; a ship holds as many built pieces as its server's memory has room for (it was 4,096).
   Pages that say who sees whom, how many pieces a ship holds, or how the chat works in a crowd.
 
-
-
 ### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
 What a person sees: the great disc at the ship's stern faces the Sun always, the rings ride in its shade, and Earth goes round the ship once a
 day in place of lying under the floor. Earth lights the hull from outside, brightest at the ship's noon. Aboard, the compass names BOW and STERN. F11's
@@ -95,6 +116,7 @@ card chooses which way the ship points: the disc at the Sun, the bow at the Sun,
 - Done in the same change: world-frames-and-coordinates.md, ship-generator.md, FEATURES.md.
 - Out of date: any guide or picture that has Earth under the ship's floor, sunlight that crosses the deck once a day, or N, E, S and W aboard;
   the F11 card's new words in the other languages.
+
 ### 2027-01-01, every world has one calendar (docs/design/game-clock.md, "One calendar per world")
 A new home begins on today's date, or on the one written beside the other choices on Characters > A new home. The sky, the season, the
 weather and the outdoor crops follow that date; the clock line on the screen shows it instead of "Day 12"; a field crop out of its season
@@ -105,10 +127,12 @@ guides (a winter start: plant under a roof first; the season's row on a crop's c
 day: the noon Sun stands low in December and high in June, days are short and long with it, and a solar panel on the ground gives less in
 winter. A guide that calls the days equally long on a planet's ground, or a panel's yield the same all year, is out of date; aboard the
 ship the day is twelve hours all year, as it was.
+
 ### 2027-01-01, small windows (branch claude/small-windows)
 - Chat in a narrow window on a computer (under 720 points) shows one column at a time, as on a phone: the messages first, the rooms behind the arrow, the
   people behind the person sign. "Choose your privacy" is no longer cut off. In the world the needs and the quest stand under the clock and the power.
 - Docs: `docs/user/` on Chat, where it describes three columns.
+
 ### 2027-01-01, people shift their weight, Edit look is lit like the place behind it, and no clothes in the colour of skin (branch claude/other-leg)
 What a person sees: everybody who stands, their own figure too, moves their weight to the other leg every 25 to 70 seconds and keeps their
 feet where they are. In Edit look the lamps follow how bright the backdrop is, so the figure is well lit before all of them. People who did
@@ -248,6 +272,7 @@ page. What can't be undone asks first and says what is lost. The website's page 
   table and its "Server master" row, of typing somebody's name into a box to mute or ban them, of Restore drill in the app
   (now "Try whether it works"), of "Change where the copies go" (now "Where the second copy is kept") or of Services
   (now Helper programs, for experts, under Health).
+
 ### 2027-01-01, people stand on a better body, and adults can wear swimwear (branch claude/better-body)
 What a person sees: woman and man have smoother, truer shapes at every slider (Meta's MHR, Apache 2.0, carried onto MakeHuman's points,
 so sliders, clothes and hair fit as before). The space suit lies smooth. Adults can wear a swimsuit or swim shorts in place of the suit.

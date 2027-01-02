@@ -104,17 +104,39 @@ impl Surface {
     }
 }
 
+/// Finds a recipe's places on one body.
+pub struct Placer<'a> {
+    skeleton: &'a Skeleton,
+    humanoid: &'a HumanoidDef,
+    /// The recipe's metres times this are this body's.
+    pub scale: f32,
+}
+
+impl<'a> Placer<'a> {
+    pub fn new(recipe: &BodyRecipe, skeleton: &'a Skeleton, humanoid: &'a HumanoidDef) -> Result<Self, String> {
+        let mut p = Self { skeleton, humanoid, scale: 1.0 };
+        p.scale = p.joint("head")?.y / recipe.head_m;
+        Ok(p)
+    }
+
+    fn joint(&self, role: &str) -> Result<Vec3, String> {
+        self.skeleton.joint_by_role(self.humanoid, role).map(|j| self.skeleton.rest_position(j)).ok_or_else(|| format!("bone {role}, which this body does not have"))
+    }
+
+    /// `side`: 1 the left (+X), -1 its mirror image.
+    pub fn place(&self, p: &Place, side: f32) -> Result<Vec3, String> {
+        let bone = |b: &str| self.joint(&if side < 0.0 { b.replacen("left", "right", 1) } else { b.to_string() });
+        let (a, b) = (bone(&p.bone)?, bone(&p.toward)?);
+        Ok(a + (b - a) * p.at + Vec3::new(p.off.0 * side, p.off.1, p.off.2) * self.scale)
+    }
+}
+
 /// Every value's movement on one body. Errs on a bone or a shape the recipe names that is not there.
 pub fn muscle_moves(recipe: &BodyRecipe, details: &DetailTargets, shared: &BaseShared, model: &SkinnedModelData, base: &BodyBase, skeleton: &Skeleton, humanoid: &HumanoidDef) -> Result<Vec<MuscleMoves>, String> {
     let at = |v: u32| Vec3::from(base.positions[v as usize]);
-    let joint = |role: &str| skeleton.joint_by_role(humanoid, role).map(|j| skeleton.rest_position(j)).ok_or_else(|| format!("bone {role}, which this body does not have"));
-    let scale = joint("head")?.y / recipe.head_m;
+    let placer = Placer::new(recipe, skeleton, humanoid)?;
+    let (scale, place) = (placer.scale, |p: &Place, side: f32| placer.place(p, side));
     // The strands of each value, and for each value its muscle. The left is +X.
-    let place = |p: &Place, side: f32| -> Result<Vec3, String> {
-        let bone = |b: &str| joint(&if side < 0.0 { b.replacen("left", "right", 1) } else { b.to_string() });
-        let (a, b) = (bone(&p.bone)?, bone(&p.toward)?);
-        Ok(a + (b - a) * p.at + Vec3::new(p.off.0 * side, p.off.1, p.off.2) * scale)
-    };
     let mut out: Vec<MuscleMoves> = Vec::new();
     let mut strands: Vec<Vec<Strand>> = Vec::new();
     let mut of: Vec<usize> = Vec::new();
