@@ -224,7 +224,7 @@ impl Layer {
     /// Those of its fields that another kind has and this one does not: whoever wrote one expects something of it.
     fn strange(&self) -> Option<&'static str> {
         use LayerKind::{Cells, LightNet, Points, Wash};
-        let has: [(&str, bool, &[LayerKind]); 11] = [
+        let has: [(&str, bool, &[LayerKind]); 12] = [
             ("way", self.way.is_some(), &[Wash]),
             ("bent", self.bent.is_some(), &[Wash, Cells, LightNet]),
             ("loose", self.loose.is_some(), &[Cells]),
