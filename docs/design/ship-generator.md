@@ -156,9 +156,9 @@ rim, and which way round. A new thing is a new row there, a look in `drums.ron`'
 nothing from aboard. Not yet: ships at the berths, lights at night, the cranes at work, the disc standing still
 while the rings turn, and what is inside it (the jump core, the reactors). Not seen in the game yet.
 
-The ship is 5,515 m long without its mast and the cooling blades (6,770 from the tip of one to the tips of the
-others) and 0.93 Gt without what fills the disc's tanks, 12 Mt: the hull 474 Mt, the floor and
-soil 310, the roof 103, the disc's frame 27, the spine 14 and the air 5 (0.91 Gt until the ring had 64 blocks, 2026-12-23). Question 39's
+The ship is 5,515 m long without the cooling blades (5,950 to their tips, 6,020 with the armor's still ring at the bow, which the generator doesn't lay out) and 0.92 Gt without what fills the
+disc's tanks, 12 Mt: the hull 474 Mt, the floor and soil 310, the roof 103, the disc's frame 27 and the air 5
+(0.91 Gt until the ring had 64 blocks, 2026-12-23). Question 39's
 roof, 2 m panes on round bars over deep arches, weighs 1,240 kg a square metre of roof, 1.32 t a
 square metre of floor where the judgement before it was 0.3, and the hull carries what the roof
 adds (1.14's hull to load 1.0): the hull carries 55.6 kPa, 722 mm of S690QL (5.67 t/m2), where
@@ -168,34 +168,17 @@ the bars and the deep arches as well. Every size is a value in `gen_rules.ron`'s
 10 m gives the disc its water back: a water face outward (`disc_water`), a skirt of water 120 m back
 from the disc over the last ring and a 120 m collar over the gap between the rings, both 45 to 55 m
 past the floor; then the ship is 5,525 m long, the disc, skirt and collar 240 Mt and the whole ship
-1.15 Gt. The Compare ships form's "Head" row picks none, a mast or a locomotive, its "Tail" row none
+1.15 Gt. The Compare ships form's "Head" row picks none or a locomotive, its "Tail" row none
 or the disc.
 
-**The spine, built 2026-12-23** (master plan 3.22.4, 1.19 and 1.26; `gen_rules.ron`'s `spine`): a
-train that ends in a disc has one still tube down its axis, 300 m across with a wall of 0.35 m of
-steel, from the disc to the first ring's open end, which a plate closes. It holds the disc and
-carries the rings' pushes on one another while the ship turns to keep a planet in view. The hub, the
-bearings, the spokes and the lifts to the axis stand round it, as far out from its skin as they stood
-from the axis: so the hub is 360 m across, and the 111 spokes, 4 m wide, have 1,131 m to share where
-they meet the bearing, not 188. The lifts to the axis are 37 a ring, as many as the rim asks for: 18 was all the
-narrow bearing had room for. An order without a disc has no spine, nor has one whose rings are
-narrower than 1 km. In the game it is a bar 7.5 degrees wide overhead from every floor, its skin polished steel
-(`looks.ron`'s `mirror_steel`) because a fifth of the light sent down the axis glances along it. It
-does not dim the floors: a mirror overhead shows the lit ground it hides. The spokes and lifts are
-drawn too, dark as the roof's frame.
-
-**The bow mast, built 2026-12-23** (master plan 1.26, whose table its sizes are; `head: Mast`,
-`gen_rules.ron`'s `mast`, `ship_gen/mast.rs`): on the spine's bow end a cone narrows to a still tube
-40 m across, 785 m long from the ring's open end. It goes through the middle of the turning mirror,
-600 by 849 m and leaning 45 degrees, whose hole four struts cross from a collar on the mast; it
-carries the jump field's far pole, a plain dark drum; and it ends in the observatory, four fifths of
-a ball of glass 50 m across on round bars laid as even triangles, one whole pane dead ahead. A mast
-needs a spine to stand on, so an order with a mast and no disc, or with rings narrower than 1 km, is
-refused in plain words. Its weight, about 0.004% of the ship by 1.26, is not in the ship's figures.
-What is not there yet: the light itself (the film, the beam, the mirror's cloud-bright look and the
-shutters come with the sunlight's own rung, 3.22.9), so the mirror shows the dark sky; and the mirror
-stands still while the game's floor does too, since nothing in the game shows the rings turning
-against the ship's still parts. `film_deg` turns it round the mast. Nobody can walk out there yet.
+**The open middle, since 2027-01-01.** The operator, asked whether to remove the spine: "Yeah, might as well." A ring open at
+both ends (`shape: Band`) is held at its rim by the still ring beside it (master plan 1.29 and 1.32), so nothing stands on the axis of
+such a ship: the generator lays it no hub, bearing, spoke or lift to the axis, and the spine (2026-12-23, 300 m across) and the bow
+mast on its end, with its mirror, the jump field's far pole and the observatory, are gone with their rules, shapes, looks and words.
+From the roof's top at 2,255 m inward it is empty from the glass front to the disc, so that a smaller colony ship can fly in
+(`ship_gen_the_middle_is_open_from_the_bow_to_the_disc`). Its two rings stand 80 m apart as before, a hub's length and its two gaps: the
+still ring stands there. A drum closed with end caps (`shape: Drum`, the sector car and Drum 1's train) keeps its hub, its
+bearings, its spokes and its lifts. What shows where the daylight comes from is not built (master plan 1.32).
 
 **The five orders the generator began with** (derived by the sizing scripts; the 100,000 and
 1,000,000 sizes by `colony-any-size.js`, which steps the radius by 5 m). Their figures were worked
@@ -343,11 +326,6 @@ the structural solver or the operator to correct).
      16 x 10 x 7.8 m, 250 t loads (home-grid.md sections 7 and 8).
    - **Spoke lifts** in each end cap, from the floor to the axis: four a cap at Drum 1
      (ship-geometry.md section 4). The count is judgement, scaled with the cap's size.
-   - **Edge wall lifts** (home-grid.md 12.7; built 2026-12-22, `edge_wall_lifts`): on a ring with a
-     glass roof the lifts to the axis start at the edge wall's top, so at the end where the ring
-     meets its hub a shaft 3 m square climbs the wall's inside from the underside to the foot of
-     each, beside it: 37 a ring on the steel ship, in the end street, which keeps 2.4 m to pass.
-     Not yet drawn in the world.
    - **Spoke length:** 250 m at Drum 1 and 7.77 km at the 1,000,000 module (derived). The car's
      speed is data, and the ride time follows from it.
 6. **Hubs.** The still part between the two rings of a pair: 60 m across and 40 m long at the
@@ -981,7 +959,7 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        of Earth showed. Looked at in nine places: with the rule and without it Earth has its clouds
        from the open bow, outside it, under the ship and in the hangar. Since 2027-01-01 they are left out
        too while all of Earth is past the picture's edges or behind the eye (`engine/planet_seen.rs`), and the
-       map of their shade everywhere aboard: the ship is too far from any cloud to read it (BUG-NEW-11). The
+       map of their shade everywhere aboard: the ship is too far from any cloud to read it (BUG-961). The
        switch `behind_deck` "1" always works them out, for measuring.
      - **From outside the front wall** the ring's homes stand in the same two lights (`ring_seen_from`).
      - **The strip has a length (2026-12-24).** The sunline was one point of the axis straight overhead, so a wall
@@ -1102,7 +1080,7 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      longer than wide or more, a split now makes four along the longer way
      (`ShellSurface::strips`); after that, quarters as before
      (`ship_shell_long_thin_surfaces_split_along_their_length`).
-   - **Still to build:** the observatory dome on the bow mast's tip (1.21, decided, with the mast).
+   - **Dropped 2027-01-01** with the mast that held it: the observatory dome on its tip (1.21), withdrawn the same day (master plan 1.32).
 5. **Hubs, the locomotive, hangars, reactors, radiators and the stern;** cars that couple and
    uncouple (3.17.5).
    - **Built 2026-12-19:** the hangars under the homes (section 3) and the discs as dry plates.

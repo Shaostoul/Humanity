@@ -211,6 +211,9 @@ fn home_outline() -> &'static HomeOutline {
     CACHE.get(|| load_home_outline(&humanity_core::storage::data_dir()))
 }
 
+/// The press that opens the sums behind a home (a snapshot opens it to show them).
+pub const WORKSHEET_FOLD: &str = "homes_worksheet";
+
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
@@ -228,8 +231,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         }));
 }
 
-/// The page inside its scroll: who lives here, the animals, then the homestead's own section.
+/// The page inside its scroll: the houses there are, as pictures (2027-01-01), who lives here, the animals, then the
+/// homestead's own section.
 fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    super::home_plans::draw(ui, theme);
     // Home > Household (ship homes 5b, household.rs) beside Where you live (ship homes increment 6,
     // where_you_live.rs: "In this world you live in a Homestead (a family of three).", read only;
     // Settings > Gameplay changes the household, Characters chooses the start), side by side when
@@ -539,6 +544,13 @@ fn draw_design(ui: &mut egui::Ui, theme: &Theme, design: &HomesteadDesign, tower
     // home.html renders the same file (web mirrors native). Its long words fold since 2026-10-30
     // (the operator's "brutal walls of text"), which supersedes the 2026-07-05 "all the info
     // immediately exposed": every fact is still there, a click away.
+    //
+    // It is behind one press since 2027-01-01, with what one home cannot close, the parts, the rooms and the
+    // towers after it: the page read as a worksheet, and a newcomer wants to see a home.
+    ui.add_space(theme.spacing_sm);
+    if !cards::fold(ui, theme, WORKSHEET_FOLD, t("home_plans.worksheet"), "home_plans.worksheet_hint") {
+        return;
+    }
     super::home_loops::draw_outline(ui, theme, home_outline());
 
     // ── What one home cannot close (the pedagogical payoff) ──

@@ -98,6 +98,9 @@ pub struct Wish {
     pub usd_read: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub link: String,
+    /// What it is made of, for a wish of several things: a file of `data/donate/parts/`, whose prices are then its price.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub parts: String,
     /// The day it came, and the thank-you.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub got: String,
@@ -253,6 +256,9 @@ pub fn check_wishes(wishes: &[Wish]) -> Result<(), String> {
         if !w.icon.is_empty() && !is_id(&w.icon) {
             return Err("The picture is not one of the app's.".into());
         }
+        if !w.parts.is_empty() && !is_id(&w.parts) {
+            return Err("The list of parts is not one of the app's.".into());
+        }
         text_ok("The name", &w.name, NAME_MAX, true)?;
         text_ok("Why it helps", &w.why, TEXT_MAX, false)?;
         usd_ok("The price", &w.usd, false)?;
@@ -346,6 +352,7 @@ mod tests {
         assert!(check_wishes(&[wish.clone(), wish.clone()]).unwrap_err().contains("Two"));
         assert!(check_wishes(&[Wish { usd: "9".into(), ..wish.clone() }]).unwrap_err().contains("day"));
         assert!(check_wishes(&[Wish { thanks: "Thank you".into(), ..wish.clone() }]).unwrap_err().contains("day"));
+        assert!(check_wishes(&[Wish { parts: "../steps".into(), ..wish.clone() }]).unwrap_err().contains("parts"));
         assert!(check_wishes(&[Wish { link: "http://x.org".into(), ..wish }]).unwrap_err().contains("https"));
     }
 

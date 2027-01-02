@@ -39,6 +39,12 @@
     .outline-bar .fold { flex: 1 1 320px; }
     .fold-body { max-width: calc(var(--text-sm) * 60); margin: 0; }
 
+    /* The houses first, as pictures (2027-01-01; the app's src/gui/pages/home_plans.rs): five to a row on a wide screen. */
+    .plans-line { margin: 0 0 var(--space-sm); color: var(--text-secondary); }
+    .plans { --card-min: max(330px, 18%); margin-bottom: var(--space-lg); }
+    .plans img { display: block; width: 100%; height: auto; aspect-ratio: 660 / 434; }
+    .plans .words { margin-top: 0; }
+
     .req { margin-top: var(--space-sm); }
     .req .qty { color: var(--text); }
     .req .why { display: block; color: var(--text-muted); }
@@ -63,6 +69,13 @@
 
 <main id="page-app" class="hos-page">
   <h1 data-i18n="realm.home_plans">Home plans</h1>
+  <section id="h-plans" hidden>
+    <div class="group"><h2 data-i18n="home_plans.title">Homes to live in</h2></div>
+    <p class="plans-line" data-i18n="home_plans.line">Every home has a small house, four greenhouses, hens and a garden. You look down on them here, with the street along the bottom.</p>
+    <div class="card-grid plans" id="h-list"></div>
+  </section>
+  <details class="fold" id="o-worksheet">
+  <summary data-i18n="home_plans.worksheet" data-i18n-tip="home_plans.worksheet_hint" data-tip-desc="Opens the sums behind a home: its food, water, power and air, what comes back and what is still missing.">How a home makes what it needs, in numbers</summary>
   <div class="group"><h2 id="o-title"></h2><span class="note" id="o-summary"></span></div>
   <p class="words" id="o-subtitle"></p>
   <div class="outline-bar">
@@ -82,8 +95,9 @@
     <div class="group"><h2 data-i18n="home.cannot_title">What one home cannot close</h2></div>
     <p class="words" id="o-cannot-note"></p>
   </section>
+  </details>
 </main>
 
-<script src="/pages/home-app.js?v=2026122220"></script>
+<script src="/pages/home-app.js?v=2027010101"></script>
 </body>
 </html>

@@ -702,6 +702,7 @@ pub(super) fn scenes() -> Vec<Scene> {
                 title: title.into(),
                 body: "Powered tools stay off from 22:00 to 06:00.".into(),
                 tally: Some(TallyView { yes_weight: 2.35, total_weight: 2.35, vote_count: 5, quorum_met: Some(true), passing: Some(true), ..Default::default() }),
+                open: None,
             };
             s.servers.server_connected = true;
             s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);

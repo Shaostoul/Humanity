@@ -199,7 +199,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     }
     let meshes = &gpu_ref!(state).renderer.meshes;
     let ways = &state.ways;
-    // (What is laid over several plates already goes by the one its place is on, wherever its own middle is: BUG-NEW-3.)
+    // (What is laid over several plates already goes by the one its place is on, wherever its own middle is: BUG-960.)
     let middle = |m: usize| meshes.get(m).filter(|_| !ways.is_laid(m)).map_or(Vec3::ZERO, |m| Vec3::new(m.bounds[0], m.bounds[1], m.bounds[2]));
     let mut apart = Apart { home, last: None };
     let parts = &state.plate_parts;
@@ -296,7 +296,7 @@ mod tests {
         assert_eq!((list[3].rotation, list[4].rotation), (list[1].rotation, Quat::IDENTITY));
     }
 
-    /// A PIECE OF THE HALLS LIES ON THE PLATE IT WAS MADE FOR (BUG-NEW-3): five plates in one mesh, whose own middle is over the next
+    /// A PIECE OF THE HALLS LIES ON THE PLATE IT WAS MADE FOR (BUG-960): five plates in one mesh, whose own middle is over the next
     /// plate in some blocks. By its middle it leaned a plate too far and stood 2 m too low where the next piece began.
     #[test]
     fn frame_floor_a_piece_of_the_halls_lies_where_it_was_made_for() {

@@ -912,8 +912,7 @@ impl ZoneViewState {
         world.turns.round_s()?;
         let r = world.rings.first()?;
         let drums = world.rings.iter().map(|r| (r.x0, r.x1)).collect();
-        // The generator builds no spine yet, so no lamp hangs on one.
-        Some(ShipEdges { blocks: r.grid.blocks as u32, floor_r: r.floor_radius_m, hull_r: r.hull_radius_m, drums, spine: None, disc: world.disc })
+        Some(ShipEdges { blocks: r.grid.blocks as u32, floor_r: r.floor_radius_m, hull_r: r.hull_radius_m, drums, disc: world.disc })
     }
 
     /// What stands in the halls under the homes, and the looks it is made in; None while there is no ship or its file did not read.

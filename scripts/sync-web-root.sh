@@ -197,7 +197,7 @@ fi
 web_data_files() {
   lists=$(grep -v '^#' "$SRC/data/things/categories.csv" | tail -n +2 | cut -d, -f3 | tr -d '\r' | sed -e '/^$/d' -e 's#^#data/#')
   # shellcheck disable=SC2086 # one name per word: the lists' file names hold no spaces
-  src_git ls-files -z -- 'data/*.json' 'data/i18n/*/library/*.md' data/things/categories.csv data/things/columns.csv data/skills/skills.csv data/gui/backgrounds data/gui/icons data/gui/pictures 'data/music/scores/*.mei' $lists
+  src_git ls-files -z -- 'data/*.json' 'data/i18n/*/library/*.md' data/things/categories.csv data/things/columns.csv data/skills/skills.csv data/governance/pictures data/gui/backgrounds data/gui/icons data/gui/pictures 'data/music/scores/*.mei' $lists
 }
 web_data_files | rsync -a --from0 --files-from=- "$SRC/" "$DST/"
 # The Library ships its markdown so the web library renders the SAME documents

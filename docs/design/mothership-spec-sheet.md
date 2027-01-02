@@ -10,15 +10,15 @@ Its parts have sheets of their own: [a ring](ring-spec-sheet.md), [a town](town-
 
 ## The mothership
 
-A home that travels between the stars: two rings that turn, one still spine through the middle, a disc behind and a mast in front. A lotus of steel guards its open bow, and big leaves of colored film stand cupped round it.
+A home that travels between the stars: two rings that turn round an open middle, wide enough for smaller colony ships to fly in, and a still disc behind. A lotus of steel guards its open bow, and big leaves of colored film stand cupped round it.
 
 |  | In the game | Planned, with eight towns a ring |
 |---|---|---|
-| Length, tip to tip | 6.8 km | 6.8 km |
+| Length, tip to tip | 6.0 km | 6.0 km |
 | Across | 4.8 km | 5.1 km, and 31.4 km with its leaves cupped |
 | Homes | 32,010, of which 3,003 can be lived in | 32,010 |
 | People, if every plot grows food | about 121,000 | about 121,000 |
-| Weight | 0.93 billion tonnes | 0.99 billion tonnes, its tanks full |
+| Weight | 0.92 billion tonnes | 0.97 billion tonnes, its tanks full |
 | Built of | S690QL, a strong structural steel | the same |
 | Towns | 16 places for them, eight on each ring; the first has its square, library and town hall | 16, eight on each ring, evenly spaced |
 | Travel | not yet | hops of 1 light-year, with about a week's stop between them: five hops to the nearest star |
@@ -29,12 +29,11 @@ A home that travels between the stars: two rings that turn, one still spine thro
 | Million tonnes | In the game | Planned |
 |---|---|---|
 | The two rings | 892 | 890 |
-| The spine | 14 | 18 |
 | The disc | 27 | 30 |
 | The lotus of armor, with its still ring | stands, not weighed yet | 28 |
 | The big leaves, with their still ring | stands, not weighed yet | 12 |
 | Water and liquid air in the disc's tanks | none yet | 12 |
-| **All of it** | **933** | **991** |
+| **All of it** | **919** | **973** |
 
 ## Its ring
 
@@ -87,16 +86,15 @@ It stands still behind the rings. It carries the docks, the yard, the main engin
 | People | a crew, in homes without weight | up to 1,357, in two small rings with full weight |
 | One jump of 1 light-year | about 350 million kWh for the whole ship | about 370 million for the whole ship, 40 million for the disc alone |
 
-## The spine and the mast
+## The open middle
 
-Both stand still. Both are in the game.
+Nothing stands in the middle of the ship since 2027-01-01. Until then a still spine ran through it, 300 m across, with a mast, a mirror and a glass observatory at its front end. A still ring between the two rings holds them at their rims, without touching them.
 
 |  | Size |
 |---|---|
-| Spine | 300 m across, through both rings; its wall is 350 mm of steel in the game and 460 mm in the plan |
-| Mast | 785 m long and 40 m across, ahead of the open bow |
-| Mirror | 600 x 849 m at 45 degrees, with a hole for the mast. It is there to send sunlight down the middle of the ship; in the game it sends none yet. Planned: 600 x 1,325 m, for past the open petals of the armor the light comes in from 36 degrees ahead of square |
-| Observatory | a glass ball 50 m across on the tip; planned for 300 people at once, 500 at an event |
+| The way in | 4.5 km across, from the open bow to the disc, 5.4 km long |
+| A colony ship of 48 blocks, 3.5 km across | fits in with 495 m of room all round |
+| What shines in the middle, if anything does | not decided yet |
 
 ## Its outside
 

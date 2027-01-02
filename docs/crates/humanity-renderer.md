@@ -19,7 +19,7 @@ static check cannot see.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `renderer/materials.rs` 500 of 500, `renderer/tree_cards.rs` 450 of 450, `renderer/tree_allometry.rs` 559 of 560, `renderer/tree_species.rs` 747 of 750, `renderer/mod.rs` 2,638 of 2,800, `renderer/tree_mesh.rs` 6,017 of 6,400, `renderer/surface.rs` 377 of 500, `renderer/celestial.rs` 1,414 of 1,950, `renderer/scene_draw.rs` 529 of 750, `renderer/material_bind_groups.rs` 235 of 350, `renderer/capture.rs` 201 of 300, `renderer/view_depth.rs` 155 of 250, `renderer/overlay_draw.rs` 296 of 550, `renderer/shadow_cutout.rs` 102 of 250.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 107, `wasm` 10.
 - **May use** (the plan): core, terrain, art. **Uses today** (references in non-test code): core 222, terrain 49, art 1.
-- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** engine 737, gui 175, base 2.
+- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** engine 739, gui 175, base 2.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 1,158 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -31,8 +31,8 @@ just test-lib --crate humanity-engine renderer:: assets:: --skip gui::crossing_t
 
 | Item | References | From |
 |---|---:|---|
-| `renderer::mesh::Mesh` | 53 | engine 53 |
-| `renderer::Renderer` | 48 | engine 46, base 1, gui 1 |
+| `renderer::mesh::Mesh` | 54 | engine 54 |
+| `renderer::Renderer` | 49 | engine 47, base 1, gui 1 |
 | `renderer::RenderObject` | 45 | engine 45 |
 | `renderer::camera::CameraMode` | 32 | engine 32 |
 | `renderer::line::push_polyline` | 32 | engine 32 |

@@ -29,7 +29,7 @@ It turns, and the floor pushes up on you. That is all the weight there is.
 | Speed of the floor | about 151 m a second | about 151 m a second |
 | Walking with the spin | makes you 1.9% heavier | the same |
 | Your head, against your feet | weighs 0.08% less | the same |
-| Straight up | the still spine, and on both sides of it the far homes, 4.6 km away and upside down | the same |
+| Straight up | the open middle of the ship, and past it the far homes, 4.6 km away and upside down | the same |
 
 ## What stands on it
 
@@ -52,7 +52,7 @@ It turns, and the floor pushes up on you. That is all the weight there is.
 | Air for each home | 133,000 cubic meters, about 160 tonnes | the same |
 | A hole of one square meter | after 75 days with nobody mending it, the air is as thin as on a 3,000 m mountain | the same |
 | Roof | glass vaults on steel ribs, 30 to 66 m above the grass | the same |
-| Light near a star | an ordinary day by the game's own clock. The mirror on the mast stands, but sends no light yet | sunlight, sent in by the mirror |
+| Light near a star | an ordinary day by the game's own clock. Nothing shows where it comes from yet | not decided since the mirror went with the spine (2027-01-01) |
 | Light between the stars | not yet: the ship stands by a star | lamps under the roof give an ordinary day, lawns and streets too |
 | Power | 33 helium reactors of 302 MW, counted but not there to be seen yet | the same; 28 of them light the whole ring |
 
@@ -64,6 +64,6 @@ It turns, and the floor pushes up on you. That is all the weight there is.
 | Hangars | halls under the homes, which nobody can reach yet | 55 x 55 m each, for a home's own craft |
 | Barracks | one room beside the town hall | 144 bunks under each of two town centers |
 | Gene vaults | not yet | two, on opposite sides: seeds and frozen cells of about 100,000 kinds of life to start with |
-| Held to the still spine by | 113 spokes, with lifts beside them | 113 of them. A newer idea, not decided yet: no spokes and no cables, but a still hoop that holds both rings with magnets |
+| Held by | the still ring beside it, with magnets and without touching it | the same |
 
 Nothing like this has ever been built. The steel is made today, and the reactor is a finished design from Japan that nobody has built.

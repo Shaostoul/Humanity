@@ -5,7 +5,10 @@
     // asked for once; the two tab rows choose among them here, as the desktop's do.
     let activeScope = '';
     let activeFilter = 'open';
-    let proposals = null; // [{ row, title, body, tally }], null until the server has answered
+    let proposals = null; // [{ row, title, body, tally, question }], null until the server has answered
+    // Questions with answers of their own (votes-open.js), loaded when there is one, or a ready one to open.
+    let openVotes = null, ready = { votes: [], said: function (text) { return text; } }, mayOpen = false;
+    const readyEl = document.getElementById('gov-ready');
     const listEl = document.getElementById('proposal-list');
     const statusEl = document.getElementById('gov-status');
 
@@ -17,7 +20,7 @@
       activeFilter = e.detail === 1 ? 'all' : 'open';
       showProposals();
     });
-    document.getElementById('gov-refresh').addEventListener('click', function () { loadProposals(); });
+    document.getElementById('gov-refresh').addEventListener('click', function () { loadKinds().then(loadProposals); });
 
     function el(tag, cls, text) {
       const e = document.createElement(tag);
@@ -104,7 +107,7 @@
       for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
       return out;
     }
-    /** object_id -> {title, body} for every proposal object, best effort. */
+    /** object_id -> {title, body, payload} for every proposal object, best effort. */
     async function loadProposalTexts() {
       var texts = {};
       try {
@@ -118,6 +121,7 @@
             texts[id] = {
               title: m && typeof m.title === 'string' ? m.title : '',
               body: m && typeof m.body === 'string' ? m.body : '',
+              payload: m,
             };
           } catch (_e) { /* one unreadable payload must not blank the page */ }
         });
@@ -136,11 +140,17 @@
         const texts = got[1];
         // A server without this list answers "not found", with an error instead of the list.
         if (!Array.isArray(got[0])) throw new Error(i18n.t('votes.no_list'));
+        if (mayOpen || got[0].some(function (row) { return row.proposal_type === 'open_question'; })) {
+          openVotes = await import('/pages/votes-open.js');
+          ready = await openVotes.load();
+        }
+        const key = await myKey();
         proposals = await Promise.all(got[0].map(async function (row) {
           const said = texts[row.proposal_object_id] || {};
+          const question = openVotes && row.proposal_type === 'open_question' ? openVotes.readQuestion(said.payload) : null;
           let tally = null;
-          try { tally = await window.HumOS.pq.getProposalTally(row.proposal_object_id); } catch (_) { /* the row shows without its count */ }
-          return { row: row, title: said.title || i18n.t('votes.untitled'), body: said.body || '', tally: tally };
+          try { tally = await window.HumOS.pq.getProposalTally(row.proposal_object_id, question ? key : ''); } catch (_) { /* the row shows without its count */ }
+          return { row: row, title: said.title || i18n.t('votes.untitled'), body: said.body || '', tally: tally, question: question };
         }));
         setStatus('');
         showProposals();
@@ -152,18 +162,43 @@
     /** The proposals the two tab rows choose, each a row that opens; those open stay open. */
     function showProposals() {
       if (!proposals) return;
-      if (!proposals.length) { listEl.replaceChildren(el('div', 'hos-card', i18n.t('votes.no_proposals'))); return; }
-      const opened = new Set([...listEl.querySelectorAll('.hos-fold[open]')].map(function (d) { return d.dataset.pid; }));
+      const folds = [...listEl.querySelectorAll('.hos-fold')];
+      const opened = new Set(folds.filter(function (d) { return d.open; }).map(function (d) { return d.dataset.pid; }));
+      const shown = new Set(folds.map(function (d) { return d.dataset.pid; }));
       const now = Date.now(), rows = [];
+      // Nothing to vote on, whichever server's: what the page is good for, and the first thing to do.
+      const nothingOpen = !proposals.some(function (p) { return windowWords(Number(p.row.opens_at) || 0, Number(p.row.closes_at), now)[0]; });
+      if (openVotes) openVotes.drawReady(readyEl, mayOpen ? ready.votes : [], proposals, ready.said, openReady);
+      if (nothingOpen) rows.push(hosEmptyPage({ picture: 'page_votes', words: 'votes.empty_words', button: { words: 'votes.new_proposal', hint: 'votes.toggle_form_hint', press: function () { proposeToggle.click(); } } }));
       proposals.forEach(function (p) {
-        const w = windowWords(Number(p.row.opens_at) || 0, Number(p.row.closes_at), now);
+        const w = p.question ? openVotes.windowWords(p, now) : windowWords(Number(p.row.opens_at) || 0, Number(p.row.closes_at), now);
         if (activeScope && p.row.scope !== activeScope) return;
-        if (activeFilter === 'open' && !w[0]) return;
-        rows.push(proposalRow(p, w[0], w[1], opened.has(p.row.proposal_object_id)));
+        // What waits for an open one is listed with it, to look at.
+        if (activeFilter === 'open' && !w[0] && !p.question) return;
+        const id = p.row.proposal_object_id;
+        rows.push(p.question ? openRow(p, w[0], w[1], shown.has(id) ? opened.has(id) : w[0]) : proposalRow(p, w[0], w[1], opened.has(id)));
       });
       if (!rows.length) rows.push(el('p', 'gov-small', i18n.t('votes.no_match')));
       listEl.replaceChildren.apply(listEl, rows);
       showMyVotes();
+    }
+
+    /** A question with answers of its own: the same row, and inside it what votes-open.js draws. */
+    function openRow(p, isOpen, windowLabel, opened) {
+      const row = el('details', 'hos-fold gov-open');
+      row.dataset.pid = p.row.proposal_object_id;
+      row.open = opened;
+      const head = el('summary'), inside = el('div', 'gov-in'), box = el('div');
+      head.append(el('span', 'gov-chip ' + (isOpen ? 'open' : 'waits'), i18n.t(isOpen ? 'votes.chip_open' : 'open_votes.chip_waits')),
+        el('span', 'gov-small', scopeWords(p.row.scope)), el('span', 'gov-name', ready.said(p.title)), el('span', 'gov-meta', windowLabel));
+      inside.append(box, el('p', 'gov-status'));
+      row.append(head, inside);
+      openVotes.drawQuestion(box, p, proposals, ready.said, {}, Date.now());
+      if (isOpen) myIdentity().then(function (me) {
+        if (me) openVotes.drawQuestion(box, p, proposals, ready.said, { vote: function (choice) { castVote(p, choice, row); } }, Date.now());
+        else row.querySelector('.gov-status').textContent = i18n.t('votes.web_sign_in_vote');
+      });
+      return row;
     }
 
     function proposalRow(p, isOpen, windowLabel, opened) {
@@ -258,6 +293,12 @@
       return look;
     }
 
+    /** This person's public key in hex, '' without one: what the server says about them goes by it. */
+    async function myKey() {
+      const me = await myIdentity();
+      return me ? me.id.dilithiumPublicHex : '';
+    }
+
     // Votes are final; remember mine (per identity) so a reload keeps the label.
     function readMyVotes(fp) {
       try { return JSON.parse(localStorage.getItem('hum_gov_votes_' + fp) || '{}'); }
@@ -290,10 +331,41 @@
       });
     }
 
+    /** What signs for `me`, as the object builders ask for it. */
+    function signer(me) {
+      return async function (bytes) {
+        const sig = await window.pqSignMessage(me.id.dilithiumSecret, bytes);
+        if (!sig) throw new Error(i18n.t('votes.signing_failed'));
+        return sig;
+      };
+    }
+
+    /** Open the ready-made vote `id` and those that wait for it: signed with this person's key, one after another. */
+    async function openReady(id) {
+      readyEl.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+      setStatus(i18n.t('open_votes.opening'));
+      let failed = null;
+      try {
+        const me = await myIdentity(), mods = await pqMods();
+        if (!me) throw new Error(i18n.t('votes.web_sign_in_vote'));
+        const there = openVotes.known(proposals);
+        await openVotes.openAll(openVotes.toSend(ready.votes, id, there), there, async function (question) {
+          const built = await mods.obj.buildOpenQuestion({ question: question, authorPublicKey: me.pub, sign: signer(me), blake3: mods.blake3 });
+          await window.HumOS.pq.postObject(built.submission);
+          return built.objectId;
+        });
+      } catch (err) {
+        failed = err;
+      }
+      await loadProposals(); // what did go out is open, whatever came after it
+      if (failed) setStatus(i18n.t('votes.proposal_failed', { error: String(failed.message || failed) }), 'err');
+      else setStatus(i18n.t('open_votes.opened_ok'), 'ok');
+    }
+
     async function castVote(p, choice, row) {
       const proposalId = p.row.proposal_object_id;
       const st = row.querySelector('.gov-status');
-      const buttons = row.querySelectorAll('.gov-votes button');
+      const buttons = row.querySelectorAll('.gov-votes button, .gov-choose');
       const say = function (words, kind) { st.textContent = words; st.className = 'gov-status' + (kind ? ' ' + kind : ''); };
       buttons.forEach(function(b){ b.disabled = true; });
       say(i18n.t('votes.checking_identity'));
@@ -305,16 +377,20 @@
         const built = await mods.obj.buildVoteV1({
           proposalId: proposalId,
           choice: choice,
+          answers: p.question ? p.question.choices.map(function (c) { return c.id; }) : undefined,
           authorPublicKey: me.pub,
-          sign: async function(bytes){
-            const sig = await window.pqSignMessage(me.id.dilithiumSecret, bytes);
-            if (!sig) throw new Error(i18n.t('votes.signing_failed'));
-            return sig;
-          },
+          sign: signer(me),
           blake3: mods.blake3,
         });
         say(i18n.t('votes.submitting_vote'));
         await window.HumOS.pq.postObject(built.submission);
+        if (p.question) {
+          p.tally = await window.HumOS.pq.getProposalTally(proposalId, me.id.dilithiumPublicHex);
+          showProposals();
+          const now = listEl.querySelector('[data-pid="' + proposalId + '"] .gov-status');
+          if (now) { now.textContent = i18n.t('open_votes.voted_ok'); now.className = 'gov-status ok'; }
+          return;
+        }
         recordMyVote(me.fp, proposalId, choice);
         insteadOfVotes(row, i18n.t('votes.your_vote', { choice: choiceWord(choice) }), 'gov-mine');
         // The server keeps the first vote per person and answers a second one the same way, so the
@@ -414,8 +490,10 @@
     async function loadKinds() {
       let kinds = [];
       try {
-        const res = await fetch('/api/v2/proposal-types');
+        const key = await myKey();
+        const res = await fetch('/api/v2/proposal-types' + (key ? '?key=' + key : ''));
         const served = res.ok ? await res.json() : null;
+        mayOpen = !!served && served.may_open === true;
         if (served && Array.isArray(served.types)) {
           kinds = served.types.filter(function(k){ return k && typeof k.id === 'string' && typeof k.scope === 'string'; });
         }
@@ -519,11 +597,7 @@
           body: fields.body,
           windowDays: fields.days,
           authorPublicKey: me.pub,
-          sign: async function(bytes){
-            const sig = await window.pqSignMessage(me.id.dilithiumSecret, bytes);
-            if (!sig) throw new Error(i18n.t('votes.signing_failed'));
-            return sig;
-          },
+          sign: signer(me),
           blake3: mods.blake3,
         });
         setProposeStatus(i18n.t('votes.submitting_proposal'));

@@ -236,27 +236,15 @@ test('a card for every sound style, As written first, each with its plain senten
   const { els } = await page();
   assert.strictEqual(els['mp-styles'].all('hos-card').length, CAT.styles.length + 1, 'a card per style, and As written');
   assert.ok(els['mp-styles'].textContent.includes(word('music.style.retro_fm_plain')), 'the retro FM sentence is on the page');
-  assert.ok(HTML.includes('data-i18n="music_page.web_tune"') && word('music_page.web_tune').includes('432'), 'Listen names the tuning, A = 432 by default');
   const community = { styles: [{ id: 'chiptune', name: 'Chiptune', plain: 'Square waves and a noise channel.' }] };
   assert.strictEqual(app.styleCards(community)[1].plain, 'Square waves and a noise channel.', 'a community style gives plain words');
 });
 
-// Version 3 (docs/design/music-page.md section 28.11): the Now playing tab shows the app's transport bar
-// as our own drawn icons (data/gui/icons/, since 2026-12-23), each button named for a screen reader and
-// greyed, since this website plays no music yet. Seen RED 2026-11-21 before the bar was added: "the bar
-// names its t_prev button".
-test('the transport bar: our own drawn icons, each button named and greyed', () => {
-  const at = HTML.indexOf('id="mp-transport"');
-  const bar = HTML.slice(at, HTML.indexOf('</div>', at));
-  const names = [...bar.matchAll(/data-icon="([^"]+)"/g)].map((m) => m[1]);
-  assert.strictEqual(names.length, 8, 'an icon on each');
-  for (const n of names) assert.ok(fs.existsSync(path.join(ROOT, 'data', 'gui', 'icons', n + '.svg')), `${n} is one of the app's icon files`);
-  assert.match(HTML, /src="\/shared\/icons\.js/, 'and the page has them');
-  for (const k of ['t_prev', 't_play', 't_next', 't_shuffle_off', 't_repeat_off', 't_like', 't_up_next', 't_mute']) {
-    assert.ok(bar.includes(`data-i18n-aria-label="music_page.${k}"`), `the bar names its ${k} button`);
-    assert.ok(typeof word('music_page.' + k) === 'string', `with words for ${k}`);
-  }
-  assert.strictEqual((bar.match(/<button/g) || []).length, 8, 'eight buttons');
-  assert.strictEqual((bar.match(/ disabled /g) || []).length, 8, 'each greyed: the website plays no music yet');
-  assert.ok(typeof word('music_page.web_transport_note') === 'string', 'and the sentence saying so');
+// The website plays no music yet, so Now playing shows no player at all (2027-01-01: a newcomer pressed eight
+// buttons that did nothing): a picture, two sentences and the way to the app (empty-page-web.test.js).
+test('Now playing has no button that does nothing', () => {
+  const panel = HTML.slice(HTML.indexOf('id="mp-panel-now-playing"'), HTML.indexOf('id="mp-panel-explore"'));
+  assert.ok(!/<button/.test(panel), 'no button: nothing here could work');
+  assert.match(panel, /class="hos-button primary" href="\/download"/, 'the one thing to do');
+  assert.ok(word('music_page.web_empty_words').includes('not on this website'), 'and the sentence saying so');
 });

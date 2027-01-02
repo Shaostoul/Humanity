@@ -11,6 +11,14 @@
 
 (
     version: 1,
+
+    // An open question has answers of its own and no last day (docs/design/votes-with-choices.md). The answer
+    // that leads is decided once it has led for this many days, with at least this many people having voted.
+    open_question: (
+        lead_days: 30,
+        min_voters: 10,
+    ),
+
     types: [
         // === LOCAL SCOPE ===
         (

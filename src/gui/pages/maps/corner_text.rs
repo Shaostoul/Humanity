@@ -31,8 +31,8 @@ pub(super) struct Hud {
 }
 
 impl Hud {
-    /// `sky` is the clock and this frame's sky events.
-    pub(super) fn layout(ui: &egui::Ui, theme: &Theme, state: &GuiState, rect: Rect, proj: &MapProjector, sky: SkyNow) -> Self {
+    /// `sky` is the clock and this frame's sky events, while their switch is on.
+    pub(super) fn layout(ui: &egui::Ui, theme: &Theme, state: &GuiState, rect: Rect, proj: &MapProjector, sky: Option<SkyNow>) -> Self {
         let font = egui::FontId::proportional(10.0);
         let wrap = (rect.width() - 16.0).max(40.0);
         let (yaw, pitch) = (state.tools.maps.camera.yaw.to_degrees(), state.tools.maps.camera.pitch.to_degrees());
@@ -47,7 +47,7 @@ impl Hud {
         let help_top = rect.bottom() - 8.0 - help_g.size().y;
         let cam_top = help_top - 2.0 - cam_g.size().y;
         let hud_w = cam_g.size().x.max(help_g.size().x);
-        let lines = sky_lines(theme, state, sky);
+        let lines = sky.map(|s| sky_lines(theme, state, s)).unwrap_or_default();
         let mut sky_galleys: Vec<_> = lines.into_iter().map(|(l, c)| ui.fonts_mut(|f| f.layout(l, font.clone(), c, wrap))).collect();
         let sky_w = sky_galleys.iter().map(|g| g.size().x).fold(0.0_f32, f32::max);
         // On the bottom edge when it clears the camera lines, else above them
@@ -185,7 +185,7 @@ mod tests {
             let rect = Rect::from_min_size(Pos2::new(50.0, 40.0), egui::vec2(w, h));
             let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
                 let proj = MapProjector::new(state.tools.maps.camera.pose(&super::super::camera::MapScene::new(None, 0.0, false)), rect);
-                let hud = Hud::layout(ui, &theme, &state, rect, &proj, (0.0, &[], None));
+                let hud = Hud::layout(ui, &theme, &state, rect, &proj, Some((0.0, &[], None)));
                 drawn.push((rect, hud.sky.iter().map(|(p, g)| Rect::from_min_size(*p, g.size())).collect::<Vec<_>>()));
             });
         }
@@ -198,7 +198,7 @@ mod tests {
             let rect = Rect::from_min_size(Pos2::new(50.0, 40.0), egui::vec2(300.0, h as f32));
             let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
                 let proj = MapProjector::new(state.tools.maps.camera.pose(&super::super::camera::MapScene::new(None, 0.0, false)), rect);
-                let hud = Hud::layout(ui, &theme, &state, rect, &proj, (0.0, &[], None));
+                let hud = Hud::layout(ui, &theme, &state, rect, &proj, Some((0.0, &[], None)));
                 assert_ne!(hud.sky.last().map(|(_, g)| g.text()), Some(t("maps.sky.upcoming")), "on a canvas {h} points high");
             });
         }

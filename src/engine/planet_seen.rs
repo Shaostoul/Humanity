@@ -1,4 +1,4 @@
-//! Whether anything of a planet can be seen (2027-01-01; docs/design/clouds.md, section on the renderer; BUG-NEW-11). Its clouds and its air are worked out over
+//! Whether anything of a planet can be seen (2027-01-01; docs/design/clouds.md, section on the renderer; BUG-961). Its clouds and its air are worked out over
 //! the whole picture, marched, kept and laid over it again, wherever the planet is; so they are asked for only while it can show.
 //! What counts is the ball with all of its air, a twentieth wider than the ground.
 //!
