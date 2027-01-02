@@ -514,8 +514,10 @@
     // documents come A to Z or in the suggested order (library-order.js).
     var html = '';
     var shown = 0;
-    LibOrder.railOrder(manifest, suggestedOrder).forEach(function(group, si) {
-      var sectionName = group.section;
+    var groups = LibOrder.railOrder(manifest, suggestedOrder);
+    groups.forEach(function(group, si) {
+      // Shelves no section claims stand last, under "Other", as in the desktop app. (With no sections at all there is no heading.)
+      var sectionName = group.section || (groups.length > 1 ? libWord('library.section_other') : null);
       if (!group.cats.length) return;
 
       // Only draw the section header once we know it has a visible document

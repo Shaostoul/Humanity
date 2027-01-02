@@ -1101,7 +1101,7 @@ pub fn load_library(data_dir: &std::path::Path) -> LibraryData {
                     // than silently vanishing from the Library.
                     if !remaining.is_empty() {
                         sections.push(LibrarySection {
-                            name: "Other".to_string(),
+                            name: humanity_core::i18n::t("library.section_other").to_string(),
                             categories: remaining.into_iter().map(|(_, c)| c).collect(),
                         });
                     }

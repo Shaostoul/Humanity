@@ -18540,6 +18540,7 @@ window.HOS_I18N_EN = {
     },
     "search_dictionary": "Search the Dictionary",
     "search_placeholder": "Search all documents  (press /)",
+    "section_other": "Other",
     "select_document": "Select a document on the left.",
     "serious": "serious",
     "show_all": "show all",
