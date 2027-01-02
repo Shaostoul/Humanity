@@ -177,25 +177,26 @@ pub(crate) fn ways<const N: usize>() -> [Vec3; N] {
 /// For each point: `[least, x, y, z]`. (x, y, z) is the way it is most open, as long as how much more of the light arrives from
 /// there than the `least` that comes from the other side (`from`). Nothing for hair that is not there.
 pub fn reaches(points: &[Vec3], hair: &[(Triangle, f32)], solid: &[Triangle]) -> Vec<[f32; 4]> {
-    let Some(grid) = Grid::new(hair, solid) else { return Vec::new() };
+    Grid::new(hair, solid).map_or_else(Vec::new, |grid| reaches_in(points, &grid))
+}
+
+/// The same in a grid made before, the points shared over the cores.
+fn reaches_in(points: &[Vec3], grid: &Grid) -> Vec<[f32; 4]> {
     let ways = ways::<WAYS>();
-    points
-        .iter()
-        .map(|&p| {
-            let left = ways.map(|way| grid.left(p, way));
-            let open = ways.iter().zip(left).map(|(w, l)| *w * l).sum::<Vec3>().normalize_or(Vec3::Y);
-            // What comes from that side and from the other, the middle of each counting most.
-            let mut sides = [(0.0, 0.0); 2];
-            for (way, left) in ways.iter().zip(left) {
-                let c = way.dot(open);
-                let side = &mut sides[usize::from(c < 0.0)];
-                *side = (side.0 + left * c * c, side.1 + c * c);
-            }
-            let [most, least] = sides.map(|(sum, n)| sum / n.max(1.0e-6));
-            let more = open * (most - least).max(0.0);
-            [least, more.x, more.y, more.z]
-        })
-        .collect()
+    crate::cores::each(points, |&p| {
+        let left = ways.map(|way| grid.left(p, way));
+        let open = ways.iter().zip(left).map(|(w, l)| *w * l).sum::<Vec3>().normalize_or(Vec3::Y);
+        // What comes from that side and from the other, the middle of each counting most.
+        let mut sides = [(0.0, 0.0); 2];
+        for (way, left) in ways.iter().zip(left) {
+            let c = way.dot(open);
+            let side = &mut sides[usize::from(c < 0.0)];
+            *side = (side.0 + left * c * c, side.1 + c * c);
+        }
+        let [most, least] = sides.map(|(sum, n)| sum / n.max(1.0e-6));
+        let more = open * (most - least).max(0.0);
+        [least, more.x, more.y, more.z]
+    })
 }
 
 /// How much of the light from the way `l` arrives. LOCKSTEP with `hair_reached` in pbr/88-surface-finishes.wgsl.
@@ -228,10 +229,12 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary) -> Ve
             _ => solid.extend(triangles(k)),
         }
     }
+    // (One grid for all of them: a grown head of hair is two parts, and each made the same one.)
+    let Some(grid) = Grid::new(&hair, &solid) else { return Vec::new() };
     told.into_iter()
         .map(|k| {
             let points: Vec<Vec3> = mesh.model.primitives[k].vertices.iter().map(|v| Vec3::from(v.position)).collect();
-            (k, reaches(&points, &hair, &solid))
+            (k, reaches_in(&points, &grid))
         })
         .collect()
 }

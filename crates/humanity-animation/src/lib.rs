@@ -44,6 +44,7 @@
 
 pub mod clip;
 pub mod cloth_moves;
+pub mod cores;
 pub mod cuts;
 pub mod dyes;
 pub mod ease;

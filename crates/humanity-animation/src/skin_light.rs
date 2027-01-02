@@ -155,31 +155,27 @@ fn cone(seen: &[(Vec3, f32, f32)]) -> (Vec3, f32) {
 }
 
 /// The cones of these points (each with the way it faces), among what is solid, what is cloth and what is hair, as `far` from each as that says.
-pub fn cones(points: &[(Vec3, Vec3)], far: &dyn Fn(Vec3) -> f32, solid: Vec<Triangle>, cloth: Vec<Triangle>, hair: &[(Triangle, f32)]) -> Vec<(Vec3, f32)> {
+pub fn cones(points: &[(Vec3, Vec3)], far: &(dyn Fn(Vec3) -> f32 + Sync), solid: Vec<Triangle>, cloth: Vec<Triangle>, hair: &[(Triangle, f32)]) -> Vec<(Vec3, f32)> {
     let (boxes, cloth) = (Boxes::new(solid), Boxes::new(cloth));
     let hair = crate::hair_light::Grid::new(hair, &[]);
     let ways: [Vec3; WAYS] = crate::hair_light::ways();
-    let mut seen = Vec::with_capacity(WAYS);
-    points
-        .iter()
-        .map(|&(p, n)| {
-            seen.clear();
-            let (from, far) = (p + n * OFF_M, far(p));
-            for way in ways {
-                let faces = n.dot(way);
-                if faces > 0.0 {
-                    let hidden = boxes.anything(from, way, far) || cloth.anything(p + way * CLOTH_M, way, far - CLOTH_M);
-                    let mut left = if hidden { 0.0 } else { 1.0 };
-                    if left > 0.0 {
-                        left = hair.as_ref().map_or(1.0, |h| h.left(p, way));
-                    }
-                    // Light comes from above more than from below.
-                    seen.push((way, left, faces * (0.25 + 0.75 * way.y.max(0.0))));
+    crate::cores::each(points, |&(p, n)| {
+        let mut seen = Vec::with_capacity(WAYS);
+        let (from, far) = (p + n * OFF_M, far(p));
+        for way in ways {
+            let faces = n.dot(way);
+            if faces > 0.0 {
+                let hidden = boxes.anything(from, way, far) || cloth.anything(p + way * CLOTH_M, way, far - CLOTH_M);
+                let mut left = if hidden { 0.0 } else { 1.0 };
+                if left > 0.0 {
+                    left = hair.as_ref().map_or(1.0, |h| h.left(p, way));
                 }
+                // Light comes from above more than from below.
+                seen.push((way, left, faces * (0.25 + 0.75 * way.y.max(0.0))));
             }
-            cone(&seen)
-        })
-        .collect()
+        }
+        cone(&seen)
+    })
 }
 
 /// What every point of somebody's skin is told, by primitive of their mesh. (Every point of such a primitive, the hands' too: between a
