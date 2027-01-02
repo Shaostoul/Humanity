@@ -274,7 +274,7 @@ mod tests {
     #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_testing_controls() {
-        render_page_png("testing_controls", 1280, 3100, frame);
+        render_page_png("testing_controls", 1280, 3800, frame);
     }
 
     /// On a phone, with a finger's sizes; and there with everything twice as large.
@@ -285,8 +285,8 @@ mod tests {
             theme.touch_style(ctx);
             frame(ctx, theme, state);
         };
-        render_page_png("testing_controls_phone", 412, 4200, touched);
-        render_page_png_at("testing_controls_phone_twice", 412, 9000, 200.0, touched);
+        render_page_png("testing_controls_phone", 412, 5000, touched);
+        render_page_png_at("testing_controls_phone_twice", 412, 8000, 200.0, touched);
     }
 
     #[test]

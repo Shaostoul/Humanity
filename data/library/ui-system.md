@@ -464,7 +464,7 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | **Swatches** | `swatches::{show, Swatch}`: colors to press, the last square for any other | `.hos-swatches` | `border`, `text_strong`, `bg_primary` |
 | **Sound level** | `sound_meter::show`: up at once, down softly, the loudest held for a second | `canvas.hos-sound-meter`, `HosLively.meter` | `slider_track`, `success`, `warning`, `danger` |
 | **Ring that fills** | `ring::show`: how much is done, its words in the middle; it glows once when it is full | `.hos-ring`, `HosLively.ring` | `slider_track`, the color given, `success` |
-| **A field to try the mouse speed in** | `look_field::{show, Look}`: press and hold, and it turns as far under the mouse as the game does, with a ring to bring to the cross; the engine gives it the mouse's own counts (`look_field::moved`) | none: the website has no game to look round in | `bg_card`, `bg_tertiary`, `text_muted`, `accent`, `text_strong`, `border` |
+| **A field to try the mouse speed in** | `look_field::{show, Look}`: press and hold, and it turns as far under the mouse as the game does, with a little land round it and a ring to bring to the cross; the engine gives it the mouse's own counts (`look_field::moved`) | none: the website has no game to look round in | `bg_card`, `info`, `success`, `accent`, `text_strong`, `border` |
 | **Small touches** | `touches::{lit_card, done_glow, counted, heading_ground}`: light that follows the pointer over a card, a glow when something is done, a number that counts up, a quiet ground behind a heading | `.hos-lit`, `HosLively.done`, `HosLively.count`, `.hos-heading-ground` | `accent`, `info`, `success`, `text_strong`, `bg_card`, `border` |
 
 ### Widgets planned but not yet shared

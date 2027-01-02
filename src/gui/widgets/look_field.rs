@@ -6,7 +6,7 @@
 //! the mouse ([`moved`], called with what the window is told), so what feels right here feels right there. It shows
 //! the same width of view as the game: a ring at the edge is as many turns of the hand away here as there.
 
-use egui::{Align2, Color32, CornerRadius, FontId, Id, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
+use egui::{Align2, Color32, CornerRadius, FontId, Id, Mesh, Painter, Pos2, Rect, Response, Sense, Shape, Stroke, Ui, Vec2};
 
 use super::{lively, touches};
 use crate::gui::theme::Theme;
@@ -67,6 +67,60 @@ fn ring_from(eyes: Eyes) -> Vec2 {
     Vec2::new(x.to_radians() - eyes.yaw, y.to_radians() - eyes.pitch)
 }
 
+/// How high a line of hills stands at `yaw`, in radians: whole waves round the circle, so it closes.
+fn hill(yaw: f32, near: bool) -> f32 {
+    let waves: [(f32, f32, f32); 3] = if near { [(5.0, 0.030, 0.4), (11.0, 0.016, 2.1), (23.0, 0.006, 4.0)] } else { [(3.0, 0.045, 1.3), (8.0, 0.030, 0.2), (19.0, 0.012, 5.1)] };
+    let middle = if near { 0.030 } else { 0.115 };
+    waves.iter().fold(middle, |h, (times, high, from)| h + high * (times * yaw + from).sin())
+}
+
+/// A band across `rect` from the line `top` (the points' heights, by how far across) to `down`, shaded from one color to another.
+fn band(painter: &Painter, rect: Rect, top: impl Fn(f32) -> f32, down: f32, colors: [Color32; 2]) {
+    const ACROSS: u32 = 96;
+    let mut mesh = Mesh::default();
+    for i in 0..=ACROSS {
+        let x = egui::lerp(rect.left()..=rect.right(), i as f32 / ACROSS as f32);
+        mesh.colored_vertex(Pos2::new(x, top(x).min(down)), colors[0]);
+        mesh.colored_vertex(Pos2::new(x, down), colors[1]);
+    }
+    for i in 0..ACROSS {
+        let k = 2 * i;
+        mesh.add_triangle(k, k + 1, k + 2);
+        mesh.add_triangle(k + 1, k + 3, k + 2);
+    }
+    painter.add(Shape::mesh(mesh));
+}
+
+/// The land round one: a sky, two lines of hills, a meadow and its trees, in the theme's own colors. `wide`: points a radian.
+fn country(painter: &Painter, theme: &Theme, rect: Rect, eyes: Eyes, wide: f32) {
+    let round = CornerRadius::same(theme.border_radius_lg as u8);
+    let (ground, sky, green) = (theme.bg_card(), theme.info(), theme.success());
+    let horizon = rect.center().y + eyes.pitch * wide;
+    let yaw_at = |x: f32| eyes.yaw + (x - rect.center().x) / wide;
+    painter.rect_filled(rect, round, ground.lerp_to_gamma(sky, 0.10));
+    let inside = rect.shrink(1.0);
+    band(painter, inside, |_| horizon - 0.75 * wide, horizon, [ground.lerp_to_gamma(sky, 0.10), ground.lerp_to_gamma(sky, 0.48)]);
+    let far = ground.lerp_to_gamma(sky, 0.26);
+    band(painter, inside, |x| horizon - hill(yaw_at(x), false) * wide, horizon, [far, ground.lerp_to_gamma(sky, 0.34)]);
+    let near = ground.lerp_to_gamma(green, 0.22);
+    band(painter, inside, |x| horizon - hill(yaw_at(x), true) * wide, horizon, [near, ground.lerp_to_gamma(green, 0.30)]);
+    band(painter, inside, |_| horizon, inside.bottom().max(horizon), [ground.lerp_to_gamma(green, 0.36), ground.lerp_to_gamma(green, 0.12)]);
+    // A tree about every eight degrees, no two beside each other alike, the larger the nearer: something to see turn.
+    const TREES: i32 = 45;
+    let every = std::f32::consts::TAU / TREES as f32;
+    let half = rect.width() / 2.0 / wide + 0.1;
+    for k in ((eyes.yaw - half) / every).floor() as i32..=((eyes.yaw + half) / every).ceil() as i32 {
+        let die = |what: u32| touches::of_star(k.rem_euclid(TREES) as u32, what);
+        let size = (0.035 + 0.075 * die(5) * die(5)) * wide;
+        let foot = Pos2::new(rect.center().x + ((k as f32 + 0.7 * die(6)) * every - eyes.yaw) * wide, horizon + 0.55 * size);
+        let crown = ground.lerp_to_gamma(green, 0.42 + 0.30 * die(7));
+        painter.line_segment([foot, foot - Vec2::new(0.0, size)], Stroke::new((0.11 * size).max(1.0), ground.lerp_to_gamma(theme.accent(), 0.30)));
+        for (x, y, r) in [(-0.26, 1.02, 0.36), (0.26, 1.08, 0.34), (0.0, 1.38, 0.40)] {
+            painter.circle_filled(foot + Vec2::new(x, -y) * size, r * size, crown);
+        }
+    }
+}
+
 /// Draw it in `size`.
 pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, size: Vec2, look: &Look) -> Response {
     let id = Id::unique(("hos_look_field", id_salt));
@@ -101,25 +155,13 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, size: Vec2
     let round = CornerRadius::same(theme.border_radius_lg as u8);
     // As many points a radian as the game has of its window's height.
     let wide = rect.height() / look.fov.clamp(30.0, 140.0).to_radians();
-    let at = |yaw: f32, pitch: f32| rect.center() + Vec2::new(yaw - eyes.yaw, eyes.pitch - pitch) * wide;
-    painter.rect_filled(rect, round, theme.bg_card());
-    let horizon = at(0.0, 0.0).y;
-    let ground = Rect::from_min_max(Pos2::new(rect.left(), horizon.max(rect.top())), rect.right_bottom());
-    painter.rect_filled(ground, CornerRadius { nw: 0, ne: 0, ..round }, theme.bg_tertiary());
-    // Posts round one, every fifteen degrees, no two beside each other alike: something to see turn.
-    let every = 15.0_f32.to_radians();
-    let half = rect.width() / 2.0 / wide;
-    for k in ((eyes.yaw - half) / every).floor() as i32..=((eyes.yaw + half) / every).ceil() as i32 {
-        let die = touches::of_star(k.rem_euclid(24) as u32, 5);
-        let (x, tall) = (at(k as f32 * every, 0.0).x, (0.05 + 0.13 * die) * wide);
-        let post = Rect::from_min_max(Pos2::new(x - 0.008 * wide, horizon - tall), Pos2::new(x + 0.008 * wide, horizon + 0.05 * wide));
-        painter.rect_filled(post, 2.0, theme.text_muted().gamma_multiply(0.45 + 0.35 * die));
-    }
+    country(&painter, theme, rect, eyes, wide);
     // The ring, or at the edge a mark that says which way it is.
     let ring = rect.center() + ring_from(eyes) * Vec2::new(1.0, -1.0) * wide;
     let r = NEAR.to_radians() * wide;
     let seen = rect.shrink(r);
     if seen.contains(ring) {
+        painter.circle_stroke(ring, r.max(5.0) * 1.6, Stroke::new(5.0_f32, theme.bg_primary().gamma_multiply(0.55)));
         painter.circle_stroke(ring, r.max(5.0) * 1.6, Stroke::new(2.5_f32, theme.accent()));
         painter.circle_filled(ring, 2.5, theme.accent());
     } else {
@@ -168,6 +210,15 @@ mod tests {
             let here = turned(Eyes::default(), Vec2::new(30.0, 12.0), &look(0.25, invert_y));
             assert!((here.yaw - (camera.yaw - yaw)).abs() < 1e-5, "{} and {}", here.yaw, camera.yaw - yaw);
             assert!((here.pitch - (camera.pitch - pitch)).abs() < 1e-5, "{} and {}", here.pitch, camera.pitch - pitch);
+        }
+    }
+
+    /// The land closes round one: no step where the circle begins again.
+    #[test]
+    fn the_hills_close_round_one() {
+        for near in [false, true] {
+            assert!((hill(0.0, near) - hill(std::f32::consts::TAU, near)).abs() < 1e-4);
+            assert!((0..360).all(|d| hill((d as f32).to_radians(), near) < 0.25));
         }
     }
 

@@ -91,9 +91,25 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, view: &mut
     changed
 }
 
+/// Which row each segment stands in, and how far from its left: as many to a row as `room` holds, at least one.
+fn in_rows(widths: &[f32], room: f32) -> Vec<(usize, f32)> {
+    let (mut row, mut x) = (0, 0.0);
+    widths
+        .iter()
+        .map(|w| {
+            if x > 0.0 && x + w > room + 0.5 {
+                (row, x) = (row + 1, 0.0);
+            }
+            let at = (row, x);
+            x += w;
+            at
+        })
+        .collect()
+}
+
 /// The same joined segments for any number of ways to see a list (the Library's things: cards, a
 /// detailed list and a spreadsheet, 2026-12-08). `chosen` is the index of the segment lit, changed
-/// when another is clicked; returns whether it was.
+/// when another is clicked; returns whether it was. What one row has no room for goes on the next (a phone).
 pub fn show_choices(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, choices: &[Choice], chosen: &mut usize) -> bool {
     let base = Id::unique(("hos_view_toggle", id_salt));
     let size = theme.font_size_small;
@@ -111,29 +127,37 @@ pub fn show_choices(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, ch
     let least = super::touch::min(ui);
     let widths: Vec<f32> = galleys.iter().zip(choices).map(|(g, v)| (pad.x * 2.0 + icon_room(v.picture) + g.size().x).max(least.x)).collect();
     let height = (size + pad.y * 2.0).max(theme.compact_button_height).max(least.y);
-    let (outer, _) = ui.allocate_exact_size(Vec2::new(widths.iter().sum(), height), Sense::hover());
+    // In a row that wraps, the toggle goes on a line of its own before it is broken.
+    let room = if ui.layout().main_wrap() { ui.max_rect().width() } else { ui.available_width() };
+    let places = in_rows(&widths, room);
+    let rows = places.last().map_or(1, |p| p.0 + 1);
+    let row_wide = |r: usize| places.iter().zip(&widths).filter(|(p, _)| p.0 == r).map(|(p, w)| p.1 + w).fold(0.0, f32::max);
+    let step = height + theme.spacing_xs;
+    let all = Vec2::new((0..rows).map(row_wide).fold(0.0, f32::max), step * rows as f32 - theme.spacing_xs);
+    let (outer, _) = ui.allocate_exact_size(all, Sense::hover());
+    let row_rect = |r: usize| Rect::from_min_size(outer.min + Vec2::new(0.0, r as f32 * step), Vec2::new(row_wide(r), height));
     let radius = theme.pill_radius.min(height / 2.0).round().clamp(0.0, 255.0) as u8;
     let painter = ui.painter().clone();
-    painter.rect_filled(outer, egui::CornerRadius::same(radius), theme.bg_secondary());
+    for r in 0..rows {
+        painter.rect_filled(row_rect(r), egui::CornerRadius::same(radius), theme.bg_secondary());
+    }
     // The light under the chosen segment, which glides to another that is pressed (widgets/lively.rs).
-    let (from, wide) = (widths.iter().take(*chosen).sum::<f32>(), widths.get(*chosen).copied().unwrap_or_default());
-    let from = outer.left() + super::lively::toward(ui.ctx(), theme, base.with("from"), from, 0.22);
-    let lit = Rect::from_min_size(Pos2::new(from, outer.top()), Vec2::new(super::lively::toward(ui.ctx(), theme, base.with("wide"), wide, 0.22), height));
+    let (at, wide) = (places.get(*chosen).copied().unwrap_or_default(), widths.get(*chosen).copied().unwrap_or_default());
+    let glides = |what: &str, to: f32| super::lively::toward(ui.ctx(), theme, base.with(what), to, 0.22);
+    let lit = Rect::from_min_size(outer.min + Vec2::new(glides("from", at.1), glides("down", at.0 as f32 * step)), Vec2::new(glides("wide", wide), height));
     let mut changed = false;
-    let mut x = outer.left();
-    let last = choices.len().saturating_sub(1);
     let hovered = painter.add(egui::Shape::Noop);
     super::lively::glow(&painter, lit, egui::CornerRadius::same(radius), theme.accent(), 8.0, 0.30);
     painter.rect_filled(lit, egui::CornerRadius::same(radius), theme.accent());
     for (k, v) in choices.iter().enumerate() {
-        let rect = Rect::from_min_size(Pos2::new(x, outer.top()), Vec2::new(widths[k], height));
-        x += widths[k];
+        let (row, x) = places[k];
+        let rect = Rect::from_min_size(outer.min + Vec2::new(x, row as f32 * step), Vec2::new(widths[k], height));
         let resp = ui.interact(rect, base.with(k), Sense::click());
         let resp = resp.hint_dyn(v.hint);
         let on = *chosen == k;
-        // The first segment rounds its left end, the last its right; any between are square.
-        let left = if k == 0 { radius } else { 0 };
-        let right = if k == last { radius } else { 0 };
+        // The first segment of a row rounds its left end, the last its right; any between are square.
+        let left = if x == 0.0 { radius } else { 0 };
+        let right = if places.get(k + 1).is_none_or(|next| next.0 != row) { radius } else { 0 };
         let corners = egui::CornerRadius { nw: left, sw: left, ne: right, se: right };
         if !on && resp.hovered() {
             painter.set(hovered, egui::Shape::rect_filled(rect, corners, theme.hover_over(theme.bg_secondary())));
@@ -154,7 +178,9 @@ pub fn show_choices(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, ch
             changed = true;
         }
     }
-    painter.rect_stroke(outer, egui::CornerRadius::same(radius), Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside);
+    for r in 0..rows {
+        painter.rect_stroke(row_rect(r), egui::CornerRadius::same(radius), Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside);
+    }
     changed
 }
 
@@ -216,6 +242,15 @@ fn paint_icon(painter: &egui::Painter, picture: Picture, rect: Rect, ink: Color3
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// As many to a row as there is room for, and one that is wider than the room stands alone.
+    #[test]
+    fn the_segments_go_on_another_row_when_one_is_full() {
+        assert_eq!(in_rows(&[50.0, 60.0, 70.0], 180.0), [(0, 0.0), (0, 50.0), (0, 110.0)]);
+        assert_eq!(in_rows(&[50.0, 60.0, 70.0], 179.0), [(0, 0.0), (0, 50.0), (1, 0.0)]);
+        assert_eq!(in_rows(&[200.0, 60.0], 100.0), [(0, 0.0), (1, 0.0)]);
+        assert!(in_rows(&[], 100.0).is_empty());
+    }
 
     /// THE TOGGLE WORKS, not only shows (the "shows != works" trap, docs/design/ui-system.md): a
     /// synthetic click on the Table segment, in separate frames as egui needs, turns the cards into
