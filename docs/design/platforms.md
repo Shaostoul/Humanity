@@ -60,7 +60,7 @@ come first).** What the stores ask, with sources: [the finding of 1 January 2027
 | Windows, Mac, Linux (Intel or AMD) | yes, the app | yes |
 | Android phone or tablet | yes, the app | no (A5) |
 | iPhone, iPad | yes, as the web app | no, and no app |
-| Any browser | yes, the web app | no: @@WASM@@ |
+| Any browser | yes, the web app | no: the engine builds for it, but does not start yet |
 | Linux on Arm (Raspberry Pi) | the server and the web app; no app (L3) | no |
 | Steam Deck | not tried; it runs Linux programs for Intel and AMD | not tried; the game reads no game controller yet |
 | VR headset | its browser only | no |
@@ -73,7 +73,12 @@ come first).** What the stores ask, with sources: [the finding of 1 January 2027
 3. **Steam and the Microsoft Store,** with that edition and the one set of pictures.
 4. **The 3D world on Android** (A5). Most people have a phone and no gaming PC. Needs the phone's own kind of packed pictures, lighter
    settings, and the world's files fetched the way the desktop now does it.
-5. **The 3D world in a browser.** Nothing to install, and the only way to an iPhone without Apple's yearly fee. @@WASMNEED@@
+5. **The 3D world in a browser.** Nothing to install, and the only way to an iPhone without Apple's yearly fee. **Tried on 1 January
+   2027:** with two lines added to `Cargo.toml` (naga with `glsl-out`; `wgpu/naga-ir` and `wgpu/fragile-send-sync-non-atomic-wasm` in the
+   `wasm` feature) the engine builds for a browser, 18 MB, 5 MB packed, and loads in a second on this PC.
+   It stops at once, where it first asks for the time: a browser has no clock of the kind we use, in about 200 of our files. Behind that
+   stands only a small scene of boxes (`src/wasm_entry.rs`), not the ship. So what is left: another clock, everything that starts the
+   game, the app's pages drawn there, and the world's files fetched as they are needed, all in the 4 GB a browser gives one page.
 6. **A game controller and the Steam Deck.** Steam can turn its buttons into keys, so it may be playable before we read one.
 7. **The app for Linux on Arm** (L3): our server is already built there, on GitHub's free machines.
 8. **iPhone and iPad as an app** (I1, I2): a build that starts costs nothing, reaching anybody costs 99 dollars a year.
