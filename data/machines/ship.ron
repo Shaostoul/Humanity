@@ -1530,6 +1530,23 @@
             rotation: 90.0,
             zone: "town-centre",
         ),
+        // Bicycle stands where one comes onto the square, by Main Street and by the path at its other end: nobody has to lean one on a bench.
+        (
+            id: "square_bicycles_1",
+            machine: "bicycle_stand",
+            room: "town-square",
+            offset: (60.0, 0.0, 1.3),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "square_bicycles_2",
+            machine: "bicycle_stand",
+            room: "town-square",
+            offset: (60.0, 0.0, 53.7),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
         // THE MALL'S ARCADE: four benches, each with its back to a planter, two and two facing each other.
         (
             id: "arcade_bench_1",
