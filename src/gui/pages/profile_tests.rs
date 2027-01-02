@@ -49,12 +49,19 @@ fn the_page_opens_on_you_as_others_see_you() {
     assert_eq!(everyone, Seen { pronouns: Some("they/them"), ..Default::default() }, "a place kept for friends, and an address the server refuses");
     assert_eq!(seen(&state, true).location, Some("Silverdale"), "a friend sees the place");
     let input = || egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0))), ..Default::default() };
-    let _ = ctx.run_pass(input(), |ctx| crate::gui::pages::profile_page::draw(ctx, &theme, &mut state));
-    let shapes = ctx.run_pass(input(), |ctx| crate::gui::pages::profile_page::draw(ctx, &theme, &mut state)).shapes;
+    let mut drawn = || {
+        let _ = ctx.run_pass(input(), |ctx| crate::gui::pages::profile_page::draw(ctx, &theme, &mut state));
+        ctx.run_pass(input(), |ctx| crate::gui::pages::profile_page::draw(ctx, &theme, &mut state)).shapes
+    };
+    // The place stands in the box it is written in, and on the card only for a friend.
+    let places = |shapes: &[egui::epaint::ClippedShape]| crate::gui::screen_surface::find_text_in_shapes(shapes, "Silverdale").map_or(0, |f| f.matches);
+    let shapes = drawn();
+    assert_eq!(places(&shapes), 1, "opened on what everyone sees");
     let at = |words: &str| crate::gui::screen_surface::find_text_in_shapes(&shapes, words);
     assert!(at("Ada of the test").is_some(), "the name");
     assert!(at(t("profile.seen_by_everyone")).is_some() && at(t("profile.height")).is_none(), "the card, and no measurement");
-    assert!(at("Silverdale").is_none(), "opened on what everyone sees");
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("profile_seen_by"), 1_usize));
+    assert_eq!(places(&drawn()), 2, "the card as a friend sees it");
 }
 
 /// EVERY BOX ON THE YOU, BODY AND NOTES SECTIONS KEEPS WHAT IS TYPED

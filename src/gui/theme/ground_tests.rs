@@ -102,8 +102,9 @@ fn the_app_opens_on_the_galaxy_the_website_has() {
     assert_eq!(web.and_then(|s| s.parse().ok()), Some(theme.ground.strength), "as strong as on the website");
     let same = |p: &str| std::fs::read(Path::new(env!("HUMANITY_REPO_ROOT")).join(p)).unwrap();
     assert!(same("data/gui/backgrounds/galaxy.jpg") == same("web/shared/bg/galaxy-core-2560.jpg"), "the same picture");
-    let ctx = egui::Context::default();
-    let _ = frame(&ctx, theme);
+    let ctx = crate::gui::headless::context();
+    crate::gui::install_fonts(&ctx);
+    frame(&ctx, theme);
     assert!(matches!(read(&ctx, &theme.ground.file, 1.0), Read::There(_)), "its file is read");
     assert!(!hard_to_read(&ctx, theme), "its words are easy to read");
 }
