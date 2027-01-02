@@ -675,6 +675,8 @@ live servers, which have no node; `scripts/sync-web-root.sh` puts them in place 
 from the commit it lays out, and makes them itself on a server that has node. The test servers
 (`scripts/phone-web.js`, `scripts/preview-server.js`) make the one that is asked for. A server with
 neither serves no lists, and its pages read the whole one, as all did before.
+None of this may hold up a deploy: each of its steps may fail, and a copy that broke off is not used
+(`scripts/tests/page-words-deploy.test.js`).
 
 `scripts/web-speed.js` measures what a slow phone waits, on two copies of the website in turn
 (`--against <folder>`); `gh workflow run pictures.yml --ref <branch> -f web="front donate" -f speed=true`

@@ -30,12 +30,15 @@ function server(run) {
       echo old > site/shared/words/en/old.js; echo new > lists/en/donate.js`);
     /** The lists as the deploy brings them, made from \`commit\`. */
     const bring = (commit) => bash(`printf '%s' "${commit}" > lists/commit && tar -czf repo/target/page-words.tar.gz -C lists .`);
-    /** The lines themselves; \`node\` is whether this server has one. */
-    const sync = (node) => bash(`set -euo pipefail; SRC=repo; DST=site
+    /** What is left on the server of a copy that broke off after six tenths, the name of the commit still readable in it. */
+    const breakOff = (commit) => bash(`printf '%s' "${commit}" > lists/commit; head -c 200000 /dev/urandom > lists/en/large.js
+      tar -czf whole.tar.gz -C lists ./commit ./en && head -c $(($(wc -c < whole.tar.gz) * 6 / 10)) whole.tar.gz > repo/target/page-words.tar.gz`);
+    /** The lines themselves; `node` is whether this server has one, `first` what is said before them. */
+    const sync = (node, first = '') => bash(`set -euo pipefail; unset MSYS_NO_PATHCONV; SRC="$PWD/repo"; DST=site; ${first}
       command() { ${node ? 'return 0' : 'return 1'}; }
       node() { mkdir -p "$3/en"; echo made > "$3/en/own.js"; }
       ${LINES[0]}`);
-    run({ bash, bring, sync, has: () => bash('cd site/shared && find . -type f | sort | tr "\\n" " "'), head: bash('git -C repo rev-parse HEAD') });
+    run({ bash, bring, breakOff, sync, has: () => bash('cd site/shared && find . -type f | sort | tr "\\n" " "'), head: bash('git -C repo rev-parse HEAD') });
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
@@ -54,6 +57,30 @@ test('the lists of another commit are never used: without node there are none, w
   });
 });
 
+// Seen red 2027-01-02 on the lines before it: "tar: Unexpected EOF in archive", and the script
+// ended there with 2, the chat already new and the pages still old.
+test('half an archive of the right commit: the layout goes on to its end, and nothing of the half is served', () => {
+  server(({ breakOff, sync, has, head }) => {
+    breakOff(head);
+    assert.match(sync(false), /every page reads the whole list/);
+    assert.strictEqual(has(), '');
+    breakOff(head);
+    sync(true);
+    assert.strictEqual(has(), './words/en/own.js', 'with node it makes its own, without a leftover of the half');
+  });
+});
+
+// On somebody's own server the checkout can belong to the relay's user while the layout runs as root; git then refuses to answer.
+// Seen red 2027-01-02 on the lines before it: no list at all where './words/en/donate.js' belongs.
+test('a checkout that belongs to another user: its lists are used all the same', () => {
+  server(({ bring, sync, has, head }) => {
+    bring(head);
+    sync(false, 'export GIT_TEST_ASSUME_DIFFERENT_OWNER=1');
+    assert.strictEqual(has(), './words/en/donate.js');
+  });
+  assert.match(LINES[0], /--no-same-owner --no-same-permissions/, "unpacked as root, the files don't belong to a number of GitHub's machine");
+});
+
 test('the clean-up of build leftovers, which the deploy runs in between, leaves the lists lying', () => {
   server(({ bash, bring, head }) => {
     bring(head);
@@ -61,6 +88,20 @@ test('the clean-up of build leftovers, which the deploy runs in between, leaves 
     bash('mkdir -p repo/target/debug && echo x > repo/target/debug/leftover && bash clear.sh "$PWD/repo"');
     assert.strictEqual(bash('ls repo/target'), 'page-words.tar.gz');
   });
+});
+
+/** The steps of deploy.yml that have to do with the lists, each from its dash to the next step. */
+const steps = () => read('.github/workflows/deploy.yml').split(/\n(?= {6}- )/).filter((s) => /page-words/.test(s.replace(/^\s*#.*$/gm, ''))).map((s) => s.replace(/\n\n[\s\S]*$/, ''));
+
+// Seen red 2027-01-02: none of the four had continue-on-error, so one failed upload would have updated no server at all.
+test('no step for the lists can hold up a deploy: each may fail, none may hang, and the next one asks whether it went well', () => {
+  const all = steps();
+  assert.strictEqual(all.length, 4, 'made, uploaded, fetched, copied');
+  for (const s of all) { assert.match(s, /\n {8}continue-on-error: true\n/, s); assert.match(s, /\n {8}timeout-minutes: 5\n/, s); }
+  for (const [first, next] of [[all[0], all[1]], [all[2], all[3]]]) {
+    assert.match(first, /\n {8}id: words\n/);
+    assert.match(next, /\n {8}if: steps\.words\.outcome == 'success'\n/);
+  }
 });
 
 test('the deploy makes the lists from its own commit and copies them before the server is updated', () => {
