@@ -137,7 +137,6 @@
     "top_bar_menu_hint": "Satu baris: Kembali, Maju, tombol Menu, dan posisi Anda. Inilah yang tampil di ponsel.",
     "top_bar_rows": "Dua baris",
     "top_bar_rows_hint": "Semua bagian berjajar di atas, dan halaman-halaman dari bagian yang sedang dibuka ada di bawahnya. Memerlukan layar lebar.",
-    "wallet": "Dompet",
     "notes": "Catatan",
     "calendar": "Kalender",
     "button_style_both": "Tombol bilah atas: ikon dan teks",
@@ -197,7 +196,6 @@
     "profile_hint": "Anda: tubuh dan ukurannya, identitas, minat dan keterampilan, serta apa yang bisa dilihat orang lain.",
     "tasks_hint": "Tugas Anda sendiri di papan: akan dikerjakan, sedang dikerjakan, selesai.",
     "maps_hint": "Semua peta di satu tempat, dari tata surya sampai ke permukaan tanah.",
-    "wallet_hint": "Dompet Anda: saldo, alamat, dan pengiriman.",
     "market_hint": "Membeli, menjual, atau memberikan barang nyata: lihat apa yang ditawarkan orang, dan kirim pesan ke penjualnya.",
     "notes_hint": "Catatan, ditulis dan disimpan di sini.",
     "calendar_hint": "Satu bulan sekilas pandang, dengan acara Anda.",
@@ -1742,8 +1740,7 @@
       "graphics": "Grafis",
       "media": "Media",
       "safety": "Keselamatan",
-      "updates": "Pembaruan",
-      "wallet": "Dompet"
+      "updates": "Pembaruan"
     },
     "web": {
       "account": {
@@ -3802,11 +3799,7 @@
       "one": "{{n}} perjalanan lagi sebelum servis berikutnya",
       "other": "{{n}} perjalanan lagi sebelum servis berikutnya"
     },
-    "eli5_expert": "Cermin dari halaman Rumah Anda di aplikasi desktop, hanya untuk dibaca: widget dari data/gui/your_home.ron yang tidak memerlukan dunia yang berjalan, diisi dari data/game_example.json, yang ditulis scripts/gen-game-example.js dari rumah tangga awal bawaan, penyimpanannya, sabuk asteroid, dan kendaraannya. Tidak ada yang disimpan.",
-    "eli5_simple": "Contoh halaman Rumah Anda dari game, diisi dari file game itu sendiri. Game-nya sendiri berjalan di aplikasi desktop.",
     "empty": "Rumah Anda tampil di sini setelah dunia dimuat di komputer ini. Ini perlu beberapa saat setelah aplikasi dibuka.",
-    "example_lead": "Ini halaman Rumah Anda di aplikasi desktop, seperti yang ditemui karakter baru dengan awal {{start}}: siapa yang tinggal di sana, apa yang ada di setiap ruang, dan barang yang disimpan rumah itu. Di aplikasi desktop, ini rumah Anda sendiri, langsung, dengan grafik setiap bagian dan pengatur mesinnya. Game berjalan di sana, bukan di browser.",
-    "example_title": "Contoh Rumah Anda",
     "flow_middle": "Rumah Anda",
     "from_air": "{{running}} dari {{n}} berjalan, {{lpm}} L air per menit diembunkan dari udara dan kembali ke tangki",
     "from_air_none": "{{running}} dari {{n}} berjalan, saat ini tidak ada air yang mengembun dari udara",
@@ -3846,7 +3839,6 @@
     "keep_mining_stop": "Berhenti",
     "keep_mining_stop_hint": "Mematikan Terus menambang. Perjalanan yang sedang berlangsung tetap membawa pulang bijihnya.",
     "lasts": "Cukup untuk",
-    "lead": "Semua tentang rumah Anda di dalam game pada satu halaman: tanaman, hewan, air, listrik, udara, apa yang sedang dikerjakan mesin dan [[drone]], dan di bagian Barang Anda apa yang disimpan rumah: ruang dan wadahnya, kebun, penambangan, dan kendaraan Anda. Dasbor mengatur apa yang dibuat mesin serta menyalakan dan mematikannya; pekerjaan yang memerlukan tangan didaftar untuk dikerjakan karakter Anda di dunia.",
     "line_drawn": "Dari kapal",
     "line_making": "Dihasilkan",
     "line_returned": "Kembali ke kapal",
@@ -5667,7 +5659,6 @@
     "roadmap": "Rencana ke depan, HumanityOS",
     "rules": "Aturan, HumanityOS",
     "settings": "Pengaturan, HumanityOS",
-    "wallet_guide": "Panduan dompet, HumanityOS",
     "watch": "Tonton, HumanityOS",
     "websites": "Situs web, HumanityOS",
     "widgets": "Playground widget, HumanityOS",
@@ -6382,7 +6373,6 @@
       "top_bar_menu_hint": "61f196",
       "top_bar_rows": "ceac4c",
       "top_bar_rows_hint": "3f6d0b",
-      "wallet": "8248cd",
       "notes": "f01b65",
       "calendar": "5265a1",
       "button_style_both": "1911c3",
@@ -6442,7 +6432,6 @@
       "profile_hint": "442935",
       "tasks_hint": "d84e53",
       "maps_hint": "47d228",
-      "wallet_hint": "14653a",
       "market_hint": "9988bc",
       "notes_hint": "9d64c3",
       "calendar_hint": "0b7d47",
@@ -7987,8 +7976,7 @@
         "graphics": "2b9f1e",
         "media": "0fca72",
         "safety": "4d1797",
-        "updates": "3075ed",
-        "wallet": "8248cd"
+        "updates": "3075ed"
       },
       "web": {
         "account": {
@@ -11912,7 +11900,6 @@
       "roadmap": "fc2c44",
       "rules": "38dfc9",
       "settings": "a15f64",
-      "wallet_guide": "81e102",
       "watch": "fa080e",
       "websites": "4aea8a",
       "widgets": "8269e0",

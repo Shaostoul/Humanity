@@ -166,6 +166,8 @@ const BIG = "humanity-engine";
 const PASS_FILE = path.join(ROOT, "target", "lib-tests", "last-full-pass.json");
 const FLAKY_LEDGER = path.join(ROOT, "data", "coordination", "flaky-tests.jsonl");
 const GPU_SKIPPED_FILE = path.join(ROOT, "target", "lib-tests", "gpu-skipped.txt");
+// The tests that found no graphics card they can use, each with its reason (crates/humanity-core/src/test_gpu.rs left_out).
+const GPU_LEFT_OUT_FILE = path.join(ROOT, "target", "lib-tests", "gpu-left-out.txt");
 // Which test holds the GPU turn (src/renderer/test_gpu.rs writes it; point 6).
 const GPU_TURN_FILE = path.join(ROOT, "target", "lib-tests", "gpu-turn.txt");
 // The folder holding dxcompiler.dll and dxil.dll for the GPU tests (HUMANITY_DXC_DIR), or null.
@@ -385,6 +387,7 @@ function programEnv(dir) {
   delete env.HUMANITY_TEST_GPU_BUSY;
   delete env.HUMANITY_TEST_GPU_SKIPPED;
   env.HUMANITY_TEST_GPU_TURN = GPU_TURN_FILE;
+  env.HUMANITY_TEST_GPU_LEFT_OUT = GPU_LEFT_OUT_FILE;
   // A test that boots the whole game builds its state on the test's own thread, which Rust gives 2 MB; the app's first thread has 8
   // (build.rs, BUG-806). The same here, or such a test ends the whole program and no test after it runs (BUG-844, 2026-12-28).
   if (!env.RUST_MIN_STACK) env.RUST_MIN_STACK = "8388608";
@@ -633,12 +636,24 @@ function gpuTurnReport(res) {
 }
 
 /** The tests that stood down for the GPU game in this run (point 4), each once, by name. */
-function gpuSkipped() {
+const gpuSkipped = () => linesOf(GPU_SKIPPED_FILE);
+
+/** A file's lines, each once, in order of the alphabet; none when there is no such file. */
+function linesOf(file) {
   try {
-    return [...new Set(fs.readFileSync(GPU_SKIPPED_FILE, "utf8").split(/\r?\n/).map((s) => s.trim()).filter(Boolean))].sort();
+    return [...new Set(fs.readFileSync(file, "utf8").split(/\r?\n/).map((s) => s.trim()).filter(Boolean))].sort();
   } catch {
     return [];
   }
+}
+
+/** Say which tests found no graphics card they can use: libtest counts them as passed. (Where HUMANITY_TEST_GPU_REQUIRED is set,
+ *  as on GitHub, they fail instead.) */
+function leftOutBanner() {
+  const why = new Map();
+  for (const [name, reason] of linesOf(GPU_LEFT_OUT_FILE).map((l) => l.split("\t"))) why.set(reason, [...(why.get(reason) || []), name]);
+  for (const [reason, names] of why)
+    banner([`LEFT OUT: ${names.length} test(s) that need a graphics card tested nothing (${reason}); libtest counts them as passed:`, ...names.map((n) => `  ${n}`)]);
 }
 
 /** The "test result:" summary line of a run, or null. */
@@ -807,11 +822,13 @@ function nothingRan(runs, args) {
 async function main() {
   // What the build and the tests write goes into one folder outside the system's temp folder, deleted at the end.
   require("./lib/scratch.js").strict("lib-tests");
+  require("./lib/measuring.js").wait("lib-tests");
   const programs = buildTestPrograms();
   for (const p of programs) BUILT_STAMPS.set(p.exe, exeStamp(p.exe));
   try {
     fs.mkdirSync(path.dirname(GPU_SKIPPED_FILE), { recursive: true });
     fs.writeFileSync(GPU_SKIPPED_FILE, "");
+    fs.writeFileSync(GPU_LEFT_OUT_FILE, "");
     fs.rmSync(GPU_TURN_FILE, { force: true });
   } catch (e) {
     console.error(`lib-tests: could not clear ${GPU_SKIPPED_FILE} (${e.message})`);
@@ -840,6 +857,7 @@ async function main() {
     }
     const skipped = gpuSkipped();
     gpuBanner(skipped);
+    leftOutBanner();
     recordPass(resultLine(runs), secs, partialPass ? partialPass.flaky || [] : [], skipped);
     process.exit(0);
   }
@@ -931,6 +949,7 @@ async function main() {
   }
   if (real.length || noProof.length || changed.length) {
     gpuBanner(gpuSkipped());
+    leftOutBanner();
     if (real.length) {
       console.log(`REAL FAILURE: ${real.length} test(s) failed and failed again alone:`);
       for (const n of real) console.log(`  ${n}`);
@@ -943,6 +962,7 @@ async function main() {
   }
   const skipped = gpuSkipped();
   gpuBanner(skipped);
+  leftOutBanner();
   recordPass(resultLine(runs, `; ${flaky.length} flaky, passed alone`), secs, flaky.map((f) => f.name), skipped);
   process.exit(0);
 }

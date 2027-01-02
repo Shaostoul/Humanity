@@ -189,7 +189,7 @@ Two of each, turning opposite ways across the ship's waist: 8 rings, 64,004 home
 
 ## The open middle, and a colony ship inside ours
 
-Worked out 2026-12-31, not decided. The operator, 2026-12-29, about the spokes: "They're between the two rings going to the center. No ships could fly through that with the nested colony
+Worked out 2026-12-31. **Decided 2027-01-01: the spine goes** (master plan 1.32). The operator, 2026-12-29, about the spokes: "They're between the two rings going to the center. No ships could fly through that with the nested colony
 spaceships". `node middle.js` has the sums, and `node middle.js <folder>` draws them to scale.
 
 Our middle is open out to 2,256 m from the axis, and 5,420 m long. The ships of the even nest, each flying by itself, fit in like this:
@@ -208,6 +208,31 @@ Our middle is open out to 2,256 m from the axis, and 5,420 m long. The ships of 
 - **Right through the ship** goes only without the disc, which closes the stern. It lets go and moves off first, since it can fly alone. At 5 m a second a 48-block ship is through in 32 minutes.
 - **What it costs: the still way along the ship.** Without a spine the three still rings are not joined. People and goods for the bow ring ride through the stern ring.
 - **Not worked out:** what holds the mast, its mirror and the two ends of the jump field; how steady a ship keeps itself beside a ring that passes at 147 m a second, 495 m away; who has the right of way.
+
+## A ship that is the spine while it is there
+
+Thought through on 2027-01-01, not decided. The operator, when the spine went: "Or we design a ship that's specifically designed to function as a spine. A role only the spine could fulfill? I don't know." `node spine-ship.js`
+has the sums, and `node spine-ship.js <folder>` draws it. The question: what can only something do that is long, straight, still and in the exact middle?
+
+| Job | What the numbers say | |
+|---|---|---|
+| **An engine ship** that pushes the whole mothership for a journey | It can be built: 1 km a second in a year takes 31 MN, 780 GW and 20 million t thrown out behind. But it pushes best from behind the disc, where its jets meet no home, and need be neither long nor in the middle. Between the stars we jump, and a jump pushes nothing. | a good tug, no spine |
+| **A launching track** for craft and cargo | 565 m a second (1,260 mph) at the bow after 19 seconds at 3 g. That saves a craft 17% of its weight in fuel. A craft of 500 t that comes off it strikes like 19 t of TNT, with homes on every side. | not among homes |
+| **A yard without weight** for the next colony ship | The disc's yard already builds rings at its rim. Inside, a ship of 48 blocks would shade three homes of four for 14 months. | no |
+| **A long telescope** | How fine it sees goes by how wide it is, not how long. Mirrors on the big leaves' ends stand 31 km apart, 5.7 times our middle's length, and they stand in the dark. | no |
+| **The ship's Sun** | Only a thing in the exact middle is as far from every home as from every other, and straight above all of them. Nowhere else can one thing shine over 32,000 homes alike. | **yes, this one, for the eye** |
+
+**Recommended: a ship that is our Sun.** It lies in the middle with its stern on the disc, 5.4 km long and 300 m across, and its skin of woven glass film shines. The lamps are in the disc, whose blades shed their heat.
+Overhead it looks 7.4 degrees wide, fifteen full moons side by side. It weighs about 8,600 t, a two-thousandth of the spine: film 500, booms and hoops 1,500, a way for people along it 5,100, engines and crew 1,500.
+
+- **The homes don't need it for their light.** That comes from lamps under the glass roof, decided on 2026-12-23, and takes 27 of a ring's 34 reactors. From the middle the light has to come through the roof, which keeps 28% of it: 38 reactors, four more than there are.
+  A tenth of the day from the middle fits. It takes one reactor a ring more, and the tube then looks as bright as a sunlit cloud. (*Corrected the same day:* the first version had all the light come from it, and forgot the roof.)
+- **For the people aboard:** the day gets a place it seems to come from. In the evening the light goes red and runs out toward the bow, and at night its skin can show stars, northern lights or fireworks, the same for every home.
+- **Is the middle open when it is away? Yes, all of it.** Nothing stays behind but a coupling on the disc. It flies out at the bow in 18 minutes and waits beside the ship, for 48 t of fuel out and back. Big guests come in by night, when it is dark anyway; one that stays into the day shades the homes it stands over, and they live by lamps. Smaller craft need not ask: round it 2,100 m are clear.
+- **It should not carry the jump field's far end.** A jump would then need it home and every guest out, and if it were lost, 32,000 homes could not jump. That end goes into the bow's still ring (master plan 1.32). Nor does an engine ship belong to it: a jump pushes nothing, so it needs no push.
+- **Is it real?** Film that leads light along a tube exists, in small. This length doesn't. It is stiff enough: held at one end it sways once in 203 seconds, and the rings turn once in 97. *Judgement:* every weight in it.
+- **The smallest first step** is the shining tube alone, without engines: today the game's daylight comes from nowhere anybody can see. The same tube could also roll back into the disc and never be a ship; that is cheaper.
+- **No glass ball on its front end.** The first version had one, for weddings and pictures. The operator, the same day: "We could just have other areas. I'm not sold on the glass observatory." (Master plan 1.32.)
 
 ## Spiral roads
 

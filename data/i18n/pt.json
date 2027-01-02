@@ -138,7 +138,6 @@
     "top_bar_menu_hint": "Uma linha: Voltar, Avançar, o botão Menu e onde você está. É o que o celular mostra.",
     "top_bar_rows": "Duas linhas",
     "top_bar_rows_hint": "Todas as seções no alto e, embaixo, as páginas da seção em que você está. Precisa de uma tela larga.",
-    "wallet": "Carteira",
     "notes": "Notas",
     "calendar": "Calendário",
     "button_style_both": "Botões do cabeçalho: ícone e texto",
@@ -198,7 +197,6 @@
     "profile_hint": "Você: seu corpo e suas medidas, sua identidade, seus interesses e habilidades, e o que os outros podem ver.",
     "tasks_hint": "Suas próprias tarefas em um quadro: a fazer, em andamento, feitas.",
     "maps_hint": "Todos os mapas em um só lugar, do sistema solar até o chão.",
-    "wallet_hint": "Sua carteira: o saldo, o endereço e o envio.",
     "market_hint": "Compre, venda ou doe coisas reais: veja o que as pessoas anunciaram e mande mensagem para quem vende.",
     "notes_hint": "Notas, escritas e guardadas aqui.",
     "calendar_hint": "Um mês inteiro de uma vez, com seus eventos.",
@@ -1743,8 +1741,7 @@
       "graphics": "Gráficos",
       "media": "Mídia",
       "safety": "Segurança",
-      "updates": "Atualizações",
-      "wallet": "Carteira"
+      "updates": "Atualizações"
     },
     "web": {
       "account": {
@@ -3803,11 +3800,7 @@
       "one": "{{n}} viagem antes da próxima revisão",
       "other": "{{n}} viagens antes da próxima revisão"
     },
-    "eli5_expert": "Um espelho só de leitura da página Sua casa do app para computador: os widgets de data/gui/your_home.ron que não precisam de um mundo em andamento, preenchidos com data/game_example.json, que scripts/gen-game-example.js escreve a partir da casa do início padrão, do depósito dela, do cinturão de asteroides e dos veículos. Nada é salvo.",
-    "eli5_simple": "Um exemplo da página Sua casa do jogo, preenchido com os arquivos do próprio jogo. O jogo em si roda no app para computador.",
     "empty": "Sua casa aparece aqui depois que o mundo carrega neste computador. Leva um momento depois que o app abre.",
-    "example_lead": "Esta é a página Sua casa do app para computador como um personagem novo do início {{start}} a encontra: quem mora lá, o que há em cada cômodo e o que a casa guarda. No app para computador é a sua própria casa, ao vivo, com os gráficos de cada parte e os controles das máquinas. O jogo roda lá, não em um navegador.",
-    "example_title": "Um exemplo de Sua casa",
     "flow_middle": "Sua casa",
     "from_air": "{{running}} de {{n}} funcionando, {{lpm}} L por minuto condensados do ar de volta aos tanques",
     "from_air_none": "{{running}} de {{n}} funcionando, nenhuma água sendo condensada do ar agora",
@@ -3847,7 +3840,6 @@
     "keep_mining_stop": "Parar",
     "keep_mining_stop_hint": "Desliga Continuar minerando. A viagem em curso ainda traz o minério para casa.",
     "lasts": "Dura",
-    "lead": "Tudo sobre a sua casa no jogo em uma página: as plantações, os animais, a água, a energia, o ar, o que as máquinas e o [[drone]] estão fazendo e, em Suas coisas, o que a casa guarda: os cômodos e recipientes, a horta, a mineração e os seus veículos. O painel define o que as máquinas fazem e liga e desliga coisas; os trabalhos que precisam de mãos ficam em uma lista para seu personagem fazer no mundo.",
     "line_drawn": "Da nave",
     "line_making": "Produzida",
     "line_returned": "De volta à nave",
@@ -5668,7 +5660,6 @@
     "roadmap": "Roteiro, HumanityOS",
     "rules": "Regras, HumanityOS",
     "settings": "Configurações, HumanityOS",
-    "wallet_guide": "Guia da carteira, HumanityOS",
     "watch": "Assistir, HumanityOS",
     "websites": "Sites, HumanityOS",
     "widgets": "Experimentar widgets, HumanityOS",
@@ -6383,7 +6374,6 @@
       "top_bar_menu_hint": "61f196",
       "top_bar_rows": "ceac4c",
       "top_bar_rows_hint": "3f6d0b",
-      "wallet": "8248cd",
       "notes": "f01b65",
       "calendar": "5265a1",
       "button_style_both": "1911c3",
@@ -6443,7 +6433,6 @@
       "profile_hint": "442935",
       "tasks_hint": "d84e53",
       "maps_hint": "47d228",
-      "wallet_hint": "14653a",
       "market_hint": "9988bc",
       "notes_hint": "9d64c3",
       "calendar_hint": "0b7d47",
@@ -7988,8 +7977,7 @@
         "graphics": "2b9f1e",
         "media": "0fca72",
         "safety": "4d1797",
-        "updates": "3075ed",
-        "wallet": "8248cd"
+        "updates": "3075ed"
       },
       "web": {
         "account": {
@@ -11913,7 +11901,6 @@
       "roadmap": "fc2c44",
       "rules": "38dfc9",
       "settings": "a15f64",
-      "wallet_guide": "81e102",
       "watch": "fa080e",
       "websites": "4aea8a",
       "widgets": "8269e0",

@@ -9,8 +9,8 @@
 //! - BLAKE3 hashing (object_id, block_id)
 //! - Post-quantum signing (ML-DSA-65 / Dilithium3) and KEM (ML-KEM-768 / Kyber768)
 //! - Argon2id-based password KDF
-//! - Ed25519's check of one half of the hybrid release signature (release_signature, release_hold);
-//!   the wallet's Ed25519 key, Ed25519's only other role, is the app's (src/net/identity.rs)
+//! - Ed25519's check of one half of the hybrid release signature (release_signature, release_hold),
+//!   Ed25519's only role
 //! - The immutable signed Object model
 //!
 //! This crate has no storage code. It may use only the core (scripts/crate-layers.json), and its code
@@ -33,8 +33,8 @@ pub mod calendar_remind;
 /// each channel, the ranks, and the one-link rule below Verified. Shared by the relay and the
 /// desktop app; web/shared/chat-access.js is its twin.
 pub mod chat_access;
-/// What the Solana blockchain says about who can change a coin (2026-12-22, docs/design/wallet.md,
-/// "Checking a coin"): which accounts to read, what their bytes say, and which sentence each fact is.
+/// What the Solana blockchain says about who can change a coin (2026-12-22,
+/// docs/design/coin-check.md): which accounts to read, what their bytes say, and which sentence each fact is.
 /// Read by the server; the apps draw its sentences. No network and no verdict.
 pub mod coin_facts;
 pub mod did;
@@ -74,6 +74,9 @@ pub mod market_payloads;
 pub mod moderation;
 pub mod merkle_disclosure;
 pub mod object;
+/// An open question (2027-01-01, docs/design/votes-with-choices.md): a vote with answers of its own and no last day,
+/// who leads it and what is decided. web/shared/pq-object.js writes the same bytes.
+pub mod open_votes;
 /// Organisations (2026-11-14, docs/design/organisations.md): the founding, the signed log of
 /// changes and its fold, the directory and the audit log. web/shared/org-log.js is its twin.
 pub mod org;
@@ -99,11 +102,17 @@ pub mod profile_copy;
 /// and when a "streaming live now" badge shows. Shared by the relay and the desktop app;
 /// web/shared/profile-links.js is its twin.
 pub mod profile_links;
+/// Your earnings: the entries of what somebody earned, sold and paid, and a year's sums (2027-01-01,
+/// docs/design/earnings.md). Kept on their own device only.
+pub mod earnings;
 pub mod puzzle;
 /// Recovery through trusted people (2026-10-21): Shamir pieces of the recovery phrase sealed to
 /// trusted people, the one-time key a new device asks with, and the code that names an ask.
 /// Shared by the relay and the desktop app; web/shared/recovery.js is its twin.
 pub mod recovery;
+/// Recalled products by the number on their label (2027-01-01, docs/design/real-products.md, rung 2): what the
+/// server makes of the US agency's list, and how a device looks a number up in it, at home.
+pub mod recalls;
 /// Checking that the project's release keys made a release (moved from the app's release_update on
 /// 2026-11-02): the desktop updater checks a download by it, and the server checks a signed pair by
 /// it before the website marks that release Signed (docs/design/front-door.md, section 3.1).

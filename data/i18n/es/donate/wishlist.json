@@ -1,0 +1,14 @@
+{
+  "words": {
+    "wishes/translation-checks/name": "Personas que revisen traducciones",
+    "wishes/translation-checks/why": "Hablantes nativos que reciban un pago por leer las palabras en su propio idioma y corregirlas.",
+    "wishes/real-households/name": "Probarlo con hogares reales",
+    "wishes/real-households/why": "Para llevar las herramientas a casas reales y ver qué ayuda y qué no."
+  },
+  "made_from": {
+    "wishes/translation-checks/name": "976140",
+    "wishes/translation-checks/why": "bc545e",
+    "wishes/real-households/name": "3ed8d8",
+    "wishes/real-households/why": "21062a"
+  }
+}

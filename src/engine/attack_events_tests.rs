@@ -554,7 +554,16 @@ fn an_attack_on_a_server_goes_as_one_in_your_own_world() {
     let only = |a: &Vec<[i32; 6]>, b: &Vec<[i32; 6]>| a.iter().filter(|w| !b.contains(w)).copied().collect::<Vec<_>>();
     println!("{} walls and {} pieces on the server, {} and {} in your own world", server.0.len(), server.1.len(), own.0.len(), own.1.len());
     assert!(server.0.len() >= 7 && server.0 == own.0, "walls only the server has: {:?}, only the game: {:?}", only(&server.0, &own.0), only(&own.0, &server.0));
-    assert_eq!(server.1, own.1, "the furniture");
+    // What the ship's rules set out in the open, the goods lift's stands and what is along the streets, a game has from the ship it draws
+    // (engine/crowd_walk.rs). This one draws none, so they stand on the server alone.
+    let (dir, mall) = (humanity_core::storage::data_dir(), point((0.0, 0.0)));
+    let machines = humanity_ship::machines::MachineHome::load_ship(&dir);
+    let open = humanity_systems::ai::ShipGround::of(shipped(), None, std::iter::empty(), Default::default(), 0.0);
+    let open = open.and_in_the_open(&dir, shipped(), machines.as_ref(), std::iter::once(mall));
+    let open = round(&open.round(&[point(way.door)]), mall).1;
+    assert!(open.len() >= 4, "only {open:?} stand in the open there");
+    let placed: Vec<[i32; 3]> = server.1.iter().filter(|t| !open.contains(t)).copied().collect();
+    assert_eq!(placed, own.1, "the furniture");
     assert_eq!((theirs.1, theirs.2), (mine.1, mine.2), "how it ended, and how many fell");
     let steps = |c: &Course| c.0.iter().map(|(s, _)| *s).collect::<Vec<_>>();
     assert_eq!(steps(&theirs), steps(&mine));

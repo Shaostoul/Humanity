@@ -18,7 +18,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
-  <link rel="stylesheet" href="/shared/game-example.css?v=4">
+  <link rel="stylesheet" href="/shared/game-example.css?v=5">
   <!-- .view-toggle, the joined buttons the map's three stops use. -->
   <link rel="stylesheet" href="/shared/list-views.css">
   <link rel="stylesheet" href="/shared/home-map.css?v=2026123101">
@@ -40,28 +40,22 @@
 <script src="/shared/defaults.js"></script>
 <script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
-<script src="/shared/eli5.js"></script>
-<div class="eli5-block">
-  <div class="eli5-simple" data-i18n="your_home.eli5_simple">An example of the game's Home page, filled in from the game's own files. The game itself runs in the desktop app.</div>
-  <div class="eli5-expert" data-i18n="your_home.eli5_expert">A read-only mirror of the desktop's Home page: the widgets of data/gui/your_home.ron that need no running world, filled from data/game_example.json, which scripts/gen-game-example.js writes from the default start's household, its storage, the asteroid belt and its vehicles. Nothing is saved.</div>
-</div>
-
 <main id="game-page">
   <div class="game-title">
     <h1 data-i18n="your_home.title">Your home</h1>
+    <span class="game-badge" data-i18n="game_example.badge">Example</span>
   </div>
 
   <!-- The map of the ship's homes, where a person picks theirs (your-home-map.js). It is live, and it is all
        of this page that is: what follows is the example. -->
   <section id="home-map"></section>
 
-  <!-- The banner: what this example is, the download, and the Stuff page for what you really own. -->
-  <section id="game-banner" class="game-tint tint-green">
-    <div class="game-tint-title"><span data-i18n="your_home.example_title">An example of the Home page</span> <span class="game-badge" data-i18n="game_example.badge">Example</span></div>
-    <p id="game-lead"></p>
-    <div class="game-banner-row">
+  <!-- What follows is an example: a picture of a home, one line, and the app. -->
+  <section id="game-banner">
+    <img src="/data/gui/pictures/world_own.jpg" alt="">
+    <div>
+      <p data-i18n="your_home.example_lead">A new home, and what stands in it. In the desktop app it is yours, and live.</p>
       <a class="game-get" href="/download" data-i18n="game_example.download" data-i18n-tip="game_example.download_hint" data-tip-desc="Opens the download page for the free desktop app, where the game runs.">Get the desktop app</a>
-      <span class="game-stuff"><span data-i18n="game_example.stuff_lead">Listing the things you really own, where they are kept and when they need care, is the Stuff page's job.</span> <a href="/stuff" data-i18n="game_example.stuff_link" data-i18n-tip="game_example.stuff_link_hint" data-tip-desc="Opens Stuff, the page for the things you own in real life: where each one is kept and when it needs care.">Open Stuff</a></span>
     </div>
   </section>
 
@@ -71,13 +65,13 @@
 <script src="/shared/amount.js?v=4"></script>
 <script src="/shared/laws-logic.js"></script>
 <script src="/shared/place.js"></script>
-<script src="/shared/game-example.js?v=10"></script>
-<script src="/pages/your-home-app.js?v=2"></script>
+<script src="/shared/game-example.js?v=11"></script>
+<script src="/pages/your-home-app.js?v=3"></script>
 <!-- The map's signed-in socket, as the chat has it: pq.js signs with the key Chat keeps in this browser
      (pq-relay-auth.js reads it), key-store.js opens a locked one, and puzzle.js answers a busy server. -->
-<script src="/chat/pq.js?v=2026122506"></script>
+<script src="/chat/pq.js?v=2027010160"></script>
 <script src="/shared/key-store.js?v=2027010123"></script>
-<script src="/shared/pq-relay-auth.js?v=2026122410"></script>
+<script src="/shared/pq-relay-auth.js?v=2027010170"></script>
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/puzzle.js?v=2"></script>
 <script src="/shared/relay-session.js?v=2026122401"></script>

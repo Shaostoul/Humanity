@@ -160,7 +160,7 @@ fn needs(k: &Known) -> Vec<Need> {
 }
 
 /// A time gone by in round words: "40 minutes", "2 hours", "3 days".
-fn age_words(secs: u64) -> String {
+pub(super) fn age_words(secs: u64) -> String {
     let minutes = (secs / 60).max(1) as i64;
     let round = match minutes {
         0..60 => minutes,

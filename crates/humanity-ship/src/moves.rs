@@ -53,6 +53,10 @@ pub struct MovingRules {
 pub struct DeliveryRules {
     pub in_view_m: f32,
     pub out_of_view_m: f32,
+    /// The most other players somebody has in view, the nearest (src/relay/crowd/beat.rs).
+    pub most_in_view: usize,
+    /// The most players somebody is told of anew in one beat, the nearest first.
+    pub meets_a_beat: usize,
     /// Seconds between two messages of movement to one person (src/relay/crowd/beat.rs).
     pub batch_every_s: f32,
     /// How long the stretches are that the ship is cut into along its length, each with a beat of its own, metres.
@@ -157,9 +161,15 @@ impl SharedWorldRules {
             return Err(format!("stretch_m ({}) must be at least out_of_view_m ({})", d.stretch_m, d.out_of_view_m));
         }
         // Past a quarter second the game stops walking a person on (net/sync.rs MAX_EXTRAPOLATION_S),
-        // and past a second without a row it starts drawing them afresh (RESYNC_GAP_S).
-        if d.batch_every_s > 0.25 || d.others_every_s > 0.8 {
-            return Err(format!("batch_every_s ({}) must be at most 0.25 and others_every_s ({}) at most 0.8", d.batch_every_s, d.others_every_s));
+        // and it is told of no longer time until the next row than this (SLOWEST_PACE_S).
+        if d.batch_every_s > 0.25 || d.others_every_s > 4.0 {
+            return Err(format!("batch_every_s ({}) must be at most 0.25 and others_every_s ({}) at most 4", d.batch_every_s, d.others_every_s));
+        }
+        if d.most_in_view == 0 {
+            return Err("most_in_view must be 1 or more".into());
+        }
+        if d.meets_a_beat == 0 {
+            return Err("meets_a_beat must be 1 or more".into());
         }
         // What a row can say (humanity_core::move_row): a place comes round every kilometre.
         let most = humanity_core::move_row::MOST_AWAY_M;
@@ -383,7 +393,8 @@ mod tests {
         assert!(SharedWorldRules::parse(&text.replace("out_of_view_m: 300.0", "out_of_view_m: 900.0")).is_err(), "farther than a row can say");
         assert!(SharedWorldRules::parse(&text.replace("nearest: 24, within_m: 80.0", "nearest: 24, within_m: 8.0")).is_err());
         assert!(SharedWorldRules::parse(&text.replace("every_s: 0.133", "every_s: 0.7")).is_err(), "slower than the others");
-        assert!(SharedWorldRules::parse(&text.replace("others_every_s: 0.6", "others_every_s: 1.2")).is_err());
+        assert!(SharedWorldRules::parse(&text.replace("others_every_s: 2.4", "others_every_s: 4.1")).is_err(), "longer than an app believes");
+        assert!(SharedWorldRules::parse(&text.replace("others_every_s: 2.4", "others_every_s: 1.1")).is_err(), "quicker than those nearer");
     }
 
     /// The declarations survive the wire both ways, and anything else reads as walking. Seen red

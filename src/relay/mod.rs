@@ -29,6 +29,7 @@ pub mod ip_limit;
 pub mod flood;
 /// Who may be in the shared world, and the line for the rest (docs/design/flood-defense.md section 15).
 pub mod world_line;
+pub mod visitors;
 /// What this server sends in a month, and how that lasts (docs/design/flood-defense.md section 17).
 pub mod post;
 pub mod queue_watch;
@@ -86,14 +87,12 @@ pub mod governance_revotes;
 pub mod api_v2_liveness;
 pub mod api_v2_objects;
 pub mod api_v2_recovery;
-pub mod api_v2_solana;
-#[cfg(test)]
-mod api_v2_solana_tests;
-/// The Wallet's coin checker (2026-12-22, docs/design/wallet.md, "Checking a coin"): what Solana says
-/// about who can change a coin.
-mod coin_check;
+/// Check a coin (2026-12-22, docs/design/coin-check.md): what Solana says about who can change a coin.
+pub mod coin_check;
 #[cfg(test)]
 mod coin_check_tests;
+/// Recalled products by the numbers on their labels, for the Stuff page (2027-01-01, docs/design/real-products.md).
+pub mod recalls;
 pub mod api_v2_trust;
 pub mod api_v2_zk;
 pub mod storage;
@@ -1178,6 +1177,8 @@ pub async fn run_relay() {
     }
     // How many people there is room for (connections.rs): looked at once before anybody can connect, then every second.
     crate::relay::connections::watch(state.clone());
+    // How many lines there were beside those everybody saw, in a room too busy to read (handlers/room_pace.rs).
+    tokio::spawn(crate::relay::handlers::room_pace::run(state.clone()));
     // The month's traffic (traffic.rs).
     tokio::spawn(crate::relay::traffic::run(state.clone()));
     // Who was here today, for the homes on the ship (handlers/homes_away.rs): the days this server was off first.
@@ -1275,6 +1276,7 @@ pub async fn run_relay() {
         let game_state = state.clone();
         tokio::spawn(async move {
             let mut interval = tokio::time::interval(tokio::time::Duration::from_secs(5));
+            let mut round = 0;
             loop {
                 interval.tick().await;
                 let world = game_state.game_world.read().await;
@@ -1288,7 +1290,8 @@ pub async fn run_relay() {
                         message: format!("__game__:{}", sync_msg),
                     });
                     // And each player's check of the building pieces in their view and of their ranks (shared_build.rs `send_checks`).
-                    crate::relay::handlers::shared_build::send_checks(&game_state).await;
+                    round += 1;
+                    crate::relay::handlers::shared_build::send_checks(&game_state, Some(round)).await;
                 }
             }
         });
@@ -1596,6 +1599,7 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/members/{key}", get(api::get_member_by_key))
         .route("/api/names/{name}", get(handlers::names::api_may_take))
         .route("/api/server-info", get(api::get_server_info))
+        .route("/api/recalls", get(recalls::get_recalls))
         .route("/api/world-line", get(world_line_api::ask_again).post(world_line_api::stand).delete(world_line_api::leave))
         .route("/api/world-line/ask-in", post(world_asks::ask_in))
         .route("/api/ship/homes", get(handlers::home_plots::get_ship_homes))
@@ -1716,9 +1720,8 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/v2/recovery/answer", post(api_v2_recovery::answer))
         .route("/api/v2/recovery/close", post(api_v2_recovery::close))
         .route("/api/v2/recovery/not-me", post(api_v2_recovery::not_me))
-        // === API v2: the Wallet page's questions to Solana, and a signed payment (BUG-636) ===
-        .route("/api/v2/solana/read", post(api_v2_solana::read).layer(axum::extract::DefaultBodyLimit::max(api_v2_solana::LARGEST_QUESTION)))
-        .route("/api/v2/solana/pay", post(api_v2_solana::pay).layer(axum::extract::DefaultBodyLimit::max(api_v2_solana::LARGEST_QUESTION)))
+        // === API v2: Check a coin, asked of Solana (BUG-636) ===
+        .route("/api/v2/coin/check", post(coin_check::answer).layer(axum::extract::DefaultBodyLimit::max(coin_check::LARGEST_QUESTION)))
         // === API v2: Liveness / anti-deepfake schema docs (Phase 6c) ===
         .route("/api/v2/liveness/schema", get(api_v2_liveness::get_liveness_schema))
         // === API v2: zk-STARK selective disclosure (Phase 6b) ===

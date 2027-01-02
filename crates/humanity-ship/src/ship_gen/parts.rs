@@ -10,7 +10,6 @@
 //! grass at the ring's radius, the deck, underside and floor zone outward, then the hull and the
 //! shield; houses, a band's roof, the spokes and the hub inward.
 
-use crate::det_math;
 use crate::ways::{HALL_ROAD, LANE, ROUND_TRAM, TRAM};
 
 use super::sizing::{self, car_length, Figures, RingGrid};
@@ -35,9 +34,6 @@ pub const LEVEL_M: f64 = PATH_DEPTH_M + 0.01;
 /// How deep the underside's ways are drawn on its floor in the side view, metres.
 const WAY_DEPTH_M: f64 = 1.0;
 
-/// The gap between a lift to the axis and the edge wall's lift beside it, metres.
-const LIFTS_APART_M: f64 = 0.5;
-
 /// Collects parts with ids under one prefix.
 struct Parts<'a> {
     out: &'a mut Vec<Part>,
@@ -60,10 +56,9 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
     let wall = fig.hull.as_ref().and_then(|h| h.wall_m).unwrap_or(REFUSED_WALL_M);
     let water = rules.loads.shield_water_m;
     let hub = rules.hub_for(radius_m);
-    // The spine down the axis, which the hubs and bearings stand round (none, and they stand round
-    // the axis itself).
-    let spine = rules.spine_for(order, radius_m);
-    let core = spine.map_or(0.0, |s| s.radius_m);
+    // A band has no middle: its rings are open at both ends and a still ring between them holds them at their rims
+    // (master plan 1.29 and 1.32), so nothing stands on the axis. A drum's end caps turn on a hub there.
+    let on_hubs = order.shape.vaults().is_none();
     let still = order.shield == Shield::StillShell;
     let still_r = hull_r + rules.loads.still_shell_gap_m;
     let mut x = 0.0;
@@ -96,11 +91,7 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
         }
         _ => None,
     };
-    // The mast on the spine's end (master plan 1.26; mast.rs) reaches farther ahead than that. Without a
-    // spine there is nothing for it to stand on, and the plan is refused (sizing.rs).
-    let panes = rules.structure.roof_panes_m;
-    let mast = spine.filter(|_| order.head == Head::Mast).map(|s| (&rules.mast, s));
-    x += front.map_or(0.0, |f| f.depth_m(rules)).max(mast.map_or(0.0, |(m, _)| m.reach_m(panes)));
+    x += front.map_or(0.0, |f| f.depth_m(rules));
 
     for c in 0..order.cars {
         let car = format!("car{c}");
@@ -122,7 +113,7 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
                 order,
                 rules,
                 fig,
-                RingAt { index: ring_index, x0, x1, radius_m, hull_r, wall, core, fore_is_outer, aft_is_outer, front: front.filter(|_| ring_index == 0) },
+                RingAt { index: ring_index, x0, x1, radius_m, hull_r, wall, fore_is_outer, aft_is_outer, front: front.filter(|_| ring_index == 0) },
                 &grid,
             );
             rings.push(RingPlan {
@@ -136,20 +127,20 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
             });
             x = x1;
             if k + 1 < order.rings_per_car {
-                // The still hub between two rings (master plan 3.17.3): its frame, the pair's motors
-                // and data room at its core, the transfer cars and zero-g works round them, and the
-                // docking collars on its rim. The shares of its inside are judgement. Round a spine
-                // it stands as deep from the spine's skin as it does from the axis without one.
                 let hx0 = x + rules.bearing_gap_m;
                 let hx1 = hx0 + hub.length_m;
-                let deep = hub.across_m / 2.0;
-                let hr = core + deep;
-                let id = format!("{car}.hub{k}");
-                parts.add(&id, "hub_frame", "still", Shape::Ring { x0: hx0, x1: hx1, r_in: hr - 2.0, r_out: hr });
-                parts.add(&id, "hub_motors_and_data", "power", Shape::Ring { x0: hx0, x1: hx1, r_in: core, r_out: core + deep * 0.5 });
-                parts.add(&id, "hub_works", "works", Shape::Ring { x0: hx0, x1: hx1, r_in: core + deep * 0.5, r_out: hr - 2.0 });
-                let third = hub.length_m / 3.0;
-                parts.add(&id, "docking_collars", "hangars", Shape::Ring { x0: hx0 + third, x1: hx1 - third, r_in: hr, r_out: hr + 4.0 });
+                if on_hubs {
+                    // The still hub between two rings (master plan 3.17.3): its frame, the pair's motors
+                    // and data room at its core, the transfer cars and zero-g works round them, and the
+                    // docking collars on its rim. The shares of its inside are judgement.
+                    let hr = hub.across_m / 2.0;
+                    let id = format!("{car}.hub{k}");
+                    parts.add(&id, "hub_frame", "still", Shape::Ring { x0: hx0, x1: hx1, r_in: hr - 2.0, r_out: hr });
+                    parts.add(&id, "hub_motors_and_data", "power", Shape::Ring { x0: hx0, x1: hx1, r_in: 0.0, r_out: hr * 0.5 });
+                    parts.add(&id, "hub_works", "works", Shape::Ring { x0: hx0, x1: hx1, r_in: hr * 0.5, r_out: hr - 2.0 });
+                    let third = hub.length_m / 3.0;
+                    parts.add(&id, "docking_collars", "hangars", Shape::Ring { x0: hx0 + third, x1: hx1 - third, r_in: hr, r_out: hr + 4.0 });
+                }
                 x = hx1 + rules.bearing_gap_m;
             }
         }
@@ -159,8 +150,8 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
             // A still shell round the pair, ends included (master plan 3.17.3; colony-module.js).
             let gap = rules.loads.still_shell_gap_m;
             parts.add(&car, "still_shield", "hull", Shape::Ring { x0: car_x0 - gap, x1: car_x1 + gap, r_in: still_r, r_out: still_r + water });
-            parts.add(&car, "still_shield_fore", "hull", Shape::Ring { x0: car_x0 - gap - water, x1: car_x0 - gap, r_in: if c == 0 { 0.0 } else { core }, r_out: still_r + water });
-            parts.add(&car, "still_shield_aft", "hull", Shape::Ring { x0: car_x1 + gap, x1: car_x1 + gap + water, r_in: core, r_out: still_r + water });
+            parts.add(&car, "still_shield_fore", "hull", Shape::Ring { x0: car_x0 - gap - water, x1: car_x0 - gap, r_in: 0.0, r_out: still_r + water });
+            parts.add(&car, "still_shield_aft", "hull", Shape::Ring { x0: car_x1 + gap, x1: car_x1 + gap + water, r_in: 0.0, r_out: still_r + water });
             x += gap + water;
         }
     }
@@ -174,17 +165,6 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
     }
     if discs {
         let face = x + d.gap_m;
-        // The spine, from the first ring's open end to the disc, a plate closing its fore end.
-        if let (Some(s), Some(first)) = (spine, rings.first()) {
-            let inside = s.radius_m - s.wall_m;
-            parts.add("spine", "spine", "still", Shape::Ring { x0: first.x0, x1: face, r_in: inside, r_out: s.radius_m });
-            parts.add("spine", "spine_end", "still", Shape::Ring { x0: first.x0, x1: first.x0 + s.wall_m, r_in: 0.0, r_out: inside });
-        }
-        if let (Some((m, s)), Some(first)) = (mast, rings.first()) {
-            for (role, kind, shape) in m.parts(first.x0, s.radius_m, panes) {
-                parts.add("head", role, kind, shape);
-            }
-        }
         if wet {
             parts.add("stern_disc", "skirt", "hull", Shape::Ring { x0: face - d.skirt_m, x1: face, r_in: collar_r, r_out: collar_r + disc_water });
         }
@@ -212,8 +192,6 @@ struct RingAt {
     radius_m: f64,
     hull_r: f64,
     wall: f64,
-    /// The skin of the spine it turns round, out from the axis (0 without one).
-    core: f64,
     fore_is_outer: bool,
     aft_is_outer: bool,
     /// The train's first ring, its front wall glazed.
@@ -222,14 +200,16 @@ struct RingAt {
 
 /// The parts of one ring.
 fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Figures, at: RingAt, grid: &RingGrid) {
-    let RingAt { index, x0, x1, radius_m: r, hull_r, wall, core, fore_is_outer, aft_is_outer, front } = at;
+    let RingAt { index, x0, x1, radius_m: r, hull_r, wall, fore_is_outer, aft_is_outer, front } = at;
     let st = &rules.stack;
     let s = &rules.structure;
     let water = rules.loads.shield_water_m;
     let on_ring = order.shield == Shield::OnRing;
     let vaults = order.shape.vaults();
-    let underside_top = r + st.deck_m;
-    let underside_floor = underside_top + st.underside_m;
+    // The deck's plate, with the girders that carry it hanging open under it: between them the underside reaches up to it. Were
+    // the deck drawn down to the girders' feet, a flat slab would hide them from everybody in the halls (BUG-958).
+    let plate = r + st.deck_m - st.girders_m;
+    let underside_floor = r + st.deck_m + st.underside_m;
 
     // The hull and the shield it carries (the hull kind covers both).
     p.add(id, "hull", "hull", Shape::Ring { x0, x1, r_in: hull_r, r_out: hull_r + wall });
@@ -238,11 +218,11 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
     }
 
     // The stack under the grass (home-grid.md section 7).
-    p.add(id, "deck", "structure", Shape::Ring { x0, x1, r_in: r, r_out: underside_top });
+    p.add(id, "deck", "structure", Shape::Ring { x0, x1, r_in: r, r_out: plate });
     // The underside: a hangar under each pair of facing homes, and the strips between the hangars
     // under the homes' backs, where their lifts and pods stand (master plan 1.12).
-    p.add(id, "hangars", "hangars", Shape::Underside { ring: index, hangar_m: st.hangar_m, hangars: true, r_in: underside_top, r_out: underside_floor });
-    p.add(id, "underside", "works", Shape::Underside { ring: index, hangar_m: st.hangar_m, hangars: false, r_in: underside_top, r_out: underside_floor });
+    p.add(id, "hangars", "hangars", Shape::Underside { ring: index, hangar_m: st.hangar_m, hangars: true, r_in: plate, r_out: underside_floor });
+    p.add(id, "underside", "works", Shape::Underside { ring: index, hangar_m: st.hangar_m, hangars: false, r_in: plate, r_out: underside_floor });
     p.add(id, "floor_zone", "life_support", Shape::Ring { x0, x1, r_in: underside_floor, r_out: hull_r });
 
     // The floor: cells, paths, cores (home-grid.md sections 4 and 8).
@@ -263,9 +243,9 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
     let lines = grid.tram_lines(rules);
     if lines > 0 {
         if let Some((_, tram)) = rules.ways.laid(TRAM) {
-            p.add(id, "tram_lines", "ways", Shape::BarsAround { x0, x1, r_in: underside_top, r_out: r + rules.ways.ring.hung_m, count: lines, width_m: tram.wide_m() });
+            p.add(id, "tram_lines", "ways", Shape::BarsAround { x0, x1, r_in: plate, r_out: r + rules.ways.ring.hung_m, count: lines, width_m: tram.wide_m() });
         }
-        underside_ways(p, id, rules, grid, (x0, x1), (underside_top, underside_floor));
+        underside_ways(p, id, rules, grid, (x0, x1), (plate, underside_floor));
     }
 
     // The support structure (ship-generator.md 4.2): hoop ribs under every round path, stringers
@@ -275,7 +255,7 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
         pitch_m: grid.pair_pitch_m,
         count: grid.pairs + 1,
         width_m: s.rib_width_m,
-        r_in: underside_top,
+        r_in: plate,
         r_out: hull_r,
     });
     p.add(id, "stringers", "structure", Shape::BarsAround { x0, x1, r_in: hull_r - s.stringer_depth_m, r_out: hull_r, count: grid.blocks, width_m: s.stringer_width_m });
@@ -283,7 +263,7 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
     // The ends: a drum's caps, or a band's edge walls and roof.
     let rim = 2.0 * PI * r;
     let spokes = (rim / s.spoke_every_m).ceil().max(3.0) as u64;
-    let bearing = core + rules.bearing_radius_m;
+    let bearing = rules.bearing_radius_m;
     // As many lifts as the rim asks for, but no more than pass through the cap side by side just
     // outside the bearing, a lift's width apart (2026-12-18, rung 1's openings, shell.rs): the
     // million-home ring's rim asks for 124 a cap, whose 6 m openings would need 1,488 m round a
@@ -297,7 +277,7 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
                 ("aft", aft_is_outer, x1 - wall, x1, -1.0),
             ] {
                 let eid = format!("{id}.{end}");
-                p.add(&eid, "end_cap", "hull", Shape::Ring { x0: cx0, x1: cx1, r_in: core, r_out: hull_r + wall });
+                p.add(&eid, "end_cap", "hull", Shape::Ring { x0: cx0, x1: cx1, r_in: 0.0, r_out: hull_r + wall });
                 // The cap's shield stands just inside it (its water reaches the bearing).
                 let (sx0, sx1) = if inward > 0.0 { (cx1, cx1 + water) } else { (cx0 - water, cx0) };
                 if on_ring {
@@ -434,31 +414,6 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
             if let Some(f) = front {
                 front_parts(p, &format!("{id}.fore"), rules, grid, (x0, r, wall_top, gutter), layout, f);
             }
-            // The band joins its hub at its inner end: spokes and spoke lifts from the edge wall's
-            // top to the bearing (judgement: master plan 3.21 leaves how the band meets its hub open).
-            let inner_fore = !fore_is_outer;
-            let (end, bx0, bx1) = if inner_fore { ("fore", x0, x0 + s.spoke_width_m) } else { ("aft", x1 - s.spoke_width_m, x1) };
-            let eid = format!("{id}.{end}");
-            p.add(&eid, "spokes", "structure", Shape::BarsAround { x0: bx0, x1: bx1, r_in: bearing, r_out: wall_top, count: spokes, width_m: s.spoke_width_m });
-            p.add(&eid, "spoke_lifts", "ways", Shape::BarsAround { x0: bx0, x1: bx1, r_in: bearing, r_out: wall_top, count: spoke_lifts, width_m: s.spoke_lift_width_m });
-            p.add(&eid, "bearing", "structure", Shape::Ring { x0: bx0, x1: bx1, r_in: bearing - 2.0, r_out: bearing + 2.0 });
-            if lines > 0 {
-                // A lift up the wall's inside from the underside to the foot of each lift to the axis,
-                // beside it (home-grid.md 12.7), in the end street.
-                let lift = s.edge_lift_m;
-                let at = if inner_fore { x0 + wall + lift / 2.0 } else { x1 - wall - lift / 2.0 };
-                let beside = (s.spoke_lift_width_m + lift) / 2.0 + LIFTS_APART_M;
-                p.add(&eid, "edge_wall_lifts", "ways", Shape::Posts {
-                    x0: at,
-                    pitch_m: lift,
-                    count_along: 1,
-                    count_around: spoke_lifts,
-                    phase: beside / wall_top,
-                    width_m: lift,
-                    r_in: wall_top,
-                    r_out: underside_floor,
-                });
-            }
         }
     }
 }
@@ -468,10 +423,10 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
 /// the middle hall's fore edge, under the town's street; a road along an edge of every hall (its
 /// aft one, and the last hall's fore one, whose aft edge is the ring's end); and a lane under every
 /// cross path without a tram, half of them running aft and half fore. All on the underside's
-/// floor, `(top, floor)` being the radii of the deck's underside and that floor. A ring whose
+/// floor, `(plate, floor)` being the radii of the deck's plate and that floor. A ring whose
 /// halls meet, or that has none, has no strips between them to wall off, so none of it but the
 /// lanes.
-fn underside_ways(p: &mut Parts, id: &str, rules: &GenRules, grid: &RingGrid, (x0, x1): (f64, f64), (top, floor): (f64, f64)) {
+fn underside_ways(p: &mut Parts, id: &str, rules: &GenRules, grid: &RingGrid, (x0, x1): (f64, f64), (plate, floor): (f64, f64)) {
     let w = &rules.ways;
     let wide = |id: &str| w.laid_on(id, grid.radius_m).map(|(_, k)| k.wide_m());
     let fire_wall_m = w.ring.fire_wall_m;
@@ -479,8 +434,8 @@ fn underside_ways(p: &mut Parts, id: &str, rules: &GenRules, grid: &RingGrid, (x
     let (halls, strips) = (grid.underside_bands(rules.stack.hangar_m, true), grid.underside_bands(rules.stack.hangar_m, false));
     if let (Some(&strip), Some(&last), true) = (strips.first(), halls.last(), halls.len() == strips.len() + 1) {
         let every_pair = |first_m: f64, width_m: f64, r_in: f64| Shape::RingsAlong { x0: x0 + first_m, pitch_m: grid.pair_pitch_m, count: strips.len() as u64, width_m, r_in, r_out: floor };
-        p.add(&format!("{id}.strips_fore"), "fire_walls", "structure", every_pair(strip.0, fire_wall_m, top));
-        p.add(&format!("{id}.strips_aft"), "fire_walls", "structure", every_pair(strip.1 - fire_wall_m, fire_wall_m, top));
+        p.add(&format!("{id}.strips_fore"), "fire_walls", "structure", every_pair(strip.0, fire_wall_m, plate));
+        p.add(&format!("{id}.strips_aft"), "fire_walls", "structure", every_pair(strip.1 - fire_wall_m, fire_wall_m, plate));
         let once = |at_m: f64, width_m: f64, r_in: f64, r_out: f64| Shape::RingsAlong { x0: x0 + at_m, pitch_m: width_m, count: 1, width_m, r_in, r_out };
         if let Some(road_m) = wide(HALL_ROAD) {
             p.add(&format!("{id}.halls"), "hall_roads", "ways", every_pair(strip.0 - road_m, road_m, on_floor));
@@ -488,7 +443,7 @@ fn underside_ways(p: &mut Parts, id: &str, rules: &GenRules, grid: &RingGrid, (x
         }
         // The hall under the street between the two middle row pairs (hall k is under street k).
         if let (Some(&middle), Some(line_m)) = (halls.get(grid.mid_pair() as usize + 1), wide(ROUND_TRAM)) {
-            p.add(id, "round_line", "ways", once(middle.0, line_m, top, top - rules.stack.deck_m + w.ring.hung_m));
+            p.add(id, "round_line", "ways", once(middle.0, line_m, plate, grid.radius_m + w.ring.hung_m));
         }
     }
     let lanes = grid.axis_lanes(rules);
@@ -526,12 +481,6 @@ fn front_parts(p: &mut Parts, id: &str, rules: &GenRules, grid: &RingGrid, (x0, 
     p.add(id, "promenade", "ways", Shape::Ring { x0, x1: x0 + grid.round_path_x(0) + rules.grid.path_min_m, r_in: r - PATH_DEPTH_M, r_out: r });
 }
 
-/// The extent of the part of a ball round `x` that is `from` to `to` radians round from dead ahead.
-fn ball_extent(x: f64, r: f64, from: f64, to: f64) -> (f64, f64, f64) {
-    let widest = if from <= PI / 2.0 && to >= PI / 2.0 { r } else { r * det_math::sin(from).max(det_math::sin(to)) };
-    (x - r * det_math::cos(from), x - r * det_math::cos(to), widest)
-}
-
 /// A shape's extent: along the axis from, to, and its outermost radius.
 pub(super) fn shape_extent(shape: &Shape, rings: &[RingPlan]) -> (f64, f64, f64) {
     match *shape {
@@ -540,11 +489,7 @@ pub(super) fn shape_extent(shape: &Shape, rings: &[RingPlan]) -> (f64, f64, f64)
             (x0, x0 + pitch_m * count.saturating_sub(1) as f64 + width_m, r_out)
         }
         Shape::BarsAround { x0, x1, r_out, .. } | Shape::UnderPaths { x0, x1, r_out, .. } => (x0, x1, r_out),
-        Shape::Cone { x0, x1, r0, r1, .. } => (x0, x1, r0.max(r1)),
-        Shape::Leaning { x, r_out, thick_m, .. } | Shape::Struts { x, r_out, thick_m, .. } => (x - r_out - thick_m, x + r_out, r_out),
-        Shape::Ball { x, radius_m, from, to } => ball_extent(x, radius_m, from, to),
         Shape::Fittings { x, form, out_m, beside_m, .. } => super::fittings::extent(x, &form, out_m, beside_m),
-        Shape::BallBars { x, radius_m, to, width_m, .. } => ball_extent(x, radius_m + width_m / 2.0, 0.0, to),
         Shape::Posts { x0, pitch_m, count_along, width_m, r_out, .. } => {
             (x0 - width_m / 2.0, x0 + pitch_m * count_along.saturating_sub(1) as f64 + width_m / 2.0, r_out)
         }

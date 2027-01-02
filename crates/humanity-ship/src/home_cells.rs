@@ -307,6 +307,11 @@ impl RingMap {
         }
     }
 
+    /// Whether a home stands, or will, in row `row` and column `col`.
+    pub fn is_home(&self, row: u64, col: u64) -> bool {
+        self.kinds.as_bytes().get((row * self.cols + col) as usize).is_some_and(|k| is_home(*k))
+    }
+
     /// The plot in row `row` and column `col` of it.
     pub fn key(&self, row: u64, col: u64) -> PlotKey {
         PlotKey::at(self.ring, row, col, self.cols)

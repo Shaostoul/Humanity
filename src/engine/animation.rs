@@ -2543,6 +2543,10 @@ pub(crate) fn draw_people(
     }
     state.animation.frame += 1;
     let mut people = gather(state, showroom);
+    // Under the deck nobody sees who is over it (engine/closed_rooms.rs).
+    if let Some(rooms) = crate::engine::closed_rooms::nobody_sees_over(state) {
+        people.retain(|p| p.wearer == "player" || rooms.reached(p.feet, 1.0));
+    }
     // (Nobody who looks younger than an adult has a slider that is for adults' bodies, whatever their look says.)
     if let Some(look) = state.animation.lib.as_ref().and_then(|l| l.look.as_ref()) {
         for p in people.iter_mut().filter(|p| !p.dress.grown_up) {

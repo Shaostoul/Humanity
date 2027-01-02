@@ -47,8 +47,8 @@ under PBKDF2-SHA-256 at 600,000 rounds, not Argon2id; save snapshots keep 10, no
                    no identity field
   identity.json  - the identity vault: the 32-byte identity seed sealed with AES-256-GCM under a
                    key from the passphrase by PBKDF2-SHA-256 at 600,000 rounds
-                   (src/config/identity_file.rs); the Dilithium3 and Kyber768 keys and the
-                   wallet key are re-derived from the seed, never stored
+                   (src/config/identity_file.rs); the Dilithium3 and Kyber768 keys
+                   are re-derived from the seed, never stored
   dms/           - the encrypted direct-message history (src/net/dm_store.rs)
   saves/         - full ECS world state as JSON (crates/humanity-systems/src/persistence.rs)
   cache/         - offline messages, avatars, manifests
@@ -133,7 +133,7 @@ Bob's client
 | Scenario | What happens |
 |---|---|
 | **1 user, offline** | Native client. Identity in `%APPDATA%`, world in `saves/`. Zero network. Works on a plane. |
-| **1 user, online** | Native or web client connects to ONE relay for chat + lookups. The optional Wallet asks Solana through `/api/v2/solana/read`. |
+| **1 user, online** | Native or web client connects to ONE relay for chat + lookups. "Check a coin" asks Solana through it (`/api/v2/coin/check`). |
 | **A few hundred users on one server** | One SQLite file handles it easily. WAL mode = concurrent reads. |
 | **Many servers, many users** | Federation: each server is independent, gossips signed_objects, maintains its OWN per-issuer trust matrix from its OWN observations. No global view required. |
 | **Disaster / no-internet zone** | Phase 7b LoRa transport: high-priority objects (vouch, vote, proposal) propagate over radio at ~50kbps. Mesh syncs to internet when it returns. |

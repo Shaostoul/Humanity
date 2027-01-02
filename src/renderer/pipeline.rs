@@ -5,7 +5,15 @@ use super::deferred_build::{Deferred, Polled};
 use super::mesh::{instance_layout, prev_position_layout, vertex_layout};
 use bytemuck::{Pod, Zeroable};
 
-/// GPU-side object transform uniforms (matches shader ObjectUniforms).
+/// From one thing's numbers to the next one's in the object buffer, bytes: the smallest step a dynamic offset may have everywhere.
+pub const OBJECT_STEP: u64 = 256;
+/// How many things' numbers are bound at once (`OBJECT_ROWS`, 00-bindings-vertex.wgsl), and how much that is: 16 KB, the most the
+/// weakest card lets a shader see of a uniform buffer. A buffer of them is as much longer than its things need, so that the last may be
+/// the first of its window too.
+pub const OBJECT_ROWS: u32 = 64;
+pub const OBJECT_WINDOW: u64 = OBJECT_STEP * OBJECT_ROWS as u64;
+
+/// GPU-side object transform uniforms (matches shader ObjectUniforms, but for the rest of its `OBJECT_STEP`).
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]
 pub struct ObjectUniforms {
@@ -354,9 +362,7 @@ impl Pipeline {
                     ty: wgpu::BindingType::Buffer {
                         ty: wgpu::BufferBindingType::Uniform,
                         has_dynamic_offset: true,
-                        min_binding_size: wgpu::BufferSize::new(
-                            std::mem::size_of::<ObjectUniforms>() as u64,
-                        ),
+                        min_binding_size: wgpu::BufferSize::new(OBJECT_WINDOW),
                     },
                     count: None,
                 }],

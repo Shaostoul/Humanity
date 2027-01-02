@@ -16,7 +16,7 @@ use crate::floor::Floor;
 use crate::home_cells::PlotKey;
 use crate::home_structure::{OpeningKind, ShellCut};
 use crate::ring_plots::HomePod;
-use crate::ship_gen::{GenRules, RingGrid, RingPlan};
+use crate::ship_gen::{GenRules, RingGrid, RingPlan, Shape, ShipPlan};
 use crate::ship_structure::{ShipStructure, ShipZone};
 use crate::wall_collision::{SegmentKind, WallSegment};
 
@@ -81,6 +81,22 @@ pub struct PodBoxes {
     pub door_z: f32,
 }
 
+/// Where one end of a ring stops you, the plane's x: the face of its steel wall on this floor, and up on the grass the same wall's or
+/// the glass front's.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RingEnd {
+    pub under_m: f64,
+    pub over_m: f64,
+    /// The end toward x growing; the other is toward the bow.
+    pub aft: bool,
+}
+
+/// How thick a ring's end is to a body, half of it, and how far over the grass it stops one: as high as the walk knows the floor.
+const END_HALF_M: f32 = 0.25;
+const END_HIGH_M: f32 = 30.0;
+/// Between the two levels, in the deck: where the lower face gives way to the upper.
+const END_MIDDLE_M: f32 = -1.0;
+
 /// The lowest floor of a ring, as the arithmetic needs it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Lowest {
@@ -111,6 +127,8 @@ pub struct Lowest {
     homes: Vec<bool>,
     pub pod: PodBoxes,
     pub through: Vec<Through>,
+    /// Both ends of every ring of the ship, which all have their floors at one height.
+    pub ends: Vec<RingEnd>,
 }
 
 impl PodBoxes {
@@ -186,6 +204,7 @@ impl Lowest {
             homes: (0..rows).flat_map(|r| (0..cols).map(move |c| (r, c))).map(|(r, c)| home(r, c)).collect(),
             pod: PodBoxes::of(pod)?,
             through: Vec::new(),
+            ends: Vec::new(),
         })
     }
 
@@ -338,6 +357,44 @@ impl Lowest {
             }
         }
         out
+    }
+
+    /// Where the rings of `plan` end: what closes a ring's ends is the plan's, and what stops a walker there is the same faces.
+    pub fn close_ends(&mut self, plan: &ShipPlan) {
+        const CLOSES: [&str; 4] = ["edge_wall", "edge_wall_shield", "end_cap", "end_cap_shield"];
+        for ring in &plan.rings {
+            let mut ends = [false, true].map(|aft| {
+                let x = if aft { ring.x1 } else { ring.x0 };
+                RingEnd { under_m: x, over_m: x, aft }
+            });
+            for part in plan.parts.iter().filter(|p| CLOSES.contains(&p.role) && p.id.strip_prefix(ring.id.as_str()).is_some_and(|rest| rest.starts_with('.'))) {
+                let Shape::Ring { x0, x1, r_in, r_out } = part.shape else { continue };
+                let aft = x0 + x1 > ring.x0 + ring.x1;
+                let end = &mut ends[usize::from(aft)];
+                let face = |was: f64| if aft { was.min(x0) } else { was.max(x1) };
+                // A glazed front is steel below the grass alone: up there the glass stands at the ring's very end.
+                if r_out > ring.radius_m {
+                    end.under_m = face(end.under_m);
+                }
+                if r_in < ring.radius_m - 1e-6 {
+                    end.over_m = face(end.over_m);
+                }
+            }
+            self.ends.extend(ends.map(|e| RingEnd { under_m: e.under_m - self.floor.origin_x, over_m: e.over_m - self.floor.origin_x, ..e }));
+        }
+    }
+
+    /// The ends of the rings within `reach` metres of `p`, on this floor and up on the grass, as what stops a body: past them is nothing
+    /// to stand on. Each runs along the ring as far as the reach goes.
+    pub fn ends_near(&self, p: Vec3, reach: f32) -> Vec<WallSegment> {
+        let levels = self.ends.iter().flat_map(|e| [(e.under_m, e.aft, self.y as f32, END_MIDDLE_M), (e.over_m, e.aft, END_MIDDLE_M, END_HIGH_M)]);
+        levels
+            .filter(|(x, ..)| (*x as f32 - p.x).abs() < reach)
+            .map(|(x, aft, y0, y1)| {
+                let x = x as f32 + if aft { END_HALF_M } else { -END_HALF_M };
+                WallSegment { a: (x, p.z - reach), b: (x, p.z + reach), half_thickness: END_HALF_M, y0, y1, kind: SegmentKind::Wall }
+            })
+            .collect()
     }
 
     /// The homes' pods within `reach` metres of `p`, each as its row, its plate and the corner of its cell, ship metres.

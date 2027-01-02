@@ -246,7 +246,7 @@ impl Fight {
         let machines = MachineHome::load_ship(dir);
         let home = station::home(&station::load_all(dir));
         let lon = station::orbit::hang_longitude_deg(&home.orbit, EARTH_DAY_S).unwrap_or(0.0);
-        let mut ship_ground = ShipGround::of(&ship, machines.as_ref(), places.values().map(|p| p.y), walk, lon);
+        let mut ship_ground = ShipGround::of(&ship, machines.as_ref(), places.values().map(|p| p.y), walk, lon).and_in_the_open(dir, &ship, machines.as_ref(), places.values().copied());
         // People stand at the door, so it opens for them before the attackers come.
         ship_ground.step(&feet, &[], 5.0);
 

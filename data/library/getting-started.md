@@ -162,7 +162,7 @@ top right, and it is at the end of the list that opens):
   small window the icons stand alone). Rest the pointer on one to read what it is for. If you would rather have only the
   icons, or only the names, choose so under **How buttons show**. Pages that belong together share one icon, and slanted tabs in the top bar,
   after Back and Forward, go between them (in a narrow window they are a row under the bar): for your
-  notes press Planner, then Notes; for your wallet, Profile, then Wallet. On a window too low for all of a part's icons, the last one is **More**, which lists
+  notes press Planner, then Notes; for a how-to, Library, then How-to. On a window too low for all of a part's icons, the last one is **More**, which lists
   every page of that part; System's opens with the **title screen**, the app's first screen (on the website, the front page). Beside Game a door takes you straight
   into the world, as the character you played last (on the website it opens the Download page).
   The **bell**, at

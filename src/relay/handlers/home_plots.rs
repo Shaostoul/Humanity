@@ -313,6 +313,12 @@ pub async fn handle_home(state: &Arc<RelayState>, my_key: &str, kind: &str, raw:
     }
 }
 
+/// Refuse a wish about a home before it is looked at, because of who sends it (visitors.rs).
+pub(crate) async fn refuse_home(state: &Arc<RelayState>, my_key: &str, why: HomeRefusal) {
+    let answer = refused_alone(why, state.game_world.read().await.starts.default_start());
+    send_game_private(state, my_key, &answer.to_message()).await;
+}
+
 /// What a person asks about their home (`handle_home`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum HomeAsk<'a> {

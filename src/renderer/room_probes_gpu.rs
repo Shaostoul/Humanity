@@ -52,6 +52,7 @@ use super::hand_in::TakesWork;
 use glam::Vec3;
 
 use super::bounced_light_detail::{mb_words, probe_memory_bytes};
+use super::room_day::Outside;
 use super::light::{gpu_packed, gpu_packed_with_slabs, in_the_open, RoomLight};
 use super::room_probes::{
     assign_lights, lattice_for, layered_rows, light_anchor, pack_room, pick_order, ray_rotation, room_ambient, run_plane,
@@ -178,6 +179,8 @@ pub struct RoomGi {
     cam_cursor: u32,
     /// Updates run so far: seeds each update's ray rotation.
     frame: u32,
+    /// The light outside that the probes hold (room_day.rs).
+    day: super::room_day::Day,
     /// The atlas or the room table was replaced; the camera bind groups must
     /// be rebuilt before the next draw.
     pub(super) rebind: bool,
@@ -462,6 +465,7 @@ impl RoomGi {
             cursor: 0,
             cam_cursor: 0,
             frame: 0,
+            day: Default::default(),
             rebind: false,
             last_updated: 0,
             last_seeded: 0,
@@ -1013,7 +1017,13 @@ impl Renderer {
         let near_light = self.near_light();
         let gi = &mut self.room_gi;
         let step = if on && near {
-            gi.residency.begin_frame(reuse);
+            // A bed, a loaded save, a walk back in after hours: what the rooms kept is another hour's light (room_day.rs).
+            let jumped = gi.day.jumped(Outside::of(near_light, deck.as_ref(), self.moon.map(|m| m.above)));
+            if jumped {
+                log::debug!("[RoomGI] the light outside has jumped: every room begins anew");
+                self.reflect.rooms.forget();
+            }
+            gi.residency.begin_frame(reuse && !jumped);
             gi.residency.step(&render_rooms, &gi.probes, eye)
         } else {
             ResidencyStep::default()

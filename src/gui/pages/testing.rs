@@ -16,7 +16,15 @@ use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
+use crate::gui::widgets::view_toggle::{self, Choice, Picture};
 use crate::gui::{GuiPage, GuiState};
+
+pub(crate) mod controls;
+
+/// Which half of the page is open (the context's memory): 0 the things to check, 1 the controls.
+pub(crate) fn open_half() -> egui::Id {
+    egui::Id::unique("testing_half")
+}
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
@@ -24,6 +32,19 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         .show(root, |ui| {
             widgets::single_column::scroll(ui, theme, "testing_page", state.prefs.settings.reduce_motion, |ui| {
                 draw_header(ui, theme, state);
+                ui.add_space(theme.spacing_md);
+                let choices = [
+                    Choice { word: t("testing.half_checks"), hint: "testing.half_checks_hint", picture: Picture::List },
+                    Choice { word: t("testing.half_controls"), hint: "testing.half_controls_hint", picture: Picture::Cards },
+                ];
+                let mut half = ui.ctx().data(|d| d.get_temp::<usize>(open_half())).unwrap_or(0);
+                if view_toggle::show_choices(ui, theme, "testing_half", &choices, &mut half) {
+                    ui.ctx().data_mut(|d| d.insert_temp(open_half(), half));
+                }
+                if half == 1 {
+                    controls::draw(ui, theme, state);
+                    return;
+                }
                 ui.add_space(theme.spacing_md);
                 draw_screenshot_card(ui, theme, state);
                 ui.add_space(theme.spacing_md);
@@ -62,7 +83,7 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let issues = state.tools.qa_test_status.values().filter(|v| v.as_str() == "issue").count();
     let pending = total.saturating_sub(passed).saturating_sub(issues);
     ui.add_space(theme.spacing_sm);
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(tf("testing.total", &[("n", &total)])).color(theme.text_muted()));
         ui.label(RichText::new(tf("testing.passed_n", &[("n", &passed)])).color(theme.success()));
         ui.label(RichText::new(tf("testing.reported_n", &[("n", &issues)])).color(theme.danger()));

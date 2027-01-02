@@ -471,6 +471,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(theme.spacing_lg);
                 }
 
+                // Check a coin, for any coin and on every server, books or none.
+                super::coin_check::section(ui, theme, state);
+                ui.add_space(theme.spacing_lg);
+
                 // Charities the maintainer personally endorses (independent
                 // nonprofits from data/donate/charities.json). NOT HumanityOS
                 // funding: a gift goes to that organization directly. The

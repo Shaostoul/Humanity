@@ -41,10 +41,11 @@
   - `/opt/Humanity/data/backup.key` and `/opt/Humanity/data/erased-accounts.key`, machine-local secrets kept beside it and OUTSIDE `backups/` (the first opens every encrypted backup; the second is what erased accounts are remembered under). Carry both with `relay.db` when moving the server.
   - `/opt/Humanity/data/uploads/`, user-uploaded images/files
   - `/opt/Humanity/node.env`, the server's settings for `scripts/provision-vps.sh` (its domain, its
-    certificate mail address, the operator's SSH keys to add). Kept in the repo as
-    `ops/vps/node.env.<server>` WITHOUT the mail address (a personal address never goes into the
-    repo) and copied into place on a rebuild, the mail line then added by hand: the script has no
-    built-in identity since 2026-11-28 (`docs/INCIDENT-PLAYBOOK.md`, the recovery sequence).
+    certificate mail address, the operator's SSH keys to add). Written by `just add-server <name>` from
+    the server's entry in `data/admin/servers.json`, which lists every server we run; the mail address
+    (a personal one, so never in the repo), what each server costs and when it is paid for next are in
+    `HumanityBackups/servers-private.json` in the operator's home folder (`docs/INCIDENT-PLAYBOOK.md`,
+    the recovery sequence). `just servers` shows how all of them are.
   - `/opt/Humanity/backups/`, automated DB snapshots (pq-wipe.sh writes here)
   - `/opt/Humanity/.env`, env vars (API_SECRET, WEBHOOK_SECRET, VAPID, etc.)
   - `/var/www/humanity/`, nginx-served web root (rsynced from `web/` on deploy)
@@ -88,7 +89,7 @@ If GitHub vanishes: Forgejo at `git.united-humanity.us` holds a copy, but it is 
 The full reasoning lives in `data/coordination/orchestrator_state.json` `recent_decisions`. The high-leverage ones a successor should know:
 
 1. **One Cargo workspace, feature flags.** The root package in `src/` and the crates cut out of it under `crates/` (`docs/crates/README.md`, `docs/design/crate-split.md`); `native`, `relay`, `wasm` features control what's built. Pre-v0.90's `server/` and `native/` are gone; do not recreate them.
-2. **Identity = Dilithium3 (ML-DSA-65) post-quantum.** Ed25519 is now ONLY the Solana wallet, its key derived from the identity seed under its own label (2026-11-19), and one half of the hybrid release signature (a separate key). DMs = pure Kyber768. See CLAUDE.md "Cryptography" section.
+2. **Identity = Dilithium3 (ML-DSA-65) post-quantum.** Ed25519 is now ONLY one half of the hybrid release signature (a separate key). DMs = pure Kyber768. See CLAUDE.md "Cryptography" section.
 3. **No home server.** Profiles are signed objects gossiped between federated servers. Any server can cache; latest timestamp wins.
 4. **Data-driven everything.** Anything that can exist more than once is a data file (CSV/TOML/RON/JSON in `data/`), not Rust code. See `docs/design/infinite-of-x.md`.
 5. **One theme source.** `data/gui/theme.ron` is canonical. Native reads directly; web's `theme.css` is regenerated. Don't hand-edit `theme.css`.
