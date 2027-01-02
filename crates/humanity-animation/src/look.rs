@@ -1221,6 +1221,11 @@ impl Cloth {
     /// behind it, and which piece of it, until `f` says it has seen enough. Behind it only cloth that faces the
     /// same way counts: from a wrist beyond its cuff the line back meets the far side of the sleeve.
     fn along(&self, p: Vec3, n: Vec3, mut f: impl FnMut(f32, u32) -> bool) {
+        self.met(p, n, |d, ti| f(d, self.pieces[ti as usize]));
+    }
+
+    /// The same, and which triangle.
+    fn met(&self, p: Vec3, n: Vec3, mut f: impl FnMut(f32, u32) -> bool) {
         let (cx, cy, cz) = Self::cell(p);
         for dx in -1..=1 {
             for dy in -1..=1 {
@@ -1228,12 +1233,51 @@ impl Cloth {
                     for &ti in self.grid.get(&(cx + dx, cy + dy, cz + dz)).into_iter().flatten() {
                         let t = &self.tris[ti as usize];
                         let faces = || (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero().dot(n) > 0.3;
-                        if ray_hit(p, n, t[0], t[1], t[2]).is_some_and(|d| d.abs() <= COVER_REACH_M && (d >= 0.0 || faces()) && f(d, self.pieces[ti as usize])) {
+                        if ray_hit(p, n, t[0], t[1], t[2]).is_some_and(|d| d.abs() <= COVER_REACH_M && (d >= 0.0 || faces()) && f(d, ti)) {
                             return;
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/// CLOTH THAT CLINGS STRETCHES OVER WHAT A SLIDER MADE LARGER (2027-01-02): its triangles are larger than the skin's, so under a very large
+/// chest a sport top cut up to 3 cm deep through it, and the space suit stood out there. Where the skin (`skin`, `out` its way out) is
+/// further than `THROUGH_M` through the cloth over it, the cloth's corners there go out with it.
+fn stretch_over(gar: &Garment, at: &mut [[f32; 3]], skin: &[Vec3], out: &[Vec3], regions: &[u8]) {
+    const THROUGH_M: f32 = 0.006;
+    const OVER_M: f32 = 0.003;
+    let under: Vec<usize> = (0..skin.len().min(regions.len())).filter(|&v| gar.covers.contains(&regions[v]) && out[v] != Vec3::ZERO).collect();
+    for _ in 0..4 {
+        let cloth = Cloth::new(gar, at, 0);
+        let mut push: std::collections::BTreeMap<u32, Vec3> = Default::default();
+        for &v in &under {
+            let n = out[v].normalize_or_zero();
+            let mut nearest = (f32::MIN, 0);
+            cloth.met(skin[v], n, |d, ti| {
+                nearest = if d > nearest.0 { (d, ti) } else { nearest };
+                d >= -THROUGH_M
+            });
+            if !(-COVER_REACH_M..-THROUGH_M).contains(&nearest.0) {
+                continue;
+            }
+            let [a, b, c] = cloth.tris[nearest.1 as usize];
+            let (q, whole) = (skin[v] + n * nearest.0, (b - a).cross(c - a));
+            let part = |x: Vec3, y: Vec3| ((x - q).cross(y - q).dot(whole) / whole.length_squared().max(1.0e-12)).clamp(0.0, 1.0);
+            let share = [part(b, c), part(c, a), part(a, b)];
+            let far = (OVER_M - nearest.0) / share.iter().map(|s| s * s).sum::<f32>().max(0.3);
+            for (k, s) in share.iter().enumerate() {
+                let point = push.entry(gar.data.drawn[gar.data.indices[nearest.1 as usize * 3 + k] as usize].0).or_default();
+                *point = if s * far > point.length() { n * (s * far) } else { *point };
+            }
+        }
+        if push.is_empty() {
+            return;
+        }
+        for (v, by) in push {
+            at[v as usize] = (Vec3::from(at[v as usize]) + by).to_array();
         }
     }
 }
@@ -1747,6 +1791,11 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
                 }
             }
             *pts = points.iter().map(|p| p.to_array()).collect();
+            // (A body as made is not asked: the clothes were sewn over it.)
+            let grown = |v: usize| gar.covers.contains(&look.shared.regions[v]) && shaped[v].distance_squared(Vec3::from(base.positions[v])) > 0.04 * 0.04;
+            if gar.def.kind == GarmentKind::Clothes && !gar.hangs() && (0..shaped.len().min(look.shared.regions.len())).any(grown) {
+                stretch_over(gar, pts, &shaped, &outward(&shaped, &skin_triangles(body, base)), &look.shared.regions);
+            }
         }
     }
     over_trousers(look, inputs.garments, &mut placed, &arm_joints(&skeleton, humanoid));
