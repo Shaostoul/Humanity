@@ -33,7 +33,6 @@
     "card_width": 540,
     "widgets": [
       "where",
-      "show",
       "status",
       "needs",
       "crops",
@@ -45,6 +44,7 @@
       "machines",
       "drone",
       "loops",
+      "show",
       "things"
     ],
     "icons": {
@@ -76,9 +76,6 @@
       "air",
       "yard",
       "ways",
-      "captain",
-      "crew",
-      "hangars",
       "market"
     ],
     "icons": {
@@ -88,9 +85,6 @@
       "air": "🍃",
       "yard": "🏗",
       "ways": "🧭",
-      "captain": "⭐",
-      "crew": "👥",
-      "hangars": "🛬",
       "market": "🛒"
     },
     "wide": [
@@ -113,10 +107,7 @@
         "power",
         "air",
         "yard",
-        "ways",
-        "captain",
-        "crew",
-        "hangars"
+        "ways"
       ],
       "planet": null,
       "market": null,
