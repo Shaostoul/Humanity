@@ -39,7 +39,7 @@
 
         // ---- THE STREETS BETWEEN THE HOMES. A bench beside a lamp every 55 m or so, on one side and then the other. ----
         (machine: "street_bench", on: "street", across_m: 0.66, faces: 90.0, at_m: [46.3, 156.6]),
-        (machine: "street_bench", on: "street", across_m: 5.34, faces: 270.0, at_m: [63.0, 176.7]),
+        (machine: "street_bench", on: "street", across_m: 5.38, faces: 270.0, at_m: [63.0, 176.7]),
         (machine: "street_bins", on: "street", across_m: 0.60, faces: 90.0, at_m: [155.0]),
         (machine: "street_bins", on: "street", across_m: 5.40, faces: 270.0, at_m: [64.7]),
         (machine: "drinking_tap", on: "street", across_m: 5.40, faces: 270.0, at_m: [1.5]),
