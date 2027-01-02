@@ -148,3 +148,34 @@ test('4. the tab covers no words, on any page that has a guide', { skip }, async
   assert.ok(seen.length >= 40, 'only these pages were looked at: ' + seen.join(' '));
   assert.deepStrictEqual(faults, []);
 });
+
+// Seen red 2027-01-02 on the website before it: the guide was worked out on a phone too ('none' where 'none yet' belongs).
+test('5. a phone, which has no room for it, reads nothing of it, until the window is wide (a tablet turned)', { skip }, async () => {
+  const server = await PW.serve(), browser = await PW.openBrowser(), asked = [];
+  server.on('request', (req) => { if (req.url.startsWith('/data/help/page_guides.json')) asked.push(req.url); });
+  try {
+    const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+    const wide = (width) => browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 915, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await browser.cdp('Page.enable', {}, sessionId);
+    await wide(412);
+    await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/donate` }, sessionId);
+    const kind = () => PW.run(browser.cdp, sessionId, () => (document.readyState === 'complete' && document.querySelector('.hub-nav') ? document.documentElement.dataset.guide || 'none yet' : ''));
+    assert.strictEqual(await PW.until(kind, (k) => k), 'none yet');
+    await new Promise((r) => setTimeout(r, 500));
+    assert.deepStrictEqual(asked, [], 'a phone reads the guide it never shows');
+    await wide(1280);
+    assert.strictEqual(await PW.until(kind, (k) => k !== 'none yet'), 'folded', 'wider, it is there');
+  } finally { await browser.close(); server.close(); }
+});
+
+// The browser lays the whole page out on the spot before it answers `document.fonts.ready`: on the chat that was a second of a slow
+// phone's start (traced 2027-01-02, the menu's mountPhoneBar). The fonts' own event `loadingdone` says the same for nothing.
+test('6. nothing that every page loads asks for the fonts in the way that lays the page out', () => {
+  for (const dir of ['shared', 'chat']) {
+    for (const f of fs.readdirSync(path.join(ROOT, 'web', dir)).filter((n) => n.endsWith('.js'))) {
+      const code = fs.readFileSync(path.join(ROOT, 'web', dir, f), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+      assert.doesNotMatch(code, /fonts\.ready/, dir + '/' + f);
+    }
+  }
+});
