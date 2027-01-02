@@ -171,6 +171,10 @@ see a page: `gh workflow run pictures.yml --ref <your branch> -f names="corners 
 folder>`. A software driver draws them, so they show where things stand and what they say, never exact
 colours on a real GPU or frame time.
 
+To see pages of the website: `gh workflow run pictures.yml --ref <your branch> -f web="widgets"` draws each page named, whole,
+as a computer and as a phone show it, in Chrome on Linux in under a minute (`scripts/page-pictures.js`; the artifact is
+`web-pictures`). No server on this PC is needed for it.
+
 **A test that needs a graphics card has one there (2027-01-01).** Until then Verify's machines had none:
 every test that opens a device through `src/renderer/test_gpu.rs` opened nothing and passed, and eleven of
 them were red on main without anybody seeing it. Verify now installs Mesa's software card, and its

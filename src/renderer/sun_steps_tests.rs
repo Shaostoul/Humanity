@@ -94,7 +94,8 @@ fn seen(views: &[AtlasView], near: usize, half: &[f32], depth: &dyn Fn(usize, f3
     }
     let table = pack_table(&[], &[], views, Some(near), Default::default(), RES * 2, 1.0, 4);
     let asked: Vec<[f32; 4]> = places.iter().map(|&[x, y, z]| [x, y, z, 0.0]).collect();
-    let text = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl")).replace('\r', "");
+    let pbr = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl"));
+    let text = [pbr, include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/82-from-above.wgsl"))].concat().replace('\r', "");
     let part = |start: &str| {
         let i = text.find(start).unwrap_or_else(|| panic!("the shader has {start}"));
         text[i..i + text[i..].find("\n}\n").expect("it ends") + 3].to_owned()
@@ -111,7 +112,7 @@ fn seen(views: &[AtlasView], near: usize, half: &[f32], depth: &dyn Fn(usize, f3
                  let a = 6.2831853 * fract(f32(id.x) * 0.7548777 + f32(k) * 0.618034);\n        g_soft_turn = vec2<f32>(cos(a), sin(a)) * {}.0;\n\
                  lit = lit + near_sun_visibility(asked[id.x].xyz, 1.0, vec3<f32>(0.0, 1.0, 0.0));\n    }}\n\
              answers[id.x] = vec4<f32>(lit / {}.0, g_shadow_tint);\n}}\n",
-        part("fn shadow_atlas_view"),
+        part("fn shadow_layer") + &part("fn shadow_atlas_view"),
         part("fn shadow_soft("),
         part("fn head_view_at"),
         part("fn near_sun_visibility"),

@@ -19,6 +19,7 @@
 //! 8. with the solid things' depth drawn first (renderer/scene_share.rs), all or none of them, whichever is not played, and
 //! 9. the same with what a picture cuts out, leaves and hair, taken for solid: where there are any it must differ. Where there are
 //!    none nothing is said, for then nothing could go wrong either.
+//! 10. with a draw and a binding for every single thing, where it is played with alike neighbours as one draw (renderer/scene_share.rs).
 //!
 //! The answer is `debug/same_picture_done.json`, with the first few pictures that differ beside it. What is drawn is the stars and
 //! the scene as the player's own view draws them (`ViewPasses::Own`): the planet and its clouds keep a history from frame to
@@ -45,6 +46,8 @@ struct Way {
     fault: Fault,
     /// The solid things' depth first (renderer/scene_share.rs `hold_first`).
     first: bool,
+    /// Every thing a draw of its own (renderer/scene_share.rs `set_one_by_one`).
+    alone: bool,
 }
 
 /// A fault put in on purpose.
@@ -59,17 +62,20 @@ enum Fault {
     CutOuts,
 }
 
-/// The ways, the first being what the others are held against.
-const WAYS: [Way; 9] = [
-    Way { name: "played", unseen: false, one_core: false, fault: Fault::None, first: false },
-    Way { name: "one_core", unseen: false, one_core: true, fault: Fault::None, first: false },
-    Way { name: "all_drawn", unseen: true, one_core: false, fault: Fault::None, first: false },
-    Way { name: "before", unseen: true, one_core: true, fault: Fault::None, first: false },
-    Way { name: "again", unseen: false, one_core: false, fault: Fault::None, first: false },
-    Way { name: "points", unseen: false, one_core: false, fault: Fault::Points, first: false },
-    Way { name: "short", unseen: false, one_core: false, fault: Fault::Short, first: false },
-    Way { name: "depth_first", unseen: false, one_core: false, fault: Fault::None, first: true },
-    Way { name: "holes", unseen: false, one_core: false, fault: Fault::CutOuts, first: true },
+/// As it is played: what the others are held against.
+const PLAYED: Way = Way { name: "played", unseen: false, one_core: false, fault: Fault::None, first: false, alone: false };
+/// The ways, that one first.
+const WAYS: [Way; 10] = [
+    PLAYED,
+    Way { name: "one_core", one_core: true, ..PLAYED },
+    Way { name: "all_drawn", unseen: true, ..PLAYED },
+    Way { name: "before", unseen: true, one_core: true, ..PLAYED },
+    Way { name: "again", ..PLAYED },
+    Way { name: "points", fault: Fault::Points, ..PLAYED },
+    Way { name: "short", fault: Fault::Short, ..PLAYED },
+    Way { name: "depth_first", first: true, ..PLAYED },
+    Way { name: "holes", fault: Fault::CutOuts, first: true, ..PLAYED },
+    Way { name: "one_by_one", alone: true, ..PLAYED },
 ];
 
 /// What was asked for.
@@ -167,7 +173,7 @@ fn one_look(state: &mut EngineState, lists: &SceneDrawLists, r: &mut Run) -> Res
     camera.aspect = w as f32 / h as f32;
     let (texture, view) = gpu!(state).renderer.create_capture_target(w, h);
     // The person's own switches, put back after.
-    let was = (in_view::draws_unseen(), cores::one_core(), scene_share::first());
+    let was = (in_view::draws_unseen(), cores::one_core(), scene_share::first(), scene_share::one_by_one());
     let mut first: Vec<u8> = Vec::new();
     let mut ways = serde_json::Map::new();
     let mut sent = (0, 0);
@@ -180,6 +186,7 @@ fn one_look(state: &mut EngineState, lists: &SceneDrawLists, r: &mut Run) -> Res
         let other = if was.2 == scene_share::NONE_FIRST { scene_share::ALL_FIRST } else { scene_share::NONE_FIRST };
         let which = if way.fault == Fault::CutOuts { scene_share::ALL_FIRST } else if way.first { other } else { was.2 };
         scene_share::hold_first(which, way.fault == Fault::CutOuts);
+        scene_share::set_one_by_one(way.alone || was.3);
         let last = r.at + 1 == r.ask.looks && n + 1 == WAYS.len();
         render_view_onto_kept(state, &camera, &view, (w, h), lists, ViewPasses::Own, !last);
         let picture = match gpu!(state).renderer.read_texture_rgba(&texture, w, h) {
@@ -213,6 +220,7 @@ fn one_look(state: &mut EngineState, lists: &SceneDrawLists, r: &mut Run) -> Res
     scene_share::hold_fault(false);
     cores::hold(was.1);
     scene_share::hold_first(was.2, false);
+    scene_share::set_one_by_one(was.3);
     r.looks.push(serde_json::json!({ "yaw": camera.yaw, "pitch": camera.pitch, "sent": sent.0, "of": sent.1, "differs": ways }));
     r.at += 1;
     outcome
@@ -223,7 +231,7 @@ fn verdict(totals: &[(u32, u32); WAYS.len()]) -> &'static str {
     let looks = |name: &str| WAYS.iter().position(|w| w.name == name).map_or(0, |i| totals[i].0);
     if looks("again") > 0 {
         "not steady: the same way drawn twice differs"
-    } else if looks("one_core") + looks("all_drawn") + looks("before") + looks("depth_first") > 0 {
+    } else if looks("one_core") + looks("all_drawn") + looks("before") + looks("depth_first") + looks("one_by_one") > 0 {
         "different"
     } else if looks("points") == 0 {
         "blind: nothing here reaches into the picture from its edge, so no fault could show"
@@ -296,7 +304,7 @@ mod tests {
             s[at(name)] = t;
             s
         };
-        for name in ["one_core", "all_drawn", "before", "depth_first"] {
+        for name in ["one_core", "all_drawn", "before", "depth_first", "one_by_one"] {
             assert_eq!(verdict(&with(name, (1, 1))), "different", "{name}");
         }
         assert!(verdict(&with("again", (1, 1))).starts_with("not steady"));

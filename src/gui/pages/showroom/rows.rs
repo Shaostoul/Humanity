@@ -7,6 +7,8 @@ use std::ops::RangeInclusive;
 
 use egui::{Align, Label, Layout, RichText, Ui};
 
+use humanity_core::i18n::{fill, t_dyn};
+
 use super::typed;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, hint::Hint};
@@ -29,6 +31,32 @@ pub(super) fn section(ui: &mut Ui, theme: &Theme, words: &str) -> egui::Response
 pub(super) fn part(ui: &mut Ui, theme: &Theme, words: &str) -> egui::Response {
     ui.add_space(theme.spacing_sm);
     ui.add(Label::new(RichText::new(words).strong().color(theme.accent())).selectable(false))
+}
+
+/// A row of colors to click, the one worn with a ring: the one clicked. Linear, as a look has them. `of`: skin, hair or eyes, whose words
+/// they have; each has a name for whoever hears the page instead of seeing it, and says whether it is the one worn.
+pub(super) fn swatches(ui: &mut Ui, theme: &Theme, colors: &[[f32; 3]], worn: [f32; 3], of: &str) -> Option<[f32; 3]> {
+    let (hint_key, name_key) = (format!("characters.real_{of}_hint"), format!("characters.real_{of}_name"));
+    let side = theme.font_size_body * 1.4;
+    let same = |c: [f32; 3]| c.iter().zip(worn).all(|(a, b)| (a - b).abs() < 2.0e-3);
+    let mut clicked = None;
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = egui::Vec2::splat(theme.spacing_xs);
+        for (k, &c) in colors.iter().enumerate() {
+            let (rect, resp) = ui.allocate_exact_size(egui::Vec2::splat(side), egui::Sense::click());
+            let resp = resp.hint_dyn(&hint_key);
+            resp.widget_info(|| {
+                let name = fill(t_dyn(&name_key), &[("n", &(k + 1)), ("all", &colors.len())]);
+                egui::WidgetInfo::selected(egui::Role::Button, true, same(c), name)
+            });
+            let ring = if same(c) || resp.hovered() || resp.has_focus() { theme.accent() } else { theme.border() };
+            ui.painter().rect(rect, theme.border_radius, egui::Rgba::from_rgb(c[0], c[1], c[2]), egui::Stroke::new(if same(c) { 3.0_f32 } else { 1.0_f32 }, ring), egui::StrokeKind::Inside);
+            if resp.clicked() {
+                clicked = Some(c);
+            }
+        }
+    });
+    clicked
 }
 
 /// What a row asks for: its number, then its track.

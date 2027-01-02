@@ -176,6 +176,8 @@ pub mod ship_model;
 pub mod house_sign;
 /// data/ship/street_lamps.ron: the lamps along every street of a ring (ship generator rung 3g).
 pub mod street_lamps;
+/// data/ship/street_things.ron: benches, taps, bins and notice boards along every street (docs/design/ship-network.md section 4).
+pub mod street_things;
 /// data/ship/barracks.ron: bunks for good and in an emergency (docs/design/home-grid.md section 11.7).
 pub mod barracks;
 /// data/ship/pasture_fence.ron: the fence and gates round the herds' grass (docs/design/ship-animals.md, rung 3).

@@ -18,6 +18,32 @@ pub struct BodyRecipe {
     /// head stands elsewhere has them scaled by the ratio.
     pub head_m: f32,
     pub muscles: Vec<MuscleDef>,
+    /// The bones that show through the skin where it is bare.
+    #[serde(default)]
+    pub bones: Vec<BoneLine>,
+}
+
+/// A bone close under the skin, written for the left side (the right mirrors it): skin stands out over a line.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct BoneLine {
+    pub id: String,
+    /// The places it runs through, just under the skin.
+    pub along: Vec<Place>,
+    /// Half the ridge's width, and how far it stands out, metres.
+    pub wide: f32,
+    pub out: f32,
+    /// The hollow on its upper side: how deep, metres; and where along the bone it is deepest and how far it reaches (shares of the bone).
+    pub above: f32,
+    pub hollow: (f32, f32),
+    /// The shallow one on its lower side, metres.
+    pub below: f32,
+    /// Over what share of the bone it comes up at its first end, and goes down at its last.
+    pub ends: (f32, f32),
+    /// How far behind the skin it may lie, metres: farther in it does not show.
+    pub deep: f32,
+    /// How much of it shows on the thinnest person and on the heaviest: 1 is as on everybody between.
+    pub thin: f32,
+    pub heavy: f32,
 }
 
 /// One muscle, written for the left side (the right mirrors it).
@@ -104,6 +130,15 @@ impl BodyRecipe {
                 if !(0.0..=0.1).contains(&grow) || !(0.0..=0.1).contains(&shrink) {
                     return Err(format!("muscle {}: it may push the skin by 0 to 0.1 metres, not {grow} and {shrink}", m.id));
                 }
+            }
+        }
+        for b in &r.bones {
+            let places = b.along.iter().flat_map(|p| [p.at, p.off.0, p.off.1, p.off.2]);
+            if b.along.len() < 2 || places.chain([b.hollow.0]).any(|x| !x.is_finite()) {
+                return Err(format!("bone {}: it runs through two places or more, and its numbers must be numbers", b.id));
+            }
+            if [b.wide, b.hollow.1, b.ends.0, b.ends.1, b.deep].iter().any(|x| !(x.is_finite() && *x > 0.0)) || [b.out, b.above, b.below].iter().any(|x| !(0.0..=0.02).contains(x)) || [b.thin, b.heavy].iter().any(|x| !(0.0..=3.0).contains(x)) {
+                return Err(format!("bone {}: wide, hollow, ends and deep are above 0; out, above and below 0 to 0.02 metres; thin and heavy 0 to 3", b.id));
             }
         }
         Ok(r)

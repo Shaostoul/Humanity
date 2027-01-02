@@ -11,12 +11,16 @@ use serde::{Deserialize, Serialize};
 
 use super::{plates, Builder, Halls, Shapes, Space};
 use crate::house_sign::{HouseSign, Letter, Stroke, LETTER_M};
-use crate::ways::lowest::{Lowest, Side, Under};
+use crate::ways::loads::Loads;
+use crate::ways::lowest::{Lowest, Side, Under, LANE_DOOR_M};
+use crate::ways::{HALL_ROAD, LANE};
 
 pub const SIGNS_FILE: &str = "ways/signs.ron";
 /// How far the paint lies before what it is on.
 const PROUD_M: f32 = 0.008;
 const THICK_M: f32 = 0.05;
+/// How thick a plate is that says how high and how heavy.
+const PLATE_M: f32 = 0.012;
 /// How far over a door its picture hangs: over the lamp there.
 const OVER_DOOR_M: f32 = 1.0;
 
@@ -41,6 +45,17 @@ pub struct Boards {
     pub before_m: f32,
     pub aft_m: f32,
     pub rod: (String, f32),
+    pub number_m: f32,
+}
+
+/// The signs that say how high and how heavy a thing may be: white with a ring, as on roads.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Limits {
+    pub face: String,
+    pub ring: String,
+    pub ink: String,
+    pub size_m: f32,
 }
 
 /// data/ways/signs.ron.
@@ -49,11 +64,16 @@ pub struct Boards {
 pub struct Signs {
     pub numbers: Numbers,
     pub boards: Boards,
+    pub limits: Limits,
+    pub letters: BTreeMap<char, Letter>,
     pub stroke: f32,
     pub pictures: BTreeMap<String, Vec<Stroke>>,
-    /// The digits, from house_sign.ron.
+    /// The digits, from house_sign.ron, with the letters above.
     #[serde(skip)]
     digits: Option<HouseSign>,
+    /// The heaviest that a hall's road and a lane carry, tonnes (loads.ron).
+    #[serde(skip)]
+    most_t: [Option<f64>; 2],
 }
 
 /// Which way an arrow points for who reads it.
@@ -78,14 +98,18 @@ impl Signs {
     pub fn load(data_dir: &Path, halls: &Halls) -> Result<Signs, String> {
         let text = std::fs::read_to_string(data_dir.join(SIGNS_FILE)).map_err(|e| format!("data/{SIGNS_FILE}: {e}"))?;
         let mut s: Signs = ron::from_str(&text).map_err(|e| format!("data/{SIGNS_FILE}: {e}"))?;
-        s.digits = Some(HouseSign::load(data_dir)?);
-        for id in [&s.numbers.ink, &s.boards.face, &s.boards.ink, &s.boards.rod.0] {
+        let mut digits = HouseSign::load(data_dir)?;
+        digits.letters.extend(s.letters.clone());
+        s.digits = Some(digits);
+        let loads = Loads::load(data_dir)?;
+        s.most_t = [HALL_ROAD, LANE].map(|way| loads.most_t(way));
+        for id in [&s.numbers.ink, &s.boards.face, &s.boards.ink, &s.boards.rod.0, &s.limits.face, &s.limits.ring, &s.limits.ink] {
             halls.made(id).ok_or_else(|| format!("data/{SIGNS_FILE}: halls.ron has no '{id}'"))?;
         }
         for p in ["cargo", "tram", "arrow"] {
             s.pictures.get(p).ok_or_else(|| format!("data/{SIGNS_FILE}: no picture '{p}'"))?;
         }
-        if s.numbers.every_m.1 < 1.0 || s.numbers.tall_m <= 0.0 || s.boards.picture_m <= 0.0 {
+        if s.numbers.every_m.1 < 1.0 || s.numbers.tall_m <= 0.0 || s.boards.picture_m <= 0.0 || s.limits.size_m <= 0.0 {
             return Err(format!("data/{SIGNS_FILE}: a size that is no size"));
         }
         Ok(s)
@@ -166,6 +190,18 @@ impl Signs {
             let from = Vec3::new(face, foot + o.edge_m, z) + normal * PROUD_M - Vec3::Y.cross(normal) * (o.picture_m * 0.5);
             self.picture(&mut b, &o.ink, &self.pictures["tram"], from, normal, o.picture_m);
         }
+        // Over the door by which a lane leaves the hall: what goes through there.
+        for k in plates(low, block) {
+            let Under::Lane { aft } = low.under(k) else { continue };
+            let leads_on = if aft { hall + 1 < low.halls.len() } else { hall > 0 };
+            if !leads_on {
+                continue;
+            }
+            b.stand_on(k);
+            let (x, normal) = if aft { (wide, Vec3::NEG_X) } else { (0.0, Vec3::X) };
+            let at = Vec3::new(x, LANE_DOOR_M as f32 + OVER_DOOR_M + self.limits.size_m * 0.5, b.long * 0.5);
+            self.limits_at(&mut b, low.lane.clear_m, self.most_t[1], at, normal, self.limits.size_m);
+        }
         let (Some(first), Some(last)) = (cells.first(), cells.last()) else { return b.out };
         for (rows, (plate, way)) in says.iter().zip([(*last, 1.0_f32), (*first, -1.0)]) {
             if rows.is_empty() {
@@ -175,7 +211,7 @@ impl Signs {
             let z = if way > 0.0 { b.long - o.before_m } else { o.before_m };
             // (The last hall is the others turned half round.)
             let x = if b.turned { o.aft_m } else { wide - o.aft_m };
-            let (w, h) = (o.picture_m * 2.25 + o.edge_m * 2.0, (o.picture_m + o.edge_m) * rows.len() as f32 + o.edge_m);
+            let (w, h) = (o.picture_m * 2.25 + o.edge_m * 2.0, (o.picture_m + o.edge_m) * (rows.len() + 1) as f32 + o.edge_m);
             slab(&mut b, &o.face, Vec3::new(x - w * 0.5, o.up_m, z - THICK_M * 0.5), Vec3::new(x + w * 0.5, o.up_m + h, z + THICK_M * 0.5));
             for side in [-1.0, 1.0] {
                 let at = x + side * (w * 0.5 - 0.2);
@@ -191,8 +227,32 @@ impl Signs {
                 let turned: Vec<Stroke> = self.pictures["arrow"].iter().map(|s| turn(s, *arrow)).collect();
                 self.picture(&mut b, &o.ink, &turned, from + right * (o.picture_m * 1.25), normal, o.picture_m);
             }
+            // Its lowest row is how high and how heavy a thing may be on this road.
+            let middle = Vec3::new(x, o.up_m + o.edge_m + o.picture_m * 0.5, z) + normal * (THICK_M * 0.5);
+            self.limits_at(&mut b, low.road.clear_m, self.most_t[0], middle, normal, o.picture_m);
+            // Who comes out of the avenue reads on its back which hall this is.
+            let tall = (h - o.edge_m * 2.0).min(o.number_m);
+            let at = Vec3::new(x, o.up_m + (h - tall) * 0.5, z) - normal * (THICK_M * 0.5 + PROUD_M);
+            self.write(&mut b, &o.ink, &number, at, -normal, tall);
         }
         b.out
+    }
+
+    /// How high and how heavy, side by side with their middle at `at` on a wall that faces `normal`.
+    fn limits_at(&self, b: &mut Builder, clear_m: f64, most_t: Option<f64>, at: Vec3, normal: Vec3, size: f32) {
+        let (l, right) = (&self.limits, Vec3::Y.cross(normal));
+        let ring = [Stroke::Round((0.5, 0.5), (0.42, 0.42), (0.0, 1.0))];
+        for (side, says) in [(-0.625, Some(format!("{clear_m:.1} m"))), (0.625, most_t.map(|t| format!("{t:.0} t")))] {
+            let Some(says) = says else { continue };
+            let middle = at + right * (side * size);
+            let corner = (right.abs() + Vec3::Y) * (size * 0.5);
+            let (back, front) = (middle - corner, middle + corner);
+            slab(b, &l.face, back.min(back + normal * PLATE_M), front.max(front + normal * PLATE_M));
+            let face = middle + normal * (PLATE_M + PROUD_M);
+            self.picture(b, &l.ring, &ring, face - right * (size * 0.5) - Vec3::Y * (size * 0.5), normal, size);
+            let tall = size * 0.27;
+            self.write(b, &l.ink, &says, face - Vec3::Y * (tall * 0.47), normal, tall);
+        }
     }
 
     /// `text` with its middle at `at`, its foot there, facing `normal`.

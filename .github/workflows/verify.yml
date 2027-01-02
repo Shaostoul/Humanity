@@ -366,6 +366,15 @@ jobs:
           name: written
           path: written
           if-no-files-found: ignore
+      # When the ship changed and the website still shows the old one, its test writes both files as they should be: take
+      # them from the run, with no build on a PC (gh run download <run> -n website-sheets -D web/shared/sheets).
+      - name: Keep the website's ship as it should be (when its test found the old one)
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-sheets
+          path: target/website-sheets/
+          if-no-files-found: ignore
 
       # Tests alone do not show that the app compiles: code that only the tests have (#[cfg(test)]) is there for
       # them and gone in the app. On 2026-12-28 main could not be built for ten minutes that way, after a run
