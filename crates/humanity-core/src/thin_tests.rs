@@ -38,15 +38,12 @@ fn edges(points: &[Vec3], of: &[u32]) -> HashMap<[[u32; 3]; 2], u32> {
 fn off(points: &[Vec3], of: &[u32], p: Vec3) -> f32 {
     let to = |t: &[u32]| {
         let [a, b, c] = [t[0], t[1], t[2]].map(|i| points[i as usize]);
-        // (Sampled finely enough for a test: 20 steps along each side.)
-        let mut least = f32::MAX;
-        for i in 0..=20 {
-            for j in 0..=20 - i {
-                let (u, v) = (i as f32 / 20.0, j as f32 / 20.0);
-                least = least.min((a + (b - a) * u + (c - a) * v).distance(p));
-            }
+        let (n, sides) = ((b - a).cross(c - a), [(a, b), (b, c), (c, a)]);
+        if sides.iter().all(|(s, e)| (*e - *s).cross(p - *s).dot(n) >= 0.0) {
+            return (p - a).dot(n).abs() / n.length();
         }
-        least
+        let beside = |(s, e): (Vec3, Vec3)| (s + (e - s) * ((p - s).dot(e - s) / (e - s).length_squared()).clamp(0.0, 1.0)).distance(p);
+        sides.into_iter().map(beside).fold(f32::MAX, f32::min)
     };
     of.chunks_exact(3).map(to).fold(f32::MAX, f32::min)
 }
