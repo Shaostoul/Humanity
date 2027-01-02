@@ -14,14 +14,36 @@ fn shipped() -> Look {
 #[test]
 fn door_signs_have_a_picture_for_every_room() {
     let look = shipped();
-    for p in &look.pictures {
-        assert!(crate::gui::widgets::icons::named(&p.icon).is_some(), "{}: no such icon in data/gui/icons", p.icon);
+    for icon in look.pictures.iter().map(|p| &p.icon).chain([&look.trams.icon]) {
+        assert!(crate::gui::widgets::icons::named(icon).is_some(), "{icon}: no such icon in data/gui/icons");
     }
     for place in &SharedPlaces::load(&data()).expect("the shared places load").places {
         for s in signs(&place.zone.body, look.hang()) {
             let room = &place.zone.body.zones[s.room];
             assert!(look.picture(room).is_some(), "{} ({}, {:?}) has no row in data/{FILE}", room.label, room.id, room.room_type);
         }
+    }
+}
+
+/// THE WAY DOWN TO THE TRAMS HAS ITS BOARD at every stop: over a door of the glass head, on the side one comes from, off the wall and
+/// under its top.
+#[test]
+fn door_signs_hang_over_the_way_down_to_the_trams() {
+    let look = shipped();
+    let (at, faces) = (look.trams.at, look.trams.faces);
+    let shared = SharedPlaces::load(&data()).expect("the shared places load");
+    let stops: Vec<_> = shared.places.iter().filter(|p| p.tram_stop.is_some()).collect();
+    assert!(stops.len() >= 3, "{} stops", stops.len());
+    for place in stops {
+        let over = place.zone.body.walls.iter().any(|w| {
+            let along = Vec3::new(w.b.0 - w.a.0, 0.0, w.b.1 - w.a.1);
+            let from = Vec3::new(at.0 - w.a.0, 0.0, at.2 - w.a.1);
+            let s = from.dot(along.normalize());
+            let off = (from - along.normalize() * s).dot(Vec3::new(faces.0, 0.0, faces.1));
+            let door = w.openings.iter().any(|d| (d.at + d.width * 0.5 - s).abs() < 0.05 && (0.0..0.2).contains(&(at.1 - w.base - d.sill - d.height)));
+            door && (0.0..0.03).contains(&(off - w.total_thickness() * 0.5)) && at.1 + look.tall_m < w.top()
+        });
+        assert!(over, "{}: no door of the glass head under the board at {at:?}", place.zone.id);
     }
 }
 
