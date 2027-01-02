@@ -65,8 +65,8 @@ impl Page {
     }
 }
 
-/// EVERY CARD HAS ITS DRAWING AND OPENS SOMETHING, and every shelf of Learn has a card. Seen red 2027-01-01 with the
-/// catalog before it, which names no picture: "a card for Where You Are".
+/// EVERY CARD HAS ITS DRAWING AND OPENS SOMETHING, and every shelf of Learn has a card. Seen red 2027-01-01 with
+/// the picture of Where You Are taken out of the catalog: "a card for Where You Are".
 #[test]
 fn every_shelf_to_learn_from_has_a_card_with_a_drawing() {
     let state = shipped();

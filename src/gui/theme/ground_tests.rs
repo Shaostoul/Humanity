@@ -91,7 +91,6 @@ fn a_pattern_lies_under_the_pages_and_not_the_popups() {
     assert_eq!(boxes(&all).iter().filter(|(_, r)| r.fill == theme.bg_card()).count(), 2, "and both boxes are solid");
 }
 
-/// A TILE SHOWS ITS OWN FILE and not the ground of the page it stands on.
 /// The app opens on our own galaxy, as the website's pages do, as strong as there (2027-01-01, docs/design/page-walk-2027-01.md),
 /// and every word stays easy to read on it. Seen red 2027-01-01 with the plain black of before: "the app's own sky".
 #[test]
@@ -109,6 +108,7 @@ fn the_app_opens_on_the_galaxy_the_website_has() {
     assert!(!hard_to_read(&ctx, theme), "its words are easy to read");
 }
 
+/// A TILE SHOWS ITS OWN FILE and not the ground of the page it stands on.
 #[test]
 fn a_tile_is_not_taken_for_a_panel() {
     let ctx = crate::gui::headless::context();
