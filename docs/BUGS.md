@@ -14178,6 +14178,19 @@ file against that list, so a difference would show at once.
 
 **Fix:** a file shows by its name; a picture is a button that puts it there, as the chat loads none before it is pressed. "I already have an account" leads to the box for the 24 words. Test: `scripts/tests/chat-read-files-web.test.js`.
 
+## BUG-965: A vote sent after a proposal's last day was counted (fixed 2027-01-01)
+
+**Seen** (reading the code for votes with choices): the server wrote down every vote that reached it, whether the proposal was open or not. One
+sent a week after the last day changed the result, and one sent before the first day counted too. Its sender was told "recorded" either way, and so
+was somebody whose vote was not counted at all. Nobody is known to have done it: both apps hide the buttons once voting is over, so it took a
+program of one's own.
+
+**Fix:** `index_vote` (src/relay/storage/governance.rs) counts a vote only while voting is open. What comes here directly is judged by when it
+arrived, since the date in a vote is its voter's own claim; what a linked server passes on, by that date, since it may come late through no fault of
+the voter's. And the place where signed things are handed in (src/relay/api_v2_objects.rs, `vote_refusal` in storage/open_votes.rs) now says no in
+words instead of storing a vote that does not count. Tests: `a_late_vote_does_not_count`, `a_vote_that_would_not_count_is_turned_away_in_words`
+(src/relay/storage/open_votes_tests.rs).
+
 ## BUG-956: A search result for the Donate page said nothing of giving time, or of what the money is for (fixed 2027-01-01)
 
 **Seen:** by Grok on the live page (issue 282). The page opens with "with money, with your time, or with something you made", and shows the monthly costs

@@ -179,6 +179,7 @@ pub mod mine_tasks;
 pub mod orgs_store; // the organisations an identity belongs to, encrypted on this device (docs/design/organisations.md)
 pub mod private_profile; // the Profile's private sections, encrypted on this device, never sent (BUG-427)
 pub mod server_books; // a server's costs, income and history, and its owner's unpublished edits (docs/design/money-page.md)
+pub mod earnings_store; // your earnings: what you earned, paid and sold, encrypted on this device (docs/design/earnings.md)
 pub mod stuff_store; // your stuff: what you own and where it is kept, encrypted on this device (docs/design/stuff.md)
 pub mod org_mail; // rung 2: an organisation's changes as sealed DMs to its members (engine/org_mail.rs sends)
 pub mod org_door; // rung 0: the organisation door, its passes, gate and rows (engine/org_door.rs talks to the relay)
@@ -415,6 +416,8 @@ pub enum GuiPage {
     /// Stuff (2026-12-10, docs/design/stuff.md): the things you own in real life, how many and where
     /// each is kept, encrypted on this device; the page the Stuff category opens. pages/stuff.rs.
     Stuff,
+    /// Earnings (2027-01-01, docs/design/earnings.md): what you earned, paid and sold, encrypted on this device.
+    Earnings,
     BugReport,
     // Guilds retired into Orgs on 2026-11-15 (docs/design/organisations.md, "Decided"): a guild's member list sat in the clear on one server.
     Orgs, // organisations: members, roles, invitations, the directory, the audit log (docs/design/organisations.md)

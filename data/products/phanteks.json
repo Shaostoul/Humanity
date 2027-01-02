@@ -1,0 +1,23 @@
+{
+  "_comment": "Real products of one maker, for the Market's shelf (docs/design/real-products.md). Facts written down by us from the maker's own page (link) on the day in read; no price, no photo and no logo of theirs. mm: depth, width, height.",
+  "maker": "Phanteks",
+  "site": "https://phanteks.com/",
+  "products": [
+    {
+      "id": "enthoo-pro-2-server",
+      "name": "Phanteks Enthoo Pro 2 Server",
+      "line": "A computer case made for server boards: eleven places for cards, fifteen for fans.",
+      "category": "tools",
+      "picture": { "file": "pc_case_enthoo", "by": "HumanityOS", "license": "CC0" },
+      "mm": [560, 240, 580],
+      "facts": [
+        { "id": "card_room", "name": "Room for a graphics card", "mm": 503 },
+        { "id": "cooler_room", "name": "Room for a cooler", "mm": 195 },
+        { "id": "drawing", "name": "In the drawing", "is": "parts that show how much room there is. The case is sold without them." }
+      ],
+      "models": ["PH-ES620PC-BK02"],
+      "link": "https://phanteks.com/product/enthoo-pro-2-server-edition-cp/",
+      "read": "2027-01-01"
+    }
+  ]
+}

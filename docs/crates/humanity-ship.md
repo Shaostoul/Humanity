@@ -56,9 +56,9 @@ just test-lib --crate humanity-ship
 | `floor::Floor` | 13 | engine 7, systems 4, gui 1, relay 1 |
 | `machines::ConduitEnd` | 13 | gui 9, engine 4 |
 | `home_structure::HomeStructure` | 12 | engine 10, gui 2 |
-| `home_structure` | 11 | gui 6, engine 4, systems 1 |
+| `ship_gen` | 12 | engine 8, systems 3, gui 1 |
 
-And 454 more items, 993 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 454 more items, 992 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules
