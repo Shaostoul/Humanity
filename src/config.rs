@@ -437,6 +437,9 @@ pub struct AppConfig {
     /// 2026-10-10). On by default, so a config written before it existed warns.
     #[serde(default = "default_true")]
     pub warnings_on_messages: bool,
+    /// Settings > Safety, "See and hear visitors" (2027-01-01): off, people the server has not verified are not drawn.
+    #[serde(default = "default_true")]
+    pub see_visitors: bool,
     /// The DM list's message previews (2026-11-03, gui/pages/chat/dm_rows.rs): how many lines of
     /// each conversation's last message show under the name, 0 for names only. One line for a
     /// config written before the choice existed, the look the list had.
@@ -1944,6 +1947,7 @@ impl AppConfig {
             online_status_visible: state.prefs.settings.online_status_visible,
             privacy_tier: state.prefs.settings.privacy_tier.clone(),
             warnings_on_messages: state.prefs.settings.warnings_on_messages,
+            see_visitors: state.prefs.settings.see_visitors,
             dm_preview_lines: state.prefs.settings.dm_preview_lines,
             outside_help_country: state.prefs.settings.outside_help_country.clone(),
             place: state.prefs.settings.place.clone(),
@@ -2273,6 +2277,7 @@ impl AppConfig {
         state.prefs.settings.online_status_visible = self.online_status_visible;
         state.prefs.settings.privacy_tier = self.privacy_tier.clone();
         state.prefs.settings.warnings_on_messages = self.warnings_on_messages;
+        state.prefs.settings.see_visitors = self.see_visitors;
         state.prefs.settings.dm_preview_lines = self.dm_preview_lines;
         state.prefs.settings.outside_help_country = self.outside_help_country.clone();
         state.prefs.settings.place = self.place.clone();
@@ -3404,6 +3409,19 @@ mod play_mode_tests {
         let mut s = crate::gui::GuiState::default();
         unknown.apply_to_gui_state(&mut s);
         assert_eq!(s.prefs.settings.call_connection, CallConnection::Private, "an unknown mode is Private");
+    }
+
+    /// "See and hear visitors" (Settings > Safety, 2027-01-01).
+    #[test]
+    fn see_visitors_starts_on_and_off_survives_a_restart() {
+        let old: AppConfig = serde_json::from_str(r#"{"server_url":""}"#).unwrap();
+        let mut state = crate::gui::GuiState::default();
+        assert!(old.see_visitors && state.prefs.settings.see_visitors, "on until somebody switches it off");
+        state.prefs.settings.see_visitors = false;
+        let back: AppConfig = serde_json::from_str(&serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap()).unwrap();
+        let mut fresh = crate::gui::GuiState::default();
+        back.apply_to_gui_state(&mut fresh);
+        assert!(!fresh.prefs.settings.see_visitors, "and then it stays off");
     }
 
     /// "Warnings on messages" (step F of blocking-and-safe-mode.md 10g): On for a config written

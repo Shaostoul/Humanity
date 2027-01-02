@@ -222,8 +222,6 @@ test("every unit file, and every file a unit runs from outside the checkout, is 
   const follower = read(path.join(ROOT, "scripts", "relay-follow-releases.sh"));
   const def = follower.match(/^INSTALLED_COPY="\$\{INSTALLED_COPY:-(\S+)\}"$/m);
   assert.ok(def && dests.has(def[1]), "the follower's INSTALLED_COPY is the list's line for it");
-  const list = parseManifest(read(MANIFEST));
-  assert.deepStrictEqual(list.servers.map((s) => s.role).sort(), ["follow", "main"], "both servers are listed with their roles");
   assert.ok(read(path.join(ROOT, ".gitattributes")).includes("scripts/server-files.txt text eol=lf"), "the list stays LF for bash");
 });
 

@@ -18,8 +18,7 @@
 #   git clone https://github.com/Shaostoul/Humanity.git /opt/Humanity
 #   cp /opt/Humanity/scripts/node.env.example /opt/Humanity/node.env   # then edit it
 #   bash /opt/Humanity/scripts/provision-vps.sh
-# (the project's own servers: cp /opt/Humanity/ops/vps/node.env.<server> /opt/Humanity/node.env,
-# then add HUMANITY_CERT_MAIL by hand: it is not in the repo)
+# (the project's own servers: `just add-server <name>` on the operator's computer does all three)
 #
 # What it deliberately does NOT install:
 #   - coturn: BANNED. The old static-credential config is what got the server
@@ -58,9 +57,8 @@ set -euo pipefail
 # Now the domain and the mail address are required (refused, before anything
 # changes, when missing), and root's SSH keys are touched only when HUMANITY_SSH_KEYS
 # names a file of keys, which are then ADDED (section 5). The project's own servers
-# keep their settings in the repo: ops/vps/node.env.<server>, copied to node.env on a
-# rebuild, with the mail line added there by hand: a personal address never goes into
-# the repo (docs/INCIDENT-PLAYBOOK.md).
+# are listed in data/admin/servers.json, and `just add-server <name>` writes their
+# node.env from there (docs/INCIDENT-PLAYBOOK.md).
 REPO="${HUMANITY_REPO:-/opt/Humanity}"
 [ -f "$REPO/node.env" ] && { set -a; . "$REPO/node.env"; set +a; }
 DOMAIN="${HUMANITY_DOMAIN:-}"

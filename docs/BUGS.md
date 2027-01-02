@@ -350,6 +350,7 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-957: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
 ## BUG-948: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
 
 **Seen:** on a walk through the website as a newcomer. The front page, the Download page and the Game page said to get the app, 750 MB, and nothing of it;
@@ -357,9 +358,9 @@ it was read after "Take a place in line".
 
 **Cause:** nothing said before signing in whether a server's shared world is open to everybody, so no page could know.
 
-**Fix:** the three pages, and the app's Game page, say what anybody can do right away and that the shared world opens with a small group first, with the way
-to ask. `/api/server-info` has `world_verified_only`, which takes the words away where the world is open to everybody. Tests:
-`scripts/tests/world-line-web.test.js`, `the_small_group_is_said_before_going_in_with_the_way_to_ask`, `the_server_says_to_anybody_that_its_world_is_for_a_small_group`.
+**Fix:** the three pages, and the app's Game page, say what anybody can do right away and who may come into the shared world: a small group first, with the way
+to ask; everybody as a visitor; or nobody for now. `/api/server-info` says which (`world_for`), and the words follow it. Tests:
+`scripts/tests/world-line-web.test.js`, `who_may_enter_is_said_before_going_in_with_the_way_to_ask`, `the_server_says_to_anybody_who_may_enter_its_world`.
 The same look found that the words in the world sent people to the Avatar page for "Join the shared world", which has been on the Game page since
 2026-12-31. How it works: docs/design/flood-defense.md, section 15.
 
@@ -8891,7 +8892,7 @@ he noticed the "2+ hour task".
 **Found by** the arm64 server work, reading `scripts/provision-vps.sh` while making it pick the server build by machine type.
 - **Symptom**: section 5 ran `install -m 600 "$REPO/ops/vps/operator-pubkeys.txt" /root/.ssh/authorized_keys` on every machine, so a self-hoster who followed the guide gave the project operator root SSH on their server (the two keys in `ops/vps/operator-pubkeys.txt`) and lost their own root keys; it then turned root's password login off whether or not root had a key of its own. Without a `node.env`, the domain defaulted to united-humanity.us (written into the relay's `ALLOWED_ORIGINS`, `PUBLIC_HOSTS` and `TURN_PUBLIC_HOST` and the nginx names) and the certificate's mail address to the project operator's. `scripts/node.env.example` called itself "the ENTIRE surface a self-hoster changes" while the SSH keys could not be changed at all.
 - **Cause**: the script was written to rebuild united-humanity.us after the 2026-08-07 incident and became the self-hosting installer later; its defaults kept the first purpose.
-- **Fix**: no built-in identity: `HUMANITY_DOMAIN` and `HUMANITY_CERT_MAIL` are required and refused, before anything changes, when missing; root's `authorized_keys` is touched only when `HUMANITY_SSH_KEYS` names a file of keys, which are ADDED (never replacing or removing one); password login goes off only once root has a key, else the script says why and leaves it on. The project's two servers keep their settings in the repo, `ops/vps/node.env.united-humanity.us` and `ops/vps/node.env.public.guide`, copied to `node.env` on a rebuild with the certificate mail line added by hand (a personal address never goes into the repo; docs/INCIDENT-PLAYBOOK.md). docs/admin/SELF-HOSTING.md says what the script does with SSH keys and how to clean up after a run from before the fix.
+- **Fix**: no built-in identity: `HUMANITY_DOMAIN` and `HUMANITY_CERT_MAIL` are required and refused, before anything changes, when missing; root's `authorized_keys` is touched only when `HUMANITY_SSH_KEYS` names a file of keys, which are ADDED (never replacing or removing one); password login goes off only once root has a key, else the script says why and leaves it on. The project's two servers keep their settings in the repo, `ops/vps/node.env.united-humanity.us` (removed) and `ops/vps/node.env.public.guide` (removed), copied to `node.env` on a rebuild with the certificate mail line added by hand (a personal address never goes into the repo; docs/INCIDENT-PLAYBOOK.md). docs/admin/SELF-HOSTING.md says what the script does with SSH keys and how to clean up after a run from before the fix.
 - **Held by**, each seen red on the script as it was: `scripts/tests/provision-identity.test.js` (the script's opening and its section 5 run under bash in a scratch machine: root's keys untouched without the setting, keys only added with it, no lockout without a key, refused without a domain or a mail address, nothing the script runs names the project's server or its operator).
 
 ## BUG-416: the headless relay's published .sha256 named dist/HumanityOS-relay-linux-x64, so the self-hosting guide's `sha256sum -c` always failed (FIXED 2026-11-28, found 2026-11-28)
@@ -12866,7 +12867,7 @@ inside the rings: 973 patches of the 2,000 a frame may draw, each all three dish
 - **Fix**: a welcome lists the 64 nearest, and the next beat, a thirtieth of a second later, brings the others in messages that are made
   once for all who see them (`src/relay/handlers/game_interest.rs`, `movers_to_welcome`). What is sent at once is written in pieces of
   16 KB. The same crowd takes 942 MB, and joining takes a fifth of the time it did (5 ms, was 21).
-- **Held by**: `a_welcome_lists_the_nearest_and_the_next_beat_the_others`; the memory by the load test (docs/design/flood-defense.md,
+- **Held by**: `a_welcome_lists_the_nearest_and_the_next_beats_the_others`; the memory by the load test (docs/design/flood-defense.md,
   section 24).
 
 ## BUG-812: a build that ran out of memory was no longer started again by itself (FIXED 2026-12-26, found 2026-12-26)

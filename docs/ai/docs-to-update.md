@@ -38,12 +38,34 @@ make sure you inform the duet to update docs as you develop them."
 - The front page, the Download page and the Game page, on the website and in the app, say that with the desktop app you can play in your own world, chat and
   use every tool right away, and that the shared world opens with a small group first, with a link "How to ask to be let in". On the website's Game page
   the card "The shared world" now starts with how to ask; in the app the link opens the question on the Game page itself.
-- It goes by itself once the server's owner lets everybody in (Server Settings, Waiting line, "Only verified people may enter").
+- The second sentence follows the owner's choice in Server Settings, Waiting line, "Who may enter": verified people only (as above), visitors too ("look round as a
+  visitor... ask to be verified once you are in"), nobody ("closed for now"), everybody (no second sentence).
 - Docs: `docs/user/` on getting started and on the Game page, `docs/user/every-page.md`, the help topics of Download and Game, `docs/admin/` on the waiting line.
+
+### 2027-01-01, one list of all our servers (branch claude/our-servers)
+- Every server we run is one line in `data/admin/servers.json`: the deploy, the mirror, the daily check and the operator's commands read it. `just servers` shows them all
+  in one table, `just add-server <name>` sets a new one up.
+- Server Settings has a new topic for the operator of such a server, "All our servers", in the app and on the website.
+- Docs: `docs/admin/` on Server Settings (one more topic). The commands themselves are in `docs/ai/release.md`, already true.
+
+### 2027-01-01, visitors in the shared world (branch claude/visitors)
+- The owner of a server chooses who may enter the shared world: verified people only (as it stays until they change it), visitors too, everybody, or nobody.
+- A visitor walks, looks round and rides. They can't have a home, build, or put down or take things. "Visitor" stands under their name, and they ask to be verified on
+  the Game page while they are inside.
+- Settings, Safety has a new switch, "See and hear visitors". Moderators find Mute, Send out and Keep out on a visitor's card in the world.
+- Docs: `docs/user/` on the shared world and on Safety, `docs/admin/` on Server Settings, Waiting line, and on moderating.
+
+
+
 ### 2027-01-01, a newcomer's first hour (branch claude/newcomer-waits)
 - A message written too soon after joining, or right after another, is no longer "Not sent": under it stands "Sends by itself in 42 s", and it goes then.
 - Who stands in line for the shared world on the website keeps the place for an hour while the app downloads. Nobody has to be there within two minutes any more.
 - Docs: `docs/user/` on the chat's first minute and the line for the shared world, `docs/admin/` on Server Settings, Waiting line (one more number).
+- **A full ship's crowd** (2027-01-01, flood-defense.md section 27): with over 120 people near, those further off are sent less often, and only the nearest 1,000 are
+  drawn; a chat room busier than one can read says how many more lines there were; a ship holds as many built pieces as its server's memory has room for (it was 4,096).
+  Pages that say who sees whom, how many pieces a ship holds, or how the chat works in a crowd.
+
+
 
 ### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
 What a person sees: the great disc at the ship's stern faces the Sun always, the rings ride in its shade, and Earth goes round the ship once a

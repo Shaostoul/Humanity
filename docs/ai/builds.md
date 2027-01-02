@@ -21,6 +21,7 @@ and testing: the passages behind docs/ai/builds.md".
 | Run the lints | `just lints` |
 | Check the data files after an edit | `just validate-data` |
 | See why a build is waiting | `just build-slot-status` |
+| Measure the game undisturbed | `just measuring 10 [who]` |
 | Get past a long line of builds | the same checks on GitHub ("When the build line is long", below) |
 | Shorten a new worktree's first build | `node scripts/seed-target.js`, before that build |
 | Write down a new bug | a placeholder, never a number ("BUG numbers are given at the push", below) |
@@ -265,6 +266,9 @@ counts for nothing while a game is open.
   for no game, those already waiting included.
 - `just build-slot-status` says which game is open and what each compile may use;
   `hos-build-slot.exe --games` says what the slot sees now.
+
+**Nothing starts while somebody measures the game (2027-01-01).** `just measuring 10` (minutes, 30 at most, and renewed by asking again) holds every new compile of our crates on this PC, also with `HUMANITY_BUILD_SLOT=off`, and whole lint, lib and rig test runs; each says who measures and until when, and begins by itself after that.
+What runs already goes on. The dependency crates are not held, as ever: the command names those compiling, so start measuring once it names nothing. Nobody ends another's measuring to get on with a build.
 
 **It compiles again when memory ran out.** A compile that died of memory (exit 0xC0000409, "memory
 allocation of N bytes failed", "LLVM ERROR: out of memory", "only metadata stub found", Win32 error

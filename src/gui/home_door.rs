@@ -217,7 +217,7 @@ mod tests {
     #[test]
     fn the_first_to_knock_is_asked_about_first_and_not_now_is_quiet() {
         let (mut d, now) = (HomeDoor::default(), Instant::now());
-        let [bo, cy] = [("bo", "Bo"), ("cy", "Cy")].map(|(who, name)| Person { who: who.into(), name: Some(name.into()), key: None });
+        let [bo, cy] = [("bo", "Bo"), ("cy", "Cy")].map(|(who, name)| Person { who: who.into(), name: Some(name.into()), ..Default::default() });
         assert!(d.heard(bo.clone(), now) && d.heard(cy.clone(), now) && !d.heard(bo.clone(), now + s(1)));
         assert_eq!(d.at_mine().map(|(a, more)| (a.who.clone(), more)), Some((bo.clone(), 1)));
         d.say(false, now + s(2));

@@ -2204,6 +2204,7 @@ window.HOS_I18N_EN = {
     "room_heading": {
       "ship": "The ship"
     },
+    "room_more": "{{count}} more messages came faster than anybody can read. None is lost: open this room again to see them.",
     "room_read_busy": "Too many requests came from your address at once, so the server asked this one to wait. This channel's messages load by themselves in {{seconds}} seconds.",
     "room_read_failed": "This channel's messages could not be read just now.",
     "room_read_retry": "Try again",
@@ -3825,6 +3826,11 @@ window.HOS_I18N_EN = {
         "about": "Everything that can be done to a server, in one list, and what was done.",
         "called": "log, history of changes, commands, everything, map, list",
         "name": "Every action"
+      },
+      "all_servers": {
+        "about": "Every server we run in one table, and what is wrong with any of them.",
+        "called": "list of servers, other server, domain, certificate, DNS, VPS, backup, version, up, down, public.guide",
+        "name": "All our servers"
       },
       "backups": {
         "about": "Copies of the messages, members and settings, so that they are not lost.",
@@ -5812,7 +5818,8 @@ window.HOS_I18N_EN = {
       "rate_limited": "too much was asked at once; it goes again in a moment",
       "ship_rank": "the ship's shared spaces are built by people this server has given that rank",
       "take_down_elsewhere": "this is someone else's plot, and you cannot take down what stands on it",
-      "world_full": "the server already keeps as many pieces as it allows ({{n}})"
+      "visitor": "you are a visitor here, and building is for people this server has verified",
+      "world_full": "this server's computer has no room for more pieces"
     },
     "why_driving": "get out of the vehicle to place it",
     "why_not_first_person": "go to first person, on foot, to place it",
@@ -7274,6 +7281,29 @@ window.HOS_I18N_EN = {
     "answer_yes": "Going",
     "answer_yes_hint": "Tells this organisation's members you are going. You can change your answer any time.",
     "backdrop_hint": "Pressing outside the form closes it without saving."
+  },
+  "visitors": {
+    "arrived": "You are a visitor here: look round as you like. On the Game page you can ask to be verified.",
+    "ask": "Ask to be verified",
+    "asked": "You asked to be verified. A person reads it, so it can take a while. You can look round meanwhile.",
+    "keep_out": "Keep out",
+    "keep_out_hint": "They leave the shared world now and can't come back. An admin can undo it in Server Settings, under Muted and banned.",
+    "label": "Visitor",
+    "mute": "Mute",
+    "mute_hint": "They can't write in the chat here any more until somebody undoes it.",
+    "no_more_badge": "You are a visitor here now: you can look round, and what is for people who live here is closed to you.",
+    "not_for_visitors": "That is for people this server has verified. You are a visitor here.",
+    "on_card": "{{name}} is a visitor: somebody this server has not verified.",
+    "see": "See and hear visitors",
+    "see_hint": "Off: you no longer see visitors in the shared world, nor hear them. They are not told, and they still see you.",
+    "see_intro": "Visitors are people this server has not verified. They look round and change nothing.",
+    "see_title": "Visitors in the shared world",
+    "seen_as": "Everybody who sees you can see that you are a visitor, and may choose not to see visitors.",
+    "send_out": "Send out",
+    "send_out_hint": "They leave the shared world now and may come back after a while.",
+    "title": "You are a visitor here",
+    "verified_now": "You are verified now: what is for people who live here is open to you too.",
+    "what": "Walk about wherever people may go, look round and ride along. Having a home, building, and putting down or picking up things are for people this server has verified."
   },
   "voice_note": {
     "accept": "Click to accept this voice message. Nothing is fetched until you do.",
@@ -8999,6 +9029,43 @@ window.HOS_I18N_EN = {
     "faq_question_hint": "Shows or hides the answer to this question.",
     "donate_button": "Donate"
   },
+  "all_servers": {
+    "all_well": "Nothing is wrong with any of them.",
+    "ask_there": "A website may not ask another server, so what a server tells only its own admins stands on its own page: press its name. The desktop app shows it here.",
+    "backup": "Last backup",
+    "certificate": "Certificate",
+    "days": {
+      "one": "{{n}} day",
+      "other": "{{n}} days"
+    },
+    "disk": "Disk",
+    "in_no_list": "This server stands in no list of servers. Whoever runs several writes them into the file data/admin/servers.json, and this page then shows them together.",
+    "intro": "Every server the same people run, side by side. Anybody can see whether a server answers, how many people are in it and how long its certificate lasts: that is what proves to a browser that it reached the right server, and it renews itself. Version, disk, memory and backup each server tells only to its own admins.",
+    "loading": "Looking at every server...",
+    "memory": "Memory",
+    "names": "Names",
+    "names_right": "{{n}} of {{all}}",
+    "no": "No",
+    "open_hint": "Opens that server's own settings, where its admins see the rest.",
+    "people": "People in",
+    "refresh_hint": "Ask every server again how it is.",
+    "server": "Server",
+    "title": "All our servers",
+    "up": "Answers",
+    "version": "Version",
+    "what_it_does": "{{server}}: {{does}}",
+    "wrong_backup": "The last backup of {{server}} is {{age}} old. A new one should be made every half hour.",
+    "wrong_certificate": {
+      "one": "The certificate of {{server}} lasts only {{n}} more day, and it should have renewed itself long before. Without one, browsers warn people away.",
+      "other": "The certificate of {{server}} lasts only {{n}} more days, and it should have renewed itself long before. Without one, browsers warn people away."
+    },
+    "wrong_disk": "The disk of {{server}} is {{n}}% full. A server without room stops saving.",
+    "wrong_down": "{{server}} does not answer.",
+    "wrong_memory": "The memory of {{server}} is {{n}}% full. With too little of it a server slows down or stops.",
+    "wrong_name": "The name {{name}} does not lead to {{server}}. It is set where the domain was bought, under DNS.",
+    "wrong_no_backup": "{{server}} has no backup of its own.",
+    "yes": "Yes"
+  },
   "animals": {
     "an_animal": "animal",
     "and_sick_thirst": "{{hunger}} and sick from thirst",
@@ -10269,6 +10336,7 @@ window.HOS_I18N_EN = {
     "why_shut": "it lies in a home that is not open to you.",
     "why_too_far": "you are too far from there.",
     "why_too_many": "too many things lie about there already.",
+    "why_visitor": "you are a visitor here, and that is for people this server has verified.",
     "with": "[{{key}}] Give something to {{name}}"
   },
   "giving_admin": {
@@ -13984,6 +14052,7 @@ window.HOS_I18N_EN = {
       "one": "You can move house again in {{n}} second.",
       "other": "You can move house again in {{n}} seconds."
     },
+    "refused_visitor": "You are a visitor here. A home is for people this server has verified.",
     "row_default": "{{name}} (most people start here)",
     "takes_effect": "Takes effect the next time you enter the world.",
     "elsewhere": "Your own home on this computer stays the one you have. To move it to another address on the ship, open the Home page. To live on a server, press the gear on its card on the Game page.",
@@ -23742,6 +23811,7 @@ window.HOS_I18N_EN = {
     "meal_not_in_world": "No meal: you are not in the world yet.",
     "meal_refused": "No meal: {{why}}.",
     "meal_too_far": "Walk closer to the stores to take a meal.",
+    "meal_visitor": "You are a visitor here: meals from the ship's stores are for people this server has verified.",
     "meal_walk": "Walk within {{reach}} m of {{store}} to take a meal (you are {{distance}} m away).",
     "meals": {
       "one": "{{n}} meal",
@@ -23797,6 +23867,7 @@ window.HOS_I18N_EN = {
     "why_too_far": "you were too far from the store",
     "why_too_many": "you have given as many times as the fleet takes in one day; try again tomorrow",
     "why_unknown_item": "the fleet does not know what it is",
+    "why_visitor": "you are a visitor here, and giving to the ship is for people this server has verified",
     "you_are_at": "You are at {{store}} ({{distance}} m away)."
   },
   "flight": {
@@ -24184,6 +24255,7 @@ window.HOS_I18N_EN = {
       "other": "About {{n}} minutes"
     },
     "address": "Everyone at your internet address shares a part of the places, and that part is taken. This is your place among the people at your address: you go in when one of them leaves.",
+    "as_a_visitor": "Anybody can come into the shared world, where you meet other players, and look round as a visitor. Everybody there can see that you are one. To have a home and build, ask to be verified once you are in.",
     "ask": "Ask to be let in",
     "ask_begin": "Ask to be let in",
     "ask_begin_body": "For now only people verified on this server come in, and anybody can ask. You need a name here first: open Chat once and choose one, then come back and press Ask to be let in.",
@@ -24235,6 +24307,8 @@ window.HOS_I18N_EN = {
     "out_left": "You left the line for the shared world.",
     "out_missed": "It was your turn to go into the shared world and nobody answered, so the place went to the next person.",
     "out_quiet": "You did nothing for a while and others were waiting, so you stepped out of the shared world.",
+    "out_sent_out": "Somebody who looks after this server sent you out of the shared world. Minutes until you can come back: {{minutes}}.",
+    "out_shut": "The shared world here is closed for now. The chat and your own world go on as before.",
     "own_world": "You are in your own world",
     "range_hours": "{{least}} to {{most}} hours",
     "range_minutes": "{{least}} to {{most}} minutes",
@@ -24257,7 +24331,8 @@ window.HOS_I18N_EN = {
     "web_no_account": "This needs your account on this computer. Open Chat once to make one or to bring yours here, then come back.",
     "web_no_answer": "The server did not answer. Try again in a moment.",
     "web_title": "The shared world",
-    "web_turn": "Open the desktop app and enter the world with the same account. Your place is waiting there."
+    "web_turn": "Open the desktop app and enter the world with the same account. Your place is waiting there.",
+    "world_shut": "The shared world, where you meet other players, is closed for now."
   },
   "line_admin": {
     "address_share_percent": "People from one internet address",
@@ -24298,6 +24373,8 @@ window.HOS_I18N_EN = {
     "room_full": "This is as many as the server carries for now, so nobody new goes in. Places that come free are given again once people have seen each other move on time for a while.",
     "save": "Save",
     "save_hint": "Use the numbers you typed from now on.",
+    "sent_out_minutes": "How long a visitor who was sent out stays out",
+    "sent_out_minutes_hint": "A moderator sends a visitor out with the button on their card in the world. After this long they may come back.",
     "staff_go_ahead": "Moderators and admins do not wait",
     "staff_go_ahead_hint": "So that they can help at once when somebody needs them.",
     "staff_go_ahead_off": "Off: they wait in line like everybody else.",
@@ -24306,10 +24383,19 @@ window.HOS_I18N_EN = {
     "traffic_fewer": "For now the shared world takes {{people}} at once, so that this month's traffic lasts. See Traffic.",
     "turn_seconds": "Time to say yes when it is your turn",
     "turn_seconds_hint": "After that, the next person in line gets the place.",
-    "verified_only": "Only verified people may enter",
-    "verified_only_hint": "Verified people are those you gave the badge, and moderators, admins and you. Everybody else can ask to be let in, and is listed above. Whoever loses the badge leaves within ten seconds. The chat and the website stay open to everybody.",
-    "verified_only_off": "Off: everybody may come in, as on a server for friends.",
-    "verified_only_on": "On: everybody else plays in a world of their own."
+    "visitors_now": "Of those in the world, visitors: {{n}}.",
+    "visitors_share_percent": "Places visitors may hold",
+    "visitors_share_percent_hint": "The most of the places that visitors hold together, so that people who live here always find room.",
+    "who": "Who may enter the shared world",
+    "who_everybody": "Everybody",
+    "who_everybody_is": "Everybody may come in, have a home and build, as on a server for friends.",
+    "who_hint": "You verify somebody in Members, with the button Verify. A change reaches whoever is inside within ten seconds. The chat and the website stay open to everybody.",
+    "who_nobody": "Nobody",
+    "who_nobody_is": "Closed for now: only moderators, admins and you may come in.",
+    "who_verified": "Verified people",
+    "who_verified_is": "Only verified people, and moderators, admins and you. Everybody else can ask to be let in, and is listed below.",
+    "who_visitors": "Visitors too",
+    "who_visitors_is": "Everybody may come in. Whoever is not verified is a visitor: they look round, but have no home, build nothing, and put down or take nothing. Verified people stand before them in line."
   },
   "links": {
     "join_address": "Address: {{address}}",
@@ -29194,4 +29280,4 @@ window.HOS_I18N_EN = {
   }
 };
 // The languages there are, each by its own name, English first (data/i18n/*.json).
-window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English","short":"EN"},{"code":"bn","name":"বাংলা","short":"BN","texts":["creatures.csv.json","help/topics.json","items.csv.json","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"de","name":"Deutsch","short":"DE","texts":["creatures.csv.json","help/topics.json","items.csv.json","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"es","name":"Español","short":"ES","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/give_somebody_a_thing.json","how_to/humanityos/join_a_server.json","how_to/humanityos/publish_your_servers_books.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/show_your_home.json","how_to/humanityos/start_an_organisation.json","how_to/humanityos/take_a_picture_of_the_game.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","web/sites.json"]},{"code":"fil","name":"Filipino","short":"FIL","texts":["creatures.csv.json","help/topics.json","how_to/health/mix_ors_packet.json","how_to/index.json","how_to/water/boil_water_safe.json","items.csv.json","library/first_aid_until_help_arrives.md","library/what_is_protected.md","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"fr","name":"Français","short":"FR","texts":["creatures.csv.json","help/topics.json","items.csv.json","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"hi","name":"हिन्दी","short":"HI","texts":["creatures.csv.json","help/topics.json","how_to/health/mix_ors_packet.json","how_to/index.json","how_to/water/boil_water_safe.json","items.csv.json","library/first_aid_until_help_arrives.md","library/what_is_protected.md","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"id","name":"Bahasa Indonesia","short":"ID","texts":["creatures.csv.json","help/topics.json","how_to/health/mix_ors_packet.json","how_to/index.json","how_to/water/boil_water_safe.json","items.csv.json","library/first_aid_until_help_arrives.md","library/what_is_protected.md","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"ilo","name":"Ilokano","short":"ILO","texts":["components.csv.json","creatures.csv.json","game_example.json","help/topics.json","home_outline.json","how_to/health/mix_ors_packet.json","how_to/index.json","how_to/water/boil_water_safe.json","items.csv.json","library/first_aid_until_help_arrives.md","library/what_is_protected.md","machines/catalog.ron.json","maps/ship_find.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","web/sites.json"]},{"code":"ja","name":"日本語","short":"日本語","texts":["creatures.csv.json","help/topics.json","items.csv.json","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"pt","name":"Português (Brasil)","short":"PT","texts":["creatures.csv.json","help/topics.json","how_to/health/mix_ors_packet.json","how_to/index.json","how_to/water/boil_water_safe.json","items.csv.json","library/first_aid_until_help_arrives.md","library/what_is_protected.md","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"ru","name":"Русский","short":"RU","texts":["creatures.csv.json","help/topics.json","items.csv.json","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"tr","name":"Türkçe","short":"TR"},{"code":"zh","name":"简体中文","short":"中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/publish_your_servers_books.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","web/sites.json"]}];
+window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English","short":"EN"},{"code":"bn","name":"বাংলা","short":"BN","texts":["creatures.csv.json","help/topics.json","items.csv.json","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"de","name":"Deutsch","short":"DE","texts":["creatures.csv.json","help/topics.json","items.csv.json","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"es","name":"Español","short":"ES","texts":["admin/dev_commands.json","admin/ops_registry.json","admin/servers.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/give_somebody_a_thing.json","how_to/humanityos/join_a_server.json","how_to/humanityos/publish_your_servers_books.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/show_your_home.json","how_to/humanityos/start_an_organisation.json","how_to/humanityos/take_a_picture_of_the_game.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","web/sites.json"]},{"code":"fil","name":"Filipino","short":"FIL","texts":["creatures.csv.json","help/topics.json","how_to/health/mix_ors_packet.json","how_to/index.json","how_to/water/boil_water_safe.json","items.csv.json","library/first_aid_until_help_arrives.md","library/what_is_protected.md","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"fr","name":"Français","short":"FR","texts":["creatures.csv.json","help/topics.json","items.csv.json","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"hi","name":"हिन्दी","short":"HI","texts":["creatures.csv.json","help/topics.json","how_to/health/mix_ors_packet.json","how_to/index.json","how_to/water/boil_water_safe.json","items.csv.json","library/first_aid_until_help_arrives.md","library/what_is_protected.md","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"id","name":"Bahasa Indonesia","short":"ID","texts":["creatures.csv.json","help/topics.json","how_to/health/mix_ors_packet.json","how_to/index.json","how_to/water/boil_water_safe.json","items.csv.json","library/first_aid_until_help_arrives.md","library/what_is_protected.md","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"ilo","name":"Ilokano","short":"ILO","texts":["components.csv.json","creatures.csv.json","game_example.json","help/topics.json","home_outline.json","how_to/health/mix_ors_packet.json","how_to/index.json","how_to/water/boil_water_safe.json","items.csv.json","library/first_aid_until_help_arrives.md","library/what_is_protected.md","machines/catalog.ron.json","maps/ship_find.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","web/sites.json"]},{"code":"ja","name":"日本語","short":"日本語","texts":["creatures.csv.json","help/topics.json","items.csv.json","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"pt","name":"Português (Brasil)","short":"PT","texts":["creatures.csv.json","help/topics.json","how_to/health/mix_ors_packet.json","how_to/index.json","how_to/water/boil_water_safe.json","items.csv.json","library/first_aid_until_help_arrives.md","library/what_is_protected.md","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"ru","name":"Русский","short":"RU","texts":["creatures.csv.json","help/topics.json","items.csv.json","market/categories.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json"]},{"code":"tr","name":"Türkçe","short":"TR"},{"code":"zh","name":"简体中文","short":"中文","texts":["admin/dev_commands.json","admin/ops_registry.json","admin/servers.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/publish_your_servers_books.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","web/sites.json"]}];

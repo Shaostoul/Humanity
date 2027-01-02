@@ -54,6 +54,8 @@ pub struct Now {
     pub(super) woke: bool,
     /// They stepped since the world's own book was last brought up to date ([`GameWorld::places_now`](super::GameWorld)).
     pub(super) stepped: bool,
+    /// Their connection missed messages since their last check of the building pieces.
+    pub missed: bool,
     /// Where they were when the building pieces in their view were last looked at.
     pub(super) looked_from: [f32; 3],
     /// Where the world was last told they are, for their quest.
@@ -87,6 +89,10 @@ pub struct View {
     pub(super) line: Option<Line>,
     /// By id.
     pub(super) seen: Vec<Seen>,
+    /// Players in view but for the crowd (`most_in_view`), whom their app was told of and keeps in mind, by number: one who is among the
+    /// nearest again comes back with a row, 14 bytes, and not with who they are, 500. (Four bytes each: in a full square that is
+    /// thousands of people for each of thousands.)
+    pub(super) met: Vec<u32>,
     /// News their line had no room for.
     pub(super) kept: Vec<Message>,
     /// The beat they were last looked at in, and the last news there was then.
@@ -128,6 +134,7 @@ impl Walker {
             came: 0,
             woke: false,
             stepped: false,
+            missed: false,
             looked_from: at,
             somewhere: None,
         };
@@ -204,11 +211,15 @@ impl Walker {
         view.seen = drawn.map(known).collect();
         view.seen.sort_unstable_by_key(|s| s.id);
         view.seen.dedup_by_key(|s| s.id);
+        // (Whoever missed messages may have missed who somebody is.)
+        view.met.clear();
     }
 
     /// The next beat tells them anew of these, if it still sees them.
     pub fn meets_again(&self, ids: &[u64]) {
-        self.view().seen.retain(|s| !ids.contains(&s.id));
+        let mut view = self.view();
+        view.seen.retain(|s| !ids.contains(&s.id));
+        view.met.retain(|id| !ids.contains(&u64::from(*id)));
     }
 
     /// Their app answered a ping that went out behind a beat.

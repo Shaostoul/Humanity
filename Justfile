@@ -344,6 +344,15 @@ server-files:
 check-shaders *files:
     @node scripts/check-shaders.js {{files}}
 
+# All our servers in one table, within seconds: up, people in, version, disk, memory, certificate, names in DNS, last backup, and what is wrong
+# (data/admin/servers.json is the list; docs/ai/release.md, "Our servers: one list"; 2027-01-01). Changes nothing.
+servers *args:
+    @node scripts/servers.js {{args}}
+
+# Set up a new server from its entry in data/admin/servers.json, once its names point to it. Says first what is missing; `--check` only says it.
+add-server name *flags:
+    @node scripts/servers.js add {{name}} {{flags}}
+
 # Each server's upkeep, read over ssh and changing nothing: waiting security updates (a warning
 # past 5, BUG-321), stale package lists, and an open call port with no TURN_PUBLIC_HOST in its
 # .env (BUG-322); `just brief` prints the same as its SERVERS row (2026-11-20).
@@ -442,6 +451,12 @@ sccache-measure *args:
 # Who is compiling through the slot, who waits, the memory, and the peaks it has learned.
 build-slot-status:
     node scripts/build-slot.js status
+
+# Ten minutes (30 at most) in which no new compile begins on this PC, whoever asks, while you measure the
+# game: `just measuring 10 [who]`. It ends by itself at its time or when the game closes, or with
+# `just measuring off`; the same one may ask again before that, for as long from then. Alone it says who measures. What compiles already goes on, and it names that.
+measuring *args:
+    @node scripts/build-slot.js measuring {{args}}
 
 # Exit 1, naming the fix, when the slot is installed but its exe is missing or older than its source.
 build-slot-check:
