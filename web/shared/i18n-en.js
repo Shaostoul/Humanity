@@ -7321,7 +7321,7 @@ window.HOS_I18N_EN = {
     "send_out_hint": "They leave the shared world now and may come back after a while.",
     "title": "You are a visitor here",
     "verified_now": "You are verified now: what is for people who live here is open to you too.",
-    "what": "Walk about, look round, ride along and wave to people. Having a home, building, and putting down or picking up things are for people this server has verified."
+    "what": "Walk about wherever people may go, look round and ride along. Having a home, building, and putting down or picking up things are for people this server has verified."
   },
   "voice_note": {
     "accept": "Click to accept this voice message. Nothing is fetched until you do.",
@@ -24442,7 +24442,7 @@ window.HOS_I18N_EN = {
       "other": "About {{n}} minutes"
     },
     "address": "Everyone at your internet address shares a part of the places, and that part is taken. This is your place among the people at your address: you go in when one of them leaves.",
-    "as_a_visitor": "Anybody can come into the shared world, where you meet other players, and look round as a visitor. To have a home there and build, ask to be verified once you are in.",
+    "as_a_visitor": "Anybody can come into the shared world, where you meet other players, and look round as a visitor. Everybody there can see that you are one. To have a home and build, ask to be verified once you are in.",
     "ask": "Ask to be let in",
     "ask_begin": "Ask to be let in",
     "ask_begin_body": "For now only people verified on this server come in, and anybody can ask. You need a name here first: open Chat once and choose one, then come back and press Ask to be let in.",
