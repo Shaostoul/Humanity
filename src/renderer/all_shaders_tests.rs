@@ -27,8 +27,8 @@ fn whole(name: &str, text: &str, surface: &str) -> Option<String> {
     Some(match name {
         // The glare's shape stands in the present pass and the eye's; the rooms' blocks in the light probes' shader; the star's
         // view over the ship in front of what draws into it (ship_shade.rs); the petals' two looks in front of the leaves (big_leaves.rs);
-        // the outside's bare metal in front of it (ship_outside.rs).
-        "sun_glare.wgsl" | "room_blocks.wgsl" | "ship_view.wgsl" | "leaf_wing.wgsl" | "leaf_film.wgsl" | "ship_metal.wgsl" => return None,
+        // the outside's bare metal in front of it (ship_outside.rs); the ship's paint in front of whoever wears it (ship_paint.rs).
+        "sun_glare.wgsl" | "room_blocks.wgsl" | "ship_view.wgsl" | "leaf_wing.wgsl" | "leaf_film.wgsl" | "ship_metal.wgsl" | "ship_paint.wgsl" => return None,
         "present.wgsl" | "exposure_meter.wgsl" => tone_curve::with_curve(&sun_glare::with_glare(text)),
         "upscale.wgsl" => tone_curve::with_curve(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/taa.wgsl"))) + text,
         // Behind the whole surface shader.

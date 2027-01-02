@@ -222,7 +222,7 @@ impl SunKinds {
 
 /// How something this hot glows, in linear red, green and blue: Planck's law through the CIE 1931 observer (Wyman, Sloan
 /// and Shirley 2013, the multi-lobe fit). What no screen can show, as a red dwarf's blue, is none of it.
-fn black_body(temperature_k: f32) -> [f32; 3] {
+pub(crate) fn black_body(temperature_k: f32) -> [f32; 3] {
     let [x, y, z] = observed(f64::from(temperature_k));
     let rows = [[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [0.0557, -0.2040, 1.0570]];
     rows.map(|r: [f64; 3]| (r[0] * x + r[1] * y + r[2] * z).max(0.0) as f32)

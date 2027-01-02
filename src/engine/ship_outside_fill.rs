@@ -10,8 +10,11 @@ use humanity_ship::floor::Pose;
 use humanity_ship::leaves_and_armor::{Beat, Color, Hangs, HullWear, LeavesAndArmor, ShipEdges, Stands, SKIN_OFF_M};
 
 use crate::engine::big_leaves_fill::even;
+use crate::engine::ship_paint;
 use crate::renderer::camera::Camera;
 use crate::renderer::light::LUX_PER_UNIT;
+use crate::renderer::player_suns::black_body;
+use crate::renderer::ship_paint::Paint;
 use crate::renderer::ship_outside::{PetalLine, ShipOutside, Told, DRUMS, LETTERS, PARTS, PETAL_LINES, PETAL_ROWS, STROKES};
 
 /// How large a lamp is, metres.
@@ -35,6 +38,8 @@ pub(crate) struct Stand<'a> {
     pub steady: bool,
     /// How finely bare metal is drawn (ship_metal.wgsl): 0 Simplified, 1 Detailed, 2 Full.
     pub layers: u8,
+    /// The paint on its plates; None for what the file says it wears (outside_look.ron `wears`).
+    pub paint: Option<&'a Paint>,
     /// What stands on its hull.
     pub name: &'a str,
 }
@@ -117,8 +122,9 @@ pub(crate) fn fill(o: &mut ShipOutside, made: &mut Option<MadeFor>, camera: &Cam
     (told.petal_foot, told.petal_point, told.petal_rim) = (four(armor.foot, 0.0), four(armor.point, 0.0), four(armor.rim, 0.0));
     told.petal_glows = four(even(armor.glows), f64::from(look.glow.half_m));
     let (m, frames, long) = (&look.natural.metal, &look.natural.armor, s.parts.armor.scale(ship.blocks));
+    o.paint = s.paint.map(|p| Box::new(*p));
     told.bare = [
-        four(m.steel, if look.wears.hull == HullWear::Natural { 1.0 } else { 0.0 }),
+        four(m.steel, if s.paint.is_some() { 2.0 } else if look.wears.hull == HullWear::Natural { 1.0 } else { 0.0 }),
         four(m.aluminum, f64::from(s.layers)),
         four(even(m.lights), f64::from(m.differs)),
         [m.rough.0, m.rough.1, m.warps, 0.0],
@@ -129,8 +135,31 @@ pub(crate) fn fill(o: &mut ShipOutside, made: &mut Option<MadeFor>, camera: &Cam
         [frames.ribs_m * long, frames.beams_m * long, frames.deep_m * long, frames.main_deep_m * long].map(|v| v as f32),
         [s.parts.armor.steel_m, frames.begins_m * long, frames.sign_m * long, numbers.up_deg.to_radians()].map(|v| v as f32),
     ];
+    for f in &s.parts.lamps.floods {
+        if let Some(r) = f.ring(ship, s.parts) {
+            told.floods[r.drum] = [
+                [r.x, r.r, r.first, r.step].map(|v| v as f32),
+                four(of_light(f.kelvin as f32, f.lx as f32 * floods_burn(s) / LUX_PER_UNIT), f.far_end),
+                [f.half_deg.to_radians() as f32, 0.0, 0.0, 0.0],
+            ];
+        }
+    }
     o.told = Some(told);
     petals(o, s);
+}
+
+/// How brightly the soft floodlights burn, 1 as their file says. They come up as the star goes: while it shines on the open leaves these light the
+/// hull far better. With the leaves put away they burn with the rest of the glow, as many times brighter by day.
+fn floods_burn(s: &Stand) -> f32 {
+    let open = s.leaves.iter().map(|l| l.film as f32).sum::<f32>() / s.leaves.len().max(1) as f32;
+    (1.0 - s.lit * open) * s.parts.look.glow_cd_m2(s.lit) / s.parts.look.glow_cd_m2(0.0)
+}
+
+/// So much light of this warmth, linear red, green and blue.
+fn of_light(kelvin: f32, much: f32) -> Color {
+    let [r, g, b] = black_body(kelvin);
+    let of = much / (0.2126 * r + 0.7152 * g + 0.0722 * b);
+    (r * of, g * of, b * of)
 }
 
 /// The lines across a petal of each row as the lotus stands now.
@@ -200,7 +229,8 @@ fn leaf_light(s: &Stand, stations: [f64; 3]) -> [[f32; 4]; 9] {
     let mut sum = [[DVec3::ZERO; 3]; 3];
     let mut all = [[0.0f64; 3]; 3];
     for crown in 0..flower.crowns.len().min(s.leaves.len()).min(look.leaves.len()) {
-        let color = look.thrown(crown, flower.cells_share(crown) as f32);
+        let bare = look.thrown(crown, flower.cells_share(crown) as f32);
+        let long_m = flower.crowns[crown].long_m;
         let rows: Vec<_> = flower.rows(crown, s.leaves[crown], PIECES).collect();
         for leaf in 0..flower.leaves as usize {
             let (sin, cos) = sin_cos(flower.theta(crown, leaf));
@@ -215,6 +245,9 @@ fn leaf_light(s: &Stand, stations: [f64; 3]) -> [[f32; 4]; 9] {
                 let area = long * (w[0].half_m + w[1].half_m);
                 let at = round(ring_x + (w[0].on.x + w[1].on.x) / 2.0, (w[0].on.r + w[1].on.r) / 2.0);
                 let sent = out.dot(star).abs() * area / PI;
+                // A painted petal throws its paint's color here, most of it back and the rest through.
+                let mid = (w[0].along + w[1].along) / 2.0;
+                let color = s.paint.map_or(bare, |p| ship_paint::from_afar(p, mid / long_m, flower.hinge.out_m + mid).map(|c| 0.7 * c));
                 for (k, x) in stations.iter().enumerate() {
                     let to = at - DVec3::X * *x;
                     // On the hull one is nearer to some and farther from others; never nearer than it is thick.

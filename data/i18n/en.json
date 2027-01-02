@@ -26826,6 +26826,11 @@
     "ship_detail_hint": "Inside the big ship, the homes along the streets and their trees are built in 3D out to a distance. Past it, a home is a flat picture of itself on the ground. Higher: more of the town stands up as you look down a street. Lower: faster, with the flat pictures starting nearer to you. At 0, every home past the ones next to yours is flat.",
     "ship_detail_now": "Now: homes with windows and doors to {{windows}} m, plainer homes to {{homes}} m, trees to {{trees}} m.",
     "ship_detail_off": "Off: past the homes next to yours, the town is flat pictures on the ground.",
+    "ship_paint": "The ship's paint",
+    "ship_paint_bare": "Bare metal",
+    "ship_paint_bare_says": "Steel, aluminum and clear amber film, with hardly any paint.",
+    "ship_paint_choice_hint": "Paint the whole ship like this, on your screen only.",
+    "ship_paint_hint": "What the ship wears outside: her petals, her armor and her drums. Bare metal is how she is built. A paint changes nothing but her looks, and only on your computer. Each paint is a small text file, so you can make one of your own.",
     "ship_roof": "The ship's roof by day",
     "ship_roof_choice": {
       "clear": "Clear glass",

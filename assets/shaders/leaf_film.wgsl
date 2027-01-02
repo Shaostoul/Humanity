@@ -45,6 +45,38 @@ fn hills(p: vec2<f32>, own: i32) -> vec3<f32> {
     return vec3<f32>(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, du * (vec2<f32>(b - a, c - a) + k * u.yx));
 }
 
+// THE FRAME a petal's film is held by: a rib every half kilometre, the hem, the keel, and the tapes.
+struct Frame {
+    // How far off the next rib's middle line is, and how much of that a pixel spans; which bay between two ribs this is, and where in it.
+    off_rib: f32,
+    foot_rib: f32,
+    bay: f32,
+    in_bay: f32,
+    slant: f32,
+    way: f32,
+    // How much of the place is the black of ribs, hem and keel; and with the tapes, how much of it is carbon.
+    held: f32,
+    carbon: f32,
+};
+
+fn frame_of(s: Seen, f: Film) -> Frame {
+    let half = max(s.on.z, 0.01);
+    let d = abs(s.on.y);
+    // THE RIBS run slanted from the keel toward the tip. `way`: how much faster `rise` grows than the distance from a rib does.
+    let every = leaves.bare[2].w;
+    let slant = 0.95 - 0.00032 * d;
+    let way = sqrt(1.0 + slant * slant);
+    let bay = floor(f.rise / every);
+    let off_rib = (fract(f.rise / every + 0.5) - 0.5) * every / way;
+    let foot_rib = f.foot_rise / way;
+    // From afar a rib and the hem are drawn a little wider than they are, a pixel and a half, so that the petal keeps its drawing.
+    let rib = covers(abs(off_rib), max(0.5 * leaves.bare[3].w, min(0.75 * foot_rib, 0.07 * every)), foot_rib);
+    let hem = within(half - d - max(leaves.bare[4].w, min(1.5 * f.foot_across, 0.06 * half)), f.foot_across);
+    // THE CARBON: over the ribs, along the hem, over the keel, and every 12 metres; and between two panes a narrow one.
+    let held = 1.0 - (1.0 - rib) * (1.0 - hem) * (1.0 - f.band);
+    return Frame(off_rib, foot_rib, bay, f.rise / every - bay, slant, way, held, 1.0 - (1.0 - held) * (1.0 - 0.9 * f.tape) * (1.0 - 0.8 * f.seam * f.near));
+}
+
 fn bare_of(s: Seen, f: Film, right: vec2<f32>, up: vec2<f32>) -> Bare {
     let c = leaves.crowns[s.which.x];
     let leaf = i32(s.which.y);
@@ -55,18 +87,15 @@ fn bare_of(s: Seen, f: Film, right: vec2<f32>, up: vec2<f32>) -> Bare {
     let side = select(-1.0, 1.0, s.on.y >= 0.0);
     var b: Bare;
 
-    // THE RIBS run slanted from the keel toward the tip. `way`: how much faster `rise` grows than the distance from a rib does.
+    let frame = frame_of(s, f);
     let every = leaves.bare[2].w;
-    let slant = 0.95 - 0.00032 * d;
-    let way = sqrt(1.0 + slant * slant);
-    let bay = floor(f.rise / every);
-    let in_bay = f.rise / every - bay;
-    let off_rib = (fract(f.rise / every + 0.5) - 0.5) * every / way;
-    let foot_rib = f.foot_rise / way;
     let tape_m = leaves.bare[3].w;
-    // From afar a rib and the hem are drawn a little wider than they are, a pixel and a half, so that the petal keeps its drawing.
-    let rib = covers(abs(off_rib), max(0.5 * tape_m, min(0.75 * foot_rib, 0.07 * every)), foot_rib);
-    let hem = within(half - d - max(leaves.bare[4].w, min(1.5 * f.foot_across, 0.06 * half)), f.foot_across);
+    let slant = frame.slant;
+    let way = frame.way;
+    let bay = frame.bay;
+    let in_bay = frame.in_bay;
+    let off_rib = frame.off_rib;
+    let foot_rib = frame.foot_rib;
 
     // THE CELLS, printed pane by pane as far as they go.
     let pane_m = leaves.film.x;
@@ -117,8 +146,7 @@ fn bare_of(s: Seen, f: Film, right: vec2<f32>, up: vec2<f32>) -> Bare {
         b.leans += (vec2<f32>(q.x, q.y) * bend + vec2<f32>(1.0, 0.6) * 0.10 * hill.y) * crease;
     }
 
-    // THE CARBON: over the ribs, along the hem, over the keel, and every 12 metres; and between two panes a narrow one.
-    b.carbon = 1.0 - (1.0 - rib) * (1.0 - hem) * (1.0 - f.band) * (1.0 - 0.9 * f.tape) * (1.0 - 0.8 * f.seam * f.near);
+    b.carbon = frame.carbon;
     b.metal = max(hair, f.clip * f.near);
     // A rib's round tube under its tape, with a clamp of aluminum every 2.4 metres.
     let tube_m = leaves.bare[5].w;

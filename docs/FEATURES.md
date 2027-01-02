@@ -4568,7 +4568,8 @@ sized for its 225 m end vaults.
   ghost in front of it; played, and filmed into the pictures folder, from the Dev page's "Films of the ship" card. `crates/humanity-ship/src/flights.rs`,
   `src/engine/flights.rs`, `src/gui/flights.rs`; `node scripts/films.js` films them in a rig at the highest settings (`scripts/films.json`: the hour and
   the sky of each). Native only: the website has no 3D world to fly in
-- The ship's bare steel hull, its still rings, its lotus of armor and its lamps (2026-12-26 and 27, on main 2026-12-28): `data/ship/still_ring.ron`,
+- The ship's bare steel hull, its still rings, its lotus of armor, its lamps and the soft floodlights on its rear drum (2026-12-26 and 27, on main
+  2026-12-28; the floodlights 2027-01-01): `data/ship/still_ring.ron`,
   `armor_lotus.ron`, `outside_look.ron`, `outside_lamps.ron`, `letters.ron`, `crates/humanity-ship/src/leaves_and_armor/outside.rs`,
   `src/engine/ship_outside_fill.rs`, `src/renderer/ship_outside.rs`, `assets/shaders/ship_outside.wgsl`, `assets/shaders/ship_metal.wgsl`;
   pictures without the game: `just snapshot ship_outside`

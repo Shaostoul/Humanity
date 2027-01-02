@@ -1948,6 +1948,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: tent_door -> {t} ({:?})", state.garden_draw.door_pin);
     }
+    // {"near_doors":"0.5"} holds every door within 8 m of the camera so far open, 0 shut and 1 open (engine/doors.rs); "auto" lets
+    // go: how a script takes a picture of a door that only a hand at its valve opens, the refuge's (2027-01-01).
+    if let Some(t) = grab("near_doors") {
+        state.near_doors = t.parse::<f32>().ok().filter(|v| v.is_finite()).map(|v| v.clamp(0.0, 1.0));
+        log::info!("Showcase: near_doors -> {t} ({:?})", state.near_doors);
+    }
     // {"room_gi":"0"} switches room GI off (2026-09-27, docs/design/room-gi.md):
     // the room table says "off", every interior fragment keeps the old 0.005
     // ambient floor, and the probe update is not dispatched. "1" turns it back
@@ -2600,6 +2606,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("outside_detail") {
         state.big_leaves.detail = (t != "auto").then(|| crate::engine::big_leaves::outside_level(&t));
         log::info!("Showcase: outside_detail -> {t}");
+    }
+    // {"ship_paint":"lagoon"}: the whole ship in that paint, a file of data/patterns/; "off" is the bare ship, "auto" is Settings.
+    if let Some(t) = grab("ship_paint") {
+        state.big_leaves.paint_pin = (t != "auto").then(|| if t == "off" { String::new() } else { t.clone() });
+        log::info!("Showcase: ship_paint -> {t}");
     }
     // {"ship_outside":"0.4"}: its armor so far shut, 1 closed over the bow; "off" shows no still ring, armor, hull nor lamp,
     // "auto" the armor open.

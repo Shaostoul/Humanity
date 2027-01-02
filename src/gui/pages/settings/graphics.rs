@@ -615,6 +615,38 @@ fn draw_outside_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, h
     }
 }
 
+/// What the whole ship is painted in (2027-01-01, docs/design/ship-looks.md): her bare metal, then every file of data/patterns/ that suits
+/// a ship, read anew each second while this is on the screen, so one that somebody makes in Notepad is here at once.
+fn draw_ship_paint(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use humanity_core::patterns::{Pattern, Suits};
+    type Listed = std::sync::Arc<Vec<Level>>;
+    let (now, kept) = (ui.input(|i| i.time), egui::Id::unique("ship_paints_read"));
+    let read = ui.data(|d| d.get_temp::<(f64, Listed)>(kept)).filter(|(at, _)| humanity_core::reuse::enabled() && (0.0..1.0).contains(&(now - at)));
+    let (_, all) = read.unwrap_or_else(|| {
+        let data = humanity_core::storage::data_dir();
+        let mut all = vec![Level::new("", t("graphics.ship_paint_bare"), t("graphics.ship_paint_bare_says"))];
+        for id in Pattern::all(&data) {
+            match Pattern::named(&data, &id) {
+                Ok(p) if !p.is_for(Suits::Ship) => {}
+                Ok(p) => {
+                    let named = Level::by_key(&id, &format!("patterns.name.{id}"), &format!("patterns.says.{id}"));
+                    all.push(Level { name: p.name.unwrap_or(named.name), says: p.says.unwrap_or(named.says), ..Level::new(id, "", "") });
+                }
+                // One with a slip in it is listed too, with what is wrong.
+                Err(wrong) => all.push(Level::new(id.clone(), id, wrong)),
+            }
+        }
+        let anew = (now, Listed::new(all));
+        ui.data_mut(|d| d.insert_temp(kept, anew.clone()));
+        anew
+    });
+    let paint = state.prefs.settings.ship_paint.clone();
+    if let Some(v) = levels::row(ui, theme, hint, "ship_paint", t("graphics.ship_paint"), "graphics.ship_paint_choice_hint", &all, &paint, |_| {}) {
+        state.prefs.settings.ship_paint = v;
+        state.prefs.settings_dirty = true;
+    }
+}
+
 /// Water surface (2026-12-23, renderer/clear_water.rs, docs/design/water-rendering.md section 2.7): whether the sea
 /// near the eye bends and mirrors what is there.
 pub(super) fn draw_clear_water(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -1095,6 +1127,7 @@ fn group_things(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: cr
     }
     graphics_hint(ui, theme, hint, "clear_vessels");
     draw_outside_detail(ui, theme, state, hint);
+    draw_ship_paint(ui, theme, state, hint);
     // ── Furniture: detail level and model packs (settings/furniture.rs) ──
     furniture::draw_furniture(ui, theme, state, hint);
 

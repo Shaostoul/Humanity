@@ -432,11 +432,12 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   its two lines say, and the shapes of its letters, stroke by stroke. Add a letter and the lines can use it.
 - **The ship's outside** has six files (2026-12-26), and a change shows as soon as you save: `data/ship/flower.ron`, the 39 big leaves before the disc, how long and wide they are, how far they lean in each
   position, and how they open; `armor_lotus.ron`, the steel petals round the bow; `still_ring.ron`, the one part that every joint is made of, its four
-  sizes, and our ship as a list from bow to stern; `outside_look.ron`, what the hull and the petals wear (`wears: Natural`, the bare steel, aluminum and amber film the ship has, or the painted looks
+  sizes, and our ship as a list from bow to stern; what the whole ship can be painted in lies in `data/patterns/`, each look a list of layers (a copy of `lagoon.ron` under another name is a look of your own); `outside_look.ron`, what the hull and the petals wear (`wears: Natural`, the bare steel, aluminum and amber film the ship has, or the painted looks
   that are kept in the file), and what glows on the dark side;
   `outside_lamps.ron`, the lamps that show the way in four colors and the edges they hang on, and the ship's own lights, with the arc each shines
   into and the beat of those that flash (a file that would flash more than once a second is refused), and rows of lamps on the disc's back
-  (`DiscRows`, placed as `gen_rules.ron` places what stands there); and `letters.ron`, the strokes of the letters that the
+  (`DiscRows`, placed as `gen_rules.ron` places what stands there), and the soft floodlights that lie on the hull while no star shines on it
+  (`floods`: how bright, how wide, how warm; an empty list for none); and `letters.ron`, the strokes of the letters that the
   ship's name on the hull is painted with. One with a slip in it will be
   left out and the built-in one used, with a line in the log that says what is wrong.
 

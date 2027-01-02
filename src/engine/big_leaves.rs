@@ -10,6 +10,7 @@
 //! Only for the eye: nothing collides with a leaf, nothing is saved, and nothing of them is sent.
 
 use glam::DVec3;
+use humanity_core::patterns::Pattern;
 use humanity_ship::leaves_and_armor::{LeavesAndArmor, ShipEdges, Stands};
 
 use crate::engine::state::EngineState;
@@ -27,6 +28,10 @@ pub(crate) struct State {
     pub outside: Outside,
     /// How finely all of the outside is drawn, a level of `OUTSIDE_LEVELS`; None as Settings has it.
     pub detail: Option<u8>,
+    /// The rigs' own paint for the ship (the `ship_paint` showcase), a file of data/patterns/, empty for none; None is the player's.
+    pub paint_pin: Option<String>,
+    /// That file as read; None until it is asked for, and again when one was saved.
+    paint: Option<(String, Option<Pattern>)>,
     /// What the pieces of the ship's outside were made for the last time.
     // reuse: site: with reuse off they are made again every frame
     made: Option<ship_outside_fill::MadeFor>,
@@ -82,7 +87,17 @@ impl Pin {
 impl State {
     /// One of their files was saved: read them again.
     pub(crate) fn reread(&mut self) {
-        (self.parts, self.made) = (None, None);
+        (self.parts, self.made, self.paint) = (None, None, None);
+    }
+
+    /// The paint the ship wears, read once: the rig's, or else `chosen`, the player's; empty for the bare metal.
+    fn paint(&mut self, data_dir: &std::path::Path, chosen: &str) -> Option<&Pattern> {
+        let wears = self.paint_pin.as_deref().unwrap_or(chosen);
+        if self.paint.as_ref().is_none_or(|(name, _)| name != wears) {
+            let read = (!wears.is_empty()).then(|| Pattern::named(data_dir, wears).map(|p| p.dyed(&[])).map_err(|e| log::error!("the ship's paint: {e}")).ok()).flatten();
+            self.paint = Some((wears.to_string(), read));
+        }
+        self.paint.as_ref().and_then(|(_, p)| p.as_ref())
     }
 }
 
@@ -133,12 +148,13 @@ pub(crate) fn before_shadows(state: &mut EngineState, shut_in: bool) {
     let lit = crate::engine::frame_lock::sun_occlusion_factor(state);
     let layers = state.big_leaves.detail.unwrap_or_else(|| outside_level(&state.gui_state.prefs.settings.outside_detail));
     let clock_s = if state.gui_state.prefs.settings.reduce_motion { 0.0 } else { crate::engine::eye_plate::ring_seconds(state) };
+    let paint = state.big_leaves.paint(&state.data_dir, &state.gui_state.prefs.settings.ship_paint).map(|p| crate::engine::ship_paint::told(p, layers, clock_s));
     // How many metres half a pixel is for each metre of distance.
     let half_pixel = 0.5 / crate::engine::zone_view::px_per_rad(state).max(1.0);
     if let Some(gpu) = state.gpu.as_mut() {
         match stands {
             Some((ring_x, to_render)) if !hidden => {
-                fill(&mut gpu.renderer.big_leaves, &state.camera, half_pixel, &Stand { parts: &parts, ring_x, to_render, crowns: &crowns, lit, clock_s, layers })
+                fill(&mut gpu.renderer.big_leaves, &state.camera, half_pixel, &Stand { parts: &parts, ring_x, to_render, crowns: &crowns, lit, clock_s, layers, paint: paint.as_ref() })
             }
             _ => gpu.renderer.big_leaves.none(),
         }
@@ -149,7 +165,7 @@ pub(crate) fn before_shadows(state: &mut EngineState, shut_in: bool) {
         match (&ship, state.big_leaves.outside) {
             (Some(ship), how) if !shut_in && how != Outside::Off => {
                 let shut = if let Outside::Shut(shut) = how { shut } else { 0.0 };
-                let stand = ship_outside_fill::Stand { parts: &parts, ship, to_render: &to_render, leaves: &crowns, shut, lit, star, clock_s, steady: state.gui_state.prefs.settings.reduce_motion, layers, name: &state.station_def.name };
+                let stand = ship_outside_fill::Stand { parts: &parts, ship, to_render: &to_render, leaves: &crowns, shut, lit, star, clock_s, steady: state.gui_state.prefs.settings.reduce_motion, layers, paint: paint.as_ref(), name: &state.station_def.name };
                 ship_outside_fill::fill(&mut gpu.renderer.ship_outside, &mut state.big_leaves.made, &state.camera, half_pixel, &stand);
                 // The star's view over all of it, for the shade it throws on itself.
                 if let Some(still) = to_render.first().filter(|_| lit > 0.0) {
