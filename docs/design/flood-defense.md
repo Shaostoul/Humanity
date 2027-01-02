@@ -854,6 +854,13 @@ without an answer. In the app (`draw_who_may_enter`, `src/gui/world_line.rs`) th
 a world loaded: the app asks `POST /api/world-line` and shows the answer (`Ask::HowToAsk`). The website's card on the Game page starts with how to ask
 on such a server, not with the line, and offers no line while the world is closed.
 
+**How old (2027-01-02, GitHub #285).** The operator: "Let's start with 18 just as a precaution. If/when we can tailor for a younger audience we
+will but, we gotta get the game working before we bother with that." The number is `data/rules/age.json`, and joining under the sentence at the
+first window is the yes. Whoever has an account without having said it is asked once before the shared world: in the app by the join gate
+(`JoinStep::AskAge`, `src/engine/home_plot.rs`), which opens the line's own window (`Wait::Age`) in place of a join, and on the website's Game page
+before a place in line is asked for (`web/shared/world-line.js`). After No they stay in their own world, and may ask again. Kept on the person's device alone:
+`said_old_enough` in the app's config.json, `humanity_old_enough` in the browser. The server is not told and checks nothing. A rig's autopilot says yes by itself.
+
 The operator, 2026-12-23: "Can we add a join queue where people can sit and wait for their spot in line to
 join? So they could see like I'm spot 1,356 in line and it might take X minutes to join." Section 14 says
 why there has to be one: every server carries only so many people in one crowd. Files:

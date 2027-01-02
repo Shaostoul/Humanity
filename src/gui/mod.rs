@@ -16,6 +16,7 @@ pub mod model_view;
 pub mod pages;
 #[cfg(feature = "native")]
 pub mod fonts;
+#[cfg(feature = "native")] pub mod age; // how old one must be to join: one number, one sentence, one yes
 #[cfg(feature = "native")] pub mod glossary;
 #[cfg(feature = "native")] pub mod names; // what a page calls an item, a plant, a station or a kind that data names by its id
 /// The first five minutes: the short guided tour a new person meets after the

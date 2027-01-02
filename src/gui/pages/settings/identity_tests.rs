@@ -105,6 +105,24 @@ fn no_identity_is_still_offered_one() {
     assert!(!all.contains(t("settings.restore_replaces")), "with no identity, a restore replaces nothing:\n{all}");
 }
 
+/// A RESTORED ACCOUNT SAYS SO: the box closes as the account arrives, and the line that names its key
+/// stays. Seen red 2027-01-02 (broken copy: the line drawn inside the box again): "it says the account
+/// is here".
+#[test]
+fn a_restored_account_says_so_once_the_box_is_closed() {
+    crate::config::keep_saves_off_disk();
+    let (ctx, theme) = ctx_and_theme();
+    let keys = crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).expect("a key");
+    let mut state = GuiState::default();
+    state.prefs.settings.seed_phrase_show_recover = true;
+    state.prefs.settings.seed_phrase_input = keys.recovery_phrase();
+    let open = account(&ctx, &theme, &mut state, Vec::new());
+    let after = all_text(&account(&ctx, &theme, &mut state, click_on(&open, t("settings.account.recover"))));
+    assert!(!state.prefs.settings.seed_phrase_show_recover, "the box is closed");
+    let news = humanity_core::i18n::tf("settings.account.recovered", &[("key", &"")]);
+    assert!(after.contains(news.trim_end()), "it says the account is here:\n{after}");
+}
+
 /// ONE PASSPHRASE UNLOCKS IT AND SHOWS THE COVER: the right passphrase typed in the locked
 /// section's gate puts the identity in memory (the vault left as it was) and the next frames draw
 /// the recovery phrase's cover at once, with no second passphrase; a wrong one unlocks nothing.

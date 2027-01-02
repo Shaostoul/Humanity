@@ -38,6 +38,11 @@ pub(crate) fn holds(state: &EngineState) -> bool {
     state.gui_state.world_people.line.wait.is_some()
 }
 
+/// The gate would join, and they have not said that they are old enough (gui/age.rs): the question first, in their own world.
+pub(crate) fn ask_age(state: &mut EngineState) {
+    out_of_the_world(state, Wait::Age);
+}
+
 /// Nothing stands between the person and the shared world any more (a welcome).
 pub(crate) fn done(state: &mut EngineState) {
     let line = &mut state.gui_state.world_people.line;
@@ -397,7 +402,11 @@ fn act(state: &mut EngineState, ask: Ask) {
         }
         // The place is theirs meanwhile: in, as soon as there is a connection.
         Ask::GoIn if !state.gui_state.chat.ws_identified => state.gui_state.world_people.line.asked = Some(Ask::GoIn),
-        Ask::GoIn | Ask::Join => {
+        Ask::OldEnough(false) => state.gui_state.world_people.line.wait = Some(Wait::Out(Why::Age)),
+        Ask::GoIn | Ask::Join | Ask::OldEnough(true) => {
+            if ask == Ask::OldEnough(true) {
+                state.gui_state.say_old_enough();
+            }
             // The gate sends the join as soon as it can: at once in the world with the connection up.
             done(state);
             if state.world_loaded {

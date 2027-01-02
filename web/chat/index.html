@@ -86,7 +86,7 @@
   <script src="/shared/notices.js?v=3"></script>
   <script src="/shared/events.js?v=1"></script>
   <script src="/shared/hold-confirm.js?v=2026122451"></script>
-  <script src="/shared/shell.js?v=2027010204" data-active="chat"></script>
+  <script src="/shared/shell.js?v=2027010205" data-active="chat"></script>
   <!-- Which server this page is on, held under the nav (media-round-5-plan.md 3.11). Needs nothing
        from the chat scripts; asks Chat's protectedHidesRooms only when Switch opens, long after load. -->
   <script src="/shared/server-strip.js?v=2026122306"></script>
@@ -120,7 +120,8 @@
     <p class="subtitle" id="login-error" style="color:var(--danger,#e64033); display:none;"></p>
     <p class="subtitle" id="crypto-status"><span data-i18n="chat.login.checking">Checking this browser…</span></p>
     <p class="subtitle" style="margin-top: 1rem; font-size: 0.68rem; max-width: 380px; line-height: 1.5;">
-      <span data-i18n="chat.login.age_lead">By entering, you confirm you are</span> <strong style="color:var(--text);" data-i18n="chat.login.age_strong">18 years or older</strong> <span data-i18n="chat.login.age_after">and agree to be respectful.</span><br>
+      <strong style="color:var(--text);" data-i18n="rules.age_line" data-i18n-vars="age=18">You must be 18 or older to join. By joining, you say that you are.</strong>
+      <a href="/rules" style="color:var(--accent);" data-i18n-tip="front_door.welcome_rules_hint" data-tip-desc="Opens the rules of this server: who moderates, what they can do, and how to appeal." data-i18n="front_door.welcome_rules">The rules, and how appeals work</a><br>
       <span data-i18n="chat.login.key_lead">Your account is a secret key kept in your browser,</span> <a href="https://shaostoul.com/Humanity/" target="_blank" rel="noopener" style="color:var(--accent);" data-i18n="chat.login.key_link">learn more</a><span data-i18n="chat.login.key_after">.</span>
     </p>
   </div>
@@ -867,7 +868,7 @@
   <script src="/shared/person-color.js?v=2"></script>
   <script src="/shared/keys-once.js?v=2026122701"></script>
   <script src="/chat/chat-members.js?v=2026122506"></script>
-  <script src="/chat/app.js?v=2027010203"></script>
+  <script src="/chat/app.js?v=2027010220"></script>
   <!-- Who I am here, and what a typed command does (2026-12-21), sharing app.js's name and socket. -->
   <script src="/chat/chat-my-name.js?v=2027010141"></script>
   <!-- The text pinned at a room's top; chat-messages.js draws it with the room's pins. -->

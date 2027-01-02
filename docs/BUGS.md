@@ -14335,3 +14335,35 @@ names: "a cheaper choice says what share of the memory or the room one keeps, an
 **Seen:** on the live Votes page (issue 302): "6 of 114 members must vote (1 have)". The app has the same line.
 
 **Fix:** it reads "(1 voted)", which is right for any number, so the line needs no second form in any language (`votes.quorum` in `data/i18n/en.json`).
+
+## BUG-NEW: The help told of a Settings page that is gone, and 18 words sent people to a name nobody could find (fixed 2027-01-02)
+
+**Seen:** GitHub #303: the help of Settings said its parts "are listed down the side" and "the page scrolls to it". The page has opened on pictures since 2027-01-02.
+
+**Cause:** the new page changed its own words, and nothing checked the words elsewhere that lead to it. The app said "Settings > Gameplay" in 18 places, while the picture is called The game; the guides for the 24 words still said that an account without a passphrase is gone when the app closes, which ended with the first window of 2027-01-01.
+
+**Fix:** the help of Settings, Your identity and Recovery phrase written anew; the app's words, five how-tos and Getting started name what the page shows. `scripts/tests/settings-names.test.js` reads every "Settings > ..." in the words, the help and the how-tos and refuses a name that stands on no picture and in no row of sections (seen red with the texts as they were). The older guides in docs/user are in docs/ai/docs-to-update.md.
+
+## BUG-NEW-2: On the website a long help began above the top of the screen, where nobody could scroll to it (fixed 2027-01-02)
+
+**Seen:** in the picture taken for the new help of Settings (GitHub #303): the window stood in the middle of the screen, taller than it, and its heading, its first paragraphs and its button were outside.
+
+**Cause:** the help window (`web/shared/shell.js`) had no largest height, and a box centered in a fixed layer grows out of it upward too, where no scroll reaches. Every topic longer than a screen had it, on a phone most of them.
+
+**Fix:** the window is never taller than the screen; its name and its button stay, and the words scroll between them, by keyboard too. Test 10 of `scripts/tests/settings-front-web.test.js` (the longest topic; seen red).
+
+## BUG-NEW-3: After bringing an account back in Settings, the box closed and nothing said that it had worked (fixed 2027-01-02)
+
+**Seen:** while the how-to Restore your account was checked against the code: it asks whether the page says "Identity recovered!", and the page said so for a single frame.
+
+**Cause:** the line stood inside the box for the 24 words, and the same press that wrote it closed the box (`restore_phrase`, `src/gui/pages/settings.rs`).
+
+**Fix:** the line stays below the button once the box is closed, with the start and end of the account's key. Test: `a_restored_account_says_so_once_the_box_is_closed`.
+
+## BUG-NEW-4: How old one must be to join was said on one way in, left out on the other, and given as 13 elsewhere (fixed 2027-01-02)
+
+**Seen (GitHub #285):** the chat's old entry form asked people to confirm that they are 18 or older. The window that makes the account since 2027-01-01, in the app and on the website, said nothing, and the privacy notice and the page for families said 13.
+
+**Cause:** the sentence stood in one page's own words, and the new window was written without it.
+
+**Fix:** the operator chose 18, as a precaution while the game is being made. One number, `data/rules/age.json`, and one sentence, `rules.age_line`, at every way in and among the rules; whoever never said yes is asked once before the shared world, in the app and on the website. The privacy notice, the page for families, the first guide and the application as a digital public good say the same. Tests: `scripts/tests/age-line-web.test.js`, `world-line-web.test.js`, `src/gui/age_tests.rs`, `the_join_waits_for_the_world_and_its_ship`.

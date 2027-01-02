@@ -1,0 +1,8 @@
+{
+  "_comment": [
+    "HOW OLD ONE MUST BE to join, and to go into a shared world where one meets other players (the operator, 2027-01-02, GitHub #285: 18 for now, as a precaution, until there is a version made for younger people). This is the only place the number is decided.",
+    "Reading the website, the tools for real life and one's own world ask nothing. Nobody is asked for a date of birth; the yes is kept on the person's own device and sent nowhere.",
+    "The app reads this file while it runs (src/gui/age.rs). After a change: node scripts/gen-rules-html.js, which writes the number into the website (the Rules page, the welcome window, the chat's entry form, web/shared/age.js). What is written by hand names it too, and scripts/tests/age-line-web.test.js says which: the privacy notice, the page for families, the first guide, the application as a digital public good."
+  ],
+  "to_join": 18
+}
