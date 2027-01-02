@@ -44,7 +44,6 @@ pub(crate) fn shipped_faces() -> humanity_core::faces::Faces {
     humanity_core::faces::Faces::parse(&text("faces.ron"), d.sliders.iter().map(|s| (s.id.as_str(), s.group.as_str()))).unwrap()
 }
 
-/// `GuiState.player.characters`.
 /// A pattern swimwear can be made of (data/patterns/), as the page shows it.
 #[derive(Debug, Clone)]
 pub struct PatternChoice {
@@ -56,6 +55,7 @@ pub struct PatternChoice {
     pub picture: std::sync::Arc<egui::ColorImage>,
 }
 
+/// `GuiState.player.characters`.
 #[derive(Debug, Clone)]
 pub struct CharactersGui {
     /// The bodies a character can be drawn with (data/characters/characters.ron's choice ids,
