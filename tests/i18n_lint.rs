@@ -1352,7 +1352,7 @@ fn hinted(toks: &[Token], i: usize) -> bool {
     while m < block_end && m < n + 6 {
         // `graphics_hint` (2026-11-10) is Settings > Graphics' description line: the hint by key
         // and the control's cost on this computer (settings/graphics.rs).
-        if ident(&toks[m]) == Some("setting_hint") || ident(&toks[m]) == Some("graphics_hint") {
+        if ident(&toks[m]) == Some("setting_hint") || ident(&toks[m]) == Some("graphics_hint") || ident(&toks[m]) == Some("graphics_more") {
             return true;
         }
         if punct(&toks[m], '(') {

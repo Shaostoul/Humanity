@@ -91,6 +91,7 @@ pub mod splash;
 /// Gameplay draws and the systems read through `SettingsState::level`.
 #[cfg(feature = "native")]
 pub mod gameplay_levels;
+#[cfg(feature = "native")] pub mod choice_measure;
 #[cfg(feature = "native")] pub mod graphics_presets;
 /// New packs by themselves (2026-12-23, docs/design/graphics-settings.md): with one switch on, what is
 /// published and not here yet (clothes, furniture, instruments, the sky, the maps) is fetched one at a time.
@@ -179,6 +180,7 @@ pub mod mine_tasks;
 pub mod orgs_store; // the organisations an identity belongs to, encrypted on this device (docs/design/organisations.md)
 pub mod private_profile; // the Profile's private sections, encrypted on this device, never sent (BUG-427)
 pub mod server_books; // a server's costs, income and history, and its owner's unpublished edits (docs/design/money-page.md)
+pub mod earnings_store; // your earnings: what you earned, paid and sold, encrypted on this device (docs/design/earnings.md)
 pub mod stuff_store; // your stuff: what you own and where it is kept, encrypted on this device (docs/design/stuff.md)
 pub mod org_mail; // rung 2: an organisation's changes as sealed DMs to its members (engine/org_mail.rs sends)
 pub mod org_door; // rung 0: the organisation door, its passes, gate and rows (engine/org_door.rs talks to the relay)
@@ -193,6 +195,8 @@ pub(crate) mod ui_snapshots;
 mod translation_fit_tests;
 #[cfg(all(test, feature = "native"))]
 mod page_flash_tests;
+#[cfg(all(test, feature = "native"))]
+mod page_walk_tests;
 /// Contexts that draw with no painter, for the tests (egui 0.36's unapplied-texture check).
 #[cfg(all(test, feature = "native"))]
 pub(crate) mod headless;
@@ -347,9 +351,9 @@ pub struct ServerInfo {
     /// The rules its shared world plays by: Peaceful or Combat, and the preset (2026-12-23).
     #[serde(default)]
     pub rules: Option<crate::relay::storage::GameplayRules>,
-    /// Its shared world lets in verified people only, for now (2027-01-01).
+    /// Who may enter its shared world (2027-01-01); none where it has none.
     #[serde(default)]
-    pub world_verified_only: bool,
+    pub world_for: Option<crate::relay::world_line::Who>,
 }
 
 /// The WHERE half of a Play pairing (docs/design/play-characters.md): which
@@ -401,7 +405,7 @@ pub enum GuiPage {
     Market,
     /// Profile, your own page (called `Real` in code until 2026-11-27, renamed to what people see):
     /// one page with a section_nav sidebar folding in the profile's sections (body, identity,
-    /// notes, network, interests, skills, social links, streaming) plus Wallet, Market and
+    /// notes, network, interests, skills, social links, streaming) plus Market and
     /// Organisations. pages/profile.rs.
     Profile,
     // v0.1147: GuiPage::Civilization removed (its Mission Dashboard lives in the Humanity tab; docs/PAGES.md).
@@ -410,10 +414,11 @@ pub enum GuiPage {
     Music, // explore, tune, keep, export and see the game's music (docs/design/music-page.md)
     Notes,
     Calendar,
-    Wallet,
     /// Stuff (2026-12-10, docs/design/stuff.md): the things you own in real life, how many and where
     /// each is kept, encrypted on this device; the page the Stuff category opens. pages/stuff.rs.
     Stuff,
+    /// Earnings (2027-01-01, docs/design/earnings.md): what you earned, paid and sold, encrypted on this device.
+    Earnings,
     BugReport,
     // Guilds retired into Orgs on 2026-11-15 (docs/design/organisations.md, "Decided"): a guild's member list sat in the clear on one server.
     Orgs, // organisations: members, roles, invitations, the directory, the audit log (docs/design/organisations.md)
@@ -589,7 +594,7 @@ pub struct GuiState {
     // The Network Profile's pronouns, location and website, saved with the profile (own_profile.rs).
     /// Building and the construction editor (src/gui/areas/build.rs; docs/design/base-service.md, prep B).
     pub build: crate::gui::areas::build::BuildArea,
-    /// Market, listings and wallet (src/gui/areas/market.rs; docs/design/base-service.md, prep B).
+    /// Market, listings and Check a coin (src/gui/areas/market.rs; docs/design/base-service.md, prep B).
     pub market: crate::gui::areas::market::MarketArea,
 
     // ── NPC walk-up talk (v0.797, operator: "I can't interact with NPCs at all") ──
@@ -615,8 +620,6 @@ pub struct GuiState {
 
 
 
-
-    // ── Wallet state ──
 
     // ── Crafting state ──
 
@@ -783,8 +786,6 @@ impl GuiState {
             Some(s) => s.clone(),
             None => return,
         };
-        // The wallet's address, from its own key under its own label (src/net/identity.rs).
-        self.market.wallet_address = keys.wallet_address();
         match keys.pq_identity() {
             Ok(pq) => {
                 self.profile.profile_public_key = pq.dilithium_hex;
@@ -840,7 +841,7 @@ impl GuiState {
     /// One toast onto the stack. THE SAME WORDS ARE NEVER STACKED TWICE (BUG-316, 2026-11-15): a
     /// brand-new identity entering the world was told each flowering bed twice within a second
     /// (the home's world, then the server's), eight four-line notices piled up the middle of the
-    /// screen over the first-run privacy window. A toast already showing with these words is
+    /// screen over the window that asked them something. A toast already showing with these words is
     /// brought to the top of the stack with a fresh life instead. The stack is capped so a
     /// rapid-fire loop can't grow it unbounded.
     fn push_toast(&mut self, toast: Toast) {
@@ -871,8 +872,7 @@ impl GuiState {
 
     /// True while an in-world PANEL with buttons is open that is not a modal
     /// (2026-10-04, the first-hour audit's F2): the ship's stores'
-    /// window, the first-connect "Choose your privacy" window, or a pinned
-    /// machine card (E opened it; its Fill, Take and Stores buttons sit under
+    /// window, or a pinned machine card (E opened it; its Fill, Take and Stores buttons sit under
     /// it). They needed Alt held, which nothing on screen says. Now the cursor
     /// is free and mouse-look stops while one is open, as for a page
     /// (`engine::input::cursor_free_for` and `mouse_look_allowed`). Unlike
@@ -881,7 +881,6 @@ impl GuiState {
     /// past the labels, which is how the HUD decides) does not count.
     pub fn in_world_panel_open(&self) -> bool {
         self.acting.stores_open
-            || self.profile.privacy_tier_prompt_open
             || self.build.selected_machine.is_some_and(|i| i < self.build.machine_labels.len())
             || self.world_dev.effects_row.is_open()
             || self.world_people.line.asks()

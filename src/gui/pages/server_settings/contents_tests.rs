@@ -351,7 +351,7 @@ fn whole_server(role: &str) -> (Shown, std::sync::mpsc::Receiver<String>) {
     console.homes = Some(json!({ "rules": { "open": true, "map": true, "away_days": 30 } }));
     console.operator.server = base;
     console.operator.view = Some(Ok(super::super::operator::sample(true)));
-    console.line = Some(json!({ "in_world": 3, "waiting": 0, "rules": { "people": 200, "staff_go_ahead": true } }));
+    console.line = Some(json!({ "in_world": 3, "waiting": 0, "rules": { "who": "verified", "people": 200, "staff_go_ahead": true } }));
     console.traffic = Some(json!({ "used_gb": 12.0, "rules": { "allowance_gb": 3000, "begins_on": 1 }, "ends": "2027-01-01" }));
     console.flood = Some(json!({ "attack": { "on": false }, "slots": {}, "counts": {}, "settings": { "attack": "auto", "allowances": { "new": {}, "member": {} } } }));
     console.federation = Some(json!({ "peers": [], "channels": [{ "id": "garden", "name": "garden", "federated": true, "can_federate": true }], "own_key": "cd".repeat(32), "local_room_guaranteed": true }));

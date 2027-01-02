@@ -1452,6 +1452,9 @@ pub struct ServerInfoResponse {
     /// The public, unauthenticated mirror of the in-world roster (v0.774), so
     /// co-presence can be confirmed from outside without an admin signature.
     pub game_players: usize,
+    /// Who may enter the shared world (world_line.rs `Who`): "verified", "visitors" (whoever is not verified looks round), "everybody"
+    /// or "nobody"; none where there is no shared world. Public, because a person has to know before they download the app for it.
+    pub world_for: Option<crate::relay::world_line::Who>,
     pub accord_compliant: bool,
     /// This server's full Dilithium3 public key, for pinning and verification.
     pub public_key: String,
@@ -1475,7 +1478,7 @@ pub struct ServerInfoResponse {
     /// answer 403. Source: `src/relay/features.rs`.
     pub features: serde_json::Value,
     /// The mothership this relay holds plots on (increment 1b of
-    /// docs/design/ship-homes-and-logistics.md): `{"id": ..., "hash": ...}`, the same pair
+    /// docs/design/ship-homes-and-logistics.md): `{"id": ..., "hash": ..., "built": ...}`, the same pair
     /// every `game_welcome` carries. A client that draws no ship of its own (the rigs'
     /// scripted walker, an AI agent) reads it here and names it in its `game_join`
     /// (`ship_hash`), because only a join naming this ship holds a plot; one naming none
@@ -1496,9 +1499,6 @@ pub struct ServerInfoResponse {
     /// The rules its shared world plays by, as a game is sent them (storage/gameplay_rules.rs): the preset, and
     /// whether it is Peaceful or Combat. Public, because a person has to know before they join.
     pub rules: serde_json::Value,
-    /// Its shared world lets in verified people only (world_line.rs `Rules::verified_only`). Public, because a person has to know
-    /// before they download the app for it. False too where there is no shared world.
-    pub world_verified_only: bool,
 }
 
 /// GET /api/server-info — public server metadata for federation discovery.
@@ -1517,7 +1517,7 @@ pub async fn get_server_info(
     let users_online = state.peers.read().await.len();
     let (game_players, ship) = {
         let world = state.game_world.read().await;
-        let ship = serde_json::json!({ "id": world.ship_plots.ship_id, "hash": world.ship_plots.ship_hash });
+        let ship = world.ship_plots.named();
         (world.player_count(), ship)
     };
     let member_count = state.db.get_member_count(None).unwrap_or(0);
@@ -1559,7 +1559,9 @@ pub async fn get_server_info(
         f.get("enabled").and_then(|v| v.as_bool()).unwrap_or(false)
     });
 
-    let world_verified_only = state.features.enabled(crate::relay::features::Feature::Game) && state.line().rules.verified_only;
+    // Read before the answer is put together, which waits for other things: nobody is to wait for the line meanwhile.
+    let world_for = state.features.enabled(crate::relay::features::Feature::Game).then(|| state.line().rules.who);
+
     Json(ServerInfoResponse {
         server_id: pk.clone(),
         name: server_name,
@@ -1568,6 +1570,7 @@ pub async fn get_server_info(
         channels,
         users_online,
         game_players,
+        world_for,
         accord_compliant: accord,
         server_did: state.db.server_did().unwrap_or_default(),
         public_key: pk,
@@ -1581,7 +1584,6 @@ pub async fn get_server_info(
         // An unreadable setting is off: never seed on a guess.
         release_seeding: state.db.get_server_settings().map(|s| s.p2p_distribution_enabled).unwrap_or(false),
         rules: crate::relay::handlers::gameplay_rules::welcome_field(&state),
-        world_verified_only,
     })
 }
 
@@ -2710,7 +2712,7 @@ pub async fn post_admin_stats(
 /// so the admin endpoint can't be taken down by a flaky probe.
 /// (in-app-ops first slice, v0.286.x — see docs/design/in-app-ops.md.)
 #[cfg(feature = "relay")]
-fn gather_system_health() -> serde_json::Value {
+pub(crate) fn gather_system_health() -> serde_json::Value {
     use std::process::Command;
 
     // Build version (compile-time).
@@ -2774,6 +2776,8 @@ fn gather_system_health() -> serde_json::Value {
     serde_json::json!({
         "version": version,
         "disk": disk,
+        // What programs have taken of it; the file cache, which gives way, is not counted.
+        "memory": humanity_core::memory::now().map(|m| serde_json::json!({ "total_mb": m.total_mb, "used_mb": m.total_mb.saturating_sub(m.free_mb) })),
         "watchdog_state": watchdog_state,
         "backup": backup,
     })

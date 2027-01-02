@@ -1,0 +1,51 @@
+{
+  "_comment": "An open question's signed payload (docs/design/votes-with-choices.md): the same bytes from web/shared/pq-object.js (scripts/tests/open-question-web.test.js) and crates/humanity-protocol/src/open_votes.rs.",
+  "cases": [
+    {
+      "opens_at": 1798761600000,
+      "question": {
+        "title": "Which color should the door be?",
+        "body": "It is grey today.\nPaint is there.",
+        "choices": [
+          {
+            "id": "blue",
+            "label": "Blue"
+          },
+          {
+            "id": "green",
+            "label": "Green",
+            "about": "Like the trees beside it.",
+            "picture": "door-green"
+          }
+        ]
+      },
+      "payload_hex": "a664626f647978214974206973206772657920746f6461792e0a5061696e742069732074686572652e6573636f7065656c6f63616c657469746c65781f576869636820636f6c6f722073686f756c642074686520646f6f722062653f6763686f6963657382a262696464626c7565656c6162656c64426c7565a462696465677265656e6561626f757478194c696b6520746865207472656573206265736964652069742e656c6162656c65477265656e67706963747572656a646f6f722d677265656e686f70656e735f61741b000001a2ce8bd4006d70726f706f73616c5f747970656d6f70656e5f7175657374696f6e"
+    },
+    {
+      "opens_at": 1798761600001,
+      "question": {
+        "title": "¿Qué puerta? 門",
+        "body": "One of three.",
+        "choices": [
+          {
+            "id": "b",
+            "label": "Éste"
+          },
+          {
+            "id": "a",
+            "label": "那個"
+          },
+          {
+            "id": "long-name",
+            "label": "The third"
+          }
+        ],
+        "written_by": "Claude",
+        "ready_made": "door-look",
+        "opens_after": "abababababababababababababababababababababababababababababababab",
+        "opens_on": "green"
+      },
+      "payload_hex": "aa64626f64796d4f6e65206f662074687265652e6573636f7065656c6f63616c657469746c6572c2bf5175c3a9207075657274613f20e996806763686f6963657383a26269646162656c6162656c65c389737465a26269646161656c6162656c66e982a3e5808ba2626964696c6f6e672d6e616d65656c6162656c69546865207468697264686f70656e735f61741b000001a2ce8bd401686f70656e735f6f6e65677265656e6a72656164795f6d61646569646f6f722d6c6f6f6b6a7772697474656e5f627966436c617564656b6f70656e735f61667465727840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626d70726f706f73616c5f747970656d6f70656e5f7175657374696f6e"
+    }
+  ]
+}

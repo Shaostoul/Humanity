@@ -71,9 +71,9 @@ Here is a complete, small how-to. It passed the checker on 2026-12-11. Save it a
 ```json
 {
   "id": "turn_setting_descriptions_on",
-  "title": "Turn the descriptions under settings back on",
-  "summary": "Bring back the line of explanation under each setting in the HumanityOS desktop app.",
-  "for": "Anyone whose settings show no explanations.",
+  "title": "Show the words under every setting",
+  "summary": "Have the line of explanation stand under each setting in the HumanityOS desktop app, without pressing its small ?.",
+  "for": "Anyone who wants to read what every setting does.",
   "audience": "everyone",
   "category": "humanityos_start",
   "tags": ["project", "beginner"],
@@ -86,15 +86,15 @@ Here is a complete, small how-to. It passed the checker on 2026-12-11. Save it a
     {
       "id": "open",
       "kind": "go",
-      "text": "Open Settings, Basics.",
+      "text": "Open Settings, Look and language.",
       "page": "settings",
       "section": "basics",
       "cites": ["settings"]
     },
     {
-      "id": "full",
+      "id": "always",
       "kind": "do",
-      "text": "Under Hints, choose Full.",
+      "text": "Under Explanations, choose Always.",
       "cites": ["words"]
     },
     {
@@ -110,8 +110,8 @@ Here is a complete, small how-to. It passed the checker on 2026-12-11. Save it a
     {
       "id": "still_none",
       "sign": "There is still no line under the settings.",
-      "why": "Hover was chosen instead of Full: it hides each line behind a small (?).",
-      "fix": "Choose Full under Hints, not Hover.",
+      "why": "When I ask was chosen instead of Always: it keeps each line behind a small ?.",
+      "fix": "Choose Always under Explanations.",
       "cites": ["words"]
     }
   ],
@@ -121,18 +121,18 @@ Here is a complete, small how-to. It passed the checker on 2026-12-11. Save it a
     {
       "key": "settings",
       "in_project": "src/gui/pages/settings.rs",
-      "title": "Settings, Basics: Hints",
+      "title": "Settings, Look and language: Explanations",
       "dated": "undated",
       "read": "2026-12-11",
-      "note": "The Hints choice, Full, Hover or Off."
+      "note": "The Explanations choice: When I ask, Always or Never."
     },
     {
       "key": "words",
       "in_project": "data/i18n/en.json",
-      "title": "The words of Hints",
+      "title": "The words of Explanations",
       "dated": "undated",
       "read": "2026-12-11",
-      "quote": "Hover: the descriptions hide behind a small (?) you point at, and the hints still show."
+      "quote": "Always: the words stand under every setting."
     }
   ],
   "review": { "status": "sourced", "hash": null, "checked": null, "by": null, "person": null },
@@ -177,7 +177,7 @@ What the parts mean:
 
 For a `go` step, the page names are the app's own page ids (`settings`, `files`, `how_to`,
 `chat`, and so on), and a Settings `section` is the section's name in small letters: `account`,
-`appearance`, `widgets`, `notifications`, `wallet`, `audio`, `music`, `graphics`, `gameplay`,
+`appearance`, `widgets`, `notifications`, `audio`, `music`, `graphics`, `gameplay`,
 `controls`, `privacy`, `safety`, `media`, `ai`, `data`, `updates` and the rest in the Settings list.
 
 Two rules catch most first attempts:

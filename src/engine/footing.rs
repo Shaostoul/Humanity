@@ -82,6 +82,16 @@ const SLAB_EDGE_HEAD_M: f32 = 0.02;
 /// not, and hanging at the top (0.2 m over it) still is.
 const LADDER_SPAN_MARGIN_M: f32 = 0.5;
 
+/// For a rig's probe (engine/ipc.rs): every elevator of the ship, its base, its stops over that, and how high its car is
+/// over it (one nobody sent anywhere stands at the base).
+pub(crate) fn lifts_json(ship: Option<&humanity_ship::ship_structure::ShipStructure>, cars: &ElevatorCars) -> serde_json::Value {
+    let one = |l: humanity_ship::lifts::Lift| {
+        let car = cars.get(&l.key).map_or(0.0, |c| c.0);
+        serde_json::json!({ "zone": l.key.0, "id": l.key.1, "base": [l.base.x, l.base.y, l.base.z], "stops": l.stops, "car": car })
+    };
+    serde_json::Value::Array(ship.map(|s| lifts(s).into_iter().map(one).collect()).unwrap_or_default())
+}
+
 /// Each elevator's runtime state, by its `LiftKey`: (the car's height over the elevator's base,
 /// metres; the height it is heading for, metres, one of its stops (`Lift::stops`); whether someone
 /// rides it). `EngineState::elevator_state`. Since ship homes increment 7 the heights are metres,

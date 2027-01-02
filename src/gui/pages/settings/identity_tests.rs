@@ -32,6 +32,8 @@ fn texts(out: &egui::FullOutput) -> Vec<(String, egui::Rect)> {
 /// is cut off), then settled over three more; what the last frame drew.
 fn account(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, frames: Vec<Vec<egui::Event>>) -> Vec<(String, egui::Rect)> {
     let mut last = None;
+    // What is done once in a while stands behind a line: all of it open here.
+    crate::gui::widgets::fold::open_all(ctx, true);
     let settle = (0..3).map(|_| Vec::new());
     for events in frames.into_iter().chain(settle) {
         let input = egui::RawInput {

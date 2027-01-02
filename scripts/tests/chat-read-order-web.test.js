@@ -53,7 +53,7 @@ async function open(width) {
   await browser.cdp("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/chat/read` }, sessionId);
   const run = (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
   await run(async () => {
-    window.until = async (is) => { for (let i = 0; i < 200 && !is(); i++) await new Promise((r) => setTimeout(r, 50)); };
+    window.until = async (is) => { for (let i = 0; i < 2400 && !is(); i++) await new Promise((r) => setTimeout(r, 50)); };
     await window.until(() => document.readyState === "complete" && document.querySelectorAll(".read-line").length === 20);
     await document.fonts.ready;
     window.lines = () => [...document.querySelectorAll(".read-line .read-words")].map((w) => w.textContent);

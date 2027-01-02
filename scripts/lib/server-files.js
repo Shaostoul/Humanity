@@ -3,21 +3,18 @@
 // reads the same file with bash; the format is described at the top of the file.
 "use strict";
 
-// { files: [{ role, mode, src, dest }], servers: [{ alias, role, name }] }
+// { files: [{ role, mode, src, dest }] }. The servers themselves are in data/admin/servers.json (lib/servers.js).
 function parseManifest(text) {
   const files = [];
-  const servers = [];
   for (const raw of String(text).split(/\r?\n/)) {
     const line = raw.trim();
     if (!line || line.startsWith("#")) continue;
     const cols = line.split(/\s+/);
     if (cols[0] === "file" && cols.length >= 5) {
       files.push({ role: cols[1], mode: cols[2], src: cols[3], dest: cols[4] });
-    } else if (cols[0] === "server" && cols.length >= 4) {
-      servers.push({ alias: cols[1], role: cols[2], name: cols[3] });
     }
   }
-  return { files, servers };
+  return { files };
 }
 
 // The lines a server of this role installs.

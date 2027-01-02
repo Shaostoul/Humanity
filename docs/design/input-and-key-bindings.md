@@ -147,7 +147,7 @@ The page also has a card that says the same keys are in a text file and offers *
 (written first if it does not exist, every default listed as a `#` note), **Show the folder** and
 **Open the defaults** (`open_person_file`, `open_defaults_file`): Notepad on Windows, the default
 text editor on a Mac, `xdg-open` on Linux. On a phone the card offers no text editor and says so.
-Settings > Audio's push-to-talk key is the same `push_to_talk` binding.
+Settings > Sound's push-to-talk key is the same `push_to_talk` binding.
 
 Next to the keys, the same page holds five settings that live in `config.json` (`AppConfig`), not
 the key files: Mouse Sensitivity (`mouse_sensitivity`), Invert Y-Axis (`invert_y`), Screen aim

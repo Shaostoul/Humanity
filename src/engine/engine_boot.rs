@@ -178,6 +178,7 @@ impl EngineState {
         // The starter vehicles of a brand-new home (engine/sim_boot.rs).
         crate::engine::sim_boot::starter_vehicles(&mut game_world, &data_store);
         gui_state.prefs.market_categories = crate::gui::load_market_categories(&data_dir);
+        gui_state.market.shelf = crate::gui::pages::real_products::load(&data_dir);
         gui_state.world_dev.studio_scene_presets = crate::gui::load_studio_scenes(&data_dir);
         gui_state.world_dev.studio_source_presets = crate::gui::load_studio_sources(&data_dir);
         gui_state.profile.profile_skills = crate::gui::load_default_player_skills(&data_dir);
@@ -544,6 +545,8 @@ impl EngineState {
             trams: Default::default(),
             ways: Default::default(),
             carts: Default::default(),
+            hall_sets: Default::default(),
+            goods: Default::default(),
             town_life: Default::default(),
             floor_map: Default::default(),
             home_pillar: Default::default(),
@@ -613,11 +616,13 @@ impl EngineState {
             snow: Default::default(),
             moves: Default::default(),
             map_view: Default::default(),
+            setting_preview: Default::default(),
             shared_build: Default::default(),
             death_packs: Default::default(),
             giving: Default::default(),
             home_signs: Default::default(),
             shown_homes: Default::default(),
+            set_out: Default::default(),
             screenshot_counter: 0,
             ship_world_pos: glam::DVec3::ZERO,
             cheat_travel_home: None,

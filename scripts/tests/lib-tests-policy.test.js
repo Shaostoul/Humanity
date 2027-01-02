@@ -397,6 +397,24 @@ test("a run that goes silent (a thread that reports, then cannot exit) is stoppe
   }
 });
 
+// 2027-01-01: GitHub's machines have no graphics card, and every test that needs one passed there without testing anything.
+test("tests that found no graphics card are counted and named, with the reason; the next run starts from none", () => {
+  const exe = suiteExe();
+  const root = repo();
+  try {
+    let r = run(root, exe, [], { TINY_NO_CARD: "no graphics card on this machine" });
+    assert.strictEqual(r.status, 0, r.out);
+    assert.match(r.out, /LEFT OUT: 1 test\(s\) that need a graphics card tested nothing \(no graphics card on this machine\)/);
+    assert.match(r.out, /!!\s+gpu_device_test/);
+    r = run(root, exe, ["--force"]);
+    assert.strictEqual(r.status, 0, r.out);
+    assert.doesNotMatch(r.out, /LEFT OUT/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(runLog(root), { force: true });
+  }
+});
+
 // 2026-11-14: the GPU helper (src/renderer/test_gpu.rs) keeps the GPU turn's holder in the file
 // HUMANITY_TEST_GPU_TURN names and writes its watchdog lines straight to stderr; a stopped run says
 // both. Seen red against the runner before point 6: neither line was printed.

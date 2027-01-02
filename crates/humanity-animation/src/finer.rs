@@ -184,12 +184,15 @@ pub(crate) fn bones_of(parts: &[([u16; 4], [u16; 4], f32)]) -> ([u16; 4], [u16; 
 /// Old points keep their places in each part's list, new ones follow them; a new point's normal is a mean, to be worked out again.
 /// How many places there are afterwards. `told`: something known of every place (where it was on the mesh as made, and a number), or nothing: a new
 /// point takes the middle of its two.
-pub fn finer(pieces: &mut [Piece], welds: usize, def: &FinerDef, told: &mut Vec<Vec4>) -> usize {
-    finer_from(pieces, welds, 0.0, def, told)
+pub fn finer(pieces: &mut [Piece], welds: usize, def: &FinerDef, told: &mut [Vec<Vec4>], near: Near) -> usize {
+    finer_from(pieces, welds, 0.0, def, told, near)
 }
 
+/// Whether a place, by what is told of each, lies where the skin has to be finer still: there the longest side is half as long.
+pub type Near<'a> = &'a dyn Fn(&[Vec<Vec4>], usize) -> bool;
+
 /// The same, where the first time too leaves the sides no longer than `first` (metres).
-fn finer_from(pieces: &mut [Piece], welds: usize, first: f32, def: &FinerDef, told: &mut Vec<Vec4>) -> usize {
+fn finer_from(pieces: &mut [Piece], welds: usize, first: f32, def: &FinerDef, told: &mut [Vec<Vec4>], near: Near) -> usize {
     let mut places: Vec<Vec3> = vec![Vec3::ZERO; welds];
     for p in pieces.iter() {
         for (v, &w) in p.verts.iter().zip(&p.weld) {
@@ -215,12 +218,12 @@ fn finer_from(pieces: &mut [Piece], welds: usize, first: f32, def: &FinerDef, to
             }
         }
         // In one order whatever the map's, so one look is built the same every time.
-        let mut wanted: Vec<(u32, u32)> = sides.iter().filter(|(k, s)| s.wanted && k.0 != k.1 && places[k.0 as usize].distance(places[k.1 as usize]) > longest).map(|(k, _)| *k).collect();
+        let long = |k: &(u32, u32)| places[k.0 as usize].distance(places[k.1 as usize]) * if near(told, k.0 as usize) || near(told, k.1 as usize) { 2.0 } else { 1.0 };
+        let mut wanted: Vec<(u32, u32)> = sides.iter().filter(|(k, s)| s.wanted && k.0 != k.1 && long(k) > longest).map(|(k, _)| *k).collect();
         wanted.sort_unstable();
         // (A side on a seam of the picture makes a point in each of its copies: counted from the points there are.)
         let room = (before + def.most_points).saturating_sub(pieces.iter().map(|p| p.verts.len()).sum());
         if wanted.len() > room {
-            let long = |k: &(u32, u32)| places[k.0 as usize].distance_squared(places[k.1 as usize]);
             wanted.sort_by(|a, b| long(b).total_cmp(&long(a)));
             wanted.truncate(room);
             wanted.sort_unstable();
@@ -237,8 +240,8 @@ fn finer_from(pieces: &mut [Piece], welds: usize, first: f32, def: &FinerDef, to
             s.split = Some((places.len() + made.len()) as u32);
             made.push(if inner(s) { (a + b) * 0.375 + (places[s.across[0] as usize] + places[s.across[1] as usize]) * 0.125 } else { (a + b) * 0.5 });
         }
-        if told.len() == places.len() {
-            told.extend(wanted.iter().map(|k| (told[k.0 as usize] + told[k.1 as usize]) * 0.5).collect::<Vec<_>>());
+        for of in told.iter_mut().filter(|of| of.len() == places.len()) {
+            of.extend(wanted.iter().map(|k| (of[k.0 as usize] + of[k.1 as usize]) * 0.5).collect::<Vec<_>>());
         }
         // The old points': only where every side at one is split and inside the surface, so its edge stays where it was.
         let mut round: Vec<(Vec3, u32, bool)> = vec![(Vec3::ZERO, 0, true); places.len()];
@@ -366,7 +369,7 @@ pub fn finer_cloth(pieces: &mut [Piece], points: usize, def: &ClothDef) -> usize
     let count = |p: &[Piece]| p.iter().map(|p| p.verts.len()).sum::<usize>();
     let before = count(pieces);
     let long = def.longest_mm * 0.001;
-    let places = finer_from(pieces, points, long, &FinerDef { passes: MOST_PASSES, longest_mm: def.longest_mm, regions: Vec::new(), most_points: def.most_points, cloth: def.clone() }, &mut Vec::new());
+    let places = finer_from(pieces, points, long, &FinerDef { passes: MOST_PASSES, longest_mm: def.longest_mm, regions: Vec::new(), most_points: def.most_points, cloth: def.clone() }, &mut [], &|_, _| false);
     // (A face that is not to be finer swings, and is kept as its swing stores it: no normal can be told from that.)
     let mut out = vec![Vec3::ZERO; places];
     let mut kept = vec![false; places];
@@ -432,7 +435,7 @@ mod tests {
         let mut last = made.0;
         for passes in 1..=3 {
             let mut p = [block()];
-            finer(&mut p, 6, &def(passes), &mut Vec::new());
+            finer(&mut p, 6, &def(passes), &mut [], &|_, _| false);
             assert_eq!(p[0].tris.len(), 8 * 4usize.pow(passes), "each time four triangles of one");
             let (worst, open) = sharpest(&p[0]);
             assert!(worst < last * 0.9, "pass {passes}: the sharpest turn went from {last:.1} to {worst:.1} degrees");
@@ -454,7 +457,7 @@ mod tests {
         };
         let mut p = [part(0, true), part(2, false)];
         let coarse = p[1].tris.len();
-        finer(&mut p, 15, &def(1), &mut Vec::new());
+        finer(&mut p, 15, &def(1), &mut [], &|_, _| false);
         assert_eq!(p[0].tris.len(), 8 * 4);
         assert!(p[1].tris.len() > coarse && p[1].tris.len() < coarse * 4, "the triangles at the line are cut there: {}", p[1].tris.len());
         // Every point on the line is in both parts, at one place, on the same bones.
@@ -486,22 +489,22 @@ mod tests {
         // One side twice as long as the others: with room for one point it is that one.
         p[0].verts[0].position[0] = 0.3;
         let sides = 12;
-        assert_eq!(finer(&mut p, 6, &FinerDef { most_points: 1, ..def(1) }, &mut Vec::new()), 7);
+        assert_eq!(finer(&mut p, 6, &FinerDef { most_points: 1, ..def(1) }, &mut [], &|_, _| false), 7);
         assert!(p[0].verts[6].position[0] > 0.1, "the long ones first: {:?}", p[0].verts[6].position);
         assert_eq!((p[0].tris.len(), sharpest(&p[0]).1), (10, 0), "two triangles cut in two, and no hole");
         let mut p = [block()];
-        finer(&mut p, 6, &FinerDef { most_points: 40, ..def(3) }, &mut Vec::new());
+        finer(&mut p, 6, &FinerDef { most_points: 40, ..def(3) }, &mut [], &|_, _| false);
         assert!(p[0].verts.len() == 46 && p[0].verts.len() > 6 + sides, "one time whole, the next as far as there is room: {}", p[0].verts.len());
         assert_eq!(sharpest(&p[0]).1, 0, "no hole");
         let mut p = [block()];
         p[0].tris.iter_mut().for_each(|t| t.fine = false);
-        assert_eq!(finer(&mut p, 6, &def(2), &mut Vec::new()), 6);
+        assert_eq!(finer(&mut p, 6, &def(2), &mut [], &|_, _| false), 6);
         assert_eq!(p[0].verts.len(), 6);
     }
 
     #[test]
     fn the_file_reads_and_a_wrong_one_says_what_is_wrong() {
-        let known: Vec<String> = ["torso", "hips", "upper_arms", "forearms", "thighs", "shins"].map(String::from).to_vec();
+        let known: Vec<String> = ["neck", "torso", "hips", "upper_arms", "forearms", "thighs", "shins"].map(String::from).to_vec();
         let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/characters/finer.ron")).expect("is there");
         assert!(FinerDef::read(&text, &known).expect("reads").passes > 0);
         let wrong = |from: &str, to: &str| FinerDef::read(&text.replace(from, to), &known).expect_err("refused");

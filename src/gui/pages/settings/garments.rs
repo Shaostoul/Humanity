@@ -16,13 +16,14 @@
 
 use std::collections::BTreeMap;
 
-use egui::{Color32, RichText};
+use egui::RichText;
 use humanity_core::i18n::{t, t_dyn, tf};
 
 use super::graphics::graphics_hint;
+use super::levels::{self, Level};
 use crate::gui::garment_textures::{self as gt, LevelPlan};
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Button, Hint};
+use crate::gui::widgets::{self, Button};
 use crate::gui::{GuiState, HintDisplay};
 use crate::instrument_packs::install::{Failure, Progress, Stage};
 use crate::renderer::bounced_light_detail::{mb_words, AdapterMemory};
@@ -57,7 +58,7 @@ pub(crate) struct Requests {
 }
 
 /// The subsection, drawn inside Settings > Graphics, with this machine's plan, packs and card.
-pub(crate) fn draw_garment_textures(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay, accent: Color32) {
+pub(crate) fn draw_garment_textures(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
     let compressed = crate::renderer::texture_pool::block_compression() != Some(false);
     let (line, notice) = gt::this_machine_line();
     let card = crate::renderer::bounced_light_detail::adapter_memory();
@@ -80,7 +81,7 @@ pub(crate) fn draw_garment_textures(ui: &mut egui::Ui, theme: &Theme, state: &mu
         read_error: read_error.as_deref(),
         remove_error: remove_error.as_ref().map(|(a, b)| (a.as_str(), b.as_str())),
     };
-    let asked = draw_with(ui, theme, state, hint, accent, &view);
+    let asked = draw_with(ui, theme, state, hint, &view);
     let mut s = gt::shared();
     if asked.download.is_some() {
         s.request_download = asked.download;
@@ -125,44 +126,43 @@ fn download_words(lp: &LevelPlan, view: &View) -> String {
 }
 
 /// The subsection with the view given (the page's, or a snapshot's). Returns what the person asked for.
-pub(crate) fn draw_with(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay, accent: Color32, view: &View) -> Requests {
+pub(crate) fn draw_with(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay, view: &View) -> Requests {
     let mut asked = Requests::default();
-    widgets::subsection_header(ui, theme, accent, t("garment_textures.title"), "");
     let installed = |id: &str| view.installed.iter().any(|p| p == id);
     let Some(plan) = view.plan else {
+        widgets::named_rows::heading(ui, theme, t("garment_textures.title"));
+        graphics_hint(ui, theme, hint, "garment_textures");
         match view.read_error {
             Some(e) => muted(ui, theme, tf("garment_textures.plan_unreadable", &[("detail", &e)])),
             None => muted(ui, theme, t("garment_textures.memory_unmeasured")),
         }
-        graphics_hint(ui, theme, hint, "garment_textures");
         return asked;
     };
     let busy = view.download.as_ref().is_some_and(|(_, p)| !matches!(p.stage, Stage::Done | Stage::Failed(_)));
-    // A grid, so the memory and download figures line up for comparing (the two in one cell, one
-    // above the other, so the rows fit the page's width).
-    crate::gui::widgets::fitted_grid("garment_texture_levels", 3, ui).show(ui, |ui| {
-        for lp in &plan.levels {
-            let level = gt::level(&lp.id);
-            let sel = gt::level(&state.prefs.settings.garment_textures).id == lp.id;
-            let label = RichText::new(t_dyn(&level.words)).size(theme.font_size_small);
-            if ui.selectable_label(sel, label).hint("garment_textures.level_hint").clicked() && !sel {
-                state.prefs.settings.garment_textures = lp.id.clone();
-                state.prefs.settings_dirty = true;
-                // Picking a level that needs a download starts it (its size was on the row).
-                if !busy {
-                    asked.download = lp.packs.iter().find(|p| !installed(p)).cloned();
-                }
-            }
-            muted(ui, theme, t_dyn(&level.note));
-            ui.vertical(|ui| {
-                ui.spacing_mut().item_spacing.y = 0.0;
-                muted(ui, theme, tf("garment_textures.memory", &[("memory", &mb_words(lp.bytes))]));
-                muted(ui, theme, download_words(lp, view));
-            });
-            ui.end_row();
+    // Each level with its memory and what it downloads.
+    let says = |lp: &gt::LevelPlan| {
+        let memory = tf("garment_textures.memory", &[("memory", &mb_words(lp.bytes))]);
+        humanity_core::i18n::sentences(&[t_dyn(&gt::level(&lp.id).note), &memory, &download_words(lp, view)])
+    };
+    let all: Vec<Level> = plan.levels.iter().map(|lp| Level::new(&lp.id, t_dyn(&gt::level(&lp.id).words), says(lp))).collect();
+    let now = gt::level(&state.prefs.settings.garment_textures).id.clone();
+    let more = |ui: &mut egui::Ui| {
+        muted(ui, theme, gt::card_line(view.card));
+        if let Some(m) = view.meshes {
+            muted(ui, theme, gt::mesh_memory_words(m));
         }
-    });
-    graphics_hint(ui, theme, hint, "garment_textures");
+        if let Some(line) = view.line {
+            widgets::glossary_words(ui, theme, line, theme.font_size_small, theme.text_muted());
+        }
+    };
+    if let Some(v) = levels::row(ui, theme, hint, "garment_textures", t("garment_textures.title"), "garment_textures.level_hint", &all, &now, more) {
+        // Picking a level that needs a download starts it (its size is behind the ?).
+        if let Some(lp) = plan.level(&v).filter(|_| !busy) {
+            asked.download = lp.packs.iter().find(|p| !installed(p)).cloned();
+        }
+        state.prefs.settings.garment_textures = v;
+        state.prefs.settings_dirty = true;
+    }
     let chosen = state.prefs.settings.garment_textures.clone();
     let drawn = gt::effective(plan, &chosen, installed);
     let chosen_plan = plan.level(&chosen).or(drawn);
@@ -216,15 +216,8 @@ pub(crate) fn draw_with(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, 
     if let Some((id, why)) = view.remove_error {
         ui.label(RichText::new(tf("model_packs.remove_failed", &[("detail", &format!("{id}: {why}"))])).color(theme.danger()).size(theme.font_size_small));
     }
-    muted(ui, theme, gt::card_line(view.card));
     if let Some(w) = gt::memory_notice(plan, &chosen, view.card) {
         ui.label(RichText::new(w).color(theme.warning()).size(theme.font_size_small));
-    }
-    if let Some(m) = view.meshes {
-        muted(ui, theme, gt::mesh_memory_words(m));
-    }
-    if let Some(line) = view.line {
-        widgets::glossary_words(ui, theme, line, theme.font_size_small, theme.text_muted());
     }
     if let Some(notice) = view.notice {
         widgets::glossary_words(ui, theme, notice, theme.font_size_small, theme.warning());

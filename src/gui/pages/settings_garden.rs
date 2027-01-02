@@ -12,30 +12,23 @@
 //! first (the plants on board and the Garden page within a second, a harvest, a watering and the
 //! save exactly).
 
-use egui::RichText;
-
+use crate::gui::pages::settings::levels::{self, Level};
 use crate::gui::theme::Theme;
-use crate::gui::widgets::Hint;
-use crate::gui::{widgets, GuiState, HintDisplay};
-use humanity_core::i18n::t;
+use crate::gui::{GuiState, HintDisplay};
+use humanity_core::i18n::{t, t_dyn};
 use humanity_systems::farming::clock;
 
 /// Draw the Garden updates choice. Marks the settings dirty when it changes.
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
-    crate::gui::widgets::named_rows::heading(ui, theme, t("settings.garden_updates.title"));
-    ui.add_space(theme.spacing_xs);
-    widgets::setting_hint(ui, theme, hint, t("settings.garden_updates.hint"));
-    ui.horizontal_wrapped(|ui| {
-        for (secs, key) in clock::CHOICES {
-            let selected = (f64::from(state.prefs.settings.garden_update_s) - secs).abs() < 1e-3;
-            let pressed = ui.radio(selected, RichText::new(t(key)).color(theme.text_primary())).hint("settings.garden_updates.choice_hint").clicked();
-            if pressed && !selected {
-                state.prefs.settings.garden_update_s = secs as f32;
-                state.prefs.settings_dirty = true;
-            }
-        }
-    });
-    ui.add_space(theme.spacing_lg);
+    let choices: Vec<Level> = clock::CHOICES.iter().enumerate().map(|(i, (_, key))| Level::new(i.to_string(), t_dyn(key), "")).collect();
+    let now = clock::CHOICES.iter().position(|(secs, _)| (f64::from(state.prefs.settings.garden_update_s) - secs).abs() < 1e-3);
+    let now = now.map(|i| i.to_string()).unwrap_or_default();
+    let says = [t("settings.garden_updates.hint")];
+    let to = levels::plain(ui, theme, hint, "garden_updates", t("settings.garden_updates.title"), "settings.garden_updates.choice_hint", &choices, &now, &says);
+    if let Some((secs, _)) = to.and_then(|to| to.parse::<usize>().ok()).and_then(|i| clock::CHOICES.get(i)) {
+        state.prefs.settings.garden_update_s = *secs as f32;
+        state.prefs.settings_dirty = true;
+    }
 }
 
 #[cfg(test)]

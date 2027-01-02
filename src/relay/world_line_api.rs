@@ -2,9 +2,9 @@
 //! connection to wait: a server with 500 connections can have thousands in line. Both apps use it, whether or not
 //! they are signed in to the chat meanwhile.
 //!
-//! - `POST /api/world-line {key, timestamp, sig}`, signed for the purpose [`PURPOSE`] (signed_request.rs): take a
+//! - `POST /api/world-line {key, timestamp, sig, getting_app?}`, signed for the purpose [`PURPOSE`] (signed_request.rs): take a
 //!   place, or hear about the one this key has (after a restart of the app, from another device). The answer has a
-//!   `ticket`.
+//!   `ticket`. `getting_app`: the website asks, for somebody whose app does not run yet: they hold no seat while it downloads.
 //! - `GET /api/world-line?ticket=`: where that ticket stands now; asking keeps the place. 404: there is no such
 //!   place any more.
 //! - `DELETE /api/world-line?ticket=`: leave the line.
@@ -34,6 +34,8 @@ pub struct Stand {
     key: String,
     timestamp: u64,
     sig: String,
+    #[serde(default)]
+    pub(crate) getting_app: bool,
 }
 
 #[derive(Deserialize)]
@@ -66,13 +68,13 @@ pub fn may_come_at_all(state: &RelayState, key: &str) -> Result<(), Refused> {
 pub async fn stand(State(state): State<Arc<RelayState>>, headers: HeaderMap, Json(ask): Json<Stand>) -> Result<Json<Value>, Refused> {
     signed_request::check(&state, &ask.key, ask.timestamp, &ask.sig, PURPOSE, PURPOSE).await?;
     may_come_at_all(&state, &ask.key)?;
-    // Nobody waits in line for a world that is not open to them (`verified_only`).
+    // Nobody waits in line for a world that is not open to them (`world_line::Who`).
     if let Some(why) = world_line::locked_out(&state, &ask.key) {
         state.line().leave(&ask.key);
         return Ok(Json(why.json()));
     }
     let tier = Tier::of_key(&state.db, &ask.key, state.flood.settings().known_after_days);
-    let answer = state.line().ask(&ask.key, &files_counts::address_of(&headers), tier, Instant::now());
+    let answer = state.line().ask_from(&ask.key, &files_counts::address_of(&headers), tier, ask.getting_app, Instant::now());
     match answer {
         world_line::Answer::Full => Err((StatusCode::SERVICE_UNAVAILABLE, world_line::LINE_FULL.to_string())),
         answer => Ok(Json(answer.json())),

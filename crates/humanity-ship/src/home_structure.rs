@@ -227,6 +227,14 @@ pub struct Opening {
     pub locks: Vec<LockInstance>,
 }
 
+impl Opening {
+    /// Whether something hangs in it: a pane, or a door's leaf. A doorway that stands `open` has only its frame, and so has a door
+    /// that says `fixed`, a window's word: with a leaf nobody could ever go through it.
+    pub fn has_leaf(&self) -> bool {
+        self.kind == OpeningKind::Window || !matches!(self.style.as_str(), "open" | "fixed")
+    }
+}
+
 /// A lock placed on a specific door (or, later, wall). References a `lock_types.ron` type by id; its
 /// runtime open/locked state lives in EngineState (mirrors `door_manual_open`), this is the AUTHORED
 /// initial state that saves with the home. (v0.570)

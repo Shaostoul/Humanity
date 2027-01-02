@@ -378,8 +378,8 @@ The operator's "central computer and server" (the lift scan's section 4, real pr
 | A lithium battery backup, 1,000 VA | 2U | about 50 minutes of ride-through (derived, rough) |
 | A fibre patch panel | 1U | none |
 
-**Six units in a nine-unit wall cabinet, 0.6 x 0.4 x 0.49 m**, on the command center's wall beside the
-trunk: the fibre arrives through the trunk, the person can reach it, and **their own data stays in
+**Six units in a nine-unit wall cabinet, 0.6 x 0.4 x 0.49 m**, in the command center's back corner,
+under its screens (on the wall beside the trunk until 2027-01-01, where it stood in the way in): the fibre arrives through the trunk, the person can reach it, and **their own data stays in
 their own home**. It gives off at most about 0.28 kW, two people's worth of heat, which the coolant
 carries. It runs the home's machines and holds the person's files, the same way a HumanityOS node
 runs on any computer today.
@@ -421,7 +421,8 @@ the 5 m deck and the 2 m floor zone are judgement, `gen_rules.ron`'s `stack`):
  radius    what                                                gravity
  2,322     topside: grass, homes, greenhouses, paths           1.000 g
  2,322-27  the deck, 5 m: 1.2 m of soil and drainage, the deck
-           plate, 3.5 m of trusses with every main line in them
+           plate, 3.5 m of trusses with every main line in them;
+           the last 1.2 m is open girders, seen from below
  2,291     the underside's ceiling                             1.002 g
  2,291-304 the underside, 13 m clear
  2,304     the underside's floor                               1.008 g

@@ -64,7 +64,7 @@ pub async fn refused_join(state: &Arc<RelayState>, my_key: &str, join: &JoinHome
     let (why, ship, present) = {
         let world = state.game_world.read().await;
         let Some(why) = join_refusal(&world.ship_plots, join) else { return false };
-        let ship = serde_json::json!({ "id": world.ship_plots.ship_id, "hash": world.ship_plots.ship_hash });
+        let ship = world.ship_plots.named();
         (why, ship, world.find_player_entity(my_key).is_some())
     };
     let (reason, message) = match why {
@@ -311,6 +311,12 @@ pub async fn handle_home(state: &Arc<RelayState>, my_key: &str, kind: &str, raw:
     if let Some(answer) = home_answer(state, my_key, kind, raw).await {
         send_game_private(state, my_key, &answer.to_message()).await;
     }
+}
+
+/// Refuse a wish about a home before it is looked at, because of who sends it (visitors.rs).
+pub(crate) async fn refuse_home(state: &Arc<RelayState>, my_key: &str, why: HomeRefusal) {
+    let answer = refused_alone(why, state.game_world.read().await.starts.default_start());
+    send_game_private(state, my_key, &answer.to_message()).await;
 }
 
 /// What a person asks about their home (`handle_home`).

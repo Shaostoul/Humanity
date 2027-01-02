@@ -9,8 +9,7 @@
 //!
 //! [`IconButton`] carries one: a square button whose NAME (words by key) is its accessible name, so a
 //! screen reader hears "Next", and whose hint says what it does, shown when the pointer rests on it or
-//! the keyboard reaches it, as every button's is. The website draws the same shapes as inline SVG of
-//! its own (`web/shared/transport-icons.js`), each button with an `aria-label`.
+//! the keyboard reaches it, as every button's is. The website has no such buttons: it plays no music yet.
 
 use egui::{Color32, CornerRadius, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 

@@ -2837,7 +2837,11 @@ test("profile: a privacy level's directory choice goes to the server, on top of 
   const updates = () => page.sock.sent.filter((m) => m.type === "profile_update");
   await page.handle({ type: "profile_data", name: "Ann", bio: "Gardener", socials: "{}", location: "Lisbon", privacy: "{}", accepts_files: "friends" });
   page.sock.sent.length = 0;
-  await page.fn("applyPrivacyTier")("private");
+  // As Settings > Privacy does it (settings-privacy.js), and the chat sends what waits.
+  const P = page.ctx.HosPrivacyTiers;
+  const level = JSON.parse(fs.readFileSync(path.join(WEB, "..", "data", "gui", "privacy_tiers.json"), "utf8")).tiers.find((t) => t.id === "private");
+  P.applyTier(ls, level, page.ctx.HosProfileChanges);
+  page.fn("pushProfileToRelay")();
   await settle();
   const sent = updates();
   assert.equal(sent.length, 1, "the level's profile change goes");

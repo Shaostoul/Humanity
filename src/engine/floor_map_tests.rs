@@ -119,6 +119,12 @@ fn the_map_says_what_the_plot_under_your_eyes_is_and_whether_you_can_live_there(
 
     // Somebody with no home here is offered one.
     gui.homes.rings_mine = None;
+    // But no visitor: homes are for people the server has verified, and the map says so instead of naming a key (2027-01-01).
+    gui.world_people.line.visitor = Some(crate::gui::world_line::Unverified { owner: String::new(), asked: false, days: 30 });
+    let hud = looking_at(&gui, &file, &map, "r0-18-0");
+    assert_eq!((hud.can_choose, hud.words), (None, format!("{address}\n{}", t("floor_map.verified_only"))));
+    assert_eq!(see(&gui, &file, Vec3::new(5.0, 1.7, 5.0), Vec3::Y).unwrap().words, format!("{}\n{}", t("floor_map.look_round"), t("floor_map.verified_only")));
+    gui.world_people.line.visitor = None;
     assert_eq!(looking_at(&gui, &file, &map, "r0-18-0").words, tf("floor_map.hold_to_live", &[("key", &"F"), ("address", &address)]));
     gui.prefs.settings.press_once = true;
     let to_live = tf("floor_map.press_to_live", &[("key", &"F"), ("address", &address)]);

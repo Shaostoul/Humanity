@@ -28,7 +28,7 @@ Read this on another device while you work, such as your phone. It is in the Lib
 - **For the 3D world, a graphics card with a working driver.** The app's pages work on any
   computer. If the 3D world cannot run on yours, the app says so on the screen.
 - **A USB stick you can erase.** 8 GB or more is a safe size.
-- **An internet connection.** Linux Mint is a download of a few GB. The game is about 780 MB in all;
+- **An internet connection.** Linux Mint is a download of a few GB. The game is at most about 780 MB in all;
   the installer says the size before it starts.
   Developing adds about 1.1 GB of code, plus the tools.
 - **Free disk space:** about 3 GB to play. About 25 GB to develop, because one build folder

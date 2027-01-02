@@ -389,7 +389,7 @@ async function setupPeerConnection(isCaller) {
   // A call connecting again still has the one it was using.
   let stream = localStream;
   if (!stream) try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: getMicConstraints(), video: false });
+    stream = await HosCallSound.mic(getMicConstraints());
   } catch (e) {
     if (peerConnection !== pc) return false; // that call ended meanwhile: nothing of this one's to end
     addSystemMessage('⚠️ ' + i18n.t('chat.call_web.mic_denied'));
@@ -417,6 +417,7 @@ async function setupPeerConnection(isCaller) {
     const old = document.getElementById('remote-audio');
     if (old) old.remove();
     document.body.appendChild(audio);
+    HosCallSound.hear(audio);
     const pp = audio.play();
     if (pp) pp.catch(() => {
       addSystemMessage('⚠️ ' + i18n.t('chat.call_web.tap_to_hear'));

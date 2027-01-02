@@ -98,7 +98,7 @@ The rules that do belong here, because they are rules rather than values:
 
 ### One scale: the size of everything is the app's zoom (2026-11-03, BUG-225)
 
-Settings > Basics > Size of everything (100% to 200%; the top bar's size button changes the same setting, and
+Settings > Look and language > Size of everything (100% to 200%; the top bar's size button changes the same setting, and
 the website's is the same percent of the browser's text size, navigation-redesign.md 13.32) is egui's zoom factor on the main window, set
 before every pass by `gui::font_size::before_frame`, so every size in the theme and in the code
 grows together. The rules that follow from it:
@@ -165,7 +165,7 @@ English; a key English lacks fails the build.
 | Placeholders | `tf("k", &[("name", &v)])` fills `{{name}}` | `i18n.t('k', { name: v })` |
 | Counts | `tn("k", n, &[])` reads `k.one` / `k.other` | `i18n.tn('k', n)` |
 | Attributes | n/a | `data-i18n-title`, `-placeholder`, `-aria-label`, `-alt`, `-tip`, `-tip-title` |
-| Language | Settings > Basics > Language (`config.json` `language`) | Settings > App > Language |
+| Language | Settings > Look and language > Language (`config.json` `language`) | Settings > App > Language |
 
 **Keys** are `<page>.<thing>`, lower case with underscores (`calculator.clear_hint`). Shared
 words (`common.save`, `common.cancel`) live under `common`; reuse them rather than adding a
@@ -286,11 +286,12 @@ rest. **Every name at once** (13.33): the question mark at the end of System's c
 control that shows no words takes part by saying its name (`.called(name)` before its hint in the app, an
 `aria-label` or `data-tip` on the website), and one in a bar its picture too (`.pictured(icon)`).
 
-**The hint modes** are the person's (Settings > Basics in the desktop app, Settings > Basics >
-Page Hints on the website, the same three): **Full** shows each setting's description under it
-and every control's hint on hover; **Hover** tucks the descriptions behind a small (?) and keeps
-the hover hints; **Off** hides both, for someone who knows the app, and
-keeps an icon's name. A Settings row's description is
+**The hint modes** are the person's (Settings > Look and language > Explanations, the same three in the
+desktop app and on the website; 2027-01-01): **When I ask**, which the app comes with, keeps each setting on one
+line with a small ? at its end that opens its words under it (`src/gui/widgets/setting_more.rs`; `.s-more` in
+`web/shared/shell.js`); **Always** shows the words under every setting; both show every control's hint on
+hover. **Never** hides both, for someone who knows the app, and keeps an icon's name. What says how something
+stands now ("muted until 18:00") is no description and never hides. A Settings row's description is
 also its control's hover hint.
 
 **The ratchets:** `native_hint_coverage_only_grows` in `tests/i18n_lint.rs`
@@ -439,6 +440,7 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | Panes (2026-10-19) | `widgets::panes::{arrange_for, show}` | the website's Files page (`web/pages/files-panes.js`), its places too (2026-10-19) | `bg_card`, `border`, `border_radius`, `accent`, `spacing_sm/md/lg` |
 | Waveform and sound player (2026-10-19) | `widgets::waveform::show`, `widgets::sound_view::SoundView` | the browser's `<audio>` | `bg_tertiary`, `accent`, `text_muted`, `text_primary`, `border`, `border_radius`, `spacing_xs/sm`, `font_size_small`, `button_height` |
 | Video in a chat message, and its place and volume bar (2026-11-06) | `pages/chat/inline_video.rs` (`draw_in_card`: the picture box with a drawn Play mark, the seek bar, Play or Pause, the time, Mute, the volume, Full window) on `widgets::video_view::{VideoView, track_bar}` (a plain bar: no gradient and no animated ring, so a paused row asks for no repaint) | the browser's own `<video controls>` in the chat's file card (`web/chat/app.js` `fileCardHtml`) | `bg_primary` (the picture box), `bg_card`, `border`, `text_primary`, `text_secondary`, `text_muted`, `danger`, `accent`, `slider_track`, `slider_track_height`, `slider_thumb_radius`, `spacing_xs/sm/md`, `font_size_small`, `button_height` |
+| A page with nothing in it yet (2027-01-01) | `widgets::empty_page::show`: a picture, the words, one button; true when it is pressed | `hosEmptyPage`, `.hos-empty` | `text_primary`, `font_size_body`, `accent` |
 | Cover slot, thin bar, choice pills, fixed table cell (2026-10-19) | `widgets::cover_tile::{paint_cover, paint_cover_without_letter, thin_bar, choice_pills, fixed_cell}`; an empty title paints the plain panel alone (a name is drawn once: on the cover, or under a picture) | the website's Apps page's plain covers (`apps-app.js`, 2026-10-20) | `bg_tertiary`, `bg_card`, `text_primary`, `text_strong`, `border`, `slider_track`, `accent`, `text_on_accent`, `bg_secondary`, `pill_radius`, spacing |
 | Library shelf (2026-10-19) | `widgets::shelf::{toolbar, grid, tile_frame, list_headings, list_row, details_panel, section_heading, facts}`; a tile's card margin is `spacing_xs` plus a pixel (the Apps page's short tiles) | the website's Apps page (`apps-app.js`, 2026-10-20) | `bg_card`, `border`, `accent`, `accent_hover`, `row_stripe`, `border_radius(_lg)`, spacing |
 | Tinted section, six colours (2026-10-17; cyan, magenta, yellow 2026-10-19) | `widgets::tint_section::{show, color, edge, Tint}`: Red, Green, Blue (the chat sidebar's `dm_bg`, `group_bg`, `server_bg`, edged in `nav_legacy_*`) and Cyan, Magenta, Yellow (`section_cyan_bg`/`section_cyan` and kin). A section always carries its name too: never the colour alone | `.tint-section` (`tint-red/green/blue`); `--section-cyan(-bg)` and kin in `theme.css` | the tokens named |
@@ -452,9 +454,19 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | The chat button and the chat box (2026-12-18; the notice bell and its panel from 2026-10-31) | `widgets::chat_button::{chat_button, count_text, label_with, paint_dot, paint_pill}` (a square button with the chat icon, `icons::paint_chat`, the count of notices not opened yet in a pill on its corner: nothing, the number, then "99+"; with none, the accent dot for a conversation unread; with the four corners it is the bottom right corner itself, `pages/menu/corners.rs`, 13.38); the box is app chrome, `gui::chat_box::{button, draw}` (the Chat page's own rows and composer in a box at the bottom right, its top-left corner the button that closes it; docs/design/navigation-redesign.md 13.17); the notices are a place in the chat, `pages::chat::notices` (docs/design/notifications.md section 3); with the four corners the count is on the bell beside the language button, in two numbers, from people and from the game, and the bell opens the chat at the Notices (`src/gui/pages/menu/bell.rs`, 13.28 and 13.32) | `.hos-chat-btn` + `.hos-chat-pill` / `.hos-chat-dot`, `.hos-corner` (`data-chat-kind="corner"`), `.hos-band-bell`, `.hos-chat-box` in `web/shared/shell.js` ("The chat button and the chat box", the Chat page itself in a frame); `.unified-notices-row`, `.notices-view` / `.notice-entry` in `web/chat/layout.css`, drawn by `web/chat/chat-notify.js` | `bg_secondary`, `border`, `border_radius`, `text_muted`, `text_primary`, `accent` + `text_on_accent` while open, `danger` + `Theme::ink_on` for the pill (web `--text-on-accent`), `realm_chat` (the band, the box's edge and its inner tint with the corners), `bg_card`, `font_size_small` |
 | A link's mark on one tile (2026-11-29) | `widgets::logo_tile::show` (`src/gui/widgets/logo_tile.rs`): a site's real logo (its Simple Icons file in `assets/icons/brands/`, drawn by resvg in the brand's own colour on the tile's colour) or a neutral icon from `icons::social` on a theme tile, every one the sites file's `logo_tile` (36 points square, the mark 30 in its middle), so every mark on a row is one size on both apps; the site's name, or why there is no logo, as its hover and accessible name. Which mark: `humanity_protocol::profile_links::mark`. The Profile page's Social links, the Streaming list, the profile card | `HosProfileLinks.tileHtml` (`web/shared/profile-links.js`) + `.logo-tile` / `.logo-tile-neutral` in `web/shared/logo-tile.css`; the website's Profile page and chat profile card | `border_radius` (capped at twice the padding), `bg_tertiary`, `border`, `text_secondary` for the neutral tile; a logo's colours and the sizes are data in `data/social/sites.json`, never tokens (Tokens, above) |
 | A control that cannot be used here, and says why (2026-12-10) | `widgets::unavailable::show(ui, theme, name, words, reason, size, Look::Button \| Look::Row { indent })` (`src/gui/widgets/unavailable.rs`): the control stays in its place greyed, a lock before its words and an arrow after them, never left out; it opens in place, the reason written under its words, while the pointer is over it, after a tap or a click until the next one, and while the keyboard is on it; a screen reader hears the words and the reason together; pressing it never does the thing. The reason is what the hardware-notice rule asks for (what it needs, what works instead). `Look::Row` sits in a list (the lock in the icon column, no box until pointed at). The title screen's Enter World and Characters where the 3D world cannot run (operator, 2026-12-10: "grey out the button ... then on tap on phone or mouse over on pc it expands to display the text as to why it is disabled") | `.btn-unavailable` (+ `.btn-unavailable-row`) in `web/shared/unavailable.css`, CSS only: open on hover, on focus (a tap gives it), and while `aria-expanded="true"`, the reason its `aria-describedby`; shown on the Widget Playground | `bg_secondary`, `bg_tertiary`, `border`, `border_radius`, `text_muted`, `text_secondary`, `nav_icon_size`, `button_padding_h`, `button_pad_y`, `spacing_sm/md`, `font_size_body`, `touch_target` on a phone |
-| What the blockchain says about a coin (2026-12-22) | `widgets::coin_facts::coin_facts(ui, theme, &report)` (`src/gui/widgets/coin_facts.rs`): a server's report of a coin, drawn whole: any notice first, the coin's short name over its address, each question with its answer, its list, an address to copy where there is one (2026-12-23) and what it means, then when it was read and what that cannot tell. No colour for good or bad. The Wallet's "Check a coin"; the Donate page can show one the same way ([wallet.md](wallet.md), "Checking a coin") | `CoinFacts.draw(box, report)` and `CoinFacts.ask(address)` (`web/shared/coin-facts.js`), `.coin-facts` (`web/shared/coin-facts.css`) | the text colours, `font_size_body`, `font_size_heading`, `spacing_sm` |
+| What the blockchain says about a coin (2026-12-22) | `widgets::coin_facts::coin_facts(ui, theme, &report)` (`src/gui/widgets/coin_facts.rs`): a server's report of a coin, drawn whole: any notice first, the coin's short name over its address, each question with its answer, its list, an address to copy where there is one (2026-12-23) and what it means, then when it was read and what that cannot tell. No colour for good or bad. "Check a coin" on the Donate page ([coin-check.md](coin-check.md)) | `CoinFacts.draw(box, report)` and `CoinFacts.ask(address)` (`web/shared/coin-facts.js`), `.coin-facts` (`web/shared/coin-facts.css`) | the text colours, `font_size_body`, `font_size_heading`, `spacing_sm` |
 | Marked words in text (2026-12-08) | `widgets::marked_text::{marked_text, job}` (`src/gui/widgets/marked_text.rs`): text with byte ranges washed in the accent (the words a search found), emoji as pictures; a range off a character edge is skipped, never trusted. The chat's search results (`pages/chat/search_dialog.rs`) | `<mark class="hos-mark">` in `web/chat/modals.css`; the chat's search results (`web/chat/chat-local-search.js`) | `accent` at 35% behind the word, `text_primary` on it |
 | Lay out only what is on screen (2026-10-31) | `widgets::offscreen` (`src/gui/widgets/offscreen.rs`): a block of a long list (a group, a row of tiles) wholly outside its scroll area's view is not laid out and takes the space it took last time, keyed by everything that decides its size, so a list costs what is on screen and not what exists (infinite-of-x). Never skips while a widget holds keyboard focus; obeys the Dev page's "Turn off all reuse". Use it for any list that can grow without bound. The Avatar page's Garden section | none: the website lists are short or paged | none (it draws nothing itself) |
+| **Two pictures and a line** (2027-01-01) | `before_after::{show, show_kept, Side}`: how it is at the left of a line, how it would be at its right; the line is dragged, pressed to, or moved by the arrow keys | `.hos-before-after` (`lively.js` wires it; an `<input type="range">` underneath) | `bg_primary`, `text_strong`, `accent`, `border_radius_lg`, `spacing_sm` |
+| **A setting tried out** | `setting_preview::{show, Ask}`: the line above over the world the person stands in ("Lively controls") | the shipped pictures in `.hos-before-after` | as above, `text_secondary` |
+| **Picture cards** | `picture_cards::{show, Card}`: choose by looking; the picture grows a little under the pointer and light follows it | `.hos-picture-cards` with `.hos-picture-card`, a radio button in each | `bg_card`, `border`, `accent`, `text_strong`, `text_secondary` |
+| **Slider with marks** | `marked_slider::{show, Look, Mark}`: named places the knob holds on to, one of them the best, the value in a bubble | `.hos-marked-slider` with a `<datalist>` | `slider_track`, `accent`, `text_strong`, `text_secondary` |
+| **Dial** | `dial::{show, Look}`: three quarters of a turn, or round and round | `.hos-dial` (`data-round`) | `bg_card`, `slider_track`, `accent`, `text_strong`, `text_secondary` |
+| **Swatches** | `swatches::{show, Swatch}`: colors to press, the last square for any other | `.hos-swatches` | `border`, `text_strong`, `bg_primary` |
+| **Sound level** | `sound_meter::show`: up at once, down softly, the loudest held for a second | `canvas.hos-sound-meter`, `HosLively.meter` | `slider_track`, `success`, `warning`, `danger` |
+| **Ring that fills** | `ring::show`: how much is done, its words in the middle; it glows once when it is full | `.hos-ring`, `HosLively.ring` | `slider_track`, the color given, `success` |
+| **A field to try the mouse speed in** | `look_field::{show, Look}`: press and hold, and it turns as far under the mouse as the game does, with a little land round it and a ring to bring to the cross; the engine gives it the mouse's own counts (`look_field::moved`) | none: the website has no game to look round in | `bg_card`, `info`, `success`, `accent`, `text_strong`, `border` |
+| **Small touches** | `touches::{lit_card, done_glow, counted, heading_ground}`: light that follows the pointer over a card, a glow when something is done, a number that counts up, a quiet ground behind a heading | `.hos-lit`, `HosLively.done`, `HosLively.count`, `.hos-heading-ground` | `accent`, `info`, `success`, `text_strong`, `bg_card`, `border` |
 
 ### Widgets planned but not yet shared
 
@@ -474,6 +486,68 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 - Service worker integration.
 
 These do not need native equivalents until there is a clear user benefit. When one is requested, it promotes to the shared list.
+
+## Lively controls (2027-01-01)
+
+The operator: "For some stuff is there any way to show a live preview for settings that it is appropriate for? Also, we
+can use a larger variety of widgets that could make the pages more appealing. ... We like simple and clean but, not
+bland." All of them side by side: the app's Testing page, Controls (`src/gui/pages/testing/controls.rs`), and the
+website's `/widgets`.
+
+**Three rules, held by `src/gui/widgets/lively.rs` (the app) and `web/shared/lively.css` with `lively.js` (the website):**
+
+1. Nothing moves by itself. Each movement answers a hand, or says that something is done, and ends within half a second
+   (a glow when something is done: about one, once). Nothing moves while one reads.
+2. Nothing flashes. Light swells and goes, once.
+3. With Reduce motion on, or Movement off on the Theme page, everything is at once where it is going. In the app ask
+   `lively::moves`, or use `lively::toward` and `lively::eased`, which do.
+
+Every color is a theme token, every word and hint a key. Each says its name, its kind and its value to a screen reader,
+shows where the keyboard is, and is worked with the arrow keys, Home and End. The mouse's wheel changes none of them: a
+page scrolled over them stays as it was.
+
+The plain slider and the checkbox every page uses (`custom_slider`, `custom_checkbox`) keep their look and have a little of
+this since 2027-01-01: a soft light round the knob a hand is on, Home and End, and a tick that is drawn into its box. The
+slider's rainbow edge is the one thing that moves by itself; with Reduce motion on, or Movement off, it now stands still.
+
+### Which one for what
+
+| To choose... | Use | Not |
+|---|---|---|
+| between looks that differ to the eye | picture cards | a list of words |
+| one of two to five short words | the switch that glides (`view_toggle::show_choices`) | a dropdown |
+| an amount with places that mean something | the slider with marks | a bare slider |
+| an amount one turns by feel, a time of day, a direction | a dial, at most three on a page | a dial for an exact number |
+| a color | swatches, with the last square for any color | a color picker alone |
+| and to show how much is done | the ring, when it is one thing; a bar in a list | both |
+
+### A setting shown before it is chosen
+
+`setting_preview::show(ui, theme, state, width, &Ask { change, now, other })` shows the world the person stands in,
+as their settings are and as they would be with `change` (settings by their names in config.json), a line between.
+
+- **It is the game's own frame, not a model of one.** While the page shows it, `src/engine/setting_preview.rs` draws the
+  world behind the page for some twenty frames each way, keeps a picture of both, draws it as it is once more, and stops. So any setting the
+  drawing reads can be shown: add its name to `lendable!` in `src/gui/widgets/setting_preview.rs`.
+- **The person's settings are never changed by it.** The other choice is lent to the drawing and taken back before the
+  page is drawn; a save meanwhile keeps their own.
+- **Cost.** Nothing before and after. While it draws, each frame costs what a frame of the game costs there. Measured
+  2027-01-01 on Main Street by day on the highest graphics (RTX 4070, 2560x1387, 50 to 57 ms a frame): both pictures are
+  there after 2.3 to 2.9 s, for plants and how far you see after 6.3 to 6.8 s, and the third drawing takes half as long
+  again. Several on one page are drawn one after the other. What one took is in the log (`[SettingPreview]`).
+- **Why a third time.** A place is never twice the same: grass sways, steam rises, the computer does something else. What the
+  first and the third drawing differ by is the place's own doing, and only what goes beyond it is the setting's.
+- **Frames a second.** Under the two pictures it says about how many frames a second each way would give here: a frame's
+  work on the processor or on the graphics card, whichever is longer, the middle one of the last half of the frames.
+  Where the two times of now are further from each other than the other way is from them, it says that both run about
+  equally fast. Where the card has no timers it says nothing. `Shown::speed` has it, for a page that wants it in other words.
+- **Where the two look the same** from where the person stands, it says so: when no more than twice as many pieces of the
+  picture (16 by 16 dots, by their color) differ as between the two drawings of now. In a close-up the pieces are compared by
+  how sharp they are, since smooth edges change single dots and no color. Where no world is loaded, the pictures
+  `data/gui/pictures/settings/<setting>/<choice>.webp` stand in, and it says so too.
+- How many frames, which settings need more, and which are shown dot for dot, twice as large (smooth edges):
+  `data/gui/setting_previews.ron`.
+- The website has no world to draw: it shows the shipped pictures in `.hos-before-after`.
 
 ## The universal button (v0.113.0)
 
@@ -641,6 +715,25 @@ another page would lose something real. This cuts both ways, don't fold a genuin
 distinct page into another just to shrink the nav count, and don't add a new page for
 something that's really a section of an existing one. When proposing a new page or a
 merge, name specifically what would be lost by the other choice.
+
+## A page with nothing in it yet (2027-01-01)
+
+A newcomer meets Market, Votes and Watch before anybody has put anything in them. Such a page shows ONE PICTURE, TWO
+SENTENCES (what the page is good for; that nothing is there yet) and ONE BUTTON for what a person can do about it now:
+offer something, propose a vote, stream, listen in the app.
+
+- `widgets::empty_page::show` in the app, `hosEmptyPage` (`web/shared/empty-page.js`, `.hos-empty` in `theme.css`) on
+  the website; the pictures are `data/gui/pictures/page_<name>.svg`, the same ones in both.
+- Under the button: what the page is for, as up to eight icons with a few words each, and ONE EXAMPLE, in a broken line and
+  marked "Example". Both come from `data/gui/empty_pages.json`, by the picture's name; the words are keys of `en.json`.
+- Never a made-up entry that looks like a real person's: an example is a thing, with no name, no face and no account.
+- It stands only where there is truly nothing. A search that finds nothing, or no connection, says so in a line instead.
+- **A button that cannot work on the website is not on the website**, or it says where it works ("Offer something in the
+  app").
+- A page that is mostly numbers opens with what they are about, as pictures, and has the numbers behind a press: Home plans
+  shows its houses first (`src/gui/pages/home_plans.rs`, `data/homes/plans.json`), drawn from the files the game builds them
+  from by `node scripts/gen-home-pictures.js`. Run that after a change to `data/homes/shipped/` or `data/homes/gardens/`:
+  `scripts/tests/home-pictures.test.js` refuses an old picture.
 
 ## Page parity (web ↔ native)
 

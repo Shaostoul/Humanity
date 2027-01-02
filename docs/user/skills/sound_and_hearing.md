@@ -560,7 +560,7 @@ Something Broke](working_out_why_something_broke.md) is the next step.
 The game plays sound, but it does not yet simulate how sound moves, and
 it does not model hearing at all.
 
-- **Volume.** Settings > Audio has Master, Music and SFX (sound effects)
+- **Volume.** Settings > Sound has Master, Music and SFX (sound effects)
   volume sliders, and a separate control for interface clicks. A video
   playing on a screen in the world is a world sound on the SFX slider.
 - **Screens fade with distance, in a straight line.** Every screen in

@@ -216,7 +216,7 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState, look: &Look, pres
         super::your_home::take_me_home(ui, theme, state);
     });
     ui.add_space(theme.spacing_sm);
-    crate::gui::world_line::draw_small_group(ui, theme, state);
+    crate::gui::world_line::draw_who_may_enter(ui, theme, state);
     crate::gui::world_line::draw_card(ui, theme, state);
     if crate::gui::world_line::joins_from_outside(state) {
         *press = servers::rows(state).into_iter().find(|r| r.live).map(|r| Press::Play(Place::Server(r.id)));

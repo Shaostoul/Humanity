@@ -16,7 +16,7 @@ never ran (see the end of this page). Which check to run for which change, and h
 |---|---|---|---|
 | Std-only lints | 52 small Rust programs in `tests/*.rs` (53 files, one left out: below) that read the source as text | `just lints` | `node scripts/run-lints.js emdash_lint` |
 | Node checks inside `just lints` | encoding, how-tos, crate layers, crate cards, run catalogues, unreferenced items, held i18n keys | `just lints` | the script itself, e.g. `node scripts/check-unreferenced.js` |
-| Node tests | about 340 `node --test` files in `scripts/tests/`: the website's checks, the rigs' judges, the scripts' own tests | `just rig-tests` | `node --test scripts/tests/tool-guard.test.js` |
+| Node tests | about 450 `node --test` files in `scripts/tests/`: the website's checks, the rigs' judges, the scripts' own tests | `just rig-tests` | `just rig-tests tool-guard` (one name or several), or `node --test scripts/tests/tool-guard.test.js` |
 | Library tests | the Rust unit tests of every workspace member | `just test-lib` | `just test-lib <name piece>` |
 | The data validator | how-tos, the menu, and the library tests that read the shipped data | `just validate-data` | the three lines of the recipe, below |
 | The warnings ratchet | rustc warnings in our crates, budget zero | inside `just verify` | `node scripts/warnings-ratchet.js native` (or `relay`) |

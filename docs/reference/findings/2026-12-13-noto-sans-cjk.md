@@ -22,7 +22,13 @@ without relying on the computer's own fonts, and on what conditions?
   also print it in `LICENSES.md` and the app's credits); the font may not be "sold by itself"; and
   it stays under the OFL.
 - **No Reserved Font Name** is declared after the copyright statement, so the RFN condition does
-  not bind us; we do not modify the file anyway.
+  not bind us. The collection itself is not modified; since 2027-01-01 a small part of it ships too
+  (next point).
+- **A small part, 1.2 MB (added 2027-01-01):** `data/fonts/noto-cjk-first/NotoSansCJK-First.otf` holds
+  4,827 letters of the simplified Chinese face, copied stroke for stroke by `scripts/first-letters.js`.
+  The licence calls that a Modified Version ("in part or in whole"): it may be made and shipped under the
+  same licence, which stands beside it as `OFL.txt`, and not sold by itself. With no reserved name it may
+  keep the font's name.
 - **What we ship:** one file, 19,484,784 bytes, holding ten faces: Noto Sans CJK JP, KR, SC, TC and
   HK, and Noto Sans Mono CJK in the same five regions, version 2.004.
 

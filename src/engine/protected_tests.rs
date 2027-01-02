@@ -943,7 +943,7 @@ fn the_phrase_lock_and_the_section_say_only_the_presets_words() {
     let ctx = crate::gui::headless::context();
     let theme = crate::gui::theme::load_theme();
     let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
-        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::safety_protected::draw_protected_section(ui, &theme, &mut broken, theme.accent())));
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::safety_protected::draw_protected_section(ui, &theme, &mut broken)));
     });
     let mut texts = Vec::new();
     fn walk(shape: &egui::Shape, texts: &mut Vec<String>) {
@@ -978,7 +978,7 @@ fn the_status_and_routes_lines_are_the_files() {
     let out = ctx.run_pass(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1600.0, 1600.0))), ..Default::default() }, |ctx| {
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             crate::gui::pages::safety_protected::draw_status_line(ui, &theme, &mut gs);
-            crate::gui::pages::safety_protected::draw_protected_section(ui, &theme, &mut gs, theme.accent());
+            crate::gui::pages::safety_protected::draw_protected_section(ui, &theme, &mut gs);
         }));
     });
     for (what, line) in [("status line", &on_disk.status_line), ("routes line", &on_disk.routes_line)] {

@@ -141,7 +141,7 @@ test("3b. a long quote's short preview is its words, never half a tag", () => {
 
 test("4. the visitor's read view, and the order the pages load the rules in", () => {
   const read = fs.readFileSync(path.join(WEB, "chat", "read.js"), "utf8");
-  assert.ok(read.includes("words.textContent = HosMessageLinks.plainWords(msg.content)"), "plain words, as text");
+  assert.ok(read.includes("fillWords(words, HosMessageLinks.plainWords(msg.content))"), "plain words, as text (a file of this server by its name: chat-read-files-web.test.js)");
   assert.strictEqual(L.plainWords(undefined), "", "a post with no words");
   for (const [page, user] of [["index.html", "/chat/app.js"], ["read.html", "/chat/read.js"]]) {
     const html = fs.readFileSync(path.join(WEB, "chat", page), "utf8");

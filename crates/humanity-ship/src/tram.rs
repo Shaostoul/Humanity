@@ -42,6 +42,9 @@ pub const GAP_M: f32 = 0.06;
 pub const WALK_THROUGH: f32 = 0.5;
 /// How high a body on a car's seats stops at, metres: their backs.
 const BENCH_M: f32 = 0.9;
+/// How long a bench of three seats is, metres, and how much room is left at the glass between two, at the least.
+const BENCH_LONG_M: f32 = 1.56;
+const AT_THE_GLASS_M: f32 = 1.2;
 /// How far in from a platform's edge its glass wall reaches, metres (data/ship/tram_stop.ron).
 const PLATFORM_GLASS_M: f32 = 0.1;
 /// How far past its last stops the line's tunnel goes, metres: the car's half and room to stop short.
@@ -177,31 +180,96 @@ impl TramLine {
         let mut stops: Vec<&SharedPlace> = places.iter().filter(|p| p.tram_stop.is_some()).collect();
         stops.sort_by_key(|p| p.pair);
         let calls_at: Vec<String> = stops.into_iter().filter_map(|p| p.tram_stop.clone()).collect();
-        (calls_at.len() > 1).then(|| TramLine { id: "main-street".into(), calls_at, cars: laid.cars, running: runs.running, car: runs.car })
+        let running = runs.running.moved_by(&runs.motor, runs.weighs.empty_t + runs.weighs.load_t);
+        (calls_at.len() > 1).then(|| TramLine { id: "main-street".into(), calls_at, cars: laid.cars, running, car: runs.car })
     }
 }
 
 impl Car {
-    /// Its benches, their backs to its sides: along the far side but for a clear middle, where a
-    /// wheelchair or a pram stands, and between and beyond the doors on the platform's side.
+    /// Its benches, their backs to its sides, three seats each with room to stand at the glass between them: along the far side but
+    /// for a clear middle, where a wheelchair or a pram stands, and between and beyond the doors on the platform's side.
     pub fn benches(&self) -> Vec<Bench> {
         const DEEP: f32 = 0.48;
         const CLEAR: f32 = 1.2;
         const BY_A_DOOR: f32 = 0.3;
         let (l, w) = (self.length_m * 0.5 - self.side_m - 0.1, self.width_m * 0.5 - self.side_m);
-        let far = |x0: f32, x1: f32| Bench { lo: Vec2::new(x0, -w), hi: Vec2::new(x1, -w + DEEP) };
-        let mut out = vec![far(-l, -CLEAR), far(CLEAR, l)];
+        let mut out = Vec::new();
+        let mut along = |from: f32, to: f32, far: bool| {
+            let (lo, hi) = if far { (-w, -w + DEEP) } else { (w - DEEP, w) };
+            let n = ((to - from + AT_THE_GLASS_M) / (BENCH_LONG_M + AT_THE_GLASS_M)).floor();
+            for k in 0..n.max(0.0) as u32 {
+                // The first and the last at the stretch's two ends, the others evenly between them; a single one in its middle.
+                let at = if n > 1.0 { k as f32 / (n - 1.0) } else { 0.5 };
+                let x = from + (to - from - BENCH_LONG_M) * at;
+                out.push(Bench { lo: Vec2::new(x, lo), hi: Vec2::new(x + BENCH_LONG_M, hi) });
+            }
+        };
+        along(-l, -CLEAR, true);
+        along(CLEAR, l, true);
         let mut doors = self.doors_at_m.clone();
         doors.sort_by(f32::total_cmp);
         let half = self.door_width_m * 0.5 + BY_A_DOOR;
         let mut from = -l;
         for to in doors.iter().map(|d| (d - half, d + half)).chain([(l, l)]) {
-            if to.0 - from >= 1.0 {
-                out.push(Bench { lo: Vec2::new(from, w - DEEP), hi: Vec2::new(to.0, w) });
-            }
+            along(from, to.0, false);
             from = to.1;
         }
         out
+    }
+}
+
+/// How much a car weighs, tonnes: by itself, and what it carries at most.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Weighs {
+    pub empty_t: f64,
+    pub load_t: f64,
+}
+
+/// What drives a line: the long motor in its beam.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Motor {
+    /// How hard it pushes for as long as it runs, kilonewtons, and the most power it takes, kilowatts.
+    pub thrust_kn: f64,
+    pub power_kw: f64,
+    /// How many times both it gives for a short while, and for how long at most, seconds.
+    pub boost: f64,
+    pub boost_s: f64,
+}
+
+/// A start's power is the greatest 69% of the way through it, where this share of the hardest push meets this share of the full speed:
+/// 4u(1 - u) and 3u^2 - 2u^3, their product at its most.
+const MOST_POWER: f64 = 0.66;
+
+impl Motor {
+    /// Every number above 0, and a boost that is one.
+    pub fn validate(&self) -> Result<(), String> {
+        for (name, v) in [("thrust_kn", self.thrust_kn), ("power_kw", self.power_kw)] {
+            if !(v.is_finite() && v > 0.0) {
+                return Err(format!("{name} must be a number above 0, not {v}"));
+            }
+        }
+        if !(self.boost.is_finite() && self.boost >= 1.0 && self.boost_s.is_finite() && self.boost_s >= 0.0) {
+            return Err(format!("boost ({}) must be 1 or more, and boost_s ({}) 0 or more", self.boost, self.boost_s));
+        }
+        Ok(())
+    }
+
+    /// How hard it starts `mass_t` tonnes on the level up to `speed_m_s`, metres a second squared at its most, where `most` is as hard
+    /// as anybody may be pushed: with the boost where that lasts.
+    pub fn push(&self, mass_t: f64, speed_m_s: f64, most: f64) -> f64 {
+        let without = (self.thrust_kn / mass_t).min(self.power_kw / (MOST_POWER * mass_t * speed_m_s)).min(most);
+        let with = (self.boost * without.max(0.0)).min(most);
+        // The hardest start between the two that needs more than the motor gives by itself for no longer than it can.
+        const STEPS: u32 = 100;
+        (0..=STEPS).rev().map(|k| without + (with - without) * f64::from(k) / f64::from(STEPS)).find(|a| self.boosted_s(*a, without, speed_m_s) <= self.boost_s).unwrap_or(without)
+    }
+
+    /// For how long a start at `a` at its most pushes harder than `without`.
+    fn boosted_s(&self, a: f64, without: f64, speed_m_s: f64) -> f64 {
+        let share = (1.0 - without / a).max(0.0).sqrt();
+        share * STEEPEST * speed_m_s / a
     }
 }
 
@@ -271,6 +339,11 @@ struct Hop {
 const STEEPEST: f64 = 1.5;
 
 impl Running {
+    /// The same, as gently as `motor` starts and stops `mass_t` tonnes where that is gentler than a rider's comfort.
+    pub fn moved_by(self, motor: &Motor, mass_t: f64) -> Running {
+        Running { push_m_s2: motor.push(mass_t, self.speed_m_s, self.push_m_s2), ..self }
+    }
+
     /// Every number above 0, and a stand long enough for its doors.
     pub fn validate(&self) -> Result<(), String> {
         for (name, v) in [("speed_m_s", self.speed_m_s), ("push_m_s2", self.push_m_s2), ("stand_s", self.stand_s), ("doors_s", self.doors_s)] {

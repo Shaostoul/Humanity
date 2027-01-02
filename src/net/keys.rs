@@ -9,7 +9,7 @@
 //!
 //! WHY: the identity is 32 secret bytes (the BIP39 seed, the 24-word recovery phrase's entropy), and
 //! every key the app uses is derived from them under its own label (src/net/identity.rs): Dilithium3
-//! to sign, Kyber768 to open direct messages, the wallet's Ed25519 key, the keys of the files kept
+//! to sign, Kyber768 to open direct messages, the keys of the files kept
 //! sealed on this computer. Until 2026-12-14 those bytes sat in `GuiState` as a plain `Vec<u8>` that
 //! about 60 files read and copied. The base-service split (the game as a second program that never
 //! holds the key) needs one door instead: whoever wants a signature asks the holder, saying what it
@@ -198,16 +198,6 @@ impl IdentityKeys {
         hex::encode(self.public_key())
     }
 
-    /// The wallet's Solana address (identity::wallet_address).
-    pub fn wallet_address(&self) -> String {
-        identity::wallet_address(self.seed()).unwrap_or_default()
-    }
-
-    /// The wallet's Ed25519 public key in hex.
-    pub fn wallet_pubkey_hex(&self) -> String {
-        identity::wallet_pubkey_hex(self.seed()).unwrap_or_default()
-    }
-
     // ── The base service's own uses ─────────────────────────────────────────────────────────────
 
     /// The Kyber768 keypair that opens direct messages and group keys sealed to this identity.
@@ -235,11 +225,6 @@ impl IdentityKeys {
     /// (humanity_core::sealed_file::key).
     pub fn file_key(&self, domain: &str) -> [u8; 32] {
         humanity_core::sealed_file::key(domain, self.seed())
-    }
-
-    /// The wallet's Ed25519 signing key.
-    pub fn wallet_signing_key(&self) -> ed25519_dalek::SigningKey {
-        identity::wallet_signing_key(self.seed()).expect("the key holder always holds 32 bytes")
     }
 
     /// The 24-word recovery phrase, to show the person.
@@ -279,7 +264,6 @@ mod tests {
         assert_eq!(keys.sign_request("https://a.example/", "p", 9), identity::pq_sign_request(&seed, "https://a.example/", "p", 9));
         assert_eq!(keys.pq_identity().unwrap().dilithium_hex, keys.public_key_hex());
         assert_eq!(keys.file_key("d"), humanity_core::sealed_file::key("d", &seed));
-        assert_eq!(Some(keys.wallet_address()), identity::wallet_address(&seed));
         assert_eq!(Some(keys.recovery_phrase()), identity::mnemonic_from_seed(&seed));
         assert_eq!(keys.dm_keypair().unwrap().public_base64(), DmPqKeypair::from_bip39_seed(&seed).unwrap().public_base64());
     }

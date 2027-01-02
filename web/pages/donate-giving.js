@@ -1,7 +1,8 @@
 // donate-giving.js: what giving goes to, on the Donate page (2027-01-01, docs/design/funding.md): what
 // HumanityOS costs a month in steps, the wishlist, and what a server costs in each part of the world. The
 // twin of src/gui/pages/giving.rs: the same words by key, in the same order, from the same files:
-//   /data/donate/steps.json, /data/donate/wishlist.json, /data/donate/servers.json
+//   /data/donate/steps.json, /data/donate/wishlist.json, /data/donate/servers.json, and the parts of a wish that
+//   opens, /data/donate/parts/<its parts>.json (donate-parts.js)
 // and the connected server's own lists, where its owner changed them (/api/giving: null is the shipped one).
 // The owner changes them in the app (Server settings, Goal and wishlist) or here under Every admin action.
 //
@@ -11,6 +12,8 @@
 import { about, amounts, months } from '/shared/giving.js';
 import { cents, dateString, dollars, grouped, isLink, ordinaryMonth, parseDate } from '/shared/server-books.js';
 import { dayWords, monthWords } from '/shared/money-view.js';
+import { drawParts, sums } from '/pages/donate-parts.js';
+import { product } from '/pages/real-products.js';
 
 const t = (key, vars) => window.i18n.t(key, vars);
 
@@ -109,11 +112,20 @@ export async function load() {
   const [steps, wishes, servers, changed] = await Promise.all([
     shipped('steps.json', words), shipped('wishlist.json', words), shipped('servers.json', words), changedHere(),
   ]);
+  const ids = ((wishes && wishes.wishes) || []).map((w) => w.parts).filter(Boolean);
+  const parts = Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await shipped(`parts/${id}.json`, words)])));
+  // A case is a product of the Market's shelf: one that is not there is not shown.
+  for (const list of Object.values(parts)) {
+    if (!list || !list.cases) continue;
+    const of = await Promise.all(list.cases.map((c) => product(c.product)));
+    list.cases = list.cases.map((c, i) => ({ ...c, of: of[i] })).filter((c) => c.of);
+  }
   const list = (own, file, key) => (Array.isArray(own) ? own : (file && Array.isArray(file[key]) ? file[key] : []));
   return {
     steps: list(changed.steps, steps, 'steps'),
     wishes: list(changed.wishes, wishes, 'wishes'),
     servers: list(null, servers, 'servers'),
+    parts,
     words,
   };
 }
@@ -225,7 +237,8 @@ export function drawSteps(section, g, comesIn, today) {
   section.append(grid);
 }
 
-/** The wishlist: what has come stands last, because what would help now is what the list is for. */
+/** The wishlist: what has come stands last, because what would help now is what the list is for. A wish of several
+ *  things says what they add up to, and opens into them under all the cards (#giving-parts, /donate#<its parts>). */
 export function drawWishes(section, g) {
   section.replaceChildren();
   section.hidden = !g.wishes.length;
@@ -233,6 +246,8 @@ export function drawWishes(section, g) {
   const said = (text) => g.words.get(text) || text;
   heading(section, t('donate_goal.wishes_title'), t('donate_goal.wishes_line'));
   const grid = el('div', 'giving-wishes');
+  const under = document.getElementById('giving-parts');
+  const openers = new Map();
   for (const w of [...g.wishes].sort((a, b) => Number(!!a.got) - Number(!!b.got))) {
     const card = el('div', 'hos-card giving-wish' + (w.got ? ' got' : ''));
     const head = el('div', 'giving-head');
@@ -244,13 +259,44 @@ export function drawWishes(section, g) {
       if (w.thanks) card.append(el('p', 'donate-about', said(w.thanks)));
     } else {
       if (w.why) card.append(el('p', 'donate-about', said(w.why)));
-      const c = cents(w.usd);
-      card.append(el('p', 'donate-small', c ? t('donate_goal.price', { amount: dollars(c), day: dayWords(w.usd_read) }) : t('donate_goal.price_unknown')));
+      const made = w.parts && Object.hasOwn(g.parts, w.parts) ? g.parts[w.parts] : null;
+      const c = cents(w.usd) || (made && sums(made)[0]);
+      card.append(el('p', 'donate-small', c ? t('donate_goal.price', { amount: dollars(c), day: dayWords(w.usd ? w.usd_read : made.read) }) : t('donate_goal.price_unknown')));
       if (isLink(w.link)) card.append(link(w.link, t('donate_goal.wish_link'), 'donate_goal.wish_link_hint', 'hos-button secondary'));
+      if (made) card.append(opener(under, openers, w.parts, (close) => drawParts(under, said(w.name), made, said, close)));
     }
     grid.append(card);
   }
   section.append(grid, el('p', 'donate-note', t('donate_goal.wishes_plain')));
+  const asked = () => openers.get(location.hash.slice(1));
+  if (asked()) asked()(true, 'instant');
+  addEventListener('hashchange', () => asked() && asked()(true));
+}
+
+/** The button that opens and shuts a wish's parts in `under`. `openers` gets, by `id`, what an address ending in #id does. */
+function opener(under, openers, id, draw) {
+  const b = el('button', 'hos-button primary', t('wish_parts.open'));
+  b.type = 'button';
+  b.setAttribute('aria-expanded', 'false');
+  b.setAttribute('aria-controls', under.id);
+  window.i18n.hint(b, 'wish_parts.open_hint');
+  const show = (open, behavior = 'auto') => {
+    b.setAttribute('aria-expanded', String(open));
+    b.textContent = t(open ? 'wish_parts.close' : 'wish_parts.open');
+    window.i18n.hint(b, open ? 'wish_parts.close_hint' : 'wish_parts.open_hint');
+    under.hidden = !open;
+    if (open) {
+      const title = draw(() => { show(false); b.focus(); });
+      title.focus({ preventScroll: true });
+      title.scrollIntoView({ block: 'start', behavior });
+    } else {
+      under.replaceChildren();
+    }
+    history.replaceState(null, '', open ? '#' + id : location.pathname + location.search);
+  };
+  b.addEventListener('click', () => show(b.getAttribute('aria-expanded') !== 'true'));
+  openers.set(id, show);
+  return b;
 }
 
 /** A server near you: a card for each part of the world, the computers for today or the strongest. */

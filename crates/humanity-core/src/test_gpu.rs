@@ -26,8 +26,15 @@
 //! src/renderer/test_gpu.rs `open`, which asks first; tests/gpu_test_gate_lint.rs fails on a test
 //! that opens the GPU any other way.
 //!
-//! Run outside lib-tests.js (a bare test program, CI, `cargo test`), neither variable is set and
+//! Run outside lib-tests.js (a bare test program, `cargo test`), neither variable is set and
 //! every test may use the GPU, as before.
+//!
+//! A TEST THAT FINDS NO CARD (2027-01-01) tests nothing, and libtest counts it as passed. GitHub's
+//! machines have no card, so for two months its check was green whatever the shaders did: five tests of
+//! the ring's light were red on the operator's PC while main was green. So GitHub installs a software
+//! card (Mesa's) and sets `HUMANITY_TEST_GPU_REQUIRED`, and there such a test fails ([`left_out`]).
+//! Elsewhere it is written to the file `HUMANITY_TEST_GPU_LEFT_OUT` names, and lib-tests.js says how
+//! many were left out, and why.
 
 use std::io::Write;
 
@@ -35,6 +42,40 @@ use std::io::Write;
 pub const BUSY_VAR: &str = "HUMANITY_TEST_GPU_BUSY";
 /// The variable naming the file each test that stood down appends its name to.
 pub const SKIPPED_VAR: &str = "HUMANITY_TEST_GPU_SKIPPED";
+
+/// Set where a test without a graphics card is to fail (GitHub's check, .github/workflows/verify.yml).
+pub const REQUIRED_VAR: &str = "HUMANITY_TEST_GPU_REQUIRED";
+/// The variable naming the file each test that found no card it can use adds itself to, its reason after a tab.
+pub const LEFT_OUT_VAR: &str = "HUMANITY_TEST_GPU_LEFT_OUT";
+
+/// This test has no graphics card it can run on: `why`. It fails where one is required, and is counted elsewhere.
+pub fn left_out(why: &str) {
+    let required = std::env::var(REQUIRED_VAR).is_ok_and(|v| !v.trim().is_empty());
+    let log = std::env::var(LEFT_OUT_VAR).ok();
+    let thread = std::thread::current();
+    let test = thread.name().unwrap_or("(a test on an unnamed thread)");
+    if let Err(failure) = count_left_out(required, log.as_deref().map(std::path::Path::new), test, why) {
+        panic!("{failure}");
+    }
+}
+
+/// `left_out`, with what it reads from the environment handed in.
+fn count_left_out(required: bool, log: Option<&std::path::Path>, test: &str, why: &str) -> Result<(), String> {
+    if required {
+        return Err(format!("{test}: {why}, and here every test needs a card ({REQUIRED_VAR} is set): a test that opened none has tested nothing"));
+    }
+    add_line(log, &format!("{test}\t{why}"));
+    println!("{test}: {why}, not run on the GPU (crates/humanity-core/src/test_gpu.rs)");
+    Ok(())
+}
+
+/// One write per line, so tests standing down at the same moment cannot interleave.
+fn add_line(log: Option<&std::path::Path>, line: &str) {
+    let Some(log) = log else { return };
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(log) {
+        let _ = f.write_all(format!("{line}\n").as_bytes());
+    }
+}
 
 /// May this test open a GPU device now? Call it before creating a `wgpu::Instance`; on `false`,
 /// return without touching the GPU (the reason is already recorded and printed).
@@ -53,12 +94,7 @@ fn decide(busy: Option<&str>, log: Option<&std::path::Path>, test: &str) -> bool
     let Some(busy) = busy.map(str::trim).filter(|b| !b.is_empty()) else {
         return true;
     };
-    if let Some(log) = log {
-        // One write per line, so tests standing down at the same moment cannot interleave.
-        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(log) {
-            let _ = f.write_all(format!("{test}\n").as_bytes());
-        }
-    }
+    add_line(log, test);
     println!("{test}: not run on the GPU, {busy} is using it (scripts/lib-tests.js, crates/humanity-core/src/test_gpu.rs)");
     false
 }
@@ -75,6 +111,17 @@ mod tests {
         assert!(decide(Some(""), Some(&log), "a::b"));
         assert!(decide(Some("  "), Some(&log), "a::b"));
         assert!(!log.exists(), "a test that ran must not be listed as skipped");
+    }
+
+    #[test]
+    fn a_test_without_a_card_is_counted_and_fails_where_one_is_required() {
+        let dir = crate::test_temp::dir("test_gpu_none");
+        let log = dir.path().join("left_out.txt");
+        assert_eq!(count_left_out(false, Some(&log), "renderer::x::one", "no graphics card"), Ok(()));
+        assert_eq!(count_left_out(false, None, "renderer::x::two", "no graphics card"), Ok(()));
+        let failure = count_left_out(true, Some(&log), "renderer::x::three", "no graphics card").unwrap_err();
+        assert!(failure.contains("renderer::x::three: no graphics card") && failure.contains(REQUIRED_VAR), "{failure}");
+        assert_eq!(std::fs::read_to_string(&log).unwrap(), "renderer::x::one\tno graphics card\n");
     }
 
     #[test]

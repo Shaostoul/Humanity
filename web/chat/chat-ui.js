@@ -303,8 +303,8 @@ function requestNotifications() {
     if (!pushSentThisLoad && localStorage.getItem('hos_notify_enabled') !== 'false') subscribeToPush();
     return;
   }
-  if (Notification.permission === 'default' && !localStorage.getItem('humanity_notif_asked')
-      && localStorage.getItem('humanity_onboarding_done')) {
+  // One question at a time: this one waits until the 24 words are saved (chat-save-words.js).
+  if (Notification.permission === 'default' && !localStorage.getItem('humanity_notif_asked') && HosKey.backups().length) {
     showNotificationOffer();
   }
 }
@@ -572,6 +572,8 @@ async function updateStats() {
   try {
     const resp = await fetch('/api/stats');
     const data = await resp.json();
+    // A server with too much to do answers without them: the last numbers stay, or nothing stands there yet.
+    if (!resp.ok || !Number.isFinite(data.total_messages) || !Number.isFinite(data.connected_peers)) return;
     document.getElementById('stats').textContent =
       i18n.t('chat.header_stats', { messages: data.total_messages, online: data.connected_peers });
   } catch (e) { /* ignore, stats are cosmetic */ }
@@ -1363,10 +1365,6 @@ function openLoginRestoreModal(opts) {
 
       <section id="lr-panel-seed" role="tabpanel" aria-labelledby="lr-tab-seed">
         <div class="lr-field">
-          <label for="lr-name">${esc(i18n.t('chat.modals.display_name'))}</label>
-          <input id="lr-name" type="text" placeholder="${esc(i18n.t('chat.login.name_placeholder'))}" autocomplete="off" maxlength="160">
-        </div>
-        <div class="lr-field">
           <label for="lr-words">${esc(i18n.t('identity.restore.phrase_label'))}</label>
           <textarea id="lr-words" rows="3" placeholder="${esc(i18n.t('identity.restore.phrase_placeholder'))}"
             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
@@ -1458,29 +1456,20 @@ function openLoginRestoreModal(opts) {
     wordCountEl.classList.toggle('ok', shape.ok);
   });
 
-  // Carry over whatever name the user already typed on the login screen.
+  // No name is asked for here (until 2027-01-01 it was, and refused without one): the server knows
+  // the name of the account the words bring back (names.rs `at_sign_in`), and one typed wrong would
+  // have been a puzzle. The Recovery page's (opts.name, web/pages/recovery.html) or the login
+  // screen's is offered where the account has none yet; else the welcome step asks (chat-my-name.js).
   const loginNameInput = document.getElementById('name-input');
-  if (loginNameInput && loginNameInput.value.trim()) {
-    el('lr-name').value = loginNameInput.value.trim();
-  }
-  // Handed over by the Recovery page (web/pages/recovery.html, 2026-10-21): the words its
-  // trusted people helped rebuild on this new device, and the name the account was found by.
-  if (opts.name) el('lr-name').value = opts.name;
   if (opts.words) {
     wordsEl.value = opts.words;
     wordsEl.dispatchEvent(new Event('input'));
   }
 
   async function doSeedRecover() {
-    const name = HosNames.tidy(el('lr-name').value);
+    const offered = HosNames.tidy(opts.name || (loginNameInput ? loginNameInput.value : ''));
+    const name = HosNames.check(offered) ? '' : offered;
     const shape = normalizeMnemonicInput(wordsEl.value);
-    const refused = HosNames.check(name);
-    el('lr-name').value = name;
-
-    if (refused) {
-      seedMsg.textContent = i18n.t('names.refused.' + refused);
-      return;
-    }
     // The same words as shape.error (crypto.js normalizeMnemonicInput), by key.
     if (!shape.ok) { seedMsg.textContent = i18n.t('identity.restore.word_count', { total: MNEMONIC_WORD_COUNT, count: shape.wordCount }); return; }
 
@@ -1493,9 +1482,9 @@ function openLoginRestoreModal(opts) {
       // keeps it in this browser (web/shared/key-store.js).
       await restoreIdentityFromMnemonic(shape.mnemonic);
 
-      // Name goes back into the login input so connect() picks it up.
-      localStorage.setItem('humanity_name', name);
+      // The name to offer, if any: connect() picks it up from the login input.
       if (loginNameInput) loginNameInput.value = name;
+      accountBroughtBack = true;
 
       closeModal();
       connect();

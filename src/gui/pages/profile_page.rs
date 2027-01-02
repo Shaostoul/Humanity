@@ -5,7 +5,7 @@
 //!
 //! ONE page with a `section_nav` sidebar that folds in Profile's sections
 //! (Body / Identity / Notes / Network / Interests / Social /
-//! Streaming) PLUS Wallet, Market, Organisations — per the operator's call to
+//! Streaming) PLUS Market, Organisations — per the operator's call to
 //! merge Profile's sidebar in rather than special-case it.
 //!
 //! This IS the profile editor, the only one. A second page-level editor over the same GuiState
@@ -70,9 +70,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // two surfaces cannot disagree, they are one value.
                 SectionNavItem::new("streaming", t("profile_links.streaming_title"), public), // i18n-exempt: a section id, never shown
                 // Market stays here; Possessions/Tasks/Map became their own top-level tabs (operator
-                // 2026-06-07). The Wallet's entry went on 2026-12-21, when its page folded into this
-                // one (navigation-redesign.md 13.23): the strip across the top is its button, and with
-                // the two rows the Stuff row's.
+                // 2026-06-07).
                 SectionNavItem::new("market", t("nav.market"), life).group(t("profile.group_life")), // i18n-exempt: a section id, never shown
                 // Guilds stood here until they retired into Organisations on 2026-11-15
                 // (docs/design/organisations.md, "Decided").

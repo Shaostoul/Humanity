@@ -84,6 +84,9 @@
     //   underside_m  13 m clear is home-grid.md section 7's PROPOSAL, not a decision: the sprinkler
     //                standard's ceiling-only limit, and it takes a C-130J towed (11.8 m tall). The
     //                hangars below are this tall.
+    //   girders_m    how deep the girders that carry the deck plate hang open over the underside: the last of
+    //                deck_m. The clear height is under them; between them a hall reaches up to the plate. They and
+    //                the plate's ribs are drawn from data/ways/halls.ron, whose ceiling is this much higher.
     //   hangar_m     the hangars on the underside (master plan 1.12, decided 2026-12-19): one
     //                hangar this long along the axis under each pair of facing homes, centred under
     //                the round path between them, and round the ring under the homes. The strip left
@@ -93,6 +96,7 @@
     //                hall; past a row pair's length the hangars meet and stop growing.
     stack: (
         deck_m: 5.0,
+        girders_m: 1.2,
         underside_m: 13.0,
         floor_zone_m: 2.0,
         hangar_m: 55.0,

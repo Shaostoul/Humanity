@@ -231,8 +231,9 @@ header.write(MAGIC, 0, 'ascii');
 header.writeUInt32LE(OUT_W, 7);
 header.writeUInt32LE(OUT_H, 11);
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
-fs.writeFileSync(outPath, Buffer.concat([header, out]));
-console.log(`Wrote ${outPath} (${((header.length + out.length) / 1e6).toFixed(2)} MB)`);
+// Packed without loss, as the app ships it (scripts/planet-grid.js says how).
+const packedBytes = require('./planet-grid.js').write(outPath, Buffer.concat([header, out]));
+console.log(`Wrote ${outPath} (${(packedBytes / 1e6).toFixed(2)} MB, ${((header.length + out.length) / 1e6).toFixed(2)} unpacked)`);
 
 // ---- 4. Self-verify with the Rust sampler's exact bilinear math -------------
 // Mirrors PlanetAlbedo::sample: cell centers at (index + 0.5), longitude

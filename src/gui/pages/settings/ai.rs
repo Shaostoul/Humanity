@@ -36,8 +36,9 @@ use crate::ai::client::{ExitWhy, State};
 use crate::ai::hardware::{self, gb, Hardware, Notice};
 use crate::ai::install::{self, Failure, Installed, ProgressHandle, Stage};
 use crate::ai::{choices, models, paths, shared};
+use super::levels::{self, Level};
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Button, Hint};
+use crate::gui::widgets::{self, Button};
 use crate::gui::GuiState;
 
 /// What the section keeps between frames for this run.
@@ -80,7 +81,7 @@ pub(crate) fn gb_bytes(bytes: u64) -> String {
 }
 
 /// The section, drawn inside Settings' AI band.
-pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Color32) {
+pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let hint = state.prefs.settings.hint_display;
     let cat = catalog::current();
     let root = paths::ai_root();
@@ -90,59 +91,62 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
     };
     finish_job_if_done();
 
-    if have.engine.is_none() && have.models.is_empty() {
-        ui.label(RichText::new(t("ai.none_installed")).color(theme.success()).size(theme.font_size_body).strong());
-    } else if let Ok(c) = &cat {
-        draw_installed_summary(ui, theme, c, &have);
-    }
-    ui.add_space(theme.spacing_xs);
-    widgets::glossary_words(ui, theme, t_marked("ai.none_meaning"), theme.font_size_small, theme.text_secondary());
-    ui.add_space(theme.spacing_xs);
-    muted(ui, theme, t("ai.when_chosen"));
-    muted(ui, theme, t("ai.not_yet"));
-    if let Err(e) = &cat {
-        line(ui, theme, theme.danger(), tf("ai.catalog_error", &[("detail", e)]));
-    }
-    draw_engine_trouble(ui, theme);
+    // What is here now, in one sentence; what AI means in this app opens behind the ? of its title.
+    widgets::card_wide(ui, theme, |ui| {
+        widgets::named_rows::heading(ui, theme, t("ai.here.title"));
+        widgets::setting_more::show(ui, theme, hint, t("ai.here.hint"), None, |ui| {
+            widgets::glossary_words(ui, theme, t_marked("ai.none_meaning"), theme.font_size_small, theme.text_secondary());
+            muted(ui, theme, t("ai.when_chosen"));
+            muted(ui, theme, t("ai.not_yet"));
+        });
+        if have.engine.is_none() && have.models.is_empty() {
+            ui.label(RichText::new(t("ai.none_installed")).color(theme.success()).size(theme.font_size_body).strong());
+        } else if let Ok(c) = &cat {
+            draw_installed_summary(ui, theme, c, &have);
+        }
+        if let Err(e) = &cat {
+            line(ui, theme, theme.danger(), tf("ai.catalog_error", &[("detail", e)]));
+        }
+        draw_engine_trouble(ui, theme);
+    });
     if let (Ok(c), Some(r)) = (&cat, &root) {
         if have.engine.is_none() && !have.models.is_empty() {
-            draw_engine_update(ui, theme, accent, c, r);
+            widgets::card_titled(ui, theme, hint, t("ai.engine_update.title"), "", |ui| draw_engine_update(ui, theme, c, r));
         }
     }
 
-    widgets::subsection_header(ui, theme, accent, t("ai.your_computer.title"), "");
-    widgets::setting_hint(ui, theme, hint, t("ai.your_computer.intro"));
     let hw = hardware::read();
-    draw_computer(ui, theme, &hw);
+    widgets::card_titled(ui, theme, hint, t("ai.your_computer.title"), t("ai.your_computer.intro"), |ui| draw_computer(ui, theme, &hw));
 
-    widgets::subsection_header(ui, theme, accent, t("ai.choices.title"), "");
+    widgets::named_rows::heading(ui, theme, t("ai.choices.title"));
     widgets::setting_hint(ui, theme, hint, t("ai.choices.intro"));
     match choices::current() {
         Err(e) => line(ui, theme, theme.danger(), tf("ai.choices.load_error", &[("detail", &e)])),
         Ok(all) => {
             for feature in &all.features {
-                ui.add_space(theme.spacing_md);
-                ui.label(RichText::new(t_dyn(&feature.name)).color(theme.text_primary()).strong());
-                widgets::glossary_words(ui, theme, t_marked_dyn(&feature.about), theme.font_size_small, theme.text_secondary());
-                muted(ui, theme, tf("ai.choices.without", &[("words", &t_dyn(&feature.without))]));
-                for choice in all.choices.iter().filter(|c| c.feature == feature.id) {
-                    ui.add_space(theme.spacing_sm);
-                    let offer = cat.as_ref().ok().and_then(|c| c.for_choice(&choice.id).map(|m| (c.clone(), m.clone())));
-                    draw_choice(ui, theme, &all, choice, &hw, offer, root.as_deref(), &have);
-                }
-                if feature.id == "characters" {
-                    if let Ok(c) = &cat {
-                        draw_talk_choices(ui, theme, state, c, &have, &hw);
+                // Each thing AI can do is a line that opens: its models, sizes and licences are many words.
+                let id = widgets::fold::id_of(&format!("ai_{}", feature.id));
+                super::folded(ui, theme, state, id, t_dyn(&feature.name), t("ai.choices.says"), |ui, state| {
+                    widgets::glossary_words(ui, theme, t_marked_dyn(&feature.about), theme.font_size_small, theme.text_secondary());
+                    muted(ui, theme, tf("ai.choices.without", &[("words", &t_dyn(&feature.without))]));
+                    for choice in all.choices.iter().filter(|c| c.feature == feature.id) {
+                        ui.add_space(theme.spacing_sm);
+                        let offer = cat.as_ref().ok().and_then(|c| c.for_choice(&choice.id).map(|m| (c.clone(), m.clone())));
+                        draw_choice(ui, theme, &all, choice, &hw, offer, root.as_deref(), &have);
                     }
-                }
+                    if feature.id == "characters" {
+                        if let Ok(c) = &cat {
+                            draw_talk_choices(ui, theme, state, c, &have, &hw);
+                        }
+                    }
+                });
             }
         }
     }
 
     if !have.nothing() {
         if let (Ok(c), Some(r)) = (&cat, &root) {
-            widgets::subsection_header(ui, theme, accent, t("ai.remove_all.title"), "");
-            draw_remove_all(ui, theme, c, r, &have);
+            widgets::card_titled(ui, theme, hint, t("ai.remove_all.title"), "", |ui| draw_remove_all(ui, theme, c, r, &have));
         }
     }
     if let Some((words, warning)) = with_state(|s| s.message.clone()) {
@@ -157,14 +161,13 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
 /// How characters talk (rung 3, embeddable-ai.md 10): Written lines only, or with Say anything; and,
 /// with two brains installed, which one (Automatic picks by this computer's memory).
 fn draw_talk_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, cat: &AiCatalog, have: &Installed, hw: &Hardware) {
+    let hint = state.prefs.settings.hint_display;
     ui.add_space(theme.spacing_md);
-    ui.label(RichText::new(t("ai.talk.mode_title")).color(theme.text_primary()).strong());
-    muted(ui, theme, t("ai.talk.mode_intro"));
-    let mut mode = state.prefs.settings.ai_talk_mode.clone();
-    let (conversational, written) = (crate::gui::talk::chat::TALK_CONVERSATIONAL.to_string(), crate::gui::talk::chat::TALK_WRITTEN.to_string());
-    ui.radio_value(&mut mode, conversational, RichText::new(t("ai.talk.mode_conversational")).color(theme.text_primary())).hint("ai.talk.mode_conversational_hint");
-    ui.radio_value(&mut mode, written, RichText::new(t("ai.talk.mode_written")).color(theme.text_primary())).hint("ai.talk.mode_written_hint");
-    if mode != state.prefs.settings.ai_talk_mode {
+    let ways = [
+        Level::new(crate::gui::talk::chat::TALK_CONVERSATIONAL, t("ai.talk.mode_conversational"), t("ai.talk.mode_conversational_hint")).hinted("ai.talk.mode_conversational_hint"),
+        Level::new(crate::gui::talk::chat::TALK_WRITTEN, t("ai.talk.mode_written"), t("ai.talk.mode_written_hint")).hinted("ai.talk.mode_written_hint"),
+    ];
+    if let Some(mode) = levels::plain(ui, theme, hint, "ai_talk_mode", t("ai.talk.mode_title"), "ai.talk.mode_intro", &ways, &state.prefs.settings.ai_talk_mode, &[t("ai.talk.mode_intro")]) {
         state.prefs.settings.ai_talk_mode = mode;
         state.prefs.settings_dirty = true;
     }
@@ -173,15 +176,10 @@ fn draw_talk_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, cat
     if brains.len() < 2 {
         return;
     }
-    ui.add_space(theme.spacing_sm);
-    ui.label(RichText::new(t("ai.talk.brain_title")).color(theme.text_primary()).strong());
     let auto = models::pick_brain(&brains, models::BRAIN_AUTO, hw.memory_total_mb).map(|(m, _)| m.model).unwrap_or_default();
-    let mut pick = state.prefs.settings.ai_brain.clone();
-    ui.radio_value(&mut pick, models::BRAIN_AUTO.to_string(), RichText::new(tf("ai.talk.brain_auto", &[("model", &auto)])).color(theme.text_primary())).hint("ai.talk.brain_auto_hint");
-    for (m, _) in &brains {
-        ui.radio_value(&mut pick, m.choice.clone(), RichText::new(&m.model).color(theme.text_primary())).hint("ai.talk.brain_pick_hint");
-    }
-    if pick != state.prefs.settings.ai_brain {
+    let mut all = vec![Level::new(models::BRAIN_AUTO, tf("ai.talk.brain_auto", &[("model", &auto)]), t("ai.talk.brain_auto_hint")).hinted("ai.talk.brain_auto_hint")];
+    all.extend(brains.iter().map(|(m, _)| Level::new(m.choice.as_str(), m.model.as_str(), "").hinted("ai.talk.brain_pick_hint")));
+    if let Some(pick) = levels::plain(ui, theme, hint, "ai_brain", t("ai.talk.brain_title"), "ai.talk.brain_pick_hint", &all, &state.prefs.settings.ai_brain, &[t("ai.talk.brain_pick_hint")]) {
         state.prefs.settings.ai_brain = pick;
         state.prefs.settings_dirty = true;
     }
@@ -190,8 +188,7 @@ fn draw_talk_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, cat
 /// "An update to the AI engine is ready" (7.4; 2026-11-12, the first engine update): models installed
 /// with an earlier app, and not this catalog's engine. Get downloads and checks the new engine and
 /// removes the old one; the models stay.
-fn draw_engine_update(ui: &mut egui::Ui, theme: &Theme, accent: Color32, cat: &Arc<AiCatalog>, root: &Path) {
-    widgets::subsection_header(ui, theme, accent, t("ai.engine_update.title"), "");
+fn draw_engine_update(ui: &mut egui::Ui, theme: &Theme, cat: &Arc<AiCatalog>, root: &Path) {
     line(ui, theme, theme.text_primary(), tf("ai.engine_update.words", &[("version", &cat.engine.version), ("size", &gb_bytes(cat.engine.bytes))]));
     muted(ui, theme, t("ai.engine_update.what"));
     let (mine, busy) = with_state(|s| match &s.job {

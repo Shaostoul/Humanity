@@ -206,8 +206,10 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
     let water = rules.loads.shield_water_m;
     let on_ring = order.shield == Shield::OnRing;
     let vaults = order.shape.vaults();
-    let underside_top = r + st.deck_m;
-    let underside_floor = underside_top + st.underside_m;
+    // The deck's plate, with the girders that carry it hanging open under it: between them the underside reaches up to it. Were
+    // the deck drawn down to the girders' feet, a flat slab would hide them from everybody in the halls (BUG-958).
+    let plate = r + st.deck_m - st.girders_m;
+    let underside_floor = r + st.deck_m + st.underside_m;
 
     // The hull and the shield it carries (the hull kind covers both).
     p.add(id, "hull", "hull", Shape::Ring { x0, x1, r_in: hull_r, r_out: hull_r + wall });
@@ -216,11 +218,11 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
     }
 
     // The stack under the grass (home-grid.md section 7).
-    p.add(id, "deck", "structure", Shape::Ring { x0, x1, r_in: r, r_out: underside_top });
+    p.add(id, "deck", "structure", Shape::Ring { x0, x1, r_in: r, r_out: plate });
     // The underside: a hangar under each pair of facing homes, and the strips between the hangars
     // under the homes' backs, where their lifts and pods stand (master plan 1.12).
-    p.add(id, "hangars", "hangars", Shape::Underside { ring: index, hangar_m: st.hangar_m, hangars: true, r_in: underside_top, r_out: underside_floor });
-    p.add(id, "underside", "works", Shape::Underside { ring: index, hangar_m: st.hangar_m, hangars: false, r_in: underside_top, r_out: underside_floor });
+    p.add(id, "hangars", "hangars", Shape::Underside { ring: index, hangar_m: st.hangar_m, hangars: true, r_in: plate, r_out: underside_floor });
+    p.add(id, "underside", "works", Shape::Underside { ring: index, hangar_m: st.hangar_m, hangars: false, r_in: plate, r_out: underside_floor });
     p.add(id, "floor_zone", "life_support", Shape::Ring { x0, x1, r_in: underside_floor, r_out: hull_r });
 
     // The floor: cells, paths, cores (home-grid.md sections 4 and 8).
@@ -241,9 +243,9 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
     let lines = grid.tram_lines(rules);
     if lines > 0 {
         if let Some((_, tram)) = rules.ways.laid(TRAM) {
-            p.add(id, "tram_lines", "ways", Shape::BarsAround { x0, x1, r_in: underside_top, r_out: r + rules.ways.ring.hung_m, count: lines, width_m: tram.wide_m() });
+            p.add(id, "tram_lines", "ways", Shape::BarsAround { x0, x1, r_in: plate, r_out: r + rules.ways.ring.hung_m, count: lines, width_m: tram.wide_m() });
         }
-        underside_ways(p, id, rules, grid, (x0, x1), (underside_top, underside_floor));
+        underside_ways(p, id, rules, grid, (x0, x1), (plate, underside_floor));
     }
 
     // The support structure (ship-generator.md 4.2): hoop ribs under every round path, stringers
@@ -253,7 +255,7 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
         pitch_m: grid.pair_pitch_m,
         count: grid.pairs + 1,
         width_m: s.rib_width_m,
-        r_in: underside_top,
+        r_in: plate,
         r_out: hull_r,
     });
     p.add(id, "stringers", "structure", Shape::BarsAround { x0, x1, r_in: hull_r - s.stringer_depth_m, r_out: hull_r, count: grid.blocks, width_m: s.stringer_width_m });
@@ -421,10 +423,10 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
 /// the middle hall's fore edge, under the town's street; a road along an edge of every hall (its
 /// aft one, and the last hall's fore one, whose aft edge is the ring's end); and a lane under every
 /// cross path without a tram, half of them running aft and half fore. All on the underside's
-/// floor, `(top, floor)` being the radii of the deck's underside and that floor. A ring whose
+/// floor, `(plate, floor)` being the radii of the deck's plate and that floor. A ring whose
 /// halls meet, or that has none, has no strips between them to wall off, so none of it but the
 /// lanes.
-fn underside_ways(p: &mut Parts, id: &str, rules: &GenRules, grid: &RingGrid, (x0, x1): (f64, f64), (top, floor): (f64, f64)) {
+fn underside_ways(p: &mut Parts, id: &str, rules: &GenRules, grid: &RingGrid, (x0, x1): (f64, f64), (plate, floor): (f64, f64)) {
     let w = &rules.ways;
     let wide = |id: &str| w.laid_on(id, grid.radius_m).map(|(_, k)| k.wide_m());
     let fire_wall_m = w.ring.fire_wall_m;
@@ -432,8 +434,8 @@ fn underside_ways(p: &mut Parts, id: &str, rules: &GenRules, grid: &RingGrid, (x
     let (halls, strips) = (grid.underside_bands(rules.stack.hangar_m, true), grid.underside_bands(rules.stack.hangar_m, false));
     if let (Some(&strip), Some(&last), true) = (strips.first(), halls.last(), halls.len() == strips.len() + 1) {
         let every_pair = |first_m: f64, width_m: f64, r_in: f64| Shape::RingsAlong { x0: x0 + first_m, pitch_m: grid.pair_pitch_m, count: strips.len() as u64, width_m, r_in, r_out: floor };
-        p.add(&format!("{id}.strips_fore"), "fire_walls", "structure", every_pair(strip.0, fire_wall_m, top));
-        p.add(&format!("{id}.strips_aft"), "fire_walls", "structure", every_pair(strip.1 - fire_wall_m, fire_wall_m, top));
+        p.add(&format!("{id}.strips_fore"), "fire_walls", "structure", every_pair(strip.0, fire_wall_m, plate));
+        p.add(&format!("{id}.strips_aft"), "fire_walls", "structure", every_pair(strip.1 - fire_wall_m, fire_wall_m, plate));
         let once = |at_m: f64, width_m: f64, r_in: f64, r_out: f64| Shape::RingsAlong { x0: x0 + at_m, pitch_m: width_m, count: 1, width_m, r_in, r_out };
         if let Some(road_m) = wide(HALL_ROAD) {
             p.add(&format!("{id}.halls"), "hall_roads", "ways", every_pair(strip.0 - road_m, road_m, on_floor));
@@ -441,7 +443,7 @@ fn underside_ways(p: &mut Parts, id: &str, rules: &GenRules, grid: &RingGrid, (x
         }
         // The hall under the street between the two middle row pairs (hall k is under street k).
         if let (Some(&middle), Some(line_m)) = (halls.get(grid.mid_pair() as usize + 1), wide(ROUND_TRAM)) {
-            p.add(id, "round_line", "ways", once(middle.0, line_m, top, top - rules.stack.deck_m + w.ring.hung_m));
+            p.add(id, "round_line", "ways", once(middle.0, line_m, plate, grid.radius_m + w.ring.hung_m));
         }
     }
     let lanes = grid.axis_lanes(rules);

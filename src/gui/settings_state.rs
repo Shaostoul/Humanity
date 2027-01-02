@@ -22,7 +22,6 @@ pub enum SettingsCategory {
     /// which filled three sections here, is the Theme page's).
     Basics,
     Notifications,
-    Wallet,
     Audio,
     Music, // the live music, its genre and tuning, the ship's hum, the tones (2026-11-06)
     Graphics,
@@ -77,6 +76,8 @@ impl LabelReach {
 
 #[cfg(feature = "native")]
 pub struct SettingsState {
+    /// The front of Settings shows, its nine pictures (pages/settings/front.rs), and not the part `category` is in.
+    pub front: bool,
     pub category: SettingsCategory,
     /// When set, the settings page scrolls to this section and clears the field.
     pub scroll_to_section: Option<SettingsCategory>,
@@ -407,6 +408,13 @@ pub struct SettingsState {
     pub cloud_quality: String,
     /// Everything at its best (2026-12-23, gui/graphics_presets.rs): the graphics choice that stays chosen.
     pub best: crate::gui::graphics_presets::Kept,
+    /// The person's own mix, put by while a ready-made choice is on.
+    pub graphics_own: serde_json::Map<String, serde_json::Value>,
+    /// The folded groups standing open (widgets/fold.rs), by their ids, and which everyday setting the live picture is of.
+    pub folds: std::collections::BTreeSet<&'static str>,
+    pub looked_at: &'static str,
+    /// What a page shows of a setting before it is chosen (gui/widgets/setting_preview.rs). Never saved.
+    pub preview: crate::gui::widgets::setting_preview::Previews,
     /// Download new packs as they come (2026-12-23, src/gui/new_packs.rs): off until the person turns it on.
     pub new_packs: crate::gui::new_packs::Choice,
     // Audio
@@ -434,7 +442,7 @@ pub struct SettingsState {
     pub notifications_volume: f32,
     /// Whether interface sounds play at all (the "Interface sounds" toggle).
     pub ui_sounds_enabled: bool,
-    /// "Even out loudness" (Settings > Audio, 2026-11-06): every sound played at its kind's loudness
+    /// "Even out loudness" (Settings > Sound, 2026-11-06): every sound played at its kind's loudness
     /// (humanity_core::audio::levels; the engine hands it to the mixer every frame). See
     /// AppConfig::even_loudness.
     pub even_loudness: bool,
@@ -504,17 +512,16 @@ pub struct SettingsState {
     pub play_mode: crate::config::PlayMode,
     /// The row of effects along the first street, in Dev mode (gui/effects_row.rs `draw_card`).
     pub effects_row: bool,
-    // Wallet: no Settings fields - the live selector state is
-    // GuiState.market.wallet_network (shared by the Wallet page and Settings >
-    // Wallet; v0.980 removed the dead duplicates nothing read).
     // Privacy (the "Profile Visible to Others" `profile_visible` was removed 2026-11-03, BUG-235:
     // nothing read it)
     pub online_status_visible: bool,
     /// Chosen privacy tier id (data/gui/privacy_tiers.json). Empty =
-    /// never chosen; the first-connect modal asks once. (2026-08-23)
+    /// never chosen: as private as can be. (2026-08-23)
     pub privacy_tier: String,
     /// Settings > Safety, "Warnings on messages" (step F, 10g): On by default; Off hides them all.
     pub warnings_on_messages: bool,
+    /// People the server has not verified are seen and heard in the shared world (engine/block.rs `hides`).
+    pub see_visitors: bool,
     /// How many lines of each conversation's last message the DM list shows, 0 for names only
     /// (2026-11-03; Settings > Privacy and the DMs cog; pages/chat/dm_rows.rs).
     pub dm_preview_lines: u8,
@@ -574,6 +581,7 @@ impl SettingsState {
 impl Default for SettingsState {
     fn default() -> Self {
         Self {
+            front: true,
             category: SettingsCategory::Graphics,
             scroll_to_section: None,
             find: Default::default(),
@@ -687,6 +695,10 @@ impl Default for SettingsState {
             far_tree_sheet: false,
             cloud_quality: "high".to_string(),
             best: Default::default(),
+            graphics_own: Default::default(),
+            folds: Default::default(),
+            looked_at: "",
+            preview: Default::default(),
             new_packs: Default::default(),
             lights_tiled: false,
             bounced_light_detail: crate::renderer::bounced_light_detail::DEFAULT_DETAIL.to_string(),
@@ -722,6 +734,7 @@ impl Default for SettingsState {
             online_status_visible: false,
             privacy_tier: String::new(),
             warnings_on_messages: true,
+            see_visitors: true,
             dm_preview_lines: crate::gui::pages::chat::dm_rows::DEFAULT_LINES,
             outside_help_country: String::new(),
             place: String::new(),

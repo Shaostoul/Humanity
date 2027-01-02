@@ -512,6 +512,7 @@ async function loadChat(me, opts = {}) {
   run("chat/chat-social.js");
   run("chat/chat-groups-p2p.js", (s) => s.replace(/\bimport\(/g, "__testImport("));
   run("chat/chat-ui.js");
+  run("chat/chat-voice-sound.js");
   run("chat/chat-voice-rooms.js");
   run("chat/chat-voice-calls.js");
   run("chat/chat-voice-modal.js");

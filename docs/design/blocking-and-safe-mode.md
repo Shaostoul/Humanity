@@ -816,7 +816,8 @@ export, deleted by the account erase. Per server for now (section 9).
 **Clients (native first, web mirrors):**
 - **Settings > Safety**: "Who can reach me", one row per kind (Messages, Voice messages, Calls,
   Gifts) with the five audiences in plain words ("Nobody", "People I choose", "Friends", "Friends
-  and people in my groups", "Anyone") and a short line under each row saying what it means. The
+  and people in my groups", "Anyone") and, behind the row's ?, what each means (a short line under each row until
+  2027-01-01: one line a setting, docs/design/settings-page.md, section 7). The
   ticks for each friend are 10c-ii.
 - Contact requests appear in a Requests list, shown only when there is one.
 - On `reach_refused` for a message: a notice in the conversation saying it was not delivered and

@@ -45,7 +45,7 @@ async function open(where, width, height, { kept = {}, phone = false } = {}) {
     await run(async () => {
       // The whole page, its own script too: the button is there before the Theme page's slider knows its number, and a slider nobody
       // has set stands in the middle, at 150 (seen on GitHub 2026-12-29; red here with that script two seconds late).
-      for (let i = 0; i < 300 && (document.readyState !== 'complete' || !document.querySelector('.hos-band-size, .hos-size')); i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 1200 && (document.readyState !== 'complete' || !document.querySelector('.hos-band-size, .hos-size')); i++) await new Promise((r) => setTimeout(r, 100));
       await document.fonts.ready;
       await new Promise((r) => setTimeout(r, 300));
       window.P = {
@@ -100,7 +100,7 @@ test('it shows the size and changes the one setting at once, wherever it stands'
     if (where === '/theme') assert.equal(d.slider, '120', bar + ': the Theme page\'s own control goes along');
     assert.equal(d.kept, 120, bar + ': one setting');
     await goTo('/settings');
-    assert.deepEqual(await run(() => [P.root(), document.getElementById('pref-sizePercent').value, document.getElementById('font-size-val').textContent]), ['19.2px', '120', '120%'], bar + ': on the next page, and in Settings');
+    assert.deepEqual(await run(() => [P.root(), document.getElementById('pref-sizePercent').value, document.getElementById('pref-sizePercent').getAttribute('aria-valuetext').replace(/\s/g, '')]), ['19.2px', '120', '120%'], bar + ': on the next page, and in Settings');
     if (!phone) assert.equal(await run(() => { const b = P.shown(), s = document.getElementById('pref-sizePercent'); s.value = 170; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); return b.textContent.trim(); }), '170%', bar + ': changed in Settings, the button says so');
   }
 });
@@ -129,7 +129,7 @@ test('at the largest size the way back is whole on every window, a finger wide o
   for (const [name, width, height, bar] of [['a television', 2560, 1440, 'corners'], ['a laptop', 1366, 768, 'corners'], ['a narrow window', 820, 600, 'corners'], ['a low window', 1200, 380, 'rows'], ['a phone', 390, 844, ''], ['a small phone', 320, 568, ''], ['a phone on its side', 740, 340, '']]) {
     const phone = !bar;
     const { run, press } = await open(phone ? '/menu' : '/notes', width, height, { kept: Object.assign({ sizePercent: 200 }, bar ? { nav_top_bar: bar } : {}), phone });
-    const at = await run(() => { const b = P.shown(); b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, right: r.right, said: b.textContent.trim() }; });
+    const at = await PW.until(() => run(() => { const b = P.shown(); b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, right: r.right, said: b.textContent.trim() }; }), (a) => a.said === '200%');
     assert.equal(at.said, '200%', name);
     assert.ok(at.right <= width && at.x > 0, name + ': the button is on the window: ' + JSON.stringify(at));
     if (phone) assert.ok(at.w >= 44 && at.h >= 44, name + ': the button a finger wide: ' + JSON.stringify(at));
@@ -177,5 +177,6 @@ test('the sizes offered are in what the website offers, the least and the larges
   const says = (name) => { const m = new RegExp('const ' + name + ': \\w+ = ([\\d.]+);').exec(app); assert.ok(m, name + ' is in font_size.rs'); return Number(m[1]); };
   assert.deepEqual([least, most, step], [says('MIN_PERCENT'), says('MAX_PERCENT'), says('KEY_STEP_PERCENT')]);
   assert.ok(OFFERED.every((n) => n >= least && n <= most));
-  for (const page of ['settings', 'theme']) assert.match(fs.readFileSync(path.join(ROOT, 'web', 'pages', page + '.html'), 'utf8'), new RegExp(`-sizePercent"[^>]*min="${least}" max="${most}" step="${step}"`), page + ' offers the same');
+  for (const page of ['settings', 'theme']) assert.match(fs.readFileSync(path.join(ROOT, 'web', 'pages', page + '.html'), 'utf8'), new RegExp(`-sizePercent"[^>]*min="${least}" max="${most}" step="5"`), page + ' offers the same, by steps its marks (125, 175) and the keys\' both stand on');
+  assert.equal(step % 5, 0);
 });

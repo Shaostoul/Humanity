@@ -15,62 +15,51 @@
 
 use egui::RichText;
 
+use super::levels::{self, Level};
 use crate::gui::theme::Theme;
-use crate::gui::widgets::Hint;
-use crate::gui::{widgets, GuiState};
+use crate::gui::GuiState;
 use crate::net::call_connection::{self as cc, CallConnection};
 use humanity_core::i18n::t;
+
+/// The card's name: the words file's own, else the app's.
+pub(super) fn heading() -> &'static str {
+    let words = cc::words();
+    if words.heading.is_empty() { t("settings.calls.heading") } else { words.heading.as_str() }
+}
 
 /// Settings > Privacy, "Calls and voice rooms".
 pub(crate) fn draw_calls(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let hint = state.prefs.settings.hint_display;
     let words = cc::words();
     let protected = crate::engine::protected::is_on(state);
-    let heading = if words.heading.is_empty() { t("settings.calls.heading") } else { words.heading.as_str() };
-    ui.label(RichText::new(heading).size(theme.font_size_title).color(theme.text_primary()));
-    if !words.intro.is_empty() {
-        widgets::setting_hint(ui, theme, hint, &words.intro);
-    }
-    ui.add_space(theme.spacing_sm);
     if protected && !words.protected_line.is_empty() {
         ui.label(RichText::new(&words.protected_line).size(theme.font_size_small).color(theme.text_secondary()));
         ui.add_space(theme.spacing_xs);
     }
 
-    let current = state.prefs.settings.call_connection;
-    let mut chosen = current;
-    for mode in CallConnection::ALL {
-        let mw = words.mode(mode);
-        // The protected setup: everything is Private, and nothing else can be picked here.
-        ui.add_enabled_ui(!protected || mode == CallConnection::Private, |ui| {
-            ui.radio_value(&mut chosen, mode, RichText::new(&mw.label).color(theme.text_primary())).hint("settings.calls.mode_hint");
-        });
-        ui.indent(("call_connection_words", mode.id()), |ui| {
-            if !mw.summary.is_empty() {
-                ui.label(RichText::new(&mw.summary).size(theme.font_size_small).color(theme.text_secondary()));
-            }
-            if !mw.detail.is_empty() {
-                widgets::setting_hint(ui, theme, hint, &mw.detail);
-            }
-        });
-    }
-    if chosen != current {
-        state.prefs.settings.call_connection = chosen;
+    // The protected setup: everything is Private, and nothing else can be picked here.
+    let current = if protected { CallConnection::Private } else { state.prefs.settings.call_connection };
+    let offered = CallConnection::ALL.into_iter().filter(|m| !protected || *m == CallConnection::Private);
+    let all: Vec<Level> = offered
+        .map(|m| {
+            let mw = words.mode(m);
+            Level::new(m.id(), mw.label.as_str(), humanity_core::i18n::sentences(&[mw.summary.as_str(), mw.detail.as_str()]))
+        })
+        .collect();
+    let to = levels::plain(ui, theme, hint, "call_connection", t("settings.calls.how"), "settings.calls.mode_hint", &all, current.id(), &[words.intro.as_str()]);
+    if let Some(mode) = to.and_then(|to| CallConnection::ALL.into_iter().find(|m| m.id() == to)) {
+        state.prefs.settings.call_connection = mode;
         state.prefs.settings_dirty = true;
     }
 
     // The third mode: which public service, named, so the person knows who sees the address.
     if state.prefs.settings.call_connection == CallConnection::DirectPublicStun && !protected && !words.public_stun.is_empty() {
         let picked = words.public_stun(&state.prefs.settings.call_public_stun).map(|s| s.id.clone()).unwrap_or_default();
-        let mut pick = picked.clone();
         let label = if words.public_stun_label.is_empty() { t("settings.calls.which_service") } else { words.public_stun_label.as_str() };
-        widgets::form_row(ui, theme, label, |ui| {
-            for s in &words.public_stun {
-                ui.radio_value(&mut pick, s.id.clone(), &s.name).hint("settings.calls.service_hint");
-            }
-        });
-        if pick != picked || state.prefs.settings.call_public_stun.is_empty() {
-            state.prefs.settings.call_public_stun = pick;
+        let all: Vec<Level> = words.public_stun.iter().map(|s| Level::new(s.id.as_str(), s.name.as_str(), "")).collect();
+        let to = levels::plain(ui, theme, hint, "call_service", label, "settings.calls.service_hint", &all, &picked, &[t("settings.calls.service_hint")]);
+        if to.is_some() || state.prefs.settings.call_public_stun.is_empty() {
+            state.prefs.settings.call_public_stun = to.unwrap_or(picked);
             state.prefs.settings_dirty = true;
         }
     }

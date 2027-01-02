@@ -1,7 +1,8 @@
 //! THE CARD OF ANOTHER PERSON IN THE WORLD (2026-12-23; docs/design/game-modes.md, section 7.6, rung G2): opened with the Use key
 //! while facing somebody. It lists what this person carries, what is in their hands first, each with how it is and a button that holds
 //! it out to them. engine/giving.rs does the holding out. Under that, Block and Report: the one place where somebody can be blocked
-//! or reported whose name one may not know (2026-12-25, docs/design/names-in-the-world.md).
+//! or reported whose name one may not know (2026-12-25, docs/design/names-in-the-world.md). Of a visitor (relay: visitors.rs) it says so, and
+//! whoever looks after the server finds there: mute, send out, keep out.
 //!
 //! It lies where the talk card of the ship's crew lies, and closes as that does: with its button, Esc, a click beside it, or by
 //! walking away.
@@ -25,7 +26,26 @@ enum Does {
     Give(Source),
     Block,
     Report,
+    /// Of a visitor: an action of the server's registry (relay/admin/visitors.rs).
+    Moderate(&'static str),
     Close,
+}
+
+/// What a moderator can do about a visitor: the action, the button, its hint.
+const MODERATE: [(&str, &str, &str); 3] = [
+    ("members.visitor_mute", "visitors.mute", "visitors.mute_hint"),
+    ("members.visitor_send_out", "visitors.send_out", "visitors.send_out_hint"),
+    ("members.visitor_keep_out", "visitors.keep_out", "visitors.keep_out_hint"),
+];
+
+/// What the server said to one of those, as a notice: whoever was sent out is gone, and the card with them.
+pub(crate) fn hear(ctx: &egui::Context, state: &mut GuiState) {
+    super::server_settings::admin_api::drain(state, ctx);
+    for (action, ..) in MODERATE {
+        if let Some((_, said)) = state.servers.admin_console.results.remove(action) {
+            state.shell.pending_notices.push(said);
+        }
+    }
 }
 
 pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -38,10 +58,14 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             egui::Frame::popup(ui.style()).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
                 ui.set_width(WIDTH);
                 ui.label(RichText::new(card.person.called()).strong().color(theme.accent()));
-                ui.label(RichText::new(tf("giving.card.intro", &[("name", &card.person.called())])).size(theme.font_size_small).color(theme.text_secondary()));
+                // A visitor can pick nothing up, so nothing is offered to hand them.
+                let about = if card.person.visitor { "visitors.on_card" } else { "giving.card.intro" };
+                ui.label(RichText::new(tf(about, &[("name", &card.person.called())])).size(theme.font_size_small).color(theme.text_secondary()));
                 ui.separator();
-                does = list(ui, theme, state, &mut card);
-                ui.separator();
+                if !card.person.visitor {
+                    does = list(ui, theme, state, &mut card);
+                    ui.separator();
+                }
                 ui.horizontal(|ui| {
                     if Button::secondary(t("giving.card.close")).hint("giving.card.close_hint").show(ui, theme) {
                         does = Some(Does::Close);
@@ -53,6 +77,16 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         does = Some(Does::Report);
                     }
                 });
+                if card.person.visitor && crate::net::roles::is_staff_role(&super::chat::viewer_role(state)) {
+                    ui.separator();
+                    ui.horizontal(|ui| {
+                        for (action, label, hint) in MODERATE {
+                            if Button::secondary(t(label)).hint(hint).show(ui, theme) {
+                                does = Some(Does::Moderate(action));
+                            }
+                        }
+                    });
+                }
             });
         });
     let beside = ctx.input(|i| i.pointer.any_click()) && ctx.input(|i| i.pointer.interact_pos()).is_some_and(|p| !area.response.rect.contains(p));
@@ -60,6 +94,7 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         Some(Does::Give(from)) => state.world.giving.ask = Some(PutDownAsk { from, to: Some(card.person) }),
         Some(Does::Block) => crate::engine::block::block_person(state, &card.person),
         Some(Does::Report) => crate::engine::report::open_in_world(state, &card.person),
+        Some(Does::Moderate(action)) => super::server_settings::admin_api::run_action(state, action, serde_json::json!({ "who": card.person.who }), None),
         Some(Does::Close) => {}
         None if beside => {}
         None => state.world.giving.person = Some(card),

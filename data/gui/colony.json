@@ -44,17 +44,17 @@
     },
     {
       "id": "captain",
-      "show": true,
+      "show": false,
       "icon": "⭐"
     },
     {
       "id": "crew",
-      "show": true,
+      "show": false,
       "icon": "👥"
     },
     {
       "id": "hangars",
-      "show": true,
+      "show": false,
       "icon": "🛬"
     },
     {

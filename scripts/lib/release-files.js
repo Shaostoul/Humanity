@@ -27,6 +27,12 @@
 //     not in every person's download of files nothing reads). The thumbnails ship: about 3 MiB, and
 //     the wardrobe choosers are where they belong (nothing reads them yet either; they are the
 //     garments' own preview pictures, kept so a picture chooser needs no new download).
+//   - the plants' files nothing reads (2027-01-01, 90 MB of the packed download): three plants no scene
+//     places, and beside the single trees and tufts the game draws their source (all of them in one
+//     file), a merged copy, and pictures no single one names. They stay whole in git, for whoever draws
+//     them next. `readLeftOut` proves it on every push (its test) and in every build (--copy,
+//     --copy-first refuse): no data file, no code and no guide names one, and every model that ships
+//     has all its files.
 //
 // Usage:
 //   node scripts/lib/release-files.js --list            one path a line (POSIX), for `tar -T`
@@ -35,6 +41,7 @@
 //   node scripts/lib/release-files.js --copy-first <dest>  copy the first download's files (below), with the
 //                                                       list of the release's files and the note of the rest
 //   node scripts/lib/release-files.js --first-list      the first download's files, one a line
+//   node scripts/lib/release-files.js --phone-list      the phone app's files, one a line (the letters with them)
 //   node scripts/lib/release-files.js --first-summary   their count and size, and what comes later
 //   node scripts/lib/release-files.js --optional        the files a device fetches only when asked (below)
 //
@@ -88,7 +95,61 @@ const EXCLUDED = [
     why: "the app reads each garment's .dds the converter made from them, never the PNGs; they stay whole in git",
     test: (rel) => rel.startsWith("assets/models/characters/makehuman/garments/") && rel.endsWith(".png") && !rel.endsWith(".thumb.png"),
   },
+  {
+    what: "three plants no scene places (assets/models/plants/fern_02, potted_plant_01, shrub_01)",
+    why: "nothing reads them; they stay whole in git. To draw one, take its name out of this rule",
+    test: (rel) => /^assets\/models\/plants\/(fern_02|potted_plant_01|shrub_01)\//.test(rel),
+    unread: "set",
+  },
+  {
+    what: "the fir's, the pine's and the grass tuft's source, merged copy and unnamed pictures (assets/models/plants/)",
+    why: "the game draws the single trees and tufts (<name>_v1.gltf and on) and the pictures those name; to read one of these, take it out of this rule",
+    test: (rel) => /^assets\/models\/plants\/(fir_sapling|grass_medium_02|pine_sapling_small)\/(\1(_merged|_[12]k)?\.(bin|gltf)|textures\/\1_(\w+_)?(arm|nor_gl)_[12]k\.jpg|textures\/\1_twigs?_diff_[12]k\.jpg)$/.test(rel),
+    unread: "file",
+  },
 ];
+
+/** What names a file the app reads: its data, its code and its shaders, and the guides for people who change
+ * the game. Not the words of other languages, nor the Library's copies of documents (its history names all). */
+const READERS = ["data", "src", "crates", "assets/shaders", "docs/user"];
+const NOT_READERS = /^(data\/(i18n|library|announcements)|crates\/[^/]+\/llama-src\/)/;
+
+/** What is wrong with leaving those files out, one line each; none when nothing reads them. A rule with
+ * `unread` says so of its files: nothing in READERS may name one (of a whole set, its name). And every model
+ * that ships has the files it is made of. */
+function readLeftOut(root, readers) {
+  const wrong = [];
+  const names = new Map();
+  for (const { path: rel, rule } of leftOut(root)) {
+    if (!rule.unread) continue;
+    const name = rule.unread === "set" ? rel.split("/")[3] : path.posix.basename(rel).replace(/\.gltf$/, "");
+    if (!names.has(name)) names.set(name, rel);
+  }
+  const texts = readers || READERS.flatMap((d) => walk(path.join(root, d), [])).map((f) => path.relative(root, f).split(path.sep).join("/"))
+    .filter((f) => /\.(rs|ron|json|csv|toml|js|wgsl|txt|md)$/.test(f) && !NOT_READERS.test(f));
+  for (const f of texts) {
+    const text = fs.readFileSync(path.join(root, f), "latin1");
+    for (const [name, rel] of names) if (text.includes(name)) wrong.push(`${f} names ${name}, and the release leaves ${rel} out`);
+  }
+  const ships = new Set(releaseFiles(root));
+  for (const rel of ships) {
+    if (!rel.endsWith(".gltf")) continue;
+    const model = JSON.parse(fs.readFileSync(path.join(root, rel), "utf8"));
+    for (const { uri } of [...(model.buffers || []), ...(model.images || [])]) {
+      if (!uri || uri.startsWith("data:")) continue;
+      const needs = path.posix.join(path.posix.dirname(rel), decodeURIComponent(uri));
+      if (!ships.has(needs)) wrong.push(`${rel} ships without ${needs}`);
+    }
+  }
+  return wrong;
+}
+
+/** Whether a build has to stop, rather than leave a file out that something reads; it says which. */
+function refused(root) {
+  const wrong = readLeftOut(root);
+  if (wrong.length) console.error("release-files: REFUSED, a file the release leaves out is read:\n  " + wrong.join("\n  "));
+  return wrong.length > 0;
+}
 
 /** What only the 3D world reads: the first download leaves it out (the comment at the top). Each rule a
  * test on a POSIX path relative to the repo root, and why. */
@@ -135,15 +196,38 @@ function optionalFiles(root) {
   return releaseFiles(root).filter((rel) => optionalBy(rel));
 }
 
+/** The letters a computer's first download leaves for later (2026-12-31's plan, rung 4): 19 MB packed that
+ * most people's first minutes never need. The app fetches them before everything else that is left
+ * (data/updater/large_download.json, `first_to_come`), and until they are here it writes Chinese, Japanese and
+ * Korean with the computer's own letters (src/gui/fonts/system.rs), or where there are none with the small file
+ * data/fonts/noto-cjk-first/ (scripts/first-letters.js), which the first download has. The phone app carries
+ * them all: nothing fetches them for it. Each rule a test on a POSIX path relative to the repo root, and why. */
+const LETTERS = [
+  {
+    what: "data/fonts/noto-cjk/",
+    why: "Chinese, Japanese and Korean (15.6 MB packed): Windows, Mac and most Linux systems have letters of their own for them, and our own texts' letters are in data/fonts/noto-cjk-first/",
+    test: (rel) => rel.startsWith("data/fonts/noto-cjk/"),
+  },
+  {
+    what: "three rare scripts in data/fonts/noto/",
+    why: "sign writing, Tangut and Duployan shorthand (3.8 MB packed), the three largest files of the other scripts",
+    test: (rel) => /^data\/fonts\/noto\/(NotoSansSignWriting|NotoSerifTangut|NotoSansDuployan)-Regular\.ttf$/.test(rel),
+  },
+];
+
 /** Whether only the 3D world reads `rel`. */
 function isWorld(rel) {
   return WORLD.some((r) => r.test(rel));
 }
 
-/** The first download's files, and the phone app's: the release's, less WORLD and OPTIONAL (the comments
- * at the top). */
-function firstFiles(root) {
+/** The phone app's files: the release's, less WORLD and OPTIONAL (the comments at the top). */
+function phoneFiles(root) {
   return releaseFiles(root).filter((rel) => !isWorld(rel) && !optionalBy(rel));
+}
+
+/** The files of a computer's first download: the phone app's, less LETTERS. */
+function firstFiles(root) {
+  return phoneFiles(root).filter((rel) => !LETTERS.some((r) => r.test(rel)));
 }
 
 /** The rule that leaves `rel` out, or null when it ships. */
@@ -263,6 +347,7 @@ function main(argv) {
       console.error("usage: release-files.js --copy <dest>");
       return 2;
     }
+    if (refused(root)) return 1;
     const files = releaseFiles(root);
     copyInto(root, files, arg);
     const left = leftOut(root);
@@ -284,6 +369,7 @@ function main(argv) {
       console.error("usage: release-files.js --copy-first <dest>");
       return 2;
     }
+    if (refused(root)) return 1;
     const files = firstFiles(root);
     copyInto(root, files, arg);
     const updates = path.join(arg, "updates");
@@ -300,11 +386,15 @@ function main(argv) {
     process.stdout.write(firstFiles(root).join("\n") + "\n");
     return 0;
   }
+  if (cmd === "--phone-list") {
+    process.stdout.write(phoneFiles(root).join("\n") + "\n");
+    return 0;
+  }
   if (cmd === "--first-summary") {
     const files = firstFiles(root);
     console.log(`the first download carries ${files.length} files, ${mib(bytesOf(root, files))} MiB`);
     const all = releaseFiles(root);
-    for (const r of [...WORLD, ...OPTIONAL]) {
+    for (const r of [...WORLD, ...OPTIONAL, ...LETTERS]) {
       const mine = all.filter((rel) => r.test(rel));
       console.log(`leaves out ${mine.length} files, ${mib(bytesOf(root, mine))} MiB: ${r.what} (${r.why})`);
     }
@@ -314,11 +404,11 @@ function main(argv) {
     process.stdout.write(optionalFiles(root).join("\n") + "\n");
     return 0;
   }
-  console.error("usage: release-files.js --list | --copy <dest> | --copy-first <dest> | --summary | --first-list | --first-summary | --optional");
+  console.error("usage: release-files.js --list | --copy <dest> | --copy-first <dest> | --summary | --first-list | --phone-list | --first-summary | --optional");
   return 2;
 }
 
-module.exports = { ROOTS, FILES, EXCLUDED, UNTRACKED, WORLD, OPTIONAL, excludedBy, optionalBy, isWorld, releaseFiles, optionalFiles, leftOut, firstFiles, versionOf };
+module.exports = { ROOTS, FILES, EXCLUDED, UNTRACKED, WORLD, OPTIONAL, LETTERS, excludedBy, optionalBy, isWorld, releaseFiles, optionalFiles, leftOut, readLeftOut, firstFiles, phoneFiles, versionOf };
 
 // exitCode, not process.exit() (2026-11-22): on Linux a write to a pipe finishes in the background,
 // so exiting at once could cut `--list` or `--phone-list` off at 64 KiB when read through a pipe

@@ -90,6 +90,7 @@ function chooseMarketCategory(label) {
     if (b.getAttribute('data-group') === label) b.setAttribute('aria-current', 'true');
     else b.removeAttribute('aria-current');
   });
+  document.getElementById('market-section-real').dataset.group = label ? dirCategoryId(label) : '';
   renderDirectory();
   renderMarketListings();
 }
@@ -186,14 +187,14 @@ async function fetchListingReviews(listingId) {
   return { reviews: [], avg_rating: 0, review_count: 0 };
 }
 
-/** The Directory or the Classifieds, as the app's two tabs. */
+/** The Directory, the Classifieds or the real products (real-products.js draws those), as the app's tabs. */
 function showMarketSection(section) {
-  ['directory', 'marketplace'].forEach(function(s) {
+  ['directory', 'marketplace', 'real'].forEach(function(s) {
     document.getElementById('market-section-' + s).hidden = s !== section;
     document.getElementById('market-nav-' + s).setAttribute('aria-selected', s === section ? 'true' : 'false');
   });
   if (section === 'directory') loadDirectory(false);
-  else renderMarketListings();
+  else if (section === 'marketplace') renderMarketListings();
 }
 
 function handleMarketMessage(msg) {
@@ -548,9 +549,19 @@ function renderMarketListings() {
   count.textContent = rows.length ? i18n.tn('market.listings_count', rows.length) : '';
   // Before the listings have come, the line over them says why; nothing here says there are none.
   empty.hidden = !!rows.length || !marketListed;
-  empty.textContent = i18n.t(mine ? 'market.no_my_listings' : marketListings.some(function(l) { return l.status === 'active'; }) ? 'market.none_match' : 'market.no_listings_yet');
+  if (mine) empty.textContent = i18n.t('market.no_my_listings');
+  else if (marketListings.some(function(l) { return l.status === 'active'; })) empty.textContent = i18n.t('market.none_match');
+  else if (!empty.hidden) empty.replaceChildren(marketFirstOffer(marketCanList));
   grid.innerHTML = rows.map(renderListingCard).join('');
   i18n.apply(grid);
+}
+
+/** Nothing is on offer at all: what the Market is good for, and how a person puts up the first thing: here, for
+ *  somebody who may list for sale, else in the desktop app. */
+function marketFirstOffer(here) {
+  return hosEmptyPage({ picture: 'page_market', words: 'market.empty_words', button: here
+    ? { words: 'market.create_listing_button', hint: 'market.create_listing_hint', press: toggleListingForm }
+    : { words: 'market.empty_app', hint: 'market.empty_app_hint', href: '/download' } });
 }
 
 /** SOLD or WITHDRAWN on a listing that is; nothing on one still up. */
@@ -997,7 +1008,9 @@ function renderDirectoryOfferings(grid, empty) {
   var rows = directoryVisibleOfferings(), now = Date.now();
   // Nothing on offer at all, or nothing that matches the search or category (GitHub #53). People
   // publish from the desktop app's Market (its Publish form); the website has no form yet.
-  directoryEmpty(empty, rows, directoryCounts().offerings ? 'market.directory.none_match' : 'market.directory.none_yet_web');
+  var none = !directoryCounts().offerings;
+  directoryEmpty(empty, rows, none ? 'market.empty_words' : 'market.directory.none_match');
+  if (none && !DIRECTORY.loading && !empty.hidden) empty.replaceChildren(marketFirstOffer(false));
   grid.innerHTML = rows.map(function(o) {
     var provider = dirProviderByRoot(o.provider_root), key = dirSelKey(o);
     var kind = o.kind === 'service' ? i18n.t('market.directory.service_kind', { action: dirEnumLabel(o.action) }) : dirEnumLabel(o.condition);
@@ -1158,6 +1171,6 @@ document.addEventListener('DOMContentLoaded', function() {
   loadMarketCategories();
   marketTakeState({ status: 'connecting' });
   marketConnect();
-  // The Directory first, as the app opens the page.
-  showMarketSection('directory');
+  // The Directory first, as the app opens the page; /market#real opens the real products at once.
+  showMarketSection(location.hash === '#real' ? 'real' : 'directory');
 });

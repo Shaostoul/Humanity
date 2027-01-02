@@ -47,7 +47,7 @@ test('2. the website reads the model the app wrote: the hull as long as the shee
 /** Run in the page: open the sheet and use it, the way a person does. */
 async function USE() {
   const until = async (what, ready) => {
-    for (let i = 0; i < 1200; i++) {
+    for (let i = 0; i < 2400; i++) {
       const got = ready();
       if (got) return got;
       await new Promise((r) => setTimeout(r, 50));

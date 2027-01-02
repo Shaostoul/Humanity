@@ -9,11 +9,17 @@
 //! libtest names each test's thread after its test, so the dump says which test is stuck where.
 //!
 //! Usage:  hos-stackdump <pid>
+//!         hos-stackdump <pid> --sample <how many> [--every <ms>] [--thread <its name>]
 //! Prints to stdout: one header line, then each thread as `thread <id> "<name>":` followed by its
 //! frames, innermost first, as `    <module>!<function>+0x<offset>  (<file>:<line>)` when the
 //! program's debug file (PDB) has them, `    <module>+0x<offset>` when it does not.
 //! Exit 0 when the process was read (even if some threads could not be), 1 when it could not be
 //! opened, 2 on bad arguments.
+//!
+//! WHERE A PROGRAM'S TIME GOES (`--sample`, 2027-01-01): the main thread's stack many times over, and each different one
+//! once, outermost function first, as `<function>;<function>;... <how often>`. The game's own clocks only time what somebody thought of
+//! timing. scripts/where-time-goes.js runs it and adds it up by function. The thread is held only while its registers and its stack
+//! are copied (tens of microseconds); the walk goes over the copy.
 //!
 //! HOW. dbghelp's StackWalk64 over each thread, suspended only for the moment of its walk and
 //! resumed at once. Symbols come ONLY from the program's own folder (SymInitializeW is given that
@@ -141,6 +147,7 @@ mod win {
         pub fn GetThreadDescription(h: Handle, desc: *mut *mut u16) -> i32;
         pub fn LocalFree(mem: *mut c_void) -> *mut c_void;
         pub fn QueryFullProcessImageNameW(h: Handle, flags: u32, name: *mut u16, size: *mut u32) -> i32;
+        pub fn ReadProcessMemory(h: Handle, at: u64, into: *mut c_void, size: usize, read: *mut usize) -> i32;
         pub fn K32GetModuleBaseNameW(h: Handle, module: Handle, name: *mut u16, size: u32) -> u32;
     }
 
@@ -309,8 +316,158 @@ unsafe fn thread_report(proc_h: win::Handle, tid: u32) -> (String, Vec<String>) 
     (name, lines)
 }
 
+/// How much of a thread's stack is copied, bytes: the frames of a picture lie within a few hundred KB.
 #[cfg(all(windows, target_arch = "x86_64"))]
-fn run(pid: u32) -> i32 {
+const COPIED: usize = 1 << 20;
+#[cfg(all(windows, target_arch = "x86_64"))]
+const PAGE: usize = 4096;
+
+/// The copy of a thread's stack the walk reads, and where it lay.
+#[cfg(all(windows, target_arch = "x86_64"))]
+static COPY: std::sync::Mutex<(u64, Vec<u8>)> = std::sync::Mutex::new((0, Vec::new()));
+
+/// What the walk reads memory with: the copy, where it holds the place, else the program itself.
+#[cfg(all(windows, target_arch = "x86_64"))]
+unsafe extern "system" fn read_copy(proc_h: win::Handle, at: u64, into: *mut std::ffi::c_void, size: u32, read: *mut u32) -> i32 {
+    let copy = COPY.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(from) = at.checked_sub(copy.0).map(|d| d as usize).filter(|d| d + size as usize <= copy.1.len()) {
+        std::ptr::copy_nonoverlapping(copy.1.as_ptr().add(from), into as *mut u8, size as usize);
+        *read = size;
+        return 1;
+    }
+    drop(copy);
+    let mut n = 0usize;
+    let ok = win::ReadProcessMemory(proc_h, at, into, size as usize, &mut n);
+    *read = n as u32;
+    ok
+}
+
+/// Where the thread `th` is now, innermost first: it runs on while its copied stack is walked.
+#[cfg(all(windows, target_arch = "x86_64"))]
+unsafe fn sampled(proc_h: win::Handle, th: win::Handle) -> Vec<u64> {
+    use win::*;
+    let mut pcs = Vec::new();
+    let mut stack = std::mem::take(&mut COPY.lock().unwrap_or_else(|e| e.into_inner()).1);
+    stack.resize(COPIED, 0);
+    let mut ctx = Context([0u8; 1232]);
+    ctx.0[CTX_FLAGS..CTX_FLAGS + 4].copy_from_slice(&CONTEXT_FULL_AMD64.to_le_bytes());
+    if SuspendThread(th) == u32::MAX {
+        return pcs;
+    }
+    let have = GetThreadContext(th, &mut ctx) != 0;
+    let rsp = u64::from_le_bytes(ctx.0[CTX_RSP..CTX_RSP + 8].try_into().unwrap());
+    let mut got = 0;
+    // To the stack's end or as much as is copied: a few large pieces, the last one page by page.
+    for piece in [64 * PAGE, 8 * PAGE, PAGE] {
+        while have && got + piece <= COPIED {
+            let at = rsp + got as u64;
+            // To the next page's edge first, so that a piece ends where the stack does.
+            let size = piece - (at as usize % PAGE);
+            let mut n = 0usize;
+            if ReadProcessMemory(proc_h, at, stack.as_mut_ptr().add(got) as *mut _, size, &mut n) == 0 {
+                break;
+            }
+            got += size;
+        }
+    }
+    ResumeThread(th);
+    if !have {
+        return pcs;
+    }
+    stack.truncate(got);
+    *COPY.lock().unwrap_or_else(|e| e.into_inner()) = (rsp, stack);
+    let reg = |off: usize| u64::from_le_bytes(ctx.0[off..off + 8].try_into().unwrap());
+    let mut frame: StackFrame64 = std::mem::zeroed();
+    frame.pc = Address64 { offset: reg(CTX_RIP), segment: 0, mode: ADDR_MODE_FLAT };
+    frame.frame = Address64 { offset: reg(CTX_RBP), segment: 0, mode: ADDR_MODE_FLAT };
+    frame.stack = Address64 { offset: reg(CTX_RSP), segment: 0, mode: ADDR_MODE_FLAT };
+    for _ in 0..192 {
+        let read = read_copy as *const std::ffi::c_void;
+        let ok = StackWalk64(IMAGE_FILE_MACHINE_AMD64, proc_h, th, &mut frame, &mut ctx, read, Some(SymFunctionTableAccess64), Some(SymGetModuleBase64), std::ptr::null());
+        if ok == 0 || frame.pc.offset == 0 {
+            break;
+        }
+        pcs.push(frame.pc.offset);
+    }
+    pcs
+}
+
+/// The function the place `at` lies in, as `<module>!<symbol>`. A program built without debug information names only the functions its
+/// parts call in each other, and the nearest name before a place may be another function's: the program's own table of functions tells
+/// where this one starts, and one without a name of its own is written `<module>!?<where it starts>~<the nearest name>`.
+#[cfg(all(windows, target_arch = "x86_64"))]
+unsafe fn function_at(proc_h: win::Handle, at: u64) -> String {
+    use win::*;
+    let base = SymGetModuleBase64(proc_h, at);
+    let entry = SymFunctionTableAccess64(proc_h, at) as *const u32;
+    let start = if entry.is_null() || base == 0 { at } else { base + *entry as u64 };
+    let line = frame_line(proc_h, start);
+    let line = line.split("  (").next().unwrap_or_default().replace(';', ",").replace(' ', "");
+    let (name, past) = line.rsplit_once("+0x").unwrap_or((&line, "0"));
+    match name.split_once('!') {
+        Some((module, symbol)) if past != "0" && start != at => format!("{module}!?{:x}~{symbol}", start - base),
+        _ => name.to_string(),
+    }
+}
+
+/// The stack of the thread called `who` (none: the main one) `times` times, `every` ms apart: each different one once, and how often
+/// it was met.
+#[cfg(all(windows, target_arch = "x86_64"))]
+unsafe fn sample(proc_h: win::Handle, tids: &[u32], times: usize, every: u64, who: Option<&str>) -> i32 {
+    use std::collections::{BTreeMap, HashMap};
+    use win::*;
+    let open = |tid: u32| OpenThread(THREAD_GET_CONTEXT | THREAD_SUSPEND_RESUME | THREAD_QUERY_LIMITED_INFORMATION, 0, tid);
+    let name = |th: Handle| {
+        let mut p: *mut u16 = std::ptr::null_mut();
+        if GetThreadDescription(th, &mut p) < 0 || p.is_null() {
+            return String::new();
+        }
+        let n = wide(p, 512);
+        LocalFree(p as *mut _);
+        n
+    };
+    // The one named so, else the program's first, which the main one is.
+    let named = tids.iter().copied().find(|t| {
+        let th = open(*t);
+        let is = !th.is_null() && name(th) == who.unwrap_or("main");
+        CloseHandle(th);
+        is
+    });
+    let Some(tid) = named.or(tids.first().copied().filter(|_| who.is_none())) else {
+        eprintln!("hos-stackdump: no thread is called \"{}\"", who.unwrap_or("main"));
+        return 1;
+    };
+    let th = open(tid);
+    if th.is_null() {
+        eprintln!("hos-stackdump: cannot open thread {tid} (error {})", GetLastError());
+        return 1;
+    }
+    let mut names: HashMap<u64, String> = HashMap::new();
+    let mut met: BTreeMap<String, usize> = BTreeMap::new();
+    let start = std::time::Instant::now();
+    for n in 0..times {
+        let due = std::time::Duration::from_millis(every * n as u64);
+        std::thread::sleep(due.saturating_sub(start.elapsed()));
+        let mut row: Vec<String> = Vec::new();
+        for (k, pc) in sampled(proc_h, th).into_iter().enumerate() {
+            // A frame further out tells where it goes on, which may be the next function's first byte.
+            let at = if k == 0 { pc } else { pc - 1 };
+            let function = names.entry(at).or_insert_with(|| function_at(proc_h, at));
+            row.push(function.clone());
+        }
+        row.reverse();
+        if !row.is_empty() {
+            *met.entry(row.join(";")).or_default() += 1;
+        }
+    }
+    CloseHandle(th);
+    println!("hos-stackdump: {} looks at thread {tid} in {:.1} s", met.values().sum::<usize>(), start.elapsed().as_secs_f64());
+    met.iter().for_each(|(row, n)| println!("{row} {n}"));
+    0
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+fn run(pid: u32, looks: Option<(usize, u64)>, who: Option<&str>) -> i32 {
     use win::*;
     unsafe {
         SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
@@ -328,6 +485,14 @@ fn run(pid: u32) -> i32 {
         SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_LOAD_LINES | SYMOPT_FAIL_CRITICAL_ERRORS | SYMOPT_NO_PROMPTS);
         let sym_ok = SymInitializeW(proc_h, search.as_ptr(), 1) != 0;
         let tids = thread_ids(pid);
+        if let Some((times, every)) = looks {
+            let code = sample(proc_h, &tids, times, every, who);
+            if sym_ok {
+                SymCleanup(proc_h);
+            }
+            CloseHandle(proc_h);
+            return code;
+        }
         println!("hos-stackdump: process {pid} ({exe}), {} thread(s){}", tids.len(), if sym_ok { "" } else { "; symbols could not be loaded, addresses only" });
         for tid in tids {
             let (name, lines) = thread_report(proc_h, tid);
@@ -346,7 +511,7 @@ fn run(pid: u32) -> i32 {
 }
 
 #[cfg(not(all(windows, target_arch = "x86_64")))]
-fn run(_pid: u32) -> i32 {
+fn run(_pid: u32, _looks: Option<(usize, u64)>, _who: Option<&str>) -> i32 {
     eprintln!("hos-stackdump: x86-64 Windows only");
     1
 }
@@ -355,9 +520,12 @@ fn main() {
     let pid = match std::env::args().nth(1).and_then(|a| a.parse::<u32>().ok()) {
         Some(p) => p,
         None => {
-            eprintln!("usage: hos-stackdump <pid>");
+            eprintln!("usage: hos-stackdump <pid> [--sample <how many> [--every <ms>] [--thread <its name>]]");
             std::process::exit(2);
         }
     };
-    std::process::exit(run(pid));
+    let args: Vec<String> = std::env::args().collect();
+    let word = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).map(String::as_str);
+    let of = |flag: &str| word(flag)?.parse::<u64>().ok();
+    std::process::exit(run(pid, of("--sample").map(|n| (n as usize, of("--every").unwrap_or(10))), word("--thread")));
 }

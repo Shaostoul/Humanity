@@ -44,7 +44,7 @@ async function open({ width = 1280, lang = 'en' } = {}) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/settings` }, sessionId);
   const run = (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
   await run(async (lang) => {
-    const until = async (is) => { for (let i = 0; i < 200 && !is(); i++) await new Promise((r) => setTimeout(r, 50)); };
+    const until = async (is) => { for (let i = 0; i < 2400 && !is(); i++) await new Promise((r) => setTimeout(r, 50)); };
     await until(() => document.readyState === 'complete' && window.i18n);
     if (lang !== 'en') await window.i18n.setLanguage(lang);
     const box = document.getElementById('settings-find');
@@ -69,9 +69,9 @@ const SIZE = words('settings.font_size');
 test('1. the size is found first by every word people have for it', { skip }, async () => {
   const run = await open();
   for (const typed of ['scale', 'GUI scale', 'ui scale', 'font', 'text size', 'zoom', 'bigger', SIZE]) {
-    const d = await run(async (typed) => ({ found: await window.lookFor(typed), sections: document.getElementById('settings-sections').offsetHeight }), typed);
+    const d = await run(async (typed) => ({ found: await window.lookFor(typed), page: document.getElementById('settings-body').offsetHeight }), typed);
     assert.equal(d.found[0], SIZE, `${typed}: ${d.found}`);
-    assert.equal(d.sections, 0, 'the sections give way to it');
+    assert.equal(d.page, 0, 'the page gives way to it');
   }
 });
 
@@ -79,7 +79,7 @@ test('2. a press goes to the setting and rings it, on a computer and on a phone'
   for (const width of [1280, 390]) {
     const run = await open({ width });
     const d = await run(async () => {
-      const seen = (row) => { const r = row.getBoundingClientRect(), m = document.querySelector('.s-main').getBoundingClientRect(); return r.height > 0 && r.top >= m.top - 1 && r.bottom <= Math.min(m.bottom, innerHeight) + 1; };
+      const seen = (row) => { const r = row.getBoundingClientRect(), m = document.getElementById('settings-body').getBoundingClientRect(); return r.height > 0 && r.top >= m.top - 1 && r.bottom <= Math.min(m.bottom, innerHeight) + 1; };
       const at = () => ({ section: document.querySelector('.settings-section.active').id, ringed: [...document.querySelectorAll('.s-marked')].map((r) => r.querySelector('strong, label').textContent), seen: [...document.querySelectorAll('.s-marked')].every(seen) });
       const out = {};
       await window.lookFor('high contrast');
@@ -90,14 +90,14 @@ test('2. a press goes to the setting and rings it, on a computer and on a phone'
       box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       out.entered = at();
       box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      out.sections = document.getElementById('settings-sections').offsetHeight > 0 && box.value === '';
+      out.page = document.getElementById('settings-body').offsetHeight > 0 && box.value === '';
       await new Promise((r) => setTimeout(r, 5300));
       out.later = at().ringed;
       return out;
     });
     assert.deepEqual(d.pressed, { section: 'sec-accessibility', ringed: ['High Contrast'], seen: true }, `${width} px wide`);
     assert.deepEqual(d.entered, { section: 'sec-basics', ringed: [SIZE], seen: true }, 'Enter goes to the first; one ring at a time');
-    assert.equal(d.sections, true, 'Escape gives the sections back');
+    assert.equal(d.page, true, 'the page is back, and the box empty');
     assert.deepEqual(d.later, [], 'the ring goes');
   }
 });

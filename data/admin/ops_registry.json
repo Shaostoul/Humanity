@@ -531,10 +531,10 @@
     },
     {
       "name": "Ask another Solana server (SOLANA_RPC_URL)",
-      "what": "Which server the Wallet page's questions about the real Solana network go to (default Solana's own public one). The practice networks keep their own.",
+      "what": "Which server Check a coin asks about a coin (default Solana's own public one).",
       "where": "config-file",
       "audience": "owner",
-      "how": "SOLANA_RPC_URL=https://... in /opt/Humanity/.env, restart (src/relay/api_v2_solana.rs, Nodes)."
+      "how": "SOLANA_RPC_URL=https://... in /opt/Humanity/.env, restart (src/relay/coin_check.rs, Solana)."
     },
     {
       "name": "Choose which websites may call this server (ALLOWED_ORIGINS)",

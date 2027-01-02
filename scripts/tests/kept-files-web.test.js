@@ -152,7 +152,7 @@ function fakeDocument() {
     const e = {
       tagName: tag.toUpperCase(), children: [], dataset: {}, style: {}, listeners: {}, className: "", textContent: "",
       value: "", selected: false, disabled: false, type: "",
-      appendChild(c) { this.children.push(c); if (this.tagName === "SELECT" && c.selected) this.value = c.value; return c; },
+      setAttribute() {}, appendChild(c) { this.children.push(c); if (this.tagName === "SELECT" && c.selected) this.value = c.value; return c; },
       addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); },
       async fire(t) { for (const f of this.listeners[t] || []) await f({ target: this }); },
       replaceChildren() { this.children = []; },

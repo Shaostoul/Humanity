@@ -145,6 +145,11 @@ fn refused(why: String) -> Refusal {
 /// Run one moderation command for `caller` on the member named in `inputs`.
 pub async fn moderate(state: Arc<RelayState>, caller: Caller, inputs: Inputs, cmd: &'static str) -> Result<Ran, Refusal> {
     let name = inputs.text("name").ok_or_else(|| Refusal::bad("Whose? Give their name."))?;
+    moderate_by_name(state, caller, name, cmd).await
+}
+
+/// The same where the name is known already (admin/visitors.rs).
+pub async fn moderate_by_name(state: Arc<RelayState>, caller: Caller, name: String, cmd: &'static str) -> Result<Ran, Refusal> {
     // The chat path knows the roles admin and mod by those words; an owner acts as an admin.
     let role = match caller.role.as_str() {
         "owner" => "admin",

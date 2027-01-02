@@ -18,7 +18,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
-  <link rel="stylesheet" href="/shared/sections.css?v=1">
+  <link rel="stylesheet" href="/shared/sections.css?v=2027010131">
+  <link rel="stylesheet" href="/shared/list-views.css">
+  <link rel="stylesheet" href="/shared/lively.css?v=1">
   <style>
 
     /* ── Colours this page uses that have no theme token. The dark values are
@@ -116,8 +118,49 @@
     /* ── As the app draws Settings (src/gui/pages/settings.rs and widgets/mod.rs, matched
        2026-12-20 in rung 4 of "The website looks like the app", web-native-parity.md) ── */
 
-    /* Each section's colour (settings.rs section_accent): its name in the list, its band's tint and
-       edge, its title and its groups' titles. The app's colour where the app has the same section
+    /* THE PAGE (2027-01-01, docs/design/settings-page.md): one column, as the app's: the way back, its name and
+       "Find a setting" at the top; under them the pictures, or the part that is open with its sections in a row. */
+    #settings-app { flex: none; flex-direction: column; height: calc(100vh - var(--hos-nav-h, 42px) - var(--hos-bottom-h, 0px)); }
+    #settings-app > * { box-sizing: border-box; width: 100%; padding-inline: max(var(--space-xl), (100% - 980px) / 2); }
+    #settings-head {
+      flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md);
+      padding-block: var(--space-lg) var(--space-md);
+    }
+    #settings-head [hidden], #settings-app > [hidden], #settings-body > [hidden], #settings-sections > [hidden] { display: none; }
+    #settings-title { margin: 0; font-size: var(--text-3xl); font-weight: var(--text-weight); color: var(--text-strong, var(--text)); }
+    #settings-title:focus { outline: none; }
+    /* The title stays while the page under it scrolls; on a phone all of it scrolls. */
+    #settings-body, #settings-found { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: calc(var(--space-3xl) * 2); }
+    #settings-find { flex: 0 1 300px; min-width: 0; margin-left: auto; box-sizing: border-box; }
+    #settings-front { max-width: none; grid-template-columns: repeat(auto-fit, minmax(min(210px, 46%), 1fr)); }
+    /* One picture and its words, a button. Its colour is its first section's. */
+    #settings-front > .hos-picture-card { padding: 0; font: inherit; }
+    #settings-front .pic { border-bottom: 2px solid var(--section); background: radial-gradient(circle farthest-side at 50% 100%, color-mix(in srgb, var(--section) 45%, transparent), transparent) var(--bg-tertiary); }
+    #settings-front svg { display: block; width: 100%; height: 100%; transition: transform .3s cubic-bezier(.2, .8, .3, 1); }
+    #settings-front > :is(:hover, :focus-visible) svg { transform: scale(1.06); }
+    [data-reduced-motion] #settings-front svg { transition: none; transform: none; }
+    #settings-front svg text { font-family: inherit; }
+    .p-ink { fill: var(--section); } .p-strong { fill: var(--text-strong, var(--text)); } .p-quiet { fill: var(--text-muted); } .p-on { fill: var(--text-on-accent); } .p-under { fill: var(--border); }
+    .p-card { fill: var(--bg-card); stroke: var(--text-muted); stroke-width: 1; } .p-thick { stroke-width: 2; } .p-bubble { fill: var(--bg-card); stroke: var(--border); stroke-width: 1; }
+    .p-line { fill: none; stroke-linecap: round; stroke-linejoin: round; } .p-border { stroke: var(--border); } .p-ink-line { stroke: var(--section); } .p-strong-line { stroke: var(--text-strong, var(--text)); } .p-quiet-line { stroke: var(--text-muted); } .p-on-line { stroke: var(--text-on-accent); }
+    .p-shield { fill: color-mix(in srgb, var(--section) 22%, transparent); stroke: var(--section); stroke-linejoin: round; }
+    /* The sections of the part that is open, side by side (the app's view_toggle). */
+    #settings-sections { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; margin: 0 0 var(--space-md); border: var(--line); border-radius: var(--pill-radius); background: var(--bg-secondary); overflow: hidden; }
+    #settings-sections > .s-nav { width: auto; margin: 0; padding: 0 14px; border-radius: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+    #settings-sections > .s-nav.active { background: var(--accent); box-shadow: none; color: var(--text-on-accent); animation: none; }
+    #size-sample { position: absolute; top: 100%; left: 0; z-index: calc(var(--z-page) + 1); margin: 0; padding: var(--space-sm) var(--space-md); white-space: nowrap; pointer-events: none; background: var(--bg-card); border: var(--line); border-radius: var(--radius); }
+    .setting-row > .hos-marked-slider { flex: 0 1 380px; }
+    .setting-row > .hos-sound-meter { width: 200px; height: 16px; }
+
+    /* Each section: its name is the page's already, or lit in the row; what it is for, when somebody asks. */
+    #settings-main { padding: 0; overflow: visible; max-width: none; }
+    #settings-main > .settings-section.active { padding: 0; border: 0; background: none; }
+    .settings-section > h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    :root:not([data-hints="always"]) #settings-app:not(.s-says) .settings-section > h1 + .section-desc { display: none; }
+    :root:not([data-hints="asked"]) #settings-about { display: none; }
+    @media (max-width: 767px) { #settings-app { height: auto; overflow: visible; } #settings-app > * { flex: none; overflow: visible; padding-inline: var(--space-md); } #settings-find { flex: 1 0 100%; } #settings-title { font-size: var(--text-2xl); } }
+
+    /* Each section's colour (settings.rs section_accent): on its picture, its edge, its title and its groups' titles. The app's colour where the app has the same section
        (Controls for Shortcuts, Data for Storage); the website's own sections take one of the same
        colours, so neighbours in the list differ. */
     #sec-basics, .s-nav[data-sec="basics"] { --section: var(--nav-sim); }
@@ -133,48 +176,25 @@
     #sec-security, .s-nav[data-sec="security"] { --section: var(--nav-sim); }
     #sec-storage, .s-nav[data-sec="storage"] { --section: var(--nav-settings); }
     #sec-ai, .s-nav[data-sec="ai"] { --section: var(--nav-dev); }
-    #sec-wallet, .s-nav[data-sec="wallet"] { --section: var(--success); }
     #sec-vault, .s-nav[data-sec="vault"] { --section: var(--warning); }
     #sec-server-info, .s-nav[data-sec="server-info"] { --section: var(--info); }
     /* Privacy levels (BUG-237): the desktop's level cards (src/gui/pages/privacy.rs tier_card),
        one radio each; the picked one has the accent border, as on the desktop. */
-    .privacy-tier-list { display: flex; flex-direction: column; gap: var(--space-sm); padding: 0 var(--space-xl) var(--space-md); }
-    .privacy-tier-card { display: block; border: var(--line); border-radius: var(--radius-lg); padding: var(--space-md) var(--space-lg); cursor: pointer; background: var(--card-ground); }
-    .privacy-tier-card.selected { border: 2px solid var(--accent); background: var(--bg-secondary); }
-    .privacy-tier-card .tier-head { display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap; }
-    .privacy-tier-card .tier-name { font-size: var(--text-base); color: var(--text); }
-    .privacy-tier-card .tier-tagline { font-size: 0.78rem; color: var(--text-muted); }
-    .privacy-tier-card .tier-desc { margin: var(--space-xs) 0 0 24px; font-size: 0.78rem; line-height: 1.4; color: var(--text-muted); }
-    .privacy-tier-card input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .privacy-current { font-size: 0.78rem; color: var(--text-muted); }
+    /* A part that opens (the app's widgets/fold.rs): its name, and what is in it. */
+    .settings-fold { margin: var(--space-lg) 0 0; }
+    .settings-fold > summary { position: relative; padding-left: 20px; }
+    .settings-fold > summary::before { position: absolute; left: 6px; top: calc(50% - 4px); }
+    .settings-fold > summary > strong { font-weight: 400; color: var(--text-strong); }
+    .settings-fold > summary > span { font-size: var(--text-sm); color: var(--text-muted); }
+    .settings-fold p { margin: var(--space-sm) 0; max-width: 90ch; font-size: var(--text-sm); color: var(--text-secondary); }
+    #privacy-level-says > span { display: block; }
+    #privacy-level-says b { font-weight: 400; color: var(--text); }
     .setting-label > span.privacy-status { color: var(--text); }
     .setting-label > span.privacy-status:empty { display: none; }
     .setting-row:has(> .setting-label > .privacy-status:empty) { display: none; }
 
     /* A choice from a list (the app's ComboBox): the control colour, a 1 px muted outline, egui's
        control corner, egui's own body size. */
-    /* Fixed bottom action bar */
-    #settings-action-bar {
-      position: fixed;
-      bottom: var(--hos-bottom-h, 0px);
-      left: var(--hos-side-l, 0px);
-      right: var(--hos-side-r, 0px);
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      padding: var(--space-md) var(--space-xl);
-      background: var(--bg-secondary);
-      border-top: var(--line);
-      z-index: var(--z-page-float);
-      box-shadow: 0 -4px 16px rgba(0,0,0,0.3);
-    }
-    /* On a touch screen the footer's tab is a finger's size: the bar stands above it wherever the tab reaches
-       up over the page (--hos-tab-over, shell.js), so neither button lies under the tab (2026-11-27,
-       docs/design/phone-tester-path.md). The list's rows are a finger tall there too (2026-12-20: the
-       app's 28 px row, kept on a mouse, left the AI row, a button, 28 tall). */
-    @media (pointer: coarse) {
-      #settings-action-bar { bottom: calc(var(--hos-bottom-h, 0px) + var(--hos-tab-over, var(--touch-target))); }
-    }
     /* Danger zone: the row's words in the danger colour (its buttons are the shared danger button). */
     .danger-row .setting-label > strong { color: var(--danger); }
 
@@ -507,48 +527,42 @@
 <script src="/shared/shell.js" data-active="settings"></script>
 <!-- No video flashes more than about once in a second (2026-12-23): here, the camera's own picture. -->
 <script src="/shared/flash-limit.js?v=2026122601"></script>
-<script src="/shared/eli5.js"></script>
-<div class="eli5-block">
-  <div class="eli5-simple" data-i18n="settings.web.page.eli5_simple">Change how the app sounds and works, plus your security vault. How it looks is on the Theme page.</div>
-  <div class="eli5-expert" data-i18n="settings.web.page.eli5_expert">Everything you can set in one place: text size, language, notifications, privacy, chat behavior, keybinds, accessibility, audio/video, storage management. Includes Server Info panel (live stats from /api/stats). Vault section provides AES-256-GCM encrypted credential storage with PBKDF2 key derivation (600k iterations), cloud sync via /api/vault/sync, and auto-lock timer.</div>
-</div>
-<p class="page-hint" data-i18n="settings.web.page.intro">Your settings. Change how things work: the size of everything, sounds, notifications, privacy and more. How everything looks has a page of its own, Theme.</p>
 <div id="settings-app" class="s-page">
-
-  <!-- Sidebar nav -->
-  <nav id="settings-sidebar" class="s-list">
-    <h2 data-i18n="nav.settings">Settings</h2>
-    <!-- "Find a setting" (2026-12-24, settings-find.js): what it finds takes the sections' place while something is typed. -->
+  <header id="settings-head">
+    <button type="button" class="hos-button secondary" id="settings-back" hidden data-i18n="settings.front.back" data-i18n-tip="settings.front.back_hint" data-tip-desc="Goes back to the pictures Settings opens on.">All settings</button>
+    <h1 id="settings-title" tabindex="-1" data-i18n="nav.settings">Settings</h1>
+    <button type="button" class="s-more" id="settings-about" hidden aria-expanded="false" data-i18n-aria-label="settings.more.about_part" aria-label="What this part is for" data-i18n-tip="settings.more.about_part_hint" data-tip-desc="Says in one line what you can set here."><i>?</i></button>
+    <!-- "Find a setting" (2026-12-24, settings-find.js): what it finds takes the page's place while something is typed. -->
     <input type="search" class="hos-text" id="settings-find" autocomplete="off" placeholder="Find a setting" aria-label="Find a setting" data-i18n-placeholder="settings.find.box" data-i18n-aria-label="settings.find.box" data-i18n-tip="settings.find.box_hint" data-tip-desc="Type a word for what you want to change, like size, sound or mouse, then press the setting to go to it.">
-    <div id="settings-found" aria-live="polite" hidden></div>
-    <div id="settings-sections">
-    <div class="s-nav active" data-sec="basics" data-on-click="showSection('basics')" data-i18n="settings.basics">Basics</div>
-    <div class="s-nav" data-sec="notifications" data-on-click="showSection('notifications')" data-i18n="settings.notifications">Notifications</div>
-    <div class="s-nav" data-sec="privacy" data-on-click="showSection('privacy')" data-i18n="settings.privacy">Privacy</div>
-    <div class="s-nav" data-sec="chat" data-on-click="showSection('chat')" data-i18n="nav.chat">Chat</div>
-    <div class="s-nav" data-sec="app" data-on-click="showSection('app')" data-i18n="settings.web.app.title">App</div>
-    <div class="s-nav" data-sec="account" data-on-click="showSection('account')" data-i18n="settings.sections.account">Account</div>
-    <div class="s-nav" data-sec="advanced" data-on-click="showSection('advanced')" data-i18n="settings.web.advanced.title">Advanced</div>
-    <h2 style="margin-top:var(--space-md)" data-i18n="nav.more">More</h2>
-    <div class="s-nav" data-sec="keybinds" data-on-click="showSection('keybinds')" data-i18n="settings.web.shortcuts.nav">Shortcuts</div>
-    <div class="s-nav" data-sec="accessibility" data-on-click="showSection('accessibility')" data-i18n="settings.web.access.title">Accessibility</div>
-    <div class="s-nav" data-sec="audiovideo" data-on-click="showSection('audiovideo')" data-i18n="settings.web.av.title">Audio &amp; Video</div>
-    <div class="s-nav" data-sec="security" data-on-click="showSection('security')" data-i18n="settings.account.security">Security</div>
-    <div class="s-nav" data-sec="storage" data-on-click="showSection('storage')" data-i18n="settings.data.storage">Storage</div>
-    <div class="s-nav" data-sec="ai" role="button" tabindex="0" data-on-click="showSection('ai')" data-on-keydown="hosOn.onKeyPrevent(event, ['Enter', ' '], showSection, 'ai')" data-i18n-tip="ai.web.nav_hint" data-tip-desc="Whether HumanityOS uses AI, and why the website offers none."><span data-i18n="ai.title">AI</span></div>
-    <div class="s-nav" data-sec="wallet" data-on-click="showSection('wallet')" data-i18n="nav.wallet">Wallet</div>
-    <div class="s-nav" data-sec="vault" data-on-click="showSection('vault')" data-i18n="settings.web.vault.title">Vault</div>
-    <div class="s-nav" data-sec="server-info" data-on-click="showSection('server-info')" data-i18n="settings.web.server.title">Server Info</div>
-    </div>
-  </nav>
+  </header>
+  <div id="settings-found" aria-live="polite" hidden></div>
 
-  <!-- Settings panels -->
+  <div id="settings-body">
+    <!-- The pictures the page opens on (settings-front.js), and the sections of the part that is open. -->
+    <div id="settings-front" class="hos-picture-cards"></div>
+    <nav id="settings-sections" data-i18n-aria-label="settings.sections_title" aria-label="Settings" hidden>
+      <button type="button" class="s-nav" data-sec="basics" data-on-click="showSection('basics')" data-i18n="settings.basics" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Basics</button>
+      <button type="button" class="s-nav" data-sec="notifications" data-on-click="showSection('notifications')" data-i18n="settings.notifications" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Notifications</button>
+      <button type="button" class="s-nav" data-sec="privacy" data-on-click="showSection('privacy')" data-i18n="settings.privacy" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Privacy</button>
+      <button type="button" class="s-nav" data-sec="chat" data-on-click="showSection('chat')" data-i18n="nav.chat" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Chat</button>
+      <button type="button" class="s-nav" data-sec="app" data-on-click="showSection('app')" data-i18n="settings.web.app.title" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">App</button>
+      <button type="button" class="s-nav" data-sec="account" data-on-click="showSection('account')" data-i18n="settings.sections.account" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Account</button>
+      <button type="button" class="s-nav" data-sec="advanced" data-on-click="showSection('advanced')" data-i18n="settings.web.advanced.title" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Advanced</button>
+      <button type="button" class="s-nav" data-sec="keybinds" data-on-click="showSection('keybinds')" data-i18n="settings.web.shortcuts.nav" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Shortcuts</button>
+      <button type="button" class="s-nav" data-sec="accessibility" data-on-click="showSection('accessibility')" data-i18n="settings.web.access.title" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Accessibility</button>
+      <button type="button" class="s-nav" data-sec="audiovideo" data-on-click="showSection('audiovideo')" data-i18n="settings.web.av.title" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Audio &amp; Video</button>
+      <button type="button" class="s-nav" data-sec="security" data-on-click="showSection('security')" data-i18n="settings.account.security" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Security</button>
+      <button type="button" class="s-nav" data-sec="storage" data-on-click="showSection('storage')" data-i18n="settings.data.storage" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Storage</button>
+      <button type="button" class="s-nav" data-sec="ai" data-on-click="showSection('ai')" data-i18n="ai.title" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">AI</button>
+      <button type="button" class="s-nav" data-sec="vault" data-on-click="showSection('vault')" data-i18n="settings.web.vault.title" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Vault</button>
+      <button type="button" class="s-nav" data-sec="server-info" data-on-click="showSection('server-info')" data-i18n="settings.web.server.title" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Server Info</button>
+    </nav>
   <div id="settings-main" class="s-main">
 
-    <!-- The everyday choices (2026-12-23), as the app's Settings > Basics. How it all looks is the Theme page's
+    <!-- The everyday choices (2026-12-23), as the app's Settings > Look and language. How it all looks is the Theme page's
          (pages/theme.html, docs/design/theme-page.md): this section leads to it and keeps the size of everything, and
          Accessibility keeps Reduce Motion, for the people who look for them here first. -->
-    <section class="settings-section active" id="sec-basics">
+    <section class="settings-section" id="sec-basics">
       <h1 data-i18n="settings.basics">Basics</h1>
       <p class="section-desc" data-i18n="settings.web.basics.desc">The size of everything, the language, and how much help each page shows.</p>
       <p class="settings-to-theme"><a class="hos-button secondary" href="/theme" data-i18n="settings.open_theme" data-i18n-tip="nav.theme_hint" data-tip-desc="How the whole app looks: its colors, icons, sizes, the four corners and what moves.">Open the Theme page</a>
@@ -561,11 +575,7 @@
             <strong id="lbl-font-size" data-i18n="settings.font_size">Size of everything</strong>
             <span data-i18n="theme_page.web.font_size_hint">How large everything on the website is: words, buttons and the space between them. 100% is the size it comes in.</span>
           </div>
-          <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" class="hos-slider" id="pref-sizePercent" aria-labelledby="lbl-font-size" min="100" max="200" step="10" value="100"
-              data-on-input="saveTextSize()">
-            <span id="font-size-val" class="setting-value">100%</span>
-          </div>
+          <div class="hos-marked-slider" data-say="lively.percent"><input type="range" class="hos-slider" id="pref-sizePercent" aria-labelledby="lbl-font-size" min="100" max="200" step="5" value="100" data-on-input="sampleSize(this)" data-on-change="saveSize()"><datalist><option value="100"></option><option value="125"></option><option value="150"></option><option value="175"></option><option value="200"></option></datalist><p id="size-sample" hidden data-i18n="settings.font_size_sample">This is how big the words will be.</p></div>
         </div>
         <div class="setting-row">
           <div class="setting-label">
@@ -582,7 +592,7 @@
           <div class="setting-label">
             <span data-i18n="settings.language_by_ai">AI translated these words, and no native speaker has checked them all. If a line reads wrong, tell us on the Bugs page: the words you see, and better ones.</span>
           </div>
-          <a class="btn btn-secondary" href="/bugs" data-i18n="settings.language_correct" data-i18n-tip="settings.language_correct_hint" data-tip-desc="Opens the Bugs page, where you can send a line that reads wrong and better words for it.">Correct a translation</a>
+          <a class="hos-button secondary" href="/bugs" data-i18n="settings.language_correct" data-i18n-tip="settings.language_correct_hint" data-tip-desc="Opens the Bugs page, where you can send a line that reads wrong and better words for it.">Correct a translation</a>
         </div>
       </div>
 
@@ -590,13 +600,13 @@
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong id="lbl-hint-display" data-i18n="settings.hints">Hints</strong>
-            <span data-i18n="settings.hints_desc">How help is shown. Full: each setting's description under it, and a hint when you rest the pointer on a button or box. Hover: the descriptions hide behind a small (?) you point at, and the hints still show. Off: no descriptions and no hints, only the name of a button that is just a picture, for when you know your way around.</span>
+            <strong id="lbl-hint-display" data-i18n="settings.hints">Explanations</strong>
+            <span data-i18n="settings.hints_desc">How a setting explains itself. When I ask: one line a setting, and a small ? at its end that opens the words. Always: the words stand under every setting. Never: no words, and no hints over buttons.</span>
           </div>
           <select class="hos-select" id="pref-hint_display" aria-labelledby="lbl-hint-display" data-on-change="savePref(); hosOn.maybe('hosApplyA11yToggles')">
-            <option value="full" data-i18n="settings.hints_full">Full</option>
-            <option value="hover" data-i18n="settings.hints_hover">Hover</option>
-            <option value="off" data-i18n="settings.hints_off">Off</option>
+            <option value="asked" data-i18n="settings.hints_asked">When I ask</option>
+            <option value="always" data-i18n="settings.hints_always">Always</option>
+            <option value="off" data-i18n="settings.hints_off">Never</option>
           </select>
         </div>
         <div class="setting-row">
@@ -757,52 +767,6 @@
       </div>
     </section>
 
-    <!-- Wallet -->
-    <section class="settings-section" id="sec-wallet">
-      <h1 data-i18n="nav.wallet">Wallet</h1>
-      <p class="section-desc" data-i18n="settings.web.wallet.desc">Optional Solana wallet, derived from the same BIP39 recovery phrase as your post-quantum identity but via a separate KDF path. Decoupled from identity, using HumanityOS doesn't require any blockchain.</p>
-
-      <h2 class="settings-group-title" data-i18n="wallet.address">Address</h2>
-        <div class="settings-group hos-card">
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="wallet.solana_address">Solana Address</strong>
-            <span data-i18n="wallet.settings_address_desc">The wallet's own Ed25519 key, made from your recovery phrase in a one-way step and kept apart from your identity key</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:var(--space-md);">
-            <span id="wallet-sol-address" style="font-family:monospace;font-size:0.82rem;color:var(--text);">-</span>
-            <button id="wallet-copy-btn" style="background:none;border:var(--line);border-radius:var(--radius);padding:2px 8px;font-size:0.72rem;color:var(--text-muted);cursor:pointer;" data-i18n="common.copy">Copy</button>
-          </div>
-        </div>
-      </div>
-
-      <h2 class="settings-group-title" data-i18n="settings.wallet.network">Network</h2>
-        <div class="settings-group hos-card">
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.wallet.network">Network</strong>
-            <span data-i18n="settings.web.wallet.network_hint">Which Solana cluster to connect to</span>
-          </div>
-          <select class="hos-select" id="wallet-network" data-on-change="walletNetworkChanged()" style="min-width:130px;">
-            <option value="mainnet" data-i18n="wallet.network_mainnet">Mainnet</option>
-            <option value="devnet" data-i18n="wallet.network_devnet">Devnet</option>
-            <option value="testnet" data-i18n="wallet.network_testnet">Testnet</option>
-          </select>
-        </div>
-      </div>
-
-      <h2 class="settings-group-title" data-i18n="settings.web.wallet.display">Display</h2>
-        <div class="settings-group hos-card">
-        <div class="setting-row">
-          <div class="setting-label">
-            <label for="wallet-show-nav-balance" data-i18n="settings.web.wallet.nav_balance">Show balance in nav</label>
-            <span data-i18n="settings.web.wallet.nav_balance_hint">Display your SOL balance in the navigation bar</span>
-          </div>
-          <input type="checkbox" class="hos-check" id="wallet-show-nav-balance" data-on-change="walletSaveNavBalance()">
-        </div>
-      </div>
-    </section>
-
     <!-- Privacy -->
     <section class="settings-section" id="sec-privacy">
       <h1 data-i18n="privacy.title">Privacy</h1>
@@ -813,27 +777,21 @@
            they were protected and was not. They are gone; these words say what the real switches
            do (the same keys as the desktop app's Settings > Privacy, src/gui/pages/privacy.rs) and
            what none of them hides. -->
-      <p class="section-desc" data-i18n="privacy.intro">Direct messages are <span data-term="e2ee">end-to-end encrypted</span> whatever you choose here, and the server keeps no record of who you message. A direct message you send carries your signature, so the person you sent it to can prove to others that you wrote it. The choices below decide what other people can see about you.</p>
 
       <!-- BUG-237 (2026-11-03): the levels and both switches, as the desktop app's Settings >
            Privacy has them (src/gui/pages/privacy.rs draw_privacy_content), drawn and wired by
            /pages/settings-privacy.js. Until then the website showed the level only once, at the
-           first chat, and had no presence switch: a person could not become harder to see. -->
-      <h2 class="settings-group-title" id="privacy-levels-title" data-i18n="privacy.modal_title">How visible do you want to be?</h2>
+           first chat, and had no presence switch: a person could not become harder to see. A level
+           sets both switches at once (2027-01-01: three cards and a button until then). -->
+      <h2 class="settings-group-title" data-i18n="privacy.switches_heading">Who sees you</h2>
         <div class="settings-group hos-card" id="privacy-levels">
-        <div class="privacy-tier-list" id="privacy-tier-cards" role="radiogroup" aria-labelledby="privacy-levels-title"></div>
-        <div class="setting-row">
-          <button type="button" class="hos-button primary" id="privacy-apply" data-i18n="privacy.apply_tier" data-i18n-tip="privacy.apply_tier_hint" data-tip-desc="Uses the privacy level you picked above. It sets both switches below at once.">Use this privacy level</button>
-          <span class="privacy-current" id="privacy-current"></span>
-        </div>
-      </div>
-
-      <h2 class="settings-group-title" data-i18n="privacy.switches_title">The two privacy switches</h2>
-        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <span data-i18n="privacy.switches_intro">A privacy level only sets these two switches, and you can change either one on its own.</span>
+            <strong id="privacy-levels-title" data-i18n="privacy.level">Privacy level</strong>
+            <span id="privacy-level-says"></span>
+            <span data-i18n="privacy.intro">Direct messages are <span data-term="e2ee">end-to-end encrypted</span> whatever you choose here, and the server keeps no record of who you message. A direct message you send carries your signature, so the person you sent it to can prove to others that you wrote it. The choices below decide what other people can see about you.</span>
           </div>
+          <div class="view-toggle" id="privacy-tier-cards" role="group" aria-labelledby="privacy-levels-title"></div>
         </div>
         <div class="setting-row">
           <div class="setting-label">
@@ -846,6 +804,7 @@
           <div class="setting-label">
             <label for="privacy-directory" data-i18n="privacy.directory_label">List me in the public member directory</label>
             <span id="privacy-directory-does" data-i18n="privacy.directory_does">On: you are in this server's member directory and its search, and a signed copy of your profile (without what you keep for friends) is kept by this server and passed to the servers it is linked with, where anyone can look it up by your <span data-term="public key">public key</span>. Off: you are left out of the directory and its search, every linked server drops its copy, and looking up your key finds nothing. It is off until you turn it on. Off does not hide your name or your profile from the people on a server you use.</span>
+            <span data-i18n="privacy.web_where">The directory switch is also on your Profile page. What you choose here is kept in this browser, and the chat tells each server you use the next time it connects to it.</span>
           </div>
           <input type="checkbox" class="hos-check" id="privacy-directory" data-i18n-aria-label="privacy.directory_label" aria-label="List me in the public member directory" aria-describedby="privacy-directory-does">
         </div>
@@ -854,34 +813,21 @@
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <span data-i18n="privacy.web_where">The directory switch is also on your Profile page. What you choose here is kept in this browser, and the chat tells each server you use the next time it connects to it.</span>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
             <span data-i18n="privacy.web_reach">Who can message you, call you or hold something out to you in the game is chosen with the Safety button under your name in the chat.</span>
           </div>
         </div>
       </div>
 
-      <h2 class="settings-group-title" data-i18n="privacy.seen_title">What everyone on a server you use can always see</h2>
-        <div class="settings-group hos-card">
-        <div class="setting-row">
-          <div class="setting-label"><span data-i18n="privacy.seen_people">Your name, your <span data-term="public key">public key</span> and your role, in that server's people list, whether you are in its directory or not.</span></div>
+      <details class="hos-fold hos-card settings-fold" id="privacy-seen">
+        <summary data-i18n-tip="privacy.seen_says" data-tip-desc="Your name, your posts in open channels, and what no switch hides."><strong data-i18n="privacy.seen_title">What everyone on a server you use can always see</strong> <span data-i18n="privacy.seen_says">Your name, your posts in open channels, and what no switch hides.</span></summary>
+        <div>
+          <p><span data-i18n="privacy.seen_people">Your name, your <span data-term="public key">public key</span> and your role, in that server's people list, whether you are in its directory or not.</span></p>
+          <p><span data-i18n="privacy.seen_profile">Your profile there: your name, bio, picture, banner and links. Your pronouns, location and website too, unless you keep them for friends with the lock beside each on the website's Profile page.</span></p>
+          <p><span data-i18n="privacy.kept_for_friends">Kept for friends: only someone holding a <span data-term="friendship pass">friendship pass</span> from you sees it, on the server where you gave the pass. Your app gives one to each person you follow who follows you back, and with each contact request you send. Unfollow and Block take it back.</span></p>
+          <p><span data-i18n="privacy.seen_posts">What you post in a <span data-term="channel">channel</span>, with your name and the time. A channel open to Anyone can be read by anyone on the internet, even without signing up; other channels only by the members they let in. A <span data-term="federation">federated</span> channel's posts also go to the servers this one is linked with.</span></p>
+          <p><strong data-i18n="privacy.seen_no_switch">No switch here hides these from the people on a server you use.</strong></p>
         </div>
-        <div class="setting-row">
-          <div class="setting-label"><span data-i18n="privacy.seen_profile">Your profile there: your name, bio, picture, banner and links. Your pronouns, location and website too, unless you keep them for friends with the lock beside each on the website's Profile page.</span></div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label"><span data-i18n="privacy.kept_for_friends">Kept for friends: only someone holding a <span data-term="friendship pass">friendship pass</span> from you sees it, on the server where you gave the pass. Your app gives one to each person you follow who follows you back, and with each contact request you send. Unfollow and Block take it back.</span></div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label"><span data-i18n="privacy.seen_posts">What you post in a <span data-term="channel">channel</span>, with your name and the time. A channel open to Anyone can be read by anyone on the internet, even without signing up; other channels only by the members they let in. A <span data-term="federation">federated</span> channel's posts also go to the servers this one is linked with.</span></div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label"><strong data-i18n="privacy.seen_no_switch">No switch here hides these from the people on a server you use.</strong></div>
-        </div>
-      </div>
+      </details>
 
       <h2 class="settings-group-title" data-i18n="settings.sections.data">Data</h2>
         <div class="settings-group hos-card">
@@ -890,6 +836,7 @@
             <strong data-i18n="settings.web.data.analytics">Usage analytics</strong>
             <span data-i18n="settings.web.data.analytics_hint">None. HumanityOS collects no usage data, so there is nothing here to turn on or off. If that ever changes it will be opt-in and announced first.</span>
           </div>
+          <span class="setting-value" data-i18n="settings.web.data.analytics_none">None is collected</span>
         </div>
       </div>
     </section>
@@ -964,7 +911,7 @@
         </div>
       </div>
 
-      <h2 class="settings-group-title" data-i18n="settings.audio.voice">Voice</h2>
+      <h2 class="settings-group-title" data-i18n="settings.audio.voice">Your microphone and calls</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
@@ -1077,8 +1024,10 @@
         <div class="setting-row">
           <div class="setting-label">
             <strong data-i18n="owner.my_fp_label">Fingerprint</strong>
+            <span data-i18n="owner.my_fp_explain">When someone hands you a server's owner role or names you its successor, they ask you to read them some groups of this, counting from the left.</span>
+            <span data-i18n="chat_owner.my_fp_server_page">This page came from this server, so the fingerprint shown here is only as trustworthy as the server that sent the page. The desktop app works yours out on your own device, apart from any server.</span>
           </div>
-          <div id="own-fingerprint" style="max-width:420px;"></div>
+          <div id="own-fingerprint" style="max-width:60ch;"></div>
         </div>
       </div>
 
@@ -1089,7 +1038,7 @@
             <strong data-i18n="settings.web.account.profile">Edit Full Profile</strong>
             <span data-i18n="settings.web.account.profile_hint">Avatar, bio, pronouns, social links, streaming</span>
           </div>
-          <a href="/profile" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;text-decoration:none;font-size:0.84rem;font-weight:600;"><span data-i18n="server_settings.page.open_profile">My profile</span> →</a>
+          <a class="hos-button secondary" href="/profile"><span data-i18n="server_settings.page.open_profile">My profile</span></a>
         </div>
       </div>
 
@@ -1149,7 +1098,7 @@
             <strong data-i18n="settings.web.advanced.ops">Operations Panel</strong>
             <span data-i18n="settings.web.advanced.ops_hint">System health, deploy logs, and moderation tools</span>
           </div>
-          <a href="/debug" style="background:var(--set-btn-bg);border:1px solid var(--set-ops-border);color:var(--set-ops-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;text-decoration:none;font-size:0.84rem;font-weight:600;"><span data-i18n="settings.web.advanced.ops_open">Open Ops</span> →</a>
+          <a class="hos-button secondary" href="/debug"><span data-i18n="settings.web.advanced.ops_open">Open Ops</span></a>
         </div>
       </div>
 
@@ -1179,7 +1128,7 @@
             <strong data-i18n="settings.web.advanced.cache_clear">Clear App Cache &amp; Reload</strong>
             <span><span data-i18n="settings.web.advanced.cache_clear_hint">Forces every page to re-download fresh, use when an update isn't showing up. Keyboard shortcut:</span> <kbd style="background:var(--bg-input);border:var(--line-edge) var(--line-style) var(--text-muted);border-radius:3px;padding:1px 5px;font-size:0.78rem;">Ctrl+Shift+Delete</kbd></span>
           </div>
-          <button data-on-click="clearAppCache()" style="background:var(--set-btn-bg);border:1px solid var(--set-ops-border);color:var(--set-ops-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;cursor:pointer;font-size:0.84rem;font-weight:600;" data-i18n="settings.web.advanced.cache_button">Clear Cache</button>
+          <button type="button" class="hos-button secondary" data-on-click="clearAppCache()" data-i18n="settings.web.advanced.cache_button">Clear Cache</button>
         </div>
       </div>
 
@@ -1264,61 +1213,58 @@
     <section class="settings-section" id="sec-audiovideo">
       <h1 data-i18n="settings.web.av.title">Audio &amp; Video</h1>
       <p class="section-desc" data-i18n="settings.web.av.desc">Choose your camera, microphone, and speakers. Test them here before joining a voice channel.</p>
-      <p class="section-desc" id="av-names-hint" style="display:none" data-i18n="settings.web.av.names_hint">Your browser shows device names only after you allow this page to use them. Press Test Mic or Preview below and the browser asks first; nothing is asked when you open this page.</p>
-
-      <h2 class="settings-group-title" data-i18n="settings.web.av.mic">Microphone</h2>
-        <div class="settings-group hos-card">
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.web.av.mic_device">Input Device</strong>
-            <span data-i18n="settings.web.av.mic_device_hint">Which microphone to use</span>
-          </div>
-          <select class="hos-select" id="pref-mic-device" data-on-change="savePref()">
-            <option value="" data-i18n="settings.web.av.system_default">System Default</option>
-          </select>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.web.av.mic_level">Input Level</strong>
-            <span data-i18n="settings.web.av.mic_level_hint">Visual meter showing mic volume right now</span>
-          </div>
-          <div style="flex:1;max-width:200px;height:8px;background:var(--bg-input);border-radius:4px;overflow:hidden;">
-            <div id="mic-level-bar" style="width:0%;height:100%;background:var(--success);transition:width 0.1s;border-radius:4px;"></div>
-          </div>
-          <button data-on-click="testMic()" style="background:var(--set-btn-bg);border:var(--line-edge) var(--line-style) var(--text-muted);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:5px;cursor:pointer;font-size:0.8rem;" id="mic-test-btn" data-i18n="settings.web.av.mic_test">Test Mic</button>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.web.av.mic_gain">Input Gain</strong>
-            <span data-i18n="settings.web.av.mic_gain_hint">Boost or reduce your mic volume</span>
-          </div>
-          <input type="range" class="hos-slider" id="pref-mic-gain" min="0" max="200" value="100" data-on-input="savePref()">
-          <span id="mic-gain-label" style="font-size:0.8rem;color:var(--text-muted);min-width:36px;text-align:right;">100%</span>
-        </div>
-      </div>
+      <p class="section-desc" id="av-names-hint" style="display:none" data-i18n="settings.web.av.names_hint">Your browser gives the names of your devices only after you let this page use them. Press Start or Preview and it asks you first. Opening this page asks for nothing.</p>
 
       <h2 class="settings-group-title" data-i18n="settings.web.av.speaker">Speaker</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong data-i18n="settings.web.av.speaker_device">Output Device</strong>
+            <strong id="lbl-loud" data-i18n="settings.audio.master">Everything</strong>
+            <span data-i18n="settings.web.av.speaker_volume_hint">Master volume for all incoming audio</span>
+          </div>
+          <div class="hos-dial" data-say="lively.percent"><input type="range" id="pref-speaker-vol" aria-labelledby="lbl-loud" min="0" max="100" step="1" value="100" data-on-input="savePref()"><output></output></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-label">
+            <strong id="lbl-speaker" data-i18n="settings.audio.output">Speakers or headphones</strong>
             <span data-i18n="settings.web.av.speaker_device_hint">Which speaker or headphones to use</span>
           </div>
-          <select class="hos-select" id="pref-speaker-device" data-on-change="savePref()">
+          <select class="hos-select" id="pref-speaker-device" aria-labelledby="lbl-speaker" data-on-change="savePref()">
+            <option value="" data-i18n="settings.web.av.system_default">System Default</option>
+          </select>
+        </div>
+      </div>
+
+      <h2 class="settings-group-title" data-i18n="settings.audio.voice">Your microphone and calls</h2>
+        <div class="settings-group hos-card">
+        <div class="setting-row">
+          <div class="setting-label">
+            <strong id="lbl-mic" data-i18n="settings.audio.input">Microphone</strong>
+            <span data-i18n="settings.web.av.mic_device_hint">Which microphone to use</span>
+          </div>
+          <select data-kept="humanity-preferred-mic" class="hos-select" id="pref-mic-device" aria-labelledby="lbl-mic" data-on-change="saveDevice(this)">
             <option value="" data-i18n="settings.web.av.system_default">System Default</option>
           </select>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong data-i18n="settings.web.av.speaker_volume">Output Volume</strong>
-            <span data-i18n="settings.web.av.speaker_volume_hint">Master volume for all incoming audio</span>
+            <strong id="lbl-mic-test" data-i18n="settings.audio.test">Try your microphone</strong>
+            <span data-i18n="settings.web.av.mic_level_hint">Press Start and say something: the bars move with your voice.</span>
           </div>
-          <input type="range" class="hos-slider" id="pref-speaker-vol" min="0" max="100" value="100" data-on-input="savePref()">
-          <span id="speaker-vol-label" style="font-size:0.8rem;color:var(--text-muted);min-width:36px;text-align:right;">100%</span>
+          <button type="button" class="hos-button secondary" data-on-click="testMic()" id="mic-test-btn" aria-describedby="lbl-mic-test" data-i18n="settings.audio.test_start">Start</button>
+          <canvas class="hos-sound-meter" id="mic-level" role="img" data-i18n-aria-label="settings.audio.test_level_hint" aria-label="Moves with your voice while you try your microphone."></canvas>
+        </div>
+        <div class="setting-row">
+          <div class="setting-label">
+            <strong id="lbl-mic-gain" data-i18n="settings.audio.gain">How loud others hear you</strong>
+            <span data-i18n="settings.audio.gain_desc">100 % is your microphone as it is. Turn it up if people say you are quiet, and down if your voice crackles.</span>
+          </div>
+          <input type="range" class="hos-slider" id="pref-mic-gain" aria-labelledby="lbl-mic-gain" min="0" max="200" value="100" data-on-input="savePref()">
+          <span id="mic-gain-label" class="setting-value">100%</span>
         </div>
       </div>
 
-      <!-- What volume a video starts at (2026-11-06): the desktop app's Settings > Audio > Videos.
+      <!-- What volume a video starts at (2026-11-06): the desktop app's Settings > Sound > Videos.
            Kept in this browser; /shared/video-volume.js gives each video on the chat and Media
            pages its start volume. -->
       <h2 class="settings-group-title" data-i18n="settings.videos">Videos</h2>
@@ -1345,7 +1291,7 @@
         <p class="section-desc" data-i18n="settings.video_flashes_web_note">A video that flashes quickly plays on here, only darker, until it is calm again. Up to three flashes can come through in the first second each time it starts to flash quickly. A moving picture that flashes stands still. You cannot turn this off, because fast flashing can cause seizures. It does not make every video safe: stripes and patterns can cause seizures too, and this does not stop them. A video from another site that this page may not read is not checked at all.</p>
       </div>
 
-      <!-- Sound levels (2026-11-06): the desktop app's Settings > Audio > Sound levels, for the only
+      <!-- Sound levels (2026-11-06): the desktop app's Settings > Sound > Sound levels, for the only
            sounds this website plays, the notification sounds of data/notifications/notifications.json.
            Kept in this browser; /shared/sound-levels.js draws the rows and plays each sound at its
            level (the chat's chat-notify.js too). -->
@@ -1354,10 +1300,7 @@
         <p class="section-desc" data-i18n="sound_levels.web_note">This website plays only notification sounds, so only they are listed here. 0 dB is a sound as the website plays it; turn each one up or down from there. Every other sound is set in the desktop app, under Settings, Audio, Sound levels.</p>
         <div id="sound-levels-list"></div>
         <div class="setting-row">
-          <div class="setting-label">
-            <span data-i18n="sound_levels.reset_all_hint">Puts every sound back to 0 dB, the level the app plays it at on its own.</span>
-          </div>
-          <button type="button" class="btn btn-secondary" id="sound-levels-reset-all" data-i18n="sound_levels.reset_all" data-i18n-tip="sound_levels.reset_all_hint" data-tip-desc="Puts every sound back to 0 dB, the level the app plays it at on its own.">Reset all</button>
+          <button type="button" class="hos-button secondary" id="sound-levels-reset-all" data-i18n="sound_levels.reset_all" data-i18n-tip="sound_levels.reset_all_hint" data-tip-desc="Puts every sound back to 0 dB, the level the app plays it at on its own.">Reset all</button>
         </div>
       </div>
 
@@ -1368,10 +1311,7 @@
         <div class="settings-group hos-card">
         <p class="section-desc" data-i18n="settings.music.web_note">The website plays no music yet. In the desktop app the Music page is the one place that chooses what plays, and Settings &gt; Music sets how it sounds and how loud.</p>
         <div class="setting-row">
-          <div class="setting-label">
-            <span data-i18n="settings.music.choose_hint">Opens the Music page, the one place that chooses what plays: let the game choose, or your own genre, mood and seed. This section sets only how the music sounds.</span>
-          </div>
-          <a class="btn btn-secondary" href="/music" id="music-choose" data-i18n="settings.music.choose" data-i18n-tip="settings.music.choose_hint" data-tip-desc="Opens the Music page, the one place that chooses what plays: let the game choose, or your own genre, mood and seed. This section sets only how the music sounds.">Choose the music</a>
+          <a class="hos-button secondary" href="/music" id="music-choose" data-i18n="settings.music.choose" data-i18n-tip="settings.music.choose_hint" data-tip-desc="Opens the Music page, the one place that chooses what plays: let the game choose, or your own genre, mood and seed. This section sets only how the music sounds.">Choose the music</a>
         </div>
       </div>
 
@@ -1379,10 +1319,10 @@
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong data-i18n="settings.web.av.camera_device">Camera Device</strong>
+            <strong id="lbl-camera" data-i18n="settings.web.av.camera_device">Camera Device</strong>
             <span data-i18n="settings.web.av.camera_device_hint">Which webcam to use</span>
           </div>
-          <select class="hos-select" id="pref-camera-device" data-on-change="savePref()">
+          <select class="hos-select" id="pref-camera-device" data-kept="humanity-preferred-camera" aria-labelledby="lbl-camera" data-on-change="saveDevice(this)">
             <option value="" data-i18n="settings.web.av.system_default">System Default</option>
           </select>
         </div>
@@ -1403,7 +1343,7 @@
             <strong data-i18n="settings.web.av.camera_preview">Camera Preview</strong>
             <span data-i18n="settings.web.av.camera_preview_hint">Check how you look before going live</span>
           </div>
-          <button data-on-click="toggleCameraPreview()" id="cam-preview-btn" style="background:var(--set-btn-bg);border:var(--line-edge) var(--line-style) var(--text-muted);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:5px;cursor:pointer;font-size:0.8rem;" data-i18n="notes.preview">Preview</button>
+          <button type="button" class="hos-button secondary" data-on-click="toggleCameraPreview()" id="cam-preview-btn" data-i18n="notes.preview">Preview</button>
         </div>
       </div>
       <video id="settings-cam-preview" autoplay muted playsinline style="display:none;width:100%;max-width:320px;border-radius:8px;margin-top:var(--space-md);border:var(--line);"></video>
@@ -1441,12 +1381,12 @@
         </div>
       </div>
 
-      <h2 class="settings-group-title" data-i18n="settings.web.security.protection">Key Protection</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.security.protection">Account lock</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong data-i18n="settings.web.security.passphrase_lock">Passphrase</strong>
-            <span data-i18n="settings.web.security.passphrase_lock_hint">Locks the key in this browser with a passphrase. To set, change or remove it, open Chat, then your account menu, then Protect Key.</span>
+            <span data-i18n="settings.web.security.passphrase_lock_hint">Locks your account in this browser with a passphrase. To set, change or remove it, open Chat, then your account menu, then Lock my account.</span>
           </div>
           <span id="key-protection-status" style="font-size:0.8rem;color:var(--text-muted);"><span data-i18n="settings.web.security.checking">Checking…</span></span>
         </div>
@@ -1472,7 +1412,7 @@
             <strong data-i18n="settings.web.security.devices_manage">Manage Linked Devices</strong>
             <span data-i18n="settings.web.security.devices_manage_hint">See all devices using your identity, label them, or revoke access</span>
           </div>
-          <a href="/chat" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;text-decoration:none;font-size:0.84rem;font-weight:600;"><span data-i18n="settings.web.security.devices_open">My Devices</span> →</a>
+          <a class="hos-button secondary" href="/chat"><span data-i18n="settings.web.security.devices_open">My Devices</span></a>
         </div>
       </div>
 
@@ -1483,28 +1423,28 @@
             <strong data-i18n="settings.web.security.backup">Download Encrypted Backup</strong>
             <span data-i18n="settings.web.security.backup_hint">Export your private key as a passphrase-protected file you can restore on any device</span>
           </div>
-          <button data-on-click="settingsOpenBackup()" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;font-size:0.84rem;font-weight:600;cursor:pointer;">🔐 <span data-i18n="settings.web.security.backup_button">Backup</span></button>
+          <button type="button" class="hos-button secondary" data-on-click="settingsOpenBackup()"><span data-i18n="settings.web.security.backup_button">Backup</span></button>
         </div>
         <div class="setting-row">
           <div class="setting-label">
             <strong data-i18n="settings.web.security.restore_file">Restore from Backup File</strong>
             <span data-i18n="settings.web.security.restore_file_hint">Import an encrypted backup file to restore your identity on this device</span>
           </div>
-          <button data-on-click="settingsOpenRestore()" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;font-size:0.84rem;font-weight:600;cursor:pointer;">📥 <span data-i18n="settings.data.restore">Restore</span></button>
+          <button type="button" class="hos-button secondary" data-on-click="settingsOpenRestore()"><span data-i18n="settings.data.restore">Restore</span></button>
         </div>
         <div class="setting-row">
           <div class="setting-label">
             <strong data-i18n="settings.web.security.view_phrase">View Recovery Phrase</strong>
             <span data-i18n="settings.web.security.view_phrase_hint">24-word recovery phrase, write it down, never share it, never screenshot it</span>
           </div>
-          <button data-on-click="settingsOpenSeed()" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;font-size:0.84rem;font-weight:600;cursor:pointer;">🔑 <span data-i18n="settings.web.security.view_phrase">View Recovery Phrase</span></button>
+          <button type="button" class="hos-button secondary" data-on-click="settingsOpenSeed()"><span data-i18n="settings.web.security.view_phrase">View Recovery Phrase</span></button>
         </div>
         <div class="setting-row">
           <div class="setting-label">
             <strong data-i18n="settings.account.restore_open">Restore from Recovery Phrase</strong>
             <span data-i18n="settings.web.security.restore_words_hint">Rebuild your identity from the 24-word phrase (replaces current identity)</span>
           </div>
-          <button data-on-click="settingsOpenRestoreSeed()" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;font-size:0.84rem;font-weight:600;cursor:pointer;">🔤 <span data-i18n="settings.web.security.restore_words_button">Restore from Words</span></button>
+          <button type="button" class="hos-button secondary" data-on-click="settingsOpenRestoreSeed()"><span data-i18n="settings.web.security.restore_words_button">Restore from Words</span></button>
         </div>
       </div>
       <!-- Mirrors the app's Settings > Account > "Recovery through trusted people" (2026-10-20, finished 2026-10-21). -->
@@ -1515,7 +1455,7 @@
             <strong data-i18n="settings.web.security.trusted">Trusted people</strong>
             <span data-i18n="settings.web.security.trusted_hint">Friends you choose each keep a locked piece of your recovery phrase, and enough of them together can help you back in if you lose it. Choose them, help a friend back in, or ask yours for help on a new device.</span>
           </div>
-          <a href="/recovery" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;text-decoration:none;font-size:0.84rem;font-weight:600;"><span data-i18n="settings.web.security.trusted_open">Recovery</span> →</a>
+          <a class="hos-button secondary" href="/recovery"><span data-i18n="settings.web.security.trusted_open">Recovery</span></a>
         </div>
       </div>
     </section>
@@ -1525,12 +1465,12 @@
       <h1 data-i18n="settings.data.storage">Storage</h1>
       <p class="section-desc" data-i18n="settings.web.storage.desc">See how much space your data uses on this device. Clear individual modules or manage what gets synced to the server.</p>
 
-      <h2 class="settings-group-title" data-i18n="settings.web.storage.usage">Local Storage Usage</h2>
-        <div class="settings-group hos-card">
-        <div id="storage-breakdown" style="padding:var(--space-md) var(--space-xl);">
-          <p style="font-size:0.8rem;color:var(--text-muted);" data-i18n="settings.web.storage.calculating">Calculating…</p>
+      <details class="hos-fold hos-card settings-fold" id="storage-usage">
+        <summary data-i18n-tip="settings.web.storage.desc" data-tip-desc="See how much space your data uses on this device. Clear individual modules or manage what gets synced to the server."><strong data-i18n="settings.web.storage.usage">Local Storage Usage</strong> <span id="storage-total"></span></summary>
+        <div id="storage-breakdown">
+          <p data-i18n="settings.web.storage.calculating">Calculating…</p>
         </div>
-      </div>
+      </details>
 
       <h2 class="settings-group-title" data-i18n="settings.web.storage.sync">Server Sync</h2>
         <div class="settings-group hos-card">
@@ -1551,7 +1491,8 @@
       </div>
 
       <!-- Files kept from messages (2026-10-11): drawn by /shared/kept-files.js (mountKeptFiles). -->
-      <div class="settings-group hos-card" id="kept-files-box"></div>
+      <h2 class="settings-group-title" data-i18n="kept_files.title">Files kept from messages</h2>
+        <div class="settings-group hos-card" id="kept-files-box"></div>
     </section>
 
     <!-- AI (2026-11-09, docs/design/embeddable-ai.md 5.5, rung 1): the desktop app's Settings > AI, as words
@@ -1854,6 +1795,7 @@
     </section>
 
   </div><!-- /settings-main -->
+  </div><!-- /settings-body -->
 </div><!-- /settings-app -->
 
 <!-- Vault blur overlay -->
@@ -1933,30 +1875,24 @@
   </div>
 </div>
 
-<div id="settings-action-bar">
-  <button class="hos-button primary" id="settings-save" data-on-click="showSaved()"><span id="save-icon"></span> <span data-i18n="settings.web.page.save">Save Settings</span></button>
-</div>
-
 <script src="/shared/phrase-cover.js?v=10"></script>
 <script src="/chat/bip39-english.js?v=1"></script>
 <!-- strict-json.js: the strict readers of signed JSON both apps share (BUG-517). -->
 <script src="/shared/strict-json.js?v=2026121301"></script>
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-<script src="/shared/key-store.js?v=9"></script>
-<script src="/chat/crypto.js?v=2026122506"></script>
+<script src="/shared/key-store.js?v=2027010123"></script>
+<script src="/chat/crypto.js?v=2027010160"></script>
 <!-- Dilithium identity bridge for relay REST auth (Inc5c-tail, v0.277.2). -->
 <!-- `pq.js` installs window.pqDeriveIdentity + window.pqSignMessage; -->
 <!-- `pq-relay-auth.js` installs window.getPqSignedAuth used by vault sync. -->
-<script src="/chat/pq.js?v=2026122506"></script>
-<script src="/shared/pq-relay-auth.js?v=2026122410"></script>
+<script src="/chat/pq.js?v=2027010160"></script>
+<script src="/shared/pq-relay-auth.js?v=2027010170"></script>
 <!-- Your notes and log, sealed, which Export / Import carries as they are (2026-12-18). -->
 <script src="/shared/notes-store.js?v=2026121801"></script>
 <script src="/shared/key-card.js?v=2026122251"></script>
-<script src="/shared/own-fingerprint.js?v=2"></script>
+<script src="/shared/own-fingerprint.js?v=2027010148"></script>
 <!-- What a name may be, in any alphabet: Account, and the mentions rule (notify-rules.js). -->
 <script src="/shared/names.js"></script>
-<!-- The wallet key, derived from the identity seed under its own label (Wallet section) -->
-<script src="/shared/wallet.js"></script>
 <!-- Settings > Privacy (BUG-237, 2026-11-03): the levels and how a choice is kept
      (privacy-tiers.js, shared with the chat), the directory choice recorded in the profile the
      chat sends (profile-changes.js), and this page's own signed-in connection, which tells this
@@ -1969,19 +1905,21 @@
 <script src="/shared/relay-session.js?v=2026122401"></script>
 <script src="/shared/privacy-tiers.js?v=1"></script>
 <script src="/pages/settings-account.js?v=2026122302"></script>
-<script src="/pages/settings-privacy.js?v=20261221"></script>
+<script src="/pages/settings-privacy.js?v=2027010148"></script>
 <script src="/shared/chat-commands.js?v=1"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 <script src="/shared/hold-confirm.js?v=2026122451"></script>
 <!-- Files kept from messages: the encrypted copies the chat keeps of private files opened. -->
-<script src="/shared/kept-files.js?v=2"></script>
+<script src="/shared/kept-files.js?v=2027010148"></script>
 <script src="/shared/notify-rules.js"></script>
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
-<script src="/shared/sound-levels.js?v=2"></script>
+<script src="/shared/sound-levels.js?v=2027010133"></script>
 <script src="/shared/widgets.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2026123101"></script>
-<script src="/pages/settings-find.js?v=3"></script>
+<script src="/pages/settings-app.js?v=2027010170"></script>
+<script src="/shared/lively.js?v=1"></script>
+<script src="/pages/settings-front.js?v=2027010148"></script>
+<script src="/pages/settings-find.js?v=2027010131"></script>
 </body>
 </html>

@@ -103,8 +103,8 @@ function overlay() {
   return el;
 }
 
-/** The guide opened as the chat opens it for a new identity (or reopened from Help). */
-async function guide(languages, how) {
+/** The guide, as Help opens it. */
+async function guide(languages) {
   const p = page(languages);
   const shown = [];
   p.ctx.document.createElement = () => { const o = overlay(); shown.push(o); return o; };
@@ -121,8 +121,7 @@ async function guide(languages, how) {
     vm.runInContext(app.slice(at, app.indexOf('\n}', at) + 2), p.ctx, { filename: 'app.js' });
   }
   vm.runInContext(read('chat/chat-onboarding.js'), p.ctx, { filename: 'chat-onboarding.js' });
-  if (how === 'reopened') vm.runInContext('reopenOnboardingWizard', p.ctx)();
-  else await vm.runInContext('showOnboardingWizard', p.ctx)('abandon '.repeat(23) + 'art');
+  await vm.runInContext('showOnboardingWizard', p.ctx)();
   await settle();
   assert.strictEqual(shown.length, 1, 'the guide opened');
   return { ...p, o: shown[0], i18n: p.ctx.i18n };
@@ -185,7 +184,7 @@ test('the guide opens on the language step; a tap uses the language and keeps it
   assert.ok(g.o.innerHTML.includes(es.onboarding.language_continue), 'its Continue too');
 
   g.o.clicks['ob-next']();
-  assert.ok(g.o.innerHTML.includes(es.onboarding.wizard.welcome), 'Continue goes on to the welcome, in Spanish');
+  assert.ok(unescape(g.o.innerHTML).includes(es.onboarding.wizard.means_no_company), 'Continue goes on to the welcome, in Spanish');
   assert.strictEqual(g.i18n.getLanguage(), 'es', 'and the language stays');
   g.o.clicks['ob-prev']();
   assert.ok(g.o.innerHTML.includes(es.onboarding.language_title), 'Back returns to the language');
@@ -214,14 +213,10 @@ test('each phone check opens the named step of the first-run guide', async () =>
   }
 });
 
-test('a browser naming French opens a first run in French; a reopened guide keeps the language', async () => {
-  const first = await guide(['fr-CA', 'en-US']);
-  assert.strictEqual(first.i18n.getLanguage(), 'fr', 'a browser naming French did not open the first run in French');
-  const fr = JSON.parse(fs.readFileSync(path.join(I18N_DIR, 'fr.json'), 'utf8'));
-  assert.ok(first.o.innerHTML.includes(fr.onboarding.language_title), 'the step is drawn in French');
-
-  const again = await guide(['fr-CA', 'en-US'], 'reopened');
-  assert.strictEqual(again.i18n.getLanguage(), 'en', 'a guide reopened from Help changed the language by itself');
+test('the guide keeps the language in use, whatever the browser names', async () => {
+  // The welcome step is what meets a new person in their browser's language: newcomer-way-back-web.test.js, 5.
+  const g = await guide(['fr-CA', 'en-US']);
+  assert.strictEqual(g.i18n.getLanguage(), 'en', 'the guide changed the language by itself');
 });
 
 test('Settings offers every language file by its own name, its markup no list of its own', () => {
