@@ -1,8 +1,38 @@
 {
   "words": {
-    "steps/one-person/lines/food/what": "Comida"
+    "steps/bills/name": "Las cuentas por pagar",
+    "steps/bills/brings": "El sitio web, el servidor y la IA que ayuda a escribir el código siguen funcionando.",
+    "steps/bills/lines/claude/what": "Claude, la IA que ayuda a construirlo",
+    "steps/bills/lines/grok/what": "Grok, una segunda IA",
+    "steps/bills/lines/server/what": "El servidor, las direcciones web y el correo electrónico",
+    "steps/one-person/name": "Una persona, a tiempo completo",
+    "steps/one-person/brings": "Quien construye HumanityOS puede vivir de ello y seguir construyéndolo todo el día.",
+    "steps/one-person/lines/housing/what": "Un lugar donde vivir",
+    "steps/one-person/lines/getting-around/what": "Transporte",
+    "steps/one-person/lines/taxes/what": "Impuestos",
+    "steps/one-person/lines/other/what": "Ropa, jabón y cosas de la casa",
+    "steps/one-person/lines/food/what": "Comida",
+    "steps/one-person/lines/civic/what": "Estudios, lectura, mascotas y pasatiempos",
+    "steps/one-person/lines/medical/what": "Atención médica y seguro de salud",
+    "steps/one-person/lines/internet/what": "Internet y un teléfono",
+    "steps/one-person/note": "Lo que necesita una persona adulta que vive sola en el estado de Washington, según la estimación del MIT, una universidad. No es lo que Shaostoul gasta hoy."
   },
   "made_from": {
-    "steps/one-person/lines/food/what": "7cbf54"
+    "steps/bills/name": "bc74b7",
+    "steps/bills/brings": "9134f7",
+    "steps/bills/lines/claude/what": "9d2dab",
+    "steps/bills/lines/grok/what": "02bef7",
+    "steps/bills/lines/server/what": "9ed3ba",
+    "steps/one-person/name": "0b33eb",
+    "steps/one-person/brings": "eecfd9",
+    "steps/one-person/lines/housing/what": "20796b",
+    "steps/one-person/lines/getting-around/what": "d351c4",
+    "steps/one-person/lines/taxes/what": "438a77",
+    "steps/one-person/lines/other/what": "3270f1",
+    "steps/one-person/lines/food/what": "7cbf54",
+    "steps/one-person/lines/civic/what": "162284",
+    "steps/one-person/lines/medical/what": "280347",
+    "steps/one-person/lines/internet/what": "c04255",
+    "steps/one-person/note": "641942"
   }
 }
