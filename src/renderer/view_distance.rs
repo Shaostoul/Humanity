@@ -196,7 +196,9 @@ impl ViewDistance {
                 pass.dispatch_workgroups(w.div_ceil(8), h.div_ceil(8), 1);
             }
         }
-        r.queue.submit([encoder.finish()]);
+        // Handed in with the picture's other passes: a submit here would send the half of them that is there by now by itself, and wait
+        // for the helpers that finish them (renderer/hand_in.rs).
+        r.queue.hand_in(encoder);
     }
 }
 
