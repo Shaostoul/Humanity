@@ -67,14 +67,16 @@ fn hall_sets_keep_to_the_homes_places() {
             let key = halls.key(&low, halls::Space::Hall(hall), block, |_, _| false);
             let origin = halls::origin(&low, halls::Space::Hall(hall), block).as_vec3();
             let shape = halls.shapes(&low, halls::Space::Hall(hall), block, &key);
-            let lines: Vec<Vec3> = shape[&yellow].0.iter().filter(|v| Some(v.uv) == paint && v.position[1].abs() < 0.2).map(|v| Vec3::from(v.position) + origin).collect();
+            let lines: Vec<Vec3> = shape[&yellow].0.iter().filter(|v| Some(v.uv) == paint).map(|v| Vec3::from(v.position) + origin).collect();
+            // (The block's shapes are as its middle plate sees them, and a plate beside that one leans, the ring being round.)
+            let pose = low.floor.seen_from(halls::middle(&low, block), plate);
             for row in halls::homes_beside(&low, hall).into_iter().flatten().filter(|r| low.is_home(*r, col)) {
                 let set = &sets.sets[0];
                 let here = berth.here(&low, set, hall, plate, (row, col));
                 let (a, b) = here.of((Vec3::ZERO, Vec3::new(wide, 0.0, long)));
                 for (x, z) in [(a.x, a.z), (b.x, a.z), (a.x, b.z), (b.x, b.z)] {
-                    // (A plate beside the block's middle one leans: a hand's width.)
-                    assert!(lines.iter().any(|l| (l.x - x).abs() < 0.2 && (l.z - z).abs() < 0.3), "hall {} plate {plate}: no yellow corner at {x}, {z}", hall + 1);
+                    let corner = pose.point(glam::DVec3::new(f64::from(x), low.y, f64::from(z))).as_vec3();
+                    assert!(lines.iter().any(|l| l.distance(corner) < 0.05), "hall {} plate {plate}: no yellow corner at {x}, {z}", hall + 1);
                 }
                 berths += 1;
             }
