@@ -72,12 +72,9 @@ async function open(width, past) {
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   /** Until `fn` gives something true in the page, which is its answer. */
   run.until = async (fn, arg) => {
-    for (let n = 0; n < 300; n++) {
-      const got = await run(fn, arg).catch(() => null);
-      if (got) return got;
-      await new Promise((done) => setTimeout(done, 50));
-    }
-    throw new Error(`never came: ${fn}`);
+    const got = await PW.until(() => run(fn, arg));
+    if (!got) throw new Error(`never came: ${fn}`);
+    return got;
   };
   await run.until(() => window.CoinPrices && document.readyState === 'complete');
   await run(() => document.getElementById('coin-bar').click());
