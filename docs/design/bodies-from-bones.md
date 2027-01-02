@@ -775,7 +775,9 @@ in the recipe (`bones` in `data/characters/recipes/person.ron`), and `crates/hum
   as much again, the heaviest a fifth to a third (`thin`, `heavy`).
 - **Only where the skin is bare**: under a shirt nothing is lifted, on the head nothing either, and within 6 mm of a swimsuit's hem the skin stays as it is, whole from 20 mm on.
   A body drawn as made (`finer.ron` with fewer than 2 passes) shows none.
-- Test: `collarbones_show_through_bare_skin` (2 to 5 mm on both sides alike, nothing moved elsewhere, no side open).
+- **Kneecaps and the cord under each** are lines of the same kind (2027-01-01, drawn and not yet seen in the game): a knee was a smooth cone. 5 mm
+  high, hollow on both sides.
+- Test: `collarbones_and_kneecaps_show_through_bare_skin` (on both sides alike, nothing moved elsewhere, no side open).
 
 ## Faces toward a photograph (written 2026-12-28; not seen in the game yet)
 

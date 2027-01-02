@@ -60,10 +60,10 @@ fn a_bare_body_is_finer_and_opens_nowhere() {
     assert_eq!(finer.1, made.1, "no side opened");
 }
 
-/// A COLLARBONE SHOWS THROUGH BARE SKIN, ON BOTH SIDES ALIKE, AND UNDER A SHIRT NOTHING DOES: beside the recipe without its bones the skin
-/// stands out by 2 to 5 mm along it, moves nowhere below the chest's upper end or on the head, and no side opens.
+/// COLLARBONES AND KNEECAPS SHOW THROUGH BARE SKIN, ON BOTH SIDES ALIKE: beside the recipe without its bones the skin stands out by 2 to 5 mm
+/// along a collarbone and 3 to 7 mm at a knee, moves nowhere else, and no side opens.
 #[test]
-fn collarbones_show_through_bare_skin() {
+fn collarbones_and_kneecaps_show_through_bare_skin() {
     let mut lib = read_library(&repo_data()).unwrap();
     // (With room for every finer point: a whole bare skin asks for more than there is, and the ones round the bone would take the rest's.)
     lib.look.as_mut().unwrap().finer.most_points = 1_000_000;
@@ -80,23 +80,27 @@ fn collarbones_show_through_bare_skin() {
         // (The skin round the bone has more points than without it, so each place is measured to the nearest of the plain skin.)
         let (with_at, plain_at) = (at(&with), at(&plain));
         let head = lib.bodies[bi].skeleton.joint_by_role(&lib.humanoid, "head").map(|j| lib.bodies[bi].skeleton.rest_position(j)).unwrap();
-        let mut stands = [0.0_f32; 2];
-        let chest: Vec<(Vec3, Vec3)> = plain_at.iter().filter(|(p, _)| (head.y - 0.37..head.y - 0.03).contains(&p.y)).copied().collect();
-        for &(p, _) in with_at.iter().filter(|(p, _)| (head.y - 0.35..head.y - 0.05).contains(&p.y)) {
-            let (q, n) = chest.iter().min_by(|a, b| a.0.distance_squared(p).total_cmp(&b.0.distance_squared(p))).copied().unwrap();
-            let side = usize::from(p.x < 0.0);
-            stands[side] = stands[side].max((p - q).dot(n));
+        let knee = lib.bodies[bi].skeleton.joint_by_role(&lib.humanoid, "leftLowerLeg").map(|j| lib.bodies[bi].skeleton.rest_position(j)).unwrap();
+        for (what, low, high, out) in [("collarbone", head.y - 0.35, head.y - 0.05, 0.002..0.005), ("kneecap", knee.y - 0.06, knee.y + 0.08, 0.003..0.007)] {
+            let mut stands = [0.0_f32; 2];
+            let near: Vec<(Vec3, Vec3)> = plain_at.iter().filter(|(p, _)| (low - 0.02..high + 0.02).contains(&p.y)).copied().collect();
+            for &(p, _) in with_at.iter().filter(|(p, _)| (low..high).contains(&p.y)) {
+                let (q, n) = near.iter().min_by(|a, b| a.0.distance_squared(p).total_cmp(&b.0.distance_squared(p))).copied().unwrap();
+                let side = usize::from(p.x < 0.0);
+                stands[side] = stands[side].max((p - q).dot(n));
+            }
+            eprintln!("{body} {what}: {:.1} and {:.1} mm", stands[0] * 1000.0, stands[1] * 1000.0);
+            assert!(stands.iter().all(|s| out.contains(s)), "{body}: at a {what} the skin stands out by {stands:?} m");
+            assert!((stands[0] - stands[1]).abs() < 0.0003, "{body}: one {what} more than the other, {stands:?} m");
         }
-        assert!(stands.iter().all(|s| (0.002..0.005).contains(s)), "{body}: the skin stands out by {stands:?} m");
-        assert!((stands[0] - stands[1]).abs() < 0.0003, "{body}: one side more than the other, {stands:?} m");
         // (The same places, to a twentieth of a millimetre: which of the finer points comes first is another matter.)
         let cell = |p: Vec3| (p * 5.0e3).floor().as_ivec3();
         let mut grid: std::collections::HashMap<glam::IVec3, Vec<Vec3>> = Default::default();
         plain_at.iter().for_each(|(p, _)| grid.entry(cell(*p)).or_default().push(*p));
         let is_there = |p: Vec3| (0..27).any(|k| grid.get(&(cell(p) + glam::IVec3::new(k % 3 - 1, k / 3 % 3 - 1, k / 9 - 1))).is_some_and(|l| l.iter().any(|q| q.distance(p) < 5.0e-5)));
-        let far: Vec<Vec3> = with_at.iter().map(|x| x.0).filter(|p| p.y < head.y - 0.45).collect();
+        let far: Vec<Vec3> = with_at.iter().map(|x| x.0).filter(|p| p.y < head.y - 0.45 && (p.y - knee.y).abs() > 0.17).collect();
         let others: Vec<Vec3> = far.iter().copied().filter(|p| !is_there(*p)).collect();
-        assert!(others.is_empty() && far.len() > 5000, "{body}: skin moved far from the bone: {} of {} places, the first {:.3?}", others.len(), far.len(), &others[..others.len().min(6)]);
+        assert!(others.is_empty() && far.len() > 5000, "{body}: skin moved far from a bone: {} of {} places, the first {:.3?}", others.len(), far.len(), &others[..others.len().min(6)]);
         assert_eq!(chest_turns(&with, |_| true).1, chest_turns(&plain, |_| true).1, "{body}: a side opened");
     }
 }
