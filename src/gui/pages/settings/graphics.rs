@@ -714,32 +714,45 @@ fn draw_outside_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, h
     graphics_hint(ui, theme, hint, "outside_detail");
 }
 
-/// What the whole ship is painted in (2027-01-01, docs/design/ship-looks.md): her bare metal, then every file of data/ship/paint/, read as
-/// they stand while this is on the screen, so one that somebody makes in Notepad is here at once.
+/// What the whole ship is painted in (2027-01-01, docs/design/ship-looks.md): her bare metal, then every file of data/patterns/ that suits
+/// a ship, read anew each second while this is on the screen, so one that somebody makes in Notepad is here at once.
 fn draw_ship_paint(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
     use crate::gui::widgets::Hint;
-    use humanity_ship::leaves_and_armor::ShipPaint;
+    use humanity_core::patterns::{Pattern, Suits};
+    type Listed = std::sync::Arc<Vec<(String, Result<Pattern, String>)>>;
     ui.label(RichText::new(t("graphics.ship_paint")).color(theme.text_secondary()).strong());
-    let data = humanity_core::storage::data_dir();
+    let (now, kept) = (ui.input(|i| i.time), egui::Id::new("ship_paints_read"));
+    let read = ui.data(|d| d.get_temp::<(f64, Listed)>(kept)).filter(|(at, _)| humanity_core::reuse::enabled() && (0.0..1.0).contains(&(now - at)));
+    let (_, listed) = read.unwrap_or_else(|| {
+        let data = humanity_core::storage::data_dir();
+        let all = Pattern::all(&data).into_iter().map(|id| (id.clone(), Pattern::named(&data, &id)));
+        // One with a slip in it is listed too, with what is wrong.
+        let anew = (now, Listed::new(all.filter(|(_, p)| p.as_ref().map_or(true, |p| p.is_for(Suits::Ship))).collect()));
+        ui.data_mut(|d| d.insert_temp(kept, anew.clone()));
+        anew
+    });
     crate::gui::widgets::fitted_grid("ship_paints", 2, ui).show(ui, |ui| {
-        for id in std::iter::once(String::new()).chain(ShipPaint::all(&data)) {
-            let word = if id.is_empty() { "bare" } else { id.as_str() };
-            let (own_name, own_says, wrong) = match (!id.is_empty()).then(|| ShipPaint::named(&data, &id)) {
-                Some(Ok(p)) => (p.name, p.says, None),
-                Some(Err(e)) => (Some(id.clone()), None, Some(e)),
-                None => (None, None, None),
-            };
-            let name = own_name.unwrap_or_else(|| t_dyn(&format!("graphics.ship_paint_choice.{word}")).to_string());
+        let mut row = |id: &str, name: &str, says: Result<&str, &String>| {
             let sel = state.prefs.settings.ship_paint == id;
             if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.ship_paint_choice_hint").clicked() && !sel {
-                state.prefs.settings.ship_paint = id.clone();
+                state.prefs.settings.ship_paint = id.to_string();
                 state.prefs.settings_dirty = true;
             }
-            match wrong {
-                Some(e) => warn(ui, theme, e),
-                None => muted(ui, theme, own_says.unwrap_or_else(|| t_dyn(&format!("graphics.ship_paint_says.{word}")).to_string())),
+            match says {
+                Ok(says) => muted(ui, theme, says),
+                Err(wrong) => warn(ui, theme, wrong),
             }
             ui.end_row();
+        };
+        row("", t("graphics.ship_paint_bare"), Ok(t("graphics.ship_paint_bare_says")));
+        for (id, read) in listed.iter() {
+            match read {
+                Ok(p) => {
+                    let name = p.name.as_deref().unwrap_or_else(|| t_dyn(&format!("patterns.name.{id}")));
+                    row(id, name, Ok(p.says.as_deref().unwrap_or_else(|| t_dyn(&format!("patterns.says.{id}")))));
+                }
+                Err(wrong) => row(id, id, Err(wrong)),
+            }
         }
     });
     graphics_hint(ui, theme, hint, "ship_paint");

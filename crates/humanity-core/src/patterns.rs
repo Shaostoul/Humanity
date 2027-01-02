@@ -1,31 +1,44 @@
-//! `data/ship/paint/<name>.ron`: a look the whole ship can be painted in (docs/design/ship-looks.md). A look is what lies under all, and a
-//! list of layers, each of one of four kinds with its own sizes in metres, colors and finish. No look is known to the code by name: a file
-//! laid in that folder is one more look.
+//! PATTERNS, `data/patterns/<name>.ron`: one form for what the whole ship is painted in (docs/design/ship-looks.md) and for what clothes are made of.
+//! A pattern is what lies under all, and a list of layers, each of one kind with its own sizes in metres, colors and finish. No pattern is known
+//! to the code by name: a file laid in that folder is one more. What draws it, on the ship or on cloth, says itself which kinds it can draw.
 
 use std::path::Path;
 
-use humanity_core::cosmos::parse_hex_rgb;
-use humanity_core::embedded_data;
 use serde::{Deserialize, Serialize};
 
-use super::Checked;
+use crate::cosmos::parse_hex_rgb;
+use crate::embedded_data;
 
-/// The folder of the looks, under the data folder.
-pub const PAINTS: &str = "ship/paint";
+/// Their folder, under the data folder.
+pub const PATTERNS: &str = "patterns";
 /// As many layers as the shader has room for (assets/shaders/ship_paint.wgsl).
 pub const MOST_LAYERS: usize = 20;
-/// As many colors as a layer has room for.
+/// As many colors as a layer has room for, and a palette.
 pub const MOST_COLORS: usize = 6;
+
+/// What can wear a pattern.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Suits {
+    Ship,
+    Cloth,
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ShipPaint {
-    /// What people call it, and one line about it, as the Settings show them. A paint that comes with the game leaves both out: its words
-    /// are `graphics.ship_paint_choice.<file>` and `graphics.ship_paint_says.<file>` of data/i18n/en.json, in every language.
+pub struct Pattern {
+    /// What people call it, and one line about it, as the app shows them. A pattern that comes with the game leaves both out: its words are
+    /// `patterns.name.<file>` and `patterns.says.<file>` of data/i18n/en.json, in every language.
     #[serde(default)]
     pub name: Option<String>,
     #[serde(default)]
     pub says: Option<String>,
+    /// In whose list it stands. Left out: in every one.
+    #[serde(default)]
+    pub suits: Vec<Suits>,
+    /// Colors that somebody who wears it may choose others for. Everywhere in the file a color may be the number of one of these, "1" for the
+    /// first ([`Pattern::dyed`]).
+    #[serde(default)]
+    pub palette: Vec<String>,
     pub ground: Ground,
     pub layers: Vec<Layer>,
 }
@@ -56,7 +69,8 @@ pub enum LayerKind {
     Points,
 }
 
-/// What a layer is laid out over.
+/// What a layer is laid out over. The ship lays `Cloth` out over each petal, and cloth lays the ship's two out over itself, so a file need not know
+/// who wears it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum Over {
     /// Each petal by itself.
@@ -64,6 +78,9 @@ pub enum Over {
     Petal,
     /// All petals as one flower pressed flat, so that it runs on from petal to petal.
     Flower,
+    /// A garment as it was made: metres round the body from the middle of its front, and metres of height. It runs on over the side seams; its one
+    /// joint is at the middle of the back.
+    Cloth,
 }
 
 /// Which way a wash runs.
@@ -179,6 +196,16 @@ pub fn light_of(color: &str) -> Option<[f32; 3]> {
     })
 }
 
+/// A color of the palette by its number, counted from 0: "1" is the first.
+fn number(color: &str) -> Option<usize> {
+    color.parse::<usize>().ok().filter(|n| (1..=MOST_COLORS).contains(n)).map(|n| n - 1)
+}
+
+/// Is it one, where the palette has so many?
+fn is_color(color: &str, palette: usize) -> bool {
+    light_of(color).is_some() || number(color).is_some_and(|n| n < palette)
+}
+
 impl Layer {
     /// Those of its fields that another kind has and this one does not: whoever wrote one expects something of it.
     fn strange(&self) -> Option<&'static str> {
@@ -198,7 +225,8 @@ impl Layer {
         has.into_iter().find(|(_, there, whose)| *there && !whose.contains(&self.kind)).map(|(name, ..)| name)
     }
 
-    fn check(&self) -> Result<(), String> {
+    /// `palette`: how many colors the pattern's has.
+    fn check(&self, palette: usize) -> Result<(), String> {
         let kind = self.kind;
         if let Some(name) = self.strange() {
             return Err(format!("{kind:?} has no `{name}`"));
@@ -216,8 +244,8 @@ impl Layer {
             return Err(format!("{kind:?} has {} colors and takes {least} to {MOST_COLORS}", self.colors.len()));
         }
         let more = self.line.iter().map(|l| &l.color).chain(self.rays.iter().flat_map(|r| [&r.color, &r.middle]));
-        if let Some(c) = self.colors.iter().chain(more).find(|c| light_of(c).is_none()) {
-            return Err(format!("\"{c}\" is no color: write it as \"#1fa6c9\""));
+        if let Some(c) = self.colors.iter().chain(more).find(|c| !is_color(c, palette)) {
+            return Err(no_color(c));
         }
         if self.over == Over::Flower && self.size_m < 20.0 {
             // So far out from the middle line a 32-bit number goes in steps of a millimetre.
@@ -244,9 +272,13 @@ impl Layer {
     }
 }
 
-impl Checked for ShipPaint {
+fn no_color(c: &str) -> String {
+    format!("\"{c}\" is no color: write it as \"#1fa6c9\", or as the number of one in `palette`")
+}
+
+impl Pattern {
     /// What may be left out is written as it is, `rough: 0.05` and not `rough: Some(0.05)`.
-    fn from_ron(file: &str, text: &str) -> Result<Self, String> {
+    pub fn from_ron(file: &str, text: &str) -> Result<Self, String> {
         let plain = ron::Options::default().with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME);
         let it: Self = plain.from_str(text).map_err(|e| format!("{file}: {e}"))?;
         it.check().map_err(|e| format!("{file}: {e}"))?;
@@ -254,8 +286,14 @@ impl Checked for ShipPaint {
     }
 
     fn check(&self) -> Result<(), String> {
-        if light_of(&self.ground.color).is_none() {
-            return Err(format!("ground: \"{}\" is no color: write it as \"#1fa6c9\"", self.ground.color));
+        if self.palette.len() > MOST_COLORS {
+            return Err(format!("its palette has {} colors, and there is room for {MOST_COLORS}", self.palette.len()));
+        }
+        if let Some(c) = self.palette.iter().find(|c| light_of(c).is_none()) {
+            return Err(format!("palette: \"{c}\" is no color: write it as \"#1fa6c9\""));
+        }
+        if !is_color(&self.ground.color, self.palette.len()) {
+            return Err(format!("ground: {}", no_color(&self.ground.color)));
         }
         let g = &self.ground;
         if ![g.rough, g.clear, g.pearl].iter().all(|v| (0.0..=1.0).contains(v)) {
@@ -264,26 +302,24 @@ impl Checked for ShipPaint {
         if self.layers.len() > MOST_LAYERS {
             return Err(format!("it has {} layers, and there is room for {MOST_LAYERS}", self.layers.len()));
         }
-        self.layers.iter().enumerate().try_for_each(|(n, l)| l.check().map_err(|e| format!("layer {} ({:?}): {e}", n + 1, l.kind)))
+        self.layers.iter().enumerate().try_for_each(|(n, l)| l.check(self.palette.len()).map_err(|e| format!("layer {} ({:?}): {e}", n + 1, l.kind)))
     }
-}
 
-impl ShipPaint {
-    /// The look of this name: the file in the data folder, or else the one built in. Err says what is wrong with it.
+    /// The pattern of this name: the file in the data folder, or else the one built in. Err says what is wrong with it.
     pub fn named(data_dir: &Path, name: &str) -> Result<Self, String> {
         if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') {
-            return Err(format!("\"{name}\" is no look's name: letters, figures, _ and -"));
+            return Err(format!("\"{name}\" is no pattern's name: letters, figures, _ and -"));
         }
-        let file = format!("{PAINTS}/{name}.ron");
+        let file = format!("{PATTERNS}/{name}.ron");
         match std::fs::read_to_string(data_dir.join(&file)) {
             Ok(text) => Self::from_ron(&file, &text),
             Err(e) => embedded_data::get_embedded(&file).ok_or_else(|| format!("{file}: {e}")).and_then(|t| Self::from_ron(&file, t)),
         }
     }
 
-    /// Every look there is, by its name, from A to Z.
+    /// Every pattern there is, by its name, from A to Z.
     pub fn all(data_dir: &Path) -> Vec<String> {
-        let mut names: Vec<String> = std::fs::read_dir(data_dir.join(PAINTS))
+        let mut names: Vec<String> = std::fs::read_dir(data_dir.join(PATTERNS))
             .into_iter()
             .flatten()
             .flatten()
@@ -292,32 +328,76 @@ impl ShipPaint {
         names.sort();
         names
     }
+
+    /// Does it stand in this one's list?
+    pub fn is_for(&self, wearer: Suits) -> bool {
+        self.suits.is_empty() || self.suits.contains(&wearer)
+    }
+
+    /// The pattern with every color that is a number put in: that one of `palette`, or the file's own where `palette` has none. Whoever draws a
+    /// pattern dyes it first.
+    pub fn dyed(&self, palette: &[String]) -> Self {
+        let mut it = self.clone();
+        let dye = |c: &mut String| {
+            if let Some(color) = number(c).and_then(|n| palette.get(n).or_else(|| self.palette.get(n))) {
+                *c = color.clone();
+            }
+        };
+        dye(&mut it.ground.color);
+        for l in &mut it.layers {
+            l.colors.iter_mut().for_each(dye);
+            l.line.iter_mut().for_each(|b| dye(&mut b.color));
+            l.rays.iter_mut().for_each(|r| {
+                dye(&mut r.color);
+                dye(&mut r.middle);
+            });
+        }
+        it
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const LAGOON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/paint/lagoon.ron"));
+    const LAGOON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/patterns/lagoon.ron"));
 
-    fn read(text: &str) -> Result<ShipPaint, String> {
-        ShipPaint::from_ron("ship/paint/lagoon.ron", text)
+    fn read(text: &str) -> Result<Pattern, String> {
+        Pattern::from_ron("patterns/lagoon.ron", text)
     }
 
     #[test]
-    fn every_look_that_ships_reads() {
+    fn every_pattern_that_ships_reads_and_has_its_words() {
         let data = Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let names = ShipPaint::all(&data);
+        let names = Pattern::all(&data);
         assert!(names.iter().any(|n| n == "lagoon"), "{names:?}");
         for name in names {
-            let look = ShipPaint::named(&data, &name).unwrap_or_else(|e| panic!("{e}"));
-            assert!(look.layers.len() > 1, "{name} has hardly any layers");
+            Pattern::named(&data, &name).unwrap_or_else(|e| panic!("{e}"));
+            for key in [format!("patterns.name.{name}"), format!("patterns.says.{name}")] {
+                assert!(crate::i18n::t_in("en", &key).is_some(), "data/i18n/en.json has no `{key}`");
+            }
         }
-        assert!(ShipPaint::named(&data, "../outside_look").is_err() && ShipPaint::named(&data, "no-such-paint").is_err());
+        assert!(Pattern::named(&data, "../ship/outside_look").is_err() && Pattern::named(&data, "no-such-pattern").is_err());
+    }
+
+    /// A PALETTE IS DYED ANEW WITHOUT THE FILE: a color written as a number is the wearer's, or the file's own where they chose none; a number the
+    /// palette does not have is refused.
+    #[test]
+    fn a_color_by_its_number_is_the_wearers() {
+        let text = |ground: &str| format!("(suits: [Cloth], palette: [\"#101010\", \"#202020\"], ground: (color: \"{ground}\", rough: 0.5), layers: [(kind: Cells, over: Cloth, size_m: 0.02, colors: [\"2\", \"#ffffff\"], line: (color: \"1\", wide_m: 0.001), rays: (color: \"2\", count: 5, middle: \"1\"))])");
+        let it = read(&text("1")).expect("it reads");
+        assert!(it.is_for(Suits::Cloth) && !it.is_for(Suits::Ship));
+        let colors = |p: &Pattern| {
+            let (l, rays) = (&p.layers[0], p.layers[0].rays.as_ref().unwrap());
+            [&p.ground.color, &l.colors[0], &l.colors[1], &l.line.as_ref().unwrap().color, &rays.color, &rays.middle].map(String::clone)
+        };
+        assert_eq!(colors(&it.dyed(&[])), ["#101010", "#202020", "#ffffff", "#101010", "#202020", "#101010"]);
+        assert_eq!(colors(&it.dyed(&["#aa0000".into()])), ["#aa0000", "#202020", "#ffffff", "#aa0000", "#202020", "#aa0000"]);
+        assert!(read(&text("3")).is_err_and(|e| e.contains("no color")));
     }
 
     #[test]
-    fn what_is_wrong_with_a_look_is_said_in_words() {
+    fn what_is_wrong_with_a_pattern_is_said_in_words() {
         let shipped = LAGOON.replace("\r\n", "\n");
         read(&shipped).expect("as it ships");
         for (from, to, says) in [
@@ -328,7 +408,7 @@ mod tests {
         ] {
             assert!(shipped.contains(from), "{from} is not in the file");
             let e = read(&shipped.replacen(from, to, 1)).expect_err(to);
-            assert!(e.starts_with("ship/paint/lagoon.ron") && e.contains(says), "{e}");
+            assert!(e.starts_with("patterns/lagoon.ron") && e.contains(says), "{e}");
         }
     }
 }

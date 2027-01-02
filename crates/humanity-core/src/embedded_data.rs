@@ -402,7 +402,7 @@ pub const SHIP_STILL_RING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_R
 pub const SHIP_OUTSIDE_LOOK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/outside_look.ron"));
 pub const SHIP_OUTSIDE_LAMPS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/outside_lamps.ron"));
 pub const SHIP_LETTERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/letters.ron"));
-pub const SHIP_PAINT_LAGOON_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/paint/lagoon.ron"));
+pub const PATTERN_LAGOON_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/patterns/lagoon.ron"));
 pub const SHIP_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/looks.ron"));
 pub const SHIP_ORDER_SECTOR_CAR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/sector_car.ron"));
 pub const SHIP_ORDER_DRUM1_TRAIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/drum1_train.ron"));
@@ -900,7 +900,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "water/sea_waves.ron" => Some(WATER_SEA_WAVES_RON),
         "ship/floor_map.ron" => Some(SHIP_FLOOR_MAP_RON),
         "ship/looks.ron" => Some(SHIP_LOOKS_RON),
-        "ship/paint/lagoon.ron" => Some(SHIP_PAINT_LAGOON_RON),
+        "patterns/lagoon.ron" => Some(PATTERN_LAGOON_RON),
         "ship/orders/sector_car.ron" => Some(SHIP_ORDER_SECTOR_CAR_RON),
         "ship/orders/drum1_train.ron" => Some(SHIP_ORDER_DRUM1_TRAIN_RON),
         "ship/orders/steel_ship.ron" => Some(SHIP_ORDER_STEEL_SHIP_RON),
@@ -1603,7 +1603,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "lighting/bloom.ron",
     "lighting/exposure.ron",
     "ship/looks.ron",
-    "ship/paint/lagoon.ron",
+    "patterns/lagoon.ron",
     "ship/orders/sector_car.ron",
     "ship/orders/drum1_train.ron",
     "ship/orders/steel_ship.ron",

@@ -1,11 +1,15 @@
-// THE LAGOON: living water over a coral reef, the whole ship one bay. From white sand at the petals' feet the water deepens to the blue of
+// THE LAGOON: living water over a coral reef, a whole ship one bay. From white sand at the petals' feet the water deepens to the blue of
 // the open sea at their tips. Nets of light move over it, as on the ground of a clear pool, and near by the reef is made of heads of
 // coral, and each head of the small animals that build it.
 //
-// A look is this file and nothing else: change a number, save it, and the ship in the game is painted anew. Copy the file under another
-// name for a look of your own. What every field does: crates/humanity-ship/src/leaves_and_armor/paint.rs. Lengths are in metres, colors as
-// on a screen ("#rrggbb"). In a paint of your own write also name: "...", and says: "..." above `ground`, as the Settings show them. The layers lie on each other in this order, the first at the bottom.
+// A pattern is this file and nothing else: change a number, save it, and what wears it is painted anew. Copy the file under another name for
+// one of your own. What every field does: crates/humanity-core/src/patterns.rs. Lengths are in metres, colors as on a screen ("#rrggbb").
+//   name: "...", says: "..."     write these two in a pattern of your own, as the app shows them
+//   suits: [Ship, Cloth]         in whose list it stands; leave it out and it stands in both
+//   palette: ["#...", "#..."]    colors that a wearer may change. Below, "1" is then the first of them, "2" the second
+// The layers lie on each other in this order, the first at the bottom.
 (
+    suits: [Ship],
     ground: (color: "#0d5f86", rough: 0.55, clear: 1.0),
     layers: [
         // THE WATER, by its depth: sand, shallows, the open sea.

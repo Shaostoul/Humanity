@@ -10,7 +10,8 @@
 //! Only for the eye: nothing collides with a leaf, nothing is saved, and nothing of them is sent.
 
 use glam::DVec3;
-use humanity_ship::leaves_and_armor::{LeavesAndArmor, ShipEdges, ShipPaint, Stands};
+use humanity_core::patterns::Pattern;
+use humanity_ship::leaves_and_armor::{LeavesAndArmor, ShipEdges, Stands};
 
 use crate::engine::state::EngineState;
 use crate::engine::big_leaves_fill::{fill, Stand};
@@ -27,10 +28,10 @@ pub(crate) struct State {
     pub outside: Outside,
     /// How finely all of the outside is drawn, a level of `OUTSIDE_LEVELS`; None as Settings has it.
     pub detail: Option<u8>,
-    /// The rigs' own paint for the ship (the `ship_paint` showcase), a file of data/ship/paint/, empty for none; None is the player's.
+    /// The rigs' own paint for the ship (the `ship_paint` showcase), a file of data/patterns/, empty for none; None is the player's.
     pub paint_pin: Option<String>,
     /// That file as read; None until it is asked for, and again when one was saved.
-    paint: Option<(String, Option<ShipPaint>)>,
+    paint: Option<(String, Option<Pattern>)>,
     /// What the pieces of the ship's outside were made for the last time.
     // reuse: site: with reuse off they are made again every frame
     made: Option<ship_outside_fill::MadeFor>,
@@ -90,10 +91,10 @@ impl State {
     }
 
     /// The paint the ship wears, read once: the rig's, or else `chosen`, the player's; empty for the bare metal.
-    fn paint(&mut self, data_dir: &std::path::Path, chosen: &str) -> Option<&ShipPaint> {
+    fn paint(&mut self, data_dir: &std::path::Path, chosen: &str) -> Option<&Pattern> {
         let wears = self.paint_pin.as_deref().unwrap_or(chosen);
         if self.paint.as_ref().is_none_or(|(name, _)| name != wears) {
-            let read = (!wears.is_empty()).then(|| ShipPaint::named(data_dir, wears).map_err(|e| log::error!("the ship's paint: {e}")).ok()).flatten();
+            let read = (!wears.is_empty()).then(|| Pattern::named(data_dir, wears).map(|p| p.dyed(&[])).map_err(|e| log::error!("the ship's paint: {e}")).ok()).flatten();
             self.paint = Some((wears.to_string(), read));
         }
         self.paint.as_ref().and_then(|(_, p)| p.as_ref())

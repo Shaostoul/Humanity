@@ -25,7 +25,6 @@ mod lamps;
 mod letters;
 mod look;
 mod outside;
-mod paint;
 mod still_ring;
 #[cfg(test)]
 mod tests;
@@ -36,7 +35,6 @@ pub use lamps::{Beat, DiscRows, Edge, Flood, FloodRing, FloodsOn, Hangs, Lamp, L
 pub use letters::Letters;
 pub use look::{Color, HullLook, HullWear, OutsideLook, PetalsWear};
 pub use outside::{Bar, Hoop, Kind, SKIN_OFF_M};
-pub use paint::{light_of, Layer, LayerKind, Over, ShipPaint, Way, MOST_LAYERS, PAINTS};
 pub use still_ring::{Carries, Piece, ShipList, Size, StillRing, Turns};
 
 /// The files under the data folder.

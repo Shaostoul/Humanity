@@ -289,7 +289,7 @@ pub struct SettingsState {
     pub leaf_light: String,
     /// How finely the ship's outside is drawn (2026-12-26, renderer/big_leaves.rs `OUTSIDE_LEVELS`).
     pub outside_detail: String,
-    /// What the whole ship is painted in (2027-01-01, engine/ship_paint.rs): a file of data/ship/paint/, empty for the bare metal.
+    /// What the whole ship is painted in (2027-01-01, engine/ship_paint.rs): a file of data/patterns/, empty for the bare metal.
     pub ship_paint: String,
     /// How the sea near the eye is drawn: a level id of data/water/clear_water.ron (renderer/clear_water.rs).
     pub clear_water: String,

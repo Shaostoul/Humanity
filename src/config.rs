@@ -952,7 +952,7 @@ pub struct AppConfig {
     /// How finely the ship's big petals are drawn (2026-12-26, engine/big_leaves.rs): a level's id.
     #[serde(default = "default_outside_detail")]
     pub outside_detail: String,
-    /// What the whole ship is painted in (2027-01-01, engine/ship_paint.rs): a file of data/ship/paint/, empty for the bare metal.
+    /// What the whole ship is painted in (2027-01-01, engine/ship_paint.rs): a file of data/patterns/, empty for the bare metal.
     #[serde(default)]
     pub ship_paint: String,
     /// The sea near the eye (2026-12-23, Settings > Graphics > Light and sky, renderer/clear_water.rs): a level id

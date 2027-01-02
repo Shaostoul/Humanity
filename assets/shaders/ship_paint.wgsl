@@ -1,4 +1,4 @@
-// THE SHIP'S PAINT (2027-01-01, docs/design/ship-looks.md): one painter for every look. A look is a file, data/ship/paint/<name>.ron: a
+// THE SHIP'S PAINT (2027-01-01, docs/design/ship-looks.md): one painter for every look. A look is a file, data/patterns/<name>.ron: a
 // ground and a list of layers, each of one of the kinds below with its own sizes in metres, colors and finish. This file knows no look by
 // name. It stands before the shader of whoever wears the paint (big_leaves.wgsl), which declares `paint`.
 //

@@ -44,7 +44,7 @@ Two seeds became one (water and coral are the lagoon) and one is new. **Flower o
 
 ## How a look is made
 
-**One painter, and a look is a list.** `data/ship/paint/<name>.ron` holds 2 to 12 layers. Each layer names one of the painter's kinds (wash,
+**One painter, and a look is a list.** `data/patterns/<name>.ron` holds 2 to 12 layers. Each layer names one of the painter's kinds (wash,
 veins, scales, cells, light net, bands, barbs, flowers, stems, points, stars, patches, weave, eye, rim, grain), its size in metres, its
 colors and what it is: matte, clear-coated, pearl, metal or glowing. All ten drawings come out of one painter that knows no look by name, so
 the form is enough for ten looks, and an eleventh needs no code. A file is 1 to 5 KB of text, read again when it is saved.
@@ -54,7 +54,7 @@ the form is enough for ten looks, and an eleventh needs no code. A file is 1 to 
 - **Near by, whole metres are counted for themselves.** A petal is 14 km long, and the graphics card's numbers step by 1 mm there, too coarse
   for a hand's breadth. So every triangle of a petal brings its whole metres as integers, and the shader divides those by a layer's size as
   integers too; only what is left over is a fraction.
-- **In the code:** the file's form and its checks are `crates/humanity-ship/src/leaves_and_armor/paint.rs`, its numbers for the graphics card
+- **In the code:** the file's form and its checks are `crates/humanity-core/src/patterns.rs`, its numbers for the graphics card
   `src/engine/ship_paint.rs`, the painter `assets/shaders/ship_paint.wgsl`, which stands in front of the petals' shader and the hull's. Four
   kinds are there as of 2027-01-01, those of the lagoon: wash, cells, light net, points. Settings > Graphics > "The ship's paint" lists the bare
   metal and every file of the folder; a rig's `{"ship_paint":"lagoon"}` puts one on, and `"auto"` gives it back to the Settings.
@@ -68,6 +68,20 @@ the form is enough for ten looks, and an eleventh needs no code. A file is 1 to 
 - **Nothing flashes.** What moves takes seconds near by and minutes from afar. Glow is steady, as with the glowing paint of the streets, never a pulse.
 - **Levels:** the setting "The ship's outside" (Simplified, Detailed, Full) says how fine the layers go. Goal at Full: not over 1.5 ms of
   graphics time a frame with a petal filling the screen; petals and hull take 0.1 to 0.7 ms today.
+
+### One form for the ship and for clothes
+
+Agreed with People and clothes on 2027-01-01: a pattern is one kind of file, `data/patterns/<name>.ron`, whoever wears it. So a look of the ship can
+be worn as a coat, and a coat's stripes can go on the ship, and a pattern that somebody makes at home fits both.
+
+- `suits: [Ship, Cloth]` says in whose list it stands; left out, in both. Settings > Graphics lists those for a ship.
+- `palette`: up to 6 colors that a wearer may change. In a layer "1" is the first of them. Whoever draws a pattern dyes it first (`Pattern::dyed`).
+- `over: Cloth`: metres round the body from the middle of the front, and height, on the garment as it was made, with one joint at the middle of the
+  back. The ship lays such a layer over each petal; cloth lays the ship's `Petal` and `Flower` over itself. So no file needs to know who wears it.
+- A garment keeps and sends only which pattern it wears, its scale, turn, number for the dice and colors. Each computer draws the pattern itself.
+- The ship's painter works on the graphics card for every dot and every frame, because one sees a petal from 20 km and from a hand's breadth. Cloth
+  is painted once by the processor into a picture and stands still: no glow, no moving light. So each kind is written twice where both use it, and
+  a test compares the two at some hundred points. A kind is added to the list together with what draws it.
 
 ## What it would be on a real ship
 

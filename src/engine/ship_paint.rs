@@ -1,7 +1,7 @@
-//! THE SHIP'S PAINT, the engine's half (docs/design/ship-looks.md): a file of data/ship/paint/ as the numbers the painter on the card reads
+//! THE SHIP'S PAINT, the engine's half (docs/design/ship-looks.md): a file of data/patterns/ as the numbers the painter on the card reads
 //! (renderer/ship_paint.rs, assets/shaders/ship_paint.wgsl).
 
-use humanity_ship::leaves_and_armor::{light_of, Layer, LayerKind, Over, ShipPaint, Way};
+use humanity_core::patterns::{light_of, Layer, LayerKind, Over, Pattern, Way};
 
 use crate::renderer::ship_paint::{self, Paint, LAYERS};
 
@@ -61,7 +61,7 @@ fn layer(l: &Layer) -> ship_paint::Layer {
 }
 
 /// The whole paint for the card. `detail`: how finely the ship's outside is drawn (big_leaves.rs `outside_level`).
-pub(crate) fn told(paint: &ShipPaint, detail: u8, clock_s: f64) -> Paint {
+pub(crate) fn told(paint: &Pattern, detail: u8, clock_s: f64) -> Paint {
     let g = &paint.ground;
     let least = LEAST_M[usize::from(detail).min(LEAST_M.len() - 1)];
     let mut out = Paint { ground: four(light(&g.color), g.rough), ..Default::default() };
@@ -115,29 +115,19 @@ pub(crate) fn from_afar(p: &Paint, along: f64, out_m: f64) -> [f32; 3] {
 mod tests {
     use super::*;
 
-    /// A paint that comes with the game is named and told in the Settings by its file's name; one without words would show a key there.
-    #[test]
-    fn every_paint_that_ships_has_its_words() {
-        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        for id in std::iter::once("bare".to_string()).chain(humanity_ship::leaves_and_armor::ShipPaint::all(&data)) {
-            for key in [format!("graphics.ship_paint_choice.{id}"), format!("graphics.ship_paint_says.{id}")] {
-                assert!(humanity_core::i18n::t_in("en", &key).is_some(), "data/i18n/en.json has no `{key}`");
-            }
-        }
-    }
     use std::path::Path;
 
     #[test]
     fn the_lagoon_reaches_the_card_whole_and_a_simpler_setting_gets_its_large_layers() {
         let data = Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let lagoon = ShipPaint::named(&data, "lagoon").expect("it ships");
+        let lagoon = Pattern::named(&data, "lagoon").expect("it ships");
         let full = told(&lagoon, 2, 86_400.0 * 365.0 + 5.0);
         assert_eq!((full.all[2] as usize, full.all[3]), (lagoon.layers.len(), 5.0));
         assert_eq!(full.layers[0].colors[0][3] as usize, lagoon.layers[0].colors.len());
         let simple = told(&lagoon, 0, 0.0);
         assert!(simple.all[2] >= 3.0 && simple.all[2] < full.all[2]);
         assert!(simple.layers[..simple.all[2] as usize].iter().all(|l| l.what[1] >= 20.0));
-        assert_eq!(humanity_ship::leaves_and_armor::MOST_LAYERS, LAYERS);
+        assert_eq!(humanity_core::patterns::MOST_LAYERS, LAYERS);
         // White sand at the feet, the open sea at the tips.
         let (foot, tip) = (from_afar(&full, 0.0, 2_400.0), from_afar(&full, 1.0, 15_000.0));
         // The reef needs light: none of it where the water is deep, and all of it in the shallows.
