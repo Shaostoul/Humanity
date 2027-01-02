@@ -564,6 +564,9 @@ fn foot(ui: &mut Ui, theme: &Theme, look: &mut Look, s: &Series, whole: View, st
         key(t("chart.key_last"), &|painter, rect| {
             painter.extend(Shape::dashed_line(&[rect.left_center(), rect.right_center()], Stroke::new(1.0, theme.text_primary()), 2.0, 4.0));
         });
+    });
+    // A row of their own: a phone's edge would part them.
+    ui.horizontal(|ui| {
         let (long, all, least) = (view.to - view.from, whole.to - whole.from, step as f64 * CLOSEST);
         let at = look.pointed.map_or(view.to, |m| m as f64);
         if Button::secondary(t("chart.closer")).hint("chart.closer_hint").disabled(long <= least * 1.001).show(ui, theme) {
