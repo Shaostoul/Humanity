@@ -24095,7 +24095,7 @@ window.HOS_I18N_EN = {
     "civilization": "Live numbers from the HumanityOS community: people, resources, infrastructure and decisions at a glance.",
     "colony": "The game's Colony page, shown as an example: Earth, with what steel, milk and cars really cost there, and the mothership, where a new character's home stands.",
     "dev": "Tools for the people building HumanityOS: the website's icons, the files it serves, its shared pieces and its colours.",
-    "donate": "Ways to support HumanityOS: give money to the maintainer directly, or give something you made.",
+    "donate": "Ways to help HumanityOS with money, with your time, or with something you made. See what it costs each month, and what is on the wishlist.",
     "download": "Download HumanityOS, free: the desktop app with the everyday tools, the 3D game and the server, or the Android app with the tools.",
     "earnings": "Write down what you earned, what you paid and what you sold, locked with your key in this browser. No server ever sees it.",
     "files": "See and share files on this server: what members have published for everyone, and the files you keep here yourself.",
