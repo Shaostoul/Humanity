@@ -350,7 +350,10 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
-## BUG-957: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
+## BUG-957: the same bug as BUG-948, written down twice
+
+It is described there, just below. Nothing else has this number.
+
 ## BUG-948: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
 
 **Seen:** on a walk through the website as a newcomer. The front page, the Download page and the Game page said to get the app, 750 MB, and nothing of it;
@@ -14199,3 +14202,19 @@ and a wishlist; the description that search engines and shared links show still 
 **Cause:** the page's first line was rewritten with the costs and the wishlist, and `page_meta.donate` is a line of its own that nobody thought of.
 
 **Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.
+
+## BUG-NEW: The dream PC's cheaper choices used "a quarter" and "three quarters" the wrong way round (fixed 2027-01-02)
+
+**Seen:** on the live Donate page (issue 301). The cheaper memory said "A quarter of the memory" and meant what one keeps; the cheaper graphics card said the
+same and meant what one loses (72 of 96 GB), and the cheaper drives "Three quarters of the room: 8 TB in all" (8 of 32 TB).
+
+**Cause:** the lines stand under "Cheaper", in a field called `loses`, and nothing held them to one way of saying it.
+
+**Fix:** every line says the share one keeps, then what no longer works (`data/donate/parts/dream-pc.json`). A test works the share out from the sizes in the
+names: "a cheaper choice says what share of the memory or the room one keeps, and it is true" (`scripts/tests/wish-parts.test.js`).
+
+## BUG-NEW-2: A vote with one voter read "(1 have)" (fixed 2027-01-02)
+
+**Seen:** on the live Votes page (issue 302): "6 of 114 members must vote (1 have)". The app has the same line.
+
+**Fix:** it reads "(1 voted)", which is right for any number, so the line needs no second form in any language (`votes.quorum` in `data/i18n/en.json`).

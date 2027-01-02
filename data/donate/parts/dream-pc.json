@@ -22,7 +22,7 @@
       "less": [{
         "name": "RTX PRO 5000 Blackwell, 72 GB", "count": 1, "usd": "8427.99", "shop": "NVIDIA's shop", "sold_out": true,
         "shop_link": "https://marketplace.nvidia.com/en-us/enterprise/laptops-workstations/",
-        "loses": "A quarter of the memory and of its speed: a model that needs 80 GB no longer fits."
+        "loses": "Three quarters of the memory and of its speed: a model that needs 80 GB no longer fits."
       }]
     },
     {
@@ -74,7 +74,7 @@
       "less": [{
         "name": "2 x Samsung 9100 PRO, 4 TB each", "count": 2, "usd": "1359.99", "shop": "Samsung's shop", "sold_out": true,
         "shop_link": "https://www.samsung.com/us/memory-storage/nvme-ssd/9100-pro-nvme-ssd-sku-mz-vap4t0b-am/",
-        "loses": "Three quarters of the room: 8 TB in all."
+        "loses": "A quarter of the room: 8 TB in all instead of 32 TB."
       }]
     },
     {
