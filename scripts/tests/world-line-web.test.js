@@ -128,7 +128,7 @@ test('a place is taken, moves, and becomes a turn; a missed turn and leaving are
   await until(fill(EN.out_closed, { date: '1 January 2027' }));
 });
 
-// Whoever still downloads the app is next, and told for how long (BUG-NEW-2, src/relay/world_line.rs `getting_app`).
+// Whoever still downloads the app is next, and told for how long (BUG-950, src/relay/world_line.rs `getting_app`).
 test('whoever still downloads the app keeps their place at the front', { skip }, async () => {
   const { run, until, press } = await pageAt('/game', { name: 'Ours' });
   const id = 'cd'.repeat(16);

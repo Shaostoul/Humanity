@@ -143,7 +143,7 @@ pub(crate) fn line_went_now(gs: &mut GuiState, now: Instant) {
 /// The relay takes one of my room lines in `wait_s` seconds (line_limit.rs `on_refused`, first): it came faster than the
 /// relay's pace (`too_fast`), or in a brand-new account's first minute (`new_account_wait`). True when it was the line on
 /// its way: it goes back first and goes again then, and its row counts the seconds down. So nobody reads "Not sent" for
-/// a line that only came too soon (BUG-NEW). A second more than named: the relay counts whole seconds, and a line
+/// a line that only came too soon (BUG-949). A second more than named: the relay counts whole seconds, and a line
 /// later than its wait starts the pace anew (chat_rate.rs `take`).
 pub(crate) fn on_line_refused(gs: &mut GuiState, ts: u64, reason: &str, wait_s: u64, now: Instant) -> bool {
     let Some((line, at)) = gs.chat.chat_outbox.line_out.take_if(|(l, _)| l.ts == ts) else { return false };

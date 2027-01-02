@@ -322,7 +322,7 @@ test('a burst of room lines written offline all post at the relay\'s pace', () =
   }
 });
 
-// A NEWCOMER'S FIRST WORDS WAIT OUT THE SECONDS THE SERVER NAMED AND GO BY THEMSELVES (BUG-NEW; the
+// A NEWCOMER'S FIRST WORDS WAIT OUT THE SECONDS THE SERVER NAMED AND GO BY THEMSELVES (BUG-949; the
 // desktop's twin is a_newcomers_first_words_wait_out_the_seconds_named_and_go_by_themselves). They
 // went at once; the answer says 42 s. The same signed line goes again 43 s later, once, the line
 // written meanwhile after it, and the only word under them is when.

@@ -116,6 +116,8 @@ built, with the server's two lookups and no screen to choose trusted people or s
   (`account_id`, the server's own `did_for_pubkey`), your own when the field is empty.
 - Web: `web/pages/recovery.html`, linked from the website's Settings > Security.
 - Storage: `src/relay/storage/recovery.rs`
+- Coming back with the 24 words alone, and a first name asked about before an account is made (2027-01-01, docs/design/first-hour-2027-01.md): the restore box takes the words and no name, since the server says it; an account a server has no name for is asked for one. The welcome step and the app's first run say under the box that a name is taken (`GET /api/names/<name>`), before anything is kept.  Web: `web/shared/names.js` `ask`, `web/pages/start-app.js`, `web/shared/key-store.js` `isNew`; app: `src/gui/pages/own_name/first_run.rs`; tests: `scripts/tests/newcomer-way-back-web.test.js`.
+- One window before the first word on the website (2027-01-01, docs/design/first-hour-2027-01.md point 4): the welcome step asks for a name, in the browser's language, and the chat is there. A line over the message box (`web/chat/chat-save-words.js`) says that the account is kept in this browser only, with Show my 24 words and Later; after Later it is a small button that stays until the words or a backup file are saved (`HosKey.backups`). The guide of six steps opens from Help. Test: `scripts/tests/newcomer-way-back-web.test.js` 4 and 5.
 - Recovery through trusted people (built 2026-10-21, docs/design/recovery-through-trusted-people.md): choose 2 to 10 friends and how many must help; pieces of the recovery phrase sealed to each, posted as `recovery_share_v1` (the server never learns who they are); a new device asks with a one-time key and a 16-character code read aloud; trusted people check it is really them and send their piece sealed to that key; the account is restored from the rebuilt phrase. Desktop: Settings > Account (`src/gui/pages/settings/recovery.rs`, `recovery_net.rs`); website: /recovery (`web/pages/recovery-app.js`, `web/shared/recovery.js`). API in `src/relay/api_v2_recovery.rs`: `GET /api/v2/recovery/setup/{account}`, `POST .../withdraw`, `POST .../ask`, `GET .../ask/{code}`, `GET .../asks`, `POST .../answer`, `POST .../close`, `POST .../not-me`
 - Key cards (built 2026-10-22, docs/design/key-cards.md): each person's Kyber768 key signed by their own Dilithium3 identity, sent with every sign-in (`identify.key_card`), kept one per person (`key_cards`), served with `key_card_request`/`key_cards` and `GET /api/key-card/{key}`, passed between linked servers as `key_card_gossip`. Every seal to a person on both apps uses only a key from a card the app checked and pinned; a newer card with another key is a change shown in the conversation with "Accept the new key", and nothing is sealed to them until it is accepted. Card: `crates/humanity-protocol/src/key_card.rs`, `web/shared/key-card.js`; relay: `src/relay/handlers/key_cards.rs`, `src/relay/storage/key_cards.rs`; desktop: `src/engine/key_cards.rs`, `src/net/key_pins.rs`, `src/gui/pages/chat/key_change.rs`; website: `web/chat/chat-key-cards.js` (pins in `chat-dm-store.js`)
 
@@ -1200,8 +1202,9 @@ layout choice.
 - Native: `src/lib.rs` (dm_new/dm_batch/chat WS handlers), `src/engine/dm.rs` (store glue), `src/gui/pages/chat.rs` (row painters), `src/gui/pages/escape_menu.rs` (nav dot)
 
 ### Privacy Tiers + Presence Privacy (both clients, 2026-08-23)
-Every user chooses how visible to be, once, at first connect; the DEFAULT is
-maximum privacy (Private, Balanced, Open; a fourth, "Spotlight", promised to show a
+Every user chooses how visible to be; the DEFAULT is maximum privacy, in place before anybody
+chooses. The app asks once, at first connect; the website asks nothing before the first word
+(2027-01-01, docs/design/first-hour-2027-01.md point 4), Settings > Privacy does. The levels (Private, Balanced, Open; a fourth, "Spotlight", promised to show a
 live stream to viewers and was taken out until that is built, BUG-238). Tiers are data (`data/gui/privacy_tiers.json`, their words keys in en.json), presets over two
 real switches: server-enforced presence hiding (never online, no last_seen
 WRITTEN, no join/leave/typing signals; new members join hidden until they
@@ -1211,12 +1214,11 @@ BUG-237: the level cards, both switches, and its own signed-in connection that t
 the presence choice at once; the chat tells each server it connects to). Settings > Privacy says (since
 2026-11-03, BUG-235) what each switch hides and what none of them hides: the
 name, key and role in a server's people list, the profile on that server, and
-channel posts, in the same words in both apps (`privacy.*` keys). Web additionally nudges an
-unwrapped seed into the passphrase-protection flow after the chooser. (Its old "relay my calls"
+channel posts, in the same words in both apps (`privacy.*` keys). (The website's old "relay my calls"
 switch is gone: calls go through the server by default, chosen under Settings > Safety > Calls and
 voice rooms, docs/user/privacy.md.)
 - Native: `src/gui/pages/privacy.rs` (modal + Settings section), relay `privacy_update`
-- Web: `web/shared/privacy-tiers.js` (the levels, what each sets, how a choice is kept), `web/chat/chat-privacy.js` (the first-connect chooser, the presence choice told on every connect), `web/pages/settings-privacy.js` (Settings > Privacy); tests `scripts/tests/privacy-web.test.js`
+- Web: `web/shared/privacy-tiers.js` (the levels, what each sets, how a choice is kept), `web/chat/chat-privacy.js` (the presence choice told on every connect), `web/pages/settings-privacy.js` (Settings > Privacy); tests `scripts/tests/privacy-web.test.js`
 - Server: `src/relay/storage/members.rs` (hide_presence), roster masking in `handlers/broadcast.rs`
 - Who sees a field kept for friends, in one key both apps show (BUG-239, 2026-11-03): `privacy.kept_for_friends` (the holder of a friendship pass from you, on that server: every mutual follow, and each person you send a contact request), in both apps' Settings > Privacy and under the website's Profile locks; `profile.network_seen_by` on both Network Profiles; glossary entry "friendship pass"
 
@@ -1437,11 +1439,11 @@ Post-quantum cryptographic keypair (Dilithium3 / ML-DSA-65, FIPS 204) IS your id
 - Server: `src/relay/relay.rs` (signature verification), `crates/humanity-protocol/src/pq_crypto.rs`
 
 ### A passphrase on the website's key (web, 2026-12-22, BUG-621)
-Chat's account menu, Protect Key, sets a passphrase. From then on the browser keeps the key only
+Chat's account menu, Lock my account, sets a passphrase. From then on the browser keeps the key only
 sealed with it: the sealed copy is written, read back and opened before the readable one goes. The
 first page that needs the key asks for the passphrase, once a visit; the site's other tabs get the key
 from the open one, and Not now leaves the page as a visitor's. It locks again when the last tab closes,
-after the time chosen in Settings, Security (Auto-Lock Timer), and with Lock now in the Protect Key
+after the time chosen in Settings, Security (Auto-Lock Timer), and with Lock now in the Lock my account
 window; never during a call. Nobody can open it without the passphrase: the recovery phrase brings the
 account back. An account with no passphrase is still kept readable, and Settings says so. The desktop
 app's own: "The base service holds the identity, and locks it", below.

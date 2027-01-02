@@ -382,7 +382,7 @@ fn a_burst_of_room_lines_written_offline_all_post_at_the_relays_pace() {
     }
 }
 
-/// A NEWCOMER'S FIRST WORDS GO BY THEMSELVES WHEN THE SERVER TAKES THEM (BUG-NEW, 2027-01-01). Somebody who has just
+/// A NEWCOMER'S FIRST WORDS GO BY THEMSELVES WHEN THE SERVER TAKES THEM (BUG-949, 2027-01-01). Somebody who has just
 /// come says hello at once; the server takes their words in 42 seconds and says so. The row counts the seconds down
 /// instead of "Not sent" in red, a second line waits behind the first, and both go once each, in order, no sooner. A line
 /// the server never takes (too long) still says so.

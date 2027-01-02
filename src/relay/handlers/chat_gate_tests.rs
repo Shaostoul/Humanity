@@ -88,7 +88,7 @@ fn waits(rx: &mut tokio::sync::broadcast::Receiver<RelayMessage>) -> Vec<(String
         .collect()
 }
 
-/// A LINE THAT CAME TOO SOON IS TAKEN ONCE THE SECONDS NAMED ARE OVER (BUG-NEW): a newcomer's first words, and a
+/// A LINE THAT CAME TOO SOON IS TAKEN ONCE THE SECONDS NAMED ARE OVER (BUG-949): a newcomer's first words, and a
 /// second line straight after another. Nothing but the seconds is said, as their app counts them down.
 #[tokio::test]
 async fn a_line_that_came_too_soon_is_told_when_it_will_be_taken_and_is_taken_then() {

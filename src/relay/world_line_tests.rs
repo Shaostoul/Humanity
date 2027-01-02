@@ -196,7 +196,7 @@ fn a_turn_is_held_and_then_goes_to_the_next() {
     assert!(l.ask_again(&ada, secs(t0, 330)).is_none(), "two turns missed");
 }
 
-/// WHOEVER STILL GETS THE APP HOLDS NO SEAT, AND IS NEXT ONCE IT RUNS (BUG-NEW-2, 2027-01-01). The website told people to
+/// WHOEVER STILL GETS THE APP HOLDS NO SEAT, AND IS NEXT ONCE IT RUNS (BUG-950, 2027-01-01). The website told people to
 /// stand in line while the app downloads, and with an empty line gave them a turn of two minutes at once, gone long
 /// before 750 MB are there. Now whoever stands there is told they are next and for how long, the others go in past them,
 /// and when their app asks they go in ahead of everybody who came after them.

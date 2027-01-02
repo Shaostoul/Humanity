@@ -649,6 +649,7 @@ mod tests {
             "/api/peers",
             "/api/members",
             "/api/members/count",
+            "/api/names/Ada",
             "/api/server-info",
             "/api/profile/deadbeef",
             "/api/key-card/deadbeef",

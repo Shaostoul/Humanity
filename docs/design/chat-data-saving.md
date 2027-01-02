@@ -152,7 +152,7 @@ the desktop was shown as posted and never went; the website disabled the message
   waits 5 s (`relay/handlers/chat_rate.rs`). So lines that waited go **one at a time**, each after
   the last one's echo, 2.2 s apart (6.2 s for a new account). The app does not know an account's
   age; the relay's `too_fast` answer to a line tells it.
-- **A line that came too soon goes by itself** (2027-01-01, BUG-NEW). The relay's refusal names the seconds until it
+- **A line that came too soon goes by itself** (2027-01-01, BUG-949). The relay's refusal names the seconds until it
   takes the same line: `chat_refused` with `wait_s`, for `too_fast` and for `new_account_wait` (an identity's first
   minute in public rooms). The app puts the line back first, counts down under it ("Sends by itself in 42 s") and
   sends the same frame a second after that time. A refusal without `wait_s` is for good: "Not sent", with why. The website does the same, and keeps a waiting

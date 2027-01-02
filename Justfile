@@ -1528,8 +1528,9 @@ build-relay:
 # each new exe path (docs/INCIDENT-PLAYBOOK.md, 2026-10-03). To try it from a
 # phone on your Wi-Fi, run the cargo line by hand with BIND_ADDRESS=0.0.0.0.
 # HUMANITY_DEV_LOOPBACK_NAMES=1: it answers to 127.0.0.1:3210 (src/relay/audience.rs).
+# PUBLIC_HOSTS: and to the website preview in front of it (scripts/preview-server.js 8099 --api ...).
 run-relay:
-    BIND_ADDRESS=127.0.0.1 HUMANITY_DEV_LOOPBACK_NAMES=1 cargo run --features relay --no-default-features -- --headless
+    BIND_ADDRESS=127.0.0.1 HUMANITY_DEV_LOOPBACK_NAMES=1 PUBLIC_HOSTS=127.0.0.1:8099,localhost:8099 cargo run --features relay --no-default-features -- --headless
 
 # cargo fmt is BANNED in this repo (Incident v0.390): it reformats ~240 files and
 # moves inline `// theme-exempt` markers onto their own line, silently breaking

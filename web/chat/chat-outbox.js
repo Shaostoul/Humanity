@@ -19,7 +19,7 @@
 // A ROOM LINE is not sealed, so it waits in this page's memory (`lines`), signed when it was written.
 // It goes once the socket's mailbox is read again; the server's copy coming back is its mark (app.js
 // markLineSent). One that came too soon, as a newcomer's first does, is refused with the seconds
-// until it is taken (`wait_s`): it counts down under itself and goes then (BUG-NEW). Only a line for
+// until it is taken (`wait_s`): it counts down under itself and goes then (BUG-949). Only a line for
 // a room ANYONE reads is also kept in the tab's own storage (`KEPT`) until it went, so a reload does
 // not lose it: its words were for everybody from the start. No other unsealed message is ever stored.
 //

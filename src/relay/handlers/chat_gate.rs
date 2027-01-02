@@ -10,7 +10,7 @@
 //! - `new_account_wait` and `too_fast` with the seconds until the same line is taken (`wait_s`), and
 //!   nothing else: their app counts them down and sends it by itself (gui/pages/chat/outbox.rs,
 //!   web/chat/chat-outbox.js). Until 2027-01-01 a newcomer read "Not sent" in red under their first words,
-//!   and had to guess when to try again (BUG-NEW). A command has no line in the chat, so its wait is said in words.
+//!   and had to guess when to try again (BUG-949). A command has no line in the chat, so its wait is said in words.
 
 use std::sync::Arc;
 
