@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3164 Rust files (1,319,889 lines) under `src/` and `crates/*/src/`; 286 JavaScript files (157,449 lines) under `web/`.
+3164 Rust files (1,319,889 lines) under `src/` and `crates/*/src/`; 286 JavaScript files (157,453 lines) under `web/`.
 
 ## Folders
 
@@ -3198,7 +3198,7 @@
 - `other-devices.js` (35): This account's other devices, for the words under Unfollow and Block (2026-11-29, BUG-437). Main items: others, note.
 - `over-limit.js` (69): Characters past a field's limit, shown as they are typed: the part within the limit as usual, Main items: mirrorOf, hosOverLimit.
 - `own-fingerprint.js` (91): own-fingerprint.js: a person's OWN key fingerprint, in words (2026-11-21, the owner branch's Main items: words, hintOn, fill, showOnSettings.
-- `page-guide.js` (161): ── page-guide.js ───────────────────────────────────────── Main items: place, route, kept, keep, wanted, el, button, build (+3 more).
+- `page-guide.js` (164): ── page-guide.js ───────────────────────────────────────── Main items: place, route, kept, keep, wanted, el, button, build (+4 more).
 - `person-color.js` (57): The colour of each person's name and picture on the website (2026-12-25). The operator, of #global: "I feel Main items: hueOf, hueOfKey, hueOfLine, ink, style.
 - `person-controls.js` (144): ── person-controls.js ──────────────────────────────────────────────────── Main items: lower, controlsFrom, mb, isDefault, readAll, get, set, levelOf (+2 more).
 - `phrase-cover.js` (202): ── phrase-cover.js ───────────────────────────────────────────────────────── Main items: say, cover, words, code.
@@ -3232,7 +3232,7 @@
 - `server-operator.js` (241): Who runs this server (2026-11-30), for the website's privacy page and rules page. Main items: t, el, load, operatorOf, isEmpty, isSaid, longLines, contactNode (+8 more).
 - `server-strip.js` (447): ── server-strip.js ─────────────────────────────────────────────────────── Main items: say, stripLabel, linkedOrigin, samePagePath, switchLinks, protectedHidesServers, mountServerStrip.
 - `settings.js` (328): How the website looks, as the person chose it on the Theme page (/theme; the text size also in Settings > Main items: load, save, hexToRgb, aFile, lookOf, applyText, comfortable, applyLines (+12 more).
-- `shell.js` (5227): HumanityOS Shared Shell, Nav + Footer Main items: toStartPage, errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, beforePaint, loadSharedModule (+118 more).
+- `shell.js` (5228): HumanityOS Shared Shell, Nav + Footer Main items: toStartPage, errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, beforePaint, loadSharedModule (+118 more).
 - `ship-find.js` (308): FIND AND DIRECTIONS ABOARD for the web Maps page's ship plan (Maps increment 4, rungs 1 and 2, Main items: dist3, search, quickest, directions, distanceWords, walkWords, legWords, legsWords (+7 more).
 - `ship-plan.js` (210): The ship's PLAN for the web Maps page (Maps increment 3, "into the ship, deck by deck", Main items: storeyIndex, wallInStorey, bodyOnLevel, levelAt, resolve, wallsAt, roomsOn, roomIsNamed (+4 more).
 - `site-pages.js` (56): Written by scripts/gen-page-meta.js from data/site/page_meta.json and data/gui/navigation.json; edit those, not this file.
