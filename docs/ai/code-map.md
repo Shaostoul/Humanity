@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3083 Rust files (1,298,868 lines) under `src/` and `crates/*/src/`; 273 JavaScript files (155,456 lines) under `web/`.
+3083 Rust files (1,298,873 lines) under `src/` and `crates/*/src/`; 273 JavaScript files (155,465 lines) under `web/`.
 
 ## Folders
 
@@ -1619,7 +1619,7 @@
 - `planet_tuner.rs` (690): Planet Tuner: live per-planet physics editing (artificial-planet ladder item 3, docs/design/artificial-planet.md). Main items: PlanetTunerReadout, PlanetTunerState, fmt_curve, draw.
 - `preserving_panel.rs` (249): THE PRESERVING CARD on the Workshop page (preserving rung 1, 2026-11-21; docs/design/preserving.md). Main items: mode, send_choice, take_pending, set_choice, state_words, draw.
 - `privacy.rs` (590): Privacy tiers (operator direction, 2026-08-23): every user chooses exactly how private to be, ONCE, up front, and the default is maximum privacy. Main items: PrivacyTier, load_tiers, apply_tier, first_connect_prompt, draw_privacy_tier_modal, draw_privacy_content, send_presence_flag.
-- `profile_card.rs` (139): Your profile as the others on a server see it, at the top of the Profile page and changing as you type (2027-01-01, docs/design/page-walk-2027-01.md: the page opened on measurements nobody else sees). Main items: Seen, seen, draw, name.
+- `profile_card.rs` (140): Your profile as the others on a server see it, at the top of the Profile page and changing as you type (2027-01-01, docs/design/page-walk-2027-01.md: the page opened on measurements nobody else sees). Main items: Seen, seen, draw, name.
 - `profile_links.rs` (556): Social links and "I'm live" on the Profile page, and someone's links on their profile card (2026-11-29, BUG-436, docs/design/stream-live-status.md). Main items: EditLink, LinksEditor, Marked, ViewedLinks, copy_texts, refusal_words, problem, sites (+13 more).
 - `profile_page.rs` (109): Profile, your own page (`GuiPage::Profile`): your character / identity tab (page carve v0.358; its label became Profile in v0.378, and on 2026-11-27 its variant, this file and its state field follo... Main items: draw.
 - `profile.rs` (501): Profile section content: the editors for your character / identity. Main items: ProfileSection, draw_section_content, section_id, section_from_id, bio_refusal, draw_save_note.
@@ -1659,7 +1659,7 @@
 - `weather_panel.rs` (630): Live weather panel (v0.1050, F11). Main items: WeatherPreset, test_stop_rect, sea_description, fmt_day_length, draw, PRESETS.
 - `websites.rs` (284): Websites: the websites database as site cards, and the readable web view. Main items: draw.
 - `where_you_live.rs` (851): "Choose where you live" (ship homes increment 6, lane 1E, 2026-10-12; docs/design/ship-homes-increment-6-plan.md section 3.9): the one widget that says where you live and lets you choose, drawn in... Main items: Choice, Pick, Place, starts, a_or_an, refused_words, went_words, row_name (+27 more).
-- `workshop.rs` (447): THE WORKSHOP: one place to make things (2026-12-24, docs/design/top-menu-and-game-pages.md section 11). Main items: Part, Bench, Mood, shared, benches, draw.
+- `workshop.rs` (431): THE WORKSHOP: one place to make things (2026-12-24, docs/design/top-menu-and-game-pages.md section 11). Main items: Part, Bench, Mood, shared, benches, draw.
 - `world_clock_admin.rs` (416): Server Settings > Rules of the game > Shared world clock (2026-10-04). Main items: draw, explainer, real_duration, crop_growth_days.
 - `your_home.rs` (1185): YOUR HOME (companion play rung 1, 2026-11-28; the dashboard, 2026-12-18; docs/design/companion-play.md sections 7 and 11 and "The dashboard"): the whole home in the game on one page, under Play. Main items: Standing, Domain, NeedLine, draw, take_me_home, present, overall, need_lines (+8 more).
 - tests: `avatar_tests.rs`, `calendar_tests.rs`, `cheats_click_tests.rs`, `coin_check_tests.rs`, `crafting_tests.rs`, `crash_window_tests.rs`, `dev_journal_tests.rs`, `dev_tab_tests.rs`, `devlog_tests.rs`, `escape_menu_tests.rs`, `fleet_ledger_tests.rs`, `game_tests.rs`, `give_made_tests.rs`, `home_outside_tests.rs`, `host_node_owner_tests.rs`, `household_tests.rs`, `hud_corner_tests.rs`, `hud_look_tests.rs`, `hud_quest_tests.rs`, `humanity_tests.rs`, `identity_lookup_tests.rs`, `inventory_garden_tests.rs`, `large_text_tests.rs`, `library_tests.rs`, `mission_tests.rs`, `money_tests.rs`, `orgs_tests.rs`, `own_name_tests.rs`, `own_profile_tests.rs`, `people_tests.rs`, `performance_layout_tests.rs`, `person_card_tests.rs`, `privacy_click_tests.rs`, `profile_links_tests.rs`, `profile_tests.rs`, `roadmap_tests.rs`, `rules_tests.rs`, `safety_content_policy_tests.rs`, `safety_what_is_protected_tests.rs`, `screen_settings_tests.rs`, `server_strip_tests.rs`, `settings_controls_tests.rs`, `showroom_tests.rs`, `tasks_click_tests.rs`, `title_language_tests.rs`, `title_restore_tests.rs`, `title_stay_tests.rs`, `title_toc_tests.rs`, `wallet_tests.rs`, `where_you_live_tests.rs`, `workshop_tests.rs`, `your_home_tests.rs`
@@ -2169,7 +2169,7 @@
 - `passphrase_modal.rs` (834): Passphrase entry modal overlay. Main items: draw, apply_unlock_outcome, set_unlock_mode, set_unlock_mode_in, forget_other_modes, forget_other_modes_in, skip_unlock, remember_after_unlock.
 - `phrase_cover.rs` (180): The recovery phrase, and the device-link code that carries the same key, covered until the person shows them (operator, 2026-10-16: "livestreamers may accidentally reveal their seed phrase while sh... Main items: warning, show_words, holding, hold_tip, hide_words, covers_itself, code_warning, show_code (+6 more).
 - `phrase_typed.rs` (62): The recovery phrase as it is being typed, word by word and numbered, under the box it is typed into (2026-11-22). Main items: words, numbered.
-- `picture_cards.rs` (163): CHOOSE BY PICTURE (2027-01-01, docs/design/ui-system.md, "Lively controls"): cards beside each other, each with a picture of what it brings, its name, a line about it and, where it has one, its cost. Main items: Card, across, show, press.
+- `picture_cards.rs` (168): CHOOSE BY PICTURE (2027-01-01, docs/design/ui-system.md, "Lively controls"): cards beside each other, each with a picture of what it brings, its name, a line about it and, where it has one, its cost. Main items: Card, across, show, pick, press.
 - `pie.rs` (579): Pie chart - a universal widget (resource budgets increment 1). Main items: PieSlice, PieSpec, fractions, pie, pie_grid, slice_at, fmt_bytes, fmt_ms.
 - `place_picker.rs` (44): Your place: the one saved place, for every page that depends on where a person lives (2026-12-25, docs/design/how-to.md, "Variants and places"). Main items: show.
 - `press_tiles.rs` (158): Tiles that are each one button, in rows as wide as the room (2026-12-25, docs/design/server-settings-page.md 2.3.2). Main items: Tile, grid.
@@ -3040,7 +3040,7 @@
 - `widgets-lively.js` (36): The Widget Playground's lively controls (/widgets): what makes the sound level, the ring and the number move. The Main items: sampleLevel, meter, ring, number.
 - `widgets-notices.js` (9): The Widget Playground's pop-up notices (/widgets): one of each kind, and nothing else happens.
 - `widgets-states.js` (23): The Widget Playground's "Button states, an earlier idea" (/widgets): a button whose border alone says Main items: now, become.
-- `workshop-app.js` (337): THE WEBSITE'S WORKSHOP: an example of the desktop app's Workshop page (2026-12-24, docs/design/ Main items: byId, t, el, timeWords, kindName, skillName, withCount, facts (+16 more).
+- `workshop-app.js` (346): THE WEBSITE'S WORKSHOP: an example of the desktop app's Workshop page (2026-12-24, docs/design/ Main items: byId, t, el, timeWords, kindName, skillName, withCount, facts (+17 more).
 - `your-home-app.js` (55): THE WEBSITE'S HOME PAGE: an example of the desktop app's Home page (2026-12-20, the second Main items: sectionsOf, heading.
 - `your-home-map.js` (703): WHERE YOU LIVE, on the website's Home page (2026-12-23): the map of the ship's homes Main items: el, button, build, sign, placePart, noKeyPart, chosenCard, field (+28 more).
 

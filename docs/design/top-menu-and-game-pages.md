@@ -738,11 +738,13 @@ Play's pages are then Avatar, Your home, Workshop, Colony.
 
 Wide, a part stands in three columns: the benches, the recipes, the recipe chosen over what is under way.
 Pressing a bench shows its recipes alone. Where only two fit (a phone held sideways) the bench is picked from a list
-over the recipes, and where one fits there is a button for each. `data/gui/workshop.json` holds the columns, their
+over the recipes, and where one fits there is a button for each, and it opens on the benches (2027-01-01: a phone
+opened on over a thousand recipes). Each bench is a card with a drawing, `data/gui/pictures/bench_<name>.svg`, its
+name the one the recipes use without the `_0`; one without a drawing shows its name alone. `data/gui/workshop.json` holds the columns, their
 words and the least width of each; a machine is in one part or the other by its own `shared`, so no layout file
 lists them (checked against the code 2026-12-24: `src/gui/pages/workshop.rs`).
 
-A bench's line says whether your home has it, whether it has power, how many things it makes, and what it is
+A bench's card says whether your home has it, whether it has power, how many things it makes, and what it is
 doing when it works by itself. What a machine keeps in stock is still set on Your home, where the home's loops are.
 
 **The rungs.**

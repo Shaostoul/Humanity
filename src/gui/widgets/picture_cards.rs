@@ -46,6 +46,11 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, least: f32
     pressed.is_some()
 }
 
+/// The cards with the chosen one marked: which was pressed, the chosen one too (on a phone it opens what it holds again).
+pub fn pick(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, least: f32, most: f32, cards: &[Card], chosen: usize) -> Option<usize> {
+    lay_out(ui, theme, id_salt, least, most, cards, Some(chosen))
+}
+
 /// The cards as buttons, large ones with larger names: which one was pressed.
 pub fn press(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, least: f32, most: f32, cards: &[Card]) -> Option<usize> {
     lay_out(ui, theme, id_salt, least, most, cards, None)

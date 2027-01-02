@@ -64,8 +64,8 @@
 .hos-picture-card:hover::before, .hos-lit:hover::before { opacity: 1; }
 .hos-picture-card:hover, .hos-picture-card:focus-within { border-color: var(--text-secondary); }
 .hos-picture-card:hover img, .hos-picture-card:focus-within img { transform: scale(1.06); }
-.hos-picture-card:has(:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 16px color-mix(in srgb, var(--accent) 50%, transparent); background: color-mix(in srgb, var(--accent) 10%, var(--bg-card)); }
-.hos-picture-card:has(:checked) > strong { color: var(--accent); }
+.hos-picture-card:is(:has(:checked), [aria-pressed="true"]) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 16px color-mix(in srgb, var(--accent) 50%, transparent); background: color-mix(in srgb, var(--accent) 10%, var(--bg-card)); }
+.hos-picture-card:is(:has(:checked), [aria-pressed="true"]) > strong { color: var(--accent); }
 .hos-picture-card:has(:focus-visible) { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 .hos-picture-card::after {
   content: ''; position: absolute; z-index: 2; top: var(--space-sm); right: var(--space-sm); width: 22px; height: 22px; border-radius: 50%; transform: scale(0); transition: transform .22s cubic-bezier(.2, .8, .3, 1.2);

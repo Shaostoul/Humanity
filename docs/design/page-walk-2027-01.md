@@ -88,6 +88,7 @@ server with nobody in its world says that it runs, and no count.
   twenty filters are behind one button that names the one that is on.
 - **Laws asks "Where do you live?" first**, large and with a picture until it is answered, then in one quiet line. The warning is one line
   that always stands there, its whole text one press under it. The thirteen filters are behind one button, beside the search.
+- **The Workshop's benches are pictures**, and a phone opens on them: it opened on over a thousand recipes, 55 screens long.
 - **The same galaxy behind both** (number 2 below): `ground` in `data/gui/theme.ron`, as strong as on the website.
 
 ## Five mends that help many pages at once
@@ -144,7 +145,7 @@ Left out of the ten although their marks are as low, because few people open the
 |---|---|---|---|---|---|---|
 | Game | 5 | 4 | 5 | 4 | "0 people in its world" is the first thing said about a server. | Say a count only when there is one. |
 | Colony | 2 | 3 | 2 | 4 | Above. | Above. |
-| Workshop | 3 | 3 | 3 | 4 | Over a thousand recipes as words; on a phone 55 screens long. | The picture of what is made in front of each; on a phone a bench is chosen first. |
+| Workshop | 3 | 3 | 3 | 4 | Over a thousand recipes as words; on a phone 55 screens long. | The picture of what is made in front of each; on a phone a bench is chosen first (done 2027-01-01, each bench with its picture). |
 | Your home | 3 | 3 | 3 | 2 | The app's good board of tiles stands under three blocks of small words; the website's page is a list of chips, seven screens long, with no picture. | The tiles come first; on the website a picture of the home and one line. (Judged from a picture of the running game of the same day: the test draws the page before the world has loaded.) |
 | Avatar | 2 | 3 | 2 | 3 | Above. | Above. |
 

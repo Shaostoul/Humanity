@@ -27,6 +27,11 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, the Workshop's benches as pictures (branch claude/workshop-benches)
+
+- Each bench of the Workshop is a card with a drawing, in the app and on the website, and a phone opens on the benches and not on the recipes.
+- Docs: `docs/user/` wherever it says how to find a recipe on a phone, `docs/user/every-page.md`. Nothing to translate.
+
 ### 2027-01-01, Notes, Stuff, Organisations, Profile, the Library and Laws (branch claude/five-pages)
 
 - Website: Notes, Stuff and Organisations show two large choices to somebody who is not signed in, "I am new here" and "I have an account",

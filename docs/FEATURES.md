@@ -5061,10 +5061,11 @@ Play's in two parts. Your workshop: what a person makes by hand and what a home'
 colony's laboratory: the machines the ship shares (`shared` in the machines' file), today the dock's printer with
 the vehicles. Its columns: the benches, each with how many recipes it has and what it is doing (working, stopped and
 why, no power, not in your home); the recipes, narrowed by bench, by kind or by a word typed; and the recipe chosen,
-over what is under way. A phone shows one column at a time. The website's `/workshop` is an example of it, every
+over what is under way. Each bench is a card with its own drawing (2027-01-01), and a phone, which shows one
+column at a time, opens on them. The website's `/workshop` is an example of it, every
 recipe by bench.
 - Native: `src/gui/pages/workshop.rs` (`benches`, `standing`, `draw`), over `src/gui/pages/crafting.rs`
-- Data: `data/gui/workshop.json`, `data/machines/catalog.ron`, `data/crafting/categories.json`
+- Data: `data/gui/workshop.json`, `data/machines/catalog.ron`, `data/crafting/categories.json`, `data/gui/pictures/bench_*.svg`
 - Website: `web/pages/workshop.html`, `web/pages/workshop-app.js`
 - Tests: `workshop_tests.rs`; `src/engine/crossing_tests/workshop.rs` (in a real home with every recipe of the game: the same benches as the website, nothing out of its column); snapshots `workshop` (which draws `workshop_recipe`, `workshop_colony` and `workshop_phone` too)
 
