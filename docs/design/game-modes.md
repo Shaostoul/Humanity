@@ -354,7 +354,7 @@ end in the same place, and in each the owner acts first. The first two are built
 | Way | What the owner does | What the other does |
 |---|---|---|
 | **Drop it** (built) | Holds one key (T) for half a second (J), with the thing in their hand; or presses Drop at it on the backpack's page, for all of that stack | Walks up and presses E |
-| **Hold it out** (built) | Faces a person, presses E, and on the card that opens chooses how many and Give | Reads what it is and how worn, and takes it with E, facing the giver, or taps T for no thanks |
+| **Hold it out** (built) | Faces a person, presses E, and on the card that opens beside them chooses "Give something" (not there for a visitor, who can pick nothing up), then how many and Give | Reads what it is and how worn, and takes it with E, facing the giver, or taps T for no thanks |
 | **Hand it over, in VR** | Holds it out, and lets go once the other has hold of it | Takes hold of it |
 
 - **It is the same thing that arrives:** as worn, as good, as charged, and for food as old. Whoever takes it reads that before they do.

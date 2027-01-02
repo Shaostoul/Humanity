@@ -54,13 +54,15 @@ pub struct ThemePage {
     pub themes: themes::Themes,
     /// Whose eyes the sample of the charts is drawn for (charts.rs).
     pub eyes: Eyes,
+    /// Where somebody went in the made-up price (charts.rs).
+    pub price: crate::gui::widgets::candle_chart::Look,
     /// The picture being added behind the pages (panels.rs).
     pub panels: panels::Panels,
 }
 
 impl Default for ThemePage {
     fn default() -> Self {
-        ThemePage { part: "icons".to_string(), search: String::new(), icon: None, unsaved: false, themes: Default::default(), eyes: Eyes::Full, panels: Default::default() }
+        ThemePage { part: "icons".to_string(), search: String::new(), icon: None, unsaved: false, themes: Default::default(), eyes: Eyes::Full, price: Default::default(), panels: Default::default() }
     }
 }
 

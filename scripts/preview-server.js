@@ -28,6 +28,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const PAGE_WORDS = require('./page-words.js');
 
 const ROOT = path.join(__dirname, '..');
 const PORT = parseInt(process.argv[2] || process.env.PORT || '8099', 10);
@@ -153,6 +154,13 @@ function proxyToRelay(req, res) {
 const server = http.createServer((req, res) => {
   if (API_TARGET && goesToRelay(req.url)) {
     proxyToRelay(req, res);
+    return;
+  }
+  // A page's own words, made as it asks for them (scripts/page-words.js).
+  const words = req.url.startsWith('/shared/words/') ? PAGE_WORDS.answer(req.url.split('?')[0]) : null;
+  if (words !== null) {
+    res.writeHead(200, withCsp({ 'Content-Type': req.url.split('?')[0].endsWith('.js') ? 'text/javascript' : 'application/json' }));
+    res.end(words);
     return;
   }
   let file = resolve(req.url);

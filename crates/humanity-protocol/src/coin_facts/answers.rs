@@ -25,6 +25,8 @@ pub(super) mod program {
     pub static SYSTEM: Key = [0; 32];
     pub static OLDER_COINS: LazyLock<Key> = LazyLock::new(|| of("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"));
     pub static NEWER_COINS: LazyLock<Key> = LazyLock::new(|| of("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"));
+    /// What gives every holder the one address its coins of a kind lie at.
+    pub static HOLDINGS: LazyLock<Key> = LazyLock::new(|| of("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"));
     pub static METAPLEX: LazyLock<Key> = LazyLock::new(|| of("metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"));
     /// SOL as a coin of its own, what most pools trade against.
     pub static SOL: LazyLock<Key> = LazyLock::new(|| of("So11111111111111111111111111111111111111112"));
@@ -51,7 +53,7 @@ pub(super) enum Read<T> {
 }
 
 /// What is at an address.
-enum What {
+pub(super) enum What {
     Coin(Mint),
     /// An account that holds some of this coin.
     Holds(Key),
@@ -102,6 +104,10 @@ impl Check<'_> {
         // Read with the coin itself, not after it: one question to Solana less.
         for (site, at) in self.sites() {
             needs.extend([at.curve, at.record]);
+            // What its first sale holds, as long as it lasts: how its trades are read (price.rs).
+            if matches!(self.curve(site, at), Read::Is(sale) if !sale.over) {
+                needs.extend(self.coins_of(&at.curve));
+            }
             for address in self.pools(site, at) {
                 needs.push(address);
                 if let Read::Is(pool) = self.pool(site, &address) {
@@ -154,7 +160,7 @@ impl Check<'_> {
     }
 
     /// None when Solana did not say what is there.
-    fn what(&self) -> Option<What> {
+    pub(super) fn what(&self) -> Option<What> {
         let account = match self.seen.get(&self.address)? {
             Seen::There(account) => account,
             Seen::Nothing => return Some(What::Nothing),

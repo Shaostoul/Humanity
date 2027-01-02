@@ -99,6 +99,14 @@ pub fn thinned(points: &[(f64, f32)], t0: f64, span: f64, columns: usize) -> Vec
     out
 }
 
+/// The thin lines across a graph's `plot` in `colour`, each at its height with its value in words at the left.
+pub(super) fn values_across(painter: &egui::Painter, theme: &Theme, plot: Rect, colour: Color32, marks: &[(f32, String)]) {
+    for (y, words) in marks {
+        painter.line_segment([Pos2::new(plot.min.x, *y), Pos2::new(plot.max.x, *y)], Stroke::new(1.0, colour));
+        painter.text(Pos2::new(plot.min.x - theme.spacing_xs, *y), Align2::RIGHT_CENTER, words, FontId::proportional(theme.font_size_small), theme.text_muted());
+    }
+}
+
 /// Draw the graph.
 pub fn show(ui: &mut Ui, theme: &Theme, g: &Graph) {
     let small = FontId::proportional(theme.font_size_small);
@@ -112,13 +120,10 @@ pub fn show(ui: &mut Ui, theme: &Theme, g: &Graph) {
     let (rect, response) = ui.allocate_exact_size(Vec2::new(width, g.height + row_h + theme.spacing_xs), Sense::hover());
     let plot = Rect::from_min_max(Pos2::new(rect.min.x + axis_w, rect.min.y + row_h / 2.0), Pos2::new(rect.max.x, rect.min.y + g.height));
     let painter = ui.painter_at(rect.expand(2.0));
-    painter.rect_filled(plot, 4.0, theme.slider_track().gamma_multiply(0.35));
     // Three lines across, with their values at the left.
-    for (k, v) in marks.iter().enumerate() {
-        let y = plot.max.y - (v - lo) / (hi - lo) * plot.height();
-        painter.line_segment([Pos2::new(plot.min.x, y), Pos2::new(plot.max.x, y)], Stroke::new(1.0, theme.border().gamma_multiply(0.6)));
-        painter.text(Pos2::new(plot.min.x - theme.spacing_xs, y), Align2::RIGHT_CENTER, &mark_words[k], small.clone(), theme.text_muted());
-    }
+    let across: Vec<(f32, String)> = marks.iter().zip(mark_words).map(|(v, words)| (plot.max.y - (v - lo) / (hi - lo) * plot.height(), words)).collect();
+    painter.rect_filled(plot, 4.0, theme.slider_track().gamma_multiply(0.35));
+    values_across(&painter, theme, plot, theme.border().gamma_multiply(0.6), &across);
     // The span under the graph: how long ago its left edge was, and now at its right.
     let under = plot.max.y + theme.spacing_xs;
     painter.text(Pos2::new(plot.min.x, under), Align2::LEFT_TOP, (g.ago_words)(g.span_s), small.clone(), theme.text_muted());

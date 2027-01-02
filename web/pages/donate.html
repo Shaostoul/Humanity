@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="/shared/list-views.css">
   <link rel="stylesheet" href="/shared/money-view.css">
   <link rel="stylesheet" href="/shared/coin-facts.css">
+  <link rel="stylesheet" href="/shared/candle-chart.css">
   <style>
     /* Donate as the app draws it (src/gui/pages/donate.rs): the shared widgets (theme.css), and here only
        what this page has of its own. Nothing is bold. */
@@ -128,7 +129,7 @@
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
-<script src="/shared/i18n-en.js"></script>
+<script src="/shared/words/en/donate.js"></script>
 <script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="donate"></script>
@@ -256,6 +257,7 @@
 
 <script src="/shared/qrcode.js"></script>
 <script src="/shared/coin-facts.js"></script>
+<script type="module" src="/shared/coin-prices.js"></script>
 <script src="/shared/coin-check.js"></script>
 <script src="/pages/donate-app.js"></script>
 </body>

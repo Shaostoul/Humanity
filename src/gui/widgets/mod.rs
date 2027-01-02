@@ -30,6 +30,7 @@ pub mod empty_page;
 // A list that drops down under (or up over) the button that opens it (egui 0.32's `Popup`).
 pub mod drop_down;
 // The settings a page draws, by name, for the Settings page's search (2026-12-24).
+pub mod named_lines;
 pub mod named_rows;
 // What a page's "Find a setting" is made of: how well a name is meant, a result's row, the ring round what was
 // gone to (2026-12-25): Settings and Server settings.
@@ -141,6 +142,8 @@ pub mod tile_grid;
 // in the Ship status page.
 pub mod flow;
 pub mod line_graph;
+// A price over time, as candles or as a line (2027-01-01).
+pub mod candle_chart;
 // A video fetched and played in the app, with its sound (2026-10-18): the Media page and the chat.
 pub mod video_view;
 // A sound played in the app with its waveform and spectrum, and the waveform itself (2026-10-19):

@@ -62,8 +62,8 @@
     music: {
       music_role_pad: [], music_role_bass: [], music_role_drone: [], music_role_choir: [], music_role_bells: [], music_role_melody: [], music_role_percussion: [], music_role_texture: [],
     },
-    // Maps and charts (charts.rs). The website has no graph of several lines.
-    charts: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => ['chart_' + n, []])),
+    // Maps and charts (charts.rs): the lines of web/shared/named-lines.js. The first is a price over time too (candle-chart.css).
+    charts: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => ['chart_' + n, ['chart-' + n]])),
     maps: {
       map_space: ['map-space'], map_orbit_planet: ['map-orbit-planet'], map_orbit_moon: ['map-orbit-moon'], map_orbit_minor: ['map-orbit-minor'],
       map_reference: ['map-reference'], map_label: ['map-label'], map_label_minor: ['map-label-minor'], map_label_halo: ['map-label-halo'],

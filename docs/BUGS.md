@@ -13927,6 +13927,17 @@ game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-
 folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
 `scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
 
+## BUG-NEW: The drawing of one's house was wider than some graphics cards take (fixed 2027-01-01)
+
+**Seen:** the picture of Home, under Game, at a television's size stopped in run 53223264342: "Texture home_outside has size 2524x500, but the
+maximum texture side is 2048".
+
+**Cause:** "How your house looks" draws two dots a point (`src/gui/pages/home_outside.rs`) whatever its width, and on a wide screen its half of
+the card is 1,260 points. A card that takes 16,384 dots never shows it; one that takes 2,048 would have no picture there.
+
+**Fix:** where the drawing is wider than the card takes, it has fewer dots a point. Test:
+`a_wide_screens_drawing_stays_inside_what_the_graphics_card_takes`.
+
 ## BUG-966: The ship's 3D model on her spec sheet was a bare gray cylinder, without leaves, armor or still rings (2027-01-01)
 
 - **Symptom**: on https://united-humanity.us/colony, and on the same sheet in the app, the ship one can turn round was the hull alone ([issue 220](https://github.com/Shaostoul/Humanity/issues/220)), while the game shows her with 39 leaves 31 km across.
@@ -14198,6 +14209,26 @@ and a wishlist; the description that search engines and shared links show still 
 **Cause:** the page's first line was rewritten with the costs and the wishlist, and `page_meta.donate` is a line of its own that nobody thought of.
 
 **Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.
+
+## BUG-NEW: most of the ring is one flat green underfoot
+
+**Status:** fixed 2027-01-01 (branch claude/bare-places).
+
+**Symptom:** in the second town, in the pasture, on the rows behind the glass front and between the homes nobody can have yet, the ground near you is one flat colour: no grass, no paths, no beds, however long you wait.
+
+**Cause:** a garden's ground and its grass are laid for the two dozen homes that stand as themselves, and for no others. The picture of every other home shows from 15 m off, so nearer than that only the ring's own floor is there. The free rows behind the glass front hold no home, so no plot is made of them at all.
+
+**Fix:** the ground of every cell within 92 m of you that does not stand is laid with the gardens' (crates/humanity-ship/src/near_ground.rs), and again each dozen metres you walk. `near_ground_covers_every_cell_nothing_stands_on` holds it.
+
+## BUG-NEW-2: the medbay, the barracks and the shops' counters are grey boxes
+
+**Status:** fixed 2027-01-01 (branch claude/bare-places).
+
+**Symptom:** for who has not downloaded the Medical Bay pack, the medbay's beds, cabinets, screens and stools are plain boxes; the barracks' ten bunks, the counters of the shops and the looms are boxes for everybody.
+
+**Cause:** the first four rows of data/machines/catalog.ron named the download's models and nothing else; the other three had none.
+
+**Fix:** seven models of our own in the app. The download's stand in their place once it is installed (`MachineDef::finer_model`, src/engine/machine_models.rs `take_finer`).
 
 ## BUG-967: A visitor in the shared world was offered a home, and told "You knocked." (fixed 2027-01-01)
 

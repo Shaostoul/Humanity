@@ -29,6 +29,8 @@ use crate::gui::GuiState;
 use humanity_core::ecs::components::CropInstance;
 use humanity_core::i18n;
 use humanity_ship::home_cells::{Homes, Stand};
+use humanity_ship::home_variety::{DESIGN_CHOICE, GARDEN_CHOICE};
+use humanity_ship::machines::MachineHome;
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure};
 use humanity_ship::starts::{Growing, Start, Starts};
 use humanity_systems::farming::PlantRegistry;
@@ -43,13 +45,16 @@ pub(crate) fn poll(state: &mut EngineState) {
     if crate::save_load::closed_to_visitors(&state.data_store).map_or(!ticked.is_empty(), |kept| kept != ticked) {
         crate::save_load::put_closed_to_visitors(&mut state.data_store, ticked.clone());
     }
-    let ask = state.gui_state.homes.look.ask.take();
     let standing = state.world_loaded && !restored_save_waiting();
+    // A home of the Home plans page waits for the world, as a posted one does: its button may be the first a person presses.
+    let look = &mut state.gui_state.homes.look;
+    let ask = if matches!(look.ask, Some(Ask::Plan(_))) && !standing { None } else { look.ask.take() };
     let came = arrived(&mut state.gui_state.homes.look, standing);
-    let theirs = came.is_some() && !matches!(ask, Some(Ask::Mine | Ask::Example));
-    let copy = match ask {
+    let theirs = came.is_some() && !matches!(ask, Some(Ask::Mine | Ask::Example | Ask::Plan(_)));
+    let copy = match &ask {
         Some(Ask::Mine) => Some(mine(state)),
         Some(Ask::Example) => Some(example(&state.data_dir)),
+        Some(Ask::Plan(design)) => Some(plan(&state.data_dir, design)),
         _ => came,
     };
     if let Some(Err(why)) = copy.map(|c| c.and_then(|c| open(state, c, theirs))) {
@@ -178,15 +183,45 @@ struct Example {
 
 /// The example: the furnished homestead a new person gets, every bed and tower of it planted (`Example`).
 pub(crate) fn example(data_dir: &Path) -> Result<HomeCopy, String> {
+    furnished(data_dir, i18n::t("home_look.example_name"), None)
+}
+
+/// A home of the Home plans page (data/homes/plans.json), `design` its house, with the garden its picture shows.
+pub(crate) fn plan(data_dir: &Path, design: &str) -> Result<HomeCopy, String> {
+    let plans = crate::gui::pages::home_plans::load(data_dir).plans;
+    let plan = plans.iter().find(|p| p.design == design).ok_or_else(|| i18n::t("home_look.no_home").to_string())?;
+    furnished(data_dir, i18n::t_dyn(&plan.name), Some((&plan.design, &plan.garden)))
+}
+
+/// The one-person homestead with everything in it and every bed planted, called `name`; in another house and garden
+/// (`other`: their ids) its things stand where they would if a person moved there (`house_move::furnish`).
+fn furnished(data_dir: &Path, name: &str, other: Option<(&str, &str)>) -> Result<HomeCopy, String> {
     let starts = Starts::load(data_dir);
     let planted = humanity_core::embedded_data::load_data_or_embedded(data_dir, "homes/example.ron", humanity_core::data_parse::parse_ron::<Example>)?;
     let start = Start { growing: planted.growing, ..starts.default_start().clone() };
     let household = starts.household(&start.id, "");
     let path = humanity_ship::machines::home_ron_path(data_dir, &start.id, &household.id);
     let laid = humanity_systems::grow_machines::load_home(&path).ok_or_else(|| i18n::t("home_look.no_home").to_string())?;
-    let home = SavedHome { design: HomeDesign::load(data_dir, &start.design)?, machines: laid.household_rows() };
+    let first = HomeDesign::load(data_dir, &start.design)?;
+    let home = match other {
+        None => SavedHome { design: first, machines: laid.household_rows() },
+        Some((house, garden)) => {
+            let (design, machines) = moved(&laid, &first.kind, house, garden)?;
+            SavedHome { design, machines: machines.household_rows() }
+        }
+    };
     let crops = humanity_systems::farming::first_planting::sown(data_dir, &start, &household.id);
-    HomeCopy::of(i18n::t("home_look.example_name"), &start.id, &home, &crops).map_err(words)
+    HomeCopy::of(name, &start.id, &home, &crops).map_err(words)
+}
+
+/// The house `house` with the garden `garden`, and the household `laid`, which is laid out for the first house of `kind`, moved into it.
+pub(crate) fn moved(laid: &MachineHome, kind: &str, house: &str, garden: &str) -> Result<(HomeDesign, MachineHome), String> {
+    let built = |id: &str| HomeDesign::built_in(id).filter(|d| d.kind == kind).ok_or_else(|| format!("{id} is no {kind} design"));
+    let (first, mut design, mut machines) = (built(kind)?, built(house)?, laid.clone());
+    design.body.finishes.insert(DESIGN_CHOICE.to_string(), house.to_string());
+    design.body.finishes.insert(GARDEN_CHOICE.to_string(), garden.to_string());
+    humanity_ship::house_move::furnish(&mut machines, laid, &first, &first, &first, &design);
+    Ok((design, machines))
 }
 
 /// Look round `copy`, somebody else's when `theirs`. Err, in words, leaves everything as it is.

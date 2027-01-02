@@ -131,6 +131,10 @@ pub mod lock_types;
 /// view (increment 4 of docs/design/ship-homes-and-logistics.md, data/ship/shared_world.ron).
 pub mod moves;
 pub mod neighbours;
+/// The ground round you of every cell of the ring where nothing stands: the homes not open yet, the towns to come, the pasture.
+pub mod door_signs;
+pub mod near_ground;
+pub mod woodwork;
 /// Where a point is in the ship: aboard or not (its bounds), and whose air it breathes (a home's
 /// own, the ship's shared spaces', or none) (increment 4).
 pub mod ship_space;

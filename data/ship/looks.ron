@@ -184,6 +184,9 @@
         (material: "mown_lawn", pattern: Lawn, colour: (66, 92, 44), second: Some((92, 122, 66)), roughness: 0.9, size_m: (6.0, 0.0), variation: 0.4, grain_mm: 8),
         // A meadow, let grow under fruit trees: green, and straw where it has gone to seed, in patches of 10 m.
         (material: "meadow", pattern: Lawn, colour: (72, 106, 44), second: Some((116, 134, 66)), roughness: 0.9, size_m: (10.0, 0.0), variation: 0.5, grain_mm: 12),
+        // Bare ground near you, with the herds' short grass on it (crates/humanity-ship/src/near_ground.rs): the colours and the patches of
+        // soil_on_steel_deck above, which is the ring's own floor past it, so that no edge shows between the two.
+        (material: "pasture", pattern: Mottle, colour: (74, 104, 48), second: Some((104, 84, 60)), roughness: 0.9, size_m: (30.0, 0.0), variation: 0.6, grain_mm: 6),
         // A flower bed's dark earth, leaf and soil in patches of half a metre.
         (material: "flower_bed", pattern: Mottle, colour: (66, 92, 40), second: Some((74, 56, 40)), roughness: 0.95, size_m: (0.5, 0.0), variation: 0.6, grain_mm: 5),
         // Ground cover on the metre between a street and the homes along it (2026-12-25).

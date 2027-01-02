@@ -167,7 +167,7 @@ fn words() -> [String; 2] {
     [t("home_door.sign_title").to_string(), t("home_door.sign_line").to_string()]
 }
 
-fn color((r, g, b): (u8, u8, u8)) -> egui::Color32 {
+pub(crate) fn color((r, g, b): (u8, u8, u8)) -> egui::Color32 {
     egui::Color32::from_rgb(r, g, b)
 }
 
@@ -193,7 +193,7 @@ fn paint(painter: &egui::Painter, look: &SignLook, words: &[String; 2]) {
 }
 
 /// `text` in lines round a middle, at `size` or as much smaller as it takes to fit `room` in any language.
-fn fitted(painter: &egui::Painter, text: &str, size: f32, color: egui::Color32, room: egui::Vec2) -> std::sync::Arc<egui::Galley> {
+pub(crate) fn fitted(painter: &egui::Painter, text: &str, size: f32, color: egui::Color32, room: egui::Vec2) -> std::sync::Arc<egui::Galley> {
     let mut size = size;
     loop {
         let mut job = egui::text::LayoutJob::simple(text.to_string(), egui::FontId::proportional(size), color, room.x);

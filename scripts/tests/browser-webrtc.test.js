@@ -98,8 +98,10 @@ test("the page loads the website's own scripts in index.html's order, and no sta
   const site = scriptsOf(fs.readFileSync(path.join(ROOT, 'web', 'chat', 'index.html'), 'utf8'));
   const theirs = page.filter((s) => !s.startsWith('/harness/'));
   assert.ok(theirs.length >= 8, `the website's scripts: ${theirs}`);
-  for (const s of theirs) assert.ok(site.includes(s), `${s} is one the chat page loads`);
-  const order = theirs.map((s) => site.indexOf(s));
+  // The chat page has a list of its own words (scripts/page-words.js); this one, which is no page of the website, takes the whole list.
+  const shared = theirs.filter((s) => s !== '/shared/i18n-en.js');
+  for (const s of shared) assert.ok(site.includes(s), `${s} is one the chat page loads`);
+  const order = shared.map((s) => site.indexOf(s));
   assert.deepStrictEqual(order, [...order].sort((x, y) => x - y), `in index.html's order: ${theirs.join(', ')}`);
 
   // A script that says its words by key needs the words and their reader first. The website's calls

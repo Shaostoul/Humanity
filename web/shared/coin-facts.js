@@ -103,9 +103,13 @@
     });
   }
 
+  /** The place for what the coin traded for: coin-prices.js draws it. */
+  var PAST = 'coin-facts-past';
+
   /** Put what changed from `was` to `now` in its place, and leave the rest: what somebody has selected, and the
    *  button they are on, stay theirs when the same coin is read again. */
   function renew(was, now) {
+    if (was.className === PAST && now.className === PAST) return; // the chart sees to itself
     var before = Array.from(was.children), after = Array.from(now.children);
     var same = was.tagName === now.tagName && was.className === now.className && before.length === after.length;
     if (!same || (!after.length && was.textContent !== now.textContent)) was.replaceWith(now);
@@ -113,7 +117,7 @@
   }
 
   /** Draw `report` into `box`: any notice first, then its answers, then when it was read and its limits. The
-   *  same coin again changes only what is different. */
+   *  same coin again changes only what is different. Gives back the place under the coin's name. */
   function draw(box, report) {
     var all = document.createElement('div');
     all.className = 'coin-facts';
@@ -122,6 +126,7 @@
     // The coin's short name, with a "$" before it as people write one. The server made it fit to stand alone.
     if (report.ticker) add(all, 'p', report.ticker, 'coin-facts-ticker');
     add(all, 'h3', i18n.t('coin_check.checked', { address: report.address }));
+    add(all, 'div', '', PAST);
     report.answers.forEach(function (answer) {
       var part = add(all, 'section');
       var ask = add(part, 'h4');
@@ -142,6 +147,7 @@
     add(limits, 'p', i18n.t('coin_check.limits'));
     if (box.children.length) renew(box.children[0], all);
     else box.replaceChildren(all);
+    return Array.from(box.children[0].children).find(function (one) { return one.className === PAST; });
   }
 
   window.CoinFacts = { ask: ask, draw: draw, example: example };

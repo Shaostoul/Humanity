@@ -10,6 +10,7 @@ use humanity_core::i18n::{self, t, tf};
 use humanity_protocol::coin_facts::{Known, KnownPrograms, Report, Say};
 
 use super::coin_check::{self, NotChecked, AGAIN};
+use super::coin_prices::{CoinPrices, Past, Why};
 use crate::gui::theme::Theme;
 use crate::gui::GuiState;
 
@@ -327,6 +328,7 @@ fn a_coin_of_ones_own_does_not_wait_for_the_example() {
 #[test]
 fn the_coin_shown_is_read_again_after_a_minute() {
     let mut page = Page::open();
+    page.state.market.coin_check.prices = CoinPrices::told(COIN, Err(Why::NoChart)); // they are asked for too, by their own clock
     page.state.market.coin_check.told = Some(Ok(saved()));
     page.state.market.coin_check.address = "half an addr".into(); // being typed, and nobody's business
     let read_at = |page: &Page, then: u64| matches!(&page.state.market.coin_check.told, Some(Ok(report)) if report.read_at == then);
@@ -362,13 +364,161 @@ fn the_coin_shown_is_read_again_after_a_minute() {
     assert!(page.says(&not_fresh) && page.says("$HOS") && !page.says(t("coin_check.kept_fresh")));
 }
 
+/// A week of made-up prices up to now.
+fn a_week() -> Past {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
+    Past { series: humanity_protocol::candles::made_up(3_600, 168, now), since: now - 168 * 3_600, each: Some(now - 168 * 3_600), coins: 1_000_000.0 }
+}
+
+/// A day and a time, as the chart writes them.
+fn day_and_time(at: i64) -> String {
+    crate::gui::widgets::candle_chart::moment_words(at, &|at| super::calendar::zone_offset(at * 1_000))
+}
+
+/// What the stand-in server is asked when the page is drawn, or when `press` is pressed; it answers with `past`, and the chart
+/// is there then.
+fn asked_for_prices(page: &mut Page, past: &Past, press: Option<&str>) -> serde_json::Value {
+    let (at, asked) = server("200 OK", serde_json::json!({ "result": { "series": past.series, "since": past.since, "each": past.each, "coins": past.coins } }).to_string());
+    page.state.servers.server_url = at;
+    match press {
+        Some(words) => drop(page.press(words)),
+        None => drop(page.frame(Vec::new())),
+    }
+    let asked = asked.join().unwrap();
+    assert!(asked.starts_with("POST /api/v2/coin/prices "), "{asked}");
+    for _ in 0..500 {
+        if page.says(t("chart.key_last")) {
+            return serde_json::from_str(asked.split_once("\r\n\r\n").unwrap().1).unwrap();
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    panic!("no chart in ten seconds");
+}
+
+/// What it traded for stands under the coin's name and over the first answer, with the notice of who earns from the coin
+/// above it. The server is asked for the coin and a stretch of time. Red with the chart drawn after the answers.
+#[test]
+fn what_it_traded_for_stands_under_its_name() {
+    let mut page = Page::open();
+    page.state.market.coin_check.told = Some(Ok(saved()));
+    let past = a_week();
+    let asked = asked_for_prices(&mut page, &past, None);
+    assert_eq!(asked, serde_json::json!({ "address": COIN, "range": 7 * 86_400, "step": 3_600 }), "the coin and the stretch, and nothing about who asks");
+    let report = saved();
+    let when = crate::gui::pages::chat::format_timestamp(report.read_at);
+    let since = tf("coin_check.past.since", &[("time", &day_and_time(past.since))]);
+    let texts = page.texts();
+    let mut last = 0.0;
+    for shown in [&words(report.notice.as_ref().unwrap(), &when), "$HOS", t("coin_check.past.title"), t("chart.all"), t("chart.key_last"), &since, &words(&report.answers[0].ask, &when)] {
+        let (_, rect) = texts.iter().find(|(text, rect)| text == shown && rect.top() >= last).unwrap_or_else(|| panic!("not shown, or not in its place: {shown}"));
+        last = rect.top();
+    }
+}
+
+/// From when every trade was read is told, and where single prices were looked up before that, from when those are. Red with
+/// the first price taken for the first trade.
+#[test]
+fn it_says_from_when_the_prices_are() {
+    let mut page = Page::open();
+    page.state.market.coin_check.told = Some(Ok(saved()));
+    let mut past = a_week();
+    let each = past.since + 86_400;
+    let since = |at: i64| tf("coin_check.past.since", &[("time", &day_and_time(at))]);
+    page.state.market.coin_check.prices = CoinPrices::told(COIN, Ok(past.clone()));
+    assert!(page.says(&since(past.since)));
+    past.each = Some(each);
+    let both = format!("{} {}", since(each), tf("coin_check.past.before", &[("since", &day_and_time(past.since))]));
+    page.state.market.coin_check.prices = CoinPrices::told(COIN, Ok(past));
+    assert!(page.says(&both));
+}
+
+/// Another stretch of time is asked for at once, and not at the next minute. Red with the chart's wish not heard.
+#[test]
+fn another_stretch_is_asked_for_at_once() {
+    let mut page = Page::open();
+    page.state.market.coin_check.told = Some(Ok(saved()));
+    page.state.market.coin_check.prices = CoinPrices::told(COIN, Ok(a_week()));
+    page.frame(Vec::new());
+    assert_eq!(asked_for_prices(&mut page, &a_week(), Some(t("chart.last_30d")))["range"], 30 * 86_400);
+}
+
+/// Where there is no chart one line says why. Of a coin whose price is nowhere known the report says so itself, and the part
+/// is not there. Red with the line for a full server told of one without a Solana server.
+#[test]
+fn why_there_is_no_chart_is_said() {
+    let mut page = Page::open();
+    page.state.market.coin_check.told = Some(Ok(saved()));
+    for (why, key) in [(Why::NoServer, "coin_check.past.no_server"), (Why::Full, "coin_check.past.full"), (Why::Reading, "coin_check.past.reading"), (Why::NoAnswer, "chart.no_answer")] {
+        page.state.market.coin_check.prices = CoinPrices::told(COIN, Err(why));
+        assert!(page.says(i18n::t_dyn(key)) && page.says(t("coin_check.past.title")) && !page.says(t("chart.candles")), "{why:?}");
+    }
+    page.state.market.coin_check.prices = CoinPrices::told(COIN, Err(Why::NoChart));
+    assert!(!page.says(t("coin_check.past.title")) && page.says("$HOS"));
+}
+
+/// Each reason the server gives is known by its word, and what makes no sense is no answer. Red with prices taken that are
+/// not sound.
+#[test]
+fn what_the_server_wrote_of_old_prices_is_read() {
+    let unsound = r#"{"result":{"series":{"step":300,"candles":[{"at":300,"open":2.0,"high":1.0,"low":3.0,"close":2.0,"traded":1.0}],"known":[[300,600]],"prices":[],"apart":3600},"since":300,"coins":1.0}}"#;
+    for (wrote, why) in [
+        (r#"{"result":{"why":"no_server"}}"#, Why::NoServer),
+        (r#"{"result":{"why":"full"}}"#, Why::Full),
+        (r#"{"result":{"why":"reading"}}"#, Why::Reading),
+        (r#"{"result":{"why":"no_price"}}"#, Why::NoChart),
+        (r#"{"result":{"why":"something newer"}}"#, Why::NoAnswer),
+        (r#"{"result":{"series":{},"since":1,"coins":1}}"#, Why::NoAnswer),
+        (unsound, Why::NoAnswer),
+        ("[]", Why::NoAnswer),
+        ("no answer at all", Why::NoAnswer),
+    ] {
+        assert_eq!(super::coin_prices::read(wrote), Err(why), "{wrote}");
+    }
+    let sound = unsound.replace(r#""high":1.0,"low":3.0"#, r#""high":3.0,"low":1.0"#);
+    assert_eq!(super::coin_prices::read(&sound).map(|past| (past.since, past.series.candles.len())), Ok((300, 1)));
+}
+
+/// Prices that do not come leave the older ones where they are. Red with every answer taken in.
+#[test]
+fn older_prices_stay_when_none_come() {
+    let mut page = Page::open();
+    page.state.market.coin_check.told = Some(Ok(saved()));
+    page.state.market.coin_check.prices = CoinPrices::told(COIN, Ok(a_week()));
+    assert!(page.says(t("chart.key_last")));
+    // A server that reads them still, and then nobody at all.
+    let (at, asked) = server("200 OK", r#"{"result":{"why":"reading"}}"#.into());
+    page.state.servers.server_url = at;
+    page.press(t("chart.last_30d"));
+    assert!(asked.join().unwrap().contains("2592000"));
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    assert!(page.says(t("chart.key_last")) && !page.says(t("coin_check.past.reading")));
+    page.state.servers.server_url.clear();
+    page.press(t("chart.last_90d"));
+    assert!(page.says(t("chart.key_last")) && !page.says(t("chart.no_answer")));
+}
+
+/// Another coin never shows the prices of the last one. Red with the chart kept when the coin changes.
+#[test]
+fn prices_belong_to_their_coin() {
+    let mut page = Page::open();
+    page.state.market.coin_check.told = Some(Ok(saved()));
+    page.state.market.coin_check.prices = CoinPrices::told(COIN, Ok(a_week()));
+    assert!(page.says(t("chart.key_last")));
+    let mut other = saved();
+    other.address = ANOTHER.into();
+    page.state.market.coin_check.told = Some(Ok(other));
+    assert!(!page.says(t("chart.key_last")) && page.says(t("chart.no_answer")), "on no server there is nobody to ask");
+}
+
 /// On a phone nothing runs off the side: an address is 44 letters without a space.
 #[test]
 fn every_line_fits_a_phone() {
     let mut page = Page::open();
     page.width = 412.0;
     for report in [SAVED, RULES] {
-        page.state.market.coin_check.told = Some(Ok(serde_json::from_str(report).expect("a report")));
+        let report: Report = serde_json::from_str(report).expect("a report");
+        page.state.market.coin_check.prices = CoinPrices::told(&report.address, Ok(a_week()));
+        page.state.market.coin_check.told = Some(Ok(report));
         let drawn = page.drawn();
         assert!(drawn.iter().any(|(text, ..)| text == t("coin_check.limits")), "the whole report is there");
         let off: Vec<_> = drawn.iter().filter(|(_, rect, clip)| rect.left() < clip.left() - 1.0 || rect.right() > clip.right() + 1.0).collect();

@@ -85,19 +85,21 @@ run side by side in one process and most compare English words.
 
 ### 2.3 Web: loading and lookup
 
-`web/shared/i18n-en.js` is generated from en.json by `node scripts/gen-i18n.js` and sets
-`window.HOS_I18N_EN` (and `HOS_I18N_LANGUAGES`, every language by its own name), so English is there
-the moment a page loads, without a fetch. `web/shared/i18n.js` keeps English as its fallback and
-reads another language from `/data/i18n/<code>.json` (the deploy publishes the tracked JSON files,
-[web-shell.md](web-shell.md) 2.6). Someone reading English fetches none of it. For a person who chose
-another language, `i18n.js` reads that one file in step with the page, before the page's own scripts
+Every page loads a list of its own, `/shared/words/en/<page>.js`, with the few hundred words it uses
+(section 13). It sets `window.HOS_I18N_EN` (and `HOS_I18N_LANGUAGES`, every language by its own name),
+so English is there before the page's scripts run. `web/shared/i18n.js` keeps English as its fallback
+and reads another language from `/shared/words/<code>/<page>.json`. Someone reading English fetches
+none of it. `web/shared/i18n-en.js`, generated from en.json by `node scripts/gen-i18n.js`, holds every
+English word; a page reads it, and the whole `/data/i18n/<code>.json`, only when its own list lacks a
+word or the server has no such lists. For a person who chose
+another language, `i18n.js` reads that page's words in step with the page, before the page's own scripts
 run (`preload`, 2026-12-21): most of the site is built by scripts as it loads, and fetched later the
 words arrived after the page was already drawn in English. A choice made in Settings loads the page
 again for the same reason. `location /data/` in `scripts/nginx/humanity.conf` sends the file packed.
 A `languagechange` event fires when a language is loaded, for a page that redraws itself. The choice is kept in `localStorage` `humanity_language`; the shell calls `i18n.load()` on
 every page. Any key a language lacks shows the English; a key English lacks shows the key. A page
-loads both files itself, at the top of `<body>` before its own scripts, since the copies the shell
-adds run too late for a page that builds as it loads ([web-shell.md](web-shell.md) 2.1, BUG-586).
+loads its list and `i18n.js` itself, at the top of `<body>` before its own scripts, since a copy the shell
+adds runs too late for a page that builds as it loads ([web-shell.md](web-shell.md) 2.1, BUG-586).
 
 In script: `i18n.t`, `i18n.tn`, `i18n.hint(el, key)`, `i18n.fill(el, key)` (marks become
 `<span data-term>`), `i18n.html(key)` (the same as escaped markup), `i18n.apply(root)`,
@@ -190,7 +192,9 @@ code, a new control without a hint) and on FEWER (asking for the win to be locke
 | `scripts/tests/i18n-translate.test.js` (2026-12-21) | a translation that lost a placeholder, a glossary mark, a tag, a line break or half of a pair; the website showing an outdated line | none |
 | `tests/i18n_lint.rs` `native_hint_coverage_only_grows` | controls without a hint per page (`HINT_REPORT=1`) | `tests/hint_budget.txt` |
 | `scripts/tests/i18n-web.test.js` | `i18n-en.js` is current; words written into each web file | `scripts/tests/fixtures/i18n-web-budget.txt` |
-| `scripts/tests/i18n-before-page-web.test.js` (2026-12-20, BUG-586) | a page script asking for words before the page has loaded `i18n-en.js` then `i18n.js` | none: always zero |
+| `scripts/tests/i18n-before-page-web.test.js` (2026-12-20, BUG-586) | a page script asking for words before the page has loaded its own list then `i18n.js`; a page that loads another page's list | none: always zero |
+| `scripts/tests/page-words-web.test.js` (2027-01-02) | a word a page asks for, also after everything on it was pressed, that its own list lacks; a key on screen; a list over 85 KB packed | none |
+| `scripts/tests/page-words-deploy.test.js` (2027-01-02) | a deploy that would leave the lists out, or lay out another commit's | none |
 | `scripts/tests/hints-web.test.js` | web controls without a hint, per page | `scripts/tests/fixtures/hint-web-budget.txt` |
 | `scripts/tests/glossary-terms.test.js` | a mark naming no entry, a half-written mark, a marked key read without its marks | none |
 | `scripts/tests/a11y-web.test.js` | controls without an accessible name and other static WCAG checks | `scripts/tests/fixtures/a11y-web-budget.txt` |
@@ -229,7 +233,7 @@ words in code and the relay's own answers (section 6), which show in English in 
 
 - `crates/humanity-core/src/i18n.rs`: the catalog, `t` and kin, `set_language`, `match_language`.
 - `crates/humanity-core/src/embedded_data.rs`: the built-in copies.
-- `web/shared/i18n.js`, `web/shared/i18n-en.js` (generated).
+- `web/shared/i18n.js`, `web/shared/i18n-en.js` (generated), `scripts/page-words.js` (each page's own list).
 - `scripts/i18n-add.js`, `scripts/gen-i18n.js`, `scripts/i18n-web.js` (`--list <file>`,
   `--html-write`).
 - `src/gui/widgets/hint.rs`, `src/gui/widgets/glossary_text.rs`, `src/gui/glossary.rs`,
@@ -638,3 +642,62 @@ one place in `src/gui/widgets/`. Those two languages wait for it.
 **Say when nobody has checked it.** `made_by: "ai"` puts that line beside the language choice. The first
 aid guides carry it at their top as well, in every language, until a person who speaks it has read
 them and the note is taken off that guide.
+
+## 13. Each page its own words (2027-01-02)
+
+Until this day every page of the website loaded every English word of the app and the website, 27,000 of
+them: 2 MB, 586 KB on the wire, before the page's own scripts could run. Somebody who reads Spanish
+loaded the whole Spanish on top of it. On a slow phone that was most of the wait. A page needs a few
+hundred of them.
+
+`scripts/page-words.js` reads what a page names, in its HTML, in every script it loads, at once or only
+when something is opened, and in the data files those read or name (a menu's rows carry their key), and writes that page's words and no others:
+
+- a key (`'donate.title'`), with its `.one` and `.other`;
+- the beginning of keys (`'books.kind_' + id`): all that begin so;
+- an ending (`key + '_hint'`): with every key the page names, where there is such a word;
+- a pattern that a key from the server has to fit (`/^coin_facts\./`): all that fit.
+
+`/shared/words/en/<page>.js` is the page's `<script>`, `/shared/words/<code>/<page>.json` the same words in
+another language, with what no longer says what the English says left out (section 9). On average a
+page's list is 24 KB on the wire, the chat's, the largest, 77.
+
+**A word that a list lacks is still there.** `web/shared/i18n.js` then reads the whole list, once, in step
+with the page, and the word comes a moment later; a key is never shown in its place. The address it asks
+for names the word (`/shared/i18n-en.js?for=line.stand_hint`), so it can be found.
+`scripts/tests/page-words-web.test.js` opens every page, presses everything on it, and fails for a
+word the list lacks; every other test that opens a page through `scripts/phone-web.js` fails for it
+too. The mend is to write the key, or its beginning, in one piece where the page asks for it.
+
+**Where the lists are made.** They are in no repository, since 50 pages in every language would collide in
+every merge. `scripts/pack-page-words.sh` packs them with the commit they were made from, on GitHub, and
+`scripts/sync-web-root.sh` puts them in place on a server when that is the commit it lays out:
+
+- a server that follows main gets them from the deploy (`.github/workflows/deploy.yml`);
+- one that follows the releases (public.guide) fetches the release's `page-words.tar.gz`, which
+  `.github/workflows/build-desktop.yml` puts there. The first release after 2027-01-02 is the first with it;
+- one that has node makes them itself. The live servers have none;
+- the test servers (`scripts/phone-web.js`, `scripts/preview-server.js`) make the one that is asked for.
+
+With none of these a server has no lists, and its pages read the whole one, as all did before.
+None of this may hold up a deploy, a release or an update: each of its steps may fail, and a copy that broke off is not used
+(`scripts/tests/page-words-deploy.test.js`).
+
+`scripts/web-speed.js` measures what a slow phone waits, on two copies of the website in turn
+(`--against <folder>`); `gh workflow run pictures.yml --ref <branch> -f web="front donate" -f speed=true`
+does it on a machine that does nothing else. Measured there on 2027-01-02 at 400 KB a second, 150 ms to
+the server and back and a processor four times slower, the middle of five first visits, until the
+page's words and buttons work (main's website before, and this one; over HTTP/2 as the live server sends
+them; run 53281998990):
+
+| Page | English, before | now | Spanish, before | now |
+|---|---|---|---|---|
+| Front page | 3.7 s | 1.3 s | 6.3 s | 1.5 s |
+| Chat, as somebody new meets it (reading) | 2.6 s | 1.0 s | 5.2 s | 1.1 s |
+| Chat, for somebody who has joined | 5.8 s | 4.4 s | 8.3 s | 4.9 s |
+| Game | 4.1 s | 1.4 s | 6.7 s | 1.5 s |
+| Donate | 2.6 s | 1.1 s | 5.3 s | 1.3 s |
+
+The chat itself is not under two seconds yet: it is 171 files and 1.4 MB, which takes 3.5 seconds to send
+at that speed whatever the words weigh. What it still needs is to load less before it starts.
+

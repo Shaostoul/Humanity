@@ -173,6 +173,17 @@ test('7. the microphone and the camera chosen are the ones a call asks for; the 
   assert.deepEqual(d, { was: 'mic-b', opened: [true, 'spk-1'], kept: ['mic-a', 'cam-a'], none: null, loud: '40%', size: '125%', again: '70%' });
 });
 
+// Seen red 2027-01-02 with Security under Privacy and safety: under Account the 24 words were only in the red part, beside replacing it.
+test('9. the 24 words are behind Account, in a part of their own, as in the app', { skip }, async () => {
+  const d = await (await open('/settings'))(() => {
+    document.querySelector('#settings-front > [data-group="account"]').click();
+    window.showSection('security');
+    const shows = document.querySelector('#sec-security [data-on-click="settingsOpenSeed()"]');
+    return { title: window.now().title, row: window.now().row, there: shows.offsetHeight > 0 };
+  });
+  assert.deepEqual(d, { title: words('settings.sections.account'), row: ['account', 'security', 'vault'], there: true });
+});
+
 test('8. nothing is said twice, and the meter stands there at rest', { skip }, async () => {
   const run = await open('/settings#sound');
   const drawn = await PW.until(() => run(() => {

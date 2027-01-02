@@ -29,6 +29,9 @@ pub mod calendar;
 /// keeps of what rang and of the reminder chosen for each organisation's event, read strictly.
 /// web/shared/calendar-remind.js is its twin.
 pub mod calendar_remind;
+/// A price over time, as candles or as a line (2027-01-01, docs/design/price-chart.md): what is known of each
+/// stretch of time and the sums of drawing it. web/shared/candles.js is its twin.
+pub mod candles;
 /// Chat access levels (2026-11-02, docs/design/chat-access.md): who can read and who can post in
 /// each channel, the ranks, and the one-link rule below Verified. Shared by the relay and the
 /// desktop app; web/shared/chat-access.js is its twin.
@@ -37,6 +40,9 @@ pub mod chat_access;
 /// docs/design/coin-check.md): which accounts to read, what their bytes say, and which sentence each fact is.
 /// Read by the server; the apps draw its sentences. No network and no verdict.
 pub mod coin_facts;
+/// What the blockchain tells of a coin's trades (docs/design/price-chart.md, rung 2): a transaction read as a trade, and
+/// trades put into candles. Read by the server. No network, and never who traded.
+pub mod coin_trades;
 pub mod did;
 pub mod encoding;
 pub mod error;

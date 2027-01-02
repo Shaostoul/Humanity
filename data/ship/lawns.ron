@@ -104,6 +104,28 @@
             ],
         ),
         (
+            look: "pasture",
+            // Grass the herds keep down, between a mown lawn and a meadow: on the ring wherever nothing is built, in the pasture, in the
+            // towns to come and on the rows kept free (crates/humanity-ship/src/near_ground.rs).
+            tall_cm: (9, 21),
+            lean: 0.8,
+            tints: [(1.0, 1.0, 1.0), (0.85, 0.96, 0.82), (1.14, 1.07, 0.88), (0.94, 1.04, 0.79)],
+            dry: Some((tint: (1.7, 0.95, 1.6), share: (-0.36, 0.25))),
+            clumps: 1,
+            blades: [
+                (to_m: 3, per_m2: 2200, wide_mm: 8, pieces: 2, between: Some(0.42), light: 1.55),
+                (to_m: 9, per_m2: 1150, wide_mm: 13, pieces: 1, between: Some(0.57), light: 1.43),
+                (to_m: 25, per_m2: 230, wide_mm: 33, pieces: 1, between: Some(0.7), light: 1.42),
+                (to_m: 60, per_m2: 30, wide_mm: 85, pieces: 1, between: Some(0.87), light: 1.28),
+                (to_m: 250, per_m2: 8, wide_mm: 156, pieces: 1, light: 1.33),
+            ],
+            flowers: [
+                (flower: "daisy", per_m2: 0.5, at_edge: 1, drift_m: 6),
+                (flower: "clover", per_m2: 0.9, at_edge: 1, drift_m: 8),
+                (flower: "buttercup", per_m2: 0.35, at_edge: 0.6, drift_m: 9),
+            ],
+        ),
+        (
             look: "flower_bed",
             tall_cm: (6, 18),
             lean: 0.9,
