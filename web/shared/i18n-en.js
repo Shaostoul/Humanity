@@ -4725,7 +4725,8 @@ window.HOS_I18N_EN = {
       },
       "data": {
         "analytics": "Usage analytics",
-        "analytics_hint": "None. HumanityOS collects no usage data, so there is nothing here to turn on or off. If that ever changes it will be opt-in and announced first."
+        "analytics_hint": "None. HumanityOS collects no usage data, so there is nothing here to turn on or off. If that ever changes it will be opt-in and announced first.",
+        "analytics_none": "None is collected"
       },
       "notif": {
         "desc": "Control when and how HumanityOS alerts you.",
