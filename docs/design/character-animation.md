@@ -830,7 +830,7 @@ fitted to that shape (decisions 10 and 13).
   from the shaped mesh, and measures the feet from it. The result is drawn with no morph targets.
 - **Tagged with a version** made from everything it is built from (`look_key`: the body, the shape
   weights, the detail values, the garments and the two check switches), built again exactly when that
-  changes, and EVERY frame with the reuse switch off (`rebuild_due`).
+  changes, and EVERY frame with the reuse switch off (`engine::person_build::next`).
 - **Off the frame**: each build runs on a worker thread, at most `characters.ron`'s `look_threads` (2: the
   operator keeps a core of his own) at once, the player first. Anyone waiting for their first build is
   drawn with the shared body; while a rebuild runs, the last mesh built for that person on that body is

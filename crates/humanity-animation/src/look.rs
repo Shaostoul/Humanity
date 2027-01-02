@@ -3187,7 +3187,7 @@ mod tests {
         let tris: Vec<[u32; 3]> = (0..rows - 1).flat_map(|y| (0..round).map(move |i| (y * round + i, y * round + (i + 1) % round))).flat_map(|(a, b)| [[a, b, b + round], [a, b + round, a + round]]).collect();
         let (skin, over) = (tube(0.006), tube(0.008));
         let cloth_tris: Vec<[Vec3; 3]> = tris.iter().map(|t| t.map(|k| over[k as usize])).collect();
-        let mut grid: std::collections::HashMap<(i32, i32, i32), Vec<u32>> = std::collections::HashMap::new();
+        let mut grid: crate::cells::Map<(i32, i32, i32), Vec<u32>> = Default::default();
         for (ti, t) in cloth_tris.iter().enumerate() {
             let mut keys = t.map(Cloth::cell).to_vec();
             keys.sort();
