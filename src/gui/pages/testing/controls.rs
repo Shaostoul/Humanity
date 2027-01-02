@@ -255,7 +255,7 @@ fn percent(v: f32) -> String {
 mod tests {
     use super::*;
     use crate::gui::pages::testing;
-    use crate::gui::ui_snapshots::{render_page_png, render_page_png_at, render_page_png_pointer};
+    use crate::gui::ui_snapshots::{render_page_png, render_page_png_pointer};
 
     fn frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
@@ -274,10 +274,10 @@ mod tests {
     #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_testing_controls() {
-        render_page_png("testing_controls", 1280, 3100, frame);
+        render_page_png("testing_controls", 1280, 3800, frame);
     }
 
-    /// On a phone, with a finger's sizes; and there with everything twice as large.
+    /// On a phone, with a finger's sizes; and with the room it has left when everything is twice as large (206 points).
     #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_testing_controls_phone() {
@@ -285,19 +285,19 @@ mod tests {
             theme.touch_style(ctx);
             frame(ctx, theme, state);
         };
-        render_page_png("testing_controls_phone", 412, 4200, touched);
-        render_page_png_at("testing_controls_phone_twice", 412, 9000, 200.0, touched);
+        render_page_png("testing_controls_phone", 412, 5000, touched);
+        render_page_png("testing_controls_phone_twice", 206, 6400, touched);
     }
 
     #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_testing_controls_pointer_card() {
-        render_page_png_pointer("testing_controls_pointer_card", 1280, 1500, egui::pos2(640.0, 1060.0), frame);
+        render_page_png_pointer("testing_controls_pointer_card", 1280, 1500, egui::pos2(640.0, 1150.0), frame);
     }
 
     #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_testing_controls_pointer_slider() {
-        render_page_png_pointer("testing_controls_pointer_slider", 1280, 2000, egui::pos2(520.0, 1600.0), frame);
+        render_page_png_pointer("testing_controls_pointer_slider", 1280, 2000, egui::pos2(520.0, 1663.0), frame);
     }
 }

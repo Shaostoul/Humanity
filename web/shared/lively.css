@@ -8,7 +8,7 @@
 /* Two pictures of one place, and a line between them. */
 .hos-before-after {
   position: relative; display: block; overflow: hidden; max-width: 640px; aspect-ratio: 16 / 9;
-  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-tertiary);
+  border: var(--line); border-radius: var(--radius-lg); background: var(--bg-tertiary);
   cursor: ew-resize; transition: --at .3s cubic-bezier(.2, .8, .3, 1), --held .2s;
   touch-action: pan-y; user-select: none; -webkit-user-select: none;
 }
@@ -42,7 +42,7 @@
 }
 .hos-picture-card {
   position: relative; display: flex; flex-direction: column; overflow: hidden; cursor: pointer;
-  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); color: var(--text);
+  border: var(--line); border-radius: var(--radius-lg); background: var(--bg-card); color: var(--text);
   transition: border-color .2s, box-shadow .2s, background-color .2s;
 }
 .hos-picture-card > input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
@@ -58,7 +58,7 @@
 .hos-picture-card > .tag { position: absolute; top: var(--space-sm); left: var(--space-sm); padding: 2px var(--space-sm); border-radius: var(--radius); background: color-mix(in srgb, var(--bg) 72%, transparent); font-size: var(--text-sm); }
 /* The light that follows the pointer (lively.js says where it is). */
 .hos-picture-card::before, .hos-lit::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: 0; transition: opacity .2s;
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: calc(var(--z-page) + 1); opacity: 0; transition: opacity .2s;
   background: radial-gradient(circle 11em at var(--px, 50%) var(--py, 50%), color-mix(in srgb, var(--text-strong, var(--text)) 16%, transparent), transparent);
 }
 .hos-picture-card:hover::before, .hos-lit:hover::before { opacity: 1; }
@@ -68,18 +68,18 @@
 .hos-picture-card:is(:has(:checked), [aria-pressed="true"]) > strong { color: var(--accent); }
 .hos-picture-card:has(:focus-visible) { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 .hos-picture-card::after {
-  content: ''; position: absolute; z-index: 2; top: var(--space-sm); right: var(--space-sm); width: 22px; height: 22px; border-radius: 50%; transform: scale(0); transition: transform .22s cubic-bezier(.2, .8, .3, 1.2);
+  content: ''; position: absolute; z-index: calc(var(--z-page) + 2); top: var(--space-sm); right: var(--space-sm); width: 22px; height: 22px; border-radius: 50%; transform: scale(0); transition: transform .22s cubic-bezier(.2, .8, .3, 1.2);
   background: var(--accent); pointer-events: none;
   box-shadow: 0 0 0 1.5px var(--bg);
 }
-.hos-picture-card > .tick { position: absolute; z-index: 3; top: var(--space-sm); right: var(--space-sm); width: 22px; height: 22px; pointer-events: none; stroke: var(--text-on-accent); stroke-width: 2.2; fill: none; stroke-dasharray: 16; stroke-dashoffset: 16; transition: stroke-dashoffset .2s .1s; }
+.hos-picture-card > .tick { position: absolute; z-index: calc(var(--z-page) + 3); top: var(--space-sm); right: var(--space-sm); width: 22px; height: 22px; pointer-events: none; stroke: var(--text-on-accent); stroke-width: 2.2; fill: none; stroke-dasharray: 16; stroke-dashoffset: 16; transition: stroke-dashoffset .2s .1s; }
 .hos-picture-card:has(:checked)::after { transform: scale(1); }
 .hos-picture-card:has(:checked) > .tick { stroke-dashoffset: 0; }
 
 /* A slider with marks: a .hos-slider in a box that lively.js gives its marks (from the slider's datalist)
    and the words over its knob. */
 .hos-marked-slider { position: relative; display: block; max-width: 460px; padding: 1.9em 0 1.5em; font-size: var(--text-sm); --r: 8px; }
-.hos-marked-slider > .hos-slider { position: relative; z-index: 1; display: block; width: 100%; height: 22px; }
+.hos-marked-slider > .hos-slider { position: relative; z-index: calc(var(--z-page) + 1); display: block; width: 100%; height: 22px; }
 .hos-marked-slider > .hos-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, color-mix(in srgb, var(--accent) 45%, transparent), var(--accent) var(--p, 0%), color-mix(in srgb, var(--slider-track) 55%, transparent) var(--p, 0%)); }
 .hos-marked-slider > .hos-slider::-moz-range-track { height: 4px; background: color-mix(in srgb, var(--slider-track) 55%, transparent); }
 .hos-marked-slider > .hos-slider::-moz-range-progress { height: 4px; background: linear-gradient(to right, color-mix(in srgb, var(--accent) 45%, transparent), var(--accent)); }
@@ -88,7 +88,7 @@
 .hos-marked-slider > .hos-slider:is(:hover, :active, :focus-visible)::-webkit-slider-thumb { background: var(--text-strong, var(--text)); box-shadow: 0 0 18px var(--accent); }
 .hos-marked-slider > .mark { position: absolute; top: calc(1.9em + 11px); left: calc(var(--r) + (100% - 2 * var(--r)) * var(--m)); width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--text-muted); box-shadow: 0 0 0 1.5px var(--bg); pointer-events: none; }
 .hos-marked-slider > .mark.past { background: var(--accent); }
-.hos-marked-slider > .mark.best { z-index: 1; width: 8px; height: 8px; margin: -5px; border: 1.8px solid var(--accent); border-radius: 0; background: var(--bg); transform: rotate(45deg); box-shadow: none; }
+.hos-marked-slider > .mark.best { z-index: calc(var(--z-page) + 1); width: 8px; height: 8px; margin: -5px; border: 1.8px solid var(--accent); border-radius: 0; background: var(--bg); transform: rotate(45deg); box-shadow: none; }
 .hos-marked-slider > .name { position: absolute; top: calc(1.9em + 26px); left: 0; color: var(--text-secondary); white-space: nowrap; cursor: pointer; }
 .hos-marked-slider > .name.best { color: var(--text); }
 .hos-marked-slider > .name.on { color: var(--accent); }
@@ -122,7 +122,7 @@
 .hos-swatches > label:hover > i { scale: 1.13; box-shadow: 0 0 0 1px var(--border), 0 0 12px var(--c); }
 .hos-swatches > label:has(:checked) > i { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px color-mix(in srgb, var(--c) 65%, var(--text-strong)), 0 0 14px var(--c); }
 .hos-swatches > label:has(:focus-visible) { outline: 2px solid var(--border-focus); border-radius: var(--radius); }
-.hos-swatches input[type="color"] { width: 40px; height: 24px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: none; cursor: pointer; }
+.hos-swatches input[type="color"] { width: 40px; height: 24px; padding: 0; border: var(--line); border-radius: var(--radius); background: none; cursor: pointer; }
 @media (pointer: coarse) { .hos-swatches > label { width: var(--touch-target); height: var(--touch-target); } .hos-swatches input[type="color"] { height: var(--touch-target); } }
 
 /* A level that moves with sound: lively.js fills it (HosLively.meter). */
@@ -143,17 +143,17 @@
 .hos-lit { position: relative; }
 
 /* A quiet ground behind a heading: lively.js puts a canvas under what is in it. */
-.hos-heading-ground { position: relative; isolation: isolate; overflow: hidden; padding: var(--space-lg); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); }
-.hos-heading-ground > canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.hos-heading-ground { position: relative; isolation: isolate; overflow: hidden; padding: var(--space-lg); border: var(--line); border-radius: var(--radius-lg); background: var(--bg-card); }
+.hos-heading-ground > canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: calc(var(--z-page) - 1); pointer-events: none; }
 
 /* A switch whose light glides to the one pressed (view_toggle.rs show_choices): a <label> round each radio button. */
-.hos-switch { position: relative; display: inline-flex; max-width: 100%; border: 1px solid var(--border); border-radius: var(--pill-radius); background: var(--bg-secondary); isolation: isolate; }
+.hos-switch { position: relative; display: inline-flex; max-width: 100%; border: var(--line); border-radius: var(--pill-radius); background: var(--bg-secondary); isolation: isolate; }
 .hos-switch > label { position: relative; display: inline-flex; align-items: center; justify-content: center; padding: 3px 12px; font-size: var(--text-sm); color: var(--text-secondary); cursor: pointer; transition: color .22s; }
 .hos-switch > label > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .hos-switch > label:hover { color: var(--text); }
 .hos-switch > label:has(:checked) { color: var(--text-on-accent); }
 .hos-switch > label:has(:focus-visible) { outline: 2px solid var(--border-focus); outline-offset: 1px; border-radius: var(--pill-radius); }
-.hos-switch > i { position: absolute; z-index: -1; top: 0; bottom: 0; left: 0; width: 0; border-radius: var(--pill-radius); background: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 35%, transparent); transition: translate .22s cubic-bezier(.2, .8, .3, 1), width .22s cubic-bezier(.2, .8, .3, 1); }
+.hos-switch > i { position: absolute; z-index: calc(var(--z-page) - 1); top: 0; bottom: 0; left: 0; width: 0; border-radius: var(--pill-radius); background: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 35%, transparent); transition: translate .22s cubic-bezier(.2, .8, .3, 1), width .22s cubic-bezier(.2, .8, .3, 1); }
 @media (pointer: coarse) { .hos-switch > label { min-height: var(--touch-target); min-width: var(--touch-target); } }
 
 /* Reduce motion: everything is where it is going. */

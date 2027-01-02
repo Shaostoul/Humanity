@@ -150,12 +150,15 @@ pub fn show(ui: &mut Ui, theme: &Theme, state: &mut GuiState, width: f32, ask: &
         let name = values.iter().find_map(|(k, v)| shipped_name(k, v))?;
         humanity_core::storage::data_dir().join(&name).is_file().then_some(name)
     };
-    let (now, other) = match &drawn {
-        Some(s) => (Picture::Texture(s.pictures[0], s.size), Picture::Texture(s.pictures[1], s.size)),
-        None => match (shipped(&want.own), shipped(&want.change)) {
-            (Some(a), Some(b)) => (lively::shipped(&mut state.chat.image_cache, &a), lively::shipped(&mut state.chat.image_cache, &b)),
-            _ => (Picture::Waiting, Picture::Waiting),
-        },
+    let (now, other) = match (&drawn, shipped(&want.own).zip(shipped(&want.change))) {
+        (Some(s), _) => (Picture::Texture(s.pictures[0], s.size), Picture::Texture(s.pictures[1], s.size)),
+        (None, Some((a, b))) => (lively::shipped(&mut state.chat.image_cache, &a), lively::shipped(&mut state.chat.image_cache, &b)),
+        (None, None) if can => (Picture::Waiting, Picture::Waiting),
+        // No world, and no pictures of this setting yet: words, and no empty frame.
+        (None, None) => {
+            ui.label(RichText::new(t("lively.preview_nothing")).size(theme.font_size_body).color(theme.text_secondary()));
+            return;
+        }
     };
     let salt = egui::Id::unique(("hos_setting_preview", want.names()));
     super::hint::with_hint(ui, "lively.preview_hint", |ui| {
