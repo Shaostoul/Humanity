@@ -14378,3 +14378,15 @@ names: "a cheaper choice says what share of the memory or the room one keeps, an
 **Seen:** on the live Votes page (issue 302): "6 of 114 members must vote (1 have)". The app has the same line.
 
 **Fix:** it reads "(1 voted)", which is right for any number, so the line needs no second form in any language (`votes.quorum` in `data/i18n/en.json`).
+
+## BUG-NEW-32: a room behind an open doorway was behind a closed wall, to the light
+
+**Found:** 2027-01-02, in Light and sky's pictures of home 1: from the lit living room the command center was dark purple.
+
+**Cause:** the rooms' bounced light finds doorways by the doors' panels (`room_openings`, src/engine/room_gi.rs), and a doorway that
+stands open (BUG-975) has no leaf and so no panel. To the light there was a wall. That its ceiling lamp seems not to reach its
+floor from there is a second cause, which Light and sky is looking for.
+
+**Fix:** `open_doorways` adds each doorway nothing hangs in, letting all light through, to both of its rooms.
+
+**Check:** `an_open_doorway_joins_the_light_of_two_rooms`. Not yet looked at in the game.
