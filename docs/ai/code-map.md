@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3081 Rust files (1,301,786 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (155,392 lines) under `web/`.
+3081 Rust files (1,301,866 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (155,392 lines) under `web/`.
 
 ## Folders
 
@@ -172,7 +172,7 @@
 
 - `brows.rs` (120): BROWS HAIR BY HAIR (2026-12-28, docs/design/bodies-from-bones.md, "Single hairs up close"). Main items: brows, MOST_POINTS.
 - `clip.rs` (284): Clips: an imported animation sampled from its keys (`SourceClip`, on the rig it was made for) and a clip baked onto a body (`Clip`, uniform frames on the body's skeleton, what plays). Main items: SourceClip, Clip, ClipSet.
-- `cloth_moves.rs` (626): CLOTHES THAT MOVE (docs/design/bodies-from-bones.md, "Clothes that move"). Main items: ClothMoves, Legs, Limb, ClothRig, ClothState.
+- `cloth_moves.rs` (636): CLOTHES THAT MOVE (docs/design/bodies-from-bones.md, "Clothes that move"). Main items: ClothMoves, Legs, Limb, ClothRig, ClothState.
 - `cuts.rs` (318): Shirts down to the waistband (docs/design/bodies-from-bones.md; the numbers: data/characters/cuts.ron). Main items: Cuts, AsMade, leg_pieces, down_to_the_waistband.
 - `dyes.rs` (370): WHAT COLOURS CLOTHES COME IN (`data/characters/dyes.ron`, docs/design/bodies-from-bones.md). Main items: Dye, Dyes.
 - `ease.rs` (34): A CLIP MADE EASIER, at load (2026-12-24, docs/design/character-animation.md section 9): the CC0 library our clips come from is made for a fighter, who walks with closed fists. Main items: HandsDef, ease_hands.
@@ -196,10 +196,10 @@
 - `lean.rs` (132): A BODY LEANS INTO IT (operator, 2026-12-28: "movement looks unnatural/sudden. Main items: LeanDef, Lean.
 - `lib.rs` (111): humanity-animation: one body and one animation system for the player, the other players and the crew (docs/design/character-animation.md; its card is docs/crates/humanity-animation.md). Main items: parse_ron.
 - `library.rs` (1282): The data files that make a character, read and tied together (plan section 9): Main items: Tint, Fallback, Wearer, Complexion, DressDef, DressChoice, CharactersDef, RegionDef (+13 more).
-- `look.rs` (3203): THE LOOK: each person's own shaped and dressed mesh (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: DetailsDef, DetailSliderDef, GarmentKind, GarmentDef, SkinDef, SuitDef, Garment, LookLibrary (+19 more).
+- `look.rs` (3212): THE LOOK: each person's own shaped and dressed mesh (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: DetailsDef, DetailSliderDef, GarmentKind, GarmentDef, SkinDef, SuitDef, Garment, LookLibrary (+19 more).
 - `motion.rs` (84): Speed and turn rate read from where a body went (plan 8.5: "Speed and direction are not sent: they come from the interpolated positions, which feed the same locomotion solver the local player uses"). Main items: MotionTracker, wrap_angle.
 - `muscles.rs` (217): How a person's skin moves when a muscle grows or shrinks (docs/design/bodies-from-bones.md, rung 1), worked out once for each body when the library loads: for each value a look can carry (`BodyReci... Main items: MuscleMoves, Placer, muscle_moves.
-- `near_skin.rs` (172): WHAT LIES CLOSE UNDER THE SKIN (docs/design/bodies-from-bones.md, "Bones and cords under the skin"): a collarbone is 12 to 15 mm wide and the body's points lie 18 mm apart, so it cannot be a shape... Main items: Line, lines, past_the_hem.
+- `near_skin.rs` (179): WHAT LIES CLOSE UNDER THE SKIN (docs/design/bodies-from-bones.md, "Bones and cords under the skin"): a collarbone is 12 to 15 mm wide and the body's points lie 18 mm apart, so it cannot be a shape... Main items: Line, lines, past_the_hem.
 - `over_skirt.rs` (225): A TOP AND THE SKIRT UNDER IT SHARE THE ROOM. Main items: over, share.
 - `pose.rs` (153): Poses: a transform per joint, blended, carried up the hierarchy into model space, and written as the pose palette the GPU skins with (plan section 2.2). Main items: Trs, Pose, morph_rows, nlerp, blend_into, blend_toward, model_matrices, palette_rows (+5 more).
 - `poses.rs` (440): POSES FOR PHOTOGRAPHS (2026-12-24, docs/design/camera-blur.md section 4): a person standing still in a way somebody wrote down, such as waving or doing a handstand. Main items: Three, PoseDef, Still, HandDef, Shape, Rests, Side, Held (+8 more).
