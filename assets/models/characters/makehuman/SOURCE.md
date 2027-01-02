@@ -64,13 +64,43 @@ and affiliates) and they are under the Apache License 2.0 (MHR-LICENSE.txt).
 Every point then goes where the figure "mhr" puts it: one movement a point, HumanityOS's own lists, made by
 fitting MakeHuman's points to a better figure's surface (`scripts/body/README.md`, with that figure's source and licence).
 
-- `scripts/body/moves/mhr-female.bin` `b57f92bc981793c5a7d0614b728510d7315197f8af648d83836e3c89d3d212eb`
-- `scripts/body/moves/mhr-male.bin` `8dfccbf85e9d7e6c5f8b8d048bf18a20de13ca7dd625203a6c8d149add9a42f7`
+- `scripts/body/moves/mhr-female.bin` `0ce73f2815653b2a6d46a73223f2151cb537b72ebf6de8659435ab4ec0590b46`
+- `scripts/body/moves/mhr-male.bin` `8a0170a7055315a7c25fd3852fad4327e7c5b0c4dd14b9d009b02c90e1744549`
+
+Hands, feet, wrists, ankles, arms, the head and her chest then take a little of these shapes of MakeHuman's (CC0 as well), as much as
+`scripts/body/limbs.json` says, so they have the sizes measured people have:
+
+- `targets/armslegs/l-foot-scale-incr.target` `57d2fdd5700589f8743d13f08ae591df428405cf`
+- `targets/armslegs/r-foot-scale-incr.target` `8301f90ae7fb219d4d62810da2829a6a4cad65a3`
+- `targets/armslegs/l-hand-scale-incr.target` `24782061e8fe3b1ecc46221c766cc0d25b8f1ef3`
+- `targets/armslegs/r-hand-scale-incr.target` `c58e5039db523f69b820d3ea38315991dac2bb06`
+- `targets/measure/measure-wrist-circ-incr.target` `1a145bf6d5e033736209fc41c9e19a7feb61f46d`
+- `targets/measure/measure-calf-circ-incr.target` `02e30bf99cbf7d71ae8a421070f8c6d0599b538c`
+- `targets/measure/measure-upperarm-circ-incr.target` `ecebf773cd60582350146b3b6d04efce6d25f383`
+- `targets/armslegs/l-lowerarm-muscle-incr.target` `92a959281fd60f90424d30f415f5f71a17194bce`
+- `targets/armslegs/r-lowerarm-muscle-incr.target` `444ab994bb2102f26baa867f1588febedea5d1de`
+- `targets/armslegs/l-hand-scale-decr.target` `d0818dbd1e4877912629c24d31d459fe31112907`
+- `targets/armslegs/r-hand-scale-decr.target` `c561f29b1d3e4ed6c0fcf2bea07f5c7221f6679d`
+- `targets/armslegs/l-upperarm-muscle-incr.target` `6d60be62441dddd428523bf1c1f01bb78a237631`
+- `targets/armslegs/r-upperarm-muscle-incr.target` `3c312e445189d836bf6413903207542955a15ca5`
+- `targets/eyes/l-eye-trans-out.target` `a29b10fb143b38ad67e423beaa92dad2c554c696`
+- `targets/eyes/r-eye-trans-out.target` `d472830cb66fa981a5e3effb3c5058615f0bced3`
+- `targets/head/head-invertedtriangular.target` `72e2f495ec58eac71a154286b5ccbd9c6111aed5`
+- `targets/head/head-scale-horiz-decr.target` `753ceb60c831ec55a01cf986a12aeb18193059c8`
+- `targets/cheek/l-cheek-bones-incr.target` `b239a7d2b2e186ac39628d30fa085e407e44894e`
+- `targets/cheek/r-cheek-bones-incr.target` `6bfa79028e0a5cae65deb782c733e75c65ae020a`
+- `targets/chin/chin-bones-decr.target` `a95b8e6296f3147240bda356875b706c4359dfef`
+- `targets/head/head-scale-horiz-incr.target` `9a32e90f7bd4d0a90092052d89137a365e272a67`
+- `targets/head/head-square.target` `8d156ed42db13219844e01bf4ab3185d9205befa`
+- `targets/head/head-scale-depth-decr.target` `028b75474019ec3bd1783f8e5f56c3e9c277ff9e`
+- `targets/chin/chin-bones-incr.target` `c4be5381866fafba57b499e83ba5712da284b592`
+- `targets/breast/female-young-averagemuscle-averageweight-maxcup-averagefirmness.target` `2ff890c95741f40211408ea507c15bec00051798`
+- `targets/breast/breast-trans-down.target` `af170c58968a4b53beca0c6845767d4fdb672655`
 
 ## What was made
 
 - `makehuman_female`: 15479 vertices, 27860 triangles, 56 joints, 15 shape targets, 1.590 m tall
-- `makehuman_male`: 15479 vertices, 27860 triangles, 56 joints, 15 shape targets, 1.730 m tall
+- `makehuman_male`: 15479 vertices, 27860 triangles, 56 joints, 15 shape targets, 1.728 m tall
 - `makehuman_<gender>.base.bin` (2026-11-09, the look): each body's 19158 base-mesh vertices (body and helpers) at its own shape, its shape targets over all of them, and the base vertices each glTF vertex follows; `makehuman_base.bin`: the raw base mesh and each joint's vertex list (the header of the converter gives the layouts)
 
 ## Output hashes (SHA-256)
@@ -78,10 +108,10 @@ fitting MakeHuman's points to a better figure's surface (`scripts/body/README.md
 `node scripts/gen-makehuman-body.js --check` compares the files with these when the sources are
 not on the machine.
 
-- `makehuman_female.gltf` `8150c2ed039ee585f84936599410d73b367e32b3ef4dbb6ebe753a450f23efc2`
-- `makehuman_female.bin` `9d19eb48cb43ccbfd329ef76947af3d4ea36dcf547842793085ced92b51857ec`
-- `makehuman_female.base.bin` `e2a1ce1381f270d9d5632397e64a7510c0299c0c4d447a02ebcc5387448f803f`
-- `makehuman_male.gltf` `986fb5431e51d8504f0231fed5102b86d80b43cc414658d7b00560cf281c124b`
-- `makehuman_male.bin` `aca03d81224412bf99fcf2f69b9473bb40a9a85560faae2928c7a19daa344f7b`
-- `makehuman_male.base.bin` `12a288fd793cb2b46dcd2666da5c950bece93cd8c8f58fadab6cd45d24d2aa89`
+- `makehuman_female.gltf` `f30b9771a59f34ee41cf2cc74303fbddce987be53ba9c66f43db64f20574037a`
+- `makehuman_female.bin` `4e4a565609af170cbd24a8261862588ae64968f11e150ab8f875820550b92bc1`
+- `makehuman_female.base.bin` `672351bbb4ea1497610a4a9caa839e13d0a871d233823ab2b8a089a924779a79`
+- `makehuman_male.gltf` `e0b93958d3fbddb286fcb9fc78b7c6c1399cbc602f136c6dc09d0c5603c4e28d`
+- `makehuman_male.bin` `ed929e054800aab850c543ed4ff7436f88bbad1f771ea03b217967c50f02f44b`
+- `makehuman_male.base.bin` `55eec78af4cb2649267cc595d709532ee8ed46bed736bedb0be7332b9b4cb3f8`
 - `makehuman_base.bin` `e54ed678e7d4cc27132aeafe18b9837d05a2820c0f166dca3bb32bf4dd9bd887`

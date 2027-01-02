@@ -232,6 +232,8 @@ fn a_world_not_made_yet_opens_on_somebody_new() {
 }
 
 /// Somebody new is called what the person calls themselves, and the plain name only when they said none.
+///
+/// Seen red 2027-01-01 with the plain name for everybody.
 #[test]
 fn somebody_new_takes_the_chosen_name() {
     let mut gs = new_home_state();

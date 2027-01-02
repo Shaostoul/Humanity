@@ -27,18 +27,6 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2027-01-01, the crypto wallet is gone; "Check a coin" is on the Donate page (branch claude/no-wallet, docs/design/wallet.md)
-- There is no Wallet page, no Wallet guide and no Wallet part in Settings, in the app or on the website. "Check a coin" is a bar under the Money part of
-  the Donate page. Whoever has coins in an old wallet gets its key with `node scripts/wallet-key-out.js`.
-- Done in the same change: the help topics, the dictionary, the how-to on the recovery phrase, FEATURES, PAGES, STATUS, OVERVIEW, the README, SELF-HOSTING,
-  the privacy page, the getting-started guide.
-- Out of date: older plans that list Wallet in a menu (`docs/design/navigation.md`, `navigation-redesign.md`), and pictures that show it beside Profile.
-
-### 2027-01-01, the app asks a new person nothing about being visible (docs/design/first-hour-2027-01.md, point 4)
-
-The "How visible do you want to be?" window at the first connection is gone, as on the website. Nobody is seen online until they
-choose it in Settings > Privacy, where the three levels are. Stale: any guide or help that says a privacy window opens first.
-
 ### 2027-01-01, livelier controls, and a setting shown before it is chosen (docs/design/ui-system.md, "Lively controls")
 
 What a person sees: new kinds of controls that other pages now use: two pictures with a line between them, cards to choose by looking, a slider with marks, a
@@ -50,7 +38,46 @@ tried before it is chosen: the world you stand in, as it is and as it would be. 
 - Out of date: nothing yet. The guides to Settings change with the new Settings page, which has its own entry when it lands; the words
   `lively.*` in the other languages.
 
-### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
+### 2027-01-01, bodies measured against people, and bones under the skin (branch claude/people-joined)
+What a person sees: women and men have faces of their own, hands, feet, wrists and arms as large as people's, shoulder blades, ribs, knees and
+shins, and on bare skin near them collarbones and the two cords of the neck. "Show the bare form" in Edit look shows an adult's body alone, smooth,
+in one clay color; with everything off an adult wears swimwear of real cloth in any color. Out of date: any picture of a person in the guides,
+`docs/user/creating/characters.md` where it speaks of painted clothes. Right already: `docs/FEATURES.md`, `docs/design/bodies-from-bones.md`.
+
+### 2027-01-01, hair as a mass (branch claude/hair-mass)
+What a person sees: full hair one cannot look through, finer hairs, shade within a lock, a hairline that begins thin. Nothing is out of date; right
+already: `docs/design/bodies-from-bones.md`.
+
+### 2027-01-01, real colors, brows and lashes (branch claude/person-look)
+What a person sees: in Edit look a row of real tones to click beside the free picker of skin, hair and eyes. Brows are dense and a shade darker than the hair, lashes darker and closer; before, close up, a few bright scratches. Nothing is out
+of date; right already: `docs/design/bodies-from-bones.md`.
+
+### 2027-01-01, three bodies to compare in Edit look (branch claude/three-figures)
+What a person sees: under Body in Edit look a row "Figure" with three buttons, MakeHuman's, MHR (now) and Blender's. A press shows their own figure with
+that body, N goes back and forth between the last two, and "Keep this body" makes it theirs. Only for bodies that look like an adult's. Out of date:
+`docs/FEATURES.md`, the lines on Edit look. Right already: `docs/design/bodies-from-bones.md`, `docs/user/creating/key-bindings.md`.
+
+### 2027-01-01, a walk through every page, and the first mends (branch claude/page-walk)
+
+Every page of the app and the website was drawn, marked and described: docs/design/page-walk-2027-01.md. The website's Avatar, Your home,
+Colony and Workshop now say in one line what they are; Colony's cards for the captain, the crew and the hangars are hidden until there is
+something to show; Your home's tiles come before "Show your home". Maps: the time's buttons wait behind "Change the time", the sky events
+behind their own switch, and the details' column is there once a body is chosen. To translate: `maps.time.change`, `maps.time.change_hint`,
+`maps.body.title`, `maps.bodies.title`, `workshop.lead_home`, `game.running`, the sky_events row of data/maps/layers.ron, `avatar.example_lead`, `your_home.example_lead`,
+`your_home.lead`, `colony.example_lead`, `colony.lead`, `workshop.example_lead` (their old translations were taken out), and the
+changed Colony topic in data/help/topics.json. Look through the user guides for the words "An example of" and for the captain's card.
+
+### 2027-01-01, the crypto wallet is gone; "Check a coin" is on the Donate page (branch claude/no-wallet, docs/design/wallet.md)
+- There is no Wallet page, no Wallet guide and no Wallet part in Settings, in the app or on the website. "Check a coin" is a bar under the Money part of
+  the Donate page. Whoever has coins in an old wallet gets its key with `node scripts/wallet-key-out.js`.
+- Done in the same change: the help topics, the dictionary, the how-to on the recovery phrase, FEATURES, PAGES, STATUS, OVERVIEW, the README, SELF-HOSTING,
+  the privacy page, the getting-started guide.
+- Out of date: older plans that list Wallet in a menu (`docs/design/navigation.md`, `navigation-redesign.md`), and pictures that show it beside Profile.
+
+### 2027-01-01, the app asks a new person nothing about being visible (docs/design/first-hour-2027-01.md, point 4)
+
+The "How visible do you want to be?" window at the first connection is gone, as on the website. Nobody is seen online until they
+choose it in Settings > Privacy, where the three levels are. Stale: any guide or help that says a privacy window opens first.
 
 ### 2027-01-01, what anybody can do right away, said before the download (branch claude/before-you-download)
 - The front page, the Download page and the Game page, on the website and in the app, say that with the desktop app you can play in your own world, chat and
@@ -106,6 +133,15 @@ ship the day is twelve hours all year, as it was.
 - Chat in a narrow window on a computer (under 720 points) shows one column at a time, as on a phone: the messages first, the rooms behind the arrow, the
   people behind the person sign. "Choose your privacy" is no longer cut off. In the world the needs and the quest stand under the clock and the power.
 - Docs: `docs/user/` on Chat, where it describes three columns.
+
+
+
+### 2027-01-01, a summer dress, and skirts and coats that follow the legs (branch claude/a-dress)
+What a person sees: a new piece in the wardrobe, Summer Dress, a cotton dress to the knee with short sleeves and small flowers. And the front of every
+skirt, dress and long coat now lies on the leg that steps forward and its back on the other one, so knees no longer come through the cloth in a walk or
+a jog. Out of date: `docs/FEATURES.md`, the lists of clothes and the lines on clothes that move. Right already: `docs/design/bodies-from-bones.md`,
+`docs/user/creating/characters.md`.
+
 ### 2027-01-01, people shift their weight, Edit look is lit like the place behind it, and no clothes in the colour of skin (branch claude/other-leg)
 What a person sees: everybody who stands, their own figure too, moves their weight to the other leg every 25 to 70 seconds and keeps their
 feet where they are. In Edit look the lamps follow how bright the backdrop is, so the figure is well lit before all of them. People who did

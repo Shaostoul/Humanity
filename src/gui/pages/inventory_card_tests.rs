@@ -23,6 +23,8 @@ fn texts(out: &egui::FullOutput) -> Vec<(String, egui::Rect, egui::Rect)> {
 /// A ration clicked at the bottom of a long page: Eat is on the screen, above the ration's facts.
 /// The first tasks' second step is "press I, click a Basic Ration, then Eat", and Eat stood under nine
 /// facts, below the edge of the screen.
+///
+/// Seen red 2027-01-01 with the page not scrolled to the card: "no Eat button for a ration".
 #[test]
 fn eat_is_in_sight_under_the_rations_name() {
     let csv = std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/items.csv")).unwrap();

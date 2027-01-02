@@ -28,7 +28,7 @@ function make() {
     const at = b.rig.map(() => [0, 0, 0]);
     b.rig.forEach((r, i) => { at[i] = r.parent == null ? r.t : r.t.map((x, k) => x + at[r.parent][k]); });
     res.parents = b.rig.map((r) => r.parent);
-    res.bodies[b.gender] = { P: b.base.P0, joints: at, height: b.height };
+    res.bodies[b.gender] = { P: b.base.made, joints: at, height: b.height };
   }
   return res;
 }

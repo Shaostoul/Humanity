@@ -2547,19 +2547,35 @@ impl ShipStructure {
     pub fn standing_from(&self, at: (f32, f32)) -> Vec<&Plot> {
         let all: Vec<&Plot> = self.neighbour_plots().collect();
         let Some(few) = self.stand else { return all };
-        let shared: Vec<bool> = all.iter().map(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some()).collect();
-        let mut stands = vec![false; all.len()];
-        for (of, few) in [(false, few.homes), (true, few.shared)] {
-            let mut near: Vec<(f32, usize)> = all.iter().enumerate().filter(|(i, _)| shared[*i] == of).map(|(i, p)| (self.off_plot(p, at), i)).collect();
-            // The few nearest, whatever their order, two as near by the ship's.
-            if few < near.len() {
-                near.select_nth_unstable_by(few, |a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-                near.truncate(few);
+        // Nearest first, two as near by the ship's order. Which kind a plot is stands in its name alone, and every picture asks this
+        // (engine/plot_copies.rs): so only the names of the nearest are read, as many as it takes, not those of the whole ring.
+        let mut near: Vec<(f32, usize)> = all.iter().enumerate().map(|(i, p)| (self.off_plot(p, at), i)).collect();
+        let order = |a: &(f32, usize), b: &(f32, usize)| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1));
+        let (mut homes, mut shared) = (few.homes, few.shared);
+        let (mut from, mut some) = (0, 4 * (few.homes + few.shared) + 1);
+        let mut stands: Vec<usize> = Vec::new();
+        while homes + shared > 0 && from < near.len() {
+            let to = (from + some).min(near.len());
+            if to < near.len() {
+                near[from..].select_nth_unstable_by(to - from, order);
             }
-            near.iter().for_each(|&(_, i)| stands[i] = true);
+            near[from..to].sort_unstable_by(order);
+            for &(_, i) in &near[from..to] {
+                let left = if crate::ring_plots::shared_cell_plot(&all[i].id).is_some() { &mut shared } else { &mut homes };
+                if *left > 0 {
+                    *left -= 1;
+                    stands.push(i);
+                }
+            }
+            (from, some) = (to, some * 4);
         }
         // An open one stands however far, and one of the few does not stand for two.
-        all.into_iter().zip(stands).filter_map(|(p, stands)| (stands || self.open.plots.contains(&p.id)).then_some(p)).collect()
+        if !self.open.plots.is_empty() {
+            stands.extend(all.iter().enumerate().filter(|(_, p)| self.open.plots.contains(&p.id)).map(|(i, _)| i));
+        }
+        stands.sort_unstable();
+        stands.dedup();
+        stands.into_iter().map(|i| all[i]).collect()
     }
 
     /// The plots something stands on in this game: your own home's, and `standing_neighbours`.

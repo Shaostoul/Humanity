@@ -1459,8 +1459,9 @@ function showInfo(obj) {
   });
   if (bodyList) bodyList.mark(b ? b.id : null);
   // A star's (or another thing's) details stand beside the map in the views without the columns; a
-  // body's belong to the solar system, as the app's.
+  // body's belong to the solar system, as the app's. Nothing chosen, no column: the map has the room.
   pageApp.classList.toggle('chosen', !!obj && !b);
+  pageApp.classList.toggle('body-chosen', !!b);
   requestRender();
 }
 

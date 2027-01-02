@@ -221,8 +221,12 @@ var GameExample = (function () {
     // The skill sheet (the desktop's pages/avatar/skills.rs): a new character's, every skill
     // Untrained, each family a fold with its skills in it, sorted by name.
     skills: ['skills_page.title', 'magenta', function (b, data) {
-      b.appendChild(el('p', 'game-note', t('skills_page.intro')));
-      b.appendChild(el('p', 'game-note', t('avatar.example_skills')));
+      // How skills grow, behind one press, as the desktop's: the skills themselves come first.
+      var how = el('details', 'game-place');
+      how.appendChild(i18n.hint(el('summary', null, t('skills_page.how_title')), 'skills_page.how_hint'));
+      how.appendChild(el('p', 'game-note', t('skills_page.intro')));
+      how.appendChild(el('p', 'game-note', t('avatar.example_skills')));
+      b.appendChild(how);
       var untrained = t('skill_stages.untrained.name');
       data.skills.forEach(function (f) {
         var d = el('details', 'game-place');

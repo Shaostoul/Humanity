@@ -136,6 +136,9 @@ fn new_account(seed: [u8; 32]) -> GuiState {
 /// The first hour's worst finding (2027-01-01, docs/design/first-hour-2027-01.md row 28): a new
 /// account is kept by the computer at once, with no passphrase asked for, and is there when the app
 /// starts again.
+///
+/// Seen red 2027-01-01 with an account only the computer keeps not counted as one: "the identity file says it holds
+/// none".
 #[test]
 fn a_new_account_is_kept_by_the_computer() {
     let mut store = Store::default();
@@ -152,6 +155,8 @@ fn a_new_account_is_kept_by_the_computer() {
 
 /// Where the computer cannot keep it, nothing is claimed: no key store, one that loses what it is
 /// given, a portable install, and an account that stood behind a passphrase before.
+///
+/// Seen red 2027-01-01 with what the store gives back not compared: "a key store that loses it: said to be kept".
 #[test]
 fn an_account_the_computer_cannot_keep_asks_for_a_passphrase() {
     let none = Store { refuse_stash: true, ..Default::default() };
@@ -171,6 +176,8 @@ fn an_account_the_computer_cannot_keep_asks_for_a_passphrase() {
 }
 
 /// Where a passphrase has to be asked for, the window says why, and only then.
+///
+/// Seen red 2027-01-01 with one reason said for another.
 #[test]
 fn a_passphrase_asked_for_a_new_account_says_why() {
     let none = Store { refuse_stash: true, ..Default::default() };
@@ -196,6 +203,8 @@ fn a_passphrase_asked_for_a_new_account_says_why() {
 
 /// Nothing makes the computer forget an account only it keeps: Always ask and Quick PIN wait until
 /// a passphrase is set, and then happen.
+///
+/// Seen red 2027-01-01 with the store told to forget it at once.
 #[test]
 fn the_only_copy_is_not_forgotten_before_a_passphrase_is_set() {
     let mut store = Store::default();
@@ -213,6 +222,8 @@ fn the_only_copy_is_not_forgotten_before_a_passphrase_is_set() {
 
 /// An account only the computer kept, locked: its key store is asked once more, and when it has
 /// nothing the 24 words are asked for, never a passphrase that was never set.
+///
+/// Seen red 2027-01-01 with nothing said when the store has lost the key.
 #[test]
 fn a_lost_key_asks_for_the_words_never_a_passphrase() {
     let mut store = Store::default();

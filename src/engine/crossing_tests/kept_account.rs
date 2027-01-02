@@ -92,6 +92,9 @@ fn folder(name: &str) -> std::path::PathBuf {
 }
 
 /// ONE NAME, ONE PRESS, THE APP CLOSED AND OPENED: the same account, online, and nothing was typed or asked.
+///
+/// Seen red 2027-01-01 with the key the computer's store gives back not opened at the start: "the account is locked
+/// or gone the next day".
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_next_day_the_same_account_is_online_without_a_word_typed() {
     crate::config::keep_saves_off_disk();
@@ -130,6 +133,8 @@ async fn the_next_day_the_same_account_is_online_without_a_word_typed() {
 /// out here as this version leaves them, letter for letter: a later version that reads them any other way
 /// loses every account made before it, and fails here. (The entry's name in the real key store is held by
 /// `the_desktop_account_name_never_panics` in humanity_core::auto_unlock.)
+///
+/// Seen red 2027-01-01 with that key not opened at the start: "the account is gone after an update".
 #[test]
 fn an_update_finds_the_account_as_the_version_before_left_it() {
     crate::config::keep_saves_off_disk();
@@ -153,6 +158,8 @@ fn an_update_finds_the_account_as_the_version_before_left_it() {
 
 /// WHOEVER CHOSE A PASSPHRASE KEEPS IT: the next version neither opens that account by itself nor hands its
 /// key to the computer.
+///
+/// Seen red 2027-01-01 with the sealed key dropped at the start: "what the passphrase opens is not what it was".
 #[test]
 fn an_account_behind_a_passphrase_stays_behind_it() {
     crate::config::keep_saves_off_disk();

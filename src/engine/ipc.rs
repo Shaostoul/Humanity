@@ -2018,7 +2018,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         crate::renderer::scene_share::hold_first(t.trim().parse().unwrap_or(crate::renderer::scene_share::PLAYED), false);
         log::info!("Showcase: depth_first -> {}", crate::renderer::scene_share::first());
     }
-    // MEASURING ONLY: {"cores_off":"0".."7"} (humanity_core::cores::off).
+    // MEASURING ONLY: {"cores_off":"0".."15"} (humanity_core::cores::off).
     if let Some(t) = grab("cores_off") {
         humanity_core::cores::OFF.store(t.trim().parse().unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
     }
@@ -2029,6 +2029,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // MEASURING ONLY: {"by_kind":"0"|"1"} (renderer/scene_share.rs).
     if let Some(t) = grab("by_kind") {
         crate::renderer::scene_share::set_by_kind(t.trim() == "1");
+    }
+    // MEASURING ONLY: {"one_by_one":"0"|"1"} (renderer/scene_share.rs).
+    if let Some(t) = grab("one_by_one") {
+        crate::renderer::scene_share::set_one_by_one(t.trim() == "1");
     }
     // MEASURING ONLY: {"nearest":"0"|"1"|"2"} (renderer/scene_share.rs).
     if let Some(t) = grab("nearest") {
@@ -2359,6 +2363,18 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         let kept = &mut gpu!(state).renderer.local_shadows.kept;
         (kept.off, kept.in_turn) = (t == "0", t == "turn");
         log::info!("Showcase: kept_lamps -> {t}");
+    }
+    // {"lamp_least":"0"}: the lamps' sharp shadows reach as far by day as by night, as before 2027-01-01
+    // (renderer/least_light.rs, the red twin); "1" or "auto" ends them where the eye no longer sees them.
+    if let Some(t) = grab("lamp_least") {
+        gpu!(state).renderer.local_shadows.least.off = t == "0";
+        log::info!("Showcase: lamp_least -> {t}");
+    }
+    // {"wide_every":"1"}: the Sun's wide view over a ring's deck is drawn for every picture, as before 2027-01-01
+    // (renderer/wide_kept.rs, the red twin); "auto" draws it for one in four.
+    if let Some(t) = grab("wide_every") {
+        gpu!(state).renderer.local_shadows.wide.off = t == "1";
+        log::info!("Showcase: wide_every -> {t}");
     }
     // {"ring_env":"0"}: the shade on a ring's deck has the old fixed floor and the sunline's shadows end
     // 16 m away, as before 2026-12-22 (renderer/ring_shade.rs, the red twin); "flat" gives the light one

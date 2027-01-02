@@ -121,6 +121,8 @@ fn a_join_link_never_connects_without_the_persons_yes() {
 /// During the first run a join link's yes chooses the server, and dials nothing yet: the chat connects to
 /// it by itself once the person has joined. (Until 2027-01-01 it filled the server step, whose Connect was
 /// the next tap.)
+///
+/// Seen red 2027-01-01 with the yes not setting the server.
 #[test]
 fn a_join_link_during_the_first_run_chooses_the_server() {
     let mut state = GuiState::default();
@@ -144,6 +146,7 @@ fn a_join_link_during_the_first_run_chooses_the_server() {
 /// meets the first window, which stays (2026-12-08, when it held the languages alone): the yes chooses the
 /// server and leaves the person choosing their language and their name. Seen red 2026-12-08 with the yes jumping to the server step: "the
 /// language step stays first" (left: 1, right: 5).
+/// Seen red again 2027-01-01 with the yes not setting the server: "the server is the village's".
 #[test]
 fn a_join_link_on_the_first_window_leaves_it_open() {
     let mut state = GuiState::default();

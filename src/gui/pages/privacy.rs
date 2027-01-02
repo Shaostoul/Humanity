@@ -249,14 +249,11 @@ pub(crate) fn send_presence_flag(state: &GuiState) {
 mod tests {
     use super::*;
 
-    /// THE LEVEL CARDS FIT A PHONE AND A SMALL WINDOW (BUG-940): every word of the three cards, and each card's own border,
-    /// ends inside the part of the page that shows. A card was drawn its border's width wider than its room, so a small
-    /// screen cut its right edge off.
-    ///
-    /// Seen red 2027-01-01 on the cards before, then in the first-run window that is gone: "[412.0 915.0]: the card of
-    /// "Private" ends at 398.0, the window shows up to 394.0".
+    /// THE LEVELS FIT A PHONE AND A SMALL WINDOW (BUG-940), with each setting's words behind its ? and with all of them shown: every
+    /// word and every bordered box ends inside the part of the page that shows, and with the words shown each level says what it is.
+    /// (Until 2027-01-01 the levels were three cards, each drawn its border's width too wide, so a small screen cut its right edge off.)
     #[test]
-    fn the_level_cards_are_not_cut_off_in_a_small_window() {
+    fn the_levels_are_not_cut_off_in_a_small_window() {
         /// Each text (its words and place) and each bordered box (no words, its outer edge).
         fn walk(shape: &egui::Shape, f: &mut impl FnMut(Option<&str>, egui::Rect)) {
             match shape {
@@ -266,12 +263,15 @@ mod tests {
                 _ => {}
             }
         }
+        use crate::gui::HintDisplay::{Always, Asked};
         let theme = crate::gui::theme::load_theme();
-        for size in [egui::vec2(412.0, 2400.0), egui::vec2(360.0, 2400.0), egui::vec2(640.0, 2400.0)] {
+        for (wide, mode) in [412.0, 360.0, 640.0].into_iter().flat_map(|w| [(w, Asked), (w, Always)]) {
+            let size = egui::vec2(wide, 2400.0);
             let ctx = crate::gui::headless::context();
             crate::gui::fonts::install_font_fallbacks(&ctx);
             theme.apply_to_egui(&ctx);
             let mut state = GuiState::default();
+            state.prefs.settings.hint_display = mode;
             let mut frame = || {
                 let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), ..Default::default() };
                 ctx.run_pass(input, |ctx| {
@@ -281,28 +281,23 @@ mod tests {
             frame();
             let out = frame();
             let edge = size.x - 8.0;
+            let (mut words, mut boxes) = (Vec::new(), 0);
+            for cs in &out.shapes {
+                walk(&cs.shape, &mut |text, rect| {
+                    assert!(rect.right() <= edge + 0.5, "{wide} wide, {mode:?}: {text:?} ends at {:.1}, the page shows up to {edge:.1}", rect.right());
+                    match text {
+                        Some(text) => words.push(text.to_string()),
+                        None => boxes += 1,
+                    }
+                });
+            }
             let tiers = state.profile.privacy_tiers_cache.clone();
-            assert!(tiers.len() >= 3, "the three levels are read");
-            for words in tiers.iter().flat_map(|tier| [&tier.name, &tier.tagline, &tier.description]).map(|key| humanity_core::i18n::t_dyn(key)) {
-                // The first place these words stand, and the smallest bordered box round it: the card.
-                let (mut at, mut card): (Option<egui::Rect>, Option<egui::Rect>) = (None, None);
-                for cs in &out.shapes {
-                    walk(&cs.shape, &mut |text, rect| {
-                        if text == Some(words) && at.is_none() {
-                            at = Some(rect);
-                        }
-                    });
-                }
-                let at = at.unwrap_or_else(|| panic!("{size:?}: {words:?} is drawn"));
-                for cs in &out.shapes {
-                    walk(&cs.shape, &mut |text, rect| {
-                        if text.is_none() && rect.contains_rect(at) && card.is_none_or(|c| rect.area() < c.area()) {
-                            card = Some(rect);
-                        }
-                    });
-                }
-                let card = card.unwrap_or_else(|| panic!("{size:?}: {words:?} stands in a card"));
-                assert!(card.right() <= edge + 0.5, "{size:?}: the card of {words:?} ends at {:.1}, the page shows up to {edge:.1}", card.right());
+            assert!(tiers.len() >= 3 && boxes > 0, "the three levels are read, and something has an edge");
+            let said = |key: &str| words.iter().any(|w| w.contains(humanity_core::i18n::t_dyn(key)));
+            assert!(tiers.iter().any(|tier| said(&tier.name)), "{wide} wide, {mode:?}: no level is named");
+            for tier in &tiers {
+                let all = [&tier.name, &tier.tagline, &tier.description].into_iter().all(|key| said(key));
+                assert_eq!(all, mode == Always, "{wide} wide, {mode:?}: what {} is", tier.id);
             }
         }
     }

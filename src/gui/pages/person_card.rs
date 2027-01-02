@@ -83,9 +83,14 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let area = layers::area(ctx, id, layers::Layer::PageFloat).fixed_pos(place(window, size, card.stands)).constrain_to(window).show(ctx, |ui| {
         egui::Frame::popup(ui.style()).inner_margin(INSIDE).show(ui, |ui| {
             ui.set_width(width);
+            // As tall as it needs, whatever room is under where it stood a frame ago: it moves up by that in the next.
+            ui.set_max_height(window.height());
             does = if card.choosing { choose(ui, theme, state, &mut card) } else { person(ui, theme, state, &mut card) };
         });
     });
+    if (area.response.rect.height() - size.y).abs() > 0.5 {
+        ctx.request_repaint();
+    }
     let beside = ctx.input(|i| i.pointer.any_click()) && ctx.input(|i| i.pointer.interact_pos()).is_some_and(|p| !area.response.rect.contains(p));
     match does {
         Some(Does::Hello) => {
@@ -128,7 +133,7 @@ fn person(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, card: &mut PersonC
         tile("block", theme.text_secondary(), "chat.block", "giving.card.block_hint"),
         tile("flag", theme.text_secondary(), "chat.report", "giving.card.report_hint"),
     ];
-    match press_tiles::grid(ui, theme, "person_card_does", theme.font_size_body * 11.0, &tiles) {
+    match press_tiles::grid(ui, theme, "person_card_does", theme.font_size_body * 9.5, &tiles) {
         Some(0) => does = Some(Does::Hello),
         Some(1) => card.choosing = true,
         Some(2) => does = Some(Does::Block),
@@ -237,13 +242,16 @@ fn row(ui: &mut egui::Ui, theme: &Theme, name: &str, how: [Option<String>; 2], a
             amount(ui);
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 picture(ui, theme, name);
-                ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                    ui.label(RichText::new(name).color(theme.text_primary()));
-                    let how: Vec<String> = how.into_iter().flatten().collect();
-                    if !how.is_empty() {
+                let name = RichText::new(name).color(theme.text_primary());
+                let how: Vec<String> = how.into_iter().flatten().collect();
+                if how.is_empty() {
+                    ui.add(egui::Label::new(name).truncate());
+                } else {
+                    ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                        ui.label(name);
                         ui.label(RichText::new(how.join(t("common.list_separator"))).size(theme.font_size_small).color(theme.text_secondary()));
-                    }
-                });
+                    });
+                }
             });
         });
     });

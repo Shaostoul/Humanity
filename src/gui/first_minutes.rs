@@ -294,6 +294,9 @@ mod tests {
 
     /// On the Chat page the card stands above the typing row, whose Send it covered (2027-01-01), and it is
     /// back at the foot of the window on a page without one.
+    ///
+    /// Seen red 2027-01-02 with the typing row's height left out: "the card [[938.0 503.0] - [1264.2 704.0]] covers
+    /// the typing row, which begins at 600".
     #[test]
     fn the_card_stands_above_the_chats_typing_row() {
         let (ctx, theme) = (crate::gui::headless::context(), crate::gui::theme::default_theme());

@@ -204,7 +204,10 @@ fn ship_gen_the_hangars_stand_under_each_pair_of_facing_homes() {
         let p = part(role);
         let Shape::Underside { hangar_m, hangars, r_in, r_out, .. } = p.shape else { panic!("{role} is the underside") };
         assert_eq!((p.kind.as_str(), hangar_m, hangars), (kind, 55.0, want));
-        assert!((r_out - r_in - 13.0).abs() < 1e-9, "{role} is 13 m tall");
+        assert!((r_out - r_in - 13.0 - 1.2).abs() < 1e-9, "{role} is 13 m clear, and its air goes up 1.2 m more between the girders");
+        // The deck stops at its plate: were it drawn to the girders' feet, they would be hidden from everybody under them (BUG-958).
+        let Shape::Ring { r_out: plate, .. } = part("deck").shape else { panic!("the deck is a ring") };
+        assert!((plate - r_in).abs() < 1e-9, "{role} reaches the deck's plate");
     }
     // No hangar, one hall; a hangar past a row pair stops at one.
     assert_eq!(g.underside_bands(0.0, false), vec![(0.0, g.length_m)]);

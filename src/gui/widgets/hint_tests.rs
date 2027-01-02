@@ -206,6 +206,8 @@ fn nameless(ctx: &egui::Context, draw: &mut dyn FnMut(&egui::Context)) -> Vec<St
 /// NO PAGE HAS A NAMELESS PICTURE: every page, then the top menu each way it can look with its icons
 /// alone (the four corners, the two rows, the one-row bar), every hinted control of each. The check
 /// sees one first: an icon hinted with no name, and a word said twice.
+///
+/// Seen red 2027-01-02 with the ? of a setting nameless: "11 pictures a person cannot name", all on the Music page.
 #[test]
 fn every_picture_on_every_page_has_a_name() {
     let (ctx, _) = context();

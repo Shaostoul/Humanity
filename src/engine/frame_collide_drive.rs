@@ -54,6 +54,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // The halls under the homes: their fire walls, rails and the other homes' pods (engine/ways_look.rs).
         doors.extend(crate::engine::ways_look::walls(state, state.camera.position));
         doors.extend(crate::engine::carts::walls(state, state.camera.position));
+        doors.extend(crate::engine::hall_sets::walls(state, state.camera.position));
+        doors.extend(crate::engine::goods::walls(state, state.camera.position));
         // The glass of the flood hall (engine/flood_hall.rs).
         doors.extend(crate::engine::flood_hall::walls(state));
         // Built pieces are solid too (2026-09-28, build_place::built_piece_segments).

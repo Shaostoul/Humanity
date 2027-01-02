@@ -19,6 +19,8 @@ fn click_at(ctx: &egui::Context, theme: &Theme, gs: &mut GuiState, pos: Pos2) {
 
 /// Click the word `label` that is drawn furthest down.
 fn click(ctx: &egui::Context, theme: &Theme, gs: &mut GuiState, label: &str) {
+    // A card that grew stands right a frame later.
+    frame(ctx, theme, gs, Vec::new());
     let out = frame(ctx, theme, gs, Vec::new());
     let pos = find_text_in_shapes(&out.shapes, label).unwrap_or_else(|| panic!("{label:?} is drawn")).rect.center();
     click_at(ctx, theme, gs, pos);
@@ -226,6 +228,30 @@ fn it_stands_beside_the_person() {
     let c = card(phone, 0.3, 0.7, 0.3);
     assert!((c.bottom() - phone.bottom()).abs() < 0.5 && phone.contains_rect(c), "{c:?} at the foot of {phone:?}");
     assert_eq!(place(window, size, None).y, window.bottom() - size.y, "somebody out of view");
+}
+
+/// TURNED OVER IT IS AS TALL AS ITS LIST, wherever it stands: at the foot of a phone's window, and beside somebody whose head is low
+/// in the picture, all of it is in the window and the list takes its share of it.
+#[test]
+fn its_list_is_as_tall_at_the_foot_of_the_window() {
+    for (size, stands) in [(Vec2::new(412.0, 915.0), None), (Vec2::new(1280.0, 900.0), Some(Stands { left: 0.4, right: 0.5, top: 0.8 }))] {
+        let (ctx, theme, mut gs) = met();
+        gs.world.inventory_items = (0..40).map(|i| Some(GuiItemSlot { item_id: format!("thing_{i}"), name: format!("Thing {i}"), quantity: 1, wear: 0, quality: 0, age_s: 0.0 })).collect();
+        gs.world.giving.person.as_mut().unwrap().stands = stands;
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)), ..Default::default() };
+        let mut tall = |gs: &mut GuiState| {
+            for _ in 0..3 {
+                let _ = ctx.run_pass(input.clone(), |ctx| draw(ctx, &theme, gs));
+            }
+            let card = ctx.memory(|m| m.area_rect(egui::Id::unique("person_card"))).expect("it is drawn");
+            assert!(Rect::from_min_size(Pos2::ZERO, size).contains_rect(card), "{card:?} is not whole in {size:?}");
+            card.height()
+        };
+        let before = tall(&mut gs);
+        gs.world.giving.person.as_mut().unwrap().choosing = true;
+        let after = tall(&mut gs);
+        assert!(after > before && after >= size.y * LIST_SHARE, "{size:?}: {after} tall with forty things, {before} before");
+    }
 }
 
 /// WITH NOTHING ON THEM it says so, and there is no Give.
