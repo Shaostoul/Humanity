@@ -160,14 +160,22 @@
     root.innerHTML =
       '<div class="hos-help-modal" role="dialog" aria-modal="true">' +
         '<h3>' + entry.title + '</h3>' +
-        '<div class="hos-help-body" tabindex="0">' + entry.content + '</div>' +
+        '<div class="hos-help-body">' + entry.content + '</div>' +
         '<button class="hos-help-close" type="button">' + navWord('help.got_it') + '</button>' +
       '</div>';
     function closeHelp() {
       root.remove();
       document.removeEventListener('keydown', onHelpKey);
     }
-    function onHelpKey(e) { if (e.key === 'Escape') closeHelp(); }
+    // The arrow and page keys move the words at once, whatever has the focus: no box to step into first, which
+    // would need a hint, and a hint over the words covers what is being read (2027-01-02).
+    var words = root.querySelector('.hos-help-body');
+    function onHelpKey(e) {
+      if (e.key === 'Escape') { closeHelp(); return; }
+      var page = words.clientHeight * 0.9, all = words.scrollHeight;
+      var by = { ArrowDown: 48, ArrowUp: -48, PageDown: page, PageUp: -page, End: all, Home: -all }[e.key];
+      if (by) { words.scrollTop += by; e.preventDefault(); }
+    }
     root.addEventListener('click', function(e) { if (e.target === root) closeHelp(); });
     root.querySelector('.hos-help-close').addEventListener('click', closeHelp);
     document.addEventListener('keydown', onHelpKey);
