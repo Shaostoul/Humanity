@@ -727,4 +727,19 @@ mod tests {
         eprintln!("the app's state is {state} bytes, the first thread's stack {stack}");
         assert!(state * 16 <= stack, "the app's state is {state} bytes: a stack of {stack} is soon too short");
     }
+
+    /// BOTH PROGRAMS ASK FOR WINDOWS' NEWER MEMORY MANAGER: the one that is a file of its own, and the small one a release starts, whose
+    /// word counts for the game it loads. Windows reads it from the program's settings when it starts it, so nothing later can choose.
+    #[test]
+    fn both_programs_ask_for_the_newer_heap() {
+        let settings = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/crates/windows.manifest"));
+        assert!(settings.contains(">SegmentHeap</heapType>"), "crates/windows.manifest asks for no newer heap");
+        for (program, build) in [
+            ("HumanityOS", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/build.rs"))),
+            ("humanity-first", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/crates/humanity-first/build.rs"))),
+        ] {
+            let given = build.lines().any(|l| l.trim_start().starts_with("res.set_manifest(") && l.contains("windows.manifest"));
+            assert!(given, "{program} is built without crates/windows.manifest");
+        }
+    }
 }
