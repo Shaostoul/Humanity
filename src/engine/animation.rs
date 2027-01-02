@@ -1743,6 +1743,8 @@ fn person_mesh(
 ) -> humanity_animation::PersonMesh {
     use crate::renderer::soft_edges::pack_two;
     use humanity_core::vertex::pack_direction;
+    use humanity_animation::steps;
+    steps::start();
     let mut mesh = humanity_animation::look::build_person(body, base, look, humanoid, inputs, key);
     for (k, told) in humanity_animation::hair_light::of(&mesh, look) {
         for (v, t) in mesh.model.primitives[k].vertices.iter_mut().zip(told) {
@@ -1750,6 +1752,7 @@ fn person_mesh(
             v.normal = [pack_direction(n), pack_two(t[0] + 2.0, t[1] + 2.0), pack_two(t[2] + 2.0, t[3] + 2.0)];
         }
     }
+    steps::done("light in the hair");
     // The head's skin is told which part of the world each place sees (`humanity_animation::skin_light`): the cone's cosine, and the way
     // it opens, as long as how much of the light goes by it. The scalp's is longer than 1 by how far inside the hairline it lies
     // (SCALP_DEEP_M is 0.8 more).
@@ -1763,6 +1766,10 @@ fn person_mesh(
             v.normal = [pack_direction(n), pack_two(t.cosine + 2.0, way.x), pack_two(way.y, way.z)];
         }
     }
+    steps::done("light on the head");
+    let took = steps::taken();
+    let named = |(step, ms): &(&str, f32)| format!("{step} {ms:.0}");
+    log::info!("Characters: the steps of that build, ms: {}", took.iter().map(named).collect::<Vec<_>>().join(", "));
     mesh
 }
 

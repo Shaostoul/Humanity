@@ -80,6 +80,7 @@ pub mod sizes;
 pub mod skeleton;
 pub mod skin_light;
 pub mod standing;
+pub mod steps;
 pub mod strands;
 pub mod tiers;
 

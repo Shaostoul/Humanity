@@ -1657,6 +1657,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     let nb = base.positions.len();
     // 1. Each base vertex's detail movement, its whole shaped place, and the skeleton in it.
     let (detail, shaped, skeleton) = shape_body(body, base, look, inputs.shape, inputs.detail);
+    crate::steps::done("shape");
 
     // 2. The hidden base vertices: each garment's own, inside the regions it covers.
     let mut hidden = vec![false; nb];
@@ -1766,6 +1767,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     if inputs.garments.iter().any(|&g| look.garments.get(g).is_some_and(|g| g.def.kind == GarmentKind::Pack)) {
         carry(look, inputs.garments, &mut placed, (&shaped, &skin_triangles(body, base)));
     }
+    crate::steps::done("clothes laid");
     // THE SKIN UNDER THE CLOTH: in a region a garment covers, skin with the garment's cloth over it
     // (a ray along the skin's outward normal meeting the cloth within `COVER_REACH_M`, in front or
     // already behind) is hidden too, MakeHuman's own delete_verts kept as well. MakeHuman's list
@@ -1935,6 +1937,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         }
     }
 
+    crate::steps::done("under the clothes");
     let legs = leg_pairs(&skeleton, humanoid);
     let hang = Hang::new(&skeleton, humanoid, &legs);
 
@@ -2066,6 +2069,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     let near = |told: &[Vec<Vec4>], w: usize| told.get(1).is_some_and(|t| t[w].w > 0.0) && bones.iter().zip(&told[3..]).any(|(l, t)| l.near(t[w], 3.0));
     let places = crate::finer::finer(&mut pieces, nb + blends.len(), &finer, &mut told, &near);
     let was_at = std::mem::take(&mut told[0]);
+    crate::steps::done("finer skin");
     // WHAT LIES CLOSE UNDER THE SKIN lifts it, now that it is fine enough. (Measured anew for each place: between two points far apart the way to
     // a line is no straight one, and the ridge came out in steps.)
     if !bones.is_empty() {
@@ -2236,6 +2240,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     }
 
     // (Ready-made hair is pressed flat under a hat here; what we grow goes flat as it grows.)
+    crate::steps::done("skin cut");
     let ready = |g: usize| look.garments.get(g).is_some_and(|x| x.def.kind == GarmentKind::Hair && x.grown.is_none());
     if inputs.garments.iter().any(|&g| ready(g)) {
         if let Some((crown, head, most)) = crown_on(look, skeleton.joint_by_role(humanoid, "head").map(|j| skeleton.rest_position(j)), inputs.garments, &placed, (&skin_at, &skin_tris)) {
@@ -2351,6 +2356,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     }
 
     // 5. The plates, over everything worn where they lie.
+    crate::steps::done("hair and clothes drawn");
     if !inputs.plates.is_empty() {
         put_on_plates(look, humanoid, &skeleton, inputs, (&shaped, &skin_tris), &placed, &mut model, &mut parts);
     }
@@ -2433,6 +2439,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         }));
     }
     // 10. And the clothes', where they stand off the skin.
+    crate::steps::done("feet, face, brows");
     let mut cloth_rig = None;
     if look.cloth.on {
         let worn: Vec<usize> = parts
@@ -2467,6 +2474,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             }
         }
     }
+    crate::steps::done("cloth that moves");
     PersonMesh { model, parts, skeleton, feet, lift, foot_vertices, seat_vertices, hand_vertices, face, strands, hairline, hair: hair_rig, cloth: cloth_rig, key }
 }
 
