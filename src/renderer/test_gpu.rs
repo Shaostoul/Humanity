@@ -85,7 +85,7 @@ impl Ask {
     pub fn new(label: &'static str) -> Self {
         Self { label, features: wgpu::Features::empty(), adapter_resolution: false }
     }
-    /// Features the test needs; an adapter without them makes `open` say so and return None.
+    /// Features the test needs; on an adapter without them it is left out (humanity_core::test_gpu::left_out).
     pub fn features(mut self, features: wgpu::Features) -> Self {
         self.features = features;
         self
@@ -134,19 +134,14 @@ pub fn open(ask: Ask) -> Option<Gpu> {
     let shared = match shared(&test) {
         Ok(Some(s)) => s,
         Ok(None) => {
-            println!("{test}: no GPU adapter on this machine, not run on the GPU (src/renderer/test_gpu.rs)");
+            humanity_core::test_gpu::left_out("no graphics card on this machine");
             return None;
         }
         Err(why) => panic!("{test}: {why}"),
     };
     let offered = shared.adapter.features();
     if !offered.contains(ask.features) {
-        println!(
-            "{test}: needs {:?}, which {} does not offer ({:?} missing): not run on the GPU",
-            ask.features,
-            shared.info.name,
-            ask.features - offered
-        );
+        humanity_core::test_gpu::left_out(&format!("{} does not offer {:?}", shared.info.name, ask.features - offered));
         return None;
     }
     let limits = if ask.adapter_resolution {

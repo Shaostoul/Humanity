@@ -143,6 +143,8 @@ mod tests {
     use humanity_core::frame_costs::{Entry, GpuTiming};
 
     /// Every setting that can be shown has another side, of its own kind and never the one it is at; and back from there too.
+    ///
+    /// Seen red 2027-01-01 with the other way the same as the one in use: "clear_water: "full" and "full"".
     #[test]
     fn every_setting_that_can_be_shown_has_another_way() {
         let state = GuiState::default();
@@ -159,6 +161,7 @@ mod tests {
         }
     }
 
+    /// Seen red 2027-01-01 with the bars drawn before the world was: "no world yet" (Some(4)).
     #[test]
     fn the_bars_say_only_what_is_measured_of_the_setting_alone() {
         let gpu = vec![Entry { id: "gpu.a", value: 0.6 }, Entry { id: "gpu.b", value: 5.0 }];

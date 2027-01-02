@@ -250,7 +250,7 @@ persona que se une y cada aporte cuentan.
 
 ---
 
-<!-- made_from ca0934 Be part of it -->
+<!-- made_from b9bfc3 Be part of it -->
 ## Participa
 
 - Para orientarte: https://united-humanity.us/tasks

@@ -55,6 +55,9 @@ mod tests {
     use super::*;
 
     /// What the mixer plays is heard at the loudness it is played at, and once.
+    ///
+    /// Seen red 2027-01-01 with the loudest kept after it was asked for: "asked again, nothing was played in
+    /// between" (0.4).
     #[test]
     fn it_hears_what_is_played() {
         // A place of its own: other tests play sounds beside this one.

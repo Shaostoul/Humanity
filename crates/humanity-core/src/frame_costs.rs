@@ -1506,6 +1506,8 @@ mod tests {
     }
 
     /// One frame's own work, every pass of it, and no mean: the frame before it leaves nothing in it.
+    ///
+    /// Seen red 2027-01-01 with each frame added to the one before: "left: Some(47.0), right: Some(7.0)".
     #[test]
     fn the_last_frames_work_is_that_frames_alone() {
         let _g = serial();

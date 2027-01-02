@@ -134,6 +134,8 @@ mod tests {
 
     /// ONE LINE A SETTING: its words are not on the page until its ? is pressed, and then they are; with "Always" they
     /// are there from the start, with "Never" there is no ? either.
+    ///
+    /// Seen red 2027-01-01 with the words open from the start: "Asked" (true, true).
     #[test]
     fn the_words_of_a_setting_open_when_asked_for() {
         let theme = Theme::as_shipped();

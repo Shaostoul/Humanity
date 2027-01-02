@@ -149,6 +149,9 @@ fn a_settings_section_is_a_step() {
 }
 
 /// Settings opens on its front, its nine pictures; a part of it is a step from there, and Back shows them again.
+///
+/// Seen red 2027-01-01 with the history not telling Settings' front from its sections: "Back shows the
+/// front".
 #[test]
 fn settings_opens_on_its_front() {
     let mut s = on(&[GuiPage::Chat]);

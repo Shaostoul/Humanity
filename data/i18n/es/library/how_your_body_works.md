@@ -106,7 +106,7 @@ Otros dos puntos del curso que vale la pena llevar contigo:
   vejez. Los bebés y las personas mayores merecen la vigilancia más atenta, y que se pida ayuda
   por ellos ante la menor señal. (Esa conclusión es interpretación nuestra del curso.)
 
-<!-- made_from 74bb79 What each system does, and how it tells you it is failing -->
+<!-- made_from a8149f What each system does, and how it tells you it is failing -->
 ## Qué hace cada sistema y cómo te avisa de que está fallando
 
 Las descripciones de lo que hace cada sistema vienen del curso SEER. Las señales de advertencia
@@ -231,7 +231,7 @@ calor que produce el cuerpo viene de la contracción de los músculos, y por eso
 frío) te calienta.
 
 Para ver dónde están los músculos grandes, abre el editor de apariencia del juego (en la página
-Avatar, **Elegir quién y dónde** y luego **Editar apariencia**) y despliega **Músculos** en Detalles
+Avatar, **Nuevo personaje o apariencia** y luego **Editar apariencia**) y despliega **Músculos** en Detalles
 de cara y cuerpo. Tiene un control deslizante para cada uno de trece músculos. Deja el puntero sobre
 uno para leer qué hace ese músculo, y muévelo para ver cómo el músculo crece o se encoge.
 

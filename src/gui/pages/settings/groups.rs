@@ -100,6 +100,9 @@ mod tests {
     const SHIPPED: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/settings_groups.json"));
 
     /// NO SECTION IS LOST OR TWICE THERE, each group has words and a picture, and the website's ids are real.
+    ///
+    /// Seen red 2027-01-01 with the website's Accessibility under no picture: "and every one of the website's
+    /// is named" (15 for 14).
     #[test]
     fn every_section_stands_under_exactly_one_picture() {
         let groups = parse(SHIPPED).expect("the shipped file");
@@ -125,6 +128,8 @@ mod tests {
     }
 
     /// A section the file forgets goes under the last picture; a name that is no section is said, not passed over.
+    ///
+    /// Seen red 2027-01-01 with the forgotten sections dropped: "left: [1, 1], right: [1, 14]".
     #[test]
     fn a_forgotten_section_goes_under_the_last_picture() {
         let groups = parse(r#"{"groups":[{"id":"a","name":"x","app":["audio"]},{"id":"web","name":"x"},{"id":"b","name":"x","app":["data","audio"]}]}"#).unwrap();

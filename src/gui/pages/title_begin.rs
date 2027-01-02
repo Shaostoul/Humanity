@@ -80,12 +80,15 @@ fn name_box(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> (bool, bo
         ui.add_space(theme.spacing_xs);
         let size = Vec2::new(ui.available_width().min(NAME_WIDTH), 30.0);
         // A name may hold emoji: drawn as the pack's pictures (docs/design/emoji.md rung 5).
-        let typed = widgets::emoji::text_box::show_sized(
+        let name = widgets::emoji::text_box::show_sized(
             egui::TextEdit::singleline(&mut state.profile.user_name).touch(ui).layouter(&mut widgets::emoji::text_box::one_line),
             ui,
             size,
-        );
-        let name = typed.response.clone().labelled_by(label.id).hint("front_door.welcome_name_hint");
+        )
+        .response
+        .clone()
+        .labelled_by(label.id)
+        .hint("front_door.welcome_name_hint");
         entered = name.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         crate::gui::visible_area::keep_in_view(ui, &name);
     });

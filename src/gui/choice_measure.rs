@@ -103,6 +103,9 @@ mod tests {
 
     /// Whatever somebody had, a mix of their own or the one that stays chosen: every save during the round and after it writes
     /// that, and the settings are as they were.
+    ///
+    /// Seen red 2027-01-01 with the person's own settings not laid back between two choices: "best is really
+    /// set" (0 for 2).
     #[test]
     fn the_persons_own_settings_outlast_the_round() {
         for patch in [json!({ "grass_density": 0.31, "vsync": true, "fps_foreground": 41 }), json!({ "graphics_best": true, "cloud_quality": "low" })] {

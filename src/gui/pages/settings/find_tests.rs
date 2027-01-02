@@ -183,6 +183,8 @@ fn every_setting_and_section_is_found_by_its_name() {
 
 /// EVERY SECTION CAN BE OPENED FROM THE FRONT: its picture is there, a press on it opens its part, and the
 /// section stands there under its name. Credits was listed and never drawn from 2026-08-26 to 2026-12-24 (BUG-792).
+///
+/// Seen red 2027-01-01 with the history not telling the front from a section: "back at the pictures".
 #[test]
 fn every_section_is_opened_from_the_front() {
     for group in super::super::groups::all() {
@@ -203,6 +205,9 @@ fn every_section_is_opened_from_the_front() {
 }
 
 /// WHAT IS LOOKED FOR IS HEARD FROM EVERY SECTION, and nobody sees or presses what is drawn for that.
+///
+/// Seen red 2027-01-01 with the searched sections drawn in sight: "only the head and the words that nothing
+/// is found", and the whole account section after them.
 #[test]
 fn the_sections_heard_while_looking_are_not_seen() {
     let mut p = page(DESKTOP);
@@ -245,6 +250,8 @@ fn the_other_words_are_for_real_settings() {
 
 /// A SETTING IN A FOLDED GROUP is found by its name, and a press opens its group: Graphics keeps most of its settings
 /// folded (graphics.rs, widgets/fold.rs), and a setting nobody can find is a setting taken away.
+///
+/// Seen red 2027-01-01 with the found setting's group left folded: "its group is open: {}".
 #[test]
 fn a_setting_in_a_folded_group_is_found_and_opened() {
     let mut page = page(Vec2::new(1200.0, 900.0));

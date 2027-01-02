@@ -213,6 +213,8 @@ mod tests {
 
     /// All the pictures stand on one screen of an ordinary computer, never larger than they may be; in a low window they
     /// are as small as they may be, and the page scrolls.
+    ///
+    /// Seen red 2027-01-01 with no limit to a picture's width: "left: (688.0, 260.0), right: (420.0, 260.0)".
     #[test]
     fn the_pictures_fit_the_window() {
         let theme = Theme::as_shipped();

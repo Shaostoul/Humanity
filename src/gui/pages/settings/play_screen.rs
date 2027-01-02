@@ -83,6 +83,8 @@ mod tests {
     use super::*;
 
     /// The three pictures differ, as the three ways do in the game: all the needs, the one that runs low, none.
+    ///
+    /// Seen red 2027-01-01 with every gauge drawn whatever was chosen: six of them for the one that runs low.
     #[test]
     fn each_way_shows_something_else() {
         let rows = HudVitals::ALL.map(|mode| vital_rows(&somebody(), mode).iter().map(|r| r.label).collect::<Vec<_>>());

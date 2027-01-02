@@ -251,6 +251,8 @@ mod tests {
     use super::*;
 
     /// As many to a row as there is room for, and one that is wider than the room stands alone.
+    ///
+    /// Seen red 2027-01-01 with a row that is never full: "(0, 110.0)" for "(1, 0.0)".
     #[test]
     fn the_segments_go_on_another_row_when_one_is_full() {
         assert_eq!(in_rows(&[50.0, 60.0, 70.0], 180.0), [(0, 0.0), (0, 50.0), (0, 110.0)]);
@@ -260,6 +262,8 @@ mod tests {
     }
 
     /// A word takes the light's ink only where the light is: not in the row below it.
+    ///
+    /// Seen red 2027-01-01 with a segment lit whole as soon as the light touches it: 1.0 for 0.5.
     #[test]
     fn the_light_covers_only_what_it_lies_under() {
         let at = |x: f32, y: f32| Rect::from_min_size(Pos2::new(x, y), Vec2::new(50.0, 20.0));
