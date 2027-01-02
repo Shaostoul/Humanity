@@ -3206,6 +3206,7 @@ fn hair_is_told_how_much_light_reaches_it() {
 /// THE SHADOW PICTURES ARE ASKED PAST THE WHOLE HEAD (BUG-933): the place from which they answer for a told point of skin lies over the crown,
 /// however low on the neck the point is. Within the head, no light from ahead or behind arrived either: a green patch with a hard edge
 /// under every throat.
+/// Seen red 2027-01-01 with `SELF_M` at 0.3 and `LOWER_M` at 0.
 #[test]
 fn told_skin_asks_the_shadow_pictures_past_its_own_head() {
     use humanity_animation::skin_light::{of, reach, LOWER_M, SELF_M};

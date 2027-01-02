@@ -146,6 +146,7 @@ mod tests {
 
     /// From where the far view draws every cloud alone, nothing reads the map or the atlas and neither is drawn; anywhere nearer
     /// both are. The shader's own numbers say where that is.
+    /// Seen red 2027-01-01 with the far end a million times further: "117 km up".
     #[test]
     fn cloud_shade_is_drawn_only_where_it_can_be_read() {
         let far = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/42-cloud-far.wgsl"));

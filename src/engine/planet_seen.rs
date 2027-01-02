@@ -56,6 +56,7 @@ mod tests {
     use glam::{Quat, Vec3};
 
     /// A HIDDEN PLANET'S CLOUDS AND AIR ARE READY FOR THE MAP, and your own picture goes without them, whatever they are sorted between.
+    /// Seen red 2027-01-01 with a hidden planet's shells left in.
     #[test]
     fn planet_seen_from_the_map_alone_is_not_in_your_picture() {
         let shell = |material| RenderObject { position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: Vec3::ONE, mesh: 0, material, fade: 0.0 };
@@ -68,6 +69,7 @@ mod tests {
 
     /// A PLANET IS LEFT OUT ONLY WHILE NO DOT OF THE PICTURE SHOWS IT: the eye turned right round, past Earth as it stands from the
     /// ship, past one filling half the sky, and standing on one. Held against the ways through a grid of the picture's own dots.
+    /// Seen red 2027-01-01 with half the width: "turned 51 degrees".
     #[test]
     fn planet_seen_is_left_out_only_while_no_dot_shows_it() {
         let (fov, aspect) = (60.0f64, 16.0 / 9.0);

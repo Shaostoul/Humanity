@@ -463,6 +463,7 @@ mod tests {
 
     /// A Sun straight ahead lands in the middle of the screen at its true
     /// radius in pixels, and a Sun behind the camera throws no glare.
+    /// Seen red 2027-01-01 with the hood taken off.
     #[test]
     fn the_glare_is_placed_where_the_sun_is() {
         let view = glam::camera::rh::view::look_at_mat4(Vec3::ZERO, Vec3::new(0.0, 0.0, -1.0), Vec3::Y);

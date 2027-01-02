@@ -57,6 +57,7 @@ fn an_effect_on_the_home_stays_on_the_home() {
 
 /// SMOKE ON A STREET BY NIGHT HAS THE LIGHT OF ITS LAMPS (2027-01-01): they stand in no list, and the smoke round a ghost was black
 /// under them, with only its stars to be seen. What shines by itself is told nothing of them.
+/// Seen red 2027-01-01 with the street's light times 0.
 #[test]
 fn smoke_under_a_street_lamp_has_its_light() {
     use crate::renderer::street_light::StreetLight;

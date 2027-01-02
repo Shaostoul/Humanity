@@ -73,6 +73,7 @@ mod tests {
     }
 
     /// A DAY THAT PASSES IS FOLLOWED, evening and morning too: a whole day in twenty minutes at 20 pictures a second, and a real evening.
+    /// Seen red 2027-01-01 with the day held never following.
     #[test]
     fn a_passing_day_never_starts_the_rooms_anew() {
         let twenty_minutes = (0..24_000).map(|i| i as f32 * 24.0 / 24_000.0);
@@ -83,6 +84,7 @@ mod tests {
 
     /// A JUMP STARTS THEM ANEW, ONCE: to the night, to the day, from morning to afternoon (as bright, from the other side), and on coming back
     /// to rooms nobody lit for hours. The first picture of all has nothing to forget.
+    /// Seen red 2027-01-01 with the day held never let go at a jump.
     #[test]
     fn a_jump_of_the_clock_starts_the_rooms_anew_once() {
         for (from, to) in [(12.0, 24.0), (0.0, 12.0), (8.0, 16.0), (18.2, 20.0)] {
@@ -95,6 +97,7 @@ mod tests {
 
     /// Aboard the light comes from the ring's own shade, and the Sun goes round with the ring: a turn in 97 seconds is no jump, the
     /// shade going out is.
+    /// Seen red 2027-01-01 with `TURNED_RAD` at 0.001.
     #[test]
     fn a_turning_ring_is_no_jump() {
         let shade = |k: f32| RingShade {
