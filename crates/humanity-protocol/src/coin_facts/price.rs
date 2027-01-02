@@ -10,9 +10,10 @@
 //! against SOL. Anything else is not known, never zero and never a guess.
 
 use super::accounts::{Mint, Rule};
-use super::answers::{program, say, told, Launch, Read};
-use super::{written, Answer, Check, Key, Known, LaunchSite, Say};
+use super::answers::{program, say, told, Launch, Read, What};
+use super::{derived, written, Answer, Check, Key, Known, LaunchSite, Say, Seen};
 pub(super) use crate::candles::written_out;
+use crate::coin_trades::Place;
 
 /// A price outside this is no price a person can read, and none that honest numbers give.
 const READABLE: std::ops::RangeInclusive<f64> = 1e-15..=1e12;
@@ -22,11 +23,22 @@ const SOL_IN_DOLLARS: std::ops::RangeInclusive<f64> = 0.01..=1e6;
 const LAMPORTS: f64 = 1e9;
 const USDC_UNITS: f64 = 1e6;
 
+/// Where a coin's trades are read from: the place its price is told from, and the pool that says what SOL was worth.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Trading {
+    /// The address whose list of transactions holds them all.
+    pub at: String,
+    pub place: Place,
+    pub dollars: Option<Place>,
+}
+
 /// One place the coin trades against SOL.
 struct Market<'a> {
     site: &'a str,
     /// Its address on the blockchain.
     at: Key,
+    /// The accounts that hold its coins and its SOL.
+    holds: (Key, Key),
     /// Whether it is still in its first sale there, before it has a pool.
     sale: bool,
     /// SOL for one coin.
@@ -40,13 +52,27 @@ struct Market<'a> {
 impl<'a> Market<'a> {
     /// From the coins there, the lamports its price counts and those really there. None when no price
     /// comes of them.
-    fn of((site, at): (&'a str, Key), sale: bool, mint: &Mint, coins: u64, counted: i128, money: u64) -> Option<Self> {
+    fn of((site, at, holds): (&'a str, Key, (Key, Key)), sale: bool, mint: &Mint, coins: u64, counted: i128, money: u64) -> Option<Self> {
         let coins = coins as f64 / 10f64.powi(mint.decimals.into());
         let (counted, money) = (counted as f64 / LAMPORTS, money as f64 / LAMPORTS);
         // No coins, no money or less than none: a division by nothing, or a price of zero.
         let price = Some(counted / coins).filter(|price| READABLE.contains(price))?;
-        Some(Market { site, at, sale, price, money, pretend: counted - money })
+        Some(Market { site, at, holds, sale, price, money, pretend: counted - money })
     }
+}
+
+/// Why no price of a coin with these rules can be told.
+fn unclear(mint: &Mint) -> Option<&'static str> {
+    // One coin on a wallet's screen may not be what the pool counts as one.
+    if mint.rules.iter().any(|r| matches!(r, Rule::Interest { .. } | Rule::Shown { .. })) {
+        return Some("coin_facts.price_amounts");
+    }
+    (mint.cut || mint.rules.iter().any(|r| matches!(r, Rule::NotRead(_)))).then_some("coin_facts.price_rule_unread")
+}
+
+/// The one with the most money: a price there is the hardest to push about.
+fn deepest<'m, 'a>(markets: &'m [Market<'a>]) -> Option<&'m Market<'a>> {
+    markets.iter().max_by(|a, b| a.money.total_cmp(&b.money))
 }
 
 impl Check<'_> {
@@ -75,7 +101,7 @@ impl Check<'_> {
         for (site, at) in self.sites() {
             match self.curve(site, at) {
                 Read::Is(sale) if !sale.over && sale.paid_with.is_none_or(|with| with == *program::SOL) => {
-                    markets.extend(Market::of((&site.name, at.curve), true, mint, sale.coins, sale.counted.into(), sale.money));
+                    markets.extend(Market::of((&site.name, at.curve, (self.coins_of(&at.curve), at.curve)), true, mint, sale.coins, sale.counted.into(), sale.money));
                 }
                 Read::Is(_) | Read::Not => {}
                 Read::Unknown => unread = true,
@@ -96,7 +122,7 @@ impl Check<'_> {
                         // Fees that wait there to be collected are nobody's who sells.
                         let money = held.saturating_sub(pool.fees);
                         let counted = i128::from(held).checked_add(pool.pretend);
-                        markets.extend(counted.and_then(|counted| Market::of((name, address), false, mint, coins, counted, money)));
+                        markets.extend(counted.and_then(|counted| Market::of((name, address, (pool.vault, pool.money)), false, mint, coins, counted, money)));
                     }
                     (Read::Unknown, _) | (_, Read::Unknown) => unread = true,
                     _ => {}
@@ -117,18 +143,36 @@ impl Check<'_> {
         Some(dollars / (sols as f64 / LAMPORTS)).filter(|worth| SOL_IN_DOLLARS.contains(worth))
     }
 
+    /// Where the coins of `holder` lie. Every coin program has the one address for it that its name and the coin's give.
+    pub(super) fn coins_of(&self, holder: &Key) -> Key {
+        let Some(Seen::There(coin)) = self.seen.get(&self.address) else { return Key::default() };
+        derived(&[holder, &coin.owner, &self.address], &program::HOLDINGS).unwrap_or_default()
+    }
+
+    /// Where the coin's trades can be read. None for a coin whose price is not told either.
+    pub fn trading(&self) -> Option<Trading> {
+        let Some(What::Coin(mint)) = self.what() else { return None };
+        if unclear(&mint).is_some() {
+            return None;
+        }
+        let markets = self.markets(&mint).0;
+        let best = deepest(&markets).filter(|best| best.money >= self.known.price.least_sol)?;
+        let place = |coins: &Key, sol: &Key, itself: bool| Place { coins: written(coins), sol: written(sol), itself };
+        Some(Trading {
+            at: written(&best.at),
+            place: place(&best.holds.0, &best.holds.1, best.sale),
+            // There SOL is what is bought, and dollars are what it is paid with.
+            dollars: self.known.price.dollars.as_ref().map(|pool| place(&pool.sol, &pool.usdc, false)),
+        })
+    }
+
     pub(super) fn price(&self, mint: &Mint) -> Answer {
         let none = |why: &str, with: &[(&str, &str)]| told("coin_facts.price_ask", Known::No, vec![say(why, with)], Vec::new());
-        // One coin on a wallet's screen may not be what the pool counts as one.
-        if mint.rules.iter().any(|r| matches!(r, Rule::Interest { .. } | Rule::Shown { .. })) {
-            return none("coin_facts.price_amounts", &[]);
-        }
-        if mint.cut || mint.rules.iter().any(|r| matches!(r, Rule::NotRead(_))) {
-            return none("coin_facts.price_rule_unread", &[]);
+        if let Some(why) = unclear(mint) {
+            return none(why, &[]);
         }
         let (markets, unread) = self.markets(mint);
-        // The one with the most money: a price there is the hardest to push about.
-        let Some(best) = markets.iter().max_by(|a, b| a.money.total_cmp(&b.money)) else {
+        let Some(best) = deepest(&markets) else {
             return none(if unread { "coin_facts.price_unread" } else { "coin_facts.price_unknown" }, &[]);
         };
         if best.money < self.known.price.least_sol {

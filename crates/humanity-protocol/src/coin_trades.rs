@@ -38,7 +38,8 @@ pub fn listed(answer: &Value) -> Option<Vec<Listed>> {
         .collect()
 }
 
-/// A place where a coin trades against SOL, by the addresses of the two accounts it holds.
+/// A place where a coin trades against SOL, by the addresses of the two accounts it holds. The pool that says what SOL is
+/// worth is one too: there the coin is SOL, and it is paid for with dollars.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Place {
     pub coins: String,
