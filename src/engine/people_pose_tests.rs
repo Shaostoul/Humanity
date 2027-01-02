@@ -37,9 +37,9 @@ impl<'l> Town<'l> {
             p.facing = std::f32::consts::FRAC_PI_2;
         }
         let ready: Vec<Ready> = (0..self.people.len())
-            .map(|k| Ready { bi: k % self.lib.bodies.len(), weights: Vec::new(), scale: 1.0, own_key: None, dressed: None, haired: None, in_shoes: None, gesture: None })
+            .map(|k| Ready { bi: k % self.lib.bodies.len(), weights: Vec::new(), scale: 1.0, own_key: None, worn: Vec::new(), dressed: None, haired: None, in_shoes: None, gesture: None })
             .collect();
-        let view = Mat4::perspective_rh(1.0, 16.0 / 9.0, 0.1, 1000.0) * Mat4::look_to_rh(self.cam, Vec3::Z, Vec3::Y);
+        let view = glam::camera::rh::proj::directx::perspective(1.0, 16.0 / 9.0, 0.1, 1000.0) * glam::camera::rh::view::look_to_mat4(self.cam, Vec3::Z, Vec3::Y);
         let now = Now {
             lib: self.lib,
             people: &self.people,

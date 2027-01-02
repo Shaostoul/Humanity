@@ -3102,7 +3102,7 @@ pub(crate) fn draw_people(
             g.t += dt;
             was
         });
-        ready.push(Ready { bi, weights, scale, own_key, dressed, haired, in_shoes, gesture });
+        ready.push(Ready { bi, weights, scale, own_key, worn, dressed, haired, in_shoes, gesture });
         rt.figures.insert(p.key, fig);
     }
     // THEIR MOVEMENTS, on as many cores as there are (engine/people_pose.rs).
@@ -3397,8 +3397,8 @@ pub(crate) fn draw_people(
             // texture's mean colour), so a person keeps their colours across the near line. In clothes from
             // the wardrobe only what they are not dressed in is painted: the space suit under them.
             _ => {
-                let over: &[usize] = &worn;
-                let worn: Vec<&humanity_animation::look::GarmentDef> = worn
+                let over = &ready.worn[..];
+                let worn: Vec<&humanity_animation::look::GarmentDef> = over
                     .iter()
                     .filter_map(|&g| lib.look.as_ref()?.garments.get(g).map(|x| &x.def))
                     .filter(|d| dressed.is_none() || !humanity_animation::look::wardrobe::is_shared(d.kind))

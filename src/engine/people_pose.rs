@@ -70,6 +70,8 @@ pub(super) struct Ready {
     pub scale: f32,
     /// The look their own mesh has to have, where they get one.
     pub own_key: Option<u64>,
+    /// What they wear on the shared body, as garments of the look; nothing where their own mesh wears it.
+    pub worn: Vec<usize>,
     pub dressed: Option<std::sync::Arc<Dressed>>,
     pub haired: Option<((usize, Haired), (usize, usize))>,
     /// Their legs, ending in the soles of shoes out of the wardrobe.
@@ -510,8 +512,10 @@ fn pose_one(now: &Now<'_, '_, '_, '_>, i: usize, ready: &Ready, fig: &mut Figure
     let skins = |model: &[Mat4]| -> Vec<Mat4> { model.iter().zip(&skel.inverse_bind).map(|(m, b)| *m * *b).collect() };
     let moves = mine.is_some_and(|o| o.mesh.hair.is_some() || o.mesh.cloth.is_some());
     let skins_now = if moves { skins(&s.model) } else { Vec::new() };
+    // (As far off as they look through the lens, by the plain view's half angle of 32.5 degrees.)
+    let off_m = drawn.transform_point3(Vec3::from(local_shadows::BODY_CENTRE)).distance(now.cam) * now.half / 0.637;
     let hair_frame = hair_rig.map(|(rig, key)| {
-        let frame = humanity_animation::hair_moves::HairFrame { key, world, by: rig.joints.map(|j| skins_now[j]), skins: &skins_now, wind: Vec3::ZERO, dt };
+        let frame = humanity_animation::hair_moves::HairFrame { key, world, by: rig.joints.map(|j| skins_now[j]), skins: &skins_now, wind: Vec3::ZERO, dt, off_m };
         if let Some(look) = lib.look.as_ref() {
             hair.carried(took);
             hair.step(rig, &look.hair.moves, &frame);
@@ -575,7 +579,7 @@ fn pose_one(now: &Now<'_, '_, '_, '_>, i: usize, ready: &Ready, fig: &mut Figure
     match hair_rig {
         // (Folded away with the head for the eye that looks out of it.)
         Some((rig, key)) if p.first_person && now.fp_head_hidden => {
-            let folded = humanity_animation::hair_moves::HairFrame { key, world, by: rig.joints.map(|j| s.model[j] * skel.inverse_bind[j]), skins: &[], wind: Vec3::ZERO, dt };
+            let folded = humanity_animation::hair_moves::HairFrame { key, world, by: rig.joints.map(|j| s.model[j] * skel.inverse_bind[j]), skins: &[], wind: Vec3::ZERO, dt, off_m };
             rig.still(&folded, &mut s.rows)
         }
         _ => with_hair(&mut s.rows),

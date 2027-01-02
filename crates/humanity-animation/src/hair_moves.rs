@@ -296,6 +296,8 @@ pub struct HairState {
     /// Where each was combed to, on the last frame.
     goal: Vec<Vec3>,
     clock: f32,
+    /// How much of its swing is shown (`HairMoves::swings`): what it is off its place fades, and not where it is, which is in the world.
+    shown: f32,
 }
 
 /// The frame, for one head of hair.
@@ -312,6 +314,8 @@ pub struct HairFrame<'a> {
     /// The air's speed there, metres a second.
     pub wind: Vec3,
     pub dt: f32,
+    /// How far off they look, metres (HairMoves `coarse_m`, `fades_m`).
+    pub off_m: f32,
 }
 
 impl HairState {
@@ -322,19 +326,26 @@ impl HairState {
 
     /// Move the hair on by a frame.
     pub fn step(&mut self, rig: &HairRig, def: &HairMoves, f: &HairFrame) {
+        self.shown = def.swings(f.off_m);
+        if self.shown <= 0.0 {
+            // It goes with the head (`rows`). Who comes nearer begins at their hair's place, where nothing of a swing shows yet.
+            *self = Self { clock: self.clock, ..Self::default() };
+            return;
+        }
         let by = f.by.map(|m| f.world * m);
         let lifted: Vec<(Vec3, f32)> = rig.rest.iter().map(|r| r.lifted(f)).collect();
         let goals: Vec<Vec3> = rig.rest.iter().zip(&lifted).map(|(r, l)| by[0].transform_point3(r.at).lerp(by[1].transform_point3(r.at), r.chest) + f.world.transform_vector3(l.0)).collect();
         let new = self.key != f.key || self.at.len() != rig.rest.len() || !self.at.iter().all(|p| p.is_finite());
         if new || rig.guides.iter().any(|g| goals[g.first].distance(self.goal[g.first]) > JUMP_M) {
-            *self = Self { key: f.key, at: goals.clone(), speed: vec![Vec3::ZERO; goals.len()], goal: goals, clock: self.clock };
+            *self = Self { key: f.key, at: goals.clone(), speed: vec![Vec3::ZERO; goals.len()], goal: goals, clock: self.clock, shown: self.shown };
             return;
         }
         if f.dt <= 0.0 {
             return;
         }
         let dt = f.dt.min(STEP_S * MOST_STEPS as f32);
-        let steps = (dt / STEP_S).ceil().max(1.0) as u32;
+        let long = if f.off_m > def.coarse_m { STEP_S * 2.0 } else { STEP_S };
+        let steps = (dt / long).ceil().max(1.0) as u32;
         let h = dt / steps as f32;
         // Everything is pulled down. What the hair was combed into it holds by itself, as a wire does, and that turns with the
         // head: all of the pull that does not run along the hair toward its end (where the hair is a rope and holds by its
@@ -414,7 +425,7 @@ impl HairState {
         let home = f.world.inverse();
         let turns = f.by.map(|m| Quat::from_mat3(&Mat3::from_cols(m.x_axis.truncate().normalize_or(Vec3::X), m.y_axis.truncate().normalize_or(Vec3::Y), m.z_axis.truncate().normalize_or(Vec3::Z))).normalize());
         for g in &rig.guides {
-            let at = |i: usize| home.transform_point3(self.at[g.first + i]);
+            let at = |i: usize| home.transform_point3(self.goal[g.first + i].lerp(self.at[g.first + i], self.shown));
             for i in 0..g.points {
                 let r = &rig.rest[g.first + i];
                 let turn = turns[0].slerp(turns[1], r.chest);
@@ -476,7 +487,57 @@ mod tests {
 
     fn frame(head: Quat, at: Vec3, dt: f32) -> HairFrame<'static> {
         let by = Mat4::from_translation(HEAD) * Mat4::from_quat(head) * Mat4::from_translation(-HEAD);
-        HairFrame { key: 1, world: Mat4::from_translation(at), by: [by, Mat4::IDENTITY], skins: &[], wind: Vec3::ZERO, dt }
+        HairFrame { key: 1, world: Mat4::from_translation(at), by: [by, Mat4::IDENTITY], skins: &[], wind: Vec3::ZERO, dt, off_m: 0.0 }
+    }
+
+    /// Where the rows put each joint of the hair.
+    fn shown(rig: &HairRig, s: &HairState, f: &HairFrame) -> Vec<Vec3> {
+        let mut rows = Vec::new();
+        s.rows(rig, f, &mut rows);
+        let to = |m: &[[f32; 4]], p: Vec3| Vec3::from_array(std::array::from_fn(|i| Vec3::from_slice(&m[i][..3]).dot(p) + m[i][3]));
+        rig.rest.iter().zip(rows.chunks_exact(3)).map(|(r, m)| to(m, r.at)).collect()
+    }
+
+    /// FROM FURTHER OFF IT TAKES LESS WORK, AND NOBODY SEES WHERE THAT BEGINS: somebody walks and turns their head. In half the steps the
+    /// ends swing as they do in all of them, to two dots of the picture 4 m off. Between 8 and 10 m the swing shown gets smaller, at 10 m it is
+    /// none, and whoever walks out of that and back never has hair that moves further from one picture to the next than a head turns.
+    #[test]
+    fn hair_further_off_swings_less_and_never_jumps() {
+        let (rig, _, _) = rig();
+        let dt = 1.0 / 20.0;
+        let at = |n: usize, off_m: f32| {
+            let t = n as f32 * dt;
+            HairFrame { off_m, ..frame(Quat::from_rotation_y(0.6 * (t * 3.0).sin()), Vec3::Z * t * 1.3, dt) }
+        };
+        let most = |a: &[Vec3], b: &[Vec3]| a.iter().zip(b).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
+        let still = |f: &HairFrame| shown(&rig, &HairState::default(), f);
+        let [mut near, mut coarse, mut away] = [0; 3].map(|_| HairState::default());
+        let (mut apart, mut swings, mut halfway, mut jump, mut before) = (0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32, Vec::new());
+        for n in 0..200 {
+            near.step(&rig, &def(), &at(n, 0.0));
+            coarse.step(&rig, &def(), &at(n, 5.0));
+            let (fine, rough) = (shown(&rig, &near, &at(n, 0.0)), shown(&rig, &coarse, &at(n, 5.0)));
+            apart = apart.max(most(&fine, &rough));
+            swings = swings.max(most(&fine, &still(&at(n, 0.0))));
+            // Away to 12 m and back to 6, twice.
+            let off = 9.0 + 3.0 * (n as f32 * dt * 1.2).sin();
+            away.step(&rig, &def(), &at(n, off));
+            let now = shown(&rig, &away, &at(n, off));
+            if off > 10.0 {
+                assert!(away.at.is_empty() && most(&now, &still(&at(n, off))) == 0.0, "{off} m off it still swings by itself");
+            } else if off > 9.0 {
+                halfway = halfway.max(most(&now, &still(&at(n, off))));
+            }
+            if n > 0 {
+                jump = jump.max(most(&now, &before));
+            }
+            before = now;
+        }
+        println!("apart {:.1} mm of {:.1}, past 9 m {:.1}, a step {:.1}", apart * 1e3, swings * 1e3, halfway * 1e3, jump * 1e3);
+        assert!(swings > 0.03, "near by it swings: {swings} m");
+        assert!(apart < 0.008, "half the steps put an end {apart} m elsewhere");
+        assert!(halfway < swings * 0.6, "past 9 m it swings {halfway} m of {swings}");
+        assert!(jump < 0.04, "it jumped {jump} m from one picture to the next");
     }
 
     fn tips(rig: &HairRig, s: &HairState) -> Vec<Vec3> {
