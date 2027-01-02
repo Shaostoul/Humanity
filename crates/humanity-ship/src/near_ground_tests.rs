@@ -59,7 +59,8 @@ fn lies(p: &Piece) -> (f32, f32, f32, f32) {
 fn near_ground_covers_every_cell_nothing_stands_on() {
     let (mut ship, near) = aboard();
     let lawns = crate::lawns::Lawns::load(&data_dir()).expect("lawns.ron");
-    for (what, at) in [("the second town", (115.0, 1850.0)), ("the pasture", (1408.0, 20.0)), ("the free rows", (-1150.0, 27.0)), ("homes not open yet", (71.0, 2500.0))] {
+    // In the second town's middle the paved square and the homes that stand beside it are more than half of what lies round you.
+    for (what, at, green) in [("the second town", (115.0, 1850.0), 0.35), ("the pasture", (1408.0, 20.0), 0.5), ("the free rows", (-1150.0, 27.0), 0.5), ("homes not open yet", (71.0, 2500.0), 0.5)] {
         ship.around = Some(at);
         let pieces = near.round(&ship, at);
         let stands: Vec<(f32, f32, f32, f32)> = ship.standing_plots().iter().map(|p| (p.origin.0, p.origin.2, p.origin.0 + p.size.0, p.origin.2 + p.size.2)).collect();
@@ -71,7 +72,9 @@ fn near_ground_covers_every_cell_nothing_stands_on() {
         let grows = spots.iter().filter(|s| pieces.iter().any(|p| lawns.on(&p.area.look).is_some() && holds(&lies(p), **s))).count();
         println!("{what}: {} pieces, {covered} of {} spots have a ground and {grows} grow", pieces.len(), spots.len());
         assert!(!pieces.is_empty(), "{what} has no ground told at all");
-        assert!(grows * 2 > spots.len(), "{what}: grass grows at {grows} of {} spots", spots.len());
+        // The rest is streets.
+        assert!(covered as f32 > 0.8 * spots.len() as f32, "{what}: {covered} of {} spots have a ground", spots.len());
+        assert!(grows as f32 > green * spots.len() as f32, "{what}: grass grows at {grows} of {} spots", spots.len());
         for (i, p) in pieces.iter().enumerate() {
             let r = lies(p);
             assert!(r.2 > r.0 && r.3 > r.1, "{what}: {p:?} has no size");

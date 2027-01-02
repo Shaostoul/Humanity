@@ -110,7 +110,8 @@ struct Drawn {
 /// The names over the doors within reach of `eye` (ship metres) and where each hangs, the nearest first.
 fn near(ship: &ShipStructure, eye: Vec3, look: &Look) -> (Vec<Says>, Vec<Hung>) {
     let mut found: Vec<(f32, Says, Vec3, Quat)> = Vec::new();
-    for z in ship.zones.iter().filter(|z| z.purpose == SHARED) {
+    // Up on the ring's floor alone: the stations under it have their own boards (data/ways/signs.ron).
+    for z in ship.zones.iter().filter(|z| z.purpose == SHARED && z.origin.1 > -1.0) {
         let corner = z.origin_vec();
         // How far off the whole place is, before its doors are looked through.
         let off = |v: f32, lo: f32, long: f32| (lo - v).max(v - lo - long).max(0.0);

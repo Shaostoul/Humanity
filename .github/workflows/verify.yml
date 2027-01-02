@@ -39,6 +39,15 @@ on:
         description: 'Only these tests: pieces of their names with spaces between, --crate humanity-ship for one member. Empty: the whole check.'
         required: false
         type: string
+      # A file the app writes for the website goes stale with every change of the ship, and only the app can write it again. This
+      # brings it back without a build on anybody's PC (2027-01-01):
+      #   gh workflow run verify.yml --ref <branch> -f tests="the_web_ship_plan" -f write=true
+      #   gh run download <run> -n written -D .     then commit them: the run is red for as long as they are not
+      write:
+        description: 'With tests named: let them write their files anew (the web ship plan, spec sheets, loudness, lookalike names) and hand those over as "written".'
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   verify:
@@ -316,6 +325,11 @@ jobs:
       - name: Every workspace member's lib tests, native features (just test-lib), or the ones asked for
         env:
           TESTS: ${{ inputs.tests }}
+          # Not the garden's golden state: that one is written only by somebody who trusts the code it is run on.
+          HUMANITY_WRITE_SHIP_PLAN: ${{ inputs.write && '1' || '0' }}
+          HUMANITY_WRITE_SPEC_SHEETS: ${{ inputs.write && '1' || '0' }}
+          HUMANITY_WRITE_LOUDNESS: ${{ inputs.write && '1' || '0' }}
+          HUMANITY_WRITE_NAME_LOOKS: ${{ inputs.write && '1' || '0' }}
         run: |
           asked=(--force)
           if [ -n "$TESTS" ]; then
@@ -333,6 +347,20 @@ jobs:
           kill $sampler
           echo "peak memory and swap used: $(sort -n /tmp/mem.log | tail -1) MB of $(free -m | awk 'NR>1{all+=$2} END{print all}') MB"
           exit $status
+
+      - name: The files the tests wrote anew, which this branch must take in
+        if: ${{ !cancelled() && inputs.write }}
+        run: |
+          mkdir -p written
+          git diff --name-only -- data web | tee written.txt
+          while read -r f; do cp --parents "$f" written/; done < written.txt
+          if [ -s written.txt ]; then echo "Commit these: gh run download ${GITHUB_RUN_ID} -n written -D ."; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && inputs.write }}
+        with:
+          name: written
+          path: written
+          if-no-files-found: ignore
 
       # Tests alone do not show that the app compiles: code that only the tests have (#[cfg(test)]) is there for
       # them and gone in the app. On 2026-12-28 main could not be built for ten minutes that way, after a run
