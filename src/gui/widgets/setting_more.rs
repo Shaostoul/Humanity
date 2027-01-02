@@ -7,7 +7,7 @@
 use egui::{FontId, Rect, RichText, Sense, Stroke, Ui, Vec2};
 use humanity_core::i18n::{t, tf};
 
-use super::{lively, named_rows};
+use super::{lively, named_rows, Hint};
 use crate::gui::theme::Theme;
 use crate::gui::HintDisplay;
 
@@ -86,7 +86,9 @@ fn asked(ui: &mut Ui, theme: &Theme, row: Option<named_rows::NamedRow>, tip: &st
     let ctx = ui.ctx().clone();
     let mut is_open = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
     let whole = if cost.is_some() { place.union(bars) } else { place };
-    let button = ui.interact(whole, id, Sense::click()); // hint-exempt: its tip is the setting's own words, below
+    // Its tip is the setting's own words, below, under the setting's name in bold, as on the website.
+    let title = name.as_deref().unwrap_or_else(|| t("settings.more.about_this"));
+    let button = ui.interact(whole, id, Sense::click()).called(title); // hint-exempt: show_words below
     if button.clicked() {
         is_open = !is_open;
         ctx.data_mut(|d| d.insert_temp(id, is_open));

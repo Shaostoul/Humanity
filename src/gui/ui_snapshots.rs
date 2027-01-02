@@ -1011,6 +1011,8 @@ fn account_link_device_qr_is_discoverable_and_builds() {
     state.identity.key_salt = String::new();
     state.identity.link_device_qr_show = false;
     state.identity.link_device_qr = None;
+    // Its line on the Account part is open (one line a part since 2027-01-01).
+    state.prefs.settings.folds.insert("link_device");
     let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(960.0, 1800.0));
     let run = |ctx: &egui::Context, state: &mut GuiState, theme: &Theme| {
         let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };

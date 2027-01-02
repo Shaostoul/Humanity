@@ -296,7 +296,7 @@ mod tests {
     /// back at the foot of the window on a page without one.
     #[test]
     fn the_card_stands_above_the_chats_typing_row() {
-        let (ctx, theme) = (egui::Context::default(), crate::gui::theme::default_theme());
+        let (ctx, theme) = (crate::gui::headless::context(), crate::gui::theme::default_theme());
         let mut state = GuiState::default();
         state.shell.onboarding_complete = true;
         state.shell.first_minutes.start();

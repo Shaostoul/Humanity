@@ -133,6 +133,7 @@ test('5. without the data file every section is in the row', { skip }, async () 
 
 test("6. a setting is one line, and its ? opens its words", { skip }, async () => {
   const look = async () => {
+    const pause = () => new Promise((done) => setTimeout(done, 50));
     const row = document.getElementById('pref-sizePercent').closest('.setting-row'), says = row.querySelector('.setting-label > span'), more = row.querySelector(':scope > .s-more');
     const words = () => (says.offsetHeight > 0);
     const out = { start: words(), mark: more.offsetHeight > 0, tag: more.tagName, state: [more.getAttribute('aria-expanded')] };
@@ -140,15 +141,17 @@ test("6. a setting is one line, and its ? opens its words", { skip }, async () =
     out.said = more.getAttribute('aria-labelledby').split(' ').map(named).join(' ');
     more.click(); out.pressed = words(); out.state.push(more.getAttribute('aria-expanded'));
     more.click(); out.again = words(); out.state.push(more.getAttribute('aria-expanded'));
-    // Every setting with words of its own has one.
-    out.without = [...document.querySelectorAll('#settings-main .setting-row')].filter((r) => r.querySelector('.setting-label > :is(strong, label) ~ span:not([role="status"])') && !r.querySelector(':scope > .s-more')).length;
+    // Every setting with words of its own has one; a row a script has just written has it a moment later (shell.js watchRows).
+    const bare = () => [...document.querySelectorAll('#settings-main .setting-row')].filter((r) => { const own = r.querySelector('.setting-label > :is(strong, label) ~ span:not([role="status"])'); return own && own.textContent.trim() && !r.querySelector(':scope > .s-more'); }).map((r) => r.querySelector('.setting-label').textContent.trim().slice(0, 60));
+    for (let n = 0; n < 60 && bare().length; n++) await pause();
+    out.without = bare();
     const line = document.getElementById('account-name-said');
     window.showSection('account'); line.textContent = 'said'; out.status = line.offsetHeight > 0;
     return out;
   };
   const at = (mode) => open('/settings#basics', { kept: mode ? { humanity_settings: JSON.stringify({ hint_display: mode }) } : {} });
   const asked = await (await at())(look);
-  assert.deepEqual(asked, { start: false, mark: true, tag: 'BUTTON', state: ['false', 'true', 'false'], said: words('settings.more.about_this') + ' ' + words('settings.font_size'), pressed: true, again: false, without: 0, status: true });
+  assert.deepEqual(asked, { start: false, mark: true, tag: 'BUTTON', state: ['false', 'true', 'false'], said: words('settings.more.about_this') + ' ' + words('settings.font_size'), pressed: true, again: false, without: [], status: true });
   const always = await (await at('always'))(look);
   assert.deepEqual([always.start, always.mark, always.status], [true, false, true], 'Always');
   const off = await (await at('off'))(look);

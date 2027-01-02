@@ -20,7 +20,7 @@ use crate::gui::layers;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::window_fit::Fitted as _;
 use crate::gui::widgets::Button;
-use crate::gui::{GuiState, PassphraseMode};
+use crate::gui::GuiState;
 
 /// The popup's id.
 const ID: &str = "identity_restore";
@@ -168,7 +168,7 @@ mod tests {
 
         restore(&mut state, &offer, 0.0);
         assert_eq!(state.identity.encrypted_private_key, kept.encrypted_private_key, "Restore did not put the identity back");
-        assert!(state.identity.passphrase_needed && state.identity.passphrase_mode == PassphraseMode::Unlock, "Restore did not ask for the passphrase");
+        assert!(state.identity.passphrase_needed && state.identity.passphrase_mode == crate::gui::PassphraseMode::Unlock, "Restore did not ask for the passphrase");
 
         // With an identity in the app: no offer.
         on_start_in(&mut state, &dir);
