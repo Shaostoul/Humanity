@@ -264,6 +264,7 @@ pub fn draw(
                     text_shadowed(painter, Pos2::new(16.0, y + 16.0 + 14.0 * i as f32), Align2::LEFT_TOP, &line, 11.0, theme.text_secondary());
                 }
             } else if let Some(note) = &state.world_people.copresence_refused_note {
+                let note = crate::engine::home_plot::refusal_now(note, &state.updates.updater.state);
                 // Not joining this server's shared world, and why, for as long as that holds
                 // (ship homes 1b, the third review: the only word of it was a 12 s notice).
                 text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, t("hud.not_in_shared_world"), 12.0, theme.warning());

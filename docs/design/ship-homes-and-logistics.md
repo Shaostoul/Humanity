@@ -739,9 +739,10 @@ What changes:
   |---|---|
   | Names, colors, materials, lamps, what a place is for | They come in, and nothing is said |
   | A wall, a door, a guard rail (`built`) | They come in. On arriving they read once that others may seem to walk through a wall. Each game minds its own walls, and a body that arrives inside one is put beside it (`wall_collision::resolve`) |
-  | A place's outline, floors, stairs, lifts, passages, plots, trams, the ring, the lowest floor (`hash`) | They stay out, with the sentence that says where to look for a newer version |
+  | A place's outline, floors, stairs, lifts, passages, plots, trams, the ring, the lowest floor (`hash`) | They stay out. The sentence names a newer version when there is one to get, and says that there is none yet when there is not (`home_plot.rs` `refusal_now`) |
 
-  The home is no part of either: everybody has their own. A new field of a place does not compile until it is sorted into one of the three.
+  A doorway that only their own ship shows leads nobody into a closed home: the server goes by its own ship and puts them back outside
+  (`relay/handlers/home_doors.rs` `shut_home`). The home is no part of either fingerprint: everybody has their own. A new field of a place does not compile until it is sorted into one of the three.
 
 Files:
 - NEW `src/relay/storage/plots.rs`;

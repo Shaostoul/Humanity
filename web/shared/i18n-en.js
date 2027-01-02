@@ -20903,6 +20903,8 @@ window.HOS_I18N_EN = {
     "moved_back": "The server put you back where it last saw you: that move was faster than anyone can go aboard.",
     "no_ship": "Not joining the shared world: this server's ship did not load, so there is nowhere aboard to stand; its operator can see why in the server's log, and reconnecting after a fix joins it.",
     "other_ship": "Not joining the shared world yet: this server's ship is not the one your version of HumanityOS has, so look for a newer version in Settings, under Updates, while your own world goes on here; if yours is the newest, it is the server that still has to be updated.",
+    "other_ship_newer": "Not joining the shared world yet: this server's ship is not the one your version of HumanityOS has. A newer version is there: get it in Settings, under Updates. Your own world goes on here meanwhile.",
+    "other_ship_wait": "Not joining the shared world yet: this server's ship is not the one your version of HumanityOS has, and there is no newer version to get yet. You can come in once both have the same ship again. Your own world goes on here meanwhile.",
     "own_ship": "Not joining the shared world: your own ship did not load, so there is nowhere aboard for you to stand; restart the app, and if it happens again the reason is in logs/game.log.",
     "plot_without_id": "Not joining the shared world: this server's welcome gave a plot with no id, as a server of another version can, so update whichever of the app and the server is older and reconnect."
   },

@@ -14213,7 +14213,9 @@ your version of HumanityOS has". Every lamp moved after a release did the same.
 **Fix:** it covers what one stands on and rides: outlines, floors, stairs, lifts, passages, plots, trams, the ring and the lowest floor. A second one
 covers walls and doors: where only that differs, people come in and read once that others may seem to walk through a wall. Everything else may
 differ (`crates/humanity-ship/src/same_ship.rs`; docs/design/ship-homes-and-logistics.md, "The same ship"). It helps from the next release on: the
-game of v0.1601.0 still compares the old way. Tests: four in `same_ship_tests.rs`, `a_ship_with_its_walls_elsewhere_is_come_into_and_said`.
+game of v0.1601.0 still compares the old way. And the sentence for whoever stays out no longer sends them to an update that does not exist
+(`home_plot.rs` `refusal_now`). Tests: five in `same_ship_tests.rs`, two in `crossing_tests/ship_structure.rs`, and
+`a_doorway_only_their_own_ship_shows_leads_into_no_closed_home`.
 ## BUG-NEW-2: a visitor's card offered to hand them things, and a home refused in Characters was refused without a word (fixed 2027-01-02)
 
 **Seen:** in the first look at the newest game as a visitor beside a verified person. The visitor's card had "Give" beside everything one carries, though

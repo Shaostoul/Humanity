@@ -107,3 +107,45 @@ fn a_home_on_a_plot_changes_neither() {
     assert_eq!(with_home.named(), ship.named());
     assert_eq!(ShipPlots::of_ship(&ship).named(), ship.named(), "the server says it as the game works it out");
 }
+
+/// NOBODY ENDS INSIDE A WALL. Somebody whose ship still has a wall where the server's has open floor arrives where the server stands
+/// them, in the middle of that wall: their own game puts them beside it, and they can walk on. Here a wall, each thicker than the
+/// last, stands through a dozen of the spots people arrive on, and they meet on the same ship all the same.
+///
+/// Seen red 2027-01-02 with the body left where it was put: "0 m from the wall it stands in".
+#[test]
+fn whoever_arrives_inside_a_wall_of_their_own_ship_stands_beside_it() {
+    use crate::wall_collision::{resolve, PLAYER_RADIUS};
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let (server, mut theirs) = (ShipPlots::load(&data).expect("the server's ship"), shipped());
+    // So far from each other that no two of the walls stand in each other's way.
+    let mut spots: Vec<glam::Vec3> = Vec::new();
+    for s in &server.arrivals.spots {
+        if spots.len() < 12 && spots.iter().all(|t| t.distance(*s) > 8.0) {
+            spots.push(*s);
+        }
+    }
+    assert!(spots.len() > 5, "only {} spots far enough apart", spots.len());
+    let town = theirs.zone_index("town-centre").expect("the first town");
+    let (origin, like) = (theirs.zones[town].origin, theirs.zones[town].body.walls[0].clone());
+    let floor = spots[0].y - crate::ship_structure::SPAWN_EYE_HEIGHT_M - origin.1;
+    for (i, s) in spots.iter().enumerate() {
+        let (x, z) = (s.x - origin.0, s.z - origin.2);
+        let (dx, dz) = [(1.5, 0.0), (0.0, 1.5), (1.0, 1.0)][i % 3];
+        let wall = InteriorWall { a: (x - dx, z - dz), b: (x + dx, z + dz), base: floor, height: 3.0, openings: Vec::new(), thickness: Some(0.1 + 0.05 * i as f32), ..like.clone() };
+        theirs.zones[town].body.walls.push(wall);
+    }
+    assert_eq!(theirs.ship_hash(), server.ship_hash, "they come in");
+    let walls = crate::wall_collision::ship_wall_segments(&theirs);
+    for s in &spots {
+        let at = resolve(*s, *s, PLAYER_RADIUS, &walls, &[]);
+        let gap = |w: &crate::wall_collision::WallSegment| {
+            let (a, b, p) = (glam::Vec2::from(w.a), glam::Vec2::from(w.b), glam::vec2(at.x, at.z));
+            let along = if a == b { 0.0 } else { ((p - a).dot(b - a) / (b - a).length_squared()).clamp(0.0, 1.0) };
+            p.distance(a + (b - a) * along) - w.half_thickness
+        };
+        let near = walls.iter().filter(|w| w.stops_body(at.y)).map(gap).fold(f32::INFINITY, f32::min);
+        assert!(near > PLAYER_RADIUS - 0.02, "{near} m from the wall it stands in, at {at}");
+        assert!(at.distance(*s) < 2.0, "put {} m away from where they arrived", at.distance(*s));
+    }
+}

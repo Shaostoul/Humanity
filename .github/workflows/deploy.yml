@@ -303,6 +303,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 5
       - run: node scripts/released-ship.js --servers
 
   # A server that did not answer when the plan asked got nothing of this push, which is no green run.

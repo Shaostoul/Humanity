@@ -49,8 +49,8 @@ fn sorted(body: &HomeStructure) -> (String, String) {
     let mut built = format!("{shell_thickness:?}");
     for InteriorWall { a, b, base, height, openings, thickness, material: _, layers: _, finish: _, part: _, divides: _ } in walls {
         let _ = write!(built, " wall {:?}", (a, b, base, height, thickness));
-        for Opening { kind, at, width, sill, height, locked, style: _, open_dist: _, auto_open: _ } in openings {
-            let _ = write!(built, " opening {:?}", (kind, at, width, sill, height, locked));
+        for Opening { kind, at, width, sill, height, locked, locks, style: _, open_dist: _, auto_open: _, control_panel: _ } in openings {
+            let _ = write!(built, " opening {:?}", (kind, at, width, sill, height, locked, locks));
         }
     }
     for OpenSpan { a, b, height, thickness: _, material: _, part: _ } in open_shell {

@@ -66,3 +66,21 @@ fn a_ship_with_its_walls_elsewhere_is_come_into_and_said() {
     let refused = WelcomeHome::Refuse { sentence: String::new(), give_up_plot: false };
     assert_eq!(built_otherwise(Some(&ours), &other, &refused, true), None, "said to somebody who stays out");
 }
+
+/// A NEWER VERSION IS NAMED ONLY WHEN THERE IS ONE (2027-01-02): with the newest game, the sentence sent people to an update that did not
+/// exist. Every other refusal is said as it is.
+///
+/// Seen red 2027-01-02 with the one sentence for all: "a newer version" was named with none there.
+#[cfg(feature = "native")]
+#[test]
+fn another_ship_names_a_newer_version_only_when_there_is_one() {
+    use crate::engine::home_plot::{no_ship, refusal_now, ship_mismatch};
+    use crate::updater::UpdateState as U;
+    let there = U::Available { version: "9.0.0".into(), download_url: String::new(), release_notes: String::new(), asset_size: 1 };
+    let t = humanity_core::i18n::t;
+    for (state, words) in [(there, "shared_world.other_ship_newer"), (U::Ready { version: "9.0.0".into() }, "shared_world.other_ship_newer"), (U::UpToDate, "shared_world.other_ship_wait"), (U::Idle, "shared_world.other_ship")] {
+        assert_eq!(refusal_now(ship_mismatch(), &state), t(words));
+        assert_eq!(refusal_now(no_ship(), &state), no_ship());
+    }
+    assert!(t("shared_world.other_ship_newer").contains("newer version is there") && t("shared_world.other_ship_wait").contains("no newer version"));
+}

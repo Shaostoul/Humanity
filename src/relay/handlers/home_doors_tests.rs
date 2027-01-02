@@ -126,6 +126,33 @@ fn a_stranger_stays_in_the_yard_before_a_homes_pod() {
     }
 }
 
+/// THE SERVER'S SHIP DECIDES WHO MAY GO IN, whatever a game shows (2027-01-02, `humanity_ship::same_ship`). Ships may differ in their walls
+/// and doors and people still meet, so a game can show a doorway where the server's ship has a wall, or no wall at all. Whoever walks
+/// through it into somebody's closed home stays outside: into its house and into the rooms under it alike.
+///
+/// Seen red 2027-01-02 with the server asking no home's list: the step was accepted.
+#[test]
+fn a_doorway_only_their_own_ship_shows_leads_into_no_closed_home() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let mut theirs = humanity_ship::ship_structure::ShipStructure::load_ship_file(&data).expect("the ship loads");
+    let pod = theirs.pod.as_mut().expect("the rooms under a home");
+    let at = pod.at;
+    pod.body.walls.clear();
+    let mut world = GameWorld::new();
+    assert_eq!(theirs.ship_hash(), world.ship_plots.ship_hash, "they come in");
+    assert!(humanity_ship::same_ship::built_otherwise(&theirs, &world.ship_plots.named()), "and are told of the walls");
+    let home = world.ship_plots.plot(ANNS).expect("Ann's home").clone();
+    let under = |x: f32, z: f32| Vec3::from(home.origin) + Vec3::new(at.0 + x, at.1 + 1.7, at.2 + z);
+    let spots = world.spots(ANNS);
+    // Far from either door: through the back of the house, and through the side wall of the rooms under it.
+    for (from, into) in [(spots.before, spots.behind), (under(9.2, 4.0), under(6.9, 4.0))] {
+        let bo = bo_at(&mut world, from);
+        assert_eq!(step(&mut world, bo, into, 0).0, Verdict::Correct { reason: NOT_LET_IN }, "from {from} to {into}");
+        assert!(world.ground().home_at(stands(&world, bo), false).is_none_or(|(_, in_it)| !in_it), "stands in it");
+        world.despawn_player("b0b0");
+    }
+}
+
 /// When a permit stops, whoever it let in walks about and out for a minute, cannot come in again, and is then
 /// stood on the street, whatever their game sends. A newer permit for the same home is not touched by it.
 #[test]
