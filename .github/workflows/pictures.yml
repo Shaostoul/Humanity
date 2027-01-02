@@ -68,13 +68,14 @@ jobs:
         with:
           node-version-file: .node-version
 
-      # Last `ls`: a page skipped for want of a driver, or a name no snapshot has, still passes as a
-      # test, so no picture at all fails the step.
+      # Last `ls`: a name no snapshot has passes, so no picture at all fails the step.
       # The tests come first, and what they find stops nothing: the pictures are drawn either way.
       - name: Test and draw
         env:
           NAMES: ${{ inputs.names }}
           TESTS: ${{ inputs.tests }}
+          # A test that finds no graphics card fails (crates/humanity-core/src/test_gpu.rs).
+          HUMANITY_TEST_GPU_REQUIRED: '1'
           LC_ALL: C
         run: |
           set -o pipefail
@@ -86,11 +87,7 @@ jobs:
           failed=0
           read -ra asked <<< "$TESTS"
           if [ ${#asked[@]} -gt 0 ]; then
-            node scripts/lib-tests.js --crate humanity-engine "${asked[@]}" --force --test-threads=1 --nocapture --run-timeout-min 40 | tee /tmp/tests.log || failed=1
-            if grep -F "not run on the GPU" /tmp/tests.log; then
-              echo "Those tests did not run, so this run says nothing about them."
-              failed=1
-            fi
+            node scripts/lib-tests.js --crate humanity-engine "${asked[@]}" --force --test-threads=1 --nocapture --run-timeout-min 40 || failed=1
           fi
           read -ra asked <<< "$NAMES"
           if [ ${#asked[@]} -gt 0 ]; then
