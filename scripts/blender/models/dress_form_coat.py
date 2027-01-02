@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from hos_model import Model
 from tailoring import BODY, dummy, over, tube
 
-m = Model("dress_form_coat", size=(0.60, 1.56, 0.50))
+m = Model("dress_form_coat", size=(0.60, 1.56, 0.45))
 dummy(m)
 # The coat hangs straight from the chest, buttoned down its front.
 over(m, "cloth_moss", [(z, w, d, y, 0.0) for z, w, d, y in BODY[1:6]] + [(1.110, 0.150, 0.118, 0.014, 0.0), (0.940, 0.178, 0.140, 0.008, 0.012), (0.760, 0.194, 0.156, 0.006, 0.022), (0.600, 0.206, 0.168, 0.004, 0.030)], 0.014, 0.008, 64, 7)
