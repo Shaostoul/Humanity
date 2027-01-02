@@ -241,7 +241,7 @@ fn draw_wishes(ui: &mut egui::Ui, theme: &Theme, given: &DonateGiving, wishes: &
         }
         words(ui, said(given, &w.why), theme.font_size_small, theme.text_secondary());
         // A wish of several things costs what its parts add up to.
-        let price = match cents(&w.usd).map(|c| (c, &w.usd_read)).or_else(|| list(w).map(|l| (l.sums().0, &l.read))) {
+        let price = match cents(&w.usd).map(|c| (c, &w.usd_read)).or_else(|| list(w).map(|l| (l.big(), &l.read))) {
             Some((c, read)) => tf("donate_goal.price", &[("amount", &dollars(c)), ("day", &day_words(read))]),
             None => t("donate_goal.price_unknown").to_string(),
         };

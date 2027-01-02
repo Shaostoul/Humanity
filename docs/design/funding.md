@@ -59,7 +59,7 @@
 >   on the list; its button opens the parts under the cards (`src/gui/pages/wish_parts.rs`,
 >   `web/pages/donate-parts.js`; `/donate#dream-pc` opens it at once). `data/donate/parts/<id>.json`, named by
 >   the wish's `parts`: what it would change for HumanityOS, each part with why it is that one, its maker's
->   page, its price with the shop and the day it was read, and one cheaper choice with what that loses; the
+>   page, its price with the shop and the day it was read, and one cheaper choice or two with what each loses; the
 >   cases to choose from; what was looked up so that it all fits, and what nobody has looked up yet. The card
 >   and the top say what the parts add up to, and no sum is typed. It stays a wish: it says "please send no
 >   parts", asks "What would you do differently?" with a button to the chat, and no link pays us. The pictures

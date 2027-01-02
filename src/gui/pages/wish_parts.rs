@@ -23,6 +23,8 @@ pub struct WishParts {
     pub read: String,
     /// Of `data/gui/pictures/`, as every `picture` here.
     pub picture: String,
+    /// What it comes to; the first stands in big letters and on the wish's card.
+    pub sums: Vec<Sum>,
     pub changes: Vec<Change>,
     pub parts: Vec<Part>,
     #[serde(default)]
@@ -32,6 +34,24 @@ pub struct WishParts {
     /// What nobody has looked up yet.
     #[serde(default)]
     pub open: String,
+}
+
+/// Which of each part's choices a sum takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Take {
+    /// As wished.
+    Top,
+    /// The first of two cheaper choices, where there are two.
+    Middle,
+    /// The cheapest.
+    Least,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct Sum {
+    pub take: Take,
+    pub line: String,
 }
 
 /// What having it would change.
@@ -82,10 +102,22 @@ pub struct Part {
     pub link: String,
     #[serde(flatten)]
     pub price: Price,
-    pub less: Less,
+    /// One cheaper choice or two, the dearer one first.
+    pub less: Vec<Less>,
 }
 
-/// One cheaper choice.
+impl Part {
+    fn at(&self, take: Take) -> &Price {
+        let less = match take {
+            Take::Top => None,
+            Take::Middle => self.less.first().filter(|_| self.less.len() > 1),
+            Take::Least => self.less.last(),
+        };
+        less.map_or(&self.price, |l| &l.price)
+    }
+}
+
+/// A cheaper choice.
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct Less {
     pub name: String,
@@ -116,14 +148,15 @@ pub struct Check {
 }
 
 impl WishParts {
-    /// What the parts come to in cents, and what every cheaper choice together comes to. Cases are apart: one is picked.
-    pub fn sums(&self) -> (i64, i64) {
-        (total(self.parts.iter().map(|p| &p.price)), total(self.parts.iter().map(|p| &p.less.price)))
+    /// What the parts come to in cents. Cases are apart: one is picked.
+    pub fn sum(&self, take: Take) -> i64 {
+        self.parts.iter().filter_map(|p| p.at(take).cents()).sum()
     }
-}
 
-fn total<'a>(prices: impl Iterator<Item = &'a Price>) -> i64 {
-    prices.filter_map(Price::cents).sum()
+    /// The sum in big letters.
+    pub fn big(&self) -> i64 {
+        self.sum(self.sums.first().map_or(Take::Top, |s| s.take))
+    }
 }
 
 /// Which wish's parts are open.
@@ -212,15 +245,17 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, given: &DonateGiving, name: &str, 
                 }
                 ui.vertical(|ui| {
                     words(ui, &said(&c.name), body, theme.accent());
-                    words(ui, &said(&c.line), small, second);
+                    words(ui, &said(&c.line), body, second);
                     link(ui, theme, t("donate_goal.source"), "donate_goal.source_hint", &c.link);
                 });
             });
             ui.add_space(theme.spacing_xs);
         }
-        let (all, less) = list.sums();
-        words(ui, &tf("wish_parts.sum", &[("amount", &dollars(all))]), theme.font_size_heading, theme.accent());
-        words(ui, &tf("wish_parts.sum_less", &[("amount", &dollars(less))]), body, first);
+        for (i, s) in list.sums.iter().enumerate() {
+            let (size, color) = if i == 0 { (theme.font_size_heading, theme.accent()) } else { (body, first) };
+            words(ui, &tf("wish_parts.sum", &[("amount", &dollars(list.sum(s.take))), ("line", &said(&s.line))]), size, color);
+        }
+        words(ui, t("wish_parts.sums_line"), small, second);
         words(ui, &tf("wish_parts.read", &[("day", &day_words(&list.read))]), small, second);
         ui.add_space(theme.spacing_sm);
         words(ui, t("wish_parts.ask"), body, first);
@@ -237,12 +272,14 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, given: &DonateGiving, name: &str, 
         words(ui, &said(&p.name), body, first);
         words(ui, &said(&p.why), small, second);
         price(ui, theme, &p.price, &p.link);
-        ui.add_space(theme.spacing_xs);
-        ui.separator();
-        cards::plain_badge(ui, theme, t("wish_parts.less"));
-        words(ui, &said(&p.less.name), small, first);
-        words(ui, &said(&p.less.loses), small, second);
-        price(ui, theme, &p.less.price, "");
+        for (n, less) in p.less.iter().enumerate() {
+            ui.add_space(theme.spacing_xs);
+            ui.separator();
+            cards::plain_badge(ui, theme, t(if n + 1 < p.less.len() { "wish_parts.middle" } else { "wish_parts.less" }));
+            words(ui, &said(&less.name), small, first);
+            words(ui, &said(&less.loses), small, second);
+            price(ui, theme, &less.price, "");
+        }
     });
     ui.add_space(theme.spacing_md);
 

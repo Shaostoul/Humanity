@@ -39,8 +39,12 @@ function link(box, url, words, hint) {
 /** One price, for all of them, in cents; null when none was read. */
 const all = (p) => (cents(p.usd) ? cents(p.usd) * (p.count || 1) : null);
 
-/** What the parts come to in cents, and what every cheaper choice together comes to. Cases are apart: one is picked. */
-export const sums = (list) => [list.parts, list.parts.map((p) => p.less)].map((prices) => prices.reduce((sum, p) => sum + (all(p) || 0), 0));
+/** Which of a part's choices a sum takes: as wished, the first of two cheaper ones where there are two, the cheapest. */
+const TAKE = { top: (p) => p, middle: (p) => (p.less.length > 1 ? p.less[0] : p), least: (p) => p.less[p.less.length - 1] || p };
+
+/** What the parts come to in cents, a sum for each line of the list's `sums`. The first stands in big letters and on the
+ *  wish's card. Cases are apart: one is picked. */
+export const sums = (list) => list.sums.map((s) => list.parts.reduce((sum, p) => sum + (all(TAKE[s.take](p)) || 0), 0));
 
 /** The price as the button to the page it was read on, or that there is none yet; beside it the `maker`'s page. */
 function price(box, p, maker) {
@@ -65,18 +69,17 @@ export function drawParts(section, name, list, said, close) {
     const row = el('div', 'wish-change');
     const words = el('div');
     row.insertAdjacentHTML('afterbegin', hosIcon(c.icon, 28));
-    words.append(el('strong', '', said(c.name)), el('p', 'donate-about', said(c.line)));
+    words.append(el('strong', '', said(c.name)), el('p', 'wish-line', said(c.line)));
     link(words, c.link, t('donate_goal.source'), 'donate_goal.source_hint');
     row.append(words);
     side.append(row);
   }
-  const [sum, less] = sums(list).map(dollars);
   const chat = el('a', 'hos-button primary', t('wish_parts.ask_button'));
   chat.href = '/chat';
   window.i18n.hint(chat, 'wish_parts.ask_hint');
   side.append(
-    el('div', 'giving-price', t('wish_parts.sum', { amount: sum })), el('p', '', t('wish_parts.sum_less', { amount: less })),
-    el('p', 'donate-small', t('wish_parts.read', { day: dayWords(list.read) })),
+    ...sums(list).map((sum, i) => el(i ? 'p' : 'div', i ? '' : 'giving-price', t('wish_parts.sum', { amount: dollars(sum), line: said(list.sums[i].line) }))),
+    el('p', 'donate-small', t('wish_parts.sums_line')), el('p', 'donate-small', t('wish_parts.read', { day: dayWords(list.read) })),
     el('h3', '', t('wish_parts.ask')), el('p', 'donate-about', t('wish_parts.ask_line')), chat,
   );
   top.append(picture(list.picture, 'wish-whole'), side);
@@ -86,10 +89,12 @@ export function drawParts(section, name, list, said, close) {
     const card = el('div', 'hos-card giving-wish');
     card.append(picture(p.picture, 'wish-picture'), el('p', 'donate-small', said(p.part)), el('h3', 'giving-wish-name', said(p.name)), el('p', 'donate-about', said(p.why)));
     price(card, p, p.link);
-    const cheaper = el('div', 'wish-less');
-    cheaper.append(el('span', 'status-badge tone-neutral', t('wish_parts.less')), el('p', 'donate-about', said(p.less.name)), el('p', 'donate-small', said(p.less.loses)));
-    price(cheaper, p.less);
-    card.append(cheaper);
+    p.less.forEach((less, n) => {
+      const cheaper = el('div', 'wish-less');
+      cheaper.append(el('span', 'status-badge tone-neutral', t(n + 1 < p.less.length ? 'wish_parts.middle' : 'wish_parts.less')), el('p', 'donate-about', said(less.name)), el('p', 'donate-small', said(less.loses)));
+      price(cheaper, less);
+      card.append(cheaper);
+    });
     parts.append(card);
   }
   section.replaceChildren(title, top, el('h3', 'wish-part', t('wish_parts.parts')), parts);

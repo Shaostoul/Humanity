@@ -46,31 +46,32 @@ fn every_part_has_a_price_somebody_read_and_a_cheaper_choice() {
         }
         assert!(humanity_protocol::calendar::parse_date(&list.read).is_some(), "{id}: the day the prices were read");
         for p in &list.parts {
-            let (all, less) = (p.price.cents().expect("a price"), p.less.price.cents().expect("a cheaper price"));
-            assert!(0 < less && less < all, "{id}, {}: {less} against {all}", p.part);
+            let all: Vec<i64> = std::iter::once(&p.price).chain(p.less.iter().map(|l| &l.price)).map(|p| p.cents().expect("a price")).collect();
+            assert!(all.len() > 1 && all.windows(2).all(|w| 0 < w[1] && w[1] < w[0]), "{id}, {}: each cheaper than the one before it: {all:?}", p.part);
         }
-        let prices = list.parts.iter().flat_map(|p| [&p.price, &p.less.price]).chain(list.cases.iter().map(|c| &c.price));
+        let prices = list.parts.iter().flat_map(|p| std::iter::once(&p.price).chain(p.less.iter().map(|l| &l.price))).chain(list.cases.iter().map(|c| &c.price));
         for p in prices.filter(|p| !p.usd.is_empty()) {
             assert!(!p.shop.is_empty() && p.shop_link.starts_with("https://"), "{id}: {p:?}");
         }
         for url in list.parts.iter().map(|p| &p.link).chain(list.cases.iter().map(|c| &c.link)) {
             assert!(url.starts_with("https://"), "{id}: {url}");
         }
-        let (all, less) = list.sums();
+        let all = list.sum(Take::Top);
         assert_eq!(all, list.parts.iter().map(|p| cents(&p.price.usd).unwrap() * p.price.count).sum::<i64>(), "four drives count four times");
-        assert!(less < all);
+        let middle = list.sum(Take::Middle);
+        assert!(list.sum(Take::Least) < middle && middle < all, "{id}: {middle}");
+        assert_eq!(list.big(), list.sum(list.sums[0].take), "{id}: the first stands in big letters");
     }
 }
 
-/// Shut, the card says what it all comes to and nothing of the parts; opened, every part, both sums, the cases and
+/// Shut, the card says what it all comes to and nothing of the parts; opened, every part, every sum, the cases and
 /// the way to say something about it, on a computer and on a phone, nothing past the edge.
 #[test]
 fn a_wish_opens_into_its_parts() {
     let mut state = GuiState::default();
     state.governance.donate_giving = given();
     let list = state.governance.donate_giving.parts["dream-pc"].clone();
-    let (all, less) = list.sums();
-    let price = tf("donate_goal.price", &[("amount", &dollars(all)), ("day", &day_words(&list.read))]);
+    let price = tf("donate_goal.price", &[("amount", &dollars(list.big())), ("day", &day_words(&list.read))]);
 
     let shut = drawn(&mut state, 1200.0, None);
     assert!(find_text_in_shapes(&shut, &price).is_some(), "the card says what its parts add up to: {price}");
@@ -79,8 +80,9 @@ fn a_wish_opens_into_its_parts() {
 
     for width in [1200.0_f32, 412.0] {
         let open = drawn(&mut state, width, Some("dream-pc"));
-        let said = [tf("wish_parts.sum", &[("amount", &dollars(all))]), tf("wish_parts.sum_less", &[("amount", &dollars(less))]), t("wish_parts.ask_button").to_string()];
-        let names = list.parts.iter().flat_map(|p| [&p.name, &p.why, &p.less.loses]).chain(list.cases.iter().map(|c| &c.name)).chain(list.checks.iter().map(|c| &c.line));
+        let mut said: Vec<String> = list.sums.iter().map(|s| tf("wish_parts.sum", &[("amount", &dollars(list.sum(s.take))), ("line", &s.line)])).collect();
+        said.push(t("wish_parts.ask_button").to_string());
+        let names = list.parts.iter().flat_map(|p| [&p.name, &p.why].into_iter().chain(p.less.iter().flat_map(|l| [&l.name, &l.loses]))).chain(list.cases.iter().map(|c| &c.name)).chain(list.checks.iter().map(|c| &c.line));
         for text in names.chain(&said) {
             let at = find_text_in_shapes(&open, text).unwrap_or_else(|| panic!("no {text} at {width}")).rect;
             assert!(at.left() >= 0.0 && at.right() <= width, "{text} at {width}: {at:?}");

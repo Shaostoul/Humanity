@@ -101,7 +101,7 @@ pub(super) fn reaches(eye: Vec3, at: [f32; 3]) -> bool {
 /// The clocks, and where the eyes of each of `keys` are if they are in the shared world.
 pub(super) async fn there<const N: usize>(state: &RelayState, keys: [&str; N]) -> (Now, [Option<Vec3>; N]) {
     let world = state.game_world.read().await;
-    let eyes = keys.map(|key| world.entities.values().find(|e| e.entity_type == "player" && e.owner.as_deref() == Some(key)).map(|e| Vec3::from_array(e.position)));
+    let eyes = keys.map(|key| world.entities.person(key).map(|id| Vec3::from_array(world.entities[&id].position)));
     (Now { real_s: (crate::relay::storage::now_millis() / 1000) as i64, world_s: world.game_time }, eyes)
 }
 
@@ -218,10 +218,10 @@ async fn pick_up(state: &Arc<RelayState>, key: &str, raw: &Value) -> Result<(), 
 /// in, and not for whoever walks through the garden.
 async fn is_shut_to(state: &RelayState, key: &str, eye: Option<Vec3>, at: [f32; 3]) -> bool {
     let world = state.game_world.read().await;
-    let Some((player, _)) = world.entities.iter().find(|(_, e)| e.entity_type == "player" && e.owner.as_deref() == Some(key)) else { return true };
+    let Some(player) = world.entities.person(key) else { return true };
     // As high as the eyes of somebody who stands there: the floor itself is the edge of the home's box.
     let at = Vec3::from_array(at) + Vec3::Y * humanity_core::ecs::components::EYE_HEIGHT_M as f32;
-    world.not_theirs_to_take(*player, eye, at, super::move_check::relay_now_s())
+    world.not_theirs_to_take(player, eye, at, super::move_check::relay_now_s())
 }
 
 /// `key` is one of the two between whom something is held out, and it goes back to the one who does.
