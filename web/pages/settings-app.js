@@ -1,4 +1,4 @@
-// The web Settings page's script (pages/settings.html): preferences, accessibility, keybinds, devices, notifications, wallet, Vault and backup.
+// The web Settings page's script (pages/settings.html): preferences, accessibility, keybinds, devices, notifications, Vault and backup.
 // Preferences live in localStorage; the Vault (once vault.html) encrypts in the page and syncs through /api/vault/sync.
 // The version in its footer line is stamped by scripts/bump-version.js.
 const DEFAULTS = window.HOS_DEFAULTS || {};
@@ -644,6 +644,7 @@ function calculateStorage() {
     <span style="color:var(--set-good-ink);font-family:monospace;">${totalStr}</span>
   </div>`);
   container.innerHTML = rows.join('');
+  document.getElementById('storage-total').textContent = totalStr;
 }
 
 // ── Files kept from messages (2026-10-11, docs/design/files-showcase.md, "Files on the sender's
@@ -1023,7 +1024,7 @@ function notifRow(list, words, until, buttonKey, hintKey, onClick) {
   row.appendChild(label);
   var b = document.createElement('button');
   b.type = 'button';
-  b.className = 'btn btn-secondary';
+  b.className = 'hos-button secondary';
   b.textContent = notifT(buttonKey);
   if (window.i18n) window.i18n.hint(b, hintKey);
   b.addEventListener('click', onClick);
@@ -1162,7 +1163,7 @@ function renderSoundRows() {
     row.appendChild(sel);
     var play = document.createElement('button');
     play.type = 'button';
-    play.className = 'btn btn-secondary';
+    play.className = 'hos-button secondary';
     play.textContent = notifT('notifications.sound_play');
     if (window.i18n) window.i18n.hint(play, 'notifications.sound_play_hint');
     play.disabled = current === 'none';
@@ -1246,7 +1247,7 @@ function renderWipMuteRow() {
   if (mute) {
     var again = document.createElement('button');
     again.type = 'button';
-    again.className = 'btn btn-secondary';
+    again.className = 'hos-button secondary';
     again.id = 'wip-show-again';
     again.textContent = notifT('wip.show_again');
     if (window.i18n) window.i18n.hint(again, 'wip.show_again_hint');
@@ -1391,75 +1392,6 @@ loadPushPrefs();
   }
   tick();
 })();
-
-// ══════════════════════════════════════════════════════════════════════════════
-// ── Wallet Settings ──
-// ══════════════════════════════════════════════════════════════════════════════
-
-/** Initialize wallet settings from localStorage and identity */
-(function initWalletSettings() {
-  // Load saved network preference
-  var network = localStorage.getItem('hos_solana_network') || 'mainnet';
-  var networkEl = document.getElementById('wallet-network');
-  if (networkEl) networkEl.value = network;
-
-  // Load nav balance toggle
-  var navBalEl = document.getElementById('wallet-show-nav-balance');
-  if (navBalEl) navBalEl.checked = localStorage.getItem('hos_wallet_show_nav_balance') === 'true';
-
-  // Derive and display Solana address from identity
-  walletDisplayAddress();
-})();
-
-/**
- * Show the wallet's Solana address: the wallet's OWN key, derived from the identity seed under
- * its own label (HosWallet.walletKeyFromSeed, 2026-11-19). Before, this showed an address made
- * from myIdentity.publicKeyHex, which is the Dilithium3 identity key once the chat identity is
- * attached (never an address) and, before that, the Ed25519 key of the seed itself, the old wallet.
- */
-async function walletDisplayAddress() {
-  var addrEl = document.getElementById('wallet-sol-address');
-  var copyBtn = document.getElementById('wallet-copy-btn');
-  if (!addrEl) return;
-
-  var wallet = null;
-  try {
-    var seed = (typeof window.getPqRecoverySeed === 'function') ? await window.getPqRecoverySeed() : null;
-    if (seed && window.HosWallet) wallet = await HosWallet.walletKeyFromSeed(seed);
-  } catch (e) {
-    console.warn('The wallet key could not be made here:', e);
-  }
-  if (!wallet) {
-    addrEl.textContent = i18n.t('settings.web.wallet.no_identity');
-    addrEl.title = '';
-    return;
-  }
-  var fullAddr = wallet.address;
-  var shortAddr = fullAddr.length > 8 ? fullAddr.substring(0, 4) + '...' + fullAddr.substring(fullAddr.length - 4) : fullAddr;
-  addrEl.textContent = shortAddr;
-  addrEl.title = fullAddr;
-  if (copyBtn) {
-    copyBtn.addEventListener('click', function() {
-      navigator.clipboard.writeText(fullAddr).then(function() {
-        copyBtn.textContent = i18n.t('wallet.copied');
-        setTimeout(function() { copyBtn.textContent = i18n.t('common.copy'); }, 2000);
-      });
-    });
-  }
-}
-
-/** Handle network dropdown change */
-function walletNetworkChanged() {
-  var networkEl = document.getElementById('wallet-network');
-  if (!networkEl) return;
-  localStorage.setItem('hos_solana_network', networkEl.value);
-}
-
-/** Save nav balance toggle */
-function walletSaveNavBalance() {
-  var navBalEl = document.getElementById('wallet-show-nav-balance');
-  if (navBalEl) localStorage.setItem('hos_wallet_show_nav_balance', navBalEl.checked ? 'true' : 'false');
-}
 
 // ══════════════════════════════════════════════════════════════════════════════
 // ── Merge A: Server Info (from knowledge.html) ──
@@ -1785,7 +1717,7 @@ function serverFigures(info, health) {
     navigator.clipboard.writeText(value).then(() => {
       const cc   = document.getElementById(fid + '-cc');
       const orig = btn.textContent;
-      btn.textContent = i18n.t('wallet.copied');
+      btn.textContent = i18n.t('common.copied');
 
       const fieldIndex = parseInt(fid.replace('vault-fv-', ''), 10);
       const entry = vault && vault.entries.find(e => e.id === activeId);
@@ -2425,7 +2357,7 @@ async function settingsOpenSeed() {
   overlay.querySelector('#set-seed-copy').addEventListener('click', function() {
     navigator.clipboard.writeText(mnemonic).then(function() {
       overlay.querySelector('#set-seed-msg').textContent = '✓ ' + i18n.t('settings.web.backup.phrase_copied');
-      overlay.querySelector('#set-seed-copy').textContent = i18n.t('wallet.copied');
+      overlay.querySelector('#set-seed-copy').textContent = i18n.t('common.copied');
     });
   });
 }

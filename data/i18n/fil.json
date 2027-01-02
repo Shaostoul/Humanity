@@ -137,7 +137,6 @@
     "top_bar_menu_hint": "Isang hilera: Bumalik, Sumulong, ang button na Menu at kung nasaan ka. Ito ang ipinapakita ng phone.",
     "top_bar_rows": "Dalawang hilera",
     "top_bar_rows_hint": "Lahat ng seksyon sa itaas, at sa ilalim nito ang mga page ng seksyong kinaroroonan mo. Kailangan ng malapad na screen.",
-    "wallet": "Wallet",
     "notes": "Mga note",
     "calendar": "Kalendaryo",
     "button_style_both": "Mga button sa itaas: icon at text",
@@ -197,7 +196,6 @@
     "profile_hint": "Ikaw: ang katawan at mga sukat mo, ang pagkakakilanlan mo, ang mga hilig at kasanayan mo, at ang nakikita ng iba.",
     "tasks_hint": "Ang sarili mong mga gawain sa isang board: gagawin, ginagawa, tapos na.",
     "maps_hint": "Lahat ng mapa sa iisang lugar, mula sa solar system hanggang sa lupa.",
-    "wallet_hint": "Ang wallet mo: ang laman nito, ang address nito at ang pagpapadala.",
     "market_hint": "Bumili, magbenta o mamigay ng totoong mga bagay: tingnan ang mga inilista ng mga tao, at magpadala ng mensahe sa nagbebenta.",
     "notes_hint": "Mga note, dito isinusulat at dito naka-save.",
     "calendar_hint": "Isang buwan sa isang tingin, kasama ang mga event mo.",
@@ -1742,8 +1740,7 @@
       "graphics": "Graphics",
       "media": "Media",
       "safety": "Kaligtasan",
-      "updates": "Mga update",
-      "wallet": "Wallet"
+      "updates": "Mga update"
     },
     "web": {
       "account": {
@@ -4362,10 +4359,6 @@
   "privacy": {
     "title": "Privacy",
     "intro": "Ang mga direktang mensahe ay [[naka-encrypt end-to-end|e2ee]] anuman ang piliin mo rito, at hindi itinatala ng server kung sino ang pinapadalhan mo ng mensahe. Dala ng direktang mensaheng ipinapadala mo ang pirma mo, kaya mapapatunayan sa iba ng taong pinadalhan mo na ikaw ang sumulat nito. Ang mga pagpipilian sa ibaba ang nagtatakda kung ano ang makikita ng ibang tao tungkol sa iyo.",
-    "apply_tier": "Gamitin ang level ng privacy na ito",
-    "apply_tier_hint": "Ginagamit ang level ng privacy na pinili mo sa itaas. Sabay nitong itinatakda ang dalawang switch sa ibaba.",
-    "current_tier": "Huling ginamit na level ng privacy: {{tier}}",
-    "switches_title": "Ang dalawang switch ng privacy",
     "switches_intro": "Itinatakda lang ng level ng privacy ang dalawang switch na ito, at mapapalitan mo ang alinman sa mga ito nang hiwalay.",
     "directory_hint": "Inililista ka sa direktoryo ng mga miyembro ng server na ito, o inaalis ka roon. Sinasabi ng mga salita sa ilalim ng switch kung ano ang ipinapakita nito sa iba at ano ang hindi.",
     "directory_label": "Ilista ako sa pampublikong direktoryo ng mga miyembro",
@@ -4382,7 +4375,6 @@
     "web_where": "Nasa page na Profile mo rin ang switch ng direktoryo. Naka-save sa browser na ito ang pinipili mo rito, at sinasabi ito ng chat sa bawat server na ginagamit mo sa susunod na pagkonekta nito roon.",
     "web_presence_unchanged": "Na-save na. Ganito na ang nakatakda sa server na ito, kaya walang nagbago roon.",
     "web_reach": "Kung sino ang puwedeng magmensahe sa iyo, tumawag sa iyo o mag-abot sa iyo ng anuman sa laro ay pinipili gamit ang button na Kaligtasan sa ilalim ng pangalan mo sa chat.",
-    "tier_card_hint": "Pinipili ang level ng privacy na ito. Magkakabisa ito kapag pinindot ang button sa ibaba ng mga level.",
     "tier_private_name": "Pribado",
     "tier_private_tagline": "Ang pinakapribadong level, at ang nakatakda na sa simula.",
     "tier_private_description": "Hindi ka kailanman lalabas na online: hindi itinatala ng server kung kailan ka huling nakita, at wala itong ipinapadalang senyales ng pagta-type, pagsali o pag-alis. Wala ka sa pampublikong direktoryo ng mga miyembro. Makakapagmensahe pa rin sa iyo ang mga kaibigan mo.",
@@ -5653,7 +5645,6 @@
     "roadmap": "Roadmap, HumanityOS",
     "rules": "Mga patakaran, HumanityOS",
     "settings": "Mga setting, HumanityOS",
-    "wallet_guide": "Gabay sa wallet, HumanityOS",
     "watch": "Manood, HumanityOS",
     "websites": "Mga website, HumanityOS",
     "widgets": "Widget Playground, HumanityOS",
@@ -6368,7 +6359,6 @@
       "top_bar_menu_hint": "61f196",
       "top_bar_rows": "ceac4c",
       "top_bar_rows_hint": "3f6d0b",
-      "wallet": "8248cd",
       "notes": "f01b65",
       "calendar": "5265a1",
       "button_style_both": "1911c3",
@@ -6428,7 +6418,6 @@
       "profile_hint": "442935",
       "tasks_hint": "d84e53",
       "maps_hint": "47d228",
-      "wallet_hint": "14653a",
       "market_hint": "9988bc",
       "notes_hint": "9d64c3",
       "calendar_hint": "0b7d47",
@@ -7973,8 +7962,7 @@
         "graphics": "2b9f1e",
         "media": "0fca72",
         "safety": "4d1797",
-        "updates": "3075ed",
-        "wallet": "8248cd"
+        "updates": "3075ed"
       },
       "web": {
         "account": {
@@ -11895,7 +11883,6 @@
       "roadmap": "fc2c44",
       "rules": "38dfc9",
       "settings": "a15f64",
-      "wallet_guide": "81e102",
       "watch": "fa080e",
       "websites": "4aea8a",
       "widgets": "8269e0",

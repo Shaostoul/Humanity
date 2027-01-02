@@ -10,10 +10,14 @@
 >
 > **Part 1, the website: done.** The public pages on the live site; everything that needs an account on a practice
 > server on this computer, with a made-up newcomer. Phone: 412 by 915. Computer: 1920 by 1080.
-> **Part 2, the game: still to do** (download, start, their look, Town 1, other people, chat, their home, leaving,
-> coming back; on high and on the simplest graphics).
+> **Part 2, the game: done the same evening** in the day's shared build (c7fdf26758), hidden, as a made-up newcomer
+> with a practice server: the first windows, the chat, a look, the home, the first tasks, Town 1, the graphics as
+> shipped, on Smooth, on "Everything at its best" and on the simplest, closing, and the next day. **Not walked:** the
+> download and its installer, going on foot, typing a message, and being in the shared world with others (it takes
+> verified people only), nor whether the home keeps what was done in it (test games start it fresh). Two other programs were being compiled beside it, so its times are long rather than short.
 
-One list, the worst first. "Who" is the department the work belongs to.
+One list, the worst first. "Who" is the department the work belongs to. What the game added has its own table below
+(28 to 44), and its first four belong among the ten worst.
 
 ## The ten worst
 
@@ -52,7 +56,34 @@ One list, the worst first. "Who" is the department the work belongs to.
 | 26 | The Laws page has 213 fold-out headings a screen reader cannot name. | `web/pages/laws*` (`node scripts/phone-web.js --pages laws`) | Guides and laws |
 | 27 | How-to says "19 written, 46 planned" at the top, before the first guide. | `web/pages/how-to-app.js` | Guides and laws |
 
+## The game, worst first
+
+| | What happens to the newcomer | Where | Who | State |
+|---|---|---|---|---|
+| 28 | **The game throws their account away.** As soon as it is made, a window "Encrypt Your Private Key" lies over the 24 words, and the only way past it without inventing a password is "Skip (not kept after the app closes)". "I wrote them down" can be pressed without the words ever having been shown. The next day the game opens on "Offline", the chat says "Not connected", and nothing says that the account is gone. | `src/gui/pages/title.rs` (the identity step), `src/gui/widgets/passphrase_modal.rs` | Menus and settings | open, next: keep the account on this computer without asking, as the website does; the password offered later |
+| 29 | **From "Enter World" to the first picture of the world: 82 seconds, at every start, the second day too.** 73 of them prepare the renderer, 66 of those compile 25 drawing programs. The page stays usable meanwhile, but for one freeze of 6 seconds. | `src/renderer/pipeline.rs` ("PSOs compiled in"), `src/engine/world_prep.rs` | Light and sky, Server and bugs | told Light and sky |
+| 30 | **The second of the eight first tasks cannot be done as written.** "Eat something: press I, click a Basic Ration, then Eat": the ration is marked and nothing else seems to happen. "Eat" stands below the edge of a 2560 by 1440 screen, under nine facts about the ration ("Material: Cotton", "Stack Size: 20"). | `src/gui/pages/inventory.rs` (the chosen item) | Menus and settings | being mended: the buttons right under the name, and the page goes to them |
+| 31 | **The third leads nowhere.** "Plant: I > Home > Garden > Variety Greens and Beans": the Home page opens on tiles, charts and towers, and neither "Garden" nor the greens is to be seen; it is far below, under "Your things". The test only asks that the section is on the page. All eight tasks are paths through menus, none is a thing to do in the world. | `data/quests/getting_started.ron`, `data/gui/your_home.ron` | Play pages | open |
+| 32 | **Play on the server puts them in a world of their own,** and only four small lines at the top left say so. They pressed "Play" under the picture of the town with the people. | `src/gui/world_line.rs`, the Game page | Play pages | open: say it on the card before Play is pressed; belongs to 3 |
+| 33 | **Six windows before the first page, a seventh on it:** language, welcome, server address ("Connect", then the same button again as "Continue"), identity, password, "You're Ready!", how visible to be. A downloaded copy asks where to keep its files before all of them. | `src/gui/pages/title.rs` | Menus and settings | half mended on `claude/app-one-window` (the seventh is gone, plainer words); the rest next: one window, as on the website |
+| 34 | **The name box says "Player", and under it in red: "That name is kept for the app or the server. Choose another."** Nobody has typed anything yet. In the game they are called "Player" all the same, whatever name they chose. | `src/gui/areas/profile.rs` (the name at the start), `src/gui/pages/showroom.rs` | Menus and settings | open, next |
+| 35 | "Enter HumanityOS" leads into the chat. Who came for the game finds no word about where it is, and the tour's box covers the Send button. | `src/gui/pages/title.rs`, `src/gui/first_minutes.rs` | Menus and settings | open, next: the last window asks where to go first |
+| 36 | The first picture of the game is a kitchen counter at arm's length, with "Freezer", "Desk" and "Chair" written on walls and doors they do not belong to, and bare letters ("C", "ES", "FA") in the bar at the bottom. Outside waits the ring with a thousand homes. | where a newcomer first stands; `src/gui/pages/hud.rs` | Play pages, Homes | open |
+| 37 | The words at the top left and right are small and edged in black, and cannot be read in front of the roof's slats. "BOW" stands in red at the top and tells a newcomer nothing. In the middle of town it says "Indoors 21C" and how much power the home draws. | `src/gui/pages/hud.rs` | Play pages | open |
+| 38 | The second day begins with five notices within seconds, four of them about nitrogen. | the home's notices | Homes | open |
+| 39 | Nobody asks a newcomer how they wish to look: the game gives them a ready-made person. The Avatar page shows no picture of them, only lists, and letters in place of pictures of things. | `src/gui/pages/avatar.rs` | Play pages, People and clothes | open |
+| 40 | The second day greets with another name, "Project Universe", and 34 links in four columns. | `src/gui/pages/title.rs` | Menus and settings | open |
+| 41 | In the look editor hair, brows, lashes and clothes are words only ("Brows 7", "Casual outfit 2 (male)"), and while one chooses a face the person stays small in the distance. | `src/gui/pages/showroom*` | People and clothes | open |
+| 42 | On "Everything at its best" a lawn seen from above shows large hard squares in two greens; as shipped it looks natural. | the lawn's drawing | Light and sky | told |
+| 43 | The choice of graphics hardly changed the speed here: from above 20 pictures a second as shipped, 22 on Smooth, 16 at its best, 12 on the simplest; the graphics card stood at 12 percent, so the processor was the brake. To be measured again with nothing else running. | the frame's work on the processor | Light and sky | told |
+| 44 | The train station's hall and the town hall's foyer are empty rooms beside a square full of life. | `data/ship/shared_places.ron` | Ship design and films | told |
+
 ## What works
+
+- Four starts and every page opened, without a crash; on the simplest graphics too, where furniture becomes plain blocks.
+- The look editor: a real face to start from, and a whole person in 14 seconds.
+- The square in Town 1 with its people, its music floor and its umbrellas, and the view along the ring from above.
+- The Game page: one picture, one button.
 
 - Every page in the menu opens, on a phone and on a computer, and nothing runs off the side of a phone.
 - Pages answer in 0.25 to 0.55 seconds; the Market took 0.8 and the Menu 1.2.
@@ -61,4 +92,4 @@ One list, the worst first. "Who" is the department the work belongs to.
 - With number 1 mended, coming back with the 24 words in an empty browser works.
 - The five downloads and the links to Discord and GitHub are there. The app itself is 750 MB (the phone's 178 MB).
 
-Pictures: `C:/Humanity/images/first-hour/`.
+Pictures: `C:/Humanity/images/first-hour/`, the game's as `game 01` to `game 08`.

@@ -7,9 +7,8 @@
 use egui::{Align, Layout, RichText, Ui, Vec2};
 use humanity_core::i18n::t;
 
-use super::{instruments, sound_levels, video_start_choices};
+use super::{instruments, levels, sound_levels, video_start_choices};
 use crate::gui::theme::Theme;
-use crate::gui::widgets::view_toggle::{show_choices, Choice, Picture};
 use crate::gui::widgets::{self, dial, fold, sound_meter, with_hint, Hint};
 use crate::gui::{GuiState, HintDisplay};
 use crate::net::voice::{self, VoiceFilterMode, VoiceTransmitMode};
@@ -24,7 +23,7 @@ const PLAY_ROOM: f32 = 76.0;
 
 pub(crate) fn draw_audio_content(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     let hint = state.prefs.settings.hint_display;
-    widgets::card(ui, theme, |ui| {
+    widgets::card_wide(ui, theme, |ui| {
         if ui.available_width() < BESIDE {
             everything(ui, theme, state, hint);
             ui.add_space(theme.spacing_md);
@@ -40,7 +39,8 @@ pub(crate) fn draw_audio_content(ui: &mut Ui, theme: &Theme, state: &mut GuiStat
             ui.vertical(|ui| kinds(ui, theme, state, hint));
         });
     });
-    widgets::card(ui, theme, |ui| calls(ui, theme, state, hint));
+    ui.add_space(theme.spacing_sm);
+    widgets::card_titled(ui, theme, hint, t("settings.audio.voice"), "", |ui| calls(ui, theme, state, hint));
 
     // The groups' open ones are lent out while their rows are drawn.
     let mut open = std::mem::take(&mut state.prefs.settings.folds);
@@ -107,7 +107,7 @@ fn share(ui: &mut Ui, theme: &Theme, hint: HintDisplay, name: &'static str, says
         changed = with_hint(ui, says, |ui| widgets::custom_slider_capped(ui, theme, value, 0.0..=most, room));
         ui.label(RichText::new(percent(*value * 100.0)).size(theme.font_size_small).color(theme.text_muted()));
         let Some(sample) = sample else { return };
-        let mut hear = widgets::Button::ghost(t("sound_levels.play")).hint("settings.audio.hear_hint").show(ui, theme);
+        let mut hear = widgets::Button::ghost(t("sound_levels.play")).size(widgets::ButtonSize::Small).hint("settings.audio.hear_hint").show(ui, theme);
         if changed {
             ui.data_mut(|d| d.insert_temp(moved, true));
         }
@@ -124,8 +124,6 @@ fn share(ui: &mut Ui, theme: &Theme, hint: HintDisplay, name: &'static str, says
 
 /// The microphone and the speakers of calls, tried out here.
 fn calls(ui: &mut Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
-    ui.label(RichText::new(t("settings.audio.voice")).size(theme.font_size_heading).color(theme.text_strong()));
-    ui.add_space(theme.spacing_sm);
     devices(ui, theme, state, hint);
 
     // Heard back until it is pressed again, with a level that moves; louder, the filter and the rest below count at once.
@@ -154,15 +152,11 @@ fn calls(ui: &mut Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
     state.prefs.settings_dirty |= share(ui, theme, hint, "settings.audio.gain", "settings.audio.gain_desc", &mut state.calls.voice_gain, 2.0, None);
 
     // Each choice's words say "No AI" or "AI" (the AI rule: only RNNoise is AI).
-    let choices = VoiceFilterMode::ALL.map(|m| Choice { word: t(m.label_key()), hint: m.hint_key(), picture: Picture::None });
-    let mut chosen = VoiceFilterMode::ALL.iter().position(|m| *m == state.calls.voice_filter_mode).unwrap_or(0);
-    widgets::settings_row(ui, theme, t("settings.audio.noise_filter"), |ui| {
-        if show_choices(ui, theme, "settings_noise_filter", &choices, &mut chosen) {
-            state.calls.voice_filter_mode = VoiceFilterMode::ALL[chosen];
-            state.prefs.settings_dirty = true;
-        }
-    });
-    widgets::setting_hint(ui, theme, hint, t(state.calls.voice_filter_mode.hint_key()));
+    let filters = VoiceFilterMode::ALL.map(|m| (m, t(m.label_key()), m.hint_key()));
+    if let Some(mode) = levels::one_of(ui, theme, hint, "noise_filter", t("settings.audio.noise_filter"), &filters, state.calls.voice_filter_mode, &[]) {
+        state.calls.voice_filter_mode = mode;
+        state.prefs.settings_dirty = true;
+    }
 
     // Echo cancelling (2026-12-02): ours on the desktop; on a phone, the phone's own.
     if voice::OWN_ECHO_CANCELLER {
@@ -174,15 +168,11 @@ fn calls(ui: &mut Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
         widgets::body_hint(ui, theme, t("settings.voice_echo_cancel_phone"));
     }
 
-    let choices = VoiceTransmitMode::ALL.map(|m| Choice { word: t(m.label_key()), hint: m.hint_key(), picture: Picture::None });
-    let mut chosen = VoiceTransmitMode::ALL.iter().position(|m| *m == state.calls.voice_transmit_mode).unwrap_or(0);
-    widgets::settings_row(ui, theme, t("settings.audio.transmit"), |ui| {
-        if show_choices(ui, theme, "settings_when_heard", &choices, &mut chosen) {
-            state.calls.voice_transmit_mode = VoiceTransmitMode::ALL[chosen];
-            state.prefs.settings_dirty = true;
-        }
-    });
-    widgets::setting_hint(ui, theme, hint, t(state.calls.voice_transmit_mode.hint_key()));
+    let ways = VoiceTransmitMode::ALL.map(|m| (m, t(m.label_key()), m.hint_key()));
+    if let Some(mode) = levels::one_of(ui, theme, hint, "when_heard", t("settings.audio.transmit"), &ways, state.calls.voice_transmit_mode, &[]) {
+        state.calls.voice_transmit_mode = mode;
+        state.prefs.settings_dirty = true;
+    }
 
     // The key it is talked by, where there is one: the keymap's push_to_talk, chosen here as on the Controls page (the raw
     // winit handler takes the key, so it can be Caps Lock; settings_controls.rs).

@@ -200,6 +200,10 @@ impl GuiState {
         }
         self.note_page_left();
         self.shell.active_page = page;
+        // A section asked for and not shown yet when Settings is left is not asked for the next time.
+        if page != GuiPage::Settings {
+            self.prefs.settings.scroll_to_section = None;
+        }
         // Settings opens on its front, unless whoever opens it has named a section.
         if page == GuiPage::Settings && self.prefs.settings.scroll_to_section.is_none() {
             self.settings_front();

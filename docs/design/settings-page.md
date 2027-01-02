@@ -81,14 +81,13 @@ the name in lower case (`pages/how_to.rs`). The scroll draws each section with t
 | Account | `draw_account_content` (settings.rs:683) | Your data, Identity (the key, the recovery phrase behind its gate, Restore from recovery phrase), Security (passphrase, how it unlocks), addresses for tips; `settings/recovery.rs` (Recovery through trusted people), `own_fingerprint.rs`, `start_at_sign_in.rs` |
 | Basics | `draw_basics_content` | Size of everything, Reduce motion, Soften flashes (2026-12-25), how hints are shown, language, the tour, timestamps, Developer mode. How the app looks (the colours, sizes, corners and movement that were Appearance, Animations and Widgets) is the Theme page since 2026-12-23 ([theme-page.md](theme-page.md)); a button at the top of Settings opens it |
 | Notifications | `settings/notifications.rs` | This device's choices, synced switches, quiet hours, the muted list |
-| Wallet | `draw_wallet_content` (2840) | The Solana address derived from the key |
 | Audio | `draw_audio_content` (2931) | Volumes, voice, videos; `settings/sound_levels.rs` (each shipped sound's level), `settings/instruments.rs` (instrument packs) |
 | Music | `settings_music::draw` | The Music page's choices |
 | Graphics | `settings/graphics.rs` | Every graphics control with what you will see and what it costs on this computer ([graphics-settings.md](graphics-settings.md)), with `furniture.rs`, `garments.rs`, `mirrors.rs` |
 | Gameplay | `draw_gameplay_content` (3265) | Survival tuning and which home design loads (born from "disable the wolves... extend the dehydration time") |
 | Controls | `draw_controls_content` (3444) | The key bindings, the key file and the reserved keys (`settings_controls.rs`) |
 | Privacy | `draw_privacy_content` (3498), mostly `pages/privacy.rs` | Privacy levels, presence, Files in messages (`files/in_messages.rs`), Calls and voice rooms (`settings/calls.rs`) |
-| Safety | `pages/safety.rs` `draw_safety_content` | Warnings on messages, the protected setup |
+| Safety | `pages/safety.rs` `draw_safety_content` | Warnings on messages, visitors in the shared world, the protected setup |
 | Media | `draw_media_content` (3551) | The ffmpeg path (auto-detected unless set), for videos the app converts |
 | AI | `settings/ai.rs` | "No AI is installed", what this computer can run, what each AI choice will need |
 | Data | `draw_data_content` (3904) | Storage (portable or per-user, `storage_switch.rs`), Synced folders, the data folder after an update (`data_folder.rs`), map packs, save snapshots, Kept files, Send my log |
@@ -162,7 +161,7 @@ same function once the pieces rebuild the phrase.
 `web/pages/settings.html` has 16 sections, shown one at a time (`showSection`, settings-front.js): Basics (Appearance until
 2026-12-23, when how the website looks moved to its Theme page, `web/pages/theme.html`),
 Notifications, Privacy, Chat, App, Account, Advanced, Shortcuts, Accessibility, Audio & Video,
-Security, Storage, AI, Wallet, Vault, Server Info. Preferences are kept in the browser's
+Security, Storage, AI, Vault, Server Info. Preferences are kept in the browser's
 `localStorage` under `humanity_settings` (`settings-app.js` `loadPrefs`, `shared/settings.js`), each only
 while it differs from what the website comes with; the Vault encrypts in the
 page and syncs through `/api/vault/sync`. Settings > Privacy on the website (`settings-privacy.js`,
@@ -213,6 +212,9 @@ The section list itself (`SECTIONS`) and each section's controls are code.
   (`every_theme_color_token_has_editor_row`, `every_theme_size_token_has_editor_row`) fails when a
   token in theme.rs has no row on the Theme page.
 - **No settings save can touch the identity** (identity_file.rs; `skip_serializing`).
+- **Every ? belongs to a setting with a name** (`settings/one_line_tests.rs`), so a sentence never stands alone under a control and a
+  screen reader never says "about this setting" about nothing. Draw the words with `widgets::setting_hint` right after the named
+  row, or put them on the card (`widgets::card_titled`).
 - **Words by key** (`t("settings.…")`), and a control has a hint (CLAUDE.md, "One word source").
   Many older rows in settings.rs still write English in the code (the section names in `SECTIONS`,
   "Theme colors"), held by the `tests/i18n_lint.rs` budget.
@@ -235,6 +237,17 @@ Snapshots: `tests/snapshots/settings_*.png` (`settings_front`, `settings_parts`,
 **Built so far, app and website:** steps 1, 2 and 6, and steps 3 and 4 in the app (the website has no graphics). **Still to come:** the
 pictures of the rows when no world is open (step 5).
 
+**One line a setting, in every part (2027-01-01, app and website).** Every part now reads the same way: cards with a title, in a card
+one line a setting (its name, the control, a ? that opens its words), and what few people need (replace your identity, files on the
+computer, map packs, the reserved keys, each group of keys, each AI feature) behind a line that opens, with a few words on what is in
+it. A choice out of a few stands side by side, or in a list where it has no room; each choice's words stand behind the ?. No sentence
+stands alone: it is a setting's or a card's words, or it says how something stands now. Code: `widgets/setting_more.rs`,
+`widgets/fold.rs`, `widgets/mod.rs` (`card_titled`), `pages/settings/levels.rs`; the website: `web/shared/shell.js` (the ?),
+`details.hos-fold` in `web/shared/theme.css`, `.view-toggle` in `web/shared/list-views.css`. The test
+`settings/one_line_tests.rs` draws every part on a computer and on a phone with everything open, and fails for a ? that belongs to no
+setting and for two things with one id. The privacy level is one line too: pressing one sets both switches at once (until then three
+cards and a button on the website), and the lit one is always what the switches say now.
+
 **How the measuring works (step 4, 2027-01-01):** "Measure here" really sets each of the three, one after the other, with the
 frame limit off, because a choice changes some sixty settings and some (how finely the ground is built, which textures are
 loaded) show only once they are done. Each has 4 seconds to be there and is then counted for 2 (`data/gui/setting_previews.ron`).
@@ -245,7 +258,8 @@ change by themselves then. Code: `src/gui/choice_measure.rs`, `src/engine/choice
 
 **A picture in each graphics row (step 5, 2027-01-01):** in the world, the opened row of a setting that can be seen (26 of them,
 `setting_preview::KEYS`) shows the place you stand in, as it is now and the other way: the least of its levels, off for on, or
-what it is in Smooth. Several can be open; the engine draws them one after the other. The everyday five have theirs beside them.
+what it is in Smooth. Several can be open; the engine draws them one after the other, each a third time to know what the place
+does by itself (docs/design/ui-system.md, "Lively controls"). The everyday five have theirs beside them.
 With "Always" the rows have no pictures: that is for reading. **The four bars** after the ? say what the setting takes now
 (under 0.05 ms none; from 0.05, 0.5, 1.5 and 4 ms one to four; or the card's memory). Only what the engine measures of that
 setting alone counts: one that shares its pass with others has no bars, for they would say of one what belongs to ten. Code:
@@ -267,7 +281,7 @@ and its picture is made of the setting itself (the volume, your colours, your la
 | The game | Gameplay |
 | Notifications | Notifications |
 | Privacy and safety | Privacy, Safety |
-| Account | Account, Wallet |
+| Account | Account (its Wallet section went with the crypto wallet) |
 | This computer | Data, Updates, AI, Credits |
 
 The website has the same page without Graphics and The game, with Chat in their place; Accessibility goes to Look and

@@ -23,6 +23,18 @@ pub fn open_all(ctx: &Context, on: bool) {
     ctx.data_mut(|d| d.insert_temp(all_id(), on));
 }
 
+/// A group's id made from a name out of a data file: one copy of each is kept for as long as the program runs.
+pub fn id_of(name: &str) -> &'static str {
+    static KEPT: std::sync::Mutex<BTreeSet<&'static str>> = std::sync::Mutex::new(BTreeSet::new());
+    let mut kept = KEPT.lock().unwrap_or_else(|p| p.into_inner());
+    if let Some(same) = kept.get(name) {
+        return *same;
+    }
+    let new: &'static str = Box::leak(name.to_string().into_boxed_str());
+    kept.insert(new);
+    new
+}
+
 /// The group being drawn, for the rows in it. Empty: none.
 pub(super) fn now(ui: &Ui) -> &'static str {
     ui.data(|d| d.get_temp::<&'static str>(now_id())).unwrap_or_default()
@@ -37,6 +49,11 @@ pub fn show(ui: &mut Ui, theme: &Theme, open: &mut BTreeSet<&'static str>, id: &
         return;
     }
     ui.data_mut(|d| d.insert_temp(now_id(), id));
+    if all {
+        // Its own name is looked for too, and found with its rows.
+        super::named_rows::note(ui, name, egui::Rect::from_min_size(ui.cursor().min, Vec2::new(ui.available_width(), 1.0)));
+        super::named_rows::take_last(ui);
+    }
     egui::Frame::NONE.inner_margin(Margin { left: 14, right: 4, top: 10, bottom: 12 }).show(ui, draw);
     ui.data_mut(|d| d.insert_temp(now_id(), ""));
 }
@@ -77,6 +94,8 @@ fn head(ui: &mut Ui, theme: &Theme, open: &mut BTreeSet<&'static str>, id: &'sta
         painter.galley(Pos2::new(left, under), says_words, theme.text_muted());
     }
     super::focus_ring(ui, theme, &button);
+    super::named_rows::note(ui, name, place);
+    super::named_rows::take_last(ui);
     if button.hovered() {
         ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
     }
@@ -121,9 +140,11 @@ mod tests {
         let heard = named_rows::take(&ctx);
         named_rows::stop(&ctx);
         open_all(&ctx, false);
-        assert_eq!(heard.iter().map(|r| (r.name.as_str(), r.fold)).collect::<Vec<_>>(), [("Lamps", "light")]);
+        assert_eq!(heard.iter().map(|r| (r.name.as_str(), r.fold)).collect::<Vec<_>>(), [("Light and shadows", "light"), ("Lamps", "light")]);
         let pos = said.iter().find(|(w, _)| w == "Light and shadows").unwrap().1.center();
         let press = |pressed| vec![egui::Event::PointerMoved(pos), egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() }];
+        // A press is matched against what the pass before it drew: the line, not the open group heard just now.
+        run(&mut open, vec![]);
         run(&mut open, press(true));
         run(&mut open, press(false));
         assert!(has(&run(&mut open, vec![]), "Lamps"), "a press opens it");

@@ -142,7 +142,6 @@
     "top_bar_menu_hint": "Eine Reihe: Zurück, Vorwärts, der Knopf Menü und wo du bist. So sieht es auf dem Handy aus.",
     "top_bar_rows": "Zwei Reihen",
     "top_bar_rows_hint": "Oben alle Abschnitte, darunter die Seiten des Abschnitts, in dem du bist. Braucht einen breiten Bildschirm.",
-    "wallet": "Wallet",
     "notes": "Notizen",
     "calendar": "Kalender",
     "button_style_both": "Knöpfe oben: Symbol und Text",
@@ -204,7 +203,6 @@
     "profile_hint": "Du: dein Körper und deine Maße, deine Identität, deine Interessen und Fertigkeiten, und was andere sehen können.",
     "tasks_hint": "Deine eigenen Aufgaben auf einer Tafel: zu tun, in Arbeit, fertig.",
     "maps_hint": "Alle Karten an einem Ort, vom Sonnensystem bis hinunter zum Boden.",
-    "wallet_hint": "Deine Wallet: ihr Guthaben, ihre Adresse und Senden.",
     "market_hint": "Echte Dinge kaufen, verkaufen oder verschenken: Sieh dir an, was Leute inseriert haben, und schreib der Person, die verkauft.",
     "notes_hint": "Notizen, hier geschrieben und gespeichert.",
     "calendar_hint": "Ein Monat auf einen Blick, mit deinen Terminen.",
@@ -1749,8 +1747,7 @@
       "graphics": "Grafik",
       "media": "Medien",
       "safety": "Sicherheit",
-      "updates": "Updates",
-      "wallet": "Wallet"
+      "updates": "Updates"
     },
     "web": {
       "account": {
@@ -4423,10 +4420,6 @@
   "privacy": {
     "title": "Datenschutz",
     "intro": "Direktnachrichten sind [[ende-zu-ende-verschlüsselt|e2ee]], egal was du hier wählst, und der Server speichert nicht, wem du schreibst. Eine Direktnachricht von dir trägt deine Signatur. Die Person, die sie bekommt, kann also anderen beweisen, dass du sie geschrieben hast. Die Auswahl unten bestimmt, was andere Leute über dich sehen können.",
-    "apply_tier": "Diese Datenschutzstufe verwenden",
-    "apply_tier_hint": "Verwendet die Datenschutzstufe, die du oben gewählt hast. Sie stellt beide Schalter unten auf einmal ein.",
-    "current_tier": "Zuletzt verwendete Datenschutzstufe: {{tier}}",
-    "switches_title": "Die zwei Schalter für den Datenschutz",
     "switches_intro": "Eine Datenschutzstufe stellt nur diese zwei Schalter ein, und du kannst jeden auch einzeln ändern.",
     "directory_hint": "Trägt dich in das Mitgliederverzeichnis dieses Servers ein oder nimmt dich heraus. Unter dem Schalter steht, was das teilt und was nicht.",
     "directory_label": "Mich im öffentlichen Mitgliederverzeichnis zeigen",
@@ -4443,7 +4436,6 @@
     "web_where": "Den Schalter für das Verzeichnis gibt es auch auf deiner Seite Profil. Was du hier wählst, wird in diesem Browser gespeichert, und der Chat sagt es jedem Server, den du nutzt, wenn er sich das nächste Mal mit ihm verbindet.",
     "web_presence_unchanged": "Gespeichert. Dieser Server hatte diese Einstellung schon, dort hat sich also nichts geändert.",
     "web_reach": "Wer dir schreiben, dich anrufen oder dir im Spiel etwas hinhalten darf, wählst du im Chat mit dem Knopf Sicherheit unter deinem Namen.",
-    "tier_card_hint": "Wählt diese Datenschutzstufe aus. Wirksam wird sie erst mit dem Knopf unter den Stufen.",
     "tier_private_name": "Privat",
     "tier_private_tagline": "Die privateste Stufe und der Standard.",
     "tier_private_description": "Du erscheinst nie online: Der Server speichert nicht, wann du zuletzt da warst, und sendet nicht, wenn du tippst, kommst oder gehst. Du stehst nicht im öffentlichen Mitgliederverzeichnis. Freunde können dir weiter schreiben.",
@@ -5725,7 +5717,6 @@
     "roadmap": "Roadmap, HumanityOS",
     "rules": "Regeln, HumanityOS",
     "settings": "Einstellungen, HumanityOS",
-    "wallet_guide": "Ratgeber zur Wallet, HumanityOS",
     "watch": "Ansehen, HumanityOS",
     "websites": "Websites, HumanityOS",
     "widgets": "Widgets ausprobieren, HumanityOS",
@@ -6445,7 +6436,6 @@
       "top_bar_menu_hint": "61f196",
       "top_bar_rows": "ceac4c",
       "top_bar_rows_hint": "3f6d0b",
-      "wallet": "8248cd",
       "notes": "f01b65",
       "calendar": "5265a1",
       "button_style_both": "1911c3",
@@ -6507,7 +6497,6 @@
       "profile_hint": "442935",
       "tasks_hint": "d84e53",
       "maps_hint": "47d228",
-      "wallet_hint": "14653a",
       "market_hint": "9988bc",
       "notes_hint": "9d64c3",
       "calendar_hint": "0b7d47",
@@ -8052,8 +8041,7 @@
         "graphics": "2b9f1e",
         "media": "0fca72",
         "safety": "4d1797",
-        "updates": "3075ed",
-        "wallet": "8248cd"
+        "updates": "3075ed"
       },
       "web": {
         "account": {
@@ -12039,7 +12027,6 @@
       "roadmap": "fc2c44",
       "rules": "38dfc9",
       "settings": "a15f64",
-      "wallet_guide": "81e102",
       "watch": "fa080e",
       "websites": "4aea8a",
       "widgets": "8269e0",

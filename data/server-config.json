@@ -5,9 +5,13 @@
   "_comment_room": "How many people can be connected at once is not in this file: the server works it out by itself, every second, from the memory that is still free, and you can fix a number of your own in Server Settings > Security, For experts. It goes by these two. memory_a_person_mb: what somebody connected ends up taking (measured 2026-12-26: 0.49 with 2,500 people in one square of the shared world, 0.24 at most where people only chat). Everybody counts with that much, or with what they really take where it is more. memory_kept_free_mb: what stays free for everything else on this computer, at most a quarter of its memory. Read when the server starts.",
   "memory_a_person_mb": 0.5,
   "memory_kept_free_mb": 1024,
+  "_comment_pieces": "memory_for_pieces_percent: how much of this computer's memory what people build in the shared world may take, a kilobyte for each piece. 5 is 200,000 pieces on a computer with 4 GB. Past that nobody can build more there until something comes down. Read when the server starts.",
+  "memory_for_pieces_percent": 5,
   "_comment_waiting": "What waits for one person whose connection is slow for a moment: waiting_messages at the most, and waiting_mb megabytes of what is for them alone. Past that the oldest goes, and their app asks for what it missed. Higher: a longer stall costs them nothing, and a crowd of stalled connections holds more memory.",
   "waiting_messages": 256,
   "waiting_mb": 2,
+  "_comment_chat": "chat_mbit: how much of this server's line to the internet one chat room may take, Mbit/s. Every line goes to everybody who is connected, so with thousands of people a busy room costs more than the whole game and runs past too fast to read. Past this its lines go to everybody at the pace that fits, two a second at the least, and people are told how many more there were; who is named or answered always gets theirs, and all of them are kept. 20 is every line of a busy room with 1,000 people. Read when the server starts.",
+  "chat_mbit": 20,
   "_comment_cores": "cores_held_back: how many of this computer's processor cores the server leaves alone. 0 as shipped: a server uses every core there is. Running it on your own computer beside other things? 1 or 2 keeps those quick. Read when the server starts.",
   "cores_held_back": 0,
   "_comment_reconnect": "reconnect_grace_secs: how long a player keeps their place in the game world after their connection drops. They keep their position and in-progress state, and resume exactly where they were if they get back in time. Sized against the client's own reconnect ladder (0.75s doubling to 60s), so 90 covers several attempts and most home-internet hiccups. Raise it for players on bad connections; 0 restores the old behaviour of dropping them the instant the socket dies.",
@@ -16,7 +20,7 @@
   "quiet_ask_secs": 60,
   "quiet_answer_secs": 60,
   "features": {
-    "_comment": "The capability manifest: what this server offers. A feature this block does not name is on, except wallet_payments, which passes people's signed payments on to Solana and stays off until you set it to true: whether that needs a licence depends on the law where you live, so read docs/reference/findings/2026-12-22-passing-on-payments.md first. Set one to false and the relay REFUSES that feature's endpoints with HTTP 403 and rejects its WebSocket message types; it is not merely hidden in the client. Always served regardless: /health, /api/stats, /api/peers, /api/members, /api/server-info, /api/profile, identity and moderation - an owner cannot lock themselves out of their own box. The live manifest is published on /api/server-info so clients hide what they cannot use. Details: docs/admin/SELF-HOSTING.md.",
+    "_comment": "The capability manifest: what this server offers. A feature this block does not name is on. Set one to false and the relay REFUSES that feature's endpoints with HTTP 403 and rejects its WebSocket message types; it is not merely hidden in the client. Always served regardless: /health, /api/stats, /api/peers, /api/members, /api/server-info, /api/profile, identity and moderation - an owner cannot lock themselves out of their own box. The live manifest is published on /api/server-info so clients hide what they cannot use. Details: docs/admin/SELF-HOSTING.md.",
     "chat": true,
     "game": true,
     "market": true,
@@ -27,8 +31,7 @@
     "live_video": true,
     "federation": true,
     "push": true,
-    "wallet": true,
-    "wallet_payments": false
+    "coin_check": true
   },
   "funding": {
     "enabled": true,

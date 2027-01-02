@@ -1805,7 +1805,7 @@ fn draw_click_to_load(ui: &mut egui::Ui, theme: &Theme, row_bg: Color32, indent:
 }
 
 /// Get the viewer's own role by matching their public key in the user list.
-fn viewer_role(state: &GuiState) -> String {
+pub(crate) fn viewer_role(state: &GuiState) -> String {
     if state.profile.profile_public_key.is_empty() {
         return String::new();
     }

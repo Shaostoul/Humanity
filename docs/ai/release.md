@@ -220,6 +220,38 @@ ship` pushes only to `origin`; the local `forge` remote is
 setup no longer applies: a pull mirror refuses pushes). Health: `just brief`'s MIRROR row. It once
 vanished for eight weeks unseen: `docs/admin/forgejo-setup.md`.
 
+## Our servers: one list (operator, 2027-01-01)
+
+"We'll likely need more domains and more VPS and more DS and more everything else." Every server we run is one entry in
+`data/admin/servers.json`, whose first lines explain each field. No workflow, script or page names a server itself
+(`scripts/tests/servers.test.js` holds the workflows to that). What reads the list:
+
+| Who | What it takes from there |
+|---|---|
+| The deploy (`deploy.yml`, `scripts/deploy-plan.js`) | every server with `updates: "main"`: what each needs is decided for each, and one that does not answer keeps nothing from the others but ends the run red |
+| The release copies and the release's post (`build-desktop.yml`) | the servers with `keeps_releases`, and the one that `announces` |
+| The check from outside, every 15 minutes (`uptime.yml`, `scripts/check-servers-up.js`) | every server: website, relay, every name in DNS, every certificate |
+| `just servers` | all of it in one table within seconds, with version, disk, memory, people in and the last backup; what is wrong stands under it |
+| Server Settings in the app and on the website, All our servers | the same table for its admins (`system.servers`, `src/relay/admin/servers.rs`). The list is the one in the server's own data folder, and a server that stands in none shows nothing |
+| `just brief`, `just server-files`, `just server-upkeep` | every server, and how it is updated |
+| `just add-server <name>` | the new server's `node.env`: with it its web server, certificate, call port and firewall |
+| Server Settings on the website, Federation | the suggestions for a new server's first peers (`as_first_peer`) |
+
+**Another server is one entry and one command.** Rent the machine (Debian 13) with the keys of `ops/vps/operator-pubkeys.txt`, write its entry, point
+its names to it, then `just add-server <name>`. The command first says what is still missing (a name that leads elsewhere, no login, no mail address) and
+changes nothing until all is there; `just add-server <name> --check` only says it. It refuses a server whose relay already runs, unless told `--again`.
+It has not been run on a new machine yet: none was rented since it was written.
+
+**What is not in the list,** because the repository is public: what a server costs, when it is paid for next, the account it is paid from, and the mail
+address on the certificates. They stand in `HumanityBackups/servers-private.json` in the operator's home folder:
+
+```json
+{ "cert_mail": "...", "servers": { "united-humanity.us": { "costs": "...", "paid_until": "YYYY-MM-DD", "account": "..." } } }
+```
+
+The day a DOMAIN is paid until is public (its registry tells anybody), so `just servers` looks that up. The ssh key for all of this is the repository's
+secret `VPS_SSH_KEY`; the secret `VPS_HOST` is not used any more.
+
 ## The www address (on both servers since 2027-01-01)
 
 `www.<domain>` sends people on to the address without www, the page kept, with and without HTTPS. Nothing of the site is served under it. Both servers

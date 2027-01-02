@@ -9,7 +9,7 @@
     { "id": "chat", "name": "settings.groups.chat", "picture": "chat", "app": [], "web": ["chat"] },
     { "id": "notifications", "name": "settings.notifications", "picture": "notifications", "app": ["notifications"], "web": ["notifications"] },
     { "id": "privacy", "name": "settings.groups.privacy", "picture": "privacy", "app": ["privacy", "safety"], "web": ["privacy", "security"] },
-    { "id": "account", "name": "settings.sections.account", "picture": "account", "app": ["account", "wallet"], "web": ["account", "wallet", "vault"] },
+    { "id": "account", "name": "settings.sections.account", "picture": "account", "app": ["account"], "web": ["account", "vault"] },
     { "id": "computer", "name": "settings.groups.computer", "picture": "computer", "app": ["data", "updates", "ai", "credits"], "web": ["storage", "app", "ai", "advanced", "server-info"] }
   ]
 }

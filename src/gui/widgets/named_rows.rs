@@ -63,8 +63,8 @@ pub(super) fn take_last(ui: &Ui) -> Option<NamedRow> {
     last.filter(|(pass, _)| *pass == ui.ctx().cumulative_pass_nr()).map(|(_, row)| row)
 }
 
-/// A row says itself (the three widgets call it).
-pub(super) fn note(ui: &Ui, name: &str, rect: Rect) {
+/// A row says itself (the widgets that draw one call it, and a page that lays out its own).
+pub(crate) fn note(ui: &Ui, name: &str, rect: Rect) {
     super::finder::note(ui, name, rect);
     beside(ui, name, rect);
     let fold = super::fold::now(ui);

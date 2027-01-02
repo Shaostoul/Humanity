@@ -64,7 +64,6 @@ pub struct ProfileArea {
     /// The person's own profile copy per server and the saves waiting (pages/own_profile.rs).
     pub own_profile: crate::gui::pages::own_profile::OwnProfile,
     pub privacy_tiers_cache: Vec<crate::gui::pages::privacy::PrivacyTier>, // reuse: site: read again with it off (privacy::tiers_kept)
-    pub privacy_tier_selection: String,
 }
 
 impl Default for ProfileArea {
@@ -109,7 +108,6 @@ impl Default for ProfileArea {
             active_profile_section: "body".to_string(),
             own_profile: Default::default(),
             privacy_tiers_cache: Vec::new(),
-            privacy_tier_selection: String::new(),
         }
     }
 }

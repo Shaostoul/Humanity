@@ -138,7 +138,6 @@
     "top_bar_menu_hint": "Uma linha: Voltar, Avançar, o botão Menu e onde você está. É o que o celular mostra.",
     "top_bar_rows": "Duas linhas",
     "top_bar_rows_hint": "Todas as seções no alto e, embaixo, as páginas da seção em que você está. Precisa de uma tela larga.",
-    "wallet": "Carteira",
     "notes": "Notas",
     "calendar": "Calendário",
     "button_style_both": "Botões do cabeçalho: ícone e texto",
@@ -198,7 +197,6 @@
     "profile_hint": "Você: seu corpo e suas medidas, sua identidade, seus interesses e habilidades, e o que os outros podem ver.",
     "tasks_hint": "Suas próprias tarefas em um quadro: a fazer, em andamento, feitas.",
     "maps_hint": "Todos os mapas em um só lugar, do sistema solar até o chão.",
-    "wallet_hint": "Sua carteira: o saldo, o endereço e o envio.",
     "market_hint": "Compre, venda ou doe coisas reais: veja o que as pessoas anunciaram e mande mensagem para quem vende.",
     "notes_hint": "Notas, escritas e guardadas aqui.",
     "calendar_hint": "Um mês inteiro de uma vez, com seus eventos.",
@@ -1743,8 +1741,7 @@
       "graphics": "Gráficos",
       "media": "Mídia",
       "safety": "Segurança",
-      "updates": "Atualizações",
-      "wallet": "Carteira"
+      "updates": "Atualizações"
     },
     "web": {
       "account": {
@@ -4366,10 +4363,6 @@
   "privacy": {
     "title": "Privacidade",
     "intro": "As mensagens diretas são [[criptografadas de ponta a ponta|e2ee]], seja qual for a sua escolha aqui, e o servidor não guarda nenhum registro de para quem você escreve. Uma mensagem direta que você envia leva a sua assinatura digital, por isso quem recebeu pode provar a outras pessoas que foi você quem escreveu. As escolhas abaixo decidem o que as outras pessoas podem ver sobre você.",
-    "apply_tier": "Usar este nível de privacidade",
-    "apply_tier_hint": "Usa o nível de privacidade que você escolheu acima. Ele ajusta de uma vez as duas opções abaixo.",
-    "current_tier": "Último nível de privacidade usado: {{tier}}",
-    "switches_title": "As duas opções de privacidade",
     "switches_intro": "Um nível de privacidade só ajusta estas duas opções, e você pode mudar cada uma separadamente.",
     "directory_hint": "Coloca você no catálogo de membros deste servidor ou tira você dele. O texto embaixo da opção diz o que isso compartilha e o que não compartilha.",
     "directory_label": "Mostrar meu nome no catálogo público de membros",
@@ -4386,7 +4379,6 @@
     "web_where": "A opção do catálogo também está na sua página Perfil. O que você escolhe aqui fica guardado neste navegador, e o chat avisa cada servidor que você usa na próxima vez que se conectar a ele.",
     "web_presence_unchanged": "Salvo. Este servidor já tinha esta escolha, por isso nada mudou nele.",
     "web_reach": "Quem pode mandar mensagem, ligar ou oferecer algo a você no jogo se escolhe com o botão Segurança, embaixo do seu nome no chat.",
-    "tier_card_hint": "Escolhe este nível de privacidade. O botão embaixo dos níveis faz ele valer.",
     "tier_private_name": "Privado",
     "tier_private_tagline": "O nível mais privado, e o padrão.",
     "tier_private_description": "Você nunca aparece online: o servidor não guarda quando você esteve online pela última vez e não envia nenhum sinal de que você está digitando, entrando ou saindo. Você não está no catálogo público de membros. Suas amizades ainda podem mandar mensagens.",
@@ -5657,7 +5649,6 @@
     "roadmap": "Roteiro, HumanityOS",
     "rules": "Regras, HumanityOS",
     "settings": "Configurações, HumanityOS",
-    "wallet_guide": "Guia da carteira, HumanityOS",
     "watch": "Assistir, HumanityOS",
     "websites": "Sites, HumanityOS",
     "widgets": "Experimentar widgets, HumanityOS",
@@ -6372,7 +6363,6 @@
       "top_bar_menu_hint": "61f196",
       "top_bar_rows": "ceac4c",
       "top_bar_rows_hint": "3f6d0b",
-      "wallet": "8248cd",
       "notes": "f01b65",
       "calendar": "5265a1",
       "button_style_both": "1911c3",
@@ -6432,7 +6422,6 @@
       "profile_hint": "442935",
       "tasks_hint": "d84e53",
       "maps_hint": "47d228",
-      "wallet_hint": "14653a",
       "market_hint": "9988bc",
       "notes_hint": "9d64c3",
       "calendar_hint": "0b7d47",
@@ -7977,8 +7966,7 @@
         "graphics": "2b9f1e",
         "media": "0fca72",
         "safety": "4d1797",
-        "updates": "3075ed",
-        "wallet": "8248cd"
+        "updates": "3075ed"
       },
       "web": {
         "account": {
@@ -11902,7 +11890,6 @@
       "roadmap": "fc2c44",
       "rules": "38dfc9",
       "settings": "a15f64",
-      "wallet_guide": "81e102",
       "watch": "fa080e",
       "websites": "4aea8a",
       "widgets": "8269e0",

@@ -92,15 +92,16 @@ pub(crate) fn music_state() -> (GuiState, Arc<MusicLibrary>) {
     (state, lib)
 }
 
-/// THERE IS EXACTLY ONE GENRE CONTROL, ON THE MUSIC PAGE: the whole Settings page (every section, in
-/// a window tall enough to draw them all) draws no radio named for a genre, and the Music page's
+/// THERE IS EXACTLY ONE GENRE CONTROL, ON THE MUSIC PAGE: no part of Settings (each with every group open, in
+/// a window tall enough to draw it whole) shows more than one genre's name, and the Music page's
 /// Explore tab draws one card for each genre (version 2, 2026-11-20: cards in place of radios). A genre named like a mood ("Mothership calm" is both) is held to the
 /// Settings half only, since the Music page offers the moods as radios too.
 ///
 /// Seen RED 2026-11-14 with Settings > Music as it was before this change (its file restored from
 /// git: it drew its own genre radios beside the Music page's): "no Settings page draws a genre
 /// picker: Settings shows \"Mothership calm\"". (A first version matched any drawn word, and Settings
-/// > Graphics names a bounced-light level "Ambient", like the genre: so it reads radios.)
+/// > Graphics names a bounced-light level "Ambient", like the genre: it read radios until 2027-01-01, when
+/// Settings no longer had any. One name is a likeness, several are a picker; the same count finds the cards.)
 #[test]
 fn there_is_one_genre_control_and_no_settings_page_draws_one() {
     let (mut state, lib) = music_state();
@@ -109,22 +110,25 @@ fn there_is_one_genre_control_and_no_settings_page_draws_one() {
     let moods: Vec<String> = lib.moods.iter().map(|m| super::mood_words(Some(&lib), &m.id)).collect();
     // Settings > Sound's voice devices are not asked of the machine in a test.
     state.prefs.audio_devices_loaded = true;
-    let (mut drawn, mut radios) = (Vec::new(), Vec::new());
+    let shown = |drawn: &[String]| labels.iter().filter(|l| drawn.contains(l)).cloned().collect::<Vec<String>>();
+    let mut drawn = Vec::new();
     for group in crate::gui::pages::settings::groups::all() {
         state.prefs.settings.front = false;
         state.prefs.settings.category = group.sections[0];
-        let out = frame(egui::vec2(1600.0, 90000.0), Vec::new(), |ctx| crate::gui::pages::settings::draw(ctx, &mut theme, &mut state));
-        drawn.extend(texts(&out));
-        radios.extend(radio_labels(&out));
+        let out = frame(egui::vec2(1600.0, 90000.0), Vec::new(), |ctx| {
+            crate::gui::widgets::fold::open_all(ctx, true);
+            crate::gui::pages::settings::draw(ctx, &mut theme, &mut state)
+        });
+        let here = texts(&out);
+        let genres = shown(&here);
+        assert!(genres.len() < 2, "no Settings page draws a genre picker: {} shows {genres:?}", group.id);
+        drawn.extend(here);
     }
     assert!(drawn.iter().any(|x| x == humanity_core::i18n::t("settings.music.tuning")), "Settings > Music was drawn (its Tuning row)");
-    assert!(radios.iter().any(|x| x == humanity_core::i18n::t("settings.music.tuning_432")), "the radio finder finds Settings > Music's tuning radios");
-    for l in &labels {
-        assert!(!radios.contains(l), "no Settings page draws a genre picker: Settings shows {l:?}");
-    }
     state.tools.music_page.tab = super::Tab::Explore;
     let out = frame(egui::vec2(1600.0, 6000.0), Vec::new(), |ctx| super::draw(ctx, &theme, &mut state));
     let drawn = texts(&out);
+    assert_eq!(shown(&drawn).len(), labels.len(), "the count finds every genre where they are to be chosen");
     for l in labels.iter().filter(|l| !moods.contains(l)) {
         assert_eq!(drawn.iter().filter(|x| *x == l).count(), 1, "the Music page draws {l:?} once, as its Explore card: the one genre control");
     }
@@ -137,7 +141,7 @@ fn there_is_one_genre_control_and_no_settings_page_draws_one() {
 fn settings_music_texts(state: &mut GuiState) -> Vec<String> {
     let theme = crate::gui::theme::load_theme();
     let out = frame(egui::vec2(1100.0, 3000.0), Vec::new(), |ctx| {
-        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::settings_music::draw(ui, &theme, state, theme.nav_dev())));
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::settings_music::draw(ui, &theme, state)));
     });
     texts(&out)
 }

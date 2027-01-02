@@ -347,6 +347,76 @@ fn every_translation_draws_with_the_apps_own_fonts() {
     assert!(checked >= 2, "the translations were read ({checked})");
 }
 
+/// NOBODY'S FIRST START SHOWS EMPTY BOXES (2027-01-01). A computer's small first download leaves the collection
+/// of Chinese, Japanese and Korean for later; on a Linux with no such letters of its own and no internet, the
+/// small file (scripts/first-letters.js) draws every language's name and the whole app in Chinese and Japanese.
+/// A few letters of a new sentence may lack until the script runs again, as its own check says.
+/// The first half is that start as it was without the file: the names of two languages are boxes.
+#[test]
+fn a_bare_computers_first_start_has_no_empty_boxes() {
+    let bare = |small_file: bool| {
+        let ctx = crate::gui::headless::context();
+        ctx.set_fonts(build_font_definitions());
+        as_on_a_bare_computer(&ctx, small_file);
+        let _ = ctx.run_pass(egui::RawInput::default(), |_| {});
+        ctx
+    };
+    let names: String = humanity_core::i18n::languages().iter().map(|(_, name)| *name).collect();
+    assert!(undrawn(&bare(false), &names).contains('中'), "without the file the list of languages has boxes");
+    assert_eq!(undrawn(&bare(true), &names), "", "every language's own name is drawn");
+    for code in ["zh", "ja"] {
+        let text = std::fs::read_to_string(format!("{}/data/i18n/{code}.json", env!("HUMANITY_REPO_ROOT"))).expect("a translation reads");
+        let missing = undrawn(&bare(true), &text);
+        assert!(missing.chars().count() <= 10, "{code}: run node scripts/first-letters.js, these are boxes: {missing}");
+    }
+}
+
+/// THE SMALL FILE'S LETTERS ARE THE COLLECTION'S OWN, stroke for stroke: its script copies each drawing out of
+/// the collection with every shared piece written out in its place, and one wrong piece would bend a letter.
+#[test]
+fn first_letters_are_the_collections_own() {
+    use skrifa::MetadataProvider as _;
+    /// A drawing as its steps.
+    #[derive(Default, PartialEq, Debug)]
+    struct Steps(Vec<(char, [f32; 6])>);
+    impl skrifa::outline::OutlinePen for Steps {
+        fn move_to(&mut self, x: f32, y: f32) {
+            self.0.push(('M', [x, y, 0.0, 0.0, 0.0, 0.0]));
+        }
+        fn line_to(&mut self, x: f32, y: f32) {
+            self.0.push(('L', [x, y, 0.0, 0.0, 0.0, 0.0]));
+        }
+        fn quad_to(&mut self, a: f32, b: f32, x: f32, y: f32) {
+            self.0.push(('Q', [a, b, x, y, 0.0, 0.0]));
+        }
+        fn curve_to(&mut self, a: f32, b: f32, c: f32, d: f32, x: f32, y: f32) {
+            self.0.push(('C', [a, b, c, d, x, y]));
+        }
+        fn close(&mut self) {
+            self.0.push(('Z', [0.0; 6]));
+        }
+    }
+    let read = |file: &str| std::fs::read(repo_fonts_dir().join(file)).expect("it is in the repo");
+    let (small, whole) = (read("noto-cjk-first/NotoSansCJK-First.otf"), read("noto-cjk/NotoSansCJK-Regular.ttc"));
+    let small = skrifa::FontRef::new(&small).expect("a font");
+    let whole = skrifa::FontRef::from_index(&whole, 2).expect("the simplified Chinese face");
+    let size = skrifa::instance::Size::unscaled();
+    let drawn = |font: &skrifa::FontRef<'_>, glyph: skrifa::GlyphId| {
+        let mut steps = Steps::default();
+        font.outline_glyphs().get(glyph).expect("an outline").draw(size, &mut steps).expect("it draws");
+        let wide = font.glyph_metrics(size, skrifa::instance::LocationRef::default()).advance_width(glyph);
+        (steps, wide)
+    };
+    let mut letters = 0;
+    for (code, glyph) in small.charmap().mappings() {
+        let c = char::from_u32(code).expect("a letter");
+        let own = whole.charmap().map(c).unwrap_or_else(|| panic!("{c} is not the collection's"));
+        assert_eq!(drawn(&small, glyph), drawn(&whole, own), "{c} (U+{code:04X}) is drawn otherwise");
+        letters += 1;
+    }
+    assert!(letters > 4000, "the file was read ({letters} letters)");
+}
+
 /// RIGHT-TO-LEFT LINES READ IN ORDER (2026-12-07, egui PR #8577 carried in vendor/epaint). In a
 /// right-to-left line the first word stands at the RIGHT; a number inside it still reads left to
 /// right; a Hebrew word inside an English line is mirrored and the line is not. Real Hebrew and

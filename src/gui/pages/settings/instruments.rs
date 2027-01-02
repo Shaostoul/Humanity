@@ -86,6 +86,7 @@ fn licence_line(ui: &mut egui::Ui, theme: &Theme, marked_words: &str) {
 pub(crate) fn draw_instruments(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, packs: &mut PacksUi) {
     packs.shown = true;
     ui.scope(|ui| {
+        widgets::named_rows::heading(ui, theme, t("instrument_packs.recorded"));
         widgets::setting_hint(ui, theme, hint, t("instrument_packs.intro"));
         if let Some(e) = &packs.load_error {
             warn(ui, theme, theme.danger(), tf("instrument_packs.load_error", &[("detail", e)]));

@@ -130,11 +130,12 @@ pub(crate) fn draw_with(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, 
     let mut asked = Requests::default();
     let installed = |id: &str| view.installed.iter().any(|p| p == id);
     let Some(plan) = view.plan else {
+        widgets::named_rows::heading(ui, theme, t("garment_textures.title"));
+        graphics_hint(ui, theme, hint, "garment_textures");
         match view.read_error {
             Some(e) => muted(ui, theme, tf("garment_textures.plan_unreadable", &[("detail", &e)])),
             None => muted(ui, theme, t("garment_textures.memory_unmeasured")),
         }
-        graphics_hint(ui, theme, hint, "garment_textures");
         return asked;
     };
     let busy = view.download.as_ref().is_some_and(|(_, p)| !matches!(p.stage, Stage::Done | Stage::Failed(_)));

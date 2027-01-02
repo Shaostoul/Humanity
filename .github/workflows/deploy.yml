@@ -20,7 +20,10 @@ concurrency:
 # program in. And the VPS restarts the relay only when something the relay runs changed: until
 # then every push, docs and web pages included, restarted it and dropped everyone's chat.
 #
-#   plan    reads, from the VPS, the commit the running program was built from and the commit at
+# WHICH SERVERS (2027-01-01): every one in data/admin/servers.json that follows main. A new one is an entry
+# there and nothing here; each is compared, built for and updated on its own.
+#
+#   plan    (scripts/deploy-plan.js) reads, from each server, the commit the running program was built from and the commit at
 #           its last restart, and compares them with this push: Rust changed -> build and restart;
 #           only data/ changed -> restart (the relay reads some data only at start); else neither.
 #           Three data/ folders never restart it: library/ (the web serves it; the relay never
@@ -42,70 +45,39 @@ jobs:
     name: What this push needs
     runs-on: ubuntu-latest
     outputs:
-      build: ${{ steps.plan.outputs.build }}
-      restart: ${{ steps.plan.outputs.restart }}
-      runner: ${{ steps.plan.outputs.runner }}
+      servers: ${{ steps.plan.outputs.servers }}
+      builds: ${{ steps.plan.outputs.builds }}
+      unreachable: ${{ steps.plan.outputs.unreachable }}
     steps:
+      # History, so the commits the servers run can be compared with this push.
       - uses: actions/checkout@v4
-        # About a minute as a rule. On 2026-12-25 one hung for an hour and kept every newer push waiting.
         timeout-minutes: 5
         with:
           fetch-depth: 0
 
-      - name: Compare this push with what the VPS runs
+      # Read only. The servers that follow main are in data/admin/servers.json; what each needs, and on which kind of
+      # machine, scripts/deploy-plan.js decides.
+      - name: Compare this push with what each server runs
         id: plan
         env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
         run: |
           set -euo pipefail
           install -m 700 -d ~/.ssh
           printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/vps
           chmod 600 ~/.ssh/vps
-          # The secret carries a trailing newline or space: appleboy's action trims it, plain ssh
-          # refuses it ("hostname contains invalid characters", the first run on 2026-10-30).
-          HOST=$(printf '%s' "$VPS_HOST" | tr -d '[:space:]')
-          SSH="ssh -i $HOME/.ssh/vps -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 root@$HOST"
-          # A missing marker reads as empty (the first run, or after the build cache was cleared:
-          # then build and restart). A failed CONNECTION fails the plan: it must never quietly fall
-          # back to "unknown", which is how the first run hid that ssh could not reach the VPS.
-          built_from=$($SSH 'cat /opt/Humanity/target/release/HumanityOS.source 2>/dev/null || true')
-          started_at=$($SSH 'cat /opt/Humanity/target/release/HumanityOS.started 2>/dev/null || true')
-          echo "The running program was built from: ${built_from:-unknown}; last restart at: ${started_at:-unknown}"
-          # The VPS's machine type (2026-11-28): the build runs on GitHub's runner of the same kind,
-          # x86-64 or arm64, so the program swapped in is one the VPS can run (the same rule as
-          # provision-vps.sh and relay-follow-releases.sh: uname -m, and getconf LONG_BIT for a
-          # 32-bit system on a 64-bit processor, which has no server build).
-          machine=$($SSH 'echo "$(uname -m)/$(getconf LONG_BIT)"')
-          case "$machine" in
-            x86_64/64) runner=ubuntu-22.04 ;;
-            aarch64/64) runner=ubuntu-22.04-arm ;;
-            *) echo "::error::the VPS is a $machine machine: the server is built for 64-bit x86-64 and arm64 systems only"; exit 1 ;;
-          esac
-          echo "The VPS is $machine: the relay is built on $runner"
-          echo "runner=$runner" >> "$GITHUB_OUTPUT"
-          known() { [ -n "$1" ] && git cat-file -e "$1^{commit}" 2>/dev/null; }
-          build=true
-          if known "$built_from" && git diff --quiet "$built_from" "$GITHUB_SHA" -- src crates Cargo.toml Cargo.lock build.rs rust-toolchain.toml .cargo; then
-            build=false
-          fi
-          restart=$build
-          if [ "$restart" = false ]; then
-            if ! known "$started_at" || ! git diff --quiet "$started_at" "$GITHUB_SHA" -- data ':(exclude)data/library' ':(exclude)data/coordination' ':(exclude)data/performance'; then
-              restart=true
-            fi
-          fi
-          echo "build=$build restart=$restart"
-          echo "build=$build" >> "$GITHUB_OUTPUT"
-          echo "restart=$restart" >> "$GITHUB_OUTPUT"
+          node scripts/deploy-plan.js ~/.ssh/vps
 
   build:
-    name: Build the relay (on GitHub, not the VPS)
+    name: Build the relay for ${{ matrix.kind.arch }} (on GitHub, not the server)
     needs: plan
-    if: needs.plan.outputs.build == 'true'
-    # ubuntu-22.04 or ubuntu-22.04-arm, whichever matches the VPS (the plan reads it); both are
+    if: needs.plan.outputs.builds != '[]'
+    strategy:
+      matrix:
+        kind: ${{ fromJSON(needs.plan.outputs.builds) }}
+    # Once for each kind of machine the plan found: ubuntu-22.04 or ubuntu-22.04-arm. Both are
     # Ubuntu 22.04, glibc 2.35, so the check below holds on either.
-    runs-on: ${{ needs.plan.outputs.runner }}
+    runs-on: ${{ matrix.kind.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -147,48 +119,52 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: relay-for-vps
+          name: relay-${{ matrix.kind.arch }}
           path: dist/
           retention-days: 3
 
   deploy:
-    name: Deploy
+    name: Deploy to ${{ matrix.server.name }}
     needs: [plan, build]
-    if: always() && needs.plan.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped')
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.servers != '[]' && (needs.build.result == 'success' || needs.build.result == 'skipped')
+    # Each server on its own: one that fails does not keep the push from the others.
+    strategy:
+      fail-fast: false
+      matrix:
+        server: ${{ fromJSON(needs.plan.outputs.servers) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Fetch the built relay
-        if: needs.plan.outputs.build == 'true'
+        if: matrix.server.build
         uses: actions/download-artifact@v4
         with:
-          name: relay-for-vps
+          name: relay-${{ matrix.server.arch }}
           path: dist
 
-      - name: Copy it to the VPS
-        if: needs.plan.outputs.build == 'true'
+      - name: Copy it to the server
+        if: matrix.server.build
         env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
+          HOST: ${{ matrix.server.name }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
         run: |
           set -euo pipefail
           install -m 700 -d ~/.ssh
           printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/vps
           chmod 600 ~/.ssh/vps
-          HOST=$(printf '%s' "$VPS_HOST" | tr -d '[:space:]')
           scp -i ~/.ssh/vps -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
             dist/HumanityOS root@"$HOST":/opt/Humanity/target/release/HumanityOS.incoming
           scp -i ~/.ssh/vps -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
             dist/HumanityOS.sha256 root@"$HOST":/opt/Humanity/target/release/HumanityOS.incoming.sha256
 
-      - name: Update the VPS
+      - name: Update the server
         uses: appleboy/ssh-action@v1
         env:
-          BUILD: ${{ needs.plan.outputs.build }}
-          RESTART: ${{ needs.plan.outputs.restart }}
+          BUILD: ${{ matrix.server.build }}
+          RESTART: ${{ matrix.server.restart }}
           SHA: ${{ github.sha }}
         with:
-          host: ${{ secrets.VPS_HOST }}
+          host: ${{ matrix.server.name }}
           username: root
           key: ${{ secrets.VPS_SSH_KEY }}
           command_timeout: 20m
@@ -316,3 +292,16 @@ jobs:
       # notices (about 2,900, 455 of them exact repeats) that buried the releases. The one post
       # per release now comes from the Build Desktop App workflow's notify job, once the
       # release's binaries exist. A failed deploy shows in CI and in `just brief`.
+
+  # A server that did not answer when the plan asked got nothing of this push, which is no green run.
+  reached:
+    name: Every server answered
+    needs: plan
+    if: needs.plan.outputs.unreachable != ''
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::no answer over ssh, so this push is not there: $MISSED"
+          exit 1
+        env:
+          MISSED: ${{ needs.plan.outputs.unreachable }}

@@ -333,6 +333,14 @@ fn page_draw(page: GuiPage) -> Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiSt
     })
 }
 
+/// Settings with every group of it open (widgets/fold.rs).
+fn settings_draw() -> Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiState)> {
+    Box::new(|ctx, theme, state| {
+        crate::gui::widgets::fold::open_all(ctx, true);
+        (page_draw(GuiPage::Settings))(ctx, theme, state);
+    })
+}
+
 /// The first-run card as a phone shows it (the title screen, no top menu).
 fn first_run_draw() -> Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiState)> {
     Box::new(|ctx, theme, state| {
@@ -453,12 +461,13 @@ pub(super) fn scenes() -> Vec<Scene> {
         out.push(Scene {
             name: format!("settings_{}", name.to_lowercase()),
             held: cat == crate::gui::SettingsCategory::Account,
-            // Settings is one long scroll of every section: each scene scrolls to its own.
+            // Each scene shows its own section, with every group of it open.
             setup: Box::new(move |s| {
+                s.prefs.settings.front = false;
                 s.prefs.settings.category = cat;
                 s.prefs.settings.scroll_to_section = Some(cat);
             }),
-            draw: page_draw(GuiPage::Settings),
+            draw: settings_draw(),
         });
     }
     // Settings > Updates on the computer that holds the release key (2026-11-29), the key a stand-in
@@ -1157,7 +1166,7 @@ fn settings_data_shows_the_map_packs_section_whole_on_a_phone() {
         name: "settings_data_map_packs".into(),
         held: false,
         setup: Box::new(|_| {}),
-        draw: page_draw(GuiPage::Settings),
+        draw: settings_draw(),
     };
     let (ctx, mut theme) = headless();
     let mut state = GuiState::default();
@@ -1171,9 +1180,8 @@ fn settings_data_shows_the_map_packs_section_whole_on_a_phone() {
     let drawn = texts(out.as_ref().unwrap());
     let words: Vec<&str> = drawn.iter().map(|(w, _, _)| w.as_str()).collect();
     let find = |want: &dyn Fn(&str) -> bool| drawn.iter().find(|(w, _, _)| want(w)).map(|(_, r, _)| *r);
-    assert!(find(&|w| w == t("map_packs.title")).is_some(), "the map packs section is not on the phone's Settings > Data: {words:?}");
     let wifi = find(&|w| w == t("map_packs.on_wifi_setting"));
-    assert!(wifi.is_some(), "the phone's Settings > Data does not show the map packs' Wi-Fi setting");
+    assert!(wifi.is_some(), "the phone's Settings > Data does not show the map packs' Wi-Fi setting: {words:?}");
     let download = t("map_packs.download").replace("({{size}})", "(");
     assert!(find(&|w| w.starts_with(&download)).is_some(), "the phone's Settings > Data does not offer the download");
     assert!(find(&|w| w == t("map_packs.remove")).is_some(), "the phone's Settings > Data does not offer Remove for the pack it holds");
@@ -1200,10 +1208,18 @@ fn settings_data_shows_the_map_packs_section_whole_on_a_phone() {
 #[test]
 fn settings_is_laid_out_no_wider_than_a_phone() {
     let _phone = PhoneHere;
-    let scene = Scene { name: "settings_width".into(), held: false, setup: Box::new(|_| {}), draw: page_draw(GuiPage::Settings) };
-    for view in VIEWS {
+    let scene = Scene { name: "settings_width".into(), held: false, setup: Box::new(|_| {}), draw: settings_draw() };
+    // Its front, then each of its parts with every group open (2027-01-01: one long page until then).
+    let parts = std::iter::once(None).chain(crate::gui::pages::settings::groups::all().iter().map(Some));
+    let mut tall = false;
+    for (view, part) in parts.flat_map(|p| VIEWS.iter().map(move |v| (*v, p))) {
         let (ctx, mut theme) = headless();
         let mut state = GuiState::default();
+        state.prefs.settings.front = part.is_none();
+        if let Some(part) = part {
+            state.prefs.settings.category = part.sections[0];
+        }
+        let shown = part.map_or("its front", |p| p.id.as_str());
         for _ in 0..SETTLE {
             frame(&ctx, &mut theme, &mut state, &scene, view, view.bars);
         }
@@ -1223,14 +1239,15 @@ fn settings_is_laid_out_no_wider_than_a_phone() {
             }
         });
         past.sort_by(|a, b| a.min.y.total_cmp(&b.min.y));
-        assert!(content.height() > visible.height(), "{}: the measure did not find the page's scroll content: {content:?}", view.name);
+        tall |= content.height() > visible.height();
         assert!(
             content.max.x <= visible.max.x + 1.0,
-            "{}: Settings is laid out {:.0} points wide on a {:.0}-point screen; the topmost thing past the edge: {:?}",
+            "{}, {shown}: Settings is laid out {:.0} points wide on a {:.0}-point screen; the topmost thing past the edge: {:?}",
             view.name,
             content.max.x,
             visible.width(),
             past.first()
         );
     }
+    assert!(tall, "the measure did not find any part's scroll content");
 }

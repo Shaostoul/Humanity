@@ -1,6 +1,6 @@
 # Privacy: what this server keeps about you
 
-*Last changed 31 December 2026. This page covers the server at united-humanity.us, its website, and
+*Last changed 1 January 2027. This page covers the server at united-humanity.us, its website, and
 what the HumanityOS app sends.*
 
 HumanityOS is free, open-source software. There are no ads, nothing is sold, nobody is paid for your
@@ -117,16 +117,13 @@ of which pages you read, or anything about you from other websites.
 | Who | When | Why |
 |---|---|---|
 | **GitHub** | When you press a download button; and the desktop app asks it about once an hour whether there is a new version (Settings, Updates lets you change that) | The app's files are published there |
-| **CoinGecko** | When you open the wallet | To show the price of SOL |
 | **Your browser's maker** (Google, Mozilla or Apple) | When you turned notifications on and one is sent | It carries them, sealed: it sees when one arrives, not what it says |
 | **Google or Cloudflare** | Only if you pick that way of connecting calls in the settings | To help two devices find each other |
 | **NASA, or a game shop** | Only if you turn on live weather or game covers in the desktop app | The weather and the pictures come from there |
 | **Another website** | When you open its link, or press to load the picture beside a link | You asked for something that is there |
 
-- **Not the wallet's network.** Your wallet's other questions, such as your balance, go to this
-  server, which asks a Solana server. Solana sees this server's address and not yours, and this server
-  keeps no record of what was asked. A payment you make is public on Solana for good, as every payment
-  there is.
+- **Not Solana.** When you check a coin on the Donate page, this server asks a Solana server about it. Solana sees this
+  server's address and not yours, and this server keeps no record of what was asked.
 - **The Android app**, if you turn on "Stay connected while HumanityOS is closed", keeps its own
   connection to this server, so no other company learns that a message arrived.
 - **The law.** If the law requires it, the maintainer may have to hand over what the server holds.

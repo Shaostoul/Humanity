@@ -10,7 +10,7 @@ Settings. Your real life is under **Life**: your Profile (its private body, note
 interests sections stay on your device, sealed on the desktop), Tasks and Maps. What you have
 is under **Stuff** (2026-12-10, docs/design/stuff.md): your real possessions, how many and
 where each is kept, encrypted on your device (the backpack on Avatar, under Game, is the game's),
-with your Files, Wallet and Market in its row. The game is under **Game** (2026-12-20,
+with your Files and Market in its row. The game is under **Game** (2026-12-20,
 [top-menu-and-game-pages.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/top-menu-and-game-pages.md) section 10; named Play until 2026-12-31): its own page (the
 worlds you can play in, and the way into them), Avatar (your characters,
 what you wear and carry, the skills you earn by playing and their abilities, and quests), Home (your game home and the things it keeps),
@@ -35,7 +35,7 @@ mode toggle was tried and deliberately removed before; do NOT bring it back.) A 
 exists because one page is trying to show two datasets. The fix is to stop making one page do
 double duty: **the app IS your real life, and the game is a place you walk into.**
 
-- Everything in the app chrome (Chat, Life with its Profile, Tasks, Maps, Wallet and Market,
+- Everything in the app chrome (Chat, Life with its Profile, Tasks, Maps and Market,
   Apps, Library) is REAL, always. No mode, nothing to switch. Your real body lives in your
   Profile's private sections, and your real possessions will live beside it. It just *is*
   real, because that is what the app is.
@@ -69,7 +69,7 @@ The game side already exists (the sim). The real-life side is under-built and is
 - **Real tasks** (already partly there): real to-dos vs the game's quests.
 - **Real map**: your real-world location + community, over the same real-solar-system
   substrate the game uses.
-- **Real money**: the Market/wallet's real side.
+- **Real money**: the Market's real side.
 
 Design mandate: when you build a game system (a crafting station, a vitals bar, a skill),
 ask "what is its real-life mirror, and does the app expose it?" If the game teaches cooking,

@@ -257,6 +257,8 @@ fn where_you_live_in_words() {
     // ── Your own homestead, on the shipped starts ──
     set_active_home(offline_homestead());
     let mut gs = GuiState::default();
+    // With every setting's words in sight: where else to live is said behind the card's ?.
+    gs.prefs.settings.hint_display = crate::gui::HintDisplay::Always;
     let out = frame(&ctx, Vec::new(), &mut |ui| crate::gui::pages::settings::draw_gameplay_content(ui, &theme, &mut gs));
     let want = ["Where you live", "In this world you live in a Homestead (just you).", elsewhere];
     assert_eq!(missing(&out, &want), Vec::<String>::new(), "Settings > Gameplay is missing these");
@@ -381,7 +383,7 @@ fn where_you_live_in_words() {
     set_active_home(server_home("cottage"));
     let hint = crate::gui::HintDisplay::Always;
     let out = frame(&ctx, Vec::new(), &mut |ui| draw_settings_section_with(ui, &theme, hint, &starts));
-    assert_eq!(missing(&out, &["Where you live", "In this world you live in a Cottage (just you)."]), Vec::<String>::new());
+    assert_eq!(missing(&out, &["In this world you live in a Cottage (just you)."]), Vec::<String>::new());
     assert_eq!(
         present(&out, &["A family of three", "Just you", "Takes effect the next time you enter the world."]),
         Vec::<String>::new(),

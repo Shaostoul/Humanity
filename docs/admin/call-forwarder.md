@@ -29,9 +29,8 @@ echo 'HUMANITY_OPEN_CALL_PORT=1' >> /opt/Humanity/node.env && bash /opt/Humanity
 
 The `node.env` must also name the node's domain and mail address (`HUMANITY_DOMAIN`,
 `HUMANITY_CERT_MAIL`): since 2026-11-28 the script has no built-in identity and refuses to start
-without them. The project's own two servers keep their domain in the repo, `ops/vps/node.env.<server>`
-(it already carries the open call port); the mail line is set on each server by hand, since a
-personal address never goes into the repo.
+without them. The project's own servers are listed in `data/admin/servers.json`, call port included, and
+`just add-server <name>` writes each one's `node.env` from there.
 
 The provision script then writes `udp dport 3478 accept` into `/etc/nftables.conf`, loads
 it, and checks at the end that the rule is there and that the relay, and nothing else,

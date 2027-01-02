@@ -142,7 +142,6 @@
     "top_bar_menu_hint": "1行に「戻る」「進む」「メニュー」のボタンと現在地を並べます。スマホではこの表示になります。",
     "top_bar_rows": "2行",
     "top_bar_rows_hint": "上の行にすべてのセクション、その下に今いるセクションのページを並べます。広い画面が必要です。",
-    "wallet": "ウォレット",
     "notes": "メモ",
     "calendar": "カレンダー",
     "button_style_both": "上部ボタン：アイコンと文字",
@@ -204,7 +203,6 @@
     "profile_hint": "自分のページです。体と寸法、デジタルID、興味とスキル、ほかの人に見える内容があります。",
     "tasks_hint": "自分のタスクのボードです。未着手、進行中、完了に分かれています。",
     "maps_hint": "太陽系から地面まで、すべてのマップがここにあります。",
-    "wallet_hint": "自分のウォレットです。残高、アドレス、送金があります。",
     "market_hint": "現実の物を買ったり、売ったり、譲ったりできます。出品を見て、出品者にメッセージを送れます。",
     "notes_hint": "ここで書いて保存するメモです。",
     "calendar_hint": "1か月をひと目で見られ、自分の予定も載ります。",
@@ -1749,8 +1747,7 @@
       "graphics": "グラフィック",
       "media": "メディア",
       "safety": "安全",
-      "updates": "アップデート",
-      "wallet": "ウォレット"
+      "updates": "アップデート"
     },
     "web": {
       "account": {
@@ -4423,10 +4420,6 @@
   "privacy": {
     "title": "プライバシー",
     "intro": "ここで何を選んでも、ダイレクトメッセージは[[エンドツーエンド暗号化|e2ee]]されます。サーバーは、誰にメッセージを送ったかの記録を残しません。送ったダイレクトメッセージには自分の署名が付くため、受け取った相手は、誰が書いたかをほかの人に証明できます。下で選ぶのは、自分についてほかの人に何が見えるかです。",
-    "apply_tier": "このレベルを使う",
-    "apply_tier_hint": "上で選んだプライバシーレベルを使います。下の2つのスイッチが一度に決まります。",
-    "current_tier": "前回使ったプライバシーレベル：{{tier}}",
-    "switches_title": "2つのプライバシースイッチ",
     "switches_intro": "プライバシーレベルで決まるのは、この2つのスイッチだけです。どちらも、1つずつ変更できます。",
     "directory_hint": "このサーバーのメンバー名簿に自分を載せるか、名簿から外します。何が共有され、何が共有されないかは、スイッチの下に書いてあります。",
     "directory_label": "公開のメンバー名簿に自分を載せる",
@@ -4443,7 +4436,6 @@
     "web_where": "名簿のスイッチは、「プロフィール」のページにもあります。ここで選んだことはこのブラウザーに保存されます。使っているサーバーには、次に接続したときにチャットが伝えます。",
     "web_presence_unchanged": "保存しました。このサーバーではすでにこの設定だったため、何も変わっていません。",
     "web_reach": "誰が自分にメッセージを送れるか、電話をかけられるか、ゲームの中で物を差し出せるかは、チャットの自分の名前の下にある「安全」ボタンで選びます。",
-    "tier_card_hint": "このプライバシーレベルを選びます。レベルの下にあるボタンを押すと反映されます。",
     "tier_private_name": "非公開",
     "tier_private_tagline": "一番人に知られないレベルで、標準の設定です。",
     "tier_private_description": "オンラインとは決して表示されません。サーバーは最後に接続した時刻を保存せず、入力中、参加、退出の合図も送りません。公開のメンバー名簿には載りません。友だちは、それでもメッセージを送れます。",
@@ -5725,7 +5717,6 @@
     "roadmap": "ロードマップ - HumanityOS",
     "rules": "ルール - HumanityOS",
     "settings": "設定 - HumanityOS",
-    "wallet_guide": "ウォレットのガイド - HumanityOS",
     "watch": "視聴 - HumanityOS",
     "websites": "ウェブサイト - HumanityOS",
     "widgets": "ウィジェット試用ページ - HumanityOS",
@@ -6445,7 +6436,6 @@
       "top_bar_menu_hint": "61f196",
       "top_bar_rows": "ceac4c",
       "top_bar_rows_hint": "3f6d0b",
-      "wallet": "8248cd",
       "notes": "f01b65",
       "calendar": "5265a1",
       "button_style_both": "1911c3",
@@ -6507,7 +6497,6 @@
       "profile_hint": "442935",
       "tasks_hint": "d84e53",
       "maps_hint": "47d228",
-      "wallet_hint": "14653a",
       "market_hint": "9988bc",
       "notes_hint": "9d64c3",
       "calendar_hint": "0b7d47",
@@ -8052,8 +8041,7 @@
         "graphics": "2b9f1e",
         "media": "0fca72",
         "safety": "4d1797",
-        "updates": "3075ed",
-        "wallet": "8248cd"
+        "updates": "3075ed"
       },
       "web": {
         "account": {
@@ -12039,7 +12027,6 @@
       "roadmap": "fc2c44",
       "rules": "38dfc9",
       "settings": "a15f64",
-      "wallet_guide": "81e102",
       "watch": "fa080e",
       "websites": "4aea8a",
       "widgets": "8269e0",

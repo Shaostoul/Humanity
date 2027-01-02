@@ -528,7 +528,6 @@
     else if (p.startsWith('/systems'))   active = 'home';
     else if (p.startsWith('/maps'))      active = 'map';
     else if (p.startsWith('/market'))    active = 'market';
-    else if (p.startsWith('/wallet'))    active = 'wallet';
     // Apps (2026-10-20): HumanityOS's own tools, the external catalog's free programs and
     // real-world help, the website's mirror of the app's Apps page (was the Tools tab).
     else if (p.startsWith('/apps'))      active = 'apps';
@@ -751,7 +750,7 @@
     .hub-nav .mobile-menu-btn {
       /* v0.699.2: shown on desktop too as a "More" overflow menu. The drawer
          holds every page that doesn't fit the 14-tab app-mirror row, so on
-         desktop those pages (Organisations, Wallet, Market, Votes,
+         desktop those pages (Organisations, Market, Votes,
          Calendar, Notes, ...) were unreachable by click -- exactly the
          "hidden pages I can't access" the 2026-07-04 audit surfaced. */
       display: inline-flex;
@@ -1708,7 +1707,6 @@
     ] },
     { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", hint: "Your stuff: what you own and where each thing is kept, your files, your money and the market.", hintKey: "nav.stuff_hint", colour: "--nav-cat-stuff", items: [ // i18n-exempt: en.json's words for its key
       { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "What people share on this server, the app's own folder, and your folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "wallet", href: "/wallet", icon: "coin", label: "Wallet", key: "nav.wallet", hint: "Your wallet: its balance, its address and sending.", hintKey: "nav.wallet_hint" }, // i18n-exempt: en.json's words for its key
       { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Buy, sell or give away real things: look through what people have listed, and message the seller.", hintKey: "nav.market_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers, and what people share and stream.", hintKey: "nav.chat_hint", colour: "--nav-cat-chat", items: [ // i18n-exempt: en.json's words for its key
@@ -1884,7 +1882,7 @@
   var NAV_REALM_NAMES_WIDTH = 84; // the widest a corner's column stands with each name under its icon (13.36)
   var NAV_REALM_NAMES_FROM = 1000; // the narrowest window whose columns have the names
   var NAV_REALMS = [
-    { id: "life", label: "Life", key: "realm.life", hint: "Your real life: your things and money, your home plans, notes, calendar and what you are learning. Opens everything in Life.", hintKey: "realm.life_hint", cornerHint: "Opens your Profile: who you are, your wallet, your market and your organisations. Life's pages are the icons below it.", cornerHintKey: "realm.life_corner_hint", page: "profile", icon: "sunflower-ship", corner: "top_left", colour: "--realm-life", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "life", label: "Life", key: "realm.life", hint: "Your real life: your things and money, your home plans, notes, calendar and what you are learning. Opens everything in Life.", hintKey: "realm.life_hint", cornerHint: "Opens your Profile: who you are, your market and your organisations. Life's pages are the icons below it.", cornerHintKey: "realm.life_corner_hint", page: "profile", icon: "sunflower-ship", corner: "top_left", colour: "--realm-life", groups: [ // i18n-exempt: en.json's words for its key
       { id: "belongings", label: "Belongings", key: "realm.group_belongings", items: [ // i18n-exempt: en.json's words for its key
         { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "What people share on this server, the app's own folder, and your folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
         { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Buy, sell or give away real things: look through what people have listed, and message the seller.", hintKey: "nav.market_hint" }, // i18n-exempt: en.json's words for its key
@@ -1914,10 +1912,7 @@
           { id: "calendar", href: "/calendar", icon: "calendar", label: "Calendar", key: "nav.calendar", hint: "A month at a glance, with your events.", hintKey: "nav.calendar_hint" }, // i18n-exempt: en.json's words for its key
           { id: "notes", href: "/notes", icon: "edit", label: "Notes", key: "nav.notes", hint: "Notes, written and kept here.", hintKey: "nav.notes_hint" } // i18n-exempt: en.json's words for its key
         ] }, // i18n-exempt: en.json's words for its key
-        { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "You: your body and measurements, your identity, your interests and skills, what others can see, and your wallet.", hintKey: "realm.profile_hint", parts: [ // i18n-exempt: en.json's words for its key
-          { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "You: your body and measurements, your identity, your interests and skills, and what others can see.", hintKey: "nav.profile_hint" }, // i18n-exempt: en.json's words for its key
-          { id: "wallet", href: "/wallet", icon: "coin", label: "Wallet", key: "nav.wallet", hint: "Your wallet: its balance, its address and sending.", hintKey: "nav.wallet_hint" } // i18n-exempt: en.json's words for its key
-        ] } // i18n-exempt: en.json's words for its key
+        { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "You: your body and measurements, your identity, your interests and skills, and what others can see.", hintKey: "realm.profile_hint" } // i18n-exempt: en.json's words for its key
       ] }
     ] },
     { id: "system", label: "System", key: "realm.system", hint: "How the app itself works: its settings, the servers you run, the developer's tools and cheats, help for the page you were on, and how buttons show. Opens everything in System.", hintKey: "realm.system_hint", cornerHint: "Opens Settings. System's pages are the icons below it: how the app looks, the servers you run, the developer's tools, cheats and help.", cornerHintKey: "realm.system_corner_hint", page: "settings", icon: "settings", corner: "top_right", colour: "--realm-system", first: [{ id: "front_door", href: "/", icon: "humanity", label: "Front page", key: "nav.front_page", hint: "The website's first screen: what HumanityOS is, in a few words and pictures.", hintKey: "nav.front_page_hint" }], groups: [ // i18n-exempt: en.json's words for its key
@@ -3506,8 +3501,7 @@
          Desktop-only pages are not in the website's row (Characters, Studio, Quests): Studio
          left it on 2026-08-17 (operator: a desktop feature, and two tabs opening /download read
          as a bug), and since the Quests/Tasks split (2026-08-16) the website shows Onboarding,
-         named for what it opens, where the desktop shows Quests. The web utility pages (Wallet,
-         Market, Donate, Ops, Bugs, ...) are in the phone menu below. ── */
+         named for what it opens, where the desktop shows Quests. The web utility pages (Market, Donate, Ops, Bugs, ...) are in the phone menu below. ── */
       /* Front door: with the Humanity tab now opening /humanity (v0.1147),
        * this is the one reliable way back to the node's own homepage. Icon
        * only; the tooltip names THIS node's domain, honest on every server. */
@@ -3720,7 +3714,6 @@
       // any other files people on this server chose to share, the server's shared files and its
       // data folder; beside Watch, as on the desktop app.
       mobileLink('/files',   'Files', 'nav.files') +
-      mobileLink('/wallet',    'Wallet', 'nav.wallet') +
       mobileLink('/market',    'Market', 'nav.market') +
       // Organisations (2026-11-14; Guilds retired into them on 2026-11-15, and /guilds now leads here).
       mobileLink('/orgs',      'Orgs',        'nav.orgs') +
@@ -3869,7 +3862,6 @@
     if (l.includes('systems')) return 'Game systems and infrastructure overview.';
     if (l.includes('maps')) return 'Interactive maps from local to galactic scale.';
     if (l.includes('market')) return 'Buy, sell, and trade with other users.';
-    if (l.includes('wallet')) return 'Solana wallet: send, receive, swap, and stake crypto.';
     if (l.includes('calendar')) return 'Events, schedules, and recurring plans.';
     if (l.includes('home')) return 'Manage your homes, rooms, and property.';
     // No made-up sentence for anything else (2026-10-22): "Tap or click to use

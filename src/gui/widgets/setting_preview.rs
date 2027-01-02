@@ -91,11 +91,23 @@ pub struct Shown {
     /// As it is, and as it would be.
     pub pictures: [egui::TextureId; 2],
     pub size: Vec2,
-    /// From here nobody can tell them apart.
-    pub same: bool,
-    /// What a frame took each way, in milliseconds, as it is and as it would be: the processor's part or the graphics
-    /// card's, whichever is longer. None where the card does not say.
-    pub frame_ms: Option<[f32; 2]>,
+    /// From here nobody can tell them apart; None until that has been looked at.
+    pub same: Option<bool>,
+    pub speed: Speed,
+}
+
+/// How fast each way runs here.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Speed {
+    /// The graphics card does not say how long it takes.
+    Unknown,
+    /// Being looked at still.
+    Measuring,
+    /// No more apart than the same way is from itself a moment later.
+    Alike,
+    /// What a frame takes, in milliseconds, as it is and as it would be: the processor's part or the graphics card's,
+    /// whichever is longer.
+    Each([f32; 2]),
 }
 
 /// Between the page and the engine (`SettingsState::preview`).
@@ -190,13 +202,19 @@ pub(crate) fn draw(
     });
     let said = match drawn {
         _ if !can => t("lively.preview_no_world"),
-        Some(s) if ready && s.same => t("lively.preview_same"),
+        Some(s) if ready && s.same == Some(true) => t("lively.preview_same"),
         Some(_) if ready => t("lively.preview_here"),
         _ => t("lively.preview_drawing"),
     };
     ui.label(RichText::new(said).size(theme.font_size_small).color(theme.text_secondary()));
-    if let Some([now, other]) = drawn.filter(|_| ready).and_then(|s| s.frame_ms) {
-        let said = tf("lively.preview_speed", &[("now", &frames_a_second(now)), ("other", &frames_a_second(other))]);
+    // A line from the start, so that nothing below it moves when the answer is there.
+    let speed = match drawn.filter(|_| ready).map_or(Speed::Unknown, |s| s.speed) {
+        Speed::Unknown => None,
+        Speed::Measuring => Some(t("lively.preview_speed_wait").to_string()),
+        Speed::Alike => Some(t("lively.preview_speed_alike").to_string()),
+        Speed::Each([now, other]) => Some(tf("lively.preview_speed", &[("now", &frames_a_second(now)), ("other", &frames_a_second(other))])),
+    };
+    if let Some(said) = speed {
         ui.label(RichText::new(said).size(theme.font_size_small).color(theme.text_secondary()));
     }
     asked

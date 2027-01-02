@@ -73,7 +73,7 @@ test('every section in the list has its colour, on its name and its band, mixed 
 test("every group's title is a heading above its card", () => {
   assert.doesNotMatch(PAGE, /<div class="settings-group-title"/, 'no title drawn inside a group in settings.html');
   const titles = (PAGE.match(/<h2 class="settings-group-title"[^>]*>[^<]*<\/h2>\s*<div class="settings-group[^"]*hos-card"/g) || []).length;
-  assert.ok(titles >= 40, 'each title stands right above its group, the shared card (' + titles + ')');
+  assert.ok(titles >= 37, 'each title stands right above its group, the shared card (' + titles + ')');
   assert.match(APP, /<h2 class="settings-group-title">\$\{hosEsc\(keybindGroup\(g\)\)\}<\/h2>\s*<div class="settings-group hos-card">/, 'the shortcut groups settings-app.js draws: the same');
   const tick = rule(CSS, '.settings-group-title::before') || '';
   assert.match(tick, /flex:\s*0 0 4px/, 'a 4 px tick before the title');

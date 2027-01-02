@@ -52,7 +52,6 @@ HumanityOS (native top menu, from data/gui/navigation.json)
 |   |- Maps              -> Maps page (Planet | Solar System | Galaxy | Night Sky)
 |- Stuff          -> Stuff page (what you own and where it is kept, 2026-12-10)
 |   |- Files             -> Files page
-|   |- Wallet            -> Wallet page
 |   |- Market            -> Market page (listings, the directory, trades; Trade joined it 2026-11-27)
 |- Chat           -> Chat page
 |   |  (in the page: the server's cog -> Server settings; the servers you run -> the Relay
@@ -84,7 +83,7 @@ HumanityOS (native top menu, from data/gui/navigation.json)
 |- Cheats         -> Cheats page (every cheat in one place, 2026-12-11; desktop only, no row:
 |                     the website's /menu lists it dimmed, opening /download)
 |- Settings       -> Settings page, 16 sections:
-|   |   Account | Basics | Notifications | Wallet | Audio | Music | Graphics | Gameplay
+|   |   Account | Basics | Notifications | Audio | Music | Graphics | Gameplay
 |   |   Controls | Privacy | Safety | Media | AI | Data | Updates | Credits
 |   |- Server settings   -> Server Settings page
 |   |- Theme             -> Theme page (how everything looks; Appearance, Animations and Widgets until 2026-12-23)
@@ -133,12 +132,12 @@ in this bar: on the website it lives in the chat page's own header.
 built): Humanity `/humanity` (`/mission`, `/people`, `/votes`, `/laws`, `/rules`, `/donate`,
 `/roadmap`, `/devlog`; all on the desktop too since 2026-12-17, People since 2026-12-19); Game `/game` (`/avatar`, which was
 `/inventory` until 2026-12-19 and `/play` until 2026-12-20, each gone with no redirect; `/your-home`, `/workshop`, `/colony`); Chat `/chat` (`/watch`, `/orgs`); Life `/home` (`/profile`, `/tasks`,
-`/maps`); Stuff `/stuff` (`/files`, `/wallet`, `/market`); Apps `/apps` (`/notes`, `/calendar`,
+`/maps`); Stuff `/stuff` (`/files`, `/market`); Apps `/apps` (`/notes`, `/calendar`,
 `/calculator`, `/music`, `/websites`); Library `/library` (`/how-to`); Dev `/dev` (`/bugs`,
 `/dev#claude`, and the website-only `/ops` and `/widgets`); Cheats none (desktop only: `/menu` lists
 it dimmed with "In the desktop app", opening `/download`); Settings `/settings` (`/server-settings`, Server
 settings; `/theme`). Outside the rows: `/menu`, `/`, `/accord`,
-`/wallet-guide`, `/recovery`, `/hi`, `/join`, `/add`, `/privacy`, `/404`.
+`/recovery`, `/hi`, `/join`, `/add`, `/privacy`, `/404`.
 
 **The drawer** (`#mobile-hub-drawer`, the old row's overflow): still a hand-written list in
 `shell.js` ("Main (mirrors the app)", "Community and trade", "Tools and system"), not drawn from
@@ -202,8 +201,8 @@ The 2026-08-16 list, re-checked 2026-12-11. Closed items are kept one line each 
   settings took the menu's names on 2026-12-11).
   Recommendation: draw it from `NAV_TREE` as `/menu` does, or remove it now that `/menu` exists.
 - **10. Web orphans:** `/server-settings` is now Server settings' address and `/devlog`, `/mission`,
-  `/rules`, `/roadmap` are planned items with website pages; `/wallet-guide` and `/recovery` are
-  outside the rows with reasons. No `agents` page exists any more.
+  `/rules`, `/roadmap` are planned items with website pages; `/recovery` is
+  outside the rows with a reason. No `agents` page exists any more.
 - **11. Icon collisions (native):** every entry names its own icon in the file, and the desktop
   draws one for each name (`widgets/icons.rs` `named`; commit 5770211f9). Whether any two still
   look alike was not re-checked.

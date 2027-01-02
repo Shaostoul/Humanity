@@ -105,6 +105,7 @@ fn job(c: &Computer, packages: Vec<String>) -> Job {
         keep_free: 0,
         busy_share: 0.25,
         busy_start: 1e9,
+        first: vec!["data/fonts/".into()],
     }
 }
 
@@ -146,7 +147,7 @@ fn what_is_missing_comes_out_of_the_whole_package() {
     std::fs::remove_file(c.root.join(PINE)).unwrap();
     std::fs::remove_file(c.root.join(ROCK)).unwrap();
     let gone = missing(&list, &Held::default(), &c.root);
-    let parts = stretches(&dir, &gone).unwrap();
+    let parts = stretches(&dir, &gone, &[]).unwrap();
     assert_eq!(parts.iter().map(|p| p.files.len()).collect::<Vec<_>>(), vec![1, 1], "the tool's file between them came along");
     assert!(parts[0].len < 2_000, "the pine came unpacked: {} bytes of {size}", parts[0].len);
 }
@@ -159,12 +160,33 @@ fn neighbours_come_in_one_stretch() {
     let dir = Directory { entries: vec![e("a", 0, 100), e("b", 200, big), e("c", 200 + big + 50, 100), e("d", 400 + big, 10)], end: 500 + big };
     let files: Vec<DataFile> = ["a", "b", "c", "d"].iter().map(|p| listed(p, b"12345")).collect();
     let wanted: Vec<Missing> = files.iter().map(|file| Missing { file, replace: false }).collect();
-    let got: Vec<(u64, u64, usize)> = stretches(&dir, &wanted).unwrap().iter().map(|s| (s.start, s.len, s.files.len())).collect();
+    let got: Vec<(u64, u64, usize)> = stretches(&dir, &wanted, &[]).unwrap().iter().map(|s| (s.start, s.len, s.files.len())).collect();
     assert_eq!(got, vec![(0, 500 + big, 4)]);
     let dir = Directory { entries: vec![e("a", 0, 100), e("b", 2_000, big), e("c", 2_050 + big, 100), e("d", 2_250 + big, 10)], end: 2_300 + big };
-    let got: Vec<(u64, usize)> = stretches(&dir, &wanted).unwrap().iter().map(|s| (s.start, s.files.len())).collect();
+    let got: Vec<(u64, usize)> = stretches(&dir, &wanted, &[]).unwrap().iter().map(|s| (s.start, s.files.len())).collect();
     assert_eq!(got, vec![(0, 1), (2_000, 3)], "a stretch grew past its length");
-    assert!(stretches(&dir, &[Missing { file: &listed("e", b"12345"), replace: false }]).is_err(), "a file the package lacks was let go");
+    assert!(stretches(&dir, &[Missing { file: &listed("e", b"12345"), replace: false }], &[]).is_err(), "a file the package lacks was let go");
+}
+
+/// THE LETTERS COME FIRST, wherever they lie in the package, and never in one stretch with something else:
+/// words in boxes are worse than a world a minute later. The app hears of it once.
+#[test]
+fn letters_come_before_the_world() {
+    const KANJI: &str = "data/fonts/noto-cjk/NotoSansCJK-Regular.ttc";
+    let (pine, kanji) = (vec![7u8; 60_000], sample(20_000));
+    let all: Vec<(&str, &[u8])> = vec![(PINE, &pine), (KANJI, &kanji), (ROCK, b"rock")];
+    let s = serve(vec![("/whole.zip", package(&[(PINE, &pine, true), (KANJI, &kanji, true), (ROCK, b"rock", true)]))], Mode::Ranges);
+    let c = computer("letters_first", &all);
+    let dir = directory(&fetch::agent(), &whole(&s)).unwrap();
+    let list = data_sync::list_beside(&c.updates, "0.1600.8").unwrap();
+    let gone = missing(&list, &Held::default(), &c.root);
+    let order = |first: &[String]| stretches(&dir, &gone, first).unwrap().iter().map(|p| p.files.iter().map(|(m, _)| m.file.path.clone()).collect::<Vec<_>>()).collect::<Vec<_>>();
+    assert_eq!(order(&["data/fonts/".into()]), vec![vec![KANJI], vec![PINE], vec![ROCK]]);
+    assert_eq!(order(&[]), vec![vec![PINE, KANJI, ROCK]], "nothing named first: as they lie there");
+    let told = Told::default();
+    assert_eq!(arrive(&job(&c, vec![whole(&s)]), &told, &|| {}), End::Whole);
+    assert!(told.letters.load(Ordering::Relaxed), "the app was not told of the letters");
+    assert_eq!(std::fs::read(c.root.join(KANJI)).unwrap(), kanji);
 }
 
 /// IT GOES ON WHERE IT STOPPED: half a stretch held from before is not asked for again, and the file is whole.
@@ -177,7 +199,7 @@ fn it_goes_on_where_it_stopped() {
     let dir = directory(&fetch::agent(), &whole(&s)).unwrap();
     let list = data_sync::list_beside(&c.updates, "0.1600.8").unwrap();
     let gone = missing(&list, &Held::default(), &c.root);
-    let rocks = stretches(&dir, &gone).unwrap().pop().unwrap();
+    let rocks = stretches(&dir, &gone, &[]).unwrap().pop().unwrap();
     let folder = c.updates.join(FOLDER);
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(folder.join(part_name("0.1600.8", &rocks)), &zip[rocks.start as usize..rocks.start as usize + 10_000]).unwrap();
@@ -287,7 +309,7 @@ fn half_a_file_never_counts() {
     let gone = missing(&list, &Held::default(), &c.root);
     let folder = c.updates.join(FOLDER);
     std::fs::create_dir_all(&folder).unwrap();
-    for part in stretches(&dir, &gone).unwrap() {
+    for part in stretches(&dir, &gone, &[]).unwrap() {
         std::fs::write(folder.join(part_name("0.1600.8", &part)), vec![0u8; part.len as usize]).unwrap();
     }
     std::fs::write(folder.join("file"), &rock[..9_000]).unwrap();

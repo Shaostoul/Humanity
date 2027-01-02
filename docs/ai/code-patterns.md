@@ -49,7 +49,7 @@ returns the key itself, so a phone-web check that reads it with `t` measures the
 ```js
 myIdentity = { publicKeyHex, privateKey, publicKey, canSign }
 ```
-> Ed25519's only remaining roles are the Solana wallet (its key derived from the identity seed under its own label, `hum/ed25519-wallet/v1`, since 2026-11-19) and one half of the hybrid release signature (a separate key). The web keeps the seed in an Ed25519 CryptoKey purely as storage; that key's public half has no role. Federation objects and chat share the Dilithium3 identity; see `docs/reference/cryptography.md`.
+> Ed25519's only remaining role is one half of the hybrid release signature (a separate key). The web keeps the seed in an Ed25519 CryptoKey purely as storage; that key's public half has no role. Federation objects and chat share the Dilithium3 identity; see `docs/reference/cryptography.md`.
 
 **Relay unicast**: whom a message is for stands in one table, `whom` in `src/relay/post.rs`; everything not named there goes to
 everybody. A new kind that names somebody (`to`, `target`, `sender`) gets its line there, or a test of post.rs is red.

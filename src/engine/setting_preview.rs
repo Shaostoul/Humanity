@@ -2,6 +2,10 @@
 //! any way to show a live preview for settings that it is appropriate for?"). While a page asks for it
 //! (gui/widgets/setting_preview.rs), the world the person stands in is drawn behind the page for a moment, first as
 //! the settings are, then as they would be, and a picture of each is kept. The page shows the two with a line between.
+//! Then it is drawn a third time, as the settings are once more: what the first and the third differ by is what the place
+//! does by itself (grass, steam, whatever else the computer is busy with), and only what goes beyond that is the
+//! setting's doing (`share_that_differs`, `speeds`). Seen in the game 2027-01-01: two pictures of one view differ in
+//! 23 dots of 100, and a frame's time, read once each way, called shadows off slower.
 //!
 //! It is the game's own frame, every pass of it, not a model of one: what the picture shows is what choosing the
 //! setting brings, whatever the setting is. Nobody sees it drawn: each picture is taken before the interface goes
@@ -11,8 +15,8 @@
 //!   person's own is back before the page is drawn. A save in between keeps their own (`Previews::own_kept`).
 //! * Several may stand on one page, each setting its own: they are drawn one after the other, in the page's order.
 //! * In a world of your own the world holds still meanwhile, as for a photograph, so nothing but the setting differs.
-//! * Cost: while it draws (data/gui/setting_previews.ron: some twenty frames a picture), what the game's own frames
-//!   cost. Before and after, nothing; a page that asks for no preview never draws one. What one took is in the log.
+//! * Cost: while it draws (data/gui/setting_previews.ron: some twenty frames a picture, three pictures), what the game's
+//!   own frames cost. Before and after, nothing; a page that asks for no preview never draws one. What one took is in the log.
 
 use std::collections::BTreeMap;
 use std::time::Instant;
@@ -20,7 +24,7 @@ use std::time::Instant;
 use serde_json::{Map, Value};
 
 use crate::engine::frame_prelude::*;
-use crate::gui::widgets::setting_preview::{swap, Shown, Wanted};
+use crate::gui::widgets::setting_preview::{frames_a_second, swap, Shown, Speed, Wanted};
 
 /// Its file under the data folder.
 const FILE: &str = "gui/setting_previews.ron";
@@ -38,8 +42,10 @@ pub(super) struct Tuning {
     still_s: f32,
     close_up: Vec<String>,
     close_up_by: u32,
-    same_step: u8,
+    same_step: f32,
+    same_step_close: f32,
     same_share: f32,
+    same_by_itself: f32,
     /// Trying the three choices (choice_measure.rs): how long each is given to be built, and how long its frames are counted.
     pub(super) choice_settle_s: f32,
     pub(super) choice_read_s: f32,
@@ -66,25 +72,28 @@ impl Tuning {
 pub(super) struct Kept {
     pub(super) texture: wgpu::Texture,
     pub(super) id: egui::TextureId,
-    /// What a frame took once it had settled, where the graphics card says.
-    frame_ms: Option<f32>,
 }
 
-/// What a frame takes now: the processor's part or the graphics card's, whichever is longer, as the Performance page
-/// has them (a mean that follows within some fifteen frames). Waiting for the screen is not in it.
-fn frame_ms() -> Option<f32> {
-    let now = humanity_core::frame_costs::snapshot();
-    let card: f64 = now.gpu.iter().map(|e| e.value).sum();
-    let cpu = now.cpu.iter().find(|e| e.id == "cpu.frame_total").map_or(0.0, |e| e.value);
-    (now.gpu_timing == humanity_core::frame_costs::GpuTiming::Timestamps && card > 0.0).then_some(card.max(cpu) as f32)
+/// What is being drawn: as the settings are, as they would be, and as they are once more.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Way {
+    Now,
+    Other,
+    Again,
 }
 
-/// Both ways being drawn.
+/// The ways being drawn, one after the other.
 struct Shoot {
     want: Wanted,
     tuning: Tuning,
+    way: Way,
+    /// The first picture, until there is a second and the page has both.
     first: Option<Kept>,
-    /// Frames of the way being drawn now, and since when.
+    /// How each picture looks, piece by piece (`pieces`), and what a frame took, in ms, where the card says.
+    looks: Vec<Vec<[f32; 3]>>,
+    took: Vec<Option<f32>>,
+    /// The work of each frame of the way being drawn now, how many there were, and since when.
+    work: Vec<f32>,
     frames: u32,
     since: Instant,
     began: Instant,
@@ -169,16 +178,16 @@ pub(crate) fn begin(state: &mut EngineState) {
         let fresh = |t: &Instant| humanity_core::reuse::enabled() || t.elapsed().as_secs_f32() < ANEW_S;
         if !own.shoot.as_ref().is_some_and(|s| asked.contains(&s.want)) {
             gone.extend(own.shoot.take().and_then(|s| s.first));
-            let next = asked.iter().find(|w| !shown.iter().zip(&own.shown).any(|(s, (_, at))| s.want == **w && fresh(at)));
+            let next = asked.iter().find(|w| !shown.iter().zip(&own.shown).any(|(s, (_, at))| s.want == **w && s.same.is_some() && fresh(at)));
             if let Some((want, tuning)) = next.cloned().zip(Tuning::read().filter(|t| still >= t.still_s)) {
                 let now = Instant::now();
-                own.shoot = Some(Shoot { want, tuning, first: None, frames: 0, since: now, began: now, all_frames: 0 });
+                own.shoot = Some(Shoot { want, tuning, way: Way::Now, first: None, looks: vec![], took: vec![], work: vec![], frames: 0, since: now, began: now, all_frames: 0 });
             }
         }
     }
     drop_pictures(state, gone);
     let own = &mut state.setting_preview;
-    if let Some(s) = own.shoot.as_ref().filter(|s| s.first.is_some()) {
+    if let Some(s) = own.shoot.as_ref().filter(|s| s.way == Way::Other) {
         own.lent = true;
         state.gui_state.prefs.settings.preview.lent = s.want.change.clone();
         exchange(state);
@@ -206,6 +215,7 @@ fn shot(state: &mut EngineState, image: &wgpu::SurfaceTexture) {
     let Some(s) = state.setting_preview.shoot.as_mut() else { return };
     s.frames += 1;
     s.all_frames += 1;
+    s.work.extend(humanity_core::frame_costs::last_work_ms());
     let settled = s.frames >= s.tuning.frames_for(&s.want.change) && s.since.elapsed().as_secs_f32() >= s.tuning.seconds;
     let (across, close) = (s.want.across, s.tuning.close_up(&s.want.change).then_some(s.tuning.close_up_by.max(1)));
     if settled {
@@ -214,33 +224,43 @@ fn shot(state: &mut EngineState, image: &wgpu::SurfaceTexture) {
     }
 }
 
-/// One way is drawn: the other begins, or both are shown.
+/// One way is drawn: the next begins. With the second both are shown, and with the third it is known whether they look the
+/// same and how fast each runs.
 fn finish_one(state: &mut EngineState, kept: Kept) {
-    let Some(s) = state.setting_preview.shoot.as_mut() else { return };
-    let Some(first) = s.first.take() else {
-        (s.first, s.frames, s.since) = (Some(kept), 0, Instant::now());
-        return;
-    };
-    let Some(s) = state.setting_preview.shoot.take() else { return };
-    let took = s.began.elapsed().as_secs_f32();
+    let Some(mut s) = state.setting_preview.shoot.take() else { return };
     let (w, h) = (kept.texture.width(), kept.texture.height());
-    let r = &gpu!(state).renderer;
-    let differs = match (r.read_texture_rgba(&first.texture, w, h), r.read_texture_rgba(&kept.texture, w, h)) {
-        (Ok(a), Ok(b)) => share_that_differs(&a, &b, s.tuning.same_step),
-        _ => 1.0,
-    };
-    let frame_ms = first.frame_ms.zip(kept.frame_ms).map(|(a, b)| [a, b]);
-    log::info!(
-        "[SettingPreview] {}: both ways in {took:.2} s, {} frames, {:.1} ms each; a frame's work now and then, ms: {frame_ms:.1?}; {:.2} % of the picture differs",
-        s.want.names(), s.all_frames, 1000.0 * took / s.all_frames.max(1) as f32, 100.0 * differs
-    );
-    let shown = Shown { want: s.want, pictures: [first.id, kept.id], size: egui::vec2(w as f32, h as f32), same: differs < s.tuning.same_share, frame_ms };
+    let read = gpu!(state).renderer.read_texture_rgba(&kept.texture, w, h).unwrap_or_default();
+    s.looks.push(pieces(&read, w as usize, s.tuning.close_up(&s.want.change)));
+    s.took.push(settled_ms(&s.work));
+    s.work.clear();
+    (s.frames, s.since) = (0, Instant::now());
+    match s.way {
+        Way::Now => (s.way, s.first) = (Way::Other, Some(kept)),
+        Way::Other => {
+            s.way = Way::Again;
+            if let Some(first) = s.first.take() {
+                show(state, &s, [first, kept], egui::vec2(w as f32, h as f32));
+            }
+        }
+        Way::Again => {
+            drop_pictures(state, [kept]);
+            judge(state, &s);
+            return;
+        }
+    }
+    state.setting_preview.shoot = Some(s);
+}
+
+/// Hands the page both pictures. Whether they look the same is not known yet.
+fn show(state: &mut EngineState, s: &Shoot, two: [Kept; 2], size: egui::Vec2) {
+    let speed = if s.took.iter().all(Option::is_some) { Speed::Measuring } else { Speed::Unknown };
+    let shown = Shown { want: s.want.clone(), pictures: [two[0].id, two[1].id], size, same: None, speed };
     // In the place of what stood in for it: the same settings as they were before.
     let page = &mut state.gui_state.prefs.settings.preview.shown;
     // Two of one setting (the same picture wide and narrow) are two previews: only one nobody asks for gives way.
     let asked = state.setting_preview.last.as_ref().map_or(&[][..], |(w, _)| &w[..]);
     let at = page.iter().position(|s| s.want == shown.want || s.want.of_same(&shown.want) && !asked.contains(&s.want));
-    let two = ([first, kept], Instant::now());
+    let two = (two, Instant::now());
     let old = match at {
         Some(at) => {
             page[at] = shown;
@@ -255,17 +275,88 @@ fn finish_one(state: &mut EngineState, kept: Kept) {
     drop_pictures(state, old.into_iter().flat_map(|(two, _)| two));
 }
 
+/// All three are drawn: what the page says under the two.
+fn judge(state: &mut EngineState, s: &Shoot) {
+    let [now, other, again] = &s.looks[..] else { return };
+    let step = if s.tuning.close_up(&s.want.change) { s.tuning.same_step_close } else { s.tuning.same_step };
+    let (differs, by_itself) = (share_that_differs(now, other, step), share_that_differs(now, again, step));
+    let same = differs <= s.tuning.same_share.max(by_itself * s.tuning.same_by_itself);
+    let speed = match s.took[..] {
+        [Some(now), Some(other), Some(again)] => speeds(now, other, again),
+        _ => Speed::Unknown,
+    };
+    let took = s.began.elapsed().as_secs_f32();
+    log::info!(
+        "[SettingPreview] {}: drawn three times in {took:.2} s, {} frames, {:.1} ms each; a frame's work now, then and now again, ms: {:.1?}, so {speed:?}; {:.1} % of the pieces differ, {:.1} % by themselves, so the same: {same}",
+        s.want.names(), s.all_frames, 1000.0 * took / s.all_frames.max(1) as f32, s.took, 100.0 * differs, 100.0 * by_itself
+    );
+    if let Some(shown) = state.gui_state.prefs.settings.preview.shown.iter_mut().find(|p| p.want == s.want) {
+        (shown.same, shown.speed) = (Some(same), speed);
+    }
+}
+
+/// What a frame takes once the picture stands: the middle one of the last half of the frames, so that one the computer was
+/// busy with something else in counts for nothing. None where the card does not say.
+fn settled_ms(work: &[f32]) -> Option<f32> {
+    let mut last = work[work.len() / 2..].to_vec();
+    last.sort_by(f32::total_cmp);
+    last.get(last.len() / 2).copied()
+}
+
+/// How fast each way runs, from a frame's work now, the other way, and now again. Said only where the two times of now are
+/// nearer to each other than either is to the other way: else what was measured is the computer, not the setting.
+fn speeds(now: f32, other: f32, again: f32) -> Speed {
+    let (by_itself, by_the_setting) = ((now - again).abs(), (now - other).abs().min((again - other).abs()));
+    let now = (now + again) / 2.0;
+    if by_the_setting > by_itself && frames_a_second(now) != frames_a_second(other) { Speed::Each([now, other]) } else { Speed::Alike }
+}
+
 pub(super) fn drop_pictures(state: &mut EngineState, pictures: impl IntoIterator<Item = Kept>) {
     for p in pictures {
         gpu!(state).egui_renderer.free_texture(&p.id);
     }
 }
 
-/// How much of two pictures is not the same, 0 to 1: a dot counts when one of its colours differs by more than `step`.
-fn share_that_differs(a: &[u8], b: &[u8], step: u8) -> f32 {
-    let dots = a.len().min(b.len()) / 4;
-    let other = a.chunks_exact(4).zip(b.chunks_exact(4)).filter(|(p, q)| p[..3].iter().zip(&q[..3]).any(|(x, y)| x.abs_diff(*y) > step));
-    other.count() as f32 / dots.max(1) as f32
+/// How wide and high the pieces are that two pictures are compared by, in dots.
+const PIECE: usize = 16;
+
+/// How a picture looks, piece by piece: each one's colour, so that a blade of grass which moved within it counts for nothing.
+/// Of a close-up, whose settings change single dots and no colour (smooth edges, sharpness): how much its dots differ from
+/// the ones beside and below them.
+fn pieces(picture: &[u8], wide: usize, close: bool) -> Vec<[f32; 3]> {
+    let rows: Vec<&[u8]> = picture.chunks_exact((wide * 4).max(4)).collect();
+    let dot = |x: usize, y: usize, c: usize| rows[y][x * 4 + c] as f32;
+    let (across, down) = (wide / PIECE, rows.len() / PIECE);
+    let places = (0..down).flat_map(|py| (0..across).map(move |px| (px * PIECE, py * PIECE)));
+    places
+        .map(|(left, top)| {
+            [0, 1, 2].map(|c| {
+                let inside = (top..top + PIECE).flat_map(|y| (left..left + PIECE).map(move |x| (x, y)));
+                let sum: f32 = inside
+                    .map(|(x, y)| {
+                        let here = dot(x, y, c);
+                        if !close {
+                            return here;
+                        }
+                        let (beside, below) = (dot((x + 1).min(wide - 1), y, c), dot(x, (y + 1).min(rows.len() - 1), c));
+                        (here - beside).powi(2) + (here - below).powi(2)
+                    })
+                    .sum();
+                let mean = sum / (PIECE * PIECE) as f32;
+                if close { mean.sqrt() } else { mean }
+            })
+        })
+        .collect()
+}
+
+/// How much of two pictures is not the same, 0 to 1: a piece counts when one of its colours differs by more than `step`.
+/// Pictures that could not be read are not the same.
+fn share_that_differs(a: &[[f32; 3]], b: &[[f32; 3]], step: f32) -> f32 {
+    if a.is_empty() || a.len() != b.len() {
+        return 1.0;
+    }
+    let other = a.iter().zip(b).filter(|(p, q)| p.iter().zip(*q).any(|(x, y)| (x - y).abs() > step));
+    other.count() as f32 / a.len() as f32
 }
 
 /// The piece of a `w` by `h` picture that is kept, 16 to 9, from its middle: its corner and its size. `close`: shown
@@ -315,7 +406,7 @@ pub(super) fn keep(state: &mut EngineState, image: &wgpu::SurfaceTexture, across
     r.queue.hand_in(encoder);
     let filter = if close.is_some() { wgpu::FilterMode::Nearest } else { wgpu::FilterMode::Linear };
     let id = gpu.egui_renderer.register_native_texture(&gpu.renderer.device, &kept.create_view(&Default::default()), filter);
-    Kept { texture: kept, id, frame_ms: frame_ms() }
+    Kept { texture: kept, id }
 }
 
 #[cfg(test)]
@@ -327,7 +418,7 @@ mod tests {
     #[test]
     fn several_previews_each_keep_their_own() {
         let want = |key: &str, to: f32| Wanted { change: Map::from_iter([(key.to_string(), Value::from(to))]), own: Map::new(), across: 400 };
-        let of = |want: Wanted| Shown { want, pictures: [egui::TextureId::User(1), egui::TextureId::User(2)], size: egui::Vec2::ZERO, same: false, frame_ms: None };
+        let of = |want: Wanted| Shown { want, pictures: [egui::TextureId::User(1), egui::TextureId::User(2)], size: egui::Vec2::ZERO, same: Some(false), speed: Speed::Unknown };
         let shown = [of(want("grass_density", 0.0)), of(want("sharpening", 0.0)), of(want("render_distance", 50.0))];
         let asked = [want("grass_density", 0.0), want("sharpening", 0.5)];
         assert_eq!([0, 1, 2].map(|at| stays(at, &shown, &asked)), [true, true, false]);
@@ -362,15 +453,35 @@ mod tests {
         }
     }
 
+    /// A picture of `wide` by `high` dots, each as `dot` says.
+    fn picture(wide: usize, high: usize, dot: impl Fn(usize, usize) -> u8) -> Vec<u8> {
+        (0..high).flat_map(|y| (0..wide).map(move |x| (x, y))).flat_map(|(x, y)| { let v = dot(x, y); [v, v, v, 255] }).collect()
+    }
+
+    /// A field whose every blade moved is the same field; a shadow gone from a quarter of it is not. Of a close-up the edges
+    /// count: made smooth, the colour of the whole stays and the picture is another.
     #[test]
-    fn a_dot_counts_when_it_is_seen_to_differ() {
-        let a = [10u8, 10, 10, 255].repeat(100);
-        let mut b = a.clone();
-        assert_eq!(share_that_differs(&a, &b, 12), 0.0);
-        b[1] = 22;
-        assert_eq!(share_that_differs(&a, &b, 12), 0.0, "a step nobody sees");
-        b[5] = 60;
-        b[7] = 0;
-        assert!((share_that_differs(&a, &b, 12) - 0.01).abs() < 1e-6);
+    fn what_moves_by_itself_is_not_the_settings_doing() {
+        let differs = |a: &[u8], b: &[u8], close: bool, step: f32| share_that_differs(&pieces(a, 64, close), &pieces(b, 64, close), step);
+        let field = |moved: usize| picture(64, 64, move |x, _| if (x + moved) % 4 < 2 { 60 } else { 120 });
+        assert_eq!(differs(&field(0), &field(1), false, 10.0), 0.0, "every other dot is another, and no piece");
+        let lit = picture(64, 64, |x, y| if x < 32 && y < 32 { 130 } else { 90 });
+        assert_eq!(differs(&lit, &picture(64, 64, |_, _| 90), false, 10.0), 0.25);
+        let stairs = picture(64, 64, |x, y| if x > y { 200 } else { 20 });
+        let smooth = picture(64, 64, |x, y| if x > y + 1 { 200 } else if x + 1 < y { 20 } else { 110 });
+        assert_eq!(differs(&stairs, &smooth, false, 10.0), 0.0);
+        assert!(differs(&stairs, &smooth, true, 2.0) >= 0.25, "the edge runs through a quarter of the pieces");
+        assert_eq!(share_that_differs(&[], &[], 10.0), 1.0, "nothing could be read");
+    }
+
+    /// The speeds are said only where the setting makes them: not where the computer was busy, nor where they are one number.
+    /// On 2027-01-01 the game said 15 frames a second now and 7 with shadows off, which cannot be slower.
+    #[test]
+    fn a_speed_is_said_only_when_the_setting_makes_it() {
+        assert_eq!(speeds(66.0, 140.0, 142.0), Speed::Alike, "something else took the time");
+        assert_eq!(speeds(20.0, 20.1, 20.0), Speed::Alike, "nobody would see it");
+        assert_eq!(speeds(20.0, 10.0, 21.0), Speed::Each([20.5, 10.0]));
+        assert_eq!(settled_ms(&[]), None);
+        assert_eq!(settled_ms(&[90.0, 80.0, 70.0, 20.0, 21.0, 400.0]), Some(21.0), "once it stands, and not the one that took long");
     }
 }

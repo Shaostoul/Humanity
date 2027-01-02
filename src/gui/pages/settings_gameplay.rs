@@ -3,10 +3,11 @@
 //!
 //! The operator, that day: "I feel like we need to provide more than two options for our gameplay
 //! settings. Including just turning settings off completely. Like body heat, illness, etc." So each
-//! setting is a row of choices, gentlest first (Off wherever a system can be off), and under them
-//! the chosen level's sentence saying what it changes (docs/design/graphics-settings.md's rule,
-//! applied to gameplay: say what a choice changes before it is chosen; every radio's hint says it
-//! too), then the setting's longer note, its numbers read from the data it describes.
+//! setting is a row of choices, gentlest first (Off wherever a system can be off). What each of them
+//! changes stands behind the ? at the row's end (docs/design/graphics-settings.md's rule, applied to
+//! gameplay: say what a choice changes before it is chosen; every choice's hint says it too), with the
+//! setting's longer note, its numbers read from the data it describes (one line a setting since 2027-01-01,
+//! docs/design/settings-page.md, section 7).
 //!
 //! Since 2026-11-12 the garden's and the ship's settings (garden pests, pollination, soil pH,
 //! picking, ship life support) are rows of the file too, in its "garden" group: the page draws
@@ -19,16 +20,17 @@
 //! `settings.gameplay`, except the vitals drain, whose levels are points on its slider.
 //!
 //! IN A SERVER'S SHARED WORLD (2026-11-21, gui/server_rules.rs) the levels are the server's: each
-//! group opens with a note naming the server's rules, and every setting the server rules is drawn
-//! greyed at the server's level, tagged "this server's rules". The person's own choices are kept
-//! underneath and come back when they leave the world.
+//! group opens with a note naming the server's rules, and every setting the server rules shows the
+//! server's level alone, tagged "this server's rules", with nothing to choose. The person's own choices are
+//! kept underneath and come back when they leave the world.
 
 use egui::RichText;
 use humanity_core::i18n::{t, t_dyn, tf};
 
 use crate::gui::gameplay_levels::{self, Setting};
+use crate::gui::pages::settings::levels::{self, Level};
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Hint};
+use crate::gui::widgets;
 use crate::gui::{GuiState, HintDisplay};
 use crate::relay::storage::GameplayRules;
 
@@ -38,9 +40,8 @@ const VITALS_DRAIN: &str = "vitals_drain";
 /// Draw every setting of data/gameplay/levels.json, in the file's order, every group. Marks the
 /// settings dirty when a level changes.
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
-    draw_server_note(ui, theme, state, hint);
+    draw_server_note(ui, theme, state);
     for s in &gameplay_levels::file().settings {
-        ui.add_space(theme.spacing_sm);
         draw_setting(ui, theme, state, hint, s);
     }
 }
@@ -48,18 +49,17 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDi
 /// Draw the settings of one group of the file (`Setting::group`: the survival rows at the top of
 /// the page, the garden's and the ship's further down), in the file's order.
 pub fn draw_group(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay, group: &str) {
-    draw_server_note(ui, theme, state, hint);
+    draw_server_note(ui, theme, state);
     for s in gameplay_levels::file().settings.iter().filter(|s| s.group == group) {
-        ui.add_space(theme.spacing_sm);
         draw_setting(ui, theme, state, hint, s);
     }
 }
 
 /// While in a server's shared world: which rules play, and that the choices below are its.
-fn draw_server_note(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, hint: HintDisplay) {
+fn draw_server_note(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     if let Some(r) = &state.prefs.settings.server_rules {
+        widgets::body_hint(ui, theme, &tf("gameplay.server_rules_note", &[("preset", &rules_name(r))]));
         ui.add_space(theme.spacing_sm);
-        widgets::setting_hint(ui, theme, hint, &tf("gameplay.server_rules_note", &[("preset", &rules_name(r))]));
     }
 }
 
@@ -78,32 +78,33 @@ pub fn preset_name(preset: &str) -> String {
     }
 }
 
-/// One setting: its name, a radio per level, the chosen level's sentence, and its note. Greyed
-/// at the server's level while the server rules it.
+/// One setting, on one line: its name, its levels side by side, and the ? with what each of them changes. While the
+/// server rules it: the server's level, and that it is the server's.
 fn draw_setting(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay, s: &Setting) {
-    let ruled = state.prefs.settings.server_rules_setting(&s.id);
-    if ruled {
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(t_dyn(&s.words)).color(theme.text_secondary()));
+    let name = t_dyn(&s.words);
+    let chosen = chosen_level(state, s);
+    let levels: Vec<Level> = s.levels.iter().map(|l| Level::new(l.id.as_str(), t_dyn(&l.words), fill(state, s, &l.id, t_dyn(&l.says))).hinted(&l.says)).collect();
+    if state.prefs.settings.server_rules_setting(&s.id) {
+        let now = levels.iter().find(|l| chosen.as_deref() == Some(l.id.as_str())).map_or("", |l| l.name.as_str());
+        widgets::settings_row(ui, theme, name, |ui| {
+            ui.label(RichText::new(now).color(theme.text_primary()).strong());
             ui.label(RichText::new(t_dyn("gameplay.server_rules_tag")).size(theme.font_size_small).color(theme.accent()));
         });
-    } else {
-        // Out of a server's world the row is drawn exactly as before the rules (a plain label).
-        ui.label(RichText::new(t_dyn(&s.words)).color(theme.text_secondary()));
+    } else if let Some(to) = levels::pick(ui, theme, &s.id, name, "gameplay.level_hint", &levels, chosen.as_deref().unwrap_or_default()) {
+        if s.id == VITALS_DRAIN {
+            state.prefs.settings.vitals_drain = s.levels.iter().find(|l| l.id == to).and_then(|l| l.value).unwrap_or(1.0);
+        } else {
+            state.prefs.settings.gameplay.insert(s.id.clone(), to);
+        }
+        state.prefs.settings_dirty = true;
     }
-    let chosen = chosen_level(state, s);
-    if ruled {
-        ui.add_enabled_ui(false, |ui| draw_choices(ui, theme, state, s, chosen.as_deref()));
-    } else {
-        draw_choices(ui, theme, state, s, chosen.as_deref());
-    }
-    // What the chosen level changes (a slider between two levels says its own number).
-    match s.levels.iter().find(|l| chosen.as_deref() == Some(l.id.as_str())) {
-        Some(l) => widgets::setting_hint(ui, theme, hint, &fill(state, s, &l.id, t_dyn(&l.says))),
-        None => widgets::setting_hint(ui, theme, hint, &tf("gameplay.vitals_drain_between", &[("rate", &format!("{:.2}", state.prefs.settings.vitals_drain))])),
-    }
-    for line in note(state, s) {
-        widgets::setting_hint(ui, theme, hint, &line);
+    behind(ui, theme, state, hint, s, &levels, chosen.as_deref());
+    // A rate between two levels, or beyond them, is the person's own: no slider where the server says the number.
+    if let Some([lo, hi]) = s.slider.filter(|_| !state.prefs.settings.server_rules_setting(&s.id)) {
+        if widgets::with_hint(ui, "gameplay.level_slider_hint", |ui| widgets::labeled_slider(ui, theme, t_dyn("gameplay.exact_rate"), &mut state.prefs.settings.vitals_drain, lo..=hi)) {
+            state.prefs.settings_dirty = true;
+        }
+        widgets::setting_hint(ui, theme, hint, t_dyn("gameplay.level_slider_hint"));
     }
     if s.id == "attacks" {
         draw_drill(ui, theme, state);
@@ -122,29 +123,19 @@ fn draw_drill(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 }
 
-/// A setting's radios (and its slider): a click chooses the person's own level.
-fn draw_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, s: &Setting, chosen: Option<&str>) {
-    ui.horizontal_wrapped(|ui| {
-        for l in &s.levels {
-            let selected = chosen == Some(l.id.as_str());
-            if ui.radio(selected, RichText::new(t_dyn(&l.words)).color(theme.text_primary())).hint_dyn(&l.says).clicked() && !selected {
-                if s.id == VITALS_DRAIN {
-                    state.prefs.settings.vitals_drain = l.value.unwrap_or(1.0);
-                } else {
-                    state.prefs.settings.gameplay.insert(s.id.clone(), l.id.clone());
-                }
-                state.prefs.settings_dirty = true;
-            }
+/// What stands behind a setting's ?: what each of its levels changes, the chosen one marked, then its note.
+fn behind(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, hint: HintDisplay, s: &Setting, levels: &[Level], chosen: Option<&str>) {
+    let between = || tf("gameplay.vitals_drain_between", &[("rate", &format!("{:.2}", state.prefs.settings.vitals_drain))]);
+    let of_now = levels.iter().find(|l| chosen == Some(l.id.as_str())).map_or_else(between, |l| l.says.clone());
+    widgets::setting_more::show(ui, theme, hint, &of_now, None, |ui| {
+        if chosen.is_none() {
+            ui.label(RichText::new(&of_now).size(theme.font_size_small).color(theme.text_secondary()));
+        }
+        levels::each(ui, theme, levels, chosen.unwrap_or_default());
+        for line in note(state, s) {
+            ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_secondary()));
         }
     });
-    if let Some([lo, hi]) = s.slider {
-        // Greyed at the server's number while it rules the drain; the person's own otherwise.
-        let mut server = state.prefs.settings.vitals_drain_rate();
-        let value = if state.prefs.settings.server_rules_setting(&s.id) { &mut server } else { &mut state.prefs.settings.vitals_drain };
-        if widgets::with_hint(ui, "gameplay.level_slider_hint", |ui| widgets::labeled_slider(ui, theme, t_dyn(&s.words), value, lo..=hi)) {
-            state.prefs.settings_dirty = true;
-        }
-    }
 }
 
 /// The level chosen: the server's while it rules the setting, else the saved one, or for the
@@ -222,7 +213,7 @@ mod tests {
 
     /// SETTINGS > GAMEPLAY DRAWS EVERY LEVEL OF THE FILE, AND A CLICK CHOOSES ONE (2026-11-11):
     /// each setting's name and each level's name are on the page, the chosen level's sentence is
-    /// under its row, and a click on Body heat's Off saves "off" for body heat.
+    /// under its row while the hints are always shown, and a click on Body heat's Off saves "off" for body heat.
     ///
     /// Seen red 2026-11-11 with `draw` drawing only the first two levels of each setting (the old
     /// two-choice rows): "the page shows Normal for Hostile wildlife".
@@ -239,10 +230,10 @@ mod tests {
         }
         let says = t_dyn("gameplay.body_heat_forgiving");
         assert!(texts.iter().any(|x| x.starts_with(humanity_core::text::prefix(&says, 30))), "the chosen level's sentence is under its row");
-        // Click Body heat's Off: the first "Off" drawn after the words "Body heat".
+        // Click Body heat's Off: the "Off" on the line of the words "Body heat".
         let at = crate::gui::widgets::tint_section::texts_at(&out, t_dyn("gameplay.body_heat"))[0];
-        let off = crate::gui::widgets::tint_section::texts_at(&out, t_dyn("gameplay.level.off")).into_iter().find(|r| r.top() > at.top()).expect("an Off under Body heat");
-        frame(&mut state, Some(off.left_center() - egui::vec2(10.0, 0.0)));
+        let off = crate::gui::widgets::tint_section::texts_at(&out, t_dyn("gameplay.level.off")).into_iter().find(|r| r.y_range().contains(at.center().y)).expect("an Off on Body heat's line");
+        frame(&mut state, Some(off.center()));
         assert_eq!(state.prefs.settings.level("body_heat"), "off", "a click on Body heat's Off chooses it");
         assert!(state.prefs.settings_dirty, "and marks the settings to be saved");
     }
@@ -266,16 +257,16 @@ mod tests {
         }
     }
 
-    /// IN A SERVER'S SHARED WORLD THE PAGE SHOWS THE SERVER'S RULES, GREYED (2026-11-21): with
+    /// IN A SERVER'S SHARED WORLD THE PAGE SHOWS THE SERVER'S RULES, AND NO CHOICE (2026-11-21): with
     /// the person's own body heat at Off and the server's rules Realistic, the page names the
     /// server's rules in its note, tags every setting the server rules (all but the bodies'
     /// animation) "this server's rules", says Realistic's sentence under Body heat rather than
-    /// Off's, and a click on Body heat's Off changes nothing. Out of the world, the person's own.
+    /// Off's, and has nothing to choose on that row. Out of the world, the person's own.
     ///
     /// Seen red 2026-11-21 with `SettingsState::level` reading the person's own map as before the
     /// rules: "Body heat says the server's Realistic, not the person's Off".
     #[test]
-    fn in_a_servers_world_the_page_shows_its_rules_greyed() {
+    fn in_a_servers_world_the_page_shows_its_rules_and_no_choice() {
         let mut state = GuiState::default();
         state.prefs.settings.set_level("body_heat", "off");
         let realistic = crate::relay::storage::GameplayRules::preset("realistic").unwrap();
@@ -289,10 +280,9 @@ mod tests {
         assert_eq!(texts.iter().filter(|x| *x == tag).count(), ruled, "every setting the server rules is tagged, the personal one is not");
         let says = t_dyn("gameplay.body_heat_realistic");
         assert!(texts.iter().any(|x| x.starts_with(humanity_core::text::prefix(&says, 30))), "Body heat says the server's Realistic, not the person's Off");
-        let at = crate::gui::widgets::tint_section::texts_at(&out, t_dyn("gameplay.body_heat"))[0];
-        let off = crate::gui::widgets::tint_section::texts_at(&out, t_dyn("gameplay.level.off")).into_iter().find(|r| r.top() > at.top()).expect("an Off under Body heat");
-        frame(&mut state, Some(off.left_center() - egui::vec2(10.0, 0.0)));
-        assert!(!state.prefs.settings_dirty, "a greyed choice cannot be clicked");
+        let row = crate::gui::widgets::tint_section::texts_at(&out, t_dyn("gameplay.body_heat"))[0];
+        let beside = |words: &str| crate::gui::widgets::tint_section::texts_at(&out, words).into_iter().any(|r| r.left() > row.right() && r.y_range().contains(row.center().y));
+        assert!(beside(t_dyn("gameplay.level.realistic")) && !beside(t_dyn("gameplay.level.off")), "the row shows the server's level, and no other to choose");
         state.prefs.settings.server_rules = None;
         let texts: Vec<String> = frame(&mut state, None).shapes.iter().flat_map(|c| texts_of(&c.shape)).collect();
         assert!(!texts.iter().any(|x| *x == tag), "out of the world: no server's rules on the page");

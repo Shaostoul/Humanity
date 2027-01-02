@@ -142,7 +142,6 @@
     "top_bar_menu_hint": "Une seule rangée : Retour, Avancer, le bouton Menu et l’endroit où vous êtes. C’est ce que montre un téléphone.",
     "top_bar_rows": "Deux rangées",
     "top_bar_rows_hint": "Toutes les sections en haut, et en dessous les pages de celle où vous êtes. Demande un écran large.",
-    "wallet": "Portefeuille",
     "notes": "Notes",
     "calendar": "Calendrier",
     "button_style_both": "Boutons de l’en-tête : icône et texte",
@@ -204,7 +203,6 @@
     "profile_hint": "Vous : votre corps et vos mesures, votre identité, vos centres d’intérêt et vos compétences, et ce que les autres peuvent voir.",
     "tasks_hint": "Vos propres tâches sur un tableau : à faire, en cours, terminées.",
     "maps_hint": "Toutes les cartes au même endroit, du système solaire jusqu’au sol.",
-    "wallet_hint": "Votre portefeuille : son solde, son adresse et les envois.",
     "market_hint": "Acheter, vendre ou donner de vraies choses : parcourez les annonces, et écrivez à la personne qui vend.",
     "notes_hint": "Des notes, écrites et gardées ici.",
     "calendar_hint": "Un mois d’un coup d’œil, avec vos événements.",
@@ -1749,8 +1747,7 @@
       "graphics": "Graphismes",
       "media": "Médias",
       "safety": "Sécurité",
-      "updates": "Mises à jour",
-      "wallet": "Portefeuille"
+      "updates": "Mises à jour"
     },
     "web": {
       "account": {
@@ -4423,10 +4420,6 @@
   "privacy": {
     "title": "Confidentialité",
     "intro": "Les messages privés sont [[chiffrés de bout en bout|e2ee]] quel que soit votre choix ici, et le serveur ne garde aucune trace des personnes à qui vous écrivez. Un message privé que vous envoyez porte votre signature : la personne qui le reçoit peut donc prouver à d’autres que c’est vous qui l’avez écrit. Les choix ci-dessous décident de ce que les autres peuvent voir de vous.",
-    "apply_tier": "Utiliser ce niveau de confidentialité",
-    "apply_tier_hint": "Utilise le niveau de confidentialité que vous avez choisi ci-dessus. Il règle les deux interrupteurs ci-dessous en une fois.",
-    "current_tier": "Dernier niveau de confidentialité utilisé : {{tier}}",
-    "switches_title": "Les deux interrupteurs de confidentialité",
     "switches_intro": "Un niveau de confidentialité règle uniquement ces deux interrupteurs, et vous pouvez changer chacun d’eux séparément.",
     "directory_hint": "Vous met dans l’annuaire des membres de ce serveur, ou vous en retire. Le texte sous l’interrupteur dit ce que cela partage et ce que cela ne partage pas.",
     "directory_label": "Me faire figurer dans l’annuaire public des membres",
@@ -4443,7 +4436,6 @@
     "web_where": "L’interrupteur de l’annuaire est aussi sur votre page Profil. Ce que vous choisissez ici est gardé dans ce navigateur, et la discussion le dit à chaque serveur que vous utilisez la prochaine fois qu’elle s’y connecte.",
     "web_presence_unchanged": "Enregistré. Ce serveur avait déjà ce choix : rien n’a donc changé là-bas.",
     "web_reach": "Qui peut vous écrire, vous appeler ou vous tendre quelque chose dans le jeu se choisit avec le bouton Sécurité, sous votre nom, dans la discussion.",
-    "tier_card_hint": "Choisit ce niveau de confidentialité. Le bouton sous les niveaux l’applique.",
     "tier_private_name": "Privé",
     "tier_private_tagline": "Le niveau le plus privé, et celui par défaut.",
     "tier_private_description": "Vous n’apparaissez jamais en ligne : le serveur ne garde pas l’heure de votre dernière visite et n’envoie aucun signal quand vous écrivez, arrivez ou partez. Vous n’êtes pas dans l’annuaire public des membres. Vos amis peuvent toujours vous écrire.",
@@ -5725,7 +5717,6 @@
     "roadmap": "Feuille de route, HumanityOS",
     "rules": "Règles, HumanityOS",
     "settings": "Paramètres, HumanityOS",
-    "wallet_guide": "Guide du portefeuille, HumanityOS",
     "watch": "Regarder, HumanityOS",
     "websites": "Sites web, HumanityOS",
     "widgets": "Bac à sable des widgets, HumanityOS",
@@ -6445,7 +6436,6 @@
       "top_bar_menu_hint": "61f196",
       "top_bar_rows": "ceac4c",
       "top_bar_rows_hint": "3f6d0b",
-      "wallet": "8248cd",
       "notes": "f01b65",
       "calendar": "5265a1",
       "button_style_both": "1911c3",
@@ -6507,7 +6497,6 @@
       "profile_hint": "442935",
       "tasks_hint": "d84e53",
       "maps_hint": "47d228",
-      "wallet_hint": "14653a",
       "market_hint": "9988bc",
       "notes_hint": "9d64c3",
       "calendar_hint": "0b7d47",
@@ -8052,8 +8041,7 @@
         "graphics": "2b9f1e",
         "media": "0fca72",
         "safety": "4d1797",
-        "updates": "3075ed",
-        "wallet": "8248cd"
+        "updates": "3075ed"
       },
       "web": {
         "account": {
@@ -12039,7 +12027,6 @@
       "roadmap": "fc2c44",
       "rules": "38dfc9",
       "settings": "a15f64",
-      "wallet_guide": "81e102",
       "watch": "fa080e",
       "websites": "4aea8a",
       "widgets": "8269e0",
