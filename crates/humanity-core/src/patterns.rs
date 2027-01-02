@@ -373,6 +373,8 @@ mod tests {
         assert!(names.iter().any(|n| n == "lagoon"), "{names:?}");
         for name in names {
             Pattern::named(&data, &name).unwrap_or_else(|e| panic!("{e}"));
+            // The server's half of the build has no words.
+            #[cfg(feature = "native")]
             for key in [format!("patterns.name.{name}"), format!("patterns.says.{name}")] {
                 assert!(crate::i18n::t_in("en", &key).is_some(), "data/i18n/en.json has no `{key}`");
             }
