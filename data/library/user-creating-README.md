@@ -28,6 +28,7 @@ After that, pick whatever sounds fun. There is no required order.
 - **[Tuning numbers](/library#tuning-numbers)**: gravity, walking speed and the other numbers you can
   tune, how the picture looks (the light, the water, stains and footprints, the graphics presets), and the
   ones that look tunable but do nothing yet.
+- **[Patterns on cloth](/library#patterns)**: stripes, leaves, stars or your own on swimwear, each a small file.
 - **[Themes](/library#themes)**: change the app's colours and sizes.
 - **[Visual effects](/library#effects)**: change how fire, welding, spells and teleports look, make an effect
   of your own, and pick a look for the whole picture.
