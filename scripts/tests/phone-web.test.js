@@ -145,7 +145,8 @@ test('whoever waits for a browser or a tab that broke is told', { timeout: 60000
     const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
     const asked = PW.run(browser.cdp, sessionId, () => new Promise(() => {}));
-    browser.cdp('Page.crash', {}, sessionId).catch(() => {});
+    // Its process is ended from outside: on Linux, Page.crash leaves it busy for minutes before it is gone (2027-01-02, Chrome 159).
+    for (const p of (await browser.cdp('SystemInfo.getProcessInfo')).processInfo) if (p.type === 'renderer') process.kill(p.id, 'SIGKILL');
     await assert.rejects(asked, /Runtime.evaluate: the tab broke/);
     await assert.rejects(browser.cdp('Browser.crash'), /Browser.crash: the browser ended/);
     await assert.rejects(browser.cdp('Browser.getVersion'), /Browser.getVersion: the browser ended/, 'and whoever asks afterwards');
