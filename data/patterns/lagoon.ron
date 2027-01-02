@@ -14,21 +14,34 @@
     layers: [
         // THE WATER, by its depth: sand, shallows, the open sea.
         (kind: Wash, way: Out, over: Flower, size_m: 2100.0, bent: 0.55, seed: 3, colors: ["#f2dfae", "#7fe0cf", "#22b3c4", "#0b6fb0", "#08407f", "#062a5c"]),
-        // THE REEF: beds of it, heads of coral, smaller ones on them. Coral needs light, so it ends where the water gets deep.
-        (kind: Cells, over: Flower, size_m: 420.0, seed: 1, share: 0.34, amount: 0.45, bent: 0.5, loose: 0.9, colors: ["#0b5a66", "#1d6a5c", "#5a4a62", "#0a4b73"]),
-        (kind: Cells, size_m: 26.0, seed: 2, reach_m: (6500.0, 11000.0), share: 0.36, amount: 0.5, bent: 0.6, loose: 0.9, high: 0.05,
-            colors: ["#c9566a", "#3f8f62", "#2f7f92", "#d98a4a", "#2a9a8a", "#6f6fc0"]),
-        (kind: Cells, size_m: 2.1, seed: 3, reach_m: (6500.0, 11000.0), share: 0.36, amount: 0.55, bent: 0.5, loose: 0.9, high: 0.08,
-            colors: ["#e0637a", "#58b084", "#3a9fb0", "#eda25a", "#8f86d8", "#e8d9a8"]),
+        // THE REEF. Its beds are ground number 1: dark green patches in the bright water. Coral needs light, so it ends where the water gets
+        // deep; a little farther out only the sea grass of the beds is left.
+        (kind: Cells, over: Flower, size_m: 520.0, seed: 1, reach_m: (8000.0, 14000.0), share: 0.34, amount: 0.8, bent: 0.9, loose: 0.9, round: 1.0,
+            crack: 0.8, differs: 0.3, makes: 1, colors: ["#0d6468", "#0f5f58", "#0c5870", "#0e6a72"]),
+        (kind: Cells, over: Flower, size_m: 130.0, seed: 5, reach_m: (8000.0, 14000.0), share: 0.14, amount: 0.8, bent: 0.9, loose: 0.9, round: 1.0,
+            crack: 0.8, differs: 0.3, makes: 1, colors: ["#0d6468", "#0f5f58", "#0c5870", "#0e6a72"]),
+        // HEADS OF CORAL of three sizes stand close together in the beds, smaller ones on larger ones, and a few alone on the sand. They are
+        // ground number 2.
+        (kind: Cells, size_m: 9.0, seed: 21, reach_m: (6500.0, 11000.0), share: 0.05, amount: 0.97, bent: 0.35, loose: 0.9, round: 1.0, high: 0.05,
+            differs: 0.5, makes: 2, colors: ["#0f5a50", "#1a7460", "#12636c", "#a44a58", "#1b7f73", "#0e5668"]),
+        (kind: Cells, size_m: 19.0, seed: 2, reach_m: (6500.0, 11000.0), share: 0.5, amount: 0.97, bent: 0.35, loose: 0.9, round: 1.0, high: 0.05,
+            differs: 0.5, only_on: 1, makes: 2, colors: ["#0f5a50", "#1a7460", "#12636c", "#a44a58", "#1b7f73", "#0e5668"]),
+        (kind: Cells, size_m: 6.3, seed: 9, reach_m: (6500.0, 11000.0), share: 0.45, amount: 0.97, bent: 0.35, loose: 0.9, round: 1.0, high: 0.06,
+            differs: 0.5, only_on: 1, makes: 2, colors: ["#136a5c", "#0f6270", "#b9763a", "#1a8272", "#115f6a", "#2a8a5e"]),
+        (kind: Cells, size_m: 1.5, seed: 3, reach_m: (6500.0, 11000.0), share: 0.5, amount: 0.95, bent: 0.3, loose: 0.9, round: 0.95, high: 0.08,
+            differs: 0.5, only_on: 1, makes: 2, colors: ["#1d8572", "#187b86", "#c8586c", "#2c9a74", "#1f8f98", "#cdb878"]),
         // Each head is built by small animals, a finger's breadth across, with eight arms round the mouth.
-        (kind: Cells, size_m: 0.0135, seed: 4, reach_m: (6500.0, 11000.0), amount: 0.9, bent: 0.12, loose: 0.6, high: 0.16, differs: 0.5,
+        (kind: Cells, size_m: 0.0135, seed: 4, reach_m: (6500.0, 11000.0), amount: 0.9, bent: 0.12, loose: 0.6, high: 0.16, differs: 0.5, only_on: 2,
             line: (color: "#3a2a4a", wide_m: 0.0006), rays: (color: "#ffe9b0", count: 8, middle: "#2c5a58")),
-        // THE LIGHT on it, from waves of four sizes, and the waves themselves.
-        (kind: LightNet, over: Flower, size_m: 1900.0, amount: 0.8, deep: 0.26, high: 0.02, speed: 0.10, colors: ["#dffcf2"]),
-        (kind: LightNet, size_m: 260.0, amount: 0.8, deep: 0.27, high: 0.05, speed: 0.16, colors: ["#dffcf2"]),
-        (kind: LightNet, size_m: 21.0, amount: 0.9, deep: 0.28, high: 0.09, speed: 0.35, colors: ["#dffcf2"]),
-        (kind: LightNet, size_m: 2.6, amount: 1.0, deep: 0.28, high: 0.09, speed: 0.8, colors: ["#dffcf2"]),
-        (kind: LightNet, size_m: 0.24, amount: 0.7, deep: 0.24, high: 0.05, speed: 1.6, colors: ["#dffcf2"]),
+        // Beside them lies what they leave: round crumbs of coral and shell, on the sand.
+        (kind: Cells, size_m: 0.011, seed: 8, reach_m: (6500.0, 11000.0), share: 0.4, amount: 0.35, bent: 0.3, loose: 0.9, round: 0.8, crack: 0.5,
+            high: 0.14, differs: 0.4, only_on: -2, colors: ["#fff4dc", "#f3d9b4", "#e9b9a2", "#d8e4d2"]),
+        // THE LIGHT on it, from waves of five sizes, and the waves themselves. Each bends the next smaller one and gathers it where its own is.
+        (kind: LightNet, over: Flower, size_m: 1900.0, amount: 0.45, deep: 0.24, high: 0.02, speed: 0.10, colors: ["#dffcf2"]),
+        (kind: LightNet, size_m: 260.0, amount: 1.0, deep: 0.24, high: 0.05, speed: 0.16, bent: 0.2, differs: 0.7, colors: ["#dffcf2"]),
+        (kind: LightNet, size_m: 21.0, amount: 1.0, deep: 0.24, high: 0.09, speed: 0.35, bent: 0.2, differs: 0.7, colors: ["#dffcf2"]),
+        (kind: LightNet, size_m: 2.6, amount: 1.0, deep: 0.24, high: 0.09, speed: 0.8, bent: 0.2, differs: 0.7, colors: ["#dffcf2"]),
+        (kind: LightNet, size_m: 0.24, amount: 0.7, deep: 0.24, high: 0.05, speed: 1.6, bent: 0.2, differs: 0.7, colors: ["#dffcf2"]),
         // AIR that rises from it.
         (kind: Points, size_m: 0.031, seed: 5, share: 0.22, amount: 0.35, radius: 0.13, high: 0.9, colors: ["#f4ffff"], finish: (rough: 0.05)),
         (kind: Points, size_m: 0.017, seed: 6, share: 0.22, amount: 0.35, radius: 0.13, high: 0.9, colors: ["#f4ffff"], finish: (rough: 0.05)),

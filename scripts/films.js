@@ -143,7 +143,7 @@ async function main() {
   try {
     await until("the start", 240000, () => /Cloud noise volumes generated|\[Boot\] first frame drawn/.test(text()));
     log("in the menu");
-    await ask("autopilot", {}, 240000);
+    await ask("autopilot", {}, 600000);
     log("in the world");
     // The notices of the first minute (hungry crops, first steps) are drawn over a film too: `hide_hud` does not hide them.
     await sleep(45000);

@@ -601,6 +601,11 @@ fn fs_painted(s: Seen) -> FragOut {
     // What the hull and the other leaves throw back, from the bow.
     let bow = normalize((leaves.now * vec4<f32>(-1.0, 0.0, 0.0, 0.0)).xyz);
     seen += light * coat.color * leaves.wing[5].y * (0.3 + 0.5 * max(dot(face, bow), 0.0));
+    // ONLY THE FILM IS PAINTED, as on the hull only the plates are: the ribs, the hem and the keel that hold it stay black carbon, so a painted
+    // petal keeps its veins. The tapes between two panes are printed over, and show a little.
+    let frame = frame_of(s, f);
+    let bare = 1.0 - (1.0 - frame.held) * (1.0 - 0.35 * frame.carbon);
+    seen = mix(seen, light * leaves.bare[6].rgb * (0.4 * step(0.0, straight) + 2.2 * max(straight, 0.0)), bare);
 
     // ITS NUMBER: white, on black that is solid at the strokes and thins out into the paint.
     let reads = as_one_reads(s, bow_side);
@@ -620,7 +625,7 @@ fn fs_painted(s: Seen) -> FragOut {
     let shines_here = select(leaves.parts.y, 1.0, bow_side);
     if (shines_here > 0.0) {
         let bright = shines_here * leaves.lets.w * smoothstep(leaves.film.w, leaves.film.w + 500.0, s.on.x) * (1.0 - f.stem);
-        seen += bright * (mix(0.22 * coat.color + coat.glow, 1.5 * leaves.number.rgb, number));
+        seen += bright * (mix((0.22 * coat.color + coat.glow) * (1.0 - bare), 1.5 * leaves.number.rgb, number));
     }
     return drawn(seen, s);
 }

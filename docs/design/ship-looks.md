@@ -58,6 +58,12 @@ the form is enough for ten looks, and an eleventh needs no code. A file is 1 to 
   `src/engine/ship_paint.rs`, the painter `assets/shaders/ship_paint.wgsl`, which stands in front of the petals' shader and the hull's. Four
   kinds are there as of 2027-01-01, those of the lagoon: wash, cells, light net, points. Settings > Graphics > "The ship's paint" lists the bare
   metal and every file of the folder; a rig's `{"ship_paint":"lagoon"}` puts one on, and `"auto"` gives it back to the Settings.
+- **Layers know each other** (2027-01-01, after the lagoon's first flight in the game, where it looked like camouflage cloth from 30 metres to one
+  petal). Round pieces (`round`) end where they end and have a dark crack beside them; all of a layer's pieces together can be a ground
+  (`makes: 1` to `4`), and another layer lies only on it or only beside it (`only_on: 1`, `only_on: -1`): coral in its beds, the small animals on
+  the coral, crumbs of shell on the sand. And each net of light is bent by the waves of the next larger one (`bent`) and gathers where that one is
+  bright (`differs`), so that no two places of the water are alike. Both cost next to nothing, for the painter has those numbers in hand.
+- **On the petals** only the film is painted: the ribs, the hem and the keel stay black carbon, so a painted petal keeps its veins.
 - **On the drums and the armor** the paint covers the plates only. Under it lies the bare steel as it is, so each weld and joint is seen through
   the paint, and windows, pipes, lamps and warning stripes stay bare.
 - **It wears:** the 39 petals, the 39 petals of armor and the drums. Still rings, posts, the disc's back, hinges and lamps stay bare.
