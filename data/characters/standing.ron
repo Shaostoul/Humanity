@@ -48,10 +48,10 @@
     change_s: 0.9,
     guard_s: 8.0,
     company_m: 1.8,
-    bends: { "spine": (-2.0, 1.9, 0.0), "chest": (3.0, 1.5, -3.0), "upperChest": (2.0, 0.0, 0.0), "neck": (3.0, -0.6, 0.0), "head": (-5.0, -0.6, 0.0) },
+    bends: { "spine": (-2.0, 1.9, 0.0), "chest": (1.5, 1.5, -3.0), "upperChest": (0.5, 0.0, 0.0), "neck": (0.0, -0.6, 0.0), "head": (0.0, -0.6, 0.0) },
     points: {
-        "leftUpperArm": (0.1, -1.0, -0.03), "leftLowerArm": (0.02, -1.0, 0.22),
-        "rightUpperArm": (-0.24, -1.0, -0.03), "rightLowerArm": (-0.08, -1.0, 0.22),
+        "leftUpperArm": (0.1, -1.0, -0.03), "leftLowerArm": (0.02, -1.0, 0.16),
+        "rightUpperArm": (-0.24, -1.0, -0.03), "rightLowerArm": (-0.08, -1.0, 0.16),
     },
     left_hand: (palm: (-1.0, 0.0, -0.15), fingers: (-0.05, -1.0, 0.14), grip: "relaxed"),
     right_hand: (palm: (1.0, 0.0, -0.15), fingers: (0.02, -1.0, 0.14), grip: "relaxed"),

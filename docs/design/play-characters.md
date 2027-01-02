@@ -115,6 +115,9 @@ pairing is never a dead end.
 
 **Edit look in four corners** (2026-12-31; the operator, 2026-12-30: "We could add a four corner like
 menu to this page too for separating areas of concern and making full use of our available GUI state.").
+(Since 2027-01-01 the page looks through a lens of its own, `lens_deg` in `data/showroom/stage.ron`: 32 degrees, as for a portrait. The
+game's wide view drew faces from near with a large nose, and a whole figure less than a third as tall as the window.)
+
 "Edit look" opens over the same 3D stage, with a corner of its own in each corner of the window, drawn as the
 app's own four are (those are away meanwhile; `menu/corners.rs`, `page_corner`): **Face** (people to start from, eye
 color, every part of the head), **Body** (which body, height, skin, shape, neck to feet), **Hair** (style and

@@ -462,6 +462,9 @@ pub struct ClipDef {
     /// Its fingers opened toward another clip's (`ease::ease_hands`).
     #[serde(default)]
     pub hands: Option<crate::ease::HandsDef>,
+    /// How much of the stoop it was recorded with stays, 0 to 1 (`upright::straighten`); all of it without this line.
+    #[serde(default)]
+    pub stoop: Option<f32>,
     #[serde(default)]
     pub credit: Option<String>,
 }
@@ -838,6 +841,9 @@ impl CharacterLibrary {
                 }
                 let (source, rig) = &sources[&key];
                 let mut clip = retarget(source, rig, &skeleton, &humanoid, characters.clip_fps, cd.looped, cd.speed_mps);
+                if let Some(stays) = cd.stoop {
+                    crate::upright::straighten(&mut clip, &skeleton, &humanoid, stays);
+                }
                 // Which feet are planted in each frame, read from the clip on this body (rung 2a).
                 // A clip tagged "air" (the jump's air loop) plants no foot.
                 if let Some(f) = &feet {

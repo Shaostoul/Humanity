@@ -30,6 +30,10 @@
 // fights stands so; everybody else stands in a way of data/characters/standing.ron. The library walks with
 // closed fists too, so the walk's fingers are opened (`hands`).
 //
+// STRAIGHT BACKS ("stoop", 2027-01-01): the library's people stoop. In its walk the upper back leans 18 degrees ahead of the hips and
+// the head looks 15 down at the ground; who sits leans 23. `stoop` says how much of that stays, 0 none to 1 all (the line left
+// out: all). Arms, hands, hips and legs move as recorded. One who sits down or gets up needs the lean to do it: half of it stays.
+//
 // THE STRIKES (2026-12-23) are the same library's, played over the rest by gestures.ron.
 //
 // TURNING ON THE SPOT stays procedural (the library's free tier has no turn clip): our own test clip
@@ -37,17 +41,17 @@
 // 100STYLE at rung 3).
 [
     (id: "guard", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Idle_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 0.0, tags: ["fight", "stand"], credit: Some("quaternius_ual")),
-    (id: "walk", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Walk_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 0.979, tags: ["locomotion", "gait"], hands: Some((like: "sit_idle", by: 0.6)), credit: Some("quaternius_ual")),
-    (id: "jog", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Jog_Fwd_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 5.898, tags: ["locomotion", "gait"], credit: Some("quaternius_ual")),
-    (id: "sprint", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Sprint_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 8.905, tags: ["locomotion", "gait"], credit: Some("quaternius_ual")),
+    (id: "walk", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Walk_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 0.979, stoop: Some(0.2), tags: ["locomotion", "gait"], hands: Some((like: "sit_idle", by: 0.6)), credit: Some("quaternius_ual")),
+    (id: "jog", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Jog_Fwd_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 5.898, stoop: Some(0.25), tags: ["locomotion", "gait"], credit: Some("quaternius_ual")),
+    (id: "sprint", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Sprint_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 8.905, stoop: Some(0.35), tags: ["locomotion", "gait"], credit: Some("quaternius_ual")),
     (id: "crouch_idle", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Crouch_Idle_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 0.0, tags: ["locomotion", "crouch", "stand"], credit: Some("quaternius_ual")),
     (id: "crouch_walk", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Crouch_Fwd_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 0.717, tags: ["locomotion", "crouch", "gait"], credit: Some("quaternius_ual")),
     (id: "jump_start", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Jump_Start", role_map: "quaternius_ual", looped: false, speed_mps: 0.0, tags: ["jump"], credit: Some("quaternius_ual")),
     (id: "jump_air", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Jump_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 0.0, tags: ["jump", "fall", "air"], credit: Some("quaternius_ual")),
     (id: "jump_land", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Jump_Land", role_map: "quaternius_ual", looped: false, speed_mps: 0.0, tags: ["jump", "land"], credit: Some("quaternius_ual")),
-    (id: "sit_down", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Sitting_Enter", role_map: "quaternius_ual", looped: false, speed_mps: 0.0, tags: ["interaction", "sit"], credit: Some("quaternius_ual")),
-    (id: "sit_idle", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Sitting_Idle_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 0.0, tags: ["interaction", "sit"], credit: Some("quaternius_ual")),
-    (id: "sit_up", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Sitting_Exit", role_map: "quaternius_ual", looped: false, speed_mps: 0.0, tags: ["interaction", "sit"], credit: Some("quaternius_ual")),
+    (id: "sit_down", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Sitting_Enter", role_map: "quaternius_ual", looped: false, speed_mps: 0.0, stoop: Some(0.45), tags: ["interaction", "sit"], credit: Some("quaternius_ual")),
+    (id: "sit_idle", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Sitting_Idle_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 0.0, stoop: Some(0.3), tags: ["interaction", "sit"], credit: Some("quaternius_ual")),
+    (id: "sit_up", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Sitting_Exit", role_map: "quaternius_ual", looped: false, speed_mps: 0.0, stoop: Some(0.5), tags: ["interaction", "sit"], credit: Some("quaternius_ual")),
     (id: "punch_cross", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Punch_Cross", role_map: "quaternius_ual", looped: false, speed_mps: 0.0, tags: ["gesture"], credit: Some("quaternius_ual")),
     (id: "punch_jab", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Punch_Jab", role_map: "quaternius_ual", looped: false, speed_mps: 0.0, tags: ["gesture"], credit: Some("quaternius_ual")),
     (id: "sword_attack", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Sword_Attack", role_map: "quaternius_ual", looped: false, speed_mps: 0.0, tags: ["gesture"], credit: Some("quaternius_ual")),

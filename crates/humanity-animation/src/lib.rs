@@ -83,6 +83,7 @@ pub mod skin_light;
 pub mod standing;
 pub mod strands;
 pub mod tiers;
+pub mod upright;
 
 pub use clip::{Clip, ClipSet, SourceClip};
 pub use feet::{FeetDef, FeetReport, FootFrame, FootMode, FootPlacer, FootRig, Ground, GroundHit, StepInfo};

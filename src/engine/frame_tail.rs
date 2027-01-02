@@ -218,9 +218,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
         // point and black out the entire 3D scene with no
         // in-app way to recover. 60..120 deg matches the
         // Settings slider bounds.
-        // (A showcase lens pin outranks it: ipc::effective_fov.)
+        // (A showcase lens pin outranks it: ipc::effective_fov; so does Edit look's own lens.)
         state.camera.fov_degrees = crate::engine::ipc::effective_fov(
-            state.fov_pin,
+            state.fov_pin.or_else(|| crate::engine::showroom_stage::lens(state)),
             state.gui_state.prefs.settings.fov,
         );
 
