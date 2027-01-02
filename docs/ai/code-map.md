@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3120 Rust files (1,309,907 lines) under `src/` and `crates/*/src/`; 274 JavaScript files (155,924 lines) under `web/`.
+3120 Rust files (1,310,078 lines) under `src/` and `crates/*/src/`; 274 JavaScript files (155,924 lines) under `web/`.
 
 ## Folders
 
@@ -187,7 +187,7 @@
 - `ghost.rs` (328): YOUR GHOST: THE BODY YOU HAVE OUTSIDE YOUR BODY (2026-12-26, docs/design/bodies-from-bones.md; astral projection and the film of the arrival). Main items: Place, Move, Sway, Skin, Sparks, Outside, GhostDef, ArmSeen (+1 more).
 - `graph.rs` (539): The locomotion state machine with blend spaces (plan section 7's first column, rung 1, and the simplified mode for good: section 8.6). Main items: Param, Test, Condition, SampleDef, StrideDef, StateDef, TransitionDef, GraphDef (+5 more).
 - `hair_light.rs` (287): HOW MUCH LIGHT REACHES EACH PLACE IN A HEAD OF HAIR (docs/design/bodies-from-bones.md, "Light through hair"). Main items: Triangle, Grid, ways, reaches, from, of, TAKES.
-- `hair_moves.rs` (703): HAIR THAT MOVES (docs/design/bodies-from-bones.md, "Hair that moves"). Main items: On, HairRig, Hangs, HairState, HairFrame.
+- `hair_moves.rs` (764): HAIR THAT MOVES (docs/design/bodies-from-bones.md, "Hair that moves"). Main items: On, HairRig, Hangs, HairState, HairFrame.
 - `hair.rs` (1220): Hair grown from its recipe (docs/design/bodies-from-bones.md, "Hair"; `data/characters/hair.ron`, read by `humanity_core::hair_recipe`). Main items: HairPoint, Hair, HairStrip, Wearer, Crown, Under, inside, grow (+1 more).
 - `humanoid.rs` (144): The humanoid skeleton standard: the roles a humanoid body's joints can play, read from `data/characters/skeletons/humanoid.ron` (plan section 2.1). Main items: Tier, Standard, TwistDef, RoleDef, SocketDef, HumanoidDef.
 - `interact.rs` (1119): INTERACTIONS ANCHORED TO THINGS (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3, 4 "Hands" and "Look-at", and 17). Main items: AnchorKind, ContactPart, ContactDef, TargetPose, PhaseDef, AnchorDef, Anchors, GripDef (+34 more).
@@ -250,7 +250,7 @@
 - `embedded_data.rs` (1984): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+330 more).
 - `faces.rs` (432): THE WALL OF FACES (docs/design/bodies-from-bones.md, "A wall of faces"): `data/characters/faces.ron`, the made-up people the Avatar page offers to start from, one or a few mixed like a family. Main items: Faces, Face, Take.
 - `frame_costs.rs` (1541): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+39 more).
-- `hair_recipe.rs` (717): Hair as a recipe (docs/design/bodies-from-bones.md, "Hair"): `data/characters/hair.ron`, whose head explains every number for whoever edits it. Main items: HairRecipe, Sheet, Single, Strand, Lies, Far, HairMoves, Lashes (+15 more).
+- `hair_recipe.rs` (726): Hair as a recipe (docs/design/bodies-from-bones.md, "Hair"): `data/characters/hair.ron`, whose head explains every number for whoever edits it. Main items: HairRecipe, Sheet, Single, Strand, Lies, Far, HairMoves, Lashes (+15 more).
 - `i18n_texts.rs` (432): The longer texts in the person's language (2026-12-21, docs/design/words-i18n.md section 10): the dictionary, the help topics, the how-tos, the Library's documents, and any other words that live in... Main items: data, json, said, markdown, pairs.
 - `i18n.rs` (888): Every word a person reads in the app, by key, from `data/i18n/<language>.json` (the ELI5 mandate, docs/PRIORITIES.md TIER 3). Main items: fingerprint, t, on_signs, on_signs_in, t_in, t_dyn, t_marked, t_marked_dyn (+14 more).
 - `lib.rs` (177): humanity-core: the bottom of the stack, which every other crate of the workspace uses (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-core.md).
@@ -1241,7 +1241,7 @@
 - `path_colors.rs` (159): THE COLORS OF THE STREETS (2026-12-26, docs/design/surface-marks.md, "A palette for each street"): every street of a ring has a palette, whose colors run one into the next along its pattern, and ev... Main items: Dye, Glow, Palette, woken, oklab, opposite, check, named (+2 more).
 - `path_stones.rs` (850): STONES LAID IN THE SIDEWALKS, the graphics half (2026-12-24, docs/design/surface-marks.md, "Glowing stones"), and what is painted on the roads beside them ("Road lines"): what data/marks/paths.ron... Main items: Pattern, Stones, Shines, Street, Border, Sidewalk, FirstTown, Paint (+11 more).
 - `people_blows.rs` (87): PEOPLE'S BLOWS ON EACH OTHER, INTO THE GAME (2026-12-23; docs/design/game-modes.md, section 7, rung M3). Main items: on_game_message, hidden, take, strike_message.
-- `people_pose.rs` (595): EVERYBODY'S MOVEMENTS, BETWEEN ALL THE CORES (2027-01-01, docs/design/character-animation.md section 21).
+- `people_pose.rs` (599): EVERYBODY'S MOVEMENTS, BETWEEN ALL THE CORES (2027-01-01, docs/design/character-animation.md section 21).
 - `petals.rs` (120): THE PETALS UNDER A TREE IN FLOWER (2026-12-25; docs/design/home-grid.md section 13.7): they lie in the grass under it, thinner the farther from its trunk, and now and then one comes down. Main items: Blossom.
 - `photo_mode.rs` (319): PHOTO MODE (2026-12-23, docs/design/camera-blur.md section 4): take a picture of where you are, through a lens you choose. Main items: Tuning, Photo, possible, turn, key, button, held_step, eye_dt (+5 more).
 - `photo_people.rs` (306): PEOPLE IN A PICTURE (2026-12-24, docs/design/camera-blur.md section 4). Main items: Posing, Things, my_place, tell_the_panel, stand, strike, draw_things, from_words.
@@ -1272,7 +1272,7 @@
 - `rig_walk.rs` (208): The rig's held movement keys: arriving somewhere the way a player does (BUG-156, 2026-10-05). Main items: RigHold, parse_keys, hold, tick, MAX_HOLD_S.
 - `rig_window.rs` (345): A developer's script boot is HIDDEN from the operator's screen (2026-11-14). Main items: WindowState, decide, hide_from_screen, hidden_ex_style, hide_before_show, fit_client, read_state, unhide_before_show (+7 more).
 - `room_doors.rs` (92): SHUTTING A ROOM'S DOOR (the operator's doors plan, 2026-12-29: "Rooms in a home: wooden, hinged, by hand, stays as left"). Main items: frame, activate.
-- `room_gi.rs` (1579): Room GI glue (rung 1, 2026-09-27, docs/design/room-gi.md). Main items: ShipRooms, Hall, rooms_changed, other_home_entered, stand_in, hall_boxes, room_openings, occluder_slabs (+7 more).
+- `room_gi.rs` (1675): Room GI glue (rung 1, 2026-09-27, docs/design/room-gi.md). Main items: ShipRooms, Hall, rooms_changed, other_home_entered, stand_in, hall_boxes, room_openings, occluder_slabs (+7 more).
 - `same_picture.rs` (316): IS IT THE SAME PICTURE? Main items: poll.
 - `save_slot.rs` (1081): Which save is live, and the home it builds (ship homes increment 6, docs/design/ship-homes-increment-6-plan.md sections 3.6 and 3.7). Main items: Look, Boot, TakenUp, AfterChoice, wanted, boot_slot, boot, slot_ready (+33 more).
 - `screens.rs` (1690): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a flat display placed in the 3D world. Main items: QuadGeom, ScreenQuad, ScreenIpc, IpcStage, Screens, Aimed, quad_from_placement, ray_hit_uv (+27 more).

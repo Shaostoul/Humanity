@@ -13604,6 +13604,14 @@ and lines are left out while the screen is open. Tests: `the_side_you_look_at_is
 
 ## BUG-946: the head of the inlet at Silverdale looks like wet sand (OPEN, found 2027-01-01)
 
+## BUG-NEW-27: a hall of glass was black inside at noon (FIXED 2027-01-01, found 2027-01-01)
+
+**Seen:** the glass head of the station on the town square, at the ship's noon: the square in full sunshine, and behind the glass a floor and walls nearly black.
+**Cause:** a room's own light took the day in through its glass roof, its windows and its doors only. A wall that is glass from end to end counted as whole, and
+this hall has nothing else on any side. **Fix:** such a wall is one opening that passes what its glass does, cut where a room beside it begins or ends
+(`glass_walls` in `src/engine/room_gi.rs`, docs/design/room-gi.md "Windows and doorways"). Greenhouses and a house's wall of glass get their light the same way.
+Test: `a_hall_of_glass_has_the_day_in_it`. Not seen in the game yet.
+
 ## BUG-NEW-26: everybody past the nearest sixteen was drawn even behind the eye (FIXED 2027-01-01, found 2027-01-01)
 
 Whoever is not skinned beforehand is sent to the graphics card region by region, straight from a list (`draw_skinned_middle`), and that
