@@ -1,5 +1,31 @@
 /* inputs.css, Message compose bar, send button, reply bar, search input, command palette */
 
+/* ── The 24 words are not saved yet (chat-save-words.js): one line over the box, small after Later ── */
+#save-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+  padding: var(--space-sm) var(--space-xl);
+  border-top: var(--line);
+  background: var(--bg-sidebar-dark);
+  font-size: var(--text-sm);
+}
+#save-words span { flex: 1 1 16rem; }
+#save-words button {
+  min-height: var(--touch-target);
+  padding: 0 var(--space-lg);
+  border: none;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#save-words .save-words-quiet { background: none; color: var(--warning); font-weight: var(--text-weight); text-decoration: underline; }
+#save-words .save-words-quiet:only-child { padding: 0; }
+
 /* ── Input ──
    Native's input bar (src/gui/pages/chat.rs, "Input bar"): a strip on the
    darkest sidebar ground, 16 px in from each side, holding ONE rounded box

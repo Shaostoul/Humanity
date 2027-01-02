@@ -66,15 +66,54 @@ async fn a_new_accounts_first_minute_holds_its_words_and_not_its_commands() {
     let mut rx = state.broadcast_tx.subscribe();
     for words in ["Hello", "/home/me", "/", "/ nick Ada", "see /help"] {
         assert!(refused(&state, &key, "", "global", words, 1).await, "{words} waits");
-        assert_eq!(refusals(&mut rx), vec![("new_account_wait".to_string(), None, false)], "{words}");
+        assert_eq!(waits(&mut rx), [("new_account_wait".to_string(), 60)], "{words}: how long, and no words beside it");
     }
     assert!(!refused(&state, &key, "", "global", "/nick Grok-Bot", 2).await, "a first /nick is answered at once");
     assert!(refusals(&mut rx).is_empty(), "and nothing is refused");
     assert!(refused(&state, &key, "", "global", "/users", 3).await, "a second one straight after meets the send limiter");
-    assert_eq!(refusals(&mut rx), vec![("too_fast".to_string(), None, false)]);
+    assert!(matches!(rx.try_recv(), Ok(RelayMessage::Private { message, .. }) if message.contains("wait 5 more seconds")), "a command has no line to count down under");
+    assert!(rx.try_recv().is_err());
     state.rate_limits.write().await.clear();
     assert!(refused(&state, &key, "", "global", &format!("/hello {}", "x".repeat(280)), 4).await, "past the role's limit");
     assert_eq!(refusals(&mut rx), vec![("too_long".to_string(), Some(280), false)]);
+}
+
+/// Every `chat_refused` whose line is taken later: (reason, in how many seconds). Nothing else may have been sent.
+fn waits(rx: &mut tokio::sync::broadcast::Receiver<RelayMessage>) -> Vec<(String, u64)> {
+    std::iter::from_fn(|| rx.try_recv().ok())
+        .map(|m| match m {
+            RelayMessage::ChatRefused { reason, wait_s: Some(wait), limit: None, .. } => (reason, wait),
+            other => panic!("{other:?}"),
+        })
+        .collect()
+}
+
+/// A LINE THAT CAME TOO SOON IS TAKEN ONCE THE SECONDS NAMED ARE OVER (BUG-949): a newcomer's first words, and a
+/// second line straight after another. Nothing but the seconds is said, as their app counts them down.
+#[tokio::test]
+async fn a_line_that_came_too_soon_is_told_when_it_will_be_taken_and_is_taken_then() {
+    let state = Arc::new(RelayState::new(Storage::open_temp("chat_gate_wait_s")));
+    crate::relay::default_channels::make_missing(&state.db, false);
+    let key = "ab".repeat(32);
+    state.db.register_name("Ben", &key).unwrap();
+    let here_since = |seconds: i64| state.db.with_conn(|c| c.execute("UPDATE registered_names SET registered_at = registered_at - ?1", [seconds * 1_000])).unwrap();
+    let mut rx = state.broadcast_tx.subscribe();
+    here_since(20);
+    assert!(refused(&state, &key, "", "global", "Hello", 1).await);
+    let told = waits(&mut rx);
+    assert!(matches!(&told[..], [(why, 39..=40)] if why == "new_account_wait"), "{told:?}");
+    here_since(told[0].1 as i64);
+    assert!(!refused(&state, &key, "", "global", "Hello", 1).await, "the same line, when the seconds are over");
+    assert!(refused(&state, &key, "", "global", "And hello again", 2).await);
+    let told = waits(&mut rx);
+    assert!(matches!(&told[..], [(why, 4..=5)] if why == "too_fast"), "{told:?}");
+    assert!(refused(&state, &key, "", "global", &"x".repeat(281), 3).await);
+    assert!(waits_never(&mut rx), "a line past its limit never goes by itself");
+}
+
+fn waits_never(rx: &mut tokio::sync::broadcast::Receiver<RelayMessage>) -> bool {
+    let all: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+    !all.is_empty() && all.iter().all(|m| !matches!(m, RelayMessage::ChatRefused { wait_s: Some(_), .. }))
 }
 
 /// #FEEDBACK MADE BEFORE ROOMS HAD A LIMIT OF THEIR OWN TAKES THE FILE'S WHEN THE COLUMN COMES
