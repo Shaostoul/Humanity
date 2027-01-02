@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3089 Rust files (1,304,706 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (155,430 lines) under `web/`.
+3089 Rust files (1,304,777 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (155,430 lines) under `web/`.
 
 ## Folders
 
@@ -172,7 +172,7 @@
 
 - `brows.rs` (120): BROWS HAIR BY HAIR (2026-12-28, docs/design/bodies-from-bones.md, "Single hairs up close"). Main items: brows, MOST_POINTS.
 - `clip.rs` (284): Clips: an imported animation sampled from its keys (`SourceClip`, on the rig it was made for) and a clip baked onto a body (`Clip`, uniform frames on the body's skeleton, what plays). Main items: SourceClip, Clip, ClipSet.
-- `cloth_moves.rs` (626): CLOTHES THAT MOVE (docs/design/bodies-from-bones.md, "Clothes that move"). Main items: ClothMoves, Legs, Limb, ClothRig, ClothState.
+- `cloth_moves.rs` (636): CLOTHES THAT MOVE (docs/design/bodies-from-bones.md, "Clothes that move"). Main items: ClothMoves, Legs, Limb, ClothRig, ClothState.
 - `cuts.rs` (318): Shirts down to the waistband (docs/design/bodies-from-bones.md; the numbers: data/characters/cuts.ron). Main items: Cuts, AsMade, leg_pieces, down_to_the_waistband.
 - `dyes.rs` (378): WHAT COLOURS CLOTHES COME IN (`data/characters/dyes.ron`, docs/design/bodies-from-bones.md). Main items: Dye, Dyes, clear_of_skin.
 - `ease.rs` (34): A CLIP MADE EASIER, at load (2026-12-24, docs/design/character-animation.md section 9): the CC0 library our clips come from is made for a fighter, who walks with closed fists. Main items: HandsDef, ease_hands.
@@ -199,7 +199,7 @@
 - `look.rs` (3228): THE LOOK: each person's own shaped and dressed mesh (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: DetailsDef, DetailSliderDef, GarmentKind, GarmentDef, SkinDef, SuitDef, Garment, LookLibrary (+19 more).
 - `motion.rs` (84): Speed and turn rate read from where a body went (plan 8.5: "Speed and direction are not sent: they come from the interpolated positions, which feed the same locomotion solver the local player uses"). Main items: MotionTracker, wrap_angle.
 - `muscles.rs` (217): How a person's skin moves when a muscle grows or shrinks (docs/design/bodies-from-bones.md, rung 1), worked out once for each body when the library loads: for each value a look can carry (`BodyReci... Main items: MuscleMoves, Placer, muscle_moves.
-- `near_skin.rs` (172): WHAT LIES CLOSE UNDER THE SKIN (docs/design/bodies-from-bones.md, "Bones and cords under the skin"): a collarbone is 12 to 15 mm wide and the body's points lie 18 mm apart, so it cannot be a shape... Main items: Line, lines, past_the_hem.
+- `near_skin.rs` (179): WHAT LIES CLOSE UNDER THE SKIN (docs/design/bodies-from-bones.md, "Bones and cords under the skin"): a collarbone is 12 to 15 mm wide and the body's points lie 18 mm apart, so it cannot be a shape... Main items: Line, lines, past_the_hem.
 - `over_skirt.rs` (225): A TOP AND THE SKIRT UNDER IT SHARE THE ROOM. Main items: over, share.
 - `own_body.rs` (186): A BODY OF ONE'S OWN, BY FILES ALONE (2027-01-01; docs/user/creating/characters.md, "Change the body"). Main items: OwnBody, skin_points, written, points, reshape, an_adults.
 - `pose.rs` (153): Poses: a transform per joint, blended, carried up the hierarchy into model space, and written as the pose palette the GPU skins with (plan section 2.2). Main items: Trs, Pose, morph_rows, nlerp, blend_into, blend_toward, model_matrices, palette_rows (+5 more).
