@@ -58,7 +58,6 @@
   const ID_DOMAIN = 'hum/kept-file/v1';
 
   const WORDS = Object.freeze({
-    get title() { return say('kept_files.title'); },
     get explain() { return say('kept_files.explain'); },
     get capLabel() { return say('kept_files.cap'); },
     get capNone() { return say('kept_files.cap_none'); },
@@ -305,13 +304,17 @@
       return el;
     };
     const box = h('div', 'kept-files');
-    const title = h('div', 'settings-group-title', WORDS.title);
-    const explain = h('p', 'kept-files-explain', WORDS.explain);
-    const used = h('p', 'kept-files-usage', '');
+    const used = h('span', 'kept-files-usage', '');
+    used.setAttribute('role', 'status');
     used.dataset.keptUsage = '1';
     const row = h('div', 'setting-row');
-    const label = h('label', 'setting-label', WORDS.capLabel);
-    const select = h('select', 'kept-files-cap');
+    const label = h('div', 'setting-label');
+    const name = h('label', null, WORDS.capLabel);
+    name.htmlFor = 'kept-files-cap';
+    label.appendChild(name);
+    label.appendChild(h('span', null, WORDS.explain));
+    const select = h('select', 'hos-select');
+    select.id = 'kept-files-cap';
     select.dataset.keptCap = '1';
     const current = capMb(env.storage);
     const choices = CAP_CHOICES_MB.includes(current) ? CAP_CHOICES_MB : CAP_CHOICES_MB.concat([current]).sort((a, b) => a - b);
@@ -323,16 +326,17 @@
     }
     row.appendChild(label);
     row.appendChild(select);
-    const clearBtn = h('button', 'btn-danger', WORDS.clear);
+    const clearRow = h('div', 'setting-row');
+    const clearBtn = h('button', 'hos-button danger', WORDS.clear);
     clearBtn.type = 'button';
     clearBtn.dataset.keptClear = '1';
-    const said = h('p', 'kept-files-said', '');
-    box.appendChild(title);
-    box.appendChild(explain);
-    box.appendChild(used);
+    const said = h('span', 'kept-files-said', '');
+    said.setAttribute('role', 'status');
+    clearRow.appendChild(clearBtn);
+    clearRow.appendChild(used);
+    clearRow.appendChild(said);
     box.appendChild(row);
-    box.appendChild(clearBtn);
-    box.appendChild(said);
+    box.appendChild(clearRow);
     container.appendChild(box);
 
     async function refresh() {

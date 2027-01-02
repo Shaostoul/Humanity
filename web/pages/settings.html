@@ -19,6 +19,7 @@
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
   <link rel="stylesheet" href="/shared/sections.css?v=2027010131">
+  <link rel="stylesheet" href="/shared/list-views.css">
   <link rel="stylesheet" href="/shared/lively.css?v=1">
   <style>
 
@@ -180,15 +181,13 @@
     #sec-server-info, .s-nav[data-sec="server-info"] { --section: var(--info); }
     /* Privacy levels (BUG-237): the desktop's level cards (src/gui/pages/privacy.rs tier_card),
        one radio each; the picked one has the accent border, as on the desktop. */
-    .privacy-tier-list { display: flex; flex-direction: column; gap: var(--space-sm); padding: 0 var(--space-xl) var(--space-md); }
-    .privacy-tier-card { display: block; border: var(--line); border-radius: var(--radius-lg); padding: var(--space-md) var(--space-lg); cursor: pointer; background: var(--card-ground); }
-    .privacy-tier-card.selected { border: 2px solid var(--accent); background: var(--bg-secondary); }
-    .privacy-tier-card .tier-head { display: flex; align-items: baseline; gap: var(--space-md); }
-    .privacy-tier-card .tier-name { font-size: var(--text-base); color: var(--text); }
-    .privacy-tier-card .tier-tagline { flex: 1; min-width: 0; font-size: 0.78rem; color: var(--text-muted); }
-    .privacy-tier-card .tier-desc { margin: var(--space-xs) 0 0 24px; font-size: 0.78rem; line-height: 1.4; color: var(--text-muted); }
-    .privacy-tier-card input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .privacy-current { font-size: 0.78rem; color: var(--text-muted); }
+    /* A part that opens (the app's widgets/fold.rs): its name, and what is in it. */
+    .settings-fold { margin: var(--space-lg) 0 0; }
+    .settings-fold > summary > strong { font-weight: 400; color: var(--text-strong); }
+    .settings-fold > summary > span { font-size: var(--text-sm); color: var(--text-muted); }
+    .settings-fold p { margin: var(--space-sm) 0; max-width: 90ch; font-size: var(--text-sm); color: var(--text-secondary); }
+    #privacy-level-says > span { display: block; }
+    #privacy-level-says b { font-weight: 400; color: var(--text); }
     .setting-label > span.privacy-status { color: var(--text); }
     .setting-label > span.privacy-status:empty { display: none; }
     .setting-row:has(> .setting-label > .privacy-status:empty) { display: none; }
@@ -824,27 +823,21 @@
            they were protected and was not. They are gone; these words say what the real switches
            do (the same keys as the desktop app's Settings > Privacy, src/gui/pages/privacy.rs) and
            what none of them hides. -->
-      <p class="section-desc" data-i18n="privacy.intro">Direct messages are <span data-term="e2ee">end-to-end encrypted</span> whatever you choose here, and the server keeps no record of who you message. A direct message you send carries your signature, so the person you sent it to can prove to others that you wrote it. The choices below decide what other people can see about you.</p>
 
       <!-- BUG-237 (2026-11-03): the levels and both switches, as the desktop app's Settings >
            Privacy has them (src/gui/pages/privacy.rs draw_privacy_content), drawn and wired by
            /pages/settings-privacy.js. Until then the website showed the level only once, at the
-           first chat, and had no presence switch: a person could not become harder to see. -->
-      <h2 class="settings-group-title" id="privacy-levels-title" data-i18n="privacy.modal_title">How visible do you want to be?</h2>
+           first chat, and had no presence switch: a person could not become harder to see. A level
+           sets both switches at once (2027-01-01: three cards and a button until then). -->
+      <h2 class="settings-group-title" data-i18n="privacy.switches_heading">Who sees you</h2>
         <div class="settings-group hos-card" id="privacy-levels">
-        <div class="privacy-tier-list" id="privacy-tier-cards" role="radiogroup" aria-labelledby="privacy-levels-title"></div>
-        <div class="setting-row">
-          <button type="button" class="hos-button primary" id="privacy-apply" data-i18n="privacy.apply_tier" data-i18n-tip="privacy.apply_tier_hint" data-tip-desc="Uses the privacy level you picked above. It sets both switches below at once.">Use this privacy level</button>
-          <span class="privacy-current" id="privacy-current"></span>
-        </div>
-      </div>
-
-      <h2 class="settings-group-title" data-i18n="privacy.switches_title">The two privacy switches</h2>
-        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <span data-i18n="privacy.switches_intro">A privacy level only sets these two switches, and you can change either one on its own.</span>
+            <strong id="privacy-levels-title" data-i18n="privacy.level">Privacy level</strong>
+            <span id="privacy-level-says"></span>
+            <span data-i18n="privacy.intro">Direct messages are <span data-term="e2ee">end-to-end encrypted</span> whatever you choose here, and the server keeps no record of who you message. A direct message you send carries your signature, so the person you sent it to can prove to others that you wrote it. The choices below decide what other people can see about you.</span>
           </div>
+          <div class="view-toggle" id="privacy-tier-cards" role="group" aria-labelledby="privacy-levels-title"></div>
         </div>
         <div class="setting-row">
           <div class="setting-label">
@@ -857,6 +850,7 @@
           <div class="setting-label">
             <label for="privacy-directory" data-i18n="privacy.directory_label">List me in the public member directory</label>
             <span id="privacy-directory-does" data-i18n="privacy.directory_does">On: you are in this server's member directory and its search, and a signed copy of your profile (without what you keep for friends) is kept by this server and passed to the servers it is linked with, where anyone can look it up by your <span data-term="public key">public key</span>. Off: you are left out of the directory and its search, every linked server drops its copy, and looking up your key finds nothing. It is off until you turn it on. Off does not hide your name or your profile from the people on a server you use.</span>
+            <span data-i18n="privacy.web_where">The directory switch is also on your Profile page. What you choose here is kept in this browser, and the chat tells each server you use the next time it connects to it.</span>
           </div>
           <input type="checkbox" class="hos-check" id="privacy-directory" data-i18n-aria-label="privacy.directory_label" aria-label="List me in the public member directory" aria-describedby="privacy-directory-does">
         </div>
@@ -865,34 +859,21 @@
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <span data-i18n="privacy.web_where">The directory switch is also on your Profile page. What you choose here is kept in this browser, and the chat tells each server you use the next time it connects to it.</span>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
             <span data-i18n="privacy.web_reach">Who can message you, call you or hold something out to you in the game is chosen with the Safety button under your name in the chat.</span>
           </div>
         </div>
       </div>
 
-      <h2 class="settings-group-title" data-i18n="privacy.seen_title">What everyone on a server you use can always see</h2>
-        <div class="settings-group hos-card">
-        <div class="setting-row">
-          <div class="setting-label"><span data-i18n="privacy.seen_people">Your name, your <span data-term="public key">public key</span> and your role, in that server's people list, whether you are in its directory or not.</span></div>
+      <details class="hos-fold hos-card settings-fold" id="privacy-seen">
+        <summary data-i18n-tip="privacy.seen_says" data-tip-desc="Your name, your posts in open channels, and what no switch hides."><strong data-i18n="privacy.seen_title">What everyone on a server you use can always see</strong> <span data-i18n="privacy.seen_says">Your name, your posts in open channels, and what no switch hides.</span></summary>
+        <div>
+          <p><span data-i18n="privacy.seen_people">Your name, your <span data-term="public key">public key</span> and your role, in that server's people list, whether you are in its directory or not.</span></p>
+          <p><span data-i18n="privacy.seen_profile">Your profile there: your name, bio, picture, banner and links. Your pronouns, location and website too, unless you keep them for friends with the lock beside each on the website's Profile page.</span></p>
+          <p><span data-i18n="privacy.kept_for_friends">Kept for friends: only someone holding a <span data-term="friendship pass">friendship pass</span> from you sees it, on the server where you gave the pass. Your app gives one to each person you follow who follows you back, and with each contact request you send. Unfollow and Block take it back.</span></p>
+          <p><span data-i18n="privacy.seen_posts">What you post in a <span data-term="channel">channel</span>, with your name and the time. A channel open to Anyone can be read by anyone on the internet, even without signing up; other channels only by the members they let in. A <span data-term="federation">federated</span> channel's posts also go to the servers this one is linked with.</span></p>
+          <p><strong data-i18n="privacy.seen_no_switch">No switch here hides these from the people on a server you use.</strong></p>
         </div>
-        <div class="setting-row">
-          <div class="setting-label"><span data-i18n="privacy.seen_profile">Your profile there: your name, bio, picture, banner and links. Your pronouns, location and website too, unless you keep them for friends with the lock beside each on the website's Profile page.</span></div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label"><span data-i18n="privacy.kept_for_friends">Kept for friends: only someone holding a <span data-term="friendship pass">friendship pass</span> from you sees it, on the server where you gave the pass. Your app gives one to each person you follow who follows you back, and with each contact request you send. Unfollow and Block take it back.</span></div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label"><span data-i18n="privacy.seen_posts">What you post in a <span data-term="channel">channel</span>, with your name and the time. A channel open to Anyone can be read by anyone on the internet, even without signing up; other channels only by the members they let in. A <span data-term="federation">federated</span> channel's posts also go to the servers this one is linked with.</span></div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label"><strong data-i18n="privacy.seen_no_switch">No switch here hides these from the people on a server you use.</strong></div>
-        </div>
-      </div>
+      </details>
 
       <h2 class="settings-group-title" data-i18n="settings.sections.data">Data</h2>
         <div class="settings-group hos-card">
@@ -1088,8 +1069,10 @@
         <div class="setting-row">
           <div class="setting-label">
             <strong data-i18n="owner.my_fp_label">Fingerprint</strong>
+            <span data-i18n="owner.my_fp_explain">When someone hands you a server's owner role or names you its successor, they ask you to read them some groups of this, counting from the left.</span>
+            <span data-i18n="chat_owner.my_fp_server_page">This page came from this server, so the fingerprint shown here is only as trustworthy as the server that sent the page. The desktop app works yours out on your own device, apart from any server.</span>
           </div>
-          <div id="own-fingerprint" style="max-width:420px;"></div>
+          <div id="own-fingerprint" style="max-width:60ch;"></div>
         </div>
       </div>
 
@@ -1100,7 +1083,7 @@
             <strong data-i18n="settings.web.account.profile">Edit Full Profile</strong>
             <span data-i18n="settings.web.account.profile_hint">Avatar, bio, pronouns, social links, streaming</span>
           </div>
-          <a href="/profile" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;text-decoration:none;font-size:0.84rem;font-weight:600;"><span data-i18n="server_settings.page.open_profile">My profile</span> →</a>
+          <a class="hos-button secondary" href="/profile"><span data-i18n="server_settings.page.open_profile">My profile</span></a>
         </div>
       </div>
 
@@ -1160,7 +1143,7 @@
             <strong data-i18n="settings.web.advanced.ops">Operations Panel</strong>
             <span data-i18n="settings.web.advanced.ops_hint">System health, deploy logs, and moderation tools</span>
           </div>
-          <a href="/debug" style="background:var(--set-btn-bg);border:1px solid var(--set-ops-border);color:var(--set-ops-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;text-decoration:none;font-size:0.84rem;font-weight:600;"><span data-i18n="settings.web.advanced.ops_open">Open Ops</span> →</a>
+          <a class="hos-button secondary" href="/debug"><span data-i18n="settings.web.advanced.ops_open">Open Ops</span></a>
         </div>
       </div>
 
@@ -1190,7 +1173,7 @@
             <strong data-i18n="settings.web.advanced.cache_clear">Clear App Cache &amp; Reload</strong>
             <span><span data-i18n="settings.web.advanced.cache_clear_hint">Forces every page to re-download fresh, use when an update isn't showing up. Keyboard shortcut:</span> <kbd style="background:var(--bg-input);border:var(--line-edge) var(--line-style) var(--text-muted);border-radius:3px;padding:1px 5px;font-size:0.78rem;">Ctrl+Shift+Delete</kbd></span>
           </div>
-          <button data-on-click="clearAppCache()" style="background:var(--set-btn-bg);border:1px solid var(--set-ops-border);color:var(--set-ops-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;cursor:pointer;font-size:0.84rem;font-weight:600;" data-i18n="settings.web.advanced.cache_button">Clear Cache</button>
+          <button type="button" class="hos-button secondary" data-on-click="clearAppCache()" data-i18n="settings.web.advanced.cache_button">Clear Cache</button>
         </div>
       </div>
 
@@ -1362,9 +1345,6 @@
         <p class="section-desc" data-i18n="sound_levels.web_note">This website plays only notification sounds, so only they are listed here. 0 dB is a sound as the website plays it; turn each one up or down from there. Every other sound is set in the desktop app, under Settings, Audio, Sound levels.</p>
         <div id="sound-levels-list"></div>
         <div class="setting-row">
-          <div class="setting-label">
-            <span data-i18n="sound_levels.reset_all_hint">Puts every sound back to 0 dB, the level the app plays it at on its own.</span>
-          </div>
           <button type="button" class="hos-button secondary" id="sound-levels-reset-all" data-i18n="sound_levels.reset_all" data-i18n-tip="sound_levels.reset_all_hint" data-tip-desc="Puts every sound back to 0 dB, the level the app plays it at on its own.">Reset all</button>
         </div>
       </div>
@@ -1376,9 +1356,6 @@
         <div class="settings-group hos-card">
         <p class="section-desc" data-i18n="settings.music.web_note">The website plays no music yet. In the desktop app the Music page is the one place that chooses what plays, and Settings &gt; Music sets how it sounds and how loud.</p>
         <div class="setting-row">
-          <div class="setting-label">
-            <span data-i18n="settings.music.choose_hint">Opens the Music page, the one place that chooses what plays: let the game choose, or your own genre, mood and seed. This section sets only how the music sounds.</span>
-          </div>
           <a class="hos-button secondary" href="/music" id="music-choose" data-i18n="settings.music.choose" data-i18n-tip="settings.music.choose_hint" data-tip-desc="Opens the Music page, the one place that chooses what plays: let the game choose, or your own genre, mood and seed. This section sets only how the music sounds.">Choose the music</a>
         </div>
       </div>
@@ -1480,7 +1457,7 @@
             <strong data-i18n="settings.web.security.devices_manage">Manage Linked Devices</strong>
             <span data-i18n="settings.web.security.devices_manage_hint">See all devices using your identity, label them, or revoke access</span>
           </div>
-          <a href="/chat" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;text-decoration:none;font-size:0.84rem;font-weight:600;"><span data-i18n="settings.web.security.devices_open">My Devices</span> →</a>
+          <a class="hos-button secondary" href="/chat"><span data-i18n="settings.web.security.devices_open">My Devices</span></a>
         </div>
       </div>
 
@@ -1491,28 +1468,28 @@
             <strong data-i18n="settings.web.security.backup">Download Encrypted Backup</strong>
             <span data-i18n="settings.web.security.backup_hint">Export your private key as a passphrase-protected file you can restore on any device</span>
           </div>
-          <button data-on-click="settingsOpenBackup()" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;font-size:0.84rem;font-weight:600;cursor:pointer;">🔐 <span data-i18n="settings.web.security.backup_button">Backup</span></button>
+          <button type="button" class="hos-button secondary" data-on-click="settingsOpenBackup()"><span data-i18n="settings.web.security.backup_button">Backup</span></button>
         </div>
         <div class="setting-row">
           <div class="setting-label">
             <strong data-i18n="settings.web.security.restore_file">Restore from Backup File</strong>
             <span data-i18n="settings.web.security.restore_file_hint">Import an encrypted backup file to restore your identity on this device</span>
           </div>
-          <button data-on-click="settingsOpenRestore()" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;font-size:0.84rem;font-weight:600;cursor:pointer;">📥 <span data-i18n="settings.data.restore">Restore</span></button>
+          <button type="button" class="hos-button secondary" data-on-click="settingsOpenRestore()"><span data-i18n="settings.data.restore">Restore</span></button>
         </div>
         <div class="setting-row">
           <div class="setting-label">
             <strong data-i18n="settings.web.security.view_phrase">View Recovery Phrase</strong>
             <span data-i18n="settings.web.security.view_phrase_hint">24-word recovery phrase, write it down, never share it, never screenshot it</span>
           </div>
-          <button data-on-click="settingsOpenSeed()" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;font-size:0.84rem;font-weight:600;cursor:pointer;">🔑 <span data-i18n="settings.web.security.view_phrase">View Recovery Phrase</span></button>
+          <button type="button" class="hos-button secondary" data-on-click="settingsOpenSeed()"><span data-i18n="settings.web.security.view_phrase">View Recovery Phrase</span></button>
         </div>
         <div class="setting-row">
           <div class="setting-label">
             <strong data-i18n="settings.account.restore_open">Restore from Recovery Phrase</strong>
             <span data-i18n="settings.web.security.restore_words_hint">Rebuild your identity from the 24-word phrase (replaces current identity)</span>
           </div>
-          <button data-on-click="settingsOpenRestoreSeed()" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;font-size:0.84rem;font-weight:600;cursor:pointer;">🔤 <span data-i18n="settings.web.security.restore_words_button">Restore from Words</span></button>
+          <button type="button" class="hos-button secondary" data-on-click="settingsOpenRestoreSeed()"><span data-i18n="settings.web.security.restore_words_button">Restore from Words</span></button>
         </div>
       </div>
       <!-- Mirrors the app's Settings > Account > "Recovery through trusted people" (2026-10-20, finished 2026-10-21). -->
@@ -1523,7 +1500,7 @@
             <strong data-i18n="settings.web.security.trusted">Trusted people</strong>
             <span data-i18n="settings.web.security.trusted_hint">Friends you choose each keep a locked piece of your recovery phrase, and enough of them together can help you back in if you lose it. Choose them, help a friend back in, or ask yours for help on a new device.</span>
           </div>
-          <a href="/recovery" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;text-decoration:none;font-size:0.84rem;font-weight:600;"><span data-i18n="settings.web.security.trusted_open">Recovery</span> →</a>
+          <a class="hos-button secondary" href="/recovery"><span data-i18n="settings.web.security.trusted_open">Recovery</span></a>
         </div>
       </div>
     </section>
@@ -1533,12 +1510,12 @@
       <h1 data-i18n="settings.data.storage">Storage</h1>
       <p class="section-desc" data-i18n="settings.web.storage.desc">See how much space your data uses on this device. Clear individual modules or manage what gets synced to the server.</p>
 
-      <h2 class="settings-group-title" data-i18n="settings.web.storage.usage">Local Storage Usage</h2>
-        <div class="settings-group hos-card">
-        <div id="storage-breakdown" style="padding:var(--space-md) var(--space-xl);">
-          <p style="font-size:0.8rem;color:var(--text-muted);" data-i18n="settings.web.storage.calculating">Calculating…</p>
+      <details class="hos-fold hos-card settings-fold" id="storage-usage">
+        <summary data-i18n-tip="settings.web.storage.desc" data-tip-desc="See how much space your data uses on this device. Clear individual modules or manage what gets synced to the server."><strong data-i18n="settings.web.storage.usage">Local Storage Usage</strong> <span id="storage-total"></span></summary>
+        <div id="storage-breakdown">
+          <p data-i18n="settings.web.storage.calculating">Calculating…</p>
         </div>
-      </div>
+      </details>
 
       <h2 class="settings-group-title" data-i18n="settings.web.storage.sync">Server Sync</h2>
         <div class="settings-group hos-card">
@@ -1559,7 +1536,8 @@
       </div>
 
       <!-- Files kept from messages (2026-10-11): drawn by /shared/kept-files.js (mountKeptFiles). -->
-      <div class="settings-group hos-card" id="kept-files-box"></div>
+      <h2 class="settings-group-title" data-i18n="kept_files.title">Files kept from messages</h2>
+        <div class="settings-group hos-card" id="kept-files-box"></div>
     </section>
 
     <!-- AI (2026-11-09, docs/design/embeddable-ai.md 5.5, rung 1): the desktop app's Settings > AI, as words
@@ -1957,7 +1935,7 @@
 <!-- Your notes and log, sealed, which Export / Import carries as they are (2026-12-18). -->
 <script src="/shared/notes-store.js?v=2026121801"></script>
 <script src="/shared/key-card.js?v=2026122251"></script>
-<script src="/shared/own-fingerprint.js?v=2"></script>
+<script src="/shared/own-fingerprint.js?v=2027010148"></script>
 <!-- What a name may be, in any alphabet: Account, and the mentions rule (notify-rules.js). -->
 <script src="/shared/names.js"></script>
 <!-- The wallet key, derived from the identity seed under its own label (Wallet section) -->
@@ -1974,21 +1952,21 @@
 <script src="/shared/relay-session.js?v=2026122401"></script>
 <script src="/shared/privacy-tiers.js?v=1"></script>
 <script src="/pages/settings-account.js?v=2026122302"></script>
-<script src="/pages/settings-privacy.js?v=20261221"></script>
+<script src="/pages/settings-privacy.js?v=2027010148"></script>
 <script src="/shared/chat-commands.js?v=1"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 <script src="/shared/hold-confirm.js?v=2026122451"></script>
 <!-- Files kept from messages: the encrypted copies the chat keeps of private files opened. -->
-<script src="/shared/kept-files.js?v=2"></script>
+<script src="/shared/kept-files.js?v=2027010148"></script>
 <script src="/shared/notify-rules.js"></script>
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=2027010133"></script>
 <script src="/shared/widgets.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2027010144"></script>
+<script src="/pages/settings-app.js?v=2027010148"></script>
 <script src="/shared/lively.js?v=1"></script>
-<script src="/pages/settings-front.js?v=2027010133"></script>
+<script src="/pages/settings-front.js?v=2027010148"></script>
 <script src="/pages/settings-find.js?v=2027010131"></script>
 </body>
 </html>

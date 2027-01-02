@@ -4362,10 +4362,6 @@
   "privacy": {
     "title": "Privacy",
     "intro": "Ang mga direktang mensahe ay [[naka-encrypt end-to-end|e2ee]] anuman ang piliin mo rito, at hindi itinatala ng server kung sino ang pinapadalhan mo ng mensahe. Dala ng direktang mensaheng ipinapadala mo ang pirma mo, kaya mapapatunayan sa iba ng taong pinadalhan mo na ikaw ang sumulat nito. Ang mga pagpipilian sa ibaba ang nagtatakda kung ano ang makikita ng ibang tao tungkol sa iyo.",
-    "apply_tier": "Gamitin ang level ng privacy na ito",
-    "apply_tier_hint": "Ginagamit ang level ng privacy na pinili mo sa itaas. Sabay nitong itinatakda ang dalawang switch sa ibaba.",
-    "current_tier": "Huling ginamit na level ng privacy: {{tier}}",
-    "switches_title": "Ang dalawang switch ng privacy",
     "switches_intro": "Itinatakda lang ng level ng privacy ang dalawang switch na ito, at mapapalitan mo ang alinman sa mga ito nang hiwalay.",
     "directory_hint": "Inililista ka sa direktoryo ng mga miyembro ng server na ito, o inaalis ka roon. Sinasabi ng mga salita sa ilalim ng switch kung ano ang ipinapakita nito sa iba at ano ang hindi.",
     "directory_label": "Ilista ako sa pampublikong direktoryo ng mga miyembro",

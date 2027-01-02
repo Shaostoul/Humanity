@@ -28,15 +28,14 @@
     const code = window.i18n.getLanguage();
     const all = window.i18n.languages();
     const language = (all.find((l) => l.code === code) || {}).name || 'English';
-    const tier = document.querySelector('#privacy-tier-cards input:checked');
-    const tierName = tier && tier.closest('.tier-head') && tier.closest('.tier-head').querySelector('.tier-name');
+    const tier = document.querySelector('#privacy-tier-cards [aria-pressed="true"]');
     return {
       loud: Math.max(0, Math.min(1, Number(s['speaker-vol']) / 100)) || 0,
       size: Number(s.sizePercent) || 100,
       language,
       quiet: get('hos_dnd_start') && get('hos_dnd_end') ? { from: get('hos_dnd_start'), to: get('hos_dnd_end') } : null,
       name: get('humanity_name').trim(),
-      privacy: tierName ? tierName.textContent.trim() : '',
+      privacy: tier ? tier.textContent.trim() : '',
       version: (/v\d[\d.]*/.exec((byId('version-tag') || {}).textContent) || [''])[0],
     };
   }

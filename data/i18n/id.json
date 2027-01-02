@@ -4365,10 +4365,6 @@
   "privacy": {
     "title": "Privasi",
     "intro": "Pesan langsung [[dienkripsi end-to-end|e2ee]] apa pun pilihan Anda di sini, dan server tidak menyimpan catatan tentang siapa yang Anda kirimi pesan. Pesan langsung yang Anda kirim memuat tanda tangan Anda, jadi orang yang menerimanya bisa membuktikan kepada orang lain bahwa Anda yang menulisnya. Pilihan di bawah menentukan apa yang bisa dilihat orang lain tentang Anda.",
-    "apply_tier": "Pakai tingkat privasi ini",
-    "apply_tier_hint": "Memakai tingkat privasi yang Anda pilih di atas. Kedua sakelar di bawah diatur sekaligus.",
-    "current_tier": "Tingkat privasi yang terakhir dipakai: {{tier}}",
-    "switches_title": "Dua sakelar privasi",
     "switches_intro": "Tingkat privasi hanya mengatur dua sakelar ini, dan Anda bisa mengubah masing-masing secara terpisah.",
     "directory_hint": "Memasukkan Anda ke direktori anggota server ini, atau mengeluarkan Anda dari sana. Keterangan di bawah sakelar menjelaskan apa yang dibagikan dan apa yang tidak.",
     "directory_label": "Cantumkan saya di direktori anggota publik",

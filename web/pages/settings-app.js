@@ -644,6 +644,7 @@ function calculateStorage() {
     <span style="color:var(--set-good-ink);font-family:monospace;">${totalStr}</span>
   </div>`);
   container.innerHTML = rows.join('');
+  document.getElementById('storage-total').textContent = totalStr;
 }
 
 // ── Files kept from messages (2026-10-11, docs/design/files-showcase.md, "Files on the sender's
@@ -1023,7 +1024,7 @@ function notifRow(list, words, until, buttonKey, hintKey, onClick) {
   row.appendChild(label);
   var b = document.createElement('button');
   b.type = 'button';
-  b.className = 'btn btn-secondary';
+  b.className = 'hos-button secondary';
   b.textContent = notifT(buttonKey);
   if (window.i18n) window.i18n.hint(b, hintKey);
   b.addEventListener('click', onClick);
@@ -1162,7 +1163,7 @@ function renderSoundRows() {
     row.appendChild(sel);
     var play = document.createElement('button');
     play.type = 'button';
-    play.className = 'btn btn-secondary';
+    play.className = 'hos-button secondary';
     play.textContent = notifT('notifications.sound_play');
     if (window.i18n) window.i18n.hint(play, 'notifications.sound_play_hint');
     play.disabled = current === 'none';
@@ -1246,7 +1247,7 @@ function renderWipMuteRow() {
   if (mute) {
     var again = document.createElement('button');
     again.type = 'button';
-    again.className = 'btn btn-secondary';
+    again.className = 'hos-button secondary';
     again.id = 'wip-show-again';
     again.textContent = notifT('wip.show_again');
     if (window.i18n) window.i18n.hint(again, 'wip.show_again_hint');

@@ -7,7 +7,7 @@ use crate::net::http::RequestExt;
 use egui::{Color32, Frame, RichText, CornerRadius, ScrollArea, Stroke, Vec2};
 use crate::gui::{GuiState, SettingsCategory, WalletNetwork};
 use crate::gui::theme::Theme;
-use crate::gui::widgets;
+use crate::gui::widgets::{self, touch::TouchField as _};
 
 /// Settings > AI (2026-11-09, docs/design/embeddable-ai.md rung 1): "No AI is installed", Your
 /// computer, and what each later AI choice will need.
@@ -833,7 +833,6 @@ fn who_you_are(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// The 24 words that bring the account back: shown, made, or asked for, by what this device holds.
 fn recovery_phrase(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::{t, t_marked};
-    use crate::gui::widgets::Hint;
     // Full-PQ: there is no DM-key UI. The Kyber768 DM key (and the
     // Dilithium3 identity) derive deterministically from the seed
     // phrase below — identical on every device, nothing to copy or
@@ -939,7 +938,6 @@ fn recovery_phrase(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// Another device of yours becomes this same account: the code it scans.
 fn link_device(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t;
-    use crate::gui::widgets::Hint;
     let enc = state.identity.encrypted_private_key.clone();
     let salt = state.identity.key_salt.clone();
     let iters = state.identity.key_iterations;
@@ -1011,7 +1009,6 @@ fn link_device(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// A new account in the place of this one.
 fn replace_by_new(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t;
-    use crate::gui::widgets::Hint;
     // ── Replace Identity (v0.842) ──
     // Generate a fresh identity that REPLACES the current one. The
     // "Generate New Identity" button (above) only renders when the device
@@ -1117,7 +1114,6 @@ fn restore_phrase(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// How the key is protected at rest: its passphrase.
 fn key_encryption(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::{t, t_marked};
-    use crate::gui::widgets::Hint;
     crate::gui::widgets::named_rows::heading(ui, theme, t("settings.account.key_heading"));
     ui.add_space(theme.spacing_xs);
 
@@ -1291,7 +1287,7 @@ fn unlock_at_start(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             (true, t("settings.account.keep_until_sign_out"), "settings.account.keep_until_sign_out_hint"),
             (false, t("settings.account.keep_for_minutes"), "settings.account.keep_for_minutes_hint"),
         ];
-        let says = [humanity_core::i18n::t_dyn("settings.account.keep_unlocked_note")];
+        let says = [humanity_core::i18n::t_marked("settings.account.keep_unlocked_note")];
         if let Some(until_sign_out) = levels::one_of(ui, theme, hint, "keep_unlocked", t("settings.account.keep_unlocked"), &ways, state.identity.lock_after_minutes == 0, &says) {
             state.identity.lock_after_minutes = if until_sign_out { 0 } else { FIRST_MINUTES };
             state.prefs.settings_dirty = true;

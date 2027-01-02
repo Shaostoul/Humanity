@@ -4366,10 +4366,6 @@
   "privacy": {
     "title": "Privacidade",
     "intro": "As mensagens diretas são [[criptografadas de ponta a ponta|e2ee]], seja qual for a sua escolha aqui, e o servidor não guarda nenhum registro de para quem você escreve. Uma mensagem direta que você envia leva a sua assinatura digital, por isso quem recebeu pode provar a outras pessoas que foi você quem escreveu. As escolhas abaixo decidem o que as outras pessoas podem ver sobre você.",
-    "apply_tier": "Usar este nível de privacidade",
-    "apply_tier_hint": "Usa o nível de privacidade que você escolheu acima. Ele ajusta de uma vez as duas opções abaixo.",
-    "current_tier": "Último nível de privacidade usado: {{tier}}",
-    "switches_title": "As duas opções de privacidade",
     "switches_intro": "Um nível de privacidade só ajusta estas duas opções, e você pode mudar cada uma separadamente.",
     "directory_hint": "Coloca você no catálogo de membros deste servidor ou tira você dele. O texto embaixo da opção diz o que isso compartilha e o que não compartilha.",
     "directory_label": "Mostrar meu nome no catálogo público de membros",

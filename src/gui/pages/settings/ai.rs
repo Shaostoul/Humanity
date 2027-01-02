@@ -38,7 +38,7 @@ use crate::ai::install::{self, Failure, Installed, ProgressHandle, Stage};
 use crate::ai::{choices, models, paths, shared};
 use super::levels::{self, Level};
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Button, Hint};
+use crate::gui::widgets::{self, Button};
 use crate::gui::GuiState;
 
 /// What the section keeps between frames for this run.

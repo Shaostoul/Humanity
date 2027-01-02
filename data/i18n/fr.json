@@ -4423,10 +4423,6 @@
   "privacy": {
     "title": "Confidentialité",
     "intro": "Les messages privés sont [[chiffrés de bout en bout|e2ee]] quel que soit votre choix ici, et le serveur ne garde aucune trace des personnes à qui vous écrivez. Un message privé que vous envoyez porte votre signature : la personne qui le reçoit peut donc prouver à d’autres que c’est vous qui l’avez écrit. Les choix ci-dessous décident de ce que les autres peuvent voir de vous.",
-    "apply_tier": "Utiliser ce niveau de confidentialité",
-    "apply_tier_hint": "Utilise le niveau de confidentialité que vous avez choisi ci-dessus. Il règle les deux interrupteurs ci-dessous en une fois.",
-    "current_tier": "Dernier niveau de confidentialité utilisé : {{tier}}",
-    "switches_title": "Les deux interrupteurs de confidentialité",
     "switches_intro": "Un niveau de confidentialité règle uniquement ces deux interrupteurs, et vous pouvez changer chacun d’eux séparément.",
     "directory_hint": "Vous met dans l’annuaire des membres de ce serveur, ou vous en retire. Le texte sous l’interrupteur dit ce que cela partage et ce que cela ne partage pas.",
     "directory_label": "Me faire figurer dans l’annuaire public des membres",

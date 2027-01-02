@@ -30,7 +30,7 @@ use humanity_core::i18n::{t, t_dyn, tf};
 use crate::gui::gameplay_levels::{self, Setting};
 use crate::gui::pages::settings::levels::{self, Level};
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Hint};
+use crate::gui::widgets;
 use crate::gui::{GuiState, HintDisplay};
 use crate::relay::storage::GameplayRules;
 

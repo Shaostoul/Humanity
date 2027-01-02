@@ -26,7 +26,7 @@ use super::levels::{self, Level};
 use humanity_core::i18n::{t, tf};
 use crate::gui::bottom_strip::update_offer;
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Hint};
+use crate::gui::widgets;
 use crate::gui::{GuiState, VERSION};
 use crate::updater::{InstallMode, UpdateChannel, UpdateState, UpdateTarget};
 

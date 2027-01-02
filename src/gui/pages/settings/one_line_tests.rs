@@ -2,7 +2,9 @@
 
 use super::*;
 use crate::gui::pages::apps::tests::texts;
-use crate::gui::{GuiPage, HintDisplay, How, Place};
+use crate::gui::history::Place;
+use crate::gui::{GuiPage, HintDisplay, How};
+use humanity_core::i18n::t;
 
 /// This thread drawn as a computer again when the test ends, failed or not.
 struct Preview;

@@ -4423,10 +4423,6 @@
   "privacy": {
     "title": "Datenschutz",
     "intro": "Direktnachrichten sind [[ende-zu-ende-verschlüsselt|e2ee]], egal was du hier wählst, und der Server speichert nicht, wem du schreibst. Eine Direktnachricht von dir trägt deine Signatur. Die Person, die sie bekommt, kann also anderen beweisen, dass du sie geschrieben hast. Die Auswahl unten bestimmt, was andere Leute über dich sehen können.",
-    "apply_tier": "Diese Datenschutzstufe verwenden",
-    "apply_tier_hint": "Verwendet die Datenschutzstufe, die du oben gewählt hast. Sie stellt beide Schalter unten auf einmal ein.",
-    "current_tier": "Zuletzt verwendete Datenschutzstufe: {{tier}}",
-    "switches_title": "Die zwei Schalter für den Datenschutz",
     "switches_intro": "Eine Datenschutzstufe stellt nur diese zwei Schalter ein, und du kannst jeden auch einzeln ändern.",
     "directory_hint": "Trägt dich in das Mitgliederverzeichnis dieses Servers ein oder nimmt dich heraus. Unter dem Schalter steht, was das teilt und was nicht.",
     "directory_label": "Mich im öffentlichen Mitgliederverzeichnis zeigen",

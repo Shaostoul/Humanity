@@ -53,7 +53,7 @@ fn flick(page: GuiPage, reduce: bool) -> (f32, Vec<f32>) {
     state.go(page, How::Replace);
     // Settings opens on its nine pictures, which fit a phone: a long part of it is what is flicked.
     if page == GuiPage::Settings {
-        state.go_to(crate::gui::Place::settings(crate::gui::SettingsCategory::Graphics), How::Replace);
+        state.go_to(crate::gui::history::Place::settings(crate::gui::SettingsCategory::Graphics), How::Replace);
     }
     let mut t = 0.0;
     let mut tick = |events: Vec<egui::Event>| -> egui::FullOutput {

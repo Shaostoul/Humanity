@@ -15,7 +15,7 @@
 //! docs/ai/linux-dev-box.md).
 
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Hint};
+use crate::gui::widgets;
 use crate::gui::GuiState;
 use egui::RichText;
 use humanity_core::i18n::{t, tf};

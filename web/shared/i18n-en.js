@@ -15459,10 +15459,6 @@ window.HOS_I18N_EN = {
   "privacy": {
     "title": "Privacy",
     "intro": "Direct messages are [[end-to-end encrypted|e2ee]] whatever you choose here, and the server keeps no record of who you message. A direct message you send carries your signature, so the person you sent it to can prove to others that you wrote it. The choices below decide what other people can see about you.",
-    "apply_tier": "Use this privacy level",
-    "apply_tier_hint": "Uses the privacy level you picked above. It sets both switches below at once.",
-    "current_tier": "Privacy level last used: {{tier}}",
-    "switches_title": "The two privacy switches",
     "switches_heading": "Who sees you",
     "switches_intro": "A privacy level only sets these two switches, and you can change either one on its own.",
     "directory_hint": "Lists you in this server's member directory, or takes you out of it. The words under the switch say what that shares and what it does not.",

@@ -10,7 +10,7 @@ use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Button};
-use crate::gui::GuiState;
+use crate::gui::{GuiState, HintDisplay};
 use crate::map_packs::catalog::OnDisk;
 use crate::map_packs::fetch::Refusal;
 use crate::map_packs::ui::{MapPacksUi, Progress, Stage};
@@ -29,11 +29,12 @@ fn small(ui: &mut egui::Ui, theme: &Theme, color: Color32, text: impl Into<Strin
 /// desktop's subsection, its Wi-Fi setting never measured, because this asked `cfg!` alone).
 pub(super) fn draw_map_packs(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut on_wifi = state.prefs.settings.map_packs_on_wifi;
+    let hint = state.prefs.settings.hint_display;
     let phone = humanity_core::platform::device::phone();
     #[cfg(test)]
     let drawn_here = PACKS_HERE.with(|here| match here.borrow_mut().as_mut() {
         Some(packs) => {
-            draw_section(ui, theme, packs, &mut on_wifi, phone);
+            draw_section(ui, theme, hint, packs, &mut on_wifi, phone);
             true
         }
         None => false,
@@ -41,7 +42,7 @@ pub(super) fn draw_map_packs(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
     #[cfg(not(test))]
     let drawn_here = false;
     if !drawn_here {
-        draw_section(ui, theme, &mut crate::map_packs::ui::shared(), &mut on_wifi, phone);
+        draw_section(ui, theme, hint, &mut crate::map_packs::ui::shared(), &mut on_wifi, phone);
     }
     if on_wifi != state.prefs.settings.map_packs_on_wifi {
         state.prefs.settings.map_packs_on_wifi = on_wifi;
@@ -81,7 +82,7 @@ pub(crate) fn packs_sample() -> MapPacksUi {
 
 /// The subsection over `packs`; `on_wifi` is the Wi-Fi setting, shown on a `phone` only (a computer is
 /// never on mobile data, and its download carries the packs).
-pub(crate) fn draw_section(ui: &mut egui::Ui, theme: &Theme, packs: &mut MapPacksUi, on_wifi: &mut bool, phone: bool) {
+pub(crate) fn draw_section(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, packs: &mut MapPacksUi, on_wifi: &mut bool, phone: bool) {
     packs.shown = true;
     widgets::body_hint(ui, theme, t("map_packs.about"));
     if let Some(e) = &packs.load_error {

@@ -14972,10 +14972,6 @@
   "privacy": {
     "title": "Privacidad",
     "intro": "Los mensajes directos tienen [[cifrado de extremo a extremo|e2ee]] elijas lo que elijas aquí, y el servidor no guarda ningún registro de a quién escribes. Un mensaje directo que envías lleva tu firma, así que la persona que lo recibe puede demostrar a otras que lo escribiste tú. Las opciones de abajo deciden qué pueden ver de ti las demás personas.",
-    "apply_tier": "Usar este nivel de privacidad",
-    "apply_tier_hint": "Usa el nivel de privacidad que elegiste arriba. Cambia a la vez los dos interruptores de abajo.",
-    "current_tier": "Último nivel de privacidad usado: {{tier}}",
-    "switches_title": "Los dos interruptores de privacidad",
     "switches_intro": "Un nivel de privacidad solo cambia estos dos interruptores, y puedes cambiar cada uno por separado.",
     "directory_hint": "Te pone en el directorio de integrantes de este servidor o te quita de él. Las palabras debajo del interruptor dicen qué se comparte y qué no.",
     "directory_label": "Mostrarme en el directorio público de integrantes",

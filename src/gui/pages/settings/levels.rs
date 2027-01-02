@@ -82,13 +82,13 @@ pub(crate) fn one_of<T: PartialEq + Copy>(ui: &mut Ui, theme: &Theme, mode: Hint
     to.parse::<usize>().ok().and_then(|i| all.get(i)).map(|(value, _, _)| *value)
 }
 
-/// What stands behind the ? of [`plain`]; over it, resting, shows the first of `says`, or what the chosen level is.
+/// What stands behind the ? of [`plain`] (`says` may mark glossary terms); over it, resting, shows the first of `says`, or what the chosen level is.
 pub(crate) fn words(ui: &mut Ui, theme: &Theme, mode: HintDisplay, levels: &[Level], now: &str, says: &[&str]) {
     let of_now = levels.iter().find(|l| l.id == now).map_or("", |l| l.says.as_str());
     let tip = says.iter().copied().chain([of_now]).find(|s| !s.is_empty()).unwrap_or_default();
-    widgets::setting_more::show(ui, theme, mode, tip, None, |ui| {
+    widgets::setting_more::show(ui, theme, mode, &humanity_core::words::plain(tip), None, |ui| {
         for line in says.iter().filter(|s| !s.is_empty()) {
-            ui.label(RichText::new(*line).size(theme.font_size_small).color(theme.text_secondary()));
+            widgets::glossary_words(ui, theme, line, theme.font_size_small, theme.text_secondary());
         }
         each(ui, theme, levels, now);
     });

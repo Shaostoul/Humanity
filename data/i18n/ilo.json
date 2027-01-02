@@ -4362,10 +4362,6 @@
   "privacy": {
     "title": "Kinapribado",
     "intro": "[[Naenkripto manipud iti nangipatulod agingga iti makaawat|e2ee]] dagiti direkta a mensahe aniaman ti piliem ditoy, ken awan ti idulin ti server a rekord no siasino dagiti pagipatulodam iti mensahe. Adda pirmam iti direkta a mensahe nga ipatulodmo, isu a mapaneknekan ti tao a nakaipatulodam kadagiti sabali a sika ti nangisurat. Dagiti pagpilian iti baba ti mangikeddeng no ania ti makita dagiti sabali a tattao maipapan kenka.",
-    "apply_tier": "Usaren daytoy a level ti kinapribado",
-    "apply_tier_hint": "Usarenna ti level ti kinapribado a pinilim iti ngato. Ikeddengna a maminsan dagiti dua a switch iti baba.",
-    "current_tier": "Naudi a nausar a level ti kinapribado: {{tier}}",
-    "switches_title": "Dagiti dua a switch ti kinapribado",
     "switches_intro": "Dagitoy laeng a dua a switch ti ikeddeng ti level ti kinapribado, ken mabalinmo a baliwan ti maysa nga aparte iti sabali.",
     "directory_hint": "Ilistanaka iti direktorio dagiti kameng daytoy a server, wenno ikkatennaka sadiay. Ibaga dagiti balikas iti baba ti switch no ania ti mai-share ken no ania ti saan.",
     "directory_label": "Ilistanak iti publiko a direktorio dagiti kameng",
