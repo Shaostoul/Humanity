@@ -102,6 +102,9 @@ pub mod profile_copy;
 /// and when a "streaming live now" badge shows. Shared by the relay and the desktop app;
 /// web/shared/profile-links.js is its twin.
 pub mod profile_links;
+/// Your earnings: the entries of what somebody earned, sold and paid, and a year's sums (2027-01-01,
+/// docs/design/earnings.md). Kept on their own device only.
+pub mod earnings;
 pub mod puzzle;
 /// Recovery through trusted people (2026-10-21): Shamir pieces of the recovery phrase sealed to
 /// trusted people, the one-time key a new device asks with, and the code that names an ask.

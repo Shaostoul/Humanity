@@ -192,11 +192,21 @@
         "<strong>Coloured lines on the ship's sidewalks</strong> show the way without the map: a green vine to the nearest park, turquoise arrows to the town hall, pink rails to the tram, orange lightning to the reactors, and red little houses to your own home. Only you see the line to your home. They glow after dark. With Surface marks in Settings > Graphics on Off, there are none."
       ]
     },
+    "earnings": {
+      "title": "Earnings",
+      "body": [
+        "Earnings is for everybody who earns with what they make. Write down what came in, what you paid and the coins you sold, on the day it happens, and a year later you can still say what it came to.",
+        "Press one of the three buttons and fill in what you know. An entry tells you what it still lacks, and it counts in the sums as soon as it is whole. Every change is kept as you make it.",
+        "For coins, or money other than US dollars, write what it was worth that day and where you read that: the page never looks up a price. If somebody gave without getting anything for it, tick Perhaps a gift, and it is summed apart.",
+        "The list is encrypted with your key and kept on this device only. No server ever sees it, and there is no copy of it anywhere else, so keep your statements and bills too. It is a record, not tax advice."
+      ]
+    },
     "stuff": {
       "title": "Stuff",
       "body": [
         "Stuff is a list of the things you own in real life: what each one is, how many you have and where it is kept. Type a name in the box at the top and press Add; then fill in the rest.",
         "Your things are grouped by where they are kept. The filters show what lasts, what runs out, and what you have lent out. Tap a thing to change it; every change is kept as you make it.",
+        "Write the model number from a thing's label, and this device looks for it in the list of products recalled in the United States. No match does not prove that a thing is safe.",
         "The list is encrypted with your key and kept on this device only. No server ever sees it. Your character's backpack in the game is a different list, on the Avatar page."
       ]
     },
@@ -698,6 +708,9 @@
       "studio-stream-settings",
       "studio-chat-overlay",
       "studio-program-preview"
+    ],
+    "/earnings": [
+      "earnings"
     ],
     "/stuff": [
       "stuff"

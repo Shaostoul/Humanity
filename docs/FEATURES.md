@@ -1880,6 +1880,17 @@ The operator, reworking the menu for people with low tech skills, asked whether 
 - Data: `data/i18n/en.json` (`stuff.*`, `nav.stuff*`)
 - Tests: `src/gui/stuff_store_tests.rs` (what is added comes back after a restart and the file is encrypted, locked nothing moves, a file another seed sealed is kept aside, another identity reads its own file, a failed write is tried once per change, clamping, places), `crates/humanity-core/src/sealed_file_tests.rs`, `src/gui/navigation_tests.rs` (nine categories, Stuff's row), `scripts/tests/stuff-web.test.js`; snapshots `stuff`, `stuff_phone`
 
+### Your earnings (2027-01-01)
+For anybody who earns with what they make: what came in (a tip, a membership, a fee in coins), what they paid and the coins they
+sold, each with its day, its value in US dollars, where that was read, what the service kept and its proof. A year's sums stand on
+top, with what may be a gift apart. An entry counts as it is typed and says what it still lacks. Kept encrypted on the device, never
+sent, never deleted by itself. A record, not tax advice.
+- **Code**: `crates/humanity-protocol/src/earnings.rs` (the entries, a year's sums), `src/gui/earnings_store.rs`,
+  `src/gui/pages/earnings.rs`; `web/pages/earnings.html`, `web/pages/earnings-app.js`, `web/shared/earnings.js`, and
+  `web/shared/sealed-list.js`, the encrypted list it shares with the Stuff page. Kinds of income: `data/donate/income_kinds.json`.
+- **Design**: docs/design/earnings.md, rung 1 of 7. Tests: `earnings_tests.rs` (the rules and the page), `earnings_store_tests.rs`,
+  `scripts/tests/earnings-web.test.js`, over one made-up list in `scripts/tests/fixtures/earnings-v1.json`; snapshot `earnings`.
+
 ### Was one of your things recalled? (2027-01-01)
 A thing on the Stuff page has a model number, and the page looks it up in the US Consumer Product Safety Commission's list of
 recalls: a match marks the thing, and shows the agency's title, its day and a button to its page. No match says the day of the

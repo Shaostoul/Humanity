@@ -100,6 +100,7 @@ pub mod person_card;
 pub mod calculator;
 pub mod calendar;
 pub mod notes;
+pub mod earnings; // your earnings: what you earned, paid and sold, by year (docs/design/earnings.md)
 pub mod stuff; // your stuff: what you own and where it is kept (docs/design/stuff.md)
 pub mod stuff_recalls; // was one of your things recalled, by the number on its label (docs/design/real-products.md)
 pub mod wallet;

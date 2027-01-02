@@ -1,0 +1,106 @@
+//! The Earnings page, drawn without a window over the made-up list both apps are held to.
+
+use super::*;
+use crate::gui::earnings_store::Keep;
+use crate::gui::screen_surface::find_text_in_shapes;
+
+const SAVED: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/earnings-v1.json"));
+
+struct Page {
+    ctx: egui::Context,
+    theme: Theme,
+    state: GuiState,
+    width: f32,
+}
+
+impl Page {
+    fn with(items: Vec<Entry>, width: f32) -> Page {
+        let (ctx, theme) = (crate::gui::headless::context(), crate::gui::theme::load_theme());
+        crate::gui::install_fonts(&ctx);
+        theme.apply_to_egui(&ctx);
+        let mut state = GuiState::default();
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+        state.profile.profile_public_key = "ab12cd34".into();
+        state.tools.earnings = Keep::in_memory_for("ab12cd34", items);
+        open_for_test(None, None);
+        Page { ctx, theme, state, width }
+    }
+
+    fn saved(width: f32) -> Page {
+        let saved: serde_json::Value = serde_json::from_str(SAVED).unwrap();
+        Page::with(serde_json::from_value(saved["items"].clone()).unwrap(), width)
+    }
+
+    fn frame(&mut self, events: Vec<egui::Event>) -> Vec<egui::epaint::ClippedShape> {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(self.width, 4000.0))), events, ..Default::default() };
+        let (theme, state) = (&self.theme, &mut self.state);
+        self.ctx.run_pass(input, |ctx| draw(ctx, theme, state)).shapes
+    }
+
+    fn says(&mut self, words: &str) -> bool {
+        self.frame(vec![]);
+        let shapes = self.frame(vec![]);
+        find_text_in_shapes(&shapes, words).is_some()
+    }
+
+    fn press(&mut self, words: &str) {
+        self.frame(vec![]);
+        let shapes = self.frame(vec![]);
+        let at = find_text_in_shapes(&shapes, words).unwrap_or_else(|| panic!("no {words:?}")).rect.center();
+        let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+        self.frame(vec![egui::Event::PointerMoved(at)]);
+        self.frame(vec![button(true)]);
+        self.frame(vec![button(false)]);
+    }
+}
+
+#[test]
+fn each_button_starts_an_entry_of_today_and_opens_it() {
+    for (word, kind, unit, who) in [
+        ("earnings.add_in", Kind::In, MONEY, "earnings.who_in"),
+        ("earnings.add_cost", Kind::Cost, MONEY, "earnings.who_cost"),
+        ("earnings.add_sold", Kind::Sold, "", "earnings.who_sold"),
+    ] {
+        let mut page = Page::with(Vec::new(), 1280.0);
+        assert!(page.says(t("earnings.empty")));
+        page.press(t_dyn(word));
+        let e = page.state.tools.earnings.items[0].clone();
+        assert_eq!((e.kind, e.unit.as_str(), e.day), (kind, unit, date_string(today_day())));
+        assert!(page.says(t_dyn(who)) && page.says(t("earnings.lacks_amount")), "{word}: open, and it says what it lacks");
+    }
+}
+
+#[test]
+fn a_year_shows_its_sums_and_its_entries_on_a_computer_and_a_phone() {
+    for width in [1280.0, 390.0] {
+        let mut page = Page::saved(width);
+        open_for_test(None, Some("2027"));
+        for words in ["$170.01", "$20", "$35.09", "$21", "Example Launcher", "$50.01 (0.25 SOL)", t("earnings.lacks_worth")] {
+            assert!(page.says(words), "{width}: {words}");
+        }
+        assert!(page.says(&tn("earnings.unfinished", 6, &[])), "{width}");
+        open_for_test(None, Some("2026"));
+        assert!(page.says("$110.50") && !page.says("Example Launcher"), "{width}: another year");
+    }
+}
+
+#[test]
+fn a_deletion_is_asked_about_first() {
+    let mut page = Page::saved(1280.0);
+    let id = page.state.tools.earnings.items[1].id.clone();
+    open_for_test(Some(&id), Some("2027"));
+    page.press(t("earnings.delete"));
+    assert_eq!(page.state.tools.earnings.items.len(), 12);
+    page.press(t("earnings.keep"));
+    page.press(t("earnings.delete"));
+    page.press(t("earnings.delete_yes"));
+    assert_eq!(page.state.tools.earnings.items.len(), 11);
+    assert!(page.state.tools.earnings.items.iter().all(|e| e.id != id));
+}
+
+#[test]
+fn locked_it_shows_nothing_of_the_list() {
+    let mut page = Page::saved(1280.0);
+    page.state.identity.identity_keys = None;
+    assert!(page.says(t("earnings.locked")) && !page.says(t("earnings.add_in")) && !page.says("$170.01"));
+}

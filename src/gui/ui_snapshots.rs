@@ -8778,6 +8778,27 @@ fn snapshot_stuff() {
     });
 }
 
+/// Your earnings of one year, made up, with a fee in coins open (docs/design/earnings.md), on a computer and on a phone.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_earnings() {
+    let page = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+        if state.tools.earnings.items.is_empty() {
+            let saved = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/earnings-v1.json"));
+            let saved: serde_json::Value = serde_json::from_str(saved).unwrap();
+            // The whole ones, and one half done.
+            let items: Vec<_> = (0..8).filter(|i| *i != 6).map(|i| serde_json::from_value(saved["items"][i].clone()).unwrap()).collect();
+            state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+            state.profile.profile_public_key = "ab12cd34".into();
+            state.tools.earnings = crate::gui::earnings_store::Keep::in_memory_for("ab12cd34", items);
+            crate::gui::pages::earnings::open_for_test(Some(&"b".repeat(32)), Some("2027"));
+        }
+        crate::gui::pages::earnings::draw(ctx, theme, state);
+    };
+    render_page_png("earnings", 1280, 1300, page);
+    render_page_png("earnings_phone", 412, 1900, page);
+}
+
 /// A thing whose number a recall names, open (pages/stuff_recalls.rs), on a computer and on a phone. The recalls are
 /// the four the tests keep.
 #[test]

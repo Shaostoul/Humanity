@@ -42,6 +42,7 @@
     {"path":"/rules","name":"nav.rules","icon":"info","about":"page_meta.rules"},
     {"path":"/settings","name":"nav.settings","icon":"settings","about":"page_meta.settings"},
     {"path":"/theme","name":"nav.theme","icon":"palette","about":"page_meta.theme"},
+    {"path":"/earnings","name":"nav.earnings","icon":"wallet","about":"page_meta.earnings"},
     {"path":"/stuff","name":"nav.stuff","icon":"box","about":"page_meta.stuff"},
     {"path":"/tasks","name":"nav.tasks","icon":"tasklist","about":"page_meta.tasks"},
     {"path":"/wallet","name":"nav.wallet","icon":"coin","about":"page_meta.wallet"},
