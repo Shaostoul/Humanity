@@ -33,17 +33,14 @@ pub struct GovernanceArea {
     /// native's Donate page stayed empty for everyone except a self-hosting
     /// operator who had manually filled in Settings.
     pub donate_addresses_server: Vec<DonateAddress>,
-    /// The connected server's funding goal, from `funding.goal_usd` +
-    /// `funding.goal_label` (v0.659). Replaces the Donate page's old hardcoded
-    /// fake "$350 / $1000" progress bar -- the card only renders when a real
-    /// goal exists.
-    pub donate_funding_goal: Option<(f64, String)>,
+    /// What giving goes to as the connected server's owner changed it (2027-01-01, gui/giving.rs).
+    pub giving: crate::gui::giving::ServerGiving,
     /// The server's books (2026-12-22, gui/server_books.rs): what it publishes, and its owner's own copy.
     pub books: crate::gui::server_books::ServerBooks,
-    /// Which server (trimmed URL) the two fields above came from. Where tips go is
+    /// Which server (trimmed URL) `donate_addresses_server` came from. Where tips go is
     /// MONEY-ROUTING data: server A's addresses must never be displayed while
     /// connected to server B (adversarial review, 2026-07-01), so the connect
-    /// handler clears the fields whenever this doesn't match the new server, and
+    /// handler clears them whenever this doesn't match the new server, and
     /// `apply_server_funding` discards results that arrive tagged with a URL we
     /// are no longer connected to.
     pub donate_funding_server: String,
@@ -64,12 +61,14 @@ pub struct GovernanceArea {
     pub donate_new_label: String,
     /// Donate page FAQ entries (`data/donate/faq.json`).
     pub donate_faq: Vec<DonateFaqEntry>,
-    /// More ways to send the maintainer a tip (`data/donate/methods.json`).
+    /// The ways to give money on the Donate page (`data/donate/methods.json`).
     pub donate_methods: Vec<DonateMethod>,
     /// Endorsed charities (`data/donate/charities.json`).
     pub donate_charities: Vec<DonateCharity>,
-    /// The ways to give shown first on the Donate page (`data/donate/routes.json`).
-    pub donate_routes: Vec<DonateRoute>,
+    /// The Donate page's pictures, and its ways to help without money (`data/donate/page.json`).
+    pub donate_page: DonatePage,
+    /// What giving goes to as this app ships it: the steps, the wishlist, what servers cost.
+    pub donate_giving: DonateGiving,
     /// Active scope tab on the Votes page (0=All, 1=Local, 2=Civilization).
     pub votes_scope_tab: usize,
     /// Proposals joined from GET /api/v2/proposals + each object's payload +
@@ -139,7 +138,7 @@ impl Default for GovernanceArea {
             people: Default::default(),
             donate_addresses: Vec::new(),
             donate_addresses_server: Vec::new(),
-            donate_funding_goal: None,
+            giving: Default::default(),
             books: Default::default(),
             donate_funding_server: String::new(),
             donate_info_rx: None,
@@ -150,7 +149,8 @@ impl Default for GovernanceArea {
             donate_faq: Vec::new(),
             donate_methods: Vec::new(),
             donate_charities: Vec::new(),
-            donate_routes: Vec::new(),
+            donate_page: DonatePage::default(),
+            donate_giving: DonateGiving::default(),
             votes_scope_tab: 0,
             votes_proposals: Vec::new(),
             votes_rx: None,

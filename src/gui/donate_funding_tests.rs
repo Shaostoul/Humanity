@@ -9,20 +9,17 @@ fn funding_result_from_the_connected_server_lands_and_absent_funding_clears() {
     let mut state = GuiState::default();
     state.servers.server_url = "https://united-humanity.us/".to_string();
     let funding = serde_json::json!({
-        "goal_usd": 100000.0, "goal_label": "Full-time development",
         "addresses": [{"network": "GitHub Sponsors", "type": "url",
                        "value": "https://github.com/sponsors/Shaostoul", "label": "x"}]
     });
     state.apply_server_funding("https://united-humanity.us", Some(&funding));
     assert_eq!(state.governance.donate_addresses_server.len(), 1);
-    assert_eq!(state.governance.donate_funding_goal, Some((100000.0, "Full-time development".to_string())));
 
     // Reconnect-to-a-server-without-funding: the SAME url reporting no funding
-    // must CLEAR the fields, not leave the old list showing (the adversarial
+    // must CLEAR them, not leave the old list showing (the adversarial
     // review's major finding: stale addresses = money to the wrong operator).
     state.apply_server_funding("https://united-humanity.us", None);
     assert!(state.governance.donate_addresses_server.is_empty(), "absent funding clears the list");
-    assert!(state.governance.donate_funding_goal.is_none(), "absent funding clears the goal");
 }
 
 #[test]
@@ -44,7 +41,6 @@ fn parses_filled_entries_and_skips_blank_placeholders() {
     // filled in, the crypto rows are blank placeholders awaiting the operator.
     let funding = serde_json::json!({
         "enabled": true,
-        "goal_usd": 100000,
         "addresses": [
             {"network": "GitHub Sponsors", "type": "url",
              "value": "https://github.com/sponsors/Shaostoul", "label": "Recurring or one-time"},
