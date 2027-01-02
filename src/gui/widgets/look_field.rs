@@ -155,7 +155,6 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, size: Vec2
     let round = CornerRadius::same(theme.border_radius_lg as u8);
     // As many points a radian as the game has of its window's height.
     let wide = rect.height() / look.fov.clamp(30.0, 140.0).to_radians();
-    let at = |yaw: f32, pitch: f32| rect.center() + Vec2::new(yaw - eyes.yaw, eyes.pitch - pitch) * wide;
     country(&painter, theme, rect, eyes, wide);
     // The ring, or at the edge a mark that says which way it is.
     let ring = rect.center() + ring_from(eyes) * Vec2::new(1.0, -1.0) * wide;
