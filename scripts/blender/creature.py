@@ -70,11 +70,14 @@ class Skin:
         return at, normal
 
 
-def _feather(verts, faces, at, along, up, long, wide, lift, cup=0.18, droop=0.0, fine=False, back=False):
-    """One feather from its root `at`, `long` the way `along`, its face to `up`: pointed at the root, round at the tip."""
+def _feather(verts, faces, at, along, up, long, wide, lift, cup=0.18, droop=0.0, fine=False, back=False, hair=False):
+    """One feather from its root `at`, `long` the way `along`, its face to `up`: pointed at the root, round at the tip. A lock
+    of `hair` is wide at the root and runs to a point."""
     along = (along - up * along.dot(up)).normalized()
     side = up.cross(along).normalized()
     rows = ((0.0, 0.30), (0.34, 0.85), (0.68, 1.0), (0.90, 0.62)) if fine else ((0.0, 0.45), (0.55, 1.0), (0.86, 0.66))
+    if hair:
+        rows = ((0.0, 0.8), (0.45, 1.0), (0.8, 0.42))
     first = len(verts)
     for t, w in rows:
         mid = at + along * (long * t) + up * (long * (lift * t - droop * t * t))
@@ -106,7 +109,7 @@ class Plumage:
         verts, faces = self.by.setdefault(surface, ([], []))
         _feather(verts, faces, Vector(at), Vector(along), Vector(up).normalized(), long, wide, lift, **how)
 
-    def over(self, skin, kind):
+    def over(self, skin, kind, wide=1.75, lift=0.20, **how):
         """Feathers all over `skin`. `kind(point, normal)` says what grows there: None, or (surface, spacing, length, way).
         The roots keep `spacing` apart, and each tip lies over the roots behind it."""
         spots = skin.points[:]
@@ -128,7 +131,7 @@ class Plumage:
             grid.setdefault(key, []).append(at)
             kept.append(at)
             way = Vector(way) + Vector([self.dice.uniform(-0.16, 0.16) for _ in range(3)])
-            self.one(surface, at - normal * 0.0015, way, normal, long * self.dice.uniform(0.9, 1.12), apart * 1.75, 0.20, droop=0.10)
+            self.one(surface, at - normal * 0.0015, way, normal, long * self.dice.uniform(0.9, 1.12), apart * wide, lift, droop=0.10, **how)
         return len(kept)
 
     def done(self):
@@ -138,6 +141,39 @@ class Plumage:
             o = _take(self.m, mesh, "feathers")
             assert o.type == "MESH"
             self.m._finish(surface)
+
+
+def patched(m, o, where):
+    """Colour the part `o` face by face: `where(point, normal)` names a surface, or None to leave the part's own."""
+    slots = {}
+    for p in o.data.polygons:
+        surface = where(p.center, p.normal)
+        if surface is None:
+            continue
+        if surface not in slots:
+            slots[surface] = len(o.data.materials)
+            o.data.materials.append(m.mats[surface] if surface in m.mats else m.surface(surface))
+        p.material_index = slots[surface]
+
+
+def horn(m, surface, points, radii, sides=9):
+    """A horn through `points`, as thick at each as `radii` says, closed at its end."""
+    pts = [Vector(p) for p in points]
+    verts, faces = [], []
+    up = Vector((1, 0, 0))
+    for k, (p, r) in enumerate(zip(pts, radii)):
+        along = (pts[min(k + 1, len(pts) - 1)] - pts[max(k - 1, 0)]).normalized()
+        up = (up - along * up.dot(along)).normalized()
+        side = along.cross(up)
+        verts += [p + (up * math.cos(a) + side * math.sin(a)) * r for a in (2 * math.pi * i / sides for i in range(sides))]
+    for k in range(len(pts) - 1):
+        a, b = k * sides, (k + 1) * sides
+        faces += [(a + i, a + (i + 1) % sides, b + (i + 1) % sides, b + i) for i in range(sides)]
+    faces += [tuple(range(len(verts) - sides, len(verts))), tuple(reversed(range(sides)))]
+    mesh = bpy.data.meshes.new("horn")
+    mesh.from_pydata(verts, [], faces)
+    _take(m, mesh, "horn")
+    return m._finish(surface)
 
 
 def fleece(m, surface, limbs, voxel, triangles, deep=0.016, lock=0.045, seed=3):

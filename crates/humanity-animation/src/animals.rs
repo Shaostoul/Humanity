@@ -26,6 +26,7 @@ pub struct Body {
     /// Its row of data/creatures.csv.
     pub creature: String,
     pub model: String,
+    pub far_model: Option<String>,
     pub bones: Vec<Bone>,
     pub legs: Vec<Leg>,
     pub stride_m: f32,

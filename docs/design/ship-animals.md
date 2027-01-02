@@ -1,7 +1,7 @@
 # The ship's animals: who can share ground, and a pasture belt round each ring
 
-**Status: decided by the operator, 2026-12-22 (section 10). Rungs 1 and 2 of section 9 are built: the
-sharing table, and the herds as counts. Nobody can see the herds yet.** What works today: an animal at home eats, drinks, gives eggs, milk or wool,
+**Status: decided by the operator, 2026-12-22 (section 10). Rungs 1 to 4 of section 9 are built: the
+sharing table, the herds as counts, the belt with its fences, and the animals you see on it.** What works today: an animal at home eats, drinks, gives eggs, milk or wool,
 and breathes (`data/livestock/care.ron`, `crates/humanity-systems/src/animal_care.rs`), and the ring's
 air counts the herds' breath by the head.
 
@@ -184,7 +184,7 @@ a loss, a gate left open.
 | 1, **built 2026-12-22** | The sharing table, and the home obeys it: put a turkey where hens live and the game says why not | all 55 pairs load; an unwritten pair is refused |
 | 2, **built 2026-12-22** | The herds as counts: they eat the belt's grass, their milk and wool go to General Services, their breath to the ring's air | grass eaten stays under what grew; carbon still adds up |
 | 3, **built 2026-12-23** | The belt in the ship generator: its grass, with the stairs, ramps and air shafts still in it, a fence along both sides and at every cross path, and gates | every other plot of the ring is where it was; 478 homes fewer; the air, the reactors and the lamps go by the homes that are left |
-| 4 | The animals on it, near you, walking on as the days pass | two players see one flock in one block |
+| 4, **built 2027-01-01** | The animals on it, near you, walking on as the days pass | two players see one flock in one block |
 | 5 | The Yard: arrivals, births, the vault's restored animals | nothing reaches the belt before its days are up |
 | 6 | Trouble from a cause, in Realistic | one ring's flock can be lost and restocked from the other |
 
@@ -200,8 +200,21 @@ a loss, a gate left open.
 - **Under the grass** the deck keeps its safety flaps, one for every plot. The homes' lifts and hangar places are gone,
   and the last hall has no homes on it, which leaves it for the Yard.
 - **Not yet:** nobody receives the milk or wool. General Services has no counter for them, so the amounts are known
-  and go nowhere. No animal is drawn on the belt (rung 4). Turkeys are not in the game; their
+  and go nowhere. Turkeys are not in the game; their
   rows in the table are for whoever adds one.
+
+**What rung 4 does now (2027-01-01):**
+
+- **Real bodies.** A hen, a sheep, a goat and a cow are models of ours (`scripts/blender/models/animal_*.py`). Their bones, how long a stride is and
+  what bends when they graze are rows of `data/livestock/bodies.ron`, which the game reads again when you save it. Their feet
+  stay where they are set down, a hen holds her head still and thrusts it on, and all of them stop, peck or graze, lift
+  their heads and look round. An animal without a row is still plain boxes. The hens at home have them too.
+- **The flock stands where the days have it.** `ship_herds` says on which block; `ship_flock` says where in it each animal is, by
+  its number and the clock alone. So nothing is sent, and two people at one fence see the same ewe lift her head. Each
+  has a patch of its own a few metres wide, and the patches drift up and down the block in some two hours, 1.6 m from the fences.
+- **The budget:** the nearest 40 within 45 m are bent on the graphics card, as people are. Farther ones, to 220 m, stand still, head up or
+  down, in a model of a thousand triangles, all of a kind in two draws.
+- **Not yet:** they do not step aside for you, make no sound, and there are no lambs, kids or calves among them.
 
 Rungs 1 and 2 need nothing drawn. Rung 3 was the ship generator's to draw and rung 5's building the
 Homesteads session's, each in a slot of theirs.

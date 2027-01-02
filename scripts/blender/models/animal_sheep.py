@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from creature import fleece, grown  # noqa: E402
 from hos_model import Model  # noqa: E402
 
-m = Model("animal_sheep", size=(0.56, 0.96, 1.33))
+m = Model("animal_sheep", size=(0.50, 0.94, 1.36))
 
 WOOL = [
     # Chest to rump, a deep barrel.

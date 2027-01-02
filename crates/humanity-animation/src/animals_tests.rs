@@ -17,7 +17,9 @@ fn animals_shipped_bodies_have_their_creature_and_their_model() {
     assert!(all.of("chicken").is_some() && all.of("sheep").is_some());
     for b in &all.bodies {
         assert!(creatures.lines().any(|l| l.split(',').next() == Some(&b.creature)), "{} is no creature", b.creature);
-        assert!(data().parent().expect("the repository").join(&b.model).is_file(), "{}: no {}", b.creature, b.model);
+        for model in [Some(&b.model), b.far_model.as_ref()].into_iter().flatten() {
+            assert!(data().parent().expect("the repository").join(model).is_file(), "{}: no {model}", b.creature);
+        }
     }
 }
 

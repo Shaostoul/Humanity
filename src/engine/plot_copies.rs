@@ -361,6 +361,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
         crate::engine::clear_pipes::place(&state.clear_vessels.pipes, &mut placed, &mut draws);
         state.marks.living.place(renderer, zv.lamps_lit, &mut placed, &mut draws);
         crate::engine::lawns::place(state.camera.seen_from(), &|p| home.standing_at(p), &in_view, renderer, &mut placed, &mut draws);
+        crate::engine::animals::place(&state.animals, &|p| home.standing_at(p), &in_view, &mut placed, &mut draws);
     }
     let near = draws.len();
     drop(lawns);

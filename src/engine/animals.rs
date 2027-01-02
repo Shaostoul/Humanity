@@ -3,10 +3,14 @@
 //! as far as the simulation takes them, stop, peck or graze, and look round. A kind without a row, and every kind until its
 //! model is read, stays the boxes of engine/frame_lists_world.rs.
 //!
+//! The ring's flocks stand where the days and the clock have them (crates/humanity-systems/src/ship_flock.rs), so that everybody
+//! sees the same ewe at the same fence.
+//!
 //! COST (stated before it was built): a body near you is one more compute skinning of its corners, as a person's, and one draw;
-//! `MOST_BENT` at most, the nearest. Farther ones stand still in one mesh they share. Read once, on a thread. Nothing sent or saved.
+//! `MOST_BENT` at most, the nearest. Farther ones stand still, all of a kind in two draws of one light mesh. Read once, on a thread. Nothing
+//! sent or saved.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use glam::Mat4;
@@ -14,8 +18,12 @@ use humanity_animation::animals::{Bodies, Body, Doing, FILE};
 use humanity_animation::pose;
 use humanity_core::skin_data::{SkinJointData, SkinnedModelData, SkinnedPrimitiveData};
 use humanity_core::vertex::{SkinnedVertex, Vertex};
+use humanity_ship::plot_copies::fading_at;
+use humanity_systems::ship_flock::{Fields, Now};
+use humanity_systems::ship_herds::ShipHerds;
 
 use crate::engine::frame_prelude::*;
+use crate::renderer::copies::{CopyDraw, CopyInstance};
 use crate::renderer::model_materials::{model_look, ModelLook};
 
 /// Within this far an animal is bent and moves, and past `SEEN_M` it is not drawn.
@@ -24,14 +32,25 @@ const SEEN_M: f32 = 220.0;
 const MOST_BENT: usize = 40;
 /// Marks an animal's rows in the pose palette, so that no person's key is the same.
 const PALETTE: u64 = 0xA41A_0000_0000_0000;
+/// And one of a flock's, whose numbers are its own.
+const FLOCK: u64 = 1 << 40;
 
 /// The animals' models and what each animal is doing.
 #[derive(Default)]
 pub(crate) struct Animals {
-    reading: Option<Receiver<Result<Vec<Read>, String>>>,
+    reading: Option<Receiver<Result<(Vec<Read>, Option<Flocks>), String>>>,
     asked: bool,
     kinds: HashMap<String, Kind>,
     moving: HashMap<hecs::Entity, Moving>,
+    flocks: Option<Flocks>,
+    /// This frame's far ones, by mesh and material: where each stands, its turn, how far off it is.
+    far: BTreeMap<(usize, usize), Vec<(Vec3, Quat, f32)>>,
+}
+
+/// The ring's herds and the grass they have.
+struct Flocks {
+    herds: ShipHerds,
+    fields: Fields,
 }
 
 /// A kind as it comes off the disk.
@@ -40,6 +59,7 @@ struct Read {
     vertices: Vec<Vertex>,
     indices: Vec<u32>,
     look: Option<ModelLook>,
+    far: Option<(Vec<Vertex>, Vec<u32>, Option<ModelLook>)>,
 }
 
 /// A kind ready to draw.
@@ -47,8 +67,9 @@ struct Kind {
     body: Body,
     model: SkinnedModelData,
     material: usize,
-    /// It standing, for those too far off to see it move.
-    still: usize,
+    /// It standing and it with its head down, for those too far off to see it move, and their material.
+    far: [usize; 2],
+    far_material: usize,
     /// Its body on the card, once asked for; gone when the people's are made anew.
     bent: Option<usize>,
 }
@@ -130,13 +151,14 @@ pub(crate) fn reload(state: &mut EngineState) {
 fn read(data_dir: &std::path::Path, divisor: u32) -> Result<Vec<Read>, String> {
     let all = humanity_core::embedded_data::load_text_or_embedded(data_dir, FILE, Bodies::parse)?;
     let assets = crate::assets::AssetManager::new(data_dir.to_path_buf());
-    let of = |body: Body| match assets.parse_gltf_model(&body.model, true) {
-        Ok((mesh, mut parts)) if !parts.is_empty() => {
-            let look = model_look(parts.swap_remove(0).pictures, divisor);
-            Some(Read { body, vertices: mesh.vertices, indices: mesh.indices, look })
-        }
-        Ok(_) => None,
-        Err(why) => {
+    let model = |of: &str| {
+        let (mesh, mut parts) = assets.parse_gltf_model(of, true)?;
+        let part = if parts.is_empty() { return Err(format!("{of} has nothing in it")) } else { parts.swap_remove(0) };
+        Ok((mesh.vertices, mesh.indices, model_look(part.pictures, divisor)))
+    };
+    let of = |body: Body| match (model(&body.model), body.far_model.as_ref().map(|far| model(far)).transpose()) {
+        (Ok((vertices, indices, look)), Ok(far)) => Some(Read { body, vertices, indices, look, far }),
+        (Err(why), _) | (_, Err(why)) => {
             log::warn!("Animals: {}: {why}; it stays boxes", body.creature);
             None
         }
@@ -154,6 +176,7 @@ fn bound(body: &Body, vertices: &[Vertex], indices: &[u32]) -> SkinnedModelData 
             name: format!("{j}"),
             parent,
             translation: (at - from).to_array(),
+            rides: Vec::new(),
             rotation: [0.0, 0.0, 0.0, 1.0],
             scale: [1.0; 3],
             inverse_bind: Mat4::from_translation(-at).to_cols_array_2d(),
@@ -168,6 +191,28 @@ fn bound(body: &Body, vertices: &[Vertex], indices: &[u32]) -> SkinnedModelData 
     SkinnedModelData { joints: joints.collect(), primitives: vec![skin], ..Default::default() }
 }
 
+/// The ring's herds and their grass, as the ship is made from `data_dir`.
+fn flocks(data_dir: &std::path::Path) -> Result<Flocks, String> {
+    let herds = ShipHerds::load(data_dir)?;
+    let (plan, gen, _) = humanity_ship::ring_plots::world_plan(data_dir)?;
+    let ring = plan.rings.first().ok_or("the ship has no ring")?;
+    Ok(Flocks { herds, fields: Fields::of(ring, &gen.rules) })
+}
+
+/// `model` as it stands in a pose.
+fn posed(model: &SkinnedModelData, pose: &[Mat4]) -> Vec<Vertex> {
+    let bent = |v: &SkinnedVertex| {
+        let (mut at, mut normal) = (Vec3::ZERO, Vec3::ZERO);
+        for (j, w) in v.joints.iter().zip(v.weights).filter(|(_, w)| *w > 0) {
+            let (m, w) = (pose[*j as usize], w as f32 / 65_535.0);
+            at += m.transform_point3(v.position.into()) * w;
+            normal += m.transform_vector3(v.normal.into()) * w;
+        }
+        Vertex { position: at.to_array(), normal: normal.normalize_or(Vec3::Y).to_array(), uv: v.uv }
+    };
+    model.primitives[0].vertices.iter().map(bent).collect()
+}
+
 /// Take in what the thread has read, or start it.
 fn ready(state: &mut EngineState) {
     if !state.animals.asked {
@@ -175,7 +220,8 @@ fn ready(state: &mut EngineState) {
         let (told, heard) = std::sync::mpsc::channel();
         let data_dir = state.data_dir.clone();
         std::thread::spawn(move || {
-            let _ = told.send(read(&data_dir, 1));
+            let herds = flocks(&data_dir).map_err(|why| log::warn!("Animals: {why}; the pasture stays empty")).ok();
+            let _ = told.send(read(&data_dir, 1).map(|kinds| (kinds, herds)));
         });
         state.animals.reading = Some(heard);
     }
@@ -186,32 +232,42 @@ fn ready(state: &mut EngineState) {
         Err(TryRecvError::Disconnected) => Err("the reading stopped".to_string()),
     };
     state.animals.reading = None;
-    let kinds = match read {
-        Ok(kinds) => kinds,
+    let (kinds, flocks) = match read {
+        Ok(read) => read,
         // As with any data file: what stood stays.
         Err(why) => return log::warn!("Animals: data/{FILE}: {why}"),
     };
+    state.animals.flocks = flocks;
     state.animals.kinds.retain(|c, _| kinds.iter().any(|k| k.body.creature == *c));
     for k in kinds {
         let renderer = &mut gpu!(state).renderer;
         let old = state.animals.kinds.remove(&k.body.creature);
-        let material = match &k.look {
-            Some(look) => renderer.set_model_material(old.as_ref().map(|o| o.material), look),
+        let mut painted = |look: &Option<ModelLook>, slot: Option<usize>| match look {
+            Some(look) => renderer.set_model_material(slot, look),
             None => renderer.add_material_typed([0.6, 0.5, 0.4, 1.0], 0.0, 0.9, 0.0),
         };
-        let mesh = Mesh::from_vertices(&renderer.device, &k.vertices, &k.indices);
+        let material = painted(&k.look, old.as_ref().map(|o| o.material));
+        // A far model that came with the row has a material of its own; one that did not shares the near one's.
+        let own = old.as_ref().filter(|o| o.far_material != o.material).map(|o| o.far_material);
+        let far_material = k.far.as_ref().map_or(material, |(_, _, look)| painted(look, own));
         let model = bound(&k.body, &k.vertices, &k.indices);
-        let still = match &old {
-            Some(o) => {
-                renderer.replace_mesh(o.still, mesh);
-                o.still
+        let far_model = k.far.as_ref().map(|(vertices, indices, _)| bound(&k.body, vertices, indices));
+        let from = far_model.as_ref().unwrap_or(&model);
+        let far = [0, 1].map(|low: usize| {
+            let stands = posed(from, &k.body.pose(Doing { low: low as f32, ..Default::default() }));
+            let mesh = Mesh::from_vertices(&renderer.device, &stands, &from.primitives[0].indices);
+            match &old {
+                Some(o) => {
+                    renderer.replace_mesh(o.far[low], mesh);
+                    o.far[low]
+                }
+                None => renderer.add_mesh(mesh),
             }
-            None => renderer.add_mesh(mesh),
-        };
+        });
         // Bent by new bones: bound anew on the card.
         let bent = old.filter(|o| o.model == model).and_then(|o| o.bent);
         log::info!("Animals: {} has its model, {} corners, {} bones", k.body.creature, k.vertices.len(), k.body.joints());
-        state.animals.kinds.insert(k.body.creature.clone(), Kind { body: k.body, model, material, still, bent });
+        state.animals.kinds.insert(k.body.creature.clone(), Kind { body: k.body, model, material, far, far_material, bent });
     }
 }
 
@@ -256,22 +312,44 @@ fn living(state: &mut EngineState, dt: f32) -> Vec<Stands> {
     out
 }
 
+/// The animals of the ring's flocks round `eye`, where the days and the clock have them.
+fn grazing(state: &EngineState, eye: Vec3) -> Vec<Stands> {
+    let (Some(f), Some(ship)) = (&state.animals.flocks, state.gui_state.build.ship_structure.as_ref()) else { return Vec::new() };
+    let (Some(floor), true) = (ship.floor.as_ref(), crate::engine::home_plot::aboard(state)) else { return Vec::new() };
+    let time = state.data_store.get::<std::sync::Mutex<GameTime>>("game_time").and_then(|m| m.lock().ok().map(|t| (t.elapsed_seconds, t.seconds_per_day())));
+    let Some((elapsed, a_day)) = time else { return Vec::new() };
+    let seconds = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
+    let now = Now { days: elapsed / a_day.max(1.0), seconds };
+    let near = f.fields.near(&f.herds, floor, now, (eye.x, eye.z), SEEN_M);
+    near.into_iter()
+        .filter(|g| state.animals.has(&g.creature))
+        .map(|g| Stands {
+            creature: g.creature,
+            key: FLOCK | u64::from(g.key),
+            at: Vec3::new(g.at.0, 0.0, g.at.1),
+            turn: Quat::from_rotation_y(g.yaw),
+            doing: Doing { walked_m: g.walked_m, walks: g.walks, low: g.low, turned: g.turned },
+        })
+        .collect()
+}
+
 /// Draw the animals round you. After the people, whose frame of skinning theirs joins.
 pub(crate) fn draw(state: &mut EngineState, out: &mut Vec<RenderObject>, dt: f32) {
     ready(state);
+    state.animals.far.values_mut().for_each(Vec::clear);
     if state.animals.kinds.is_empty() {
         return;
     }
     let eye = state.eye_home();
-    let mut all: Vec<(f32, Stands)> = living(state, dt).into_iter().map(|s| (s.at.distance(eye), s)).filter(|(far, _)| *far < SEEN_M).collect();
+    let mut all: Vec<(f32, Stands)> = living(state, dt).into_iter().chain(grazing(state, eye)).map(|s| (s.at.distance(eye), s)).filter(|(far, _)| *far < SEEN_M).collect();
     all.sort_by(|a, b| a.0.total_cmp(&b.0));
     let renderer = &mut gpu!(state).renderer;
     let mut slots: HashMap<usize, usize> = HashMap::new();
     for (n, (far, s)) in all.into_iter().enumerate() {
         let Some(kind) = state.animals.kinds.get_mut(&s.creature) else { continue };
-        let mut put = |mesh| out.push(RenderObject { position: s.at, rotation: s.turn, scale: Vec3::ONE, mesh, material: kind.material, fade: 0.0 });
         if n >= MOST_BENT || far > BENT_M {
-            put(kind.still);
+            let of = (kind.far[usize::from(s.doing.low > 0.5)], kind.far_material);
+            state.animals.far.entry(of).or_default().push((s.at, s.turn, far));
             continue;
         }
         let body = *kind.bent.get_or_insert_with(|| renderer.skin_register_body(&kind.model, (0, 0)));
@@ -279,11 +357,29 @@ pub(crate) fn draw(state: &mut EngineState, out: &mut Vec<RenderObject>, dt: f32
         let model = pose::affine_rows(&Mat4::from_rotation_translation(s.turn, s.at));
         let index = renderer.skin_push_palette(PALETTE | s.key, model, &[[0.0; 4]; pose::MORPH_SLOTS as usize * 3], &rows);
         let slot = slots.entry(body).or_insert(0);
-        renderer.skin_near(body, *slot, index).into_iter().for_each(&mut put);
+        renderer.skin_near(body, *slot, index)
+            .into_iter()
+            .for_each(|mesh| out.push(RenderObject { position: s.at, rotation: s.turn, scale: Vec3::ONE, mesh, material: kind.material, fade: 0.0 }));
         *slot += 1;
     }
     if !slots.is_empty() {
         renderer.skin_submit();
+    }
+}
+
+/// This frame's far animals into the copies `placed` and `draws` (`plot_copies::place`), put on the ring as `stands` has it.
+pub(crate) fn place(animals: &Animals, stands: &dyn Fn(Vec3) -> (Quat, Vec3), in_view: &dyn Fn(Vec3, f32) -> bool, placed: &mut Vec<CopyInstance>, draws: &mut Vec<CopyDraw>) {
+    for (&(mesh, material), all) in &animals.far {
+        let first = placed.len() as u32;
+        placed.extend(all.iter().filter_map(|&(at, turn, far)| {
+            let (way, step) = stands(at);
+            let at = way * at + step;
+            let fade = fading_at(f64::from(far), f64::from(SEEN_M)).filter(|_| in_view(at, 1.5))?;
+            Some(CopyInstance::new(at, way * turn, [1.0; 3], fade))
+        }));
+        if placed.len() as u32 > first {
+            draws.push(CopyDraw { mesh, material, at: first..placed.len() as u32, see_through: false });
+        }
     }
 }
 

@@ -45,6 +45,50 @@
       "blender": "5.3.1",
       "bytes": 718508
     },
+    "animal_goat": {
+      "script": "9417ba9cf13e37d2",
+      "triangles": 15490,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.378,
+        1.158,
+        1.25
+      ],
+      "row_size_m": [
+        0.4,
+        1.17,
+        1.29
+      ],
+      "blender": "5.3.1",
+      "bytes": 2207608
+    },
+    "animal_goat_far": {
+      "script": "8bbfa7c2613bd6e5",
+      "triangles": 966,
+      "px": 128,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.378,
+        1.164,
+        1.232
+      ],
+      "row_size_m": [
+        0.38,
+        1.15,
+        1.25
+      ],
+      "blender": "5.3.1",
+      "bytes": 79208
+    },
     "animal_hen": {
       "script": "dab5ccb80a500c23",
       "triangles": 8330,
@@ -68,7 +112,7 @@
       "bytes": 971952
     },
     "animal_sheep": {
-      "script": "74674745d89e393c",
+      "script": "943b439e94fc50c6",
       "triangles": 9458,
       "px": 1024,
       "pictures": [
@@ -77,17 +121,39 @@
         "orm"
       ],
       "size_m": [
-        0.49,
+        0.501,
         0.937,
-        1.363
+        1.364
       ],
       "row_size_m": [
-        0.56,
-        0.96,
-        1.33
+        0.5,
+        0.94,
+        1.36
       ],
       "blender": "5.3.1",
-      "bytes": 1105968
+      "bytes": 1125256
+    },
+    "animal_sheep_far": {
+      "script": "dc39c041a0f8bbcf",
+      "triangles": 862,
+      "px": 128,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.501,
+        0.942,
+        1.342
+      ],
+      "row_size_m": [
+        0.5,
+        0.94,
+        1.36
+      ],
+      "blender": "5.3.1",
+      "bytes": 57420
     },
     "battery_bank": {
       "script": "1305f59a31763165",

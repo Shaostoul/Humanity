@@ -94,6 +94,32 @@ class Model:
             nt.links.new(where, n.inputs["Vector"])
             nt.links.new(n.outputs[0], r.inputs["Value"])
             nt.links.new(r.outputs["Result"], b.inputs["Roughness"])
+        if "streaks" in s:
+            # A coat: hairs paler and darker than the next, each streak as long as `size_m` says along x, y and z.
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            mix.inputs[6].default_value, mix.inputs[7].default_value = (*s["color"], 1), (*s["streaks"]["to"], 1)
+            spread = nt.nodes.new("ShaderNodeMapRange")
+            spread.inputs["From Min"].default_value, spread.inputs["From Max"].default_value = 0.34, 0.68
+            fine, broad = nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeTexNoise")
+            for noise, times in ((fine, 1.0), (broad, 9.0)):
+                stretch = nt.nodes.new("ShaderNodeMapping")
+                stretch.inputs["Scale"].default_value = [1.0 / (v * times) for v in s["streaks"]["size_m"]]
+                noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value = 1.0, 3.0
+                nt.links.new(where, stretch.inputs["Vector"])
+                nt.links.new(stretch.outputs[0], noise.inputs["Vector"])
+            both = nt.nodes.new("ShaderNodeMath")
+            both.operation = "MULTIPLY_ADD"
+            both.inputs[1].default_value = 0.5
+            half = nt.nodes.new("ShaderNodeMath")
+            half.operation = "MULTIPLY"
+            half.inputs[1].default_value = 0.5
+            nt.links.new(broad.outputs[0], half.inputs[0])
+            nt.links.new(fine.outputs[0], both.inputs[0])
+            nt.links.new(half.outputs[0], both.inputs[2])
+            nt.links.new(both.outputs[0], spread.inputs["Value"])
+            nt.links.new(spread.outputs["Result"], mix.inputs[0])
+            nt.links.new(mix.outputs[2], b.inputs["Base Color"])
         if "bump" in s:
             # A fine relief (cloth, a textured plastic, brushed steel): baked into the normal map.
             n = nt.nodes.new("ShaderNodeTexNoise")
