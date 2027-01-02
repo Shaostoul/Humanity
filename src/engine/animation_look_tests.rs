@@ -3081,7 +3081,7 @@ fn long_hair_lies_on_the_shirt_and_not_in_it() {
         // (Its hair as the game moves it, two seconds after they came to stand so. By the skeleton alone all of it goes with the head.)
         let rig = m.hair.as_ref().expect("long hair moves");
         let skins: Vec<Mat4> = model.iter().zip(&m.skeleton.inverse_bind).map(|(m, b)| *m * *b).collect();
-        let frame = humanity_animation::hair_moves::HairFrame { key: 1, world: Mat4::IDENTITY, by: rig.joints.map(|j| skins[j]), skins: &skins, wind: Vec3::ZERO, dt: 1.0 / 60.0 };
+        let frame = humanity_animation::hair_moves::HairFrame { key: 1, world: Mat4::IDENTITY, by: rig.joints.map(|j| skins[j]), skins: &skins, wind: Vec3::ZERO, dt: 1.0 / 60.0, off_m: 0.0 };
         let (mut state, mut moved) = (humanity_animation::hair_moves::HairState::default(), Vec::new());
         for _ in 0..120 {
             state.step(rig, &lib.look.as_ref().unwrap().hair.moves, &frame);

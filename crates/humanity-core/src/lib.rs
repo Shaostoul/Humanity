@@ -27,6 +27,8 @@ pub mod memory; // How much memory the computer has, and how much of it is free 
 /// The one mesh vertex: plain data every mesh builder writes (was `renderer::mesh::Vertex`), and
 /// the skinned vertex characters bend with (character animation rung 1, 2026-11-08).
 pub mod vertex;
+/// Fewer triangles over the same points, for what is far off (renderer/simpler_figures.rs).
+pub mod thin;
 /// Skinned models and animation clips as plain imported data: the glTF reader fills it, the
 /// animation crate builds skeletons and clips from it (docs/design/character-animation.md).
 pub mod skin_data;

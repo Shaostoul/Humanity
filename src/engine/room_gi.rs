@@ -281,15 +281,81 @@ const BEYOND_M: f32 = 0.6;
 /// How far under the deck a door's or window's middle is when the halls are beyond it and not the open air, metres.
 const UNDER_DECK_M: f32 = 3.0;
 
-/// The home's windows and doorways as light sees them (renderer/room_openings.rs): one for each room
+/// Where light comes through a wall: a door or window, or a piece of a wall that is glass from end to end.
+struct Way {
+    /// Its middle, which way it faces (X or Z) and half its size along the wall and up.
+    mid: Vec3,
+    axis: Vec3,
+    half: Vec3,
+    thick: f32,
+    passes: f32,
+    panel: Option<usize>,
+}
+
+/// THE WALLS THAT ARE GLASS from end to end (2027-01-01), in pieces that each have one room on a side: a wall is cut where a room
+/// beside it begins or ends. One lower than what parts two rooms is a guard, and lets the light pass over it anyway.
+fn glass_walls<'a>(bodies: impl Iterator<Item = (&'a HomeStructure, Vec3)>, boxes: &[RoomBox]) -> Vec<Way> {
+    let passes = |material: u32| 1.0 - HomeStructure::material_color(material)[3].clamp(0.0, 1.0);
+    let mut out = Vec::new();
+    for (body, o) in bodies {
+        // Each: its two ends on the floor, its foot and its top, how thick it is and what it passes.
+        let mut lines: Vec<(Vec3, Vec3, f32, f32, f32, f32)> = Vec::new();
+        for w in &body.walls {
+            let (foot, top) = w.y_range();
+            lines.push((Vec3::new(w.a.0, 0.0, w.a.1), Vec3::new(w.b.0, 0.0, w.b.1), foot, top, w.resolved_thickness(), passes(w.exposed_material())));
+        }
+        let (w, d) = (body.width.max(1.0), body.depth.max(1.0));
+        for (ei, (a, b)) in [((0.0, 0.0), (w, 0.0)), ((w, 0.0), (w, d)), ((w, d), (0.0, d)), ((0.0, d), (0.0, 0.0))].into_iter().enumerate() {
+            let len = if ei % 2 == 0 { w } else { d };
+            let at = |s: f32| Vec3::new(a.0 + (b.0 - a.0) * s / len, 0.0, a.1 + (b.1 - a.1) * s / len);
+            for (from, to, span) in perimeter_pieces(&body.open_shell, w, d, ei, len) {
+                let (top, thick, material) = span.map_or((body.height, body.shell_resolved_thickness(), body.shell_material), |s| (s.height, s.drawn_thickness(), s.material));
+                lines.push((at(from), at(to), 0.0, top, thick, passes(material)));
+            }
+        }
+        for (a, b, foot, top, thick, passes) in lines {
+            if passes <= 0.0 || top - foot < ROOM_DIVIDER_MIN_M {
+                continue;
+            }
+            let (a, b) = (a + o, b + o);
+            let axis = if (a.x - b.x).abs() < 0.002 {
+                Vec3::X
+            } else if (a.z - b.z).abs() < 0.002 {
+                Vec3::Z
+            } else {
+                continue;
+            };
+            let (along, plane) = (Vec3::new(axis.z, 0.0, axis.x), a.dot(axis));
+            let beside = |b: &&RoomBox| !b.open && (b.min.dot(axis) - plane).abs().min((b.max.dot(axis) - plane).abs()) <= SNAP_REACH_M + thick;
+            let cuts = |from: f32, to: f32, dir: Vec3| {
+                let ends = boxes.iter().filter(beside).flat_map(|b| [b.min.dot(dir), b.max.dot(dir)]).filter(|c| *c > from && *c < to);
+                let mut all: Vec<f32> = ends.chain([from, to]).collect();
+                all.sort_by(f32::total_cmp);
+                all
+            };
+            let (ups, runs) = (cuts(foot + o.y, top + o.y, Vec3::Y), cuts(a.dot(along).min(b.dot(along)), a.dot(along).max(b.dot(along)), along));
+            for y in ups.windows(2) {
+                for s in runs.windows(2) {
+                    let (mid, half) = (((s[0] + s[1]) * 0.5, (y[0] + y[1]) * 0.5), ((s[1] - s[0]) * 0.5, (y[1] - y[0]) * 0.5));
+                    out.push(Way { mid: axis * plane + along * mid.0 + Vec3::Y * mid.1, axis, half: along * half.0 + Vec3::Y * half.1, thick, passes, panel: None });
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The home's windows, doorways and walls of glass as light sees them (renderer/room_openings.rs): one for each room
 /// it opens into, on that room's face, with what is beyond. `boxes` are the rooms' (`room_boxes`).
-/// A panel that is not square to the room, or that no room stands behind, has none.
+/// A panel that is not square to the room, or that no room stands behind, has none; nor has a door in a wall of glass,
+/// which is part of its wall's own opening.
 pub fn room_openings(ship: Option<&ShipStructure>, boxes: &[RoomBox]) -> Vec<RoomOpening> {
     let Some(ship) = ship else {
         return Vec::new();
     };
-    let mut out = Vec::new();
+    let mut out: Vec<RoomOpening> = Vec::new();
     let entered = neighbour_rooms::entered(ship);
+    let mut all = glass_walls(bodies(ship, &entered), boxes);
     for (panel, p) in humanity_ship::door_panels::ship_panel_placements(ship).iter().enumerate() {
         let normal = p.rotation * Vec3::Z;
         let axis = if normal.x.abs() > 0.999 {
@@ -299,12 +365,14 @@ pub fn room_openings(ship: Option<&ShipStructure>, boxes: &[RoomBox]) -> Vec<Roo
         } else {
             continue;
         };
+        let half = Vec3::new(axis.z, 0.0, axis.x) * p.size.x * 0.5 + Vec3::Y * p.size.y * 0.5;
+        all.push(Way { mid: p.center + Vec3::Y * p.size.y * 0.5, axis, half, thick: p.size.z, passes: light_through(p, 0.0), panel: Some(panel) });
+    }
+    for Way { mid, axis, half, thick, passes, panel } in all {
         let along = Vec3::new(axis.z, 0.0, axis.x);
-        let mid = p.center + Vec3::Y * p.size.y * 0.5;
-        let half = along * p.size.x * 0.5 + Vec3::Y * p.size.y * 0.5;
         // The smallest room each side of the wall, a little way in from it.
         let side = |s: f32| {
-            let at = mid + axis * s * (p.size.z * 0.5 + BEYOND_M);
+            let at = mid + axis * s * (thick * 0.5 + BEYOND_M);
             let room = (0..boxes.len()).filter(|&i| boxes[i].contains(at, 0.05)).min_by(|&a, &b| boxes[a].volume().total_cmp(&boxes[b].volume()));
             (at, room)
         };
@@ -333,10 +401,13 @@ pub fn room_openings(ship: Option<&ShipStructure>, boxes: &[RoomBox]) -> Vec<Roo
             let on = |v: Vec3| v * (Vec3::ONE - axis) + axis * plane;
             let (min, max) = (on((mid - half).max(b.min)), on((mid + half).min(b.max)));
             let size = max - min;
-            if (mid.dot(axis) - plane).abs() > SNAP_REACH_M + p.size.z || size.y < 0.05 || size.dot(along) < 0.05 {
+            if (mid.dot(axis) - plane).abs() > SNAP_REACH_M + thick || size.y < 0.05 || size.dot(along) < 0.05 {
                 continue;
             }
-            out.push(RoomOpening { room, min, max, face, passes: light_through(p, 0.0), beyond, panel: Some(panel) });
+            if panel.is_some() && out.iter().any(|g| g.panel.is_none() && g.room == room && g.face == face && g.holds((min + max) * 0.5)) {
+                continue;
+            }
+            out.push(RoomOpening { room, min, max, face, passes, beyond, panel });
         }
     }
     // The other half of a shared room has the same windows onto its own garden, turned half round. They are the home behind's
@@ -898,11 +969,13 @@ mod tests {
         println!("{} openings of {} doors and windows, {out} onto the open air", openings.len(), panels.len());
         assert!(out > 0 && out < openings.len(), "{out} of {}", openings.len());
         for o in &openings {
-            let (b, what) = (&boxes[o.room], &panels[o.panel.expect("a door or window")]);
+            let b = &boxes[o.room];
             let wall = [b.min.x, b.max.x, 0.0, 0.0, b.min.z, b.max.z][o.face];
             let (lo, hi) = if o.face < 2 { (o.min.x, o.max.x) } else { (o.min.z, o.max.z) };
             assert!(lo == wall && hi == wall, "{o:?} is off its wall at {wall}");
             assert!(o.min.cmpge(b.min).all() && o.max.cmple(b.max).all() && o.area() > 0.0, "{o:?} in {b:?}");
+            // A wall of glass is no door: it never opens.
+            let Some(what) = o.panel.map(|p| &panels[p]) else { continue };
             assert!(light_through(what, 1.0) > 0.0 && (what.is_window || what.glazed.is_some() || light_through(what, 0.0) == 0.0));
             if let Beyond::Room(other) = o.beyond {
                 // One for each, but where the other's box goes on past the door (a room with a corner
@@ -1019,6 +1092,30 @@ mod tests {
         // Its windows open into the hall as well.
         let windows = room_openings(Some(&ship), &near).iter().filter(|w| near[w.room] == hall).count();
         assert!(windows >= 12, "{windows} windows and doors");
+    }
+
+    /// A HALL OF GLASS HAS THE DAY IN IT (2027-01-01): the glass head of the station on the square is glass on every side, and only
+    /// its three doors let light in, a twentieth of it. Inside it was black at noon. Each of its rooms is now open to the light
+    /// over all its sides that face the square, and no door in the glass counts beside its wall.
+    /// Seen red on 2027-01-02: with walls of glass that let nothing in.
+    #[test]
+    fn a_hall_of_glass_has_the_day_in_it() {
+        let ship = shipped_ship();
+        let o = ship.zones.iter().find(|z| z.id == "town-centre").expect("the town centre").origin_vec();
+        let (boxes, _) = ShipRooms::of(shipped_rooms().1, Vec::new(), Vec::new()).round(o + Vec3::new(41.0, 1.7, 13.0), None);
+        let all = room_openings(Some(&ship), &boxes);
+        // The two lifts' heads, and the stair's, whose side to the square steps back.
+        for (z, faces) in [(11.4, &[FACE_NEG_X, FACE_POS_X][..]), (13.9, &[FACE_NEG_X, FACE_POS_X][..]), (16.0, &[FACE_POS_X][..])] {
+            let at = o + Vec3::new(41.0, 1.7, z);
+            let room = (0..boxes.len()).filter(|&i| !boxes[i].open && boxes[i].contains(at, 0.0)).min_by(|&a, &b| boxes[a].volume().total_cmp(&boxes[b].volume())).expect("a room of the glass head");
+            let b = &boxes[room];
+            for &face in faces {
+                let on: Vec<&RoomOpening> = all.iter().filter(|w| w.room == room && w.face == face).collect();
+                let (area, whole) = (on.iter().map(|w| w.area()).sum::<f32>(), (b.max.y - b.min.y) * (b.max.z - b.min.z));
+                assert!(on.iter().all(|w| w.beyond == Beyond::OpenAir && (w.passes - 0.9).abs() < 0.01), "at {z}, face {face}: {on:?}");
+                assert!(area > whole * 0.85 && area < whole * 1.001, "at {z}, face {face}: {area} of {whole} m2 lets the light in");
+            }
+        }
     }
 
     /// NO DAYLIGHT UNDER THE DECK (2027-01-01): a tram stop's hall stands open to its platform, and its doors give onto the halls.

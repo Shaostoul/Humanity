@@ -186,6 +186,11 @@ they meet yours and how much they then smile. `meets: 0.0` and nobody ever looks
 by one, with their own folds, single hairs and eyes. More of them reach farther into a crowd, and each takes about 4 MB of video
 memory. If you ask for more than your graphics card can draw, the game draws what it can and says so in `game.log`.
 
+People you can hardly see cost less, and three more numbers of `tiers` say how much. `seldom` is two pairs: under what share of
+the picture's height somebody is moved less often, and how many seconds pass from one movement to the next. `unseen_wait_s` is the
+same for whoever is out of your sight. `simpler_m` says how far off the true shape, in metres, the two simpler figures may be;
+each is used once nobody could see it. Make the last number of each `seldom` pair 0.5 and watch people far off walk in jerks.
+
 Save, and the game reads every file in `characters/` again at once. So a change shows while you
 watch, which makes this a good file to experiment with.
 
