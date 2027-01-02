@@ -137,10 +137,10 @@ fn skip_frame(log: &str, seq: i64) -> String {
 
 /// Add `event` to the outbox and send it to every link that is caught up. `kind` names it in the
 /// outbox ("chat", "edit", "delete", "erase", "mod", "profile", "withdrawal", "key_card", "object"); `author`
-/// says whose it is and `stamp` which message (so its words can be scrubbed, and everything of an erased
-/// account; what an erase must leave, its own request and the withdrawal, has no author); `not_to` is the
-/// link it came from, which is sent a skip instead. Returns its number (None when the outbox could not be
-/// written, or there is nobody to tell).
+/// and `stamp` say whose message it carries (so its words can be scrubbed); `not_to` is the link it came
+/// from, which is sent a skip instead. Returns its number (None when the outbox could not be written, or
+/// there is nobody to tell). An erase takes the person's rows of every kind but "erase" and "withdrawal",
+/// which ask the linked servers to forget them (storage/account.rs): a new kind that holds a person belongs there.
 pub async fn publish(state: &Arc<RelayState>, kind: &str, author: &str, stamp: u64, not_to: &str, event: &Value) -> Option<i64> {
     // What only takes a person back names them, and reaches nobody where no server was ever linked.
     if matches!(kind, "erase" | "withdrawal") && !anyone_linked(state).await {
