@@ -292,6 +292,31 @@ struct Way {
     panel: Option<usize>,
 }
 
+/// THE DOORWAYS NOTHING HANGS IN (2027-01-02, BUG-NEW-32): they stand open for good, and have no panel, by which the doors and windows
+/// below are found. Without them a room behind one was behind a closed wall: dark from the lit room beside it.
+fn open_doorways<'a>(bodies: impl Iterator<Item = (&'a HomeStructure, Vec3)>) -> Vec<Way> {
+    let mut out = Vec::new();
+    for (body, o) in bodies {
+        for w in &body.walls {
+            let (a, b) = (Vec3::new(w.a.0, 0.0, w.a.1), Vec3::new(w.b.0, 0.0, w.b.1));
+            let (long, along) = ((b - a).length(), (b - a).normalize_or_zero());
+            let axis = if along.z.abs() > 0.999 {
+                Vec3::X
+            } else if along.x.abs() > 0.999 {
+                Vec3::Z
+            } else {
+                continue;
+            };
+            for op in w.openings.iter().filter(|op| !op.has_leaf() && op.width > 0.01) {
+                let mid = o + a + along * (op.at + op.width * 0.5).clamp(0.0, long) + Vec3::Y * (w.base + op.sill + op.height * 0.5);
+                let half = along.abs() * op.width * 0.5 + Vec3::Y * op.height * 0.5;
+                out.push(Way { mid, axis, half, thick: w.resolved_thickness(), passes: 1.0, panel: None });
+            }
+        }
+    }
+    out
+}
+
 /// THE WALLS THAT ARE GLASS from end to end (2027-01-01), in pieces that each have one room on a side: a wall is cut where a room
 /// beside it begins or ends. One lower than what parts two rooms is a guard, and lets the light pass over it anyway.
 fn glass_walls<'a>(bodies: impl Iterator<Item = (&'a HomeStructure, Vec3)>, boxes: &[RoomBox]) -> Vec<Way> {
@@ -356,6 +381,7 @@ pub fn room_openings(ship: Option<&ShipStructure>, boxes: &[RoomBox]) -> Vec<Roo
     let mut out: Vec<RoomOpening> = Vec::new();
     let entered = neighbour_rooms::entered(ship);
     let mut all = glass_walls(bodies(ship, &entered), boxes);
+    all.extend(open_doorways(bodies(ship, &entered)));
     for (panel, p) in humanity_ship::door_panels::ship_panel_placements(ship).iter().enumerate() {
         let normal = p.rotation * Vec3::Z;
         let axis = if normal.x.abs() > 0.999 {
@@ -986,6 +1012,31 @@ mod tests {
                 assert!(has || (facing - lo).abs() > SNAP_REACH_M, "one way only, with the other wall at {facing}: {o:?}");
             }
         }
+    }
+
+    /// AN OPEN DOORWAY LETS ALL LIGHT THROUGH (BUG-NEW-32): home 1's command center has one to the living room, with no leaf and so with no
+    /// panel. Each of the two rooms has it in its own wall, as wide and as high as it is built, with the other room beyond.
+    #[test]
+    fn an_open_doorway_joins_the_light_of_two_rooms() {
+        let ship = shipped_ship();
+        let boxes = room_boxes(Some(&ship), &ship.generate_meshes().room_info);
+        let openings = room_openings(Some(&ship), &boxes);
+        let home = ship.zones.iter().find(|z| z.id == humanity_ship::ship_structure::HOME_ZONE_ID).expect("the home");
+        let mut doorways = 0;
+        for w in &home.body.walls {
+            for op in w.openings.iter().filter(|op| op.style == "open") {
+                doorways += 1;
+                let along = (Vec3::new(w.b.0, 0.0, w.b.1) - Vec3::new(w.a.0, 0.0, w.a.1)).normalize();
+                let mid = home.origin_vec() + Vec3::new(w.a.0, 0.0, w.a.1) + along * (op.at + op.width * 0.5) + Vec3::Y * (w.base + op.height * 0.5);
+                let here: Vec<&RoomOpening> = openings.iter().filter(|q| q.panel.is_none() && ((q.min + q.max) * 0.5 - mid).length() < 0.5).collect();
+                assert_eq!(here.len(), 2, "the doorway at {mid} is in the walls of {here:?}");
+                assert_eq!((here[0].beyond, here[1].beyond), (Beyond::Room(here[1].room), Beyond::Room(here[0].room)));
+                for q in here {
+                    assert!(q.passes == 1.0 && q.area() > op.width * op.height * 0.9, "{q:?} of {} by {} m", op.width, op.height);
+                }
+            }
+        }
+        assert!(doorways > 0, "home 1 has an open doorway");
     }
 
     /// The shipped ship: every detected room becomes a box with sane
