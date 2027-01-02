@@ -21,6 +21,8 @@ const HITS_A_LAYER: f32 = 0.45;
 pub const TAKES: f32 = 0.4;
 /// Past this many nothing is left.
 const MOST_HITS: f32 = 12.0;
+/// In how many parts the hair is laid into the grid, on as many cores.
+const PARTS: usize = 6;
 /// The first steps of a ray that the skin does not stop: hair lies on it.
 const OFF_THE_SKIN: usize = 3;
 const WAYS: usize = 32;
@@ -71,24 +73,38 @@ impl Grid {
         let cells = size[0] * size[1] * size[2];
         let mut grid = Grid { low, size, hits: vec![0.0; cells], solid: vec![false; cells] };
         let volume = CELL * CELL * CELL;
-        for (t, times) in hair {
-            spread(t, |p, area| {
-                if let Some(c) = grid.cell(p) {
-                    grid.hits[c] += area * times * HITS_A_LAYER / volume;
-                }
-            });
-        }
-        grid.soften();
-        for t in solid {
-            if t.iter().copied().fold(Vec3::INFINITY, Vec3::min).cmpgt(high).any() || t.iter().copied().fold(Vec3::NEG_INFINITY, Vec3::max).cmplt(low).any() {
-                continue;
+        // (Always in so many parts, however many cores there are: a sum in another order is another number in its last place.)
+        let parts: Vec<&[(Triangle, f32)]> = hair.chunks(hair.len().div_ceil(PARTS).max(1)).collect();
+        let hits = crate::cores::few(&parts, |part| {
+            let mut hits = vec![0.0f32; cells];
+            for (t, times) in *part {
+                spread(t, |p, area| {
+                    if let Some(c) = grid.cell(p) {
+                        hits[c] += area * times * HITS_A_LAYER / volume;
+                    }
+                });
             }
-            spread(t, |p, _| {
-                if let Some(c) = grid.cell(p) {
-                    grid.solid[c] = true;
+            hits
+        });
+        let parts: Vec<&[Triangle]> = solid.chunks(solid.len().div_ceil(PARTS).max(1)).collect();
+        let solid = crate::cores::few(&parts, |part| {
+            let mut solid = vec![false; cells];
+            for t in *part {
+                let (least, most) = (t[0].min(t[1]).min(t[2]), t[0].max(t[1]).max(t[2]));
+                if least.cmpgt(high).any() || most.cmplt(low).any() {
+                    continue;
                 }
-            });
-        }
+                spread(t, |p, _| {
+                    if let Some(c) = grid.cell(p) {
+                        solid[c] = true;
+                    }
+                });
+            }
+            solid
+        });
+        hits.iter().for_each(|part| grid.hits.iter_mut().zip(part).for_each(|(all, mine)| *all += mine));
+        solid.iter().for_each(|part| grid.solid.iter_mut().zip(part).for_each(|(all, mine)| *all |= mine));
+        grid.soften();
         grid.fill();
         Some(grid)
     }
@@ -124,23 +140,28 @@ impl Grid {
     fn fill(&mut self) {
         let [nx, ny, nz] = self.size;
         let mut air = vec![false; self.solid.len()];
-        let mut open: Vec<[usize; 3]> = (0..nx).flat_map(|x| (0..nz).map(move |z| [x, ny - 1, z])).collect();
-        while let Some(c) = open.pop() {
-            let i = self.at(c);
-            if air[i] || self.solid[i] {
-                continue;
+        let step = [1, nx, nx * ny];
+        // (Each cell goes on the list once, with its number.)
+        let mut open: Vec<([usize; 3], usize)> = Vec::new();
+        let mut put = |open: &mut Vec<([usize; 3], usize)>, c: [usize; 3], i: usize| {
+            if !self.solid[i] && !std::mem::replace(&mut air[i], true) {
+                open.push((c, i));
             }
-            air[i] = true;
+        };
+        for (x, z) in (0..nx).flat_map(|x| (0..nz).map(move |z| (x, z))) {
+            put(&mut open, [x, ny - 1, z], self.at([x, ny - 1, z]));
+        }
+        while let Some((c, i)) = open.pop() {
             for k in 0..3 {
                 if c[k] > 0 {
                     let mut n = c;
                     n[k] -= 1;
-                    open.push(n);
+                    put(&mut open, n, i - step[k]);
                 }
                 if c[k] + 1 < self.size[k] {
                     let mut n = c;
                     n[k] += 1;
-                    open.push(n);
+                    put(&mut open, n, i + step[k]);
                 }
             }
         }
@@ -148,12 +169,12 @@ impl Grid {
     }
 
     /// What is left of light that comes to `from` from the way `to_light`.
-    pub(crate) fn left(&self, from: Vec3, to_light: Vec3) -> f32 {
+    pub(crate) fn left(&self, from: Vec3, to_light: Vec3, stops: bool) -> f32 {
         let mut hits = 0.0;
         // (From the next cell on: of the hair in its own it is as likely the outermost.)
         for k in 1.. {
             let Some(c) = self.cell(from + to_light * (CELL * k as f32)) else { break };
-            if k > OFF_THE_SKIN && self.solid[c] {
+            if stops && k > OFF_THE_SKIN && self.solid[c] {
                 return 0.0;
             }
             hits += self.hits[c] * CELL;
@@ -185,7 +206,7 @@ pub fn reaches(points: &[Vec3], hair: &[(Triangle, f32)], solid: &[Triangle]) ->
 fn reaches_in<const N: usize>(points: &[Vec3], grid: &Grid) -> Vec<[f32; 4]> {
     let ways = ways::<N>();
     crate::cores::each(points, |&p| {
-        let left = ways.map(|way| grid.left(p, way));
+        let left = ways.map(|way| grid.left(p, way, true));
         let open = ways.iter().zip(left).map(|(w, l)| *w * l).sum::<Vec3>().normalize_or(Vec3::Y);
         // What comes from that side and from the other, the middle of each counting most.
         let mut sides = [(0.0, 0.0); 2];
@@ -208,9 +229,8 @@ pub fn from(t: [f32; 4], l: Vec3) -> f32 {
     t[0] + more.length() * x * x * (3.0 - 2.0 * x)
 }
 
-/// The same for every point of the hair somebody wears, by primitive of their mesh.
-/// `quick`: from fewer ways, for a mesh that is shown until the whole one is there.
-pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, quick: bool) -> Vec<(usize, Vec<[f32; 4]>)> {
+/// The parts of somebody's mesh that are hair, and all of it laid out in a grid among their skin and clothes; None without any.
+pub(crate) fn laid_out(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary) -> Option<(Vec<usize>, Grid)> {
     use crate::look::{GarmentKind as K, Part};
     let kind = |part: &Part| match *part {
         Part::Garment(g) => look.garments.get(g).map(|g| (g.def.kind, g.def.two_sided || g.grown.is_some())),
@@ -231,13 +251,17 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, quick
             _ => solid.extend(triangles(k)),
         }
     }
-    // (One grid for all of them: a grown head of hair is two parts, and each made the same one.)
-    let Some(grid) = Grid::new(&hair, &solid) else { return Vec::new() };
-    crate::steps::done("hair laid out");
-    told.into_iter()
-        .map(|k| {
+    Some((told, Grid::new(&hair, &solid)?))
+}
+
+/// What every point of those parts is told. (One grid for all of them: a grown head of hair is two parts, and until 2027-01-01 each
+/// made the same one.) `quick`: from fewer ways, for a mesh that is shown until the whole one is there.
+pub(crate) fn of(mesh: &crate::look::PersonMesh, parts: &[usize], grid: &Grid, quick: bool) -> Vec<(usize, Vec<[f32; 4]>)> {
+    parts
+        .iter()
+        .map(|&k| {
             let points: Vec<Vec3> = mesh.model.primitives[k].vertices.iter().map(|v| Vec3::from(v.position)).collect();
-            (k, if quick { reaches_in::<QUICK_WAYS>(&points, &grid) } else { reaches_in::<WAYS>(&points, &grid) })
+            (k, if quick { reaches_in::<QUICK_WAYS>(&points, grid) } else { reaches_in::<WAYS>(&points, grid) })
         })
         .collect()
 }

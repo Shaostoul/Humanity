@@ -788,19 +788,19 @@ impl Garment {
 
     /// Hide the skin that has its `cloth` over it: a line along the skin's outward normal `skin_n` at `skin` meets it.
     fn hide_under(&self, cloth: &Cloth, regions: &[u8], skin: &[Vec3], skin_n: &[Vec3], hidden: &mut [bool]) {
-        for vi in 0..hidden.len().min(regions.len()) {
-            if hidden[vi] || !self.covers.contains(&regions[vi]) {
-                continue;
-            }
+        let asked: Vec<usize> = (0..hidden.len().min(regions.len())).filter(|&vi| !hidden[vi] && self.covers.contains(&regions[vi])).collect();
+        let over = crate::cores::each(&asked, |&vi| {
             let n = skin_n[vi].normalize_or_zero();
-            if n == Vec3::ZERO {
-                continue;
+            let mut over = false;
+            if n != Vec3::ZERO {
+                cloth.along(skin[vi], n, |_, _| {
+                    over = true;
+                    true
+                });
             }
-            cloth.along(skin[vi], n, |_, _| {
-                hidden[vi] = true;
-                true
-            });
-        }
+            over
+        });
+        asked.iter().zip(over).filter(|x| x.1).for_each(|(&vi, _)| hidden[vi] = true);
     }
 
     /// The vertices and indices this garment adds to a person's own mesh as `build_person` makes it:
@@ -1069,7 +1069,7 @@ struct GoesWith {
     /// The cloth's triangles, and the bones of their corners.
     tris: Vec<[(Vec3, [u16; 4], [u16; 4]); 3]>,
     /// Which of them come within `GOES_WITH_M` of a cell of that size.
-    grid: std::collections::HashMap<glam::IVec3, Vec<u32>>,
+    grid: crate::cells::Map<glam::IVec3, Vec<u32>>,
 }
 
 impl GoesWith {
@@ -1167,7 +1167,7 @@ struct Cloth {
     pieces: Vec<u32>,
     /// The regions of the body it covers (`Garment::covers`).
     covers: Vec<u8>,
-    grid: std::collections::HashMap<(i32, i32, i32), Vec<u32>>,
+    grid: crate::cells::Map<(i32, i32, i32), Vec<u32>>,
 }
 
 impl Cloth {
@@ -1179,7 +1179,7 @@ impl Cloth {
         let data = &gar.data;
         let pieces = data.indices.chunks_exact(3).map(|t| first_piece + gar.pieces[data.drawn[t[0] as usize].0 as usize]).collect();
         let tris: Vec<[Vec3; 3]> = data.indices.chunks_exact(3).map(|t| std::array::from_fn(|i| Vec3::from(at[data.drawn[t[i] as usize].0 as usize]))).collect();
-        let mut grid: std::collections::HashMap<(i32, i32, i32), Vec<u32>> = std::collections::HashMap::new();
+        let mut grid: crate::cells::Map<(i32, i32, i32), Vec<u32>> = Default::default();
         for (ti, t) in tris.iter().enumerate() {
             let mut keys = [Self::cell(t[0]), Self::cell(t[1]), Self::cell(t[2])];
             keys.sort();
@@ -1215,7 +1215,7 @@ impl Cloth {
 
 /// The openings of the worn clothes: points along their edges, the piece each is on and whether one looks far into it, in a grid of
 /// `OPENING_M`; and how many times `OPENING_M` counts as inside one of those (`NO_TROUSERS`), once in any other.
-struct Openings(std::collections::HashMap<(i32, i32, i32), Vec<(Vec3, u32, bool)>>, f32);
+struct Openings(crate::cells::Map<(i32, i32, i32), Vec<(Vec3, u32, bool)>>, f32);
 
 impl Openings {
     fn cell(p: Vec3) -> (i32, i32, i32) {
@@ -1438,6 +1438,8 @@ pub struct PersonMesh {
     pub hair: Option<crate::hair_moves::HairRig>,
     /// What of their clothes does, on joints after the hair's.
     pub cloth: Option<crate::cloth_moves::ClothRig>,
+    /// What its hair and the skin of its head were told of the light (`light::of`; nothing as `build_person` makes it).
+    pub light: crate::light::Light,
     /// The version it was built for (`look_key`).
     pub key: u64,
 }
@@ -1864,7 +1866,9 @@ pub fn build_person_unless(body: &LoadedBody, base: &BodyBase, look: &LookLibrar
     let mut left_out: Vec<Vec<bool>> = vec![Vec::new(); inputs.garments.len()];
     let mut skin_at = shaped.clone();
     if inputs.covers {
-        let mut near: std::collections::BTreeMap<u32, f32> = (0..nb).filter(|&vi| hidden[vi]).filter_map(|vi| Some((vi as u32, openings.inside(&cloths, shaped[vi], skin_n[vi].normalize_or_zero(), !in_shoe[vi])?))).collect();
+        let under: Vec<usize> = (0..nb).filter(|&vi| hidden[vi]).collect();
+        let inside = crate::cores::each(&under, |&vi| openings.inside(&cloths, shaped[vi], skin_n[vi].normalize_or_zero(), !in_shoe[vi]));
+        let mut near: std::collections::BTreeMap<u32, f32> = under.iter().zip(inside).filter_map(|(&vi, share)| Some((vi as u32, share?))).collect();
         if let Some((gi, suit)) = inputs.garments.iter().position(|&g| is_suit(g)).and_then(|gi| Some((gi, look.garments.get(inputs.garments[gi])?))) {
             let mut points: Vec<Vec3> = placed[gi].iter().map(|&p| Vec3::from(p)).collect();
             let tris = suit.cloth();
@@ -2505,7 +2509,7 @@ pub fn build_person_unless(body: &LoadedBody, base: &BodyBase, look: &LookLibrar
         }
     }
     crate::steps::done("cloth that moves");
-    Some(PersonMesh { model, parts, skeleton, feet, lift, foot_vertices, seat_vertices, hand_vertices, face, strands, hairline, hair: hair_rig, cloth: cloth_rig, key })
+    Some(PersonMesh { model, parts, skeleton, feet, lift, foot_vertices, seat_vertices, hand_vertices, face, strands, hairline, hair: hair_rig, cloth: cloth_rig, light: Default::default(), key })
 }
 
 /// The skin's triangles, by base vertex.
@@ -2613,7 +2617,7 @@ struct Cut {
 /// those where it is less. The points on the line are added behind the others, which stay as they are.
 fn cut_along(verts: &mut Vec<SkinnedVertex>, indices: &[u32], deep: &[f32]) -> Cut {
     let (mut more, mut less, mut new) = (Vec::with_capacity(indices.len()), Vec::new(), Vec::new());
-    let mut on: std::collections::HashMap<(u32, u32), u32> = std::collections::HashMap::new();
+    let mut on: crate::cells::Map<(u32, u32), u32> = Default::default();
     for t in indices.chunks_exact(3) {
         let inside = |k: u32| deep[k as usize] > 0.0;
         let n = t.iter().filter(|&&k| inside(k)).count();
@@ -2831,7 +2835,7 @@ fn grow_hair(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton, we
 fn carriers<'a>(look: &LookLibrary, model: &'a SkinnedModelData, parts: &[Part], first: usize, reach: f32) -> impl Fn(Vec3) -> Option<crate::hair_moves::On> + 'a {
     let cloth = |g: usize| look.garments.get(g).is_some_and(|x| matches!(x.def.kind, GarmentKind::Clothes | GarmentKind::Suit));
     let cell = move |p: Vec3| (p / reach).floor().as_ivec3();
-    let mut near: std::collections::HashMap<glam::IVec3, Vec<&'a SkinnedVertex>> = Default::default();
+    let mut near: crate::cells::Map<glam::IVec3, Vec<&'a SkinnedVertex>> = Default::default();
     for (p, _) in model.primitives.iter().zip(parts).filter(|(_, part)| match part {
         Part::Region(_) => true,
         Part::Garment(g) => cloth(*g),

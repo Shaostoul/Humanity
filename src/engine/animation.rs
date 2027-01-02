@@ -2865,6 +2865,7 @@ pub(crate) fn draw_people(
                 covers: rt.covers_on,
                 soles: rt.soles_on,
                 finer: inputs.finer,
+                last: own.as_ref().map(|o| std::sync::Arc::clone(&o.mesh)),
             };
             if !reuse {
                 // The reuse switch off: built again on the frame, every frame, so nothing drawn is

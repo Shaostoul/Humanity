@@ -12,6 +12,7 @@
 //! skinned differently would part as soon as the person moves. Copies of one point (a seam of the picture, two parts of the
 //! body) share one `weld` number, and so one place and one set of bones.
 
+#[cfg(test)]
 use std::collections::HashMap;
 
 use glam::{Vec3, Vec4};
@@ -212,7 +213,7 @@ fn finer_from(pieces: &mut [Piece], welds: usize, first: f32, def: &FinerDef, to
     let before: usize = pieces.iter().map(|p| p.verts.len()).sum();
     for pass in 0..def.passes {
         let longest = if pass == 0 { first } else { def.longest_mm * 0.001 };
-        let mut sides: HashMap<(u32, u32), Side> = HashMap::new();
+        let mut sides: crate::cells::Map<(u32, u32), Side> = Default::default();
         for p in pieces.iter() {
             for t in &p.tris {
                 let w = t.at.map(|k| p.weld[k as usize]);
@@ -274,9 +275,9 @@ fn finer_from(pieces: &mut [Piece], welds: usize, first: f32, def: &FinerDef, to
         }
         places = moved;
         places.extend(made);
-        let mut bones: HashMap<u32, ([u16; 4], [u16; 4])> = HashMap::new();
+        let mut bones: crate::cells::Map<u32, ([u16; 4], [u16; 4])> = Default::default();
         for p in pieces.iter_mut() {
-            let mut middles: HashMap<(u32, u32), u32> = HashMap::new();
+            let mut middles: crate::cells::Map<(u32, u32), u32> = Default::default();
             let mut tris = Vec::with_capacity(p.tris.len() * 4);
             for t in std::mem::take(&mut p.tris) {
                 let [a, b, c] = t.at;
@@ -329,7 +330,7 @@ fn divide([a, b, c]: [u32; 3], middles: [Option<u32>; 3], put: &mut impl FnMut([
 /// keeps its room. `sewn`: its points on the body as made. A hem, and cloth as long as sewn, stay as they are.
 pub fn even(points: &mut [Vec3], sewn: &[Vec3], tris: &[[u32; 3]], steps: u32) {
     let n = points.len();
-    let mut sides: HashMap<(u32, u32), u32> = HashMap::new();
+    let mut sides: crate::cells::Map<(u32, u32), u32> = Default::default();
     for t in tris {
         for k in 0..3 {
             *sides.entry(key(t[k], t[(k + 1) % 3])).or_default() += 1;

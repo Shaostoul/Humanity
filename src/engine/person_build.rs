@@ -33,10 +33,12 @@ pub(crate) struct Job {
     pub covers: bool,
     pub soles: bool,
     pub finer: humanity_animation::finer::Asked,
+    /// The mesh they have now, whose light a quick one takes over.
+    pub last: Option<Arc<PersonMesh>>,
 }
 
 impl Job {
-    fn inputs(&self) -> PersonInputs<'_> {
+    pub fn inputs(&self) -> PersonInputs<'_> {
         PersonInputs { shape: &self.shape, detail: &self.detail, garments: &self.garments, plates: &self.plates, covers: self.covers, soles: self.soles, finer: self.finer }
     }
 
@@ -53,7 +55,7 @@ impl Job {
     /// The mesh, or None where there is no look or `stop` said so.
     pub fn make(&self, stop: &dyn Fn() -> bool) -> Option<PersonMesh> {
         let body = self.lib.bodies.get(self.body)?;
-        person_mesh(body, body.base.as_ref()?, self.lib.look.as_ref()?, &self.lib.humanoid, &self.inputs(), self.key(), stop)
+        person_mesh(body, body.base.as_ref()?, self.lib.look.as_ref()?, &self.lib.humanoid, &self.inputs(), self.key(), self.last.as_deref(), stop)
     }
 
     /// The mesh made here and now, which nobody stops.
@@ -174,36 +176,38 @@ pub(crate) fn person_mesh(
     humanoid: &humanity_animation::HumanoidDef,
     inputs: &humanity_animation::PersonInputs,
     key: u64,
+    last: Option<&PersonMesh>,
     stop: &dyn Fn() -> bool,
-) -> Option<humanity_animation::PersonMesh> {
+) -> Option<PersonMesh> {
     use crate::renderer::soft_edges::pack_two;
     use humanity_core::vertex::pack_direction;
     steps::start();
     let mut mesh = humanity_animation::look::build_person_unless(body, base, look, humanoid, inputs, key, stop)?;
-    for (k, told) in humanity_animation::hair_light::of(&mesh, look, inputs.finer.quick) {
-        for (v, t) in mesh.model.primitives[k].vertices.iter_mut().zip(told) {
-            let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
-            v.normal = [pack_direction(n), pack_two(t[0] + 2.0, t[1] + 2.0), pack_two(t[2] + 2.0, t[3] + 2.0)];
-        }
-    }
-    steps::done("light in the hair");
-    if stop() {
-        return None;
-    }
     // The head's skin is told which part of the world each place sees (`humanity_animation::skin_light`): the cone's cosine, and the way
     // it opens, as long as how much of the light goes by it. The scalp's is longer than 1 by how far inside the hairline it lies
     // (SCALP_DEEP_M is 0.8 more).
     let head = mesh.skeleton.joint_by_role(humanoid, "head").map(|j| mesh.skeleton.rest_position(j));
-    for (k, told) in head.map(|at| humanity_animation::skin_light::of(&mesh, look, body, at, inputs.finer.quick)).unwrap_or_default() {
-        let deep = mesh.hairline.as_ref().filter(|(scalp, _)| *scalp == k).map(|(_, deep)| deep.clone());
-        for (i, (v, t)) in mesh.model.primitives[k].vertices.iter_mut().zip(told).enumerate() {
+    let light = humanity_animation::light::of(&mesh, look, body, head, inputs.finer.quick, last);
+    if stop() {
+        return None;
+    }
+    for (k, told) in &light.hair {
+        for (v, t) in mesh.model.primitives[*k].vertices.iter_mut().zip(told) {
+            let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
+            v.normal = [pack_direction(n), pack_two(t[0] + 2.0, t[1] + 2.0), pack_two(t[2] + 2.0, t[3] + 2.0)];
+        }
+    }
+    for (k, told) in &light.skin {
+        let deep = mesh.hairline.as_ref().filter(|(scalp, _)| scalp == k).map(|(_, deep)| deep.clone());
+        for (i, (v, t)) in mesh.model.primitives[*k].vertices.iter_mut().zip(told).enumerate() {
             let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
             let inside = deep.as_ref().and_then(|d| d.get(i)).map_or(0.0, |d| (d / super::animation::SCALP_DEEP_M).clamp(0.0, 1.0) * 0.8);
             let way = t.way * (1.0 + inside) + Vec3::splat(2.0);
             v.normal = [pack_direction(n), pack_two(t.cosine + 2.0, way.x), pack_two(way.y, way.z)];
         }
     }
-    steps::done("light on the head");
+    mesh.light = light;
+    steps::done("told");
     let took = steps::taken();
     let named = |(step, ms): &(&str, f32)| format!("{step} {ms:.0}");
     log::info!("Characters: the steps of that build, ms: {}", took.iter().map(named).collect::<Vec<_>>().join(", "));

@@ -13,7 +13,25 @@ fn cores() -> usize {
 
 /// `work` done for each of `all`, in their order: the same list as `all.iter().map(work).collect()`, sooner.
 pub fn each<T: Sync, R: Send>(all: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    let cores = cores().min(all.len().div_ceil(AT_A_TIME));
+    shared(all, AT_A_TIME, work)
+}
+
+/// The same for a few long pieces of work, each of which a core takes alone.
+pub fn few<T: Sync, R: Send>(all: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    shared(all, 1, work)
+}
+
+/// Two different things at once.
+pub fn both<A: Send, B>(one: impl FnOnce() -> A + Send, other: impl FnOnce() -> B) -> (A, B) {
+    std::thread::scope(|s| {
+        let one = s.spawn(one);
+        let other = other();
+        (one.join().unwrap_or_else(|e| std::panic::resume_unwind(e)), other)
+    })
+}
+
+fn shared<T: Sync, R: Send>(all: &[T], at_a_time: usize, work: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let cores = cores().min(all.len().div_ceil(at_a_time));
     if cores < 2 {
         return all.iter().map(work).collect();
     }
@@ -21,8 +39,8 @@ pub fn each<T: Sync, R: Send>(all: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R
     let some = || {
         let mut done: Vec<(usize, Vec<R>)> = Vec::new();
         loop {
-            let first = next.fetch_add(AT_A_TIME, Ordering::Relaxed);
-            let Some(mine) = all.get(first..(first + AT_A_TIME).min(all.len())).filter(|m| !m.is_empty()) else { return done };
+            let first = next.fetch_add(at_a_time, Ordering::Relaxed);
+            let Some(mine) = all.get(first..(first + at_a_time).min(all.len())).filter(|m| !m.is_empty()) else { return done };
             done.push((first, mine.iter().map(&work).collect()));
         }
     };
@@ -46,10 +64,17 @@ pub fn each<T: Sync, R: Send>(all: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R
 mod tests {
     /// Every one once, in order, however many there are.
     #[test]
+    fn two_things_at_once_both_come_back() {
+        assert_eq!(super::both(|| 2 + 2, || "five"), (4, "five"));
+    }
+
+    #[test]
     fn work_shared_out_comes_back_in_order() {
         for n in [0usize, 1, 63, 64, 65, 1000, 5000] {
             let all: Vec<usize> = (0..n).collect();
-            assert_eq!(super::each(&all, |k| k * 3), all.iter().map(|k| k * 3).collect::<Vec<_>>(), "{n} of them");
+            let all_done: Vec<usize> = all.iter().map(|k| k * 3).collect();
+            assert_eq!(super::each(&all, |k| k * 3), all_done, "{n} of them");
+            assert_eq!(super::few(&all, |k| k * 3), all_done, "{n} of them one by one");
         }
     }
 }

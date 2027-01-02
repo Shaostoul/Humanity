@@ -194,12 +194,16 @@ impl<const N: usize> Seen<N> {
 /// The cones of these points (each with the way it faces), among what is solid, what is cloth and what is hair, as `far` from each as that says.
 /// `quick`: from fewer ways, for a mesh that is shown until the whole one is there.
 pub fn cones(points: &[(Vec3, Vec3)], far: &(dyn Fn(Vec3) -> f32 + Sync), solid: Vec<Triangle>, cloth: Vec<Triangle>, hair: &[(Triangle, f32)], quick: bool) -> Vec<(Vec3, f32)> {
+    cones_in(points, far, solid, cloth, crate::hair_light::Grid::new(hair, &[]).as_ref(), quick)
+}
+
+/// The same with the hair laid out before.
+fn cones_in(points: &[(Vec3, Vec3)], far: &(dyn Fn(Vec3) -> f32 + Sync), solid: Vec<Triangle>, cloth: Vec<Triangle>, hair: Option<&crate::hair_light::Grid>, quick: bool) -> Vec<(Vec3, f32)> {
     if quick { cones_by::<QUICK_WAYS>(points, far, solid, cloth, hair) } else { cones_by::<WAYS>(points, far, solid, cloth, hair) }
 }
 
-fn cones_by<const N: usize>(points: &[(Vec3, Vec3)], far: &(dyn Fn(Vec3) -> f32 + Sync), solid: Vec<Triangle>, cloth: Vec<Triangle>, hair: &[(Triangle, f32)]) -> Vec<(Vec3, f32)> {
-    let (boxes, cloth) = (Boxes::new(solid), Boxes::new(cloth));
-    let hair = crate::hair_light::Grid::new(hair, &[]);
+fn cones_by<const N: usize>(points: &[(Vec3, Vec3)], far: &(dyn Fn(Vec3) -> f32 + Sync), solid: Vec<Triangle>, cloth: Vec<Triangle>, hair: Option<&crate::hair_light::Grid>) -> Vec<(Vec3, f32)> {
+    let (cloth, boxes) = crate::cores::both(|| Boxes::new(cloth), || Boxes::new(solid));
     let ways: [Vec3; N] = crate::hair_light::ways();
     crate::steps::done("head sorted");
     crate::cores::each(points, |&(p, n)| {
@@ -211,7 +215,7 @@ fn cones_by<const N: usize>(points: &[(Vec3, Vec3)], far: &(dyn Fn(Vec3) -> f32 
                 let hidden = boxes.anything(from, way, far) || cloth.anything(p + way * CLOTH_M, way, far - CLOTH_M);
                 let mut left = if hidden { 0.0 } else { 1.0 };
                 if left > 0.0 {
-                    left = hair.as_ref().map_or(1.0, |h| h.left(p, way));
+                    left = hair.map_or(1.0, |h| h.left(p, way, false));
                 }
                 // Light comes from above more than from below.
                 seen.put(way, left, faces * (0.25 + 0.75 * way.y.max(0.0)));
@@ -223,7 +227,7 @@ fn cones_by<const N: usize>(points: &[(Vec3, Vec3)], far: &(dyn Fn(Vec3) -> f32 
 
 /// What every point of somebody's skin is told, by primitive of their mesh. (Every point of such a primitive, the hands' too: between a
 /// corner that is told and one that is not the numbers would mean nothing.)
-pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body: &crate::library::LoadedBody, head: Vec3, quick: bool) -> Vec<(usize, Vec<Told>)> {
+pub(crate) fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body: &crate::library::LoadedBody, head: Vec3, hair: Option<&crate::hair_light::Grid>, quick: bool) -> Vec<(usize, Vec<Told>)> {
     use crate::look::{GarmentKind as K, Part};
     let middle = head + Vec3::Y * MIDDLE_M;
     let of = |part: &Part, finish: &str| matches!(*part, Part::Region(r) if body.def.regions.get(r).is_some_and(|r| r.finish == finish));
@@ -231,7 +235,7 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
     // ended there in a hard zigzag, seen 2026-12-28), and the eyes, which their lids and the brow shade. What is no skin does not ask.
     let skin = |part: &Part| matches!(*part, Part::Region(_));
     let kind = |part: &Part| match *part {
-        Part::Garment(g) => look.garments.get(g).map(|g| (g.def.kind, g.def.two_sided || g.grown.is_some())),
+        Part::Garment(g) => look.garments.get(g).map(|g| g.def.kind),
         _ => None,
     };
     let near = |k: usize| {
@@ -241,11 +245,10 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
             .map(move |t| [t[0], t[1], t[2]].map(|i| Vec3::from(q.vertices[i as usize].position)))
             .filter(move |t: &Triangle| t.iter().any(|p| p.distance(middle) < NONE_M + reach(0.0)))
     };
-    let (mut hair, mut solid, mut cloth) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut solid, mut cloth) = (Vec::new(), Vec::new());
     for (k, part) in mesh.parts.iter().enumerate().take(mesh.model.primitives.len()) {
         match kind(part) {
-            Some((K::Hair, both_sides)) => hair.extend(near(k).map(|t| (t, if both_sides { 0.5 } else { 1.0 }))),
-            Some((K::Brows | K::Lashes, _)) => {}
+            Some(K::Hair | K::Brows | K::Lashes) => {}
             _ if of(part, "eye") => {}
             Some(_) => cloth.extend(near(k)),
             None => solid.extend(near(k)),
@@ -296,7 +299,7 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
         );
         told.push((k, Vec::with_capacity(vertices.len())));
     }
-    let cones = cones(&points, &|p| reach(share(p)), solid, cloth, &hair, quick);
+    let cones = cones_in(&points, &|p| reach(share(p)), solid, cloth, hair, quick);
     for ((k, told), at) in told.iter_mut().zip(&which) {
         for (v, &i) in mesh.model.primitives[*k].vertices.iter().zip(at) {
             let part = share(stands(*k, v).0);
