@@ -124,7 +124,7 @@ pub struct Entry {
 }
 
 /// A file kept with an entry: a statement, a receipt, a photo of one.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Proof {
     /// 32 lowercase hex, made on the device that added it.
     pub id: String,
