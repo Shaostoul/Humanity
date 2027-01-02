@@ -34,7 +34,8 @@ struct PaintLayer {
     mouth: vec4<f32>,
     // Its color from afar, and how much of it is laid on there.
     afar: vec4<f32>,
-    // Its colors; the first one's w is how many there are.
+    // Its colors; the first one's w is how many there are. The second's and the third's w: how far out it is whole, and where it is gone,
+    // metres; twice the same is everywhere.
     colors: array<vec4<f32>, 6>,
 };
 
@@ -86,6 +87,24 @@ struct Coat {
     // How much of both is too fine to be seen: the mean of its squares.
     unseen: vec2<f32>,
 };
+
+// One coat with `share` of another laid over it.
+fn coat_over(a: Coat, b: Coat, share: f32) -> Coat {
+    return Coat(mix(a.color, b.color, share), mix(a.rough, b.rough, share), mix(a.metal, b.metal, share), mix(a.pearl, b.pearl, share),
+        mix(a.turn, b.turn, share), mix(a.glow, b.glow, share), mix(a.leans, b.leans, share), mix(a.skin, b.skin, share), mix(a.unseen, b.unseen, share));
+}
+
+// How much of a layer there is so far out.
+// LOCKSTEP: src/engine/ship_paint.rs `reaches`.
+fn paint_reaches(n: u32, out_m: f32) -> f32 {
+    let whole = paint.layers[n].colors[1].w;
+    let gone = paint.layers[n].colors[2].w;
+    if (whole == gone) {
+        return 1.0;
+    }
+    let t = clamp((out_m - whole) / (gone - whole), 0.0, 1.0);
+    return 1.0 - t * t * (3.0 - 2.0 * t);
+}
 
 // Which piece of a layer a place is in, and where in it, 0 to 1 each way.
 struct PaintPiece {
@@ -375,6 +394,11 @@ fn paint_at(p: PaintPlace) -> Coat {
     var c = Coat(paint.ground.rgb, paint.ground.w, 0.0, paint.all.y, 0.0, vec3<f32>(0.0), vec2<f32>(0.0), vec2<f32>(0.0), vec2<f32>(0.0));
     let count = min(u32(paint.all.z), PAINT_LAYERS);
     for (var n = 0u; n < count; n = n + 1u) {
+        let there = paint_reaches(n, p.out);
+        if (there <= 0.0) {
+            continue;
+        }
+        let before = c;
         let kind = u32(paint.layers[n].what.x);
         if (kind == 0u) {
             paint_wash(&c, n, p);
@@ -384,6 +408,9 @@ fn paint_at(p: PaintPlace) -> Coat {
             paint_net(&c, n, p, paint.all.w);
         } else {
             paint_points(&c, n, p);
+        }
+        if (there < 1.0) {
+            c = coat_over(before, c, there);
         }
     }
     return c;

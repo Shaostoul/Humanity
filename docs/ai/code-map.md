@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3062 Rust files (1,293,319 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,551 lines) under `web/`.
+3062 Rust files (1,293,343 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,551 lines) under `web/`.
 
 ## Folders
 
@@ -595,7 +595,7 @@
 - `look.rs` (545): `data/ship/outside_look.ron`: the colors of the leaves and the armor by day, and what they glow in on the dark side. Main items: Color, OutsideLook, Wears, PetalsWear, HullWear, Natural, BareArmor, Brackets (+29 more).
 - `mod.rs` (157): THE LEAVES AND THE ARMOR: what stands on a ship's three still rings, and what it wears (master plan 1.31, chosen 2026-12-26; docs/design/outside-spec-sheet.md). Main items: LeavesAndArmor, Skin, FILES.
 - `outside.rs` (237): What the ship's outside is built of beside its leaves and petals: the still rings' faces, the skin over the drums' hulls, and the posts that carry the leaves and the petals. Main items: Kind, Hoop, Bar, SKIN_OFF_M.
-- `paint.rs` (328): `data/ship/paint/<name>.ron`: a look the whole ship can be painted in (docs/design/ship-looks.md). Main items: ShipPaint, Ground, LayerKind, Over, Way, Finish, Between, Rays (+5 more).
+- `paint.rs` (335): `data/ship/paint/<name>.ron`: a look the whole ship can be painted in (docs/design/ship-looks.md). Main items: ShipPaint, Ground, LayerKind, Over, Way, Finish, Between, Rays (+5 more).
 - `still_ring.rs` (166): `data/ship/still_ring.ron`: the one still ring that every joint of a ship is made of, its four sizes, and our ship as a list of parts from bow to stern. Main items: StillRing, Size, Slot, Rim, Posts, ShipList, Piece, Carries (+1 more).
 - tests: `tests.rs`
 
@@ -1269,7 +1269,7 @@
 - `shared_room.rs` (111): A ROOM SHARED WITH THE HOME BEHIND (2026-12-25, docs/design/joined-homes.md, rung 2): the Home page's "Build a room between the two houses" and "Take it down", done. Main items: poll.
 - `ship_air_events.rs` (188): What has failed in the shared world's air, into the game (2026-12-22; docs/design/ship-life-support.md 12.11). Main items: on_welcome, on_game_message, forget.
 - `ship_outside_fill.rs` (254): THE NUMBERS OF THE SHIP'S OUTSIDE FOR A FRAME: from the files of the ship (humanity_ship's leaves_and_armor/), how its rings, its leaves and its armor stand, and where its star is. Main items: Stand, MadeFor, fill.
-- `ship_paint.rs` (132): THE SHIP'S PAINT, the engine's half (docs/design/ship-looks.md): a file of data/ship/paint/ as the numbers the painter on the card reads (renderer/ship_paint.rs, assets/shaders/ship_paint.wgsl). Main items: told, from_afar.
+- `ship_paint.rs` (149): THE SHIP'S PAINT, the engine's half (docs/design/ship-looks.md): a file of data/ship/paint/ as the numbers the painter on the card reads (renderer/ship_paint.rs, assets/shaders/ship_paint.wgsl). Main items: told, from_afar.
 - `shore_probe.rs` (241): THE SHORE PROBE: the ground along a transect across a coast, read out for the rig (whole-Earth maps, rung 1, 2026-11-09; docs/design/whole-earth-maps.md section 5.5). Main items: parse_ends, transect, report, write_report, REPORT_PATH, STEP_M_DEFAULT.
 - `shown_home.rs` (507): THE REAL ROOMS OF THE OPEN HOME NEAR YOU (docs/design/who-may-come-in.md, rung 3): when you come near a home that is open to everybody, or to you, the copy its owner's app sent is fetched from the... Main items: ShownHomes, Grown, step, furniture, look, number, grown, has_door (+4 more).
 - `showroom_stage.rs` (272): THE CHARACTERS SCREEN'S STAGE (2026-12-28, the operator: "It's kinda hard to see my character", "I can't really zoom in further than this making looking at the face difficult"): lamps of its own ro... Main items: open, close, look, facing, stand, draw, lamps, STAND_M (+1 more).

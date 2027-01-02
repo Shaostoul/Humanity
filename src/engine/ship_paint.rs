@@ -54,6 +54,9 @@ fn layer(l: &Layer) -> ship_paint::Layer {
         *to = four(*c, 0.0);
     }
     out.colors[0][3] = count;
+    if let Some((whole, gone)) = l.reach_m {
+        (out.colors[1][3], out.colors[2][3]) = (whole, gone);
+    }
     out
 }
 
@@ -71,6 +74,16 @@ pub(crate) fn told(paint: &ShipPaint, detail: u8, clock_s: f64) -> Paint {
     // An f32 of seconds since 1970 stands still: every 4 hours the clock begins again.
     out.all = [g.clear, g.pearl, count as f32, clock_s.rem_euclid(14_400.0) as f32];
     out
+}
+
+/// How much of a layer there is so far out. LOCKSTEP: ship_paint.wgsl `paint_reaches`.
+fn reaches(l: &ship_paint::Layer, out_m: f32) -> f32 {
+    let (whole, gone) = (l.colors[1][3], l.colors[2][3]);
+    if whole == gone {
+        return 1.0;
+    }
+    let t = ((out_m - whole) / (gone - whole)).clamp(0.0, 1.0);
+    1.0 - t * t * (3.0 - 2.0 * t)
 }
 
 /// Its color from very far, `along` a sheet from 0 to 1 and `out_m` metres from the ship's middle line on the flower pressed flat: what a
@@ -92,6 +105,7 @@ pub(crate) fn from_afar(p: &Paint, along: f64, out_m: f64) -> [f32; 3] {
         } else {
             ([l.afar[0], l.afar[1], l.afar[2]], if l.what[0] == 1.0 { l.afar[3] } else { 0.0 })
         };
+        let laid = laid * reaches(l, out_m as f32);
         c = [0, 1, 2].map(|i| c[i] * (1.0 - laid) + color[i] * laid);
     }
     c
@@ -126,6 +140,9 @@ mod tests {
         assert_eq!(humanity_ship::leaves_and_armor::MOST_LAYERS, LAYERS);
         // White sand at the feet, the open sea at the tips.
         let (foot, tip) = (from_afar(&full, 0.0, 2_400.0), from_afar(&full, 1.0, 15_000.0));
+        // The reef needs light: none of it where the water is deep, and all of it in the shallows.
+        let reef = full.layers.iter().find(|l| l.what[0] == 1.0 && l.what[1] == 26.0).expect("the heads of coral");
+        assert_eq!((reaches(reef, 3_000.0), reaches(reef, 15_000.0), reaches(&full.layers[0], 15_000.0)), (1.0, 0.0, 1.0));
         assert!(foot[0] > 0.5 && tip[0] < 0.05 && tip[2] > tip[0], "{foot:?} {tip:?}");
     }
 }

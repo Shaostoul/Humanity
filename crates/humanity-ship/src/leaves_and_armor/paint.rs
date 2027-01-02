@@ -129,6 +129,10 @@ pub struct Layer {
     /// Another number lays its pieces out another way.
     #[serde(default)]
     pub seed: u16,
+    /// How far out it goes, metres from the ship's middle line on the flower pressed flat: whole as far as the first number, and gone at the
+    /// second. With the larger number first it begins out there and is whole at the tips. Left out: everywhere.
+    #[serde(default)]
+    pub reach_m: Option<(f32, f32)>,
     /// A wash: which way it runs.
     #[serde(default)]
     pub way: Option<Way>,
@@ -226,6 +230,9 @@ impl Layer {
         let small = [("bent", self.bent, 4.0), ("high", self.high, 2.0), ("deep", self.deep, 1.0), ("speed", self.speed, 4.0), ("radius", self.radius, 0.5), ("differs", self.differs, 2.0), ("shifts", self.shifts, 2.0)];
         if let Some((name, v, most)) = small.into_iter().find_map(|(name, v, most)| v.filter(|v| !(0.0..=most).contains(v)).map(|v| (name, v, most))) {
             return Err(format!("{name} is {v} and goes from 0 to {most}"));
+        }
+        if self.reach_m.is_some_and(|(a, b)| !(a.is_finite() && b.is_finite() && (a - b).abs() >= 1.0)) {
+            return Err("reach_m takes two different numbers of metres: where it is whole, and where it is gone".into());
         }
         if self.line.as_ref().is_some_and(|l| !(l.wide_m > 0.0 && l.wide_m < self.size_m)) {
             return Err("its line has to be narrower than its pieces".into());
