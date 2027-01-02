@@ -22,7 +22,7 @@
     store_at: (19.85, 29.0),
 
     // The stands by the street, each free in its turn for the pallet that comes, and how high a pallet is on one.
-    stands_at: [(23.4, 20.5), (23.4, 21.8), (23.4, 24.8), (23.4, 26.2), (23.4, 27.6)],
+    stands_at: [(23.6, 20.5), (23.6, 21.8), (23.6, 24.8), (23.6, 26.2), (23.6, 27.6)],
     stand_m: 0.34,
 
     // plate_m: how high its plate is, down and up. half_m: half its length and width with a pallet on it.
