@@ -17967,6 +17967,8 @@ window.HOS_I18N_EN = {
     "you_created": "You created this group: remove them from the group's member list."
   },
   "hall_sets": {
+    "town_goods": "Town goods store",
+    "town_goods_about": "Carts bring goods here on pallets. The goods lift takes them up to the yard behind the shops, and the empty pallets come back down.",
     "town_workshop": "Town workshop",
     "town_workshop_about": "Here the town mends its carts, keeps its stores and makes things for everybody. The benches on the streets come from here."
   },
