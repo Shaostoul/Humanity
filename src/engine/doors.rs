@@ -86,11 +86,18 @@ pub(crate) fn tick(state: &mut EngineState) {
     // read, else the row's own numbers.
     let me_sprinting = state.controller.gait().1;
     let handle_local = crate::engine::interact::handle_local(state.animation.library().as_deref());
+    // A picture script's own (`near_doors`): every door this near the camera stands so far open.
+    const NEAR_DOORS_M: f32 = 8.0;
+    let near_doors = state.near_doors;
     let mut swings = std::mem::take(&mut state.door_swing);
     swings.resize(state.door_panels.len(), Default::default());
     for (di, (p, open)) in state.door_panels.iter_mut().enumerate() {
         if let Some(hold) = held.get(&di) {
             *open = humanity_systems::attacks::held_open(*hold, *open, now_s, dt);
+            continue;
+        }
+        if let Some(stands) = near_doors.filter(|_| !p.is_window && (p.center - state_cam).length() < NEAR_DOORS_M) {
+            *open = stands;
             continue;
         }
         // How far off its sound is; None where nobody aboard hears it.

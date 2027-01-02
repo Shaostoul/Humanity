@@ -21,6 +21,7 @@ use glam::Mat4;
 
 use super::hand_in::TakesWork;
 use super::shadow_transmit::{NOTHING_M, TRANSMIT_FORMAT};
+use super::ship_paint::{Paint, PAINT, PAINTER};
 use super::{scene_target::SCENE_FORMAT, ship_shade, taa, Renderer};
 
 /// How finely the ship's outside is drawn (Settings > Graphics, `outside_detail`): each level draws the layers of the one before it and
@@ -95,6 +96,7 @@ const NEAREST: u32 = 1024;
 
 struct Step {
     leaf: wgpu::RenderPipeline,
+    painted: wgpu::RenderPipeline,
     /// The bare film, which one sees through: what is behind it times what it lets through, its own light on top, and once all are drawn how
     /// far off the nearest is.
     film: [wgpu::RenderPipeline; 3],
@@ -108,6 +110,7 @@ struct Step {
     /// Without the picture of the nearest, for the passes that draw it.
     alone: wgpu::BindGroup,
     told: wgpu::Buffer,
+    paint: wgpu::Buffer,
     leaves: wgpu::Buffer,
 }
 
@@ -115,6 +118,8 @@ struct Step {
 #[derive(Default)]
 pub struct BigLeaves {
     pub told: Option<Told>,
+    /// The paint they wear; None for none.
+    pub paint: Option<Box<Paint>>,
     /// `LINES` for each crown, then `SLEEVE` for each.
     pub lines: Vec<Line>,
     /// This frame's leaves in view, each level's after the other's, then the keels, and then every leaf once.
@@ -175,6 +180,7 @@ pub fn source() -> String {
         out.push('\n');
     }
     out.push_str(&shade_text());
+    out.push_str(&PAINTER.replace("\r\n", "\n"));
     out.push_str(&WING.replace("\r\n", "\n"));
     out.push_str(&FILM.replace("\r\n", "\n"));
     out.push_str(&BODY.replace("\r\n", "\n"));
@@ -187,11 +193,11 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout, most: usize) -> 
     let entry = |binding: u32, visibility: wgpu::ShaderStages, ty: wgpu::BindingType| wgpu::BindGroupLayoutEntry { binding, visibility, ty, count: None };
     let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
         label: Some("big_leaves"),
-        entries: &[entry(0, wgpu::ShaderStages::VERTEX_FRAGMENT, told_all), entry(1, wgpu::ShaderStages::FRAGMENT, picture)],
+        entries: &[entry(0, wgpu::ShaderStages::VERTEX_FRAGMENT, told_all), entry(1, wgpu::ShaderStages::FRAGMENT, picture), entry(2, wgpu::ShaderStages::FRAGMENT, told_all)],
     });
     let layout_alone = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
         label: Some("big_leaves from the star"),
-        entries: &[entry(0, wgpu::ShaderStages::VERTEX_FRAGMENT, told_all)],
+        entries: &[entry(0, wgpu::ShaderStages::VERTEX_FRAGMENT, told_all), entry(2, wgpu::ShaderStages::FRAGMENT, told_all)],
     });
     let onto = [TRANSMIT_FORMAT, wgpu::TextureFormat::Depth32Float].map(|format| {
         let texture = device.create_texture(&wgpu::TextureDescriptor {
@@ -210,6 +216,7 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout, most: usize) -> 
         device.create_buffer(&wgpu::BufferDescriptor { label: Some("big_leaves"), size: size as u64, usage: usage | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })
     };
     let told = buffer(TOLD, wgpu::BufferUsages::UNIFORM);
+    let paint = buffer(PAINT, wgpu::BufferUsages::UNIFORM);
     let leaves = buffer(most * std::mem::size_of::<Leaf>(), wgpu::BufferUsages::VERTEX);
     let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("big_leaves"),
@@ -217,12 +224,13 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout, most: usize) -> 
         entries: &[
             wgpu::BindGroupEntry { binding: 0, resource: told.as_entire_binding() },
             wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&onto[0]) },
+            wgpu::BindGroupEntry { binding: 2, resource: paint.as_entire_binding() },
         ],
     });
     let alone = device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("big_leaves from the star"),
         layout: &layout_alone,
-        entries: &[wgpu::BindGroupEntry { binding: 0, resource: told.as_entire_binding() }],
+        entries: &[wgpu::BindGroupEntry { binding: 0, resource: told.as_entire_binding() }, wgpu::BindGroupEntry { binding: 2, resource: paint.as_entire_binding() }],
     });
     let module = |text: String| device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("big_leaves"), source: wgpu::ShaderSource::Wgsl(text.into()) });
     let (eye, star) = (module(source()), module(shade_source()));
@@ -291,6 +299,7 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout, most: usize) -> 
     let light = |blend| [Some(wgpu::ColorTargetState { format: TRANSMIT_FORMAT, blend, write_mask: wgpu::ColorWrites::ALL })];
     Step {
         leaf: solid("vs_leaf", "fs_leaf"),
+        painted: solid("vs_leaf", "fs_painted"),
         film: [
             film("fs_film_lets", Some((one(wgpu::BlendFactor::Dst, wgpu::BlendFactor::Zero), keeps))),
             film("fs_film", Some((one(wgpu::BlendFactor::One, wgpu::BlendFactor::One), marks))),
@@ -304,6 +313,7 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout, most: usize) -> 
         group,
         alone,
         told,
+        paint,
         leaves,
     }
 }
@@ -319,6 +329,9 @@ impl BigLeaves {
         let step = self.step.as_ref().expect("built just now");
         queue.write_buffer(&step.told, 0, bytemuck::bytes_of(told));
         queue.write_buffer(&step.told, std::mem::size_of::<Told>() as u64, bytemuck::cast_slice(&self.lines));
+        if let Some(paint) = &self.paint {
+            queue.write_buffer(&step.paint, 0, bytemuck::bytes_of(&**paint));
+        }
         queue.write_buffer(&step.leaves, 0, bytemuck::cast_slice(&self.leaves));
     }
 
@@ -329,7 +342,7 @@ impl BigLeaves {
         pass.set_bind_group(0, camera, &[]);
         pass.set_bind_group(1, &step.group, &[]);
         pass.set_vertex_buffer(0, step.leaves.slice(..));
-        let clear = self.told.is_some_and(|t| t.wing[5][3] > 0.5);
+        let clear = self.paint.is_none() && self.told.is_some_and(|t| t.wing[5][3] > 0.5);
         let all = |pass: &mut wgpu::RenderPass, pipeline: &wgpu::RenderPipeline| {
             pass.set_pipeline(pipeline);
             for (range, (every, _)) in self.levels.iter().zip(LEVELS) {
@@ -338,7 +351,13 @@ impl BigLeaves {
                 }
             }
         };
-        if !clear {
+        if self.paint.is_some() {
+            // The nearest first: a petal behind another then costs nothing, and its paint is the dear part.
+            pass.set_pipeline(&step.painted);
+            for (level, leaf) in self.far_first.iter().rev() {
+                pass.draw(0..corners(LEVELS[*level].0), *leaf..*leaf + 1);
+            }
+        } else if !clear {
             all(pass, &step.leaf);
         }
         if !self.keels.is_empty() {

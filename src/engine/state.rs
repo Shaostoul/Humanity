@@ -713,6 +713,8 @@ pub(crate) struct EngineState {
     /// animation rung 2b's follow-up, `door_anim::Swing`), parallel to door_panels: a door a hand
     /// opens swings away from whoever opened it, at the push's pace.
     pub(crate) door_swing: Vec<humanity_systems::door_anim::Swing>,
+    /// A picture script's own (`near_doors` in engine/ipc.rs): how far open every door near the camera is held, None for none.
+    pub(crate) near_doors: Option<f32>,
     pub(crate) door_panel_mesh: Option<usize>,
     pub(crate) door_slab_mat: Option<usize>,
     pub(crate) door_glass_mat: Option<usize>,

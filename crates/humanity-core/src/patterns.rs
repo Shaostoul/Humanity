@@ -188,7 +188,7 @@ pub struct Layer {
     /// A wash: which way it runs.
     #[serde(default)]
     pub way: Option<Way>,
-    /// A wash and cells: how far its lines are bent, 0 for straight ones.
+    /// A wash and cells: how far its lines are bent, 0 for straight ones. A net of light: how far the next larger net bends it.
     #[serde(default)]
     pub bent: Option<f32>,
     /// Cells: how far their middles stand from a plain grid, 0 to 1.
@@ -206,7 +206,21 @@ pub struct Layer {
     /// Points: how large the largest is in its square.
     #[serde(default)]
     pub radius: Option<f32>,
-    /// Cells: how much one differs from the next, in tone and in the pearl's color.
+    /// Cells: round pieces that stand apart, as heads of coral or pebbles do: how large they are, 0 to 1. At 1 the large ones touch. Left out:
+    /// pieces with straight edges that fill the whole ground.
+    #[serde(default)]
+    pub round: Option<f32>,
+    /// Round cells: how much light there is in the crack beside one, 0 for none and 1 for as much as on its top.
+    #[serde(default)]
+    pub crack: Option<f32>,
+    /// Round cells: all its pieces together are ground number 1, 2, 3 or 4, on which another layer may lie.
+    #[serde(default)]
+    pub makes: Option<u8>,
+    /// Only on that ground, which a layer before this one makes: coral in its beds. With a minus only where that ground is not.
+    #[serde(default)]
+    pub only_on: Option<i8>,
+    /// Cells: how much one differs from the next, in tone and in the pearl's color. A net of light: how much it gathers where the next larger
+    /// net is bright, 0 for the same everywhere.
     #[serde(default)]
     pub differs: Option<f32>,
     #[serde(default)]
@@ -310,15 +324,16 @@ impl Layer {
     /// Those of its fields that another kind has and this one does not: whoever wrote one expects something of it.
     fn strange(&self) -> Option<&'static str> {
         use LayerKind::{Bands, Brush, Cells, Leaves, LightNet, Mark, Points, Scales, Stars, Wash};
-        let has: [(&str, bool, &[LayerKind]); 19] = [
+        let has: [(&str, bool, &[LayerKind]); 20] = [
             ("way", self.way.is_some(), &[Wash]),
-            ("bent", self.bent.is_some(), &[Wash, Cells, Bands]),
+            ("bent", self.bent.is_some(), &[Wash, Cells, LightNet, Bands]),
             ("loose", self.loose.is_some(), &[Cells, Leaves]),
             ("high", self.high.is_some(), &[Cells, LightNet, Points]),
             ("deep", self.deep.is_some(), &[LightNet]),
             ("speed", self.speed.is_some(), &[LightNet]),
             ("radius", self.radius.is_some(), &[Points]),
-            ("differs", self.differs.is_some(), &[Cells, Bands, Scales]),
+            ("round, crack or makes", self.round.is_some() || self.crack.is_some() || self.makes.is_some(), &[Cells]),
+            ("differs", self.differs.is_some(), &[Cells, LightNet, Bands, Scales]),
             ("shifts", self.shifts.is_some(), &[Cells]),
             ("line", self.line.is_some(), &[Cells, Scales, Leaves, Stars]),
             ("rays", self.rays.is_some(), &[Cells]),
@@ -365,12 +380,18 @@ impl Layer {
         if let Some((name, v)) = shares.into_iter().find(|(_, v)| !(0.0..=1.0).contains(v)) {
             return Err(format!("{name} is {v} and goes from 0 to 1"));
         }
-        let small = [("bent", self.bent, 4.0), ("high", self.high, 2.0), ("deep", self.deep, 1.0), ("speed", self.speed, 4.0), ("radius", self.radius, 0.5), ("differs", self.differs, 2.0), ("shifts", self.shifts, 2.0)];
+        let small = [("bent", self.bent, 4.0), ("high", self.high, 2.0), ("deep", self.deep, 1.0), ("speed", self.speed, 4.0), ("radius", self.radius, 0.5), ("differs", self.differs, 2.0), ("shifts", self.shifts, 2.0), ("round", self.round, 1.0), ("crack", self.crack, 1.0)];
         if let Some((name, v, most)) = small.into_iter().find_map(|(name, v, most)| v.filter(|v| !(0.0..=most).contains(v)).map(|v| (name, v, most))) {
             return Err(format!("{name} is {v} and goes from 0 to {most}"));
         }
         if self.reach_m.is_some_and(|(a, b)| !(a.is_finite() && b.is_finite() && (a - b).abs() >= 1.0)) {
             return Err("reach_m takes two different numbers of metres: where it is whole, and where it is gone".into());
+        }
+        if (self.crack.is_some() || self.makes.is_some()) && self.round.is_none_or(|r| r == 0.0) {
+            return Err("only round pieces have a crack beside them or make a ground: give it `round`".into());
+        }
+        if self.makes.is_some_and(|g| !(1..=4).contains(&g)) || self.only_on.is_some_and(|g| g == 0 || !(-4..=4).contains(&g)) {
+            return Err("a ground is 1, 2, 3 or 4; in `only_on` with a minus for where it is not".into());
         }
         if self.line.as_ref().is_some_and(|l| !(l.wide_m > 0.0 && l.wide_m < self.size_m)) {
             return Err("its line has to be narrower than its pieces".into());
@@ -508,6 +529,11 @@ impl Pattern {
         if self.layers.len() > MOST_LAYERS {
             return Err(format!("it has {} layers, and there is room for {MOST_LAYERS}", self.layers.len()));
         }
+        for (n, l) in self.layers.iter().enumerate() {
+            if let Some(g) = l.only_on.filter(|g| !self.layers[..n].iter().any(|b| b.makes == Some(g.unsigned_abs()))) {
+                return Err(format!("layer {} lies only on ground {}, which no layer before it makes", n + 1, g.unsigned_abs()));
+            }
+        }
         self.layers.iter().enumerate().try_for_each(|(n, l)| l.check(self.palette.len()).map_err(|e| format!("layer {} ({:?}): {e}", n + 1, l.kind)))
     }
 
@@ -551,9 +577,10 @@ impl Pattern {
         self.layers.iter().any(Layer::repeats)
     }
 
-    /// Does it stand in cloth's list, and can cloth be made of all its layers?
+    /// Does it stand in cloth's list, and can cloth be made of all its layers? Round pieces and layers that lie on another one only the ship
+    /// can paint so far.
     pub fn suits_cloth(&self) -> bool {
-        self.is_for(Suits::Cloth) && self.layers.iter().all(|l| l.kind.on_cloth())
+        self.is_for(Suits::Cloth) && self.layers.iter().all(|l| l.kind.on_cloth() && l.round.is_none() && l.only_on.is_none())
     }
 
     /// The pattern with every color that is a number put in: that one of `palette`, or the file's own where `palette` has none. Whoever draws a
@@ -629,6 +656,9 @@ mod tests {
             ("way: Out", "radius: 0.2", "has no `radius`"),
             ("size_m: 0.0135", "size_m: 0.0", "size_m"),
             ("amount: 0.45", "amount: 4.5", "amount"),
+            ("round: 1.0", "round: 0.0", "only round pieces"),
+            ("makes: 1", "makes: 5", "1, 2, 3 or 4"),
+            ("only_on: -2", "only_on: -3", "no layer before it makes"),
         ] {
             assert!(shipped.contains(from), "{from} is not in the file");
             let e = read(&shipped.replacen(from, to, 1)).expect_err(to);

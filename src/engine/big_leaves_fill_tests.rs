@@ -2,9 +2,11 @@
 //! nearer one is drawn finer.
 
 use super::*;
+use crate::engine::ship_paint::told;
 use crate::renderer::big_leaves::{source, ACROSS, BODY, TOLD};
 use crate::renderer::{scene_target::SCENE_FORMAT, taa};
 use glam::Vec3;
+use humanity_core::patterns::{Pattern, Suits};
 use std::path::Path;
 
 fn parts() -> LeavesAndArmor {
@@ -48,7 +50,7 @@ fn seen_from(eye: Vec3, open: f64) -> BigLeaves {
     (camera.yaw, camera.pitch) = (0.0, 0.0);
     let mut b = BigLeaves::default();
     let parts = parts();
-    fill(&mut b, &camera, 0.5 / 1400.0, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, crowns: &parts.flower.opened(open, 2.0), lit: 1.0, clock_s: 1.8e9, layers: 2 });
+    fill(&mut b, &camera, 0.5 / 1400.0, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, crowns: &parts.flower.opened(open, 2.0), lit: 1.0, clock_s: 1.8e9, layers: 2, paint: None });
     b
 }
 
@@ -68,7 +70,7 @@ fn of_leaves_one_sees_through_the_nearer_is_drawn_last() {
         let look = -eye.normalize();
         (camera.position, camera.yaw, camera.pitch, camera.fov_degrees) = (eye, look.x.atan2(-look.z), look.y.asin(), 70.0);
         let mut b = BigLeaves::default();
-        fill(&mut b, &camera, 0.5 / 1400.0, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, crowns: &crowns, lit: 1.0, clock_s: 0.0, layers: 2 });
+        fill(&mut b, &camera, 0.5 / 1400.0, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, crowns: &crowns, lit: 1.0, clock_s: 0.0, layers: 2, paint: None });
         let order: Vec<Leaf> = b.far_first.iter().map(|&(_, n)| b.leaves[n as usize]).collect();
         assert_eq!(order.len(), 39, "every leaf once, from {round} and {up}");
         for (n, first) in order.iter().enumerate() {
@@ -137,7 +139,7 @@ fn snapshot_big_leaves() {
         (glass.0 - glass.1 * 14.0 - glass.2 * 18.0, glass.0, (1.0, out), 55.0, 1.0, 1.0),
         (keel.0 + keel.1 * 55.0 - keel.2 * 45.0, keel.0, (1.0, out), 55.0, 1.0, 1.0),
     ];
-    draw_leaves(&parts, "big_leaves", (960, 540), None, &views);
+    draw_leaves(&parts, "big_leaves", (960, 540), None, None, &views);
 }
 
 /// A place on a leaf, and the way from it to the bow's side and along it to its end.
@@ -159,9 +161,9 @@ fn on_leaf(parts: &LeavesAndArmor, crown: usize, leaf: usize, share: f64, across
 /// multiplied by.
 type View = (Vec3, Vec3, (f64, f64), f32, f32, f32);
 
-/// The leaves, or `only` one of them, drawn by the game's own shader from each eye, two pictures in a row, into
+/// The leaves, or `only` one of them, bare or in a paint, drawn by the game's own shader from each eye, two pictures in a row, into
 /// tests/snapshots/<name>.png; and how each eye sees.
-fn draw_leaves(parts: &LeavesAndArmor, name: &str, (wide, tall): (u32, u32), only: Option<(usize, usize)>, views: &[View]) -> Option<(image::RgbImage, Vec<Mat4>)> {
+fn draw_leaves(parts: &LeavesAndArmor, name: &str, (wide, tall): (u32, u32), only: Option<(usize, usize)>, paint: Option<&Paint>, views: &[View]) -> Option<(image::RgbImage, Vec<Mat4>)> {
     use crate::renderer::particle_pool::tests::on_the_card::{half, read};
     use crate::renderer::ship_shade::pictures::Shades;
     use crate::renderer::test_gpu::{open, Ask};
@@ -207,15 +209,14 @@ fn draw_leaves(parts: &LeavesAndArmor, name: &str, (wide, tall): (u32, u32), onl
         let group = shades.group(device, &held);
         let mut b = BigLeaves::default();
         let half_pixel = f64::from((lens.to_radians() / 2.0).tan()) / f64::from(tall);
-        fill(&mut b, &camera, half_pixel, &Stand { parts, ring_x: 0.0, to_render: z_up(), crowns: &parts.flower.opened(open, to), lit, clock_s: 5.0, layers: 2 });
+        fill(&mut b, &camera, half_pixel, &Stand { parts, ring_x: 0.0, to_render: z_up(), crowns: &parts.flower.opened(open, to), lit, clock_s: 5.0, layers: 2, paint });
         if let Some((crown, leaf)) = only {
             let own = (crown * parts.flower.leaves as usize + leaf) as f32;
             let first = b.leaves.iter().position(|l| l[3] == own).expect("the leaf is in view") as u32;
             (b.levels, b.keels, b.far_first) = ([first..first + 1, 0..0, 0..0], first..first + 1, vec![(0, first)]);
         }
         b.send(device, queue, &shades.layout);
-        let mut enc = device.create_command_encoder(&Default::default());
-        {
+        let draw = |enc: &mut wgpu::CommandEncoder| {
             let clear = |view| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store } });
             let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                 color_attachments: &[clear(&seen[0]), clear(&seen[1]), clear(&seen[2]), clear(&seen[3])],
@@ -227,7 +228,9 @@ fn draw_leaves(parts: &LeavesAndArmor, name: &str, (wide, tall): (u32, u32), onl
                 ..Default::default()
             });
             b.paint(&mut pass, &group);
-        }
+        };
+        let mut enc = device.create_command_encoder(&Default::default());
+        draw(&mut enc);
         let rows = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(wide * 8), rows_per_image: Some(tall) };
         let back = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("picture"),
@@ -249,7 +252,15 @@ fn draw_leaves(parts: &LeavesAndArmor, name: &str, (wide, tall): (u32, u32), onl
             out.put_pixel(x0 + k as u32 % wide, y0 + k as u32 / wide, image::Rgb(dot));
         }
         eyes.push(camera.view_projection_matrix());
-        println!("big leaves, picture {}: {:?} leaves and triangles, drawn by {}", n + 1, b.drawn(), gpu.describe());
+        // The same once more, now that everything is ready: how long it takes, to lay beside another paint or an older shader on the same machine.
+        let mut enc = device.create_command_encoder(&Default::default());
+        draw(&mut enc);
+        enc.copy_texture_to_buffer(targets[0].as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &back, layout: rows }, size);
+        let start = std::time::Instant::now();
+        queue.submit([enc.finish()]);
+        read(&gpu, &back);
+        let took = start.elapsed().as_secs_f64() * 1000.0;
+        println!("big leaves, {name}, picture {}: {:?} leaves and triangles, {took:.0} ms, drawn by {}", n + 1, b.drawn(), gpu.describe());
     }
     std::fs::create_dir_all("tests/snapshots").unwrap();
     out.save(format!("tests/snapshots/{name}.png")).unwrap();
@@ -289,8 +300,43 @@ fn snapshot_bare_petal() {
     // The eye so far off on the bow's side (or the star's, minus) and so far toward the foot.
     let near = |on: (Vec3, Vec3, Vec3), out: f32, down: f32| (on.0 + on.1 * out - on.2 * down, on.0, open, 60.0, 1.0, 1.0);
     let views = [near(rib, 60.0, 50.0), near(rib, -60.0, 50.0), near(edge, 16.0, 9.0), near(edge, -16.0, 9.0), near(cells, 1.6, 0.8), near(cells, -1.6, 0.8), near(rib, 700.0, 500.0), near(rib, -700.0, 500.0)];
-    draw_leaves(&parts, "bare_petal_near", (1280, 720), Some((0, 11)), &views);
+    draw_leaves(&parts, "bare_petal_near", (1280, 720), Some((0, 11)), None, &views);
     assert!(poor.is_empty(), "the number is hard to read in {poor:?}: 4.5 to 1 at least (WCAG 2.2, 1.4.3)");
+}
+
+/// EVERY LOOK that suits the ship, on her petals: the flower from both sides, one petal from both sides, and then, at two places near its
+/// foot side by side, from 300 metres, from 30, as a person sees it from 1.7 metres, and a hand's breadth of it. So a look is judged at every
+/// distance it is made for, and no game has to run for it.
+///
+///     gh workflow run pictures.yml --ref <branch> -f names="every_look"      tests/snapshots/look_<name>_flower.png, look_<name>_petal.png
+#[test]
+#[ignore]
+fn snapshot_every_look() {
+    let parts = parts();
+    let data = Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data"));
+    let open = (1.0, 1.0);
+    let long = parts.flower.crowns[0].long_m;
+    // The star's side is the lit one.
+    let near = |along_m: f64, across: f64, off: f32, lens: f32| {
+        let (at, bow, along) = on_leaf(&parts, 0, 11, along_m / long, across, 1.0);
+        (at - bow * off - along * (0.3 * off), at, open, lens, 1.0, 1.0)
+    };
+    let (mid, bow, along) = on_leaf(&parts, 0, 11, 0.55, 0.0, 1.0);
+    for name in Pattern::all(data) {
+        let look = Pattern::named(data, &name).unwrap_or_else(|e| panic!("{e}"));
+        if !look.is_for(Suits::Ship) {
+            continue;
+        }
+        let paint = told(&look, 2, 5.0);
+        let flower = [Vec3::new(44_000.0, 9_000.0, 12_000.0), Vec3::new(-44_000.0, 9_000.0, 12_000.0)].map(|eye| (eye, Vec3::ZERO, open, 50.0, 1.0, 1.0));
+        draw_leaves(&parts, &format!("look_{name}_flower"), (1280, 720), None, Some(&paint), &flower);
+        let mut views = vec![(mid - bow * 10_100.0 - along * 2_000.0, mid, open, 50.0, 1.0, 1.0), (mid + bow * 10_100.0 - along * 2_000.0, mid, open, 50.0, 1.0, 1.0)];
+        // Nothing nearer than half a metre is drawn, so the hand's breadth is seen from 0.6 metres through a longer lens.
+        for (off, lens) in [(1_500.0, 50.0), (300.0, 50.0), (30.0, 50.0), (1.7, 50.0), (0.6, 15.0)] {
+            views.extend([near(3_100.0, 0.30, off, lens), near(4_300.0, -0.35, off, lens)]);
+        }
+        draw_leaves(&parts, &format!("look_{name}_petal"), (1280, 720), Some((0, 11)), Some(&paint), &views);
+    }
 }
 
 /// A place in the middle of a stroke of a figure 1.9 tall, from its middle.
@@ -331,7 +377,7 @@ fn petal_pictures(parts: &LeavesAndArmor, petal: (usize, usize), name: &str) -> 
         views.push((edge.0 - edge.1 * 700.0 - edge.2 * 500.0, edge.0, open, 50.0, 1.0, 1.0));
     }
     let (wide, tall) = (1280, 720);
-    let Some((seen, eyes)) = draw_leaves(parts, name, (wide, tall), Some(petal), &views) else { return Vec::new() };
+    let Some((seen, eyes)) = draw_leaves(parts, name, (wide, tall), Some(petal), None, &views) else { return Vec::new() };
     // Where a place of the number's own picture is, 1 as high as it: right and up of its middle, up being toward the leaf's foot.
     let (long, broad) = (parts.flower.crowns[petal.0].long_m, parts.flower.crowns[petal.0].wide_m);
     let bright = |view: usize, right: f64, high: f64| {

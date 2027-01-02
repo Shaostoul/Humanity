@@ -77,4 +77,5 @@ you add a folder.
 - [`2027-01-01-servers-by-region/`](2027-01-01-servers-by-region/README.md): What a strong server costs in each part of the world, and how many people it holds (read 2027-01-01)
 - [`2027-01-02-allocators/`](2027-01-02-allocators/README.md): Who hands out the game's memory on Windows: four choices compared (read 2027-01-02)
 - [`2026-12-31-ship-network/`](2026-12-31-ship-network/README.md): The ship's one network: what moves, and real ways to measure ours by (2026-12-31)
+- [`2027-01-01-ship-looks/`](2027-01-01-ship-looks/README.md): Ten looks for the mothership, drawn by script, each at four distances (2027-01-01)
 - [`2027-01-01-servers-by-region/`](2027-01-01-servers-by-region/README.md): What a strong server costs in each part of the world, and how many people it holds (read 2027-01-01)
