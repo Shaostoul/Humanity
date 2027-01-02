@@ -298,6 +298,8 @@ pub struct HairState {
     clock: f32,
     /// How much of its swing is shown (`HairMoves::swings`): what it is off its place fades, and not where it is, which is in the world.
     shown: f32,
+    /// It went with the head until now, so it sets out at the head's own speed.
+    afar: bool,
 }
 
 /// The frame, for one head of hair.
@@ -329,7 +331,7 @@ impl HairState {
         self.shown = def.swings(f.off_m);
         if self.shown <= 0.0 {
             // It goes with the head (`rows`). Who comes nearer begins at their hair's place, where nothing of a swing shows yet.
-            *self = Self { clock: self.clock, ..Self::default() };
+            *self = Self { clock: self.clock, afar: true, ..Self::default() };
             return;
         }
         let by = f.by.map(|m| f.world * m);
@@ -337,7 +339,7 @@ impl HairState {
         let goals: Vec<Vec3> = rig.rest.iter().zip(&lifted).map(|(r, l)| by[0].transform_point3(r.at).lerp(by[1].transform_point3(r.at), r.chest) + f.world.transform_vector3(l.0)).collect();
         let new = self.key != f.key || self.at.len() != rig.rest.len() || !self.at.iter().all(|p| p.is_finite());
         if new || rig.guides.iter().any(|g| goals[g.first].distance(self.goal[g.first]) > JUMP_M) {
-            *self = Self { key: f.key, at: goals.clone(), speed: vec![Vec3::ZERO; goals.len()], goal: goals, clock: self.clock, shown: self.shown };
+            *self = Self { key: f.key, at: goals.clone(), speed: vec![Vec3::ZERO; goals.len()], goal: goals, clock: self.clock, shown: self.shown, afar: self.afar };
             return;
         }
         if f.dt <= 0.0 {
@@ -360,6 +362,10 @@ impl HairState {
         let drag = 1.0 - (-def.air * h).exp();
         let rubs: Vec<f32> = rig.rest.iter().map(|r| 1.0 - (-2.0 * def.rub * r.held.sqrt() * h).exp()).collect();
         let was = std::mem::replace(&mut self.goal, goals);
+        // (From a standstill the hair of somebody who walks hung 20 cm behind them for the first steps within reach.)
+        if std::mem::take(&mut self.afar) {
+            self.speed = self.goal.iter().zip(&was).map(|(to, from)| (*to - *from) / dt).collect();
+        }
         for n in 1..=steps {
             self.clock = (self.clock + h).rem_euclid(3600.0);
             let t = n as f32 / steps as f32;
@@ -500,7 +506,8 @@ mod tests {
     /// FROM FURTHER OFF IT TAKES LESS WORK, AND NOBODY SEES WHERE THAT BEGINS: somebody walks and turns their head. Between 8 and 10 m the
     /// swing shown gets smaller, at 10 m it is none, and whoever walks out of that and back never has hair that moves much further from one
     /// picture to the next than it does near by. (Fewer steps from 4 m on were tried and left out, 2027-01-01: half of them put an end
-    /// 6 cm elsewhere, because how well a hair keeps its length goes by the step.)
+    /// 6 cm elsewhere, because how well a hair keeps its length goes by the step.) Seen red on 2027-01-01: hair that came within reach
+    /// from a standstill, 99 mm past 9 m where it may be 88.
     #[test]
     fn hair_further_off_swings_less_and_never_jumps() {
         let (rig, _, _) = rig();

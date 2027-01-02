@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3142 Rust files (1,315,551 lines) under `src/` and `crates/*/src/`; 273 JavaScript files (154,380 lines) under `web/`.
+3142 Rust files (1,315,555 lines) under `src/` and `crates/*/src/`; 273 JavaScript files (154,380 lines) under `web/`.
 
 ## Folders
 
@@ -189,7 +189,7 @@
 - `ghost.rs` (328): YOUR GHOST: THE BODY YOU HAVE OUTSIDE YOUR BODY (2026-12-26, docs/design/bodies-from-bones.md; astral projection and the film of the arrival). Main items: Place, Move, Sway, Skin, Sparks, Outside, GhostDef, ArmSeen (+1 more).
 - `graph.rs` (539): The locomotion state machine with blend spaces (plan section 7's first column, rung 1, and the simplified mode for good: section 8.6). Main items: Param, Test, Condition, SampleDef, StrideDef, StateDef, TransitionDef, GraphDef (+5 more).
 - `hair_light.rs` (287): HOW MUCH LIGHT REACHES EACH PLACE IN A HEAD OF HAIR (docs/design/bodies-from-bones.md, "Light through hair"). Main items: Triangle, Grid, ways, reaches, from, of, TAKES.
-- `hair_moves.rs` (762): HAIR THAT MOVES (docs/design/bodies-from-bones.md, "Hair that moves"). Main items: On, HairRig, Hangs, HairState, HairFrame.
+- `hair_moves.rs` (769): HAIR THAT MOVES (docs/design/bodies-from-bones.md, "Hair that moves"). Main items: On, HairRig, Hangs, HairState, HairFrame.
 - `hair.rs` (1220): Hair grown from its recipe (docs/design/bodies-from-bones.md, "Hair"; `data/characters/hair.ron`, read by `humanity_core::hair_recipe`). Main items: HairPoint, Hair, HairStrip, Wearer, Crown, Under, inside, grow (+1 more).
 - `humanoid.rs` (144): The humanoid skeleton standard: the roles a humanoid body's joints can play, read from `data/characters/skeletons/humanoid.ron` (plan section 2.1). Main items: Tier, Standard, TwistDef, RoleDef, SocketDef, HumanoidDef.
 - `interact.rs` (1119): INTERACTIONS ANCHORED TO THINGS (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3, 4 "Hands" and "Look-at", and 17). Main items: AnchorKind, ContactPart, ContactDef, TargetPose, PhaseDef, AnchorDef, Anchors, GripDef (+34 more).
