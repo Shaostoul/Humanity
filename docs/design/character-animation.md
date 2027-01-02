@@ -1198,10 +1198,10 @@ the ship without its spine). Five things now keep that small, and none of them i
   0.06 s from one movement to the next, under 1.8 % (85 m) 0.12 s, and whoever is out of the picture 0.06 s, since only their shadow
   may be in it. The next movement makes up for the whole time, their place goes on in every picture, and while a mirror is in sight
   nobody counts as out of it. It is a reuse: the Dev page's switch moves everybody every time.
-- **Hair further off is worked out more coarsely, and then not at all.** From 4 m in half as many steps, which puts an end a few
-  millimetres elsewhere; between 8 and 10 m the swing that is shown gets smaller, and further off hair goes with head and shoulders
-  alone. As far off as they look, so a zoomed lens brings them nearer (`coarse_m` and `fades_m` in `data/characters/hair.ron`;
-  `hair_further_off_swings_less_and_never_jumps`).
+- **Hair far off is not worked out at all.** Between 8 and 10 m the swing that is shown gets smaller, and further off hair goes with
+  head and shoulders alone. As far off as they look, so a zoomed lens brings them nearer (`fades_m` in `data/characters/hair.ron`;
+  `hair_further_off_swings_less_and_never_jumps`). Half as many steps from 4 m on were tried and left out: they put an end 6 cm
+  elsewhere.
 - **Simpler figures far off.** Each region of the shared bodies and of the shared clothes gets two shorter lists of triangles over the
   same points, made by folding away the points whose loss moves the surface least (a quadric error; Garland and Heckbert, 1997), on a
   thread of its own as the body or the garment comes. They lie behind the wardrobe in the body's index buffer, so a simpler figure is
