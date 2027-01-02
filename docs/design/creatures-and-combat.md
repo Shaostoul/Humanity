@@ -560,7 +560,7 @@ wolves come back.
 - `crates/humanity-systems/src/combat/mod.rs`: `player_swing`, `CombatSystem::tick`, `is_hunted_animal`; tests at the bottom.
 - `crates/humanity-systems/src/combat/damage.rs`: `DamageEvent`, `DamageType`.
 - `crates/humanity-systems/src/combat/hold.rs`: who holds a street and a town (`who`, `after_hours`, `town_who`); tests in `hold_tests.rs`.
-- `crates/humanity-systems/src/combat/ways_in.rs`: the ways into a street of the back ring (`ways_of`, `close`, `open_way`); tests in `ways_in_tests.rs`.
+- `crates/humanity-systems/src/combat/ways_in.rs`: the ways into a street of the back ring (`ways_of`, `close`, `open_way`, `close_passage`, `open_passage`); tests in `ways_in_tests.rs`.
 - `crates/humanity-systems/src/ai/mod.rs`: `AISystem::tick`, `tick_predator` and the other behaviours, `make_attacker`, the constants at the top; test `predator_hunts_the_player_and_bites`. `ai/hunt.rs`: `CreatureGround`, the hunts and their meshes. `ai/attacker_tests.rs`: the two rooms and the door.
 - `src/engine/creature_ground.rs`: the walls, shut doors, furniture and floors handed to it each frame.
 - `crates/humanity-systems/src/livestock.rs`: `CreatureDef`, `loot_entries`, `behavior_type_for`, `spawn_creature_at`, `WildSpawnList`.

@@ -3,8 +3,10 @@
 // and the game both read it.
 //
 // Every street of the back ring has several ways in. The other side (whoever does not hold the
-// street) closes and opens them. A close that would leave a street with fewer than least_open
-// ways is refused, so no street is ever without a way in.
+// street) closes and opens them. least_open counts only ways from outside (tram, below, lift):
+// a passage to the neighbour is not a way in from outside. The passage between two streets is
+// one thing with two ends. A close that would leave a street with fewer than least_open ways
+// from outside is refused, so no street is ever without a way in.
 //
 // This is not data/attacks/ways_in.ron, which is the doors an attack on the ship tries.
 //
@@ -13,18 +15,19 @@
 (
     ring: 2,
     streets: 37,
-    // A street always keeps this many ways open. JUDGEMENT: one is enough to get in, and
-    // never none.
+    // A street always keeps this many ways from outside open. JUDGEMENT: one is enough to
+    // get in, and never none. A passage to the neighbour does not count.
     least_open: 1,
     // "Several": every street starts with at least this many ways. JUDGEMENT.
     several: 2,
     // The kinds the plan names. count is how many of that kind a street has when they all
-    // stand open. JUDGEMENT: two along the street (the two neighbouring streets), one tram
-    // tunnel, the hall below, one lift.
+    // stand open. from_outside is true for a way in from outside, false for a passage to the
+    // neighbour. JUDGEMENT: two passages (the two neighbouring streets), one tram tunnel, the
+    // hall below, one lift.
     kinds: [
-        (id: "street", count: 2),
-        (id: "tram", count: 1),
-        (id: "below", count: 1),
-        (id: "lift", count: 1),
+        (id: "street", count: 2, from_outside: false),
+        (id: "tram", count: 1, from_outside: true),
+        (id: "below", count: 1, from_outside: true),
+        (id: "lift", count: 1, from_outside: true),
     ],
 )
