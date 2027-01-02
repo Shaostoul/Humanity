@@ -115,7 +115,7 @@ async function bootRead(answers) {
 
 test("2. a visitor without a name reads the channels anyone may read, as plain words, with no box to type in", async () => {
   const posts = [
-    { type: "chat", from: "", from_name: "ann", content: "see https://a.example and /uploads/1_cat.png", timestamp: 1_792_800_000_000, channel: "global" },
+    { type: "chat", from: "", from_name: "ann", content: "see https://a.example and more", timestamp: 1_792_800_000_000, channel: "global" },
     { type: "chat", from: "", from_name: "bob", content: "<b>not markup</b>", timestamp: 1_792_800_060_000, channel: "global" },
   ];
   const { doc, asked } = await bootRead({
@@ -132,7 +132,7 @@ test("2. a visitor without a name reads the channels anyone may read, as plain w
   assert.strictEqual(rows.length, 2);
   rows.reverse(); // the page has the newest first
   assert.ok(rows[0].textContent.startsWith("ann"), "the poster's name");
-  assert.ok(rows[0].textContent.includes("see https://a.example and /uploads/1_cat.png"), "the words as written");
+  assert.ok(rows[0].textContent.includes("see https://a.example and more"), "the words as written (a file by its name: chat-read-files-web.test.js)");
   assert.ok(rows[1].textContent.includes("<b>not markup</b>"), "words from the server stay words");
   const made = all(doc.body).map((e) => e.tagName);
   for (const tag of ["A", "IMG", "TEXTAREA", "INPUT", "VIDEO", "AUDIO"]) {

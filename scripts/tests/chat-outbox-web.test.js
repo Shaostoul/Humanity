@@ -17,6 +17,7 @@ const WEB = process.env.HOS_WEB_DIR || path.join(__dirname, '..', '..', 'web');
 const WORDS = {
   'chat.line_waiting': 'Waiting to send. It goes when you are connected again.',
   'chat.line_sending': 'Sending...',
+  'chat.line_sends_in': 'Sends by itself in {{seconds}} s',
   'chat.line_not_sent': 'Not sent.',
   'chat.line_not_sent_dm_reach': 'Not sent: this person takes messages only from people they chose.',
   'chat.line_not_sent_dm_rate': 'Not sent: too many.',
@@ -45,7 +46,7 @@ function makeEl(tag) {
 }
 
 /** One page: the real store and outbox, rows for my messages, a socket that records. */
-function page() {
+function page(tab) {
   const rows = [];
   const document = {
     createElement: makeEl,
@@ -57,7 +58,10 @@ function page() {
   const sent = [];
   const ctx = {
     document, console, Map, Set, Array, Object, JSON, String, Number, Uint8Array, Promise, TextEncoder,
-    i18n: { t: (k) => WORDS[k] || k },
+    i18n: { t: (k, v) => (WORDS[k] || k).replace('{{seconds}}', v && v.seconds) },
+    sessionStorage: { kept: new Map(Object.entries(tab || {})), getItem(k) { return this.kept.has(k) ? this.kept.get(k) : null; }, setItem(k, v) { this.kept.set(k, v); }, removeItem(k) { this.kept.delete(k); } },
+    channelList: [{ id: 'general', read_level: 'anyone' }, { id: 'crew', read_level: 'members' }],
+    HosChatAccess: require(path.join(WEB, 'shared', 'chat-access.js')),
     crypto: require('crypto').webcrypto,
     myKey: 'ann',
     ws: { readyState: 1, _identityAccepted: true, send: (f) => sent.push(JSON.parse(f)) },
@@ -305,7 +309,7 @@ test('a burst of room lines written offline all post at the relay\'s pace', () =
           rows[f.timestamp - 6000].classList.remove('line-sending');
         } else {
           refused++;
-          const again = typeof p.out.lineRefused === 'function' && p.out.lineRefused(f.timestamp, 'too_fast', now);
+          const again = typeof p.out.lineRefused === 'function' && p.out.lineRefused(f.timestamp, 'too_fast', 5, now);
           if (!again) rows[f.timestamp - 6000].classList.add('line-not-sent');
         }
       }
@@ -316,6 +320,74 @@ test('a burst of room lines written offline all post at the relay\'s pace', () =
     assert.ok(times.every((t, i) => i === 0 || t - times[i - 1] >= 1000), `account ${age} s old: never two within a second`);
     assert.ok(refused <= refusalsAllowed, `account ${age} s old: ${refused} refused`);
   }
+});
+
+// A NEWCOMER'S FIRST WORDS WAIT OUT THE SECONDS THE SERVER NAMED AND GO BY THEMSELVES (BUG-949; the
+// desktop's twin is a_newcomers_first_words_wait_out_the_seconds_named_and_go_by_themselves). They
+// went at once; the answer says 42 s. The same signed line goes again 43 s later, once, the line
+// written meanwhile after it, and the only word under them is when.
+// Seen red 2027-01-01 on the whole chat page as it was, in a browser against a stand-in server that
+// names its seconds: "never seen: the seconds under the line" (it stood there "Not sent", in red).
+test("a newcomer's first words wait out the seconds named and go by themselves", () => {
+  const p = page();
+  const line = (ts, content, channel) => ({ type: 'chat', from: 'ann', content, timestamp: ts, channel: channel || 'general', pq_signature: 'sig' + ts });
+  const said = (r) => { const s = r.querySelector(':scope > .line-status'); return s ? s.textContent : ''; };
+  const first = p.row(7000);
+  p.out.lineWent('general', 7000, line(7000, 'Hello, I am new here'), 7000);
+  first.classList.add('line-sending');
+  assert.ok(p.out.lineRefused(7000, 'new_account_wait', 42, 7100), 'kept, not given up');
+  assert.strictEqual(said(first), 'Sends by itself in 43 s');
+  assert.ok(!p.out.lineMayGoNow(8000), 'what is written meanwhile waits behind it');
+  const second = p.row(8000);
+  p.out.keepLine('general', 8000, line(8000, 'And this'));
+  p.out.sayWhen(20100);
+  assert.deepStrictEqual([said(first), said(second)], ['Sends by itself in 30 s', 'Sends by itself in 33 s']);
+  p.out.flush(undefined, { now: 50000 });
+  assert.strictEqual(p.sent.length, 0, 'not before its time');
+  p.out.flush(undefined, { now: 50100 });
+  assert.deepStrictEqual(p.sent, [line(7000, 'Hello, I am new here')], 'the same signed line');
+  p.out.lineAnswered(7000, 50200);
+  first.classList.remove('line-sending');
+  p.out.flush(undefined, { now: 52300 });
+  assert.deepStrictEqual(p.sent.map((f) => f.content), ['Hello, I am new here', 'And this']);
+  // Without seconds the answer is for good: it is not kept, and the page says "Not sent".
+  const third = p.row(9000);
+  p.out.lineWent('general', 9000, line(9000, 'x'), 90000);
+  third.classList.add('line-sending');
+  assert.ok(!p.out.lineRefused(9000, 'post_level', undefined, 90100));
+  assert.ok(p.out.lineMayGoNow(99000), 'and holds nothing up');
+});
+
+// A RELOAD DOES NOT LOSE THEM, and the tab's storage never holds words that were not for everybody.
+test('a waiting line outlives a reload only where anyone reads the room', () => {
+  const now = Date.now();
+  const line = (ts, content, channel) => ({ type: 'chat', from: 'ann', content, timestamp: ts, channel });
+  const p = page();
+  const keep = (ts, words, channel) => { p.row(ts); p.out.keepLine(channel, ts, line(ts, words, channel)); };
+  p.out.lineWent('general', now, line(now, 'for all', 'general'), now);
+  p.row(now).classList.add('line-sending');
+  p.out.lineRefused(now, 'new_account_wait', 42, now);
+  keep(now + 1, 'for the crew', 'crew');
+  const tab = Object.fromEntries(p.ctx.sessionStorage.kept);
+  assert.ok(JSON.stringify(tab).includes('for all'));
+  assert.ok(!JSON.stringify(tab).includes('for the crew'), 'a line not everybody may read is never stored');
+  const again = page(tab);
+  again.row(now);
+  again.out.flush(undefined, { now: now + 5000 });
+  assert.strictEqual(again.sent.length, 0, 'it still waits its time');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(again.out.waitingIn('general'))), [{ ts: now, msg: line(now, 'for all', 'general'), late: false }]);
+  again.out.flush(undefined, { now: now + 43000 });
+  assert.deepStrictEqual(again.sent.map((f) => f.content), ['for all']);
+  assert.strictEqual(again.ctx.sessionStorage.kept.size, 0, 'gone from the tab once it went');
+  // Opened again much later, it does not go by itself; another account's line is nobody's here.
+  const late = page(tab);
+  late.out.flush(undefined, { now: now + 3600 * 1000 });
+  assert.strictEqual(late.sent.length, 0);
+  assert.deepStrictEqual(Array.from(late.out.waitingIn('general'), (l) => l.late), [true], 'shown once, to send again');
+  const other = page(tab);
+  other.ctx.myKey = 'ben';
+  other.out.flush(undefined, { now: now + 43000 });
+  assert.strictEqual(other.sent.length, 0);
 });
 
 // A BURST OF DIRECT MESSAGES WRITTEN OFFLINE ALL ARRIVE, AT THE RELAY'S PACE (2026-11-30 review,

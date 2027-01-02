@@ -435,6 +435,7 @@ documents this replaces", naming the commit where the old text can still be read
 
 ## Dated records: audits and increment plans
 
+- [A newcomer's first hour, walked on the website (2027-01-01)](first-hour-2027-01.md): the list, the worst first, each with its place and department
 - [A new player's first hour, with stakes on (audit, 2026-10-04)](first-hour-audit-2026-10-04.md)
 - [Gardening, crafting, inventory and storage: what exists, what is missing](gameplay-gaps-2026-09-25.md)
 - [What a person can actually play today](playable-assessment-2026-09-19.md)

@@ -231,9 +231,10 @@ first** waits for Download on the line. "Only while charging" (`power.rs`: Windo
 `GetSystemPowerStatus`, Linux reads `/sys/class/power_supply`; macOS is reported unknown) holds a
 download by itself to the charger. A developer's build never updates by itself: an exe with a
 `Cargo.toml` in a folder above it, or a boot by a script that set `HUMANITY_NO_HANDOFF` (the rigs,
-`just launch-bg`) (`desktop::never_by_itself`). The first update of a bare program that would also
-bring files the install never had, over `ask_above_bytes` in `data/updater/large_download.json`
-(100 MiB), asks once with the size.
+`just launch-bg`) (`desktop::never_by_itself`). Files the install never had, over `with_an_update_bytes` in
+`data/updater/large_download.json` (100 MiB), stay out of the update: they are the game's world, which comes
+by itself beside it, with its own quiet line and Pause (`src/updater/world_files.rs`;
+[downloadable-packs.md](downloadable-packs.md) section 7).
 
 ### The data files that come with the program
 
@@ -294,7 +295,7 @@ an Android app cannot go back). Installing an older version goes through the sam
 - `data/updater/mirrors.json`: the servers tried after GitHub for the big files, in order, with
   `{tag}` and `{name}`. Every byte from them is checked against the signed manifest, so a server here
   is trusted for nothing; the release list, the manifest and the hold are read from GitHub only.
-- `data/updater/large_download.json`: `ask_above_bytes`.
+- `data/updater/large_download.json`: `with_an_update_bytes`.
 - `data/release/signing_pubkeys.json` is compiled into the exe; editing the data folder's copy changes
   nothing, by design.
 

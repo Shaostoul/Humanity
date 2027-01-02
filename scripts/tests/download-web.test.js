@@ -81,6 +81,9 @@ const SAFARI = { ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18
 const release = (...names) => ({ releases: [{ tag: 'v9.9.9', assets: names.map((name) => ({ name, size: 640.5e6 })) }] });
 const FILE = 'https://github.com/Shaostoul/Humanity/releases/download/v9.9.9/';
 
+/** A release with a small first download and everything in one file (2027-01-01). */
+const inTwo = (label) => ({ releases: [{ tag: 'v9.9.9', assets: [{ name: `HumanityOS-${label}.zip`, size: 141e6 }, { name: `HumanityOS-${label}-whole.zip`, size: 750e6 }] }] });
+
 /** What the page shows on `device` with `list` as this server's releases (null: it will not load). */
 async function shown(device, list) {
   if (!server) server = await PW.serve();
@@ -112,12 +115,26 @@ async function shown(device, list) {
     const box = document.getElementById('dl-this'), seen = (e) => !!e && e.getClientRects().length > 0, first = box.querySelector('.dl-get'), r = first.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.bottom - 4);
     return {
       name: box.querySelector('h2').textContent, buttons: [...box.querySelectorAll('.dl-get')].filter(seen).map((b) => [b.textContent.trim(), b.href]), size: (box.querySelector('.dl-size') || {}).textContent || '',
+      said: [...box.querySelectorAll('.dl-size')].filter(seen).map((p) => p.textContent.trim()), whole: (box.querySelector('.dl-whole') || {}).href || null,
       steps: [...box.querySelectorAll('li')].filter(seen).length, phone: [...document.querySelectorAll('[data-when="there"]')].filter(seen).length, none: [...document.querySelectorAll('[data-when="none"]')].filter(seen).length,
       apk: document.querySelector('#card-android .dl-get[data-when="there"]').href, intel: document.querySelector('#card-macos-intel .dl-get').href, asked: window.asked.filter((a) => !a.startsWith(location.host)),
+      first: ((w, g) => w.top >= box.getBoundingClientRect().bottom && w.bottom <= g.top)(document.getElementById('dl-first').getBoundingClientRect(), document.getElementById('dl-cards').getBoundingClientRect()),
       bold: [...document.querySelectorAll('#page-app *')].filter((e) => seen(e) && Number(getComputedStyle(e).fontWeight) > 400).length, bottom: r.bottom, tall: r.height, hit: !!hit && first.contains(hit), wide: document.documentElement.scrollWidth,
     };
   });
 }
+
+test('a small first download says what comes after it, and everything in one file is the second choice', { skip }, async () => {
+  const d = await shown(PC, inTwo('windows-x64'));
+  assert.deepEqual(d.buttons, [['Download for Windows', FILE + 'HumanityOS-windows-x64.zip']], 'the small one is the button');
+  assert.match(d.said[0], /^141 MB/);
+  assert.match(d.said[1], /609 MB/, 'how much comes after it: ' + d.said[1]);
+  assert.match(d.said[2], /750 MB/);
+  assert.equal(d.whole, FILE + 'HumanityOS-windows-x64-whole.zip');
+  assert.equal(d.bold, 0);
+  const old = await shown(PC, release('HumanityOS-windows-x64.zip'));
+  assert.deepEqual([old.said.length, old.whole], [1, null], 'a release with one file says nothing of a second');
+});
 
 test("a computer's own file is the big button, with its size and its steps; the phone app is not there", { skip }, async () => {
   const d = await shown(PC, release('HumanityOS-windows-x64.zip', 'HumanityOS-windows-x64.exe', 'HumanityOS-android-arm64-test-signed.apk'));
@@ -149,4 +166,5 @@ test('on an Android phone the big button is the phone app, in reach without scro
   assert.equal(d.apk, FILE + 'HumanityOS-android-arm64.apk');
   assert.ok(d.phone >= 5 && d.none === 0, 'its card and its install steps show: ' + d.phone + ', ' + d.none);
   assert.ok(d.hit && d.bottom < 667 && d.tall >= 44 && d.wide <= 375, JSON.stringify(d));
+  assert.ok(d.first, "what the desktop app does, and what not yet, stands over the computers' cards");
 });

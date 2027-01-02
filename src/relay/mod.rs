@@ -1596,6 +1596,7 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/members", get(api::get_members))
         .route("/api/members/count", get(api::get_member_count))
         .route("/api/members/{key}", get(api::get_member_by_key))
+        .route("/api/names/{name}", get(handlers::names::api_may_take))
         .route("/api/server-info", get(api::get_server_info))
         .route("/api/recalls", get(recalls::get_recalls))
         .route("/api/world-line", get(world_line_api::ask_again).post(world_line_api::stand).delete(world_line_api::leave))

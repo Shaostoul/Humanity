@@ -27,18 +27,25 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
+### 2027-01-01, what anybody can do right away, said before the download (branch claude/before-you-download)
+- The front page, the Download page and the Game page, on the website and in the app, say that with the desktop app you can play in your own world, chat and
+  use every tool right away, and that the shared world opens with a small group first, with a link "How to ask to be let in". On the website's Game page
+  the card "The shared world" now starts with how to ask; in the app the link opens the question on the Game page itself.
+- It goes by itself once the server's owner lets everybody in (Server Settings, Waiting line, "Only verified people may enter").
+- Docs: `docs/user/` on getting started and on the Game page, `docs/user/every-page.md`, the help topics of Download and Game, `docs/admin/` on the waiting line.
+### 2027-01-01, a newcomer's first hour (branch claude/newcomer-waits)
+- A message written too soon after joining, or right after another, is no longer "Not sent": under it stands "Sends by itself in 42 s", and it goes then.
+- Who stands in line for the shared world on the website keeps the place for an hour while the app downloads. Nobody has to be there within two minutes any more.
+- Docs: `docs/user/` on the chat's first minute and the line for the shared world, `docs/admin/` on Server Settings, Waiting line (one more number).
 
+### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
 What a person sees: the great disc at the ship's stern faces the Sun always, the rings ride in its shade, and Earth goes round the ship once a
 day in place of lying under the floor. Earth lights the hull from outside, brightest at the ship's noon. Aboard, the compass names BOW and STERN. F11's
 card chooses which way the ship points: the disc at the Sun, the bow at the Sun, the floor at the planet, or the same way always.
-
 - Done in the same change: world-frames-and-coordinates.md, ship-generator.md, FEATURES.md.
 - Out of date: any guide or picture that has Earth under the ship's floor, sunlight that crosses the deck once a day, or N, E, S and W aboard;
   the F11 card's new words in the other languages.
-
 ### 2027-01-01, every world has one calendar (docs/design/game-clock.md, "One calendar per world")
-
 A new home begins on today's date, or on the one written beside the other choices on Characters > A new home. The sky, the season, the
 weather and the outdoor crops follow that date; the clock line on the screen shows it instead of "Day 12"; a field crop out of its season
 says on its card when it grows again; the days the game is closed count on it; an admin can set a server's date (Shared world clock, app
@@ -48,12 +55,10 @@ guides (a winter start: plant under a roof first; the season's row on a crop's c
 day: the noon Sun stands low in December and high in June, days are short and long with it, and a solar panel on the ground gives less in
 winter. A guide that calls the days equally long on a planet's ground, or a panel's yield the same all year, is out of date; aboard the
 ship the day is twelve hours all year, as it was.
-
 ### 2027-01-01, small windows (branch claude/small-windows)
 - Chat in a narrow window on a computer (under 720 points) shows one column at a time, as on a phone: the messages first, the rooms behind the arrow, the
   people behind the person sign. "Choose your privacy" is no longer cut off. In the world the needs and the quest stand under the clock and the power.
 - Docs: `docs/user/` on Chat, where it describes three columns.
-
 ### 2027-01-01, people shift their weight, Edit look is lit like the place behind it, and no clothes in the colour of skin (branch claude/other-leg)
 What a person sees: everybody who stands, their own figure too, moves their weight to the other leg every 25 to 70 seconds and keeps their
 feet where they are. In Edit look the lamps follow how bright the backdrop is, so the figure is well lit before all of them. People who did
@@ -495,6 +500,10 @@ Single hairs (Off, Some, Full; Full as it ships).
   New to translate: `wish_parts` (28 lines) in `data/i18n/en.json`, one wish in `data/donate/wishlist.json`, and the texts of `data/donate/parts/dream-pc.json`
   (names of products stay as they are).
 - 2027-01-01, the lowest floor is a place you can walk, ride and drive through (docs/FEATURES.md, "The lowest floor, one line complete"; docs/design/ship-network.md): your pod has a roller door into a yard, a hall road and a lane lead to the cargo hall and to the foot of the town's tram stop, and the tram hangs 9 m under the deck with a view into the halls. `docs/user/getting-started.md` says "ride the tram" and nothing about the floor under the homes; `docs/outreach/since-last-update.md` names the pod and the first tram only.
+- 2027-01-01, the first download is small now, from the next release on (docs/design/downloadable-packs.md section 7): about 146 MB on Windows (154 on a Mac, 164 on Linux) with the program, the pages and the tools, and the game's world, about 530 MB, comes by itself once the app runs, on a quiet line with Pause. Play waits for it and says how long. Everything in one file stays a second choice on the Download page. **Only once a release after v0.1601.0 is out** (until then the download is the whole game, about 750 MB): texts that still say the download holds the whole game, or name its size, are to be changed (`docs/user/`, the guides, the welcome pages). New lines to translate: `world_files.*`, `download.world_after`, `download.whole`, `download.whole_hint` and `download.from_github`; eight lines `app_update.left_out_*` are gone.
+- 2027-01-01, nobody loses their account on the website (branch claude/keep-your-account; docs/FEATURES.md, "Coming back with the 24 words alone"): coming back asks for the 24 words and no longer for a name, on the website and in the app, and a taken name is said under the box before an account is made. Guides that tell a person to type their name beside the 24 words are out of date. For the Claude Duet, new words in every language: `names.new_taken`, `names.new_alike`, `front_door.welcome_unnamed`.
+- 2027-01-01, locking your account in the browser (branch claude/first-word; docs/design/first-hour-2027-01.md, point 5): "Protect Key" in Chat's account menu is now "Lock my account", its window "Lock your account in this browser", and its words say in two plain sentences what it is for. Guides that say "Protect Key" or "Key Protection" are out of date. For the Claude Duet, in every language: `identity.protect.title`, `off`, `off_state`, `lock_it`, `not_now`, `remove`, `remove_hint`, `removed`, `revert_hint`, `confirm_remove`, `chat.identity_menu.protect_key` and its hint, `passphrase.set_new_intro`, and new `chat_read.back`, `back_hint`, `picture`, `picture_hint`.
+- 2027-01-01, one window before the first word on the website (branch claude/first-word; docs/design/first-hour-2027-01.md, point 4): the guide no longer opens by itself (Help opens it), the question how visible to be no longer comes up at the first sign-in (Settings > Privacy has it), and a line over the message box stays until the 24 words are saved. Guides that walk a newcomer through the six steps on the website are out of date. For the Claude Duet: new `save_words.*`, new `names.will_be`; changed `front_door.welcome_name_note`, `onboarding.wizard.welcome` and `what` (the place is called HumanityOS everywhere); gone `privacy.web_modal_intro`, `web_modal_scope`, `web_level_set`, `identity.backup.missing_notice`.
 - 2027-01-01, for the Claude Duet and Grok: pages with nothing in them yet, and Home plans (docs/FEATURES.md, "Pages with nothing in them yet"). New to
   translate: `home_plans` (14 lines), `market.empty_words`, `market.empty_offer`, `market.empty_app`, `market.empty_app_hint`, `votes.empty_words`,
   `watch.empty_words`, `watch.start`, `watch.start_hint`, `music_page.web_empty_words`, `music_page.web_listen_app`, `music_page.web_listen_app_hint`. Guides

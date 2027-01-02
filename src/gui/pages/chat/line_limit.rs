@@ -34,10 +34,13 @@ pub enum LineSend {
     /// Written while not connected: it waits in the outbox and goes when the connection returns
     /// (chat/outbox.rs, 2026-11-30).
     Waiting,
+    /// It waits while connected, for the server's pace or behind another line, and goes by itself at about this time,
+    /// milliseconds since 1970 (chat/outbox.rs, 2027-01-01).
+    GoesAt(u64),
     /// Sent; the server's copy of it (a room line) or its `dm_put_ok` (a direct message) has not
     /// come back yet.
     Sending,
-    /// The server refused it: why (`too_long`, `too_fast`, `new_account_wait`) and, when too
+    /// The server refused it: why (`too_long`; `too_fast` or `new_account_wait` on another server's connection) and, when too
     /// long, the limit it named.
     NotSent { reason: String, limit: Option<usize> },
 }
@@ -123,6 +126,11 @@ pub(crate) fn on_my_limits(state: &mut GuiState, server: &str, frame: &serde_jso
 /// why, and a limit it names is learned. `messages` is the list that holds my copy: the active
 /// server's, or a parked carrier's (`ServerConnection::messages`).
 pub(crate) fn on_refused(state: &mut GuiState, server: &str, frame: &serde_json::Value, parked: Option<usize>) {
+    on_refused_at(state, server, frame, parked, std::time::Instant::now());
+}
+
+/// [`on_refused`], heard at `now`.
+pub(crate) fn on_refused_at(state: &mut GuiState, server: &str, frame: &serde_json::Value, parked: Option<usize>, now: std::time::Instant) {
     let reason = frame.get("reason").and_then(|v| v.as_str()).unwrap_or("").to_string();
     let limit = frame.get("limit").and_then(|v| v.as_u64());
     // The play journal's net kind: which server refused a line and why, never the line's words.
@@ -132,8 +140,9 @@ pub(crate) fn on_refused(state: &mut GuiState, server: &str, frame: &serde_json:
         learn(state, server, limit);
     }
     let Some(ts) = frame.get("timestamp").and_then(|v| v.as_u64()) else { return };
-    // A line that waited, refused for the relay's pace: it goes again, not "Not sent" (outbox.rs).
-    if parked.is_none() && super::outbox::on_line_refused(state, ts, &reason) {
+    // It came too soon: it goes again when the server takes it, not "Not sent" (outbox.rs).
+    let wait_s = frame.get("wait_s").and_then(|v| v.as_u64());
+    if parked.is_none() && wait_s.is_some_and(|s| super::outbox::on_line_refused(state, ts, &reason, s, now)) {
         return;
     }
     let me = state.profile.profile_public_key.clone();
@@ -160,6 +169,7 @@ pub(crate) fn status_words(msg: &ChatMessage, now_ms: u64) -> Option<String> {
         LineSend::Sending if now_ms.saturating_sub(msg.timestamp_ms) >= UNCONFIRMED_AFTER_MS => Some(t("chat.line_unconfirmed").to_string()),
         LineSend::Sending => Some(t("chat.line_sending").to_string()),
         LineSend::Waiting => Some(t("chat.line_waiting").to_string()),
+        LineSend::GoesAt(ms) => Some(tf("chat.line_sends_in", &[("seconds", &ms.saturating_sub(now_ms).div_ceil(1_000).max(1))])),
         LineSend::NotSent { reason, limit } => Some(match reason.as_str() {
             "too_long" => {
                 let n: &dyn std::fmt::Display = match limit {
@@ -191,8 +201,8 @@ pub(crate) fn status_words(msg: &ChatMessage, now_ms: u64) -> Option<String> {
 pub(crate) fn draw_status(ui: &mut egui::Ui, theme: &Theme, msg: &ChatMessage) -> Option<String> {
     let words = status_words(msg, now_ms())?;
     let not_sent = matches!(msg.send_state, LineSend::NotSent { .. });
-    if matches!(msg.send_state, LineSend::Sending | LineSend::Waiting) {
-        // So "Sending..." turns into "Not confirmed" on time with nothing else redrawing.
+    if matches!(msg.send_state, LineSend::Sending | LineSend::Waiting | LineSend::GoesAt(_)) {
+        // So the seconds count down and "Sending..." turns into "Not confirmed" on time with nothing else redrawing.
         ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
     }
     let indent = theme.avatar_size + theme.avatar_gap;
