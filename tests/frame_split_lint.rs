@@ -61,6 +61,7 @@ const STAGES: &[(&str, Kind, &str)] = &[
     ("frame_planet_walk", Step, "the frame lock and the walk on a planet"),
     ("frame_collide_drive", Step, "wall and door collision, driving"),
     ("frame_look_env", Step, "the camera in ship coordinates, the walk-up targets"),
+    ("doings", Step, "what the eyes did, for the quests: looked all round, watched the sky from a seat"),
     ("frame_bridges", Step, "beds and chests, landing injuries, the bridges' slice, dev teleport and spawns"),
     ("frame_bridges_npc", Step, "the walk-up creature editor, the NPC card"),
     ("frame_ecs", Step, "the systems' slice"),

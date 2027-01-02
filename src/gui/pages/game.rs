@@ -267,6 +267,13 @@ fn line(state: &GuiState, place: &Place) -> String {
     }
 }
 
+/// What its button does that its name and picture do not say: on a server that does not let this person in yet, it opens a world of their own.
+fn opens_own(state: &GuiState, place: &Place) -> Option<&'static str> {
+    let Place::Server(id) = place else { return None };
+    let theirs = servers::row(state, id).is_some_and(|r| r.live) && crate::gui::world_line::opens_their_own(state);
+    theirs.then(|| t("game.opens_own"))
+}
+
 /// Is this person in that place's world right now?
 fn is_in(state: &GuiState, place: &Place) -> bool {
     state.world.world_entered && places::large(state) == *place
@@ -401,6 +408,9 @@ fn large_words(ui: &mut Ui, theme: &Theme, state: &GuiState, look: &Look, place:
             }
             gear(ui, theme, place, press);
         });
+        if let Some(said) = opens_own(state, place) {
+            ui.add(egui::Label::new(RichText::new(said).size(theme.font_size_body).color(theme.text_primary())).wrap());
+        }
     }
     let waits = waiting(state, place);
     if waits.is_empty() {
@@ -458,6 +468,9 @@ fn small_card(ui: &mut Ui, theme: &Theme, state: &GuiState, look: &Look, place: 
         }
         gear(ui, theme, place, press);
     });
+    if let Some(said) = opens_own(state, place) {
+        small(ui, theme, said);
+    }
 }
 
 fn add_card(ui: &mut Ui, theme: &Theme, press: &mut Option<Press>) {

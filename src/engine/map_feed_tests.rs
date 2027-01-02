@@ -164,9 +164,9 @@ fn the_hull_hangs_where_it_is_drawn() {
     let rot = hull_rot * DQuat::from_rotation_x(2.1);
     let middle = DVec3::new(300.0, 2_300.0, 0.0);
     let mut i = inputs(pos, DVec3::ZERO, rot);
-    (i.hull, i.hull_rot) = (Some((middle, 6_000.0)), hull_rot);
+    (i.hull, i.hull_rot) = (Some((middle, 6_000.0, 17_000.0)), hull_rot);
     let hull = build(&i).hull.expect("the hull");
-    assert_eq!((hull.rot, hull.span_m), (hull_rot, 6_000.0));
+    assert_eq!((hull.rot, hull.span_m, hull.out_m), (hull_rot, 6_000.0, 17_000.0));
     assert!((hull.middle_m - (pos + rot * middle)).length() < 1e-6, "aboard: {}", hull.middle_m);
     (i.riding, i.aboard, i.ship_world_pos) = (false, false, DVec3::new(7.0e6, 0.0, 0.0));
     let hull = build(&i).hull.expect("the hull");

@@ -32,6 +32,34 @@ make sure you inform the duet to update docs as you develop them."
 - Nothing new to translate. A guide that shows or describes the backpack, the storage or the Workshop as letters in colored squares is out of date once this is on main.
 - A guide for modders that adds an item can say: it has a picture at once, by the last words of its id or by its kind, and one of its own through `data/inventory/item_pictures.json`.
 
+### 2027-01-01, papers on the notice boards (docs/design/surface-marks.md, "Papers on the notice boards")
+
+The notice boards along the towns' avenues are full of papers: pictures and no words, a different set on each side, and a map of the
+streets round the board with a red dot where you stand. Anybody can draw their own in `data/art/papers.ron` and hang it in
+`data/art/boards.ron` with a text editor; the boards change as the file is saved. To write: a modder's guide to drawing a paper (one for
+the chalk drawings in `data/art/drawings.ron` is the same guide), and the boards' map wherever a guide says how to find one's way in the ship.
+
+### 2027-01-02, the picture of you on Avatar (branch claude/avatar-picture; docs/FEATURES.md, "The picture of you on Avatar")
+
+- New to translate: `avatar.picture`, `picture_hint`, `picture_none`, `picture_soon`, `edit_look`, `edit_look_hint` in `data/i18n/en.json`.
+- A guide that says the look is changed only through New character or look, or at a mirror, lacks the Edit look button under the picture (the help topic `avatar` says so now too).
+
+### 2027-01-02, a newcomer's first minutes (branch claude/first-minutes)
+
+- **A new character begins on the first town's square**, in a world of their own as on a server, at eight in the morning, with the map
+  and the ring's homes before them. Until now their own world began in their kitchen.
+- **Everybody's first quest is Around the Ship**, eight things one does in the world: look round, the mirror, hello, a free meal, the
+  garden on the town hall's roof, sit there and look up, the tram, a home. First Steps (at home) follows it.
+- **Avatar > Quests has a switch, "Show the way on the floor"**, that turns the line off.
+- Written here already: `docs/user/getting-started.md` (on a server), `docs/user/creating/quest.md`, the help topic about a shared world,
+  `docs/FEATURES.md`. Still to do: the part of `docs/user/getting-started.md` about the first ten minutes of a world of your own, if it
+  says the game begins at home or with First Steps; `docs/OVERVIEW.md` the same.
+
+### 2027-01-01, the ship's petals and leaves on the Maps page (branch claude/map-outside)
+- Maps shows the ship's petals, leaves and still rings, opens far enough off to have all of them in view, and shows the ship itself from much farther away
+  before it becomes an icon.
+- Docs: the same as the entry below.
+
 ### 2027-01-01, the Workshop's benches as pictures (branch claude/workshop-benches)
 
 - Each bench of the Workshop is a card with a drawing, in the app and on the website, and a phone opens on the benches and not on the recipes.
@@ -51,18 +79,6 @@ make sure you inform the duet to update docs as you develop them."
 - Docs: `docs/user/` wherever it says Network Profile, Identity (the Profile page's part) or "Unlock your key first", `docs/user/every-page.md`, the help topics
   of the Library and Laws, and `docs/FEATURES.md`'s Profile entry. To translate: `sign_in.*`, and what is new or changed in `library.*`, `laws.*`, `orgs.*`, `profile.*`,
   `profile_form.bio_placeholder`, `notes.*`, `stuff.*`, `earnings.locked` and `earnings.signed_out` (the old translations of changed words were taken out, so a missing key is one to write).
-
-### 2027-01-01, papers on the notice boards (docs/design/surface-marks.md, "Papers on the notice boards")
-
-The notice boards along the towns' avenues are full of papers: pictures and no words, a different set on each side, and a map of the
-streets round the board with a red dot where you stand. Anybody can draw their own in `data/art/papers.ron` and hang it in
-`data/art/boards.ron` with a text editor; the boards change as the file is saved. To write: a modder's guide to drawing a paper (one for
-the chalk drawings in `data/art/drawings.ron` is the same guide), and the boards' map wherever a guide says how to find one's way in the ship.
-
-### 2027-01-02, the picture of you on Avatar (branch claude/avatar-picture; docs/FEATURES.md, "The picture of you on Avatar")
-
-- New to translate: `avatar.picture`, `picture_hint`, `picture_none`, `picture_soon`, `edit_look`, `edit_look_hint` in `data/i18n/en.json`.
-- A guide that says the look is changed only through New character or look, or at a mirror, lacks the Edit look button under the picture (the help topic `avatar` says so now too).
 
 ### 2027-01-02, two ships are the same when one stands on and rides the same (docs/design/ship-homes-and-logistics.md, "The same ship")
 - From the next release on, a server's ship may have other names, colors and lamps than your game's: you come in all the same. Where a wall or a door stands

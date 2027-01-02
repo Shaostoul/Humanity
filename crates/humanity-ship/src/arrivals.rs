@@ -39,6 +39,15 @@ pub struct Rule {
     pub step_m: f32,
     pub from_things_m: f32,
     pub look_down_deg: f32,
+    pub alone: Alone,
+}
+
+/// Where and when somebody begins who is new in a world of their own.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Alone {
+    pub from_the_middle: (f32, f32),
+    pub hour: f64,
 }
 
 impl Rule {
@@ -57,6 +66,12 @@ impl Rule {
         }
         if !(0.0..=60.0).contains(&r.look_down_deg) {
             return Err(format!("{NEWCOMERS_FILE}: look_down_deg is 0 to 60, not {}", r.look_down_deg));
+        }
+        if !(0.0..24.0).contains(&r.alone.hour) {
+            return Err(format!("{NEWCOMERS_FILE}: alone.hour is 0 to under 24, not {}", r.alone.hour));
+        }
+        if !(r.alone.from_the_middle.0.is_finite() && r.alone.from_the_middle.1.is_finite()) {
+            return Err(format!("{NEWCOMERS_FILE}: alone.from_the_middle is two lengths"));
         }
         if r.apart_m.windows(2).any(|w| w[1] >= w[0]) {
             return Err(format!("{NEWCOMERS_FILE}: each length of apart_m is smaller than the one before it"));
@@ -151,6 +166,15 @@ impl Arrivals {
             }
         }
         (0..self.spots.len()).max_by(|a, b| gaps[*a].total_cmp(&gaps[*b])).map(|i| self.spots[i])
+    }
+
+    /// The spot of somebody new in a world of their own: the one nearest to where `alone` says, from the middle of the map as
+    /// it lies in `ship`. None on a ship without spots or without a map.
+    pub fn alone(&self, ship: &ShipStructure, map: &FloorMapFile, alone: &Alone) -> Option<Vec3> {
+        let (lo, hi) = lies_in(ship, map)?;
+        let want = ((lo.x + hi.x) * 0.5 + alone.from_the_middle.0, (lo.z + hi.z) * 0.5 + alone.from_the_middle.1);
+        let off = |s: &Vec3| (s.x - want.0) * (s.x - want.0) + (s.z - want.1) * (s.z - want.1);
+        self.spots.iter().copied().min_by(|a, b| off(a).total_cmp(&off(b)))
     }
 }
 

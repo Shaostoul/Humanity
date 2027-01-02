@@ -14,7 +14,7 @@ fn frames(a: &mut Arriving, at: &mut Instant, s: Signs, while_: Option<Step>) ->
     panic!("it waits for {while_:?} for ever, with {s:?}");
 }
 
-const ASKED: Signs = Signs { in_world: true, asked: true, arrived: false, plot_known: false, stayed: false, town: true, eyes: true };
+const ASKED: Signs = Signs { in_world: true, asked: true, new_here: false, arrived: false, plot_known: false, stayed: false, town: true, eyes: true };
 const GUEST: Signs = Signs { arrived: true, town: false, eyes: false, ..ASKED };
 
 #[test]
@@ -46,6 +46,25 @@ fn a_newcomer_sees_no_world_before_the_town_stands_in_its_light() {
     assert_eq!(a.waits_for(), Some(Step::Light), "the eyes have yet to find the view");
     a.step(&stands, at);
     assert_eq!(a.waits_for(), None, "the square, lit");
+}
+
+/// Somebody new in a world of their own, with no server asked: the picture until the square round them stands in its light, once.
+#[test]
+fn somebody_new_alone_sees_the_square_only_once_it_stands() {
+    let (mut a, mut at) = (Arriving::default(), Instant::now());
+    a.somebody_new();
+    let alone = Signs { asked: false, new_here: true, town: false, eyes: false, ..ASKED };
+    // The world loads after the frame's own step, and what is new about them lasts until then.
+    a.step(&Signs { in_world: false, ..alone }, at);
+    assert!(a.new_here && a.has_yet_to_look(true));
+    a.step(&alone, at);
+    assert_eq!(a.waits_for(), Some(Step::Town), "nobody is asked: the homes round them are being made");
+    let stands = Signs { town: true, eyes: true, ..alone };
+    frames(&mut a, &mut at, stands, Some(Step::Town));
+    frames(&mut a, &mut at, stands, Some(Step::Light));
+    assert!(a.waits_for().is_none() && !a.new_here, "the square, lit, and they are new no more");
+    a.step(&Signs { new_here: a.new_here, ..stands }, at);
+    assert_eq!(a.waits_for(), None, "it does not come back");
 }
 
 /// The plants of the homes round you change for ever after, a page opens, the connection drops: none of it brings the

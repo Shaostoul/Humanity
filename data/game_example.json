@@ -2323,29 +2323,23 @@
     }
   ],
   "quest": {
-    "name": "First Steps",
-    "description": "Your first ten minutes aboard: check on yourself, eat, plant, make a tool, bring home a load of asteroid rock and make iron of it, build something, then step out of your own front door.",
+    "name": "Around the Ship",
+    "description": "A first look round the ship: see yourself in a mirror, say hello, eat for free, sit in the garden on the town hall's roof, ride the tram and see a home.",
     "steps": [
-      "Check your vitals: press I, see Avatar > Status",
-      "Eat something: press I, click a Basic Ration, then Eat",
-      "Plant: I > Home > Garden > Variety Greens and Beans",
-      "Craft a tool: I > Workshop > Carve Fishing Rod > Craft",
-      "Get rock: I > Home > Mining > M-12 > Launch drone",
-      "Get iron: Workshop > Refine Metallic Rock, or just wait",
-      "Build a chest: Workshop > Structures > Build, aim, then E",
-      "Step out your front door and look out on {front_door_opens_on}"
+      "Look round you: turn all the way about",
+      "Go to the tall mirror and press E to see yourself",
+      "Say hello: Alt+C and a line, or E beside one of the crew",
+      "Eat for free: E at the food hall's counter, Take a meal",
+      "Go up to the garden on the town hall's roof",
+      "Sit down on a bench there with E, and look up a while",
+      "Ride the tram: get in when its doors open",
+      "See where people live: walk to a home"
     ],
-    "rewards": [
-      {
-        "id": "iron_beads_g",
-        "name": "Iron Beads",
-        "qty": 6000
-      }
-    ],
+    "rewards": [],
     "xp": [
       {
-        "skill": "Metallurgy",
-        "amount": 30
+        "skill": "Navigation",
+        "amount": 20
       }
     ]
   },

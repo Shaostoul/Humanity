@@ -27,7 +27,7 @@ use crate::engine::state::EngineState;
 /// `report`'s, on the step).
 /// reuse: site: the quests' places aboard.
 pub(crate) fn frame(state: &mut EngineState) {
-    use humanity_systems::quests::{publish_front_door, publish_ship_places, SHIP_PLACES_KEY};
+    use humanity_systems::quests::{publish_front_door, publish_ship_places, publish_ship_spots, SHIP_PLACES_KEY};
     let build = &state.gui_state.build;
     let ship = build.ship_structure.as_ref();
     publish_front_door(&mut state.data_store, build.ship_zones());
@@ -36,6 +36,7 @@ pub(crate) fn frame(state: &mut EngineState) {
     let there = state.data_store.contains(SHIP_PLACES_KEY) == ship.is_some();
     if !(there && humanity_core::reuse::keeps(state.quest_places, now, humanity_core::reuse::enabled())) {
         publish_ship_places(&mut state.data_store, ship);
+        publish_ship_spots(&mut state.data_store, &state.data_dir, ship);
         state.quest_places = Some(now);
     }
     let step = way_step(state);
@@ -44,26 +45,29 @@ pub(crate) fn frame(state: &mut EngineState) {
 
 /// The step the HUD's quest is on, and the place it sends the player to by its id and label, when that quest shows the way.
 fn way_step(state: &EngineState) -> Option<((String, usize), Option<(String, String)>)> {
-    use humanity_systems::quests::{DestinationList, QuestObjective, QuestRegistry};
+    use humanity_systems::quests::{DestinationList, QuestRegistry};
     let gui = &state.gui_state;
     let quest = crate::gui::pages::hud::hud_quest(&gui.player.quests).filter(|_| gui.world.world_running)?;
     let def = state.data_store.get::<QuestRegistry>("quest_registry")?.get(&quest.id).filter(|d| d.shows_way)?;
-    let place = match &def.steps.get(quest.step_index)?.objective {
-        QuestObjective::Travel { destination } => state
-            .data_store
-            .get::<DestinationList>("quest_destinations")
-            .and_then(|l| l.destinations.iter().find(|d| d.id == *destination))
-            .map(|d| (d.id.clone(), d.label.clone())),
-        _ => None,
-    };
+    let to = def.steps.get(quest.step_index)?.goes_to();
+    let known = state.data_store.get::<DestinationList>("quest_destinations");
+    let place = to.and_then(|id| known?.destinations.iter().find(|d| d.id == id)).map(|d| (d.id.clone(), d.label.clone()));
     Some(((quest.id.clone(), quest.step_index), place))
 }
 
 /// Start the guide to where a step sends the player, once for each step (a guide they stop stays stopped), and never
-/// in place of one they chose.
+/// in place of one they chose. With the line switched off (`settings.quest_way`) none starts, and the one this step began goes; one
+/// they asked for stays.
 pub(crate) fn show_the_way(gui: &mut crate::gui::GuiState, step: Option<((String, usize), Option<(String, String)>)>) {
     use crate::gui::{Guide, GuideTo};
     let Some((key, place)) = step else { return };
+    if !gui.prefs.settings.quest_way {
+        let began = gui.player.quest_way_shown.take().is_some();
+        if began && place.is_some_and(|(id, _)| gui.world.guide.as_ref().is_some_and(|g| g.to == GuideTo::Place(id))) {
+            gui.world.guide = None;
+        }
+        return;
+    }
     if gui.player.quest_way_shown.as_ref() == Some(&key) {
         return;
     }

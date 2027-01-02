@@ -1,0 +1,11 @@
+// WHAT COUNTS AS DONE for the first tasks' steps that only the game can see ("Look round", "Sit down and watch the sky").
+// Read by src/engine/doings.rs when the game starts; edit it in any text editor.
+(
+    // Looking round: how many sides there are round you, each as wide as the next. You have looked round once you have looked to
+    // every one of them, in any order and at your own pace.
+    sides: 4,
+
+    // Watching the sky: sat down, looking at least this far above level, in degrees, for this many seconds without a break.
+    sky_up_deg: 20.0,
+    sky_for_s: 5.0,
+)

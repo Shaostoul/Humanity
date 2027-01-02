@@ -28,6 +28,16 @@ but, they don't have a look yet?"
 Nothing waits at a desk: no list of steps, no mark that stays until it is done. What is still open stands on the Avatar page as quiet lines: a look,
 a name, the 24 words kept safe.
 
+## In a world of their own (built 2027-01-02)
+
+Until the monument stands, and in a single-player world too, somebody new begins on the same square: at the end of the floor map away from the
+ones who arrive on a server, turned to the map, with the ring and its homes before them, at eight in the morning. Before, it was their own kitchen,
+a counter at arm's length, in the dark of whatever hour the clock's first second fell on. The spot and the hour are `alone` in
+`data/ship/newcomers.ron`; the code is `src/engine/newcomer.rs`. New is whoever has not yet done the first thing their first quest asks, a look
+round; after it the game opens at their home as before. What they do first is the quest Around the Ship (`data/quests/getting_started.ron`), eight
+things one does in the world, home or no home; nobody has to do any of it, and the line on the floor that shows the way has a switch
+(Avatar > Quests).
+
 ## The monument
 
 People of all kinds, hand in hand, in a ring round a glowing star: old, young, tall, in a wheelchair, one with four arms of metal. It stands at the end

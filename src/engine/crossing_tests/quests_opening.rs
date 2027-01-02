@@ -29,6 +29,10 @@
 //! recreation room, home) is walked on a quest of the same shape written in
 //! the test (`a_trip_to_the_mess_hall_walks_on_this_data`).
 
+//!
+//! AROUND THE SHIP COMES FIRST (2027-01-02, docs/design/first-hour-2027-01.md): the opening everybody is given is eight things one
+//! does in the first town, home or no home (`everybody_walks_around_the_ship_first`), and finishing it starts First Steps.
+
 use humanity_core::ecs::systems::System;
 use humanity_systems::quests::*;
 use humanity_core::ecs::components::{AsteroidBody, Controllable, StatusEffects, Transform, Vitals};
@@ -228,7 +232,8 @@ impl Game {
     /// A new character of the start that lives on `plot`'s kind of plot
     /// (data/homes/starts.ron), spawned as every new character of a start is
     /// (`save_load::spawn_player_of_start`: its kit, its opening), in its
-    /// first household's home and its own storage, in the Normal play mode.
+    /// first household's home and its own storage, in the Normal play mode, who
+    /// has walked round the ship (the opening) and begins on what it starts.
     fn starting_on(plot: &str) -> Self {
         let ship = ship_on(plot);
         let kind = ship.home_plot().expect("the home stands on a plot").kind.clone();
@@ -237,7 +242,12 @@ impl Game {
         let opening = start.opening.clone().unwrap_or_else(|| panic!("the {} start has no opening", start.id));
         let mut world = hecs::World::new();
         let player = crate::save_load::spawn_player_of_start(&mut world, &start);
-        Self::around(&start.households[0].machines, &start.storage, ship, world, player, &opening, false)
+        assert!(world.get::<&QuestTracker>(player).unwrap().is_active(&opening), "a new character is given the {} start's opening", start.id);
+        let next = follows(&opening);
+        let mut been_round = QuestTracker { completed_quests: vec![opening], ..Default::default() };
+        been_round.accept_quest(&next);
+        *world.get::<&mut QuestTracker>(player).unwrap() = been_round;
+        Self::around(&start.households[0].machines, &start.storage, ship, world, player, &next, false)
     }
 
     fn around(
@@ -256,6 +266,7 @@ impl Game {
         // The game publishes the front door and the ship's places (engine::quest_hooks).
         publish_front_door(&mut data, Some(&ship));
         publish_ship_places(&mut data, Some(&ship));
+        publish_ship_spots(&mut data, &data_dir(), Some(&ship));
         data.insert("camera_position", ship.home_spawn_world().unwrap());
         // The asteroid the drone goes to first (data/asteroids/belt.ron).
         world.spawn((AsteroidBody {
@@ -358,9 +369,17 @@ impl Game {
     }
 }
 
-/// The shipped opening.
+/// First Steps: the first ten minutes at home.
 fn opening() -> QuestDef {
     quest_def("gs_first_steps")
+}
+
+/// The one quest that finishing `id` starts.
+fn follows(id: &str) -> String {
+    let reg = QuestRegistry::from_ron_dir(&data_dir().join("quests"));
+    let mut next: Vec<String> = reg.quests.values().filter(|q| q.after == After::Quest(id.into())).map(|q| q.id.clone()).collect();
+    assert_eq!(next.len(), 1, "{id} leads on to one quest: {next:?}");
+    next.remove(0)
 }
 
 /// A shipped quest.
@@ -406,7 +425,7 @@ fn eating_counts_only_what_the_player_really_eats() {
                     id: "q_eat".into(),
                     name: "Eat".into(),
                     description: String::new(),
-                    steps: vec![QuestStep { description: "Eat".into(), objective }],
+                    steps: vec![QuestStep { description: "Eat".into(), objective, place: None }],
                     rewards: vec![],
                     xp_rewards: vec![],
                     after: After::None,
@@ -483,7 +502,7 @@ fn planting_counts_every_way_the_player_sows_and_nothing_else() {
                 id: id.into(),
                 name: id.into(),
                 description: String::new(),
-                steps: vec![QuestStep { description: String::new(), objective: QuestObjective::Plant { crop_id: crop.map(String::from), quantity: 99 } }],
+                steps: vec![QuestStep { description: String::new(), objective: QuestObjective::Plant { crop_id: crop.map(String::from), quantity: 99 }, place: None }],
                 rewards: vec![],
                 xp_rewards: vec![],
                 after: After::None,
@@ -819,7 +838,7 @@ fn the_opening_walks_from_waking_up_to_the_front_door() {
 #[test]
 fn the_shipped_start_walks_its_opening_in_its_own_home() {
     let game = Game::starting_on("r0-32-0");
-    assert_eq!(game.quest, opening().id, "the default start's opening is First Steps");
+    assert_eq!(game.quest, opening().id, "the walk round the ship leads on to First Steps");
     walk_the_opening(game, "the shipped Homestead on r0-32-0", (10.0, 10.0));
 }
 
@@ -1248,10 +1267,10 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
     assert_eq!((humanity_core::i18n::t("nav.workshop"), humanity_core::i18n::t("nav.your_home")), ("Workshop", "Home"), "the words the steps name");
     let starts = Starts::load(&data_dir());
     let mut read_openings = Vec::new();
-    for start in starts.offered() {
-        let Some(id) = &start.opening else { continue };
+    let given = starts.offered().filter_map(|s| s.opening.clone().map(|id| (s, id)));
+    for (start, id) in given.flat_map(|(s, id)| [(s, follows(&id)), (s, id)]) {
         read_openings.push(id.clone());
-        let def = quest_def(id);
+        let def = quest_def(&id);
         let kit: Vec<String> = start.kit.iter().map(|(id, _)| id.clone()).collect();
         let food = kit.iter().find(|id| humanity_systems::food::consume_kinds().get(*id) == Some(&false));
         // Each plot this start's homes stand on, as the quests see it from there.
@@ -1264,6 +1283,7 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
                 let ship = ship_on(&p.id);
                 publish_front_door(&mut data, Some(&ship));
                 publish_ship_places(&mut data, Some(&ship));
+                publish_ship_spots(&mut data, &data_dir(), Some(&ship));
                 (p.id.clone(), data)
             })
             .collect();
@@ -1282,7 +1302,35 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
         let mut walked_to_mess_hall = false;
         for s in &def.steps {
             let t = &s.description;
+            // Where it is done stands aboard, whichever home they have.
+            if let Some(place) = &s.place {
+                let dest = dests.destinations.iter().find(|d| d.id == *place).unwrap_or_else(|| panic!("no destination {place}"));
+                for (plot, data) in &plots {
+                    assert!(dest.target(Vec3::new(0.0, 1.7, 0.0), Aboard::of(data)).is_some(), "{place} stands aboard for {plot}");
+                }
+            }
             match &s.objective {
+                QuestObjective::Do { act } => match act.as_str() {
+                    ACT_LOOK => has(t, "turn all the way", "what counts (data/world/doings.ron)"),
+                    ACT_MIRROR => has(t, "mirror and press E", "what it is, and the key"),
+                    ACT_HELLO => {
+                        has(t, "Alt+C", "the chat box's key");
+                        has(t, "E beside one of the crew", "and the other way");
+                    }
+                    ACT_SKY => has(t, "Sit down on a bench there with E, and look up", "the key, and what counts"),
+                    ACT_TRAM => has(t, "tram", "what they ride"),
+                    other => panic!("nothing here knows how a person does {other}"),
+                },
+                // The food hall's free meal.
+                QuestObjective::Eat { .. } if s.place.is_some() => {
+                    has(t, "E at the food hall's counter", "where the meal is taken, and the key");
+                    has(t, "Take a meal", "the counter card's button");
+                    for (plot, hall) in places_of(s.place.as_ref().unwrap()) {
+                        assert!(stores.stores.iter().any(|st| st.place == hall.id), "{} that {plot}'s door is sent to has no ship's stores", hall.id);
+                    }
+                }
+                QuestObjective::Travel { destination } if destination == "roof_garden" => has(t, "the garden on the town hall's roof", "where"),
+                QuestObjective::Travel { destination } if destination == "a_home" => has(t, "walk to a home", "where"),
                 QuestObjective::View { view } => {
                     assert_eq!(view, "vitals");
                     has(t, "press I", "the key");
@@ -1372,8 +1420,8 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
             }
         }
     }
-    for want in ["gs_first_steps"] {
-        assert!(read_openings.iter().any(|id| id == want), "{want} was read, as an offered start's opening: {read_openings:?}");
+    for want in ["gs_aboard", "gs_first_steps"] {
+        assert!(read_openings.iter().any(|id| id == want), "{want} was read, as an offered start's opening or the quest after it: {read_openings:?}");
     }
 }
 
@@ -1465,103 +1513,114 @@ fn a_player_who_finished_the_old_first_steps_is_not_sent_back() {
     );
 }
 
-/// A GUEST'S FIRST STEPS ARE DONE WITH NO HOME ABOARD (operator, 2026-12-27: "Our main focus is getting the mmo test without home
-/// claiming up and running"; a brand-new person on a server whose homes are closed was given First Steps, which needs a garden, a
-/// workshop, a drone and a front door from its third step on). The quest a guest is given is walked here as they walk it: from where
-/// they arrive, on the ship with no home of theirs, by the page, the place, the meal, the chat line and the tram that the game itself
-/// reports. Beside it the home's own quests wait: off the HUD, and not lost.
+/// EVERYBODY'S FIRST MINUTES ARE DONE IN THE WORLD, HOME OR NO HOME (docs/design/first-hour-2027-01.md, 2027-01-02: "walk to the
+/// square, get a free meal there, ride the tram ... It works for a visitor too, who has no home"). The opening every new character
+/// is given, walked twice from where a newcomer stands: by somebody in a world of their own, and by a guest on a server, with no
+/// home aboard. Each step's place is aboard for both, and each is done by what the game itself reports of it, and not before.
+/// Then First Steps, at home: it starts for the one, and for the guest it waits, says nothing and is not lost.
 #[test]
-fn a_guest_walks_their_first_steps_with_no_home_aboard() {
+fn everybody_walks_around_the_ship_first() {
     use crate::engine::quest_hooks;
-    use crate::gui::{GuiQuest, GuiState, GuideTo};
-    let quest = Starts::load(&data_dir()).guest_opening.expect("a guest is given a quest");
+    use crate::gui::{GuiQuest, GuiState};
+    let starts = Starts::load(&data_dir());
+    let quest = starts.default_start().opening.clone().expect("everybody is given a quest");
     let def = quest_def(&quest);
     assert!(!def.needs_home && def.shows_way, "{quest} needs no home and shows the way");
-    assert!(opening().needs_home, "First Steps waits for a home");
+    assert!(opening().needs_home && follows(&quest) == opening().id, "First Steps comes after it, and waits for a home");
+    let rule = humanity_ship::arrivals::Rule::load(&data_dir()).expect("data/ship/newcomers.ron");
+    let map = humanity_ship::floor_map::FloorMapFile::load(&data_dir()).expect("the floor map");
+    let machines = humanity_ship::machines::MachineHome::load_ship(&data_dir());
 
-    let ship = ship_on("r0-32-0").put_home_away().expect("a home can be put away");
-    let mut data = opening_store();
-    publish_front_door(&mut data, Some(&ship));
-    publish_ship_places(&mut data, Some(&ship));
-    // By the map in the first town's square.
-    let arrival = humanity_ship::ship_structure::ShipPlots::load(&data_dir()).expect("the ship's plots").arrivals.spots[0];
-    data.insert("camera_position", arrival);
+    for at_home in [true, false] {
+        let who = if at_home { "somebody in a world of their own" } else { "a guest with no home aboard" };
+        let ship = ship_on("r0-32-0");
+        let ship = if at_home { ship } else { ship.put_home_away().expect("a home can be put away") };
+        let arrivals = humanity_ship::arrivals::Arrivals::of(&ship, machines.as_ref(), &data_dir(), Some(&map), &rule);
+        let arrival = if at_home { arrivals.alone(&ship, &map, &rule.alone).expect("a spot for one alone") } else { arrivals.spots[0] };
+        let mut data = opening_store();
+        publish_front_door(&mut data, Some(&ship));
+        publish_ship_places(&mut data, Some(&ship));
+        publish_ship_spots(&mut data, &data_dir(), Some(&ship));
+        data.insert("camera_position", arrival);
 
-    // A new character: the start's kit and its First Steps, then what a guest is given.
-    let mut world = hecs::World::new();
-    let player = crate::save_load::spawn_player_of_start(&mut world, Starts::load(&data_dir()).default_start());
-    world.get::<&mut QuestTracker>(player).unwrap().accept_quest(&quest);
-    let mut gui = GuiState::default();
-    gui.servers.server_url = "https://recording.invalid".to_string();
-    gui.chat.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
-    gui.chat.ws_identified = true;
-    gui.chat.chat_active_channel = "general".into();
-    let (mut food, mut quests) = (FoodSystem::new(&data_dir()), QuestSystem::new());
-    let mut step = |gui: &mut GuiState, world: &mut hecs::World, data: &DataStore| {
-        quest_hooks::report(gui, data);
-        food.tick(world, 1.0, data);
-        quests.tick(world, 1.0, data);
-        let t = world.get::<&QuestTracker>(player).unwrap();
-        t.active_quests.iter().find(|q| q.quest_id == quest).map_or(def.steps.len(), |q| q.current_step)
-    };
-    let place = |data: &DataStore, id: &str| {
-        let dests = data.get::<DestinationList>("quest_destinations").unwrap();
-        let dest = dests.destinations.iter().find(|d| d.id == id).unwrap_or_else(|| panic!("no destination {id}"));
-        dest.volume(Aboard::of(data), arrival).cloned().unwrap_or_else(|| panic!("{id} is not aboard for a guest"))
-    };
-    let middle = |v: &ShipVolume| Vec3::new((v.min.0 + v.max.0) * 0.5, v.floor + 1.7, (v.min.1 + v.max.1) * 0.5);
+        let mut world = hecs::World::new();
+        let player = crate::save_load::spawn_player_of_start(&mut world, starts.default_start());
+        let mut gui = GuiState::default();
+        gui.servers.server_url = "https://recording.invalid".to_string();
+        gui.chat.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
+        gui.chat.ws_identified = true;
+        gui.chat.chat_active_channel = "general".into();
+        let (mut food, mut quests) = (FoodSystem::new(&data_dir()), QuestSystem::new());
+        let mut step = |gui: &mut GuiState, world: &mut hecs::World, data: &DataStore| {
+            quest_hooks::report(gui, data);
+            food.tick(world, 1.0, data);
+            quests.tick(world, 1.0, data);
+            let t = world.get::<&QuestTracker>(player).unwrap();
+            t.active_quests.iter().find(|q| q.quest_id == quest).map_or(def.steps.len(), |q| q.current_step)
+        };
 
-    let mut walked = Vec::new();
-    for (i, s) in def.steps.iter().enumerate() {
-        assert_eq!(step(&mut gui, &mut world, &data), i, "{:?} is not done before the guest does it", s.description);
-        match &s.objective {
-            QuestObjective::View { .. } => gui.on_screen("vitals"),
-            QuestObjective::Travel { destination } => {
-                let v = place(&data, destination);
-                assert!((v.floor - (arrival.y - 1.7)).abs() < 1.0, "{destination} is on the floor a guest arrives on: {v:?}");
-                data.insert("camera_position", middle(&v));
-                walked.push(v);
+        let mut stands = arrival;
+        for (i, s) in def.steps.iter().enumerate() {
+            assert_eq!(step(&mut gui, &mut world, &data), i, "{who}: {:?} is not done before they do it", s.description);
+            // To where the line on the floor leads.
+            if let Some(id) = s.goes_to() {
+                let dests = data.get::<DestinationList>("quest_destinations").unwrap();
+                let dest = dests.destinations.iter().find(|d| d.id == id).unwrap_or_else(|| panic!("no destination {id}"));
+                let to = dest.target(stands, Aboard::of(&data)).unwrap_or_else(|| panic!("{who}: {id} is not aboard"));
+                let at = to + Vec3::Y * 1.7;
+                assert_eq!(dest.distance_from(at, Aboard::of(&data)), Some(0.0), "{who}: {id} is where the way leads");
+                let walk = Vec3::new(at.x - stands.x, 0.0, at.z - stands.z).length();
+                // Everything but the home is round the square.
+                assert!(walk < if id == "a_home" { 400.0 } else { 130.0 }, "{who}: {id} is {walk:.0} m from the step before");
+                if let QuestObjective::Eat { .. } = s.objective {
+                    let hall = dest.volume(Aboard::of(&data), stands).expect("a hall");
+                    let stores = crate::relay::handlers::ship_stores::Provisions::parse(&String::from_utf8(read("food/ship_stores.ron")).unwrap()).unwrap();
+                    assert!(stores.stores.iter().any(|st| st.place == hall.id), "{} has no food store", hall.id);
+                }
+                data.insert("camera_position", at);
+                if s.place.is_some() {
+                    assert_eq!(step(&mut gui, &mut world, &data), i, "{who}: being there is not doing it: {:?}", s.description);
+                }
+                stands = at;
             }
-            QuestObjective::Eat { .. } => {
-                // The counter's meal: the hall they were sent to has the server's food store and a counter to press E at.
-                let hall = walked.last().expect("the meal comes after the walk to the mess hall");
-                let stores = crate::relay::handlers::ship_stores::Provisions::parse(&String::from_utf8(read("food/ship_stores.ron")).unwrap()).unwrap();
-                assert!(stores.stores.iter().any(|st| st.place == hall.id), "{} has no food store", hall.id);
-                world.get::<&mut Inventory>(player).unwrap().add_item("ration_basic_0", 1, 99);
-                *data.get::<Mutex<Option<String>>>("consume_request").unwrap().lock().unwrap() = Some("ration_basic_0".into());
+            match &s.objective {
+                QuestObjective::Travel { .. } => {}
+                QuestObjective::Eat { .. } => {
+                    world.get::<&mut Inventory>(player).unwrap().add_item("ration_basic_0", 1, 99);
+                    *data.get::<Mutex<Option<String>>>("consume_request").unwrap().lock().unwrap() = Some("ration_basic_0".into());
+                }
+                // Hello by a line in the chat; to one of the crew in the test below.
+                QuestObjective::Do { act } if act == ACT_HELLO => {
+                    assert!(crate::gui::pages::chat::send_composed_content(&mut gui, "hello"), "the line goes out");
+                }
+                // engine/doings_tests.rs looks round and up, engine/trams_tests.rs rides, and the mirror is the test below.
+                QuestObjective::Do { act } => gui.player.quest_acts.push(*ACTS.iter().find(|a| **a == act.as_str()).expect("an act the game tells of")),
+                other => panic!("{:?}: nothing here shows that {who} can do {other:?}", s.description),
             }
-            QuestObjective::Do { act } if act == ACT_CHAT => {
-                assert!(crate::gui::pages::chat::send_composed_content(&mut gui, "hello"), "the line goes out");
-            }
-            QuestObjective::Do { act } if act == ACT_TRAM => {
-                // The line stops beside the town hall they were sent to; engine/trams_tests.rs rides it.
-                let hall = middle(walked.last().expect("the ride comes after the walk to the town hall"));
-                let tracks = ship.tram_tracks();
-                let near = tracks.iter().flat_map(|t| (0..t.stops_m.len()).flat_map(|k| t.boards_at(k))).map(|(on, _)| Vec3::new(on.x, hall.y, on.z).distance(hall));
-                let near = near.min_by(f32::total_cmp).expect("a tram runs aboard for a guest");
-                assert!(near < 120.0, "the nearest stop is {near:.0} m from the town hall");
-                gui.player.quest_acts.push(ACT_TRAM);
-            }
-            other => panic!("{:?}: nothing here shows that a guest can do {other:?}", s.description),
+            assert_eq!(step(&mut gui, &mut world, &data), i + 1, "{who}: {:?} is done by doing it", s.description);
         }
-        assert_eq!(step(&mut gui, &mut world, &data), i + 1, "{:?} is done by doing it", s.description);
-    }
-    let first_steps = |world: &hecs::World| world.get::<&QuestTracker>(player).unwrap().active_quests.iter().find(|q| q.quest_id == "gs_first_steps").map(|q| q.current_step);
-    assert!(world.get::<&QuestTracker>(player).unwrap().is_completed(&quest), "all of it is done");
-    // First Steps is still theirs, for the day they have a home: until then it waits, though they looked at their vitals and
-    // ate, and it says nothing (seen in the game 2026-12-28: "Next: Plant: I > Home > Garden").
-    assert_eq!(first_steps(&world), Some(0), "First Steps waits for a home");
-    let said = data.get::<Mutex<Vec<String>>>("player_notices").expect("the game's notices").lock().unwrap().clone();
-    assert!(said.iter().any(|n| n.contains(&def.name)), "the guest's own steps are told: {said:?}");
-    assert!(!said.iter().any(|n| n.contains(&opening().name)), "a guest is told nothing of the quest that waits: {said:?}");
-    // The day they have one, it goes on from where it was.
-    publish_front_door(&mut data, Some(&ship_on("r0-32-0")));
-    step(&mut gui, &mut world, &data);
-    gui.on_screen("vitals");
-    step(&mut gui, &mut world, &data);
-    assert_eq!(first_steps(&world), Some(1), "with a home, First Steps goes on");
 
-    // On the HUD: the guest's quest while it runs, and never the one that waits for a home.
+        let first_steps = |world: &hecs::World| world.get::<&QuestTracker>(player).unwrap().active_quests.iter().find(|q| q.quest_id == "gs_first_steps").map(|q| q.current_step);
+        assert!(world.get::<&QuestTracker>(player).unwrap().is_completed(&quest), "{who}: all of it is done");
+        assert_eq!(first_steps(&world), Some(0), "{who}: First Steps is theirs");
+        let said = data.get::<Mutex<Vec<String>>>("player_notices").expect("the game's notices").lock().unwrap().clone();
+        assert!(said.iter().any(|n| n.contains(&def.name)), "{who}: the steps are told: {said:?}");
+        // Seen in the game 2026-12-28: a guest was told "Next: Plant: I > Home > Garden".
+        assert_eq!(said.iter().any(|n| n.contains(&opening().name)), at_home, "{who}: First Steps is announced to whoever can do it: {said:?}");
+        gui.on_screen("vitals");
+        step(&mut gui, &mut world, &data);
+        assert_eq!(first_steps(&world), Some(usize::from(at_home)), "{who}: at home it goes on, and a guest's waits");
+        if !at_home {
+            // The day they have a home, it goes on from where it was.
+            publish_front_door(&mut data, Some(&ship_on("r0-32-0")));
+            step(&mut gui, &mut world, &data);
+            gui.on_screen("vitals");
+            step(&mut gui, &mut world, &data);
+            assert_eq!(first_steps(&world), Some(1), "with a home, First Steps goes on");
+        }
+    }
+
+    // On the HUD: the quest that can be done, and never the one that waits for a home.
     let waits = GuiQuest { id: "gs_first_steps".into(), name: "First Steps".into(), waits_for_home: true, ..Default::default() };
     let aboard = GuiQuest { id: quest.clone(), name: def.name.clone(), ..Default::default() };
     let hud = |quests: &[GuiQuest]| crate::gui::pages::hud::hud_quest(quests).map(|q| q.id.clone());
@@ -1573,16 +1632,63 @@ fn a_guest_walks_their_first_steps_with_no_home_aboard() {
     GuiQuest::waiting_last(&mut listed);
     assert_eq!(listed.map(|q| q.id), [quest.clone(), "mine".to_string(), waits.id.clone()]);
     assert_eq!(hud(&[waits]), None, "nothing about a home they do not have");
+}
 
-    // The way there: started once for each step that sends them somewhere, never over a guide of their own.
+/// HELLO IS HELLO, to whoever it is said (2027-01-02): a word with one of the crew counts as a line in the chat does, for somebody
+/// with no server has nobody in the chat.
+#[test]
+fn a_word_with_one_of_the_crew_is_a_hello() {
+    let talk = std::fs::read_to_string(Path::new(env!("HUMANITY_REPO_ROOT")).join("src/gui/talk/mod.rs")).unwrap();
+    let open = &talk[talk.find("pub fn open_for(").expect("talk::open_for")..];
+    assert!(open[..open.find("\n}").unwrap()].contains("quests::ACT_HELLO"), "a talk card that opens says hello");
+    // And a mirror, when it opens the looks.
+    let lib = std::fs::read_to_string(Path::new(env!("HUMANITY_REPO_ROOT")).join("src/lib.rs")).unwrap();
+    let open = &lib[lib.find("fn open_showroom(").expect("open_showroom")..];
+    assert!(open[..open.find("\n    }\n").unwrap()].contains("quests::ACT_MIRROR"), "a mirror that opens is looked into");
+}
+
+/// THE WAY THERE, AND ITS SWITCH: a line starts once for each step that is done somewhere, never over a way of their own; stopped, it
+/// stays stopped. Switched off (Avatar > Quests) none starts and the step's own goes, and nothing else changes.
+#[test]
+fn the_line_on_the_floor_leads_once_and_can_be_switched_off() {
+    use crate::engine::quest_hooks::show_the_way;
+    use crate::gui::{Guide, GuideTo, GuiState};
+    let step = |n: usize, place: &str| Some((("q".to_string(), n), Some((place.to_string(), format!("the {place}")))));
+    let leads = |gui: &GuiState| match &gui.world.guide {
+        Some(g) => match &g.to {
+            GuideTo::Place(id) => Some(id.clone()),
+            other => panic!("not to a place: {other:?}"),
+        },
+        None => None,
+    };
     let mut gui = GuiState::default();
-    let mess = || Some((("q".to_string(), 1), Some(("mess_hall".to_string(), "the mess hall".to_string()))));
-    quest_hooks::show_the_way(&mut gui, mess());
-    assert!(matches!(&gui.world.guide, Some(g) if g.to == GuideTo::Place("mess_hall".into())), "{:?}", gui.world.guide);
+    assert!(gui.prefs.settings.quest_way, "it is on until somebody switches it off");
+    show_the_way(&mut gui, step(1, "food_hall"));
+    assert_eq!(leads(&gui).as_deref(), Some("food_hall"));
     gui.world.guide = None;
-    quest_hooks::show_the_way(&mut gui, mess());
-    assert!(gui.world.guide.is_none(), "a guide they stopped stays stopped");
-    gui.world.guide = Some(crate::gui::Guide::to(GuideTo::Place("recreation".into()), "the recreation room".into()));
-    quest_hooks::show_the_way(&mut gui, Some((("q".into(), 4), Some(("town_hall".into(), "the town hall".into())))));
-    assert!(matches!(&gui.world.guide, Some(g) if g.to == GuideTo::Place("recreation".into())), "their own guide stays");
+    show_the_way(&mut gui, step(1, "food_hall"));
+    assert_eq!(leads(&gui), None, "a guide they stopped stays stopped");
+    let own = || Some(Guide::to(GuideTo::Place("recreation".into()), "the recreation room".into()));
+    gui.world.guide = own();
+    show_the_way(&mut gui, step(4, "town_hall"));
+    assert_eq!(leads(&gui).as_deref(), Some("recreation"), "their own guide stays");
+
+    // Off: the line the step began goes at once, and the next step starts none.
+    gui.world.guide = None;
+    show_the_way(&mut gui, step(5, "tram"));
+    assert_eq!(leads(&gui).as_deref(), Some("tram"));
+    gui.prefs.settings.quest_way = false;
+    show_the_way(&mut gui, step(5, "tram"));
+    assert_eq!(leads(&gui), None, "switched off, it goes");
+    show_the_way(&mut gui, step(6, "a_home"));
+    assert_eq!(leads(&gui), None, "and none starts");
+    // One they asked for themselves is theirs, to the same place as a step's too.
+    gui.world.guide = Some(Guide::to(GuideTo::Place("a_home".into()), "a home".into()));
+    show_the_way(&mut gui, step(6, "a_home"));
+    assert_eq!(leads(&gui).as_deref(), Some("a_home"), "one they asked for stays");
+    gui.world.guide = None;
+    // On again: this step's line starts.
+    gui.prefs.settings.quest_way = true;
+    show_the_way(&mut gui, step(6, "a_home"));
+    assert_eq!(leads(&gui).as_deref(), Some("a_home"));
 }

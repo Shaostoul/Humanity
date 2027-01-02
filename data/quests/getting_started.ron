@@ -1,10 +1,13 @@
 // HumanityOS Quest Chain: Getting Started
 //
-// FIRST STEPS IS THE OPENING: a new player's first ten minutes, in the order the
+// AROUND THE SHIP IS THE OPENING (gs_aboard, 2027-01-02): every new character is
+// given it, and finishing it accepts First Steps.
+//
+// FIRST STEPS is then the home: ten minutes there, in the order the
 // operator accepted on 2026-10-04 (docs/design/first-hour-audit-2026-10-04.md):
 // "check your vitals, eat, plant, craft a tool, send the drone for iron, smelt
 // it, build one thing, and end at your front door looking out on the Commons."
-// gs_first_steps is accepted on spawn (lib.rs); finishing it accepts Toolsmith,
+// Finishing gs_first_steps accepts Toolsmith,
 // and finishing that accepts Build First Habitat (data/quests/tutorial.ron), so
 // the HUD's quest line never goes blank between them. A player who finished the
 // two-step First Steps of before keeps it finished (the id is unchanged, and a
@@ -12,7 +15,7 @@
 //
 // EACH START HAS ITS OWN OPENING (ship homes increment 6): the quest a new
 // character of that start is given is the start's `opening` in
-// data/homes/starts.ron. The Homestead's is First Steps. (The Cabin's, Settling
+// data/homes/starts.ron. The Homestead's is Around the Ship. (The Cabin's, Settling
 // In, gs_first_steps_cabin, went with the cabin start and the seed ship on the
 // operator's yes of 2026-12-18, "Yes, delete them".)
 //
@@ -54,6 +57,68 @@
 //
 // Format: Vec<QuestDef>, see crates/humanity-systems/src/quests/mod.rs
 [
+    (
+        // A NEWCOMER'S FIRST MINUTES (2027-01-02, docs/design/first-hour-2027-01.md): what every new character is given
+        // (data/homes/starts.ron `opening`), in a world of their own as on a server, with a home aboard or without one. They
+        // arrive on the first town's square (data/ship/newcomers.ron), and each step is something one does in the world, done by
+        // doing it. `shows_way`: a line on the floor leads to each step's `place` (data/entities/destinations.ron). It can be
+        // switched off beside the tasks (Avatar), a step done somewhere else counts as well, and nobody has to do any of it.
+        id: "gs_aboard",
+        name: "Around the Ship",
+        description: "A first look round the ship: see yourself in a mirror, say hello, eat for free, sit in the garden on the town hall's roof, ride the tram and see a home.",
+        steps: [
+            (
+                // To every side once (data/world/doings.ron).
+                description: "Look round you: turn all the way about",
+                objective: Do(act: "look_round"),
+            ),
+            (
+                description: "Go to the tall mirror and press E to see yourself",
+                objective: Do(act: "look_in_mirror"),
+                place: Some("square_mirror"),
+            ),
+            (
+                // Any line in a public room, from the chat box or the Chat page (one written with no connection waits and counts),
+                // or E beside one of the crew.
+                description: "Say hello: Alt+C and a line, or E beside one of the crew",
+                objective: Do(act: "say_hello"),
+            ),
+            (
+                // The mall's food hall or its cafe, whichever is nearer. One free meal each meal time; a ration from the backpack
+                // counts too.
+                description: "Eat for free: E at the food hall's counter, Take a meal",
+                objective: Eat(quantity: 1),
+                place: Some("food_hall"),
+            ),
+            (
+                description: "Go up to the garden on the town hall's roof",
+                objective: Travel(destination: "roof_garden"),
+            ),
+            (
+                // Sat down, looking up for five seconds (data/world/doings.ron). Any seat will do.
+                description: "Sit down on a bench there with E, and look up a while",
+                objective: Do(act: "watch_sky"),
+                place: Some("roof_garden"),
+            ),
+            (
+                // Done when a tram sets off with you in it.
+                description: "Ride the tram: get in when its doors open",
+                objective: Do(act: "ride_tram"),
+                place: Some("tram"),
+            ),
+            (
+                // Your own, or the one nearest the town hall while you have none aboard.
+                description: "See where people live: walk to a home",
+                objective: Travel(destination: "a_home"),
+            ),
+        ],
+        rewards: [],
+        xp_rewards: [
+            ("navigation", 20),
+        ],
+        after: None,
+        shows_way: true,
+    ),
     (
         id: "gs_first_steps",
         name: "First Steps",
@@ -112,56 +177,8 @@
         xp_rewards: [
             ("metallurgy", 30),
         ],
-        after: None,
+        after: Quest("gs_aboard"),
         needs_home: true, // it waits while you are a guest with no home aboard
-    ),
-    (
-        // A GUEST'S FIRST STEPS (operator, 2026-12-27: "Our main focus is getting the mmo test
-        // without home claiming up and running"): given to whoever comes into a shared world with
-        // no home there (data/homes/starts.ron `guest_opening`). Every step is done in the ship's
-        // shared places, and somebody with a home can take it too. `shows_way`: the game leads
-        // you to each place it names, with the line on the floor and the ring on the next turn.
-        id: "gs_aboard",
-        name: "Around the Ship",
-        description: "A first look round the ship, home or no home: a word to the others aboard, a free meal, the town hall, and a ride on the tram.",
-        steps: [
-            (
-                description: "Check your vitals: press I, see Avatar > Status",
-                objective: View(view: "vitals"),
-            ),
-            (
-                // Any line in a public room, from the chat box or the Chat page. The box stays open for the next line, and
-                // takes the keys until it is closed.
-                description: "Say hello: Alt+C, write a line, Enter. Esc closes it",
-                objective: Do(act: "say_in_chat"),
-            ),
-            (
-                // The mall's food hall or its cafe, whichever is nearer to where in the square they arrived (the nearest mess
-                // hall is 250 m off).
-                description: "Walk to a free meal: follow the line on the floor",
-                objective: Travel(destination: "food_hall"),
-            ),
-            (
-                // One free meal each meal time; a ration from the backpack counts too.
-                description: "Press E at the serving counter, then Take a meal",
-                objective: Eat(quantity: 1),
-            ),
-            (
-                description: "Walk to the town hall: follow the line on the floor",
-                objective: Travel(destination: "town_hall"),
-            ),
-            (
-                // Done when a tram sets off with you in it.
-                description: "Ride the tram by the town hall when its doors open",
-                objective: Do(act: "ride_tram"),
-            ),
-        ],
-        rewards: [],
-        xp_rewards: [
-            ("navigation", 20),
-        ],
-        after: None,
-        shows_way: true,
     ),
     (
         id: "gs_toolsmith",

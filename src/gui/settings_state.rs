@@ -486,6 +486,9 @@ pub struct SettingsState {
     /// Soften flashes (2026-12-25): the game's bright flashes swell gently instead (default false).
     /// AppConfig::soft_flashes. Ask [`SettingsState::soft_light`], which Reduce motion answers too.
     pub soft_flashes: bool,
+    /// The line on the floor to where a task sends you, and the ring on the next turn (AppConfig::quest_way, on by default; its
+    /// switch stands with the tasks, pages/quests.rs).
+    pub quest_way: bool,
     /// Camera shake, 0 to 1 (default 1; 2026-12-23): how much a hit moves the picture. AppConfig::camera_shake.
     pub camera_shake: f32,
     /// Press once instead of holding (2026-12-23): one press starts a hold control and another stops it
@@ -719,7 +722,7 @@ impl Default for SettingsState {
             language: "en".to_string(),
             gameplay: Default::default(), server_rules: None,
             vitals_drain: 1.0,
-            fp_body: true, reduce_motion: false, soft_flashes: false, camera_shake: 1.0,
+            fp_body: true, reduce_motion: false, soft_flashes: false, quest_way: true, camera_shake: 1.0,
             press_once: false,
             hear_knocks: true,
             crouch_toggle: false,

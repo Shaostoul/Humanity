@@ -376,6 +376,9 @@ mod native_app {
         state.gui_state.player.appearance = app;
         state.gui_state.player.outfit = outfit;
         state.gui_state.build.showroom_mode = mode;
+        if mode == 1 {
+            state.gui_state.player.quest_acts.push(humanity_systems::quests::ACT_MIRROR);
+        }
         state.gui_state.player.appearance_dirty = true; // rebuild the avatar to match the player
         state.gui_state.player.outfit_dirty = true;
         if !state.gui_state.build.showroom_active {

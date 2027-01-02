@@ -10,6 +10,8 @@
 //! bar. The world is drawn beneath it all along, so the picture is taken away from a place that stands, with its light
 //! gathered and the eyes used to it. The chat, the notices and a question (the privacy level) are drawn over it as ever.
 //!
+//! Since 2027-01-02 also over a world of one's own, for somebody new who is stood on its square (engine/newcomer.rs).
+//!
 //! WHEN: from the first frame in a world whose server has yet to say where you live, unless this save knows its plot there
 //! (then the home that stands is the one you stay in); and from a welcome that moves you, if the picture was not up. Never
 //! again on that server while you stay, so a lost connection hides nothing.
@@ -65,6 +67,8 @@ pub(crate) struct Signs {
     pub in_world: bool,
     /// There is a server to ask where the person lives, and it has not refused them.
     pub asked: bool,
+    /// Somebody new in a world of their own, just stood on its square (engine/newcomer.rs): no server is asked.
+    pub new_here: bool,
     /// This server has welcomed the person aboard since they came to it (`home_plot::is_arrival` is over).
     pub arrived: bool,
     /// The save knows its plot on this server, so the home that stands is the one they stay in.
@@ -92,6 +96,8 @@ pub(crate) struct Arriving {
     unanswered: bool,
     /// They stood in a world at the last step.
     inside: bool,
+    /// Somebody new stands in a world of their own and has yet to see it (`somebody_new`).
+    new_here: bool,
 }
 
 /// What the frame has to do for it.
@@ -108,7 +114,7 @@ impl Arriving {
         let just_arrived = s.arrived && !self.was_arrived;
         self.was_arrived = s.arrived;
         if !s.in_world {
-            *self = Self { was_arrived: s.arrived, unanswered: self.unanswered, ..Self::default() };
+            *self = Self { was_arrived: s.arrived, unanswered: self.unanswered, new_here: self.new_here, ..Self::default() };
             return Do::Nothing;
         }
         self.inside = true;
@@ -117,12 +123,12 @@ impl Arriving {
         }
         if self.since.is_none() {
             let waits = s.asked && !s.arrived && !s.plot_known && !self.unanswered;
-            if !waits && !(just_arrived && !s.stayed) {
+            if !waits && !(just_arrived && !s.stayed) && !s.new_here {
                 return Do::Nothing;
             }
             self.since = Some(now);
         }
-        if !s.arrived {
+        if !s.arrived && !s.new_here {
             // Refused, alone after all, or no answer in time: the world as it is.
             let late = self.since.is_some_and(|t| now.duration_since(t) >= ANSWER_WITHIN);
             if late || !s.asked {
@@ -141,9 +147,15 @@ impl Arriving {
         // The frame that cuts the eyes still reads them as they were.
         if late || (s.eyes && self.gathering.is_some_and(|n| n > LIGHT_FRAMES)) {
             log::info!("[Arriving] the world is shown {:.1} s after the welcome{}", now.duration_since(aboard).as_secs_f32(), if late { ", as it is: the town took too long" } else { "" });
-            (self.since, self.aboard, self.gathering) = (None, None, None);
+            (self.since, self.aboard, self.gathering, self.new_here) = (None, None, None, false);
         }
         act
+    }
+
+    /// Somebody new was stood on the square of a world of their own: the picture is up until the town round them stands, as it is
+    /// for whoever comes aboard a shared one.
+    pub(crate) fn somebody_new(&mut self) {
+        self.new_here = true;
     }
 
     /// Whether they are in a world, `in_world`, and no step has seen it yet: nothing knows then whether the picture belongs over it.
@@ -181,19 +193,26 @@ pub(crate) fn step(state: &mut EngineState) {
 }
 
 fn in_world(state: &EngineState) -> bool {
-    state.gui_state.in_a_world(state.world_loaded) && !state.gui_state.world_people.copresence_solo
+    state.gui_state.in_a_world(state.world_loaded) && (!state.gui_state.world_people.copresence_solo || new_here(state))
+}
+
+/// Somebody new has yet to see the world of their own they were stood in, and they still are in it.
+fn new_here(state: &EngineState) -> bool {
+    state.arriving.new_here && matches!(state.gui_state.player.save_slot, humanity_systems::persistence::SaveSlot::Offline)
 }
 
 fn signs(state: &EngineState) -> Signs {
+    let new_here = new_here(state);
     let gui = &state.gui_state;
     // An arrival outlasts a lost connection and a page over the world, so the picture never comes back for one.
     let arrived = !crate::engine::home_plot::is_arrival(state.home_arrived_on.as_deref(), &gui.active_server_key());
     let in_world = in_world(state);
-    if !in_world || arrived && state.arriving.was_arrived && state.arriving.since.is_none() {
+    if !in_world || arrived && state.arriving.was_arrived && state.arriving.since.is_none() && !new_here {
         return Signs { in_world, arrived, ..Signs::default() }; // no picture up and none can come: most frames of a session
     }
     Signs {
         in_world,
+        new_here,
         asked: gui.chat.ws_client.is_some() && gui.world_people.copresence_refused_note.is_none(),
         arrived,
         plot_known: gui.build.ship_structure.as_ref().is_some_and(|s| !s.home_is_away()) && humanity_systems::persistence::live_save::active_home().ship_place.is_some(),

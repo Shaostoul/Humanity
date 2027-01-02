@@ -12,6 +12,20 @@ pub struct QuestStep {
     pub description: String,
     /// The objective that must be satisfied to complete this step.
     pub objective: QuestObjective,
+    /// Where it is done, a place of data/entities/destinations.ron, for a step that is no `Travel`: a quest that shows the way leads
+    /// there (`QuestDef::shows_way`). Doing it anywhere else counts as well.
+    #[serde(default)]
+    pub place: Option<String>,
+}
+
+impl QuestStep {
+    /// The place this step sends the player to.
+    pub fn goes_to(&self) -> Option<&str> {
+        match &self.objective {
+            QuestObjective::Travel { destination } => Some(destination),
+            _ => self.place.as_deref(),
+        }
+    }
 }
 
 /// Specific objective types that the quest system can evaluate.

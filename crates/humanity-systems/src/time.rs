@@ -249,6 +249,24 @@ pub fn request_restore(data: &DataStore, saved: SavedClock) {
     }
 }
 
+/// A world that has not begun yet, its clock at its very first second, begins at `hour` (0 to 24) as a clock at home shows it, on
+/// the date a person at home already read there. Without this it begins at midnight at longitude 0, which is any hour at all
+/// where the home hangs. False, and nothing changed, for a world whose clock has run.
+pub fn begin_at(data: &DataStore, hour: f64) -> bool {
+    let mut clock = as_the_settings_ask(data);
+    if clock.elapsed_seconds > 0.0 || clock.days_away > 0.0 {
+        return false;
+    }
+    let (lon, day_h) = (home_longitude_deg(data), f64::from(clock.hours_per_day));
+    clock.home_west = lon < 0.0;
+    let date = clock.date_at(lon);
+    // The hour at longitude 0 when it is `hour` at home.
+    clock.elapsed_seconds = local_hour(hour / 24.0 * day_h, -lon, clock.hours_per_day) * SECONDS_PER_HOUR;
+    clock.starts_on -= clock.date_at(lon) - date;
+    request_restore(data, clock.saved());
+    true
+}
+
 /// What a save keeps of the world's clock and calendar.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SavedClock {
@@ -278,12 +296,17 @@ impl GameTime {
 /// The days of the calendar that `away_s` game seconds are, in the day and the year the Settings ask
 /// for (`CALENDAR_SLOT`: a save is taken up before the first tick has read them).
 pub fn days_of(data: &DataStore, away_s: f64) -> f64 {
+    away_s * as_the_settings_ask(data).sky_rate() / DATE_S
+}
+
+/// The clock as it stands, with the day and the year the Settings ask for (`CALENDAR_SLOT`).
+fn as_the_settings_ask(data: &DataStore) -> GameTime {
     let mut clock = now(data);
     if let Some((hours, days)) = data.get::<std::sync::Mutex<(u32, u32)>>(CALENDAR_SLOT).and_then(|m| m.lock().ok().map(|c| *c)) {
         clock.hours_per_day = clamp_hours_per_day(hours);
         clock.days_per_year = clamp_days_per_year(days);
     }
-    away_s * clock.sky_rate() / DATE_S
+    clock
 }
 
 /// The clock as the TimeSystem last exported it; a fresh one when the slot is absent (unit tests).
@@ -1228,6 +1251,27 @@ mod one_clock_tests {
         ] {
             let g = world(start, days, 24, 365);
             assert_eq!((g.date_at(0.0), g.season), (day(date.0, date.1, date.2), season), "{start:?} and {days} days");
+        }
+    }
+
+    /// A WORLD BEGINS AT THE HOUR IT IS GIVEN, as a clock at home reads it (2027-01-02), wherever the home hangs and however long
+    /// its day, on the date it would have begun on. One that has run is left alone.
+    #[test]
+    fn a_world_begins_at_the_hour_it_is_given() {
+        for (lon, day_h) in [(-122.5, 24), (0.0, 24), (37.0, 24), (-122.5, 48), (179.0, 12)] {
+            let mut data = DataStore::new();
+            data.insert("game_time", std::sync::Mutex::new(GameTime { hours_per_day: day_h, home_west: lon < 0.0, ..Default::default() }));
+            data.insert(RESTORE_SLOT, std::sync::Mutex::new(None::<SavedClock>));
+            data.insert(CALENDAR_SLOT, std::sync::Mutex::new((day_h, 365u32)));
+            data.insert(HOME_LONGITUDE_KEY, lon);
+            let date = now(&data).date_at(lon);
+            assert!(begin_at(&data, 8.0), "a new world");
+            let clock = now(&data);
+            let reads = ship_hour(&data);
+            assert!((reads - 8.0).abs() < 0.01, "a home at {lon} with a day of {day_h} h reads {reads}");
+            assert_eq!(clock.date_at(lon), date, "at {lon}, {day_h} h: the date a person reads there is the same");
+            assert!(!begin_at(&data, 20.0), "its clock has run");
+            assert_eq!(now(&data).elapsed_seconds, clock.elapsed_seconds);
         }
     }
 

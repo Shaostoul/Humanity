@@ -3885,10 +3885,10 @@ pub(crate) fn render_view_onto_kept(
     }
     if !sky_only {
         gpu!(state).renderer.render_scene_onto(camera, lists.opaque, target, who);
-        // The ship's outside and its petals stand where the player's own eye has them this frame, so only the picture of that
-        // eye draws them (2026-12-28: a large picture showed the galaxy where 39 petals were); the map's view is another's.
-        let own_eye = passes == ViewPasses::Everything && !keep;
-        if own_eye {
+        // The ship's outside and its petals are made ready for one eye a frame: the player's, or, with the Maps page open, the
+        // map's (engine/map_view.rs). (2026-12-28: a large picture showed the galaxy where 39 petals were.)
+        let for_this_eye = passes == ViewPasses::Everything;
+        if for_this_eye {
             gpu!(state).renderer.render_ship_outside_onto(target);
         }
         if passes == ViewPasses::Everything {
@@ -3898,7 +3898,7 @@ pub(crate) fn render_view_onto_kept(
         if let Some(sun_dir) = reflecting {
             gpu!(state).renderer.render_reflections_onto(camera, sun_dir, target);
         }
-        if own_eye {
+        if for_this_eye {
             gpu!(state).renderer.render_big_leaves_onto(target);
         }
         gpu!(state).renderer.render_transparent_onto(camera, lists.transparent, target, who);

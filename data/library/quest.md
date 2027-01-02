@@ -200,13 +200,13 @@ not read those yet, and a quest that uses one is refused.
 | `id` | The quest's unique internal name. Lowercase, underscores, no spaces. |
 | `name` | The title players see. |
 | `description` | A sentence or two shown to the player explaining the quest. |
-| `steps` | The list of things to do, in order. Each step has a `description` and an `objective`. |
+| `steps` | The list of things to do, in order. Each step has a `description` and an `objective`, and may have a `place`: where it is done, an id of `data/entities/destinations.ron`, such as `place: Some("food_hall"),`. Doing it anywhere else counts as well. |
 | `rewards` | Items given when the quest is done, as `("item_id", how_many)` pairs. Write `rewards: [],` for none. |
 | `xp_rewards` | Optional. Skill experience given when done, as `("skill_id", amount)` pairs. |
 | `after` | Optional (the default is `None`). `None` (offered under Available), `Quest("id")`, `AnyOf(["id", "id"])` or `AllOf(["id", "id"])`. |
 | `starts` | Optional. The kinds of home start that are offered this quest, by their ids in `data/homes/starts.ron`, such as `starts: ["homestead"],`. Leave it out to offer the quest to everyone. |
 | `needs_home` | Optional. `needs_home: true,` for a quest whose steps are done in the player's own home. While they are a guest on a server's ship, with no home there, it waits (no step is done and nothing is said) and is not offered. |
-| `shows_way` | Optional. `shows_way: true,` and the game shows the way to each place a `Travel` step names, with a line on the floor. |
+| `shows_way` | Optional. `shows_way: true,` and the game shows the way to where each step is done (a `Travel` step's place, another step's `place`), with a line on the floor. The player can switch it off beside their quests. |
 
 The objective kinds (`crates/humanity-systems/src/quests/objectives.rs`). Where
 a field is written `Some("...")`, you may leave it out to count any item:
@@ -226,7 +226,7 @@ a field is written `Some("...")`, you may leave it out to count any item:
 | `Cook(item_id: Some("..."), quantity: 1)` | that many of a hand-cooked dish came out cooked through and safe |
 | `Preserve(item_id: Some("..."), quantity: 1)` | that many of a food were preserved safely |
 | `View(view: "vitals")` | that view came on screen (`"vitals"` is the Status section of the Avatar page) |
-| `Do(act: "say_in_chat")` | the player did it: `"say_in_chat"` is a line sent to a public chat room, `"ride_tram"` is a tram setting off with them in it |
+| `Do(act: "say_hello")` | the player did it: `"say_hello"` is a line sent to a public chat room or a word with one of the crew, `"ride_tram"` is a tram setting off with them in it, `"look_in_mirror"` is a mirror used, `"look_round"` is a look to every side, `"watch_sky"` is sitting down and looking up a while (how far and how long: `data/world/doings.ron`) |
 | `Learn(page: "library:<file>")` or `Learn(page: "how_to:<id>")` | the player opened that Library guide or how-to |
 | `Keep(reading: "vital.hydration", min: Some(60.0), hours: 24.0)` | a reading of the body stayed between `min` and `max` (both optional) for `hours` game hours without a break (leave `hours` out to count reaching it once). The readings are listed in `crates/humanity-systems/src/quests/readings.rs`; `survival.ron` has worked examples |
 

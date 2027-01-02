@@ -14,24 +14,18 @@
 //! * The draw lists are still in the HOME frame here (`station_off` is added only in the live
 //!   branch). Riding, it is zero and the two frames agree; that is why the whole world is drawn
 //!   only aboard (`maps/world_layer.rs`).
-//! * The render. `engine::ipc::render_view_onto_kept` with
-//!   `ViewPasses::Everything` (the hi-res screenshot's passes: sky, planet and
-//!   clouds, celestial lines, god rays, scene, near shade, transparent, overlay),
-//!   into a display-format texture registered with the window's egui
-//!   renderer. Its view buffers are kept while the page is open. Maps increment 2:
-//!   the whole world reaches out to the edge of near space (2 million km, the
-//!   ship's own lists only within 60 km), and wherever it cannot be drawn but
-//!   the world is loaded (the solar-system band, the Diagram, away from the
-//!   ship, off Live) the layer is the STAR SKY alone, `ViewPasses::SkyOnly`,
-//!   exact from any distance because the star pass reads only the direction.
-//! * When. Only when something changed: the camera moved, the canvas resized,
-//!   the ship was hidden or shown, or a second passed (the clock, the clouds, an
-//!   edit to the ship). While the camera moves it renders at HALF resolution and
-//!   refines to full 250 ms after it stops. Under a camera at rest the ship's rings
-//!   turn (the render frame is the home's, so to it the camera goes round): 30
-//!   whole pictures a second (2027-01-01).
-//! * Cost. While a page is open the live 3D frame is not drawn at all, so this
-//!   spends what the game would have spent at the same place, never more.
+//! * The render. `engine::ipc::render_view_onto_kept` with `ViewPasses::Everything`
+//!   (the hi-res screenshot's passes) into a texture registered with the window's egui
+//!   renderer, after the ship's outside and the shadows were made ready for this eye.
+//!   The whole world reaches out to the edge of near space (2 million km, the ship
+//!   itself as far as `MapSelf::drawn_within_m`), and wherever it cannot be drawn but
+//!   the world is loaded (the solar-system band, the Diagram, away from the ship, off
+//!   Live) the layer is the STAR SKY alone, `ViewPasses::SkyOnly`.
+//! * When. Only when something changed: the camera moved, the canvas resized, the ship was hidden
+//!   or shown, or a second passed (the clock, the clouds, an edit). While the camera moves it renders
+//!   at HALF resolution, whole 250 ms after it stops. Under a camera at rest the ship's rings turn (the
+//!   render frame is the home's, so to it the camera goes round): 30 whole pictures a second.
+//! * Cost. While a page is open the live frame is not drawn, so this spends what the game would have, never more.
 //!   Its passes are keyed as the live frame's, plus `cpu.map_view` for the whole render;
 //!   `Renderer::mark_view_frame` makes a page frame that drew it count on the Performance page.
 //!
@@ -50,6 +44,7 @@ use crate::gui::MapSelf;
 use crate::gui::GuiPage;
 use crate::renderer::camera::Camera;
 use crate::renderer::line::LineVertex;
+use crate::renderer::local_shadows::CasterList;
 use crate::renderer::RenderObject;
 
 /// How long after the camera stops before the full-resolution render.
@@ -111,9 +106,8 @@ fn bits(v: Vec3) -> [u32; 3] {
     [v.x.to_bits(), v.y.to_bits(), v.z.to_bits()]
 }
 
-/// The renderer camera for a map pose: the same eye, look and up, in the
-/// render frame (relative to the ship frame's origin, turned into the hull's
-/// axes while riding), the same field of view, and the canvas's aspect.
+/// The renderer camera for a map pose: the same eye, look and up, in the render frame, the same field
+/// of view, and the canvas's aspect.
 pub(crate) fn render_camera(pose: &MapPose, me: &MapSelf, aspect: f32) -> Camera {
     let to_render = |v: DVec3| humanity_ship::station::to_hull(me.aboard, me.ship_rot, v);
     let eye = to_render(pose.eye - me.ship_pos_m).as_vec3();
@@ -176,7 +170,7 @@ fn render_if_due(state: &mut EngineState, lists: &SceneDrawLists, sky_only: bool
     let pose = maps.camera.pose(&scene);
     // The ship's meshes only in the ship band: beyond it the ship is under a
     // pixel and its draw lists would cost their submission for nothing.
-    let in_ship_band = (pose.eye - me.ship_centre_m()).length() <= crate::gui::pages::maps::camera::WORLD_LAYER_MAX_M;
+    let in_ship_band = (pose.eye - me.ship_centre_m()).length() <= me.drawn_within_m();
     let draw_ship = maps.draw_ship && in_ship_band && !sky_only;
     let mut cam_full = render_camera(&pose, &me, full.0 as f32 / full.1 as f32);
     // The sky depends on the direction only: where the eye is does not count.
@@ -224,6 +218,13 @@ fn render_if_due(state: &mut EngineState, lists: &SceneDrawLists, sky_only: bool
         ring_lines: if draw_ship { lists.ring_lines } else { &empty_lines },
     };
     let passes = if sky_only { ViewPasses::SkyOnly } else { ViewPasses::Everything };
+    if !sky_only {
+        // The ship's petals and leaves (engine/big_leaves.rs) for this eye, none over a level shown, and then everything's shade.
+        let half_pixel = (pose.fov_y * 0.5).tan() / f64::from(size.1);
+        crate::engine::big_leaves::before_shadows(state, !draw_ship || level.is_some(), Some((&cam_full, half_pixel)));
+        let casters = [(ship_lists.opaque, CasterList::Scene), (ship_lists.transparent, CasterList::SeeThrough), (ship_lists.celestial, CasterList::CelestialSurfaces)];
+        gpu!(state).renderer.render_shadow_atlas(&cam_full, &casters.map(|(list, kind)| (list, Vec3::ZERO, kind)));
+    }
     render_view_onto_kept(state, &cam_full, &target.0, size, &ship_lists, passes, true);
     gpu!(state).renderer.mark_view_frame();
     let mv = &mut state.map_view;

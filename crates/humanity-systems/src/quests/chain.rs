@@ -303,7 +303,7 @@ mod tests {
             name: format!("{id} name"),
             description: format!("{id} description"),
             steps: (1..=steps)
-                .map(|n| QuestStep { description: format!("{id} step {n}"), objective: QuestObjective::View { view: "vitals".into() } })
+                .map(|n| QuestStep { description: format!("{id} step {n}"), objective: QuestObjective::View { view: "vitals".into() }, place: None })
                 .collect(),
             rewards: vec![(format!("{id}_reward"), 1)],
             xp_rewards: vec![(format!("{id}_skill"), 5)],
@@ -377,20 +377,20 @@ mod tests {
     }
 
     /// At every step of every quest of a chain, a Learned view never holds a step after the
-    /// current one: walked over the shipped opening (gs_first_steps, eight steps, then
+    /// current one: walked over the shipped opening (gs_aboard, eight steps, then First Steps,
     /// Toolsmith and the habitat's four branches).
     #[test]
     fn the_shipped_opening_never_spoils_a_step_ahead() {
         let reg = QuestRegistry::from_ron_dir(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/quests"));
-        let first = reg.get("gs_first_steps").expect("the shipped opening");
+        let first = reg.get("gs_aboard").expect("the shipped opening");
         assert!(first.steps.len() >= 2);
         for at in 0..first.steps.len() {
             let tracker = QuestTracker {
-                active_quests: vec![ActiveQuest { quest_id: "gs_first_steps".into(), current_step: at, progress: Default::default() }],
+                active_quests: vec![ActiveQuest { quest_id: "gs_aboard".into(), current_step: at, progress: Default::default() }],
                 completed_quests: vec![],
                 tracked: None,
             };
-            let view = plain_words(|w| build(&reg, &tracker, "gs_first_steps", Reveal::Learned, w)).expect("under way");
+            let view = plain_words(|w| build(&reg, &tracker, "gs_aboard", Reveal::Learned, w)).expect("under way");
             let words = all_words(&view);
             for later in &first.steps[at + 1..] {
                 assert!(!words.contains(&later.description), "at step {} the view names a later step: {:?}", at + 1, later.description);
@@ -398,7 +398,7 @@ mod tests {
             assert_eq!(view.root.steps.len(), at + 1, "the finished steps and the current one");
             assert_eq!(view.quests().len(), 1, "no quest after the opening is unlocked yet: {words:?}");
             assert!(view.root.hidden_next >= 1, "but the window can say more follow");
-            for q in reg.quests.values().filter(|q| q.id != "gs_first_steps") {
+            for q in reg.quests.values().filter(|q| q.id != "gs_aboard") {
                 assert!(!words.contains(&q.name), "the view names {:?}, not unlocked", q.name);
             }
         }
@@ -414,11 +414,11 @@ mod tests {
         assert!(branches.len() >= 2, "the habitat has branches");
         let tracker = QuestTracker {
             active_quests: branches.iter().map(|q| ActiveQuest { quest_id: q.id.clone(), current_step: 0, progress: Default::default() }).collect(),
-            completed_quests: vec!["gs_first_steps".into(), "gs_toolsmith".into(), "tutorial_first_habitat".into()],
+            completed_quests: vec!["gs_aboard".into(), "gs_first_steps".into(), "gs_toolsmith".into(), "tutorial_first_habitat".into()],
             tracked: None,
         };
         let view = plain_words(|w| build(&reg, &tracker, &branches[0].id, Reveal::Learned, w)).expect("under way");
-        assert_eq!(view.root.id, "gs_first_steps", "the chain starts at the top");
+        assert_eq!(view.root.id, "gs_aboard", "the chain starts at the top");
         let habitat = view.quests().into_iter().find(|q| q.id == "tutorial_first_habitat").expect("the habitat is in the chain");
         assert_eq!(habitat.next.len(), branches.len(), "every branch is shown");
         assert!(habitat.next.iter().all(|b| b.state == QuestState::Active));

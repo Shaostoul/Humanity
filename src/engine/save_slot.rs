@@ -383,6 +383,7 @@ pub(crate) fn take_up(
     take_up_after_home(&mut state.game_world.world, &state.data_store, &mut state.gui_state, &taken, look);
     crate::engine::home_look::settled(state, slot);
     state.station_spawn_snap = true;
+    crate::engine::newcomer::arrive(state);
     log::info!("Now playing the {} save: a {} ({})", taken.save.kind, taken.save.start, taken.save.household);
     Ok(taken.save)
 }
@@ -995,6 +996,7 @@ pub(crate) fn apply_pending_load(state: &mut EngineState, save: &WorldSave) {
         return;
     }
     crate::save_load::apply_onto_running_world(state, save);
+    crate::engine::newcomer::arrive(state);
     log::info!("Launcher: loaded character '{}'", save.name);
 }
 

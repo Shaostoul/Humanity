@@ -56,9 +56,9 @@ pub const PITCH_LIMIT_RAD: f64 = 89.0 * std::f64::consts::PI / 180.0;
 pub const SHIP_FRAME_FULL_M: f64 = 60_000.0;
 /// From this distance on the camera holds the fixed stars entirely.
 pub const STARS_FRAME_FULL_M: f64 = 2_000_000.0;
-/// The world layer (the ship from its real meshes) is drawn up to this far
-/// from the anchor: the "Ship" band of the design's table (10 m to ~60 km).
-/// Beyond it the ship is an icon on its orbit line.
+/// The "Ship" band of the design's table (10 m to ~60 km). The ship is drawn
+/// from its real meshes at least that far off, a wide one farther
+/// (`MapSelf::drawn_within_m`); beyond, it is an icon on its orbit line.
 pub const WORLD_LAYER_MAX_M: f64 = 60_000.0;
 /// Nearer than this to you, or to a place aboard, the view turns with the ring you are on; from farther the ring turns in it.
 pub const INSIDE_MAX_M: f64 = 1_000.0;
@@ -379,7 +379,7 @@ impl MapCamera {
     /// Where a camera that is let go stays: near your ship on a place of the ship's, in the rooms of your home one that turns
     /// with them; elsewhere on a point by Earth or the Sun.
     fn kept_to(&self, pose: &MapPose, scene: &MapScene) -> MapAnchor {
-        let near = |m: &&MapSelf| !scene.diagram && pose.distance.max(pose.look_at.distance(m.ship_centre_m())) <= WORLD_LAYER_MAX_M;
+        let near = |m: &&MapSelf| !scene.diagram && pose.distance.max(pose.look_at.distance(m.ship_centre_m())) <= m.drawn_within_m();
         let Some(me) = scene.me.filter(near) else { return point_anchor(pose.look_at, scene) };
         let about = self.fly.as_ref().map_or([&self.anchor; 2], |f| [&f.from, &f.to]);
         if me.aboard && about.iter().any(|a| inside_of(a, pose.distance, self.level_shown) > 0.0) {
