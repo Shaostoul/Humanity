@@ -119,15 +119,18 @@ fn a_body_is_added_by_files_alone() {
         let (p, q) = (a.skeleton.rest_position(j), b.skeleton.rest_position(j));
         assert!((q.y - p.y * 1.05).abs() < 0.004 && (q.x - p.x).abs() < 0.002, "joint {j}: from {p} to {q}");
     }
-    // Clothes lie on it as on her.
+    // Clothes lie on it as on her: some of its cloth is near where each of hers would be. (Not point by point: longer sides are made finer
+    // elsewhere, and the points come in another order.)
     let look = lib.look.as_ref().unwrap();
     for id in ["swimsuit", "female_casualsuit01"] {
         let g = look.garment(id).unwrap();
         let [x, y] = [her, mine].map(|bi| near(&lib, bi, &[], &[g]));
         let k = x.parts.iter().position(|p| matches!(p, humanity_animation::Part::Garment(i) if *i == g)).unwrap();
-        for (v, w) in x.model.primitives[k].vertices.iter().zip(&y.model.primitives[k].vertices) {
-            let (p, q) = (Vec3::from(v.position), Vec3::from(w.position));
-            assert!((q - Vec3::new(p.x, p.y * 1.05, p.z)).length() < 0.012, "{id}: from {p} to {q}");
+        let its: Vec<Vec3> = y.model.primitives[k].vertices.iter().map(|v| Vec3::from(v.position)).collect();
+        for v in x.model.primitives[k].vertices.iter().step_by(7) {
+            let want = Vec3::new(v.position[0], v.position[1] * 1.05, v.position[2]);
+            let far = its.iter().map(|q| q.distance_squared(want)).fold(f32::MAX, f32::min).sqrt();
+            assert!(far < 0.012, "{id}: {:.1} mm from {want} to its cloth", far * 1000.0);
         }
     }
 
@@ -175,7 +178,8 @@ fn nothing_on_is_ones_own_figure_alone() {
         for (own, grown_up) in [(true, true), (false, true), (true, false)] {
             let choice = humanity_animation::DressChoice { own, grown_up, outfit: off.clone(), ..Default::default() };
             let worn = lib.dress_for(bi, "nobody", 1, &choice, &|_| None);
-            let clothes = worn.iter().filter(|&&g| look.garments[g].def.kind == GarmentKind::Clothes).count();
+            // (A younger figure wears the suit under its clothes, whatever was taken off.)
+            let clothes = worn.iter().filter(|&&g| matches!(look.garments[g].def.kind, GarmentKind::Clothes | GarmentKind::Suit)).count();
             assert_eq!((clothes == 0, lib.all_skin(bi, &choice, &worn)), (own && grown_up, own && grown_up), "{id}, own {own}, an adult {grown_up}");
         }
     }

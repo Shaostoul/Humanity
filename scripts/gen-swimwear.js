@@ -181,7 +181,11 @@ function make(id, src, fb, worn) {
   plan.front = thin(loops.sort((a, b) => b.length - a.length)[0].map(spot));
   plan.side = Array.from({ length: 41 }, (_, i) => flat.sideAt(plan.low + ((plan.high - plan.low) * i) / 40));
   // Left out of the body's drawing: every base point whose faces all lie well inside the hems.
-  const deep = X.map((_, v) => src.region(v) !== undefined), base = X.map((_, v) => depth[v]);
+  // How far inside is measured from the hem itself on the figure people have: by the cuts' own numbers the skin ended up to a centimetre in,
+  // where they change unevenly from point to point, and came out there in a crouch (2027-01-01).
+  const line = hems.map((h) => h.map((i) => placeRow(points[i].row, worn)));
+  const away = (p) => line.reduce((m, [a, b]) => { const e = sub(b, a), q = sub(p, a), t = shape.clamp01(dot(q, e) / (dot(e, e) || 1)); return Math.min(m, len(sub(q, mul(e, t)))); }, 0.1);
+  const deep = X.map((_, v) => src.region(v) !== undefined), base = X.map((_, v) => Math.sign(depth[v]) * (src.region(v) === undefined ? 0.1 : away(worn[v])));
   for (const f of src.faces) if (f.some(([v]) => base[v] < HIDE_IN)) for (const [v] of f) deep[v] = false;
   const hidden = deep.flatMap((h, v) => (h ? [v] : []));
   // The faces beside them that reach in under the cloth are cut where it is that deep: how deep their corners lie.
