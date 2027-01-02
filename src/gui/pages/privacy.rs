@@ -15,21 +15,20 @@
 //! - directory listing (`privacy.directory` in the profile privacy
 //!   JSON — the existing member-directory opt-out)
 //!
-//! The first-connect modal (drawn globally from lib.rs) records the
-//! choice in AppConfig so it never re-asks; until a choice is made the
+//! Nobody new is asked (2027-01-01; a window over the page did until then,
+//! before their first word). Until a choice is made here the
 //! relay keeps new accounts presence-hidden (fail-private), and this page
 //! draws presence off until then, as the website does (BUG-240, 2026-11-03:
 //! it drew it on). The directory box is the server's copy, and a server
 //! lists a member who never chose, so it draws ticked then, truly.
 
-use egui::{Frame, RichText, CornerRadius, Stroke, Vec2};
+use egui::{Frame, RichText, CornerRadius, Stroke};
 use humanity_core::i18n::{t, t_marked, tf};
 use serde::Deserialize;
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::Hint;
 use crate::gui::{widgets, GuiState};
-use crate::gui::widgets::window_fit::Fitted as _; // every window fits a phone (2026-11-23)
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct PrivacyTier {
@@ -158,7 +157,7 @@ pub fn apply_tier(state: &mut GuiState, tier_id: &str) {
     state.profile.profile_directory_listed = !tier.directory_unlisted;
     crate::gui::pages::own_profile::want_save(state);
     state.prefs.settings.online_status_visible = !tier.hide_presence;
-    // 3) Persist the choice so the first-connect prompt never re-asks.
+    // 3) Keep the choice: a server met later is told it.
     state.prefs.settings.privacy_tier = tier.id.clone();
     state.profile.privacy_tier_selection = tier.id.clone();
     state.save_settings();
@@ -177,8 +176,8 @@ fn tier_card(ui: &mut egui::Ui, theme: &Theme, tier: &PrivacyTier, selected: boo
         .inner_margin(theme.card_padding)
         .show(ui, |ui| {
             // The room inside the card, its border counted: the room outside less the padding alone
-            // made each card its border's width too wide, its right edge cut off by the first-run
-            // window on a small screen (BUG-940).
+            // made each card its border's width too wide, its right edge cut off on a small
+            // screen (BUG-940).
             ui.set_min_width(ui.available_width());
             // Wrapped: in a plain row egui never breaks the line, and a longer one would do the same.
             ui.horizontal_wrapped(|ui| {
@@ -211,15 +210,8 @@ fn tier_card(ui: &mut egui::Ui, theme: &Theme, tier: &PrivacyTier, selected: boo
     false
 }
 
-/// The shared tier chooser body (modal + Settings section reuse it).
-/// Returns Some(tier_id) when the user clicked Apply.
-fn draw_tier_chooser(
-    ui: &mut egui::Ui,
-    theme: &Theme,
-    state: &mut GuiState,
-    apply_label: &str,
-    apply_hint: &'static str,
-) -> Option<String> {
+/// The level cards and their button. Returns Some(tier_id) when it is pressed.
+fn draw_tier_chooser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> Option<String> {
     ensure_tiers_loaded(state);
     let tiers = state.profile.privacy_tiers_cache.clone();
     let mut selection = state.profile.privacy_tier_selection.clone();
@@ -233,66 +225,14 @@ fn draw_tier_chooser(
     ui.add_space(theme.spacing_sm);
     let mut applied = None;
     ui.horizontal(|ui| {
-        if widgets::Button::primary(apply_label).hint(apply_hint).show(ui, theme) {
+        if widgets::Button::primary(t("privacy.apply_tier")).hint("privacy.apply_tier_hint").show(ui, theme) {
             applied = Some(selection);
         }
     });
     applied
 }
 
-/// The first-connect chooser (2026-08-23), drawn every frame from engine/frame_ui_run.rs over any
-/// page: asked ONCE per identity, the first time a connection is identified with no level ever
-/// chosen. Default selection = maximum privacy; the relay keeps the account presence-hidden until
-/// a choice lands (fail-private).
-pub fn first_connect_prompt(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if state.chat.ws_identified && state.prefs.settings.privacy_tier.is_empty() && !state.profile.privacy_tier_prompt_open {
-        state.profile.privacy_tier_prompt_open = true;
-    }
-    if state.profile.privacy_tier_prompt_open {
-        draw_privacy_tier_modal(ctx, theme, state);
-    }
-}
-
-/// First-connect modal: shown (through `first_connect_prompt`, over any page) the first time
-/// this identity is connected and no tier has ever been chosen.
-pub fn draw_privacy_tier_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if !state.profile.privacy_tier_prompt_open {
-        return;
-    }
-    let mut applied: Option<String> = None;
-    // A popup asking for a decision (gui/layers.rs): its shade covers the menus, and Back and Escape
-    // leave it alone (the page under it does not move) until a level is chosen.
-    let shade = crate::gui::layers::shade(ctx, egui::Id::unique("privacy_tier_modal"), crate::gui::layers::Close::Decide, Theme::c32(&theme.bg_modal));
-    let window = crate::gui::layers::window(ctx, egui::Id::unique("privacy_tier_modal"), t("privacy.modal_window"), crate::gui::layers::Layer::PopupWindow)
-        .collapsible(false)
-        .resizable(false)
-        .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-        .fixed_size(Vec2::new(460.0, 0.0))
-        .frame(Frame::window(&ctx.global_style()).fill(theme.bg_card()))
-        .show_fitted(ctx, |ui| {
-            ui.add_space(theme.spacing_sm);
-            ui.label(
-                RichText::new(t("privacy.modal_title"))
-                    .size(theme.font_size_heading)
-                    .color(theme.text_primary())
-                    .strong(),
-            );
-            // "Direct messages", not "your messages" (2026-11-03): channel posts are public
-            // (BUG-223), so the old "Your messages are end-to-end encrypted" overpromised.
-            widgets::glossary_words(ui, theme, t_marked("privacy.modal_intro"), theme.font_size_small, theme.text_secondary());
-            ui.add_space(theme.spacing_sm);
-            applied = draw_tier_chooser(ui, theme, state, t("privacy.modal_apply"), "privacy.modal_apply_hint");
-        });
-    if let Some(w) = window {
-        crate::gui::layers::seat(ctx, &shade, w.response.layer_id);
-    }
-    if let Some(tier_id) = applied {
-        apply_tier(state, &tier_id);
-        state.profile.privacy_tier_prompt_open = false;
-    }
-}
-
-/// Settings → Privacy section: the same chooser plus individual switches, then what every
+/// Settings → Privacy section: the level cards and the individual switches, then what every
 /// switch leaves visible.
 ///
 /// THE PAGE SAYS EXACTLY WHAT OTHERS CAN SEE (BUG-235, 2026-11-03). A "Profile Visible to
@@ -332,7 +272,7 @@ pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     ui.add_space(theme.spacing_xs);
     widgets::glossary_words(ui, theme, t_marked("privacy.intro"), theme.font_size_small, theme.text_muted());
     ui.add_space(theme.spacing_md);
-    if let Some(tier_id) = draw_tier_chooser(ui, theme, state, t("privacy.apply_tier"), "privacy.apply_tier_hint") {
+    if let Some(tier_id) = draw_tier_chooser(ui, theme, state) {
         apply_tier(state, &tier_id);
     }
     // The level's own words, not its id ("Private", not "private"); the website shows the same.
@@ -419,6 +359,64 @@ pub(crate) fn send_presence_flag(state: &GuiState) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// THE LEVEL CARDS FIT A PHONE AND A SMALL WINDOW (BUG-940): every word of the three cards, and each card's own border,
+    /// ends inside the part of the page that shows. A card was drawn its border's width wider than its room, so a small
+    /// screen cut its right edge off.
+    ///
+    /// Seen red 2027-01-01 on the cards before, then in the first-run window that is gone: "[412.0 915.0]: the card of
+    /// "Private" ends at 398.0, the window shows up to 394.0".
+    #[test]
+    fn the_level_cards_are_not_cut_off_in_a_small_window() {
+        /// Each text (its words and place) and each bordered box (no words, its outer edge).
+        fn walk(shape: &egui::Shape, f: &mut impl FnMut(Option<&str>, egui::Rect)) {
+            match shape {
+                egui::Shape::Text(t) => f(Some(t.galley.text()), t.galley.rect.translate(t.pos.to_vec2())),
+                egui::Shape::Rect(r) if r.stroke.width > 0.0 => f(None, r.visual_bounding_rect()),
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, f)),
+                _ => {}
+            }
+        }
+        let theme = crate::gui::theme::load_theme();
+        for size in [egui::vec2(412.0, 2400.0), egui::vec2(360.0, 2400.0), egui::vec2(640.0, 2400.0)] {
+            let ctx = crate::gui::headless::context();
+            crate::gui::fonts::install_font_fallbacks(&ctx);
+            theme.apply_to_egui(&ctx);
+            let mut state = GuiState::default();
+            let mut frame = || {
+                let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), ..Default::default() };
+                ctx.run_pass(input, |ctx| {
+                    ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_privacy_content(ui, &theme, &mut state)));
+                })
+            };
+            frame();
+            let out = frame();
+            let edge = size.x - 8.0;
+            let tiers = state.profile.privacy_tiers_cache.clone();
+            assert!(tiers.len() >= 3, "the three levels are read");
+            for words in tiers.iter().flat_map(|tier| [&tier.name, &tier.tagline, &tier.description]).map(|key| humanity_core::i18n::t_dyn(key)) {
+                // The first place these words stand, and the smallest bordered box round it: the card.
+                let (mut at, mut card): (Option<egui::Rect>, Option<egui::Rect>) = (None, None);
+                for cs in &out.shapes {
+                    walk(&cs.shape, &mut |text, rect| {
+                        if text == Some(words) && at.is_none() {
+                            at = Some(rect);
+                        }
+                    });
+                }
+                let at = at.unwrap_or_else(|| panic!("{size:?}: {words:?} is drawn"));
+                for cs in &out.shapes {
+                    walk(&cs.shape, &mut |text, rect| {
+                        if text.is_none() && rect.contains_rect(at) && card.is_none_or(|c| rect.area() < c.area()) {
+                            card = Some(rect);
+                        }
+                    });
+                }
+                let card = card.unwrap_or_else(|| panic!("{size:?}: {words:?} stands in a card"));
+                assert!(card.right() <= edge + 0.5, "{size:?}: the card of {words:?} ends at {:.1}, the page shows up to {edge:.1}", card.right());
+            }
+        }
+    }
 
     /// One headless frame (no GPU) of Settings > Privacy, and whether each switch's box is drawn
     /// ticked: (the directory, "Show others when I am online"). egui paints a ticked box's mark as
@@ -570,10 +568,6 @@ mod tests {
         );
     }
 }
-
-#[cfg(test)]
-#[path = "privacy_click_tests.rs"]
-mod click_tests;
 
 #[cfg(test)]
 mod reuse_switch_tests {

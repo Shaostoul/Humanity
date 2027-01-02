@@ -65,7 +65,6 @@ pub struct ProfileArea {
     pub own_profile: crate::gui::pages::own_profile::OwnProfile,
     pub privacy_tiers_cache: Vec<crate::gui::pages::privacy::PrivacyTier>, // reuse: site: read again with it off (privacy::tiers_kept)
     pub privacy_tier_selection: String,
-    pub privacy_tier_prompt_open: bool,
 }
 
 impl Default for ProfileArea {
@@ -111,7 +110,6 @@ impl Default for ProfileArea {
             own_profile: Default::default(),
             privacy_tiers_cache: Vec::new(),
             privacy_tier_selection: String::new(),
-            privacy_tier_prompt_open: false,
         }
     }
 }

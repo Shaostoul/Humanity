@@ -27,6 +27,11 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, the app asks a new person nothing about being visible (docs/design/first-hour-2027-01.md, point 4)
+
+The "How visible do you want to be?" window at the first connection is gone, as on the website. Nobody is seen online until they
+choose it in Settings > Privacy, where the three levels are. Stale: any guide or help that says a privacy window opens first.
+
 ### 2027-01-01, livelier controls, and a setting shown before it is chosen (docs/design/ui-system.md, "Lively controls")
 
 What a person sees: new kinds of controls that other pages now use: two pictures with a line between them, cards to choose by looking, a slider with marks, a

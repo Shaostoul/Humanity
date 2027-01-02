@@ -531,5 +531,9 @@ fn plan(current: &[LayerId], forced: &[LayerId], key: impl Fn(LayerId) -> (u8, u
 mod tests;
 
 #[cfg(test)]
+#[path = "asking_window_tests.rs"]
+mod asking_window_tests;
+
+#[cfg(test)]
 #[path = "tooltip_click_tests.rs"]
 mod tooltip_click_tests;

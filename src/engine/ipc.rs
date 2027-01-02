@@ -5866,6 +5866,8 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
     let done = serde_json::json!({
         "world_loaded": state.world_loaded,
         "ws_identified": state.gui_state.chat.ws_identified,
+        // A window stands over everything and wants an answer (gui/layers.rs `deciding`): nobody new meets one.
+        "asks": state.gui_state.shell.decision_open,
         "game_joined": state.game_joined,
         "copresence_active": state.gui_state.world_people.copresence_active,
         "home_plot": home_plot,

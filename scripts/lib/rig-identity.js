@@ -6,7 +6,7 @@
 // chosen privacy level, the key, the first-run flags). So after its first run a rig never again
 // takes the path every new person takes. verify-copresence passed 22/22 on such a sandbox
 // (.probe-rig/copresence-old-20261115) while a fresh one failed 20/22: the first-run "Choose your
-// privacy" window could not be closed and covered the walker, and the rig, having answered it
+// privacy" window (gone since 2027-01-01) could not be closed and covered the walker, and the rig, having answered it
 // once long ago, "simply found nothing to click".
 //
 // `forgetIdentity` removes both, so the next boot is a first launch: no config.json (spawnGame's

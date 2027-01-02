@@ -1924,8 +1924,7 @@ pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     use humanity_core::i18n::t;
     let hint = state.prefs.settings.hint_display;
     // Privacy tiers (2026-08-23): the preset chooser + the server-enforced
-    // presence switch live in pages::privacy (shared with the first-connect
-    // modal). The old standalone "Show Online Status" toggle merged into it
+    // presence switch live in pages::privacy. The old standalone "Show Online Status" toggle merged into it
     // — it used to be written to config and read by NOTHING; the same field
     // now drives the relay's privacy_update.
     widgets::card(ui, theme, |ui| {

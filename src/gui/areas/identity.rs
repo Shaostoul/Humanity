@@ -114,9 +114,6 @@ pub struct IdentityArea {
     /// The scanner, while it is open: what it is for, the camera's question and the camera itself
     /// (gui/scan/mod.rs, 2026-12-08).
     pub scan: crate::gui::scan::Scanner,
-    /// Privacy-tier UI transients (2026-08-23): loaded tier defs, the
-    /// radio selection, and whether the first-connect chooser is open.
-    /// The CHOSEN tier persists as settings.privacy_tier.
     /// Account export/erase UI transients (sovereignty, 2026-08-23).
     pub account_export_status: String,
     /// Worker-thread result for POST /api/account/export. None when no

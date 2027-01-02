@@ -72,7 +72,8 @@ struct Facts {
 impl Facts {
     fn of(state: &GuiState) -> Self {
         let s = &state.prefs.settings;
-        let tier = format!("privacy.tier_{}_name", s.privacy_tier);
+        // Never chosen: as private as can be (pages/privacy.rs).
+        let tier = format!("privacy.tier_{}_name", if s.privacy_tier.is_empty() { "private" } else { &s.privacy_tier });
         let code = s.language.as_str();
         Facts {
             best: s.best.on,

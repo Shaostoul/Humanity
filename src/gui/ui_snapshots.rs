@@ -9580,17 +9580,6 @@ fn snapshot_people_guide_and_chat_box() {
 
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_small_window_privacy() {
-    render_page_png_at("small_window_privacy", 824, 1830, 200.0, |ctx, theme, state| {
-        state.profile.privacy_tier_prompt_open = true;
-        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Humanity);
-        crate::gui::pages::privacy::draw_privacy_tier_modal(ctx, theme, state);
-        crate::gui::layers::arrange(ctx);
-    });
-}
-
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_small_window_world() {
     render_page_png_at("small_window_world", 824, 1830, 200.0, |ctx, theme, state| {
         state.world.vitals.hydration = 12.0;

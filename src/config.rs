@@ -430,7 +430,7 @@ pub struct AppConfig {
     /// already made is in the file and loads as it was.
     #[serde(default)]
     pub online_status_visible: bool,
-    /// Chosen privacy tier id (empty = never chosen; first-connect modal asks). 2026-08-23.
+    /// Chosen privacy tier id (empty = never chosen: as private as can be). 2026-08-23.
     #[serde(default)]
     pub privacy_tier: String,
     /// Settings > Safety, "Warnings on messages" (step F of blocking-and-safe-mode.md 10g,

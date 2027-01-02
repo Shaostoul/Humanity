@@ -518,7 +518,7 @@ pub struct SettingsState {
     // nothing read it)
     pub online_status_visible: bool,
     /// Chosen privacy tier id (data/gui/privacy_tiers.json). Empty =
-    /// never chosen; the first-connect modal asks once. (2026-08-23)
+    /// never chosen: as private as can be. (2026-08-23)
     pub privacy_tier: String,
     /// Settings > Safety, "Warnings on messages" (step F, 10g): On by default; Off hides them all.
     pub warnings_on_messages: bool,
