@@ -178,15 +178,17 @@ pub(crate) fn graphics_more(ui: &mut egui::Ui, theme: &Theme, mode: crate::gui::
     };
     // The page takes one snapshot a frame (`draw_graphics_content`); a description drawn outside it
     // takes its own.
-    let cost = PAGE_SNAPSHOT.with(|s| match s.borrow().as_ref() {
-        Some(snap) => cost_line(reg, row, snap),
-        None => cost_line(reg, row, &frame_costs::snapshot()),
-    });
+    let costs = |snap: &Snapshot| (cost_line(reg, row, snap), super::row_picture::cost_level(row, snap));
+    let (cost, level) = PAGE_SNAPSHOT.with(|s| s.borrow().as_ref().map(costs)).unwrap_or_else(|| costs(&frame_costs::snapshot()));
     let hint_key = row.hint_key();
     let tip = format!("{}\n\n{}", t_dyn(&hint_key), cost);
-    widgets::setting_more::show(ui, theme, mode, &tip, |ui| {
+    widgets::setting_more::show(ui, theme, mode, &tip, level, |ui| {
         widgets::glossary_words(ui, theme, t_marked_dyn(&hint_key), theme.font_size_small, theme.text_secondary());
         more(ui);
+        // With every word in sight the page is for reading; the pictures come with the rows somebody opens.
+        if mode == crate::gui::HintDisplay::Asked {
+            super::row_picture::show(ui, theme, id);
+        }
         ui.label(RichText::new(cost).size(theme.font_size_small).color(theme.text_muted()));
     });
 }
@@ -786,7 +788,7 @@ pub(crate) fn draw_graphics_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
     // driver's memory report) is sampled while the page is watched.
     frame_costs::watch();
     PAGE_SNAPSHOT.with(|s| *s.borrow_mut() = Some(frame_costs::snapshot()));
-    draw_page(ui, theme, state, hint);
+    super::row_picture::page(state, |state| draw_page(ui, theme, state, hint));
     PAGE_SNAPSHOT.with(|s| *s.borrow_mut() = None);
 }
 

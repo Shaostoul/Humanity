@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3087 Rust files (1,299,577 lines) under `src/` and `crates/*/src/`; 271 JavaScript files (155,490 lines) under `web/`.
+3088 Rust files (1,299,851 lines) under `src/` and `crates/*/src/`; 271 JavaScript files (155,494 lines) under `web/`.
 
 ## Folders
 
@@ -100,7 +100,7 @@
 - `src/gui/pages/roadmap/` (4 files): The Roadmap: where HumanityOS is going, from `data/roadmap.json`, the file the website's /roadmap shows too (written from docs/ROADMAP.md...
 - `src/gui/pages/send_log/` (3 files): "Send my log" (2026-12-03): a person sends a cleaned copy of the app's own logs to someone who is helping them, from inside the app, on a...
 - `src/gui/pages/server_settings/` (46 files): Server settings: everything a server has, one topic at a time (2026-12-25; docs/design/ server-settings-page.md).
-- `src/gui/pages/settings/` (40 files): Settings panel with sidebar navigation and category content panels.
+- `src/gui/pages/settings/` (41 files): Settings panel with sidebar navigation and category content panels.
 - `src/gui/pages/showroom/` (5 files): The character picker and the look editor: one stage with your character turning on it, in three modes: 0 = the picker: WHO you go in as (...
 - `src/gui/pages/testing/` (1 files): Testing / QA, data-driven checklist of features the developer (Claude) wants the operator to verify.
 - `src/gui/pages/theme_page/` (17 files): THEME (docs/design/theme-page.md): how the whole app looks, in one place.
@@ -1266,7 +1266,7 @@
 - `screens.rs` (1653): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a flat display placed in the 3D world. Main items: QuadGeom, ScreenQuad, ScreenIpc, IpcStage, Screens, Aimed, quad_from_placement, ray_hit_uv (+27 more).
 - `sea.rs` (65): THE SEA'S WAVES in the running game (2026-12-23; docs/design/sea-waves.md): which wind the sea near the eye stands under, the frame's order to the graphics card, and the same water's height for wha... Main items: run, rows, height_at.
 - `server_rules.rs` (151): A server's gameplay rules into the game (2026-11-21; docs/design/server-rules.md). Main items: on_welcome, on_game_message, forget.
-- `setting_preview.rs` (340): A SETTING SHOWN BEFORE IT IS CHOSEN (2027-01-01, docs/design/ui-system.md, "Lively controls"; the operator: "is there any way to show a live preview for settings that it is appropriate for?"). Main items: SettingPreview, shoots, begin, after_world.
+- `setting_preview.rs` (377): A SETTING SHOWN BEFORE IT IS CHOSEN (2027-01-01, docs/design/ui-system.md, "Lively controls"; the operator: "is there any way to show a live preview for settings that it is appropriate for?"). Main items: SettingPreview, shoots, begin, after_world.
 - `sfx.rs` (167): The game's one-shot sounds, played on the volume slider each belongs to (BUG-265, 2026-11-07). Main items: play_one, play_queued, play_from, play_made, play_click, wanted_volumes, sync_volumes, NOTICE_BUS.
 - `shared_build.rs` (1428): The pieces the server keeps, the game's side (ship homes increment 5, "building only on your own plot", 2026-10-05; docs/design/ship-homes-increment-5-plan.md sections 3.4 and 3.5). Main items: Gate, GateInput, Unbuild, SharedBuild, Ctx, ScreenView, zone_edge, not_in_a_corridor (+22 more).
 - `shared_clothes.rs` (348): THE CLOTHES OF EVERYBODY PAST THE NEAR TIER (2026-12-25; docs/design/character-animation.md section 16): who wears what from the shared wardrobe, sewn off the frame the first time anybody wears it. Main items: Piece, Dressed, HairKey, Haired, Wardrobe, room, sew.
@@ -1422,7 +1422,7 @@
 - `gameplay_levels.rs` (349): THE GAMEPLAY SETTINGS' LEVELS (2026-11-11). Main items: Level, Setting, LevelsFile, file, setting, level_of, value_of, understood (+3 more).
 - `garment_textures.rs` (565): GARMENT TEXTURES (2026-11-10): Settings > Graphics > Garment textures, its levels, its plan of the garment texture pools, its optional packs and the hardware notices beside it (docs/design/characte... Main items: TextureLevel, GarmentArt, Source, LevelPlan, Plan, GarmentTexturesUi, MeshPlan, levels (+28 more).
 - `glossary.rs` (279): In-app glossary / dictionary (v0.195.0). Main items: GlossaryEntry, Glossary, install, glossary.
-- `graphics_presets.rs` (466): THE GRAPHICS PRESETS (data/gui/graphics_presets.json), and the one that stays chosen: EVERYTHING AT ITS BEST (2026-12-23; docs/design/graphics-settings.md, "Everything at its best"). Main items: GraphicsPreset, Level, Passed, Kept, all, choices, listed, values (+12 more).
+- `graphics_presets.rs` (466): THE GRAPHICS PRESETS (data/gui/graphics_presets.json), and the one that stays chosen: EVERYTHING AT ITS BEST (2026-12-23; docs/design/graphics-settings.md, "Everything at its best"). Main items: GraphicsPreset, Level, Passed, Kept, all, choices, listed, values (+13 more).
 - `headless.rs` (176): A context with no painter, for the tests that draw headless (2026-12-07, the egui 0.36 step). Main items: Yardstick, context, no_painter.
 - `history.rs` (578): HISTORY: Back and Forward on the desktop, the way a web browser has them (navigation rung 4, 2026-11-04; docs/design/navigation.md section 10). Main items: How, At, Place, History, close_popup, ask_back, frame, MAX_STEPS.
 - `home_acts.rs` (486): THE HOME'S ACTIONS ON THE GUI SIDE (companion play rung 2, 2026-11-29; docs/design/companion-play.md sections 3, 4.3 and 4.6): what the walk-up card, the Mining panel and the Home page set, queued... Main items: Surface, Pending, CardControls, HomeActs, act_words, refusal_words, draw_refusal, keep_step (+10 more).
@@ -1460,7 +1460,7 @@
 - `text_input.rs` (568): THE PHONE'S KEYBOARD, TYPED THROUGH A REAL TEXT CONNECTION (2026-12-04, BUG-461; docs/design/platforms.md rung A1 "The keyboard", android/README.md "The Java in the APK"). Main items: KeyboardText, Report, Ask, Bridge, utf16_to_char, char_to_utf16, events_between, key_events (+5 more).
 - `texts.rs` (131): The longer texts the pages keep in memory, read again when the person chooses another language (2026-12-21, docs/design/words-i18n.md section 10): the help topics, the Library's documents and the c... Main items: follow_language.
 - `theme.rs` (1694): Theme system loaded from data/gui/theme.ron. Main items: Theme, translucent, unmultiplied, default_theme, LINE.
-- `ui_snapshots.rs` (10483): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+8 more).
+- `ui_snapshots.rs` (10493): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+8 more).
 - `unread_files.rs` (214): A FILE OF THE DATA FOLDER THE GAME CANNOT READ, SAID ON THE SCREEN (BUG-673, 2026-12-22; docs/design/data-folder-updates.md section 6). Main items: Mark, Unread, mark, tell, fault, is_ron_position, names_something_unknown.
 - `visible_area.rs` (327): The part of the window a person can see (2026-11-22, the phone; android/README.md, "What the code does differently on a phone"). Main items: CoveredPx, Covered, covered_px, in_points, before_frame, apply, covered, keep_in_view (+8 more).
 - `wake_view.rs` (44): What the death screen shows of where you can wake, and what it asked for (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21). Main items: WakeEntry, WakeView.
@@ -1642,7 +1642,7 @@
 - `settings_garden.rs` (59): Settings > Gameplay > Garden updates (2026-10-31, docs/design/farm-clock.md rung 2, `systems::farming::clock`). Main items: draw.
 - `settings_music.rs` (126): Settings > Music (docs/design/music.md, sections 7a, 10, 11 and 15): how the game's live music sounds. Main items: draw.
 - `settings_time.rs` (115): Settings > Gameplay > Time: the one game clock's three settings (2026-09-27, decision-briefs.md Brief 6, `systems::time`). Main items: day_in_real_time, draw.
-- `settings.rs` (3169): Settings panel with sidebar navigation and category content panels. Main items: IdentityOnDevice, section_name, draw, build_link_qr_texture, restore_from_phrase, recover_failed, identity_on_device, erase_memory_note (+24 more).
+- `settings.rs` (3171): Settings panel with sidebar navigation and category content panels. Main items: IdentityOnDevice, section_name, draw, build_link_qr_texture, restore_from_phrase, recover_failed, identity_on_device, erase_memory_note (+24 more).
 - `ship_stores.rs` (191): THE SHIP'S STORES (docs/design/ship-stores.md): the window a home's stores hatch opens (its walk-up card, pages/hud.rs) and a crew member who hands things out (gui/talk/card.rs). Main items: Shelf, shelves, draw.
 - `showroom.rs` (874): The character picker and the look editor: one stage with your character turning on it, in three modes: 0 = the picker: WHO you go in as (a column on the left), and one Enter bar along the bottom th... Main items: Drawn, who_width, drawn, stage_shift, shift_for, draw, rebalance_shares, WHO_SHARE.
 - `studio_live.rs` (91): Go Live, on the Studio page's state: what a broadcast would send and where, and why there can be none. Main items: SENDS_TO.
@@ -1999,12 +1999,12 @@
 - `choice.rs` (117): ONE CHOICE FOR ALL OF GRAPHICS, AT THE TOP (2027-01-01, docs/design/settings-page.md, section 7): Smooth, Balanced, Beautiful, each with a picture, and My own, which lights up by itself when somebo...
 - `data_folder.rs` (315): Settings > Data > "Data folder" (BUG-163 part 2, 2026-10-12; docs/design/data-folder-updates.md section 6). Main items: not_used_here, not_used_sample.
 - `data_reload.rs` (99): Settings > Data > "Live data files" (hot reload rung 1, 2026-12-11; docs/design/hot-reload.md, section 2 "The registries live"). Main items: DataReloadState, LastDataReload.
-- `everyday.rs` (103): THE GRAPHICS SETTINGS PEOPLE ASK FOR (2027-01-01, docs/design/settings-page.md, section 7): how bright, the shadows, the grass, the water, how far one sees and how smooth the edges are, beside a pi...
+- `everyday.rs` (106): THE GRAPHICS SETTINGS PEOPLE ASK FOR (2027-01-01, docs/design/settings-page.md, section 7): how bright, the shadows, the grass, the water, how far one sees and how smooth the edges are, beside a pi...
 - `find.rs` (263): Settings > "Find a setting" (2026-12-24): a box at the top of the page; a word typed there lists the settings it means, and a press goes to one and marks it. Main items: OtherWords, Found, Finder, read, box_id, open_first.
 - `front.rs` (195): SETTINGS AS IT OPENS (2027-01-01, docs/design/settings-page.md, section 7).
 - `furniture.rs` (177): Settings > Graphics > Furniture (2026-11-09; docs/design/simready-props.md, sections 7, 9 and 10). Main items: draw_furniture.
 - `garments.rs` (226): Settings > Graphics > Garment textures (2026-11-10; docs/design/character-animation.md section 16, docs/design/graphics-settings.md). Main items: View, Requests, draw_garment_textures, draw_with.
-- `graphics.rs` (1474): Settings > Graphics (moved out of settings.rs on 2026-11-10; docs/design/graphics-settings.md). Main items: Cost, Row, Registry, registry, cost_line, graphics_hint, graphics_more, draw_picture_look (+2 more).
+- `graphics.rs` (1476): Settings > Graphics (moved out of settings.rs on 2026-11-10; docs/design/graphics-settings.md). Main items: Cost, Row, Registry, registry, cost_line, graphics_hint, graphics_more, draw_picture_look (+2 more).
 - `groups.rs` (135): WHICH SECTIONS STAND UNDER WHICH PICTURE on the front of Settings (2027-01-01, docs/design/settings-page.md, section 7): data, in `data/gui/settings_groups.json`, which the website's Settings reads... Main items: Group, all, of.
 - `instruments.rs` (247): Settings > Sound > Instruments (2026-11-06; docs/design/music.md rung 6). Main items: mb, draw_instruments, LIST_OPEN_MAX.
 - `levels.rs` (91): A SETTING WITH A FEW LEVELS, ON ONE LINE (2027-01-01, docs/design/settings-page.md, section 7): its name, and its levels side by side with a light on the chosen one, or in a box where they do not f... Main items: Level, row, pick.
@@ -2019,6 +2019,7 @@
 - `recovery.rs` (655): Settings > Account > Recovery through trusted people (2026-10-21: finished; the section that said "not finished yet" since 2026-10-20). Main items: Job, RecoveryState, title, friends, suggested_needed, draw.
 - `reflections.rs` (48): Settings > Graphics > Light and sky > Surface reflections (2026-12-22, renderer/reflect.rs, renderer/room_capture.rs, docs/design/renderer-roadmap.md section 4): the levels from data/gui/reflection...
 - `release_hold.rs` (112): Settings > Updates, "Hold back a release" (2026-11-28; src/updater/hold.rs; docs/ai/release.md, "When a bad release ships"): the project's safety net for a bad release, since Android cannot roll an... Main items: draw, form, PASSPHRASE_BOX.
+- `row_picture.rs` (177): A PICTURE IN A SETTING'S ROW (2027-01-01, docs/design/settings-page.md, section 7, step 5): press the ?
 - `sound_levels.rs` (268): Settings > Sound > "Sound levels" (2026-11-06; docs/design/loudness.md, "Sound levels"). Main items: SoundRow, SoundLevelsUi, shipped_rows, sound_name, draw_kept, draw, hear, play_preview (+1 more).
 - `sound.rs` (238): SETTINGS > SOUND > LOUDNESS AND CALLS (2027-01-01, docs/design/settings-page.md, section 7). Main items: draw_audio_content.
 - `start_at_sign_in.rs` (155): Settings > Account > "When I sign in to this computer" (2026-12-09 as one switch; three choices since base service piece 1e, step 3, 2026-12-15), right under Boot page: Nothing, HumanityOS in the b...
@@ -2188,8 +2189,8 @@
 - `save_row.rs` (43): Save, and the way back, side by side (2026-12-25, Server settings). Main items: Pressed, Hints, show.
 - `search_bar.rs` (99): Universal search bar with optional filter chips. Main items: FilterChip, search_bar.
 - `secret_field.rs` (177): A box for a secret the person types themselves (a passphrase, a PIN, a token): its text hidden behind dots by default, with a Show / Hide button beside it, a drawn eye (2026-11-22). Main items: SecretField, is_shown, forget, toggle_id.
-- `setting_more.rs` (144): WHAT A SETTING DOES, BEHIND A SMALL ? Main items: room, words, show.
-- `setting_preview.rs` (226): A SETTING SHOWN BEFORE IT IS CHOSEN (2027-01-01, docs/design/ui-system.md, "Lively controls"): the world you stand in, at the left of a line as the settings are, at its right as they would be. Main items: Ask, Wanted, Shown, Previews, show, frames_a_second.
+- `setting_more.rs` (164): WHAT A SETTING DOES, BEHIND A SMALL ? Main items: room, words, show.
+- `setting_preview.rs` (249): A SETTING SHOWN BEFORE IT IS CHOSEN (2027-01-01, docs/design/ui-system.md, "Lively controls"): the world you stand in, at the left of a line as the settings are, at its right as they would be. Main items: Ask, Wanted, Shown, Previews, show, draw, frames_a_second.
 - `shelf.rs` (321): A library shelf (2026-10-19): the parts the Apps page (pages/apps.rs) draws for each of its parts, so they look and behave alike and a fix to one reaches all. Main items: Layout, Picked, Heading, toolbar, search_id, search_box, layout_pills, grid (+7 more).
 - `single_column.rs` (51): A SINGLE-COLUMN PAGE (2026-12-23). Main items: scroll.
 - `sound_meter.rs` (95): A LEVEL THAT MOVES WITH SOUND (2027-01-01, docs/design/ui-system.md, "Lively controls"): a row of bars that light from the left, green while it is fine, yellow near the top, red where it would be c... Main items: show.
@@ -3095,7 +3096,7 @@
 - `home-needle.js` (32): THE NEEDLE THAT POINTS HOME, on the website's Maps page (docs/design/home-needle.md, rung 1): while Earth, or Sol among the stars, Main items: place, words.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (29378): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (29382): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (301): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

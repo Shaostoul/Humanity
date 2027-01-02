@@ -74,6 +74,11 @@ pub struct Wanted {
 }
 
 impl Wanted {
+    /// A preview of the same settings, whatever their values.
+    pub(crate) fn of_same(&self, other: &Self) -> bool {
+        self.change.keys().eq(other.change.keys())
+    }
+
     pub(crate) fn names(&self) -> String {
         self.change.keys().cloned().collect::<Vec<_>>().join(", ")
     }
@@ -96,9 +101,9 @@ pub struct Shown {
 /// Between the page and the engine (`SettingsState::preview`).
 #[derive(Debug, Default)]
 pub struct Previews {
-    /// What the page shows a preview of this frame.
-    pub asked: Option<Wanted>,
-    pub shown: Option<Shown>,
+    /// What the page shows previews of this frame, in its order.
+    pub asked: Vec<Wanted>,
+    pub shown: Vec<Shown>,
     /// Is there a world to draw it with?
     pub can: bool,
     /// While another choice is lent to the drawing: the person's own values.
@@ -134,39 +139,56 @@ fn shipped_name(key: &str, value: &Value) -> Option<String> {
 
 /// Draw it `width` wide (16 to 9), or as wide as there is room for.
 pub fn show(ui: &mut Ui, theme: &Theme, state: &mut GuiState, width: f32, ask: &Ask) {
-    let wide = width.min(ui.available_width()).max(1.0);
-    let size = Vec2::new(wide, (wide * 9.0 / 16.0).round());
     let change = Map::from_iter(ask.change.iter().map(|(k, v)| (k.to_string(), v.clone())));
     let own = Map::from_iter(ask.change.iter().map(|(k, _)| (k.to_string(), value_of(&state.prefs.settings, k))));
-    let want = Wanted { change, own, across: (wide * ui.ctx().pixels_per_point()).round() as u32 };
-    if ui.is_rect_visible(egui::Rect::from_min_size(ui.cursor().min, size)) {
-        state.prefs.settings.preview.asked = Some(want.clone());
-    }
-    let preview = &state.prefs.settings.preview;
-    let can = preview.can;
-    // The last two stay while the next are drawn, if they are of the same settings.
-    let of = |w: &Wanted| w.change.keys().eq(want.change.keys());
-    let drawn = preview.shown.as_ref().filter(|s| can && of(&s.want)).cloned();
-    let ready = drawn.as_ref().is_some_and(|s| s.want == want);
     let shipped = |values: &Map<String, Value>| {
         let name = values.iter().find_map(|(k, v)| shipped_name(k, v))?;
         humanity_core::storage::data_dir().join(&name).is_file().then_some(name)
     };
-    let (now, other) = match (&drawn, shipped(&want.own).zip(shipped(&want.change))) {
+    let images = &mut state.chat.image_cache;
+    let stand_in = shipped(&own).zip(shipped(&change)).map(|(a, b)| [lively::shipped(images, &a), lively::shipped(images, &b)]);
+    let (can, shown) = (state.prefs.settings.preview.can, state.prefs.settings.preview.shown.clone());
+    let asked = draw(ui, theme, can, &shown, stand_in, width, own, change, ask.now, ask.other);
+    state.prefs.settings.preview.asked.extend(asked);
+}
+
+/// The same where the page's state is not at hand: `shown` is what the engine has drawn, `own` and `change` the settings as they
+/// are and as they would be, `stand_in` the pictures shipped for them. What it hands back is to be asked of the engine.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn draw(
+    ui: &mut Ui,
+    theme: &Theme,
+    can: bool,
+    shown: &[Shown],
+    stand_in: Option<[Picture; 2]>,
+    width: f32,
+    own: Map<String, Value>,
+    change: Map<String, Value>,
+    now_name: &str,
+    other_name: &str,
+) -> Option<Wanted> {
+    let wide = width.min(ui.available_width()).max(1.0);
+    let size = Vec2::new(wide, (wide * 9.0 / 16.0).round());
+    let want = Wanted { change, own, across: (wide * ui.ctx().pixels_per_point()).round() as u32 };
+    let asked = ui.is_rect_visible(egui::Rect::from_min_size(ui.cursor().min, size)).then(|| want.clone());
+    // The last two stay while the next are drawn, if they are of the same settings.
+    let drawn = shown.iter().find(|s| s.want == want).or_else(|| shown.iter().find(|s| s.want.of_same(&want))).filter(|_| can);
+    let ready = drawn.is_some_and(|s| s.want == want);
+    let (now, other) = match (drawn, stand_in) {
         (Some(s), _) => (Picture::Texture(s.pictures[0], s.size), Picture::Texture(s.pictures[1], s.size)),
-        (None, Some((a, b))) => (lively::shipped(&mut state.chat.image_cache, &a), lively::shipped(&mut state.chat.image_cache, &b)),
+        (None, Some([a, b])) => (a, b),
         (None, None) if can => (Picture::Waiting, Picture::Waiting),
         // No world, and no pictures of this setting yet: words, and no empty frame.
         (None, None) => {
             ui.label(RichText::new(t("lively.preview_nothing")).size(theme.font_size_body).color(theme.text_secondary()));
-            return;
+            return asked;
         }
     };
     let salt = egui::Id::unique(("hos_setting_preview", want.names()));
     super::hint::with_hint(ui, "lively.preview_hint", |ui| {
-        before_after::show_kept(ui, theme, salt, size, &Side { picture: now, name: ask.now }, &Side { picture: other, name: ask.other })
+        before_after::show_kept(ui, theme, salt, size, &Side { picture: now, name: now_name }, &Side { picture: other, name: other_name })
     });
-    let said = match &drawn {
+    let said = match drawn {
         _ if !can => t("lively.preview_no_world"),
         Some(s) if ready && s.same => t("lively.preview_same"),
         Some(_) if ready => t("lively.preview_here"),
@@ -177,6 +199,7 @@ pub fn show(ui: &mut Ui, theme: &Theme, state: &mut GuiState, width: f32, ask: &
         let said = tf("lively.preview_speed", &[("now", &frames_a_second(now)), ("other", &frames_a_second(other))]);
         ui.label(RichText::new(said).size(theme.font_size_small).color(theme.text_secondary()));
     }
+    asked
 }
 
 /// How many frames of this length a second holds, as one would say it.

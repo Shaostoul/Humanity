@@ -15,6 +15,9 @@ use crate::gui::{GuiState, HintDisplay};
 /// The rows and the picture stand beside each other from this width on, in points.
 const BESIDE: f32 = 900.0;
 
+/// The everyday settings the picture beside them can show ([`other`]).
+pub(super) const PICTURED: [&str; 5] = ["local_shadows", "grass_density", "clear_water", "render_distance", "anti_aliasing"];
+
 pub(super) fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
     widgets::named_rows::heading(ui, theme, t("graphics.everyday"));
     ui.add_space(theme.spacing_sm);

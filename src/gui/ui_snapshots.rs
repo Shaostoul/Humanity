@@ -2994,6 +2994,16 @@ fn snapshot_server_settings_channels_small() {
         });
     }
     humanity_core::platform::device::set_phone_preview_here(None);
+    // A setting's line with what it costs at its end, from nothing to all four bars; the last is not known.
+    render_page_png("graphics_row_costs", 700, 320, |ctx, theme, state| {
+        settings_panel(ctx, theme, state, |ui, theme, state| {
+            let words = humanity_core::i18n::t("graphics.sun_shadows_hint");
+            for cost in [Some(0), Some(1), Some(2), Some(3), Some(4), None] {
+                crate::gui::widgets::toggle(ui, theme, humanity_core::i18n::t("graphics.sun_shadows"), &mut state.prefs.settings.sun_shadows);
+                ui.push_id(cost, |ui| crate::gui::widgets::setting_more::show(ui, theme, crate::gui::HintDisplay::Asked, words, cost, |_| {}));
+            }
+        });
+    });
     // "Measure here" in a world: the third choice being tried, and the numbers once it is done.
     for (name, at) in [("graphics_measure_trying", Some(2)), ("graphics_measure_done", None)] {
         render_page_png(name, 1100, 760, move |ctx, theme, state| {

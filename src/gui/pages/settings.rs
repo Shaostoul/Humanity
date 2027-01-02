@@ -99,6 +99,8 @@ mod front;
 /// Settings > Graphics: its one choice, its everyday settings, and a setting of a few levels on one line.
 mod choice;
 mod everyday;
+/// The picture in a graphics setting's opened row, and the four bars of what it costs.
+mod row_picture;
 pub(crate) mod levels;
 
 // Full-PQ: the web "import ECDH key" flow is gone. DMs are pure Kyber768

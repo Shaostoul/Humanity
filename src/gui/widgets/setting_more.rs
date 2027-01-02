@@ -13,6 +13,9 @@ use crate::gui::HintDisplay;
 
 /// How big the ? is, in points.
 const SIZE: f32 = 18.0;
+/// The four bars of what a setting costs: how wide they are together, and how far from the ?.
+const BARS: f32 = 18.0;
+const BARS_GAP: f32 = 7.0;
 
 /// What a row leaves free at its end for the ?, where its control would else reach the edge (a phone).
 pub(crate) fn room(ui: &Ui) -> f32 {
@@ -25,15 +28,16 @@ pub(crate) fn room(ui: &Ui) -> f32 {
 
 /// The words of a setting, `text`, after its row (`widgets::setting_hint`).
 pub fn words(ui: &mut Ui, theme: &Theme, mode: HintDisplay, text: &str) {
-    show(ui, theme, mode, text, |ui| {
+    show(ui, theme, mode, text, None, |ui| {
         ui.label(RichText::new(text).size(theme.font_size_small).color(theme.text_secondary()));
     });
 }
 
 /// A setting's words after its row: `tip` is what the ? says while the pointer rests on it, `open` draws the whole of
-/// it. Call it after the control; the ? stands at the end of the row drawn last (`named_rows`), or on a line of its
+/// it, `cost` how much of the computer it takes now, 0 to 4, where that is known: four small bars after the ?.
+/// Call it after the control; the ? stands at the end of the row drawn last (`named_rows`), or on a line of its
 /// own where that had no name.
-pub fn show(ui: &mut Ui, theme: &Theme, mode: HintDisplay, tip: &str, open: impl FnOnce(&mut Ui)) {
+pub fn show(ui: &mut Ui, theme: &Theme, mode: HintDisplay, tip: &str, cost: Option<u8>, open: impl FnOnce(&mut Ui)) {
     let row = named_rows::take_last(ui);
     match mode {
         // Only the air between two settings.
@@ -46,11 +50,11 @@ pub fn show(ui: &mut Ui, theme: &Theme, mode: HintDisplay, tip: &str, open: impl
             ui.spacing_mut().item_spacing.y = spacing;
             ui.add_space(theme.spacing_md);
         }
-        HintDisplay::Asked => asked(ui, theme, row, tip, open),
+        HintDisplay::Asked => asked(ui, theme, row, tip, cost, open),
     }
 }
 
-fn asked(ui: &mut Ui, theme: &Theme, row: Option<named_rows::NamedRow>, tip: &str, open: impl FnOnce(&mut Ui)) {
+fn asked(ui: &mut Ui, theme: &Theme, row: Option<named_rows::NamedRow>, tip: &str, cost: Option<u8>, open: impl FnOnce(&mut Ui)) {
     let name = row.as_ref().map(|r| r.name.clone());
     let id = match &name {
         Some(name) => ui.make_persistent_id(("hos_setting_more", name)),
@@ -67,20 +71,36 @@ fn asked(ui: &mut Ui, theme: &Theme, row: Option<named_rows::NamedRow>, tip: &st
         }
         None => ui.allocate_space(size).1,
     };
+    // The bars go where there is room for them: on a phone a row that reaches the edge has none.
+    let bars = Rect::from_min_size(place.right_top() + Vec2::new(BARS_GAP, 0.0), Vec2::new(BARS, size.y));
+    let cost = cost.filter(|_| bars.right() <= ui.max_rect().right());
     let ctx = ui.ctx().clone();
     let mut is_open = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
-    let button = ui.interact(place, id, Sense::click()); // hint-exempt: its tip is the setting's own words, below
+    let whole = if cost.is_some() { place.union(bars) } else { place };
+    let button = ui.interact(whole, id, Sense::click()); // hint-exempt: its tip is the setting's own words, below
     if button.clicked() {
         is_open = !is_open;
         ctx.data_mut(|d| d.insert_temp(id, is_open));
     }
     let said = name.map_or_else(|| t("settings.more.about_this").to_string(), |n| tf("settings.more.about", &[("setting", &n)]));
+    let said = match cost {
+        Some(n) => tf("settings.more.cost", &[("said", &said), ("n", &n)]),
+        None => said,
+    };
     button.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, is_open, &said));
     let lit = lively::eased(&ctx, theme, id.with("lit"), is_open || button.hovered() || button.has_focus());
     let ink = theme.text_muted().lerp_to_gamma(theme.accent(), lit);
     let painter = ui.painter();
     painter.circle(place.center(), SIZE / 2.0, theme.accent().gamma_multiply(0.18 * lit), Stroke::new(1.0_f32, ink));
     painter.text(place.center(), egui::Align2::CENTER_CENTER, "?", FontId::proportional(SIZE * 0.68), ink);
+    if let Some(cost) = cost {
+        let foot = place.center().y + SIZE * 0.36;
+        for n in 0..4_u8 {
+            let (x, high) = (bars.left() + 5.0 * f32::from(n), 4.0 + 3.0 * f32::from(n));
+            let ink = if n < cost { theme.text_primary() } else { theme.text_muted().gamma_multiply(0.35) };
+            painter.rect_filled(Rect::from_min_max(egui::pos2(x, foot - high), egui::pos2(x + 3.0, foot)), 1.0, ink);
+        }
+    }
     super::focus_ring(ui, theme, &button);
     if button.hovered() {
         ctx.set_cursor_icon(egui::CursorIcon::PointingHand);

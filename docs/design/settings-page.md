@@ -233,7 +233,7 @@ Snapshots: `tests/snapshots/settings_*.png` (`settings_front`, `settings_parts`,
 ## 7. The new look (the plan of 2027-01-01; the operator, seeing the drawing: "Build it")
 
 **Built so far, app and website:** steps 1, 2 and 6, and steps 3 and 4 in the app (the website has no graphics). **Still to come:** the
-four small bars of cost, and the live pictures of the rows (step 5).
+pictures of the rows when no world is open (step 5).
 
 **How the measuring works (step 4, 2027-01-01):** "Measure here" really sets each of the three, one after the other, with the
 frame limit off, because a choice changes some sixty settings and some (how finely the ground is built, which textures are
@@ -242,6 +242,14 @@ The person's own settings come back at the end, on Stop, and on leaving the page
 closed in the middle has changed nothing. The cards then show the person's own world each way, and the frames a second. The
 numbers last until the program ends; the pictures go with the page. While it runs, the rest of the page is away: the settings
 change by themselves then. Code: `src/gui/choice_measure.rs`, `src/engine/choice_measure.rs`, `settings/choice.rs`.
+
+**A picture in each graphics row (step 5, 2027-01-01):** in the world, the opened row of a setting that can be seen (26 of them,
+`setting_preview::KEYS`) shows the place you stand in, as it is now and the other way: the least of its levels, off for on, or
+what it is in Smooth. Several can be open; the engine draws them one after the other. The everyday five have theirs beside them.
+With "Always" the rows have no pictures: that is for reading. **The four bars** after the ? say what the setting takes now
+(under 0.05 ms none; from 0.05, 0.5, 1.5 and 4 ms one to four; or the card's memory). Only what the engine measures of that
+setting alone counts: one that shares its pass with others has no bars, for they would say of one what belongs to ten. Code:
+`src/gui/pages/settings/row_picture.rs`, `src/gui/widgets/setting_more.rs`, `src/engine/setting_preview.rs`.
 
 The operator: "It's a wall of text. It is very overwhelming, especially the graphics section. For some stuff is there
 any way to show a live preview [...]? Also, we can use a larger variety of widgets [...] We like simple and clean but,

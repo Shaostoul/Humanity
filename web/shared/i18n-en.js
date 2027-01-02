@@ -4475,7 +4475,8 @@ window.HOS_I18N_EN = {
       "about": "What {{setting}} does",
       "about_part": "What this part is for",
       "about_part_hint": "Says in one line what you can set here.",
-      "about_this": "What this does"
+      "about_this": "What this does",
+      "cost": "{{said}}. Takes {{n}} of 4 here"
     },
     "music": {
       "title": "Music",
@@ -25761,6 +25762,8 @@ window.HOS_I18N_EN = {
       "lit_air_memory": "Light in the air",
       "look": "the look put on the picture"
     },
+    "way_off": "Off",
+    "way_on": "On",
     "window_mode": "Window mode",
     "window_mode_hint": "How the game's window sits on your screen. Windowed fullscreen fills the screen and keeps the title bar and taskbar; borderless drops the title bar; exclusive gives the whole screen to the game (true fullscreen). A change applies at once.",
     "world_prep": "Prepare the 3D world",
@@ -25967,6 +25970,7 @@ window.HOS_I18N_EN = {
     "lights_tiled_hint": "Lets far more lamps, fires and glowing things light the scene at once (up to 2048 instead of 256), by sorting them into tiles of the screen (the renderer calls this tiled light lists). Turn it on if lights stop lighting things when several are close together. With 256 lights or fewer it saves no time: each place already asks only the lamps that can reach it. Experimental.",
     "bloom_strength": "Glow around bright lights",
     "bloom_strength_hint": "A little of the light from anything very bright lands around it, in a camera and in your eye; it is how you tell a lamp from a white wall ([[bloom|bloom]]). 1 is what a good lens does, 2 is a soft haze, 0 turns it off.",
+    "as_in": "As in {{name}}",
     "best": "Everything at its best",
     "best_give_back": "Back to the best",
     "best_give_back_hint": "Lets this setting go to its highest level again, like the others.",

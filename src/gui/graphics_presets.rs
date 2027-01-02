@@ -110,7 +110,7 @@ pub fn values(all: &[GraphicsPreset], p: &GraphicsPreset) -> Map<String, Value> 
 }
 
 /// The same value, a number as near as a saved one comes back.
-fn same(a: &Value, b: &Value) -> bool {
+pub(crate) fn same(a: &Value, b: &Value) -> bool {
     match (a.as_f64(), b.as_f64()) {
         (Some(a), Some(b)) => (a - b).abs() < 1e-4,
         _ => a == b,

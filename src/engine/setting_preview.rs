@@ -9,6 +9,7 @@
 //!
 //! * The choice is LENT to the drawing (`lend`), from after the simulation's step to after the world's passes, and the
 //!   person's own is back before the page is drawn. A save in between keeps their own (`Previews::own_kept`).
+//! * Several may stand on one page, each setting its own: they are drawn one after the other, in the page's order.
 //! * In a world of your own the world holds still meanwhile, as for a photograph, so nothing but the setting differs.
 //! * Cost: while it draws (data/gui/setting_previews.ron: some twenty frames a picture), what the game's own frames
 //!   cost. Before and after, nothing; a page that asks for no preview never draws one. What one took is in the log.
@@ -94,12 +95,11 @@ struct Shoot {
 #[derive(Default)]
 pub(crate) struct SettingPreview {
     shoot: Option<Shoot>,
-    /// reuse: site: the two pictures shown, kept until the setting, the choice or the page changes; with the switch
-    /// off they are drawn anew every [`ANEW_S`].
-    shown: Option<[Kept; 2]>,
-    shown_at: Option<Instant>,
+    /// reuse: site: the two pictures of each preview shown (`Previews::shown`, in its order), and when they were drawn:
+    /// kept until the setting, the choice or the page changes; with the switch off they are drawn anew every [`ANEW_S`].
+    shown: Vec<([Kept; 2], Instant)>,
     /// What was asked for last, and since when it is the same.
-    last: Option<(Wanted, Instant)>,
+    last: Option<(Vec<Wanted>, Instant)>,
     /// The person's own values, while others are lent.
     lent: bool,
     /// The three choices being tried one after the other, and the pictures of them (choice_measure.rs).
@@ -110,6 +110,13 @@ pub(crate) struct SettingPreview {
 /// Is the world drawn behind the page now?
 pub(crate) fn shoots(state: &EngineState) -> bool {
     state.setting_preview.shoot.is_some() || state.setting_preview.trying.is_some()
+}
+
+/// Is the preview at `at` still of use: asked for, or of the same settings as one asked for that is not drawn yet (it stands
+/// in meanwhile, so a picture never blinks out while its slider is moved).
+fn stays(at: usize, shown: &[Shown], asked: &[Wanted]) -> bool {
+    let drawn = |w: &Wanted| shown.iter().any(|s| s.want == *w);
+    shown.get(at).is_some_and(|s| asked.iter().any(|w| *w == s.want || w.of_same(&s.want) && !drawn(w)))
 }
 
 /// Puts the other choice in the settings' place, or takes it back: the same exchange both times.
@@ -130,43 +137,46 @@ pub(crate) fn begin(state: &mut EngineState) {
     let can = on_page && state.world_loaded && state.photo.is_none() && state.movie.is_none() && gpu!(state).renderer.supports_frame_capture();
     let preview = &mut state.gui_state.prefs.settings.preview;
     preview.can = can;
-    let asked = preview.asked.take();
+    let mut asked = std::mem::take(&mut preview.asked);
     // While the three choices are tried, no single setting is.
     let trying = super::choice_measure::begin(state, can);
-    let asked = asked.filter(|_| !trying);
+    if trying {
+        asked.clear();
+    }
     if !can {
         let p = std::mem::take(&mut state.setting_preview);
         let first = p.shoot.and_then(|s| s.first);
-        drop_pictures(state, p.shown.into_iter().flatten().chain(first).chain(p.choice_pictures));
-        state.gui_state.prefs.settings.preview.shown = None;
+        drop_pictures(state, p.shown.into_iter().flat_map(|(two, _)| two).chain(first).chain(p.choice_pictures));
+        state.gui_state.prefs.settings.preview.shown.clear();
         return;
     }
     let own = &mut state.setting_preview;
-    match asked {
+    let shown = &mut state.gui_state.prefs.settings.preview.shown;
+    let mut gone: Vec<Kept> = Vec::new();
+    if asked.is_empty() {
         // Scrolled away, or a page without one: what was being drawn is left.
-        None => {
-            own.last = None;
-            let first = own.shoot.take().and_then(|s| s.first);
-            drop_pictures(state, first);
+        own.last = None;
+        gone.extend(own.shoot.take().and_then(|s| s.first));
+    } else {
+        if own.last.as_ref().is_none_or(|(w, _)| *w != asked) {
+            own.last = Some((asked.clone(), Instant::now()));
         }
-        Some(want) => {
-            if own.last.as_ref().is_none_or(|(w, _)| *w != want) {
-                own.last = Some((want.clone(), Instant::now()));
-            }
-            let still = own.last.as_ref().map_or(0.0, |(_, t)| t.elapsed().as_secs_f32());
-            let fresh = humanity_core::reuse::enabled() || own.shown_at.is_some_and(|t| t.elapsed().as_secs_f32() < ANEW_S);
-            let shown = fresh && state.gui_state.prefs.settings.preview.shown.as_ref().is_some_and(|s| s.want == want);
-            let drawing = own.shoot.as_ref().is_some_and(|s| s.want == want);
-            if !shown && !drawing {
-                let first = own.shoot.take().and_then(|s| s.first);
-                if let Some(tuning) = Tuning::read().filter(|t| still >= t.still_s) {
-                    let now = Instant::now();
-                    own.shoot = Some(Shoot { want, tuning, first: None, frames: 0, since: now, began: now, all_frames: 0 });
-                }
-                drop_pictures(state, first);
+        let still = own.last.as_ref().map_or(0.0, |(_, t)| t.elapsed().as_secs_f32());
+        for at in (0..shown.len()).rev().filter(|at| !stays(*at, &shown[..], &asked)).collect::<Vec<_>>() {
+            shown.remove(at);
+            gone.extend(own.shown.remove(at).0);
+        }
+        let fresh = |t: &Instant| humanity_core::reuse::enabled() || t.elapsed().as_secs_f32() < ANEW_S;
+        if !own.shoot.as_ref().is_some_and(|s| asked.contains(&s.want)) {
+            gone.extend(own.shoot.take().and_then(|s| s.first));
+            let next = asked.iter().find(|w| !shown.iter().zip(&own.shown).any(|(s, (_, at))| s.want == **w && fresh(at)));
+            if let Some((want, tuning)) = next.cloned().zip(Tuning::read().filter(|t| still >= t.still_s)) {
+                let now = Instant::now();
+                own.shoot = Some(Shoot { want, tuning, first: None, frames: 0, since: now, began: now, all_frames: 0 });
             }
         }
     }
+    drop_pictures(state, gone);
     let own = &mut state.setting_preview;
     if let Some(s) = own.shoot.as_ref().filter(|s| s.first.is_some()) {
         own.lent = true;
@@ -225,10 +235,24 @@ fn finish_one(state: &mut EngineState, kept: Kept) {
         s.want.names(), s.all_frames, 1000.0 * took / s.all_frames.max(1) as f32, 100.0 * differs
     );
     let shown = Shown { want: s.want, pictures: [first.id, kept.id], size: egui::vec2(w as f32, h as f32), same: differs < s.tuning.same_share, frame_ms };
-    state.gui_state.prefs.settings.preview.shown = Some(shown);
-    state.setting_preview.shown_at = Some(Instant::now());
-    let old = state.setting_preview.shown.replace([first, kept]);
-    drop_pictures(state, old.into_iter().flatten());
+    // In the place of what stood in for it: the same settings as they were before.
+    let page = &mut state.gui_state.prefs.settings.preview.shown;
+    // Two of one setting (the same picture wide and narrow) are two previews: only one nobody asks for gives way.
+    let asked = state.setting_preview.last.as_ref().map_or(&[][..], |(w, _)| &w[..]);
+    let at = page.iter().position(|s| s.want == shown.want || s.want.of_same(&shown.want) && !asked.contains(&s.want));
+    let two = ([first, kept], Instant::now());
+    let old = match at {
+        Some(at) => {
+            page[at] = shown;
+            Some(std::mem::replace(&mut state.setting_preview.shown[at], two))
+        }
+        None => {
+            page.push(shown);
+            state.setting_preview.shown.push(two);
+            None
+        }
+    };
+    drop_pictures(state, old.into_iter().flat_map(|(two, _)| two));
 }
 
 pub(super) fn drop_pictures(state: &mut EngineState, pictures: impl IntoIterator<Item = Kept>) {
@@ -297,6 +321,19 @@ pub(super) fn keep(state: &mut EngineState, image: &wgpu::SurfaceTexture, across
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Two previews on one page each keep their own pictures; one whose slider moved stands in until the new is drawn; one
+    /// nobody asks for any more goes.
+    #[test]
+    fn several_previews_each_keep_their_own() {
+        let want = |key: &str, to: f32| Wanted { change: Map::from_iter([(key.to_string(), Value::from(to))]), own: Map::new(), across: 400 };
+        let of = |want: Wanted| Shown { want, pictures: [egui::TextureId::User(1), egui::TextureId::User(2)], size: egui::Vec2::ZERO, same: false, frame_ms: None };
+        let shown = [of(want("grass_density", 0.0)), of(want("sharpening", 0.0)), of(want("render_distance", 50.0))];
+        let asked = [want("grass_density", 0.0), want("sharpening", 0.5)];
+        assert_eq!([0, 1, 2].map(|at| stays(at, &shown, &asked)), [true, true, false]);
+        let both = [of(want("sharpening", 0.0)), of(want("sharpening", 0.5))];
+        assert_eq!([0, 1].map(|at| stays(at, &both, &asked)), [false, true], "the new one is drawn: the old one goes");
+    }
 
     #[test]
     fn the_file_reads_and_names_settings_that_can_be_lent() {
