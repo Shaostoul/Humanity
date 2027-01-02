@@ -135,7 +135,8 @@ fn a_setting_changed_while_it_is_chosen_is_held_back() {
 /// Seen red 2026-12-23 with every preset kept: still on, and nothing of Ultra's.
 #[test]
 fn another_preset_ends_it_and_what_was_held_is_remembered() {
-    let of = |id: &str| listed().into_iter().find(|p| p.id == id).unwrap();
+    let all = all();
+    let of = |id: &str| all.iter().find(|p| p.id == id).unwrap();
     let mut state = started(&json!({"cloud_quality": "low"}));
     choose(&mut state, &of("best"));
     assert_eq!((state.prefs.settings.best.on, state.prefs.settings.cloud_quality.as_str()), (true, "ultra"));

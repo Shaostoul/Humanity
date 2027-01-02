@@ -23,7 +23,7 @@ use super::graphics::graphics_hint;
 use super::levels::{self, Level};
 use crate::gui::garment_textures::{self as gt, LevelPlan};
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Button, Hint};
+use crate::gui::widgets::{self, Button};
 use crate::gui::{GuiState, HintDisplay};
 use crate::instrument_packs::install::{Failure, Progress, Stage};
 use crate::renderer::bounced_light_detail::{mb_words, AdapterMemory};

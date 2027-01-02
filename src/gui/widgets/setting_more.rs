@@ -4,7 +4,7 @@
 //! the ? while the pointer rests there). Somebody who wants every word in sight has "Always" in Settings > Look and
 //! language > Hints, and somebody who wants none "Never" ([`crate::gui::HintDisplay`]).
 
-use egui::{FontId, Id, Rect, RichText, Sense, Stroke, Ui, Vec2};
+use egui::{FontId, Rect, RichText, Sense, Stroke, Ui, Vec2};
 use humanity_core::i18n::{t, tf};
 
 use super::{lively, named_rows};

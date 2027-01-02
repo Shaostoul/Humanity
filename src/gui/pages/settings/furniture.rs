@@ -20,7 +20,7 @@ use super::graphics::graphics_hint;
 use super::levels::{self, Level};
 use crate::gui::furniture_detail as fd;
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Button, Hint};
+use crate::gui::widgets::{self, Button};
 use crate::gui::{GuiState, HintDisplay};
 use crate::instrument_packs::install::{Failure, Stage};
 use crate::model_packs::catalog::ModelPack;
