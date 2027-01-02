@@ -1,0 +1,34 @@
+/* A price over time, as candles or as a line (candle-chart.js; the app's src/gui/widgets/candle_chart.rs). One plain colour,
+   and none for up or down: a candle that ended higher is hollow, one that ended lower is filled. Whoever sets the chart on
+   another ground than a card's says so with --candle-ground. The joined buttons are list-views.css's .view-toggle. */
+.candle-chart { --candle-ground: var(--bg-card); display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
+.candle-choices, .candle-choice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); }
+.candle-choice { gap: var(--space-sm); color: var(--text-muted); font-size: var(--text-sm); }
+.candle-told { display: flex; flex-wrap: wrap; gap: var(--space-2xs, 2px) var(--space-md); min-height: 2.8em; align-content: flex-start; color: var(--text-muted); font-size: var(--text-sm); }
+.candle-told strong { flex-basis: 100%; color: var(--text); font-weight: 600; }
+.candle-told b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.candle-plot { font-size: var(--text-sm); touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; border-radius: var(--radius); }
+.candle-plot:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.candle-chart[aria-busy="true"] .candle-plot { opacity: 0.6; }
+.candle-chart svg { display: block; flex: none; }
+.candle-chart .across { stroke: color-mix(in srgb, var(--text-muted) 22%, transparent); }
+.candle-chart .hatch { stroke: color-mix(in srgb, var(--text-muted) 35%, transparent); fill: none; }
+.candle-chart .ground { fill: var(--candle-ground); }
+.candle-chart .wick { stroke: var(--chart-1); fill: none; }
+.candle-chart .up { stroke: var(--chart-1); fill: var(--candle-ground); }
+.candle-chart .down { stroke: var(--chart-1); fill: var(--chart-1); }
+.candle-chart .bar { opacity: 0.6; }
+.candle-chart .line { stroke: var(--chart-1); stroke-width: 2; stroke-linejoin: round; fill: none; }
+.candle-chart .between { stroke: var(--chart-1); fill: none; }
+.candle-chart .dot { fill: var(--chart-1); stroke: var(--candle-ground); }
+.candle-chart .last { stroke: var(--text); stroke-dasharray: 2 4; }
+.candle-chart .pointed { stroke: var(--text-secondary); }
+.candle-chart text { fill: var(--text-muted); dominant-baseline: central; }
+.candle-chart .scale { text-anchor: end; font-variant-numeric: tabular-nums; }
+.candle-chart .under { text-anchor: middle; }
+.candle-chart .day, .candle-chart .newest { fill: var(--text); }
+.candle-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-md); color: var(--text-muted); font-size: var(--text-sm); }
+.candle-foot p { flex-basis: 100%; margin: 0; }
+.candle-keys, .candle-zoom { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); }
+.candle-zoom { gap: var(--space-sm); }
+.candle-key { display: inline-flex; align-items: center; gap: 6px; }

@@ -12,6 +12,7 @@
 use super::accounts::{Mint, Rule};
 use super::answers::{program, say, told, Launch, Read};
 use super::{written, Answer, Check, Key, Known, LaunchSite, Say};
+pub(super) use crate::candles::written_out;
 
 /// A price outside this is no price a person can read, and none that honest numbers give.
 const READABLE: std::ops::RangeInclusive<f64> = 1e-15..=1e12;
@@ -166,25 +167,4 @@ impl Check<'_> {
         let known = if gap { Known::Part } else { Known::All };
         Answer { look_up: Some(written(&best.at)), after, ..told("coin_facts.price_ask", known, answer, means) }
     }
-}
-
-/// A price or an amount of money as people write one: four digits that count, never an exponent.
-/// 0.00000050446 is 0.0000005045, and 12345.6 is 12,346.
-pub(super) fn written_out(n: f64) -> String {
-    if n == 0.0 {
-        return "0".into();
-    }
-    // Far inside f64's own 17 digits, so what is written is what was read.
-    let places = (3 - n.abs().log10().floor() as i32).clamp(0, 20) as usize;
-    let text = format!("{n:.places$}");
-    let (whole, rest) = text.split_once('.').unwrap_or((&text, ""));
-    let mut said = String::new();
-    for (i, digit) in whole.chars().enumerate() {
-        if i > 0 && (whole.len() - i) % 3 == 0 {
-            said.push(',');
-        }
-        said.push(digit);
-    }
-    let rest = rest.trim_end_matches('0');
-    if rest.is_empty() { said } else { format!("{said}.{rest}") }
 }

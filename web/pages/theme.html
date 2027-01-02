@@ -20,6 +20,8 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/shared/theme.css">
   <link rel="stylesheet" href="/shared/sections.css?v=1">
+  <link rel="stylesheet" href="/shared/list-views.css">
+  <link rel="stylesheet" href="/shared/candle-chart.css">
   <style>
     /* The app's Theme page (src/gui/pages/theme_page/): the parts at the side, a strip of samples that stays
        in view, then the open part. Its rows are Settings' (shared/sections.css). */
@@ -210,6 +212,11 @@
           </svg>
           <p><strong style="color:var(--success)" data-i18n="theme_page.charts.good">Good</strong><strong style="color:var(--warning)" data-i18n="theme_page.charts.careful">Careful</strong><strong style="color:var(--danger)" data-i18n="theme_page.charts.wrong">Wrong</strong><strong style="color:var(--info)" data-i18n="theme_page.charts.a_note">Note</strong></p>
         </div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.charts.price">A price over time</h2>
+        <p class="theme-small" data-i18n="theme_page.charts.price_note">A made-up price, as the pages with prices show them.</p>
+        <div id="price-sample"></div>
       </div>
       <div class="hos-card">
         <h2 data-i18n="theme_page.charts.maps">Map colors</h2>
@@ -671,5 +678,6 @@
 <script src="/pages/theme-share.js?v=4"></script>
 <script src="/pages/theme-panels.js"></script>
 <script src="/pages/theme-app.js?v=20"></script>
+<script type="module" src="/pages/theme-price.js"></script>
 </body>
 </html>
