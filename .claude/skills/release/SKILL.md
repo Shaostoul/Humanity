@@ -61,7 +61,7 @@ node scripts/warnings-ratchet.js relay            # CI's relay check (the deploy
 
 ## 3. Checks (on the release exe)
 
-- `just rig-tests`, unless GitHub's "dev tooling" job passed on the release commit.
+- `just rig-tests`, unless both of GitHub's "dev tooling" jobs passed on the release commit.
 - The lib tests unless they already passed on this exact tree, here or in GitHub's Verify: `just test-lib`.
 - `just verify-runtime` (boots the release exe, enters the world, fails on any PANIC). Run it ONLY
   when the batch touched the renderer, shaders, pipelines, bind groups, startup, config or identity

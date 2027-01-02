@@ -92,3 +92,21 @@ test('the tests that draw have a card on GitHub, and one that finds none fails',
     assert.ok(card > 0 && yml.slice(card, run).includes("HUMANITY_TEST_GPU_REQUIRED: '1'"), `${name}.yml installs the card, then asks for one`);
   }
 });
+
+// The tools' tests run in two jobs since 2027-01-02. Seen red in a copy with the second one left out: "every half has its job".
+test('the two halves of the node tests are all of them, each once', () => {
+  const job = /\n  tooling-linux:\n[\s\S]*?(?=\n  [a-z][a-z-]*:\n|$)/.exec(YML)[0];
+  const halves = /\n {8}half: \[([\d, ]+)\]\n/.exec(job)[1].split(',').map(Number), of = Number(/run: node scripts\/rig-tests\.js --test-shard=\$\{\{ matrix\.half \}\}\/(\d+)\n/.exec(job + '\n')[1]);
+  assert.deepStrictEqual(halves, Array.from({ length: of }, (_, i) => i + 1), 'every half has its job');
+  assert.ok(/\n {6}fail-fast: false\n/.test(job), 'one that fails does not stop the other');
+  // What node makes of it: seven files, each says its name.
+  const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hum-halves-'));
+  try {
+    const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((n) => { const f = path.join(dir, n + '.test.js'); fs.writeFileSync(f, `require('node:test')('file ${n}', () => {});`); return f; });
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT; // else node takes itself for a file of this run
+    const ran = halves.map((h) => [...require('node:child_process').spawnSync(process.execPath, ['--test', '--test-reporter=tap', `--test-shard=${h}/${of}`, ...files], { encoding: 'utf8', env, windowsHide: true }).stdout.matchAll(/^ok \d+ - file (\w)/gm)].map((m) => m[1]));
+    assert.strictEqual(ran.flat().sort().join(''), 'abcdefg', `they ran ${ran.map((r) => r.join('')).join(' and ')}`);
+    assert.ok(ran.every((r) => r.length >= 3), 'about as many in each');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
