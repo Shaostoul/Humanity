@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3122 Rust files (1,310,092 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,244 lines) under `web/`.
+3124 Rust files (1,310,374 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,245 lines) under `web/`.
 
 ## Folders
 
@@ -31,7 +31,7 @@
 - `crates/humanity-music/src/` (52 files)
 - `crates/humanity-protocol/src/` (66 files)
 - `crates/humanity-protocol/src/coin_facts/` (4 files): What the Solana blockchain says about who can change a coin (2026-12-22, step 4 of docs/design/money-page.md; docs/design/coin-check.md).
-- `crates/humanity-ship/src/` (130 files)
+- `crates/humanity-ship/src/` (132 files)
 - `crates/humanity-ship/src/crowd_nav/` (7 files): CROWD NAVIGATION (rung 1, 2026-11-13; the whole plan is docs/design/crowd-navigation.md): people who walk somewhere, through doors, round...
 - `crates/humanity-ship/src/leaves_and_armor/` (9 files): THE LEAVES AND THE ARMOR: what stands on a ship's three still rings, and what it wears (master plan 1.31, chosen 2026-12-26; docs/design/...
 - `crates/humanity-ship/src/machines/` (6 files): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427).
@@ -524,7 +524,7 @@
 - `lawns.rs` (720): LAWNS: THE GRASS AND THE FLOWERS THAT GROW ON A GROUND (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lawns, Visitors, Visitor, Flier, Lawn, Stripes, Ears, Planted (+13 more).
 - `layout.rs` (186): Ship layout, data-driven definitions loaded from RON files. Main items: Direction, RoomType, ShipClass, DoorDef, RoomDef, DeckDef, ShipDef, ShipLayout.
 - `levels.rs` (197): The LEVELS of a ship (Maps increment 3, "into the ship, deck by deck", docs/design/maps-zoom-to-anything.md section 5.7): the floors a person can be on aboard, from the bodies standing in it, so th... Main items: ShipLevel, level_name, standing_bodies, body_on_level, ship_levels, levels_of, level_at, by_ordinal (+3 more).
-- `lib.rs` (267): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
+- `lib.rs` (269): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
 - `lifts.rs` (269): The ship's ELEVATORS as plain data (v0.590, ship homes increment 7): each one aboard with its key, its base, its turn, its type and the STOPS its shaft spans, read from the ship's zones. Main items: LiftKey, Lift, WayUp, ways_up, floor_openings, lifts, LANDING_DOOR_REACH_M, ELEVATOR_SPEED_M_S.
 - `lock_types.rs` (120): Lock TYPES registry (v0.570): the data-driven catalog of locks a door (or wall) can carry, loaded from `data/blueprints/lock_types.ron`. Main items: LockType, LockInteraction, DefeatMethod, LockState, lock_types, lock_type.
 - `machines.rs` (6510): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427). Main items: MachineStat, MachinePower, MachineDef, MirrorDef, FuelBurn, CameraPose, ScreenDef, MachineStorage (+55 more).
@@ -555,11 +555,12 @@
 - `run_benders.rs` (193): Benders, as data: `data/piping/benders.ron` (2026-11-02, spline routing rung 0, `docs/design/spline-routing.md` sections 5.3 and 6.2). Main items: BenderKind, BenderSize, Bender, Benders, benders.
 - `run_fittings.rs` (217): Fittings for runs, as data: `data/piping/fittings.ron` (2026-11-02, spline routing rung 0, `docs/design/spline-routing.md` sections 5.3 and 6.2). Main items: FittingKind, Centreline, FittingMesh, Fitting, Fittings, fittings.
 - `run_rules.rs` (783): The "to code" rules for runs, as data: `data/piping/run_rules.ron` (2026-11-02, spline routing rung 0, `docs/design/spline-routing.md` section 7.1). Main items: Standing, Applies, BendMin, Near, Target, Lay, Zone, Shared (+14 more).
+- `same_ship.rs` (143): WHEN TWO SHIPS ARE THE SAME (docs/design/ship-homes-and-logistics.md, "The same ship"). Main items: built_otherwise.
 - `ship_lamps.rs` (385): `data/ship/lamps.ron`: THE LAMPS AT A STOP between two stars, and what goes dim first when there is not power for all of them (docs/design/ship-lamps.md; master plan 1.25 and question 41). Main items: Stands, Strip, Ground, ShipLamps, light_at, SHIP_LAMPS_FILE.
 - `ship_looks.rs` (443): `data/ship/looks.ron`: how each material of the generated ships is drawn in the MATERIALS LOOK (goal 2 of the operator's order of work, 2026-12-18: "Our second goal is to get them to render with pr... Main items: Pattern, Look, ShipLooks, line_share, LOOKS_FILE, MATERIAL_TYPE, MAX_SIZE_M.
 - `ship_model.rs` (475): THE WHOLE SHIP AS ONE SMALL MODEL (docs/design/spec-sheets.md, rung 1): a generated ship's plan made into a `.glb` file in memory, for the picture on its spec sheet. Main items: SmallModel, FloorLooks, load_glb, glb.
 - `ship_space.rs` (630): Where a point is in the ship (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"): aboard or not, and whose air it breathes. Main items: Aabb, Boxes, AirSpaces, Refuge, AirAt, tube_box, in_box, aboard_at (+5 more).
-- `ship_structure.rs` (4715): ShipStructure: MANY enclosed zones on one ship (increment A of docs/design/ship-superstructure.md, v0.754). Main items: ShipCorridor, CorridorAxis, CorridorGeom, OpenGround, CorridorMouth, ShipZone, PlotDoor, Plot (+31 more).
+- `ship_structure.rs` (4710): ShipStructure: MANY enclosed zones on one ship (increment A of docs/design/ship-superstructure.md, v0.754). Main items: ShipCorridor, CorridorAxis, CorridorGeom, OpenGround, CorridorMouth, ShipZone, PlotDoor, Plot (+32 more).
 - `shown_home.rs` (244): SOMEBODY'S OWN HOME ON THEIR PLOT (docs/design/who-may-come-in.md, rung 3): the house they built and the furniture in it, as a visitor sees them, in place of the plain home of its kind. Main items: House, ShownHome, Shown.
 - `sight.rs` (903): WHAT THE EYE CAN SEE ABOARD, IN THREE DIMENSIONS (ship homes increment 7 review). Main items: SlabBox, PieceTop, PieceSolid, SightBlockers, ReachBlockers, Foot, solid_pieces, ship_solid_pieces (+8 more).
 - `standing.rs` (904): WHERE A PERSON CAN STAND on a storey of a home (ship homes increment 7, the review of the homestead's upper floor, 2026-10-21). Main items: NoStanding, KeepOut, top_at, stands_at, solid_keep_outs, standing_on, standing_on_clear_of, nearest_standing (+2 more).
@@ -580,7 +581,7 @@
 - `wall_paintings.rs` (204): PAINTINGS ON THE WALLS (2026-12-26, docs/design/home-grid.md section 13.7, "Murals"): where an outside wall is bare enough for one, and which hangs there. Main items: BareWall, Hung, hang, hang_at_home, hang_picked, seed.
 - `window_flowers.rs` (511): FLOWERS AT THE HOUSE (2026-12-25; docs/design/home-grid.md section 13.7): a box of them under every window that looks out, a tub on each side of every outside door, a ring of them round every lamp... Main items: FlowerRow, Planter, line.
 - `zone_finder.rs` (258): WHERE THE SHIP'S ROOMS ARE, for whoever asks once per room or home (2026-12-23, ship generator rung F4: many columns of homes open). Main items: Near, ZoneIndex, Zones.
-- tests: `arrivals_tests.rs`, `crossing_tests.rs`, `doorway_tests.rs`, `finds_tests.rs`, `furniture_fit_tests.rs`, `garden_edge_tests.rs`, `greenhouse_tests.rs`, `hedge_leaves_tests.rs`, `home_exterior_tests.rs`, `home_fence_tests.rs`, `home_program_tests.rs`, `home_structure_mesh_tests.rs`, `home_vantage_tests.rs`, `homestead_layout_tests.rs`, `house_move_tests.rs`, `house_sign_tests.rs`, `indoors_tests.rs`, `joined_tests.rs`, `lamps_tests.rs`, `lawns_tests.rs`, `levels_tests.rs`, `open_shell_tests.rs`, `pasture_fence_tests.rs`, `refuge_tests.rs`, `respawners_tests.rs`, `room_trim_tests.rs`, `route_tests.rs`, `shared_places_tests.rs`, `ship_model_tests.rs`, `stone_wall_tests.rs`, `stones_tests.rs`, `street_lamps_tests.rs`, `street_things_tests.rs`, `streets_tests.rs`, `tram_tests.rs`, `unread_file_tests.rs`, `wall_paintings_tests.rs`, `web_plan_tests.rs`, `window_flowers_tests.rs`
+- tests: `arrivals_tests.rs`, `crossing_tests.rs`, `doorway_tests.rs`, `finds_tests.rs`, `furniture_fit_tests.rs`, `garden_edge_tests.rs`, `greenhouse_tests.rs`, `hedge_leaves_tests.rs`, `home_exterior_tests.rs`, `home_fence_tests.rs`, `home_program_tests.rs`, `home_structure_mesh_tests.rs`, `home_vantage_tests.rs`, `homestead_layout_tests.rs`, `house_move_tests.rs`, `house_sign_tests.rs`, `indoors_tests.rs`, `joined_tests.rs`, `lamps_tests.rs`, `lawns_tests.rs`, `levels_tests.rs`, `open_shell_tests.rs`, `pasture_fence_tests.rs`, `refuge_tests.rs`, `respawners_tests.rs`, `room_trim_tests.rs`, `route_tests.rs`, `same_ship_tests.rs`, `shared_places_tests.rs`, `ship_model_tests.rs`, `stone_wall_tests.rs`, `stones_tests.rs`, `street_lamps_tests.rs`, `street_things_tests.rs`, `streets_tests.rs`, `tram_tests.rs`, `unread_file_tests.rs`, `wall_paintings_tests.rs`, `web_plan_tests.rs`, `window_flowers_tests.rs`
 
 ## crates/humanity-ship/src/crowd_nav/
 
@@ -1165,7 +1166,7 @@
 - `home_look.rs` (295): LOOKING ROUND A COPY OF A HOME (the home showcase, docs/design/home-showcase.md): a copy (`humanity_systems::home_copy`) stands in the world in place of your own home, you walk through it, and one... Main items: Stands, poll, picture_due, pictured, as_it_stands, example, held, by_itself (+3 more).
 - `home_meshes.rs` (3979): The 3D home's meshes, built and uploaded: homestead rooms, hull wrap, machines and their pipes, the garden's plants, door and window panels, and room lights. Main items: Slot, ShellPiece, HomeDraw, ShellPart, MadeShell, HomesRound, GizmoRoom, GardenDraw (+71 more).
 - `home_pillar.rs` (81): THE PILLAR OVER YOUR OWN HOME (docs/design/claim-staff.md, rung 1, 2026-12-31): tall smoke lit from inside that you, and nobody else, see over your home, so that it can be found from afar: the ring... Main items: HomePillar, tick.
-- `home_plot.rs` (4532): Your home on the shared ship (increment 1b of docs/design/ship-homes-and-logistics.md). Main items: PlotBox, HomeMove, WelcomeHome, WelcomeContext, OtherKind, JoinGate, JoinStep, ServerFollow (+83 more).
+- `home_plot.rs` (4541): Your home on the shared ship (increment 1b of docs/design/ship-homes-and-logistics.md). Main items: PlotBox, HomeMove, WelcomeHome, WelcomeContext, OtherKind, JoinGate, JoinStep, ServerFollow (+84 more).
 - `home_probe.rs` (103): The home's air, water and power as the HUD reads them, for the dev IPC's recorder (the `home_systems` block of `debug/remote_players_done.json`, engine/ipc.rs) and the dev MCP's `game_home_state` t... Main items: json.
 - `home_reload.rs` (482): The home live (hot reload rung 3, 2026-12-12): save the home's design, the ship file or the household's machines, and the home is rebuilt around you, where you stand, without a restart. Main items: HomeFiles, Saved, Did, Outcome, HomeReload, read_saved, waits, poll (+4 more).
 - `home_reuse.rs` (144): THE HOME'S REUSES AND THE REUSE SWITCH (2026-11-13; CLAUDE.md, the reuse rule; `humanity_core::reuse`). Main items: StockKey, home_rebuild_due, garden_full_rebuild_due, stock_layout_kept, model_material_kept, frame, HOME_REUSE_OFF_REBUILD_S, GARDEN_REUSE_OFF_REBUILD_S.
@@ -1361,7 +1362,7 @@
 - `quests_opening.rs` (1589): THE OPENING (2026-10-04): a new player's first ten minutes, as the quest data in data/quests/getting_started.ron, played on the shipped data with the real systems.
 - `reach.rs` (89): From engine/reach.rs's tests (the GUI's reach rules): a ring our call setting refuses rings nothing, through the engine's call handling (`call_relay::on_ring`).
 - `ship_sight.rs` (91): From ship/sight.rs's tests: every shipped machine is E's from its own floor, the floor read by the engine's footing (`footing::Footing::floor_under`), not by the storey rule under test.
-- `ship_structure.rs` (46): From ship/ship_structure.rs (`storey_fields_tests`): an older game is refused as another ship, by the engine's welcome check (`home_plot::plan_welcome`).
+- `ship_structure.rs` (69): From ship/ship_structure.rs (`storey_fields_tests`): an older game is refused as another ship, by the engine's welcome check (`home_plot::plan_welcome`).
 - `surface_move_stand_still.rs` (435): From surface_move.rs (`stand_still_tests`): standing still on a planet, on the ground the engine's frame lock reads (`frame_lock::ground_radius_m`).
 - `surface_walk_drawn_ground.rs` (512): From surface_walk.rs (`drawn_ground_tests`): the drawn ground against the field, through the engine's frame lock (`frame_lock::ground_radius_m`).
 - `title_first_session.rs` (234): From gui/pages/title.rs (`first_session_tests`): the first session starts alone in the player's own home, through the engine's join gate (`home_plot`) and save slots (`save_slot`).
@@ -3127,7 +3128,7 @@
 - `home-needle.js` (32): THE NEEDLE THAT POINTS HOME, on the website's Maps page (docs/design/home-needle.md, rung 1): while Earth, or Sol among the stars, Main items: place, words.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (29412): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (29413): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (628): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (302): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

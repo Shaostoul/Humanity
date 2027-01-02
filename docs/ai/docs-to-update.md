@@ -27,6 +27,10 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-02, two ships are the same when one stands on and rides the same (docs/design/ship-homes-and-logistics.md, "The same ship")
+- From the next release on, a server's ship may have other names, colors and lamps than your game's: you come in all the same. Where a wall or a door stands
+  elsewhere you come in too and read once, on arriving, that others may seem to walk through a wall. Only other floors, plots, lifts or trams keep you out.
+
 ### 2027-01-01, a server says when the released game can't come in (branch claude/ship-line, docs/ai/release.md, "Our servers: one list")
 - Server Settings, Waiting line, in the app and on the website, says "The ship here is not the released game's: whoever downloads the game can't come in
   until the next release" when that is so; `just servers` and the deploy's summary say it too. `just tag` writes `data/server/released_ship.json`.

@@ -43,3 +43,26 @@ fn an_older_game_is_refused_as_another_ship() {
     }
     assert!(!matches!(plan_welcome(Some(&now), &welcome(&now.ship_hash()), &ctx), WelcomeHome::Refuse { .. }), "the same ship is not refused");
 }
+
+/// A SHIP WITH ITS WALLS ELSEWHERE IS COME INTO, AND SAID (2027-01-02; `humanity_ship::same_ship`): a game and a server of
+/// two versions meet when what one stands on is the same. Said on arriving and not after a lost connection, and never to
+/// somebody who stays out. Seen red with one fingerprint for everything: the game refused the welcome.
+#[cfg(feature = "native")]
+#[test]
+fn a_ship_with_its_walls_elsewhere_is_come_into_and_said() {
+    use crate::engine::home_plot::{built_otherwise, plan_welcome, WelcomeContext, WelcomeHome};
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let ours = ShipStructure::load_and_assemble_shipped(&data, None).expect("the shipped ship assembles");
+    let mut theirs = ours.clone();
+    theirs.zones.iter_mut().find(|z| z.id != HOME_ZONE_ID && !z.body.walls.is_empty()).expect("a place with walls").body.walls.remove(0);
+    let welcome = |ship: &ShipStructure| serde_json::json!({ "type": "game_welcome", "player_id": 7, "world_snapshot": [], "home_plot": null, "ship": ship.named() });
+    let ctx = WelcomeContext { arrived_on: None, server: "http://127.0.0.1:3210", camera: Vec3::new(53.5, 1.7, 40.5), data_dir: None, other_kind: None };
+    let (same, other) = (welcome(&ours), welcome(&theirs));
+    let plan = plan_welcome(Some(&ours), &other, &ctx);
+    assert!(matches!(plan, WelcomeHome::Guest { .. }), "one wall shuts somebody out: {plan:?}");
+    assert!(built_otherwise(Some(&ours), &other, &plan, true).is_some_and(|words| words.contains("walk through a wall")));
+    assert_eq!(built_otherwise(Some(&ours), &other, &plan, false), None, "said again after a lost connection");
+    assert_eq!(built_otherwise(Some(&ours), &same, &plan, true), None, "said of the same ship");
+    let refused = WelcomeHome::Refuse { sentence: String::new(), give_up_plot: false };
+    assert_eq!(built_otherwise(Some(&ours), &other, &refused, true), None, "said to somebody who stays out");
+}

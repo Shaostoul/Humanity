@@ -14203,3 +14203,14 @@ seconds and then went on without what they waited for.
 `just rig-tests` names and stops a file that has not ended after 20 minutes, 10 on GitHub (`scripts/lib/test-file-limit.js`). `PW.until` waits for a
 state, and every counted wait of the website's tests now has two minutes. Tests, each seen red first: three in `phone-web.test.js`, one in
 `rig-tests-turn.test.js`.
+## BUG-NEW: a shop's new name shut everybody out of the shared world (fixed 2027-01-02)
+
+**Seen:** the servers' ship had new names for some shops, and nobody with the released game (v0.1601.0) could come in: "this server's ship is not the one
+your version of HumanityOS has". Every lamp moved after a release did the same.
+
+**Cause:** the fingerprint by which a game and a server know they have the same ship covered the whole written ship, names, colors and lamps included.
+
+**Fix:** it covers what one stands on and rides: outlines, floors, stairs, lifts, passages, plots, trams, the ring and the lowest floor. A second one
+covers walls and doors: where only that differs, people come in and read once that others may seem to walk through a wall. Everything else may
+differ (`crates/humanity-ship/src/same_ship.rs`; docs/design/ship-homes-and-logistics.md, "The same ship"). It helps from the next release on: the
+game of v0.1601.0 still compares the old way. Tests: four in `same_ship_tests.rs`, `a_ship_with_its_walls_elsewhere_is_come_into_and_said`.

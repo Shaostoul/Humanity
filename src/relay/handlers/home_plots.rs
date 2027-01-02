@@ -64,7 +64,7 @@ pub async fn refused_join(state: &Arc<RelayState>, my_key: &str, join: &JoinHome
     let (why, ship, present) = {
         let world = state.game_world.read().await;
         let Some(why) = join_refusal(&world.ship_plots, join) else { return false };
-        let ship = serde_json::json!({ "id": world.ship_plots.ship_id, "hash": world.ship_plots.ship_hash });
+        let ship = world.ship_plots.named();
         (why, ship, world.find_player_entity(my_key).is_some())
     };
     let (reason, message) = match why {

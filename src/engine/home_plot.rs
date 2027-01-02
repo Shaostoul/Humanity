@@ -306,6 +306,14 @@ pub(crate) fn home_went(welcome: &serde_json::Value, plan: &WelcomeHome, told_gu
     Some(crate::gui::pages::where_you_live::went_words(&went, has_home))
 }
 
+/// What whoever arrives reads when the server's ship has its walls or doors elsewhere than ours
+/// (`humanity_ship::same_ship`): others, who go by their own game's walls, may seem to walk through one. Said once on
+/// arriving, not after a lost connection. Pure.
+pub(crate) fn built_otherwise(ship: Option<&ShipStructure>, welcome: &serde_json::Value, plan: &WelcomeHome, arriving: bool) -> Option<&'static str> {
+    let comes_in = arriving && !matches!(plan, WelcomeHome::Refuse { .. });
+    (comes_in && humanity_ship::same_ship::built_otherwise(ship?, &welcome["ship"])).then(|| i18n::t("shared_world.built_otherwise"))
+}
+
 /// What the game knows when a welcome arrives, besides the welcome: the server whose welcome
 /// last stood us where it holds us (`EngineState::home_arrived_on`), the server this welcome
 /// comes from, and where the camera stands (ship metres, the frame the game sends).
@@ -950,8 +958,9 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
     let memory = plot_memory_after(&plan, state.gui_state.build.ship_structure.as_ref());
     // Whether it makes us a guest the player has not been told about (first-hour audit
     // 2026-10-04, Blocker 1), read before this welcome's own word replaces the last one.
-    let told = guest_notice(&plan, is_arrival(state.home_arrived_on.as_deref(), &server), state.last_welcome)
-        .then(|| guest_arrival(welcome, crate::gui::pages::where_you_live::starts()));
+    let arriving = is_arrival(state.home_arrived_on.as_deref(), &server);
+    let told = guest_notice(&plan, arriving, state.last_welcome).then(|| guest_arrival(welcome, crate::gui::pages::where_you_live::starts()));
+    let walls = built_otherwise(state.gui_state.build.ship_structure.as_ref(), welcome, &plan, arriving).map(String::from);
     state.last_welcome = Some(match &plan {
         WelcomeHome::Refuse { .. } => "refused",
         WelcomeHome::Stay { .. } => "stay",
@@ -968,7 +977,7 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
         crate::engine::save_slot::set_ship_place(state, plot);
     }
     // Said in the world: over the Characters screen they lay on its columns, whose card of this server says both already (BUG-918).
-    for sentence in home_went(welcome, &plan, told.is_some()).into_iter().chain(told) {
+    for sentence in home_went(welcome, &plan, told.is_some()).into_iter().chain(told).chain(walls) {
         state.gui_state.world_notice(sentence);
     }
     match plan {

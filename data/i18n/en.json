@@ -20884,6 +20884,7 @@
   },
   "shared_world": {
     "banned": "You are banned from the game world. Chat is unaffected.",
+    "built_otherwise": "Some walls or doors on this server's ship stand elsewhere than in your version of HumanityOS. You can go everywhere, but others may seem to walk through a wall. A newer version, in Settings under Updates, puts that right.",
     "cannot_place": "Not joining the shared world: your home could not be placed on the plot this server gave you ({{plot}}), so the plot went back to the server and anything built on it in the shared world was taken down; restart the app, and if it happens again the reason is in logs/game.log.",
     "does_not_fit": "Not joining the shared world: your home does not fit the plot this server gave you ({{plot}}), so the plot went back to the server and anything built on it in the shared world was taken down; change your home's design to fit this ship's plots and reconnect, and logs/game.log says which part did not fit.",
     "editor_held_back": "You are back where you stood before building: in the shared world, shutting the editor only puts you at your build spot when it is on your own plot and within 90 m, so walk there.",

@@ -727,10 +727,21 @@ What changes:
 - **On a fresh `game_join`:**
   - find the player's plot by DID; otherwise claim the first free plot (not since 2026-12-28: they are a guest until they pick one, question 20). The unique constraint means two simultaneous joins cannot share a plot;
   - spawn at the plot's origin plus the design's spawn point;
-  - `game_welcome` gains `home_plot {id, kind, origin, size}` and `ship {id, hash}`;
+  - `game_welcome` gains `home_plot {id, kind, origin, size}` and `ship {id, hash, built}`;
   - if the ship is full, `home_plot` is null and the player spawns in the Commons as a guest.
 - **The client applies the welcome:** it moves its `home` zone to `home_plot.origin`, attaches the plot's corridor, rebuilds through the existing dirty path, and puts the camera at the plot's spawn.
 - **Ship hash:** on a mismatch the client refuses to join, with one plain sentence: positions only agree when everyone has the same ship.
+- **The same ship** (since 2027-01-02, `crates/humanity-ship/src/same_ship.rs`). Two ships are the same when what one stands on and rides is the same.
+  Before, one fingerprint covered the whole written ship, so a shop's new name shut out everybody whose game was a day older (the released game and
+  the servers' ship of 2027-01-01).
+
+  | What differs | What happens |
+  |---|---|
+  | Names, colors, materials, lamps, what a place is for | They come in, and nothing is said |
+  | A wall, a door, a guard rail (`built`) | They come in. On arriving they read once that others may seem to walk through a wall. Each game minds its own walls, and a body that arrives inside one is put beside it (`wall_collision::resolve`) |
+  | A place's outline, floors, stairs, lifts, passages, plots, trams, the ring, the lowest floor (`hash`) | They stay out, with the sentence that says where to look for a newer version |
+
+  The home is no part of either: everybody has their own. A new field of a place does not compile until it is sorted into one of the three.
 
 Files:
 - NEW `src/relay/storage/plots.rs`;
@@ -766,7 +777,7 @@ Proof:
   - With 1b reverted, "camera inside p2" fails in the walker-first run.
 
 **1b as built (2026-10-03), where it differs from the plan above:**
-- **The ship got an id.** The ship file had none, so `id: "mothership-1"` was added; it is the `world_id` of `game_plots`. The hash is 16 hex digits of FNV-1a over the PARSED ship file (`ShipStructure::ship_hash`), so comments and number formatting do not change it, and an assembled ship hashes the same as its file.
+- **The ship got an id.** The ship file had none, so `id: "mothership-1"` was added; it is the `world_id` of `game_plots`. The hash is 16 hex digits of FNV-1a (`ShipStructure::ship_hash`; since 2027-01-02 over what one stands on and rides, "The same ship" above), so comments and number formatting do not change it, and an assembled ship hashes the same as its file.
 - **The player arrives at their OWN door, and the game stands where the relay holds it.** (Corrected after the first review: the first build claimed the relay's spawn and the game's camera "cannot drift" because both used `ShipStructure::plot_spawn`. They could: the relay used its own copy of the default design, and the player can move their door with the build-mode avatar, up to 72 m away on this ship.) Now:
   - the game's `game_join` carries `home_spawn`, its own home's door in plot-local metres (`ShipStructure::home_arrival_local`), and the relay spawns the player there on whichever plot it hands out, kept inside the plot (`PlotArrival::arrival`);
   - a home with NO authored door names none, and the relay and the game both take the middle of the plot actually handed out (the second review: the game used to send the middle of the plot it was built on, which matched the relay only while every plot was the same size, and planned apartment plots will not be). A scripted player, which draws no home, also arrives in the middle of its plot;
