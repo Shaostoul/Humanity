@@ -39,19 +39,19 @@ Más: [Cómo ayuda HumanityOS](/library#how-humanityos-helps) (los argumentos, p
 vecindario y una nación) y [La misión de la humanidad](/library#humanitys-mission) (las ideas en que
 se apoya).
 
-<!-- made_from 2c1905 The idea that shapes everything: two realities -->
+<!-- made_from 17f973 The idea that shapes everything: two realities -->
 ## La idea que da forma a todo: dos realidades
 
 Cada tema existe dos veces: una como herramienta de la vida real y otra como sistema del juego. Las
-páginas de la app son tu vida real, siempre. El juego es un lugar en el que entras por **Jugar**, y al
-salir vuelves a tu vida. No hay un interruptor entre los dos; el límite es el lugar donde estás. El
-juego existe para enseñar: es el lugar seguro para practicar, con el mismo modelo de cultivos, las
-mismas cuentas de agua y electricidad y las mismas habilidades que la Biblioteca enseña para tu huerto,
-tu barril de lluvia y tu recibo de luz de verdad.
+páginas de la app son tu vida real, siempre. El juego es un lugar en el que entras desde la página
+**Juego**, y al salir vuelves a tu vida. No hay un interruptor entre los dos; el límite es el lugar
+donde estás. El juego existe para enseñar: es el lugar seguro para practicar, con el mismo modelo de
+cultivos, las mismas cuentas de agua y electricidad y las mismas habilidades que la Biblioteca enseña
+para tu huerto, tu barril de lluvia y tu recibo de luz de verdad.
 
 Más: [two-realities.md](/library#two-realities).
 
-<!-- made_from 0f2fad Your real life: the app -->
+<!-- made_from e8e5d9 Your real life: the app -->
 ## Tu vida real: la app
 
 Unas cuarenta páginas, en la app de escritorio y también, igual que en ella, en el sitio web.
@@ -61,10 +61,10 @@ Unas cuarenta páginas, en la app de escritorio y también, igual que en ella, e
 | Conversar | Salas de chat en servidores, mensajes privados cifrados de extremo a extremo, llamadas de voz y video, salas de voz, mensajes de voz, avisos |
 | Organizar | Tareas, un calendario, notas, tus archivos en tu propia computadora y en un servidor |
 | Tus cosas | Cosas (lo que tienes, cuánto y dónde, cifrado en tu dispositivo), el Mercado (anuncios firmados de cosas reales; pone en contacto a quien compra y a quien vende, y nunca toca el dinero), una Billetera opcional que se mantiene separada de tu identidad |
-| Comunidad | Organizaciones con integrantes, roles y un registro firmado de cambios; propuestas y votos firmados en la página Gobernanza de un servidor; la página Leyes (las leyes del lugar donde vives, una jurisdicción dentro de otra) |
+| Comunidad | Organizaciones con integrantes, roles y un registro firmado de cambios; propuestas y votos firmados en la página Votaciones de un servidor; la página Leyes (las leyes del lugar donde vives, una jurisdicción dentro de otra) |
 | Aprender | La Biblioteca (mucho más de cien guías prácticas sobre alimentos, agua, refugio, electricidad, primeros auxilios, fabricar y reparar, además del Acuerdo de la Humanidad y los documentos del propio proyecto), Paso a paso, y un diccionario que explica cualquier palabra marcada en todas las páginas |
 | Seguridad | Bloquear (que también oculta en el juego a la persona bloqueada), reportes, elegir quién puede encontrarte, ocultar y conservar |
-| Crear y ver | Música, Estudio (transmitir en vivo), Ver y Apps (juegos y herramientas de HumanityOS) |
+| Crear y ver | Música, Estudio (transmitir en vivo), Ver y Apps (una biblioteca de juegos y las herramientas propias de HumanityOS) |
 | IA, si la quieres | De fábrica no viene nada instalado. Cada modelo de IA es una descarga que tú eliges, y cada función que puede usar uno también funciona sin él |
 
 En una computadora, HumanityOS funciona como dos programas: el juego, y un pequeño ayudante en segundo
@@ -150,11 +150,11 @@ Más: [Qué está protegido y qué no](/library#what-is-protected),
 - **El código no depende de una sola empresa.** Está en GitHub y en el servidor del proyecto,
   https://git.united-humanity.us, que copia cada cambio por sí solo.
 
-<!-- made_from 14b810 How decisions are made -->
+<!-- made_from 15c546 How decisions are made -->
 ## Cómo se toman las decisiones
 
 - **En la app:** quienes integran un servidor presentan propuestas y votan con votos firmados en su
-  página Gobernanza; las organizaciones llevan un registro firmado de sus integrantes y roles (las
+  página Votaciones; las organizaciones llevan un registro firmado de sus integrantes y roles (las
   votaciones dentro de una organización están diseñadas, pero todavía no están construidas).
 - **En el proyecto:** un solo responsable humano, Shaostoul, lo construye en público con una IA, Claude.
   Cada cambio está en el historial público de git, y la hoja de ruta pública es la propia lista de
