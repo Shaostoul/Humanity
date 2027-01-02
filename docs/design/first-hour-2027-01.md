@@ -48,7 +48,7 @@ One list, the worst first. "Who" is the department the work belongs to.
 | 22 | The guide says "Welcome to Humanity!" and "What is Humanity?", the page before it "Welcome to HumanityOS". | `data/i18n/en.json` `onboarding.wizard` | Menus and settings | mended, `claude/first-word` |
 | 23 | Everybody starts "Private", so the People page shows 12 people however many come, and nobody seems to be online. | `web/chat/chat-privacy.js` | the operator decides |
 | 24 | The "not backed up" line says "Go to Settings → Security"; the guide says "Account & Identity, Security & Recovery", and both are right for somebody who knows the app. | `identity.backup.missing_notice` | Menus and settings | mended, `claude/first-word`: the line is gone; the one over the message box opens the words itself |
-| 25 | Every first visit loads all English words of the whole product, 590 KB packed, more than everything else on the page together. On a slow phone line that is seconds. | `web/shared/i18n-en.js` | App and website pages |
+| 25 | Every first visit loads all English words of the whole product, 590 KB packed, more than everything else on the page together. On a slow phone line that is seconds. **Mended 2027-01-02:** each page loads its own words, 23 KB on average ([words-i18n.md](words-i18n.md) 13). | `scripts/page-words.js` | App and website pages |
 | 26 | The Laws page has 213 fold-out headings a screen reader cannot name. | `web/pages/laws*` (`node scripts/phone-web.js --pages laws`) | Guides and laws |
 | 27 | How-to says "19 written, 46 planned" at the top, before the first guide. | `web/pages/how-to-app.js` | Guides and laws |
 
