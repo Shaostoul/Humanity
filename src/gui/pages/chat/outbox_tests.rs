@@ -334,10 +334,10 @@ fn relay_room(gs: &mut GuiState, sent: &Receiver<String>, relay: &mut crate::rel
                 posted.push(v["content"].as_str().unwrap().to_string());
                 super::super::line_limit::confirm(&mut gs.chat.chat_messages, &me, ts);
             }
-            Err(_) => {
+            Err(wait_s) => {
                 *refused += 1;
-                let refusal = serde_json::json!({ "type": "chat_refused", "timestamp": ts, "reason": "too_fast" });
-                super::super::line_limit::on_refused(gs, "https://recording.invalid", &refusal, None);
+                let refusal = serde_json::json!({ "type": "chat_refused", "timestamp": ts, "reason": "too_fast", "wait_s": wait_s });
+                super::super::line_limit::on_refused_at(gs, "https://recording.invalid", &refusal, None, t);
             }
         }
     }
@@ -380,6 +380,50 @@ fn a_burst_of_room_lines_written_offline_all_post_at_the_relays_pace() {
         assert!(refused <= refusals_allowed, "account {age} s old: {refused} refused");
         tidy(&gs);
     }
+}
+
+/// A NEWCOMER'S FIRST WORDS GO BY THEMSELVES WHEN THE SERVER TAKES THEM (BUG-949, 2027-01-01). Somebody who has just
+/// come says hello at once; the server takes their words in 42 seconds and says so. The row counts the seconds down
+/// instead of "Not sent" in red, a second line waits behind the first, and both go once each, in order, no sooner. A line
+/// the server never takes (too long) still says so.
+#[test]
+fn a_newcomers_first_words_wait_out_the_seconds_named_and_go_by_themselves() {
+    let (mut gs, _, _) = ann(133, "outbox-first-words");
+    gs.chat.chat_active_channel = "general".to_string();
+    let sent = reconnect(&mut gs);
+    let said = |sent: &Receiver<String>| frames(sent).into_iter().filter(|v| v["type"] == "chat").map(|v| v["content"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    assert!(super::super::send_composed_content(&mut gs, "Hello, I am new here"));
+    let now = Instant::now();
+    pump(&mut gs, now, false);
+    assert_eq!(said(&sent), ["Hello, I am new here"], "it went at once");
+    let ts = row(&gs, "Hello, I am new here").timestamp_ms;
+    let refusal = |ts: u64, more: Value| {
+        let mut v = serde_json::json!({ "type": "chat_refused", "timestamp": ts, "reason": "new_account_wait" });
+        v.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        v
+    };
+    super::super::line_limit::on_refused_at(&mut gs, "https://recording.invalid", &refusal(ts, serde_json::json!({ "wait_s": 42 })), None, now);
+    let words = status(&gs, "Hello, I am new here").unwrap();
+    assert!(words == "Sends by itself in 43 s" || words == "Sends by itself in 42 s", "{words}");
+    assert!(super::super::send_composed_content(&mut gs, "Is anybody here?"));
+    assert!(matches!(row(&gs, "Is anybody here?").send_state, LineSend::GoesAt(_)), "behind the first");
+    let at = |s: u64| now + std::time::Duration::from_secs(s);
+    for s in 0..43 {
+        pump(&mut gs, at(s), false);
+    }
+    assert!(said(&sent).is_empty(), "not before the seconds are over");
+    pump(&mut gs, at(43), false);
+    assert_eq!(said(&sent), ["Hello, I am new here"], "then by itself");
+    let me = gs.profile.profile_public_key.clone();
+    super::super::line_limit::confirm(&mut gs.chat.chat_messages, &me, ts);
+    for s in 43..50 {
+        pump(&mut gs, at(s), false);
+    }
+    assert_eq!(said(&sent), ["Is anybody here?"], "and the next after it, once");
+    let ts = row(&gs, "Is anybody here?").timestamp_ms;
+    super::super::line_limit::on_refused_at(&mut gs, "https://recording.invalid", &refusal(ts, serde_json::json!({ "reason": "too_long", "limit": 280 })), None, at(50));
+    assert!(matches!(row(&gs, "Is anybody here?").send_state, LineSend::NotSent { .. }), "one that is never taken says so");
+    tidy(&gs);
 }
 
 /// A BURST OF DIRECT MESSAGES WRITTEN OFFLINE ALL ARRIVE, AT THE RELAY'S PACE (2026-11-30 review,

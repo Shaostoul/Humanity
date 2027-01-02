@@ -474,7 +474,9 @@ Ranked by how much each stops a person using it as their everyday chat.
   during the first run the link fills the server step. It is a custom scheme opened from that page,
   not a verified App Link, on purpose: an APK cannot name a village server's address before the
   server exists (section 13 gives the reasons; App Links stay the upgrade).
-- **Built 2026-12-08: (b).** The first run opens on a language step in both apps, before the
+- **Built 2026-12-08: (b).** (Checked against the code 2027-01-01: the website's welcome step,
+  `web/pages/start-app.js`, now takes the browser's language itself, since its guide opens from
+  Help only; the app's first run is as described.) The first run opens on a language step in both apps, before the
   storage chooser and the welcome: every language file by its own name ("Español", "日本語"), from
   the files themselves (`humanity_core::i18n::languages`; on the website `i18n.languages()`, which
   `scripts/gen-i18n.js` writes from `data/i18n/*.json`), and one line saying a word not translated

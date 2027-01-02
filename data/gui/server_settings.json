@@ -79,7 +79,7 @@
       ] },
       { "id": "line", "icon": "queue", "parts": [
         { "id": "line", "who": "admin", "settings": ["line_admin.verified_only", "line_admin.people", "line_admin.staff_go_ahead", "line_admin.members_go_ahead"] },
-        { "id": "line_more", "who": "admin", "experts": true, "settings": ["line_admin.turn_seconds", "line_admin.idle_minutes_in_line", "line_admin.idle_minutes_always", "line_admin.kept_minutes", "line_admin.friends_share_percent", "line_admin.address_share_percent"] }
+        { "id": "line_more", "who": "admin", "experts": true, "settings": ["line_admin.turn_seconds", "line_admin.idle_minutes_in_line", "line_admin.idle_minutes_always", "line_admin.kept_minutes", "line_admin.app_minutes", "line_admin.friends_share_percent", "line_admin.address_share_percent"] }
       ] },
       { "id": "rules", "icon": "games", "parts": [
         { "id": "game_rules", "who": "admin", "settings": ["server_rules.title"] },
@@ -116,6 +116,9 @@
       ] },
       { "id": "books", "icon": "book", "parts": [
         { "id": "books", "who": "owner", "settings": ["books_admin.add_book", "books_admin.add_cost", "books_admin.add_income", "books_admin.preview"] }
+      ] },
+      { "id": "giving", "icon": "heart", "parts": [
+        { "id": "giving", "who": "owner", "settings": ["giving_admin.add_wish", "giving_admin.add_step", "giving_admin.add_line"] }
       ] }
     ] },
     { "id": "experts", "closed": true, "topics": [

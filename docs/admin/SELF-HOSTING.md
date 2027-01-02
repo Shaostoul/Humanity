@@ -648,7 +648,10 @@ Good to know:
   linked, open the same page there and press Publish.
 - If your books include a coin, tick nothing and fill in the coin's short name: it is kept apart from the
   server's money, and its own rules are shown as you write.
-- The funding goal and the address list stay in `data/server-config.json` as before.
+- What the Donate page says giving goes to (the costs of each month, in steps, and the wishlist) is yours to change in the
+  app: Server settings, Goal and wishlist. Until you change it, your server shows the lists that ship with HumanityOS, which
+  are HumanityOS's own costs: change them, or take the steps out, if people on your server give to you.
+- The address list stays in `data/server-config.json` as before.
 
 How it works, and its limits: `docs/design/money-page.md`. (Checked against the code, 2026-12-22.)
 
@@ -792,7 +795,7 @@ Three things worth knowing:
    matters most for `vault_backup`: if it were only hidden, anyone with a
    slightly modified client could still fill your disk.
 2. **You cannot lock yourself out.** `/health`, `/api/stats`, `/api/peers`,
-   `/api/members`, `/api/server-info`, `/api/profile`, and everything to do with
+   `/api/members`, `/api/names`, `/api/server-info`, `/api/profile`, and everything to do with
    identity and moderation are always served, no matter what you switch off. So
    are your own database backups (`backup_run` and friends) - those are you
    acting on your own machine, not a stranger spending your disk.

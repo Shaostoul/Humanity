@@ -40,6 +40,15 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
+      # Windows' git turns every line end into CRLF at checkout, so the Windows download carried 6,534 of
+      # its 8,373 files with other bytes than the release's own list names (made on Linux), and the
+      # first update took them all for the person's own edits. The same bytes on every platform (2027-01-01).
+      - name: Keep the files' line ends as they are in the repository
+        shell: bash
+        run: |
+          git config --global core.autocrlf input
+          git config --global core.eol lf
+
       - uses: actions/checkout@v4
 
       # The version is the one rust-toolchain.toml pins (one place to change it). rustup installs
@@ -177,19 +186,35 @@ jobs:
           # app never reads, each rule with its reason in that file: the audio placeholders, and
           # the garments' full-resolution source PNGs (about 154 MiB: the app reads each garment's
           # .dds the converter made from them, and its .thumb.png).
-          node scripts/lib/release-files.js --copy dist/HumanityOS
+          #
+          # TWO PACKAGES (2027-01-01, docs/design/downloadable-packs.md section 7; the operator: "Can we
+          # separate what is absolutely necessary from what can be loaded after?"). The FIRST one, about
+          # 141 MB, holds the program, the pages, the words and what the tools read, with the release's
+          # list of files and a note of what is not in it (updates/data-left-out.json); the app brings the
+          # game's world by itself after that (src/updater/world_files.rs). The WHOLE one, about 750 MB,
+          # holds everything, for a stick or a computer without a good line, and is the packed source the
+          # app reads the world out of, a stretch at a time.
+          node scripts/lib/release-files.js --copy-first dist/HumanityOS
+          pack() {
+            if command -v 7z >/dev/null 2>&1; then
+              (cd dist && 7z a -tzip "$1" HumanityOS/ >/dev/null)
+            else
+              (cd dist && zip -qr "$1" HumanityOS/)
+            fi
+          }
           # Create the bundle archives (binary + data + assets) for fresh installs.
           # BOTH formats: .zip opens natively on every OS (Windows Explorer, macOS
           # Finder, Linux file managers -- the no-friction choice for regular
           # people); .tar.gz stays for scripts/servers and existing tooling.
           # (.rar was considered and rejected: creating RAR requires proprietary
           # software our open CI can't use, and Windows 10 can't open it natively.)
-          cd dist && tar czf HumanityOS-${{ matrix.label }}.tar.gz HumanityOS/
-          if command -v 7z >/dev/null 2>&1; then
-            7z a -tzip HumanityOS-${{ matrix.label }}.zip HumanityOS/ >/dev/null
-          else
-            zip -qr HumanityOS-${{ matrix.label }}.zip HumanityOS/
-          fi
+          (cd dist && tar czf HumanityOS-${{ matrix.label }}.tar.gz HumanityOS/)
+          pack HumanityOS-${{ matrix.label }}.zip
+          # The whole one: everything on top, and no note, since nothing is missing.
+          node scripts/lib/release-files.js --copy dist/HumanityOS
+          rm dist/HumanityOS/updates/data-left-out.json
+          pack HumanityOS-${{ matrix.label }}-whole.zip
+          ls -l dist/*.zip dist/*.tar.gz
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -198,6 +223,7 @@ jobs:
           path: |
             dist/HumanityOS-${{ matrix.label }}.tar.gz
             dist/HumanityOS-${{ matrix.label }}.zip
+            dist/HumanityOS-${{ matrix.label }}-whole.zip
             dist/${{ matrix.asset_name }}
 
       # `draft: true` on EVERY upload step (2026-12-04, BUG-460): the release stays a draft until the
@@ -216,6 +242,7 @@ jobs:
           files: |
             dist/HumanityOS-${{ matrix.label }}.tar.gz
             dist/HumanityOS-${{ matrix.label }}.zip
+            dist/HumanityOS-${{ matrix.label }}-whole.zip
             dist/${{ matrix.asset_name }}
 
   # THE SELF-HOSTER'S BINARY (2026-08-12). Everything above builds the DESKTOP

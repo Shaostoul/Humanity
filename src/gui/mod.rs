@@ -134,6 +134,14 @@ pub mod ops_registry;
 /// `crate::gui::Place` spellings they have always used. See `gui/loaders.rs`.
 mod loaders;
 pub use loaders::*;
+/// What giving goes to on the connected server: its owner's steps and wishlist, or the shipped ones.
+#[cfg(feature = "native")]
+pub mod giving;
+/// The Donate page's own files (`data/donate/`).
+#[cfg(feature = "native")]
+mod donate_data;
+#[cfg(feature = "native")]
+pub use donate_data::*;
 mod organize;
 pub use organize::*;
 /// The active relay connection: park, unpark, Disconnect, an erased account. See `gui/connections.rs`.
@@ -253,7 +261,7 @@ impl GuiState {
     /// sent to; a result from a server we are no longer connected to is DISCARDED
     /// (where tips go is money-routing data -- showing server A's addresses while
     /// connected to server B sends a person's tip to the wrong operator). A
-    /// matching result always REPLACES both fields, so a server whose funding is
+    /// matching result always REPLACES the list, so a server whose funding is
     /// disabled/absent clears any previously-shown list instead of inheriting it.
     pub fn apply_server_funding(&mut self, from_url: &str, funding: Option<&serde_json::Value>) {
         if from_url != self.servers.server_url.trim_end_matches('/') {
@@ -261,12 +269,6 @@ impl GuiState {
         }
         self.governance.donate_funding_server = from_url.to_string();
         self.governance.donate_addresses_server = funding.map(DonateAddress::from_funding_json).unwrap_or_default();
-        self.governance.donate_funding_goal = funding.and_then(|f| {
-            f.get("goal_usd").and_then(|v| v.as_f64()).filter(|g| *g > 0.0).map(|goal| {
-                let label = f.get("goal_label").and_then(|v| v.as_str()).unwrap_or("").to_string();
-                (goal, label)
-            })
-        });
     }
 }
 
@@ -339,12 +341,15 @@ pub struct ServerInfo {
     pub owner_key: String,
     /// Donation config, present only when the server has `funding.enabled: true`
     /// in its `server-config.json` (the relay omits the field entirely otherwise).
-    /// Shape: `{"enabled":true,"goal_usd":...,"addresses":[{"network","type","value","label"}]}`.
+    /// Shape: `{"enabled":true,"addresses":[{"network","type","value","label"}]}`.
     #[serde(default)]
     pub funding: Option<serde_json::Value>,
     /// The rules its shared world plays by: Peaceful or Combat, and the preset (2026-12-23).
     #[serde(default)]
     pub rules: Option<crate::relay::storage::GameplayRules>,
+    /// Its shared world lets in verified people only, for now (2027-01-01).
+    #[serde(default)]
+    pub world_verified_only: bool,
 }
 
 /// The WHERE half of a Play pairing (docs/design/play-characters.md): which

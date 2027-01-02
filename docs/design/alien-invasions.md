@@ -637,6 +637,10 @@ section 10, 5c.
 | What broke, and who repaired it | How the broken plate looks |
 | Which sections are held or lost | Attackers too far away to matter |
 
+**Checked against the code 2027-01-01 (B2):** who holds a street and a town is `combat::hold`, from how many stand there and for how long (`data/combat/hold.ron`). It is not yet sent with an attack.
+
+**Checked against the code 2027-01-02 (B3):** every street of the back ring has several ways in (`combat::ways_in`, `data/combat/ways_in.ron`): street, tram tunnel, below, lifts. The other side closes and opens them, and a street is never without a way in. This is not `data/attacks/ways_in.ron`. It is not yet sent with an attack.
+
 **Network, for each player in the thick of it**
 
 | What | Size and rate | Bytes a second |

@@ -61,7 +61,7 @@ const skip = Browser ? false : 'no browser found here';
 test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
 
 const FUNDING = {
-  enabled: true, goal_usd: 250, goal_label: 'a month for servers and tools',
+  enabled: true,
   addresses: [{ network: 'Solana (SOL)', type: 'address', value: 'So1anaExampleAddress11111111111111111111111', label: 'Send SOL or SPL tokens' }],
 };
 
@@ -104,9 +104,43 @@ async function open(page, width, ready) {
   return run;
 }
 
-/** Donate once everything it fetches is drawn: both lists of cards, and the goal's amount (empty in the
- *  page's own HTML, so its being there says nothing). */
-const DONATE_DRAWN = 'body:has(#routes-grid .donate-icon):has(#source-grid .donate-icon) #goal-amount:not(:empty)';
+/** Donate once everything it fetches is drawn: its lists of cards, and what giving goes to. */
+const DONATE_DRAWN = 'body:has(#ways-grid .donate-icon):has(#free-grid .hos-icon):has(#source-grid .donate-icon):has(#faq-list > *):has(.giving-server) .giving-amount';
+
+// The page says what giving is for, each thing once (2027-01-01). Before, the licences came first, Patreon stood
+// alone above the other three, and "not tax-deductible" was said five times.
+// Seen red 2027-01-01 with Patreon's card given a row of its own: "1280: one size"; and with a card saying it too:
+// "'not tax-deductible' once on the page and once in its question, the licences once", 2 for 1. And with the coin's
+// address, one long word, not allowed to break: "412: nor with the questions open: 463".
+test('Donate starts with what giving is for, has four equal ways, and says each thing once', { skip }, async () => {
+  for (const [width, across] of [[1280, 4], [412, 2]]) {
+    const d = await (await open('donate', width, DONATE_DRAWN))(() => {
+      const at = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); };
+      const ways = [...document.querySelectorAll('#ways-grid > *')], page = document.querySelector('#page-app');
+      const order = ['.donate-for', '#donate-needs .hos-icon', '#ways-section', '#free-section', '#giving-steps', '#giving-wishes', '#giving-servers', '#source-grid', '#faq-section', '.donate-licence'].map((s) => at(document.querySelector(s))[1]);
+      return {
+        names: ways.map((w) => w.querySelector('h3').textContent), says: ways.map((w) => w.querySelector('a').getAttribute('aria-label')), at: ways.map(at), order, widest: widest(), opened: (document.querySelectorAll('.faq-item').forEach((q) => { q.open = true; }), widest()), coin: document.querySelector('.faq-item:last-child .faq-a').textContent,
+        gives: ways.map((w) => at(w.querySelector('a'))[1] - at(w)[1]), links: ways.map((w) => w.querySelector('a').href), free: [...document.querySelectorAll('#free-grid > a')].map((a) => [a.getAttribute('href'), a.innerText, !!a.dataset.tipDesc]),
+        tax: page.textContent.split('not tax-deductible').length - 1, folded: [...document.querySelectorAll('.faq-a')].map((a) => a.textContent).join(' ').split('not tax-deductible').length - 1, agpl: page.textContent.split('AGPL').length - 1,
+        made: document.querySelector('#free-section #give-made-section h3').textContent,
+      };
+    });
+    assert.deepEqual(d.names, ['Patreon', 'GitHub Sponsors', 'PayPal', 'Cash App'], 'the four ways, Patreon first');
+    assert.deepEqual(d.says, d.names.map((n) => EN.donate.give_on.replace('{{network}}', n)), 'four buttons say Give: a screen reader hears which');
+    assert.equal(new Set(d.at.map((r) => r[2] + 'x' + r[3])).size, 1, width + ': one size: ' + JSON.stringify(d.at));
+    assert.deepEqual(d.at.map((r) => r[1]), d.at.map((r, i) => d.at[i - (i % across)][1]), width + ': ' + across + ' to a row: ' + JSON.stringify(d.at));
+    assert.equal(new Set(d.at.map((r) => r[0])).size, across, width + ': under each other');
+    assert.ok(Math.max(...d.gives) - Math.min(...d.gives) <= 1, width + ': their buttons in line: ' + d.gives);
+    assert.deepEqual(d.order, [...d.order].sort((a, b) => a - b), width + ': what it is for, the ways, without money, what it goes to, the questions, the licences');
+    assert.deepEqual([d.tax - d.folded, d.folded, d.agpl], [1, 1, 1], '"not tax-deductible" once on the page and once in its question, the licences once');
+    assert.ok(d.free.length >= 6 && d.free.every(([href, words, hint]) => href && words.includes('\n') && hint), 'a way without money: its place, name, line and hint: ' + JSON.stringify(d.free));
+    assert.equal(d.made, EN.give_made.heading, 'giving something you made is with them');
+    assert.ok(d.widest <= width, width + ': nothing past the edge: ' + d.widest);
+    assert.ok(d.opened <= width, width + ': nor with the questions open: ' + d.opened);
+    // What the coin is, how the commission works, what holding it does not give, what can happen to the price.
+    assert.deepEqual([d.coin.split('\n\n').length, /\b(he|him|his)\b/i.test(d.coin)], [4, false], 'the coin in four short paragraphs, nobody called he');
+  }
+});
 
 /** Someone signed in on this browser: made-up keys, nothing kept. */
 const signedIn = async () => {
@@ -127,12 +161,12 @@ const signedIn = async () => {
 };
 
 test("Donate's title, cards and goal have the app's sizes and colours", { skip }, async () => {
-  const d = await (await open('donate', 1280, DONATE_DRAWN))(() => ({ ...theme(), title: look('.donate-hero h1'), sub: look('.donate-hero .donate-for'), head: look('.donate-section h2'), icon: look('.donate-icon'), name: look('.donate-head .donate-name, .donate-head h3'), url: look('.donate-url'), goal: look('.goal-amount'), cards: [...document.querySelectorAll('.donate-card')].filter((e) => e.offsetWidth).map((e) => look(e).wide), page: look('#page-app').wide, bold: bold() }));
+  const d = await (await open('donate', 1280, DONATE_DRAWN))(() => ({ ...theme(), title: look('.donate-hero h1'), sub: look('.donate-hero .donate-for'), head: look('.donate-section h2'), icon: look('.donate-icon'), name: look('.donate-head .donate-name, .donate-head h3'), url: look('.donate-url'), goal: look('.giving-amount'), cards: [...document.querySelectorAll('.donate-card')].filter((e) => e.offsetWidth).map((e) => look(e).wide), page: look('#page-app').wide, bold: bold() }));
   assert.ok(Math.abs(parseFloat(d.title.size) - parseFloat(d.size['3xl']) - 8) < 0.1, 'the title 8 larger than the title size');
   assert.deepEqual([d.sub.size, d.head.size, d.name.size, d.goal.size], [d.size.xl, d.size.xl, d.size.xl, d.size['3xl']], 'the sizes');
   assert.deepEqual([d.icon.wide, d.icon.tall, d.icon.round, d.icon.hue], [44, 44, '50%', 'rgb(255, 255, 255)'], 'paint_icon: a circle 44 across, its letters white');
-  assert.deepEqual([d.url.hue, d.goal.hue], [d.hue.info, d.hue.accent], 'the colours');
-  assert.ok(d.cards.length > 3 && Math.min(...d.cards) < d.page - 200, 'a card is as wide as its words: ' + d.cards);
+  assert.deepEqual([d.url.hue, d.goal.hue], [d.hue.text, d.hue.accent], 'the colours');
+  assert.ok(d.cards.length && Math.min(...d.cards) < d.page - 200, 'a card is as wide as its words: ' + d.cards);
   assert.deepEqual(d.bold, [], 'nothing bold');
 });
 

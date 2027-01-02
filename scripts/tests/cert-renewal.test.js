@@ -11,6 +11,7 @@
 
 const { test } = require("node:test");
 const assert = require("node:assert");
+const { spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 
@@ -62,4 +63,51 @@ test("every port-80 server answers Let's Encrypt's check from the webroot", () =
   // certificate) is answered too, on IPv4 and IPv6.
   const main = port80Servers(read("scripts/nginx/humanity.conf"));
   assert.ok(main.some((s) => /listen 80 default_server;/.test(s) && /listen \[::\]:80 default_server;/.test(s)), "the main site's port-80 server is not the default on both IPv4 and IPv6");
+});
+
+// The address with www in front (2027-01-01) sends people on to the one without it, the page they asked for kept: with and without HTTPS.
+// Nothing of the site itself is served under it: two addresses for one page would be two sign-ins and two sets of settings in the browser.
+test("the www address sends people on to the address without it", () => {
+  const www = fs.readFileSync(path.join(ROOT, "scripts", "nginx", "humanity.conf"), "utf8").split(/^server \{/m).slice(1).filter((s) => /server_name [^;]*\bwww\./.test(s));
+  assert.deepEqual(www.map((s) => s.match(/listen ([^;]+);/)[1]), ["127.0.0.1:8443 ssl proxy_protocol", "80"]);
+  for (const s of www) {
+    assert.match(s, /server_name www\.united-humanity\.us;/);
+    assert.match(s, /return 301 https:\/\/united-humanity\.us\$request_uri;/);
+    assert.ok(!/\broot \/var\/www\/humanity\b|proxy_pass/.test(s), "nothing of the site");
+  }
+  assert.match(www[1], /acme-challenge/, "a certificate for it can be asked for");
+});
+
+// WHICH NAMES A SERVER'S CERTIFICATE IS ASKED FOR (2027-01-01): the real lines of the provisioning script under bash, with certbot, DNS and
+// openssl played. www goes with the domain when it points to this box, and only then; a certificate that lacks a name is asked for
+// again with every name it has.
+function asksFor({ dns, has = null, env = {} }) {
+  const sh = read("scripts/provision-vps.sh");
+  const from = sh.indexOf("# THE NAMES ON THE CERTIFICATE");
+  const part = sh.slice(from, sh.indexOf("# The site config includes two certbot", from)).replaceAll("/etc/letsencrypt/live/$DOMAIN", "$LIVE");
+  const played = `set -euo pipefail
+DOMAIN=ship.example; CHAT_DOMAIN=chat.ship.example; CERT_EXTRA_DOMAINS="${env.extra || ""}"; TURN_TLS_DOMAIN="${env.turn || ""}"; CERT_MAIL=x
+LIVE=${has ? "." : "./nowhere"}
+getent() { case "$2" in ${Object.entries(dns).map(([name, at]) => `${name}) echo "${at} STREAM"; echo "${at} DGRAM";;`).join(" ")} *) return 2;; esac; }
+openssl() { [ -n "${(has || []).join("")}" ] && printf 'X509v3 Subject Alternative Name:\\n    %s\\n' "${(has || []).map((n) => "DNS:" + n).join(", ")}"; }
+systemctl() { :; }
+certbot() { echo "certbot $*"; }
+${part}`;
+  const bash = process.platform === "win32" ? ["C:/Program Files/Git/bin/bash.exe", "C:/Program Files/Git/usr/bin/bash.exe"].find((p) => fs.existsSync(p)) || "bash" : "bash";
+  const r = spawnSync(bash, ["-s"], { input: played, encoding: "utf8", windowsHide: true });
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  const orders = r.stdout.split("\n").filter((l) => l.startsWith("certbot ")).map((l) => [...l.matchAll(/ -d (\S+)/g)].map((m) => m[1]));
+  return { orders, noted: /^note: www\.ship\.example does not point/m.test(r.stdout) };
+}
+
+test("a server's certificate names www as soon as www points to it", () => {
+  const here = { "ship.example": "203.0.113.5", "chat.ship.example": "203.0.113.5" };
+  const both = ["ship.example", "chat.ship.example"];
+  const www = { ...here, "www.ship.example": "203.0.113.5" };
+  assert.deepEqual(asksFor({ dns: www }).orders[0], [...both, "www.ship.example"], "a new server");
+  assert.deepEqual(asksFor({ dns: www, env: { extra: "www.ship.example", turn: "turn.ship.example" } }).orders[0], [...both, "www.ship.example", "turn.ship.example"], "each name once");
+  assert.deepEqual(asksFor({ dns: here, has: both }), { orders: [], noted: true }, "no www: nothing is asked for, and it says so");
+  assert.deepEqual(asksFor({ dns: { ...here, "www.ship.example": "198.51.100.9" }, has: both }), { orders: [], noted: true }, "a www that is somewhere else would fail the whole order");
+  assert.deepEqual(asksFor({ dns: www, has: [...both, "old.ship.example"] }), { orders: [[...both, "www.ship.example", "old.ship.example"]], noted: false }, "a www that came later, and no name lost");
+  assert.deepEqual(asksFor({ dns: www, has: [...both, "www.ship.example"] }), { orders: [], noted: false }, "nothing to do");
 });

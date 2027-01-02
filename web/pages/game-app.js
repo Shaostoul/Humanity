@@ -6,7 +6,7 @@
 
   const AGAIN_MS = 30000;
   const at = (id) => document.getElementById(id);
-  let levels = null;
+  let levels = null, line = null;
 
   /** The rules that stand apart (Peaceful or Combat), each in its one plain sentence's key, for the levels in `saved`. */
   function briefs(file, saved) {
@@ -18,6 +18,8 @@
 
   function show(info) {
     const i18n = window.i18n;
+    window.HosSmallGroup.show(info);
+    if (info) line.group(info.world_verified_only === true);
     at('gp-name').textContent = (info && info.name) || location.host;
     if (!info) {
       // What stood here stays, but for the rules, which may have changed since.
@@ -41,7 +43,7 @@
   }
 
   at('gp-name').textContent = location.host;
-  window.HosWorldLine.start(at('world-line'));
+  line = window.HosWorldLine.start(at('world-line'));
   ask();
   setInterval(() => { if (!document.hidden) ask(); }, AGAIN_MS);
 })();

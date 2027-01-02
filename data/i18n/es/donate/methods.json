@@ -1,12 +1,12 @@
 {
   "words": {
-    "methods/0/label": "Propinas periódicas o de una sola vez por GitHub.",
-    "methods/1/label": "De una sola vez o periódicas, por PayPal.",
-    "methods/2/label": "Envía a $Shaostoul en Cash App."
+    "methods/1/label": "Propinas periódicas o de una sola vez por GitHub.",
+    "methods/2/label": "De una sola vez o periódicas, por PayPal.",
+    "methods/3/label": "Envía a $Shaostoul en Cash App."
   },
   "made_from": {
-    "methods/0/label": "8d8cd5",
-    "methods/1/label": "145df0",
-    "methods/2/label": "dbc688"
+    "methods/1/label": "8d8cd5",
+    "methods/2/label": "145df0",
+    "methods/3/label": "dbc688"
   }
 }

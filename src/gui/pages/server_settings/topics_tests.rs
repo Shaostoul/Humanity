@@ -41,6 +41,6 @@ fn everybody_sees_what_is_theirs() {
     assert_eq!(channels.parts_for("mod").map(|p| p.id.as_str()).collect::<Vec<_>>(), ["pin"], "of Channels, a moderator has the pin");
     let (admin, owner) = (ids(&file, "admin"), ids(&file, "owner"));
     let theirs: Vec<&String> = owner.iter().filter(|t| !admin.contains(t)).collect();
-    assert_eq!(theirs, ["books"], "the owner's own topic");
+    assert_eq!(theirs, ["books", "giving"], "the owner's own topics");
     assert_eq!(owner.len(), file.headings.iter().map(|h| h.topics.len()).sum::<usize>(), "the owner sees all of it");
 }
