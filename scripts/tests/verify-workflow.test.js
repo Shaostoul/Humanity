@@ -40,7 +40,7 @@ test('with tests named only the test job runs, and nothing else makes a job be l
 
 test('the tests typed never become the shell\'s own text, and only plain ones pass', () => {
   // Asking only whether any were typed, for one of two values written here, carries nothing of them.
-  const whether = /\$\{\{ inputs\.tests && '[a-z0-9-]+' \|\| '[a-z0-9-]+' \}\}/g;
+  const whether = /\$\{\{ inputs\.(?:tests|write) && '[a-z0-9-]+' \|\| '[a-z0-9-]+' \}\}/g;
   assert.match('A: ${{ inputs.tests }}'.replace(whether, ''), /inputs/, 'the text itself is not let through');
   const lines = YML.replace(whether, '').split('\n').filter((l) => /\$\{\{[^}]*(inputs|github\.event)/.test(l) && !/^\s*if: /.test(l));
   assert.deepStrictEqual(lines.map((l) => l.trim()), ['TESTS: ${{ inputs.tests }}'], 'they reach the shell through the environment');
@@ -49,6 +49,21 @@ test('the tests typed never become the shell\'s own text, and only plain ones pa
   const ok = new RegExp(plain[1]);
   for (const good of ['cut_away', 'cut_away gui::pages::hud', ' --crate humanity-ship recipe ', '--crate humanity-ship']) assert.ok(ok.test(good), `taken: ${good}`);
   for (const bad of ['   ', 'x; id', 'x && id', '$(id)', '`id`', 'x|id', '--force', '--crate', 'a/b', 'a"b', "a'b", 'a\nb', 'a*']) assert.ok(!ok.test(bad), `refused: ${bad}`);
+});
+
+// Seen red 2027-01-01 in a copy whose step no longer fails: "red while a file of the branch is another".
+test('asked to, the tests write their files anew and hand them over, and the run is red until they are in the branch', () => {
+  const job = YML.slice(YML.indexOf('\n  native-tests-linux:\n'));
+  for (const what of ['SHIP_PLAN', 'RIG_FIXTURE', 'SPEC_SHEETS', 'LOUDNESS', 'NAME_LOOKS']) {
+    assert.ok(job.includes(`HUMANITY_WRITE_${what}: \${{ inputs.write && '1' || '0' }}`), `written only when asked for: ${what}`);
+  }
+  assert.ok(!/HUMANITY_WRITE_GOLDEN:/.test(YML), "the garden's golden state is never written here");
+  const step = /      - name: The files the tests wrote anew[\s\S]*?(?=\n\n)/.exec(job)[0];
+  assert.strictEqual(step.split('if: ${{ !cancelled() && inputs.write }}').length - 1, 2, 'both steps only then');
+  assert.ok(/if \[ -s written\.txt \]; then .*exit 1; fi/.test(step), 'red while a file of the branch is another');
+  // Seen red 2027-01-02: a whole run in which one test needed a second try was red for the line that says so, and nothing else.
+  assert.ok(/git diff --name-only -- .*':!data\/coordination\/flaky-tests\.jsonl'/.test(step), 'the note of a test that needed a second try is no file to take in');
+  assert.ok(/name: written\n\s+path: written\n/.test(step), 'and they can be downloaded');
 });
 
 // 2026-12-25: a fetch of the code hung for an hour, until the job's own limit, and main's app tests stood in line behind it.

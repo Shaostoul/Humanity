@@ -1129,7 +1129,9 @@ served a 404 homepage once already):
 sudo bash scripts/sync-web-root.sh /opt/Humanity /var/www/humanity
 ```
 
-Re-run it after every update. An empty `/var/www/humanity` with a correct vhost
+Re-run it after every update. On a release it fetches one file of that release from GitHub, each
+page's own words (6.5 MB), unless the computer has node and makes them itself. Without them the
+pages work and open more slowly. An empty `/var/www/humanity` with a correct vhost
 still gives you a 404.
 
 ```nginx

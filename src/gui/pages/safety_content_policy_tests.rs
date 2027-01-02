@@ -30,7 +30,7 @@ const SCREEN: egui::Rect = egui::Rect { min: egui::pos2(0.0, 0.0), max: egui::po
 fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) {
     let input = egui::RawInput { screen_rect: Some(SCREEN), events, ..Default::default() };
     let _ = ctx.run_pass(input, |ctx| {
-        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_section(ui, theme, state, theme.info())));
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_section(ui, theme, state)));
     });
 }
 

@@ -287,10 +287,9 @@
     // ON by default; the attribute marks the OFF state so pages without
     // saved settings still get the galaxy.
     setAttr('data-space-bg-off', s['space-bg'] === false);
-    // The hint mode (2026-10-22, the desktop app's Settings > Basics hint
-    // mode): "full" (descriptions under each setting, a hint on every control),
-    // "hover" (descriptions behind a (?), hints on hover), "off" (neither).
-    var hints = s.hint_display === 'hover' || s.hint_display === 'off' ? s.hint_display : 'full';
+    // A setting's words (2027-01-01, the desktop app's HintDisplay): "asked" (one line a setting, its
+    // words behind a small ?), "always" (under each setting), "off" (neither, and no hints).
+    var hints = s.hint_display === 'always' || s.hint_display === 'off' ? s.hint_display : 'asked';
     root.setAttribute('data-hints', hints);
   };
   window.hosApplyA11yToggles();
@@ -1636,13 +1635,20 @@
     :root[data-in-chat-box] .hos-wip-strip, :root[data-in-chat-box] .hos-bottom-spacer, :root[data-in-chat-box] .hos-skip-link,
     :root[data-in-chat-box] #hos-help-toggle, :root[data-in-chat-box] #hos-help-panel, :root[data-in-chat-box] #mobile-hub-drawer,
     :root[data-in-chat-box] .hos-chat-btn, :root[data-in-chat-box] .hos-chat-box { display: none !important; }
-    /* The hint mode (Settings > Basics > Page Hints, 2026-10-22, the desktop
-       app's Full / Hover / Off): a setting's description line hides behind a
-       "(?)" in Hover and is gone in Off; its words stay the hover hint. */
-    :root[data-hints="hover"] .setting-label > span,
-    :root[data-hints="off"] .setting-label > span { display: none; }
-    :root[data-hints="hover"] .setting-label > strong::after,
-    :root[data-hints="hover"] .setting-label > label::after { content: " (?)"; font-weight: var(--text-weight); color: var(--text-muted); cursor: help; }
+    /* ONE LINE A SETTING (2027-01-01, docs/design/settings-page.md; the app's widgets/setting_more.rs): its words
+       open under it when somebody presses the small ? at the end of its line; with "Always" they are there from
+       the start, with "Off" there is no ? either. A line that says how something stands (role=status) stays. */
+    :root[data-hints="asked"] .setting-row:not(.s-open) .setting-label > :is(strong, label) ~ span:not([role="status"]),
+    :root[data-hints="off"] .setting-label > :is(strong, label) ~ span:not([role="status"]) { display: none; }
+    :root[data-hints="asked"] .s-titled:not(.s-open) + .settings-group > p.section-desc,
+    :root[data-hints="off"] .s-titled + .settings-group > p.section-desc { display: none; }
+    :root:not([data-hints="asked"]) :is(.setting-row, .s-titled) > .s-more { display: none; }
+    :root[data-hints="asked"] .setting-row.s-open .setting-label > span { margin-left: var(--space-xs); padding-left: var(--space-md); border-left: 2px solid var(--accent); }
+    .s-more { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--text-muted); cursor: pointer; }
+    .s-more > i { display: grid; place-items: center; width: 18px; height: 18px; box-sizing: border-box; border: 1px solid currentColor; border-radius: 50%; font: 12px/1 inherit; font-family: inherit; font-style: normal; transition: background-color .2s; }
+    .s-more:is(:hover, :focus-visible, [aria-expanded="true"]) { color: var(--accent); }
+    .s-more:is(:hover, :focus-visible, [aria-expanded="true"]) > i { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+    @media (pointer: coarse) { .s-more { width: var(--touch-target); height: var(--touch-target); margin-block: calc((28px - var(--touch-target)) / 2); } }
   `;
   document.head.appendChild(style);
 
@@ -1782,6 +1788,7 @@
     "nav.breadcrumb_current": "{{page}}, current page ({{path}})", // i18n-exempt: en.json's words for its key
     "nav.in_desktop_app": "In the desktop app", // i18n-exempt: en.json's words for its key
     "nav.in_desktop_app_hint": "This page is in the HumanityOS desktop app, where the game runs. Opens the Download page.", // i18n-exempt: en.json's words for its key
+    "settings.more.about_this": "What this does", // i18n-exempt: en.json's words for its key
     "nav.language": "Language", // i18n-exempt: en.json's words for its key
     "nav.language_hint": "Changes the language of the words here. Every language is listed by its own name.", // i18n-exempt: en.json's words for its key
     "common.label_value": "{{label}}: {{value}}", // i18n-exempt: en.json's words for its key
@@ -1804,7 +1811,7 @@
     "realm.clock_format": "{{year}}:{{month}}:{{day}}:{{hour}}:{{minute}}:{{second}}", // i18n-exempt: en.json's words for its key
     "realm.clock_utc": "{{time}} UTC", // i18n-exempt: en.json's words for its key
     "realm.clock_label": "The date and time, {{time}}", // i18n-exempt: en.json's words for its key
-    "realm.clock_hint": "The date and time: year, month, day, hour, minute and second, on a 24-hour clock, in the time zone chosen under Settings > Basics > Time zone (UTC after the time when that is the zone). Press it to open the Calendar on that day.", // i18n-exempt: en.json's words for its key
+    "realm.clock_hint": "The date and time: year, month, day, hour, minute and second, on a 24-hour clock, in the time zone chosen under Settings > Look and language > Time zone (UTC after the time when that is the zone). Press it to open the Calendar on that day.", // i18n-exempt: en.json's words for its key
     "realm.bottom_bar_name": "Game and Chat corners", // i18n-exempt: en.json's words for its key
     "realm.view_note": "Everything in {{realm}}, A to Z. The four corners take you to the others.", // i18n-exempt: en.json's words for its key
     "realm.all_note": "Every page, in the four corners' groups, A to Z.", // i18n-exempt: en.json's words for its key
@@ -2766,7 +2773,7 @@
     if (r) navPaintRealm(band, r);
     return band;
   }
-  // The clock's words at `d` in the time zone the times beside messages use (Settings > Basics >
+  // The clock's words at `d` in the time zone the times beside messages use (Settings > Look and language >
   // Time zone: this computer's or UTC), the language's form (realm.clock_format: in English the
   // operator's YYYY:MM:DD:HH:MM:SS), every number its full figures; UTC after them when that is the
   // zone (realm.clock_utc, as the desktop's clock.rs `shown`).
@@ -2942,7 +2949,7 @@
   // THE SIZE OF EVERYTHING (the app's src/gui/pages/menu/size_button.rs, whose notes hold why; 13.32, the
   // operator, 2026-12-25: "Let's add the UI scale button to the right of the language button at the to right to
   // the left of wip"; "We can just show a percentage number"): the button shows the size, a press opens a small
-  // panel with smaller, larger and the sizes offered. It is the size of Settings > Basics and the Theme page
+  // panel with smaller, larger and the sizes offered. It is the size of Settings > Look and language and the Theme page
   // (`sizePercent`, settings.js), taken at once. The panel is placed as it opens and stays there.
   function navSize() { var p = Number(navPrefs().sizePercent); return p >= NAV_SIZE_LEAST && p <= NAV_SIZE_MOST ? p : 100; }
   var NAV_SIZE_LEAST = 100, NAV_SIZE_MOST = 200, NAV_SIZE_STEP = 10; // the app's font_size.rs
@@ -3943,11 +3950,11 @@
       // A hint with no name above it still shows (a text box, a clickable card).
       if (!name && !desc) return;
       var detail = el.getAttribute('data-tip-detail')  || '';
-      // The hint mode (Settings > Basics > Page Hints, like the desktop
+      // The hint mode (Settings > Look and language > Hints, like the desktop
       // app's): Off keeps only what names a control that has no words of its
       // own (an icon), and shows nothing at all for one that does.
       var root = document.documentElement;
-      var hintMode = (root && root.getAttribute && root.getAttribute('data-hints')) || 'full';
+      var hintMode = (root && root.getAttribute && root.getAttribute('data-hints')) || 'asked';
       if (hintMode === 'off') {
         if ((el.textContent || '').trim()) { hideTip(); return; }
         desc = '';
@@ -4092,19 +4099,43 @@
   // A Settings row (.setting-row) carries its plain-language description under
   // its name (.setting-label span), as the desktop app's Settings page does.
   // That description is also the hover hint of the row's controls and of its
-  // name, so it shows wherever the pointer rests. In the Hover mode the line
-  // under each name hides behind a "(?)" (CSS in the shell styles below), in
-  // the Off mode it hides; Full shows it.
+  // name, so it shows wherever the pointer rests. It opens under the row with
+  // the small ? at the end of its line (`.s-more`, CSS in the shell styles).
+  function openWords(e) {
+    var b = e.currentTarget, open = b.parentNode.classList.toggle('s-open');
+    b.setAttribute('aria-expanded', String(open));
+  }
+  var named = 0;
+  function addMore(row, name, title, words) {
+    if (!name || row.querySelector(':scope > .s-more')) return;
+    var b = document.createElement('button'), mark = document.createElement('i');
+    b.type = 'button';
+    b.className = 's-more';
+    b.setAttribute('aria-expanded', 'false');
+    b.setAttribute('aria-label', navWord('settings.more.about_this'));
+    b.setAttribute('data-i18n-aria-label', 'settings.more.about_this');
+    // Read out with the setting's own name, in whatever language both are in now.
+    if (!name.id) name.id = 's-name-' + (++named);
+    b.id = name.id + '-more';
+    b.setAttribute('aria-labelledby', b.id + ' ' + name.id);
+    b.setAttribute('data-tip-title', title);
+    b.setAttribute('data-tip-desc', words);
+    mark.textContent = '?';
+    b.appendChild(mark);
+    b.addEventListener('click', openWords);
+    row.appendChild(b);
+  }
   function initSettingHints(root) {
     (root || document).querySelectorAll('.setting-row').forEach(function (row) {
       var label = row.querySelector('.setting-label');
       if (!label) return;
       // Its name: the words, or a switch's words that are its label (2026-12-20).
       var name = label.querySelector('strong, label');
-      var desc = label.querySelector('span');
+      var desc = label.querySelector(':scope > span:not([role="status"])');
       var words = desc ? (desc.textContent || '').trim() : '';
       if (!words) return;
       var title = name ? (name.textContent || '').trim() : '';
+      addMore(row, name, title, words);
       if (name && !name.hasAttribute('data-tip-desc')) {
         name.setAttribute('data-tip-title', title);
         name.setAttribute('data-tip-desc', words);
@@ -4116,9 +4147,34 @@
       });
     });
   }
+  // Rows a page's script writes later have their ? too.
+  function watchRows() {
+    var page = document.querySelector('.s-main'), due = false;
+    if (!page || !window.MutationObserver) return;
+    new MutationObserver(function () {
+      if (due) return;
+      due = true;
+      setTimeout(function () { due = false; initSettingHints(page); }, 0);
+    }).observe(page, { childList: true, subtree: true });
+  }
+
+  /** A group's notes (the paragraphs in its card) behind a ? beside its title, as a setting's words are. */
+  function initGroupNotes() {
+    document.querySelectorAll('.settings-group-title').forEach(function (title) {
+      var group = title.nextElementSibling;
+      if (!group || !group.classList.contains('settings-group')) return;
+      var notes = group.querySelectorAll(':scope > p.section-desc');
+      if (!notes.length) return;
+      var head = document.createElement('div');
+      head.className = 's-titled';
+      title.parentNode.insertBefore(head, title);
+      head.appendChild(title);
+      addMore(head, title, title.textContent.trim(), notes[0].textContent.trim());
+    });
+  }
   window.hosApplySettingHints = initSettingHints;
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { initSettingHints(); });
-  else setTimeout(function () { initSettingHints(); }, 0);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { initSettingHints(); initGroupNotes(); watchRows(); });
+  else setTimeout(function () { initSettingHints(); initGroupNotes(); watchRows(); }, 0);
 
   // ── Fix external links for Tauri desktop app ──
   // target="_blank" doesn't work in Tauri's single webview; window.open() opens system browser
@@ -4176,7 +4232,7 @@
   // footer needs overflow:visible so the absolute toggle can peek above it
   footerEl.style.overflow = 'visible';
   footerEl.innerHTML =
-    '<button class="footer-toggle" id="footer-toggle" data-i18n-aria-label="footer.toggle" aria-label="Toggle footer" data-i18n-tip="footer.toggle_hint" data-tip-desc="Shows or hides the links at the foot of the page, and the app\'s version." aria-expanded="' + !footerFolded + '">' + (footerFolded ? '▲' : '▼') + '</button>' +
+    '<button class="footer-toggle" id="footer-toggle" data-i18n-aria-label="footer.toggle" aria-label="Links and version" data-i18n-tip="footer.toggle_hint" data-tip-desc="Shows or hides the links at the foot of the page, and the app\'s version." aria-expanded="' + !footerFolded + '">' + (footerFolded ? '▲' : '▼') + '</button>' +
     '<div class="footer-content" id="footer-content">' +
       // The licence (2026-11-14, LICENSING.md): the code AGPL-3.0-or-later, the Library and docs CC BY-SA
       // 4.0, the data CC0 (it was CC0 for everything before). The name span is what the desktop app

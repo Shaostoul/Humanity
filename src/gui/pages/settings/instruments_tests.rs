@@ -1,4 +1,4 @@
-// Child of settings.rs: Settings > Audio > Instruments, drawn headless (an egui context with no
+// Child of settings.rs: Settings > Sound > Instruments, drawn headless (an egui context with no
 // window) and its text read back, so each test judges what a person sees. What each saw red first
 // is at the test.
 
@@ -43,7 +43,7 @@ fn draw(packs: &mut PacksUi, frames: Vec<Vec<egui::Event>>) -> Vec<(String, egui
             ..Default::default()
         };
         last = Some(ctx.run_pass(input, |ctx| {
-            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_instruments(ui, &theme, crate::gui::HintDisplay::Full, theme.info(), packs)));
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_instruments(ui, &theme, crate::gui::HintDisplay::Always, packs)));
         }));
     }
     texts(&last.expect("frames ran"))
@@ -96,7 +96,6 @@ fn settings_lists_packs_sizes_and_licences() {
     let shown = draw(&mut p, vec![vec![]]);
     let text = all(&shown);
     for want in [
-        t("instrument_packs.title").to_string(),
         t("instrument_packs.pack.core").to_string(),
         t("instrument_packs.core_status").to_string(),
         t("instrument_packs.pack.keys").to_string(),

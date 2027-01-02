@@ -22,16 +22,25 @@ rsync -a --delete "$SRC/web/chat/" "$DST/chat/"
 rsync -a "$SRC/web/shared/" "$DST/shared/"
 # Each page's own words (scripts/page-words.js, docs/design/words-i18n.md section 13). The deploy makes them
 # on GitHub and brings them as target/page-words.tar.gz, since the live servers have no node; `commit` in
-# there is the commit they were made from. A computer with node makes them itself. With neither they go: a
-# page without its own list reads the whole one (web/shared/i18n-en.js), slower and complete. Nothing here may
-# end the script: half a copy of the lists would leave half a website. safe.directory: as further down, for data/.
+# there is the commit they were made from. A computer with node makes them itself. One without node that stands
+# on a release (public.guide, and everybody whose server follows the releases) fetches them from that release:
+# here and not in relay-follow-releases.sh, because an update is run by the OLD copy of that script, and by the
+# release's own copy of this one. With none of the three they go: a page without its own list reads the whole
+# one (web/shared/i18n-en.js), slower and complete. Nothing here may end the script: half a copy of the lists would leave half a website. safe.directory: as further down, for data/.
 WORDS="$DST/shared/words"
 rm -rf "$WORDS.new"
 mkdir -p "$WORDS.new"
 packed="$SRC/target/page-words.tar.gz"
-made_from="$(tar -xzOf "$packed" ./commit 2>/dev/null || true)"
-laid_out="$(git -c safe.directory="$SRC" -C "$SRC" rev-parse HEAD 2>/dev/null || true)"
-if [ -n "$made_from" ] && [ "$made_from" = "$laid_out" ] &&
+words_git() { git -c safe.directory="$SRC" -C "$SRC" "$@" 2>/dev/null || true; }
+made_from() { tar -xzOf "$packed" ./commit 2>/dev/null || true; }
+laid_out="$(words_git rev-parse HEAD)"
+release="$(words_git describe --tags --exact-match --match 'v*' HEAD)"
+if [ -n "$release" ] && [ "$(made_from)" != "$laid_out" ] && ! command -v node >/dev/null 2>&1; then
+  mkdir -p "$SRC/target" && curl -fsSL --connect-timeout 15 --max-time 180 -o "$packed" \
+    "${DOWNLOAD_BASE:-https://github.com/Shaostoul/Humanity/releases/download}/$release/page-words.tar.gz" ||
+    echo "The release $release brought no word lists for the pages"
+fi
+if [ -n "$laid_out" ] && [ "$(made_from)" = "$laid_out" ] &&
   tar -xzf "$packed" -C "$WORDS.new" --no-same-owner --no-same-permissions --exclude=./commit 2>/dev/null; then
   :
 elif rm -rf "$WORDS.new" && mkdir -p "$WORDS.new" &&

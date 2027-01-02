@@ -27,7 +27,7 @@ use std::time::{Duration, Instant};
 /// How long the sound device stays open after a notice's sound, for the next one in a burst.
 pub const SOUND_KEPT: Duration = Duration::from_secs(5);
 
-/// The bus a notice's sound plays on: Settings > Audio's Notifications volume (as engine/sfx.rs).
+/// The bus a notice's sound plays on: Settings > Sound's Notifications volume (as engine/sfx.rs).
 const NOTICE_BUS: &str = "notifications";
 
 /// The base service's notices: the sound device while it is open, and whether a person started it.

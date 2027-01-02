@@ -1,5 +1,5 @@
-// Settings > "Find a setting" (2026-12-24), as the app's (src/gui/pages/settings/find.rs): a word typed over
-// the sections lists the settings it means, and a press goes to one and marks it. What there is to find is
+// Settings > "Find a setting" (2026-12-24), as the app's (src/gui/pages/settings/find.rs): a word typed in
+// the box lists the settings it means, and a press goes to one and marks it. What there is to find is
 // read off the page itself, every row by the name it shows; what else people call a setting is
 // data/gui/settings_find.json, the app's own file (keys of data/i18n, so each language has its own words).
 (function () {
@@ -8,7 +8,8 @@
   const box = document.getElementById('settings-find');
   const list = document.getElementById('settings-found');
   const sections = document.getElementById('settings-sections');
-  if (!box || !list || !sections) return;
+  const page = document.getElementById('settings-body'); // what the results stand in place of
+  if (!box || !list || !sections || !page) return;
   let other = { settings: {}, sections: {}, theme_page: '' };
   let asked = false;
   let marked = null;
@@ -56,7 +57,8 @@
       document.querySelectorAll('#sec-' + id + ' .setting-row').forEach((row) => {
         const label = row.querySelector('.setting-label > strong, .setting-label > label');
         const name = shown(label);
-        if (!name || row.closest('[hidden]')) return;
+        const away = row.closest('[hidden]');
+        if (!name || (away && away !== page)) return;
         const how = rank(typed, name, say(other.settings[label.dataset.i18n]), shown(nav));
         add(how, name, { nav, name: shown(nav) }, () => { showSection(id); mark(row); });
       });
@@ -72,10 +74,17 @@
     marked = { row, timer: setTimeout(() => { row.classList.remove('s-marked'); marked = null; }, MARKED_FOR) };
   }
 
-  /** The list under the box, in place of the sections while something is typed. */
+  /** To what was pressed: the box is empty again, and the page back. */
+  function go(f) {
+    box.value = '';
+    draw();
+    f.go();
+  }
+
+  /** The list under the box, in place of the page while something is typed. */
   function draw() {
     const typing = box.value.trim() !== '';
-    sections.hidden = typing;
+    page.hidden = typing;
     list.hidden = !typing;
     list.replaceChildren();
     if (!typing) return;
@@ -98,7 +107,7 @@
       return;
     }
     all.forEach((f) => {
-      const b = button('s-nav', f.name, 'settings.find.result_hint', f.go);
+      const b = button('s-nav', f.name, 'settings.find.result_hint', () => go(f));
       if (!f.section) return;
       // Its section's colour, which settings.html gives the section's name in the list.
       b.style.setProperty('--section', getComputedStyle(f.section.nav).getPropertyValue('--section'));
@@ -114,7 +123,7 @@
   box.addEventListener('focus', read);
   box.addEventListener('input', () => { read(); draw(); });
   box.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { const first = found()[0]; if (first) { e.preventDefault(); first.go(); } }
+    if (e.key === 'Enter') { const first = found()[0]; if (first) { e.preventDefault(); go(first); } }
     if (e.key === 'Escape' && box.value) { e.stopPropagation(); box.value = ''; draw(); }
   });
 })();

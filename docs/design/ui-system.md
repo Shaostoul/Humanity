@@ -98,7 +98,7 @@ The rules that do belong here, because they are rules rather than values:
 
 ### One scale: the size of everything is the app's zoom (2026-11-03, BUG-225)
 
-Settings > Basics > Size of everything (100% to 200%; the top bar's size button changes the same setting, and
+Settings > Look and language > Size of everything (100% to 200%; the top bar's size button changes the same setting, and
 the website's is the same percent of the browser's text size, navigation-redesign.md 13.32) is egui's zoom factor on the main window, set
 before every pass by `gui::font_size::before_frame`, so every size in the theme and in the code
 grows together. The rules that follow from it:
@@ -165,7 +165,7 @@ English; a key English lacks fails the build.
 | Placeholders | `tf("k", &[("name", &v)])` fills `{{name}}` | `i18n.t('k', { name: v })` |
 | Counts | `tn("k", n, &[])` reads `k.one` / `k.other` | `i18n.tn('k', n)` |
 | Attributes | n/a | `data-i18n-title`, `-placeholder`, `-aria-label`, `-alt`, `-tip`, `-tip-title` |
-| Language | Settings > Basics > Language (`config.json` `language`) | Settings > App > Language |
+| Language | Settings > Look and language > Language (`config.json` `language`) | Settings > App > Language |
 
 **Keys** are `<page>.<thing>`, lower case with underscores (`calculator.clear_hint`). Shared
 words (`common.save`, `common.cancel`) live under `common`; reuse them rather than adding a
@@ -286,11 +286,12 @@ rest. **Every name at once** (13.33): the question mark at the end of System's c
 control that shows no words takes part by saying its name (`.called(name)` before its hint in the app, an
 `aria-label` or `data-tip` on the website), and one in a bar its picture too (`.pictured(icon)`).
 
-**The hint modes** are the person's (Settings > Basics in the desktop app, Settings > Basics >
-Page Hints on the website, the same three): **Full** shows each setting's description under it
-and every control's hint on hover; **Hover** tucks the descriptions behind a small (?) and keeps
-the hover hints; **Off** hides both, for someone who knows the app, and
-keeps an icon's name. A Settings row's description is
+**The hint modes** are the person's (Settings > Look and language > Explanations, the same three in the
+desktop app and on the website; 2027-01-01): **When I ask**, which the app comes with, keeps each setting on one
+line with a small ? at its end that opens its words under it (`src/gui/widgets/setting_more.rs`; `.s-more` in
+`web/shared/shell.js`); **Always** shows the words under every setting; both show every control's hint on
+hover. **Never** hides both, for someone who knows the app, and keeps an icon's name. What says how something
+stands now ("muted until 18:00") is no description and never hides. A Settings row's description is
 also its control's hover hint.
 
 **The ratchets:** `native_hint_coverage_only_grows` in `tests/i18n_lint.rs`
@@ -528,16 +529,23 @@ slider's rainbow edge is the one thing that moves by itself; with Reduce motion 
 as their settings are and as they would be with `change` (settings by their names in config.json), a line between.
 
 - **It is the game's own frame, not a model of one.** While the page shows it, `src/engine/setting_preview.rs` draws the
-  world behind the page for some twenty frames each way, keeps a picture of both, and stops. So any setting the
+  world behind the page for some twenty frames each way, keeps a picture of both, draws it as it is once more, and stops. So any setting the
   drawing reads can be shown: add its name to `lendable!` in `src/gui/widgets/setting_preview.rs`.
 - **The person's settings are never changed by it.** The other choice is lent to the drawing and taken back before the
   page is drawn; a save meanwhile keeps their own.
-- **Cost.** Nothing before and after. While it draws, each frame costs what a frame of the game costs there; what one
-  preview took is in the log (`[SettingPreview]`).
+- **Cost.** Nothing before and after. While it draws, each frame costs what a frame of the game costs there. Measured
+  2027-01-01 on Main Street by day on the highest graphics (RTX 4070, 2560x1387, 50 to 57 ms a frame): both pictures are
+  there after 2.3 to 2.9 s, for plants and how far you see after 6.3 to 6.8 s, and the third drawing takes half as long
+  again. Several on one page are drawn one after the other. What one took is in the log (`[SettingPreview]`).
+- **Why a third time.** A place is never twice the same: grass sways, steam rises, the computer does something else. What the
+  first and the third drawing differ by is the place's own doing, and only what goes beyond it is the setting's.
 - **Frames a second.** Under the two pictures it says about how many frames a second each way would give here: a frame's
-  work on the processor or on the graphics card, whichever is longer, measured while the two were drawn. Where the card
-  has no timers it says nothing. `Shown::frame_ms` is the number, for a page that wants it in other words.
-- **Where the two look the same** from where the person stands, it says so. Where no world is loaded, the pictures
+  work on the processor or on the graphics card, whichever is longer, the middle one of the last half of the frames.
+  Where the two times of now are further from each other than the other way is from them, it says that both run about
+  equally fast. Where the card has no timers it says nothing. `Shown::speed` has it, for a page that wants it in other words.
+- **Where the two look the same** from where the person stands, it says so: when no more than twice as many pieces of the
+  picture (16 by 16 dots, by their color) differ as between the two drawings of now. In a close-up the pieces are compared by
+  how sharp they are, since smooth edges change single dots and no color. Where no world is loaded, the pictures
   `data/gui/pictures/settings/<setting>/<choice>.webp` stand in, and it says so too.
 - How many frames, which settings need more, and which are shown dot for dot, twice as large (smooth edges):
   `data/gui/setting_previews.ron`.
@@ -725,7 +733,7 @@ offer something, propose a vote, stream, listen in the app.
 - **A button that cannot work on the website is not on the website**, or it says where it works ("Offer something in the
   app").
 - A page that is mostly numbers opens with what they are about, as pictures, and has the numbers behind a press: Home plans
-  shows its houses first (`src/gui/pages/home_plans.rs`, `data/homes/plans.json`), drawn from the files the game builds them
+  shows one house large with four tanks for its figures, and the sums last (`src/gui/pages/home_plans.rs`, `data/homes/plans.json`), drawn from the files the game builds them
   from by `node scripts/gen-home-pictures.js`. Run that after a change to `data/homes/shipped/` or `data/homes/gardens/`:
   `scripts/tests/home-pictures.test.js` refuses an old picture.
 

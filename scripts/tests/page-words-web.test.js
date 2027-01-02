@@ -82,7 +82,7 @@ async function PRESS(ms) {
 
 const canBrowse = !!require('../browser-webrtc.js').findBrowser();
 
-test('every page has all the words it asks for, also after everything on it was pressed', { skip: canBrowse ? false : 'no browser on this computer', timeout: 600000 }, async () => {
+test('every page has all the words it asks for, also after everything on it was pressed', { skip: canBrowse ? false : 'no browser on this computer' }, async () => {
   const server = await PW.serve(), origin = `http://127.0.0.1:${server.address().port}`;
   const whole = [];
   server.on('request', (req) => { if (req.url.startsWith('/shared/i18n-en.js')) whole.push(decodeURIComponent(req.url.split('for=')[1] || 'all of it') + ' on ' + (req.headers.referer || '').replace(origin, '')); });
@@ -100,22 +100,19 @@ test('every page has all the words it asks for, also after everything on it was 
         await browser.cdp('Page.enable', {}, sessionId);
         // Somebody with a name, so that the chat is the chat and not the door to it.
         await browser.cdp('Page.navigate', { url: origin + '/robots.txt' }, sessionId);
-        await PW.run(browser.cdp, sessionId, async () => { for (let n = 0; n < 100 && location.protocol === 'about:'; n++) await new Promise((r) => setTimeout(r, 20)); localStorage.setItem('humanity_name', 'Walker'); });
+        await PW.until(() => PW.run(browser.cdp, sessionId, () => location.protocol !== 'about:'));
+        await PW.run(browser.cdp, sessionId, () => localStorage.setItem('humanity_name', 'Walker'));
         await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: LISTEN }, sessionId);
         const open = async (rest) => {
           await browser.cdp('Page.navigate', { url: 'about:blank' }, sessionId);
           await browser.cdp('Page.navigate', { url: origin + address(name) }, sessionId);
-          for (let n = 0; n < 100; n++) {
-            if (await PW.run(browser.cdp, sessionId, () => location.protocol !== 'about:' && document.readyState === 'complete' && !!window.i18n).catch(() => false)) break;
-            await new Promise((r) => setTimeout(r, 100));
-          }
+          await PW.until(() => PW.run(browser.cdp, sessionId, () => location.protocol !== 'about:' && document.readyState === 'complete' && !!window.i18n));
           await new Promise((r) => setTimeout(r, rest));
         };
         await open(1200);
         const look = async (when) => {
           // A page that is just going somewhere else has nothing to read for a moment.
-          let got = null;
-          for (let n = 0; n < 20 && !got; n++) { got = await PW.run(browser.cdp, sessionId, LOOK).catch(() => null); if (!got) await new Promise((r) => setTimeout(r, 250)); }
+          const got = await PW.until(() => PW.run(browser.cdp, sessionId, LOOK));
           if (!got) throw new Error('nothing to read' + when);
           if (name === 'chat' && got.at !== '/chat') throw new Error('this is ' + got.at + ', not the chat');
           const lacks = got.asked.filter((k) => en[k] !== undefined && !list.has(k));

@@ -27,9 +27,11 @@
 //!   with a tile for each of its places (`widgets::tile_grid`);
 //! - the rest in columns of cards that fill the width, each card under the one above: water (a tank's level,
 //!   `widgets::level`), power (a battery's, and a pie of where the power comes from), air (each
-//!   reading on its scale with its good band, `widgets::band_bar`), animals (the Homes page's own
-//!   cards, `herd::draw_rows_under_counts`), storage (bars), machines (with their controls), the drone
-//!   (its trip's steps) and the loops (the Homes page's own cards, `home_loops::draw_home_loops`).
+//!   reading on its scale with its good band, `widgets::band_bar`), animals (a card each or a
+//!   table, `herd::draw_rows_under_counts`), storage (bars), machines (with their controls), the drone
+//!   (its trip's steps) and the loops (`home_loops::draw_home_loops`);
+//! - and what stood on the Home plans page until 2027-01-01: how your house looks (home_outside.rs), and who lives here and
+//!   may come in (household.rs).
 //!
 //! WHAT IT DRAWS FROM: the home's view, `GuiState.homes.home_view`, and its grow areas' tiles,
 //! `GuiState.homes.home_tiles` (humanity_systems::home_view and its `tiles`, built by
@@ -225,9 +227,12 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState, sends: &mut Vec<A
         arrange_panel(ui, theme, &layout);
     }
     if !device::has(Capability::World3d) {
-        // The home itself is in a 3D world this device cannot run; which one is yours is not.
+        // The home itself is in a 3D world this device cannot run; which one is yours is not, nor who may come in.
         if layout.shows("where") {
             where_you_live(ui, theme, state);
+        }
+        if layout.shows("household") {
+            household(ui, theme, state);
         }
         widgets::alert(ui, theme, widgets::AlertKind::Info, t("your_home.phone"));
         return;
@@ -247,7 +252,7 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState, sends: &mut Vec<A
     // map of the homes and Show your home change what GuiState holds, so they are drawn between the
     // runs of the others, and show even before the view is built (none comes from it).
     let shown: Vec<&layout::Slot> = layout.widgets.iter().filter(|s| s.show).collect();
-    for run in shown.split_inclusive(|s| matches!(s.id.as_str(), "things" | "where" | "show")) {
+    for run in shown.split_inclusive(|s| matches!(s.id.as_str(), "things" | "where" | "show" | "house" | "household")) {
         if let Some(view) = state.homes.home_view.as_ref() {
             dashboard(ui, theme, state, view, &layout, run, sends);
         }
@@ -259,9 +264,33 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState, sends: &mut Vec<A
                 let r = ui.scope(|ui| crate::gui::home_look::draw_card(ui, theme, state)).response.rect;
                 mark_target(ui, theme, "show", r);
             }
+            // Its roof, walls, fence and paint (2026-12-22, home_outside.rs).
+            Some("house") => {
+                let r = ui.scope(|ui| super::home_outside::draw_card(ui, theme, state)).response.rect;
+                mark_target(ui, theme, "house", r);
+            }
+            Some("household") => household(ui, theme, state),
             _ => {}
         }
     }
+}
+
+/// Who may come in and live here (household.rs, ship homes 5b), beside which home of the start this world has
+/// (where_you_live.rs): side by side where both fit. They stood on the Home plans page until 2027-01-01.
+fn household(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
+    let r = ui
+        .scope(|ui| {
+            widgets::cards::Grid::new("your_home_household").plain().min_width(460.0).max_columns(2).show(ui, theme, 2, |ui, i| {
+                if i == 0 {
+                    super::household::draw_card(ui, theme, state);
+                } else {
+                    super::where_you_live::draw_home_line(ui, theme, state);
+                }
+            });
+        })
+        .response
+        .rect;
+    mark_target(ui, theme, "household", r);
 }
 
 /// The map of the ship's homes, once the ship has said where they are; and, for a server's owner, their own home there.
@@ -512,7 +541,7 @@ fn card(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, layout: &
         // rows come without those two counts (BUG-428: "7 animals" twice).
         Domain::Animals => {
             super::herd::draw_rows_under_counts(ui, theme, &view.herd);
-            hands(ui, theme, "your_home.hands_animals");
+            ui.scope(|ui| hands(ui, theme, "your_home.hands_animals")).response.hint("home.animals_intro");
         }
         Domain::Water => systems::water(ui, theme, state, view, layout),
         Domain::Power => systems::power(ui, theme, state, view, layout),
@@ -521,6 +550,10 @@ fn card(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, layout: &
         Domain::Machines => machines::machines(ui, theme, state, view, sends),
         Domain::Drone => machines::drone(ui, theme, view, sends),
         Domain::Loops => {
+            // Whose machines these figures count (2026-11-21): the household's own, the ship's apart.
+            if let Some(home) = &state.homes.home_machines {
+                super::home_whose::draw(ui, theme, &super::home_whose::whose(home, super::homes::meter_basis(state)));
+            }
             let figs = super::homes::loop_figures(state);
             super::home_loops::draw_home_loops(ui, theme, &state.homes.homestead_loops, &figs.metered, figs.grown_kcal, figs.power_meter);
         }

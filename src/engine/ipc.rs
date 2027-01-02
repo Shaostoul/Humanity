@@ -1665,8 +1665,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.gui_state.homes.dev_home = Some(which == "own");
     }
     // {"home_look":"mine"}, "example", "back" or "post" (2026-12-25): the buttons of the Home page's Show
-    // your home card (gui/home_look.rs); "walk:<id>" is Walk through on that item of the Files page's list.
-    // Permanent dev tooling.
+    // your home card (gui/home_look.rs); "plan:homestead_barn" is Walk through on that home of the Home plans page;
+    // "walk:<id>" is Walk through on that item of the Files page's list. Permanent dev tooling.
     if let Some(what) = grab("home_look") {
         use crate::gui::home_look::{walk_through, Ask};
         let gui = &mut state.gui_state;
@@ -1680,8 +1680,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
                 "example" => Some(Ask::Example),
                 "back" => Some(Ask::Back),
                 "post" => Some(Ask::Post),
+                plan if plan.starts_with("plan:") => Some(Ask::Plan(plan["plan:".len()..].to_string())),
                 _ => {
-                    log::warn!("Showcase: home_look wants mine, example, back, post or walk:<id>, not {what:?}");
+                    log::warn!("Showcase: home_look wants mine, example, plan:<house>, back, post or walk:<id>, not {what:?}");
                     None
                 }
             },
@@ -5509,14 +5510,14 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
     };
     // SAFETY GUARD (2026-07-12 incident): the autopilot is a THROWAWAY dev
     // tool that fabricates a "DevBot" identity + name. It must NEVER hijack a
-    // REAL user's install. If an encrypted vault already exists (a real
+    // REAL user's install. If an account is already kept here (a real
     // onboarded identity, loaded from %APPDATA%), refuse outright -- otherwise
     // (as happened) it activates the DevBot key + overwrites `user_name`, and
     // the next config save persists "DevBot" over the real identity, so the
     // operator's chat posted as DevBot. Dev/agent verify runs MUST use a
     // fresh/portable scratch folder (drop `portable.txt` beside the exe),
     // which has no real vault, so this guard never fires there.
-    if !state.gui_state.identity.encrypted_private_key.is_empty() {
+    if state.gui_state.identity.kept_here() {
         log::warn!(
             "Autopilot: REFUSING to run -- a real encrypted identity is present. \
              The autopilot must run in a portable/fresh scratch folder (drop \
@@ -5903,6 +5904,8 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
     let done = serde_json::json!({
         "world_loaded": state.world_loaded,
         "ws_identified": state.gui_state.chat.ws_identified,
+        // A window stands over everything and wants an answer (gui/layers.rs `deciding`): nobody new meets one.
+        "asks": state.gui_state.shell.decision_open,
         "game_joined": state.game_joined,
         "copresence_active": state.gui_state.world_people.copresence_active,
         "home_plot": home_plot,

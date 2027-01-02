@@ -4693,9 +4693,11 @@ mod storey_fields_tests {
             // dcc8a520ffd2946a and eb1c1f110b4bdbc4). Then its side door onto the greenhouse became a sliding one (the doors plan,
             // 2026-12-31; they were 0afef8b06e6b4cd1 and 7ebe6de28b862c1d). Then the hens' run had a garden gate and its fences
             // were of boards, and a home no longer wrote its two empty lists of rails, which are roads of a kind now
-            // (ship-network.md step 1a, both 2027-01-01; they were df65c352e4b5ee48 and 2d51f7a18d5e88cc).
-            "a2bbc9078055fdd4",
-            "e6f551b934c060a2",
+            // (ship-network.md step 1a, both 2027-01-01; they were df65c352e4b5ee48 and 2d51f7a18d5e88cc). Then the doorway of its
+            // command center stood open, where a door nobody could open had been (2027-01-01; they were a2bbc9078055fdd4 and
+            // e6f551b934c060a2).
+            "f5c5afd252939f6b",
+            "ba4887b2b575b0f7",
         ];
         let moved: Vec<String> = now
             .iter()

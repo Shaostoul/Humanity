@@ -1207,7 +1207,9 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                             egui::ComboBox::from_id_salt(("op_style", sel, oi))
                                 .selected_text(door_style_word(&op.style))
                                 .show_ui(ui, |ui| {
-                                    for s in opening_styles() {
+                                    // A pane is fixed, a doorway stands open: never the other way round.
+                                    let other = if op.kind == OpeningKind::Door { "fixed" } else { "open" };
+                                    for s in opening_styles().filter(|s| s.as_str() != other) {
                                         if ui.selectable_label(op.style == *s, door_style_word(s)).hint("construction.page.wall_detail_style_option_hint").clicked() {
                                             op.style = s.clone();
                                             changed = true;
@@ -1219,7 +1221,7 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         });
                         // Door OPEN MODE (v0.564, operator's model): AUTO-open within a radius, or
                         // MANUAL (stays shut; locked/unlocked). Windows are fixed panes -- no mode.
-                        if op.kind == OpeningKind::Door {
+                        if op.kind == OpeningKind::Door && op.has_leaf() {
                             changed |= ui
                                 .checkbox(&mut op.auto_open, RichText::new(t("construction.page.wall_detail_auto_open")).size(theme.font_size_small).color(theme.text_muted()))
                                 .hint("construction.page.wall_detail_auto_open_hint")

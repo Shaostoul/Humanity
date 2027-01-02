@@ -131,7 +131,7 @@ fn credited_packs_carry_their_credits_and_the_core_stays_public_domain() {
             let row = credits.get(id).unwrap_or_else(|| panic!("pack {}: its credit {id} is not a row of data/credits.ron", p.id));
             assert!(row.attribution_required, "pack {}: the credit {id} is marked attribution_required", p.id);
             assert!(row.shown_in.iter().any(|s| s == "Credits"), "pack {}: the credit {id} is shown on the Credits page", p.id);
-            assert!(row.shown_in.iter().any(|s| s.starts_with("Settings > Audio > Instruments")), "pack {}: the credit {id} names the pack's row in Settings > Audio > Instruments", p.id);
+            assert!(row.shown_in.iter().any(|s| s.starts_with("Settings > Sound > Instruments")), "pack {}: the credit {id} names the pack's row in Settings > Sound > Instruments", p.id);
         }
     }
     let lib = InstrumentLibrary::load_roots(&[(data.join("music"), None)]);
@@ -171,7 +171,7 @@ fn the_core_wave_sets_are_whole_plain_pcm_and_public_domain() {
 /// `parts.ron` and `packs.ron` list is named by a mood's role or a genre's added role or palette, or
 /// (score player rung 2) a written piece's staff (`score::named_parts`, what the score attaches
 /// recordings to), unless `parts.ron` marks it
-/// `not_used_yet` (Settings > Audio > Instruments then says the music does not use it yet); a
+/// `not_used_yet` (Settings > Sound > Instruments then says the music does not use it yet); a
 /// marked part the music does name fails too, so the mark cannot go stale; and a `fallback_part` is a
 /// part. RED first (2026-11-07) against the data before the fix (only harp, steel_pan and deep_drum
 /// named, no marks): "packs.ron and parts.ron list parts no mood or genre plays, unmarked: [\"bass_strings\",

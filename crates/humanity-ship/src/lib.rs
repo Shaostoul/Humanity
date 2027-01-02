@@ -113,6 +113,9 @@ mod shared_places_tests;
 /// No furniture stands in a doorway, and every room is walked into round its furniture.
 #[cfg(test)]
 mod doorway_tests;
+/// Every room of every home and place we ship is walked into from its front door, and every door in it opens (2027-01-01).
+#[cfg(test)]
+mod home_walk_tests;
 /// Every vantage in scripts/home-vantages.json stands in the room it names.
 #[cfg(test)]
 mod home_vantage_tests;
@@ -128,6 +131,10 @@ pub mod lock_types;
 /// view (increment 4 of docs/design/ship-homes-and-logistics.md, data/ship/shared_world.ron).
 pub mod moves;
 pub mod neighbours;
+/// The ground round you of every cell of the ring where nothing stands: the homes not open yet, the towns to come, the pasture.
+pub mod door_signs;
+pub mod near_ground;
+pub mod woodwork;
 /// Where a point is in the ship: aboard or not (its bounds), and whose air it breathes (a home's
 /// own, the ship's shared spaces', or none) (increment 4).
 pub mod ship_space;

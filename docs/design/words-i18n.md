@@ -61,7 +61,7 @@ English, so the others cost nothing at start.
 Each language read keeps two maps: the words with marks removed (what `t` returns) and the words as
 written (what `t_marked` returns). The language in use is an index (`CURRENT`);
 `set_language(code)` changes it and returns false for a code no file provides. `config.rs` applies
-the saved `language` field of `config.json` at start (falling back to `en`), Settings > Basics
+the saved `language` field of `config.json` at start (falling back to `en`), Settings > Look and language
 has the picker (`pages/settings.rs` `language_picker`, showing each language's coverage from
 `i18n::coverage`), and the first run asks before anything else (`pages/title_language.rs`,
 preselected from the device's language by `i18n::match_language`).
@@ -147,7 +147,7 @@ A hint is a key like any other (`<page>.<thing>_hint`), so it translates with th
 
 - **Native** (`src/gui/widgets/hint.rs`): `.hint("notes.new_hint")` on any `Response`,
   `Button::primary(..).hint(key)`, or `with_hint(ui, key, |ui| ...)` around a helper that returns
-  `bool`. The person's hint mode (`HintDisplay`: Full, Hover, Off; Settings > Basics) is set for
+  `bool`. The person's hint mode (`HintDisplay`: Full, Hover, Off; Settings > Look and language) is set for
   each frame by `dispatch::draw_tool_page`.
 - **Web:** `data-i18n-tip="notes.new_hint"` with `data-tip-desc="<English>"` written out in the
   markup (`just i18n` fills it), shown by `shell.js` on hover and on keyboard focus.
@@ -670,12 +670,17 @@ word the list lacks; every other test that opens a page through `scripts/phone-w
 too. The mend is to write the key, or its beginning, in one piece where the page asks for it.
 
 **Where the lists are made.** They are in no repository, since 50 pages in every language would collide in
-every merge. `.github/workflows/deploy.yml` makes them from the commit it deploys and brings them to the
-live servers, which have no node; `scripts/sync-web-root.sh` puts them in place when they were made
-from the commit it lays out, and makes them itself on a server that has node. The test servers
-(`scripts/phone-web.js`, `scripts/preview-server.js`) make the one that is asked for. A server with
-neither serves no lists, and its pages read the whole one, as all did before.
-None of this may hold up a deploy: each of its steps may fail, and a copy that broke off is not used
+every merge. `scripts/pack-page-words.sh` packs them with the commit they were made from, on GitHub, and
+`scripts/sync-web-root.sh` puts them in place on a server when that is the commit it lays out:
+
+- a server that follows main gets them from the deploy (`.github/workflows/deploy.yml`);
+- one that follows the releases (public.guide) fetches the release's `page-words.tar.gz`, which
+  `.github/workflows/build-desktop.yml` puts there. The first release after 2027-01-02 is the first with it;
+- one that has node makes them itself. The live servers have none;
+- the test servers (`scripts/phone-web.js`, `scripts/preview-server.js`) make the one that is asked for.
+
+With none of these a server has no lists, and its pages read the whole one, as all did before.
+None of this may hold up a deploy, a release or an update: each of its steps may fail, and a copy that broke off is not used
 (`scripts/tests/page-words-deploy.test.js`).
 
 `scripts/web-speed.js` measures what a slow phone waits, on two copies of the website in turn

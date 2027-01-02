@@ -378,8 +378,8 @@ The operator's "central computer and server" (the lift scan's section 4, real pr
 | A lithium battery backup, 1,000 VA | 2U | about 50 minutes of ride-through (derived, rough) |
 | A fibre patch panel | 1U | none |
 
-**Six units in a nine-unit wall cabinet, 0.6 x 0.4 x 0.49 m**, on the command center's wall beside the
-trunk: the fibre arrives through the trunk, the person can reach it, and **their own data stays in
+**Six units in a nine-unit wall cabinet, 0.6 x 0.4 x 0.49 m**, in the command center's back corner,
+under its screens (on the wall beside the trunk until 2027-01-01, where it stood in the way in): the fibre arrives through the trunk, the person can reach it, and **their own data stays in
 their own home**. It gives off at most about 0.28 kW, two people's worth of heat, which the coolant
 carries. It runs the home's machines and holds the person's files, the same way a HumanityOS node
 runs on any computer today.
@@ -2056,6 +2056,28 @@ draws them is what draws the chalk and the paint on the streets (`crates/humanit
   graphics time. In the game a frame before the town hall's tree painting took 51.3 ms where Main Street took 51.2 (2026-12-26): too little to
   see in the whole. **Alone** (2026-12-27, the same place with the paintings and without): 31.2 to 31.6 ms of the scene with them and 31.4
   without, so 0.1 to 0.2 ms at most of the graphics card, less than one run differs from the next; and nothing to be seen on the processor.
+
+### 13.8 The ground round you where nothing stands (2027-01-01)
+
+<!-- code: crates/humanity-ship/src/near_ground.rs, src/engine/near_ground.rs, src/engine/surroundings.rs, data/ship/lawns.ron -->
+
+A walk through every place aboard found one cause behind four of its ten worst: the towns still to be built, the homes nobody can have
+yet (some 13,000), the herds' pasture and the rows kept free behind the glass front were one flat green underfoot. Two dozen homes
+and parks stand as themselves, the nearest to you, and only their gardens had ground and grass. Every other home is a copy on a picture of it
+from above, and that picture shows from 15 m off: nearer than that the floor is the ring's own.
+
+- **What is laid now**: the ground of every cell within 92 m of you that does not stand. A home's or a park's as its own garden plan lays it,
+  so that its paths, beds and lawns lie where its picture has them. A town's place the same: its square is laid out before its
+  halls come. Whatever is left is `pasture`, short grass with daisies, clover and buttercups, in the colours of the ring's own
+  floor, so that no edge shows where it ends. And the metre between each of them and its street.
+- **As you walk**: each 12 m the thread that makes the next homes ready lays the ground again. Where the same homes stand as before it lays
+  the ground alone, which is far less work (game.log, "The ground round you").
+- **The budget, before it was built**: some thirty cells of a dozen areas, four vertices each; well under a millisecond to tell, no new
+  draw but one for the `pasture` look. The blades count within the lawns' budget (13.7), which is that of a lawn all round you.
+- **Not in it**: the trees and crops of a town's place to come, and a board that says what comes there.
+
+**The parks** have a path, benches, a table and things to play on since the same day: pieces of timber (data/homes/woodwork.ron), which a garden's
+plan places (`woodwork`). To come: that they stop who walks into them, and that one sits on the benches.
 
 ## 14. What this changes elsewhere
 

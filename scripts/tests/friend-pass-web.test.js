@@ -166,6 +166,7 @@ async function loadChat() {
   }
   run("chat/chat-outbox.js"); // the one pace a sweep shares with the outbox, as index.html loads it before chat-social.js
   run("chat/chat-social.js");
+  run("chat/chat-voice-sound.js");
   run("chat/chat-voice-calls.js");
   // The stand-in primitives (see the top of this file), and a DM builder that records the
   // control it carries instead of sealing it.

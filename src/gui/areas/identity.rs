@@ -56,6 +56,11 @@ pub struct IdentityArea {
     pub pin_encrypted_seed: String,
     /// PBKDF2 salt for the PIN-encrypted seed (base64). Empty when unset.
     pub pin_salt: String,
+    /// What the person chose that needs a passphrase first: once it is set, this unlock mode follows
+    /// (widgets/passphrase_modal.rs `ask_password_then`).
+    pub after_passphrase: Option<humanity_core::auto_unlock::AutoUnlockMode>,
+    /// Why a passphrase is asked for a new account, by its words' key: the computer could not keep it.
+    pub passphrase_why: Option<&'static str>,
     /// "Remember on this device" checkbox state on the unlock modal —
     /// when true and the modal completes successfully, the seed is
     /// stashed in the OS keychain and `auto_unlock_mode` flips to
@@ -114,9 +119,6 @@ pub struct IdentityArea {
     /// The scanner, while it is open: what it is for, the camera's question and the camera itself
     /// (gui/scan/mod.rs, 2026-12-08).
     pub scan: crate::gui::scan::Scanner,
-    /// Privacy-tier UI transients (2026-08-23): loaded tier defs, the
-    /// radio selection, and whether the first-connect chooser is open.
-    /// The CHOSEN tier persists as settings.privacy_tier.
     /// Account export/erase UI transients (sovereignty, 2026-08-23).
     pub account_export_status: String,
     /// Worker-thread result for POST /api/account/export. None when no
@@ -134,6 +136,29 @@ pub struct IdentityArea {
     /// sending the pieces, helping someone back in, and asking for help on a
     /// new device (pages/settings/recovery.rs). Memory only, never saved.
     pub recovery: crate::gui::pages::settings::recovery::RecoveryState,
+}
+
+impl IdentityArea {
+    /// An account the computer's own key store alone keeps (2027-01-01): no passphrase was ever set,
+    /// so there is none to type (docs/reference/cryptography.md, Auto-unlock).
+    pub fn kept_by_device_alone(&self) -> bool {
+        self.encrypted_private_key.is_empty() && self.auto_unlock_mode == humanity_core::auto_unlock::AutoUnlockMode::Keychain
+    }
+
+    /// Whether this device keeps an account, open or locked: what is here when the app starts again.
+    pub fn kept_here(&self) -> bool {
+        !self.encrypted_private_key.is_empty() || self.kept_by_device_alone()
+    }
+
+    /// Whether there is an account on this device at all: open now, or kept here locked.
+    pub fn has_account(&self) -> bool {
+        self.identity_keys.is_some() || self.kept_here()
+    }
+
+    /// An account is kept here and is not open.
+    pub fn locked(&self) -> bool {
+        self.identity_keys.is_none() && self.kept_here()
+    }
 }
 
 impl Default for IdentityArea {
@@ -157,6 +182,8 @@ impl Default for IdentityArea {
             pin_encrypted_seed: String::new(),
             pin_salt: String::new(),
             remember_on_device: false,
+            after_passphrase: None,
+            passphrase_why: None,
             unlock_alert: None,
             identity_restore: None,
             identity_restore_dismissed_ms: 0,

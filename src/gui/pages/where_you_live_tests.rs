@@ -1,5 +1,5 @@
 //! Tests of "Choose where you live" (where_you_live.rs; ship homes increment 6, lane 1E): the widget
-//! drawn headlessly where the app draws it (Settings > Gameplay's own content, the Home page, the
+//! drawn headlessly where the app draws it (Settings > Gameplay's own content, Home, under Game, the
 //! choice, a server's card), its words read back from what was DRAWN, and its household choice
 //! clicked. Each was seen failing once on purpose; the break and the failure text are in its comment.
 
@@ -137,9 +137,9 @@ fn frame(ctx: &egui::Context, events: Vec<egui::Event>, draw: &mut dyn FnMut(&mu
     })
 }
 
-/// One frame of the Home page as the app draws it.
+/// One frame of Home, under Game, as the app draws it.
 fn home_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> egui::FullOutput {
-    ctx.run_pass(screen(Vec::new()), |ctx| crate::gui::pages::homes::draw(ctx, theme, state))
+    ctx.run_pass(screen(Vec::new()), |ctx| crate::gui::pages::your_home::draw(ctx, theme, state))
 }
 
 fn visit<'a>(shape: &'a egui::Shape, f: &mut dyn FnMut(&'a egui::epaint::TextShape)) {
@@ -222,9 +222,7 @@ fn nth_center(out: &egui::FullOutput, text: &str, n: usize) -> egui::Pos2 {
 ///   you live", "In this world you live in a Homestead (just you).", and how to live somewhere
 ///   else; the shipped Homestead has one household, so there is no household to pick (and no
 ///   "Takes effect the next time you enter the world."), and no "Home Design" or its Family/Solo
-///   radios. The Home page says the same line; it shows the homestead's section for a household
-///   file with loops (the acre's home.ron, and the shipped home_cell.ron since its Food loop,
-///   2026-12-20, BUG-568) and none for one without (home_cell.ron with its loops taken away).
+///   radios. Home, under Game, says the same line, and Home plans does not (2027-01-01).
 /// - The new-home choice, over the made starts (`made_starts`): the title and hint, then every
 ///   start in the file's order: the Cottage with its sentence, the places it shares aboard and its
 ///   food and water line; the Flat GREYED (muted, no radio) with its sentence and why it is not
@@ -257,6 +255,8 @@ fn where_you_live_in_words() {
     // ── Your own homestead, on the shipped starts ──
     set_active_home(offline_homestead());
     let mut gs = GuiState::default();
+    // With every setting's words in sight: where else to live is said behind the card's ?.
+    gs.prefs.settings.hint_display = crate::gui::HintDisplay::Always;
     let out = frame(&ctx, Vec::new(), &mut |ui| crate::gui::pages::settings::draw_gameplay_content(ui, &theme, &mut gs));
     let want = ["Where you live", "In this world you live in a Homestead (just you).", elsewhere];
     assert_eq!(missing(&out, &want), Vec::<String>::new(), "Settings > Gameplay is missing these");
@@ -266,32 +266,12 @@ fn where_you_live_in_words() {
         "and no longer says these (the shipped Homestead has one household, so none to pick)"
     );
 
-    // (file, its loops taken away, the section shown): both shipped households close loops, so the
-    // no-loops case is home_cell.ron with them taken away.
-    for (file, no_loops, section) in [("home.ron", false, true), ("home_cell.ron", false, true), ("home_cell.ron", true, false)] {
-        let mut gs = GuiState::default();
-        gs.homes.homestead_design = crate::gui::load_homestead_design(Path::new("data"));
-        gs.homes.home_machines = humanity_systems::grow_machines::load_home(&Path::new("data").join("machines").join(file));
-        if no_loops {
-            gs.homes.home_machines.as_mut().expect("home_cell.ron loads").loops.clear();
-        }
-        let what = if no_loops { format!("{file} with no loops") } else { file.to_string() };
-        let out = home_page(&ctx, &theme, &mut gs);
-        assert_eq!(
-            missing(&out, &["Where you live", "In this world you live in a Homestead (just you)."]),
-            Vec::<String>::new(),
-            "the Home page of a homestead, with {what}"
-        );
-        let shown = present(&out, &["Your Home"]);
-        assert_eq!(!shown.is_empty(), section, "{what}: the homestead's section shown is {}", !shown.is_empty());
-        if !section {
-            assert_eq!(
-                present(&out, &["Closed-loop self-sufficiency", "What one home cannot close"]),
-                Vec::<String>::new(),
-                "{what} has no homestead section"
-            );
-        }
-    }
+    // Home, under Game, says it too; Home plans is about homes to look at, and says nothing of which one is yours.
+    let mut gs = GuiState::default();
+    let out = home_page(&ctx, &theme, &mut gs);
+    assert_eq!(missing(&out, &["Where you live", "In this world you live in a Homestead (just you)."]), Vec::<String>::new(), "Home of a homestead");
+    let plans = ctx.run_pass(screen(Vec::new()), |ctx| crate::gui::pages::homes::draw(ctx, &theme, &mut gs));
+    assert_eq!(present(&plans, &["In this world you live in a Homestead (just you)."]), Vec::<String>::new(), "Home plans");
 
     // ── The new-home choice, over the made starts ──
     reset_draft();
@@ -379,9 +359,9 @@ fn where_you_live_in_words() {
 
     // ── A server's home, over the made starts ──
     set_active_home(server_home("cottage"));
-    let hint = crate::gui::HintDisplay::Full;
+    let hint = crate::gui::HintDisplay::Always;
     let out = frame(&ctx, Vec::new(), &mut |ui| draw_settings_section_with(ui, &theme, hint, &starts));
-    assert_eq!(missing(&out, &["Where you live", "In this world you live in a Cottage (just you)."]), Vec::<String>::new());
+    assert_eq!(missing(&out, &["In this world you live in a Cottage (just you)."]), Vec::<String>::new());
     assert_eq!(
         present(&out, &["A family of three", "Just you", "Takes effect the next time you enter the world."]),
         Vec::<String>::new(),
@@ -547,7 +527,7 @@ fn the_household_choice_is_the_saves() {
     let file = data.join(humanity_ship::starts::STARTS_FILE);
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
     std::fs::write(&file, ron::ser::to_string_pretty(&starts, ron::ser::PrettyConfig::default()).unwrap()).unwrap();
-    let hint = crate::gui::HintDisplay::Full;
+    let hint = crate::gui::HintDisplay::Always;
     set_active_home(offline_homestead());
     let mut gs = GuiState::default();
     let config_before = serde_json::to_value(AppConfig::from_gui_state(&gs)).expect("AppConfig serializes");
@@ -639,7 +619,7 @@ fn a_home_taken_waits_for_you() {
 fn no_tier_word_on_the_choice() {
     let starts = made_starts();
     let (ctx, theme) = ctx_and_theme();
-    let hint = crate::gui::HintDisplay::Full;
+    let hint = crate::gui::HintDisplay::Always;
     let guest = guest_answer(&starts);
     let held = held_answer(&starts);
     let refused = HomeAnswer {

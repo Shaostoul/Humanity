@@ -1166,6 +1166,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
     // A tank you can look into takes the model with the clear wall (clear_vessels.rs).
     let mut placements = placements.to_vec();
     crate::engine::clear_vessels::clear_models(state, &type_by_id, &mut placements, divisor > 0);
+    crate::engine::machine_models::take_finer(state, &type_by_id, &mut placements);
     let placements = &placements[..];
     // One read of each model file per build: the workshop's eight tool chests, four shelves and three
     // benches are three files (2026-11-09: 45 SimReady instances, 31 files), and each read decodes up

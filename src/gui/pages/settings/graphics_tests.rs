@@ -10,6 +10,7 @@ use super::graphics::{registry, Cost};
 /// The page's file, and the sections it hands to other files (each with the call that draws it).
 const PAGE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/graphics.rs"));
 const CHILDREN: &[(&str, &str, &str)] = &[
+    ("everyday.rs", "everyday::draw(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/everyday.rs"))),
     ("best.rs", "best::draw_best(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/best.rs"))),
     ("furniture.rs", "furniture::draw_furniture(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/furniture.rs"))),
     ("garments.rs", "garments::draw_garment_textures(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/garments.rs"))),
@@ -41,10 +42,11 @@ fn is_control(line: &str) -> bool {
     CONTROLS.iter().any(|k| c.contains(k))
 }
 
-/// The id a `graphics_hint(.., "id")` call on this line names.
+/// The id a `graphics_hint(.., "id")` call on this line names, or one of its two other forms: with more to say, and a
+/// line of levels (levels.rs).
 fn hint_id(line: &str) -> Option<&str> {
     let c = code(line);
-    let at = c.find("graphics_hint(")?;
+    let at = ["graphics_hint(", "graphics_more(", "levels::row("].iter().find_map(|call| c.find(call))?;
     let rest = &c[at..];
     let q = rest.find('"')?;
     let end = rest[q + 1..].find('"')?;
@@ -83,7 +85,7 @@ fn recorded_ids() -> BTreeSet<String> {
 
 /// EVERY GRAPHICS CONTROL STATES ITS COST: each control on the page (a switch, a slider, a choice, a
 /// button) is followed, before the next subsection or the end of its function, by `graphics_hint`
-/// naming a row of data/gui/graphics_settings.ron; each section drawn by another file is called and
+/// (or stands under a small heading which has it, as the star catalogues' buttons do) naming a row of data/gui/graphics_settings.ron; each section drawn by another file is called and
 /// names its rows with its own graphics_hint; every row is drawn by something, names at least one way its cost is
 /// known, and has its words (name, hint, the reason of a Free cost, the plain name of each measured
 /// id) in data/i18n/en.json; and every measured id is one the engine records (a misspelt id would
@@ -100,12 +102,17 @@ fn every_graphics_control_states_its_cost() {
     let mut problems: Vec<String> = Vec::new();
     let mut used: BTreeSet<String> = BTreeSet::new();
     let mut pending: Vec<usize> = Vec::new();
+    let mut under_heading = false;
     for (n, line) in PAGE.lines().enumerate() {
         let n = n + 1;
         if line.trim_start().starts_with("//") {
             continue;
         }
-        if is_control(line) {
+        // A heading with its own words speaks for the controls under it, up to the next heading.
+        if code(line).contains("named_rows::heading(") {
+            under_heading = PAGE.lines().nth(n).is_some_and(|next| hint_id(next).is_some());
+        }
+        if is_control(line) && !under_heading {
             pending.push(n);
         }
         if let Some(id) = hint_id(line) {
@@ -117,6 +124,7 @@ fn every_graphics_control_states_its_cost() {
         }
         let boundary = code(line).contains("subsection_header(") || line.starts_with('}');
         if boundary {
+            under_heading = false;
             for p in pending.drain(..) {
                 problems.push(format!("graphics.rs:{p}: a control with no graphics_hint after it (its description and its cost on this computer)"));
             }

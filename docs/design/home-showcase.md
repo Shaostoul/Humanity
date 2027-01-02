@@ -56,6 +56,11 @@ somebody else's beds (`GuiState::world_notice`).
 The **example home** is the homestead a new person starts with, with every bed and tower planted. What grows in it is
 `data/homes/example.ron`.
 
+**Walk through it** on Home plans (2027-01-01, `walk_plan` in `src/gui/home_look.rs`) opens the same way any of the five houses of
+`data/homes/plans.json`: the example's planted household moved into that house (`moved` in `src/engine/home_look.rs`, the same move
+that "How your house looks" makes), standing in the garden its picture shows. Pressed before the world is there, it goes in first
+and opens the copy once the world stands.
+
 ## 5. The rungs
 
 1. **The copy** and the tests that read it for anything of a person's. Built 2026-12-25.

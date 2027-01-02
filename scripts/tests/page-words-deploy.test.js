@@ -33,9 +33,11 @@ function server(run) {
     /** What is left on the server of a copy that broke off after six tenths, the name of the commit still readable in it. */
     const breakOff = (commit) => bash(`printf '%s' "${commit}" > lists/commit; head -c 200000 /dev/urandom > lists/en/large.js
       tar -czf whole.tar.gz -C lists ./commit ./en && head -c $(($(wc -c < whole.tar.gz) * 6 / 10)) whole.tar.gz > repo/target/page-words.tar.gz`);
-    /** The lines themselves; `node` is whether this server has one, `first` what is said before them. */
-    const sync = (node, first = '') => bash(`set -euo pipefail; unset MSYS_NO_PATHCONV; SRC="$PWD/repo"; DST=site; ${first}
+    /** The lines themselves; `node` is whether this server has one, `first` what is said before them,
+     *  `curl` what it does when it is asked for a file. */
+    const sync = (node, first = '', curl = 'echo "$*" >> asked; return 22') => bash(`set -euo pipefail; unset MSYS_NO_PATHCONV; SRC="$PWD/repo"; DST=site; ${first}
       command() { ${node ? 'return 0' : 'return 1'}; }
+      curl() { ${curl}; }
       node() { mkdir -p "$3/en"; echo made > "$3/en/own.js"; }
       ${LINES[0]}`);
     run({ bash, bring, breakOff, sync, has: () => bash('cd site/shared && find . -type f | sort | tr "\\n" " "'), head: bash('git -C repo rev-parse HEAD') });
@@ -106,7 +108,52 @@ test('no step for the lists can hold up a deploy: each may fail, none may hang, 
 
 test('the deploy makes the lists from its own commit and copies them before the server is updated', () => {
   const yml = read('.github/workflows/deploy.yml');
-  assert.match(yml, /node scripts\/page-words\.js --out page-words\n\s+printf '%s' "\$GITHUB_SHA" > page-words\/commit/);
+  assert.match(yml, /run: bash scripts\/pack-page-words\.sh page-words\.tar\.gz\n/);
+  assert.match(read('scripts/pack-page-words.sh'), /rev-parse HEAD \| tr -d '\\n' > "\$lists\/commit"/);
   const copy = yml.indexOf('page-words.tar.gz root@"$HOST":/opt/Humanity/target/page-words.tar.gz');
   assert.ok(copy > 0 && copy < yml.indexOf('- name: Update the server'), 'copied before the update');
+});
+
+// A server that follows the releases (public.guide) has no node, and no deploy brings it anything. The release carries the lists
+// (.github/workflows/build-desktop.yml), and sync-web-root.sh, which an update runs from the release's own files, fetches them.
+test('a server without node on a release fetches the lists of that release, whole ones of that commit only', () => {
+  server(({ bash, breakOff, sync, has, head }) => {
+    const packed = 'repo/target/page-words.tar.gz';
+    const release = (commit) => bash(`printf '%s' "${commit}" > lists/commit && tar -czf release.tgz -C lists ./commit ./en`);
+    const gives = `echo "$*" >> asked; cp release.tgz ${packed}`, asked = () => bash('cat asked 2>/dev/null || true');
+    release(head);
+    sync(false, '', gives);
+    assert.strictEqual(has() + asked(), '', 'on no release there is nothing to ask for');
+    bash('git -C repo -c user.name=t -c user.email=t@t tag -a v9.1.0 -m x');
+    sync(false, '', gives);
+    assert.strictEqual(has(), './words/en/donate.js');
+    assert.match(asked(), /^.*--max-time \d+ -o \S*\/target\/page-words\.tar\.gz \S+\/v9\.1\.0\/page-words\.tar\.gz$/);
+    sync(false, '', gives);
+    assert.strictEqual(asked().split('\n').length, 1, 'what lies there already is not fetched again');
+    // A download that broke off, a release without the file, and one of another commit: the layout goes on, and the pages read the whole list.
+    breakOff(head);
+    bash(`mv ${packed} half.tgz`);
+    for (const [what, curl] of [['half', `cp half.tgz ${packed}; return 18`], ['none', 'return 22'], ['another', gives]]) {
+      release('0123456789');
+      bash(`rm -f ${packed}`);
+      const said = sync(false, '', curl);
+      assert.match(said, /every page reads the whole list/, what);
+      assert.strictEqual(/v9\.1\.0 brought no word lists/.test(said), what !== 'another', what);
+      assert.strictEqual(has(), '', what);
+    }
+    // With node it makes its own and asks nobody.
+    bash(`rm -f asked ${packed}`);
+    sync(true, '', gives);
+    assert.strictEqual(has() + asked(), './words/en/own.js');
+  });
+});
+
+test('every release packs the lists, and goes out without them when that fails', () => {
+  const yml = read('.github/workflows/build-desktop.yml');
+  const soft = '\n        continue-on-error: true\n        timeout-minutes: 5\n';
+  assert.ok(yml.includes("\n        id: words" + soft + '        run: bash scripts/pack-page-words.sh page-words.tar.gz\n'), 'packed');
+  assert.ok(yml.includes("\n        if: steps.words.outcome == 'success'" + soft + '        uses: softprops/action-gh-release@v2\n        with:\n          draft: true\n          files: |\n            page-words.tar.gz\n'), 'uploaded by itself');
+  assert.ok(!require('../publish-release.js').expectedAssets('v9.1.0').includes('page-words.tar.gz'), 'nothing waits for it');
+  // The web server has to read what comes out of it, and mktemp's folder is for its owner alone.
+  assert.match(read('scripts/pack-page-words.sh'), /tar --mode='u=rwX,go=rX' /);
 });

@@ -1,8 +1,9 @@
-# The Settings page: every personal choice, in one scrolling page, saved and reloaded
+# The Settings page: every personal choice, behind a few pictures, saved and reloaded
 
-**Status (2026-12-24):** built on both apps, each with "Find a setting" over its sections (2.1b). The
-desktop page has 16 sections in its sidebar (`SECTIONS`, src/gui/pages/settings.rs); the website's has
-16, named differently (section 2.7). Built pieces carry their own dates in the code (Graphics with its costs 2026-11-10,
+**Status (2027-01-01):** built on both apps, each with "Find a setting" (2.1b). Since 2027-01-01 it opens on
+nine pictures, a setting is one line with its words behind a small ?, and Graphics opens on four pictures
+(2.1, and section 7 for what is still to come). The desktop page has 16 sections (`SECTIONS`,
+src/gui/pages/settings.rs); the website's has 16, named differently (section 2.7). Built pieces carry their own dates in the code (Graphics with its costs 2026-11-10,
 Notifications 2026-10-30, AI 2026-11-09, Credits 2026-08-26, Updates moved here 2026-11-27, the
 narrow-screen picker 2026-11-27, Synced folders 2026-12-10). Dark Mode, which changed nothing, was removed 2026-12-17 (BUG-234).
 **Code:** `src/gui/pages/settings.rs` and `src/gui/pages/settings/` (27 files), the sections in
@@ -27,25 +28,29 @@ place most of those controls land.
 
 ## 2. How it works
 
-### 2.1 The layout
+### 2.1 The layout (2027-01-01)
 
-`settings::draw` (src/gui/pages/settings.rs:241) draws two panels:
+Checked against the code 2027-01-01. `settings::draw` (src/gui/pages/settings.rs) draws one of three things under the
+page's head (Back to all settings, the name, the Find box):
 
-- **The sidebar**, a table of contents: one button per entry of `SECTIONS`, each in its section's
-  colour (`section_accent`, settings.rs:570, from theme tokens), the current one with the same
-  animated border as the main menu. A press calls `state.go_to(Place::settings(cat), How::Beside)`,
-  so choosing a section is a step of Back and Forward (`src/gui/history.rs`); scrolling to one is
-  not.
-- **The content**, one long scroll holding the sections one after another, each in a faint band of
-  its colour with its title. `jump_to_section` holds the chosen section at the top for 30 frames
-  while the page settles (BUG-450, fixed 2026-12-01), letting go at the person's first touch or
-  wheel. The section whose heading has passed the top becomes `state.prefs.settings.category`, which
-  lights its sidebar entry.
+- **The front** (`settings/front.rs`; the website's `web/pages/settings-front.js`): a picture for each group of
+  sections, drawn from how things are set (the volume, your colours, the version), with a line that says so in words.
+  Which section stands under which picture is `data/gui/settings_groups.json`, one file for both apps
+  (`settings/groups.rs`); a section in no group goes to the last one, so none is ever lost.
+- **A part**: the app shows a group's sections one after another in one scroll; the website shows one section at a time
+  with the group's sections in a row over it. A press calls `state.go_to(Place::settings(cat), How::Beside)`, so
+  opening a part is a step of Back and Forward (`src/gui/history.rs`; the browser's own on the website, where
+  `/settings#sound` opens a part and `/settings#audiovideo` a section).
+- **What Find found** (2.1b).
 
-On a window narrower than `widgets::window_fit::SMALL` (a phone held upright) the sidebar becomes a
-drop-down across the top (`draw_sections_narrow`, 2026-11-27), so each section gets the whole
-width. The scroll keeps going after a finger's flick unless Reduce motion is on
-(`widgets/fling.rs`).
+**A setting is one line** with a small ? at its end; its words open under it on a press
+(`src/gui/widgets/setting_more.rs`; `.s-more` in `web/shared/shell.js`). Settings > Look and language > Explanations
+chooses When I ask, Always or Never ([ui-system.md](ui-system.md), the hint modes). Settings that belong together and
+are seldom touched stand in a fold, a line that opens (`src/gui/widgets/fold.rs`); Find opens the fold of what it found.
+
+**Graphics** opens on four pictures: Smooth, Balanced, Beautiful and My own (`settings/choice.rs`,
+`src/gui/graphics_presets.rs`; [graphics-settings.md](graphics-settings.md)), then the everyday settings beside a picture
+(`settings/everyday.rs`), then every setting in ten folds.
 
 ### 2.1b Find a setting (2026-12-24)
 
@@ -153,7 +158,7 @@ same function once the pieces rebuild the phrase.
 
 ### 2.7 The website's mirror
 
-`web/pages/settings.html` has 16 sections, shown one at a time (`showSection`): Basics (Appearance until
+`web/pages/settings.html` has 16 sections, shown one at a time (`showSection`, settings-front.js): Basics (Appearance until
 2026-12-23, when how the website looks moved to its Theme page, `web/pages/theme.html`),
 Notifications, Privacy, Chat, App, Account, Advanced, Shortcuts, Accessibility, Audio & Video,
 Security, Storage, AI, Vault, Server Info. Preferences are kept in the browser's
@@ -162,7 +167,7 @@ while it differs from what the website comes with; the Vault encrypts in the
 page and syncs through `/api/vault/sync`. Settings > Privacy on the website (`settings-privacy.js`,
 BUG-237, 2026-11-03) uses the same words by key as the desktop's.
 
-The two pages do not have the same sections: the desktop has Graphics, Gameplay, Controls, Music,
+The two pages do not have the same sections, though they have the same pictures (2.1): the desktop has Graphics, Gameplay, Controls, Music,
 Media, Data, Updates and Credits a website has no use for or cannot do, and the website has Vault
 and Server Info. CLAUDE.md's dual-UI parity rule asks that each difference be either ported or
 written down with its reason; this table is the written list, and a section-by-section reason
@@ -207,11 +212,14 @@ The section list itself (`SECTIONS`) and each section's controls are code.
   (`every_theme_color_token_has_editor_row`, `every_theme_size_token_has_editor_row`) fails when a
   token in theme.rs has no row on the Theme page.
 - **No settings save can touch the identity** (identity_file.rs; `skip_serializing`).
+- **Every ? belongs to a setting with a name** (`settings/one_line_tests.rs`), so a sentence never stands alone under a control and a
+  screen reader never says "about this setting" about nothing. Draw the words with `widgets::setting_hint` right after the named
+  row, or put them on the card (`widgets::card_titled`).
 - **Words by key** (`t("settings.…")`), and a control has a hint (CLAUDE.md, "One word source").
   Many older rows in settings.rs still write English in the code (the section names in `SECTIONS`,
   "Theme colors"), held by the `tests/i18n_lint.rs` budget.
 
-Snapshots: `tests/snapshots/settings_*.png` (`settings_full`, `settings_basics_100/150/200`,
+Snapshots: `tests/snapshots/settings_*.png` (`settings_front`, `settings_parts`, `settings_find`, `settings_basics_100/150/200`,
 `settings_privacy`, `settings_recovery`, `settings_ai*`, `settings_music`, and others), rendered by
 `just snapshot`.
 
@@ -224,20 +232,111 @@ Snapshots: `tests/snapshots/settings_*.png` (`settings_full`, `settings_basics_1
   setting row (Look for updates, the recovery phrase) is found by its section's other words.
 - **The website's sections differ** from the desktop's (2.7), with no written reason per section.
 
-## 7. What is next
+## 7. The new look (the plan of 2027-01-01; the operator, seeing the drawing: "Build it")
 
-Written plans: BUG-234's decision (a light palette in `theme.ron`, or the toggle out). No other
-written plan names the Settings page as a whole; its sections follow their systems' own design docs
-(graphics-settings.md, notifications.md, embeddable-ai.md, synced-folders.md).
+**Built so far, app and website:** steps 1, 2 and 6, and steps 3 and 4 in the app (the website has no graphics). **Still to come:** the
+pictures of the rows when no world is open (step 5).
 
-Suggestions (not written plans): write the desktop-to-website section map with a reason for each difference.
+**One line a setting, in every part (2027-01-01, app and website).** Every part now reads the same way: cards with a title, in a card
+one line a setting (its name, the control, a ? that opens its words), and what few people need (replace your identity, files on the
+computer, map packs, the reserved keys, each group of keys, each AI feature) behind a line that opens, with a few words on what is in
+it. A choice out of a few stands side by side, or in a list where it has no room; each choice's words stand behind the ?. No sentence
+stands alone: it is a setting's or a card's words, or it says how something stands now. Code: `widgets/setting_more.rs`,
+`widgets/fold.rs`, `widgets/mod.rs` (`card_titled`), `pages/settings/levels.rs`; the website: `web/shared/shell.js` (the ?),
+`details.hos-fold` in `web/shared/theme.css`, `.view-toggle` in `web/shared/list-views.css`. The test
+`settings/one_line_tests.rs` draws every part on a computer and on a phone with everything open, and fails for a ? that belongs to no
+setting and for two things with one id. The privacy level is one line too: pressing one sets both switches at once (until then three
+cards and a button on the website), and the lit one is always what the switches say now.
+
+**How the measuring works (step 4, 2027-01-01):** "Measure here" really sets each of the three, one after the other, with the
+frame limit off, because a choice changes some sixty settings and some (how finely the ground is built, which textures are
+loaded) show only once they are done. Each has 4 seconds to be there and is then counted for 2 (`data/gui/setting_previews.ron`).
+The person's own settings come back at the end, on Stop, and on leaving the page; a save meanwhile writes their own, so a game
+closed in the middle has changed nothing. The cards then show the person's own world each way, and the frames a second. The
+numbers last until the program ends; the pictures go with the page. While it runs, the rest of the page is away: the settings
+change by themselves then. Code: `src/gui/choice_measure.rs`, `src/engine/choice_measure.rs`, `settings/choice.rs`.
+
+**A picture in each graphics row (step 5, 2027-01-01):** in the world, the opened row of a setting that can be seen (26 of them,
+`setting_preview::KEYS`) shows the place you stand in, as it is now and the other way: the least of its levels, off for on, or
+what it is in Smooth. Several can be open; the engine draws them one after the other, each a third time to know what the place
+does by itself (docs/design/ui-system.md, "Lively controls"). The everyday five have theirs beside them.
+With "Always" the rows have no pictures: that is for reading. **The four bars** after the ? say what the setting takes now
+(under 0.05 ms none; from 0.05, 0.5, 1.5 and 4 ms one to four; or the card's memory). Only what the engine measures of that
+setting alone counts: one that shares its pass with others has no bars, for they would say of one what belongs to ten. Code:
+`src/gui/pages/settings/row_picture.rs`, `src/gui/widgets/setting_more.rs`, `src/engine/setting_preview.rs`.
+
+The operator: "It's a wall of text. It is very overwhelming, especially the graphics section. For some stuff is there
+any way to show a live preview [...]? Also, we can use a larger variety of widgets [...] We like simple and clean but,
+not bland."
+
+**Settings opens on nine pictures** instead of 16 sections in one scroll. Each says in one line how it stands now,
+and its picture is made of the setting itself (the volume, your colours, your last notification):
+
+| Picture | Sections of today inside it |
+|---|---|
+| Graphics | Graphics |
+| Sound | Audio, Music, Media |
+| Look and language | Basics, and the door to the Theme page |
+| Controls | Controls |
+| The game | Gameplay |
+| Notifications | Notifications |
+| Privacy and safety | Privacy, Safety |
+| Account | Account (its Wallet section went with the crypto wallet) |
+| This computer | Data, Updates, AI, Credits |
+
+The website has the same page without Graphics and The game, with Chat in their place; Accessibility goes to Look and
+language, Security and Vault to Account (Security stood under Privacy and safety until 2027-01-02; the app has it in Account, and there one looks for the 24 words), and "This browser" holds Storage, App, AI, Advanced and
+Server Info. Which section stands under which picture is data (`data/gui/settings_groups.json`). Links and How-to steps that open
+a section (`Place::settings`) still land on it, and "Find a setting" still finds every row, also those not showing.
+
+**Graphics** has one choice at the top: Smooth, Balanced (what the app comes with), Beautiful ("Everything at its
+best", which stays chosen) and My own, which lights up by itself when one setting is changed. Under each stand the frames a
+second it gives on this computer. They are measured, a few seconds each, when somebody presses "Measure here" in
+the world; until then it says "not measured yet", never a guess. Below are the six settings people ask for (brightness, shadows,
+plants, water, how far you see, smooth edges) beside a picture with a line to drag: as it is now on the left, the other
+choice on the right. "All graphics settings" holds every one, in ten groups; the test presets Ultra and
+Extreme move there.
+
+**One line a setting:** its name, the control that fits it, and four small bars for what it costs here. A press on the row
+opens what it changes, its cost in frames, memory and download, and its picture. So the rule that every
+graphics setting says what it changes and costs stays, without a paragraph under each row.
+
+**To see or hear at once:** graphics (the real world drawn twice, or pictures taken in the game when no world is open), size of
+everything and language (a sample line), sounds (press to hear, a level that moves), notifications (a real one appears),
+mouse speed (a field to try it in), what the screen shows while you play (a small screen). Colours are on the Theme page.
+
+**What the screen shows while you play (built 2027-01-01, app; the website has no game):** Gameplay shows the survival bars as three
+small screens to choose from (always, when low, off), each drawn by the game's own bars at their true size, for somebody who is
+thirsty and otherwise well. Code: `src/gui/pages/settings/play_screen.rs`.
+
+**Nothing was lost (checked 2027-01-01 against main):** every field a control of Settings wrote before, it still writes; every
+control of the website's page is still there but its Save button, since it saves by itself.
+
+**Who builds what:** the controls and the graphics preview are new widgets by Effects and street art
+(`src/gui/widgets/`: picture cards, before and after, slider with marks, dial, swatches, sound level); the pages are Menus
+and settings.
+
+**In steps, each on the app and the website together:** 1. the nine pictures, the groups, Find and the links; 2. rows of one
+line that open; 3. Graphics with its choice, its six and its ten groups; 4. the measuring; 5. the live pictures;
+6. sound, size, notifications, mouse.
+
+**What must hold:** nothing that can be set today is lost (a test compares the rows before and after); every control works with the
+keyboard, says its name and value to a screen reader, and fits a phone and 200 percent size; with Reduce motion on nothing
+moves, and nothing ever flashes.
+
+Older suggestion, now part of step 1: a reason for each difference between the desktop's sections and the website's.
 
 ## 8. Where to look
 
-- `src/gui/pages/settings.rs`: the page, `SECTIONS`, the sidebar, the scroll, most sections, the
+- `src/gui/pages/settings.rs`: the page, `SECTIONS`, the scroll of a part, most sections, the
   theme editor, `restore_from_phrase`.
 - `src/gui/pages/settings/`: sections in their own files (account pieces, graphics, notifications,
   audio packs, data and storage, updates, credits).
+- `src/gui/pages/settings/front.rs`, `groups.rs`, `data/gui/settings_groups.json`: the pictures and what is under each.
+- `src/gui/pages/settings/choice.rs`, `everyday.rs`, `levels.rs`: Graphics' choice, its everyday settings, a row of levels.
+- `src/gui/pages/settings/sound.rs`, `sound_levels.rs`, `notifications.rs`; `crates/humanity-core/src/audio/output_meter.rs`: Sound and
+  Notifications, and how loud the app is right now (docs/design/loudness.md, section 4).
+- `src/gui/widgets/setting_more.rs`, `fold.rs`: the ? of a row, and a group of settings that opens.
 - `src/gui/pages/settings/find.rs`, `src/gui/widgets/named_rows.rs`: Find a setting.
 - `src/gui/settings_state.rs`: `SettingsState`, `SettingsCategory`.
 - `src/config.rs`: `AppConfig`, `config_path`, `from_gui_state`, `apply_to_gui_state`, `save_soon`.
@@ -246,4 +345,5 @@ Suggestions (not written plans): write the desktop-to-website section map with a
 - `src/gui/theme.rs`: the tokens and `Theme::save`.
 - `tests/settings_persistence_lint.rs`, `tests/settings_used_lint.rs`,
   `tests/theme_editor_coverage.rs`: the three rules.
-- `web/pages/settings.html`, `web/pages/settings-app.js`, `settings-privacy.js`: the website's page.
+- `web/pages/settings.html`, `web/pages/settings-front.js`, `settings-find.js`, `settings-app.js`, `settings-privacy.js`: the
+  website's page.

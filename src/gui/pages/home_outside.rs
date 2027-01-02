@@ -1,6 +1,6 @@
 //! HOW YOUR HOUSE LOOKS: the house itself, and the roof, the walls, the fence, the paint and the flowers a person
-//! picks for their own home (2026-12-22, docs/design/home-grid.md section 13.6, rungs 5 and 6), a card on the
-//! Home page.
+//! picks for their own home (2026-12-22, docs/design/home-grid.md section 13.6, rungs 5 and 6), a
+//! widget of Home, under Game (your_home.rs).
 //!
 //! WHY. The neighbours' homes are each dealt a roof, walls, a fence, a paint and flowers, so no two match (the
 //! operator, 2026-12-22: "clone to all the other plots with a bit of variation"). A person's own home
@@ -415,7 +415,10 @@ fn draw_house(ui: &mut egui::Ui, theme: &Theme, house: &[Facet]) {
         k.turned
     });
     let turn = TURN + turned;
-    let (w, h) = ((rect.width() * DOTS) as usize, (rect.height() * DOTS) as usize);
+    // Fewer dots where the drawing is wider than the graphics card takes a picture (BUG-NEW).
+    let most = ui.input(|i| i.max_texture_side) as f32;
+    let dots = DOTS.min(most / rect.width().max(rect.height()));
+    let (w, h) = ((rect.width() * dots) as usize, (rect.height() * dots) as usize);
     let want = (turn.to_bits(), w, h);
     let ctx = ui.ctx().clone();
     let texture = with_kept(|k| {
