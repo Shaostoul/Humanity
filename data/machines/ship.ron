@@ -988,7 +988,7 @@
             id: "council_fig_2",
             machine: "potted_fig",
             room: "council-chamber",
-            offset: (33.203, 0.0, 21.75),
+            offset: (33.0, 0.0, 21.75),
             rotation: 204.0,
             zone: "town-centre",
         ),
@@ -2288,7 +2288,7 @@
         (
             machine: "clothes_rail",
             room: "shop-clothing",
-            origin: (14.2, 0.0, 5.5),
+            origin: (14.2, 0.0, 5.59),
             rows: 1,
             cols: 5,
             spacing: (1.75, 0.0),
