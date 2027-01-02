@@ -27,7 +27,7 @@
         (
             creature: "chicken",
             model: "assets/models/machines/animal_hen/animal_hen.glb",
-            far_model: None,
+            far_model: Some("assets/models/machines/animal_hen_far/animal_hen_far.glb"),
             bones: [
                 (id: "trunk", of: None, from: (0.0, 0.205, 0.0), to: (0.0, 0.255, -0.125), reach: 0.085),
                 (id: "breast", of: Some("trunk"), from: (0.0, 0.215, 0.0), to: (0.0, 0.235, 0.075), reach: 0.075),

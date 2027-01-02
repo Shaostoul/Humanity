@@ -155,6 +155,28 @@
       "blender": "5.3.1",
       "bytes": 971952
     },
+    "animal_hen_far": {
+      "script": "eaf385d4fb88f8f8",
+      "triangles": 690,
+      "px": 128,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.204,
+        0.418,
+        0.419
+      ],
+      "row_size_m": [
+        0.22,
+        0.43,
+        0.46
+      ],
+      "blender": "5.3.1",
+      "bytes": 48696
+    },
     "animal_sheep": {
       "script": "943b439e94fc50c6",
       "triangles": 9458,
