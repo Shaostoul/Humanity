@@ -114,6 +114,11 @@ pub fn known(proposals: &[ProposalView]) -> HashMap<String, String> {
     there(proposals).into_iter().map(|(name, id)| (name.to_string(), id.to_string())).collect()
 }
 
+/// The cards stand three to a row, or two where three would leave one alone (votes-open.js, `cards`).
+fn a_row(n: usize) -> usize {
+    if n == 2 || n % 6 == 4 { 2 } else { 3 }
+}
+
 fn words(ui: &mut egui::Ui, text: &str, size: f32, color: egui::Color32) {
     ui.add(egui::Label::new(RichText::new(text).size(size).color(color)).wrap());
 }
