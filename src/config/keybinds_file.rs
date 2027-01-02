@@ -236,7 +236,10 @@ pub fn save_if_changed(gui: &mut crate::gui::GuiState) {
         gui.prefs.keybinds_dirty = false;
         return;
     }
-    save_if_changed_at(gui, &person_path());
+    // Asked every frame, and the file's place is looked up on the disk: only when there is something to write.
+    if gui.prefs.keybinds_dirty {
+        save_if_changed_at(gui, &person_path());
+    }
 }
 
 /// [`save_if_changed`] with the person's file named (a test's scratch folder).

@@ -331,6 +331,10 @@ pub(crate) fn poll(state: &mut EngineState, changes: &[String]) {
     if changes.iter().any(|c| humanity_ship::home_variety::note_edit(c)) && state.gpu.is_some() {
         crate::engine::home_meshes::rebuild_homestead(state);
     }
+    // Which files they are is read from the disk: only when something was saved.
+    if changes.is_empty() && state.home_reload.pending.is_empty() {
+        return;
+    }
     let Some(files) = files_now(state) else { return };
     let now = Instant::now();
     state.home_reload.note(&files, changes, now);
