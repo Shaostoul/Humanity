@@ -66,7 +66,7 @@ const TOL_M: f32 = 0.005;
 /// Where a body stands to come through a doorway: this far past the wall's face, beyond its radius.
 const STEP_IN_M: f32 = 0.1;
 
-fn repo() -> std::path::PathBuf {
+pub(crate) fn repo() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT"))
 }
 
@@ -136,7 +136,7 @@ fn shipped_homes() -> Vec<Home> {
 
 /// The household's pieces in the home's own zone as the game draws them (furniture_fit_tests.rs
 /// `placed`: the home's zone at the design's origin, so the 0.3 m clamp applies as in the game).
-fn placed(design: &HomeDesign, home: &MachineHome) -> Vec<PlacedMachine> {
+pub(crate) fn placed(design: &HomeDesign, home: &MachineHome) -> Vec<PlacedMachine> {
     let b = &design.body;
     let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height), frame: design.machine_frame(), half_turn: false }];
     let in_home: BTreeSet<String> = home.all_instances().into_iter().filter(|i| i.zone == "home").map(|i| i.id).collect();
@@ -299,7 +299,7 @@ fn zone_problems(h: &Home, home: &MachineHome) -> Vec<String> {
 }
 
 /// The walk's floor on storey `k`: the ground storey's whole box, an upper storey's slabs.
-fn floor_of(body: &HomeStructure, k: usize) -> Vec<FloorRect> {
+pub(crate) fn floor_of(body: &HomeStructure, k: usize) -> Vec<FloorRect> {
     if k == 0 {
         return vec![FloorRect { min: (0.0, 0.0), max: (body.width, body.depth) }];
     }
