@@ -23790,7 +23790,6 @@
     "meal_not_in_world": "No meal: you are not in the world yet.",
     "meal_refused": "No meal: {{why}}.",
     "meal_too_far": "Walk closer to the stores to take a meal.",
-    "meal_visitor": "You are a visitor here: meals from the ship's stores are for people this server has verified.",
     "meal_walk": "Walk within {{reach}} m of {{store}} to take a meal (you are {{distance}} m away).",
     "meals": {
       "one": "{{n}} meal",

@@ -801,9 +801,12 @@ the owner. What a visitor is, all of it in `src/relay/visitors.rs`:
 - **One list says what they may do** (`MAY`): come and go, walk, look about, change their look, ride, and ask what only reads. Every other
   message about the world is refused before its handler runs, so a new kind is not for visitors until it is named there, and a test reads the
   kinds from relay.rs itself (`features/tests/visitors.rs`). So no home, no bunk, no moving house, no building, nothing put down, picked up, held out
-  or given to the ship, no meal from its stores, nobody let in, shown out or knocked for, no work at the ship's machines and guns, no blow at
+  or given to the ship, nobody let in, shown out or knocked for, no work at the ship's machines and guns, no blow at
   another person. (Against an attack on the ship they may defend themselves.) Each refusal is the one their game
   knows, so a wall or a rope comes back to the backpack. A home stays shut to them as to anybody it is not open to.
+- **They eat at the food hall, free (2027-01-02),** one of a newcomer's first steps. The meal is eaten on the spot, so nothing is carried off. It takes nothing from the stock
+  of a fleet whose stores can run out, and no line of it is written in the ledger: a limit for each visitor would not hold, because anybody may come back under a new key.
+  Once a meal time, as for everybody (`ship_stores.rs` `draw_meal`).
 - **They may go everywhere anybody may.** The operator, the same day: "Can we have people explore everywhere? I want people a chance to explore everywhere. That way we
   make sure we design everywhere sensibly." The server's look at a step (`handlers/move_check.rs`) asks how fast it was and whether it goes into a house somebody was not let
   into, and never whether they are a visitor. So no door, hall or lift is to ask that either. What keeps a place safe is that a visitor takes, moves and leaves nothing there.
