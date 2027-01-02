@@ -103,7 +103,7 @@ fn the_page_is_given_every_pattern() {
         let there_are = there_are.expect("they are painted within a minute");
         assert_eq!(there_are[0].name, PLAIN);
         assert!(there_are[1].name.starts_with("fleet") && there_are.len() > 9, "{:?}", there_are.iter().map(|c| &c.name).collect::<Vec<_>>());
-        assert!(there_are.iter().all(|c| !c.colors.is_empty() && c.picture.size == [TILE_PX; 2]));
+        assert!(there_are.iter().all(|c| !c.colors.is_empty() && c.picture.size() == [TILE_PX; 2]));
         assert!(it.choices(&data, look, body).is_none(), "once");
     }
 }

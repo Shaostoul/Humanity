@@ -74,6 +74,7 @@ mod over_skirt;
 pub mod pose;
 pub mod seams;
 pub mod poses;
+pub mod own_body;
 pub mod retarget;
 pub mod role_map;
 pub mod sizes;

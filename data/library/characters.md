@@ -196,6 +196,53 @@ says the same in a line starting `Characters: the character data did not load`; 
 `%APPDATA%\HumanityOS\logs`, or in the `logs` folder beside the game if you keep the game in one
 folder.
 
+## Change the body
+
+You can add a body of your own, made from one of ours, with any 3D program (Blender is free) and any paint program. Clothes, hair and movement
+go on fitting, because they hold on to the body's points by their numbers. Only you see it.
+
+1. In `data/characters/characters.ron`, add a line to `bodies`:
+
+```ron
+    bodies: {
+        "mine": "mine",
+        "female": "makehuman_female",
+        "male": "makehuman_male",
+    },
+```
+
+2. Make a new text file, `data/characters/bodies/mine.ron`:
+
+```ron
+(
+    id: "mine",
+    like: "female",
+    points: Some("mine.obj"),
+    skin: Some("mine.png"),
+)
+```
+
+3. Save both while the game runs. It sees that `mine.obj` is not there yet and writes it beside your file, in the shape of the body it is
+   `like`. `mine.png`, the skin, is written the first time you wear the body.
+4. In the game, open your character, then **Edit look**, and choose **mine** beside **Body**.
+5. Open `mine.obj` in your 3D program, move its points, and export over the same file. The body changes in the game when you save.
+   In Blender: **File > Import > Wavefront (.obj)**, change it in Edit or Sculpt Mode, then **File > Export > Wavefront (.obj)**.
+6. Paint on `mine.png` in any paint program and save. Any size will do.
+
+Good to know:
+
+- **Move points, but do not add, delete or join any.** The game counts them: 13,380. In Sculpt Mode, leave Dyntopo and Remesh off.
+- **Leave out `points` or `skin`** if you only want to change the other.
+- **Bones follow.** Longer legs walk with longer steps. Your sliders in Edit look still work on top.
+- **If something is wrong, you keep the body yours is `like`,** and the game's log says what it is.
+- **The Body colors in Edit look still tint your picture,** as they do ours.
+- **`nothing_on`** in `characters.ron` says what your own figure has on with everything off: `Swimwear`, or `Skin` for the model as it is.
+- **A body with the size or the proportions of a child always wears ordinary clothes.** This is a rule of ours and no setting.
+
+### What others see
+
+The body yours is `like`, with your sliders, colors and clothes. Nothing of your files is sent, not even their names.
+
 ## Advanced: the other files in `characters/`
 
 These are real data you can edit, but they need care, and they are described in
@@ -269,7 +316,7 @@ wardrobe uses the slots in `inventory/equipment_slots.json`. They are described 
 
 ## What you cannot change by file yet
 
-- **New garments or bodies, or a hairstyle the recipe cannot describe:** each needs a 3D model brought in through the
+- **New garments, or a hairstyle the recipe cannot describe:** each needs a 3D model brought in through the
   converter.
 - **What equipment does** (armour, tools in your hand) belongs to items, not looks: see
   [Adding an Item](/library#items) and its part on `equipment.csv`.

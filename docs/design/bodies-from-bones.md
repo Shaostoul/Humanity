@@ -428,6 +428,23 @@ A body is judged in them.
   and under 1.45 m one not made younger at all. Everybody else keeps the space suit on whatever they chose, as `DressChoice::grown_up` is
   false unless it was worked out. An adult wears swimwear in place of the suit; shorts made for a man's body do not take it off a woman.
 
+### A body of one's own, by files alone (written 2027-01-01; not yet seen in the game)
+
+Anybody can change what a body looks like at home, with a text editor and the programs they like, as everything else in the game.
+
+Code: `crates/humanity-animation/src/own_body.rs`, `look_textures::read_own`, `gui::characters::KnownAs`. The guide: "Change the body" in
+[characters.md](../user/creating/characters.md); `src/engine/own_body_tests.rs` does what it says in a copy of the files.
+
+- **A line in `characters.ron` and a file of four lines.** It names the body it is `like`, and says only what is different: its `points` (an
+  .obj) and its `skin` (a picture). Neither needs to be there: the game writes both as they are now, to begin from.
+- **The points are MakeHuman's first 13,380, in their order,** and clothes, hair and sliders hold on to them by number. What helps the skin (what
+  clothes hang on, the eyes, the joints' marks) goes with the skin round it, and a joint is the mean of its marks as ever.
+- **Nothing refuses a model or a skin** but a count that does not fit. A mistake leaves the body it is like, and the log says what it is.
+- **Nothing of it is sent.** Others are told the body it is like (`KnownAs::for_others`).
+- **`nothing_on`** is a line in `characters.ron`, for one's own figure alone. How somebody else is seen is theirs to say.
+- **One rule stays in code:** a body less than 1.5 m tall, or less than 7.05 of its heads, is no adult's (`an_adults`; ours are 7.5), and whoever
+  is no adult keeps the suit and ordinary clothes on.
+
 ### Patterns on cloth (written 2027-01-01; not yet seen in the game)
 
 The operator: "Plain swimwear works. Maybe something HumanityOS themed? Like US Marine Corp but, for the fleet? Or there could just be

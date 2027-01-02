@@ -89,6 +89,42 @@ pub(crate) fn read(path: &Path, texture_px: u32, max_px: u32, compressed: bool) 
     Ok(Loaded { class, levels })
 }
 
+/// A SKIN ONE PAINTED ONESELF (humanity_animation::own_body): the picture at `path`, a .png of any size, over the relief of the shipped skin `over`.
+/// While it is not there it is written from that skin, to paint on.
+pub(crate) fn read_own(path: &Path, over: &Path, texture_px: u32, max_px: u32, compressed: bool) -> Result<Loaded, String> {
+    let err = |e: image::ImageError| format!("{}: {e}", path.display());
+    if !path.exists() {
+        let whole = read(over, texture_px, texture_px, false)?;
+        let side = whole.class.height as usize;
+        let left: Vec<u8> = whole.levels[0].chunks_exact(side * 8).flat_map(|row| row[..side * 4].chunks_exact(4).flat_map(|p| [p[0], p[1], p[2]])).collect();
+        image::save_buffer(path, &left, side as u32, side as u32, image::ExtendedColorType::Rgb8).map_err(err)?;
+        log::info!("Characters: {} was not there yet, so it was written for you to paint on", path.display());
+    }
+    let mut made = read(over, texture_px, max_px, compressed)?;
+    let mut picture = image::open(path).map_err(err)?.to_rgb8();
+    for (l, level) in made.levels.iter_mut().enumerate() {
+        let side = (made.class.height >> l).max(1);
+        if picture.dimensions() != (side, side) {
+            picture = image::imageops::resize(&picture, side, side, image::imageops::FilterType::Triangle);
+        }
+        let (dots, side) = (picture.as_raw(), side as usize);
+        let dot = |x: usize, y: usize| -> [u8; 3] { std::array::from_fn(|k| dots[(y * side + x) * 3 + k]) };
+        if compressed {
+            let across = side / 4;
+            for (by, bx) in (0..across).flat_map(|y| (0..across).map(move |x| (y, x))) {
+                let block = std::array::from_fn(|i| dot(bx * 4 + i % 4, by * 4 + i / 4));
+                let at = (by * across * 2 + bx) * 16;
+                level[at..at + 16].copy_from_slice(&crate::renderer::bc7::encode_block(&block));
+            }
+        } else {
+            for (y, x) in (0..side).flat_map(|y| (0..side).map(move |x| (y, x))) {
+                level[(y * side * 2 + x) * 4..][..3].copy_from_slice(&dot(x, y));
+            }
+        }
+    }
+    Ok(made)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

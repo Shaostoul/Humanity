@@ -169,6 +169,9 @@ pub struct GarmentDef {
     pub covers: Vec<String>,
     #[serde(default)]
     pub tags: Vec<String>,
+    /// `texture` is a picture of one's own, and lies over this one's relief (`SkinDef::over`).
+    #[serde(default)]
+    pub over: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -208,6 +211,9 @@ pub struct SkinDef {
     /// The picture's own colour in the middle of the face (linear), divided out when it is drawn, so
     /// the face's middle is the colour the person chose.
     pub mean: (f32, f32, f32),
+    /// One's own picture (`own_body`): the skin whose relief it is drawn with, and which it is written from when it is not there.
+    #[serde(default)]
+    pub over: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -239,6 +245,7 @@ impl SkinDef {
             legs: None,
             covers: Vec::new(),
             tags: Vec::new(),
+            over: self.over.clone(),
         }
     }
 }
@@ -294,6 +301,7 @@ impl SuitDef {
             legs: None,
             covers: self.covers.clone(),
             tags: Vec::new(),
+            over: None,
         }
     }
 }
@@ -323,6 +331,7 @@ fn hair_garment(sheet: &hair_recipe::Sheet, id: &str) -> GarmentDef {
         two_sided: true,
         covers: Vec::new(),
         tags: vec!["grown".into()],
+        over: None,
     }
 }
 
@@ -641,6 +650,11 @@ fn pieces_of(data: &GarmentData) -> Vec<u32> {
 }
 
 impl Garment {
+    /// A row that is a picture and has no mesh: a skin, or hair that is grown.
+    fn picture(def: GarmentDef) -> Self {
+        Garment { def, grown: None, data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new(), both_legs: Vec::new(), half_of: None }
+    }
+
     /// `cuts`: how long its shirt is to be (None: as it was made).
     fn read(def: GarmentDef, shared: &BaseShared, cuts: Option<&crate::cuts::Cuts>, read: &mut dyn FnMut(&str) -> Result<Vec<u8>, String>) -> Result<Self, String> {
         let mut data = GarmentData::parse(&read(&def.file)?, shared.raw.len()).map_err(|e| format!("garment {}: {e}", def.id))?;
@@ -923,7 +937,7 @@ impl LookLibrary {
                 return Err(format!("data/characters/skins.ron: skin {}'s mean colour {:?} is not above 0", s.id, s.mean));
             }
             let at = garments.len();
-            garments.push(Garment { def: s.as_garment(), grown: None, data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new(), both_legs: Vec::new(), half_of: None });
+            garments.push(Garment::picture(s.as_garment()));
             skins.push((s, at));
         }
         let uf: SuitsFile = crate::parse_ron(&text("suit.ron")?, "data/characters/suit.ron")?;
@@ -962,7 +976,7 @@ impl LookLibrary {
             if garments.iter().any(|g: &Garment| g.def.id == s.id) {
                 return Err(format!("{hf}: style {} is a garment's id", s.id));
             }
-            garments.push(Garment { def: hair_garment(&hair.sheet, &s.id), grown: Some(i), data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new(), both_legs: Vec::new(), half_of: None });
+            garments.push(Garment { grown: Some(i), ..Garment::picture(hair_garment(&hair.sheet, &s.id)) });
         }
         let ff = "data/characters/faces.ron";
         let faces = Faces::parse(&text("faces.ron")?, details_def.sliders.iter().map(|s| (s.id.as_str(), s.group.as_str()))).map_err(|e| format!("{ff}: {e}"))?;
@@ -1012,6 +1026,17 @@ impl LookLibrary {
         let want = luma(colour).max(1.0e-3).ln();
         let off = |s: &SkinDef| (luma([s.mean.0, s.mean.1, s.mean.2]).max(1.0e-3).ln() - want).abs();
         self.skins.iter().filter(|(s, _)| s.body == body && s.age == age).min_by(|a, b| off(&a.0).total_cmp(&off(&b.0))).map(|&(_, at)| at)
+    }
+
+    /// The body `body` has a skin of its own, painted by whoever plays: data/characters/bodies/`picture`, for every age.
+    pub fn own_skin(&mut self, body: &str, like: &str, picture: &str) {
+        let Some(from) = self.skins.iter().find(|(s, _)| s.body == like).map(|(s, _)| s.clone()) else { return };
+        for age in &self.skin_ages {
+            let texture = format!("characters/bodies/{picture}");
+            let s = SkinDef { id: format!("skin_{age}_{body}_own"), age: age.clone(), body: body.into(), texture, over: Some(from.texture.clone()), ..from.clone() };
+            self.skins.push((s.clone(), self.garments.len()));
+            self.garments.push(Garment::picture(s.as_garment()));
+        }
     }
 
     /// The detail sliders for a body (choice id), in the page's order.
@@ -1491,7 +1516,7 @@ fn shape_body(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, shape: &[(
     // 1. Each base vertex's detail movement, and its whole shaped place.
     let (mut detail, mut hung) = (vec![Vec3::ZERO; nb], vec![Vec3::ZERO; nb]);
     for (s, (low, high)) in look.details_def.sliders.iter().zip(&look.slider_targets) {
-        if !s.for_body(&body.choice) {
+        if !s.for_body(&body.like) {
             continue;
         }
         let v = s.moves(values.get(&s.id).copied().unwrap_or(0.0));
@@ -1581,7 +1606,7 @@ pub fn sizes_of(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid
 /// Where the slider `slider` stands when somebody types `text` as its size ("67 cm", "26 in", and for the chest "34DD", by the way of
 /// counting that is shown, the first): the sliders to move, each to its value, as near as they reach. None when it is no size.
 pub fn values_for_size(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: &HumanoidDef, shape: &[(usize, f32)], values: &BTreeMap<String, f32>, scale: f32, slider: &str, text: &str) -> Option<Vec<(String, f32)>> {
-    let low = |id: &str| if look.details_def.sliders.iter().any(|s| s.id == id && s.for_body(&body.choice) && s.single()) { 0.0 } else { -1.0 };
+    let low = |id: &str| if look.details_def.sliders.iter().any(|s| s.id == id && s.for_body(&body.like) && s.single()) { 0.0 } else { -1.0 };
     let reads = |values: &BTreeMap<String, f32>, id: &str, v: f32, tapes: &[&crate::sizes::TapeDef]| {
         let mut values = values.clone();
         values.insert(id.to_string(), v);

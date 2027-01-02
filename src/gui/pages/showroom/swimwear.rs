@@ -19,7 +19,7 @@ const TILE: f32 = 48.0;
 pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let look = &state.player.appearance;
     // (Nobody who looks younger than an adult wears it.)
-    if !humanity_core::player_look::grown_up(&look.body_type, &look.skin_age, look.height_scale, &look.detail) {
+    if !state.player.characters.known_as.grown_up(look) {
         return;
     }
     let mut worn = look.swim.clone();
@@ -89,7 +89,7 @@ fn tile(ui: &mut egui::Ui, theme: &Theme, choice: &PatternChoice, chosen: bool) 
     let stroke = Stroke::new(if chosen { 3.0_f32 } else { 1.0_f32 }, if lit { theme.accent() } else { theme.border() });
     ui.painter().rect(rect, theme.border_radius, theme.bg_card(), stroke, egui::StrokeKind::Inside);
     // (The picture stays on the graphics card while the page shows it, and is made anew when the engine paints another.)
-    let id = egui::Id::new(("swimwear pattern", &choice.name));
+    let id = egui::Id::unique(("swimwear pattern", &choice.name));
     let held: Option<(usize, egui::TextureHandle)> = ui.data(|d| d.get_temp(id));
     let of = std::sync::Arc::as_ptr(&choice.picture) as usize;
     let texture = held.filter(|(at, _)| *at == of).map(|(_, x)| x).unwrap_or_else(|| {

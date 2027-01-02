@@ -104,7 +104,7 @@ pub(crate) fn run(state: &mut EngineState) {
                         "character_mode": "local",
                         // How this player looks to the others (2026-09-29), with what
                         // they wear (2026-11-09, the look).
-                        "appearance": humanity_core::player_look::PlayerLook::from_appearance_wearing(&state.gui_state.player.appearance, &state.gui_state.player.outfit.equipped).to_json(),
+                        "appearance": humanity_core::player_look::PlayerLook::from_appearance_wearing(&state.gui_state.player.characters.known_as.for_others(&state.gui_state.player.appearance), &state.gui_state.player.outfit.equipped).to_json(),
                     });
                     // Our ship and our own door, for the plot (increment 1b).
                     // Never a join without a ship (round 4).
