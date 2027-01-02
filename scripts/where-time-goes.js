@@ -15,6 +15,7 @@
 
 const fs = require("fs");
 const { spawnSync } = require("child_process");
+const { listProcesses, namedOneOf } = require("./lib/platform.js");
 
 /** A Rust symbol as one reads it: `_ZN4core3ptr..17h0123E` and `_RNvNtCs1_4core3ptr..` as `core::ptr..`; anything else as it is. */
 function plain(name) {
@@ -79,15 +80,15 @@ function main(argv) {
     const every = Number(of("--every", 10));
     let pid = of("--pid", null);
     if (!pid) {
-      // The game, not the base service that waits in the background: the largest of them.
-      const list = spawnSync("tasklist", ["/FI", "IMAGENAME eq HumanityOS.exe", "/FO", "CSV", "/NH"], { encoding: "utf8", windowsHide: true }).stdout || "";
-      const found = [...list.matchAll(/^"[^"]*","(\d+)","[^"]*","[^"]*","([^"]*)"/gm)].map((m) => [Number(m[2].replace(/\D/g, "")), m[1]]).sort((a, b) => b[0] - a[0]);
-      if (!found.length) return console.error("where-time-goes: no game is running (or say --pid N)"), 1;
-      pid = found[0][1];
+      // The game, not the base service that waits in the background, and not a relay.
+      const game = listProcesses().find((p) => namedOneOf(p.name, ["humanityos"]) && !/--(background|headless)\b/.test(p.cmd || ""));
+      if (!game) return console.error("where-time-goes: no game is running (or say --pid N)"), 1;
+      pid = String(game.pid);
     }
     const d = require("./lib/stack-dump.js").dumperExe();
     if (!d.ok) return console.error(d.error), 1;
-    const r = spawnSync(d.exe, [pid, "--sample", String(Math.round((seconds * 1000) / every)), "--every", String(every), ...(of("--thread", null) ? ["--thread", of("--thread")] : [])], { encoding: "utf8", maxBuffer: 1 << 28, windowsHide: true });
+    const sampler = d.exe;
+    const r = spawnSync(sampler, [pid, "--sample", String(Math.round((seconds * 1000) / every)), "--every", String(every), ...(of("--thread", null) ? ["--thread", of("--thread")] : [])], { encoding: "utf8", maxBuffer: 1 << 28, windowsHide: true });
     if (r.status !== 0) return console.error(`where-time-goes: ${(r.stderr || "").trim() || r.error}`), 1;
     text = r.stdout;
   }
