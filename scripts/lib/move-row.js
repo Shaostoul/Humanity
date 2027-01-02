@@ -10,6 +10,8 @@ const ROUND_ACROSS = 1 << 19;
 const ROUND_UP = 1 << 18;
 const TICKS = 5000;
 const PACE_STEPS = 50;
+/** Stands for a pace before the numbers of those who were crowded out. */
+const CROWDED_OUT = 255;
 const TAU = 2 * Math.PI;
 
 /** What the 19 bits hold, metres. */
@@ -38,6 +40,10 @@ function eachRow(buf, start, end, fn) {
   while (at + 3 <= end) {
     const every = buf[at] / PACE_STEPS;
     const stop = Math.min(end, at + 3 + buf.readUInt16LE(at + 1));
+    if (buf[at] === CROWDED_OUT) {
+      at = stop;
+      continue;
+    }
     at += 3;
     while (at < stop) {
       const row = at;
@@ -52,6 +58,28 @@ function eachRow(buf, start, end, fn) {
     }
   }
   return n;
+}
+
+/** Who the message says was crowded out: still near, but so many are nearer that no more rows about them come for now. Who they
+ *  are is not said again when they do. */
+function crowdedOut(buf, start = 0, end = buf.length) {
+  const out = [];
+  for (let at = start + HEAD; at + 3 <= end; ) {
+    const ids = buf[at] === CROWDED_OUT;
+    const stop = Math.min(end, at + 3 + buf.readUInt16LE(at + 1));
+    for (at += 3; ids && at < stop; ) {
+      let id = 0;
+      for (let by = 1; at < stop; by *= 128) {
+        id += (buf[at] & 0x7f) * by;
+        if (!(buf[at++] & 0x80)) {
+          out.push(id);
+          break;
+        }
+      }
+    }
+    at = stop;
+  }
+  return out;
 }
 
 /** The sender's clock in a row, seconds, and how often it comes round. */
@@ -145,8 +173,8 @@ function pack({ player_id, position: [x, y, z], rotation = [0, 0, 0, 1], velocit
   return Buffer.concat([Buffer.from(out), text]);
 }
 
-/** One message: `paces` is a list of [seconds until the next row at the longest, packed rows]. */
-function message(paces, round = 0) {
+/** One message: `paces` is a list of [seconds until the next row at the longest, packed rows], `out` whoever was crowded out. */
+function message(paces, round = 0, out = []) {
   const head = Buffer.alloc(HEAD, KIND);
   head.writeFloatLE(round, 1);
   const parts = [head];
@@ -154,7 +182,13 @@ function message(paces, round = 0) {
     const all = Buffer.concat(rows);
     parts.push(Buffer.from([Math.round(everyS * PACE_STEPS), all.length & 0xff, all.length >>> 8]), all);
   }
+  const ids = [];
+  for (let id of out) {
+    for (; id >= 128; id = Math.floor(id / 128)) ids.push((id % 128) | 0x80);
+    ids.push(id);
+  }
+  if (out.length) parts.push(Buffer.from([CROWDED_OUT, ids.length & 0xff, ids.length >>> 8, ...ids]));
   return Buffer.concat(parts);
 }
 
-module.exports = { KIND, CLOCK_ROUND_S, isMoves, eachRow, clockAt, read, Reader, pack, message };
+module.exports = { KIND, CLOCK_ROUND_S, isMoves, eachRow, crowdedOut, clockAt, read, Reader, pack, message };

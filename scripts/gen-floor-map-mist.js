@@ -74,5 +74,5 @@ const head = Buffer.alloc(13);
 head.writeUInt32BE(N, 0);
 head.writeUInt32BE(N, 4);
 head.set([8, 2, 0, 0, 0], 8);
-fs.writeFileSync(FILE, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]));
+fs.writeFileSync(FILE, require('./lib/png.js').shrink(Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))])));
 console.log(`floor_map_mist.png: ${(fs.statSync(FILE).size / 1024).toFixed(0)} KB`);

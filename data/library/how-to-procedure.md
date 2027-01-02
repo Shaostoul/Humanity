@@ -177,7 +177,7 @@ What the parts mean:
 
 For a `go` step, the page names are the app's own page ids (`settings`, `files`, `how_to`,
 `chat`, and so on), and a Settings `section` is the section's name in small letters: `account`,
-`appearance`, `widgets`, `notifications`, `wallet`, `audio`, `music`, `graphics`, `gameplay`,
+`appearance`, `widgets`, `notifications`, `audio`, `music`, `graphics`, `gameplay`,
 `controls`, `privacy`, `safety`, `media`, `ai`, `data`, `updates` and the rest in the Settings list.
 
 Two rules catch most first attempts:

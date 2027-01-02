@@ -14,7 +14,7 @@ fn goods(item: &str, qty: u32) -> Goods {
 
 /// Somebody whose code is `who`, and who goes by that in capitals.
 fn somebody(who: &str) -> Person {
-    Person { who: who.into(), name: Some(who.to_uppercase()), key: None }
+    Person { who: who.into(), name: Some(who.to_uppercase()), ..Default::default() }
 }
 
 fn hammer() -> Goods {
@@ -241,7 +241,7 @@ fn what_a_blocked_person_puts_down_is_not_there() {
     use crate::engine::block::{block, block_person, tests as people};
     let (keys, me) = people::identity(104);
     let mut gui = people::app(&me, &keys, "put-down-by-dan");
-    let of = |by: Option<&str>| Dropped { goods: hammer(), place: PackPlace::Aboard { at: [0.0; 3] }, lay_s: 0.0, shared: by.map(|k| giving::Shared { id: "s".into(), by: Person { who: format!("code-of-{k}"), name: None, key: Some(k.into()) }, mine: false, lent: false, asked: false }) };
+    let of = |by: Option<&str>| Dropped { goods: hammer(), place: PackPlace::Aboard { at: [0.0; 3] }, lay_s: 0.0, shared: by.map(|k| giving::Shared { id: "s".into(), by: Person { who: format!("code-of-{k}"), name: None, key: Some(k.into()), visitor: false }, mine: false, lent: false, asked: false }) };
     let dan = "d".repeat(64);
     assert!(!from_blocked(&gui, &of(Some(&dan))));
     block(&mut gui, &dan);

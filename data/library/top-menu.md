@@ -98,7 +98,7 @@ Each of the four parts looks like this (shortened):
   "groups": [
     { "id": "belongings", "label": "realm.group_belongings", "items": ["files", "market", "stuff"] },
     { "id": "you", "label": "realm.group_you", "items": [
-      { "id": "profile", "label": "nav.profile", "hint": "realm.profile_hint", "parts": ["wallet"] }
+      { "id": "profile", "label": "nav.profile", "hint": "realm.profile_hint" }
     ] }
   ]
 }

@@ -90,7 +90,7 @@ fn stored(id: u64, frame: &str, blueprint: &str, at: [f32; 3], owner: &str) -> S
 
 /// Put `p` straight into the book, as the database would have brought it at a start.
 fn put(world: &mut GameWorld, p: StoredPiece) {
-    world.pieces.by_frame.entry(p.frame.clone()).or_default().pieces.insert(p.piece_id, p);
+    world.pieces.standing.stand(p);
 }
 
 /// A build of `blueprint` in `frame` at `(x, y, z)` (frame metres) with `turns` quarter turns,
@@ -524,8 +524,8 @@ fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
 /// THE CAPS HOLD (shared.rs: 512 pieces to a frame, 512 to a builder, 4,096 to a ship). Ann
 /// builds a foundation on her own r0-32-0 each time: refused `frame_full` while r0-32-0 holds 512 pieces
 /// (a permit holder's, say); `owner_full` while she keeps 512 elsewhere (in the Commons and on
-/// r0-30-0); `world_full` while the ship holds 4,096 spread over its other frames; and built when the
-/// ship holds one fewer.
+/// r0-30-0); `world_full` while the ship holds as many as its computer has room for (here 1,000), spread over its other frames;
+/// and built when it holds one fewer.
 ///
 /// Seen red 2026-10-05 with the frame cap's check removed from `judge_build`: "p1 holds 512
 /// pieces: Ok(()), expected frame_full".
@@ -545,27 +545,29 @@ fn the_caps_hold() {
     fill(&mut world, "plot:r0-32-0", shared::MAX_PIECES_PER_FRAME, "did:hum:SomeoneElse", 1);
     let got = reason(&mut world);
     assert_eq!(got, Err(Reason::FrameFull), "r0-32-0 holds 512 pieces: {got:?}, expected frame_full");
-    world.pieces.by_frame.clear();
+    let clear = |world: &mut GameWorld| world.pieces.standing = StandingPieces::default();
+    clear(&mut world);
 
     let anns = plot_owner_id(&key(1));
     fill(&mut world, "zone:commons", 300, &anns, 1);
     fill(&mut world, "plot:r0-30-0", shared::MAX_PIECES_PER_OWNER - 300, &anns, 1000);
     assert_eq!(reason(&mut world), Err(Reason::OwnerFull), "Ann keeps 512 pieces elsewhere");
-    world.pieces.by_frame.clear();
+    clear(&mut world);
 
+    world.pieces.room_for(1_000);
     let others: Vec<String> = world.pieces.frames.frames.iter().map(|f| f.id.clone()).filter(|f| f != "plot:r0-32-0").collect();
-    let each = shared::MAX_PIECES_PER_WORLD / others.len() + 1;
-    for (k, f) in others.iter().enumerate() {
+    let each = 1_000usize.div_ceil(others.len());
+    for (k, f) in others.iter().take(1_000).enumerate() {
         fill(&mut world, f, each, "did:hum:SomeoneElse", 10_000 * (k as u64 + 1));
     }
-    assert!(world.pieces.count_all() >= shared::MAX_PIECES_PER_WORLD);
-    assert_eq!(reason(&mut world), Err(Reason::WorldFull), "the ship holds 4,096 pieces");
+    assert!(world.pieces.standing.len() >= 1_000);
+    assert_eq!(reason(&mut world), Err(Reason::WorldFull), "the ship holds as many as there is room for");
     // One fewer than the cap: built.
-    while world.pieces.count_all() >= shared::MAX_PIECES_PER_WORLD {
-        let f = world.pieces.by_frame.values_mut().find(|f| !f.pieces.is_empty()).unwrap();
-        let id = *f.pieces.keys().next().unwrap();
-        f.pieces.remove(&id);
+    let theirs = world.pieces.standing.of("did:hum:SomeoneElse");
+    for id in &theirs[999..] {
+        world.pieces.standing.take(*id);
     }
+    assert_eq!(world.pieces.standing.len(), 999);
     assert_eq!(reason(&mut world), Ok(()), "one under the cap");
 }
 
@@ -613,16 +615,87 @@ async fn a_crowds_check_is_a_few_messages_in_the_relays_queue() {
         }
     }
     let mut rx = st.broadcast_tx.subscribe();
-    send_checks(&st).await;
-    let mut pieces = Vec::new();
-    while let Ok(crate::relay::relay::RelayMessage::GameEach(each)) = rx.try_recv() {
-        pieces.push(each);
-    }
+    send_checks(&st, Some(1)).await;
+    let pieces = each_told(&mut rx);
     assert_eq!(pieces.len(), 300usize.div_ceil(CHECKS_AT_ONCE), "one message for each time the world waits");
     for k in keys.iter().map(|k| crate::relay::flood::key_id(k)) {
         let own: Vec<_> = pieces.iter().flat_map(|each| each.for_key(&k)).collect();
         assert!(matches!(own[..], [frame] if frame.to_text().unwrap().contains("game_pieces_check")), "each player finds their own, once");
     }
+}
+
+/// What the relay's queue holds of messages for each.
+fn each_told(rx: &mut tokio::sync::broadcast::Receiver<crate::relay::relay::RelayMessage>) -> Vec<crate::relay::handlers::game_interest::Each> {
+    std::iter::from_fn(|| match rx.try_recv() {
+        Ok(crate::relay::relay::RelayMessage::GameEach(each)) => Some(each),
+        _ => None,
+    })
+    .collect()
+}
+
+/// A CHECK NAMES THE FRAMES ONCE A MINUTE (2027-01-01), to a twelfth of the people at a time, and to somebody whose game missed something at
+/// the next one. Their ranks are in every one.
+#[tokio::test]
+async fn a_check_names_the_frames_once_a_minute_and_after_a_miss() {
+    let st = Arc::new(RelayState::new(Storage::open_temp("sb_rounds")));
+    let keys: Vec<String> = (0..24).map(|n| format!("k{n:03}")).collect();
+    {
+        let mut world = st.game_world.write().await;
+        for key in &keys {
+            let id = world.spawn_player(key, [60.0, 1.7, 60.0]);
+            world.pieces.views.insert(id, Viewer::new(key));
+        }
+    }
+    let mut rx = st.broadcast_tx.subscribe();
+    let id_of = |key: &str| crate::relay::flood::key_id(key);
+    let mut told = vec![0; keys.len()];
+    for round in 1..=12 {
+        send_checks(&st, Some(round)).await;
+        let sent = each_told(&mut rx);
+        for (n, key) in keys.iter().enumerate() {
+            let own: Vec<String> = sent.iter().flat_map(|each| each.for_key(&id_of(key))).map(|m| m.to_text().unwrap().to_string()).collect();
+            assert!(own.len() == 1 && own[0].contains("ranks"), "round {round}, {key}: {own:?}");
+            told[n] += usize::from(own[0].contains("frames"));
+        }
+    }
+    assert_eq!(told, vec![1; 24], "each once in twelve checks");
+    // The one who was told in the twelfth is not due in the thirteenth, but their connection missed something.
+    let names = |sent: &[crate::relay::handlers::game_interest::Each], key: &str| {
+        sent.iter().flat_map(|each| each.for_key(&id_of(key))).any(|m| m.to_text().unwrap().contains("frames"))
+    };
+    send_checks(&st, Some(12)).await;
+    let sent = each_told(&mut rx);
+    let one = keys.iter().find(|key| names(&sent, key)).expect("somebody is due");
+    // (game_interest.rs `view_again` marks it; the real connection is in features.rs.)
+    st.game_world.read().await.walkers.values().find(|w| w.key_id == id_of(one)).unwrap().now().missed = true;
+    for (round, want) in [(13, true), (14, false)] {
+        send_checks(&st, Some(round)).await;
+        assert_eq!(names(&each_told(&mut rx), one), want, "round {round}");
+    }
+}
+
+/// AS MANY PIECES AS A COMPUTER HAS ROOM FOR, and a build is judged as quickly as with none: two hundred thousand of them on the ship, and a
+/// thousand builds judged take less time than it took to put those up.
+#[test]
+fn a_build_is_judged_as_quickly_however_much_stands_on_the_ship() {
+    let (mut world, db) = ship("many_pieces", &[(1, Some("r0-32-0"))]);
+    let ann = who(&world, 1, Ranks::default());
+    let spot = ask(&world, "plot:r0-32-0", "wood_foundation", [10.0, 0.0, 20.0], 0);
+    let others: Vec<String> = world.pieces.frames.frames.iter().map(|f| f.id.clone()).filter(|f| f != "plot:r0-32-0").collect();
+    let began = std::time::Instant::now();
+    for i in 0..200_000u64 {
+        let n = i as usize;
+        put(&mut world, stored(i + 1, &others[n % others.len()], "wood_foundation", [1000.0 + n as f32, 0.0, 0.0], &format!("did:hum:{}", n % 5_000)));
+    }
+    let filled = began.elapsed();
+    let began = std::time::Instant::now();
+    for _ in 0..1_000 {
+        assert!(judge_build(&world, &db, &ann, &spot, 1_000, 1).is_ok());
+        assert!(judge_unbuild(&world, &db, &ann, 200_001, None, 1).is_err());
+    }
+    let judged = began.elapsed();
+    println!("200,000 pieces put up in {filled:?}; 1,000 builds and take-downs judged in {judged:?}");
+    assert!(judged < filled, "1,000 judged in {judged:?}, 200,000 put up in {filled:?}");
 }
 
 /// THE CHECK GOES OUT WITH THE TIME SYNC (the review of increment 5, findings 1 and 5): the loop in
@@ -641,7 +714,7 @@ fn the_check_goes_out_with_the_time_sync() {
     let body = &src[start..end];
     let every = format!("Duration::from_secs({})", shared::CHECK_INTERVAL_S);
     assert!(body.contains(&every), "the time sync loop no longer runs every {} s: {body}", shared::CHECK_INTERVAL_S);
-    assert!(body.contains("shared_build::send_checks(&game_state).await"), "the time sync loop never sends the checks");
+    assert!(body.contains("round += 1;") && body.contains("shared_build::send_checks(&game_state, Some(round)).await"), "the time sync loop never sends the checks");
 }
 
 /// THE POSE KEPT IS THE EXACT ONE (shared.rs `pose_in_frame`): a wall sent a little off (x 0.4 mm

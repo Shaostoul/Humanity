@@ -87,7 +87,7 @@ pub(crate) fn draw_safety_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         super::safety_group_reports::draw_section(ui, theme, state);
     }
 
-    draw_warnings_switch(ui, theme, state);
+    draw_own_switches(ui, theme, state);
     draw_blocked_people(ui, theme, state);
     super::safety_protected::draw_protected_section(ui, theme, state);
     // What is not allowed, and how to report it: the content policy, last (safety_content_policy.rs).
@@ -97,8 +97,9 @@ pub(crate) fn draw_safety_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
 /// Settings > Safety > Warnings (step F of docs/design/blocking-and-safe-mode.md, 10g): the
 /// "Warnings on messages" switch, On by default and saved with the other settings (AppConfig
 /// `warnings_on_messages`, through `settings_dirty`), and the plain account of what the warnings
-/// and the recovery-phrase guard do and cannot do (6.5).
-pub(crate) fn draw_warnings_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+/// and the recovery-phrase guard do and cannot do (6.5). Under it whether visitors are seen and heard: both are this
+/// device's own.
+fn draw_own_switches(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::card_wide(ui, theme, |ui| {
         let mut on = state.prefs.settings.warnings_on_messages;
         if widgets::with_hint(ui, "safety.warnings_switch_help", |ui| widgets::toggle(ui, theme, t("safety.warnings_switch"), &mut on)) {
@@ -111,7 +112,11 @@ pub(crate) fn draw_warnings_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut
             }
         }
         let says = [t("safety.warnings_intro"), t("safety.warnings_on_off"), t("safety.links_note"), t("safety.encrypted_note"), t("safety.phrase_note")];
-        levels::words(ui, theme, state.prefs.settings.hint_display, &[], "", &says);
+        let hint = state.prefs.settings.hint_display;
+        levels::words(ui, theme, hint, &[], "", &says);
+        // "See and hear visitors" (relay: visitors.rs; engine/block.rs `hides`): this device's, whatever server one is on.
+        state.prefs.settings_dirty |= widgets::with_hint(ui, "visitors.see_hint", |ui| widgets::toggle(ui, theme, t("visitors.see"), &mut state.prefs.settings.see_visitors));
+        levels::words(ui, theme, hint, &[], "", &[t("visitors.see_intro"), t("visitors.see_hint")]);
     });
     ui.add_space(theme.spacing_sm);
 }

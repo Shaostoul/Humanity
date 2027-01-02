@@ -151,8 +151,8 @@ pub struct ChatArea {
     pub ws_identified: bool,
     /// Whether initial channel history has been fetched after connecting.
     pub history_fetched: bool,
-    /// Per-section unlock state for `lockable_gate` (private sections like the
-    /// Wallet). In memory only — never persisted, so a restart re-locks all.
+    /// Per-section unlock state for `lockable_gate` (the recovery phrase on
+    /// screen). In memory only — never persisted, so a restart re-locks all.
     pub section_locks: std::collections::HashMap<String, crate::gui::widgets::LockState>,
     /// In-flight clipboard-image upload (v0.307.0): `(target_channel, rx)` where
     /// rx yields the uploaded image URL or an error. The network POST runs on a

@@ -202,6 +202,8 @@ pub fn every(id: &str) -> &'static Every {
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct LargeDownload {
     pub with_an_update_bytes: u64,
+    /// The files that come before all others, by the beginnings of their paths, in this order.
+    pub first_to_come: Vec<String>,
     /// So much of the disk stays free.
     pub keep_free_gb: f64,
     /// While somebody plays or talks: this share of the line, and so much as long as its speed is not known.
@@ -226,7 +228,7 @@ pub fn large_download() -> &'static LargeDownload {
     FILE.get_or_init(|| {
         humanity_core::embedded_data::load_text_or_embedded(&humanity_core::storage::data_dir(), "updater/large_download.json", parse_large_download).unwrap_or_else(|e| {
             log::warn!("Updater: {e}; 100 MiB stand");
-            LargeDownload { with_an_update_bytes: 100 * 1024 * 1024, keep_free_gb: 2.0, while_busy_share: 0.25, while_busy_start_kb_s: 250.0, own_server_after_tries: 4 }
+            LargeDownload { with_an_update_bytes: 100 * 1024 * 1024, first_to_come: Vec::new(), keep_free_gb: 2.0, while_busy_share: 0.25, while_busy_start_kb_s: 250.0, own_server_after_tries: 4 }
         })
     })
 }

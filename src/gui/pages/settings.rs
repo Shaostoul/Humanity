@@ -5,7 +5,7 @@
 
 use crate::net::http::RequestExt;
 use egui::{Color32, Frame, RichText, CornerRadius, ScrollArea, Stroke, Vec2};
-use crate::gui::{GuiState, SettingsCategory, WalletNetwork};
+use crate::gui::{GuiState, SettingsCategory};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, touch::TouchField as _};
 
@@ -119,7 +119,6 @@ pub const SECTIONS: &[(&str, SettingsCategory)] = &[
     ("Account", SettingsCategory::Account),
     ("Basics", SettingsCategory::Basics),
     ("Notifications", SettingsCategory::Notifications),
-    ("Wallet", SettingsCategory::Wallet),
     ("Audio", SettingsCategory::Audio),
     ("Music", SettingsCategory::Music),
     ("Graphics", SettingsCategory::Graphics),
@@ -141,7 +140,6 @@ pub(crate) fn section_name(cat: SettingsCategory) -> &'static str {
         SettingsCategory::Account => t("settings.sections.account"),
         SettingsCategory::Basics => t("settings.basics"),
         SettingsCategory::Notifications => t("settings.notifications"),
-        SettingsCategory::Wallet => t("settings.sections.wallet"),
         SettingsCategory::Audio => t("settings.sections.audio"),
         SettingsCategory::Music => t("settings.music.title"),
         SettingsCategory::Graphics => t("settings.sections.graphics"),
@@ -284,7 +282,6 @@ fn draw_section(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState, cat:
             draw_basics_content(ui, theme, state);
         }
         SettingsCategory::Notifications => draw_notifications_content(ui, theme, state),
-        SettingsCategory::Wallet => draw_wallet_content(ui, theme, state),
         SettingsCategory::Audio => sound::draw_audio_content(ui, theme, state),
         SettingsCategory::Music => crate::gui::pages::settings_music::draw(ui, theme, state),
         SettingsCategory::Graphics => graphics::draw_graphics_content(ui, theme, state),
@@ -437,7 +434,7 @@ pub(crate) fn build_link_qr_texture(ctx: &egui::Context, payload: &str) -> Optio
 pub(crate) fn restore_from_phrase(state: &mut GuiState, phrase: &str) -> Result<(), String> {
     let privkey_bytes = crate::net::identity::seed_from_phrase(phrase)?.to_vec();
     // The 32 bytes are the identity's root: apply_pq_identity() derives the Dilithium3 chat
-    // identity, the Kyber768 key and the wallet's address from them and forces the reconnect.
+    // identity and the Kyber768 key from them and forces the reconnect.
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&privkey_bytes);
     if let Some(ref mut ws) = state.chat.ws_client {
         ws.disconnect();
@@ -537,7 +534,6 @@ fn section_accent(cat: SettingsCategory, theme: &Theme) -> Color32 {
         SettingsCategory::Account => theme.info(),
         SettingsCategory::Basics => theme.nav_sim(),
         SettingsCategory::Notifications => theme.danger(),
-        SettingsCategory::Wallet => theme.success(),
         SettingsCategory::Audio => theme.info(),
         SettingsCategory::Music => theme.nav_dev(),
         SettingsCategory::Graphics => theme.nav_sim(),
@@ -1663,65 +1659,6 @@ fn language_picker(ui: &mut egui::Ui, theme: &Theme, value: &mut String) -> bool
 /// switches with its words written into the code and quiet hours typed as free text.
 pub(crate) fn draw_notifications_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     notifications::draw(ui, theme, state);
-}
-
-pub(crate) fn draw_wallet_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    use humanity_core::i18n::t;
-    use crate::gui::widgets::Hint;
-    let hint = state.prefs.settings.hint_display;
-    widgets::card(ui, theme, |ui| {
-        // Solana address
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(t("settings.wallet.address")).color(theme.text_secondary()));
-            let addr = if state.market.wallet_address.is_empty() {
-                t("settings.wallet.not_generated").to_string()
-            } else if state.market.wallet_address.len() > 12 {
-                format!("{}...{}", humanity_core::text::prefix(&state.market.wallet_address, 6), humanity_core::text::suffix(&state.market.wallet_address, 6))
-            } else {
-                state.market.wallet_address.clone()
-            };
-            ui.label(RichText::new(&addr).color(theme.text_muted()).size(theme.font_size_small));
-            if !state.market.wallet_address.is_empty() {
-                if widgets::Button::secondary(t("common.copy")).hint("settings.wallet.copy_hint").show(ui, theme) {
-                    ui.ctx().copy_text(state.market.wallet_address.clone());
-                }
-            }
-        });
-
-        ui.add_space(theme.spacing_md);
-
-        // Network selector
-        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.wallet.network"));
-        ui.add_space(theme.spacing_xs);
-
-        // v0.980 (dead-fields audit): this selector used to edit a Settings
-        // field nothing read; the Wallet PAGE drives its own live
-        // state.wallet_network. Both selectors now edit that one live field.
-        // (The dead "Custom RPC URL" row is gone outright - no code ever
-        // consumed it; it returns when the native wallet actually makes RPC
-        // calls.)
-        ui.horizontal(|ui| {
-            for n in [WalletNetwork::Mainnet, WalletNetwork::Devnet, WalletNetwork::Testnet] {
-                let is_sel = state.market.wallet_network == n;
-                let text_color = if is_sel { theme.text_on_accent() } else { theme.text_secondary() };
-                let fill = if is_sel { theme.accent() } else { Color32::TRANSPARENT };
-                let tip = match n {
-                    WalletNetwork::Mainnet => "settings.wallet.mainnet_hint",
-                    WalletNetwork::Devnet => "settings.wallet.devnet_hint",
-                    WalletNetwork::Testnet => "settings.wallet.testnet_hint",
-                };
-                let clicked = ui.add(egui::Button::new(RichText::new(n.label()).color(text_color).size(theme.font_size_body))
-                    .fill(fill)
-                    .corner_radius(CornerRadius::same(4)))
-                    .hint(tip)
-                    .clicked();
-                if clicked && !is_sel {
-                    state.market.wallet_network = n;
-                }
-            }
-        });
-        widgets::setting_hint(ui, theme, hint, t("settings.wallet.network_note"));
-    });
 }
 
 /// Settings > Sound > Videos: where a new video's volume comes from, "My last volume" or "A set

@@ -650,7 +650,7 @@ async function connect(how) {
   document.getElementById('crypto-status').style.color = 'var(--text-muted)';
 
   // The identity's 32-byte seed (/shared/key-store.js). Every key is derived from it under its own
-  // label: Dilithium3 and Kyber768 below, the Solana wallet in web/shared/wallet.js.
+  // label: Dilithium3 and Kyber768 below.
   myIdentity = await getOrCreateIdentity();
   if (!myIdentity) {
     // The key is locked and the person chose "Not now": the entry screen, whose Enter asks again
@@ -1868,6 +1868,12 @@ async function handleMessage(msg) {
       // server's key, as in the delete case above).
       applyEditToDOM(msg.from, msg.timestamp, msg.new_content);
       applyEditToDOM('fed:' + msg.from, msg.timestamp, msg.new_content);
+      break;
+    }
+    case 'room_more': {
+      // A room was busier than anybody can read: how many lines there were beside those that came (relay, room_pace.rs).
+      const more = Number(msg.count) || 0;
+      if (msg.channel === activeChannel && more > 0 && roomViewOpen()) appLine('chat.room_more', { count: more });
       break;
     }
     case 'messages_expired': {

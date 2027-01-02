@@ -39,7 +39,7 @@ out about once or twice a day.
 
 ### Tools for real life
 - Organisations (members and roles; their decisions are being rebuilt after review)
-- Tasks, the marketplace, files, the wallet, maps, notes, a calendar and music
+- Tasks, the marketplace, files, maps, notes, a calendar and music
 - The Library: guides and how-tos inside the app and on the website
 
 ### The game

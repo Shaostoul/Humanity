@@ -137,7 +137,6 @@
     "top_bar_menu_hint": "Maysa nga aray: Agsubli, Umabante, ti buton a Menu, ken ti ayanmo. Kastoy ti makita iti selpon.",
     "top_bar_rows": "Dua nga aray",
     "top_bar_rows_hint": "Adda iti ngato ti tunggal benneg, ken adda iti sirokna dagiti panid ti benneg nga ayanmo. Masapul ti nalawa a screen.",
-    "wallet": "Wallet",
     "notes": "Dagiti Nota",
     "calendar": "Kalendario",
     "button_style_both": "Buton iti ngato: icon ken teksto",
@@ -197,7 +196,6 @@
     "profile_hint": "Sika: ti bagim ken dagiti rukodna, ti identidadmo, dagiti paginteresam ken laingmo, ken no ania ti makita dagiti dadduma.",
     "tasks_hint": "Dagiti bukodmo nga aramid iti maysa a board: aramiden pay, ar-aramiden, nalpasen.",
     "maps_hint": "Amin a mapa iti maymaysa a lugar, manipud iti solar system agingga iti daga.",
-    "wallet_hint": "Ti wallet-mo: ti balansena, ti adresna, ken ti panangipatulod.",
     "market_hint": "Gumatang, aglako wenno mangted kadagiti pudno a banag: kitaem dagiti inlista dagiti tattao, ken suratam ti aglaklako.",
     "notes_hint": "Dagiti nota, a naisurat ken naidulin ditoy.",
     "calendar_hint": "Makita a dagus ti maysa a bulan, agraman dagiti paskenmo.",
@@ -1742,8 +1740,7 @@
       "graphics": "Graphics",
       "media": "Media",
       "safety": "Kinatalged",
-      "updates": "Dagiti Update",
-      "wallet": "Wallet"
+      "updates": "Dagiti Update"
     },
     "web": {
       "account": {
@@ -5653,7 +5650,6 @@
     "roadmap": "Dagiti Plano, HumanityOS",
     "rules": "Pagannurotan, HumanityOS",
     "settings": "Settings, HumanityOS",
-    "wallet_guide": "Giya iti Wallet, HumanityOS",
     "watch": "Agbuya, HumanityOS",
     "websites": "Dagiti Website, HumanityOS",
     "widgets": "Widget Playground, HumanityOS",
@@ -6368,7 +6364,6 @@
       "top_bar_menu_hint": "61f196",
       "top_bar_rows": "ceac4c",
       "top_bar_rows_hint": "3f6d0b",
-      "wallet": "8248cd",
       "notes": "f01b65",
       "calendar": "5265a1",
       "button_style_both": "1911c3",
@@ -6428,7 +6423,6 @@
       "profile_hint": "442935",
       "tasks_hint": "d84e53",
       "maps_hint": "47d228",
-      "wallet_hint": "14653a",
       "market_hint": "9988bc",
       "notes_hint": "9d64c3",
       "calendar_hint": "0b7d47",
@@ -7973,8 +7967,7 @@
         "graphics": "2b9f1e",
         "media": "0fca72",
         "safety": "4d1797",
-        "updates": "3075ed",
-        "wallet": "8248cd"
+        "updates": "3075ed"
       },
       "web": {
         "account": {
@@ -11895,7 +11888,6 @@
       "roadmap": "fc2c44",
       "rules": "38dfc9",
       "settings": "a15f64",
-      "wallet_guide": "81e102",
       "watch": "fa080e",
       "websites": "4aea8a",
       "widgets": "8269e0",

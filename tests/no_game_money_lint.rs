@@ -3,7 +3,7 @@
 //! The operator: "Let's keep anything involving money to the real world only. Trading in HOS gameplay is
 //! merely sharing build codes for whatever the item is." So the game has no credits, no prices and nothing
 //! to buy or sell, and players do not trade across a window; things aboard are printed, shared, given by hand
-//! and recycled. Real money keeps its places: Life's Market, the Wallet, tips and a server's own books.
+//! and recycled. Real money keeps its places: Life's Market, tips and a server's own books.
 //!
 //! This holds the line:
 //!
