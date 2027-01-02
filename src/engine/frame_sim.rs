@@ -42,7 +42,8 @@ pub(crate) struct FrameClock {
     pub clock_dt: f32,
     /// The true frame time, for the perf counters only.
     pub raw_dt: f32,
-    /// Real seconds since 2000-01-01 12:00 the planets are placed and turned by.
+    /// The world's date and time, seconds since 2000-01-01 12:00, that the planets are placed and
+    /// turned by (`humanity_systems::time::sky_seconds`).
     pub sim_epoch_s: f64,
     /// Steps since the driver started.
     pub frame: u64,
@@ -55,7 +56,7 @@ pub(crate) struct FrameClock {
 
 impl FrameClock {
     /// One step on: its `dt` (the clamped step the sim runs), `clock_dt` (real, uncapped), `raw_dt`
-    /// (the counters') and the real clock the bodies are placed by.
+    /// (the counters') and the world's date the bodies are placed by.
     pub(crate) fn advance(&mut self, dt: f32, clock_dt: f32, raw_dt: f32, sim_epoch_s: f64) {
         self.dt = dt;
         self.clock_dt = clock_dt;
@@ -66,11 +67,9 @@ impl FrameClock {
         self.real_s += f64::from(clock_dt);
     }
 
-    /// One step of a scripted driver (the soak): `dt` real seconds, the real clock moved on by as
-    /// much, so the planets turn with it.
-    pub(crate) fn advance_by(&mut self, dt: f32) {
-        let epoch = self.sim_epoch_s + f64::from(dt);
-        self.advance(dt, dt, dt, epoch);
+    /// One step of a scripted driver (the soak): `dt` real seconds, the sky at the world's date.
+    pub(crate) fn advance_by(&mut self, dt: f32, sim_epoch_s: f64) {
+        self.advance(dt, dt, dt, sim_epoch_s);
     }
 }
 

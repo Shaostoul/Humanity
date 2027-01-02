@@ -15,8 +15,11 @@ const STICKY_PIN_RESETS = Object.freeze({
   wind: "auto",
   anim_clock: "auto",
   // The sky's date (2026-12-22, engine/ipc.rs): a day holds the Sun, the Moon and the planets as they
-  // stand at its midnight UTC; "auto" is the real date.
-  sky_date: "auto",
+  // stand at its midnight UTC; "auto" is the world's own date, which for a rig's new world is today. A
+  // view that names no day is taken on an equinox (2026-12-24, when Earth got its tilt): the Sun over the
+  // equator, the Moon two days old, the season spring. So a view looks the same whenever it is taken, and
+  // as it did in the pictures from before Earth leaned.
+  sky_date: "2026-03-21",
   aurora: "1",
   room_gi: "1",
   present_dither: "1",
@@ -90,6 +93,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   screen_light: "auto",
   // The near shade (2026-12-23, renderer/near_shade.rs): "off" is the red twin.
   near_shade: "auto",
+  // How the ship lies (2027-01-01, F11's choice): "floor_at_planet" is how it flew until its disc faced the Sun.
+  ship_points: "auto",
   // Single hairs for whoever stands close (2026-12-25, engine/single_hairs.rs): "off" is the red twin.
   single_hairs: "auto",
   // How smooth bare skin is up close (2026-12-31, humanity_animation::finer): "0" is the body as made.

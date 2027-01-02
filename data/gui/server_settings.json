@@ -119,6 +119,9 @@
       ] },
       { "id": "books", "icon": "book", "parts": [
         { "id": "books", "who": "owner", "settings": ["books_admin.add_book", "books_admin.add_cost", "books_admin.add_income", "books_admin.preview"] }
+      ] },
+      { "id": "giving", "icon": "heart", "parts": [
+        { "id": "giving", "who": "owner", "settings": ["giving_admin.add_wish", "giving_admin.add_step", "giving_admin.add_line"] }
       ] }
     ] },
     { "id": "experts", "closed": true, "topics": [

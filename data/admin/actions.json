@@ -49,6 +49,7 @@
     { "id": "traffic", "label": "Traffic this month", "description": "What this server's host lets it send in a month, what is used, and how long it lasts at this rate (docs/design/flood-defense.md, section 17). When it would run out before the month ends the shared world takes fewer people at once; near the end it takes nobody new, and the chat and the website keep the rest." },
     { "id": "homes", "label": "Homes on the ship", "description": "Whether people may have a home on this server's ship yet, whether the map of them is shown, and how long one is kept for somebody who does not sign in (docs/design/ship-homes-and-logistics.md, questions 19 and 20). Nobody loses a home while any is free: only when somebody asks and every home is taken does the one of the person away longest go to them, with what stood on it packed and kept for its owner." },
     { "id": "log", "label": "Admin log", "description": "What admins changed here, when, and who did it." },
+    { "id": "giving", "label": "Goal and wishlist", "description": "What the Donate page says giving goes to (GET /api/giving): the monthly steps, each the sum of its lines, and the wishlist. Nothing is bought or paid by these actions; they change what the page says." },
     { "id": "operator", "label": "Who runs this server", "description": "Who is responsible for this server and how to reach them, shown on its privacy page and rules page (GET /api/server-operator). The law in many countries asks a server's operator to say this before collecting anything (docs/reference/findings/2026-11-30-philippines-data-privacy-act.md). Only the owner can change it." },
     { "id": "orgs", "label": "Organisations", "description": "Organisations people run on HumanityOS (docs/design/organisations.md). These run on the person's own device (\"run\": \"device\"): their app signs the change with their key, and every member's app checks it against the organisation's own roles (org_permission names the permission needed). No server runs, stores or sees them, so the run endpoint refuses them." }
   ],
@@ -848,6 +849,93 @@
         { "name": "contact", "label": "Contact for privacy questions and legal notices", "kind": "text", "required": false, "max_len": 200, "hint": "privacy@example.org or a postal address" },
         { "name": "country", "label": "Country the server's computer is in", "kind": "text", "required": false, "max_len": 60, "hint": "Philippines" },
         { "name": "regulators", "label": "Regulators people may complain to", "kind": "text", "required": false, "max_len": 200, "hint": "ph-npc, sg-pdpc" }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "giving.wish",
+      "label": "Add a wish, or change one",
+      "description": "Put a wish on the Donate page's wishlist: what it is, why it helps, whether the work needs it or only wants it, and its price with the day it was read. With the id of a wish that is there, that wish is replaced whole. When it has come, say the day and a thank-you.",
+      "category": "giving",
+      "role": "owner",
+      "danger": "safe",
+      "inputs": [
+        { "name": "id", "label": "The wish to change", "kind": "text", "required": false, "max_len": 32, "hint": "empty adds a new one" },
+        { "name": "name", "label": "What it is", "kind": "text", "required": true, "max_len": 60, "hint": "A VR headset" },
+        { "name": "why", "label": "Why it helps", "kind": "text", "required": false, "max_len": 240, "hint": "To build the world for VR, and test it from the inside." },
+        { "name": "kind", "label": "Need or want", "kind": "choice", "required": true, "choices": ["need", "want"] },
+        { "name": "icon", "label": "Picture", "kind": "choice", "required": false, "choices": ["phone", "monitor", "headset", "server", "translate", "users", "house", "image", "mic", "tool", "book", "globe", "star", "heart"] },
+        { "name": "usd", "label": "Price in US dollars", "kind": "text", "required": false, "max_len": 12, "hint": "only one you have read somewhere" },
+        { "name": "usd_read", "label": "The day the price was read", "kind": "text", "required": false, "max_len": 10, "hint": "2027-01-31" },
+        { "name": "link", "label": "Link", "kind": "text", "required": false, "max_len": 300, "hint": "https://" },
+        { "name": "got", "label": "The day it came", "kind": "text", "required": false, "max_len": 10, "hint": "2027-01-31" },
+        { "name": "thanks", "label": "The thank-you", "kind": "text", "required": false, "max_len": 240, "hint": "Thank you, whoever you are." },
+        { "name": "place", "label": "Place in the list", "kind": "number", "required": false, "min": 1, "max": 100, "hint": "1 is the first; empty leaves it where it is" }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "giving.step",
+      "label": "Add a monthly step, or change one",
+      "description": "A step is an amount a month and what it makes possible. The amount is never typed: it is the sum of the step's lines and of the steps before it. With the id of a step that is there, that step is replaced and its lines stay.",
+      "category": "giving",
+      "role": "owner",
+      "danger": "safe",
+      "inputs": [
+        { "name": "id", "label": "The step to change", "kind": "text", "required": false, "max_len": 32, "hint": "empty adds a new one" },
+        { "name": "name", "label": "What it is called", "kind": "text", "required": true, "max_len": 60, "hint": "The bills" },
+        { "name": "brings", "label": "What it makes possible", "kind": "text", "required": false, "max_len": 240, "hint": "The website and the server keep running." },
+        { "name": "icon", "label": "Picture", "kind": "choice", "required": false, "choices": ["phone", "monitor", "headset", "server", "translate", "users", "house", "image", "mic", "tool", "book", "globe", "star", "heart"] },
+        { "name": "note", "label": "What the figures are", "kind": "text", "required": false, "max_len": 240, "hint": "when they are somebody else's" },
+        { "name": "cite", "label": "The source, as it asks to be named", "kind": "text", "required": false, "max_len": 240 },
+        { "name": "link", "label": "Link to the source", "kind": "text", "required": false, "max_len": 300, "hint": "https://" },
+        { "name": "place", "label": "Place in the list", "kind": "number", "required": false, "min": 1, "max": 100, "hint": "1 is the first; empty leaves it where it is" }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "giving.line",
+      "label": "Add a line to a step, or change one",
+      "description": "One thing a step pays: what it is, what it costs each month or year, and the month that figure is from. Where a change is already known, say what it changes to and on which day.",
+      "category": "giving",
+      "role": "owner",
+      "danger": "safe",
+      "inputs": [
+        { "name": "step", "label": "The step it is in", "kind": "text", "required": true, "max_len": 32, "hint": "bills" },
+        { "name": "id", "label": "The line to change", "kind": "text", "required": false, "max_len": 32, "hint": "empty adds a new one" },
+        { "name": "what", "label": "What is paid", "kind": "text", "required": true, "max_len": 60, "hint": "The server" },
+        { "name": "usd", "label": "What it costs, in US dollars", "kind": "text", "required": true, "max_len": 12, "hint": "41" },
+        { "name": "every", "label": "Every", "kind": "choice", "required": true, "choices": ["month", "year"] },
+        { "name": "as_of", "label": "The month this figure is from", "kind": "text", "required": true, "max_len": 7, "hint": "2027-01" },
+        { "name": "later_usd", "label": "What it changes to", "kind": "text", "required": false, "max_len": 12, "hint": "empty when no change is known" },
+        { "name": "later_from", "label": "From which day", "kind": "text", "required": false, "max_len": 10, "hint": "2027-04-01" },
+        { "name": "place", "label": "Place in the list", "kind": "number", "required": false, "min": 1, "max": 100, "hint": "1 is the first; empty leaves it where it is" }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "giving.remove",
+      "label": "Take out a wish, a step or a line",
+      "description": "Take one wish off the wishlist, a step with all its lines, or one line out of a step. What was there is not kept.",
+      "category": "giving",
+      "role": "owner",
+      "danger": "caution",
+      "inputs": [
+        { "name": "list", "label": "What it is", "kind": "choice", "required": true, "choices": ["wish", "step", "line"] },
+        { "name": "id", "label": "Its id", "kind": "text", "required": true, "max_len": 32 },
+        { "name": "step", "label": "The step the line is in", "kind": "text", "required": false, "max_len": 32, "hint": "only for a line" }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "giving.as_shipped",
+      "label": "Go back to the list this server came with",
+      "description": "Forget this server's own steps, or its own wishlist, and show the ones HumanityOS ships with.",
+      "category": "giving",
+      "role": "owner",
+      "danger": "caution",
+      "inputs": [
+        { "name": "list", "label": "Which list", "kind": "choice", "required": true, "choices": ["steps", "wishes"] }
       ],
       "run": "here"
     },

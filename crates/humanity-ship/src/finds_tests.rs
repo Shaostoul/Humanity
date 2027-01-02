@@ -153,9 +153,9 @@ fn a_park_or_a_commons_is_found_by_its_kind_never_as_a_home() {
         assert_eq!(words_of_place(&s, &place), want, "a walk's legs name {} the same", p.id);
         assert!(!l.iter().any(|f| f.id == format!("home:{}", p.id)), "{} is no home", p.id);
     }
-    let on_main = parks.iter().filter(|p| p.door.zone == ring_plots::SPINE_ID).count();
+    let on_main = parks.iter().filter(|p| p.door.zone == ring_plots::SPINE_ID && !p.id.starts_with("meadow")).count();
     let asked = format!("{} {main_street}", humanity_core::i18n::t_dyn("ship_gen.shared.park"));
-    assert_eq!((on_main, search(&l, &asked, None, 50).iter().filter(|f| f.id.starts_with("plot:")).count()), (6, 4), "six places open on Main Street, and {asked} finds the four parks of them");
+    assert_eq!((on_main, search(&l, &asked, None, 50).iter().filter(|f| f.id.starts_with("plot:")).count()), (6, 4), "six places open on Main Street beside the meadows, and {asked} finds the four parks of them");
     let homes = l.iter().filter(|f| f.kind == FindKind::Home).count();
     assert_eq!(homes, s.ship.plots.len() - parks.len(), "one home a home's plot");
     let park_word = humanity_core::i18n::t_dyn("ship_gen.shared.park").to_lowercase();

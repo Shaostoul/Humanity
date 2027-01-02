@@ -1,5 +1,5 @@
 // data/gui/server_settings.json, what Server settings is made of (src/gui/pages/server_settings/topics.rs):
-// every topic has its icon and its words, and every setting it names is a word the app
+// every topic has its icon and its words (a language has all of a topic's or none of them), and every setting it names is a word the app
 // has. That its parts and the page's code are the same ones is the Rust test's (topics_tests.rs).
 'use strict';
 const test = require('node:test');
@@ -13,9 +13,7 @@ const word = (words, key) => key.split('.').reduce((o, k) => o && o[k], words);
 
 const file = read('data/gui/server_settings.json');
 const topics = file.headings.flatMap((h) => h.topics);
-// English only since 2027-01-01: a new topic's translation comes later, from whoever translates (docs/ai/translating.md), and
-// until then the English stands there.
-const languages = { en: read('data/i18n/en.json') };
+const languages = { en: read('data/i18n/en.json'), es: read('data/i18n/es.json'), zh: read('data/i18n/zh.json') };
 
 const lines = file.security.flatMap((h) => h.lines);
 
@@ -26,15 +24,19 @@ test('every topic, every job and every line of Security has an icon of its own f
 });
 
 // Seen red 2026-12-25 with the button of one of Security's lines without its Spanish.
-test('every heading and topic has its words', () => {
+// A new topic is first in English only: other sessions translate (docs/ai/translating.md, 2027-01-01), and until then
+// it is read in English. So a language may lack a whole topic, never a part of one, which would be read in two languages.
+// Seen red 2027-01-01 with the Spanish name alone of the topic Goal and wishlist: "es giving.about", "es giving.called".
+test('every heading and topic has its words, in every language', () => {
   const missing = [];
   for (const [code, words] of Object.entries(languages)) {
-    const wanted = file.headings.filter((h) => h.id).map((h) => `headings.${h.id}`).concat(topics.flatMap((t) => ['name', 'about', 'called'].map((w) => `${t.id}.${w}`)));
+    const here = topics.filter((t) => code === 'en' || word(words, `server_settings.topics.${t.id}`));
+    const wanted = file.headings.filter((h) => h.id).map((h) => `headings.${h.id}`).concat(here.flatMap((t) => ['name', 'about', 'called'].map((w) => `${t.id}.${w}`)));
     for (const key of wanted) {
       if (typeof word(words, `server_settings.topics.${key}`) !== 'string') missing.push(`${code} ${key}`);
     }
     // What is folded away for experts says when somebody needs it.
-    for (const t of topics.filter((t) => t.parts.some((p) => p.experts))) {
+    for (const t of here.filter((t) => t.parts.some((p) => p.experts))) {
       if (typeof word(words, `server_settings.topics.${t.id}.experts`) !== 'string') missing.push(`${code} ${t.id}.experts`);
     }
     // Security's halves, its lines, and each button.

@@ -92,6 +92,8 @@ pub struct AdminConsoleState {
     pub rules_draft: Option<crate::relay::storage::GameplayRules>,
     /// The server's books (2026-12-22, pages/server_settings/books.rs): the open form and the preview.
     pub books: crate::gui::pages::server_settings::books::Editor,
+    /// What giving goes to (2027-01-01, pages/server_settings/giving.rs): the open form.
+    pub giving: crate::gui::pages::server_settings::giving::Editor,
     /// Who runs this server (2026-11-30, pages/server_settings/operator.rs): the public route's
     /// answer, and the owner's form.
     pub operator: crate::gui::pages::server_settings::operator::OperatorPanel,
@@ -146,6 +148,7 @@ impl Default for AdminConsoleState {
             filter: String::new(),
             rules_draft: None,
             books: Default::default(),
+            giving: Default::default(),
             operator: Default::default(),
             #[cfg(test)]
             asked: None,

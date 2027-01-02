@@ -235,7 +235,6 @@ pub(crate) fn on_frame(
                 if gs.governance.donate_funding_server != url {
                     gs.governance.donate_funding_server.clear();
                     gs.governance.donate_addresses_server.clear();
-                    gs.governance.donate_funding_goal = None;
                 }
                 let already_fetching = gs
                     .governance.donate_info_rx
