@@ -120,9 +120,10 @@
     // MakeHuman bodies share, beside which details.ron (the face and body detail sliders) and
     // garments.ron (clothes, shoes, hats, hair, brows, lashes) are read. Each near person is built
     // into their own shaped and dressed mesh when their look changes, off the frame: at most
-    // look_threads builds run at once, each on a worker thread (a build takes 2 to 15 ms; the player
-    // first), the rest waiting their turn, drawn as before meanwhile (their last mesh, or the shared
-    // body). The operator keeps a core of his own, so two by default.
+    // look_threads builds run at once, each on a worker thread (a fifth to half a second, and it takes up to half
+    // the cores, six at most), the rest waiting their turn, drawn as before meanwhile (their last mesh, or the shared
+    // body). You, and the figure on a page, wait for nobody and get a quick one first. The operator keeps a
+    // core of their own, so two by default.
     look: Some("assets/models/characters/makehuman/makehuman_base.bin"),
     look_threads: 2,
     // A garment's texture size is the converter's and the player's, not this file's: the converter

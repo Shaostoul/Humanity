@@ -830,12 +830,20 @@ fitted to that shape (decisions 10 and 13).
   from the shaped mesh, and measures the feet from it. The result is drawn with no morph targets.
 - **Tagged with a version** made from everything it is built from (`look_key`: the body, the shape
   weights, the detail values, the garments and the two check switches), built again exactly when that
-  changes, and EVERY frame with the reuse switch off (`rebuild_due`).
-- **Off the frame**: each build runs on a worker thread, at most `characters.ron`'s `look_threads` (2: the
-  operator keeps a core of his own) at once, the player first. Anyone waiting for their first build is
-  drawn with the shared body; while a rebuild runs, the last mesh built for that person on that body is
-  drawn. With the reuse switch off every build is on the frame, so nothing drawn is older than the
-  frame's look.
+  changes, and EVERY frame with the reuse switch off (`engine::person_build::next`).
+- **Off the frame** (`src/engine/person_build.rs`): each build runs on a worker thread, at most
+  `characters.ron`'s `look_threads` (2: the operator keeps a core of their own) at once. Anyone waiting for
+  their first build is drawn with the shared body; while a rebuild runs, the last mesh built for that person
+  on that body is drawn. With the reuse switch off every build is on the frame, so nothing drawn is older
+  than the frame's look.
+- **Seen at once, finished after** (2027-01-02; the operator: "I click, wait, then it updates"). You and the
+  figure on a page wait for nobody, and get two builds for one click: a QUICK one (`finer::Asked::quick`: the
+  body's own points without the finer skin, and the light the last mesh had wherever it has the same points,
+  the rest from fewer ways), then the WHOLE one. The next click ends a whole build that is running, between two
+  of its steps; a quick one is waited for, so a slider that is held moves the body all the while. The last six whole meshes are kept (`Kept`), so going back to a look is there at once. What a
+  build costs is mostly the light told to the hair and the head (`light.rs`): that is shared among up to half
+  the computer's cores, six at most (`cores.rs`), and every one that is built writes its steps in
+  milliseconds into the log ("Characters: the steps of that build", `steps.rs`).
 - **Sliders that would fold the face are smoothed** (`unfold_details`, 2026-11-11): detail targets add up,
   and several on the same part of the face at full value turned triangles over. Wherever the shaped surface
   folds, the detail movement there is smoothed toward its neighbours'.
