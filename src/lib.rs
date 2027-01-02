@@ -1094,6 +1094,7 @@ mod native_app {
                     crate::engine::frame_copresence::run(state);
                     crate::engine::frame_save_editor::run(state);
                     crate::engine::photo_mode::run(state); // where the picture is taken from
+                    crate::engine::portrait::begin(state); // the picture of you on Avatar
                     crate::engine::frame_lists_home::run(state, &mut f);
                     crate::engine::frame_build_ghosts::run(state, &mut f);
                     crate::engine::frame_build_gizmos::run(state, &mut f);
@@ -1115,6 +1116,7 @@ mod native_app {
                     crate::engine::attack_guns::look_through(state);
                     let scene_result = crate::engine::frame_world_passes::run(state, &mut f);
                     crate::engine::setting_preview::after_world(state, scene_result.as_ref().ok());
+                    crate::engine::portrait::after_world(state, scene_result.as_ref().ok());
                     if scene_result.is_err() {
                         crate::engine::attack_guns::look_back(state);
                     }

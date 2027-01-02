@@ -1020,6 +1020,8 @@ pub(crate) struct EngineState {
     pub(crate) map_view: crate::engine::map_view::MapViewGpu,
     /// What a setting would bring, drawn behind a page (engine/setting_preview.rs).
     pub(crate) setting_preview: crate::engine::setting_preview::SettingPreview,
+    /// The picture of you on Avatar, drawn behind the page (engine/portrait.rs).
+    pub(crate) portrait: crate::engine::portrait::Portrait,
     /// The pieces the server keeps: ranks, each frame's seq, builds waiting for an answer (engine/shared_build.rs).
     pub(crate) shared_build: crate::engine::shared_build::SharedBuild,
     /// The packs left where the player fell: this frame's body frames, the mesh and the

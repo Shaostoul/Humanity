@@ -200,6 +200,11 @@ pub fn failed(ctx: &Context, path: &Path, across: f32) -> bool {
     THUMBS.with(|t| matches!(t.borrow().slots.get(&key_of(ctx, path, across)), Some(Slot::Failed)))
 }
 
+/// The file at `path` is another picture now: what was read from it before is let go.
+pub fn forget(path: &Path) {
+    THUMBS.with(|t| t.borrow_mut().slots.retain(|(p, _), _| p != path));
+}
+
 /// Start with none kept: a drawing in a window of its own (ui_snapshots.rs) cannot show the textures
 /// of the window drawn before it on the same thread.
 #[cfg(test)]

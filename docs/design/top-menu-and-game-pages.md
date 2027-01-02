@@ -482,7 +482,7 @@ it'd all fit quite nicely with how much optimizing we're doing. I have such a bi
   picker, the Characters page's job); and Enter the world. On a phone it says why there is no world
   (the hardware-notice rule). The saves are read once a run, not per frame.
 - **The columns**, from `data/gui/avatar.ron` (Notepad, or Arrange; `avatar/layout.rs`, which was
-  Inventory's): **You** (status, equipment, pack), **Your home** (`home`: how it stands and what
+  Inventory's): **You** (since 2027-01-02 the picture of you first, `avatar/picture.rs`; status, equipment, pack), **Your home** (`home`: how it stands and what
   needs you, drawn by `your_home.rs` with the same functions as its page; then storage, the
   garden, mining, vehicles), **Quests and the fleet** (`quests`: the quest cards, Available,
   Completed and the chain window; then `fleet`) and **Crafting**. Each column scrolls on its own.

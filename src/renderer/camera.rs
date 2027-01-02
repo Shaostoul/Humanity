@@ -500,7 +500,45 @@ pub struct Camera {
     transition: Option<CameraTransition>,
 }
 
+/// What a person's own view was while the picture of them was taken ([`Camera::lend`]).
+pub(crate) struct OwnView {
+    mode: CameraMode,
+    transition: Option<CameraTransition>,
+    angles: [f32; 4],
+    projection: Projection,
+    lens_shift_x: f32,
+    off_axis: Option<OffAxis>,
+    orbit: (Vec3, f32),
+}
+
 impl Camera {
+    /// For one frame the camera looks at `at` from `away` metres in `front` of it, through a lens of `lens_deg` degrees
+    /// (engine/portrait.rs). Where the body is (`position`) is left alone. What is given back restores the person's own
+    /// view ([`Camera::take_back`]).
+    pub(crate) fn lend(&mut self, at: Vec3, front: Vec3, away: f32, lens_deg: f32) -> OwnView {
+        let own = OwnView {
+            mode: self.mode,
+            transition: self.transition.take(),
+            angles: [self.yaw, self.pitch, self.roll, self.fov_degrees],
+            projection: self.projection,
+            lens_shift_x: std::mem::take(&mut self.lens_shift_x),
+            off_axis: self.off_axis.take(),
+            orbit: (self.orbit_target, self.orbit_distance),
+        };
+        (self.yaw, self.pitch) = self.angles_along(-front);
+        (self.roll, self.fov_degrees, self.projection) = (0.0, lens_deg, Projection::Perspective);
+        (self.mode, self.orbit_target, self.orbit_distance) = (CameraMode::Orbit, at, away);
+        own
+    }
+
+    /// The person's own view again, after [`Camera::lend`].
+    pub(crate) fn take_back(&mut self, own: OwnView) {
+        (self.mode, self.transition, self.projection) = (own.mode, own.transition, own.projection);
+        [self.yaw, self.pitch, self.roll, self.fov_degrees] = own.angles;
+        (self.lens_shift_x, self.off_axis) = (own.lens_shift_x, own.off_axis);
+        (self.orbit_target, self.orbit_distance) = own.orbit;
+    }
+
     pub fn new() -> Self {
         Self {
             position: Vec3::new(0.0, 1.7, 0.0),

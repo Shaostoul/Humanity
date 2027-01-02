@@ -56,6 +56,7 @@ use crate::gui::GuiState;
 
 pub(crate) mod gear;
 pub mod layout;
+pub mod picture;
 pub mod skills;
 
 /// The colour of what is about the world: the Play category's own is purple, so magenta stands for it.
@@ -71,6 +72,8 @@ enum Press {
     Pick,
     /// Choose the character saved in this home (`LauncherHome::world`): Continue goes in as them.
     Choose(String),
+    /// Edit look, under the picture of you.
+    Look,
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -113,14 +116,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ui.add_space(theme.spacing_sm);
             }
             match one {
-                Some(i) => column(ui, theme, state, i, &[shown[i]], false, trees, focus, &mut acts),
+                Some(i) => column(ui, theme, state, i, &[shown[i]], false, trees, focus, &mut acts, &mut press),
                 None => {
                     let across = across.clamp(1, shown.len().max(1));
                     ui.columns(across, |cols| {
                         for (slot, ui) in cols.iter_mut().enumerate() {
                             // This slot's columns: the slot's own, then each one `across` further on.
                             let mine: Vec<&layout::Column> = shown.iter().skip(slot).step_by(across).copied().collect();
-                            column(ui, theme, state, slot, &mine, true, trees, focus, &mut acts);
+                            column(ui, theme, state, slot, &mine, true, trees, focus, &mut acts, &mut press);
                         }
                     });
                 }
@@ -131,6 +134,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     match press {
         Some(Press::Pick) => enter_world(state, true),
         Some(Press::Choose(world)) => places::choose(state, &world),
+        // With nobody in a world yet there is nobody to edit: the character picker, which has its own Edit look.
+        Some(Press::Look) if state.player.portrait.in_world => state.player.portrait.edit_look = true,
+        Some(Press::Look) => enter_world(state, true),
         None => {}
     }
 }
@@ -258,6 +264,7 @@ fn column(
     trees: inventory::Trees,
     focus: Option<&str>,
     acts: &mut inventory::Acts,
+    press: &mut Option<Press>,
 ) {
     egui::ScrollArea::vertical().id_salt(("avatar_column", i)).auto_shrink([false, false]).show(ui, |ui| {
         for (n, col) in cols.iter().enumerate() {
@@ -268,12 +275,30 @@ fn column(
                 ui.label(RichText::new(t_dyn(&col.title)).size(theme.font_size_heading).strong().color(theme.text_primary())).hint_dyn(&col.hint);
                 ui.add_space(theme.spacing_xs);
             }
-            for s in &col.sections {
-                if focus == Some(s.as_str()) {
-                    let at = egui::Rect::from_min_size(ui.cursor().min, egui::vec2(ui.available_width(), 1.0));
+            let mut sections = col.sections.iter().peekable();
+            while let Some(s) = sections.next() {
+                let room = ui.available_width();
+                // The picture of you, with the section after it beside it where both fit.
+                let beside = picture::beside(room, theme.spacing_sm).filter(|_| s == "picture").and_then(|wide| Some((wide, sections.next_if(|_| true)?)));
+                if focus == Some(s.as_str()) || beside.is_some_and(|(_, next)| focus == Some(next.as_str())) {
+                    let at = egui::Rect::from_min_size(ui.cursor().min, egui::vec2(room, 1.0));
                     ui.scroll_to_rect(at, Some(egui::Align::Min));
                 }
-                section(ui, theme, state, s, trees, acts);
+                let Some((wide, next)) = beside else {
+                    section(ui, theme, state, s, trees, acts, press);
+                    continue;
+                };
+                let at = ui.cursor().min;
+                let mut high: f32 = 0.0;
+                for (id, from, across) in [(s, 0.0, wide), (next, wide + theme.spacing_sm, room - wide - theme.spacing_sm)] {
+                    let place = egui::Rect::from_min_max(at + egui::vec2(from, 0.0), egui::pos2(at.x + from + across, ui.max_rect().bottom().max(at.y)));
+                    // The picture first: the section beside it is as high as the picture and its button, or higher.
+                    let as_high = egui::UiStackInfo::default().with_tag_value(tint_section::AT_LEAST, high - theme.spacing_sm);
+                    let mut ui = ui.new_child(egui::UiBuilder::new().id_salt(id).max_rect(place).layout(egui::Layout::top_down(egui::Align::Min)).ui_stack_info(as_high));
+                    section(&mut ui, theme, state, id, trees, acts, press);
+                    high = high.max(ui.min_rect().height());
+                }
+                ui.advance_cursor_after_rect(egui::Rect::from_min_size(at, egui::vec2(room, high)));
             }
         }
     });
@@ -281,8 +306,24 @@ fn column(
 
 /// One section by its id in the layout file (layout.rs `SECTIONS`): the quests here, the
 /// inventory's in pages/inventory.rs.
-fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: &str, trees: inventory::Trees, acts: &mut inventory::Acts) {
+#[allow(clippy::too_many_arguments)]
+fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: &str, trees: inventory::Trees, acts: &mut inventory::Acts, press: &mut Option<Press>) {
     match id {
+        "picture" => {
+            // Alone in the column (a phone held upright): in its middle, and half as wide at the most.
+            let room = ui.available_width();
+            let alone = picture::beside(room, 0.0).is_none() && room > picture::ALONE * 1.5;
+            let wide = if alone { picture::ALONE } else { room.min(picture::WIDEST) };
+            let pressed = if alone {
+                ui.vertical_centered(|ui| picture::section(ui, theme, state, wide)).inner
+            } else {
+                picture::section(ui, theme, state, wide)
+            };
+            if pressed {
+                *press = Some(Press::Look);
+            }
+            ui.add_space(theme.spacing_sm);
+        }
         "quests" => {
             quests::section(ui, theme, state, trees.force);
             ui.add_space(theme.spacing_sm);

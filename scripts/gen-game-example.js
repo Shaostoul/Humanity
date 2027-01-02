@@ -143,7 +143,8 @@ function build() {
 
   // The desktop's Avatar columns, and Your home's widgets (the ones shown, in the file's order).
   const lay = parseRon(read('data', 'gui', 'avatar.ron'));
-  const avatarLayout = { column_width: lay.column_width, columns: lay.columns.map((c) => ({ title: c.title, hint: c.hint, sections: c.sections })) };
+  // (Without the picture of you: the game draws it of a character in a world, and a browser has neither.)
+  const avatarLayout = { column_width: lay.column_width, columns: lay.columns.map((c) => ({ title: c.title, hint: c.hint, sections: c.sections.filter((s) => s !== 'picture') })) };
   const homeLay = parseRon(read('data', 'gui', 'your_home.ron'));
   const shownHome = homeLay.widgets.filter((w) => w.show);
   const yourHomeLayout = {

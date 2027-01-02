@@ -131,6 +131,106 @@ fn opening_avatar_at_a_section_shows_its_column_where_one_fits() {
     assert_eq!(state.shell.avatar_focus, None, "the focus is used once");
 }
 
+/// A picture of somebody twice as high as wide, as the engine hands it over, of the character whose picture is in `file`.
+fn pictured(ctx: &egui::Context, file: Option<&str>) -> (picture::Shown, egui::TextureHandle) {
+    let dots = ctx.load_texture("you", egui::ColorImage::filled([48, 96], egui::Color32::WHITE), Default::default());
+    (picture::Shown { picture: dots.id(), size: egui::vec2(48.0, 96.0), file: file.map(Into::into) }, dots)
+}
+
+/// Where the picture `id` is drawn.
+fn picture_at(out: &egui::FullOutput, id: egui::TextureId) -> Option<egui::Rect> {
+    out.shapes.iter().find_map(|s| match &s.shape {
+        egui::Shape::Rect(r) if r.brush.as_ref().is_some_and(|b| b.fill_texture_id == id) => Some(r.rect),
+        egui::Shape::Mesh(m) if m.texture_id == id => Some(m.calc_bounds()),
+        _ => None,
+    })
+}
+
+/// YOU ARE AT THE TOP OF THE PAGE ABOUT YOU (docs/design/first-hour-2027-01.md row 39): in the world, the picture the engine
+/// made, as high as it is, with your needs beside it on a wide window and under it on a phone; and the page asks for it
+/// every frame, which is what the engine goes by.
+#[test]
+fn you_stand_beside_your_needs() {
+    for (screen, side_by_side) in [(TV_WHOLE_PAGE, true), (PHONE, true), (egui::vec2(330.0, 915.0), false)] {
+        let (ctx, theme) = ctx();
+        let mut state = state();
+        let (shown, _dots) = pictured(&ctx, None);
+        let id = shown.picture;
+        (state.player.portrait.in_world, state.player.portrait.shown) = (true, Some(shown));
+        frame(&ctx, &theme, &mut state, screen, Vec::new());
+        state.player.portrait.asked = false;
+        let out = frame(&ctx, &theme, &mut state, screen, Vec::new());
+        assert!(state.player.portrait.asked, "the page asks for the picture");
+        let you = picture_at(&out, id).expect("the picture is drawn");
+        assert!((you.height() / you.width() - 2.0).abs() < 0.02, "its own shape: {you:?}");
+        let needs = drawn(&out, t("inventory.status")).expect("the needs are drawn");
+        let edit = drawn(&out, t("avatar.edit_look")).expect("Edit look is drawn");
+        assert!(edit.top() >= you.bottom() && edit.left() < you.right(), "Edit look is under you: {edit:?}, {you:?}");
+        if side_by_side {
+            assert!(needs.left() > you.right() && needs.top() < you.center().y, "on {screen:?} the needs stand beside you: {needs:?}, {you:?}");
+        } else {
+            assert!(needs.top() > edit.bottom(), "on {screen:?} the needs are under you: {needs:?}, {you:?}");
+        }
+    }
+}
+
+/// EDIT LOOK IS UNDER THE FRAME, AND THE NEEDS END WHERE IT ENDS, before there is a picture as after (the first picture of
+/// this page, 2027-01-02: the button stood over the frame, and a strip stayed empty under the needs).
+#[test]
+fn the_frame_waits_for_you_with_edit_look_under_it() {
+    for screen in [TV_WHOLE_PAGE, PHONE] {
+        let (ctx, theme) = ctx();
+        let mut state = state();
+        frame(&ctx, &theme, &mut state, screen, Vec::new());
+        let out = frame(&ctx, &theme, &mut state, screen, Vec::new());
+        let words = drawn(&out, t("avatar.picture_none")).expect("the words in the frame");
+        let edit = drawn(&out, t("avatar.edit_look")).expect("Edit look is drawn");
+        let you = frames(&out).into_iter().filter(|r| r.contains_rect(words)).min_by(|a, b| a.area().total_cmp(&b.area())).expect("the frame round the words");
+        assert!(edit.top() >= you.bottom(), "on {screen:?} Edit look is under the frame: {edit:?}, {you:?}");
+        let needs = drawn(&out, t("inventory.status")).expect("the needs are drawn");
+        let ground = frames(&out).into_iter().filter(|r| r.contains_rect(needs) && r.left() > you.right()).max_by(|a, b| a.area().total_cmp(&b.area())).expect("the ground under the needs");
+        assert!(ground.bottom() >= edit.bottom(), "on {screen:?} no hole under the needs: {ground:?}, {edit:?}");
+    }
+}
+
+/// Somebody else's picture is not shown as yours: with no world loaded, the one just made is who would go in only when it is
+/// their save's. With none at all the page says when there will be one.
+#[test]
+fn nobody_else_is_shown_as_you() {
+    let (ctx, theme) = ctx();
+    let mut state = state();
+    let (shown, _dots) = pictured(&ctx, Some("ridge.png"));
+    let id = shown.picture;
+    let home = |world: &str, picture: &str| crate::gui::LauncherHome { world: world.into(), character: world.into(), design: "homestead".into(), timestamp: 1, picture: Some(picture.into()) };
+    state.player.launcher_homes = vec![home("Ridge", "ridge.png"), home("Coast", "there_is_none_here.png")];
+    state.player.portrait.shown = Some(shown);
+    for (who, in_world, drawn_here) in [("Ridge", false, true), ("Coast", false, false), ("Coast", true, true)] {
+        (state.player.launcher_last_character, state.player.portrait.in_world) = (who.into(), in_world);
+        frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
+        let out = frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
+        assert_eq!(picture_at(&out, id).is_some(), drawn_here, "{who}, in a world: {in_world}");
+        assert_eq!(drawn(&out, t("avatar.picture_none")).is_some(), !drawn_here, "{who}: the words in its place");
+    }
+}
+
+/// EDIT LOOK UNDER THE PICTURE: in a world the engine is asked to open it; with no world loaded the character picker opens,
+/// which has one of its own.
+#[test]
+fn edit_look_is_under_the_picture() {
+    for in_world in [true, false] {
+        let (ctx, theme) = ctx();
+        let mut state = state();
+        state.player.portrait.in_world = in_world;
+        frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
+        let at = drawn(&frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new()), t("avatar.edit_look")).expect("the button").center();
+        frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerMoved(at)]);
+        for pressed in [true, false] {
+            frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() }]);
+        }
+        assert_eq!((state.player.portrait.edit_look, state.player.launcher_open_select), (in_world, !in_world), "in a world: {in_world}");
+    }
+}
+
 /// A CHARACTER CHOSEN HERE is who goes in, in their home, which then stands large on the Game page.
 ///
 /// Seen red 2026-12-19 with `choose` setting the world only.
@@ -139,8 +239,8 @@ fn a_character_chosen_here_is_who_goes_in() {
     let (ctx, theme) = ctx();
     let mut state = state();
     state.player.launcher_homes = vec![
-        crate::gui::LauncherHome { world: "Ridge".into(), character: "Ada".into(), design: "homestead".into(), timestamp: 1 },
-        crate::gui::LauncherHome { world: "Coast".into(), character: "Coast".into(), design: "cabin".into(), timestamp: 2 },
+        crate::gui::LauncherHome { world: "Ridge".into(), character: "Ada".into(), design: "homestead".into(), timestamp: 1, picture: None },
+        crate::gui::LauncherHome { world: "Coast".into(), character: "Coast".into(), design: "cabin".into(), timestamp: 2, picture: None },
     ];
     let page = state.shell.active_page;
     frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());

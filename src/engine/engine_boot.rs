@@ -616,6 +616,7 @@ impl EngineState {
             moves: Default::default(),
             map_view: Default::default(),
             setting_preview: Default::default(),
+            portrait: Default::default(),
             shared_build: Default::default(),
             death_packs: Default::default(),
             giving: Default::default(),

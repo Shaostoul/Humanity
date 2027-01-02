@@ -78,7 +78,7 @@ pub(crate) fn load_homes(state: &mut GuiState) {
         if save.name.trim().is_empty() {
             continue;
         }
-        let row = LauncherHome { world: save.name, character: save.character_name, design: save.start, timestamp: save.timestamp };
+        let row = LauncherHome { world: save.name, character: save.character_name, design: save.start, timestamp: save.timestamp, picture: Some(path.with_extension("png")).filter(|p| p.is_file()) };
         match homes.iter_mut().find(|h| h.world == row.world) {
             Some(kept) if row.timestamp > kept.timestamp => *kept = row,
             Some(_) => {}

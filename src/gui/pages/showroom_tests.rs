@@ -48,6 +48,7 @@ pub(crate) fn make_operator(gs: &mut GuiState, ws: crate::net::ws_client::WsClie
         character: "Shaostoul".into(),
         design: "homestead".into(),
         timestamp: now.saturating_sub(26 * 3600),
+        picture: None,
     }];
     gs.player.launcher_homes_loaded = true;
     gs.player.launcher_who = "My Homestead".into();

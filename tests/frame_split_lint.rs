@@ -71,6 +71,7 @@ const STAGES: &[(&str, Kind, &str)] = &[
     ("frame_copresence", Input, "the shared world: the network's players, our position sent"),
     ("frame_save_editor", Input, "the showroom and the construction editor, tools that edit the world"),
     ("photo_mode", Input, "photo mode: where the picture is taken from"),
+    ("portrait", View, "the picture of you behind Avatar: the Characters screen's stage lent to the drawing, and the person's own view put back"),
     ("frame_lists_home", View, "the home's draw lists"),
     ("frame_build_ghosts", View, "the build ghost drawn"),
     ("frame_build_gizmos", View, "the editor's gizmos drawn"),

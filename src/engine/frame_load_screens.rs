@@ -70,6 +70,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         state.gui_state.enter_world();
         open_showroom(state, 0); // mode 0 = the Play picker
     }
+    crate::engine::portrait::edit_look(state);
 
     // Load a save onto the running world once it exists: a snapshot restore of the
     // live save, or a character the picker asked for (engine/save_slot.rs
@@ -89,8 +90,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
 
     humanity_core::frame_costs::span("cpu.span.screens");
     // Decide whether to render 3D scene or just a cleared surface
-    // (behind a page that shows what a setting would bring, the world is drawn for it: setting_preview.rs).
-    let page_active = state.gui_state.shell.active_page != GuiPage::None && !crate::engine::setting_preview::shoots(state);
+    // (behind a page that shows what a setting would bring, the world is drawn for it: setting_preview.rs; behind Avatar
+    // you are, for the picture of you: portrait.rs).
+    let page_active = state.gui_state.shell.active_page != GuiPage::None && !crate::engine::setting_preview::shoots(state) && !crate::engine::portrait::shoots(state);
 
     // In-world screens (rungs 1 and 2). ORDER MATTERS, twice over:
     // (1) this runs OUTSIDE the main egui closure below, because

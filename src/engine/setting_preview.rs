@@ -373,11 +373,17 @@ fn piece(w: u32, h: u32, across: u32, close: Option<u32>) -> [u32; 4] {
 
 /// The frame's picture, kept for the page: its middle, halved until it is not much wider than it is shown.
 pub(super) fn keep(state: &mut EngineState, image: &wgpu::SurfaceTexture, across: u32, close: Option<u32>) -> Kept {
+    let whole = gpu!(state).renderer.picture_of(image);
+    keep_piece(state, image, piece(whole.width(), whole.height(), across, close), across, close.is_some())
+}
+
+/// A piece of the frame's picture (its corner and its size), kept for a page: halved until it is not much wider than it is
+/// shown, or with `close` dot for dot.
+pub(super) fn keep_piece(state: &mut EngineState, image: &wgpu::SurfaceTexture, [x, y, w, h]: [u32; 4], across: u32, close: bool) -> Kept {
     use wgpu::TextureUsages as U;
     let gpu = gpu!(state);
     let r = &gpu.renderer;
     let from = r.picture_of(image);
-    let [x, y, w, h] = piece(from.width(), from.height(), across, close);
     let make = |w: u32, h: u32| {
         r.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Setting Preview"),
@@ -395,7 +401,7 @@ pub(super) fn keep(state: &mut EngineState, image: &wgpu::SurfaceTexture, across
     let mut source = from.as_image_copy();
     source.origin = wgpu::Origin3d { x, y, z: 0 };
     encoder.copy_texture_to_texture(source, kept.as_image_copy(), kept.size());
-    if close.is_none() {
+    if !close {
         let halve = wgpu::util::TextureBlitterBuilder::new(&r.device, from.format()).sample_type(wgpu::FilterMode::Linear).build();
         while kept.width() / 2 >= WIDE.min(across.max(1)) {
             let half = make(kept.width() / 2, kept.height() / 2);
@@ -404,7 +410,7 @@ pub(super) fn keep(state: &mut EngineState, image: &wgpu::SurfaceTexture, across
         }
     }
     r.queue.hand_in(encoder);
-    let filter = if close.is_some() { wgpu::FilterMode::Nearest } else { wgpu::FilterMode::Linear };
+    let filter = if close { wgpu::FilterMode::Nearest } else { wgpu::FilterMode::Linear };
     let id = gpu.egui_renderer.register_native_texture(&gpu.renderer.device, &kept.create_view(&Default::default()), filter);
     Kept { texture: kept, id }
 }

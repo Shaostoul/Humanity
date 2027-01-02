@@ -7748,6 +7748,7 @@ fn snapshot_showroom_picker() {
                 character: "Wanderer".into(),
                 design: "fibonacci".into(),
                 timestamp: now.saturating_sub(26 * 3600),
+                picture: None,
             }];
             state.player.launcher_homes_loaded = true;
             state.player.launcher_who = "My Homestead".into();

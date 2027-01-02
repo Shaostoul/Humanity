@@ -105,6 +105,8 @@ pub struct PlayerArea {
     pub launcher_open_select: bool,
     /// The picker opens on somebody new: the Game page's "Make it" on the world not made yet.
     pub launcher_new_character: bool,
+    /// The picture of you on Avatar (pages/avatar/picture.rs shows it, engine/portrait.rs makes it).
+    pub portrait: crate::gui::pages::avatar::picture::Portrait,
 }
 
 impl Default for PlayerArea {
@@ -140,6 +142,7 @@ impl Default for PlayerArea {
             launcher_pending_load: None,
             launcher_open_select: false,
             launcher_new_character: false,
+            portrait: Default::default(),
         }
     }
 }

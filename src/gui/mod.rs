@@ -386,6 +386,8 @@ pub struct LauncherHome {
     pub design: String,
     /// Save timestamp (unix seconds), shown as "last played".
     pub timestamp: u64,
+    /// The picture of the character, when one was kept beside the save (engine/portrait.rs).
+    pub picture: Option<std::path::PathBuf>,
 }
 
 #[cfg(feature = "native")]
