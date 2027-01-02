@@ -358,7 +358,7 @@ jobs:
         if: ${{ !cancelled() && inputs.write }}
         run: |
           mkdir -p written
-          git diff --name-only -- data web scripts/tests/fixtures | tee written.txt
+          git diff --name-only -- data web scripts/tests/fixtures ':!data/coordination/flaky-tests.jsonl' | tee written.txt
           while read -r f; do cp --parents "$f" written/; done < written.txt
           if [ -s written.txt ]; then echo "Commit these: gh run download ${GITHUB_RUN_ID} -n written -D ."; exit 1; fi
       - uses: actions/upload-artifact@v4
