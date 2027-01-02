@@ -23,7 +23,7 @@ const n = (v) => String(Math.round(v * 10) / 10);
 const GROUND = {
   mown_lawn: '#93cd78', meadow: '#79bb62', street_strip: '#a9d790', bed_soil: '#7a5638', flower_bed: '#7a5638', garden_border: '#7a5638',
   garden_path: '#e6dabd', path_edge: '#cdbf9c', paving: '#ddd6c8', paving_dark: '#bdb5a6', under_a_tree: '#74ab5c',
-  straw_and_earth: '#e7cf93', greenhouse_floor: '#ece2cb',
+  clover_path: '#a9c284', straw_and_earth: '#e7cf93', greenhouse_floor: '#ece2cb',
 };
 const ROOM = { studio: '#e6b985', bathroom: '#bfd9e2', storage: '#cf9d68', workshop: '#cf9d68' };
 /** How a plant looks from above: how far it reaches from its stem (metres, fully grown), its leaves, its fruit or flowers. */

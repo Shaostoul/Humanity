@@ -22,11 +22,11 @@
     name: "Market garden",
     default_for: [],
     zone: "room-garden",
-    // Mown grass along the walk and up to the house; round the long beds, trodden earth with some green in it; and
+    // Mown grass along the walk and up to the house; between the long beds low clover, which feeds the soil and keeps the mud off; and
     // along the edges tall grass and flowers: the far side under the trees, the street side, the fence behind.
     floor: Some("mown_lawn"),
     ground: [
-        (look: "soil_on_steel_deck", from: (2.0, 4.6), to: (29.2, 27.2)),
+        (look: "clover_path", from: (2.0, 4.6), to: (29.2, 27.2)),
         (look: "meadow", from: (0.0, 0.0), to: (34.0, 4.6)),
         (look: "meadow", from: (0.0, 4.6), to: (2.0, 28.4)),
         (look: "meadow", from: (32.4, 4.6), to: (34.0, 21.0)),

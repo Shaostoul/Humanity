@@ -87,7 +87,7 @@ fn the_planted_areas_are_the_garden_plans() {
     const BED_M2: f64 = 2.0; // data/machines/catalog.ron "grow_bed", 2 x 1 m
     // Whether a look of data/ship/looks.ron laid as a garden's ground is green.
     let grows = |look: &str| match look {
-        "soil_on_steel_deck" | "mown_lawn" | "meadow" | "street_strip" | "flower_bed" | "garden_border" | "under_a_tree" => true,
+        "clover_path" | "mown_lawn" | "meadow" | "street_strip" | "flower_bed" | "garden_border" | "under_a_tree" => true,
         "straw_and_earth" | "greenhouse_floor" | "paving" | "garden_path" | "path_edge" => false,
         other => panic!("a garden's ground is {other}, and this test does not know whether it grows"),
     };

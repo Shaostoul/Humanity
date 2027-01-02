@@ -240,7 +240,7 @@ own on the ring, copy a plan file, change it, and add a line with its file name 
   every plot of the kind.
 - `zone`: the room the garden fills; every bed and plant stands inside it.
 - `floor`: what that whole room is laid in, whatever its shape: a row of `data/ship/looks.ron`, such
-  as `mown_lawn`, `meadow`, `flower_bed`, or `soil_on_steel_deck` for bare earth and grass. To see the garden in
+  as `mown_lawn`, `meadow`, `flower_bed`, or `clover_path` for low clover between beds. To see the garden in
   another look, name another row. What grows on it is `data/ship/lawns.ron` (below).
 - `beds`: blocks of soil beds, one line each: `machine` (a soil bed type, such as `grow_bed`),
   `crops` (bed by bed in turn, along x first), `origin` (the first bed's centre), `rows`,

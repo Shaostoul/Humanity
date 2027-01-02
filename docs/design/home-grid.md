@@ -1806,7 +1806,7 @@ Hence all the plants and art and animals."
   town square, the mall and the courtyards. Every homestead's own ground is mown near the
   house, along the walk and between its kitchen beds, and tall with flowers at its edges: under the far trees, along
   the street and by the fences (2026-12-25; two of its four gardens were all soil, so many a home had no blade of
-  grass). A market garden's long beds stand on `soil_on_steel_deck`.
+  grass). A market garden's long beds stand in low clover (`clover_path`, 2027-01-02).
 - **What grows on each is `data/ship/lawns.ron`**: how tall the blades are, how many to a square metre at each
   distance, which flowers and how thick, and what is planted in rows of its own. It is read again when it is saved.
 - **It is the Earth's grass (2026-12-25).** The operator, of these lawns: "The Earth has grass". Settings > Graphics' four

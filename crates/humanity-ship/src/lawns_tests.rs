@@ -14,7 +14,8 @@ fn lawns() -> Lawns {
 
 /// EVERY GREEN GROUND HAS ITS GRASS. Each lawn grows on a drawn row of looks.ron, and each row drawn as a lawn has
 /// one, or it would be a flat sheet close by; the Commons', the town square's and the mall's gardens, every
-/// homestead's open grass and the strips along the streets are laid in ground that something grows on.
+/// homestead's open grass and the strips along the streets are laid in ground that something grows on. And no garden's ground is a look
+/// for far off, whose patches are wider than you see at once: bare, it is one flat colour where you stand.
 #[test]
 fn every_green_ground_has_its_grass() {
     let (lawns, looks) = (lawns(), ShipLooks::load(&data()).expect("data/ship/looks.ron"));
@@ -48,6 +49,12 @@ fn every_green_ground_has_its_grass() {
         let plan = &plans.iter().find(|(p, _)| p == id).unwrap_or_else(|| panic!("no garden plan {id}")).1;
         let grows = plan.ground.iter().map(|g| &g.look).chain(&plan.floor).any(|look| lawns.on(look).is_some());
         assert!(grows, "{id} lays nothing that grows");
+    }
+    for (id, plan) in &plans {
+        for look in plan.ground.iter().map(|g| &g.look).chain(&plan.floor).filter(|look| lawns.on(look).is_none()) {
+            let row = looks.looks.iter().find(|r| r.material == *look).unwrap_or_else(|| panic!("{id} is laid in {look}, which looks.ron has not"));
+            assert!(row.size_m.0 <= 3.0, "{id} is laid in {look}, whose patches are {} m wide, and nothing grows on it", row.size_m.0);
+        }
     }
 }
 

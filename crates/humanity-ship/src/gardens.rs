@@ -135,7 +135,7 @@ pub struct GardenPlan {
 
 /// One area of a garden's ground: a rectangle of its room's floor from one corner to the
 /// opposite one, (x, z) metres, drawn in `look`, a material id of data/ship/looks.ron (its
-/// colours and pattern: "soil_on_steel_deck" is grass and soil in patches). `height`, metres over
+/// colours and pattern: "clover_path" is low clover with the earth showing through). `height`, metres over
 /// the floor, 0 unless written: the soil in a raised planter, and the beds and plants on it. `shape`: what of the
 /// rectangle is laid, all of it unless written: of a raised bed, in a look no lawn's blades grow on, which are laid by rectangles; or
 /// a round one on the floor itself, which is a bed heaped on the lawn (`Mound`).

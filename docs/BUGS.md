@@ -14371,3 +14371,14 @@ boxes, as it had filled the medbay until the day before. The arcade is of the sa
 cabinets behind them; a table and a low table to sit at. The medbay, as empty in its middle, has a desk, two beds more with a screen, and
 chairs to wait on (`data/machines/ship.ron`). No room people share is filled with plain boxes any more, and the test
 `no_shared_place_has_a_placeholder` keeps it so.
+
+## BUG-NEW-6: The market garden's ground was one flat green, like painted board (fixed 2027-01-02)
+
+**Seen:** in the plot across the street from home 1, and in the kitchen corner of the Commons' court, a large rectangle of one
+colour without grass, earth or any grain, right beside grass with every blade in it (the street photographs of 2 January 2027).
+
+**Cause:** the ground between the long beds was laid in `soil_on_steel_deck`, the look of the ring's own floor for far off. Its patches of green
+and earth are 30 m wide, and nothing grows on it, so whoever stood there saw one shade of one patch.
+
+**Fix:** low clover with the earth showing through (`clover_path` in `data/ship/looks.ron` and `data/ship/lawns.ron`), as growers sow it
+between their beds. The test `every_green_ground_has_its_grass` refuses a garden laid in a look for far off.
