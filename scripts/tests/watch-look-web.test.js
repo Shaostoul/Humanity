@@ -39,7 +39,7 @@ test("the frame and the controls are the shared ones, and the words are the app'
   assert.doesNotMatch(CSS, /font-weight:\s*(500|600|700|800|bold)|text-transform/, 'no bold, no capitals');
   for (const m of HTML.matchAll(/<(button|input) [^>]*>/g)) assert.match(m[0], /class="hos-(button \w+|text)".*data-i18n-tip=/, m[0].slice(0, 90));
   for (const [key, words] of Object.entries({ title: 'Watch', live: 'LIVE', connecting: 'Connecting...', waiting: 'Waiting for video...', stop: 'Stop watching', live_now: 'Live now',
-    nobody: 'Nobody is streaming right now.', watch: 'Watch', watching_now: 'Watching', by_name: 'Watch by name', by_name_placeholder: 'stream name' })) {
+    watch: 'Watch', watching_now: 'Watching', by_name: 'Watch by name', by_name_placeholder: 'stream name' })) {
     assert.equal(EN[key], words, 'the website: ' + key);
     assert.ok(RUST.includes('"' + words + '"'), 'the app: ' + words);
     assert.ok(HTML.includes('"watch.' + key + '"') || APP.includes("'" + key + "'"), 'the page says it by its key: ' + key);

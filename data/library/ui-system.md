@@ -440,6 +440,7 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | Panes (2026-10-19) | `widgets::panes::{arrange_for, show}` | the website's Files page (`web/pages/files-panes.js`), its places too (2026-10-19) | `bg_card`, `border`, `border_radius`, `accent`, `spacing_sm/md/lg` |
 | Waveform and sound player (2026-10-19) | `widgets::waveform::show`, `widgets::sound_view::SoundView` | the browser's `<audio>` | `bg_tertiary`, `accent`, `text_muted`, `text_primary`, `border`, `border_radius`, `spacing_xs/sm`, `font_size_small`, `button_height` |
 | Video in a chat message, and its place and volume bar (2026-11-06) | `pages/chat/inline_video.rs` (`draw_in_card`: the picture box with a drawn Play mark, the seek bar, Play or Pause, the time, Mute, the volume, Full window) on `widgets::video_view::{VideoView, track_bar}` (a plain bar: no gradient and no animated ring, so a paused row asks for no repaint) | the browser's own `<video controls>` in the chat's file card (`web/chat/app.js` `fileCardHtml`) | `bg_primary` (the picture box), `bg_card`, `border`, `text_primary`, `text_secondary`, `text_muted`, `danger`, `accent`, `slider_track`, `slider_track_height`, `slider_thumb_radius`, `spacing_xs/sm/md`, `font_size_small`, `button_height` |
+| A page with nothing in it yet (2027-01-01) | `widgets::empty_page::show`: a picture, the words, one button; true when it is pressed | `hosEmptyPage`, `.hos-empty` | `text_primary`, `font_size_body`, `accent` |
 | Cover slot, thin bar, choice pills, fixed table cell (2026-10-19) | `widgets::cover_tile::{paint_cover, paint_cover_without_letter, thin_bar, choice_pills, fixed_cell}`; an empty title paints the plain panel alone (a name is drawn once: on the cover, or under a picture) | the website's Apps page's plain covers (`apps-app.js`, 2026-10-20) | `bg_tertiary`, `bg_card`, `text_primary`, `text_strong`, `border`, `slider_track`, `accent`, `text_on_accent`, `bg_secondary`, `pill_radius`, spacing |
 | Library shelf (2026-10-19) | `widgets::shelf::{toolbar, grid, tile_frame, list_headings, list_row, details_panel, section_heading, facts}`; a tile's card margin is `spacing_xs` plus a pixel (the Apps page's short tiles) | the website's Apps page (`apps-app.js`, 2026-10-20) | `bg_card`, `border`, `accent`, `accent_hover`, `row_stripe`, `border_radius(_lg)`, spacing |
 | Tinted section, six colours (2026-10-17; cyan, magenta, yellow 2026-10-19) | `widgets::tint_section::{show, color, edge, Tint}`: Red, Green, Blue (the chat sidebar's `dm_bg`, `group_bg`, `server_bg`, edged in `nav_legacy_*`) and Cyan, Magenta, Yellow (`section_cyan_bg`/`section_cyan` and kin). A section always carries its name too: never the colour alone | `.tint-section` (`tint-red/green/blue`); `--section-cyan(-bg)` and kin in `theme.css` | the tokens named |
@@ -714,6 +715,25 @@ another page would lose something real. This cuts both ways, don't fold a genuin
 distinct page into another just to shrink the nav count, and don't add a new page for
 something that's really a section of an existing one. When proposing a new page or a
 merge, name specifically what would be lost by the other choice.
+
+## A page with nothing in it yet (2027-01-01)
+
+A newcomer meets Market, Votes and Watch before anybody has put anything in them. Such a page shows ONE PICTURE, TWO
+SENTENCES (what the page is good for; that nothing is there yet) and ONE BUTTON for what a person can do about it now:
+offer something, propose a vote, stream, listen in the app.
+
+- `widgets::empty_page::show` in the app, `hosEmptyPage` (`web/shared/empty-page.js`, `.hos-empty` in `theme.css`) on
+  the website; the pictures are `data/gui/pictures/page_<name>.svg`, the same ones in both.
+- Under the button: what the page is for, as up to eight icons with a few words each, and ONE EXAMPLE, in a broken line and
+  marked "Example". Both come from `data/gui/empty_pages.json`, by the picture's name; the words are keys of `en.json`.
+- Never a made-up entry that looks like a real person's: an example is a thing, with no name, no face and no account.
+- It stands only where there is truly nothing. A search that finds nothing, or no connection, says so in a line instead.
+- **A button that cannot work on the website is not on the website**, or it says where it works ("Offer something in the
+  app").
+- A page that is mostly numbers opens with what they are about, as pictures, and has the numbers behind a press: Home plans
+  shows its houses first (`src/gui/pages/home_plans.rs`, `data/homes/plans.json`), drawn from the files the game builds them
+  from by `node scripts/gen-home-pictures.js`. Run that after a change to `data/homes/shipped/` or `data/homes/gardens/`:
+  `scripts/tests/home-pictures.test.js` refuses an old picture.
 
 ## Page parity (web ↔ native)
 

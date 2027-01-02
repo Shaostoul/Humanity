@@ -13928,6 +13928,13 @@ game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-
 folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
 `scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
 
+## BUG-966: The ship's 3D model on her spec sheet was a bare gray cylinder, without leaves, armor or still rings (2027-01-01)
+
+- **Symptom**: on https://united-humanity.us/colony, and on the same sheet in the app, the ship one can turn round was the hull alone ([issue 220](https://github.com/Shaostoul/Humanity/issues/220)), while the game shows her with 39 leaves 31 km across.
+- **Cause**: `crates/humanity-ship/src/ship_model.rs` made the model from the generator's surfaces only. The leaves, the armor and the still rings are not among them: the world draws those with shaders of their own, from `leaves_and_armor/`.
+- **Fix**: the model takes the same files and draws them as sheets: film and solar cells one sees through, a keel under each leaf, the open armor, three still rings and their long posts. To stay under 105,000 triangles it leaves out the disc's rails, hatches and glowing paint, and arches the glass roof in four pieces instead of six.
+- **Held by**: `ship_model_tests.rs` `the_small_model_has_the_leaves_the_armor_and_the_still_rings`, and `src/gui/widgets/spec_sheet_tests.rs` `the_viewer_reads_the_ships_model_to_its_size` (31 km across).
+
 ## BUG-958: the halls under the homes had a flat dark slab for a ceiling (FIXED 2027-01-01)
 
 **Seen** in the game on 2027-01-01, in the first build with the whole line in it: no girders, ribs or ducts over the halls and the strips, except in one
@@ -14170,6 +14177,19 @@ file against that list, so a difference would show at once.
 **Cause:** the page wrote every post as plain words. The line was escaped, then written as text.
 
 **Fix:** a file shows by its name; a picture is a button that puts it there, as the chat loads none before it is pressed. "I already have an account" leads to the box for the 24 words. Test: `scripts/tests/chat-read-files-web.test.js`.
+
+## BUG-965: A vote sent after a proposal's last day was counted (fixed 2027-01-01)
+
+**Seen** (reading the code for votes with choices): the server wrote down every vote that reached it, whether the proposal was open or not. One
+sent a week after the last day changed the result, and one sent before the first day counted too. Its sender was told "recorded" either way, and so
+was somebody whose vote was not counted at all. Nobody is known to have done it: both apps hide the buttons once voting is over, so it took a
+program of one's own.
+
+**Fix:** `index_vote` (src/relay/storage/governance.rs) counts a vote only while voting is open. What comes here directly is judged by when it
+arrived, since the date in a vote is its voter's own claim; what a linked server passes on, by that date, since it may come late through no fault of
+the voter's. And the place where signed things are handed in (src/relay/api_v2_objects.rs, `vote_refusal` in storage/open_votes.rs) now says no in
+words instead of storing a vote that does not count. Tests: `a_late_vote_does_not_count`, `a_vote_that_would_not_count_is_turned_away_in_words`
+(src/relay/storage/open_votes_tests.rs).
 
 ## BUG-956: A search result for the Donate page said nothing of giving time, or of what the money is for (fixed 2027-01-01)
 

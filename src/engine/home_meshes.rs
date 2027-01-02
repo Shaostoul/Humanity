@@ -3851,7 +3851,9 @@ pub(crate) fn render_door_panels(
         // the player walks up to and presses E. Green while openable, red while LOCKED. Routed to the
         // transparent pass since it glows. Drawn before the door's hidden-check so it always shows.
         // Only on a MANUAL door -- an auto door opens by itself, so its panel would be a dead control.
-        if drawn && p.control_panel && !p.auto_open {
+        // A pressure door has its wheel instead, and its gauge beside it.
+        let clamped = humanity_systems::door_anim::leaf_of(&p.style).and_then(|l| l.clamped.as_ref());
+        if drawn && p.control_panel && !p.auto_open && clamped.is_none() {
             let cp = p.control_panel_pos;
             let mat = if locked_now { energy_locked_mat } else { energy_open_mat };
             transparent.push(RenderObject { fade: 0.0,
@@ -3946,8 +3948,11 @@ pub(crate) fn render_door_panels(
                     rotation: rot * glam::Quat::from_rotation_z(piece.tilt),
                     scale: piece.size,
                     mesh,
-                    material: if piece.metal { slab_mat } else { material },
+                    material: if piece.of == humanity_systems::door_leaf::Of::Leaf { material } else { slab_mat },
                 });
+            }
+            if let Some(c) = clamped {
+                pressure_door_parts(state.gpu.as_mut().map(|g| &mut *g.renderer), &mut state.door_leaf_mats, &mut state.door_wheel_meshes, (p, open, c), (pos, rot), (mesh, slab_mat), opaque);
             }
             continue;
         }
@@ -3971,6 +3976,51 @@ pub(crate) fn render_door_panels(
             opaque.push(obj);
         }
     }
+}
+
+/// A PRESSURE DOOR'S OWN PARTS (`door_leaf::Clamped`): its frame, which stays where it is, and on the leaf its clamps and a handwheel on
+/// each side, as far as the door has come (`door_anim::Wheel`). `at`: the leaf's place and turn. Both wheels sit on one shaft, so they
+/// turn together.
+fn pressure_door_parts(
+    renderer: Option<&mut crate::renderer::Renderer>,
+    mats: &mut std::collections::BTreeMap<String, usize>,
+    wheels: &mut std::collections::BTreeMap<u32, usize>,
+    (p, open, c): (&humanity_ship::door_panels::PanelPlacement, f32, &humanity_systems::door_leaf::Clamped),
+    (pos, rot): (Vec3, Quat),
+    (mesh, metal): (usize, usize),
+    opaque: &mut Vec<RenderObject>,
+) {
+    use humanity_systems::door_anim::{wheel_of, Wheel};
+    use humanity_systems::door_leaf::{clamp_pieces, frame_pieces, wheel_mesh, wheels as both, Of};
+    let Some(r) = renderer else { return };
+    // theme-exempt: world-object materials, not a themed UI surface.
+    let rubber = *mats.entry("rubber".into()).or_insert_with(|| r.add_material_full([0.022, 0.022, 0.024, 1.0], 0.0, 0.85, 0.0, 0.0));
+    let (red, green, blue) = c.wheel_color;
+    let paint = *mats.entry(format!("{} wheel", p.style)).or_insert_with(|| r.add_material_full([red, green, blue, 1.0], 0.0, 0.38, 0.0, 0.0));
+    let wheel = *wheels.entry((c.wheel_m * 1000.0).round() as u32).or_insert_with(|| {
+        let (v, t) = wheel_mesh(c.wheel_m);
+        let v: Vec<_> = v.iter().map(|(at, n)| humanity_core::vertex::Vertex { position: at.to_array(), normal: n.to_array(), uv: [at.x, at.y] }).collect();
+        r.add_mesh(crate::renderer::mesh::Mesh::from_vertices(&r.device, &v, &t))
+    });
+    let parts = frame_pieces(p.size, c).into_iter().map(|b| (b, p.center, p.rotation));
+    let parts = parts.chain(clamp_pieces(p.size, c, Wheel::drawn_back(open)).into_iter().map(|b| (b, pos, rot)));
+    opaque.extend(parts.map(|(b, from, turn)| RenderObject {
+        fade: 0.0,
+        position: from + turn * b.foot,
+        rotation: turn,
+        scale: b.size,
+        mesh,
+        material: if b.of == Of::Rubber { rubber } else { metal },
+    }));
+    let turned = Quat::from_rotation_z(wheel_of(&p.style).map_or(0.0, |w| w.turned(open)));
+    opaque.extend(both(p.size, c).map(|(at, face)| RenderObject {
+        fade: 0.0,
+        position: pos + rot * at,
+        rotation: rot * turned * if face < 0.0 { Quat::from_rotation_y(std::f32::consts::PI) } else { Quat::IDENTITY },
+        scale: Vec3::ONE,
+        mesh: wheel,
+        material: paint,
+    }));
 }
 
 #[cfg(test)]

@@ -45,7 +45,7 @@ fn another_order_gives_another_sheet() {
         let row = sheet.rows().find(|r| r.from == from).unwrap_or_else(|| panic!("no row says {from}"));
         words(row.unit, &row.answer(&ship.facts))
     };
-    for from in ["figures.homes", "figures.ship_length_m", "figures.width_m", "sums.weight_t", "sums.floor_across_m", "figures.turn_s", "sums.reactors_a_ring"] {
+    for from in ["figures.homes", "sums.length_m", "figures.width_m", "sums.weight_t", "sums.floor_across_m", "figures.turn_s", "sums.reactors_a_ring"] {
         assert_ne!(said(&before, from), said(&after, from), "{from} did not change with the order");
     }
     assert_eq!(said(&before, "order.gravity_g"), said(&after, "order.gravity_g"), "the weight people feel is the order's own, and was not changed");

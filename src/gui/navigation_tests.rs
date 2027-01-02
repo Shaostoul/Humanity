@@ -101,8 +101,8 @@ fn every_page_in_the_rows_exists() {
     let want: Vec<(&str, Vec<&str>)> = vec![
         // Trade joined the Market on 2026-11-27 (page audit 2026-11-24): its trades are on the Market page.
         ("own_life", vec!["profile", "tasks", "maps"]),
-        // Stuff (2026-12-10, docs/design/stuff.md): Files from Chat, Market from Life.
-        ("stuff", vec!["files", "market"]),
+        // Stuff (2026-12-10, docs/design/stuff.md): Files from Chat, Market from Life, and Earnings (2027-01-01).
+        ("stuff", vec!["files", "earnings", "market"]),
         ("chat", vec!["watch", "studio", "orgs"]),
         // Mission, Rules, Roadmap and Devlog joined on 2026-12-17, when each got its desktop page;
         // People took the Directory's place on 2026-12-19, taking in its look-up.

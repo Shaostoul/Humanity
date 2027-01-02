@@ -1707,6 +1707,7 @@
     ] },
     { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", hint: "Your stuff: what you own and where each thing is kept, your files, your money and the market.", hintKey: "nav.stuff_hint", colour: "--nav-cat-stuff", items: [ // i18n-exempt: en.json's words for its key
       { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "What people share on this server, the app's own folder, and your folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "earnings", href: "/earnings", icon: "wallet", label: "Earnings", key: "nav.earnings", hint: "What you earned, paid and sold, kept on your own device.", hintKey: "nav.earnings_hint" }, // i18n-exempt: en.json's words for its key
       { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Buy, sell or give away real things: look through what people have listed, and message the seller.", hintKey: "nav.market_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers, and what people share and stream.", hintKey: "nav.chat_hint", colour: "--nav-cat-chat", items: [ // i18n-exempt: en.json's words for its key
@@ -1884,6 +1885,7 @@
   var NAV_REALMS = [
     { id: "life", label: "Life", key: "realm.life", hint: "Your real life: your things and money, your home plans, notes, calendar and what you are learning. Opens everything in Life.", hintKey: "realm.life_hint", cornerHint: "Opens your Profile: who you are, your market and your organisations. Life's pages are the icons below it.", cornerHintKey: "realm.life_corner_hint", page: "profile", icon: "sunflower-ship", corner: "top_left", colour: "--realm-life", groups: [ // i18n-exempt: en.json's words for its key
       { id: "belongings", label: "Belongings", key: "realm.group_belongings", items: [ // i18n-exempt: en.json's words for its key
+        { id: "earnings", href: "/earnings", icon: "wallet", label: "Earnings", key: "nav.earnings", hint: "What you earned, paid and sold, kept on your own device.", hintKey: "nav.earnings_hint" }, // i18n-exempt: en.json's words for its key
         { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "What people share on this server, the app's own folder, and your folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
         { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Buy, sell or give away real things: look through what people have listed, and message the seller.", hintKey: "nav.market_hint" }, // i18n-exempt: en.json's words for its key
         { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", hint: "Your stuff: what you own and where each thing is kept, your files, your money and the market.", hintKey: "nav.stuff_hint" } // i18n-exempt: en.json's words for its key
