@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, papers on the notice boards (docs/design/surface-marks.md, "Papers on the notice boards")
+
+The notice boards along the towns' avenues are full of papers: pictures and no words, a different set on each side, and a map of the
+streets round the board with a red dot where you stand. Anybody can draw their own in `data/art/papers.ron` and hang it in
+`data/art/boards.ron` with a text editor; the boards change as the file is saved. To write: a modder's guide to drawing a paper (one for
+the chalk drawings in `data/art/drawings.ron` is the same guide), and the boards' map wherever a guide says how to find one's way in the ship.
+
 ### 2027-01-02, two ships are the same when one stands on and rides the same (docs/design/ship-homes-and-logistics.md, "The same ship")
 - From the next release on, a server's ship may have other names, colors and lamps than your game's: you come in all the same. Where a wall or a door stands
   elsewhere you come in too and read once, on arriving, that others may seem to walk through a wall. Only other floors, plots, lifts or trams keep you out,

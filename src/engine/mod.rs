@@ -334,6 +334,10 @@ pub(crate) mod home_sign;
 /// The real rooms of the open home near you: its copy fetched, its furniture made ready and drawn.
 pub(crate) mod shown_home;
 pub(crate) mod set_out;
+/// The papers on the notice boards, and the map of the streets round each.
+pub(crate) mod board_papers;
+/// What people leave on the paving round the benches, bins, taps and boards.
+pub(crate) mod signs_of_use;
 pub(crate) mod hall_sets;
 pub(crate) mod goods;
 /// Waiting for a place in a server's shared world (docs/design/flood-defense.md section 15).
