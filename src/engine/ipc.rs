@@ -2061,6 +2061,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("reuse") {
         humanity_core::reuse::set_enabled(t.trim() != "0");
     }
+    // MEASURING ONLY: {"shader_checks":"0".."7"|"auto"}, for shaders made from now on (renderer/own_shaders.rs).
+    if let Some(t) = grab("shader_checks") {
+        crate::renderer::own_shaders::ask(t.trim().parse().ok());
+    }
     // {"triangles":"1"}: the next picture says in the log whose the triangles are, once (renderer/triangles.rs).
     if grab("triangles").is_some_and(|t| t.trim() == "1") {
         crate::renderer::triangles::ask();
