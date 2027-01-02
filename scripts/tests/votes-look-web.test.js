@@ -100,7 +100,7 @@ test("a row says what the app's row says, and the tabs choose without asking aga
   assert.equal(d.body, 'From ten at night.');
   assert.equal(d.by, 'Kind: Local rule   From: did:hum:abc');
   assert.deepEqual(d.bars, [['1.90', '76%'], ['0.60', '24%'], ['0.00', '0%']], 'the three weights');
-  assert.deepEqual(d.said, ['5 votes, worth 2.50 together', '3 of 30 members must vote (5 have)']);
+  assert.deepEqual(d.said, ['5 votes, worth 2.50 together', '3 of 30 members must vote (5 voted)']);
 });
 
 // Seen red 2026-12-31: the page said "Could not load proposals: (got[0] || []).map is not a function".

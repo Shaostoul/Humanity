@@ -14236,6 +14236,7 @@ differ (`crates/humanity-ship/src/same_ship.rs`; docs/design/ship-homes-and-logi
 game of v0.1601.0 still compares the old way. And the sentence for whoever stays out no longer sends them to an update that does not exist
 (`gui/areas/world_people.rs` `refusal_now`). Tests: five in `same_ship_tests.rs`, two in `crossing_tests/ship_structure.rs`, and
 `a_doorway_only_their_own_ship_shows_leads_into_no_closed_home`.
+
 ## BUG-970: a visitor's card offered to hand them things, and a home refused in Characters was refused without a word (fixed 2027-01-02)
 
 **Seen:** in the first look at the newest game as a visitor beside a verified person. The visitor's card had "Give" beside everything one carries, though
@@ -14246,6 +14247,7 @@ a visitor can pick nothing up. And a visitor who chose a home in Characters and 
 **Fix:** a visitor's card says that they are one, and offers nothing (`gui/pages/person_card.rs`); the refusal of a home asked for in Characters is also
 said in the world, once (`engine/save_slot.rs` `take_answer`). Tests: `a_moderator_finds_on_a_visitors_card_what_to_do`,
 `a_home_asked_for_and_refused_is_said_in_the_world`.
+
 
 ## BUG-NEW-2: a setting changed on the website jumped back at a later sign-in (FIXED 2027-01-01, found 2027-01-01)
 
@@ -14259,6 +14261,7 @@ said in the world, once (`engine/save_slot.rs` `take_answer`). Tests: `a_moderat
   last copy stands, everything else comes from there. A copy counts as carried once the server says it is kept, which it no longer
   says when its database failed (`msg_handlers.rs`).
 - **Checked:** `scripts/tests/sync-sealed-web.test.js`, two devices, both open at once, a line that breaks; each seen red.
+
 
 ## BUG-NEW: The website's Settings chose a microphone, a camera, a speaker and a loudness that no call used (FIXED 2027-01-01)
 
@@ -14276,6 +14279,7 @@ way: a voice room's own Volume turned a sound that was already silent (the audio
 that slider did nothing either; it goes the same way now.
 Test: `scripts/tests/call-sound-web.test.js`, measured with a steady tone in a real browser.
 
+
 ## BUG-NEW-3: Nobody could get into the command center, nor open the trunk's access door (fixed 2027-01-01)
 
 **Seen:** by the operator, standing in home 1's living room: "there's the room in the screenshots in the house that I can't get into. This door I'm looking at doesn't open."
@@ -14283,3 +14287,20 @@ Test: `scripts/tests/call-sound-web.test.js`, measured with a steady tone in a r
 **Cause:** three things. The command center's open doorway was written as a door of the kind `fixed`, which the game draws as a shut leaf that never moves: in all five shipped homes, and the two gateways of the courtyard house the same. Its seat and the home's server stood right behind that door, so nobody could have walked in past them either. And the access door of the trunk waits for a hand (`auto_open: false`) and has no panel and no lock, which are the only places the E key looked for one. The test that walks into rooms left a `fixed` door out and asked only whether a room is reached from some doorway on its storey.
 
 **Fix:** a kind `open`, a frame with no door in it (`Opening::has_leaf`; a door that says `fixed` has no leaf either), in every home; closed by its owner to visitors, such a room gets a locked door. A door that waits for a hand opens at its leaf, and "[E] open door" says so. The seat stands in the back corner with its ten screens round it, the server under them. Test: `home_walk_tests.rs` walks from the front door into every room of every home and place we ship, furnished, and names each room and each door nobody can get through.
+
+## BUG-971: The dream PC's cheaper choices used "a quarter" and "three quarters" the wrong way round (fixed 2027-01-02)
+
+**Seen:** on the live Donate page (issue 301). The cheaper memory said "A quarter of the memory" and meant what one keeps; the cheaper graphics card said the
+same and meant what one loses (72 of 96 GB), and the cheaper drives "Three quarters of the room: 8 TB in all" (8 of 32 TB).
+
+**Cause:** the lines stand under "Cheaper", in a field called `loses`, and nothing held them to one way of saying it.
+
+**Fix:** every line says the share one keeps, then what no longer works (`data/donate/parts/dream-pc.json`). A test works the share out from the sizes in the
+names: "a cheaper choice says what share of the memory or the room one keeps, and it is true" (`scripts/tests/wish-parts.test.js`).
+
+
+## BUG-972: A vote with one voter read "(1 have)" (fixed 2027-01-02)
+
+**Seen:** on the live Votes page (issue 302): "6 of 114 members must vote (1 have)". The app has the same line.
+
+**Fix:** it reads "(1 voted)", which is right for any number, so the line needs no second form in any language (`votes.quorum` in `data/i18n/en.json`).

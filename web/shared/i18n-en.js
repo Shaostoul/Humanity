@@ -7593,7 +7593,7 @@ window.HOS_I18N_EN = {
       "one": "{{n}} vote, worth {{weight}}",
       "other": "{{n}} votes, worth {{weight}} together"
     },
-    "quorum": "{{needed}} of {{electorate}} members must vote ({{n}} have)",
+    "quorum": "{{needed}} of {{electorate}} members must vote ({{n}} voted)",
     "your_vote": "Your vote: {{choice}} (votes are final)",
     "choice_yes": "yes",
     "choice_no": "no",

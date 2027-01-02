@@ -132,7 +132,7 @@ test("3. the voices play on the speaker chosen, and stay where they are when it 
     const first = [...new Set(window.speakers)];
     localStorage.setItem("humanity_settings", JSON.stringify({ "speaker-device": "gone" }));
     window.dispatchEvent(new StorageEvent("storage", { key: "humanity_settings" }));
-    await new Promise((r) => setTimeout(r, 50));
+    for (let i = 0; i < 2400 && window.speakers[window.speakers.length - 1] !== "gone"; i++) await new Promise((r) => setTimeout(r, 50));
     return [first, window.speakers[window.speakers.length - 1], window._peerAudio.maria.gain.gain.value];
   });
   assert.deepStrictEqual(said, [["headphones"], "gone", 1]);

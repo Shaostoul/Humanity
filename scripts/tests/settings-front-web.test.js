@@ -89,7 +89,7 @@ test('2. the pictures, and a press on one', { skip }, async () => {
     }
     document.querySelector('#settings-front > [data-group="privacy"]').click();
     history.back();
-    await new Promise((r) => setTimeout(r, 300));
+    for (let i = 0; i < 2400 && !window.now().cards.length; i++) await new Promise((r) => setTimeout(r, 50));
     out.back = window.now();
     return out;
   });
@@ -142,7 +142,7 @@ test("6. a setting is one line, and its ? opens its words", { skip }, async () =
     more.click(); out.again = words(); out.state.push(more.getAttribute('aria-expanded'));
     // Every setting with words of its own has one; a row a script has just written has it a moment later (shell.js watchRows).
     const bare = () => [...document.querySelectorAll('#settings-main .setting-row')].filter((r) => { const own = r.querySelector('.setting-label > :is(strong, label) ~ span:not([role="status"])'); return own && own.textContent.trim() && !r.querySelector(':scope > .s-more'); }).map((r) => r.querySelector('.setting-label').textContent.trim().slice(0, 60));
-    for (let n = 0; n < 60 && bare().length; n++) await pause();
+    for (let n = 0; n < 2400 && bare().length; n++) await pause();
     out.without = bare();
     const line = document.getElementById('account-name-said');
     window.showSection('account'); line.textContent = 'said'; out.status = line.offsetHeight > 0;
@@ -174,9 +174,12 @@ test('7. the microphone and the camera chosen are the ones a call asks for; the 
 });
 
 test('8. nothing is said twice, and the meter stands there at rest', { skip }, async () => {
-  const d = await (await open('/settings#sound'))(async () => {
-    await new Promise((r) => setTimeout(r, 300));
-    const canvas = document.getElementById('mic-level'), ink = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+  const run = await open('/settings#sound');
+  const drawn = await PW.until(() => run(() => {
+    const canvas = document.getElementById('mic-level');
+    return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((v, i) => i % 4 === 3 && v > 0);
+  }));
+  const twice = await run(() => {
     const twice = [];
     for (const sec of document.querySelectorAll('.settings-section')) {
       const seen = new Set();
@@ -188,9 +191,9 @@ test('8. nothing is said twice, and the meter stands there at rest', { skip }, a
         seen.add(words);
       }
     }
-    return { drawn: ink.some((v, i) => i % 4 === 3 && v > 0), twice };
+    return twice;
   });
-  assert.deepEqual(d, { drawn: true, twice: [] });
+  assert.deepEqual({ drawn, twice }, { drawn: true, twice: [] });
 });
 
 // Seen red 2027-01-01, each break alone in a copy of web/:
