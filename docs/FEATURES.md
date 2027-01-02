@@ -6683,6 +6683,9 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Data: `data/homes/woodwork.ron` (the pieces, plank by plank), `woodwork` in `data/homes/gardens/*.ron`
 - Native: `crates/humanity-ship/src/woodwork.rs`, `src/engine/plot_gardens.rs` (`row_boxes`)
 
+**Clothes in the clothing shop (2027-01-01).** It had eight shut wardrobes. Now coats, jumpers, shirts, trousers and dresses hang on rails with shoes below, folded ones lie on a table, and three dressed tailor's dummies look out of its windows at Main Street.
+- Data: `data/machines/ship.ron` (`shop-clothing`), four rows in `data/machines/catalog.ron`; the models: `scripts/blender/models/{clothes_rail,clothes_table,dress_form,dress_form_coat}.py`, cut from `scripts/blender/tailoring.py`
+
 **The market's shelves are full (2027-01-01).** All 140 stood empty. Three kinds of our own (fresh food, flour and bread, jars and tins) fill its five aisles, the board over each showing its kind in a picture, no word and no price: nothing aboard is sold. Each has 16,000 to 23,000 triangles where the empty shelf had 31,000. `market_shelf_*` in `data/machines/catalog.ron`, `scripts/blender/models/market_shelf_*.py`.
 
 **No room aboard is grey boxes for want of a download (2027-01-01).** The medbay's beds, medicine cabinets, screens and stools, the barracks' bunks, the shops' counters and the loom have models of our own in the app, 0.5 to 1.3 MB each, built by `scripts/blender/models/`. Who downloads the Medical Bay pack sees its finer ones in their place (`MachineDef::finer_model`, `src/engine/machine_models.rs` `take_finer`).
