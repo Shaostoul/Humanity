@@ -521,6 +521,13 @@ function saveDevice(list) {
   if (list.value) localStorage.setItem(list.dataset.kept, list.value); else localStorage.removeItem(list.dataset.kept);
 }
 
+// The microphone's meter stands there at rest before anybody presses Start, so the row has no hole in it.
+(() => {
+  const meter = document.getElementById('mic-level');
+  if (!meter || typeof ResizeObserver !== 'function') return;
+  new ResizeObserver(() => { if (!micTestStream && window.HosLively) HosLively.meter(meter, 0, false); }).observe(meter);
+})();
+
 async function testMic() {
   const btn = document.getElementById('mic-test-btn');
   if (micTestStream) {

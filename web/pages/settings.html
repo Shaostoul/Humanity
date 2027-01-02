@@ -183,9 +183,9 @@
     .privacy-tier-list { display: flex; flex-direction: column; gap: var(--space-sm); padding: 0 var(--space-xl) var(--space-md); }
     .privacy-tier-card { display: block; border: var(--line); border-radius: var(--radius-lg); padding: var(--space-md) var(--space-lg); cursor: pointer; background: var(--card-ground); }
     .privacy-tier-card.selected { border: 2px solid var(--accent); background: var(--bg-secondary); }
-    .privacy-tier-card .tier-head { display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap; }
+    .privacy-tier-card .tier-head { display: flex; align-items: baseline; gap: var(--space-md); }
     .privacy-tier-card .tier-name { font-size: var(--text-base); color: var(--text); }
-    .privacy-tier-card .tier-tagline { font-size: 0.78rem; color: var(--text-muted); }
+    .privacy-tier-card .tier-tagline { flex: 1; min-width: 0; font-size: 0.78rem; color: var(--text-muted); }
     .privacy-tier-card .tier-desc { margin: var(--space-xs) 0 0 24px; font-size: 0.78rem; line-height: 1.4; color: var(--text-muted); }
     .privacy-tier-card input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .privacy-current { font-size: 0.78rem; color: var(--text-muted); }
@@ -825,7 +825,6 @@
            do (the same keys as the desktop app's Settings > Privacy, src/gui/pages/privacy.rs) and
            what none of them hides. -->
       <p class="section-desc" data-i18n="privacy.intro">Direct messages are <span data-term="e2ee">end-to-end encrypted</span> whatever you choose here, and the server keeps no record of who you message. A direct message you send carries your signature, so the person you sent it to can prove to others that you wrote it. The choices below decide what other people can see about you.</p>
-      <p class="section-desc" data-i18n="privacy.web_modal_signed">Any direct message you send carries your signature, so the person you sent it to can prove to others that you wrote it.</p>
 
       <!-- BUG-237 (2026-11-03): the levels and both switches, as the desktop app's Settings >
            Privacy has them (src/gui/pages/privacy.rs draw_privacy_content), drawn and wired by
@@ -1987,7 +1986,7 @@
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=2027010133"></script>
 <script src="/shared/widgets.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2027010133"></script>
+<script src="/pages/settings-app.js?v=2027010144"></script>
 <script src="/shared/lively.js?v=1"></script>
 <script src="/pages/settings-front.js?v=2027010133"></script>
 <script src="/pages/settings-find.js?v=2027010131"></script>
