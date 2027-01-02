@@ -68,9 +68,11 @@ var GameExample = (function () {
   }
 
   /** An item's tile, its picture first (widgets/thing_tile.rs): the emoji pack's, and its kind's small one in the corner. */
-  function itemTile(parent, it) {
-    var tl = tile(parent, it.name, itemMeta(it));
-    if (!it.pic) return;
+  function itemTile(parent, it) { picture(tile(parent, it.name, itemMeta(it)), it); }
+
+  /** `it`'s picture over the words of its tile. */
+  function picture(tl, it) {
+    if (!it.pic) return tl;
     var box = el('div', 'game-tile-pic');
     [[it.pic, 'pic'], [it.mark, 'mark']].forEach(function (p) {
       if (!p[0]) return;
@@ -81,6 +83,7 @@ var GameExample = (function () {
     });
     tl.insertBefore(box, tl.firstChild);
     tl.classList.add('pictured');
+    return tl;
   }
 
   function itemMeta(it) {
@@ -130,7 +133,7 @@ var GameExample = (function () {
       b.appendChild(el('p', 'game-note', t('avatar.example_equipment_note')));
       var tiles = el('div', 'game-tiles');
       data.slots.forEach(function (s) {
-        i18n.hint(tile(tiles, s.label, t('inventory.slot_empty'), 'empty'), 'inventory.slot_empty_hint');
+        i18n.hint(picture(tile(tiles, s.label, t('inventory.slot_empty'), 'empty'), s), 'inventory.slot_empty_hint'); // faint: what goes there
       });
       b.appendChild(tiles);
       // What a new character has of avatar/gear.rs: no armor and no weapon yet, and no saved set.

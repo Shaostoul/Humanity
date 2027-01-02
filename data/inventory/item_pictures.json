@@ -1,5 +1,5 @@
 {
-  "_comment": "The picture each thing has on its tiles: your backpack, your storage, the Workshop (docs/design/emoji.md, \"Pictures of things\"; first written 2027-01-02 for every item of data/items.csv). A picture is any emoji, drawn as the app draws emoji (assets/emoji/, OpenMoji): pick one that assets/emoji/index.json lists, as your keyboard or an emoji list gives it (some, such as the shield, have a second, unseen sign after them, without which they are drawn as plain text). How a thing finds its picture, first answer wins: 1. its whole id, without the number at its end, among words (sword_frog_0 is sword_frog); 2. when its kind is in plants, its plant's picture (data/garden/plant_icons.json, so a plant looks the same everywhere); 3. the last words of its id, the longest first, among words (chef_knife ends in knife), then the same without its last word, and so on (lamp_floor); 4. its kind among kinds: category/subcategory, then the category. A thing with a name and no id, as some of what stands in your storage, is found by its name the same way, up to its first bracket, comma, plus, slash or times sign. A new item of a mod so has a picture at once; give it one of its own by adding its id to words. marks is the small picture in the corner for a kind, so tomato seeds are not taken for tomatoes. animals is each animal by its id in data/creatures.csv, and abilities each ability by its id in data/abilities.csv. Edit in any text editor; the pages read it again when it is saved.",
+  "_comment": "The picture each thing has on its tiles: your backpack, your storage, the Workshop (docs/design/emoji.md, \"Pictures of things\"; first written 2027-01-02 for every item of data/items.csv). A picture is any emoji, drawn as the app draws emoji (assets/emoji/, OpenMoji): pick one that assets/emoji/index.json lists, as your keyboard or an emoji list gives it (some, such as the shield, have a second, unseen sign after them, without which they are drawn as plain text). How a thing finds its picture, first answer wins: 1. its whole id, without the number at its end, among words (sword_frog_0 is sword_frog); 2. when its kind is in plants, its plant's picture (data/garden/plant_icons.json, so a plant looks the same everywhere); 3. the last words of its id, the longest first, among words (chef_knife ends in knife), then the same without its last word, and so on (lamp_floor); 4. its kind among kinds: category/subcategory, then the category. A thing with a name and no id, as some of what stands in your storage, is found by its name the same way, up to its first bracket, comma, plus, slash or times sign. A new item of a mod so has a picture at once; give it one of its own by adding its id to words. marks is the small picture in the corner for a kind, so tomato seeds are not taken for tomatoes. animals is each animal by its id in data/creatures.csv, abilities each ability by its id in data/abilities.csv, and slots what goes in each place you wear something, by its id in data/inventory/equipment_slots.json, drawn faint while nothing is there. Edit in any text editor; the pages read it again when it is saved.",
   "plants": ["food","material/seed","material/tree","material/medicinal","material/fiber","decoration/decorative","material/alien"],
   "marks": { "material/seed": "🌰" },
   "words": {
@@ -334,6 +334,16 @@
     "crab": "🦀",
     "jellyfish": "🪼",
     "sea_turtle": "🐢"
+  },
+  "slots": {
+    "head": "🧢",
+    "chest": "👕",
+    "legs": "👖",
+    "feet": "👟",
+    "hands": "🧤",
+    "grip_r": "🫱",
+    "grip_l": "🫲",
+    "back": "🎒"
   },
   "abilities": {
     "fireball": "☄️",

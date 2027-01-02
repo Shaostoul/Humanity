@@ -36,10 +36,20 @@ fn every_item_has_a_picture_the_pack_draws() {
     let none: Vec<&String> = items.items.keys().filter(|id| pictures.item(&items, id).is_none()).collect();
     assert!(none.is_empty(), "no picture for {none:?}: give it words or its kind one in data/inventory/item_pictures.json");
     let b = &pictures.book;
-    let named = b.words.values().chain(b.kinds.values()).chain(b.marks.values()).chain(b.animals.values()).chain(b.abilities.values()).chain(pictures.plants.plants.values());
+    let named = b.words.values().chain(b.kinds.values()).chain(b.marks.values()).chain(b.animals.values()).chain(b.abilities.values()).chain(b.slots.values()).chain(pictures.plants.plants.values());
     let mut unknown: Vec<&String> = named.filter(|p| file(&index, p).is_none()).collect();
     unknown.dedup();
     assert!(unknown.is_empty(), "the pack (assets/emoji/index.json) has no {unknown:?}, or a U+FE0F is missing after it");
+}
+
+/// Every place you wear something shows what goes there.
+#[test]
+fn every_slot_has_a_picture() {
+    let pictures = shipped();
+    let slots = crate::gui::load_equipment_slots(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data")));
+    assert!(slots.len() >= 8, "the shipped slots are read: {slots:?}");
+    let none: Vec<&String> = slots.iter().map(|(id, _)| id).filter(|id| pictures.slot(id).is_none()).collect();
+    assert!(none.is_empty(), "no picture for {none:?} in data/inventory/item_pictures.json");
 }
 
 /// Every ability has its own, so none is two bare letters in the bar ("FA" for first aid), and each names an ability.

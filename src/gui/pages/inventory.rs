@@ -134,9 +134,9 @@ enum Loan {
 }
 
 /// One equipment slot (2026-11-11, "equipment slots readable"): a card with the slot's name over
-/// the worn thing's name, or Empty, edged in the accent when something is worn. A click on a filled
-/// slot takes it off (the caller does), and its hint says so.
-fn equip_slot(ui: &mut egui::Ui, theme: &Theme, slot: &str, worn: Option<&str>, loan: Option<Loan>) -> egui::Response {
+/// the worn thing's name, or Empty, edged in the accent when something is worn, with `picture` left of them: the worn
+/// thing's, or, faint, what goes there. A click on a filled slot takes it off (the caller does), and its hint says so.
+fn equip_slot(ui: &mut egui::Ui, theme: &Theme, slot: &str, worn: Option<&str>, loan: Option<Loan>, picture: Option<crate::gui::item_pictures::Shown<'_>>) -> egui::Response {
     let stroke = if worn.is_some() { Stroke::new(1.5_f32, theme.accent()) } else { Stroke::new(1.0_f32, theme.border()) };
     let inner = Frame::NONE
         .fill(theme.bg_card())
@@ -145,18 +145,27 @@ fn equip_slot(ui: &mut egui::Ui, theme: &Theme, slot: &str, worn: Option<&str>, 
         .inner_margin(Vec2::new(6.0, 4.0))
         .show(ui, |ui| {
             ui.set_width(EQUIP_SLOT_W - 12.0);
-            // Stacked, whatever the row around it lays out: the slot's name over what is worn.
-            ui.vertical(|ui| {
-                let name = match loan {
-                    Some(Loan::Borrowed) => tf("giving.loan.slot_borrowed", &[("slot", &slot)]),
-                    Some(Loan::Lent) => tf("giving.loan.slot_lent", &[("slot", &slot)]),
-                    None => slot.to_string(),
-                };
-                ui.add(egui::Label::new(RichText::new(name).size(theme.font_size_small).color(theme.text_muted())).truncate());
-                match worn {
-                    Some(name) => ui.add(egui::Label::new(RichText::new(name).size(theme.font_size_small).color(theme.text_primary()).strong()).truncate()),
-                    None => ui.label(RichText::new(t("inventory.slot_empty")).size(theme.font_size_small).color(theme.text_muted())),
-                };
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = theme.spacing_sm;
+                ui.scope(|ui| {
+                    if worn.is_none() {
+                        ui.multiply_opacity(EMPTY_SLOT_OPACITY);
+                    }
+                    widgets::thing_tile::in_line(ui, theme, EQUIP_PICTURE, picture);
+                });
+                // Stacked, whatever the row around it lays out: the slot's name over what is worn.
+                ui.vertical(|ui| {
+                    let name = match loan {
+                        Some(Loan::Borrowed) => tf("giving.loan.slot_borrowed", &[("slot", &slot)]),
+                        Some(Loan::Lent) => tf("giving.loan.slot_lent", &[("slot", &slot)]),
+                        None => slot.to_string(),
+                    };
+                    ui.add(egui::Label::new(RichText::new(name).size(theme.font_size_small).color(theme.text_muted())).truncate());
+                    match worn {
+                        Some(name) => ui.add(egui::Label::new(RichText::new(name).size(theme.font_size_small).color(theme.text_primary()).strong()).truncate()),
+                        None => ui.label(RichText::new(t("inventory.slot_empty")).size(theme.font_size_small).color(theme.text_muted())),
+                    };
+                });
             });
         });
     let resp = inner.response.interact(egui::Sense::click());
@@ -461,7 +470,10 @@ fn kind_color(theme: &Theme, kind: &str) -> egui::Color32 {
 
 /// Fixed tile width for the nested-container inventory so a row of tiles stays even.
 /// An equipment slot's width: room for "Right hand" and a short item name.
-const EQUIP_SLOT_W: f32 = 104.0;
+const EQUIP_SLOT_W: f32 = 142.0;
+/// The picture in a slot, points square, and how much of it is seen where nothing is worn: what goes there, not a thing you have.
+const EQUIP_PICTURE: f32 = 30.0;
+const EMPTY_SLOT_OPACITY: f32 = 0.35;
 /// An item tile's width (tightened 2026-11-11 from 96: a 40-point picture, its name, its count). Its words
 /// have 82 of it, so that "Destornillador" (76, and more once each letter is put on a whole pixel) stays unbroken.
 const ITEM_TILE_W: f32 = 86.0;
@@ -3342,6 +3354,7 @@ fn equipment_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tre
     // by hand: cards_per_row says why.
     let fit = cards_per_row(ui, EQUIP_SLOT_W + ui.spacing().item_spacing.x, 1);
     let per_row = slots.len().div_ceil(slots.len().div_ceil(fit).max(1)).max(1);
+    let pictures = crate::gui::item_pictures::Pictures::now(ui.ctx());
     for row in slots.chunks(per_row) {
         ui.horizontal(|ui| {
             for (slot_id, label) in row {
@@ -3349,7 +3362,11 @@ fn equipment_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tre
                 let lent = state.player.outfit.lent.iter().find(|l| worn.is_none() && l.slot == *slot_id).map(|l| l.thing.0.clone());
                 let loan = lent.as_ref().map(|_| Loan::Lent).or_else(|| state.player.outfit.borrowed.contains_key(slot_id).then_some(Loan::Borrowed));
                 let display = worn.as_ref().or(lent.as_ref()).map(|id| state.prefs.item_registry.items.get(id).map(|d| d.name.clone()).unwrap_or_else(|| id.clone()));
-                if equip_slot(ui, theme, label, display.as_deref(), loan).clicked() && worn.is_some() {
+                let picture = match worn.as_ref().or(lent.as_ref()) {
+                    Some(id) => pictures.item(&state.prefs.item_registry, id),
+                    None => pictures.slot(slot_id),
+                };
+                if equip_slot(ui, theme, label, display.as_deref(), loan, picture).clicked() && worn.is_some() {
                     state.acting.pending_unequip = Some(slot_id.clone());
                 }
             }
