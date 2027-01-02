@@ -123,7 +123,7 @@ test('a place is taken, moves, and becomes a turn; a missed turn and leaving are
 
 // Whoever still downloads the app is next, and told for how long (BUG-950, src/relay/world_line.rs `getting_app`).
 test('whoever still downloads the app keeps their place at the front', { skip }, async () => {
-  const { run, until, press } = await avatarPage();
+  const { run, until, press } = await pageAt('/game', { name: 'Ours' });
   const id = 'cd'.repeat(16);
   await until(EN.stand);
   await press(EN.stand, [[200, { next: true, seconds: 3600, again_s: 5, ticket: id }], [404, {}]]);
