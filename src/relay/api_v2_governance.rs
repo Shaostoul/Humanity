@@ -481,7 +481,7 @@ mod proposal_rules_tests {
         st.db.put_signed_object(&proposal, None).unwrap();
         let id = proposal.object_id().unwrap().to_hex();
         let rt = tokio::runtime::Runtime::new().unwrap();
-        let resp = rt.block_on(tally_proposal(State(st.clone()), Path(id))).into_response();
+        let resp = rt.block_on(tally_proposal(State(st.clone()), Path(id), Query(Asker::default()))).into_response();
         assert_eq!(resp.status(), StatusCode::OK);
         let body: serde_json::Value = serde_json::from_slice(&rt.block_on(axum::body::to_bytes(resp.into_body(), usize::MAX)).unwrap()).unwrap();
         assert_eq!(body["electorate"], 10, "every member counts, none of them listed");

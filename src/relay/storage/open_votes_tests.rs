@@ -167,7 +167,7 @@ fn erasing_an_account_takes_its_older_votes_too() {
     for (who, choice, at) in [(&ann, "paint", t - 3_000), (&ann, "keep", t - 2_000), (&bea, "paint", t - 1_000)] {
         db.put_signed_object(&vote(who, &id, choice, at), None).unwrap();
     }
-    db.delete_account(&hex::encode(ann.public_key()), "Ann").unwrap();
+    db.delete_account(&hex::encode(ann.public_key()), "Ann");
     assert_eq!(db.count_signed_objects(Some("vote_v1")).unwrap(), 1, "only Bea's is left");
     db.settle_open_questions(now()).unwrap();
     let s = db.open_tally(&id, "").unwrap().unwrap();
