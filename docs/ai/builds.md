@@ -273,6 +273,10 @@ counts for nothing while a game is open.
 - `just build-slot-status` says which game is open and what each compile may use;
   `hos-build-slot.exe --games` says what the slot sees now.
 
+**Nor does anything start while the operator plays HumanityOS itself (2027-01-01),** their own copy, `HumanityOS.exe` in the main checkout: that evening compiles of three sessions took
+their game down to 10 pictures a second. The slot looks for it by itself, so nobody has to remember it; the build says "HumanityOS is open, and its player comes first" and begins when the
+game is closed. Rigs' games and the base service hold nothing up, and what runs already goes on: stop your own.
+
 **Nothing starts while somebody measures the game (2027-01-01).** `just measuring 10` (minutes, 30 at most, and renewed by asking again) holds every new compile of our crates on this PC, also with `HUMANITY_BUILD_SLOT=off`, and whole lint, lib and rig test runs; each says who measures and until when, and begins by itself after that.
 What runs already goes on. The dependency crates are not held, as ever: the command names those compiling, so start measuring once it names nothing. Nobody ends another's measuring to get on with a build.
 

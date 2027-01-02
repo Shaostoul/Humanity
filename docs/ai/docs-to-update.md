@@ -30,6 +30,8 @@ make sure you inform the duet to update docs as you develop them."
 ### 2027-01-01, a server says when the released game can't come in (branch claude/ship-line, docs/ai/release.md, "Our servers: one list")
 - Server Settings, Waiting line, in the app and on the website, says "The ship here is not the released game's: whoever downloads the game can't come in
   until the next release" when that is so; `just servers` and the deploy's summary say it too. `just tag` writes `data/server/released_ship.json`.
+- In the shared world a visitor's map says who homes are for, and a closed home has nothing to press (docs/design/flood-defense.md section 15).
+- No compile begins on the operator's PC while they play HumanityOS (docs/ai/builds.md).
 - Out of date: a list of what `just servers` shows, if one is kept anywhere but in docs/ai/release.md.
 
 ### 2027-01-01, the crypto wallet is gone; "Check a coin" is on the Donate page (branch claude/no-wallet, docs/design/wallet.md)

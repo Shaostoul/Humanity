@@ -396,11 +396,11 @@ test("while somebody measures the game no compile begins, and each does by itsel
     assert.strictEqual(await first.done, 0, "the one that ran has ended as ever");
     await pause(500);
     assert.strictEqual(first.started().length, 1, "no other began");
-    assert.match(first.status(), /^measuring +light next is measuring the game until /m);
+    assert.match(first.status(), /^held +light next is measuring the game until /m);
     // Nor does any of them wait longer than the measuring.
     assert.match(ask(first, "off").text, /^ended: light next was measuring/);
     assert.deepStrictEqual([await ended(next), await ended(off)], [0, 0]);
-    assert.match(next.out, /the measuring is over after \d+ s; going on/);
+    assert.match(next.out, /nobody measures or plays HumanityOS any more after \d+ s; going on/);
 
     // At its time it ends by itself.
     const timed = start(free);
@@ -990,4 +990,36 @@ test("real cargo, real sccache: a dependency is read back, our crate never reach
     BS.sccacheWaitStopped(port); // it lets go of its log file, which is in the folder deleted next
     fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
+});
+
+// THE OPERATOR PLAYS HUMANITYOS ITSELF (2027-01-01): compiles of three sessions took that game down to 10 pictures a second. Seen
+// red with `held_by` not asking for it ("no other began": 3 had).
+test("while the operator plays HumanityOS no compile begins, and its base service holds none up", { skip: !measured && UNMEASURED }, async () => {
+  await withGame(async ({ start, beside }) => {
+    const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-own-game-"));
+    const own = path.join(dir, process.platform === "win32" ? "HumanityOS.exe" : "HumanityOS");
+    fs.copyFileSync(process.execPath, own);
+    fs.chmodSync(own, 0o755);
+    const play = async (mb) => {
+      const child = spawn(own, ["-e", `const held = Buffer.alloc(${mb} * 1048576, 1); console.log("up", held.length); setTimeout(() => {}, 120000)`], { stdio: ["ignore", "pipe", "ignore"], windowsHide: true });
+      const closed = new Promise((ok) => child.on("exit", ok));
+      await new Promise((ok) => child.stdout.once("data", ok));
+      return () => { child.kill(); return closed; };
+    };
+    const env = { builds: null, free: 12000, HOS_BUILD_SLOT_OWN_GAME: own };
+    const first = start(env);
+    const closeService = await play(1);
+    assert.strictEqual(await first.done, 0, "the base service holds nothing up");
+    const closeGame = await play(400);
+    const next = beside(first);
+    const off = beside(first, { HUMANITY_BUILD_SLOT: "off" });
+    await Promise.all([next, off].map((w) => until("it waits for the player", () => /waiting: HumanityOS is open, and its player comes first/.test(w.out) || w.started().length > 1)));
+    await pause(500);
+    assert.strictEqual(first.started().length, 1, "no other began");
+    assert.match(first.status(), /^held +HumanityOS is open/m);
+    await closeGame();
+    assert.deepStrictEqual(await Promise.all([next.done, off.done]), [0, 0], "each begins by itself once it is closed");
+    await closeService();
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+  });
 });
