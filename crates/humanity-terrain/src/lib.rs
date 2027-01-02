@@ -46,6 +46,8 @@ pub mod tree_registry;
 /// Procedural plant geometry (crops, fungi, grass tillers, the trees' builder): plain
 /// `Vec<Vertex>`, here since the crate split's rung 0 (it was `renderer::plant_mesh`).
 pub mod plant_mesh;
+/// A wide mesh whose triangles lie patch by patch, so that a corner of it can be drawn by itself (2027-01-02).
+pub mod patches;
 /// A bed's crop grown from its parts (`crops` in data/plants_visual.ron): curved leaves, stems, runners,
 /// flowers and fruit, by `plant_mesh`'s builder (2026-12-25).
 pub mod crop_mesh;

@@ -192,10 +192,16 @@ fn what_stands_behind_you_still_throws_its_shadow_and_stands_in_the_mirror() {
 
     let text = |file: &str| std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join(file)).unwrap_or_else(|e| panic!("{file}: {e}"));
     let passes = text("src/engine/frame_world_passes.rs");
-    let given = passes.split_once("render_shadow_atlas(").and_then(|(_, rest)| rest.split_once("],")).expect("the shadow pass is given its lists there").0;
-    for list in ["(&f.all_objects, Vec3::ZERO, CasterList::Scene)", "(&f.transparent_objects, Vec3::ZERO, CasterList::SeeThrough)", "(&f.people_render_space, Vec3::ZERO, CasterList::Scene)"] {
+    let (before, rest) = passes.split_once("render_shadow_atlas(").expect("the shadow pass is drawn there");
+    let given = rest.split_once("],").expect("the shadow pass is given its lists there").0;
+    for list in ["(solid, Vec3::ZERO, CasterList::Scene)", "(clear, Vec3::ZERO, CasterList::SeeThrough)", "(&f.people_render_space, Vec3::ZERO, CasterList::Scene)"] {
         assert!(given.contains(list), "the shadow pass is no longer given all of {list}");
     }
+    // The whole lists, but under the deck, where nothing over it casts (engine/closed_rooms.rs, 2027-01-01).
+    let whole = "let (solid, clear) = below.as_ref().map_or((&f.all_objects, &f.transparent_objects), |[solid, clear]| (solid, clear));";
+    assert!(before.contains(whole), "the shadow pass is not given the frame's whole lists any more");
+    let below = before.rsplit_once("let below = ").expect("what casts under the deck").1;
+    assert!(below.contains("closed_rooms::nobody_sees_over(state)"), "something but the deck leaves casters out: {below}");
     assert!(text("src/engine/mirrors.rs").contains("reflection_list(lists.opaque,"), "a mirror no longer starts from the whole list");
     let folder = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("src/renderer");
     let asks: Vec<String> = std::fs::read_dir(folder).expect("the renderer's folder").flatten().map(|e| e.file_name().to_string_lossy().into_owned())

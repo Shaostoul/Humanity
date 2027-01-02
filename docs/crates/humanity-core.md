@@ -30,7 +30,7 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 - **Size:** 36,305 lines in 107 files, 2,123 of them in 10 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 89, `test-support` 19, `wasm` 5.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, art, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 2,140, engine 1,332, systems 669, renderer 223, ship 178, net 129, relay 121, animation 53, base 22, terrain 21, first 7, art 1.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, art, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 2,140, engine 1,332, systems 669, renderer 223, ship 178, net 129, relay 121, animation 53, base 22, terrain 22, first 7, art 1.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 433 tests, and this runs exactly them, checked against every test's name:
 
@@ -51,7 +51,7 @@ just test-lib --crate humanity-core
 | `ecs::components` | 108 | systems 71, engine 33, gui 1, net 1, relay 1, ship 1 |
 | `embedded_data::load_data_or_embedded` | 99 | systems 31, engine 21, renderer 17, gui 15, net 6, relay 4, ship 4, terrain 1 |
 | `i18n::t_dyn` | 98 | gui 73, engine 17, ship 5, net 1, relay 1, systems 1 |
-| `vertex::Vertex` | 90 | engine 41, ship 25, renderer 22, terrain 2 |
+| `vertex::Vertex` | 91 | engine 41, ship 25, renderer 22, terrain 3 |
 | `frame_costs::stage` | 89 | engine 50, renderer 19, systems 16, gui 4 |
 | `text::prefix` | 89 | gui 59, relay 15, net 11, base 2, engine 1, systems 1 |
 | `debug::push_debug` | 79 | gui 44, net 25, engine 10 |

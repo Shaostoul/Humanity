@@ -997,7 +997,24 @@ have kept them. Now the lamps over the deck are left out of the frame's lights w
 only what stands down there (`src/engine/closed_rooms.rs` `lamps_that_arrive`, `reached_of`), by the rule the scene itself has gone by since 2026-12-23. The ones
 left are the hall's own, which face down and have one face each. Showcase `{"closed_rooms":"0"}` is its red twin. What is left of the cost: not yet measured.
 
-**Still dear:** a garden's leaves by night, seen from that garden: they count as moving in every face. A leaf that sways by less than a texel of the face could stand still in it.
+### Written: a garden casts patch by patch (2027-01-02)
+
+Those 15 million triangles were dear from the garden itself too, by night: 682,000 of them, all the plants of one plot in one mesh 24 m in radius, drawn whole into
+each of the 22 faces that saw any of it, though a lamp there reaches nine metres. `crates/humanity-terrain/src/patches.rs` cuts such a mesh into patches of 5 m:
+
+- **The same mesh, in another order.** The plants' worker puts its triangles patch by patch and notes where each patch lies; the picture on the screen draws the whole
+  as before. Only what is both heavy (20,000 triangles and up) and wider than a patch is cut, so small plants and lone ones stay one piece.
+- **Each patch is a caster by itself** (`Caster::patch` in `local_shadows.rs`), with its own sphere, so the tests that leave out what a lamp does not reach, and
+  what casts nothing you can see, work on it: for the graphics card's own sorting and for the per-draw loop alike. Patches no view sees are not even asked.
+- **No shadow changes**: the same triangles fall into the same places. Showcase `{"shadow_patches":"0"}` casts the whole garden again (the red twin); the two
+  pictures must be alike.
+- **Reckoned, not measured:** a face a quarter of the way round sees about 64 m² of a plot of 1,870, and with the patches that reach over its edge 10 to 15 % of it:
+  1.5 to 2 million triangles in place of 15. The network carries nothing of it, and it holds no memory of its own.
+
+**Considered and left out: leaves that stand still in a far map.** A leaf that sways by less than one point of the map could be kept with what stands still (rung 2d), or
+its face drawn only when the leaves have gone one point. By the wind's own numbers a leaf of a plant 2 m tall goes up to 28 cm a second in a light breeze, and a face of
+512 points has them 1.2 cm apart at 3 m: a point in one picture at 25 a second. Lamps in a garden stand among its plants, so nearly every such face would be drawn for
+every picture all the same.
 
 ### Built: by day a lamp's shadows end where nobody sees them (2027-01-01, before rung 2d)
 
