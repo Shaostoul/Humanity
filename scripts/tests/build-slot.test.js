@@ -383,6 +383,11 @@ test("while somebody measures the game no compile begins, and each does by itsel
     assert.strictEqual(begun.code, 0, begun.text);
     assert.match(begun.text, /light next is measuring the game until \d\d:\d\d:\d\d.*: no new compile begins; no game is open[^]*STILL COMPILING, wait for it: humanity_engine/);
     assert.match(ask(first, "5", "another").text, /^light next is measuring the game until .* already/, "one at a time");
+    // Whoever measures goes on for as long again, before it ends.
+    const ends = () => +fs.readFileSync(file(first), "utf8").split(" ")[1];
+    const before = ends();
+    assert.strictEqual(ask(first, "30", "light next").code, 0);
+    assert.ok(ends() > before + 19 * 60_000, `renewed: ${ends() - before} ms more`);
 
     // Held, also with the slot switched off; the status says why.
     const next = beside(first, { FAKE_RUSTC_MS: "100" });
@@ -401,26 +406,26 @@ test("while somebody measures the game no compile begins, and each does by itsel
     const timed = start(free);
     await timed.done;
     ask(timed, "1", "light next");
-    const ends = Date.now() + 1500;
-    fs.writeFileSync(file(timed), fs.readFileSync(file(timed), "utf8").replace(/^(\d+) \d+/, `$1 ${ends}`));
+    const over = Date.now() + 1500;
+    fs.writeFileSync(file(timed), fs.readFileSync(file(timed), "utf8").replace(/^(\d+) \d+/, `$1 ${over}`));
     const later = beside(timed);
     assert.strictEqual(await ended(later), 0);
     const [, began] = later.started();
-    assert.ok(began.at >= ends && began.at < ends + 5000, `it began ${began.at - ends} ms after the end`);
+    assert.ok(began.at >= over && began.at < over + 5000, `it began ${began.at - over} ms after the end`);
 
     // With the game it ends too, long before its time.
     const gone = start(free);
     await gone.done;
-    assert.match(ask(gone, "20", "light next", String(game.pid)).text, /it ends sooner when the game closes/);
+    assert.match(ask(gone, "30", "light next", String(game.pid)).text, /it ends sooner when the game closes/);
     const held = beside(gone);
     await waits(held);
     assert.strictEqual(gone.started().length, 1, "held while the game is open");
     await game.close();
     assert.strictEqual(await ended(held), 0);
     assert.strictEqual(gone.started().length, 2);
-    assert.match(ask(gone, "20", "light next", String(game.pid)).text, /is not running/);
+    assert.match(ask(gone, "30", "light next", String(game.pid)).text, /is not running/);
 
-    for (const no of ["0", "21", "ten"]) assert.strictEqual(ask(gone, no, "x").code, 2, no);
+    for (const no of ["0", "31", "ten"]) assert.strictEqual(ask(gone, no, "x").code, 2, no);
   });
 });
 

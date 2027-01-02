@@ -452,9 +452,9 @@ sccache-measure *args:
 build-slot-status:
     node scripts/build-slot.js status
 
-# Ten minutes (20 at most) in which no new compile begins on this PC, whoever asks, while you measure the
+# Ten minutes (30 at most) in which no new compile begins on this PC, whoever asks, while you measure the
 # game: `just measuring 10 [who]`. It ends by itself at its time or when the game closes, or with
-# `just measuring off`. Alone it says who measures. What compiles already goes on, and it names that.
+# `just measuring off`; the same one may ask again before that, for as long from then. Alone it says who measures. What compiles already goes on, and it names that.
 measuring *args:
     @node scripts/build-slot.js measuring {{args}}
 

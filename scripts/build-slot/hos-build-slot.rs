@@ -47,7 +47,7 @@
 //! message to every session is forgotten, this program is not. `just measuring 10` leaves a mark
 //! (measuring.txt: who, until when, which game), and while it stands no compile begins, also with
 //! HUMANITY_BUILD_SLOT=off. It ends at its time, with that game, or by `just measuring off`, and no mark
-//! counts for longer than 20 minutes, whatever it says: a measurer that crashed holds nobody up. A compile
+//! counts for longer than 30 minutes, whatever it says: a measurer that crashed holds nobody up. A compile
 //! that already runs goes on. The limits below do not count the time. The dependency crates are not held,
 //! because cargo does not run them through this program.
 //!
@@ -2019,7 +2019,7 @@ impl Playing {
 // ── somebody measures the game: nothing starts (the header says why) ───────────────────
 
 /// The longest anybody may hold compiles up, minutes: what is asked for, and what a mark is believed.
-const MEASURING_MAX_MIN: u64 = 20;
+const MEASURING_MAX_MIN: u64 = 30;
 const MEASURING_FILE: &str = "measuring.txt";
 
 /// The mark of somebody who measures.
@@ -2089,16 +2089,17 @@ fn measuring(args: &[String]) -> i32 {
             println!("{}", m.map_or("nobody was measuring".into(), |m| format!("ended: {} was measuring; compiles begin again", m.who)));
             return 0;
         }
-        (Some(_), Some(m)) => {
-            eprintln!("{} already; `just measuring off` ends that", m.text());
-            return 1;
-        }
-        (Some(minutes), None) => {
+        (Some(minutes), m) => {
+            let who = args.get(1).map_or("somebody".to_string(), |w| w.split_whitespace().collect::<Vec<_>>().join(" "));
+            // Whoever measures may go on for as long again, from now.
+            if let Some(other) = m.filter(|m| m.who != who) {
+                eprintln!("{} already; `just measuring off` ends that", other.text());
+                return 1;
+            }
             let Some(min) = minutes.parse::<u64>().ok().filter(|m| (1..=MEASURING_MAX_MIN).contains(m)) else {
                 eprintln!("measuring takes whole minutes, 1 to {MEASURING_MAX_MIN}, or \"off\", not \"{minutes}\"");
                 return 2;
             };
-            let who = args.get(1).map_or("somebody".to_string(), |w| w.split_whitespace().collect::<Vec<_>>().join(" "));
             let game = args.get(2).and_then(|p| p.parse().ok()).unwrap_or(0);
             let now = now_ms();
             let m = Measuring { since_ms: now, until_ms: now + min * 60_000, game, game_start: if game == 0 { 0 } else { start_time(game).unwrap_or(0) }, who };
@@ -3198,16 +3199,16 @@ mod tests {
     }
 
     #[test]
-    fn a_measurers_mark_ends_at_its_time_with_its_game_and_after_20_minutes_at_most() {
+    fn a_measurers_mark_ends_at_its_time_with_its_game_and_after_30_minutes_at_most() {
         let m = Measuring { since_ms: 1_000_000, until_ms: 1_600_000, game: 77, game_start: 5, who: "light next".into() };
         assert_eq!(Measuring::parse(&m.to_text()), Some(m.clone()));
         let open = |pid: u32, start: u64| (pid, start) == (77, 5);
         assert_eq!([999_999, 1_000_000, 1_599_999, 1_600_000].map(|t| m.stands(t, open)), [false, true, true, false]);
         assert!(!m.stands(1_100_000, |_, _| false), "its game closed");
         assert!(Measuring { game: 0, ..m.clone() }.stands(1_100_000, |_, _| false), "no game was open: the time alone ends it");
-        // A mark that asks for a day is believed for 20 minutes.
+        // A mark that asks for a day is believed for 30 minutes.
         let greedy = Measuring { until_ms: 90_000_000, ..m };
-        assert_eq!([2_199_999, 2_200_000].map(|t| greedy.stands(t, open)), [true, false]);
+        assert_eq!([2_799_999, 2_800_000].map(|t| greedy.stands(t, open)), [true, false]);
         assert_eq!(["", "7", "1 2 3 4", "a b c d e"].map(Measuring::parse), [None, None, None, None]);
     }
 

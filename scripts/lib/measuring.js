@@ -2,7 +2,7 @@
 //
 // A compile waits by itself: the build slot looks at the mark before each one (scripts/build-slot/hos-build-slot.rs, "somebody measures
 // the game"). Whole lint runs and test batches are no compile, so they ask here before they begin. The mark ends at its time, with the
-// game, or by `just measuring off`, and the slot believes none for longer than 20 minutes; so nothing here needs a limit of its own.
+// game, or by `just measuring off`, and the slot believes none for longer than 30 minutes; so nothing here needs a limit of its own.
 // Where no slot is installed (GitHub, another computer) nobody measures.
 
 "use strict";
