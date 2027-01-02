@@ -155,7 +155,9 @@ fn draw_from(ui: &mut Ui, theme: &Theme, state: &mut GuiState, all: &HomePlans, 
         let wide = ui.available_width();
         if wide >= theme.font_size_body * BESIDE {
             ui.horizontal_top(|ui| {
-                let under = small.y + line(theme) + theme.card_padding * 2.0 + theme.spacing_md * 3.0;
+                // The two folds homes.rs draws last, closed.
+                let folds = (theme.font_size_small * 1.5 + theme.spacing_md) * 2.0;
+                let under = small.y + line(theme) + theme.card_padding * 2.0 + theme.spacing_md * 3.0 + folds;
                 let room = (view - (ui.cursor().top() - top) - under).max(theme.touch_target * 5.0);
                 let picture = (wide * 0.58).min(room / TALL);
                 ui.allocate_ui(Vec2::new(picture, 0.0), |ui| ui.vertical(|ui| large(ui, theme, plan, &mut shown, picture)));
@@ -203,7 +205,7 @@ fn large(ui: &mut Ui, theme: &Theme, plan: &HomePlan, shown: &mut Shown, wide: f
     match street.filter(|_| shown.street) {
         Some(photo) => {
             let radius = egui::CornerRadius::same(theme.border_radius as u8);
-            egui::Image::new(&photo).corner_radius(radius).uv(cut(photo.size_vec2(), rect.size())).paint_at(ui, rect);
+            egui::Image::new(&photo).corner_radius(radius).uv(cut(photo.resolution_vec2(), rect.size())).paint_at(ui, rect);
         }
         None => {
             ui.painter().add(drawing::shape(ui.ctx(), rect, &format!("home_{}", plan.design), drawing::Fit::Stand));
@@ -248,9 +250,10 @@ fn about(ui: &mut Ui, theme: &Theme, view: f32, plan: &HomePlan, figures: &HomeF
     ui.add_space(theme.spacing_sm);
     if let Some(day) = figures.get(&plan.design) {
         // Larger on a larger screen, where there is room for them.
-        let high = (view * 0.085).clamp(theme.touch_target * 1.2, theme.touch_target * 2.6);
+        let most = (theme.touch_target * 4.0).min(ui.available_width() * 0.24);
+        let high = (view * 0.12 - theme.touch_target * 0.6).min(most).max(theme.touch_target * 1.2);
         ui.scope(|ui| {
-            ui.set_max_width(ui.available_width().min(theme.font_size_body * 36.0));
+            ui.set_max_width(ui.available_width().min(theme.font_size_body * if large_words(theme, high) { 50.0 } else { 36.0 }));
             cards::Grid::new("home_plans_tanks").plain().min_width(theme.font_size_body * 9.0).max_columns(2).show(ui, theme, TANKS.len(), |ui, i| {
                 let (id, name, of, hint) = TANKS[i];
                 let Some(day) = day.get(id) else { return };
@@ -275,19 +278,25 @@ fn about(ui: &mut Ui, theme: &Theme, view: f32, plan: &HomePlan, figures: &HomeF
     }
 }
 
+/// Whether a tank `high` points high has larger words beside it: on a television, read from further off.
+fn large_words(theme: &Theme, high: f32) -> bool {
+    high >= theme.touch_target * 2.5
+}
+
 /// One tank `high` points high: how full it is, and at its side its name and how much of how much.
 fn tank(ui: &mut Ui, theme: &Theme, day: DayOf, high: f32, ink: Color32, name: &'static str, of: &'static str, hint: &'static str) {
     let size = Vec2::new(high / 1.5, high);
     // The smaller figures have a place after the point; nothing is a plain 0.
     let say = |n: f64| number(n, usize::from(day.needs < 100.0 && n > 0.0));
     let words = tf(of, &[("makes", &say(day.makes)), ("needs", &say(day.needs))]);
+    let (named, said) = if large_words(theme, high) { (theme.font_size_heading, theme.font_size_body) } else { (theme.font_size_body, theme.font_size_small) };
     ui.horizontal(|ui| {
         level::show(ui, theme, Shape::Tank, size, day.makes as f32, day.needs as f32, ink);
         ui.add_space(theme.spacing_xs);
         ui.vertical(|ui| {
             ui.add_space(theme.spacing_xs);
-            ui.label(RichText::new(t(name)).size(theme.font_size_body).color(theme.text_primary()));
-            ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_secondary()));
+            ui.label(RichText::new(t(name)).size(named).color(theme.text_primary()));
+            ui.label(RichText::new(words).size(said).color(theme.text_secondary()));
         });
     })
     .response

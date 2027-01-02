@@ -56,9 +56,11 @@
     .plan-tank { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
     .plan-tank .much { display: block; font-size: var(--text-sm); color: var(--text-secondary); }
     /* The app's widgets/level.rs tank: filling from the bottom, with quarter marks on its side. */
-    .tank { position: relative; flex: none; height: clamp(calc(var(--touch-target) * 1.2), 8.5vh - 10px, calc(var(--touch-target) * 2.6)); aspect-ratio: 2 / 3; overflow: hidden; border: 1.5px solid var(--border); border-radius: 18% / 12%; background: var(--slider-track); }
+    .tank { position: relative; flex: none; height: clamp(calc(var(--touch-target) * 1.2), calc(12vh - var(--touch-target) * 0.75), calc(var(--touch-target) * 4)); aspect-ratio: 2 / 3; overflow: hidden; border: 1.5px solid var(--border); border-radius: 18% / 12%; background: var(--slider-track); }
     .tank i { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--full, 0) * 100%); background: var(--ink); }
     .tank::after { content: ''; position: absolute; left: 0; bottom: 0; width: 22%; height: 75%; background: repeating-linear-gradient(to top, transparent 0 calc(33.33% - 1px), var(--border) calc(33.33% - 1px) 33.33%); }
+    /* A television, read from further off: larger words beside the larger tanks. */
+    @media (min-width: 1600px) and (min-height: 1100px) { .plan-tanks { max-width: 760px; } .plan-tank { font-size: var(--text-xl); } .plan-tank .much { font-size: var(--text-base); } }
     .tank.food { --ink: var(--success); } .tank.water { --ink: var(--info); } .tank.power { --ink: var(--warning); } .tank.air { --ink: var(--section-cyan); }
     .plan-buttons { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: var(--space-sm) 0 var(--space-xs); }
     .plan-books { flex: 1 1 100%; }
@@ -67,7 +69,7 @@
     .plan-pick { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-md); margin-bottom: var(--space-lg); }
     .plan-pick button { flex: 0 1 clamp(110px, calc(14vh * 660 / 434), 30%); padding: 0; border: 0; background: none; color: var(--text-secondary); font: inherit; cursor: pointer; }
     .plan-pick img { display: block; width: 100%; aspect-ratio: 660 / 434; margin-bottom: var(--space-xs); border-radius: var(--radius); }
-    .plan-pick button:hover img { outline: 1px solid var(--accent); }
+    .plan-pick button:hover img { outline: var(--line-edge) var(--line-style) var(--accent); }
     .plan-pick button[aria-pressed="true"] { color: var(--text); }
     .plan-pick button[aria-pressed="true"] img { outline: 3px solid var(--accent); }
     @media (max-width: 768px) { .plan-view { width: 100%; } .plan-pick { justify-content: center; } }
@@ -146,6 +148,6 @@
   </details>
 </main>
 
-<script src="/pages/home-app.js?v=2027010104"></script>
+<script src="/pages/home-app.js?v=2027010105"></script>
 </body>
 </html>

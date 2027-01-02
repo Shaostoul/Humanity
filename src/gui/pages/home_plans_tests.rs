@@ -53,15 +53,17 @@ fn kit(width: f32, height: f32) -> Kit {
     kit
 }
 
-/// ONE SCREEN OF A COMPUTER HOLDS IT: the house, its four tanks, the two buttons and the other houses, at 1280 by 720 as on a
-/// television; and on a phone nothing runs past the edge.
+/// ONE SCREEN OF A COMPUTER HOLDS IT: the house, its four tanks, the two buttons, the other houses and the two folds under
+/// them, at 1280 by 720 as on a television; and on a phone nothing runs past the edge.
 #[test]
 fn a_home_its_tanks_and_its_buttons_fit_on_one_screen() {
     let plans = load(&data()).plans;
     for (width, height, one_screen) in [(1280.0, 720.0, true), (2560.0, 1440.0, true), (412.0, 2400.0, false)] {
         let kit = kit(width, height);
-        let out = kit.settled(&mut GuiState::default());
-        let mut want: Vec<&str> = ["home_plans.food", "home_plans.water", "home_plans.power", "home_plans.air", "home_plans.walk", "home_plans.real"].map(t_dyn).to_vec();
+        let mut state = GuiState::default();
+        state.homes.homestead_design = crate::gui::load_homestead_design(&data());
+        let out = kit.settled(&mut state);
+        let mut want: Vec<&str> = ["home_plans.food", "home_plans.water", "home_plans.power", "home_plans.air", "home_plans.walk", "home_plans.real", "home_plans.worksheet", "home_plans.old"].map(t_dyn).to_vec();
         want.extend(plans.iter().map(|p| t_dyn(&p.name)));
         for words in want {
             let found = find_text_in_shapes(&out.shapes, words).unwrap_or_else(|| panic!("{words:?} is drawn at {width} by {height}"));

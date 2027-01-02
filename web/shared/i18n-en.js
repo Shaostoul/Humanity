@@ -12911,6 +12911,10 @@ window.HOS_I18N_EN = {
       "one": "{{n}} animal",
       "other": "{{n}} animals"
     },
+    "animals_need_care": {
+      "one": "{{n}} needs care",
+      "other": "{{n}} need care"
+    },
     "animals_ready": {
       "one": "{{n}} has something to collect",
       "other": "{{n}} have something to collect"

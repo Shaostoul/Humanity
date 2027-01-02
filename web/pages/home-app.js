@@ -7,7 +7,7 @@
   const T = (key, vars) => i18n.html(key, vars);
   // Real homes, one large with its four tanks and its two presses (2027-01-01): the app's src/gui/pages/home_plans.rs, from
   // the same files. The tanks are what the game measured (data/homes/figures.json); a house without a figure has none.
-  const json = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
+  const json = (asked) => asked.then((r) => { if (!r.ok) throw new Error(r.url + ' ' + r.status); return r.json(); });
   const at = (id) => document.getElementById(id);
   const make = (tag, set) => Object.assign(document.createElement(tag), set);
   function homes({ plans, build }, figures) {
@@ -67,7 +67,7 @@
       if (!x || typeof x !== 'object') return;
       if (x.file && x.title) names[String(x.file).replace(/\.md$/i, '').replace(/_/g, '-').toLowerCase()] = x.title;
       Object.values(x).forEach(walk);
-    })(await json('/data/library/index.json').then((l) => i18n.texts('library/index.json', l)).catch(() => null));
+    })(await json(fetch('/data/library/index.json')).then((l) => i18n.texts('library/index.json', l)).catch(() => null));
     at('h-book-list').append(...slugs.filter((s) => names[s]).map((slug) => {
       const li = make('li'), a = make('a', { href: '/library#' + slug, textContent: names[slug] });
       a.dataset.tipDesc = i18n.t('home_plans.book_hint');
@@ -75,7 +75,7 @@
       return li;
     }));
   }
-  Promise.all([json('/data/homes/plans.json'), json('/data/homes/figures.json').catch(() => ({}))])
+  Promise.all([json(fetch('/data/homes/plans.json')), json(fetch('/data/homes/figures.json')).catch(() => ({}))])
     .then(([plans, figures]) => homes(plans, figures)).catch(() => {}); // the rest of the page stands without them
   let o;
   try {

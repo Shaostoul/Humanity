@@ -178,6 +178,17 @@ fn the_room_shared_with_the_home_behind_is_built_and_taken_down_with_a_button() 
     assert!(!kit.shows(&mut state, build));
 }
 
+/// A WIDE SCREEN'S DRAWING IS NO WIDER THAN THE GRAPHICS CARD TAKES (BUG-NEW): on a television the card's half is 1,260
+/// points wide, 2,520 dots at two a point, and a headless screen takes 2,048.
+#[test]
+fn a_wide_screens_drawing_stays_inside_what_the_graphics_card_takes() {
+    let mut kit = Kit::new(page);
+    kit.size = egui::vec2(2700.0, 1440.0);
+    assert!(kit.shows(&mut at_home(), t("home_outside.title")));
+    let dots = with_kept(|k| k.picture.as_ref().map(|p| (p.0 .1, p.0 .2))).expect("the house is drawn");
+    assert!(dots.0 <= 2048 && dots.0 > 1900, "{dots:?}");
+}
+
 /// THE DRAWING SHOWS WHAT IS PICKED: brick walls make the picture redder where the walls are, a roof makes
 /// the house taller in it, and there is no card for a home with no house.
 #[test]
