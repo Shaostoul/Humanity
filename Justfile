@@ -1092,6 +1092,12 @@ load-test *ARGS:
 verify-second-player:
     node --test scripts/tests/second-player-relay.test.js
 
+# A newcomer joins a fresh throwaway relay by the website's chat (a headless Chromium), speaks, erases the account,
+# and nothing of them is left in that relay's database. GitHub runs it on every push (verify.yml, native-linux).
+# Needs this tree's built program in target/debug or target/release; NEWCOMER_RELAY_EXE=<path> names another. About 1 min.
+verify-newcomer-web:
+    node --test scripts/tests/newcomer-real-server.test.js
+
 # Proves in the REAL game that a second player is drawn and walks smoothly.
 # BOOTS TWO THINGS: a throwaway relay (a COPY of target/release/HumanityOS.exe,
 # --headless, temp folder, free port, own database; scripts/lib/throwaway-relay.js)

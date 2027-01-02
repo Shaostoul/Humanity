@@ -232,6 +232,13 @@ jobs:
         with:
           node-version-file: .node-version
 
+      # A browser with nothing in it joins a fresh server by the chat's entry form, speaks and erases the account, and
+      # nothing of them is left in that server's database (2027-01-02; GitHub #285). Here because it needs the program
+      # just built; scripts/test-discovery.json says why it is not among the rig tests.
+      - name: A newcomer joins our own server by the website, and erases themselves (Chrome)
+        timeout-minutes: 10
+        run: node --test scripts/tests/newcomer-real-server.test.js
+
       - name: Headless soak, one game day (HumanityOS --sim soak; no window, no GPU)
         timeout-minutes: 10
         run: ./target/debug/HumanityOS --sim soak --days 1
