@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3074 Rust files (1,298,286 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,639 lines) under `web/`.
+3074 Rust files (1,298,299 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,639 lines) under `web/`.
 
 ## Folders
 
@@ -651,7 +651,7 @@
 - `mod.rs` (84): THE WAYS OF THE SHIP (2026-12-31, docs/design/ship-network.md): every street, road, lane and tram line as one network. Main items: Ways, m_s, TOWN_AVENUE, AVENUE, STREET, TRAM, ROUND_TRAM, HALL_ROAD (+1 more).
 - `plan.rs` (68): THE LOWEST FLOOR AS A MAP SHOWS IT (2027-01-01, docs/design/ship-network.md step 1f): what lies on a plate of it, and its fire walls between their doors. Main items: Ground.
 - `sets.rs` (177): WHAT FILLS A HALL (2027-01-01, docs/design/ship-network.md section 4): data/ways/sets.ron. Main items: Is, Row, Set, Stands, Sets, SETS_FILE.
-- `things.rs` (249): THE SHAPES OF WHAT MOVES AND STANDS ON THE LOWEST FLOOR (2027-01-01, docs/design/ship-network.md section 4): data/ways/things.ron's blocks, as meshes in the same paints as the halls (`halls::Halls:... Main items: Form, Block, Thing, Things, turn, a_box, THINGS_FILE.
+- `things.rs` (252): THE SHAPES OF WHAT MOVES AND STANDS ON THE LOWEST FLOOR (2027-01-01, docs/design/ship-network.md section 4): data/ways/things.ron's blocks, as meshes in the same paints as the halls (`halls::Halls:... Main items: Form, Block, Thing, Things, turn, a_box, THINGS_FILE.
 - `walk.rs` (225): ON FOOT OVER THE LOWEST FLOOR (2027-01-01, docs/design/ship-network.md step 1f): the line a person walks between two places down there, for the directions ("Guide me", route.rs). Main items: PLACE.
 - tests: `cargo_tests.rs`, `carts_tests.rs`, `goods_tests.rs`, `halls_tests.rs`, `loads_tests.rs`, `sets_tests.rs`, `tests.rs`, `walk_tests.rs`
 
