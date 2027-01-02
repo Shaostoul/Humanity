@@ -199,7 +199,8 @@ just run-relay
 The recipe runs `cargo run --features relay --no-default-features -- --headless` with two settings:
 `BIND_ADDRESS=127.0.0.1`, so only your own computer can connect (and Windows asks no firewall
 question for every new build), and `HUMANITY_DEV_LOOPBACK_NAMES=1`, so the relay accepts being
-addressed as `127.0.0.1:3210` (`src/relay/audience.rs`). The first run compiles it: a debug build
+addressed as `127.0.0.1:3210` (`src/relay/audience.rs`), and `PUBLIC_HOSTS`, so you can also sign in
+through the website preview below, on port 8099. The first run compiles it: a debug build
 with different features from step 1, so it takes a while the first time.
 
 **What you should see** in the terminal:

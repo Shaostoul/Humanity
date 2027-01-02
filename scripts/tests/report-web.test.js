@@ -76,7 +76,7 @@
 //     decideReport sending `note: ''`: "report_decide exactly, then the open list again".
 //     reportsViewModel naming the target when the relay leaves the reporter out: "a member, when
 //     the relay leaves the reporter out" (and "a mod sees a member").
-//  6: chat-privacy.js privacyExplanationText without the sentence: "the privacy explanation".
+//  6: Settings > Privacy without the sentence: "the privacy explanation".
 //  7: each file guard taken out alone, each caught by its own assertion: reportDmCandidates without
 //     its reportTextHasFile filter: "the picker never offers a message with a file";
 //     dmEvidenceItem's check: "dmEvidenceItem gives no item for a file"; groupEvidenceItem's:
@@ -952,8 +952,10 @@ test("the privacy explanation carries 10e's sentence", async () => {
   assert.ok(m, "10e gives the sentence");
   const want = m[1].charAt(0).toUpperCase() + m[1].slice(1);
   assert.equal(report.REPORT_PRIVACY_SENTENCE, want);
-  const { fn } = await loadChat();
-  assert.ok(fn("privacyExplanationText")().includes(want), "the privacy explanation");
+  // Settings > Privacy says it since 2027-01-01: the window that asked at the first sign-in is gone.
+  const settings = fs.readFileSync(path.join(WEB, "pages", "settings.html"), "utf8");
+  const section = settings.slice(settings.indexOf('id="sec-privacy"'));
+  assert.ok(section.slice(0, section.indexOf("</section>")).includes(want), "the privacy explanation");
   // The page loads the shared words before crypto.js, and the dialog after Block.
   const index = fs.readFileSync(path.join(WEB, "chat", "index.html"), "utf8");
   const at = (s) => index.indexOf(s);

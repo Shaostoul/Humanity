@@ -420,7 +420,6 @@ async function emulate(cdp, sessionId, width, height) {
 function SETUP(kind) {
   if (kind === 'named') localStorage.setItem('humanity_name', 'Tester');
   if (kind === 'identity') {
-    localStorage.setItem('humanity_onboarding_done', '1');
     if (!localStorage.getItem('humanity_name')) localStorage.setItem('humanity_name', 'Tester');
   }
   return true;
@@ -428,9 +427,7 @@ function SETUP(kind) {
 
 /**
  * What is opened on a page after it loads (phone-path.json's `then`), run in the page.
- * "wizard:N": the chat's first-run guide (web/chat/chat-onboarding.js) at its step N. The chat
- * opens it once the server has confirmed a new identity (app.js onIdentityConfirmed); there is no
- * server here, so it is opened the way that does, with a fresh recovery phrase.
+ * "wizard:N": the chat's guide (web/chat/chat-onboarding.js) at its step N, as Help opens it.
  */
 async function THEN(kind) {
   // "people" and "my_code" (2026-11-30): the chat's People list and My code (web/chat/chat-people.js).
@@ -445,12 +442,7 @@ async function THEN(kind) {
   }
   const m = /^wizard:(\d+)$/.exec(kind || '');
   if (!m) return false;
-  localStorage.removeItem('humanity_onboarding_done');
-  let phrase = null;
-  try {
-    phrase = await Promise.race([generateMnemonic(), new Promise((r) => setTimeout(() => r(null), 3000))]);
-  } catch (e) { /* the guide copes */ }
-  showOnboardingWizard(phrase);
+  showOnboardingWizard();
   const wait = async (ok) => {
     for (let i = 0; i < 50 && !ok(); i++) await new Promise((r) => setTimeout(r, 100));
     return ok();

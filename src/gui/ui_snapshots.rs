@@ -4938,6 +4938,21 @@ fn snapshot_onboarding_identity() {
         state.profile.user_name = "Explorer".to_string();
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         state.prefs.settings.seed_phrase_visible = true;
+        crate::gui::pages::own_name::first_run::answered(state, serde_json::json!({ "refused": null }));
+        crate::gui::pages::title::draw(ctx, theme, state);
+    });
+}
+
+/// The same step for somebody whose name is somebody else's here (2027-01-01): said under the box,
+/// before an account is made (pages/own_name/first_run.rs).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_onboarding_name_taken() {
+    render_page_png("onboarding_name_taken", 1280, 900, |ctx, theme, state| {
+        state.shell.onboarding_complete = false;
+        state.shell.onboarding_step = 2;
+        state.profile.user_name = "Maria-Lopez".to_string();
+        crate::gui::pages::own_name::first_run::answered(state, serde_json::json!({ "refused": "taken" }));
         crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
@@ -7526,6 +7541,21 @@ fn snapshot_game_in_world() {
         let line = humanity_core::i18n::tf("world_prep.progress", &[("n", &3), ("total", &9), ("step", &humanity_core::i18n::t("world_prep.step.stars"))]);
         state.world.getting_ready = Some(crate::gui::world_prep_choice::GettingReady { line, done: 0.25, stay: false });
         game::show(ctx, theme, state);
+    });
+}
+
+/// A small first download (gui/bottom_strip/world_files.rs, 2027-01-01): the game's world on its way, while a page is used and
+/// Play was pressed already: the quiet row on the line at the bottom, and the band in Play's corner that says what is missing.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_world_files() {
+    use crate::gui::bottom_strip::world_files;
+    render_page_png("world_files", 1707, 960, |ctx, theme, state| {
+        state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
+        state.updates.updater.world.note = Some(crate::updater::desktop::LeftOut { version: "0.0.0".into(), files: 936, bytes: 607 * 1024 * 1024 });
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Calculator);
+        let (line, done) = world_files::play_line(&state.updates.updater.world).expect("something is missing");
+        crate::gui::pages::menu::prep_band::draw(ctx, theme, &crate::gui::pages::menu::prep_band::Preparing { line: &line, lines: &world_files::widest_play_lines(), done });
     });
 }
 

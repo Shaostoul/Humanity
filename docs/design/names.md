@@ -82,6 +82,7 @@ same name without. What proves who someone is stays the key and its fingerprint,
 | Where | Now | With this |
 |---|---|---|
 | Sign-in and `name_change` (also `/nick`) | `well_formed` in `handlers/names.rs`, its twin in `relay.rs` | tidied, then the one check; `mixed` and `alike` are new answers |
+| Somebody new's first name, before anything is kept (2027-01-01): the website's welcome step, the app's first run | learnt at the sign-in, with the account made | the same answers under the box, from `GET /api/names/<name>` (`handlers/names.rs` `api_may_take`) |
 | A bot's name | its own A to Z rule in `api.rs` | the same rule, each space read as `-` |
 | The name over a player in the game | a length | the character's own, spaces allowed; one nobody may go by, or that passes for somebody else's here, gives way to the name this server knows the person by |
 | Finding a person by name (commands, profiles, tasks, holds after a release) | the database's compare, which knows capitals only in A to Z | the typed name is first turned into the name as registered, by its small look |

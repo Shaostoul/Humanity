@@ -65,6 +65,10 @@
     // How long a place is kept for somebody who is away (the connection dropped, the app restarted), minutes. The
     // others pass them by meanwhile.
     kept_minutes: 5,
+    // Somebody can stand in line on the website while the app downloads. They move up like everybody, but no seat in the
+    // world is held for them: when it is their turn they stand at the front and the others go in past them, for this many
+    // minutes. Once their app runs they are next. So nobody can block seats by standing in line without the app.
+    app_minutes: 60,
 
     // Whoever does nothing in the shared world for this many minutes is asked whether they are still there, and steps
     // out of it if they do not answer. The first counts only while others wait, the second always. 0: never.

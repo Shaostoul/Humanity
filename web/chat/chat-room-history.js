@@ -444,6 +444,20 @@ function roomShownBefore(ts) {
   return false;
 }
 
+/** My lines this room's server has not taken yet stand under what it has (chat-outbox.js). */
+function roomDrawWaiting() {
+  if (!window.hosOutbox || !roomShown(activeChannel)) return;
+  for (const l of hosOutbox.waitingIn(activeChannel)) {
+    if (!seenTimestamps.has(myKey + ':' + l.ts)) {
+      seenTimestamps.add(myKey + ':' + l.ts);
+      addChatMessage(myName, l.msg.content, l.ts, myKey, false, !!l.msg.pq_signature, l.msg.reply_to || null, null);
+    }
+    pendingLines.set(String(l.ts), l.msg.content);
+    if (l.late) markLineNotSent(l.ts, '');
+  }
+  hosOutbox.sayWhen(Date.now());
+}
+
 /** A line shown whose words changed on the server takes them (an edit skipped), never one being edited. */
 function roomTakeEdit(msg) {
   const row = document.querySelector('.message[data-from="' + msg.from + '"][data-timestamp="' + msg.timestamp + '"]');

@@ -266,7 +266,7 @@ Settings and the rest) run on the phone; the 3D world does not yet (A5).
   app's private folder before anything runs, so the storage root, the logs and the encrypted identity
   live there; storage is always the per-user mode on a phone. It writes the data compiled into the
   app, copies the page files the APK carries once per version (the release's files less the 3D world's
-  models, textures, planets and sky, and less the map packs, S8 below: `release-files.js --phone-list`),
+  models, textures, planets and sky, and less the map packs, S8 below: `release-files.js --first-list`),
   and pipes stdout and stderr to logcat.
 - **Leaving and coming back** ([app_lifecycle.rs](../../src/engine/app_lifecycle.rs)): `suspended`
   saves and drops the wgpu surface, and a later `resumed` makes a new one on the same window. While
@@ -906,16 +906,17 @@ says, and every choice is kept with the settings (config.json) and drawn from da
     `scripts/tests/rig-boot.test.js`) never updates by itself. A data or assets folder a person moved to
     another drive behind a link is no developer's build: its program updates by itself, its files are left as
     they are, and Settings and the update line say so (`app_update.files_left_alone`).
-  - **A large first download asks first** (the operator, 2026-11-29: "Sure, Let's go with 2."). A bare
-    program holds only what it unpacks itself, so its first update would otherwise fetch the whole world by
-    itself (about 557 MB in v0.1576.0). Files the install's own release listed that the folder never had are
-    counted apart (desktop.rs `plan` `never_had`); when together they come to more than
-    `data/updater/large_download.json`'s `ask_above_bytes` (100 MiB), an update leaves them out
-    (`updates/data-left-out.json`) and the update line asks once, on its own row with their size: "Download
-    the world's files, 557 MB?", Download and Not now. The program and every other file update by themselves
-    whatever is answered. Download keeps a yes (config.json `update_world_files`), and every later update
-    brings such files like any other; Not now is kept too, the line asks again only when a newer release
-    comes, and Settings, Updates always offers them with their size and count.
+  - **The game's world comes by itself, beside the updates** (2027-01-01, `src/updater/world_files.rs`;
+    [downloadable-packs.md](downloadable-packs.md) section 7). The first download holds the program, the
+    pages and the tools, and a note of what is not in it (`updates/data-left-out.json`). From the first
+    start the app reads the missing files, packed, out of the release's whole package a stretch at a time,
+    puts each in place once its checksum is right, and says on a quiet line how much is left and about how
+    long, with Pause. A connection that is paid by the amount is asked about first; Play waits for the last
+    file, says so, and then opens the world by itself. An update does the same with files the folder never
+    had, when together they come to more than `data/updater/large_download.json`'s `with_an_update_bytes`
+    (100 MiB): a program on its own, without its data, lacks all of them. (Until then an update asked
+    "Download the world's files, 557 MB?" once: the operator, 2026-11-29.) The choice is kept
+    (config.json `update_world_files`: `by_itself`, `paused`, `any_line`).
   - **Only while charging stops the desktop's download too** when the charger comes out (its part kept),
     asked at least every second and every megabyte, whichever host or archive is serving.
   - **Testing this kind of code:** a fault sweep proves only the states its fixture can reach. List the

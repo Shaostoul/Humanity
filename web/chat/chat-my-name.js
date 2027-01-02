@@ -12,6 +12,8 @@
 let nameEntered = null;
 /** Whether a /nick was typed in this tab, whose answer is then shown here even when it is a no. */
 let askedForName = false;
+/** The account was brought to this browser with its 24 words just now (chat-ui.js), until the server says who it is. */
+let accountBroughtBack = false;
 
 /** The server says who I am here (`my_name`): kept and shown, and said when it is news. */
 function takeMyName(msg) {
@@ -21,6 +23,16 @@ function takeMyName(msg) {
     myName = msg.name;
     try { localStorage.setItem('humanity_name', msg.name); } catch (e) { /* no storage: this page still knows it */ }
   }
+  // Brought back here, and this server has no name for it: the welcome step asks for one.
+  if (accountBroughtBack && !msg.name) {
+    try {
+      localStorage.removeItem('humanity_name');
+      sessionStorage.setItem('hum_name_wanted', '1');
+    } catch (e) { /* no storage: the page asks without saying why */ }
+    location.replace('/start?welcome=1&return=/chat');
+    return;
+  }
+  accountBroughtBack = false;
   showMyName();
   const asked = askedForName;
   if (msg.asked !== null && msg.asked !== undefined) askedForName = false;

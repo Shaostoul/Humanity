@@ -17,7 +17,7 @@ use crate::relay::world_asks;
 use crate::relay::world_line::Rules;
 
 /// The numbers and the switches an owner sets here; the rest are in data/server/world_line.ron.
-pub const NUMBERS: [&str; 7] = ["people", "address_share_percent", "friends_share_percent", "turn_seconds", "kept_minutes", "idle_minutes_in_line", "idle_minutes_always"];
+pub const NUMBERS: [&str; 8] = ["people", "address_share_percent", "friends_share_percent", "turn_seconds", "kept_minutes", "app_minutes", "idle_minutes_in_line", "idle_minutes_always"];
 pub const SWITCHES: [&str; 3] = ["verified_only", "staff_go_ahead", "members_go_ahead"];
 
 /// What the panel shows: the line, and who asks to be let in.
@@ -74,9 +74,9 @@ pub async fn set(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> Res
     }
     let rules = Rules::change(&state.db, &changes).map_err(Refusal::failed)?;
     let said = format!(
-        "The shared world is open to {}. Its line: {} people at once, {}% of them from one address, {}% for friends brought ahead, a turn held {} seconds, a place kept {} minutes, asked after {} quiet minutes while others wait and {} otherwise (0: never); staff go ahead: {}, members: {}.",
+        "The shared world is open to {}. Its line: {} people at once, {}% of them from one address, {}% for friends brought ahead, a turn held {} seconds, a place kept {} minutes ({} while the app downloads), asked after {} quiet minutes while others wait and {} otherwise (0: never); staff go ahead: {}, members: {}.",
         if rules.verified_only { "verified people only" } else { "everybody" },
-        rules.people, rules.address_share_percent, rules.friends_share_percent, rules.turn_seconds, rules.kept_minutes, rules.idle_minutes_in_line, rules.idle_minutes_always, rules.staff_go_ahead, rules.members_go_ahead
+        rules.people, rules.address_share_percent, rules.friends_share_percent, rules.turn_seconds, rules.kept_minutes, rules.app_minutes, rules.idle_minutes_in_line, rules.idle_minutes_always, rules.staff_go_ahead, rules.members_go_ahead
     );
     let most = rules.asks_kept as usize;
     state.line().rules = rules;
