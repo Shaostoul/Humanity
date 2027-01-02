@@ -124,6 +124,10 @@ pub struct ShadowLevel {
     /// A lamp's shadows are drawn out to where its light has dropped to this many lux (`shadow_reach`).
     #[serde(default = "least_lux")]
     pub least_lux: f32,
+    /// Nor in light an eye sees as less than this share of white, which by day is far more (renderer/least_light.rs, 2027-01-01;
+    /// 0 = by the lux alone).
+    #[serde(default = "least_seen")]
+    pub least_seen: f32,
     /// A plant casts with its plainer shape where a map's points are this far apart, metres (renderer/plainer_shapes.rs, 2026-12-26;
     /// 0 = never).
     #[serde(default)]
@@ -193,6 +197,11 @@ fn least_lux() -> f32 {
     2.0
 }
 
+/// Three of a screen's 255 steps where it is black, a third of one where it is mid grey.
+fn least_seen() -> f32 {
+    0.001
+}
+
 impl ShadowLevel {
     /// The atlas's layers: one drawn anew each frame, and one for the kept lamps' maps.
     pub fn layers(&self) -> u32 {
@@ -245,8 +254,9 @@ fn built_in_level() -> ShadowLevel {
         face: 512,
         face_min: 128,
         least_lux: least_lux(),
+        least_seen: least_seen(),
         coarse_from_m: 0.02,
-        kept_lights: 160,
+        kept_lights: 152,
         kept_redraw: 4,
         kept_least_lux: 0.1,
         sun_tile: 2048,
@@ -308,8 +318,10 @@ pub fn parse_levels(text: Option<&str>) -> Vec<ShadowLevel> {
         l.sky_views = l.sky_views.min(32);
         l.sky_extent_m = if l.sky_extent_m.is_finite() { l.sky_extent_m.clamp(8.0, 256.0) } else { 64.0 };
         l.lights = l.lights.min(64);
-        l.kept_lights = l.kept_lights.min(kept_lamps::slots_in(l.atlas));
+        let beside = if wide_kept::has_room(l.atlas, l.wide_tile) { kept_lamps::slots_beside_the_wide_view(l.atlas) } else { kept_lamps::slots_in(l.atlas) };
+        l.kept_lights = l.kept_lights.min(beside);
         l.kept_redraw = l.kept_redraw.clamp(1, 32);
+        l.least_seen = if l.least_seen.is_finite() { l.least_seen.clamp(0.0, 0.1) } else { least_seen() };
         l.kept_least_lux = if l.kept_least_lux.is_finite() { l.kept_least_lux.clamp(0.01, 100.0) } else { least_lux() };
         l.sun_extent_m = if l.sun_extent_m.is_finite() { l.sun_extent_m.clamp(2.0, 64.0) } else { 16.0 };
         l.wide_extent_m = if l.wide_extent_m.is_finite() { l.wide_extent_m.clamp(l.sun_extent_m, 512.0) } else { 128.0 };
@@ -694,7 +706,8 @@ pub fn face_for_rank(rank: usize, face: u32, face_min: u32) -> u32 {
 #[derive(Debug, Clone, Copy)]
 pub struct AtlasView {
     pub view_proj: Mat4,
-    /// Texel origin and side in the atlas; side 0 = no tile (nothing casts into it: reads as lit).
+    /// Texel origin and side in the atlas; side 0 = no tile (nothing casts into it: reads as lit). One that begins an atlas's
+    /// side and more across lies in the second layer (the Sun's wide view, renderer/wide_kept.rs).
     pub tile: (u32, u32, u32),
     /// A perspective view's light position, or an orthographic view's direction toward the light.
     pub origin: Vec3,
@@ -882,6 +895,8 @@ struct Caster {
     pool: Option<shadow_gpu::CullBatch>,
     /// Which of a thing's two shapes it is, for one that has a plainer (renderer/plainer_shapes.rs).
     shape: Option<Shape>,
+    /// It has stood in its place for a while (renderer/standing.rs); no body does, and nothing that sways.
+    still: bool,
 }
 
 impl Caster {
@@ -1139,6 +1154,14 @@ pub struct LocalShadows {
     atlas: Option<(wgpu::Texture, wgpu::TextureView, Vec<wgpu::TextureView>, u32)>,
     /// The small maps kept for every near lamp (renderer/kept_lamps.rs).
     pub kept: kept_lamps::KeptLamps,
+    /// The Sun's wide view, kept for a few pictures (renderer/wide_kept.rs).
+    pub wide: wide_kept::WideKept,
+    /// How little light the sharp ones are drawn in, by the eye (renderer/least_light.rs).
+    pub least: least_light::LeastLight,
+    /// What of the scene stands still.
+    pub standing: super::standing::Standing,
+    /// The frames whose faces were counted (`shadow.lamp_faces`).
+    frames_counted: u64,
     dummy_view: wgpu::TextureView,
     sampler: wgpu::Sampler,
     table: wgpu::Buffer,
@@ -1243,6 +1266,10 @@ impl LocalShadows {
             soft_off: false,
             atlas: None,
             kept: Default::default(),
+            wide: Default::default(),
+            least: Default::default(),
+            standing: Default::default(),
+            frames_counted: 0,
             dummy_view,
             sampler,
             table,
@@ -1350,6 +1377,7 @@ impl Renderer {
             return false;
         }
         self.local_shadows.kept.forget();
+        self.local_shadows.wide.forget();
         self.local_shadows.atlas = (side > 0).then(|| {
             let tex = self.device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("Shadow Atlas"),
@@ -1489,15 +1517,23 @@ impl Renderer {
         // THE WIDE VIEW (2026-12-22): what stands on the deck round the eye, for the light in the
         // shade and the sunline's shadows past the near view. Never without the near view, which
         // names it in the table.
+        // Drawn every fourth picture, in a place of its own in the second layer, where there is one (renderer/wide_kept.rs).
+        let wide_stays = level.layers() > 1 && wide_kept::has_room(level.atlas, level.wide_tile);
         let wide_view = deck.filter(|_| sun_view.is_some() && level.wide_tile > 0 && !self.ring_wide_off).map(|d| {
-            view_from_above(d.deck_under(eye, toward_sun.normalize()), toward_sun, level.wide_extent_m, level.wide_tile, d.view_top_m(), WIDE_BELOW_M)
+            let (way, home) = (toward_sun.normalize(), self.local_shadows.kept.home);
+            let under = d.deck_under(eye, way);
+            let fresh = view_from_above(under, toward_sun, level.wide_extent_m, level.wide_tile, d.view_top_m(), WIDE_BELOW_M);
+            let size = (level.atlas, level.wide_tile, level.wide_extent_m);
+            self.local_shadows.wide.choose(fresh, way, under, size, home, wide_stays && humanity_core::reuse::enabled())
         });
+        // Not drawn in this picture, only looked up: nothing is asked whether it casts into it.
+        let wide_rests = wide_view.is_some_and(|w| !w.draw);
         // ON A PLANET (2026-12-22, open_sky.rs) the same question is asked of the whole sky: a view straight
         // down and one along each of its directions. By night too, with no sun view: rain asks as well.
         let ground = self.open_ground.filter(|_| deck.is_none() && self.open_sky_pin.unwrap_or(self.open_sky_on));
         let open = ground.map(|g| open_sky::views(level, &g, eye)).unwrap_or_default();
         let open_planes: Vec<[Vec4; 6]> = open.iter().map(|v| frustum_planes(&v.view_proj)).collect();
-        let wide_planes = wide_view.as_ref().map(frustum_planes);
+        let wide_planes = wide_view.filter(|w| w.draw).map(|w| frustum_planes(&w.view));
         // THE WHOLE SHIP from the star, for its outside (ship_shade.rs): the one view that goes with the ship.
         let ship = ship_ask.and_then(|ask| ship_shade::view(level, &ask, eye, deck.is_some()));
         let sun_planes = sun_view.as_ref().map(frustum_planes);
@@ -1506,10 +1542,13 @@ impl Renderer {
         let local_cost = frame_costs::stage("cpu.shadow_local");
         let prev: Vec<(i32, i32, i32)> = if humanity_core::reuse::enabled() { std::mem::take(&mut self.local_shadows.prev) } else { Vec::new() };
         let lights: Vec<RoomLight> = self.cur_lights.clone();
-        let candidate: Vec<bool> = lights.iter().map(|l| light_importance(l, &probes, &seen_by, level.least_lux).is_some()).collect();
+        // To where nobody could see them: by day long before the level's own two lux (renderer/least_light.rs).
+        let unseen = least_light::lux_seen_as(level.least_seen, self.eyes.widest(), self.eyes.look());
+        let least = self.local_shadows.least.now(level.least_lux, unseen, humanity_core::reuse::enabled());
+        let candidate: Vec<bool> = lights.iter().map(|l| light_importance(l, &probes, &seen_by, least).is_some()).collect();
         let candidates = candidate.iter().filter(|c| **c).count() as u32;
-        let picked = select_lights(&lights, &probes, &seen_by, level.lights as usize, &prev, level.least_lux);
-        let reaches: Vec<f32> = picked.iter().map(|&li| shadow_reach(&lights[li], level.least_lux)).collect();
+        let picked = select_lights(&lights, &probes, &seen_by, level.lights as usize, &prev, least);
+        let reaches: Vec<f32> = picked.iter().map(|&li| shadow_reach(&lights[li], least)).collect();
         // The lamps whose small kept map is drawn this frame (renderer/kept_lamps.rs).
         let (meshes, serials, materials) = (&self.meshes, &self.mesh_serials, &self.materials);
         // What casts into them, by the casters' own rules below: solid, and standing still.
@@ -1522,6 +1561,17 @@ impl Renderer {
         });
         let fresh = self.local_shadows.kept.choose(&lights, eye, level, humanity_core::reuse::enabled(), |asked| kept_lamps::rounds(asked, things));
         self.local_shadows.kept.ready(&self.device);
+        // What of them stands still, in the home's own space (the ship goes on with everything aboard).
+        let (turn, home) = self.local_shadows.kept.home;
+        self.local_shadows.standing.begin(humanity_core::reuse::enabled());
+        let mut still: Vec<Vec<bool>> = Vec::with_capacity(lists.len());
+        for &(list, off, kind) in lists {
+            let of = if kind == CasterList::CelestialSurfaces { &[][..] } else { list };
+            still.push(of.iter().map(|o| {
+                let at = turn.conjugate() * (o.position + off + o.rotation * (o.scale * kept_lamps::ODD) - home);
+                self.local_shadows.standing.still(self.mesh_serials.get(o.mesh), at)
+            }).collect());
+        }
         drop(local_cost);
 
         // ── 2. The casters near enough to matter: inside the near sun view or a picked light's reach,
@@ -1547,9 +1597,9 @@ impl Renderer {
             let wide = if lights[li].cos_outer > -1.0 { lights[li].cos_outer.clamp(0.0, 1.0).acos().tan().min(1.0) } else { 1.0 };
             2.0 * wide * face_tan_half(res, margin_of(res)) / res as f32
         }).collect();
-        for &(list, off, kind) in lists {
+        for (&(list, off, kind), still) in lists.iter().zip(&still) {
             let plainer = &self.local_shadows.plainer;
-            for (o, (mesh_at, material_at, shape)) in list.iter().flat_map(move |o| plainer.shapes(o, off, coarse_from).map(move |s| (o, s))) {
+            for ((n, o), (mesh_at, material_at, shape)) in list.iter().enumerate().flat_map(move |(n, o)| plainer.shapes(o, off, coarse_from).map(move |s| ((n, o), s))) {
                 let Some(mesh) = self.meshes.get(mesh_at) else { continue };
                 if mesh.index_count == 0 {
                     continue;
@@ -1672,7 +1722,8 @@ impl Renderer {
                 if gpu_on && gpu.is_none() && fast {
                     fast_left += 1;
                 }
-                casters.push(Caster { obj, centre, radius, cutout, fast, sun_only, model, gpu, partial, pool: None, shape });
+                let still = !skinned && !sway && still.get(n).is_some_and(|s| *s);
+                casters.push(Caster { obj, centre, radius, cutout, fast, sun_only, model, gpu, partial, pool: None, shape, still });
                 if casters.len() >= MAX_OBJECTS {
                     break;
                 }
@@ -1772,23 +1823,26 @@ impl Renderer {
         let up = toward_sun.normalize_or_zero();
         let near = sun_view.map(|vp| open_sky::View { view_proj: vp, toward: up, tile: level.sun_tile, texel_m: sun_texel, deep_m: sun_reach + level.sun_extent_m * 1.5 });
         let wide_texel = level.wide_extent_m * 2.0 / level.wide_tile.max(1) as f32;
-        let wide = deck.and_then(|d| wide_view.map(|vp| open_sky::View { view_proj: vp, toward: up, tile: level.wide_tile, texel_m: wide_texel, deep_m: d.view_top_m() + WIDE_BELOW_M }));
+        let wide = deck.and_then(|d| wide_view.map(|w| open_sky::View { view_proj: w.view, toward: w.toward, tile: level.wide_tile, texel_m: wide_texel, deep_m: d.view_top_m() + WIDE_BELOW_M }));
         let above = heads.iter().map(|s| (&s.view, &s.planes, s.least_m(), false));
         let above = above.chain(near.iter().zip(&sun_planes).map(|(v, p)| (v, p, sun_texel, true)));
         let above = above.chain(steps.iter().map(|s| (&s.view, &s.planes, s.least_m(), false)));
-        let above = above.chain(wide.iter().zip(&wide_planes).map(|(v, p)| (v, p, WIDE_LEAST_M, false)));
+        let resting = [Vec4::ZERO; 6];
+        let above = above.chain(wide.iter().map(|v| (v, wide_planes.as_ref().unwrap_or(&resting), WIDE_LEAST_M, false)));
         let above = above.chain(open.iter().zip(&open_planes).map(|(v, p)| (v, p, WIDE_LEAST_M, false)));
         // The whole ship's is the last of them.
         let above = above.chain(ship.iter().map(|s| (&s.view, &s.planes, s.least_m(), false)));
         // The near view, its steps and the wide view hand a place on, each to the next.
         let sun_only = heads.len() + near.iter().count() + steps.len();
         let handed_on = sun_only + wide.iter().count();
+        let wide_at = wide.as_ref().map(|_| sun_only);
         for (seen, planes, least, is_near) in above {
             let mut list: Vec<u32> = Vec::new();
+            let rests = wide_rests && wide_at == Some(views.len());
             // The plain arena set is taken as present when it has casters (the GPU culls its many);
             // every other set's few casters are tested here, so a set is drawn only where it has one.
-            let mut mask = plain_arena.filter(|&s| set_runs[s as usize].1 > 0).map_or(0u64, |s| 1 << s);
-            for (i, c) in casters.iter().enumerate() {
+            let mut mask = plain_arena.filter(|&s| !rests && set_runs[s as usize].1 > 0).map_or(0u64, |s| 1 << s);
+            for (i, c) in casters.iter().enumerate().filter(|_| !rests) {
                 match c.gpu {
                     Some(p) if mask & (1 << p.set) != 0 => {}
                     Some(p) => {
@@ -1825,6 +1879,10 @@ impl Renderer {
             view_gpu.push(mask);
             view_light.push(None);
             view_least.push(least);
+        }
+        if let Some(k) = wide_at.filter(|_| wide_stays) {
+            let (x, y) = wide_kept::corner(level.atlas, level.wide_tile);
+            views[k].tile = (level.atlas + x, y, level.wide_tile);
         }
         // Every view from above, and those of them past the Sun's own.
         let sun_views = views.len();
@@ -1890,7 +1948,8 @@ impl Renderer {
             face_lists.clear();
             culled = 0;
             let mut sizes: Vec<u32> = Vec::new();
-            sizes.extend(views[..sun_views].iter().map(|v| v.tile.2));
+            // The wide view lies in the second layer, where its place is its own.
+            sizes.extend(views[..sun_views].iter().map(|v| if v.tile.0 < level.atlas { v.tile.2 } else { 0 }));
             let mut owner: Vec<(usize, usize)> = Vec::new();
             for (k, &li) in picked.iter().enumerate() {
                 let l = &lights[li];
@@ -1971,6 +2030,35 @@ impl Renderer {
         if !settled {
             // Out of rounds: nothing is left half placed.
             excluded.iter_mut().for_each(|e| *e = true);
+        }
+        // HOW MUCH OF IT STANDS STILL, for what keeping those maps would save (rung 2d): the faces drawn, those with something that moves
+        // in them, and now and then the triangles of both kinds, which takes a test of every caster against every face.
+        let weigh = self.local_shadows.frames_counted % 64 == 0;
+        self.local_shadows.frames_counted += 1;
+        let (mut all, mut moving, mut tris) = (0u64, 0u64, [0u64; 2]);
+        for (k, fl) in face_lists.iter().enumerate().filter(|(k, _)| !excluded[*k]) {
+            let (lamp, texel_m) = (lights[picked[k]].pos, 2.0 * tan_half_of(k, picked[k], faces[k]) / faces[k] as f32);
+            for (vp, ..) in fl.iter().zip(&placed[k]).filter(|(_, p)| p.is_some()).map(|(f, _)| f) {
+                let planes = frustum_planes(vp);
+                let mut of_it = in_reach[k].iter().map(|&i| &casters[i as usize]).filter(|c| (weigh || !c.still) && c.casts(Some(lamp), texel_m) && matches!(face_test(&planes, &cam_planes, lamp, reaches[k], texel_m, margin, cull_off, c.centre, c.radius), FaceTest::Kept));
+                all += 1;
+                if weigh {
+                    let mut moves = false;
+                    for c in of_it {
+                        moves |= !c.still;
+                        tris[usize::from(!c.still)] += c.pool.as_ref().map_or_else(|| self.meshes.get(c.obj.mesh).map_or(0, |m| u64::from(m.index_count)), |b| u64::from(b.index_count)) / 3;
+                    }
+                    moving += u64::from(moves);
+                } else {
+                    moving += u64::from(of_it.next().is_some());
+                }
+            }
+        }
+        frame_costs::set_count("shadow.lamp_faces", all);
+        frame_costs::set_count("shadow.lamp_faces_moving", moving);
+        if weigh {
+            frame_costs::set_count("shadow.lamp_triangles_still", tris[0]);
+            frame_costs::set_count("shadow.lamp_triangles_moving", tris[1]);
         }
         lap(0, &mut mark);
         let mut lookups: Vec<(usize, u32)> = Vec::new();
@@ -2072,7 +2160,7 @@ impl Renderer {
             ship_groups = Some(self.ship_shade.groups(&self.device, &self.queue, &ship_shade::told(&views[k], ask.middle), &self.local_shadows.dummy_view, self.local_shadows.atlas_view()));
         }
         self.write_shadow_table(&rows);
-        let drawn: Vec<usize> = (0..views.len()).filter(|&k| views[k].tile.2 > 0).collect();
+        let drawn: Vec<usize> = (0..views.len()).filter(|&k| views[k].tile.2 > 0 && !(wide_rests && wide_at == Some(k))).collect();
         // Which drawn views have classic work: a caster the fast path does not take, or a skinned body
         // the scene list does not hold (the middle tier, the first-person twin). Only those get the
         // megashader's group 0 written and bound: most faces hold only plain surfaces.
@@ -2229,7 +2317,7 @@ impl Renderer {
         self.encode_shadow_pool(&mut encoder);
         lap(2, &mut mark);
         // The arena's copies and the GPU's cull, before either atlas pass reads what they write.
-        let cull_timer = if self.local_shadows.gpu.n_views > 0 { self.gpu_timers.as_ref().and_then(|t| t.compute_writes("gpu.shadow_local")) } else { None };
+        let cull_timer = if self.local_shadows.gpu.n_views > 0 { self.gpu_timers.as_ref().and_then(|t| t.compute_writes("gpu.shadow_cull")) } else { None };
         let gpu_copies = self.local_shadows.gpu.encode(&mut encoder, &self.meshes, cull_timer);
         lap(3, &mut mark);
         let mut classic_draws = 0u32;
@@ -2245,6 +2333,8 @@ impl Renderer {
         // ones in the second layer, which is never cleared whole: each face is emptied as its turn comes.
         let (past_label, past_timer) = if open.is_empty() { ("Wide Shadow Pass", "gpu.shadow_wide") } else { ("Open Sky Pass", "gpu.open_sky") };
         let of_the_ship = |k: usize| ship_at == Some(k);
+        // Which lie in the second layer, where each place is emptied when it is drawn again and never the whole.
+        let second = |k: usize| k >= kept_from || views[k].tile.0 >= level.atlas;
         let groups: [(&'static str, &'static str, Vec<usize>); 5] = [
             ("Near Sun Shadow Pass", "gpu.shadow_near", drawn.iter().copied().filter(|&k| k < past_near.start).collect()),
             (past_label, past_timer, drawn.iter().copied().filter(|&k| past_near.contains(&k) && !of_the_ship(k)).collect()),
@@ -2262,7 +2352,7 @@ impl Renderer {
                 timestamp_writes: if ks.is_empty() { None } else { self.pass_timer(timer) },
                 color_attachments: &[],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                    view: &layers[usize::from(ks.first().is_some_and(|&k| k >= kept_from))],
+                    view: &layers[usize::from(ks.first().is_some_and(|&k| second(k)))],
                     depth_ops: Some(wgpu::Operations {
                         load: if cleared { wgpu::LoadOp::Load } else { wgpu::LoadOp::Clear(1.0) },
                         store: wgpu::StoreOp::Store,
@@ -2283,10 +2373,10 @@ impl Renderer {
             let mut gpu_bound: Option<(u8, usize, u32)> = None;
             for &k in ks {
                 let v = &views[k];
-                let (x, y, s) = v.tile;
+                let (x, y, s) = (v.tile.0 % level.atlas, v.tile.1, v.tile.2);
                 pass.set_viewport(x as f32, y as f32, s as f32, s as f32, 0.0, 1.0);
                 pass.set_scissor_rect(x, y, s, s);
-                if k >= kept_from {
+                if second(k) {
                     self.local_shadows.kept.empty_face(&mut pass);
                     fast_bound = false;
                     gpu_bound = None;

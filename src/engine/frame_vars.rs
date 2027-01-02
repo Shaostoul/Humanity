@@ -44,6 +44,8 @@ pub(crate) struct FrameVars {
     pub celestial_objects: Vec<RenderObject>,
     /// The sky's transparent layers.
     pub celestial_transparent: Vec<RenderObject>,
+    /// The materials of those that only a camera's screen or the map may show (planet_seen.rs).
+    pub unseen_shells: Vec<usize>,
     /// Orbit lines.
     pub orbit_lines: Vec<LineVertex>,
     /// Ring lines (build guides, gizmo rings, light ranges).
@@ -80,6 +82,7 @@ impl FrameVars {
             overlay_objects: Vec::new(),
             celestial_objects: Vec::new(),
             celestial_transparent: Vec::new(),
+            unseen_shells: Vec::new(),
             orbit_lines: Vec::new(),
             ring_lines: Vec::new(),
             showroom: false,

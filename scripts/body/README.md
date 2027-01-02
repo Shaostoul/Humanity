@@ -9,6 +9,9 @@ how it is swapped".
     node scripts/body/fit.js mhr              make the lists again (about 20 seconds a body)
     node scripts/body/fit.js mhr --check      do the lists match their maker?
     node scripts/gen-makehuman-body.js --body blender --out DIR     another figure's game files, to look at beside ours
+    node scripts/body/measure.js              hands, feet, wrists, ankles and arms against measured people
+
+`limbs.json` says how much of MakeHuman's own shapes our figure's limbs take on top of its list, so `measure.js` reads near 0.
 
 ## The sources
 
@@ -40,3 +43,5 @@ bodies with their sculpted detail. Not used: any rig.
 5. `finish.js`: both sides alike, our height, feet on the floor; the chest's tip and the place between the legs smoothed where a source
    has more there than a doll would (the rule: no such detail in any shape); MakeHuman's helper points carried along, so that clothes and
    joints follow. It prints the sizes and how well the triangles stand.
+6. `relief.js`, inside that step and for MHR alone (`bones` in `SOURCES`): the bones and muscles of the sculpted figure, as far as our points
+   carry them (they lie 18 mm apart), at most 5 mm. It reads that figure's list, so after a change to it `fit.js blender` comes first.

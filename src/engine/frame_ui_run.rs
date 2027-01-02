@@ -64,6 +64,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     let water_label = crate::engine::water_tools::label(state);
     let full_output = state.egui_ctx.run_pass(raw_input, |ctx| {
         crate::gui::attack_alert::begin(ctx, alert);
+        crate::gui::widgets::lively::set_still(ctx, state.gui_state.prefs.settings.reduce_motion);
         // (The `GuiPage::Profile` alias that forwarded to the Real page was normalised here until
         // 2026-11-27, when the alias went and the Real page took the name Profile: there is one
         // Profile page and nothing to normalise. A page draw still may not steer the app: the

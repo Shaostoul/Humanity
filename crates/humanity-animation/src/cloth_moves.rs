@@ -3,7 +3,11 @@
 //! Cloth went with the bones under it as if it were painted on. Now a couple of hundred points of what somebody wears, wherever
 //! it stands off the skin, move by themselves: each is pulled to where the body would have it, late and a little past it, held
 //! by the points round it, never into the body and no further out than the cloth is wide there. The cloth between them goes with
-//! the nearest four. (A most distance and a stop behind each point, in place of finding where cloth meets body, is how games
+//! the nearest four. Where cloth goes round both legs, a skirt or a coat, its front lies on the leg that is further forward and
+//! its back on the other one (`lead`), and a leg that would still come through pushes it out (`Limb`): made, its middle goes
+//! with both legs by halves, and the leading knee came out of it in every stride.
+//!
+//! (A most distance and a stop behind each point, in place of finding where cloth meets body, is how games
 //! dress their people: Müller and Chentanez, "Wrinkle Meshes", 2010, hold their cloth to its body the same way.)
 //!
 //! As with hair (`hair_moves`) the graphics card takes the points for joints, after the body's, the face's and the hair's.
@@ -25,6 +29,8 @@ pub struct ClothMoves {
     pub rub: f32,
     pub air: f32,
     pub stir: f32,
+    pub lead: f32,
+    pub leg_mm: f32,
 }
 
 impl ClothMoves {
@@ -41,6 +47,8 @@ impl ClothMoves {
             ("rub", r.rub, 0.0, 3.0),
             ("air", r.air, 0.0, 20.0),
             ("stir", r.stir, 0.0, 5.0),
+            ("lead", r.lead, 0.0, 1.0),
+            ("leg_mm", r.leg_mm, 0.0, 50.0),
         ] {
             if !(lo..=hi).contains(&v) {
                 return Err(format!("data/characters/cloth.ron: {what} is {v}; it goes from {lo} to {hi}"));
@@ -56,6 +64,106 @@ const MOST_STEPS: u32 = 9;
 /// Whoever goes further than this in a frame was moved, metres.
 const JUMP_M: f32 = 0.6;
 
+/// A leg pushes cloth no further than this, metres.
+const PUSH_M: f32 = 0.4;
+
+/// The legs are as far apart as makes the front go with the one and the back with the other when a knee is this much further forward than the other,
+/// as a share of the thigh's length.
+const APART: f32 = 0.5;
+
+/// What of somebody's clothes goes round both legs (`round`: primitives), and what it goes round: the hips' joint, each joint of the left leg with the
+/// right one's same, and the two thighs and shins, left first, each its joint, all the joints that carry it and its two ends as made.
+#[derive(Debug, Clone, Default)]
+pub struct Legs {
+    pub round: Vec<usize>,
+    pub hips: usize,
+    pub pairs: Vec<(u16, u16)>,
+    pub parts: Vec<(usize, Vec<usize>, [Vec3; 2])>,
+}
+
+/// A thigh or a shin under cloth that goes round both legs: the joint it goes with, its two ends as made, and how thick it and what is worn on it are,
+/// at five places from the first end to the second and in eight directions round it (from `side`, a way across it), metres.
+#[derive(Debug, Clone)]
+pub struct Limb {
+    joint: usize,
+    ends: [Vec3; 2],
+    side: Vec3,
+    thick: [[f32; 8]; 5],
+    /// The thickest of them.
+    most: f32,
+}
+
+impl Limb {
+    /// From `from` to `to`, as thick as what `model` draws on the joints `of`, apart from the primitives `round`. None where nothing is drawn.
+    fn new(model: &SkinnedModelData, round: &[usize], (joint, of): (usize, &[usize]), ends: [Vec3; 2]) -> Option<Self> {
+        let along = (ends[1] - ends[0]).normalize_or_zero();
+        let side = (Vec3::Z - along * along.z).normalize_or_zero();
+        let mut l = Self { joint, ends, side, thick: [[0.0; 8]; 5], most: 0.0 };
+        let long = ends[0].distance(ends[1]);
+        if long < 0.05 || side == Vec3::ZERO {
+            return None;
+        }
+        let prims = model.primitives.iter().enumerate().filter(|(k, _)| !round.contains(k)).map(|(_, p)| p);
+        for v in prims.flat_map(|p| &p.vertices) {
+            if v.joints.iter().zip(v.weights).filter(|(j, _)| of.contains(&(**j as usize))).map(|(_, w)| u32::from(w)).sum::<u32>() > 32767 {
+                let p = Vec3::from(v.position) - ends[0];
+                let (t, across) = (p.dot(along) / long, p - along * p.dot(along));
+                if (0.0..=1.0).contains(&t) {
+                    let (r, c) = ((t * 4.0).round() as usize, l.turn(along, across).round() as usize % 8);
+                    l.thick[r][c] = l.thick[r][c].max(across.length());
+                }
+            }
+        }
+        // (Where nothing was drawn, as thick as round it.)
+        let all: Vec<f32> = l.thick.iter().flatten().copied().filter(|t| *t > 0.0).collect();
+        let mean = all.iter().sum::<f32>() / all.len().max(1) as f32;
+        l.thick.iter_mut().flatten().filter(|t| **t == 0.0).for_each(|t| *t = mean);
+        l.most = all.iter().copied().fold(0.0, f32::max);
+        (all.len() >= 8).then_some(l)
+    }
+
+    /// How far round it `across` points, in eighths.
+    fn turn(&self, along: Vec3, across: Vec3) -> f32 {
+        (across.dot(along.cross(self.side)).atan2(across.dot(self.side)) / std::f32::consts::TAU).rem_euclid(1.0) * 8.0
+    }
+
+    /// How thick it is at `t` of its length, `turn` eighths round.
+    fn at(&self, t: f32, turn: f32) -> f32 {
+        let (row, c) = (t.clamp(0.0, 1.0) * 4.0, turn.floor() as usize % 8);
+        let (r, k) = ((row as usize).min(3), turn.fract());
+        let of = |r: usize| self.thick[r][c] * (1.0 - k) + self.thick[r][(c + 1) % 8] * k;
+        of(r) + (of(r + 1) - of(r)) * (row - r as f32)
+    }
+
+    /// How far cloth at `p` has to go along `out` so that this limb is `off` inside it, all as made: 0 where it is already.
+    fn push(&self, p: Vec3, out: Vec3, off: f32) -> f32 {
+        let (long, along) = (self.ends[0].distance(self.ends[1]), (self.ends[1] - self.ends[0]).normalize());
+        let (from, o) = (p - self.ends[0], out - along * out.dot(along));
+        let (w, oo) = (from - along * from.dot(along), o.length_squared());
+        if w.length_squared() > (self.most + off).powi(2) {
+            return 0.0;
+        }
+        let mut by = 0.0;
+        // (How thick it is depends on where the way out leaves it, so it is looked for again from there.)
+        for _ in 0..3 {
+            let here = from + out * by;
+            let t = here.dot(along) / long;
+            let past = (t - t.clamp(0.0, 1.0)) * long;
+            let r = self.at(t, self.turn(along, here - along * here.dot(along))) + off;
+            let (b, left) = (w.dot(o), r * r - past * past);
+            let inside = b * b - oo * (w.length_squared() - left);
+            if oo < 0.05 || left <= 0.0 || inside <= 0.0 {
+                return 0.0;
+            }
+            by = (inside.sqrt() - b) / oo;
+            if by <= 0.0 {
+                return 0.0;
+            }
+        }
+        by.min(PUSH_M)
+    }
+}
+
 /// A point of cloth that moves by itself, as made.
 #[derive(Debug, Clone, Copy)]
 struct Point {
@@ -69,6 +177,11 @@ struct Point {
     room: f32,
     /// How strongly it is held, 1 over seconds squared.
     held: f32,
+    /// On cloth that goes round both legs: the way out from between them, and nothing on other cloth.
+    round: Option<Vec3>,
+    /// How far it goes with the leg before (1, the front) or the one behind (-1, the back): not at all at the hips, where a thigh that swings forward
+    /// would lift it into a fold, and all the way two thirds down the thigh.
+    lies: f32,
 }
 
 /// What of somebody's clothes moves, made with their mesh.
@@ -77,14 +190,35 @@ pub struct ClothRig {
     points: Vec<Point>,
     /// Neighbours in the cloth.
     pairs: Vec<(u16, u16)>,
+    /// The legs under what goes round both: their parts, which joint of the one is which of the other, and the hips'.
+    limbs: Vec<Limb>,
+    legs: Vec<(u16, u16)>,
+    hips: usize,
+    /// How far cloth stays off them, metres, and how much of the front goes with the leg before.
+    off: f32,
+    share: f32,
     /// The first of its joints.
     pub first: usize,
 }
 
 impl ClothRig {
     /// The points of the primitives that `cloth` names, and those primitives' own points hung on them. `over` tells how far off
-    /// the skin a place is and which way out is there.
-    pub fn new(model: &mut SkinnedModelData, def: &ClothMoves, first: usize, cloth: &[usize], over: impl Fn(Vec3) -> Option<(f32, Vec3)>) -> Option<Self> {
+    /// the skin a place is and which way out is there. `legs`: what of it goes round both legs.
+    pub fn new(model: &mut SkinnedModelData, def: &ClothMoves, first: usize, cloth: &[usize], over: impl Fn(Vec3) -> Option<(f32, Vec3)>, legs: &Legs) -> Option<Self> {
+        let Legs { round, hips, pairs: two, parts } = legs;
+        let limbs: Vec<Limb> = if round.is_empty() { Vec::new() } else { parts.iter().filter_map(|(j, of, ends)| Limb::new(model, round, (*j, of), *ends)).collect() };
+        // (Not without all four of them.)
+        let limbs = if limbs.len() == 4 { limbs } else { Vec::new() };
+        let on_legs = |v: &humanity_core::vertex::SkinnedVertex| v.joints.iter().zip(v.weights).any(|(&j, w)| w > 0 && parts.iter().any(|(_, of, _)| of.contains(&(j as usize))));
+        let middle = parts.iter().flat_map(|(_, _, e)| e).sum::<Vec3>() / (parts.len() * 2).max(1) as f32;
+        let down = |y: f32| {
+            let t = parts.first().map_or(0.0, |(_, _, [hip, knee])| ((hip.y - y) / (0.67 * (hip.y - knee.y)).max(0.01)).clamp(0.0, 1.0));
+            t * t * (3.0 - 2.0 * t)
+        };
+        // The way out from between the legs, for what goes round both of them. (The skin next to it may be the inside of a thigh.)
+        let way = |p: usize, v: &humanity_core::vertex::SkinnedVertex| -> Option<Vec3> {
+            (!limbs.is_empty() && round.contains(&p) && on_legs(v)).then(|| Vec3::new(v.position[0] - middle.x, 0.0, v.position[2] - middle.z).normalize_or(Vec3::Z))
+        };
         let (from, apart) = (def.from_mm * 0.001, def.apart_mm * 0.001);
         // Every loose point of the cloth.
         let mut loose: Vec<(usize, usize, Vec3, Vec3, f32)> = Vec::new();
@@ -93,8 +227,10 @@ impl ClothRig {
                 let at = Vec3::from(v.position);
                 // (What is so far from the skin that none is found near is a wide hem.)
                 let (off, out) = over(at).unwrap_or((0.1, Vec3::from(v.normal)));
-                if off >= from && v.joints.iter().zip(v.weights).all(|(&j, w)| w == 0 || (j as usize) < first) {
-                    loose.push((p, i, at, out.normalize_or(Vec3::from(v.normal)), off));
+                // (Round both legs it is loose wherever it is on them: a raised thigh comes through where it lay on it.)
+                let way = way(p, v);
+                if (off >= from || way.is_some()) && v.joints.iter().zip(v.weights).all(|(&j, w)| w == 0 || (j as usize) < first) {
+                    loose.push((p, i, at, way.unwrap_or(out.normalize_or(Vec3::from(v.normal))), off));
                 }
             }
         }
@@ -124,7 +260,7 @@ impl ClothRig {
                 let (p, i, at, out, off) = loose[c];
                 let v = &model.primitives[p].vertices[i];
                 let held = def.held.0 + (def.held.1 - def.held.0) * ((off - from) / (0.1 - from).max(0.01)).clamp(0.0, 1.0);
-                Point { at, out, joints: v.joints, shares: v.weights.map(|w| f32::from(w) / 65535.0), most: ((off - from * 0.8) * def.swing).min(def.most_mm * 0.001), room: (off - from * 0.8).max(0.0), held: held * held }
+                Point { at, out, joints: v.joints, shares: v.weights.map(|w| f32::from(w) / 65535.0), most: ((off - from * 0.8).max(0.0) * def.swing).min(def.most_mm * 0.001), round: way(p, v), lies: way(p, v).map_or(0.0, |w| w.z * down(at.y)), room: (off - from * 0.8).max(0.0), held: held * held }
             })
             .collect();
         let near = |a: &Point, at: Vec3, out: Vec3, reach: f32| a.at.distance(at) < reach && a.out.dot(out) > 0.2;
@@ -163,7 +299,7 @@ impl ClothRig {
             weights[0] += left;
             (v.joints, v.weights) = (joints, weights);
         }
-        Some(Self { points, pairs, first })
+        Some(Self { points, pairs, limbs, legs: two.clone(), hips: *hips, off: def.leg_mm * 0.001, share: def.lead, first })
     }
 
     pub fn at_rest(&self) -> impl Iterator<Item = Vec3> + '_ {
@@ -175,14 +311,63 @@ impl ClothRig {
         self.points[k].joints.iter().zip(&self.points[k].shares).filter(|(_, w)| **w > 0.0).map(|(j, w)| (*j as usize, *w)).collect()
     }
 
-    /// How the body moves each point: its own joints', by their shares. `skins` holds how each joint moved from where it rests.
-    fn by(&self, k: usize, skins: &[Mat4]) -> Mat4 {
+    /// How far the legs push a point at `at` along `out` (nothing where it has no such way), in the body's space as it is now.
+    fn pushed(&self, at: Vec3, out: Vec3, legs: &[Option<Mat4>]) -> Vec3 {
+        let off = self.off;
+        if out == Vec3::ZERO {
+            return out;
+        }
+        let by = self.limbs.iter().zip(legs).filter_map(|(l, m)| {
+            // (Asked as the leg was made: the point and the way out are taken back there.)
+            let back = (*m)?;
+            let way = back.transform_vector3(out);
+            let long = way.length().max(1.0e-6);
+            Some(l.push(back.transform_point3(at), way / long, off) / long)
+        });
+        out * by.fold(0.0, f32::max)
+    }
+
+    /// How far the left leg is before the right one, -1 to 1.
+    fn lead(&self, skins: &[Mat4]) -> f32 {
+        let ([left, _, right, _], Some(hips)) = (&self.limbs[..], skins.get(self.hips)) else { return 0.0 };
+        let thigh = |l: &Limb| skins.get(l.joint).map_or(Vec3::ZERO, |m| m.transform_vector3(l.ends[1] - l.ends[0]));
+        let forward = hips.transform_vector3(Vec3::Z).normalize_or_zero();
+        let x = ((thigh(left) - thigh(right)).dot(forward) / (APART * left.ends[0].distance(left.ends[1])).max(0.01)).clamp(-1.0, 1.0);
+        x * (1.5 - 0.5 * x * x) * self.share
+    }
+
+    /// The way `out` from between the legs as both thighs have turned it, as far as they are raised together: none of it standing or in a stride, all
+    /// of it in a seat. Cloth in the crease there goes with the hips, whose way out runs along the thigh, and along it nothing is pushed off it: a
+    /// lap came out of a dress by 3 cm (2027-01-01).
+    fn raised(&self, out: Vec3, skins: &[Mat4]) -> Vec3 {
+        let ([left, _, right, _], Some(hips)) = (&self.limbs[..], skins.get(self.hips)) else { return Vec3::ZERO };
+        let by = |m: &Mat4| m.transform_vector3(out).normalize_or_zero();
+        let both = [left, right].map(|l| skins.get(l.joint).map_or(Vec3::ZERO, by)).iter().sum::<Vec3>() * 0.5;
+        both * (1.0 - both.dot(by(hips))).clamp(0.0, 1.0)
+    }
+
+    /// How the body moves each point: its own joints', by their shares. `skins` holds how each joint moved from where it rests. What goes round both
+    /// legs takes of the one's share for the other by `lead`: its front for the leg before, its back for the one behind.
+    fn by(&self, k: usize, skins: &[Mat4], lead: f32) -> Mat4 {
         let p = &self.points[k];
+        let to_left = p.lies * lead;
         let mut m = Mat4::ZERO;
-        for (&j, &w) in p.joints.iter().zip(&p.shares) {
+        let mut add = |j: u16, w: f32| {
             if let Some(s) = skins.get(j as usize).filter(|_| w > 0.0) {
                 m += *s * w;
             }
+        };
+        for (&j, &w) in p.joints.iter().zip(&p.shares).filter(|(_, w)| **w > 0.0) {
+            let other = match to_left {
+                0.0 => None,
+                t if t > 0.0 => self.legs.iter().find(|l| l.1 == j).map(|l| l.0),
+                _ => self.legs.iter().find(|l| l.0 == j).map(|l| l.1),
+            };
+            let over = other.map_or(0.0, |o| {
+                add(o, w * to_left.abs());
+                w * to_left.abs()
+            });
+            add(j, w - over);
         }
         m
     }
@@ -209,16 +394,25 @@ impl ClothState {
     /// Move the clothes on by a frame. `key` is the mesh's, `world` the body's own space to the world.
     pub fn step(&mut self, rig: &ClothRig, def: &ClothMoves, key: u64, world: &Mat4, skins: &[Mat4], dt: f32) {
         let size = world.transform_vector3(Vec3::Y).length();
-        let moved: Vec<(Vec3, Vec3)> = (0..rig.points.len())
+        let legs: Vec<Option<Mat4>> = rig.limbs.iter().map(|l| skins.get(l.joint).map(Mat4::inverse)).collect();
+        let home = world.inverse();
+        let lead = rig.lead(skins);
+        // Where the body has each point and the way out there; and the way a leg pushes it, in the body's space.
+        let moved: Vec<(Vec3, Vec3, Vec3)> = (0..rig.points.len())
             .map(|k| {
-                let m = *world * rig.by(k, skins);
-                (m.transform_point3(rig.points[k].at), m.transform_vector3(rig.points[k].out).normalize_or(Vec3::Y))
+                let by = rig.by(k, skins, lead);
+                let m = *world * by;
+                let round = rig.points[k].round.map_or(Vec3::ZERO, |r| (by.transform_vector3(r).normalize_or_zero() + rig.raised(r, skins)).normalize_or_zero());
+                (m.transform_point3(rig.points[k].at), m.transform_vector3(rig.points[k].out).normalize_or(Vec3::Y), round)
             })
             .collect();
-        let goals: Vec<Vec3> = moved.iter().map(|m| m.0).collect();
+        let push = |k: usize, at: Vec3| world.transform_vector3(rig.pushed(home.transform_point3(at), moved[k].2, &legs));
+        let pushed: Vec<Vec3> = (0..moved.len()).map(|k| push(k, moved[k].0)).collect();
+        let goals: Vec<Vec3> = moved.iter().zip(&pushed).map(|(m, p)| m.0 + *p).collect();
+        let off = |at: &[Vec3]| -> Vec<Vec3> { at.iter().zip(&moved).map(|(a, m)| home.transform_vector3(*a - m.0)).collect() };
         let new = self.key != key || self.at.len() != goals.len() || !self.at.iter().all(|p| p.is_finite());
         if new || goals.iter().zip(&self.goal).any(|(a, b)| a.distance(*b) > JUMP_M) {
-            *self = Self { key, at: goals.clone(), speed: vec![Vec3::ZERO; goals.len()], off: vec![Vec3::ZERO; goals.len()], goal: goals, clock: self.clock };
+            *self = Self { key, at: goals.clone(), speed: vec![Vec3::ZERO; goals.len()], off: off(&goals), goal: goals, clock: self.clock };
             return;
         }
         if dt <= 0.0 {
@@ -260,22 +454,26 @@ impl ClothState {
             for (k, p) in rig.points.iter().enumerate() {
                 let goal = was[k].lerp(self.goal[k], t);
                 let mut d = (self.at[k] - goal).clamp_length_max(p.most * size);
-                let into = d.dot(moved[k].1) + p.room * size;
+                let into = d.dot(moved[k].1) + (p.room * size - pushed[k].length()).max(0.0);
                 if into < 0.0 {
                     d -= moved[k].1 * into;
                 }
                 self.at[k] = goal + d;
+                if p.round.is_some() {
+                    let by = push(k, self.at[k]);
+                    self.at[k] += by;
+                }
                 self.speed[k] = (self.at[k] - before[k]) / h;
             }
         }
-        let home = world.inverse();
-        self.off = self.at.iter().zip(&self.goal).map(|(a, g)| home.transform_vector3(*a - *g)).collect();
+        self.off = off(&self.at);
     }
 
     /// The joints as the cloth lies now, in the body's own space, as the palette stores them.
     pub fn rows(&self, rig: &ClothRig, skins: &[Mat4], out: &mut Vec<[f32; 4]>) {
+        let lead = rig.lead(skins);
         for k in 0..rig.points.len() {
-            let mut m = rig.by(k, skins);
+            let mut m = rig.by(k, skins, lead);
             m.w_axis += self.off.get(k).copied().unwrap_or(Vec3::ZERO).extend(0.0);
             out.extend_from_slice(&crate::pose::affine_rows(&m));
         }
@@ -309,7 +507,7 @@ mod tests {
             let flat = Vec3::new(p.x, 0.0, p.z);
             Some((flat.length() - 0.11, flat.normalize()))
         };
-        let rig = ClothRig::new(&mut model, &def(), 1, &[0], over).expect("a bell is loose");
+        let rig = ClothRig::new(&mut model, &def(), 1, &[0], over, &Legs::default()).expect("a bell is loose");
         (model, rig)
     }
 

@@ -311,8 +311,8 @@
                     height: 4.0,
                     material: 4,
                     openings: [
-                        (kind: Door, at: 4.0, width: 1.8, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
-                        (kind: Door, at: 13.0, width: 1.8, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                        (kind: Door, at: 4.0, width: 1.8, sill: 0.0, height: 2.25, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                        (kind: Door, at: 13.0, width: 1.8, sill: 0.0, height: 2.25, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                     ],
                     thickness: Some(0.1),
                     layers: [],

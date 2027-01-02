@@ -21,24 +21,31 @@ const turnOf = (p) => Math.atan2(p[0], p[2] - AXIS);
 const wide = (p) => Math.hypot(p[0], p[2] - AXIS);
 
 /** How a garment is cut: how far down it goes and in how many rows, how far off the body it hangs, its collar, its folds, and how long a
- * ribbed band draws it in at the hem and the cuffs (none on a coat). */
-const COAT = { hem: HEM, rows: SKIRT_ROWS, ease: EASE, collar: COLLAR_ROWS, flutes: 0.0075, folds: 0.0032, narrows: 0.90, band: 0 };
+ * ribbed band draws it in at the hem and the cuffs (none on a coat). Its sleeve: to the wrist, or so much of the way from the shoulder to
+ * the elbow. Its neckline: how wide round the neck, and how much lower in front. How fast it may draw in from the chest down to the
+ * waist, metres of width a metre, and widen below it, metres a row. And how many rows of the skirt, from the hem up, have a lining (one sees inside a wide skirt from below). */
+const COAT = { hem: HEM, rows: SKIRT_ROWS, ease: EASE, collar: COLLAR_ROWS, flutes: 0.0075, folds: 0.0032, narrows: 0.90, band: 0, sleeve: null, neckline: [0.071, 0.30], draws_in: 0.11, widens: 0.012, lining: 0 };
 
 /** The coat: `points` ({ p, w: Map of base vertex to share }), its faces by part, and the loops its edges are. */
-function make(src, cut_as = COAT) {
-  const { X, faces, region, joint } = src;
+function make(src, cut_given = COAT) {
+  const { X, faces, region, joint } = src, cut_as = { ...COAT, ...cut_given };
   // ── Trunk and sleeves: the body's faces inside the edges, cut along them ──
   const neck = add(joint('neck01'), [0, -0.004, 0.012]), cut = [];
-  for (const [s, side] of [['L', 1], ['R', -1]]) { const wrist = joint(`wrist.${s}`), up = norm(sub(joint(`lowerarm01.${s}`), wrist)); cut.push({ side, at: add(wrist, mul(up, 0.004)), n: up }); }
+  for (const [s, side] of [['L', 1], ['R', -1]]) {
+    const wrist = joint(`wrist.${s}`), elbow = joint(`lowerarm01.${s}`), shoulder = joint(`upperarm01.${s}`);
+    if (cut_as.sleeve) { cut.push({ side, at: add(mul(shoulder, 1 - cut_as.sleeve), mul(elbow, cut_as.sleeve)), n: norm(sub(shoulder, elbow)) }); continue; }
+    const up = norm(sub(elbow, wrist)); cut.push({ side, at: add(wrist, mul(up, 0.004)), n: up });
+  }
   const inside = X.map((p, v) => {
     const r = region(v);
     if (!r || ['head', 'scalp', 'feet', 'shins'].includes(r)) return -1;
+    if (cut_as.sleeve && ['hands', 'forearms'].includes(r)) return -1;
     if (r === 'hands') { const c = cut[p[0] > 0 ? 0 : 1]; return Math.max(-1, Math.min(dot(sub(p, c.at), c.n), 1)); }
     let d = Math.min(1, p[1] - WAIST);
     // (The neck's edge: a ring that is lower in front.)
-    d = Math.min(d, Math.hypot((p[0] - neck[0]) * 1.06, (p[1] - neck[1]) * 1.0 + 0.30 * (p[2] - neck[2]), (p[2] - neck[2]) * 0.98) - 0.071);
+    d = Math.min(d, Math.hypot((p[0] - neck[0]) * 1.06, (p[1] - neck[1]) * 1.0 + cut_as.neckline[1] * (p[2] - neck[2]), (p[2] - neck[2]) * 0.98) - cut_as.neckline[0]);
     if (r === 'neck' && p[1] > neck[1] + 0.02) return -1;
-    if (r === 'forearms') { const c = cut[p[0] > 0 ? 0 : 1]; d = Math.min(d, dot(sub(p, c.at), c.n)); }
+    if (r === 'forearms' || (cut_as.sleeve && r === 'upper_arms')) { const c = cut[p[0] > 0 ? 0 : 1]; d = Math.min(d, dot(sub(p, c.at), c.n)); }
     return d;
   });
   const points = [], key = new Map(), tris = [];
@@ -64,8 +71,8 @@ function make(src, cut_as = COAT) {
   for (const seen = new Set(); ;) { const from = [...next.keys()].find((v) => !seen.has(v)); if (from === undefined) break; const l = []; for (let v = from; !seen.has(v); v = next.get(v)) { seen.add(v); l.push(v); } loops.push(l); }
   const middle = (l) => mul(l.reduce((s, v) => add(s, skin[v]), [0, 0, 0]), 1 / l.length);
   const named = {};
-  for (const l of loops) { const m = middle(l); named[Math.abs(m[0]) > 0.3 ? (m[0] > 0 ? 'left' : 'right') : m[1] > 1.3 ? 'neck' : 'waist'] = l; }
-  const beside = new Map();
+  for (const l of loops) { const m = middle(l); named[Math.abs(m[0]) > 0.15 ? (m[0] > 0 ? 'left' : 'right') : m[1] > 1.3 ? 'neck' : 'waist'] = l; }
+  const on_cuff = new Set([...named.left, ...named.right]), beside = new Map();
   for (const l of loops) l.forEach((v, i) => beside.set(v, [l.at(i - 1), l[(i + 1) % l.length]]));
 
   // ── Let out, and hung: no narrower than what is above it, less a little ──
@@ -79,7 +86,7 @@ function make(src, cut_as = COAT) {
   const TURNS = 72, UP = 24, hang = Array.from({ length: UP + 1 }, () => new Float64Array(TURNS)), top = 1.27;
   for (const b of hull) if (b.p[1] > 0.84 && b.p[1] < top + 0.02) { const r = clamp(Math.floor((b.p[1] - 0.84) / (top - 0.84) * UP), 0, UP), c = Math.floor((turnOf(b.p) / (2 * Math.PI) + 1) % 1 * TURNS); for (const d of [-1, 0, 1]) hang[r][(c + d + TURNS) % TURNS] = Math.max(hang[r][(c + d + TURNS) % TURNS], wide(b.p) + cut_as.ease.trunk); }
   for (let pass = 0; pass < 8; pass++) for (let r = 0; r <= UP; r++) hang[r] = hang[r].map((x, c) => (x + hang[r][(c + 1) % TURNS] + hang[r][(c + TURNS - 1) % TURNS]) / 3);
-  for (let r = UP - 1; r >= 0; r--) hang[r] = hang[r].map((x, c) => Math.max(x, hang[r + 1][c] - 0.11 * (top - 0.84) / UP));
+  for (let r = UP - 1; r >= 0; r--) hang[r] = hang[r].map((x, c) => Math.max(x, hang[r + 1][c] - cut_as.draws_in * (top - 0.84) / UP));
   const hangs = (p) => { const y = clamp((p[1] - 0.84) / (top - 0.84)) * UP, c = ((turnOf(p) / (2 * Math.PI) + 1) % 1) * TURNS, r0 = Math.min(Math.floor(y), UP - 1), c0 = Math.floor(c) % TURNS, k = y - r0, m = c - Math.floor(c), get = (r) => lerp(hang[r][c0], hang[r][(c0 + 1) % TURNS], m); return lerp(get(r0), get(r0 + 1), k); };
   for (let pass = 0; pass < 26; pass++) {
     at = at.map((p, v) => {
@@ -90,7 +97,7 @@ function make(src, cut_as = COAT) {
       if (high.high < ease(v)) q = add(q, mul(high.n, ease(v) - high.high));
       if (named.waist.includes(v)) q[1] = WAIST;
       // (A cuff ends in one plane.)
-      if (o && Math.abs(q[0]) > 0.3) { const c = cut[q[0] > 0 ? 0 : 1]; q = sub(q, mul(c.n, dot(sub(q, c.at), c.n))); }
+      if (on_cuff.has(v)) { const c = cut[q[0] > 0 ? 0 : 1]; q = sub(q, mul(c.n, dot(sub(q, c.at), c.n))); }
       return q;
     });
   }
@@ -128,7 +135,7 @@ function make(src, cut_as = COAT) {
     // Cloth spans what it goes round: no hollow between two places that carry it.
     const turns = waist.map((v) => turnOf(points[v].p));
     radius = spanning(turns, radius);
-    radius = radius.map((x, i) => Math.min(x, last[i] + 0.012));
+    radius = radius.map((x, i) => Math.min(x, last[i] + cut_as.widens));
     last = radius;
     skirt.push(waist.map((v, i) => {
       const turn = turnOf(points[v].p), x = radius[i] + flute(turn, k), p = [Math.sin(turn) * x, y, AXIS + Math.cos(turn) * x];
@@ -153,10 +160,13 @@ function make(src, cut_as = COAT) {
   }));
   // Each edge turned in: a step inwards and back up inside.
   const lip = (loop, way, deep) => [0.35, 1].map((k) => loop.map((v) => { const p = add(points[v].p, add(mul(way(v), deep * k), mul(inward(v), 0.0022))); points.push({ p, w: points[v].w }); return points.length - 1; }));
-  const inward = (v) => { const p = points[v].p, arm = Math.abs(p[0]) > 0.3; if (!arm) return norm([-p[0], 0, AXIS - p[2]]); const c = middleOf(named[p[0] > 0 ? 'left' : 'right'], points); return norm(sub(c, p)); };
+  const inward = (v) => { const p = points[v].p, arm = on_cuff.has(v); if (!arm) return norm([-p[0], 0, AXIS - p[2]]); const c = middleOf(named[p[0] > 0 ? 'left' : 'right'], points); return norm(sub(c, p)); };
   const lips = { waist: lip(skirt.at(-1), () => [0, 1, 0], 0.014) };
   for (const [side, c] of [['left', cut[0]], ['right', cut[1]]]) lips[side] = lip(named[side], () => c.n, 0.016);
-  return { points, tris, skirt, collar, lips, loops: named, neck, turnsOf, cut, hem: cut_as.hem };
+  // The lining: the skirt's own rows again, a few millimetres inside, from the turned hem up.
+  const lining = [lips.waist.at(-1)];
+  for (let r = cut_as.rows - 1; r >= cut_as.rows - cut_as.lining; r--) if (points[skirt[r][0]].p[1] > points[lining.at(-1)[0]].p[1] + 0.004) lining.push(skirt[r].map((v) => { points.push({ p: add(points[v].p, mul(inward(v), 0.0035)), w: points[v].w }); return points.length - 1; }));
+  return { points, tris, skirt, lining, collar, lips, loops: named, neck, turnsOf, cut, hem: cut_as.hem };
 }
 /** Lay a coat's trunk, its skirt, its sleeves and their turned edges on a picture: the trunk once round from behind and from `high` down, a
  * sleeve once round from below and `arm` metres down it. */
@@ -186,6 +196,7 @@ function lay(src, coat, { bound, draw, faces }, uvOf, { high, arm }) {
   const solid = coat.tris.map((x) => x.t);
   rows(coat.skirt, (t) => { sewn(t, 'body'); solid.push(t); });
   rows([coat.skirt.at(-1), ...coat.lips.waist], (t) => sewn(t, 'body'));
+  rows(coat.lining, (t) => sewn(t, 'body'));
   for (const side of ['left', 'right']) rows([coat.loops[side], ...coat.lips[side]], (t) => sewn(t, 'sleeve'));
   {
     const n = coat.collar[0].length, d = coat.collar.map((row, r) => Array.from({ length: n + 1 }, (_, i) => draw(bound[row[i % n]], uvOf('collar', i / n, r / (coat.collar.length - 1)))));

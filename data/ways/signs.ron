@@ -6,13 +6,26 @@
 //   numbers   ink: a paint of halls.ron; tall_m, up_m: how tall, and their foot over the floor; every_m: the middle of the first and
 //             from one to the next along a home's cell (the wall's posts stand every 11 m from 10.82)
 //   boards    face and ink: paints; up_m: its foot over the floor; picture_m: how big a picture is; edge_m: round it; before_m: how far
-//             before the avenue it hangs; aft_m: its middle, from the hall's aft wall; rod: what it hangs from, and how high that is
+//             before the avenue it hangs; aft_m: its middle, from the hall's aft wall; rod: what it hangs from, and how high that is; number_m: how tall the hall's
+//             number on its back is, for who comes out of the avenue (no taller than the board)
+//   limits    how high and how heavy a thing may be: on the lowest row of every board for the hall's road, and over each door into a lane.
+//             face, ring and ink: paints; size_m: how big one is. What they say is `clear_m` of kinds.ron and the heaviest of loads.ron
+//   letters   what the digits of house_sign.ron need beside them
 //   pictures  each drawn with a round brush `stroke` wide in a square from (0, 0), lower left, to (1, 1). `arrow` points up, and is
 //             turned for the other ways. Line: from point to point. Round: a middle, so far to the side and up, from one share
 //             of a turn to another, as the letters of data/ship/house_sign.ron, which the numbers are written with
 (
     numbers: (ink: "blue", tall_m: 1.7, up_m: 3.4, every_m: (16.3, 22.0)),
-    boards: (face: "blue", ink: "white", up_m: 4.6, picture_m: 0.72, edge_m: 0.14, before_m: 7.5, aft_m: 3.65, rod: ("zinc", 12.1)),
+    boards: (face: "blue", ink: "white", up_m: 8.7, picture_m: 0.72, edge_m: 0.14, before_m: 7.5, aft_m: 3.65, rod: ("zinc", 12.1), number_m: 1.2),
+    limits: (face: "white", ring: "red", ink: "dark", size_m: 0.9),
+    letters: {
+        '.': (0.16, [Line([(0.08, 0.07), (0.085, 0.07)])]),
+        'm': (0.72, [
+            Line([(0.07, 0.07), (0.07, 0.64)]),
+            Line([(0.07, 0.50), (0.17, 0.63), (0.28, 0.63), (0.36, 0.52), (0.36, 0.07)]),
+            Line([(0.36, 0.50), (0.46, 0.63), (0.57, 0.63), (0.65, 0.52), (0.65, 0.07)]),
+        ]),
+    },
     stroke: 0.1,
     pictures: {
         "cargo": [
