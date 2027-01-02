@@ -259,7 +259,8 @@ fn halls_nothing_hangs_over_the_road_lower_than_its_signs_say() {
     let [a, b] = low.halls[low.middle_hall];
     let (wide, long) = ((b - a) as f32, low.cell_m().1 as f32);
     let from = wide - low.road.wide_m() as f32;
-    let lanes = [from, from + low.road.across.iter().filter(|b| b.runs.is_some()).map(|b| b.to_m as f32).fold(0.0, f32::max)];
+    // (The rail between the road and the carts' track stands a hand's breadth into the lane beside it.)
+    let lanes = [from, from - 0.15 + low.road.across.iter().filter(|b| b.runs.is_some()).map(|b| b.to_m as f32).fold(0.0, f32::max)];
     let mut looked = 0;
     for p in halls.parts.iter().filter(|p| p.on.iter().any(|on| matches!(on, On::Hall | On::HallLane | On::HallTram))) {
         for (lo, hi) in boxes(p, wide, long).into_iter().filter(|(lo, hi)| lo.x < lanes[1] && hi.x > lanes[0]) {
