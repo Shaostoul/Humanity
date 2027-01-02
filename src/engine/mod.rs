@@ -260,6 +260,7 @@ pub mod low_impact;
 /// (`MapSelf`), and renders the page's world layer (your ship from its meshes).
 pub mod map_feed;
 pub mod map_view;
+mod choice_measure;
 pub mod setting_preview;
 /// The Maps page's dev verbs and the rig's report (Maps increments 1 and 2).
 pub mod map_rig;

@@ -30,7 +30,7 @@ const ANEW_S: f32 = 3.0;
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Tuning {
+pub(super) struct Tuning {
     frames: u32,
     seconds: f32,
     slower: BTreeMap<String, u32>,
@@ -39,10 +39,13 @@ struct Tuning {
     close_up_by: u32,
     same_step: u8,
     same_share: f32,
+    /// Trying the three choices (choice_measure.rs): how long each is given to be built, and how long its frames are counted.
+    pub(super) choice_settle_s: f32,
+    pub(super) choice_read_s: f32,
 }
 
 impl Tuning {
-    fn read() -> Option<Self> {
+    pub(super) fn read() -> Option<Self> {
         humanity_core::embedded_data::load_data_or_embedded(&humanity_core::storage::data_dir(), FILE, humanity_core::data_parse::parse_ron::<Tuning>)
             .map_err(|e| log::warn!("[SettingPreview] {FILE}: {e}"))
             .ok()
@@ -59,9 +62,9 @@ impl Tuning {
 }
 
 /// A picture kept for the page.
-struct Kept {
-    texture: wgpu::Texture,
-    id: egui::TextureId,
+pub(super) struct Kept {
+    pub(super) texture: wgpu::Texture,
+    pub(super) id: egui::TextureId,
     /// What a frame took once it had settled, where the graphics card says.
     frame_ms: Option<f32>,
 }
@@ -99,11 +102,14 @@ pub(crate) struct SettingPreview {
     last: Option<(Wanted, Instant)>,
     /// The person's own values, while others are lent.
     lent: bool,
+    /// The three choices being tried one after the other, and the pictures of them (choice_measure.rs).
+    pub(super) trying: Option<super::choice_measure::Running>,
+    pub(super) choice_pictures: Vec<Kept>,
 }
 
 /// Is the world drawn behind the page now?
 pub(crate) fn shoots(state: &EngineState) -> bool {
-    state.setting_preview.shoot.is_some()
+    state.setting_preview.shoot.is_some() || state.setting_preview.trying.is_some()
 }
 
 /// Puts the other choice in the settings' place, or takes it back: the same exchange both times.
@@ -125,10 +131,13 @@ pub(crate) fn begin(state: &mut EngineState) {
     let preview = &mut state.gui_state.prefs.settings.preview;
     preview.can = can;
     let asked = preview.asked.take();
+    // While the three choices are tried, no single setting is.
+    let trying = super::choice_measure::begin(state, can);
+    let asked = asked.filter(|_| !trying);
     if !can {
         let p = std::mem::take(&mut state.setting_preview);
         let first = p.shoot.and_then(|s| s.first);
-        drop_pictures(state, p.shown.into_iter().flatten().chain(first));
+        drop_pictures(state, p.shown.into_iter().flatten().chain(first).chain(p.choice_pictures));
         state.gui_state.prefs.settings.preview.shown = None;
         return;
     }
@@ -173,8 +182,18 @@ pub(crate) fn after_world(state: &mut EngineState, frame: Option<&(wgpu::Surface
         exchange(state);
         state.gui_state.prefs.settings.preview.lent.clear();
     }
+    let Some((image, view)) = frame.filter(|_| shoots(state)) else { return };
+    if state.setting_preview.trying.is_some() {
+        super::choice_measure::after_world(state, image);
+    }
+    shot(state, image);
+    let r = &gpu!(state).renderer;
+    crate::renderer::pages_gpu::clear(&r.device, &r.queue, view, crate::engine::frame_world_passes::PAGE_GROUND, None);
+}
+
+/// One more frame of the way being drawn: its picture is kept once it has settled.
+fn shot(state: &mut EngineState, image: &wgpu::SurfaceTexture) {
     let Some(s) = state.setting_preview.shoot.as_mut() else { return };
-    let Some((image, view)) = frame else { return };
     s.frames += 1;
     s.all_frames += 1;
     let settled = s.frames >= s.tuning.frames_for(&s.want.change) && s.since.elapsed().as_secs_f32() >= s.tuning.seconds;
@@ -183,8 +202,6 @@ pub(crate) fn after_world(state: &mut EngineState, frame: Option<&(wgpu::Surface
         let kept = keep(state, image, across, close);
         finish_one(state, kept);
     }
-    let r = &gpu!(state).renderer;
-    crate::renderer::pages_gpu::clear(&r.device, &r.queue, view, crate::engine::frame_world_passes::PAGE_GROUND, None);
 }
 
 /// One way is drawn: the other begins, or both are shown.
@@ -214,7 +231,7 @@ fn finish_one(state: &mut EngineState, kept: Kept) {
     drop_pictures(state, old.into_iter().flatten());
 }
 
-fn drop_pictures(state: &mut EngineState, pictures: impl IntoIterator<Item = Kept>) {
+pub(super) fn drop_pictures(state: &mut EngineState, pictures: impl IntoIterator<Item = Kept>) {
     for p in pictures {
         gpu!(state).egui_renderer.free_texture(&p.id);
     }
@@ -240,7 +257,7 @@ fn piece(w: u32, h: u32, across: u32, close: Option<u32>) -> [u32; 4] {
 }
 
 /// The frame's picture, kept for the page: its middle, halved until it is not much wider than it is shown.
-fn keep(state: &mut EngineState, image: &wgpu::SurfaceTexture, across: u32, close: Option<u32>) -> Kept {
+pub(super) fn keep(state: &mut EngineState, image: &wgpu::SurfaceTexture, across: u32, close: Option<u32>) -> Kept {
     use wgpu::TextureUsages as U;
     let gpu = gpu!(state);
     let r = &gpu.renderer;
@@ -285,6 +302,7 @@ mod tests {
     fn the_file_reads_and_names_settings_that_can_be_lent() {
         let t = Tuning::read().expect("data/gui/setting_previews.ron");
         assert!(t.frames >= 8 && t.seconds >= 0.1 && t.close_up_by >= 2);
+        assert!(t.choice_settle_s >= 1.0 && t.choice_read_s >= 1.0 && t.choice_settle_s + t.choice_read_s <= 10.0, "fair, and nobody waits long");
         for key in t.slower.keys().chain(&t.close_up) {
             assert!(crate::gui::widgets::setting_preview::KEYS.contains(&key.as_str()), "{key}");
         }

@@ -792,7 +792,9 @@ pub(crate) fn draw_graphics_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
 
 /// One choice, the everyday settings beside a live picture, and every other setting in groups that open.
 fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
-    choice::draw_choice(ui, theme, state);
+    if !choice::draw_choice(ui, theme, state) {
+        return;
+    }
     best::draw_best(ui, theme, state, hint);
     ui.add_space(theme.spacing_lg);
     everyday::draw(ui, theme, state, hint);

@@ -232,9 +232,16 @@ Snapshots: `tests/snapshots/settings_*.png` (`settings_front`, `settings_parts`,
 
 ## 7. The new look (the plan of 2027-01-01; the operator, seeing the drawing: "Build it")
 
-**Built so far, app and website:** steps 1, 2 and 6, and step 3 in the app. **Still to come:** the frames a second each choice
-gives (step 4; the four small bars of cost go with it), the live pictures (step 5), and sound, size, notifications and mouse
-(step 6).
+**Built so far, app and website:** steps 1, 2 and 6, and steps 3 and 4 in the app (the website has no graphics). **Still to come:** the
+four small bars of cost, and the live pictures of the rows (step 5).
+
+**How the measuring works (step 4, 2027-01-01):** "Measure here" really sets each of the three, one after the other, with the
+frame limit off, because a choice changes some sixty settings and some (how finely the ground is built, which textures are
+loaded) show only once they are done. Each has 4 seconds to be there and is then counted for 2 (`data/gui/setting_previews.ron`).
+The person's own settings come back at the end, on Stop, and on leaving the page; a save meanwhile writes their own, so a game
+closed in the middle has changed nothing. The cards then show the person's own world each way, and the frames a second. The
+numbers last until the program ends; the pictures go with the page. While it runs, the rest of the page is away: the settings
+change by themselves then. Code: `src/gui/choice_measure.rs`, `src/engine/choice_measure.rs`, `settings/choice.rs`.
 
 The operator: "It's a wall of text. It is very overwhelming, especially the graphics section. For some stuff is there
 any way to show a live preview [...]? Also, we can use a larger variety of widgets [...] We like simple and clean but,

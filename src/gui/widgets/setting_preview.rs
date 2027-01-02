@@ -103,6 +103,8 @@ pub struct Previews {
     pub can: bool,
     /// While another choice is lent to the drawing: the person's own values.
     pub lent: Map<String, Value>,
+    /// "Measure here": the three choices for all of graphics, tried one after the other (gui/choice_measure.rs).
+    pub measure: crate::gui::choice_measure::Measure,
 }
 
 impl Previews {

@@ -25888,6 +25888,17 @@ window.HOS_I18N_EN = {
     "terrain_builds_per_frame_hint": "How many ground pieces are built each frame while new ground streams in, during a descent for example. Higher: the ground sharpens sooner, using more of the processor's time on those frames.",
     "tree_model_distance": "{{tree}}: 3D models within (m)",
     "tree_model_distance_hint": "The closest, finest stage of trees: real scanned trees stand within this range. 0 turns this stage off (silhouettes only). Each model is 120,000 to 190,000 triangles, and doubling this distance quadruples how many trees fall inside it, so it is the most expensive control on the page; the budget below caps it.",
+    "measure": {
+      "done": "Measured at the place where you stood.",
+      "no_world": "How fast each one runs is measured in the game. Enter your world first.",
+      "not_yet": "How fast each one runs on this computer: not measured yet.",
+      "speed": "{{n}} frames a second",
+      "start": "Measure here",
+      "start_hint": "Your world is shown with each of the three for a few seconds, about twenty in all. Each card then says how many frames a second your computer draws: more looks smoother. Your own settings come back by themselves.",
+      "stop": "Stop",
+      "stop_hint": "Ends the measuring. Your own settings come back.",
+      "trying": "Trying {{name}}, {{n}} of {{all}} ..."
+    },
     "mirror_reflections": "Mirrors and portals",
     "mirror_reflections_choice": {
       "high": "High",

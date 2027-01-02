@@ -17,4 +17,8 @@
     // fewer dots than this share differ. Then the preview says so.
     same_step: 12,
     same_share: 0.002,
+    // "Measure here" under Smooth, Balanced and Beautiful: each is set for so long before its frames are counted, in seconds
+    // (the ground, the plants and the textures have to be there), and then they are counted for so long.
+    choice_settle_s: 4.0,
+    choice_read_s: 2.0,
 )

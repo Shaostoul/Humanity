@@ -422,7 +422,8 @@ When I ask, Always or Never (they were Full, Hover and Off). Graphics opens on S
 everyday settings beside a picture and every other one in ten groups that open. The website's settings save by themselves as
 they did; its "Save Settings" button is gone. Sound opens on a dial for everything with a level that moves beside it, and each kind
 of sound has a Play; the size of everything is a slider with marks that shows a line in the new size while it is held; Controls has a field
-to try the mouse speed in; Notifications shows an example notice. On the website the microphone and the camera chosen in Settings are
+to try the mouse speed in; Notifications shows an example notice. In the app, "Measure here" under Smooth, Balanced and Beautiful tries each for a few seconds
+in the person's world and writes the frames a second on the cards. On the website the microphone and the camera chosen in Settings are
 now the ones a call uses.
 
 - Done in the same change: settings-page.md, ui-system.md (the hint modes), adding-a-setting.md, how-to-procedure.md, one how-to.

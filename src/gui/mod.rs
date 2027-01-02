@@ -91,6 +91,7 @@ pub mod splash;
 /// Gameplay draws and the systems read through `SettingsState::level`.
 #[cfg(feature = "native")]
 pub mod gameplay_levels;
+#[cfg(feature = "native")] pub mod choice_measure;
 #[cfg(feature = "native")] pub mod graphics_presets;
 /// New packs by themselves (2026-12-23, docs/design/graphics-settings.md): with one switch on, what is
 /// published and not here yet (clothes, furniture, instruments, the sky, the maps) is fetched one at a time.

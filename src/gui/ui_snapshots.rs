@@ -2994,6 +2994,18 @@ fn snapshot_server_settings_channels_small() {
         });
     }
     humanity_core::platform::device::set_phone_preview_here(None);
+    // "Measure here" in a world: the third choice being tried, and the numbers once it is done.
+    for (name, at) in [("graphics_measure_trying", Some(2)), ("graphics_measure_done", None)] {
+        render_page_png(name, 1100, 760, move |ctx, theme, state| {
+            let preview = &mut state.prefs.settings.preview;
+            let reading = |id: &str, n: u32| crate::gui::choice_measure::Reading { id: id.into(), frames_a_second: n, picture: None };
+            preview.can = true;
+            preview.measure.at = at;
+            preview.measure.read = vec![reading("smooth", 212), reading("balanced", 143), reading("best", 61)];
+            preview.measure.read.truncate(at.unwrap_or(3));
+            settings_panel(ctx, theme, state, crate::gui::pages::settings::graphics::draw_graphics_content);
+        });
+    }
     render_page_png("graphics_settings_open", 1100, 6400, |ctx, theme, state| {
         settings_panel(ctx, theme, state, |ui, theme, state| {
             crate::gui::widgets::fold::open_all(ui.ctx(), true);
