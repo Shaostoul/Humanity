@@ -1313,7 +1313,7 @@ attack glow that is there now. Reduce motion sets it to nothing.
   measured), inside section 7's 2.0 ms. Eight cues play at once at most, and the weakest go first.
 - **Graphics card:** no new pass. The shift is a different place to draw from, and a lighter body is one
   number. Dust comes out of section 7's 1.0 ms for effects.
-- **Download:** six short sounds, 265 KB, made by us from numbers (`scripts/make-hit-sounds.js`), and four
+- **Download:** six short sounds, 265 KB, made by us from numbers (`scripts/make-sounds.js`), and four
   movements out of the free (CC0) clip file we already use, 162 KB.
 
 ### 14.5 The rung

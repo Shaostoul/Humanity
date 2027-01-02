@@ -203,7 +203,7 @@ a loss, a gate left open.
   and go nowhere. Turkeys are not in the game; their
   rows in the table are for whoever adds one.
 
-**What rung 4 does now (2027-01-01):**
+**What rung 4 does now (2027-01-02):**
 
 - **Real bodies.** A hen, a sheep, a goat and a cow are models of ours (`scripts/blender/models/animal_*.py`). Their bones, how long a stride is and
   what bends when they graze are rows of `data/livestock/bodies.ron`, which the game reads again when you save it. Their feet
@@ -211,13 +211,15 @@ a loss, a gate left open.
   their heads and look round. An animal without a row is still plain boxes. The hens at home have them too.
 - **A hen scratches and sleeps.** Before some of her pecks she scrapes the ground two to four times with one foot, and from 21:00 to
   5:30 she sits down with her head drawn in (`scratch` and `rests` in the same file). The grazing kinds have no rest of their own yet.
+- **A hen clucks and croons, softly and seldom:** each of them once in 25 to 75 seconds, never two within five, heard to 16 m, and not while
+  she pecks or sleeps (`voice`, same file). Both sounds are worked out from numbers by `scripts/make-sounds.js`; Settings > Sound has them.
 - **The flock stands where the days have it.** `ship_herds` says on which block; `ship_flock` says where in it each animal is, by
   its number and the clock alone. So nothing is sent, and two people at one fence see the same ewe lift her head. Each
   has a patch of its own a few metres wide, and the patches drift up and down the block in some two hours, 1.6 m from the fences.
 - **The budget:** the nearest 40 within 45 m are bent on the graphics card, as people are. Farther ones, to 220 m, stand still, head up or
   down, in a model of a thousand triangles (a hen 690), all of a kind in two draws. Past 12 m none is bent or drawn behind your back.
 - **They let you through:** one you come within a step of walks aside, never through its fence, and goes back to its grass when you have gone.
-- **Not yet:** they make no sound, and there are no lambs, kids or calves among them.
+- **Not yet:** the sheep, goats and cows make no sound, and there are no lambs, kids or calves among them.
 
 Rungs 1 and 2 need nothing drawn. Rung 3 was the ship generator's to draw and rung 5's building the
 Homesteads session's, each in a slot of theirs.
