@@ -398,7 +398,7 @@ impl Storage {
             conn.query_row(
                 "SELECT EXISTS(SELECT 1 FROM messages m JOIN channels c ON c.id = COALESCE(m.channel_id, 'global')
                  WHERE m.from_key = ?1 AND m.msg_type = 'chat' AND c.federated = 1)
-                 OR EXISTS(SELECT 1 FROM federation_outbox WHERE author = ?1)",
+                 OR EXISTS(SELECT 1 FROM federation_outbox WHERE author = ?1 AND kind = 'delete')",
                 params![key],
                 |r| r.get::<_, bool>(0),
             )

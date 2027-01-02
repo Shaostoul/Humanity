@@ -520,7 +520,7 @@ impl Storage {
                      WHEN 'profile' THEN json_extract(frame, '$.public_key') = ?1
                      WHEN 'key_card' THEN json_extract(frame, '$.card.key') = ?1
                      WHEN 'object' THEN json_extract(frame, '$.author_public_key_b64') = ?2
-                         AND json_extract(frame, '$.object_type') NOT IN ('revocation_v1', 'withdrawal_v1')
+                         AND json_extract(frame, '$.object_type') NOT IN ('none')
                          AND NOT EXISTS (SELECT 1 FROM signed_objects WHERE object_id = json_extract(frame, '$.object_id'))
                      ELSE author = ?1 END",
                 &[&key, &key_in_objects],
