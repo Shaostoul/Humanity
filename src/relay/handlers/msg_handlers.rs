@@ -54,6 +54,7 @@ pub async fn handle_sync_save(
         } else {
             if let Err(e) = state.db.save_user_data(my_key, data) {
                 tracing::error!("Failed to save user data: {e}");
+                return; // no "sync_ack": the browser counts a copy as carried only once it is kept
             }
             let private = RelayMessage::Private {
                 to: my_key.to_string(),
@@ -2565,7 +2566,7 @@ pub async fn handle_game_join(
     let movers = world.movers_to_welcome(player_id);
     let snapshot = world.snapshot_for(player_id, &movers);
     let game_time = world.game_time;
-    let ship = serde_json::json!({ "id": world.ship_plots.ship_id, "hash": world.ship_plots.ship_hash });
+    let ship = world.ship_plots.named();
     // Surface the starter quest in the welcome payload so AI agents
     // (and humans) know what to do without parsing world_snapshot.
     let current_quest = world

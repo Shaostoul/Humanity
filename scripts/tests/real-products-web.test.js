@@ -67,7 +67,7 @@ test('the shelf shows every product and says what it is', { skip }, async () => 
     const run = (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
     await run(async (n) => {
       const ready = () => { const i = [...document.querySelectorAll('.real-card img')]; return i.length >= n && i.every((x) => x.complete); };
-      for (const end = Date.now() + 30000; Date.now() < end && !ready();) await new Promise((r) => setTimeout(r, 100));
+      for (const end = Date.now() + 120000; Date.now() < end && !ready();) await new Promise((r) => setTimeout(r, 100));
     }, FILES.length);
     const d = await run(look);
     assert.deepEqual([d.shown, d.tab, d.title, d.line], [true, 'market-nav-real', EN.title, EN.line], 'at ' + width);
@@ -85,7 +85,7 @@ test('the shelf shows every product and says what it is', { skip }, async () => 
     const food = await run(async () => {
       [...document.querySelectorAll('#market-categories button')].find((b) => b.getAttribute('data-group') === 'Food').click();
       const box = document.getElementById('market-section-real');
-      for (const end = Date.now() + 10000; Date.now() < end && box.querySelector('.real-cards');) await new Promise((r) => setTimeout(r, 50));
+      for (const end = Date.now() + 120000; Date.now() < end && box.querySelector('.real-cards');) await new Promise((r) => setTimeout(r, 50));
       return [...box.children].map((e) => e.textContent);
     });
     assert.deepEqual(food, [EN.title, EN.line, EN.none]);

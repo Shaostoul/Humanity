@@ -183,7 +183,7 @@ The other lines say how far off the flashes are (`away_m`), how bright they are 
 bolt has (`arms`), and how deep and how far the thunder is heard (`thunder`). The notes in the file explain each.
 
 Whatever the file says, there are never more than three flashes in a second on the whole screen, because faster flashing
-can cause seizures, and with **Reduce motion** on (Settings > Basics) the clouds only glow and fade slowly. Lightning
+can cause seizures, and with **Reduce motion** on (Settings > Look and language) the clouds only glow and fade slowly. Lightning
 harms nobody. **Settings > Graphics > Lightning in storms** turns it off, the thunder too.
 
 ## Rain and snow on the ground: `weather/ground_cover.ron`

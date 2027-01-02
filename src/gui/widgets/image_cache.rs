@@ -366,6 +366,16 @@ impl ImageCache {
         Ok(())
     }
 
+    /// A picture that ships with the app is read before a page is drawn for a test: the drawing does not wait for a thread.
+    #[cfg(test)]
+    pub fn settle(&mut self, ctx: &Context) {
+        let started = std::time::Instant::now();
+        while self.fetching.iter().any(|key| key.starts_with("data:")) && started.elapsed().as_secs() < 3 {
+            thread::sleep(std::time::Duration::from_millis(5));
+            self.poll(ctx);
+        }
+    }
+
     /// Drain any completed background results and upload textures. Call this
     /// once per frame (cheap if nothing is ready). `ctx` is an egui Context.
     pub fn poll(&mut self, ctx: &Context) {

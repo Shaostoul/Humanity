@@ -322,7 +322,7 @@ the voice pool like any genre.
   beside the genres' (`scores::written_parts`, with the middle of each staff's notes;
   `instrument_packs::score::attach_with`; `engine::music::build_with`), and the staves are pointed at
   the recordings found (`scores::point_staves` with `Attached::recorded`); without one, the index's
-  synthesised instrument plays. `named_parts` counts the written pieces' parts, so Settings > Audio >
+  synthesised instrument plays. `named_parts` counts the written pieces' parts, so Settings > Sound >
   Instruments says truthfully which parts the music plays (the flute, oboe, bassoon, horn, timpani and
   middle strings parts lost their "not used yet" marks).
 - **The piano roll** draws a written piece: `Sheet::from_timeline` (each note in its staff's role, a

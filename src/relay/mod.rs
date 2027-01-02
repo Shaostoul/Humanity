@@ -5,6 +5,7 @@
 //! architecture (design/architecture_decisions/hybrid_network.md).
 
 pub mod relay;
+pub mod released_ship;
 pub mod api;
 /// The bug reporter's severities and categories from data/bugs/taxonomy.json, built in (2026-10-24).
 pub mod bug_taxonomy;

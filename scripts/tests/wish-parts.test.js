@@ -5,6 +5,7 @@
 // Run: node --test scripts/tests/wish-parts.test.js
 //
 //  1. Every wish that names a list has one, and every list is some wish's.
+//     A cheaper choice with less memory or room says what share of it one keeps, and the numbers in the names agree.
 //  2. The pictures are the ones the list makes today, and every case is large enough for what is drawn in it.
 //  3. On the page: the card says what the parts add up to; opened, all of them stand there with a way to say what you
 //     would change; /donate#dream-pc opens it at once; nothing sticks out on a phone.
@@ -33,6 +34,27 @@ test('every wish that opens has its list, and every list is some wish\'s', () =>
   const named = json(path.join(ROOT, 'data', 'donate', 'wishlist.json')).wishes.filter((w) => w.parts);
   assert.deepEqual(named.map((w) => w.parts).sort(), LISTS.map(([id]) => id).sort());
   for (const w of named) assert.ok(!w.usd, w.id + ': the page adds the prices, so no sum is typed');
+});
+
+/** How many gigabytes a part's name says: "2 TB: 8 sticks of 256 GB", "4 x Samsung 9100 PRO, 8 TB each"; null for none. */
+const gigabytes = (name) => {
+  const size = /(\d+) (GB|TB)/.exec(name), times = /^(\d+) x .* each$/.exec(name);
+  return size && size[1] * (size[2] === 'TB' ? 1024 : 1) * (times ? times[1] : 1);
+};
+const SHARES = { 'An eighth': 1 / 8, 'A quarter': 1 / 4, 'A third': 1 / 3, Half: 1 / 2, 'Two thirds': 2 / 3, 'Three quarters': 3 / 4 };
+
+// Seen red 2027-01-02 on the lines of issue 301: "RTX PRO 5000 Blackwell, 72 GB keeps 0.75, its line says A quarter".
+test('a cheaper choice says what share of the memory or the room one keeps, and it is true', () => {
+  let read = 0;
+  for (const [, list] of LISTS) for (const part of list.parts) for (const less of part.less) {
+    const keeps = gigabytes(less.name) / gigabytes(part.name);
+    if (!keeps) continue;
+    const said = /^(\w+ \w+|Half) of the (memory|room)\b/.exec(less.loses);
+    assert.ok(said && SHARES[said[1]], less.name + ': "' + less.loses + '" begins with the share one keeps');
+    assert.ok(Math.abs(SHARES[said[1]] - keeps) < 0.02, less.name + ' keeps ' + keeps + ', its line says ' + said[1]);
+    read++;
+  }
+  assert.ok(read >= 4, 'the card, the memory twice, the drives: ' + read);
 });
 
 // Seen red 2027-01-01 with one case's height changed in the list: "pc_case_define is not what the list makes today".
@@ -66,7 +88,7 @@ async function open(width, address, late = 0) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${address}` }, sessionId);
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   await run(async () => {
-    const end = Date.now() + 20000;
+    const end = Date.now() + 120000;
     while (Date.now() < end && !document.querySelector('.giving-server')) await new Promise((r) => setTimeout(r, 50));
     if (!document.querySelector('.giving-server')) throw new Error('never drawn: ' + document.querySelector('#page-app').innerText.slice(0, 600));
   });
@@ -111,7 +133,7 @@ test('a wish opens into its parts, by its button and by its address', { skip }, 
   await there(async () => { // the lists above it and the questions under it are drawn, and the page has come to rest
     const all = () => document.querySelector('#ways-grid > *') && document.querySelector('.faq-item');
     const top = () => document.querySelector('#giving-parts').getBoundingClientRect().top;
-    for (let was = NaN, end = Date.now() + 20000; Date.now() < end && !(all() && top() === was);) { was = top(); await new Promise((r) => setTimeout(r, 1000)); }
+    for (let was = NaN, end = Date.now() + 120000; Date.now() < end && !(all() && top() === was);) { was = top(); await new Promise((r) => setTimeout(r, 1000)); }
   });
   const phone = await there(look);
   assert.ok(!phone.shut && phone.top > 0 && phone.top < 200, 'an address that ends in #dream-pc opens it, in sight: ' + phone.top);

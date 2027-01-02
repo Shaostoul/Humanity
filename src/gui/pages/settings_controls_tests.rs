@@ -4,6 +4,8 @@ use super::*;
 
 /// One pass of the Controls page's keys and its two cards, with `events`; the frame's shapes.
 fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
+    // Every group of keys open.
+    widgets::fold::open_all(ctx, true);
     let input = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 6000.0))),
         events,

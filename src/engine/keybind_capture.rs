@@ -2,7 +2,7 @@
 //! lib.rs's raw winit keyboard arm per the monolith ratchet.
 //!
 //! While a bind cell is armed (`GuiState.prefs.keybind_capture` is Some: a cell on
-//! the Controls page, or Settings > Audio's push key), the next key press
+//! the Controls page, or Settings > Sound's push key), the next key press
 //! becomes that bind:
 //!   - the Back key (the keymap's menu_back, Esc as shipped) cancels,
 //!   - Delete clears the slot (unbinds),

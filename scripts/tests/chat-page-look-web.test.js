@@ -427,3 +427,20 @@ test("7. the DMs cog opens the desktop's menu: Clear all DMs, the mailbox, the D
   vm.runInContext("openDmSettings", ctx)();
   assert.ok(!registry.get("dm-settings-menu"), "and closes it when it is open");
 });
+
+// Seen red 2027-01-01 on updateStats as it was: "{{messages}} msgs · {{online}} online" from a server with too much to do.
+test("8. the numbers in the header stand there when the server sends them, and never as their own placeholders", async () => {
+  const { ctx, registry } = loadChat([]);
+  const stats = { id: "stats", textContent: "" };
+  registry.set("stats", stats);
+  const after = async (ok, body) => {
+    ctx.fetch = () => Promise.resolve({ ok, json: () => Promise.resolve(body) });
+    await vm.runInContext("updateStats", ctx)();
+    return stats.textContent;
+  };
+  const good = word("chat.header_stats", { messages: 12, online: 3 });
+  assert.strictEqual(await after(true, { total_messages: 12, connected_peers: 3 }), good);
+  for (const [ok, body] of [[false, { error: "busy" }], [true, {}], [true, { total_messages: 12 }], [false, { total_messages: 1, connected_peers: 1 }]]) {
+    assert.strictEqual(await after(ok, body), good, "the last numbers stay: " + JSON.stringify(body));
+  }
+});

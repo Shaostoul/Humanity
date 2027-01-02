@@ -88,9 +88,19 @@ pub(crate) fn frame(state: &mut EngineState) {
     }
     let gate = gs.build.ship_structure.as_ref().and_then(|ship| gate_before(ship, &gs.homes.household, state.camera.position, state.camera.forward()));
     let key = pretty_key_name(gs.prefs.keybinds.pair(GameAction::Interact).0);
-    let prompt = gate.as_ref().map(|_| tf("home_door.knock", &[("key", &key)])).unwrap_or_default();
+    let (gate, prompt) = at_the_gate(gate, gs.world_people.line.visitor.is_some(), &key);
     let door = &mut state.gui_state.homes.door;
     (door.gate, door.prompt, door.looked) = (gate, prompt, Some(now));
+}
+
+/// What the crosshair says at a gate, and the gate there is to knock at: none for a visitor, whose knock the server would not pass on
+/// (relay: visitors.rs).
+fn at_the_gate(gate: Option<String>, visitor: bool, key: &str) -> (Option<String>, String) {
+    match gate {
+        Some(_) if visitor => (None, t("home_door.visitors_cannot").to_string()),
+        Some(plot) => (Some(plot), tf("home_door.knock", &[("key", &key)])),
+        None => (None, String::new()),
+    }
 }
 
 /// The ship and my home on it.

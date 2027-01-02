@@ -1,6 +1,6 @@
 // The website's Game page (/game, 2026-12-31): what this server says of its shared world, as the card on the desktop's Game page
 // says it (src/gui/pages/game/servers.rs): its name, how many people are in its world, its own words, and whether other
-// people can hurt you there. Asked again every half minute while the page shows.
+// people can hurt you there. Asked again every half minute while the page shows, and at once when somebody comes back to it.
 (function () {
   'use strict';
 
@@ -53,5 +53,7 @@
   at('gp-name').textContent = location.host;
   line = window.HosWorldLine.start(at('world-line'));
   ask();
-  setInterval(() => { if (!document.hidden) ask(); }, AGAIN_MS);
+  const again = () => { if (!document.hidden) ask(); };
+  setInterval(again, AGAIN_MS);
+  document.addEventListener('visibilitychange', again);
 })();

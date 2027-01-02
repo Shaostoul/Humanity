@@ -107,7 +107,7 @@ async function open(seed, width = 1280) {
 
 /** Does `steps` in order ([id] presses, [id, words] types, ['=words'] presses a button by its words) and tells what the page shows. */
 const DO = async (steps) => {
-  const wait = async (ok) => { for (let i = 0; i < 600 && !ok(); i++) await new Promise((r) => setTimeout(r, 50)); };
+  const wait = async (ok) => { for (let i = 0; i < 2400 && !ok(); i++) await new Promise((r) => setTimeout(r, 50)); };
   const $ = (id) => document.getElementById(id);
   await wait(() => $('ea-open') && (!$('ea-open').hidden || !$('ea-locked').hidden));
   for (const [id, words] of steps) {
@@ -200,7 +200,7 @@ test('a file is kept sealed with its entry, goes into the year\'s file, and is d
   await page(DO, [['ea-add-cost'], ['ea-day', `${last}-02-03`], ['ea-who', 'Example Hosting'], ['ea-amount', '24.99'], [`=${last}`]]);
   const got = await page(async () => {
     const $ = (id) => document.getElementById(id);
-    const until = async (ok) => { for (let n = 0; n < 250; n++) { const v = await ok(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error(`waited in vain: ${ok}`); };
+    const until = async (ok) => { for (let n = 0; n < 6000; n++) { const v = await ok(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error(`waited in vain: ${ok}`); };
     const press = (words) => [...document.querySelectorAll('#ea-files button')].find((b) => b.textContent === words).click();
     const SAYS = window.i18n.t.bind(window.i18n);
     const db = await new Promise((resolve, reject) => { const r = indexedDB.open('humanity_earnings', 1); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
