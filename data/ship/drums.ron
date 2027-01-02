@@ -128,7 +128,7 @@
         // outer wall is the ship's outside (the water shows only where a cut opens them).
         (role: "shield", material: "water", skin: Some("painted_tank_wall"), natural: Some("bare_steel")),
         (role: "end_cap_shield", material: "water", skin: Some("painted_tank_wall"), natural: Some("bare_steel")),
-        (role: "edge_wall_shield", material: "water", skin: Some("painted_tank_wall"), natural: Some("bare_steel")),
+        (role: "edge_wall_shield", material: "water", skin: Some("end_wall_plates"), natural: Some("bare_steel")),
         (role: "still_shield", material: "water", skin: Some("painted_tank_wall"), natural: Some("bare_steel")),
         (role: "still_shield_fore", material: "water", skin: Some("painted_tank_wall"), natural: Some("bare_steel")),
         (role: "still_shield_aft", material: "water", skin: Some("painted_tank_wall"), natural: Some("bare_steel")),

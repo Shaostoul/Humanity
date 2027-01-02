@@ -840,6 +840,8 @@ pub(crate) struct EngineState {
     pub(crate) carts: crate::engine::carts::CartsAboard,
     /// What fills the halls, on the graphics card (engine/hall_sets.rs).
     pub(crate) hall_sets: crate::engine::hall_sets::HallSets,
+    /// The signs of the tram stop the player is in (engine/stop_signs.rs).
+    pub(crate) stop_signs: crate::engine::stop_signs::StopSigns,
     /// The goods lift near the player (engine/goods.rs).
     pub(crate) goods: crate::engine::goods::GoodsAboard,
     /// The people of the town square in sight (engine/town_life.rs).

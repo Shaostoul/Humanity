@@ -13971,6 +13971,8 @@ game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-
 folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
 `scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
 
+## BUG-NEW-4: The ship's 3D model on her spec sheet was a bare gray cylinder, without leaves, armor or still rings (2027-01-01)
+
 ## BUG-976: The drawing of one's house was wider than some graphics cards take (fixed 2027-01-01)
 
 **Seen:** the picture of Home, under Game, at a television's size stopped in run 53223264342: "Texture home_outside has size 2524x500, but the
@@ -13988,6 +13990,8 @@ the card is 1,260 points. A card that takes 16,384 dots never shows it; one that
 - **Cause**: `crates/humanity-ship/src/ship_model.rs` made the model from the generator's surfaces only. The leaves, the armor and the still rings are not among them: the world draws those with shaders of their own, from `leaves_and_armor/`.
 - **Fix**: the model takes the same files and draws them as sheets: film and solar cells one sees through, a keel under each leaf, the open armor, three still rings and their long posts. To stay under 105,000 triangles it leaves out the disc's rails, hatches and glowing paint, and arches the glass roof in four pieces instead of six.
 - **Held by**: `ship_model_tests.rs` `the_small_model_has_the_leaves_the_armor_and_the_still_rings`, and `src/gui/widgets/spec_sheet_tests.rs` `the_viewer_reads_the_ships_model_to_its_size` (31 km across).
+
+## BUG-NEW: the halls under the homes had a flat dark slab for a ceiling (FIXED 2027-01-01)
 
 ## BUG-958: the halls under the homes had a flat dark slab for a ceiling (FIXED 2027-01-01)
 
@@ -14170,6 +14174,7 @@ rise (`src/renderer/room_turn.rs`). Test: `a_room_on_another_plate_keeps_its_lam
 
 
 
+
 ## BUG-947: The Windows download's text files were not the release's own, so the first update took them for your edits (fixed 2027-01-01)
 
 **Found while measuring the download:** in v0.1601.0's Windows zip 6,534 of 8,373 files have another size than in the release's own list of files.
@@ -14253,6 +14258,8 @@ and a wishlist; the description that search engines and shared links show still 
 **Cause:** the page's first line was rewritten with the costs and the wishlist, and `page_meta.donate` is a line of its own that nobody thought of.
 
 **Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.
+
+
 
 ## BUG-977: most of the ring is one flat green underfoot
 

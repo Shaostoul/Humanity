@@ -106,6 +106,23 @@ fn the_gpu_test_keeps_exactly_the_casters_the_processor_rule_keeps() {
     assert!(kept > 100 && out > 100 && culled > 0, "the scene must exercise every branch: kept {kept}, out {out}, culled by the shadow-caster cull {culled}");
 }
 
+/// A face that lays in a picture of what stands still draws only the rest, and the picture only what stands still
+/// (renderer/still_faces.rs).
+#[test]
+fn a_face_takes_what_stands_still_or_the_rest() {
+    let light = Vec3::new(0.0, 2.5, 0.0);
+    let planes = frustum_planes(&cube_face_view(light, 0, 9.0, 512, 4.0));
+    let face = CullView::face(&planes, light, 9.0, 0.004, 0).whole();
+    let p = CullParams { margin: 4.0, ..Default::default() };
+    for still in [true, false] {
+        let c = CullCaster::new([0.0; 16], Vec3::new(4.0, 2.5, 0.0), 0.5, 0, false).standing(still);
+        let held = [face, face.only(true), face.only(false)].map(|v| gpu_keeps(&c, &v, &p));
+        assert_eq!(held, [true, still, !still]);
+        let pieces = CullCaster::new([0.0; 16], Vec3::new(4.0, 2.5, 0.0), 0.5, 0, true).standing(still);
+        assert!(!gpu_keeps(&pieces, &face, &p), "a celestial piece casts from no lamp, standing or not");
+    }
+}
+
 /// ONE OF ITS TWO SHAPES, ON THE CARD AS HERE (2026-12-26, renderer/plainer_shapes.rs): what the shader is told of a thing's shape
 /// says of every view what `Shape::casts` says, and of the two exactly one goes into each view the thing is in at all.
 #[test]
@@ -473,7 +490,13 @@ fn the_gpu_cull_writes_the_draws_the_old_loop_made() {
     let mut views: Vec<CullView> = faces.iter().zip(&planes).map(|(&f, p)| CullView::face(p, light, reach, texel_m, 10 + f as u32)).collect();
     views.push(CullView::sun(&splanes, eye, stexel, 3));
     let model_of = |i: usize| Mat4::from_translation(casters[i].0).to_cols_array();
-    let packed: Vec<CullCaster> = (0..casters.len()).map(|i| CullCaster::new(model_of(i), casters[i].0, casters[i].1, casters[i].2 as u32, false)).collect();
+    // The first face again for what stands still alone and for the rest alone (renderer/still_faces.rs): every third stands still.
+    let stands = |i: usize| i % 3 == 0;
+    for still in [true, false] {
+        views.push(CullView { index: [20 + u32::from(still), 0, 0, 0], ..views[0] }.only(still));
+        planes.push(planes[0]);
+    }
+    let packed: Vec<CullCaster> = (0..casters.len()).map(|i| CullCaster::new(model_of(i), casters[i].0, casters[i].1, casters[i].2 as u32, false).standing(stands(i))).collect();
 
     // What the per-draw loop would draw: each view's kept casters by the processor's rule, in runs of
     // one mesh (`fast_runs`).
@@ -485,7 +508,8 @@ fn the_gpu_cull_writes_the_draws_the_old_loop_made() {
                 if v.info[1] > 0.5 {
                     sun_keeps(&splanes, stexel, c, r)
                 } else {
-                    face_keeps(&planes[g], &cam, light, reach, texel_m, margin, false, c, r)
+                    let wanted = v.info[3] < 0.5 || stands(i) == (v.info[3] < 1.5);
+                    wanted && face_keeps(&planes[g], &cam, light, reach, texel_m, margin, false, c, r)
                 }
             })
             .map(|i| (i as u32, g as u32))
@@ -668,7 +692,7 @@ fn a_skinned_body_casts_from_the_vertices_skinned_this_frame() {
     let usage = wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC;
     let vbuf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("skinned body"), contents: bytemuck::cast_slice(&quad(-0.5)), usage });
     let ibuf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("body indices"), contents: bytemuck::cast_slice(&[0u32, 1, 2, 2, 1, 3]), usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_SRC });
-    let mesh = crate::renderer::mesh::Mesh { vertex_buffer: vbuf.clone(), prev_vertex_buffer: None, index_buffer: ibuf.clone(), index_count: 6, first_index: 0, base_vertex: 0, bounds: [0.0, 0.0, 0.0, 1.0], panes: Vec::new(), shape: Default::default(), told: 0.0 };
+    let mesh = crate::renderer::mesh::Mesh { vertex_buffer: vbuf.clone(), prev_vertex_buffer: None, index_buffer: ibuf.clone(), index_count: 6, first_index: 0, base_vertex: 0, bounds: [0.0, 0.0, 0.0, 1.0], panes: Vec::new(), shape: Default::default(), told: 0.0, patches: Vec::new() };
     let meshes = vec![mesh];
     // One orthographic view straight down the z axis over the unit square, as the near sun tile.
     let vp = glam::camera::rh::proj::directx::orthographic(-1.0, 1.0, -1.0, 1.0, -1.0, 1.0);
@@ -845,7 +869,7 @@ fn the_sway_set_bends_with_the_wind_and_cuts_by_the_albedo() {
     let usage = wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC;
     let vbuf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("stem"), contents: bytemuck::cast_slice(&quad), usage });
     let ibuf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("stem indices"), contents: bytemuck::cast_slice(&[0u32, 1, 2, 2, 1, 3]), usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_SRC });
-    let meshes = vec![crate::renderer::mesh::Mesh { vertex_buffer: vbuf, prev_vertex_buffer: None, index_buffer: ibuf, index_count: 6, first_index: 0, base_vertex: 0, bounds: [0.0, 0.5, 0.0, 1.0], panes: Vec::new(), shape: Default::default(), told: 0.0 }];
+    let meshes = vec![crate::renderer::mesh::Mesh { vertex_buffer: vbuf, prev_vertex_buffer: None, index_buffer: ibuf, index_count: 6, first_index: 0, base_vertex: 0, bounds: [0.0, 0.5, 0.0, 1.0], panes: Vec::new(), shape: Default::default(), told: 0.0, patches: Vec::new() }];
     // The tile: x from -6 to 6 m, y from -1 to 13 m (looking down z).
     let (side, x0, x1, y0, y1) = (96u32, -6.0f32, 6.0f32, -1.0f32, 13.0f32);
     let vp = glam::camera::rh::proj::directx::orthographic(x0, x1, y0, y1, -1.0, 1.0);

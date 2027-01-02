@@ -5,7 +5,11 @@
 //!
 //! THE RULE. The one way out is up a lift or a stair, whose wells come up in the open. With the eye down there and in no
 //! well, what stands over the deck is behind a ceiling from everywhere the eye can be, and is left out of the scene's colour
-//! passes; so is what is down there but past where the floor has curved out of sight. The lamps' shadows keep every caster.
+//! passes; so is what is down there but past where the floor has curved out of sight.
+//!
+//! NOR DO THE LAMPS OVER THE DECK COUNT (`lamps_that_arrive`, 2027-01-01), and nothing over it casts a shadow (`reached_of`): no light
+//! of theirs falls down there, and yet half of the few lamps whose shadows are drawn sharp were up in the gardens and the shops: 35
+//! faces and 48 million triangles in every picture in the goods store, 15 million of them one garden's leaves (1 Jan 2027).
 //!
 //! NOR IS IT MADE READY (`nobody_sees_over`, 2027-01-01): the people on the deck are not posed, its lawns and dry-stone walls not laid
 //! out, the clouds not drawn and the Sun's shadows neither, for no daylight falls down there (00-bindings-vertex.wgsl
@@ -46,6 +50,11 @@ impl ClosedRooms {
     pub fn reached(&self, centre: Vec3, radius: f32) -> bool {
         centre.y < DECK_Y && (centre.z - self.eye.z).abs() < SEEN_M + radius
     }
+
+    /// Whether a lamp at `at`, ship metres, lights anything the eye sees.
+    pub fn lit_by(&self, at: Vec3) -> bool {
+        at.y < DECK_Y
+    }
 }
 
 /// The closed space the camera is in, aboard. The Characters screen's stage is in no room.
@@ -59,20 +68,37 @@ pub(crate) fn nobody_sees_over(state: &EngineState) -> Option<ClosedRooms> {
     around_the_eye(state).filter(|_| !crate::engine::home_meshes::seen_from_elsewhere(state))
 }
 
+/// Leave only the lamps, in ship metres, whose light arrives where the eye is.
+pub(crate) fn lamps_that_arrive(state: &EngineState, lamps: &mut Vec<crate::renderer::light::RoomLight>) {
+    if let Some(rooms) = nobody_sees_over(state) {
+        lamps.retain(|l| rooms.lit_by(l.pos));
+    }
+}
+
 /// Take what a closed room hides out of `list`, whose objects stand in render space: returned, to be put
 /// back once the scene is drawn (the screenshots and the camera screens read the whole list).
 pub(crate) fn take_hidden(state: &EngineState, r: &Renderer, rooms: Option<&ClosedRooms>, list: &mut Vec<RenderObject>) -> Vec<RenderObject> {
     let Some(rooms) = rooms else { return Vec::new() };
+    let (kept, hidden) = std::mem::take(list).into_iter().partition(shown(state, r, rooms));
+    *list = kept;
+    hidden
+}
+
+/// What of `list` a closed room does not hide, in the order it stands there: the list itself stays as it is, for others count in it.
+pub(crate) fn reached_of(state: &EngineState, r: &Renderer, rooms: &ClosedRooms, list: &[RenderObject]) -> Vec<RenderObject> {
+    let shows = shown(state, r, rooms);
+    list.iter().filter(|o| shows(o)).cloned().collect()
+}
+
+/// Whether an object, in render space, is not hidden.
+fn shown<'a>(state: &EngineState, r: &'a Renderer, rooms: &'a ClosedRooms) -> impl Fn(&RenderObject) -> bool + 'a {
     let home = state.home_frame();
-    let shows = |o: &RenderObject| {
+    move |o| {
         let Some(mesh) = r.meshes.get(o.mesh) else { return true };
         let [x, y, z, radius] = mesh.bounds;
         // A negative radius is an unknown one (renderer/mesh.rs).
         radius < 0.0 || rooms.reached(home.to_home(o.position + o.rotation * (o.scale * Vec3::new(x, y, z))), radius * o.scale.abs().max_element())
-    };
-    let (kept, hidden) = std::mem::take(list).into_iter().partition(shows);
-    *list = kept;
-    hidden
+    }
 }
 
 #[cfg(test)]
@@ -84,6 +110,8 @@ mod tests {
     #[test]
     fn under_the_deck_only_what_is_under_it_is_drawn() {
         let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), None).expect("the ship with your home on it");
+        let lamps = crate::engine::home_meshes::home_lights(Some(&ship), Vec::new, true);
+        assert!(lamps.iter().any(|l| l.pos.y < -5.0) && lamps.iter().any(|l| l.pos.y > 0.0), "{} lamps", lamps.len());
         let zone = |id: &str| ship.zones.iter().find(|z| z.id == id).unwrap_or_else(|| panic!("no zone {id}"));
         let eye = Vec3::Y * 1.7;
         let hall = zone("town-station").origin_vec();
@@ -98,7 +126,13 @@ mod tests {
                 assert_eq!(rooms.reached(there, 1.0), below, "from {what}, a person in {}", z.id);
             }
             assert!(rooms.reached(ship.tram_tracks()[0].car_pos(0, 200.0).0, 1.0), "from {what}, the car along the tunnel");
+            // The stop's own lamps and a pod's light it, and none of the gardens' and the shops'.
+            for l in lamps.iter().filter(|l| l.pos.y < -5.0 || l.pos.y > 0.0) {
+                assert_eq!(rooms.lit_by(l.pos), l.pos.y < 0.0, "from {what}, the lamp at {}", l.pos);
+            }
         }
+        // A home's basement, whose stair is open to the rooms over it and lit by them, is no such room.
+        assert_eq!(ClosedRooms::around(&ship, Vec3::new(hall.x + 2.7, -3.5, hall.z + 9.0) + eye), None, "a basement");
         let well = ways_up(&ship).find(|w| ship.zones.get(w.zone).is_some_and(|z| z.id == "town-foot")).expect("the station has a way up").base;
         for (what, at) in [("the square", zone("town-centre").origin_vec() + Vec3::new(50.0, 0.0, 25.0)), ("a lift's shaft", well)] {
             assert_eq!(ClosedRooms::around(&ship, at + eye), None, "{what}");

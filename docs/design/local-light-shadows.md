@@ -211,19 +211,18 @@ Off.
    their number to 16 or 32; since the graphics card draws the casters itself (rung 1c), a face costs so little
    that all lamps can have one, and what was missing was any shadow at all from the ninth lamp on.
 2b. **Softer with distance** (built 2026-12-23, section 10): PCSS with the size each lamp is drawn at.
-2d. **The sharp maps kept too** (begun 2027-01-01): a lamp that stands still over things that stand still need not draw its faces again every frame.
+2d. **The sharp maps kept too** (built 2027-01-01, section 10; not yet measured in the game): a lamp that stands still over things that stand still need not draw its faces again every frame.
    In the halls under the homes they cost 3.3 to 4.7 ms on the RTX 4070 (`gpu.shadow_local`, [ship-network.md](ship-network.md) section 5) and as much on the
    town's square; the small kept maps 0.9 to 1.7.
    - **What stands still** is a book of each thing's shape and place (`src/renderer/standing.rs`, built): the same for 20 frames. Bodies, swaying plants, carts,
      trams and doors under way move, and so does whatever the book does not know yet.
    - **The count first** (built): `shadow.lamp_faces` and `shadow.lamp_faces_moving`, how many faces are drawn and how many have something in them that moves; with
      `shadow.lamp_triangles_still` and `shadow.lamp_triangles_moving`. The cull's compute pass has a timer of its own, `gpu.shadow_cull`: these say whether the rest pays.
-   - **A layer of its own** (planned): a fixed place for each sharp lamp, +64 MB on Full, +16 MB on Simplified, with what stands still and nothing else, drawn again
-     when its surroundings are others (`Round`), when its faces change their size, and the oldest in turn. Glass and film the same, in a second layer of the
-     transmittance atlas. A lamp with nothing moving in its light is looked up there; for one with something moving the depth is laid over into the first
-     layer, and only what moves is drawn on top.
-   - **Nothing dearer than now** (planned): at most one lamp's place is drawn anew a frame, and until its turn comes it is drawn as today. Shown by a walk down Main
-     Street. With reuse off everything is drawn every frame. A test counts the drawings in a hall where nothing moves.
+   - **A picture of its own** (built, `src/renderer/still_faces.rs`): each face of each sharp lamp has one in a texture beside the atlas, with what stands still
+     and nothing else. Every frame it is laid into the face's place in the atlas and only what moves is drawn on top. Glass and film are drawn for every picture
+     as before: they are few.
+   - **Nothing dearer than now** (built): at most six faces are drawn anew a frame, and until its turn comes a face is drawn as before. With reuse off everything
+     is drawn every frame.
 3. **Line lights (strips) and area lights**: shadowed from sample points along the strip, then the
    PCSS penumbra of the strip's length. Until then a strip of up to 3 m has a small kept map taken from its
    middle, and a longer one lights without shadows.
@@ -968,6 +967,54 @@ the card (`right_shape` in `shadow_cull.wgsl`) alike. A shape no view of this fr
 
 **Tests**: `a_thing_casts_with_one_of_its_two_shapes`, `what_has_no_plainer_shape_casts_as_it_is` (plainer_shapes.rs),
 `the_card_casts_with_the_shape_the_processor_names` (shadow_gpu_tests.rs), `each_garden_mesh_knows_its_plainer_one` (plot_gardens.rs).
+
+### Built: what stands still is drawn once for the sharp lamps (2027-01-01, rung 2d)
+
+`src/renderer/still_faces.rs`. Measured before it on the town's square, highest graphics (RTX 4070, build c7fdf26758): 45 to 47 lamp faces drawn whole in every
+picture, 28 to 31 million triangles of things that stand still, `gpu.shadow_local` 4.0 to 5.1 ms and 1.7 ms of the processor's time. What is left of it: not yet
+measured.
+
+- **What is kept.** For each face of a sharp lamp the depth of everything in it that stands still (`src/renderer/standing.rs`), in a texture as wide as the atlas: room for
+  twice as many lamps as the level has sharp ones, so one that goes out of view, or whose faces change size with its rank, finds its own again. 36 MB on Full, 8 MB on
+  Simplified; Settings > Graphics counts it with the shadow atlas.
+- **How a face is drawn.** The picture is laid into the face's place in the atlas (one triangle that copies depths), then what moves is drawn on top: bodies, swaying
+  plants, carts, trams, doors under way, glass. The shading is unchanged and sees the same depths. The graphics card's own sorting (`shadow_cull.wgsl`) knows a face that
+  takes only what stands still and one that takes only the rest.
+- **When a picture is true.** It carries the lamp's place, its cone, how far and how wide the face looks, and a sum of numbers, one for each thing that stands still in the
+  lamp's light: its shape and where it stands. A door that begins to open is no longer in the sum, so in that very frame the face is drawn whole, as before. So a picture is
+  right or it is not used.
+- **Never much dearer.** At most six faces are made anew a frame, only for a lamp that has asked for the same picture twice running: a lamp in somebody's hand never has
+  any. One whose light flickers keeps its reach, up to 15 % further than asked. One picture in 16 frames, the oldest, is made again whatever it says.
+- **How to look at it.** `shadow.lamp_faces`, `shadow.lamp_faces_laid` and `shadow.lamp_faces_made` in the frame's counts; `gpu.shadow_still` is the time the new pictures
+  take; showcase `{"still_faces":"0"}` draws everything for every picture again, as does "turn off all reuse".
+- **The network carries nothing of it.** Budget on Full: under 1 ms for `gpu.shadow_local` and `gpu.shadow_still` together in the halls and on the square.
+
+### Built: under the deck no lamp from over it counts (2027-01-01)
+
+Measured in the town's goods store, 18 m under the gardens (RTX 4070, highest graphics, build c7fdf26758): 35 lamp faces in every picture, 47.9 million triangles in
+them, `gpu.shadow_local` 5.9 ms. 15 million were one garden's leaves, drawn into 22 faces of lamps that stand in that garden, and leaves sway, so rung 2d could not
+have kept them. Now the lamps over the deck are left out of the frame's lights while the eye is in the halls, the pods or the tram, and the shadow atlas is given
+only what stands down there (`src/engine/closed_rooms.rs` `lamps_that_arrive`, `reached_of`), by the rule the scene itself has gone by since 2026-12-23. The ones
+left are the hall's own, which face down and have one face each. Showcase `{"closed_rooms":"0"}` is its red twin. What is left of the cost: not yet measured.
+
+### Written: a garden casts patch by patch (2027-01-02)
+
+Those 15 million triangles were dear from the garden itself too, by night: 682,000 of them, all the plants of one plot in one mesh 24 m in radius, drawn whole into
+each of the 22 faces that saw any of it, though a lamp there reaches nine metres. `crates/humanity-terrain/src/patches.rs` cuts such a mesh into patches of 5 m:
+
+- **The same mesh, in another order.** The plants' worker puts its triangles patch by patch and notes where each patch lies; the picture on the screen draws the whole
+  as before. Only what is both heavy (20,000 triangles and up) and wider than a patch is cut, so small plants and lone ones stay one piece.
+- **Each patch is a caster by itself** (`Caster::patch` in `local_shadows.rs`), with its own sphere, so the tests that leave out what a lamp does not reach, and
+  what casts nothing you can see, work on it: for the graphics card's own sorting and for the per-draw loop alike. Patches no view sees are not even asked.
+- **No shadow changes**: the same triangles fall into the same places. Showcase `{"shadow_patches":"0"}` casts the whole garden again (the red twin); the two
+  pictures must be alike.
+- **Reckoned, not measured:** a face a quarter of the way round sees about 64 m² of a plot of 1,870, and with the patches that reach over its edge 10 to 15 % of it:
+  1.5 to 2 million triangles in place of 15. The network carries nothing of it, and it holds no memory of its own.
+
+**Considered and left out: leaves that stand still in a far map.** A leaf that sways by less than one point of the map could be kept with what stands still (rung 2d), or
+its face drawn only when the leaves have gone one point. By the wind's own numbers a leaf of a plant 2 m tall goes up to 28 cm a second in a light breeze, and a face of
+512 points has them 1.2 cm apart at 3 m: a point in one picture at 25 a second. Lamps in a garden stand among its plants, so nearly every such face would be drawn for
+every picture all the same.
 
 ### Built: by day a lamp's shadows end where nobody sees them (2027-01-01, before rung 2d)
 

@@ -177,6 +177,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // aim a direction.
                     // The screens' light (engine/screens/light.rs), home frame as the lamps above are.
                     lights.extend(crate::engine::screens::light::lamps(state));
+                    crate::engine::closed_rooms::lamps_that_arrive(state, &mut lights);
                     let home = state.home_frame();
                     for l in lights.iter_mut() {
                         let turn = home.turn_at(l.pos);
@@ -603,15 +604,19 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // this thread alone, which a busy machine does not inflate as it does the
                     // wall-clock cpu.shadow_* stages.
                     humanity_core::frame_costs::span("cpu.span.shadow_atlas");
+                    // Under the deck nothing over it casts (engine/closed_rooms.rs).
+                    let below = crate::engine::closed_rooms::nobody_sees_over(state)
+                        .map(|rooms| [&f.all_objects, &f.transparent_objects].map(|list| crate::engine::closed_rooms::reached_of(state, &gpu_ref!(state).renderer, &rooms, list)));
+                    let (solid, clear) = below.as_ref().map_or((&f.all_objects, &f.transparent_objects), |[solid, clear]| (solid, clear));
                     // The home's lists are in render space already (Pass 0.84).
                     gpu!(state).renderer.render_shadow_atlas(
                         &state.camera,
                         &[
-                            (&f.all_objects, Vec3::ZERO, CasterList::Scene),
+                            (solid, Vec3::ZERO, CasterList::Scene),
                             // The see-through list: its glass and frosted film cast PARTIAL
                             // shadows (renderer/shadow_transmit.rs, 2026-11-13); the rest of it
                             // casts nothing.
-                            (&f.transparent_objects, Vec3::ZERO, CasterList::SeeThrough),
+                            (clear, Vec3::ZERO, CasterList::SeeThrough),
                             (&f.planet_ghost, Vec3::ZERO, CasterList::Scene),
                             (&f.people_render_space, Vec3::ZERO, CasterList::Scene),
                             (&f.celestial_objects, Vec3::ZERO, CasterList::CelestialSurfaces),

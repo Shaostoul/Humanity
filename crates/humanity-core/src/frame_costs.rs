@@ -168,6 +168,7 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     "gpu.shadow_ship_leaves",
     // The small maps kept for every near lamp (2026-12-23, renderer/kept_lamps.rs): drawn inside `cpu.shadow_local`.
     "gpu.shadow_kept",
+    "gpu.shadow_still",
     // The graphics card's cull for all views of the shadow atlas (renderer/shadow_gpu.rs), until 2027-01-01 under `gpu.shadow_local`.
     "gpu.shadow_cull",
     // What stands over each place on a planet (2026-12-22, renderer/open_sky.rs): drawn in the same stage.

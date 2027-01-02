@@ -112,6 +112,13 @@ impl BuiltGroup {
         crate::renderer::leaf_depth::tell(&mut self.procedural.vertices, &self.procedural.indices, inside);
     }
 
+    /// Cuts what is wide and heavy of it into patches, each of which casts its own shadow (humanity_terrain::patches).
+    pub fn cut_into_patches(&mut self) {
+        let trees = self.trees.iter_mut().flat_map(|t| std::iter::once(&mut t.wood).chain(t.twigs.iter_mut().map(|(_, m)| m)));
+        let all = [&mut self.procedural, &mut self.rigid].into_iter().chain(self.models.iter_mut().map(|(_, m)| m)).chain(trees);
+        all.for_each(PlantMeshBuilder::cut_into_patches);
+    }
+
     /// Its meshes for [`geometry_checksum`]: procedural, rigid, then models.
     /// An empty rigid mesh is left out, so a machine with no mushrooms has
     /// the checksum it had before the rigid mesh existed.
@@ -217,6 +224,7 @@ fn run_job(job: Job, tx: &mpsc::Sender<WorkerMsg>) {
         if job.checksum {
             built.checksum = Some(geometry_checksum(&built.meshes()));
         }
+        built.cut_into_patches();
         if tx.send(WorkerMsg::Group(built)).is_err() {
             return; // the engine is gone
         }

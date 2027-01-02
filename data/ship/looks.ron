@@ -98,6 +98,11 @@
         (material: "aramid_composite", pattern: Grid, colour: (196, 170, 90), second: Some((150, 130, 70)), roughness: 0.4, size_m: (6.0, 3.0), line_mm: (8, 8), variation: 0.15),
         // The radiation shield's tanks: their outer wall, the ship's outside, white thermal paint
         // over 12 x 2.5 m plates.
+        // The same tanks where a ring ends, seen from its streets and greens: over sixty metres of it stand at the end of Main Street,
+        // so its plates are parted by joints wide and dark enough to be read from there (2027-01-01: with the hull's flush seams it was a
+        // flat grey from everywhere), and rain and years have run down it.
+        (material: "end_wall_plates", pattern: Plates, colour: (222, 220, 211), second: Some((104, 112, 118)), roughness: 0.62, size_m: (12.0, 2.5), line_mm: (70, 50), variation: 0.45, joint_mm: 25, round_mm: 12, uneven_mm: 8, grain_mm: 1, lived: Some((streaks: 0.35)),
+            detail: Some((high_mm: 0.4, widest_mm: 40, falls: 0.55, worn: 0.3, colour: 0.06, gloss: 0.08))),
         (material: "painted_tank_wall", pattern: Plates, colour: (235, 236, 233), second: Some((182, 184, 182)), roughness: 0.6, size_m: (12.0, 2.5), line_mm: (12, 12), variation: 0.2),
         // The radiation shield's water, seen where a cut opens its tanks: deep water.
         (material: "water", pattern: Smooth, colour: (18, 52, 70), roughness: 0.05),

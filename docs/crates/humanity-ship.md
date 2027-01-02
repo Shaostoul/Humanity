@@ -26,13 +26,13 @@ shared ship's rules are the same on both sides.
   - `feature = "native"`: `crates/humanity-ship/src/finds.rs`
   - `any(test, feature = "test-support")`: `crates/humanity-ship/src/test_homes.rs`
   - `all(test, feature = "native")`: `crates/humanity-ship/src/web_plan_tests.rs`
-- **Size:** 94,694 lines in 204 files, 15,914 of them in 59 test files.
+- **Size:** 95,037 lines in 206 files, 16,000 of them in 60 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 196 of 200.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 19, `test-support` 7.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 178.
-- **May be used by** (the plan): systems, relay, gui, engine, base, app, big-part. **Used today by:** engine 838, gui 285, relay 98, systems 98.
+- **May be used by** (the plan): systems, relay, gui, engine, base, app, big-part. **Used today by:** engine 844, gui 285, relay 98, systems 98.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 951 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 954 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-ship
@@ -43,7 +43,7 @@ just test-lib --crate humanity-ship
 | Item | References | From |
 |---|---:|---|
 | `room_types::RoomBounds` | 42 | engine 20, gui 19, systems 3 |
-| `ship_structure::ShipStructure` | 41 | engine 30, gui 4, systems 4, relay 3 |
+| `ship_structure::ShipStructure` | 42 | engine 31, gui 4, systems 4, relay 3 |
 | `machines::MachineHome` | 30 | engine 22, gui 4, systems 3, relay 1 |
 | `ship_structure` | 25 | engine 20, gui 2, relay 2, systems 1 |
 | `door_panels::PanelPlacement` | 18 | engine 17, systems 1 |
@@ -58,7 +58,7 @@ just test-lib --crate humanity-ship
 | `ship_gen` | 13 | engine 8, systems 4, gui 1 |
 | `home_structure::HomeStructure` | 12 | engine 10, gui 2 |
 
-And 463 more items, 1,013 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 464 more items, 1,018 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules

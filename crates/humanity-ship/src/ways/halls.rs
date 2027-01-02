@@ -626,6 +626,12 @@ impl<'a> Builder<'a> {
         Builder { halls, low, space, origin: origin(low, space, block), middle, wide: (b - a) as f32, turned: turned(low, space), n: middle, z0: 0.0, long: 0.0, pose: Pose::NONE, out: Shapes::new() }
     }
 
+    /// For shapes that are told from a place of their own, not from a cell.
+    fn loose(halls: &'a Halls, low: &'a Lowest) -> Self {
+        let origin = DVec3::new(0.0, low.y, 0.0);
+        Builder { halls, low, space: Space::Hall(0), origin, middle: 0, wide: 0.0, turned: false, n: 0, z0: 0.0, long: 0.0, pose: Pose::NONE, out: Shapes::new() }
+    }
+
     fn stand_on(&mut self, n: i64) {
         let z = self.low.floor.plate(n).z;
         (self.n, self.z0, self.long, self.pose) = (n, z[0], (z[1] - z[0]) as f32, self.low.floor.seen_from(self.middle, n));

@@ -1105,7 +1105,7 @@ impl Renderer {
         let meshes = regions
             .into_iter()
             .map(|(index_buffer, first_index, index_count)| {
-                self.add_mesh(Mesh { vertex_buffer: out.clone(), prev_vertex_buffer: Some(prev.clone()), index_buffer, index_count, first_index, base_vertex, bounds: BODY_BOUNDS, panes: Vec::new(), shape: Default::default(), told: 0.0 })
+                self.add_mesh(Mesh { vertex_buffer: out.clone(), prev_vertex_buffer: Some(prev.clone()), index_buffer, index_count, first_index, base_vertex, bounds: BODY_BOUNDS, panes: Vec::new(), shape: Default::default(), told: 0.0, patches: Vec::new() })
             })
             .collect();
         NearSlot { params, bind, out, prev, meshes, regions: n }
@@ -1125,7 +1125,7 @@ impl Renderer {
         let mut ids = s.meshes.clone();
         let n = regions.len();
         for (k, (index_buffer, first_index, index_count)) in regions.into_iter().enumerate() {
-            let mesh = Mesh { vertex_buffer: out.clone(), prev_vertex_buffer: Some(prev.clone()), index_buffer, index_count, first_index, base_vertex, bounds: BODY_BOUNDS, panes: Vec::new(), shape: Default::default(), told: 0.0 };
+            let mesh = Mesh { vertex_buffer: out.clone(), prev_vertex_buffer: Some(prev.clone()), index_buffer, index_count, first_index, base_vertex, bounds: BODY_BOUNDS, panes: Vec::new(), shape: Default::default(), told: 0.0, patches: Vec::new() };
             if k < ids.len() {
                 self.replace_mesh(ids[k], mesh);
             } else {
