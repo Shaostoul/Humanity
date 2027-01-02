@@ -194,7 +194,7 @@ code, a new control without a hint) and on FEWER (asking for the win to be locke
 | `scripts/tests/i18n-web.test.js` | `i18n-en.js` is current; words written into each web file | `scripts/tests/fixtures/i18n-web-budget.txt` |
 | `scripts/tests/i18n-before-page-web.test.js` (2026-12-20, BUG-586) | a page script asking for words before the page has loaded its own list then `i18n.js`; a page that loads another page's list | none: always zero |
 | `scripts/tests/page-words-web.test.js` (2027-01-02) | a word a page asks for, also after everything on it was pressed, that its own list lacks; a key on screen; a list over 85 KB packed | none |
-| `scripts/tests/page-words-deploy.test.js` (2027-01-02) | a deploy that would leave the lists out, or lay out another commit's | none |
+| `scripts/tests/light-website-deploy.test.js` (2027-01-02) | a deploy that would leave the lists out, or lay out another commit's | none |
 | `scripts/tests/hints-web.test.js` | web controls without a hint, per page | `scripts/tests/fixtures/hint-web-budget.txt` |
 | `scripts/tests/glossary-terms.test.js` | a mark naming no entry, a half-written mark, a marked key read without its marks | none |
 | `scripts/tests/a11y-web.test.js` | controls without an accessible name and other static WCAG checks | `scripts/tests/fixtures/a11y-web-budget.txt` |
@@ -670,18 +670,19 @@ word the list lacks; every other test that opens a page through `scripts/phone-w
 too. The mend is to write the key, or its beginning, in one piece where the page asks for it.
 
 **Where the lists are made.** They are in no repository, since 50 pages in every language would collide in
-every merge. `scripts/pack-page-words.sh` packs them with the commit they were made from, on GitHub, and
-`scripts/sync-web-root.sh` puts them in place on a server when that is the commit it lays out:
+every merge. `scripts/pack-light-website.sh` packs them with the commit they were made from, on GitHub, beside the
+scripts without our comments ([web-shell.md](web-shell.md) section 2.8), and `scripts/sync-web-root.sh` puts both in
+place on a server when that is the commit it lays out:
 
 - a server that follows main gets them from the deploy (`.github/workflows/deploy.yml`);
-- one that follows the releases (public.guide) fetches the release's `page-words.tar.gz`, which
+- one that follows the releases (public.guide) fetches the release's `light-website.tar.gz`, which
   `.github/workflows/build-desktop.yml` puts there. The first release after 2027-01-02 is the first with it;
 - one that has node makes them itself. The live servers have none;
 - the test servers (`scripts/phone-web.js`, `scripts/preview-server.js`) make the one that is asked for.
 
 With none of these a server has no lists, and its pages read the whole one, as all did before.
 None of this may hold up a deploy, a release or an update: each of its steps may fail, and a copy that broke off is not used
-(`scripts/tests/page-words-deploy.test.js`).
+(`scripts/tests/light-website-deploy.test.js`).
 
 `scripts/web-speed.js` measures what a slow phone waits, on two copies of the website in turn
 (`--against <folder>`); `gh workflow run pictures.yml --ref <branch> -f web="front donate" -f speed=true`

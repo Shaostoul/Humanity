@@ -100,7 +100,7 @@ jobs:
           fi
           git fetch -q --depth 1 origin "refs/heads/$AGAINST"
           mkdir before
-          git archive FETCH_HEAD web | tar -x -C before
+          git archive FETCH_HEAD web scripts | tar -x -C before
           node scripts/web-speed.js --against "$PWD/before/web" --pages "$(IFS=,; echo "${asked[*]}")" --langs en,es --runs 5 --large
 
       - uses: actions/upload-artifact@v4
