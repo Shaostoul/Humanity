@@ -12,7 +12,9 @@
 //  4. Another coin gets a chart of its own.
 //
 // Runs the page in a headless browser and skips, saying so, where there is none. CI has one. Each was seen red on a copy of
-// web/ (HOS_WEB_DIR): SEEN_RED
+// web/ (HOS_WEB_DIR): 1 with
+// the chart's place under the answers, 2 with the part never hidden, 3 without asking again soon and with every answer taken in,
+// 4 with the chart kept when the coin changes.
 
 'use strict';
 const test = require('node:test');
@@ -127,9 +129,11 @@ test('the first prices come by themselves, and prices that do not come later lea
   await run.until(() => window.asked.length > 3); // it goes on asking
   await run(() => { window.past = {}; });
   await run.until(drawn);
-  const before = await run(() => { window.past = { why: 'reading' }; window.fast = false; CoinPrices.show(document.querySelector('.coin-facts-past'), window.asked[0].address); return window.asked.length; });
-  await run.until((before) => window.asked.length >= before && !document.querySelector('.candle-chart').hasAttribute('aria-busy'), before);
-  assert.deepStrictEqual([await run(drawn), await run(line), await run(() => document.querySelector('.candle-chart').offsetParent !== null)], [true, '', true]);
+  for (const why of ['reading', 'no_price']) {
+    const before = await run((why) => { window.past = { why }; window.fast = false; CoinPrices.show(document.querySelector('.coin-facts-past'), window.asked[0].address); return window.asked.length; }, why);
+    await run.until((before) => window.asked.length >= before && !document.querySelector('.candle-chart').hasAttribute('aria-busy'), before);
+    assert.deepStrictEqual([await run(drawn), await run(line), await run(() => document.querySelector('.candle-chart').offsetParent !== null)], [true, '', true], why);
+  }
 });
 
 test('another coin gets a chart of its own', { skip }, async () => {
