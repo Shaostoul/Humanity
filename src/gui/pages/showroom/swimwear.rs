@@ -89,7 +89,7 @@ fn tile(ui: &mut egui::Ui, theme: &Theme, choice: &PatternChoice, chosen: bool) 
     let stroke = Stroke::new(if chosen { 3.0_f32 } else { 1.0_f32 }, if lit { theme.accent() } else { theme.border() });
     ui.painter().rect(rect, theme.border_radius, theme.bg_card(), stroke, egui::StrokeKind::Inside);
     // (The picture stays on the graphics card while the page shows it, and is made anew when the engine paints another.)
-    let id = egui::Id::new(("swimwear pattern", &choice.name));
+    let id = egui::Id::unique(("swimwear pattern", &choice.name));
     let held: Option<(usize, egui::TextureHandle)> = ui.data(|d| d.get_temp(id));
     let of = std::sync::Arc::as_ptr(&choice.picture) as usize;
     let texture = held.filter(|(at, _)| *at == of).map(|(_, x)| x).unwrap_or_else(|| {
