@@ -13605,6 +13605,22 @@ and lines are left out while the screen is open. Tests: `the_side_you_look_at_is
 
 ## BUG-946: the head of the inlet at Silverdale looks like wet sand (OPEN, found 2027-01-01)
 
+## BUG-NEW-29: entering the world takes about a minute at every start (OPEN, found 2027-01-01)
+
+**Seen:** Menus and settings, walking as a newcomer on build c7fdf26758: 82 s from "Enter World" to the first picture, on the second and third
+start as well. 66 s of it is one line of game.log, "25 PSOs compiled in 66.1s wall (729.0s serial sum)", with two other compiles beside it. The
+renderer's own runs that evening took 45 to 75 s for the same step.
+
+**How it grew:** the quickest start in the logs kept on this PC took 12 to 20 s on 2026-12-26 and 30 to 45 s on 2027-01-01. The logs come from different
+builds and a PC with other work on it, so they show the direction and not a measurement.
+
+**Cause:** not worked out yet. What is known: each pipeline of the big shader is compiled from the start at every boot (`src/renderer/pipeline.rs`,
+"Parallel PBR pipeline compile"), the source is 1.4 MB, and the same pipelines made a second time in one running game take 0.3 s.
+
+**To find out first:** how the time splits between our translation, the shader compiler and the graphics driver; which pipeline is dearest (the paved ground's, 66 s
+here); which pipelines the first picture needs at all. Nothing may be kept across runs before launch (the no-caches rule), so the first start itself has to get
+quick.
+
 ## BUG-NEW-28: under a roof without walls the shade was nearly black at noon (found 2027-01-01, fix written, not seen in the game yet)
 
 **Seen:** by the Homes session on a walk at the ship's noon: the floor of the Commons' market, and the paving under the parasols on the town square, almost
