@@ -257,7 +257,7 @@
         // inside i18n.load() when a language file is missing, so this never throws.
         try {
           if (window.i18n && typeof window.i18n.load === 'function') {
-            window.i18n.load(window.i18n.getStoredLanguage()).catch(function () {});
+            window.i18n.load().catch(function () {});
           }
         } catch (e) { /* non-fatal */ }
       });
@@ -265,7 +265,7 @@
     if (window.HOS_I18N_EN) loadI18n();
     else loadSharedModule('/shared/i18n-en.js', loadI18n);
   } else if (typeof window.i18n.load === 'function') {
-    window.i18n.load(window.i18n.getStoredLanguage()).catch(function () {});
+    window.i18n.load().catch(function () {});
   }
 
   // ── Extra accessibility toggles applier (site-wide) ──
