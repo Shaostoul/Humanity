@@ -279,7 +279,7 @@ fn the_game_reads_what_the_relay_really_sends() {
     assert_eq!(stores.len(), rw.provisions.stores.len(), "the game finds the relay's stores in its welcome: {stores:?}");
     let store = stores.iter().find(|s| s.name == "The mess hall's stores").expect("the Commons' store").clone();
     rw.spawn_player("e11e00c0", [store.position[0] + 1.0, 1.7, store.position[2]]);
-    let meal = relay_fleet::take_meal_and_record(&mut rw, &db, "e11e00c0", store.entity_id);
+    let meal = relay_fleet::take_meal_and_record(&mut rw, Some(&db), "e11e00c0", store.entity_id);
     assert_eq!(meal["meal_item"], "ration_basic_0", "the meal names its item: {meal}");
     assert_eq!(meal_sentence(&meal, true), "You ate a meal from the ship's stores.");
 

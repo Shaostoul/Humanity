@@ -46,6 +46,12 @@ async function addresses(name) {
   try { return (await dns.resolve4(name)).sort(); } catch (e) { return { why: why(e) }; }
 }
 
+/** The fingerprint of the ship a server's shared world stands in; null when it does not say. */
+async function shipOf(server) {
+  const { body } = await get(`https://${server.name}/api/server-info`);
+  try { return JSON.parse(body).ship.hash || null; } catch { return null; }
+}
+
 /** What anybody can see. */
 async function outside(server) {
   const names = namesOf(server);
@@ -142,4 +148,4 @@ async function paidUntil(domain) {
   }
 }
 
-module.exports = { LIMITS, QUESTION, certificate, inside, judgeInside, outside, paidUntil, parseInside };
+module.exports = { LIMITS, QUESTION, certificate, inside, judgeInside, outside, paidUntil, parseInside, shipOf };

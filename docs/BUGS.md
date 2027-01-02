@@ -350,7 +350,6 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
-## BUG-957: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
 ## BUG-948: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
 
 **Seen:** on a walk through the website as a newcomer. The front page, the Download page and the Game page said to get the app, 750 MB, and nothing of it;
@@ -14199,3 +14198,67 @@ and a wishlist; the description that search engines and shared links show still 
 **Cause:** the page's first line was rewritten with the costs and the wishlist, and `page_meta.donate` is a line of its own that nobody thought of.
 
 **Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.
+
+## BUG-967: A visitor in the shared world was offered a home, and told "You knocked." (fixed 2027-01-01)
+
+**Seen:** in the first look at the newest game as a visitor beside a verified person. The map in the square said "Hold F at a free one to live there", though homes
+are for people the server has verified; at a closed home "You knocked." stood over "That is for people this server has verified"; and after
+a line that was lost for ten seconds the welcome for visitors was read out again.
+
+**Cause:** the server refuses a visitor rightly, but the map's words, the words at a gate and the welcome never asked whether one is a visitor.
+
+**Fix:** on the map a visitor reads that homes are for people this server has verified, and no key chooses one (`engine/floor_map.rs`); at a closed home
+they read that visitors can't knock (`engine/home_door.rs` `at_the_gate`); the welcome is read once for each arrival (`engine/world_line.rs`). Tests: in
+`floor_map_tests.rs` beside the other reasons no home can be chosen, and `a_visitor_is_offered_no_knock`.
+## BUG-968: a website test whose browser started late never ended, and the whole run stood still without a word (fixed 2027-01-01)
+
+**Seen:** on a busy PC `chat-read-files-web` and `newcomer-way-back-web` never ended, and nothing said which files the run waited for. Four more
+(`page-guide-web`, `websites-look-web`, `maps-look-web`, `site-footer-web`) were red with nothing wrong on their pages.
+
+**Cause:** a test that gave up while its browser was still starting had nobody left to close that browser, and an open browser holds its program
+open. Node's `--test-timeout` is for each test, not for the file (tried: 60 s with a limit of 10). The four waited a fixed time, or counted some
+seconds and then went on without what they waited for.
+
+**Fix:** a browser holds the program only while somebody waits for its answer, and ends with it; one that breaks says so (`scripts/phone-web.js`).
+`just rig-tests` names and stops a file that has not ended after 20 minutes, 10 on GitHub (`scripts/lib/test-file-limit.js`). `PW.until` waits for a
+state, and every counted wait of the website's tests now has two minutes. Tests, each seen red first: three in `phone-web.test.js`, one in
+`rig-tests-turn.test.js`.
+## BUG-969: a shop's new name shut everybody out of the shared world (fixed 2027-01-02)
+
+**Seen:** the servers' ship had new names for some shops, and nobody with the released game (v0.1601.0) could come in: "this server's ship is not the one
+your version of HumanityOS has". Every lamp moved after a release did the same.
+
+**Cause:** the fingerprint by which a game and a server know they have the same ship covered the whole written ship, names, colors and lamps included.
+
+**Fix:** it covers what one stands on and rides: outlines, floors, stairs, lifts, passages, plots, trams, the ring and the lowest floor. A second one
+covers walls and doors: where only that differs, people come in and read once that others may seem to walk through a wall. Everything else may
+differ (`crates/humanity-ship/src/same_ship.rs`; docs/design/ship-homes-and-logistics.md, "The same ship"). It helps from the next release on: the
+game of v0.1601.0 still compares the old way. And the sentence for whoever stays out no longer sends them to an update that does not exist
+(`gui/areas/world_people.rs` `refusal_now`). Tests: five in `same_ship_tests.rs`, two in `crossing_tests/ship_structure.rs`, and
+`a_doorway_only_their_own_ship_shows_leads_into_no_closed_home`.
+## BUG-970: a visitor's card offered to hand them things, and a home refused in Characters was refused without a word (fixed 2027-01-02)
+
+**Seen:** in the first look at the newest game as a visitor beside a verified person. The visitor's card had "Give" beside everything one carries, though
+a visitor can pick nothing up. And a visitor who chose a home in Characters and then played on never read that the server had said no.
+
+**Cause:** the card never asked whether the person is a visitor before its list; the server's answer about a home went only to the page that asked.
+
+**Fix:** a visitor's card says that they are one, and offers nothing (`gui/pages/person_card.rs`); the refusal of a home asked for in Characters is also
+said in the world, once (`engine/save_slot.rs` `take_answer`). Tests: `a_moderator_finds_on_a_visitors_card_what_to_do`,
+`a_home_asked_for_and_refused_is_said_in_the_world`.
+
+## BUG-971: The dream PC's cheaper choices used "a quarter" and "three quarters" the wrong way round (fixed 2027-01-02)
+
+**Seen:** on the live Donate page (issue 301). The cheaper memory said "A quarter of the memory" and meant what one keeps; the cheaper graphics card said the
+same and meant what one loses (72 of 96 GB), and the cheaper drives "Three quarters of the room: 8 TB in all" (8 of 32 TB).
+
+**Cause:** the lines stand under "Cheaper", in a field called `loses`, and nothing held them to one way of saying it.
+
+**Fix:** every line says the share one keeps, then what no longer works (`data/donate/parts/dream-pc.json`). A test works the share out from the sizes in the
+names: "a cheaper choice says what share of the memory or the room one keeps, and it is true" (`scripts/tests/wish-parts.test.js`).
+
+## BUG-972: A vote with one voter read "(1 have)" (fixed 2027-01-02)
+
+**Seen:** on the live Votes page (issue 302): "6 of 114 members must vote (1 have)". The app has the same line.
+
+**Fix:** it reads "(1 voted)", which is right for any number, so the line needs no second form in any language (`votes.quorum` in `data/i18n/en.json`).

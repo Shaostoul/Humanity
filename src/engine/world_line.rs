@@ -53,7 +53,10 @@ pub(crate) fn on_welcome(state: &mut EngineState, v: &Value) {
     if line.visitor.is_some() {
         // What the form on the Game page is sent to.
         (line.server, line.base) = (server, base);
-        state.gui_state.shell.pending_notices.push(t("visitors.arrived").to_string());
+        // Not again after a lost line: they never left.
+        if v["rejoin"] != true {
+            state.gui_state.shell.pending_notices.push(t("visitors.arrived").to_string());
+        }
     }
 }
 

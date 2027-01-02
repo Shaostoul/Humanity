@@ -27,6 +27,20 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-02, two ships are the same when one stands on and rides the same (docs/design/ship-homes-and-logistics.md, "The same ship")
+- From the next release on, a server's ship may have other names, colors and lamps than your game's: you come in all the same. Where a wall or a door stands
+  elsewhere you come in too and read once, on arriving, that others may seem to walk through a wall. Only other floors, plots, lifts or trams keep you out,
+  and the game then says whether there is a newer version to get.
+- The website's Game page asks the server at once when somebody comes back to its tab.
+
+### 2027-01-01, a server says when the released game can't come in (branch claude/ship-line, docs/ai/release.md, "Our servers: one list")
+- Server Settings, Waiting line, in the app and on the website, says "The ship here is not the released game's: whoever downloads the game can't come in
+  until the next release" when that is so; `just servers` and the deploy's summary say it too. `just tag` writes `data/server/released_ship.json`.
+- In the shared world a visitor's map says who homes are for, and a closed home has nothing to press (docs/design/flood-defense.md section 15).
+- A visitor eats at the food hall for free, like everybody (docs/design/flood-defense.md section 15).
+- No compile begins on the operator's PC while they play HumanityOS (docs/ai/builds.md).
+- Out of date: a list of what `just servers` shows, if one is kept anywhere but in docs/ai/release.md.
+
 ### 2027-01-01, bodies measured against people, and bones under the skin (branch claude/people-joined)
 What a person sees: women and men have faces of their own, hands, feet, wrists and arms as large as people's, shoulder blades, ribs, knees and
 shins, and on bare skin near them collarbones and the two cords of the neck. "Show the bare form" in Edit look shows an adult's body alone, smooth,

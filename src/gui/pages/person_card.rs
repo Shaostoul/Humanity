@@ -58,10 +58,14 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             egui::Frame::popup(ui.style()).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
                 ui.set_width(WIDTH);
                 ui.label(RichText::new(card.person.called()).strong().color(theme.accent()));
-                ui.label(RichText::new(tf("giving.card.intro", &[("name", &card.person.called())])).size(theme.font_size_small).color(theme.text_secondary()));
+                // A visitor can pick nothing up, so nothing is offered to hand them.
+                let about = if card.person.visitor { "visitors.on_card" } else { "giving.card.intro" };
+                ui.label(RichText::new(tf(about, &[("name", &card.person.called())])).size(theme.font_size_small).color(theme.text_secondary()));
                 ui.separator();
-                does = list(ui, theme, state, &mut card);
-                ui.separator();
+                if !card.person.visitor {
+                    does = list(ui, theme, state, &mut card);
+                    ui.separator();
+                }
                 ui.horizontal(|ui| {
                     if Button::secondary(t("giving.card.close")).hint("giving.card.close_hint").show(ui, theme) {
                         does = Some(Does::Close);
@@ -73,18 +77,15 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         does = Some(Does::Report);
                     }
                 });
-                if card.person.visitor {
+                if card.person.visitor && crate::net::roles::is_staff_role(&super::chat::viewer_role(state)) {
                     ui.separator();
-                    ui.label(RichText::new(tf("visitors.on_card", &[("name", &card.person.called())])).size(theme.font_size_small).color(theme.text_secondary()));
-                    if crate::net::roles::is_staff_role(&super::chat::viewer_role(state)) {
-                        ui.horizontal(|ui| {
-                            for (action, label, hint) in MODERATE {
-                                if Button::secondary(t(label)).hint(hint).show(ui, theme) {
-                                    does = Some(Does::Moderate(action));
-                                }
+                    ui.horizontal(|ui| {
+                        for (action, label, hint) in MODERATE {
+                            if Button::secondary(t(label)).hint(hint).show(ui, theme) {
+                                does = Some(Does::Moderate(action));
                             }
-                        });
-                    }
+                        }
+                    });
                 }
             });
         });

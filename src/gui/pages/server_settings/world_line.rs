@@ -69,6 +69,10 @@ fn view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> Option<Value>
 
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if let Some(view) = view(ui, theme, state) {
+        if let Some(version) = view["other_ship"].as_str() {
+            ui.add(egui::Label::new(RichText::new(tf("line_admin.other_ship", &[("version", &version)])).size(theme.font_size_body).color(theme.warning())).wrap());
+            ui.add_space(theme.spacing_sm);
+        }
         let n = |name: &str| view[name].as_u64().unwrap_or(0);
         ui.add(egui::Label::new(RichText::new(tf("line_admin.now", &[("inside", &n("in_world")), ("waiting", &n("waiting"))])).size(theme.font_size_body).color(theme.text_primary())).wrap());
         if n("visitors") > 0 {

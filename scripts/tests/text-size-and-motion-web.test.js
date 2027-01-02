@@ -31,7 +31,7 @@ async function open(where, { still = false } = {}) {
   const run = (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
   run.goTo = async (at) => {
     await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${at}` }, sessionId);
-    await run(async () => { for (let i = 0; i < 200 && !(document.readyState === 'complete' && window.a11y); i++) await new Promise((r) => setTimeout(r, 25)); await new Promise((r) => setTimeout(r, 150)); });
+    await run(async () => { for (let i = 0; i < 4800 && !(document.readyState === 'complete' && window.a11y && !document.querySelector('#theme-app:not([data-made])')); i++) await new Promise((r) => setTimeout(r, 25)); await new Promise((r) => setTimeout(r, 150)); });
   };
   await run.goTo(where);
   return run;
