@@ -23,8 +23,8 @@ const fs = require('node:fs'), path = require('node:path'), zlib = require('node
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..'), WEB = path.join(ROOT, 'web');
-/** A comment that has to go along with what it stands beside. */
-const NOTICE = /copyright (\(c\)|©|\d)|licen[cs]ed under|permission is hereby granted|SPDX-License/i;
+/** A comment that has to go along with what it stands beside: by its words, or by the marks a packer leaves standing. */
+const NOTICE = /copyright (\(c\)|©|\d)|licen[cs]ed under|permission is hereby granted|SPDX-License|@(licen[cs]e|copyright|preserve)\b|\/\*!/i;
 /** As their makers packed them, and the whole list of words, which has no comments. */
 const AS_THEY_ARE = /^shared\/(vendor\/|i18n-en\.js$|words\/)/;
 

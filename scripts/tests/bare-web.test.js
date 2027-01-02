@@ -39,6 +39,8 @@ const SCRIPTS = [
   ['a = b /* over\n two */ + c', 'a = b\n+ c'],
   ['  t = `\n    kept  \n  `;  ', 't = `\n    kept  \n  `;'],
   ['// Copyright (c) 2009 Somebody\n// who asks for this line too\nq();', '// Copyright (c) 2009 Somebody\n// who asks for this line too\nq();'],
+  ['/*! theirs */ q(); // ours', '/*! theirs */ q();'],
+  ['/** @license theirs */\nq(); /* ours */', '/** @license theirs */\nq();'],
   ['// ours\n\n/* Licensed under the MIT license */ q(); // ours', '\n\n/* Licensed under the MIT license */ q();'],
 ];
 const STYLES = [
@@ -48,6 +50,7 @@ const STYLES = [
   ['a::after { content: "/* no */"; }', 'a::after { content: "/* no */"; }'],
   ['a { background: url(data:image/svg+xml,/*no*/); }', 'a { background: url(data:image/svg+xml,/*no*/); }'],
   ['a {\n  /* one\n  two */\n  color: red;\n}', 'a {\n\n\ncolor: red;\n}'],
+  ['/*! theirs */ a { } /* ours */', '/*! theirs */ a { } /* ours */'],
   ['/* Copyright (c) 2020 Somebody */ a { }', '/* Copyright (c) 2020 Somebody */ a { }'],
 ];
 
