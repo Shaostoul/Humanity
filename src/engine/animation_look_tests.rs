@@ -60,6 +60,39 @@ fn a_bare_body_is_finer_and_opens_nowhere() {
     assert_eq!(finer.1, made.1, "no side opened");
 }
 
+/// A COLLARBONE SHOWS THROUGH BARE SKIN, ON BOTH SIDES ALIKE, AND UNDER A SHIRT NOTHING DOES: beside the recipe without its bones the skin
+/// stands out by 2 to 5 mm along it, moves nowhere below the chest's upper end or on the head, and no side opens.
+#[test]
+fn collarbones_show_through_bare_skin() {
+    let lib = read_library(&repo_data()).unwrap();
+    assert!(lib.bodies.iter().filter(|b| b.base.is_some()).all(|b| b.bones.len() == lib.look.as_ref().unwrap().recipe.bones.len()), "{:?}", lib.warnings);
+    let mut without = read_library(&repo_data()).unwrap();
+    for b in &mut without.bodies {
+        b.bones.clear();
+    }
+    for body in ["female", "male"] {
+        let bi = body_index(&lib, body);
+        let none = std::collections::BTreeMap::new();
+        let (with, plain) = (build(&lib, bi, &none, &[], true, true), build(&without, bi, &none, &[], true, true));
+        let at = |m: &PersonMesh| -> Vec<(Vec3, Vec3)> { m.model.primitives.iter().flat_map(|p| &p.vertices).map(|v| (Vec3::from(v.position), Vec3::from(v.normal))).collect() };
+        // (The skin round the bone has more points than without it, so each place is measured to the nearest of the plain skin.)
+        let (with_at, plain_at) = (at(&with), at(&plain));
+        let head = lib.bodies[bi].skeleton.joint_by_role(&lib.humanoid, "head").map(|j| lib.bodies[bi].skeleton.rest_position(j)).unwrap();
+        let mut stands = [0.0_f32; 2];
+        let chest: Vec<(Vec3, Vec3)> = plain_at.iter().filter(|(p, _)| (head.y - 0.37..head.y - 0.03).contains(&p.y)).copied().collect();
+        for &(p, _) in with_at.iter().filter(|(p, _)| (head.y - 0.35..head.y - 0.05).contains(&p.y)) {
+            let (q, n) = chest.iter().min_by(|a, b| a.0.distance_squared(p).total_cmp(&b.0.distance_squared(p))).copied().unwrap();
+            let side = usize::from(p.x < 0.0);
+            stands[side] = stands[side].max((p - q).dot(n));
+        }
+        assert!(stands.iter().all(|s| (0.002..0.005).contains(s)), "{body}: the skin stands out by {stands:?} m");
+        assert!((stands[0] - stands[1]).abs() < 0.0003, "{body}: one side more than the other, {stands:?} m");
+        let far = |v: &[(Vec3, Vec3)]| -> Vec<[u32; 3]> { v.iter().filter(|(p, _)| p.y < head.y - 0.45).map(|(p, _)| p.to_array().map(f32::to_bits)).collect() };
+        assert!(far(&with_at) == far(&plain_at), "{body}: skin moved far from the bone");
+        assert_eq!(chest_turns(&with, |_| true).1, chest_turns(&plain, |_| true).1, "{body}: a side opened");
+    }
+}
+
 /// How sharply neighbouring triangles turn over the front of a woman's chest (degrees; 95 of 100 turn less), and the sides one
 /// triangle has alone, over the parts `of` picks.
 fn chest_turns(m: &PersonMesh, of: impl Fn(Part) -> bool) -> (f32, usize) {
@@ -1391,6 +1424,56 @@ fn nobody_is_seen_through_at_a_collar_a_sleeve_or_a_hem() {
     assert!(red / n > 15.0, "the red arm shows only {:.1} cm2 an outfit", red / n);
 }
 
+/// How much of `under` stands 1 mm to 3 cm outside `over` with none of it in front, square centimetres: further than 5 cm from the edges of `over`, and
+/// nearer; and how far the worst of the first stands out, and where.
+fn comes_through(over: &[[Vec3; 3]], under: &[[Vec3; 3]]) -> (f32, f32, f32, Vec3) {
+    const REACH: f32 = 0.03;
+    let mut grid: std::collections::HashMap<[i32; 3], Vec<usize>> = Default::default();
+    for (ti, t) in over.iter().enumerate() {
+        let mut keys = t.map(|p| (p / REACH).floor().as_ivec3().to_array()).to_vec();
+        keys.sort();
+        keys.dedup();
+        keys.into_iter().for_each(|k| grid.entry(k).or_default().push(ti));
+    }
+    // The top's edges: sides only one of its triangles has (its corners welded by place).
+    let mut sides: std::collections::HashMap<[[i32; 3]; 2], (u32, Vec3)> = Default::default();
+    for t in over {
+        for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+            let mut e = [a, b].map(|v| (v * 1e5).round().as_ivec3().to_array());
+            e.sort();
+            sides.entry(e).or_insert((0, a)).0 += 1;
+        }
+    }
+    let edges: Vec<Vec3> = sides.into_values().filter(|(n, _)| *n == 1).map(|(_, p)| p).collect();
+    let (mut area, mut beside, mut worst, mut at) = (0.0_f32, 0.0_f32, 0.0_f32, Vec3::ZERO);
+    for &[a, b, c] in under {
+        let f = (b - a).cross(c - a);
+        let n = f.normalize_or_zero();
+        let p = (a + b + c) / 3.0;
+        let cell = (p / REACH).floor().as_ivec3();
+        let (mut front, mut behind) = (false, f32::INFINITY);
+        for i in 0..27 {
+            for &ti in grid.get(&(cell + glam::IVec3::new(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1)).to_array()).into_iter().flatten() {
+                let t = &over[ti];
+                let Some(d) = ray_hit(p, n, t[0], t[1], t[2]).filter(|d| d.abs() <= REACH) else { continue };
+                if d >= 0.0 {
+                    front = true;
+                } else if (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero().dot(n) > 0.3 {
+                    behind = behind.min(-d);
+                }
+            }
+        }
+        if !front && behind.is_finite() && behind > 0.001 {
+            let inside = edges.iter().all(|e| e.distance_squared(p) > 0.05 * 0.05);
+            *if inside { &mut area } else { &mut beside } += f.length() * 0.5 * 1e4;
+            if inside && behind > worst {
+                (worst, at) = (behind, p);
+            }
+        }
+    }
+    (area, beside, worst, at)
+}
+
 /// NO TROUSERS THROUGH WHAT IS WORN OVER THEM (2027-01-01, seen in the game: a patch of jeans on a lab coat's thigh in every stride, two dark spots
 /// on the back of a T-shirt): every shirt, jumper, jacket and coat over every pair of trousers that can be put on by itself, standing, in two
 /// strides, a crouch and a seat. Counted is the trousers' surface that stands 1 mm to 3 cm outside the top with none of it in front, further than
@@ -1401,7 +1484,6 @@ fn nobody_is_seen_through_at_a_collar_a_sleeve_or_a_hem() {
 /// and came out of the shirts there as the arms went down: 33 with the outfit's list of what it hides not asked, 66 of a T-shirt worn alone.
 #[test]
 fn no_trousers_come_through_a_top() {
-    const REACH: f32 = 0.03;
     let lib = read_library(&repo_data()).unwrap();
     let (mut fails, mut red, mut pairs) = (Vec::new(), 0.0_f32, 0usize);
     for (choice, tops, lowers) in [
@@ -1439,48 +1521,10 @@ fn no_trousers_come_through_a_top() {
                     };
                     let (over, under) = (of(worn[1]), of(asked_for));
                     assert!(!over.is_empty() && !under.is_empty(), "{choice}: {top} and {asked} are drawn");
-                    let mut grid: std::collections::HashMap<[i32; 3], Vec<usize>> = Default::default();
-                    for (ti, t) in over.iter().enumerate() {
-                        let mut keys = t.map(|p| (p / REACH).floor().as_ivec3().to_array()).to_vec();
-                        keys.sort();
-                        keys.dedup();
-                        keys.into_iter().for_each(|k| grid.entry(k).or_default().push(ti));
-                    }
-                    // The top's edges: sides only one of its triangles has (its corners welded by place).
-                    let mut sides: std::collections::HashMap<[[i32; 3]; 2], (u32, Vec3)> = Default::default();
-                    for t in &over {
-                        for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
-                            let mut e = [a, b].map(|v| (v * 1e5).round().as_ivec3().to_array());
-                            e.sort();
-                            sides.entry(e).or_insert((0, a)).0 += 1;
-                        }
-                    }
-                    let edges: Vec<Vec3> = sides.into_values().filter(|(n, _)| *n == 1).map(|(_, p)| p).collect();
-                    let (mut worst, mut at) = (0.0_f32, Vec3::ZERO);
-                    for &[a, b, c] in &under {
-                        let f = (b - a).cross(c - a);
-                        let n = f.normalize_or_zero();
-                        let p = (a + b + c) / 3.0;
-                        let cell = (p / REACH).floor().as_ivec3();
-                        let (mut front, mut behind) = (false, f32::INFINITY);
-                        for i in 0..27 {
-                            for &ti in grid.get(&(cell + glam::IVec3::new(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1)).to_array()).into_iter().flatten() {
-                                let t = &over[ti];
-                                let Some(d) = ray_hit(p, n, t[0], t[1], t[2]).filter(|d| d.abs() <= REACH) else { continue };
-                                if d >= 0.0 {
-                                    front = true;
-                                } else if (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero().dot(n) > 0.3 {
-                                    behind = behind.min(-d);
-                                }
-                            }
-                        }
-                        if !front && behind.is_finite() && behind > 0.001 {
-                            let inside = edges.iter().all(|e| e.distance_squared(p) > 0.05 * 0.05);
-                            *if inside { &mut read[arm][k] } else if covers { &mut beside[k] } else { continue } += f.length() * 0.5 * 1e4;
-                            if inside && behind > worst {
-                                (worst, at) = (behind, p);
-                            }
-                        }
+                    let (area, near, worst, at) = comes_through(&over, &under);
+                    read[arm][k] = area;
+                    if covers {
+                        beside[k] = near;
                     }
                     if debug() && covers && read[arm][k] > 0.0 {
                         eprintln!("  {choice} {asked} under {top} with {lower} {clip}@{t}: worst {:.1} mm at {at:.2}", worst * 1000.0);
@@ -1504,6 +1548,80 @@ fn no_trousers_come_through_a_top() {
     }
     assert!(fails.is_empty(), "{fails:#?}");
     assert!(red / pairs as f32 > 20.0, "the red arm shows only {:.1} cm2 a pair", red / pairs as f32);
+}
+
+/// A SKIRT'S FRONT LIES ON THE LEG BEFORE (2027-01-01): made, the middle of a dress, a coat and a skirt goes with both legs by halves, and the leading
+/// knee came out of it in every stride: of a coat's wearer 60 square centimetres walking and 110 jogging. With the cloth's own points as the game steps
+/// them (`cloth_moves`) the legs stay inside. Asked at four places of a stride, walking and jogging, and in a seat; more than when one stands still is
+/// a fault. The red arm: the cloth goes with the bones alone.
+/// The pleated skirt is not there yet and has limits of its own (2027-01-01): in a jog the suit stands 4 mm out of its folds on the front of the
+/// thigh (15 square centimetres, 151 before), and in a seat between the thighs and under the one who sits, where nobody sees it (30).
+#[test]
+fn a_leg_pushes_the_skirt_it_would_come_through() {
+    let lib = read_library(&repo_data()).unwrap();
+    let def = &lib.look.as_ref().unwrap().cloth;
+    let (mut fails, mut red) = (Vec::new(), 0.0_f32);
+    for (choice, worn_over) in [("female", "summer_dress"), ("male", "summer_dress"), ("female", "lab_coat"), ("male", "lab_coat"), ("female", "pleated_skirt")] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        let worn = garments(&lib, &["skinsuit", worn_over, "shoes01"]);
+        let m = build(&lib, bi, &Default::default(), &worn, true, true);
+        let (pb, rig) = (as_body(b, &m), m.cloth.as_ref().expect("its cloth is loose"));
+        let mut still = 0.0;
+        for (clip, asked) in [("stand", 1), ("walk", 4), ("jog", 4), ("sit_idle", 1)] {
+            let of = b.clips.get(b.clips.index(clip).unwrap());
+            let mut state = humanity_animation::cloth_moves::ClothState::default();
+            let (mut pose, mut model, mut rows) = (Pose::default(), Vec::new(), Vec::new());
+            // A second and a bit to settle, then once through it.
+            let (lead, whole) = (80, ((of.duration * 60.0) as u32 / asked).clamp(1, 20) * asked);
+            for f in 0..lead + whole {
+                of.sample(&pb.skeleton, ((f as f32 - lead as f32) / whole as f32).rem_euclid(1.0) * of.duration, &mut pose);
+                humanity_animation::retarget::apply_twists(&pb.skeleton, &lib.humanoid, &mut pose);
+                pose::model_matrices(&pb.skeleton, &pose, &mut model);
+                let skins: Vec<Mat4> = model.iter().zip(&pb.skeleton.inverse_bind).map(|(m, b)| *m * *b).collect();
+                state.step(rig, def, 1, &Mat4::IDENTITY, &skins, of.duration / whole as f32);
+                if f < lead || (f - lead) % (whole / asked) != 0 {
+                    continue;
+                }
+                let part = (f - lead) as f32 / whole as f32;
+                rows.clear();
+                pose::palette_rows(&pb.skeleton, &model, &mut rows);
+                let stiff = skin_all(&pb.model, &rows, &Mat4::IDENTITY);
+                // (What has no row of its own between the body's joints and the cloth's goes with its parent.)
+                for j in rows.len() / 3..rig.first {
+                    let on = pb.model.joints[j].parent.unwrap_or(0) * 3;
+                    rows.extend_from_within(on..on + 3);
+                }
+                state.rows(rig, &skins, &mut rows);
+                let loose = skin_all(&pb.model, &rows, &Mat4::IDENTITY);
+                let mut read = [(0.0, 0.0, 0.0, Vec3::ZERO); 2];
+                for (arm, drawn) in [&loose, &stiff].into_iter().enumerate() {
+                    let of = |g: usize| -> Vec<[Vec3; 3]> {
+                        let parts = m.parts.iter().zip(&m.model.primitives).zip(drawn).filter(|((p, _), _)| matches!(p, Part::Garment(x) | Part::Legs(x) if *x == g));
+                        parts.flat_map(|((_, p), at)| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| at[t[k] as usize])).collect::<Vec<_>>()).collect()
+                    };
+                    read[arm] = comes_through(&of(worn[1]), &of(worn[0]));
+                }
+                if debug() {
+                    eprintln!("{choice} {worn_over} {clip} at {part}: {:.1} cm2 through it, the worst {:.1} mm at {:.2}; going with the bones alone {:.1}, {:.1} mm", read[0].0, read[0].2 * 1000.0, read[0].3, read[1].0, read[1].2 * 1000.0);
+                }
+                if clip == "stand" {
+                    still = read[0].0;
+                }
+                let more = match (worn_over, clip) {
+                    ("pleated_skirt", "jog") => 14.0,
+                    ("pleated_skirt", "sit_idle") => 29.0,
+                    _ => 5.0,
+                };
+                if read[0].0 > still + more {
+                    fails.push(format!("{choice} {worn_over} {clip} at {part}: {:.1} cm2 through it, {still:.1} standing, {:.1} mm at {:.2}", read[0].0, read[0].2 * 1000.0, read[0].3));
+                }
+                red += read[1].0;
+            }
+        }
+    }
+    assert!(fails.is_empty(), "{fails:#?}");
+    assert!(red > 60.0, "the red arm shows only {red:.1} cm2");
 }
 
 /// NO SOCK THROUGH THE TROUSERS (2026-12-25): every pair of shoes under every outfit, on its body as made. A sock or
@@ -2502,8 +2620,155 @@ fn a_tape_measure_reads_peoples_sizes() {
     let mut look_of_a_child: Values = [("breast_size".to_string(), 1.0), ("nose_hump".to_string(), 0.5)].into();
     look.sizes.as_a_child(&mut look_of_a_child);
     assert_eq!(look_of_a_child.keys().collect::<Vec<_>>(), ["nose_hump"]);
-    let chest: Vec<&str> = look.details_def.sliders.iter().filter(|s| s.group == "chest").map(|s| s.id.as_str()).collect();
+    let chest: Vec<&str> = look.details_def.sliders.iter().filter(|s| ["chest", humanity_core::player_look::FIGURE].contains(&s.group.as_str())).map(|s| s.id.as_str()).collect();
     assert!(!chest.is_empty() && chest.iter().all(|id| look.sizes.grown_ups.iter().any(|g| g == id)), "{chest:?}");
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// REAL COLORS ARE LIVING ONES: every skin to click in Edit look is between red and yellow as skin is, with color enough, and no lighter than
+/// the lightest measured. (A face picked freely read L* 80 and a red of 2 where living skin has 10: plaster, the operator's picture of 2027-01-01.)
+#[test]
+fn the_skins_to_click_are_living_ones() {
+    let lib = read_library(&repo_data()).unwrap();
+    let real = &lib.characters.real_colors;
+    assert!(["skin", "hair", "eyes"].iter().all(|of| real.get(*of).is_some_and(|l| l.len() >= 6)), "{real:?}");
+    for c in &real["skin"] {
+        let f = |t: f32| if t > 0.008856 { t.cbrt() } else { 7.787 * t + 16.0 / 116.0 };
+        let x = f((0.4124 * c[0] + 0.3576 * c[1] + 0.1805 * c[2]) / 0.9505);
+        let y = f(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
+        let z = f((0.0193 * c[0] + 0.1192 * c[1] + 0.9505 * c[2]) / 1.089);
+        let (light, red, yellow) = (116.0 * y - 16.0, 500.0 * (x - y), 200.0 * (y - z));
+        assert!((20.0..=73.5).contains(&light) && red >= 6.0 && (30.0..70.0).contains(&yellow.atan2(red).to_degrees()), "{c:?}: L* {light:.0}, a* {red:.0}, b* {yellow:.0}");
+    }
+}
+
+/// THREE FIGURES TO COMPARE (the operator, 2027-01-01; Edit look's buttons under Body): with a figure's slider at its end the tape reads that
+/// maker's body, round the chest, the waist and the hips, and the body stays as tall. Centimetres, read outside the game from the files of each
+/// maker's body, along the same lines as the tape of data/characters/sizes.ron lies (a string round a level cut). Seen red 2027-01-01 against
+/// sizes of another tape, which read the chest 2 to 5 cm wider.
+#[test]
+fn another_makers_figure_is_that_makers_body() {
+    use humanity_animation::look::sizes_of;
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let mut wrong = Vec::new();
+    for (choice, figure, want) in [
+        ("female", "", [78.1_f32, 60.5, 94.3]),
+        ("male", "", [91.8, 72.3, 96.7]),
+        ("female", "figure_makehuman", [83.0, 65.3, 94.6]),
+        // (His hips at 0.84 m, where hips are: below them it only gets wider, down to the thighs.)
+        ("male", "figure_makehuman", [94.3, 74.7, 94.6]),
+        ("female", "figure_blender", [86.7, 63.0, 96.5]),
+        ("male", "figure_blender", [108.8, 82.0, 101.5]),
+    ] {
+        let b = &lib.bodies[body_index(&lib, choice)];
+        let detail = humanity_core::player_look::with_figure(&Default::default(), figure);
+        let read = sizes_of(b, b.base.as_ref().unwrap(), look, &lib.humanoid, &[], &detail, 1.0, true).metres;
+        let got = ["m_bust_circ", "m_waist_circ", "m_hips_circ"].map(|id| read[id] * 100.0);
+        eprintln!("{choice} {figure:?}: {got:.1?} for {want:?}");
+        if got.iter().zip(want).any(|(g, w)| (g - w).abs() > 1.5) {
+            wrong.push(format!("{choice} {figure:?}: {got:.1?} for {want:?}"));
+        }
+    }
+    // And each of them is another one than people have, by more than two centimetres of some tape, and no taller.
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        let skin = |figure: &str| -> Vec<Vec3> {
+            let m = build(&lib, bi, &humanity_core::player_look::with_figure(&Default::default(), figure), &[], false, false);
+            m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| matches!(p, Part::Region(_))).flat_map(|(_, p)| &p.vertices).map(|v| Vec3::from(v.position)).collect()
+        };
+        let tall = |v: &[Vec3]| v.iter().map(|p| p.y).fold(f32::MIN, f32::max) - v.iter().map(|p| p.y).fold(f32::MAX, f32::min);
+        let own = skin("");
+        for s in look.sliders_for(choice).filter(|s| s.group == humanity_core::player_look::FIGURE) {
+            let other = skin(&s.id);
+            let (a, b) = (tall(&own), tall(&other));
+            let girths = |figure: &str| {
+                let d = humanity_core::player_look::with_figure(&Default::default(), figure);
+                let read = sizes_of(&lib.bodies[bi], lib.bodies[bi].base.as_ref().unwrap(), look, &lib.humanoid, &[], &d, 1.0, true).metres;
+                ["m_bust_circ", "m_waist_circ", "m_hips_circ"].map(|id| read[id])
+            };
+            let moved = girths("").iter().zip(girths(&s.id)).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+            eprintln!("{choice} {}: {:.1} cm from the one people have at the most, {a:.3} and {b:.3} m tall", s.id, moved * 100.0);
+            if moved < 0.02 || (a - b).abs() > 0.01 {
+                wrong.push(format!("{choice} {}: {moved} m, {a} and {b} m tall", s.id));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// THE BARE FORM IS SMOOTH (2027-01-01): no figure has a raised point at the foremost place of its chest, as made or with its chest or whole
+/// body shaped. Read by rays at the surface 6 and 15 mm from there: the middle stands at most 0.5 mm out of the wider curve. MakeHuman's own
+/// did by 2.1 mm up and down and 4.4 across (read outside the game), and a 3 mm one put there is seen. And it is plain between the legs, as a
+/// shop's mannequin is: across the front, 3 to 8 cm over the lowest place, no more than 1.5 mm off an even curve (3.8 mm until 2027-01-01).
+#[test]
+fn the_bare_form_is_smooth() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    // How far forward the surface is at a place, by a ray.
+    fn ray(tris: &[[Vec3; 3]], x: f32, y: f32) -> f32 {
+        let of = |[a, b, c]: &[Vec3; 3]| {
+            let d = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+            let (u, v) = (((x - a.x) * (c.y - a.y) - (c.x - a.x) * (y - a.y)) / d, ((b.x - a.x) * (y - a.y) - (x - a.x) * (b.y - a.y)) / d);
+            (d.abs() > 1e-12 && u > -1e-4 && v > -1e-4 && u + v < 1.0002).then(|| a.z + u * (b.z - a.z) + v * (c.z - a.z))
+        };
+        tris.iter().filter_map(of).fold(f32::MIN, f32::max)
+    }
+    // Off the curve z = a + b x^2 that fits best, 3 cm to either side, in millimetres.
+    let uneven = |tris: &[[Vec3; 3]], tall: f32| -> f32 {
+        let low = (0..400).map(|i| tall * 0.56 - i as f32 * 0.0025).take_while(|y| ray(tris, 1e-4, *y) > 0.005).last().unwrap();
+        let at = |h: f32| {
+            let p: Vec<(f32, f32)> = (-12..=12).map(|i| i as f32 * 0.0025 + 1e-4).map(|x| (x * x * 1e4, ray(tris, x, low + h))).collect();
+            let n = p.len() as f32;
+            let (sx, sz) = (p.iter().map(|a| a.0).sum::<f32>() / n, p.iter().map(|a| a.1).sum::<f32>() / n);
+            let b = p.iter().map(|a| (a.0 - sx) * (a.1 - sz)).sum::<f32>() / p.iter().map(|a| (a.0 - sx).powi(2)).sum::<f32>();
+            p.iter().map(|a| (a.1 - sz - b * (a.0 - sx)).abs() * 1000.0).fold(0.0, f32::max)
+        };
+        [0.03, 0.04, 0.05, 0.06, 0.08].map(at).into_iter().fold(0.0, f32::max)
+    };
+    let over = |tris: &[[Vec3; 3]]| -> f32 {
+        let depth = |x: f32, y: f32| ray(tris, x, y);
+        let tip = *tris.iter().flatten().max_by(|a, b| a.z.total_cmp(&b.z)).unwrap();
+        let bend = |by: [f32; 2], h: f32| (2.0 * depth(tip.x, tip.y) - depth(tip.x + by[0] * h, tip.y + by[1] * h) - depth(tip.x - by[0] * h, tip.y - by[1] * h)) / (h * h);
+        [[1.0, 0.0], [0.0, 1.0]].map(|by| (bend(by, 0.006) - bend(by, 0.015)) * 0.006 * 0.006 * 500.0).into_iter().fold(f32::MIN, f32::max)
+    };
+    let mut wrong = Vec::new();
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        // The left half of the chest's front, and the front between the legs.
+        let front = |detail: &std::collections::BTreeMap<String, f32>| -> [Vec<[Vec3; 3]>; 2] {
+            let m = build(&lib, bi, detail, &[], false, false);
+            let skin = m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| matches!(p, Part::Region(_)));
+            let all: Vec<[Vec3; 3]> = skin.flat_map(|(_, p)| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| Vec3::from(p.vertices[t[k] as usize].position))).collect::<Vec<_>>()).collect();
+            let tall = all.iter().flatten().map(|p| p.y).fold(f32::MIN, f32::max);
+            let within = |x: std::ops::Range<f32>, y: std::ops::Range<f32>, z: f32| all.iter().filter(|t| t.iter().all(|p| x.contains(&p.x) && y.contains(&(p.y / tall)) && p.z > z)).copied().collect();
+            [within(0.01..0.25, 0.62..0.82, 0.0), within(-0.10..0.10, 0.38..0.60, -0.06)]
+        };
+        let chest = |detail: &std::collections::BTreeMap<String, f32>| { let [c, _] = front(detail); c };
+        let tall = lib.bodies[bi].model.primitives.iter().flat_map(|p| &p.vertices).map(|v| v.position[1]).fold(f32::MIN, f32::max);
+        for figure in ["", "figure_makehuman", "figure_blender"] {
+            let as_made = humanity_core::player_look::with_figure(&Default::default(), figure);
+            let shaped = look.sliders_for(choice).filter(|s| ["chest", "bodyshape"].contains(&s.group.as_str())).map(|s| [as_made.clone(), [(s.id.clone(), 1.0)].into()].into_iter().flatten().collect::<std::collections::BTreeMap<_, _>>());
+            for detail in std::iter::once(as_made.clone()).chain(shaped) {
+                let read = over(&chest(&detail));
+                if read.is_nan() || read > 0.5 {
+                    wrong.push(format!("{choice} {detail:?}: {read:.1} mm"));
+                }
+            }
+            let mut hips = front(&as_made)[1].clone();
+            let read = uneven(&hips, tall);
+            eprintln!("{choice} {figure:?}: {read:.2} mm off an even curve between the legs");
+            if read.is_nan() || read > 1.5 {
+                wrong.push(format!("{choice} {figure:?}: {read:.1} mm off an even curve between the legs"));
+            }
+            hips.iter_mut().flatten().filter(|p| p.x.abs() < 0.008).for_each(|p| p.z += 0.005);
+            assert!(uneven(&hips, tall) > 1.8, "{choice} {figure:?}: a fold is not seen, {:.1} mm", uneven(&hips, tall));
+            let mut raised = chest(&as_made);
+            let tip = *raised.iter().flatten().max_by(|a, b| a.z.total_cmp(&b.z)).unwrap();
+            raised.iter_mut().flatten().filter(|p| p.distance(tip) < 0.005).for_each(|p| p.z += 0.003);
+            assert!(over(&raised) > 1.0, "{choice} {figure:?}: a raised point is not seen, {:.1} mm", over(&raised));
+        }
+    }
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 

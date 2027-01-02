@@ -458,7 +458,7 @@ mod tests {
                     hair.points.push(HairPoint { at: at(s) + Vec3::Y.cross(way) * side, out: way, uv: [0.0; 2] });
                 }
             }
-            hair.strips.push(HairStrip { first, pieces: 16, column: 0, coat: false, springs: 0, blunt: false, stands: 0.0 });
+            hair.strips.push(HairStrip { full: 1.0, first, pieces: 16, column: 0, coat: false, springs: 0, blunt: false, stands: 0.0 });
         }
         let ball = |c: Vec3, r: f32| (0..2000).map(move |i| {
             let y = 1.0 - (2.0 * i as f32 + 1.0) / 2000.0;

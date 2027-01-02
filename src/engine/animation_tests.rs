@@ -181,7 +181,9 @@ fn the_makehuman_bodies_skin_to_their_bind_mesh_and_stay_whole_in_every_clip() {
             }
             eprintln!("{choice} {id}: the lowest vertex over the cycle is {lowest:.3} m");
             if id == "stand" || id == "walk" {
-                assert!(lowest > -0.02, "{choice} {id}: the lowest vertex over the cycle is {lowest:.3} m, more than 2 cm");
+                // (The clip alone, before `feet` puts the sole on the ground. 2 cm until 2027-01-01, when her feet came to the length measured
+                // people have, a ninth longer, and the toes reach as much deeper.)
+                assert!(lowest > -0.025, "{choice} {id}: the lowest vertex over the cycle is {lowest:.3} m, more than 2.5 cm");
             }
         }
     }
