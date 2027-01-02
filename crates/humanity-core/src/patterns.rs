@@ -191,7 +191,7 @@ pub fn light_of(color: &str) -> Option<[f32; 3]> {
     parse_hex_rgb(color).map(|c| {
         c.map(|v| {
             let v = f32::from(v) / 255.0;
-            if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+            if v <= 0.04045 { v / 12.92 } else { crate::det_math::powf((v + 0.055) / 1.055, 2.4) }
         })
     })
 }
