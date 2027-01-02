@@ -357,7 +357,8 @@ fn a_bodys_wardrobe_holds_the_whole_towns_clothes() {
     // (48 MB for the clothes, and since 2026-12-28 36 MB for the hair: eighteen styles and four of somebody's own, on both bodies. Seen
     // red at 99.7 MB with the two sides of a hair model kept apart.)
     // (And since 2026-12-31 work gloves, work boots, a swimsuit, swim shorts, a cap, a hard hat and a backpack.)
-    assert!(bytes < 104 << 20, "the wardrobes take {:.1} MB", bytes as f64 / 1_048_576.0);
+    // (And since 2027-01-01 a pleated skirt and a summer dress: 106.6 MB.)
+    assert!(bytes < 110 << 20, "the wardrobes take {:.1} MB", bytes as f64 / 1_048_576.0);
 }
 
 /// EVERY HEAD OF HAIR FITS the room that is kept for it, scalp and all: or the last ones of a full town would be painted.
