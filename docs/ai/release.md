@@ -416,10 +416,11 @@ names; `just sign-release` downloads them (`--pattern '*.hmpack'`) and the manif
 missing or not matching the catalog at the tag. After `just map-packs` builds a pack, commit it and run
 `node scripts/gen-map-pack-catalog.js` (the recipe does), or `just preflight` refuses the stale catalog.
 
-**The pages' word lists ride beside it too (2027-01-02, docs/design/words-i18n.md section 13).** The same job
-packs `page-words.tar.gz` (6.5 MB) for the servers that follow the releases and have no node, public.guide
-among them. A release without it is whole: the step may fail, publish-release.js waits for no such file,
-and the pages there then read the whole list, more slowly.
+**The lighter website rides beside it too (2027-01-02, docs/design/words-i18n.md section 13 and web-shell.md
+section 2.8).** The same job packs `light-website.tar.gz` (about 8 MB: each page's own words, and the scripts
+without our comments) for the servers that follow the releases and have no node, public.guide among them. A
+release without it is whole: the step may fail, publish-release.js waits for no such file, and that server then
+sends the repository's own files, more slowly.
 
 **A name keeps its kind (BUG-431, 2026-12-17).** A path once carried as a file can never become a folder,
 nor the reverse: give the new folder or file a name of its own. A device moves a release's changed files
