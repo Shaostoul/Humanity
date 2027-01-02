@@ -16,6 +16,9 @@ fn four(c: [f32; 3], w: f32) -> [f32; 4] {
     [c[0], c[1], c[2], w]
 }
 
+/// What share of their ground round pieces cover, and how light they are on the whole, with the cracks beside them.
+const ROUND: (f32, f32) = (0.8, 0.85);
+
 /// The number by which the painter knows a kind of layer; nothing for one it has no way to paint, which is then left out.
 /// LOCKSTEP: ship_paint.wgsl `paint_at`.
 fn known(kind: LayerKind) -> Option<f32> {
@@ -35,8 +38,10 @@ fn layer(l: &Layer, kind: f32) -> ship_paint::Layer {
     let mean = [0, 1, 2].map(|i| colors.iter().map(|c| c[i]).sum::<f32>() / count.max(1.0));
     let (high, deep) = match l.kind {
         LayerKind::Points => (l.high.unwrap_or(0.0), l.radius.unwrap_or(0.12)),
+        LayerKind::Cells => (l.high.unwrap_or(0.0), l.round.unwrap_or(0.0)),
         _ => (l.high.unwrap_or(0.0), l.deep.unwrap_or(0.16)),
     };
+    let (covers, light_on_it) = if l.round.unwrap_or(0.0) > 0.0 { ROUND } else { (1.0, 1.0) };
     let way = match l.way {
         None | Some(Way::Along) => 0.0,
         Some(Way::Across) => 1.0,
@@ -52,13 +57,15 @@ fn layer(l: &Layer, kind: f32) -> ship_paint::Layer {
         line: l.line.as_ref().map_or([0.0; 4], |b| four(light(&b.color), 0.5 * b.wide_m)),
         ray: l.rays.as_ref().map_or([0.0; 4], |r| four(light(&r.color), r.count as f32)),
         mouth: four(l.rays.as_ref().map_or([0.0; 3], |r| light(&r.middle)), follows),
-        afar: four(mean, if colors.is_empty() { 0.0 } else { l.amount * l.share }),
+        afar: four(mean.map(|c| c * light_on_it), if colors.is_empty() { 0.0 } else { l.amount * l.share * covers }),
         ..Default::default()
     };
     for (to, c) in out.colors.iter_mut().zip(&colors) {
         *to = four(*c, 0.0);
     }
     out.colors[0][3] = count;
+    (out.colors[3][3], out.colors[4][3]) = (f32::from(l.makes.unwrap_or(0)), f32::from(l.only_on.unwrap_or(0)));
+    out.colors[5][3] = l.crack.unwrap_or(0.34);
     if let Some((whole, gone)) = l.reach_m {
         (out.colors[1][3], out.colors[2][3]) = (whole, gone);
     }
@@ -95,6 +102,7 @@ fn reaches(l: &ship_paint::Layer, out_m: f32) -> f32 {
 /// petal throws on the hull. The painter's own sum without its small pieces.
 pub(crate) fn from_afar(p: &Paint, along: f64, out_m: f64) -> [f32; 3] {
     let mut c = [p.ground[0], p.ground[1], p.ground[2]];
+    let mut grounds = [0.0f32; 4];
     for l in &p.layers[..p.all[2] as usize] {
         let (color, laid) = if l.what[0] == 0.0 {
             // LOCKSTEP: ship_paint.wgsl `paint_wash`, `paint_ramp`.
@@ -110,7 +118,16 @@ pub(crate) fn from_afar(p: &Paint, along: f64, out_m: f64) -> [f32; 3] {
         } else {
             ([l.afar[0], l.afar[1], l.afar[2]], if l.what[0] == 1.0 { l.afar[3] } else { 0.0 })
         };
-        let laid = laid * reaches(l, out_m as f32);
+        let (makes, on) = (l.colors[3][3] as usize, l.colors[4][3]);
+        let there = match on.abs() as usize {
+            0 => 1.0,
+            g if on > 0.0 => grounds[g - 1],
+            g => 1.0 - grounds[g - 1],
+        };
+        let laid = laid * reaches(l, out_m as f32) * there;
+        if makes > 0 {
+            grounds[makes - 1] = grounds[makes - 1].max(l.what[3] * ROUND.0 * reaches(l, out_m as f32) * there);
+        }
         c = [0, 1, 2].map(|i| c[i] * (1.0 - laid) + color[i] * laid);
     }
     c
@@ -149,8 +166,15 @@ mod tests {
         // White sand at the feet, the open sea at the tips.
         let (foot, tip) = (from_afar(&full, 0.0, 2_400.0), from_afar(&full, 1.0, 15_000.0));
         // The reef needs light: none of it where the water is deep, and all of it in the shallows.
-        let reef = full.layers.iter().find(|l| l.what[0] == 1.0 && l.what[1] == 26.0).expect("the heads of coral");
+        let reef = full.layers.iter().find(|l| l.what[0] == 1.0 && l.what[1] == 19.0).expect("the heads of coral");
         assert_eq!((reaches(reef, 3_000.0), reaches(reef, 15_000.0), reaches(&full.layers[0], 15_000.0)), (1.0, 0.0, 1.0));
+        // Coral stands in its beds only: without a bed there is none, and its color is not in what a petal throws on the hull.
+        let (beds, mut none) = (from_afar(&full, 0.2, 4_000.0), full);
+        for l in none.layers.iter_mut().filter(|l| l.colors[3][3] == 1.0) {
+            (l.what[3], l.afar[3]) = (0.0, 0.0);
+        }
+        let sand = from_afar(&none, 0.2, 4_000.0);
+        assert!(beds[1] < 0.9 * sand[1], "{beds:?} {sand:?}");
         assert!(foot[0] > 0.5 && tip[0] < 0.05 && tip[2] > tip[0], "{foot:?} {tip:?}");
     }
 }
