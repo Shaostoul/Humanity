@@ -14227,6 +14227,14 @@ and a wishlist; the description that search engines and shared links show still 
 
 **Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.
 
+## BUG-NEW: Nobody could get into the command center, nor open the trunk's access door (fixed 2027-01-01)
+
+**Seen:** by the operator, standing in home 1's living room: "there's the room in the screenshots in the house that I can't get into. This door I'm looking at doesn't open."
+
+**Cause:** three things. The command center's open doorway was written as a door of the kind `fixed`, which the game draws as a shut leaf that never moves: in all five shipped homes, and the two gateways of the courtyard house the same. Its seat and the home's server stood right behind that door, so nobody could have walked in past them either. And the access door of the trunk waits for a hand (`auto_open: false`) and has no panel and no lock, which are the only places the E key looked for one. The test that walks into rooms left a `fixed` door out and asked only whether a room is reached from some doorway on its storey.
+
+**Fix:** a kind `open`, a frame with no door in it (`Opening::has_leaf`; a door that says `fixed` has no leaf either), in every home; closed by its owner to visitors, such a room gets a locked door. A door that waits for a hand opens at its leaf, and "[E] open door" says so. The seat stands in the back corner with its ten screens round it, the server under them. Test: `home_walk_tests.rs` walks from the front door into every room of every home and place we ship, furnished, and names each room and each door nobody can get through.
+
 ## BUG-NEW: most of the ring is one flat green underfoot
 
 **Status:** fixed 2027-01-01 (branch claude/bare-places).
@@ -14298,5 +14306,3 @@ place was tried too and left out: a tenth less work, and 4 people in a hundred f
 **Why:** a leaf that isn't metal was made of material type 0, which is the walls' kind: it draws the joints of their panels, one every metre, wherever the leaf stands.
 
 **Fixed:** such a leaf is of the kind that draws nothing but its colour (`MATERIAL_TYPE_CHARACTER`, `render_door_panels` in `src/engine/home_meshes.rs`).
-
-

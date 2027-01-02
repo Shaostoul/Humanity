@@ -7640,6 +7640,7 @@ window.HOS_I18N_EN = {
       "iris": "Iris",
       "nanowall": "Nanowall",
       "pressure": "Pressure door (a wheel holds it shut)",
+      "open": "Open (a frame, no door in it)",
       "roll": "Roller door (shut until opened)",
       "room": "Room (stays as you leave it)",
       "rotate": "Rotate",
