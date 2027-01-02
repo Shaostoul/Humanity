@@ -32,8 +32,9 @@ const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
 const AGE = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'rules', 'age.json'), 'utf8')).to_join;
 const NAME = 'Newcomer_Test';
 const SAID = 'Hello, I am new here.';
-// A step that has not come after this long will not come.
-const LIMIT = { limit: 60000 };
+// A step that has not come after this long will not come. Longer than a new account's first minute, in which the server
+// holds its words back and the page keeps them (chat_gate.rs NEW_IDENTITY_GRACE_SECS, chat-outbox.js).
+const LIMIT = { limit: 150000 };
 
 const built = process.env.NEWCOMER_RELAY_EXE
   ? [path.resolve(process.env.NEWCOMER_RELAY_EXE)]
@@ -140,7 +141,8 @@ function holds(file, marks) {
 
 /** Copy the running server's database, its log of late writes with it, and read the copy. */
 function holdsNow(marks) {
-  folder = fs.mkdtempSync(path.join(SCRATCH.dir(), 'newcomer-db-'));
+  folder = folder || fs.mkdtempSync(path.join(SCRATCH.dir(), 'newcomer-db-'));
+  for (const end of ['', '-wal', '-shm']) fs.rmSync(path.join(folder, 'copy.db' + end), { force: true });
   for (const end of ['', '-wal']) {
     if (fs.existsSync(server.dbPath + end)) fs.copyFileSync(server.dbPath + end, path.join(folder, 'copy.db' + end));
   }
@@ -178,7 +180,7 @@ test('a newcomer reads the age, joins by the chat\'s entry form, speaks, erases 
   // By their name, their key, the start of their key, and the short name the server makes of it.
   const marks = [NAME, key, key.slice(0, 32), did];
   let now;
-  for (const end = Date.now() + 30000; ; await new Promise((r) => setTimeout(r, 500))) {
+  for (const end = Date.now() + LIMIT.limit; ; await new Promise((r) => setTimeout(r, 3000))) {
     now = holdsNow(marks);
     if ((now.found.messages && now.found.registered_names) || Date.now() > end) break;
   }
