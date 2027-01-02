@@ -184,7 +184,7 @@ fn the_room_shared_with_the_home_behind_is_built_and_taken_down_with_a_button() 
     assert!(!kit.shows(&mut state, build));
 }
 
-/// A WIDE SCREEN'S DRAWING IS NO WIDER THAN THE GRAPHICS CARD TAKES (BUG-NEW): on a television the card's half is 1,260
+/// A WIDE SCREEN'S DRAWING IS NO WIDER THAN THE GRAPHICS CARD TAKES (BUG-976): on a television the card's half is 1,260
 /// points wide, 2,520 dots at two a point, and a headless screen takes 2,048.
 #[test]
 fn a_wide_screens_drawing_stays_inside_what_the_graphics_card_takes() {
