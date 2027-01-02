@@ -95,7 +95,8 @@ fn a_stretch_is_told_by_the_readers_clock() {
     }
 }
 
-/// On a computer and on a phone: everything there, nothing past the edge. Red with the choices in one row that does not wrap.
+/// On a computer and on a phone: everything there, nothing past the edge. Red with the signs and their words in one row that
+/// does not wrap.
 #[test]
 fn the_chart_shows_its_signs_and_its_words_at_both_widths() {
     for width in [1_280.0, 390.0] {
