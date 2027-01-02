@@ -13,5 +13,6 @@
     regions: ["neck", "torso", "hips", "upper_arms", "forearms", "thighs", "shins"],
     // The most points it adds to one person; past that the longest sides go first. Everybody's mesh has room for the most
     // anyone can wear, and who wears nothing there has this much of it free.
-    most_points: 18000,
+    // (18000 until 2027-01-01, when the neck came to it: it took its points from the rest of a bare body.)
+    most_points: 24000,
 )
