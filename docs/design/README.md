@@ -442,6 +442,7 @@ documents this replaces", naming the commit where the old text can still be read
 - [Gardening, crafting, inventory and storage: what exists, what is missing](gameplay-gaps-2026-09-25.md)
 - [What a person can actually play today](playable-assessment-2026-09-19.md)
 - [Page audit, 2026-11-24: every page a person can visit, and whether they can find it](page-audit-2026-11-24.md)
+- [Page walk, January 2027: every page of the app and the website in pictures, with marks, the ten worst first](page-walk-2027-01.md)
 - [UI review (2026-06-21)](ui-review-2026-06-21.md)
 - [WCAG 2.1 AA audit of HumanityOS (desktop app and website)](wcag-audit-2026-10-23.md)
 - [World audit, 2026-11-06: everything placed in today's game world](world-audit-2026-11-06.md)

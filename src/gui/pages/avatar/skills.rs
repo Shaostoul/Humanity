@@ -300,20 +300,21 @@ fn stage_name(stage: &str) -> &'static str {
 /// Draw the whole sheet. Empty (not in the world yet): one line saying how skills are earned.
 /// Returns the Library guide to open when its button was pressed.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) -> Option<String> {
-    ui.label(RichText::new(t("skills_page.intro")).size(theme.font_size_small).color(theme.text_muted()));
+    // How skills grow, and the rules that weigh each practice, behind one press: the skills themselves come first.
+    let header = egui::CollapsingHeader::new(RichText::new(t("skills_page.how_title")).strong().color(theme.text_primary()))
+        .id_salt("skills_how_practice_counts")
+        .default_open(false)
+        .show(ui, |ui| {
+            let line = |ui: &mut egui::Ui, words: &str| {
+                ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_secondary()));
+            };
+            line(ui, t("skills_page.intro"));
+            for rule in &state.player.practice.rules {
+                line(ui, rule);
+            }
+        });
+    header.header_response.hint("skills_page.how_hint");
     ui.add_space(theme.spacing_sm);
-    if !state.player.practice.rules.is_empty() {
-        let header = egui::CollapsingHeader::new(RichText::new(t("skills_page.how_title")).strong().color(theme.text_primary()))
-            .id_salt("skills_how_practice_counts")
-            .default_open(false)
-            .show(ui, |ui| {
-                for line in &state.player.practice.rules {
-                    ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_secondary()));
-                }
-            });
-        header.header_response.hint("skills_page.how_hint");
-        ui.add_space(theme.spacing_sm);
-    }
     if state.player.skills.is_empty() {
         ui.label(RichText::new(t("skills_page.enter_world")).size(theme.font_size_body).color(theme.text_muted()));
         return None;
