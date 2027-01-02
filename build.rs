@@ -189,6 +189,10 @@ fn main() {
     {
         let mut res = winres::WindowsResource::new();
         res.set_icon("assets/icon.ico");
+        // What the program asks of Windows, the same as the small program that loads it in a release (crates/humanity-first): sharp at
+        // any screen scale, present-day buttons, and the newer memory manager (docs/design/render-frame.md, "Windows' memory manager").
+        println!("cargo:rerun-if-changed=crates/windows.manifest");
+        res.set_manifest(&std::fs::read_to_string("crates/windows.manifest").expect("crates/windows.manifest"));
         // Version info embedded in the exe properties
         res.set("ProductName", "HumanityOS");
         res.set("FileDescription", "HumanityOS - End poverty, unite humanity");

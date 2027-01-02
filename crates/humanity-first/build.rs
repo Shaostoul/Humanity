@@ -44,17 +44,9 @@ fn main() {
         res.set_icon("../../assets/icon.ico");
         // Sharp at any screen scale, and Windows' present-day buttons. The first must be said here: once this program
         // has shown a window of its own, the game in the same process can no longer choose it.
-        res.set_manifest(
-            r#"<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <dependency><dependentAssembly>
-    <assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0" processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*"/>
-  </dependentAssembly></dependency>
-  <application xmlns="urn:schemas-microsoft-com:asm.v3"><windowsSettings>
-    <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
-    <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2, PerMonitor</dpiAwareness>
-  </windowsSettings></application>
-</assembly>"#,
-        );
+        // And Windows' newer memory manager for the whole process, the game in it too (docs/design/render-frame.md).
+        println!("cargo:rerun-if-changed=../windows.manifest");
+        res.set_manifest(&std::fs::read_to_string("../windows.manifest").expect("crates/windows.manifest"));
         res.set("ProductName", "HumanityOS");
         res.set("FileDescription", "HumanityOS - End poverty, unite humanity");
         res.set("LegalCopyright", "Copyright (C) Shaostoul and the HumanityOS contributors. Free software: GNU AGPL-3.0-or-later");
