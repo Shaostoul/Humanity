@@ -92,6 +92,9 @@ const ALLOWLIST = {
   // first, the built-in copy only when it is missing or does not parse (noted in the log). The
   // tour card draws over pages, never over the 3D world a rig judges.
   "data/onboarding/tour.json": "tour steps, disk first (src/gui/first_minutes.rs steps); never drawn over the world",
+  // How old one must be to join (2027-01-02, src/gui/age.rs to_join): one number in a sentence and in one question. The
+  // data folder's file first (gui/kept_json.rs, which logs a file it could not read), the built-in copy only without it.
+  "data/rules/age.json": "one number in the first window's sentence and the question before the shared world, disk first (src/gui/age.rs to_join); never drawn in the world a rig judges",
   // The look the app comes with (src/gui/theme/parts.rs as_shipped, 2026-12-23): what the Theme page's Back
   // to the start puts back. It has to be the built-in copy: the file on disk is where the person's own look
   // is saved. The look in use is read from disk (src/gui/theme/file.rs), and a rig's data/ is the tree's,

@@ -193,11 +193,14 @@ test('10. the help window of the longest topic fits the screen: its name, its bu
     const box = s => document.querySelector(s).getBoundingClientRect();
     const words = document.querySelector('.hos-help-body');
     const at = { name: box('.hos-help-modal h3').top, button: innerHeight - box('.hos-help-close').bottom, scrolls: words.scrollHeight > words.clientHeight && getComputedStyle(words).overflowY };
+    const press = key => { document.dispatchEvent(new KeyboardEvent('keydown', { key })); return words.scrollTop; };
+    at.keys = [press('PageDown'), press('ArrowDown'), press('Home')];
     document.querySelector('.hos-help-close').click();
     return at;
   });
   assert.ok(d.name > 0 && d.button > 0, JSON.stringify(d));
   assert.equal(d.scrolls, 'auto');
+  assert.ok(d.keys[0] > 0 && d.keys[1] > d.keys[0] && d.keys[2] === 0, 'the keys move the words: ' + d.keys);
 });
 
 test('8. nothing is said twice, and the meter stands there at rest', { skip }, async () => {

@@ -19,7 +19,6 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const { MEMBER_SCRIPTS } = require("./members-web.js");
 
 const WEB = path.join(__dirname, "..", "..", "web");
 
@@ -81,7 +80,25 @@ function fakeSocket() {
   return { readyState: 0, sent: [], send(s) { this.sent.push(JSON.parse(s)); }, close() { this.readyState = 3; } };
 }
 
+// What the chat page loads before app.js, from its own script tags (2027-01-02: by heart until then, and the day app.js asked for a
+// new file, that said "HosAge is not defined" whether or not the page had the file, which it had not). Not the words' list of the
+// page, which is made when it is asked for, and not the two that draw the site's own menu and settings on a real page.
+const NOT_HERE = ["shared/words/en/chat.js", "shared/shell.js", "shared/settings.js"];
+function beforeApp() {
+  const page = fs.readFileSync(path.join(WEB, "chat", "index.html"), "utf8");
+  const all = [...page.matchAll(/<script[^>]*\ssrc="\/([^"?]+)/g)].map((m) => m[1]);
+  assert.ok(all.includes("chat/app.js"), "the chat page loads app.js");
+  return all.slice(0, all.indexOf("chat/app.js")).filter((rel) => !NOT_HERE.includes(rel));
+}
+
 function loadChat(storage) {
+  // What crypto.js and pq.js give the page before app.js runs: an identity, ready.
+  const ready = {
+    getOrCreateIdentity: async () => ({ publicKeyHex: "ab12cd34", canSign: true }),
+    attachPqIdentity: async () => true,
+    // My key card (key cards, 2026-10-22): what the identify carries in place of a bare Kyber key.
+    myKeyCard: null,
+  };
   const timers = [];
   const ctx = {
     __timers: timers,
@@ -110,27 +127,16 @@ function loadChat(storage) {
     TextDecoder,
     URLSearchParams,
     URL,
-    // What crypto.js and pq.js give the page before app.js runs: an identity, ready.
-    getOrCreateIdentity: async () => ({ publicKeyHex: "ab12cd34", canSign: true }),
-    attachPqIdentity: async () => true,
-    // My key card (key cards, 2026-10-22): what the identify carries in place of a bare Kyber key.
-    myKeyCard: null,
+    ...ready,
   };
   ctx.window = ctx;
   ctx.self = ctx;
   vm.createContext(ctx);
   const run = (rel) => vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
-  run("shared/safe-markup.js"); // as the pages load it in their <head> (hosArg, hosNum, hosOn; 2026-11-20)
-  run("shared/i18n-en.js"); // the words, which app.js and the chat's scripts ask for as they load
-  run("shared/i18n.js");
-  run("shared/events.js");
-  run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
-  run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
-  run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
-  run("shared/names.js"); // the name rules (2026-12-22), the same way
-  run("shared/key-store.js");
-  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
-  run("shared/keys-once.js");
+  // The words as one list, which the page has as its own short one (scripts/page-words.js).
+  run("shared/i18n-en.js");
+  for (const rel of beforeApp()) run(rel);
+  Object.assign(ctx, ready); // crypto.js and pq.js made the real ones meanwhile
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   for (const name of ["updateStats", "renderServerList", "addSystemMessage", "hosIcon", "shortKey", "esc"]) {
@@ -220,7 +226,7 @@ test("account_erased resets the mailbox read position", async () => {
   const ctx = loadChat(fakeStorage());
   await connectAndIdentify(ctx, "enter");
   const calls = [];
-  ctx.hosDmStore = { resetReadPosition: () => { calls.push("reset"); return Promise.resolve(); } };
+  vm.runInContext("hosDmStore", ctx).resetReadPosition = () => { calls.push("reset"); return Promise.resolve(); };
   await vm.runInContext("handleMessage", ctx)({ type: "account_erased", to: "ab12cd34", partial: false });
   assert.deepStrictEqual(calls, ["reset"], "the receipt resets the mailbox read position");
 
