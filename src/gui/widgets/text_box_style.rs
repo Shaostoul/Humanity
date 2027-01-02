@@ -10,11 +10,13 @@
 //! every text box looks, so this theme hands egui the text box of before; whether to take egui's
 //! new one (its boxes line up with the buttons beside them) is a choice left open.
 //!
-//! WHAT. egui's own text box style with two changes: the margin egui's `TextEdit::margin(4 x 2)`
+//! WHAT. egui's own text box style with three changes: the margin egui's `TextEdit::margin(4 x 2)`
 //! makes (the stroke inside it, and a hovered box's expansion given back by egui's outer margin,
 //! so a box keeps its size as it is hovered and focused), and no least height (a phone's boxes take
-//! the touch target's height from `widgets::touch` where they need it, as before). Everything else
-//! (fill, stroke, the focused outline, the text's font and colour) is egui's own.
+//! the touch target's height from `widgets::touch` where they need it, as before), and, while one types
+//! in it, an edge in the accent, as on the website: egui takes the ink of selected words for that edge,
+//! which is black here, so the box lost its edge the moment one clicked into it (2027-01-02). Everything
+//! else (fill, stroke, the text's font and colour) is egui's own.
 //!
 //! egui's widget themes are behind its `experimental` feature (Cargo.toml); the vendored copy pins
 //! the API (vendor/README.md).
@@ -32,6 +34,10 @@ impl StyleProvider<TextEditStyle> for TextBox {
     fn style(&mut self, args: &StyleArgs<'_>) -> TextEditStyle {
         let mut style = <DefaultStyle as StyleProvider<TextEditStyle>>::style(&mut DefaultStyle, args);
         let frame = &mut style.atom_layout.frame;
+        let selected = &args.style.visuals.selection;
+        if frame.stroke == selected.stroke {
+            frame.stroke.color = selected.bg_fill;
+        }
         frame.inner_margin = MARGIN - egui::Margin::from(frame.stroke.width) - frame.outer_margin;
         style.atom_layout.min_size = egui::Vec2::ZERO;
         style
@@ -46,6 +52,34 @@ pub fn install(ctx: &egui::Context) {
 
 #[cfg(test)]
 mod tests {
+    /// THE BOX ONE TYPES IN HAS AN EDGE ONE CAN SEE: the accent, and the quiet edge of every box when one does not.
+    #[test]
+    fn the_box_one_types_in_keeps_its_edge() {
+        let ctx = crate::gui::headless::context();
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        let mut text = String::from("Aurora");
+        let mut edge = |typing: bool| {
+            let mut colour = None;
+            for _ in 0..3 {
+                let mut place = egui::Rect::NOTHING;
+                let out = ctx.run_ui(Default::default(), |ui| {
+                    let box_ = egui::TextEdit::singleline(&mut text).show(ui).response;
+                    place = box_.rect;
+                    if typing { box_.request_focus() } else { box_.surrender_focus() }
+                });
+                colour = out.shapes.iter().find_map(|s| match &s.shape {
+                    egui::Shape::Rect(r) if r.stroke.width > 0.0 && place.expand(1.0).contains_rect(r.rect) => Some(r.stroke.color),
+                    _ => None,
+                });
+            }
+            colour
+        };
+        assert_eq!(edge(true), Some(theme.accent()), "while one types");
+        let quiet = edge(false).expect("a box has an edge");
+        assert!(quiet != theme.accent() && quiet != theme.bg_primary(), "and at rest: {quiet:?}");
+    }
+
     /// A TEXT BOX KEEPS ITS SIZE: one line of body text in the theme's text box stands its row
     /// height and the 2-point margin above and below, as before egui 0.37.
     #[test]

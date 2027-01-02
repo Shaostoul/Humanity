@@ -161,6 +161,8 @@ pub mod ship_air_events;
 pub mod attack_events;
 /// People's blows on each other in a server's shared world, into the game.
 pub mod people_blows;
+/// A person's own mesh, made off the frame: a quick one at once, then the whole one (the look editor's speed, 2027-01-01).
+pub(crate) mod person_build;
 pub mod giving;
 // Whose whole key this app asks the server for in the shared world.
 pub mod whose_key;
@@ -326,10 +328,16 @@ pub mod wake;
 /// Knocking at a home (docs/design/who-may-come-in.md, section 3): the gate before the player, the E press, the messages.
 pub(crate) mod home_door;
 pub(crate) mod room_doors;
+/// The names over the doors of the town centre, the mall and the Commons.
+pub(crate) mod door_signs;
 pub(crate) mod home_sign;
 /// The real rooms of the open home near you: its copy fetched, its furniture made ready and drawn.
 pub(crate) mod shown_home;
 pub(crate) mod set_out;
+/// The papers on the notice boards, and the map of the streets round each.
+pub(crate) mod board_papers;
+/// What people leave on the paving round the benches, bins, taps and boards.
+pub(crate) mod signs_of_use;
 pub(crate) mod hall_sets;
 pub(crate) mod goods;
 /// Waiting for a place in a server's shared world (docs/design/flood-defense.md section 15).
@@ -560,6 +568,8 @@ pub mod neighbour_rooms;
 /// Neighbours' gardens drawn in your game (2026-11-14): each design's planted yard baked once at
 /// two levels and drawn at every neighbour plot near the eye.
 pub mod plot_gardens;
+/// The ground round you where no home stands, laid with the gardens' (2027-01-01).
+mod near_ground;
 /// The hedges' leaves, laid round the eye.
 pub mod hedges;
 /// The dry-stone walls' stones, drawn one by one round the eye.

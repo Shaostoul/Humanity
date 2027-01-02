@@ -42,11 +42,15 @@ test('the names typed never become the shell\'s own text, and only plain ones pa
   // Three lines ask only whether there are any, and no shell reads them: the group and each job's `if`.
   const asks = ["group: pictures-${{ github.ref }}-${{ inputs.web && 'web' || 'app' }}", 'if: ${{ inputs.web }}', 'if: ${{ !inputs.web }}'];
   const given = lines.map((l) => l.trim()).filter((l) => !asks.includes(l));
-  assert.deepStrictEqual(given, ['WEB: ${{ inputs.web }}', 'NAMES: ${{ inputs.names }}', 'TESTS: ${{ inputs.tests }}'], 'the names reach the shell through the environment');
+  assert.deepStrictEqual(given, ['WEB: ${{ inputs.web }}', 'SPEED: ${{ inputs.speed }}', 'AGAINST: ${{ inputs.against }}', 'NAMES: ${{ inputs.names }}', 'TESTS: ${{ inputs.tests }}'], 'the names reach the shell through the environment');
   const web = /plain='(\^\[A-Za-z0-9_ -\][^']+)'/.exec(YML);
   assert.ok(web && YML.includes('"$WEB" =~ $plain') && YML.indexOf(web[0]) < YML.indexOf('scripts/page-pictures.js --out'), 'the pages are checked before they are used');
   for (const good of ['widgets', 'server-settings widgets']) assert.ok(new RegExp(web[1]).test(good), `taken: ${good}`);
   for (const bad of ['', '  ', 'x; id', '$(id)', '`id`', 'a/b', '../x', "a'b", 'a\nb']) assert.ok(!new RegExp(web[1]).test(bad), `refused: ${bad}`);
+  const branch = /branch='(\^[^']+)'/.exec(YML);
+  assert.ok(branch && YML.indexOf('" =~ $branch') < YML.indexOf('refs/heads/$AGAINST'), 'the branch is checked before it is fetched');
+  for (const good of ['main', 'claude/night-package']) assert.ok(new RegExp(branch[1]).test(good), `taken: ${good}`);
+  for (const bad of ['', '-f', '--upload-pack=x', 'a b', 'a;b', '$(id)', '`id`', "a'b", 'a\nb']) assert.ok(!new RegExp(branch[1]).test(bad), `refused: ${bad}`);
   assert.ok(YML.includes('"$NAMES$TESTS" =~ $plain'), 'both are held to it');
   const plain = /plain='(\^\[A-Za-z0-9_ \][^']+)'/.exec(YML);
   assert.ok(plain && YML.indexOf('"$NAMES$TESTS" =~ $plain') < YML.indexOf('scripts/lib-tests.js --crate'), 'they are checked before they are used');

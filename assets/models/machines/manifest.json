@@ -177,6 +177,29 @@
       "blender": "5.3.1",
       "bytes": 1446732
     },
+    "bunk": {
+      "script": "cb28798fd5b408f6",
+      "triangles": 10020,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.95,
+        1.8,
+        0.95
+      ],
+      "row_size_m": [
+        1.95,
+        1.8,
+        0.95
+      ],
+      "blender": "5.3.1",
+      "bytes": 920456
+    },
     "cafe_chair": {
       "script": "a3c365b3c1d0fd3c",
       "triangles": 2568,
@@ -264,6 +287,50 @@
       "blender": "5.3.1",
       "bytes": 1074992
     },
+    "clothes_rail": {
+      "script": "b60519d0f5009d86",
+      "triangles": 22344,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.462,
+        1.624,
+        0.627
+      ],
+      "row_size_m": [
+        1.5,
+        1.64,
+        0.64
+      ],
+      "blender": "5.3.1",
+      "bytes": 1644200
+    },
+    "clothes_table": {
+      "script": "477317ab4cee3019",
+      "triangles": 17944,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.5,
+        1.049,
+        0.86
+      ],
+      "row_size_m": [
+        1.5,
+        1.02,
+        0.86
+      ],
+      "blender": "5.3.1",
+      "bytes": 1230640
+    },
     "co2_canisters": {
       "script": "e0154480254473d3",
       "triangles": 7904,
@@ -284,6 +351,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 673376
+    },
+    "coat_stand": {
+      "script": "d6c90eb6f8be4c70",
+      "triangles": 10548,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.494,
+        1.801,
+        0.505
+      ],
+      "row_size_m": [
+        0.5,
+        1.8,
+        0.51
+      ],
+      "blender": "5.3.1",
+      "bytes": 1061196
     },
     "composter": {
       "script": "2ca96529976fbea5",
@@ -372,6 +461,50 @@
       "blender": "5.3.1",
       "bytes": 1483972
     },
+    "dress_form": {
+      "script": "a428330a51647b99",
+      "triangles": 8890,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.636,
+        1.546,
+        0.585
+      ],
+      "row_size_m": [
+        0.64,
+        1.56,
+        0.62
+      ],
+      "blender": "5.3.1",
+      "bytes": 896020
+    },
+    "dress_form_coat": {
+      "script": "947b443e386186ff",
+      "triangles": 11386,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.592,
+        1.546,
+        0.435
+      ],
+      "row_size_m": [
+        0.6,
+        1.56,
+        0.45
+      ],
+      "blender": "5.3.1",
+      "bytes": 1072008
+    },
     "drinking_tap": {
       "script": "d1e50b8b5142e44c",
       "triangles": 4542,
@@ -393,6 +526,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 845444
+    },
+    "filing_cabinet": {
+      "script": "e6525ca356093c4d",
+      "triangles": 4136,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.46,
+        1.372,
+        0.67
+      ],
+      "row_size_m": [
+        0.46,
+        1.37,
+        0.67
+      ],
+      "blender": "5.3.1",
+      "bytes": 583756
     },
     "freezer": {
       "script": "a104f73c96b40a60",
@@ -438,6 +593,28 @@
       "blender": "5.3.1",
       "bytes": 574264
     },
+    "hospital_bed": {
+      "script": "8c626bc88032db39",
+      "triangles": 13388,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        2.255,
+        0.885,
+        1.001
+      ],
+      "row_size_m": [
+        2.283,
+        0.885,
+        1.007
+      ],
+      "blender": "5.3.1",
+      "bytes": 969268
+    },
     "irrigation_system": {
       "script": "0a5d251f253a385d",
       "triangles": 6102,
@@ -481,6 +658,94 @@
       "blender": "5.3.1",
       "bytes": 380660
     },
+    "loom": {
+      "script": "35e0b041aa162ed0",
+      "triangles": 7692,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.19,
+        1,
+        0.804
+      ],
+      "row_size_m": [
+        1.2,
+        1,
+        0.8
+      ],
+      "blender": "5.3.1",
+      "bytes": 1027840
+    },
+    "market_shelf_fresh": {
+      "script": "f00089ce05149213",
+      "triangles": 23108,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "row_size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "blender": "5.3.1",
+      "bytes": 1692872
+    },
+    "market_shelf_grain": {
+      "script": "0c3277a93acde3c6",
+      "triangles": 16348,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "row_size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "blender": "5.3.1",
+      "bytes": 1488888
+    },
+    "market_shelf_jars": {
+      "script": "65bc29343da680e9",
+      "triangles": 16516,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "row_size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "blender": "5.3.1",
+      "bytes": 1575152
+    },
     "market_stall": {
       "script": "def7a31fd1c768d1",
       "triangles": 13276,
@@ -502,6 +767,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 1751184
+    },
+    "medicine_cabinet": {
+      "script": "51b2ed8ca4849ae5",
+      "triangles": 8024,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.689,
+        0.999,
+        0.724
+      ],
+      "row_size_m": [
+        0.719,
+        1.001,
+        0.749
+      ],
+      "blender": "5.3.1",
+      "bytes": 641168
     },
     "metal_printer": {
       "script": "fc36fc4ac1a5d8e7",
@@ -568,6 +855,52 @@
       ],
       "blender": "5.3.1",
       "bytes": 1653524
+    },
+    "office_desk": {
+      "script": "71545c24620cd482",
+      "triangles": 11932,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.4,
+        1.175,
+        0.699
+      ],
+      "row_size_m": [
+        1.4,
+        1.18,
+        0.7
+      ],
+      "blender": "5.3.1",
+      "bytes": 1576484
+    },
+    "office_desk_papers": {
+      "script": "32115f2392ea6cd4",
+      "triangles": 10468,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.4,
+        1.174,
+        0.699
+      ],
+      "row_size_m": [
+        1.4,
+        1.18,
+        0.7
+      ],
+      "blender": "5.3.1",
+      "bytes": 1591472
     },
     "oven": {
       "script": "a63d92c429d42ad8",
@@ -699,6 +1032,27 @@
       "blender": "5.3.1",
       "bytes": 547192
     },
+    "potted_fig": {
+      "script": "da39842e6ae02d8d",
+      "triangles": 9676,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.913,
+        1.621,
+        0.862
+      ],
+      "row_size_m": [
+        0.92,
+        1.62,
+        0.87
+      ],
+      "blender": "5.3.1",
+      "bytes": 862044
+    },
     "pressure_valve": {
       "script": "823956a5a7a33a9c",
       "triangles": 1528,
@@ -719,6 +1073,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 261048
+    },
+    "privacy_screen": {
+      "script": "ee3f1715e5731d01",
+      "triangles": 7836,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.65,
+        1.881,
+        2.792
+      ],
+      "row_size_m": [
+        0.63,
+        1.881,
+        2.824
+      ],
+      "blender": "5.3.1",
+      "bytes": 804500
     },
     "recycler": {
       "script": "13982825d99d6d19",
@@ -808,6 +1184,27 @@
       "blender": "5.3.1",
       "bytes": 719996
     },
+    "rolling_stool": {
+      "script": "d95999b2617062b6",
+      "triangles": 6888,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.56,
+        0.56,
+        0.499
+      ],
+      "row_size_m": [
+        0.521,
+        0.56,
+        0.542
+      ],
+      "blender": "5.3.1",
+      "bytes": 495888
+    },
     "sewing_machine": {
       "script": "2b0f5acce21deec5",
       "triangles": 5424,
@@ -852,6 +1249,182 @@
       ],
       "blender": "5.3.1",
       "bytes": 1390248
+    },
+    "shelf_care": {
+      "script": "75d52f07dba2330c",
+      "triangles": 23504,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "row_size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "blender": "5.3.1",
+      "bytes": 1732052
+    },
+    "shelf_devices": {
+      "script": "d4dee3bcb07a1d6c",
+      "triangles": 19356,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "row_size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "blender": "5.3.1",
+      "bytes": 1719768
+    },
+    "shelf_paint": {
+      "script": "66d908ce987aecf2",
+      "triangles": 19916,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "row_size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "blender": "5.3.1",
+      "bytes": 1740156
+    },
+    "shelf_parts": {
+      "script": "124dac69768c9451",
+      "triangles": 15012,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "row_size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "blender": "5.3.1",
+      "bytes": 1495648
+    },
+    "shelf_pots": {
+      "script": "06ec072e3a7d1cb1",
+      "triangles": 21084,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.924,
+        2.438,
+        0.615
+      ],
+      "row_size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "blender": "5.3.1",
+      "bytes": 1744024
+    },
+    "shelf_remedies": {
+      "script": "7634e51c4f7a5146",
+      "triangles": 22140,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "row_size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "blender": "5.3.1",
+      "bytes": 1769836
+    },
+    "shelf_seeds": {
+      "script": "d2edd172d826495d",
+      "triangles": 18440,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "row_size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "blender": "5.3.1",
+      "bytes": 1577816
+    },
+    "shelf_tools": {
+      "script": "a30f0c611ef376da",
+      "triangles": 19592,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "row_size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "blender": "5.3.1",
+      "bytes": 1714060
     },
     "shower": {
       "script": "8502eb1d14fa1aee",
@@ -916,6 +1489,29 @@
       ],
       "blender": "5.3.1",
       "bytes": 732908
+    },
+    "stores_hatch": {
+      "script": "8b12d25de8c63717",
+      "triangles": 6712,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.6,
+        1.098,
+        0.8
+      ],
+      "row_size_m": [
+        1.6,
+        1.1,
+        0.8
+      ],
+      "blender": "5.3.1",
+      "bytes": 1247900
     },
     "stove": {
       "script": "f2b9dfd14ddb1fb7",

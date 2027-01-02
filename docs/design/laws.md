@@ -70,7 +70,7 @@ code. Anyone can add a jurisdiction or a rule and the app picks it up
   - `kind`: `"base"` (our framework) or `"real"` (a real-world law summary).
   - `summary`: the condensed, plain-language version (the memorable part).
   - `source`: the Accord article (base) or the statute citation / link (real).
-- `disclaimer`: shown prominently. These are summaries for learning, **not legal
+- `disclaimer`: the whole warning, one press under the line that always stands there (`laws.warning`). These are summaries for learning, **not legal
   advice**; real laws change and vary, so always verify with the source.
 
 The loader (`src/gui/laws.rs`) caches the file and exposes:
@@ -82,9 +82,11 @@ filters let through, by place, with each place's folders and count), `open_level
 ## UI
 
 `src/gui/pages/laws.rs` (`GuiPage::Laws`, reached from the Humanity hub's "Laws"
-section): the place picker (shared with How-to), the breadcrumb, a kind filter (All / base / real),
-categories, a search box, then the folders with how many rules each holds, and the base set in a card
-below. A rule is a row with a BASE/REAL badge that opens into its summary, its source and the day it was
+section), from the top (2027-01-01): the warning in one line that always stands there, the file's whole
+`disclaimer` one press under it; "Where do you live?", large and with a picture until it is answered, then
+the place picker (shared with How-to) and the breadcrumb alone; a search box and one Filter button, behind
+which are the kinds (All / base / real) and the categories, and which names the one that is on, with Show
+all beside it; then the folders with how many rules each holds, and the base set in a card below. A rule is a row with a BASE/REAL badge that opens into its summary, its source and the day it was
 checked. A search or a category lays out what it found and leaves the empty folders out. Drawn by
 `just snapshot laws_page` (100%, 200%, and with a town chosen).
 
@@ -93,7 +95,7 @@ checked. A search or a category lays out what it found and leaves the empty fold
 - **Condense, do not ingest.** The value is a memorable base set, not
   completeness. A few high-impact real laws per level beat thousands of statutes.
 - **Never legal advice.** Every real-law entry is a summary with a source; the
-  disclaimer is always visible. Wrong legal claims are harmful, so summaries stay
+  warning is always visible. Wrong legal claims are harmful, so summaries stay
   general and point to the authoritative text.
 - **The base set is ours, not the law.** The HumanityOS base set is our framework
   (from the Accord); it is clearly distinct from government law.

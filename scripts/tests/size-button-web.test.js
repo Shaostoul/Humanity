@@ -166,7 +166,9 @@ test('the keyboard opens it, goes through it and back; Escape and a press outsid
   assert.deepEqual(await on(), ['the button', false], 'Escape shuts it and goes back to the button');
   await run(() => P.shown().click());
   assert.ok(await run(() => !!P.pop()));
-  await press(300, 600);
+  // On the page's title, where nothing else answers: in the middle stand the large choices of somebody who is not signed in.
+  const title = await run(() => { const r = [...document.querySelectorAll('h1')].find((e) => e.offsetWidth).getBoundingClientRect(); return [r.left + 10, r.top + r.height / 2]; });
+  await press(...title);
   assert.equal(await run(() => !!P.pop()), false, 'a press outside shuts it');
 });
 

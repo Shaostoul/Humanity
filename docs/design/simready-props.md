@@ -219,7 +219,7 @@ download would leave every new player among boxes. Byte-stable rebuilds keep the
 git history. Anything beyond the cap, and every later batch, becomes a release-asset pack of at most
 about 70 MiB (`assets-simready-1`), built and checked the instrument packs' way (SHA-256 in a
 catalogue, Settings download, uploading is the top-level session's step), with the box primitive as the
-fallback when a pack is not installed. By the estimate the Medical Bay set does not fit beside the
+fallback when a pack is not installed (since 2027-01-01 four of its six have models of our own in the app, and the pack's stand in their place once it is installed: `finer_model`). By the estimate the Medical Bay set does not fit beside the
 home set, so it is converted and checked with the rest but kept out of git (in
 `E:\HumanityOS\simready-packs\`) and becomes the first pack when the Medical Bay is built; until then
 nothing draws it, so the pack installer is built with that room, not before. If phase 2 measures the

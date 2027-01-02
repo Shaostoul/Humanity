@@ -80,6 +80,9 @@ everything looks stunning."
 - **The town centres shine** (`shines`): from high up the streets glow unevenly, as a city does. All of the light is round the
   eight centres and along their own Main Streets, less than a third far from them, and there it differs from one stretch between
   two crossings to the next. The grass beside them does as the stones do.
+- **Only what shows is worked out** (2027-01-01). Of the stones near a spot the shader works out the light of the one that lies there, and
+  goes on to the next only where that one's edge lets it through; the average of a street's colors is asked once for a pixel. The
+  single stones had taken 3.9 ms of the card's 53 at the town square by day.
 - **Three distances, one light.** Near, each stone is drawn, never narrower than a pixel and as much dimmer. Further,
   where a square is smaller than a pixel, the pixel takes the average of its stones and a chance of being brighter or
   dimmer, less of it the more stones it holds, and none past about 100 m. Far, where a sidewalk is thinner than a pixel, the
@@ -356,6 +359,33 @@ the dark chalk and graffiti."
 - **Some of it glows after dark** and fades through the night as the stones do. Words are never mirrored, other
   drawings may be.
 - **Kind words only**, and no names or marks of real companies.
+
+### Papers on the notice boards
+
+Along the towns' avenues stand notice boards (ship-network.md section 4), and since 2027-01-01 something hangs on them: a lost
+cat with slips to tear off, a concert, seeds to swap, a child's drawing of home, bicycles mended, a pie, a game on the green,
+somebody's key, a note with an answer under it, and a map of the streets round the board.
+
+- **Pictures, not words,** so that everybody can read them and nothing waits for a translation. What looks like writing is a
+  scribble (`Scribble`). No brands, no real people, nothing to buy.
+- **A paper is strokes too.** `data/art/papers.ron` is a file like `drawings.ron`, with a `sheet` to draw on and a `pen` beside
+  the chalk and the can: even, with a sharp edge, for what is printed. The child's drawing is chalk strokes, which pass for crayon.
+- **Which hang where** is `data/art/boards.ron`: six sets of eleven to thirteen papers, each with its place, its turn, its size
+  and its pin. One that hangs over another lies over it, and the foot of a sheet comes a centimeter off the cork. A board's
+  place deals its sets, another on each side, and two boards in a row never have the same (a test walks the avenues).
+- **The map** is drawn from the ship's own, for the board nearest to you: homes, parks, the town's places, and a red dot where you
+  stand. What lies before you is up. It is drawn again when another board is the nearest.
+- **What it costs:** one picture of all papers (16 MB with its smaller copies) and the map's 1 MB, 1,400 triangles in 2 draws for a
+  board in view, to 40 m. `humanity-art::boards` makes the picture and the sheets, `src/engine/board_papers.rs` hangs them. With
+  Surface marks off the cork is empty.
+
+### Signs of use
+
+Where people sit, drink, read and throw things away, the paving shows it (2027-01-01): the stone is polished where shoes rest before
+a bench, a few crumbs and now and then a spilled coffee lie there, drops lie round a tap, and before a notice board two worn places say
+where one stands to read. `data/marks/used.ron` has it by machine, each row a kind of mark, where it lies, how many and how likely; where
+a thing stands deals its own, so everybody aboard sees the same. Only on paving: a bench in the grass of a street has none
+(`src/engine/signs_of_use.rs`). They are marks like the others and come out of the same number of them.
 
 ## Settings and modes
 

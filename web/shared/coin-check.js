@@ -3,7 +3,8 @@
 // blockchain says about who can change it (docs/design/coin-check.md). It needs no key and no name, and
 // while the bar is closed nobody is asked anything.
 //
-// The markup is the page's (web/pages/donate.html); asking and drawing are coin-facts.js. The desktop's twin
+// The markup is the page's (web/pages/donate.html); asking and drawing are coin-facts.js, and the chart of what it
+// traded for is coin-prices.js. The desktop's twin
 // is src/gui/pages/coin_check.rs.
 (function () {
   'use strict';
@@ -112,7 +113,7 @@
 
   /** Draw what was read, and see to it that it is read again. */
   function showCoin(report) {
-    CoinFacts.draw(document.getElementById('coin-report'), report);
+    CoinPrices.show(CoinFacts.draw(document.getElementById('coin-report'), report), report.address);
     document.getElementById('coin-fresh').textContent = i18n.t('coin_check.kept_fresh');
     coinReadAt = Date.now();
     keepFresh();

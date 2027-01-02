@@ -25,7 +25,17 @@
     // and, until rung 4's baked far tier, beyond it. 40 m is where the crew nameplate retires too.
     // More near_cap means finer clothes and faces farther into a crowd, 4 MB of video memory each. More than your graphics
     // card can hold in one piece (40 on many) are not drawn as near ones, and the game's log says so.
-    tiers: (near_m: 15.0, middle_m: 40.0, near_cap: 16),
+    // WHO MOVES LESS OFTEN: somebody under this share of the picture's height (0.045 is 65 of 1,440 dots, a grown-up 34 m away) goes this many
+    // seconds from one movement to the next, and somebody out of the picture, whose shadow may still be in it, unseen_wait_s.
+    // Their place moves in every picture all the same. 0 moves everybody every time.
+    // SIMPLER FIGURES: how far, in metres, the skin and clothes of each simpler figure may lie from the whole one's. One is drawn
+    // where that is under nobody_sees of the picture's height (0.0005 is 0.7 of 1,440 dots): the first from 5 m, the second from 21 m.
+    // Larger numbers draw simpler figures nearer and cost the graphics card less.
+    tiers: (
+        near_m: 15.0, middle_m: 40.0, near_cap: 16,
+        seldom: ((0.045, 0.06), (0.018, 0.12)), unseen_wait_s: 0.06,
+        simpler_m: (0.003, 0.012), nobody_sees: 0.0005,
+    ),
     // A FACE THAT LIVES (crates/humanity-animation/src/face.rs): what the faces of people near you do of their own.
     // Worked out on each computer for itself; nothing of it is sent.
     face: (
@@ -110,9 +120,10 @@
     // MakeHuman bodies share, beside which details.ron (the face and body detail sliders) and
     // garments.ron (clothes, shoes, hats, hair, brows, lashes) are read. Each near person is built
     // into their own shaped and dressed mesh when their look changes, off the frame: at most
-    // look_threads builds run at once, each on a worker thread (a build takes 2 to 15 ms; the player
-    // first), the rest waiting their turn, drawn as before meanwhile (their last mesh, or the shared
-    // body). The operator keeps a core of his own, so two by default.
+    // look_threads builds run at once, each on a worker thread (a fifth to half a second, and it takes up to half
+    // the cores, six at most), the rest waiting their turn, drawn as before meanwhile (their last mesh, or the shared
+    // body). You, and the figure on a page, wait for nobody and get a quick one first. The operator keeps a
+    // core of their own, so two by default.
     look: Some("assets/models/characters/makehuman/makehuman_base.bin"),
     look_threads: 2,
     // A garment's texture size is the converter's and the player's, not this file's: the converter

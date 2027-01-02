@@ -230,8 +230,9 @@ export function problem(b, day) {
     const notes = Object.entries(k.note_in);
     if (!k.title || !words(k.title, TITLE_MAX, false) || !words(k.note, BOOK_NOTE_MAX, true) || notes.length > NOTE_LANGUAGES_MAX
       || !notes.every(([code, n]) => isLanguage(code) && n && words(n, BOOK_NOTE_MAX, true))) return bad('words');
+    if (!mark(k.complete_since)) return bad('date');
     if (!k.coin) {
-      if (k.complete_since || k.covers) return bad('coin_book');
+      if (k.covers) return bad('coin_book');
       continue;
     }
     if (!isCurrency(k.coin) || k.counts_for_server) return bad('coin_book');
@@ -239,7 +240,6 @@ export function problem(b, day) {
     // A figure that does not say what it counts can mislead while every line of it is true.
     if (!k.covers) return bad('coin_covers');
     if (!words(k.covers, COVERS_MAX, false)) return bad('words');
-    if (!mark(k.complete_since)) return bad('date');
   }
 
   const items = new Map(b.items.map((i) => [i.id, i]));
@@ -502,6 +502,74 @@ export function byMonth(b, entries) {
   return out;
 }
 
+// ── What came in, month by month ─────────────────────────────────────────────────────────────────
+
+/** The most lines a chart of income has, and the most months it goes back (server_books.rs). */
+export const CHART_LINES_MAX = 8;
+const CHART_MONTHS_MAX = 600;
+
+/** What came into the book `id`, month by month, from books written on the day `written`: a chart for each
+ * currency (an ordinary book has one, in dollars), `{currency, months, soFar, kinds, lines, together}`, a
+ * line `{who, names, months}`. An amount is plain text: '0' in a month the owner says had nothing, and null
+ * in one nobody wrote anything down for. The rules are server_books.rs's `income_by_month`. */
+export function incomeByMonth(b, id, written) {
+  const book = b.books.find((k) => k.id === id);
+  if (!book) return [];
+  const monthOf = (date) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
+  const now = monthOf(dateString(written));
+  // The first month all of which is listed.
+  const listed = book.complete_since ? monthOf(book.complete_since) + (book.complete_since.endsWith('-01') ? 0 : 1) : null;
+
+  const by = new Map();
+  b.entries.forEach((e, n) => {
+    if (e.book !== id || e.in_or_out !== 'in' || e.corrected || e.coin_amount || e.held_after) return;
+    const currency = book.coin ? e.currency : 'USD';
+    if (!by.has(currency)) by.set(currency, []);
+    by.get(currency).push([monthOf(e.date), n]);
+  });
+  const worth = (n) => (book.coin ? billionths(b.entries[n].amount) : BigInt(entryCents(b.entries[n])) * 10000000n);
+  return [...by].sort((x, y) => cmp(x[0], y[0])).map(([currency, every]) => {
+    const newest = Math.max(...every.map((l) => l[0]));
+    const last = listed === null ? newest : Math.max(newest, now - 1);
+    const lines = every.filter((l) => l[0] > last - CHART_MONTHS_MAX);
+    const first = lines.length ? Math.min(...lines.map((l) => l[0])) : last;
+    // By name: the day each first paid, and what each came to.
+    const names = new Map();
+    for (const [, n] of lines) {
+      const e = b.entries[n];
+      const name = names.get(e.paid_to_or_by) || { first: e.date, sum: 0n };
+      if (e.date < name.first) name.first = e.date;
+      name.sum += worth(n);
+      names.set(e.paid_to_or_by, name);
+    }
+    let order = [...names.keys()];
+    let rest = [];
+    if (order.length > CHART_LINES_MAX) {
+      order.sort((x, y) => cmp(names.get(y).sum, names.get(x).sum) || byBytes(x, y));
+      rest = order.slice(CHART_LINES_MAX - 1);
+      order = order.slice(0, CHART_LINES_MAX - 1);
+    }
+    order.sort((x, y) => cmp(names.get(x).first, names.get(y).first) || byBytes(x, y));
+
+    const nothing = (month) => month < now && listed !== null && month >= listed;
+    const sums = (mine) => {
+      const out = Array.from({ length: last - first + 1 }, (_, n) => (nothing(first + n) ? 0n : null));
+      for (const [month, n] of lines) if (mine(b.entries[n].paid_to_or_by)) out[month - first] = (out[month - first] || 0n) + worth(n);
+      return out.map((sum) => (sum === null ? null : fromBillionths(sum)));
+    };
+    const drawn = order.map((who) => ({ who, names: 1, months: sums((w) => w === who) }));
+    if (rest.length) drawn.push({ who: '', names: rest.length, months: sums((w) => rest.includes(w)) });
+    return {
+      currency,
+      months: Array.from({ length: last - first + 1 }, (_, n) => `${String(Math.floor((first + n) / 12)).padStart(4, '0')}-${String((first + n) % 12 + 1).padStart(2, '0')}`),
+      soFar: last >= now,
+      kinds: kindsOf(b, [], lines.map((l) => l[1])),
+      lines: drawn,
+      together: sums(() => true),
+    };
+  });
+}
+
 // ── A coin's book ────────────────────────────────────────────────────────────────────────────────
 
 /** The note as a reader of `language` sees it: in their language, or as it was first written. */
@@ -601,6 +669,12 @@ export function grouped(amount) {
 export function dollars(c) {
   const rest = c % 100;
   return '$' + grouped(String(Math.floor(c / 100))) + (rest ? '.' + String(rest).padStart(2, '0') : '');
+}
+
+/** A sum as people read it: like `amountWords`, and also nothing ("$0") and more than one line may hold. */
+export function sumWords(amount, currency) {
+  const p = currency === 'USD' ? splitAmount(amount, 2) : null;
+  return p ? dollars(Number(p[0] + p[1].padEnd(2, '0'))) : `${grouped(amount)} ${currency}`;
 }
 
 /** A line's own amount as people read it: "$24.99" or "10 EUR". */

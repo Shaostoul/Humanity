@@ -190,18 +190,29 @@
     return id;
   }
 
+  /* The filters wait behind one button (2027-01-01: twenty of them stood between a newcomer and the first
+     book). Choosing one closes them again, and the button and the
+     list say which is on. The
+     app's twin: src/gui/pages/library/front.rs `filters`. */
+  var filtersOpen = false;
   function setTagFilter(tag) {
     tagFilter = (tagFilter === tag) ? null : tag;   // clicking the active chip clears it
+    filtersOpen = false;
     renderTagBar();
     renderRail();
   }
 
   function renderTagBar() {
-    var bar = document.getElementById('lib-tags');
-    if (!bar) return;
+    var bar = document.getElementById('lib-tags'), button = document.getElementById('lib-filter');
+    if (!bar || !button) return;
     var groups = (manifest && manifest.tags) || [];
-    if (!groups.length) { bar.hidden = true; return; }
-    bar.hidden = false;
+    button.hidden = !groups.length;
+    bar.hidden = !groups.length || !filtersOpen;
+    button.setAttribute('aria-expanded', String(!bar.hidden));
+    button.onclick = function() { filtersOpen = !filtersOpen; renderTagBar(); };
+    button.textContent = tagFilter ? libWord('library.filter_on', { tag: tagLabel(tagFilter) }) : libWord('library.filter');
+    button.classList.toggle('active', !!tagFilter);
+    if (bar.hidden) return;
 
     var html = groups.map(function(g) {
       var chips = (g.tags || []).map(function(t) {
@@ -215,17 +226,11 @@
         esc(g.label || '') + '</span>' + chips + '</div>';
     }).join('');
 
-    if (tagFilter) {
-      html += '<div class="lib-tag-group"><button class="hos-button secondary" data-clear="1" data-i18n-tip="library.clear_filter_hint" data-tip-desc="' + say('clear_filter_hint') + '">' +
-        say('clear_filter') + '</button></div>';
-    }
     bar.innerHTML = html;
 
     bar.querySelectorAll('[data-tag]').forEach(function(b) {
       b.addEventListener('click', function() { setTagFilter(b.getAttribute('data-tag')); });
     });
-    var clear = bar.querySelector('[data-clear]');
-    if (clear) clear.addEventListener('click', function() { tagFilter = null; renderTagBar(); renderRail(); });
   }
 
   /* ── Document search ──
@@ -894,10 +899,10 @@
      underlined, and a press shows what one means (/shared/glossary.js). Off, a document is plain
      text. It stays as set from one document to the next. */
   var defineMode = false;
-  function defineBarHtml() {
+  function defineBarHtml(doc) {
     return '<div class="lib-reader-bar"><button type="button" class="hos-button secondary" data-define="1" aria-pressed="' + defineMode + '" data-i18n-tip="library.define_hint" data-tip-desc="' +
         say('define_hint') + '">' + say(defineMode ? 'web.define_on' : 'define') + '</button>' +
-      (defineMode ? '<span class="lib-small">' + say('define_note') + '</span>' : '') + '</div>';
+      (defineMode ? '<span class="lib-small">' + say('define_note') + '</span>' : '') + docTagsHtml(doc) + '</div>';
   }
   /** Mark the dictionary's words in `viewer`: one word at a time, whatever stands round it left
       out, as the app looks one up (gui/glossary.rs lookup_word). Links and code stay as they are. */
@@ -933,14 +938,44 @@
   var fromHistory = false;
   function takeHistoryFlag() { var f = fromHistory; fromHistory = false; return f; }
 
+  /* ── The front: the shelves as pictures, over the document the Library opens on ──
+     2027-01-01 (docs/design/page-walk-2027-01.md). A category with a `picture` in the catalog has a card,
+     and so have the three other faces. The app's twin: src/gui/pages/library/front.rs. */
+  function frontHtml(doc) {
+    if (slugOf(doc.file) !== manifest.default) return '';
+    function card(what, picture, name, hint) {
+      return '<button type="button" class="hos-picture-card" data-front="' + esc(what) + '" data-i18n-tip="' + hint + '" data-tip-desc="' + esc(libWord(hint)) + '">' +
+        '<span class="pic"><img src="/data/gui/pictures/' + esc(picture) + '.svg" alt="" loading="lazy"></span><strong>' + esc(name) + '</strong></button>';
+    }
+    var cards = (manifest.categories || []).map(function(c, ci) {
+      return c.picture && (c.docs || []).length ? card(String(ci), c.picture, c.name, 'library.front_shelf_hint') : '';
+    }).join('');
+    cards += card('dictionary', 'shelf_dictionary', libWord('library.dictionary'), 'library.dictionary_hint') +
+      card('things', 'shelf_things', libWord('library.things'), 'library.things_hint') +
+      card('curriculum', 'shelf_what_there_is_to_learn', libWord('library.curriculum'), 'library.curriculum_hint');
+    return '<div class="lib-front"><h2 class="lib-front-title">' + say('front') + '</h2><div class="hos-picture-cards">' + cards + '</div></div>';
+  }
+
+  /** A shelf opens at its first guide, unfolded in the list beside it; a phone shows the list. */
+  function openFront(what) {
+    if (what === 'dictionary') return openDictionary();
+    if (what === 'things') return openThings('');
+    if (what === CURRICULUM || what === 'curriculum') return openCurriculum();
+    openDoc(parseInt(what, 10), 0, false);
+    showPane('shelves');
+    var row = document.querySelector('#lib-rail .lib-doc.active');
+    if (row && getComputedStyle(contentEl()).display === 'none') row.scrollIntoView({ block: 'center' });
+  }
+
   /** keepPosition: leave the scroll where it is: a repaint in place (late
       syllabus data adds a line to the open document) or a Back/Forward the
       browser already restored. */
   function paintDoc(el, doc, text, anchor, keepPosition) {
-    el.innerHTML = docTagsHtml(doc) + teachesHtml(doc) + defineBarHtml() + tocHtml(text) +
+    el.innerHTML = frontHtml(doc) + teachesHtml(doc) + defineBarHtml(doc) + tocHtml(text) +
       '<div class="md-viewer">' + md(text) + '</div>' +
       (current && typeof current === 'object' ? nextPrevHtml(current.ci, current.di) : '');
     bindDocTags(el);
+    el.querySelectorAll('[data-front]').forEach(function(b) { b.addEventListener('click', function() { openFront(b.getAttribute('data-front')); }); });
     if (defineMode) withGlossary(function() { markWords(el.querySelector('.md-viewer')); });
     var def = el.querySelector('[data-define]');
     if (def) def.addEventListener('click', function() {

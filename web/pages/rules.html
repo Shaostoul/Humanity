@@ -67,7 +67,7 @@
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
-<script src="/shared/i18n-en.js"></script>
+<script src="/shared/words/en/rules.js"></script>
 <script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="rules"></script>
@@ -79,8 +79,10 @@
 <main id="page-app" class="hos-page dense column">
   <h1 data-i18n="rules.title">Rules, moderation and appeals</h1>
   <p class="lede"><span data-i18n="rules.lede_a">These are the rules for united-humanity.us, the server run by this project. They sit on top of the</span> <a href="/library#communication-and-association" data-i18n="rules.lede_accord" data-i18n-tip="rules.lede_accord_hint" data-tip-desc="Opens the Humanity Accord's section on communication and association in the Library.">Humanity Accord</a><span data-i18n="rules.lede_b">, which takes precedence: a server rule may be stricter than the Accord, never looser, and never coercive.</span></p>
-  <p class="updated"><span data-i18n="rules.published">Published 6 September 2026; rule 7 and the section on work put here without permission added 12 October 2026; the copyright form and the public takedown log added 13 October 2026. Anyone running their own HumanityOS server writes their own rules; these bind this server only.</span> <span data-i18n="rules.checked_line">The table of powers, how to report and the list of what this server does not have yet were checked against the server's code on 20 November 2026.</span></p>
+  <p class="updated"><span data-i18n="rules.published">Published 6 September 2026; rule 7 and the section on work put here without permission added 12 October 2026; the copyright form and the public takedown log added 13 October 2026; how old one must be added 2 January 2027. Anyone running their own HumanityOS server writes their own rules; these bind this server only.</span> <span data-i18n="rules.checked_line">The table of powers, how to report and the list of what this server does not have yet were checked against the server's code on 20 November 2026.</span></p>
   <h2 data-i18n="rules.rules_title">The rules</h2>
+  <!-- How old one must be (2027-01-02, GitHub #285): the same sentence stands at every way in, and the number is data/rules/age.json alone. -->
+  <p><span class="strong" data-i18n="rules.age_line" data-i18n-vars="age=18">You must be 18 or older to join. By joining, you say that you are.</span></p>
   <div class="rule"><h3 data-i18n="rules.rule_1_title">1. Respect every person.</h3>
     <p data-i18n="rules.rule_1">No harassment, hate speech, doxxing or targeted attacks. Disagreement is fine. Contempt is not.</p></div>
   <div class="rule"><h3 data-i18n="rules.rule_2_title">2. Act in good faith.</h3>
@@ -173,6 +175,6 @@
 <!-- rules:end -->
 <script src="/pages/files-takedown.js?v=2026122220"></script>
 <script src="/shared/keep-time.js?v=2026122401"></script>
-<script src="/shared/server-operator.js?v=5"></script>
+<script src="/shared/server-operator.js?v=6"></script>
 </body>
 </html>

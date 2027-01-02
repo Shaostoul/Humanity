@@ -131,7 +131,8 @@ pub struct Book {
     /// A coin's book: which wallets its figures count, in the owner's words ("Every wallet I use").
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub covers: String,
-    /// A coin's book: its owner says every line since this day is here.
+    /// Its owner says every line since this day is here. Then a month with nothing is nothing, and not
+    /// a month nobody wrote down ([`income_by_month`]).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub complete_since: String,
 }
@@ -453,8 +454,11 @@ pub fn problem(b: &Books, day: i64) -> Option<Problem> {
         if k.title.is_empty() || !words(&k.title, TITLE_MAX, false) || !words(&k.note, BOOK_NOTE_MAX, true) || !notes || k.note_in.len() > NOTE_LANGUAGES_MAX {
             return bad("words");
         }
+        if !mark(&k.complete_since) {
+            return bad("date");
+        }
         if k.coin.is_empty() {
-            if !k.complete_since.is_empty() || !k.covers.is_empty() {
+            if !k.covers.is_empty() {
                 return bad("coin_book");
             }
             continue;
@@ -471,9 +475,6 @@ pub fn problem(b: &Books, day: i64) -> Option<Problem> {
         }
         if !words(&k.covers, COVERS_MAX, false) {
             return bad("words");
-        }
-        if !mark(&k.complete_since) {
-            return bad("date");
         }
     }
 
@@ -1010,6 +1011,117 @@ pub fn sums_by_currency(b: &Books, entries: &[usize]) -> Vec<(String, String)> {
     by.into_iter().map(|(c, n)| (c.to_string(), from_billionths(n))).collect()
 }
 
+// ── What came in, month by month ────────────────────────────────────────────────────────────────
+
+/// The most lines a chart of income has: as many as a theme has colours for. With more names, the
+/// smallest of them share the last line.
+pub const CHART_LINES_MAX: usize = 8;
+/// The most months a chart goes back, so a book with a day a thousand years ago stays a page that moves.
+pub const CHART_MONTHS_MAX: i64 = 600;
+
+/// One way money came in, month by month.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IncomeLine {
+    /// Its name; empty for the line the smallest names share.
+    pub who: String,
+    /// How many names it holds.
+    pub names: usize,
+    /// For each of the chart's months, what came in as a plain amount: "0" in a month its owner says had
+    /// nothing, and none where nobody wrote anything down.
+    pub months: Vec<Option<String>>,
+}
+
+/// What came into one book in one currency: a chart, and the table under it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IncomeChart {
+    pub currency: String,
+    /// `YYYY-MM`, the oldest first, none left out.
+    pub months: Vec<String>,
+    /// The last month was not over yet when the books were written.
+    pub so_far: bool,
+    /// The kinds of income in it ([`kinds`]).
+    pub kinds: Vec<String>,
+    /// In the order they first paid, so a line keeps its colour when another way of giving is added.
+    pub lines: Vec<IncomeLine>,
+    /// All of a month's lines together, as far as they are written down.
+    pub together: Vec<Option<String>>,
+}
+
+/// What came into the book `id`, month by month, from books written on the day `written`: in dollars, or
+/// for a coin's book in the currency it came in, a chart for each. A corrected line is not in it, nor is a
+/// trade of the coin.
+///
+/// A month with nothing is "0" only when the owner says everything since before it is listed
+/// (`Book::complete_since`) and the month was over. Otherwise nobody knows, and it is a gap.
+pub fn income_by_month(b: &Books, id: &str, written: i64) -> Vec<IncomeChart> {
+    let Some(book) = b.books.iter().find(|k| k.id == id) else { return Vec::new() };
+    let coin = !book.coin.is_empty();
+    let month_of = |day: i64| {
+        let (year, month, _) = civil_from_days(day);
+        year * 12 + i64::from(month) - 1
+    };
+    let now = month_of(written);
+    // The first month all of which is listed.
+    let listed = parse_date(&book.complete_since).map(|day| month_of(day) + i64::from(!book.complete_since.ends_with("-01")));
+
+    // (currency, [(month, line)]): a line of an ordinary book counts in dollars, like its bars.
+    let mut by: BTreeMap<&str, Vec<(i64, usize)>> = BTreeMap::new();
+    for (n, e) in b.entries.iter().enumerate() {
+        let counts = e.book == id && e.in_or_out == Way::In && e.corrected.is_empty() && !e.is_trade();
+        if let Some(day) = parse_date(&e.date).filter(|_| counts) {
+            by.entry(if coin { e.currency.as_str() } else { "USD" }).or_default().push((month_of(day), n));
+        }
+    }
+    by.into_iter()
+        .map(|(currency, mut lines)| {
+            let newest = lines.iter().map(|l| l.0).max().unwrap_or(now);
+            let last = if listed.is_some() { newest.max(now - 1) } else { newest };
+            lines.retain(|l| l.0 > last - CHART_MONTHS_MAX);
+            let first = lines.iter().map(|l| l.0).min().unwrap_or(last);
+            let worth = |n: usize| {
+                let e = &b.entries[n];
+                if coin { billionths(&e.amount) } else { i128::from(e.cents()) * 10_000_000 }
+            };
+            // By name: the day each first paid, and what each came to.
+            let mut names: BTreeMap<&str, (&str, i128)> = BTreeMap::new();
+            for &(_, n) in &lines {
+                let e = &b.entries[n];
+                let name = names.entry(&e.paid_to_or_by).or_insert((e.date.as_str(), 0));
+                name.0 = name.0.min(&e.date);
+                name.1 += worth(n);
+            }
+            let mut order: Vec<&str> = names.keys().copied().collect();
+            let mut rest: Vec<&str> = Vec::new();
+            if order.len() > CHART_LINES_MAX {
+                order.sort_by(|x, y| names[y].1.cmp(&names[x].1).then(x.cmp(y)));
+                rest = order.split_off(CHART_LINES_MAX - 1);
+            }
+            order.sort_by(|x, y| names[x].0.cmp(names[y].0).then(x.cmp(y)));
+
+            let sums = |mine: &dyn Fn(&str) -> bool| -> Vec<Option<String>> {
+                let nothing = |month: i64| month < now && listed.is_some_and(|from| month >= from);
+                let mut out: Vec<Option<i128>> = (first..=last).map(|month| nothing(month).then_some(0)).collect();
+                for &(month, n) in lines.iter().filter(|l| mine(b.entries[l.1].paid_to_or_by.as_str())) {
+                    *out[(month - first) as usize].get_or_insert(0) += worth(n);
+                }
+                out.into_iter().map(|sum| sum.map(from_billionths)).collect()
+            };
+            let mut drawn: Vec<IncomeLine> = order.iter().map(|who| IncomeLine { who: who.to_string(), names: 1, months: sums(&|w| w == *who) }).collect();
+            if !rest.is_empty() {
+                drawn.push(IncomeLine { who: String::new(), names: rest.len(), months: sums(&|w| rest.iter().any(|r| *r == w)) });
+            }
+            IncomeChart {
+                currency: currency.to_string(),
+                months: (first..=last).map(|m| format!("{:04}-{:02}", m.div_euclid(12), m.rem_euclid(12) + 1)).collect(),
+                so_far: last >= now,
+                kinds: kinds(b, &[], &lines.iter().map(|l| l.1).collect::<Vec<_>>()),
+                lines: drawn,
+                together: sums(&|_| true),
+            }
+        })
+        .collect()
+}
+
 /// A plain amount in billionths (nothing for one that is not right). At most 24 digits, so the largest
 /// books' sum is far inside the whole numbers this holds.
 fn billionths(text: &str) -> i128 {
@@ -1115,6 +1227,16 @@ pub fn amount_words(amount: &str, currency: &str) -> String {
     }
 }
 
+/// A sum as people read it. Like [`amount_words`], and it also says nothing ("$0") and more than one line may
+/// hold.
+pub fn sum_words(amount: &str, currency: &str) -> String {
+    let cents = split_amount(amount, 2).and_then(|(whole, fraction)| format!("{whole}{fraction:0<2}").parse().ok());
+    match cents {
+        Some(cents) if currency == "USD" => dollars(cents),
+        _ => format!("{} {currency}", grouped(amount)),
+    }
+}
+
 /// A plain amount with a comma every three digits before the dot.
 pub fn grouped(amount: &str) -> String {
     let (whole, rest) = amount.split_once('.').map_or((amount, None), |(w, f)| (w, Some(f)));
@@ -1135,3 +1257,7 @@ pub fn grouped(amount: &str) -> String {
 #[cfg(test)]
 #[path = "server_books_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "server_books_month_tests.rs"]
+mod month_tests;

@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="/shared/game-example.css?v=5">
   <!-- .view-toggle, the joined buttons that choose the part. -->
   <link rel="stylesheet" href="/shared/list-views.css">
+  <link rel="stylesheet" href="/shared/lively.css">
   <style>
     /* THE WEBSITE'S WORKSHOP: an example of the desktop app's Workshop page (2026-12-24, docs/design/
        top-menu-and-game-pages.md section 11; src/gui/pages/workshop.rs): the same two parts and the same columns,
@@ -38,6 +39,9 @@
     #ws-columns.side .ws-col > .game-tint,#ws-columns.side .ws-scroll{overflow-y:auto;min-height:0}
     #ws-columns:not(.side) .ws-col > h2{display:none}
     .ws-list{list-style:none;margin:0;padding:0}
+    /* The benches: a picture each, two beside each other in the column and three on a phone. */
+    #ws-bench-list{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:var(--space-sm);margin:var(--space-sm) 0}
+    #ws-bench-list > li{display:contents}
     /* About a thousand rows: those out of sight are not laid out until they are near. */
     #recipe-list li{content-visibility:auto;contain-intrinsic-size:auto 48px}
     .ws-row{display:block;width:100%;box-sizing:border-box;text-align:left;font:inherit;color:var(--text);background:transparent;border:var(--line);border-color:transparent;border-radius:var(--radius);padding:var(--space-xs) var(--space-sm);cursor:pointer}
@@ -65,7 +69,7 @@
 <body>
 <script src="/shared/events.js?v=1"></script>
 <script src="/shared/icons.js"></script>
-<script src="/shared/i18n-en.js"></script>
+<script src="/shared/words/en/workshop.js"></script>
 <script src="/shared/i18n.js"></script>
 <script src="/shared/shell.js" data-active="play"></script>
 <script src="/shared/defaults.js"></script>
@@ -94,7 +98,7 @@
       <h2></h2>
       <div class="game-tint tint-yellow">
         <p class="game-note" id="ws-lead"></p>
-        <ul id="ws-bench-list" class="ws-list"></ul>
+        <ul id="ws-bench-list" class="ws-list hos-picture-cards"></ul>
         <p class="game-note" data-i18n="workshop.no_money">Nothing aboard is bought or sold. Things are printed, shared and recycled.</p>
         <p class="game-note" id="ws-note"></p>
       </div>
@@ -120,6 +124,7 @@
 </main>
 
 <script src="/shared/amount.js?v=4"></script>
-<script src="/pages/workshop-app.js?v=2"></script>
+<script src="/shared/lively.js"></script>
+<script src="/pages/workshop-app.js?v=3"></script>
 </body>
 </html>

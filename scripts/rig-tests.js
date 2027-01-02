@@ -17,6 +17,9 @@
 // busy PC makes the slowest file (4 minutes on GitHub's machine) several times slower, 10 on GitHub, whose job ends at 25.
 // HUMANITY_TEST_FILE_MINUTES sets another.
 //
+// THE WEBSITE'S PAGES ARE TESTED AS THE SERVERS SEND THEM, without our comments (scripts/bare-web.js, 2027-01-02): the copies are
+// made once here, and scripts/phone-web.js serves them. HOS_WEB_DIR, another copy of web/ to see a test red on it, goes before.
+//
 // Each test file's own header says what it proves; there is no second copy of that here.
 "use strict";
 
@@ -68,8 +71,10 @@ require("./lib/measuring.js").wait("rig-tests");
 require("./lib/scratch.js").strict("rig-tests");
 const minutes = Number(process.env.HUMANITY_TEST_FILE_MINUTES) || (process.env.GITHUB_ACTIONS ? 10 : 20);
 const running = fs.mkdtempSync(path.join(require("./lib/scratch.js").dir(), "hum_test_files_"));
+const light = fs.mkdtempSync(path.join(require("./lib/scratch.js").dir(), "hum_light_web_"));
+const sent = !process.env.HOS_WEB_DIR && require("./bare-web.js").make(light) ? { HOS_WEB_SENT: light } : {};
 const child = spawn(process.execPath, ["--require", require.resolve("./lib/test-file-limit.js"), "--test", ...argv, ...files],
-  { cwd: ROOT, stdio: "inherit", windowsHide: true, env: { ...process.env, [LIMIT.DIR]: running } });
+  { cwd: ROOT, stdio: "inherit", windowsHide: true, env: { ...process.env, ...sent, [LIMIT.DIR]: running } });
 const stopped = [];
 const look = setInterval(() => {
   for (const f of LIMIT.late(running, minutes * 60000)) {
@@ -85,7 +90,7 @@ child.on("error", (e) => {
 });
 child.on("exit", (code) => {
   clearInterval(look);
-  fs.rmSync(running, { recursive: true, force: true });
+  for (const d of [running, light]) fs.rmSync(d, { recursive: true, force: true });
   // Once more at the end, where somebody looks first.
   if (stopped.length) console.error(`rig-tests: NEVER ENDED, stopped after ${+minutes.toFixed(2)} minutes: ${stopped.join(", ")}`);
   process.exit(stopped.length ? 1 : code === null ? 1 : code);

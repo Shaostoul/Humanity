@@ -86,7 +86,8 @@ and proposing from the web on 2026-09-06 (6966e3bf0).
 
 ### Laws (location-aware rules and rights) (v0.496, chips v0.661)
 Nested jurisdiction tree (Humanity -> Earth -> country -> state -> county -> town); pick where you live and see the rules that apply, or open the folders from Earth down. Two kinds: HumanityOS base set (our framework, from the Humanity Accord) and real laws (plain-language summaries with a source, not legal advice). Condense, do not ingest. v0.661: the data file's own `categories` list (loaded since v0.496 but never surfaced) renders as clickable filter chips (Rights, Privacy, Work and money, ...), and the BASE/REAL kind badge is a real bordered chip instead of bare text.
-- Native: `src/gui/pages/laws.rs` (`GuiPage::Laws`, reached from the Humanity hub "Laws" section; `kind_chip` + category chip row), loader `src/gui/laws.rs`
+- Since 2027-01-01 the page asks "Where do you live?" first, its warning is one line that always stands there, and the kinds and categories are behind one Filter button that names the one that is on.
+- Native: `src/gui/pages/laws.rs` (`GuiPage::Laws`, reached from the Humanity hub "Laws" section; `warning`, `where_you_live`, `find`, `kind_chip`), loader `src/gui/laws.rs`
 - Data: `data/laws/laws.json` (jurisdictions + rules + categories; read the first time it is needed and kept for the run, `gui::laws::install`, so an edit needs a restart: `docs/design/hot-reload.md`)
 - Laws as folders inside folders (2026-12-25): Earth, country, state, county, town, each with its count, read from `parent` in `data/laws/laws.json`, so a country is added without code; Earth's three folders (no country may do this, almost every country has signed this, the world has declared this) with 12 rules, each with its source and the day it was read; our own base set in a card apart. `src/gui/laws.rs` (`nest`), `src/gui/pages/laws.rs`, `web/shared/laws-logic.js`, `web/pages/laws-app.js`; `docs/reference/findings/2026-12-25-what-earth-law-is.md`
 - Your place (2026-12-25): one saved place for Laws, How-to and the Home storage's header, chosen on either page and kept on the device only; until it is chosen Laws opens on Earth, How-to says how to find the office to call and Home names no place (`where_you_live` in `data/places/seed.json`). `src/gui/widgets/place_picker.rs`, `web/shared/place.js` (`humanity_place`), `place` in config.json; tests `scripts/tests/chosen-place-web.test.js` and the two pages' own
@@ -1505,6 +1506,7 @@ Fibonacci backoff per public key to prevent spam.
 - Movement for a crowd (2026-12-23, docs/design/flood-defense.md sections 14, 16 and 21). The server works out what each person is sent on every processor core it has, and one person's step never waits for another's. The shared world's movement goes to each player as one message of bytes a beat, some 14 bytes for each mover: the 8 nearest whenever they move, the next about seven times a second and the rest twice, nothing about somebody who stands still, and the game draws whoever comes less often later and on a curve, so nobody is seen to stop and start (`src/relay/crowd/`, `crates/humanity-core/src/move_row.rs`, `src/net/sync.rs`, the numbers in `data/ship/shared_world.ron`). What goes to many players at once is one entry in the relay's queue (`game_interest.rs` `send_all`)
 - Each person's whole key goes over a connection once (2026-12-26, docs/design/flood-defense.md section 23): the server gives it a number the first time and sends the number after that, in every kind of message, to the desktop app and the website's chat. A chat line is about 200 letters and no longer 4,100, and movement no longer waits behind the chat. `crates/humanity-protocol/src/keys_once.rs`, `web/shared/keys-once.js`.
 - Who may enter the shared world (2026-12-28 and 2027-01-01, docs/design/flood-defense.md section 15). One choice of four in Server Settings, Waiting line: only people the owner verified (as shipped), visitors too, everybody, or nobody. `GET /api/server-info` says which as `world_for`, and the front page, the Download page and the Game page (app and website) say it in plain words before the download, with what anybody can do right away. `who` in `data/server/world_line.ron`, `web/shared/world-for.js`.
+- How old one must be (2027-01-02, the same section, GitHub #285). 18, one number in `data/rules/age.json`, which may be changed there. The app's first window, the website's welcome window, the chat's entry form and the Rules page say it in one sentence, joining is the yes, and whoever never said it is asked once before the shared world. Only the yes is kept, on the person's own device. `src/gui/age.rs`, `web/shared/age.js`, `scripts/gen-rules-html.js`.
 - Visitors (2027-01-01, the same section). Where the owner lets them in, somebody who is not verified walks, looks and rides everywhere in the shared world that anybody may go, and can have no home, build, leave or take things, or bring a link or a picture. Everybody sees that they are a visitor, a moderator can mute them, send them out or keep them out from their card, and everybody can switch visitors off in Settings, Safety. `src/relay/visitors.rs`, `src/relay/admin/visitors.rs`, `src/gui/pages/person_card.rs`.
 - Ask to be let in (2026-12-31, the same section). Whoever is not verified says on the Game page, in the app or on the website, where they found the server; the admins read name and answer in Server Settings (Waiting line) with "Mark verified" and "Take off the list" beside each, and whoever is let in hears it at once. `src/relay/world_asks.rs`, `src/relay/storage/asks_in.rs`, `src/gui/world_line.rs`, `web/shared/world-line.js`.
 
@@ -2222,14 +2224,15 @@ own recovery phrase's words in a row is stopped. **An admin erases another perso
 A bar on the Donate page, under the Money part (on the Wallet page until 2027-01-01): paste any Solana coin's address and read, in plain words, who can make more of it,
 freeze it, rename it, take it back, charge a fee on every transfer or stop them all, who gets its creator fee and who
 can change that, how many there are, which accounts hold the most, and what it trades for with the money really behind
-that price. It opens on an example (HOS, with the notice of who earns from it), and what is shown is read again about
+that price. A chart shows what it traded for, as candles or a line from the day the server first read it and as single prices for the year before, with every
+gap shown as one (docs/design/price-chart.md). It opens on an example (HOS, with the notice of who earns from it), and what is shown is read again about
 once a minute. Facts with what each does not rule out: no score, no link to trade, the same for everybody, and "not known" for whatever could not be read. It needs
-no key and no unlocking. The largest accounts show only on a server whose owner named a Solana server of their
+no key and no unlocking. The largest accounts and the chart show only on a server whose owner named a Solana server of their
 own (`SOLANA_RPC_URL`). Design: docs/design/coin-check.md.
 - Reading: `crates/humanity-protocol/src/coin_facts.rs` and `coin_facts/`; launch sites, pools, the example, where dollar figures come from and who here earns from a coin: `data/coins/known_programs.json`
-- Relay: `src/relay/coin_check.rs` (`POST /api/v2/coin/check`)
-- Native: `src/gui/pages/coin_check.rs`, `src/gui/widgets/coin_facts.rs`
-- Web: `web/shared/coin-facts.js`, `web/shared/coin-facts.css`, `web/shared/coin-check.js`, `web/pages/donate.html`
+- Relay: `src/relay/coin_check.rs` (`POST /api/v2/coin/check`), `src/relay/coin_trades.rs` (`POST /api/v2/coin/prices`), `src/relay/coin_past.rs` (the time before)
+- Native: `src/gui/pages/coin_check.rs`, `src/gui/widgets/coin_facts.rs`, `src/gui/pages/coin_prices.rs`
+- Web: `web/shared/coin-facts.js`, `web/shared/coin-facts.css`, `web/shared/coin-check.js`, `web/shared/coin-prices.js`, `web/pages/donate.html`
 
 ### Donation Page
 Says what giving is for first, then the four ways to give money side by side and one size (Patreon, GitHub Sponsors,
@@ -2588,12 +2591,14 @@ tags are every other way somebody might look for it, so a doc reachable under
 "Making and Repair" is also reachable under "Safety critical". Picking a chip
 narrows the rail without changing what is open; categories that end up empty
 are hidden; the open document shows its own tags, and clicking one jumps to its
-siblings.
+siblings. Since 2027-01-01 the chips are behind one Filter button that names the
+one that is on, and the Library opens on its shelves as pictures (a category's
+`picture` in the catalog, a drawing of `data/gui/pictures/`).
 - Taxonomy: `data/library/catalog.json` (categories + per-doc tags, the source
   of truth), `data/library/tags.json` (the vocabulary)
 - Generated manifest: `data/library/index.json` via `scripts/build-library.js`,
   which FAILS the build on a tag the vocabulary does not define
-- Native: `src/gui/pages/library.rs`, loader in `src/gui/mod.rs` (`load_library`)
+- Native: `src/gui/pages/library.rs`, `library/front.rs` (the shelves, the filters), loader in `src/gui/loaders.rs` (`load_library`)
 - Web: `web/pages/library-app.js`, `web/pages/library.html`
 
 ### Library Things: the catalog of every thing (rung 1, 2026-12-08)
@@ -2948,7 +2953,7 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   Spanish never changes the words the tests beside it read; snapshots `first_run_window`,
   `first_run_window_phone`.
 - Native: `crates/humanity-core/src/i18n.rs` (`t`, `tf`, `tn`, `t_marked`)
-- Web: `web/shared/i18n.js`, `web/shared/i18n-en.js` (generated by `scripts/gen-i18n.js`)
+- Web: `web/shared/i18n.js`; each page loads its own words (`scripts/page-words.js`, `docs/design/words-i18n.md` section 13), and `web/shared/i18n-en.js` (every word, generated by `scripts/gen-i18n.js`) only when one is missing
 - Data: `data/i18n/*.json`
 - Plain-language hints on every control, three ways to show them (When I ask / Always / Never):
   `src/gui/widgets/hint.rs`, `web/shared/shell.js`; ratchets `tests/hint_budget.txt`,
@@ -5103,6 +5108,25 @@ amounts decimal text (`dirDecimal`), never floats; encoder untouched, byte-lock 
 `scripts/group-object-kat.mjs`.
 - Web: `web/pages/market-app.js`, `web/pages/market.html`, `web/shared/canonical-cbor.js`
 
+### Home plans: a home to look at, to walk through and to build (2027-01-01)
+One page, the same in the app and on the website. One of the game's five houses stands large, seen from above, with four
+tanks beside it: how much of its food, water, power and air it makes by itself in a day, for how many people. A press on a
+small picture shows another house. **Walk through it** starts the game inside that very house, planted, in the garden the
+picture shows; your own home waits and nothing done there is kept. **Build it for real** lists the Library's books about
+building a house, in the order one needs them. The sums and the old spiral house are behind a press each, under them.
+Who may come in, and how your house looks, moved to Home, under Game.
+- **Native**: `src/gui/pages/home_plans.rs`, `src/gui/pages/homes.rs`; the walk: `src/gui/home_look.rs` (`walk_plan`),
+  `src/engine/home_look.rs` (`plan`, `moved`). A rig asks for one with `{"home_look":"plan:homestead_barn"}`.
+- **Web**: `web/pages/home.html`, `web/pages/home-app.js`.
+- **Data**: `data/homes/plans.json` (houses, gardens, people, words, books), `data/homes/figures.json` (the tanks),
+  `data/gui/pictures/home_homestead.svg` and its four neighbours, written by `scripts/gen-home-pictures.js` from
+  `data/homes/shipped/` and `data/homes/gardens/` (an old picture is refused). The
+  figures are never typed: `the_home_plans_page_shows_what_the_game_measures`
+  (`src/engine/crossing_tests/farming_life_support.rs`) runs each home for a day as the game does, compares, and with
+  `HUMANITY_WRITE_HOME_FIGURES=1` writes the file.
+- **Tests**: `src/gui/pages/home_plans_tests.rs`, `scripts/tests/home-pictures.test.js`, and
+  `every_home_of_the_plans_page_can_be_walked_through` in `src/engine/home_look_tests.rs`.
+
 ### Votes with answers of their own, and a vote that leads to another (2027-01-01)
 A new kind of proposal, the open question: 2 to 12 answers, each with words and a picture if it has one, and no last day.
 Everybody counts once and the same, and may change their vote at any time (the newest counts, the older one is kept). The
@@ -5128,20 +5152,16 @@ button to its maker's own page. Each says that it is a real product. Nothing is 
 - **"I own one"** on a card puts the product on the person's Stuff list, with its model number where we know it.
 - **Design and the next rungs** (3D at true size, adding what you own): docs/design/real-products.md. Tests: `real_products_tests.rs`, `scripts/tests/real-products-web.test.js`.
 
-### Pages with nothing in them yet, and the houses of Home plans (2027-01-01)
+### Pages with nothing in them yet (2027-01-01)
 A newcomer meets Market, Votes and Watch before anybody has put anything there. Each shows one picture, two sentences
 (what the page is good for; that nothing is there yet) and one button for what a person can do now: offer something,
 propose a vote, stream. The website's Music page does the same for Now playing, whose eight buttons did nothing there:
-it says that the music plays in the app and gets you the app. Home plans opens with the five houses of the game seen
-from above, drawn from the files they are built from, and the sums ("How a home makes what it needs, in numbers") are
-behind a press. Under the button stand the things the page is for (the Market: time and help, lessons, tools to lend, seeds,
+it says that the music plays in the app and gets you the app. Under the button stand the things the page is for (the Market: time and help, lessons, tools to lend, seeds,
 repairs, things made at home, 3D-print plans, free things) and one example, in a broken line and marked as one.
-- **Web**: `web/shared/empty-page.js` (`.hos-empty` in `web/shared/theme.css`), `web/pages/home-app.js`.
-- **Native**: `src/gui/widgets/empty_page.rs`, `src/gui/pages/home_plans.rs`.
-- **Data**: `data/gui/empty_pages.json` (what each page is for, its example); `data/gui/pictures/page_market.svg`, `page_votes.svg`, `page_watch.svg`, `page_music.svg`;
-  `data/homes/plans.json` (which houses, their words) and `data/gui/pictures/home_homestead.svg` and its four
-  neighbours, written by `scripts/gen-home-pictures.js` from `data/homes/shipped/` and `data/homes/gardens/`.
-- **Tests**: `scripts/tests/empty-page-web.test.js`, `scripts/tests/home-pictures.test.js` (an old picture is refused).
+- **Web**: `web/shared/empty-page.js` (`.hos-empty` in `web/shared/theme.css`).
+- **Native**: `src/gui/widgets/empty_page.rs`.
+- **Data**: `data/gui/empty_pages.json` (what each page is for, its example); `data/gui/pictures/page_market.svg`, `page_votes.svg`, `page_watch.svg`, `page_music.svg`.
+- **Tests**: `scripts/tests/empty-page-web.test.js`.
 - Design: `docs/design/ui-system.md`, "A page with nothing in it yet".
 
 ### The Game page: every place you can play in (2026-12-31)
@@ -5160,10 +5180,11 @@ Play's in two parts. Your workshop: what a person makes by hand and what a home'
 colony's laboratory: the machines the ship shares (`shared` in the machines' file), today the dock's printer with
 the vehicles. Its columns: the benches, each with how many recipes it has and what it is doing (working, stopped and
 why, no power, not in your home); the recipes, narrowed by bench, by kind or by a word typed; and the recipe chosen,
-over what is under way. A phone shows one column at a time. The website's `/workshop` is an example of it, every
+over what is under way. Each bench is a card with its own drawing (2027-01-01), and a phone, which shows one
+column at a time, opens on them. The website's `/workshop` is an example of it, every
 recipe by bench.
 - Native: `src/gui/pages/workshop.rs` (`benches`, `standing`, `draw`), over `src/gui/pages/crafting.rs`
-- Data: `data/gui/workshop.json`, `data/machines/catalog.ron`, `data/crafting/categories.json`
+- Data: `data/gui/workshop.json`, `data/machines/catalog.ron`, `data/crafting/categories.json`, `data/gui/pictures/bench_*.svg`
 - Website: `web/pages/workshop.html`, `web/pages/workshop-app.js`
 - Tests: `workshop_tests.rs`; `src/engine/crossing_tests/workshop.rs` (in a real home with every recipe of the game: the same benches as the website, nothing out of its column); snapshots `workshop` (which draws `workshop_recipe`, `workshop_colony` and `workshop_phone` too)
 
@@ -5898,12 +5919,14 @@ Colored glass hangs over the town avenues (2026-12-26): water lilies, bells, moo
 
 Chalk drawings and sprayed paint on the ship's streets (2026-12-24): suns, houses, a rocket, a hopscotch and a greeting as children draw them, the chalk caught on the grains of the road; fat painted words ("GROW", "BE KIND", 一起成长) and a great flower. Feet wear them, chalk for a week and paint for four, and then others are drawn; some glow after dark. Everybody aboard sees the same ones and nothing is sent. Drawings are strokes in `data/art/drawings.ron`; where they lie and how long is `art` in `data/marks/paths.ron`.
 
+Papers hang on the notice boards along the towns' avenues (2027-01-01, not seen in the game yet): a lost cat with slips to tear off, a concert, seeds to swap, a child's drawing of home, a bicycle workshop, a pie, a game on the green, little notes, all as pictures, so that everybody can read them, and a map of the streets round the board with a red dot where you stand. Six different boards full, another on each side, and never the same on two in a row; everybody aboard sees the same ones and nothing is sent. The papers are strokes in `data/art/papers.ron`, and which hang where is `data/art/boards.ron`; both reload live, so anybody can draw their own. Code: `crates/humanity-art/src/boards.rs`, `src/engine/board_papers.rs`. And the paving round the benches, bins, taps and boards shows that people use them: stone polished by shoes, crumbs, a spilled coffee, drops (`data/marks/used.ron`, `src/engine/signs_of_use.rs`).
+
 Glowing grass stands beside every street of the ship (2026-12-24): real blades of five kinds whose edges and ribs glow green, violet, turquoise, orange or pink, in uneven patches, and swell brighter for a few seconds where anybody's foot comes down. Settings > Graphics > Glowing plants turns it down, off or up; the strength is a row in `data/plants_visual.ron`, and the plants and where they stand are in `data/marks/paths.ron`, both read again when saved.
 
 Leaves and flowers glow after dark near the middle of each town (2026-12-26): thirty-three kinds of leaf and petal, on flowers, crops and trees, shine along their outline and their veins, fading inward as a cloud, as cells, freckles, frost or ripples, the flowers in their own colors and deeper toward the heart. A crop that wilts glows less and in patches. The rest of the ring stays dark enough to sleep. The same setting turns them up, down or off; which kinds glow and how is `leaf_lights` in `data/plants_visual.ron`, read again when saved.
 - Native: `src/renderer/surface_marks.rs`, `src/engine/path_stones.rs` and `src/engine/path_art.rs` (glowing sidewalks), `src/engine/way_lines.rs` and `src/engine/street_ways.rs` (the lines), `src/engine/living_lines.rs`, `src/engine/living_strips.rs`, `src/engine/way_tracks.rs` and `src/engine/miniatures.rs` (what lives on them), `src/engine/street_art.rs`, `src/renderer/surface_art.rs` and `crates/humanity-art/` (chalk and paint), `src/engine/leaf_lights.rs` and `crates/humanity-terrain/src/leaf_light.rs` (leaves that glow), `src/engine/marks.rs`, `src/engine/tread.rs` (grass)
 - Shaders: `assets/shaders/pbr/87-marks.wgsl`, `87-path-stones.wgsl`, `87-way-lines.wgsl`, `87-art.wgsl`, `88-leaf-light.wgsl` (leaves and petals that glow)
-- Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron`, `paths.ron`, `living.ron` reload live; `levels.ron`), `data/effects/little_steam.ron`, `data/art/` (`drawings.ron`, `letters.ron`, reload live)
+- Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron`, `used.ron`, `paths.ron`, `living.ron` reload live; `levels.ron`), `data/effects/little_steam.ron`, `data/art/` (`drawings.ron`, `letters.ron`, `papers.ron`, `boards.ron`, reload live)
 - Design: docs/design/surface-marks.md
 
 ### Snow Caps and White Winters (2026-12-27)
@@ -6758,6 +6781,33 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Native: `crates/humanity-ship/src/home_variety.rs` (`Finishes`, `Finishing`, `plot_finish`, `note_edit`), `crates/humanity-ship/src/home_exterior.rs` (`bake_roof`, `outside_frames`), `crates/humanity-ship/src/home_structure.rs` (`ShellPart`, `ShellGroup`), `crates/humanity-ship/src/neighbours.rs` (`bake`), `crates/humanity-ship/src/ship_looks.rs` (`painted`, `as_group`), `crates/humanity-ship/src/gardens.rs` (`GardenPlan::for_plot`), `src/engine/plot_gardens.rs` (`plot_plans`), `src/engine/home_reload.rs` (`poll`)
 - Tests: `neighbours::tests::every_neighbours_home_wears_its_own_plots_finish`, `home_variety::tests::homes_side_by_side_seldom_share_walls_and_roof`, `home_variety::tests::what_never_goes_together_is_swapped_and_every_option_keeps_its_share`, `home_exterior::tests::every_roof_covers_its_house_and_stays_under_the_glass`, `gardens::tests::every_greenhouse_is_planted_and_its_doors_are_clear`
 
+**Ground and grass wherever you walk on the ring (2027-01-01, docs/design/home-grid.md 13.8).** Where no home stands as itself the floor was one flat green underfoot: the towns to come, the homes nobody can have yet, the pasture, the rows kept free behind the glass front. Now every cell within 92 m of you has its ground, as its own garden plan or its town's square lays it, and short grass with daisies and clover on whatever is bare.
+- Data: the `pasture` rows of `data/ship/lawns.ron` and `data/ship/looks.ron`
+- Native: `crates/humanity-ship/src/near_ground.rs` (`NearGround::round`), `src/engine/near_ground.rs` (`covers`, `lay`), `src/engine/surroundings.rs` (asked again as you walk), `src/engine/plot_gardens.rs` (`work_out`)
+- Tests: `near_ground_covers_every_cell_nothing_stands_on`, `near_ground_lays_a_town_to_come_in_both_its_rows`, `near_ground_has_the_colours_of_the_rings_floor`
+
+**A name over every door of the town, the mall and the Commons (2027-01-01).** One had to walk into six like doors to find the tool shop. Now a small board over each says which room is behind it, with a picture on a colour of its own, in the language the app is in. Nothing is said on the way out into a hall or the square, a door between two rooms says both, and doors side by side into one room share one sign.
+- Data: `data/ship/door_signs.ron` (size, colours, each room's picture, the rooms one passes through), read live; the names are the rooms' own (`ship_rooms` in `data/i18n/en.json`)
+- Native: `crates/humanity-ship/src/door_signs.rs` (which door has one), `src/engine/door_signs.rs` (at most 32 near you, one picture, a draw each)
+- Tests: `door_signs_name_the_rooms_somebody_looks_for`, `door_signs_say_nothing_on_the_way_out`, `door_signs_hang_on_their_walls_and_look_out_of_the_room_they_name`, `door_signs_have_a_picture_for_every_room`
+
+**Benches, tables and things to play on in the parks (2027-01-01).** The ring's parks were a lawn with trees at its edges. Now a path leads from the street to a paved place with a picnic table, there are four benches, and a climbing frame, a beam to balance along and posts to hop over stand on the grass. Each is a few planks in a text file, and a garden's plan says which stand in it, so any garden can have them; they are in the one mesh of a garden's boards and cost no draw of their own. They are to look at so far: one walks through them, and a seat is not sat on yet.
+- Data: `data/homes/woodwork.ron` (the pieces, plank by plank), `woodwork` in `data/homes/gardens/*.ron`
+- Native: `crates/humanity-ship/src/woodwork.rs`, `src/engine/plot_gardens.rs` (`row_boxes`)
+
+**Clothes in the clothing shop (2027-01-01).** It had eight shut wardrobes. Now coats, jumpers, shirts, trousers and dresses hang on rails with shoes below, folded ones lie on a table, and three dressed tailor's dummies look out of its windows at Main Street.
+- Data: `data/machines/ship.ron` (`shop-clothing`), four rows in `data/machines/catalog.ron`; the models: `scripts/blender/models/{clothes_rail,clothes_table,dress_form,dress_form_coat}.py`, cut from `scripts/blender/tailoring.py`
+
+**Every shop of the mall has its own goods (2027-01-01).** The garden shop, the apothecary, the repair shop and the tool shop had ten empty shelves each. Now two kinds stand in turn in each: pots and young plants, seeds and hand tools; remedies, towels and first-aid bags; parts and wire, mended radios and lamps; tools, paint.
+- Data: `data/machines/ship.ron` (`garden_shelf_a`, `_b` and the like); the models: `scripts/blender/models/shelf_*.py`, built from `scripts/blender/shelving.py`
+
+**Something to go to the tram's two ends for, and something alive in the town hall (2027-01-01).** The Fore Green and the Hub Green have picnic tables, a round of benches to talk in, a climbing frame, a beam and posts to hop over, and benches along the walk from the tram. Twenty-four figs in pots stand in the corners of the town hall, General Services and the medbay.
+- Data: `woodwork` in `data/homes/gardens/fore_green.ron` and `hub_green.ron`; `potted_fig` in `data/machines/ship.ron`
+
+**The market's shelves are full (2027-01-01).** All 140 stood empty. Three kinds of our own (fresh food, flour and bread, jars and tins) fill its five aisles, the board over each showing its kind in a picture, no word and no price: nothing aboard is sold. Each has 16,000 to 23,000 triangles where the empty shelf had 31,000. `market_shelf_*` in `data/machines/catalog.ron`, `scripts/blender/models/market_shelf_*.py`.
+
+**No room aboard is grey boxes for want of a download (2027-01-01).** The medbay's beds, medicine cabinets, screens and stools, the barracks' bunks, the shops' counters and the loom have models of our own in the app, 0.5 to 1.3 MB each, built by `scripts/blender/models/`. Who downloads the Medical Bay pack sees its finer ones in their place (`MachineDef::finer_model`, `src/engine/machine_models.rs` `take_finer`).
+
 **Real grass and flowers on the ship's lawns (2026-12-24, docs/design/home-grid.md 13.7).** The lawns of the commons, the parks, the towns' greens and the homesteads were one flat sheet of colour. Near you they are now blades of grass that bend in the wind, short on a mown lawn and long in a meadow, with daisies, clover, poppies, cornflowers and more in drifts, thicker along the edges; the planters of the town square and the mall are flower beds. Farther off the ground has tufts of the same greens. What grows where, how thick and in which colours is one text file, read again when it is saved. Settings > Graphics' four grass settings are the planet's and the ship's alike, and a meadow aboard is the planet's: as high, as thick, as dry and in the same clumps (2026-12-25).
 - Data: `data/ship/lawns.ron` (the lawns and the flowers), `mown_lawn`, `meadow` and `flower_bed` in `data/ship/looks.ron`, `ground` and `floor` in `data/homes/gardens/`
 - Native: `crates/humanity-ship/src/lawns.rs` (`Lawns`, `Lawn::patch`, `Flower::mesh`), `src/engine/lawns.rs` (`growing`, `prepare`, `place`), `crates/humanity-ship/src/ship_looks.rs` (`Pattern::Lawn`), `assets/shaders/pbr/00-bindings-vertex.wgsl` (`is_lawn`, `lawn_sway`), `assets/shaders/pbr/90-fragment-main.wgsl` (`lawn_tufts`)
@@ -7085,8 +7135,9 @@ the backpack's page. Anybody who comes up to it can pick it up with E, and reads
 put it down. A tap on T within a minute takes it back. What nobody picks up is in your home storage after ten minutes, and nothing is
 lost if the line is cut or the game stops. On a server everybody sees it, and one person gets it. Data: `data/world/giving.ron`; code:
 `crates/humanity-systems/src/giving.rs`, `src/engine/giving.rs`, `src/relay/handlers/lying.rs`, `src/relay/storage/lying.rs`.
-**Hold a thing out to somebody (2026-12-23, game-modes.md 7.6):** in a shared world, face a person and press E. Their card lists what you
-carry, with Give at each thing. They read on their screen what it is, how worn and from whom, and take it with E or
+**Hold a thing out to somebody (2026-12-23, game-modes.md 7.6):** in a shared world, face a person and press E. Their card stands beside them (since
+2027-01-02; it lay over them) with who they are and four buttons: say hello, which writes a hello in the chat for you to send, give something, block
+and report. To a visitor, who can pick nothing up, there is nothing to give. Give something lists what you carry, with Give at each thing. They read on their screen what it is, how worn and from whom, and take it with E or
 tap T for no thanks. Not taken within a minute, it is back in your backpack. Only the two of you hear of it, and it follows who may
 hold something out to them (friends, until they choose otherwise). Code: `src/gui/pages/person_card.rs` and the files above.
 **Borrow what a downed player held (2026-12-23, game-modes.md 7.7):** on a Combat server, what somebody had in their hands when they went down
@@ -7334,12 +7385,14 @@ leg, the hands open, breathing: at ease, arms folded, a hand on the hip, hands b
 talking with small gestures when somebody faces them. The fighter's stance is for fights. From a text file
 (`data/characters/standing.ron`). Code: `crates/humanity-animation/src/standing.rs`, `stands` in `src/engine/animation.rs`,
 `Animator::stand_as`. They walk with open hands too (`hands` in `clips.ron`, `ease.rs`).
-- Crate: `crates/humanity-animation/src/look.rs` (`LookLibrary`, `build_person`, `look_key`,
-  `rebuild_due`), `library.rs` (`dress_for`, wearers' `dress`), `feet.rs` (`FootRig::with_soles`)
+- Crate: `crates/humanity-animation/src/look.rs` (`LookLibrary`, `build_person`, `look_key`),
+  `light.rs` (the light told to hair and head), `cores.rs` (one piece of work over several cores), `steps.rs` (the steps of a build in
+  the log), `library.rs` (`dress_for`, wearers' `dress`), `feet.rs` (`FootRig::with_soles`)
 - Core: `crates/humanity-core/src/look_data.rs` (the binary readers, `GarmentData::place`),
   `player_look.rs` (`detail`, `wear`, `eyes`, `LookIds`, `clean_detail`, `clean_wear`, `look_due`),
   `cosmetics.rs` (`model`, `covers`), `Appearance::{detail, brows, lashes}`
-- Native: `src/engine/animation.rs` (own meshes built on `look_threads` worker threads, garment
+- Native: `src/engine/person_build.rs` (a quick mesh at once, then the whole one; what is built next, given up and kept),
+  `src/engine/animation.rs` (own meshes built on `look_threads` worker threads, garment
   materials, their slots in the garment texture pools and their release after 30 s unworn, the fringe pass), `src/engine/look_textures.rs` (a garment's DDS read off the frame, its levels for the setting, decoded where there is no block compression), `src/renderer/texture_pool.rs` (`SlotPool`, `create_texture_pool`, `texture_pool_write`, `set_material_pool_slot`), `src/renderer/bc7.rs` (the DDS reader and the BC7 decoder), `src/gui/garment_textures.rs` (the levels, `plan_for`, `pool_shapes`, `effective`, `source`, the notices, the section's state and `tick`), `src/gui/garment_textures/packs.rs` (the compiled-in pack catalog, `packs_dir`), `src/gui/pages/settings/garments.rs` (the levels with their memory and downloads, Remove, the notices, the own-mesh pool's memory), `src/instrument_packs/install.rs` (the resumable download), `scripts/gen-makehuman-look.js --pack` and `--check-pack` (the 2K pack), `scripts/lib/ustar.js`, `src/renderer/mesh_pool.rs` (`MeshPool`: the own-mesh pool's books, `next_step`, `pack_step`), `src/renderer/skinning.rs`
   (`skin_create_own_pool`, `skin_own_next_step`, `skin_own_place`, `skin_own_pack`, `skin_release_body`), `src/renderer/patch_arena.rs` (`RangeAlloc`, shared with the pool), `src/renderer/materials.rs` (`add_character_material`,
   `add_material_like`, types 25 textured and 26 hair), `assets/shaders/pbr/90-fragment-main.wgsl`
@@ -10218,9 +10271,19 @@ page: `docs/design/ui-system.md`, "Lively controls".
 
 ### A server's books: the Money part of the Donate page, at /money (2026-12-22)
 The operator: "I want people to be able to got to a single URL and see what's what." A server's owner writes down what running the server costs, what comes in and every payment, in Server Settings > Books (both apps), sees the page as others will, and publishes it as one object signed with their own key. Everyone reads it as the Money part of the Donate page: an ordinary month with one sentence comparing income and costs, then one bar for each company or way of giving that opens in steps (what is coming up, then every payment by month). Money that came in says what kind it is (tips, ad income, commission or other; `data/donate/income_kinds.json`, another kind with no code), with a plain sentence for each when the bar is open; the owner chooses it for every line of income. `/money` opens the page there, and `/money#<company>` at that bar. Only the owner can publish; a published line stays, and a correction is marked beside it; the reader's app checks the signature and the limits before drawing. A book about a coin is kept apart: its fees, purchases, sales, paid promotions and holdings never enter the server's totals, its note stands above its figures, and words that read as a promise are pointed out while it is written. It replaced the monthly funding figures of 2026-11-22. Not built: the CSV reader; the coin checker's facts in the coin's book. Design: docs/design/money-page.md.
-- Shared: `crates/humanity-protocol/src/server_books.rs` (the shape, the limits, the sums, `refusal_after`), `server_books_edit.rs` (what each press of the editor does)
+Since 2027-01-01 each book's income is also a line chart month by month, a line for each way money comes in, with its figures in a table; a coin's book has its own chart under its own notice, in the currency it came in. A month with nothing is 0 only where the owner says everything is listed; otherwise the line stops.
+- Shared: `crates/humanity-protocol/src/server_books.rs` (the shape, the limits, the sums, `income_by_month`, `refusal_after`), `server_books_edit.rs` (what each press of the editor does)
 - Relay: `src/relay/storage/server_books.rs` (`put_server_books`; table `server_books`), `src/relay/server_books.rs` (`GET /api/server-books`), `POST /api/v2/objects`
-- Native: `src/gui/server_books.rs` (asked for, checked, the owner's sealed copy, publishing), `src/gui/pages/money.rs` (the page), `src/gui/pages/server_settings/books.rs` (the editor)
-- Web: `web/shared/server-books.js`, `web/shared/server-books-edit.js`, `web/shared/books-desk.js`, `web/shared/money-view.js` + `money-view.css`, `web/pages/donate.html`, `web/pages/server-settings-books.js`, `web/pages/money.html`, `docs/website/money.html`
-- Data: `data/donate/income_kinds.json`, `data/i18n/en.json` (`books.*`, `books_admin.*`), `data/admin/ops_registry.json`, `scripts/tests/fixtures/server-books-v1.json`
-- Tests: `server_books_tests.rs` (protocol and relay), `server_books_edit_tests.rs`, `src/gui/server_books_tests.rs`, `money_tests.rs`, `server_settings/books_tests.rs`, `snapshot_money`, scripts/tests/server-books-web.test.js, books-desk-web.test.js, money-web.test.js
+- Native: `src/gui/server_books.rs` (asked for, checked, the owner's sealed copy, publishing), `src/gui/pages/money.rs` (the page), `src/gui/pages/money_months.rs` with `src/gui/widgets/named_lines.rs` (the chart), `src/gui/pages/server_settings/books.rs` (the editor)
+- Web: `web/shared/server-books.js`, `web/shared/server-books-edit.js`, `web/shared/books-desk.js`, `web/shared/money-view.js` + `money-view.css`, `web/shared/named-lines.js` (the chart), `web/pages/donate.html`, `web/pages/server-settings-books.js`, `web/pages/money.html`, `docs/website/money.html`
+- Data: `data/donate/income_kinds.json`, `data/i18n/en.json` (`books.*`, `books_admin.*`), `data/admin/ops_registry.json`, `scripts/tests/fixtures/server-books-v1.json`, `income-by-month-v1.json`
+- Tests: `server_books_tests.rs` (protocol and relay), `server_books_month_tests.rs`, `snapshot_money_months`, scripts/tests/money-by-month.test.js, `server_books_edit_tests.rs`, `src/gui/server_books_tests.rs`, `money_tests.rs`, `server_settings/books_tests.rs`, `snapshot_money`, scripts/tests/server-books-web.test.js, books-desk-web.test.js, money-web.test.js
+
+### A price over time, as candles or as a line (2027-01-01)
+The operator: "Can we show a chart? Can we add the chart? People really seem to like the candles and stuff." One chart for every page that has a price: candles or a line, the price of one or the value of all, what was traded, closer and further, and every candle in words. Hollow and filled instead of red and green; what is not known is hatched and never drawn over. So far it stands on the Theme page (Maps and charts) with a made-up price; real prices come with the server's reading of trades.
+- Shared: `crates/humanity-protocol/src/candles.rs` (`Series`, `View`, `together`, `fitting`, `price_marks`, `time_marks`, `written_out`, `made_up`)
+- Native: `src/gui/widgets/candle_chart.rs` (`show`, `Chart`, `Look`), `src/gui/pages/theme_page/charts.rs` (`price`)
+- Web: `web/shared/candles.js`, `web/shared/candle-chart.js`, `web/shared/candle-chart.css`, `web/pages/theme-price.js`, `web/pages/theme.html`
+- Data: `data/i18n/en.json` (`chart.*`, `theme_page.charts.price*`)
+- Tests: `candles_tests.rs`, `candle_chart_tests.rs`, `snapshot_theme_page`, scripts/tests/candles.test.js, candle-chart-web.test.js (both apps' sums over scripts/tests/fixtures/candles-v1.json)
+- Design: docs/design/price-chart.md; where old prices come from: docs/reference/findings/2027-01-01-past-prices-of-a-coin.md

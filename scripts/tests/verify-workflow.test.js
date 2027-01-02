@@ -61,6 +61,8 @@ test('asked to, the tests write their files anew and hand them over, and the run
   const step = /      - name: The files the tests wrote anew[\s\S]*?(?=\n\n)/.exec(job)[0];
   assert.strictEqual(step.split('if: ${{ !cancelled() && inputs.write }}').length - 1, 2, 'both steps only then');
   assert.ok(/if \[ -s written\.txt \]; then .*exit 1; fi/.test(step), 'red while a file of the branch is another');
+  // Seen red 2027-01-02: a whole run in which one test needed a second try was red for the line that says so, and nothing else.
+  assert.ok(/git diff --name-only -- .*':!data\/coordination\/flaky-tests\.jsonl'/.test(step), 'the note of a test that needed a second try is no file to take in');
   assert.ok(/name: written\n\s+path: written\n/.test(step), 'and they can be downloaded');
 });
 

@@ -1968,6 +1968,9 @@ impl Storage {
             ) WITHOUT ROWID;"
         )?;
 
+        // What coins traded for (2027-01-01, storage/coin_prices.rs): six new tables in a batch of their own.
+        conn.execute_batch(coin_prices::TABLES)?;
+
         // "Who can reach me" (2026-10-09, storage/reach.rs; blocking-and-safe-mode.md 10c): the
         // audience a person chose for each kind of contact. No row means the safe default for that
         // kind, so nobody needs a row to be protected. Listed by the account export and deleted by
@@ -3614,6 +3617,7 @@ pub mod gameplay_rules;
 pub use gameplay_rules::GameplayRules;
 /// A server's books, signed by its owner (2026-12-22, docs/design/money-page.md).
 pub mod server_books;
+pub mod coin_prices;
 /// The monthly steps and the wishlist as this server's owner changed them (2027-01-01).
 pub mod giving;
 /// Who runs this server, said by its owner for the privacy page (2026-11-30).

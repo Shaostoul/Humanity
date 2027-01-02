@@ -1313,6 +1313,7 @@ mod tests {
 
     /// NO SCREEN IS DRAWN FOR SOMEBODY UNDER THE DECK IT STANDS ON: from the hall under the town each of its screens is out, near as it is
     /// and looked at; from the square the same ones are in. And one down there is drawn from down there.
+    /// Seen red on 2027-01-02: with the rooms in reach not asked.
     #[test]
     fn a_screen_over_the_deck_is_not_drawn_for_an_eye_under_it() {
         use crate::engine::closed_rooms::ClosedRooms;

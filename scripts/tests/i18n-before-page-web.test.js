@@ -2,9 +2,9 @@
 //
 // Run: node --test scripts/tests/i18n-before-page-web.test.js
 //
-// web/shared/i18n.js says it at its top: a page that builds with i18n.t() loads web/shared/i18n-en.js
-// (the English, generated from data/i18n/en.json) and i18n.js itself, before its own script.
-// shell.js also loads both on every page, but as scripts it adds, which run whenever they arrive:
+// web/shared/i18n.js says it at its top: a page that builds with i18n.t() loads its own words
+// (/shared/words/en/<page>.js, made by scripts/page-words.js) and i18n.js itself, before its own script.
+// Until 2027-01-02 shell.js loaded both on every page that did not, as scripts it adds, which run whenever they arrive:
 // after the page's own scripts on the chat page, every time (BUG-586). Each page script's word
 // helper gives the key while i18n.js is not there, so whatever a page built then showed the key,
 // and kept it: the chat page's storage card read "storage_card.title" for good, and a returning
@@ -13,9 +13,10 @@
 //
 // What it proves, for every page in web/ (its <script> tags in order, inline ones too):
 //  1. A script that asks for words (i18n.t, tn, hint, fill, html or apply) comes after
-//     /shared/i18n-en.js and then /shared/i18n.js, both plain scripts (no async, no defer, so each
+//     the page's own words and then /shared/i18n.js, both plain scripts (no async, no defer, so each
 //     runs before the next). shell.js is not counted: it carries its own English for the moment
 //     before the words arrive (its `word`).
+//     Every page with the shell loads both before it, and a page's list is its own, not another's.
 //  2. The chat page, where #56 was found, loads them after its preflight and before shell.js.
 //  3. shell.js, which draws the bar and the warning strip as the page loads on every page, carries
 //     the English of every key it names in script (NAV_WORDS, from gen-navigation.js BAR_KEYS),
@@ -68,10 +69,13 @@ function scripts(html) {
   return out;
 }
 
+/** A page's own words (scripts/page-words.js). */
+const WORDS = /^\/shared\/words\/en\/([\w-]+)\.js$/;
+
 /** What is wrong with one page's order, in words, or [] (`read`: a script's text by its path). */
 function problems(html, read) {
   const list = scripts(html);
-  const en = list.findIndex((s) => s.src === '/shared/i18n-en.js');
+  const en = list.findIndex((s) => WORDS.test(s.src));
   const i18n = list.findIndex((s) => s.src === '/shared/i18n.js');
   const out = [];
   list.forEach((s, i) => {
@@ -79,8 +83,8 @@ function problems(html, read) {
     const text = s.src ? read(s.src) : s.text;
     if (text === null || !ASKS.test(text)) return;
     const who = s.src || 'an inline script';
-    if (en < 0 || i18n < 0) out.push(who + ' asks for words, and the page does not load ' + (en < 0 ? '/shared/i18n-en.js' : '/shared/i18n.js') + ' itself');
-    else if (!(en < i18n && i18n < i)) out.push(who + ' asks for words before /shared/i18n-en.js and then /shared/i18n.js have run');
+    if (en < 0 || i18n < 0) out.push(who + ' asks for words, and the page does not load ' + (en < 0 ? 'its own list of them' : '/shared/i18n.js') + ' itself');
+    else if (!(en < i18n && i18n < i)) out.push(who + ' asks for words before the page\'s own list and then /shared/i18n.js have run');
     else if (list[en].late || list[i18n].late) out.push('the words load async or deferred, so ' + who + ' can run first');
   });
   return out;
@@ -117,6 +121,17 @@ test('every page loads its words before the scripts that ask for them (BUG-586, 
   assert.deepStrictEqual(bad, [], 'a page builds with words it has not loaded yet:\n' + bad.join('\n'));
 });
 
+test('every page with the menu loads its own list of words, and that before the menu', () => {
+  const bad = [];
+  for (const [name, file] of Object.entries(require('../page-words.js').pages(WEB))) {
+    const list = scripts(fs.readFileSync(file, 'utf8')).map((s) => s.src);
+    const shell = list.indexOf('/shared/shell.js'), at = list.indexOf('/shared/words/en/' + name + '.js'), i18n = list.indexOf('/shared/i18n.js');
+    if (shell >= 0 && !(at >= 0 && at < i18n && i18n < shell)) bad.push(name + ': /shared/words/en/' + name + '.js, then /shared/i18n.js, then /shared/shell.js');
+    for (const s of list) if (WORDS.test(s) && WORDS.exec(s)[1] !== name) bad.push(name + ' loads the words of ' + WORDS.exec(s)[1]);
+  }
+  assert.deepStrictEqual(bad, []);
+});
+
 test('no page loads a script twice or gives a tag one attribute twice', () => {
   const bad = pages(WEB).flatMap((page) => twice(fs.readFileSync(page, 'utf8')).map((p) => path.relative(WEB, page).replace(/\\/g, '/') + ': ' + p));
   assert.deepStrictEqual(bad, [], 'written twice:\n' + bad.join('\n'));
@@ -129,7 +144,7 @@ test('no page loads a script twice or gives a tag one attribute twice', () => {
 test('the chat page itself loads the words before its scripts (the page #56 was found on)', () => {
   const list = scripts(fs.readFileSync(path.join(WEB, 'chat', 'index.html'), 'utf8'));
   const at = (src) => list.findIndex((s) => s.src === src);
-  assert.ok(at('/shared/i18n-en.js') >= 0 && at('/shared/i18n-en.js') < at('/shared/i18n.js'), 'the English, then i18n.js');
+  assert.ok(at('/shared/words/en/chat.js') >= 0 && at('/shared/words/en/chat.js') < at('/shared/i18n.js'), 'the English, then i18n.js');
   for (const src of ['/chat/chat-storage-card.js', '/chat/chat-notify.js', '/chat/chat-ui.js', '/chat/chat-voice-rooms.js', '/chat/app.js']) {
     assert.ok(at(src) > at('/shared/i18n.js'), src + ' runs after the words are there');
   }
@@ -137,7 +152,7 @@ test('the chat page itself loads the words before its scripts (the page #56 was 
   assert.ok(at('/shared/i18n.js') < at('/shared/shell.js'), 'before shell.js');
   // After the preflight, so a visitor with no account is sent on to /chat/read without first
   // fetching every word.
-  assert.ok(at('/chat/index-preflight.js') < at('/shared/i18n-en.js'), 'after the preflight that sends a visitor to /chat/read');
+  assert.ok(at('/chat/index-preflight.js') < at('/shared/words/en/chat.js'), 'after the preflight that sends a visitor to /chat/read');
 });
 
 /** Every key of data/i18n/en.json, dotted. */
@@ -203,13 +218,13 @@ test('shell.js carries the English of every word it draws before i18n.js (BUG-58
 
 test('the check can fail', () => {
   const read = (src) => ({ '/a.js': 'el.textContent = i18n.t("x.y");', '/b.js': 'var n = 1;' })[src] || null;
-  const words = '<script src="/shared/i18n-en.js"></script><script src="/shared/i18n.js"></script>';
+  const words = '<script src="/shared/words/en/a.js"></script><script src="/shared/i18n.js"></script>';
   assert.deepStrictEqual(problems(words + '<script src="/a.js?v=2"></script>', read), [], 'in order: nothing to say');
   assert.deepStrictEqual(problems('<script src="/b.js"></script>', read), [], 'a script that asks for no words needs none');
-  assert.match(problems('<script src="/a.js"></script>' + words, read)[0], /before \/shared\/i18n-en\.js/, 'after the script');
-  assert.match(problems('<script src="/a.js"></script>', read)[0], /does not load \/shared\/i18n-en\.js/, 'not at all');
-  assert.match(problems('<script src="/shared/i18n.js"></script><script src="/shared/i18n-en.js"></script><script src="/a.js"></script>', read)[0], /before/, 'the wrong way round');
-  assert.match(problems('<script src="/shared/i18n-en.js" defer></script><script src="/shared/i18n.js"></script><script src="/a.js"></script>', read)[0], /async or deferred/, 'deferred');
+  assert.match(problems('<script src="/a.js"></script>' + words, read)[0], /before the page's own list/, 'after the script');
+  assert.match(problems('<script src="/a.js"></script>', read)[0], /does not load its own list/, 'not at all');
+  assert.match(problems('<script src="/shared/i18n.js"></script><script src="/shared/words/en/a.js"></script><script src="/a.js"></script>', read)[0], /before/, 'the wrong way round');
+  assert.match(problems('<script src="/shared/words/en/a.js" defer></script><script src="/shared/i18n.js"></script><script src="/a.js"></script>', read)[0], /async or deferred/, 'deferred');
   assert.match(problems('<script>i18n.hint(b, "k");</script>', read)[0], /an inline script/, 'an inline script counts');
   assert.deepStrictEqual(problems('<script src="/shared/shell.js"></script>', () => 'i18n.t("k")'), [], 'shell.js carries its own English');
   assert.deepStrictEqual(problems('<script type="application/ld+json">{"i18n.t(": 1}</script>', read), [], 'a data block is no script');

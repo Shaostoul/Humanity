@@ -295,7 +295,8 @@ fn parts(ui: &mut egui::Ui, theme: &Theme, list: &[Part], size: f32, colour: egu
         let space = ui.fonts_mut(|f| f.glyph_width(&egui::FontId::proportional(size), ' '));
         for (i, part) in list.iter().enumerate() {
             let words = match part {
-                Part::Words(k) | Part::Bold { b: k } | Part::Link { link: k, .. } => t_dyn(k),
+                // (The one on how old one must be names the number of data/rules/age.json.)
+                Part::Words(k) | Part::Bold { b: k } | Part::Link { link: k, .. } => crate::gui::age::put_in(t_dyn(k)),
             };
             if i > 0 && !words.starts_with([',', '.', ';', ':', ')']) {
                 ui.add_space(space);

@@ -239,8 +239,8 @@ fn draw_here(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.horizontal_wrapped(|ui| {
         if widgets::Button::secondary(t("server_settings.page.open_profile")).hint("server_settings.page.open_profile_hint").show(ui, theme) {
             // The Profile page IS the profile editor, so land there directly on the
-            // Identity section. How::From, so Escape returns to ServerSettings.
-            state.profile.active_profile_section = "identity".to_string();
+            // You section. How::From, so Escape returns to ServerSettings.
+            state.profile.active_profile_section = "you".to_string();
             state.go(GuiPage::Profile, crate::gui::How::From);
         }
         if widgets::Button::secondary(t("server_settings.page.notification_prefs")).hint("server_settings.page.notification_prefs_hint").show(ui, theme) {

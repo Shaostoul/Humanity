@@ -3214,6 +3214,10 @@ fn snapshot_cloud_dev_collapsed() {
         state.prefs.theme_page.search = "in".to_string();
         wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Theme);
     });
+    render_page_png("theme_charts_phone", 412, 3400, |ctx, theme, state| {
+        state.prefs.theme_page.part = "charts".to_string();
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Theme);
+    });
     render_page_png("theme_phone", 412, 915, |ctx, theme, state| {
         wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Theme);
     });
@@ -4515,6 +4519,8 @@ fn snapshot_wip_details_setup() {
         crate::gui::bottom_strip::open_details_for_snapshot(ctx, state);
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
         crate::gui::pages::title::draw(ctx, theme, state);
+        // As lib.rs ends each frame: without it the window opened stood behind the card in the picture.
+        crate::gui::layers::arrange(ctx);
     });
     crate::gui::pages::title::set_version_for_snapshot(None);
 }
@@ -4983,6 +4989,52 @@ fn snapshot_onboarding_words() {
         crate::gui::pages::own_name::first_run::answered(state, serde_json::json!({ "refused": null }));
         crate::gui::pages::title::draw(ctx, theme, state);
     });
+}
+
+/// The card of a person one has turned to (2027-01-02, pages/person_card.rs), beside a grey stand-in for them: a visitor's, as a
+/// moderator sees it; a friend's with what one could give them open; and a friend's on a phone, where it lies at the foot.
+fn person_card_picture(name: &str, w: u32, h: u32, visitor: bool, choosing: bool) {
+    use crate::gui::areas::world::{PersonCard, Stands};
+    render_page_png(name, w, h, |ctx, theme, state| {
+        let screen = ctx.content_rect();
+        let half = 70.0 / screen.width();
+        let stands = Stands { left: 0.5 - half, right: 0.5 + half, top: 0.25 };
+        let at = egui::Rect::from_x_y_ranges(
+            egui::Rangef::new(screen.width() * stands.left, screen.width() * stands.right),
+            egui::Rangef::new(screen.height() * stands.top, screen.height()),
+        );
+        let under = crate::gui::layers::painter(ctx, egui::Id::unique("stand_in"), crate::gui::layers::Layer::Page);
+        under.rect_filled(screen, 0.0, theme.bg_secondary());
+        under.rect_filled(at, 60.0, theme.text_muted());
+        let person = humanity_core::person::Person { who: "c0de".into(), name: Some("Vic".into()), key: Some("vic".into()), visitor };
+        state.profile.profile_public_key = "me".into();
+        state.chat.chat_users = vec![crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: "mod".into(), status: String::new() }];
+        state.chat.chat_following_keys.insert("vic".into());
+        state.chat.chat_followers.insert("vic".into());
+        let carried = [("lettuce_seeds", "Lettuce Seeds", 5), ("purified_water", "Purified Water", 4), ("egg", "Egg", 6), ("trowel", "Trowel", 1), ("apple", "Apple", 8), ("canning_jar", "Canning Jar (pint)", 2)];
+        state.world.inventory_items =
+            carried.iter().map(|(id, name, n)| Some(crate::gui::GuiItemSlot { item_id: (*id).into(), name: (*name).into(), quantity: *n, wear: 0, quality: 0, age_s: 0.0 })).collect();
+        state.world.giving.person = Some(PersonCard { person, stands: Some(stands), choosing, ..Default::default() });
+        crate::gui::pages::person_card::draw(ctx, theme, state);
+    });
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_person_card() {
+    person_card_picture("person_card", 1280, 720, true, false);
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_person_card_give() {
+    person_card_picture("person_card_give", 1280, 720, false, true);
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_person_card_phone() {
+    person_card_picture("person_card_phone", 412, 915, false, false);
 }
 
 /// The first window for somebody whose name is somebody else's here (2027-01-01): said under the box,
@@ -6754,6 +6806,26 @@ fn snapshot_donate_editor() {
     }
 }
 
+/// What came in, month by month (2027-01-01, pages/money_months.rs), with the made-up year of
+/// scripts/tests/fixtures/income-by-month-v1.json: on a computer, and on a phone with the first
+/// table open.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_money_months() {
+    use crate::gui::pages::money::{tests::show_sample_year, Step};
+    let page = |open: bool| {
+        move |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+            show_sample_year(state);
+            if open {
+                state.governance.books.view.set("town/months/USD", Step::Coming);
+            }
+            crate::gui::pages::donate::draw(ctx, theme, state);
+        }
+    };
+    render_page_png("money_months", 1280, 3600, page(false));
+    render_page_png("money_months_phone", 412, 8000, page(true));
+}
+
 /// The Donate page's Money part (2026-12-22, pages/money.rs) and its editor, with the invented books of
 /// scripts/tests/fixtures/server-books-v1.json: the closed bars, one bar opened to its payments with a
 /// corrected line and one with two kinds of income, the same at a phone's width, and the owner's editor with
@@ -7094,14 +7166,14 @@ fn sample_herd() -> Vec<humanity_systems::animal_care::HerdRow> {
     ]
 }
 
-/// The Home page as the game draws it: the sample herd, and the shipped household's machines, so
-/// the loops' gauges read the food its crops grow and its power meter (the page's live inputs).
+/// Home plans as the app draws it, with the spiral house, its towers and the Library its books are in.
 fn homes_state(state: &mut GuiState) {
-    if state.world_people.herd.is_empty() {
-        state.world_people.herd = sample_herd();
+    let data = std::path::Path::new("data");
+    if state.homes.homestead_design.is_none() {
+        state.homes.homestead_design = crate::gui::load_homestead_design(data);
     }
-    if state.homes.home_machines.is_none() {
-        state.homes.home_machines = humanity_systems::grow_machines::load_home(&std::path::Path::new("data").join("machines").join("home.ron"));
+    if state.tools.library.is_empty() {
+        state.tools.library = crate::gui::load_library(data).sections;
     }
 }
 
@@ -7151,30 +7223,49 @@ fn snapshot_your_home_planted_whole() {
     });
 }
 
-/// The Home page (2026-10-30: one scroll, cards in rows that fill the width): the Household card
-/// beside Where you live, the animals as cards, the readouts side by side, the loops as cards with
-/// their explanations folded. Tall, to show the page down to the ideal loops.
+/// Home plans to its foot, both presses open: the sums behind a home, what no home can close, and the spiral house with its
+/// scale, its parts, its rooms and its towers.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_homes() {
-    render_page_png("homes", 1280, 2600, |ctx, theme, state| {
+    use crate::gui::pages::homes::{SPIRAL_FOLD, WORKSHEET_FOLD};
+    render_page_png("homes", 1280, 3600, |ctx, theme, state| {
         homes_state(state);
+        for fold in [WORKSHEET_FOLD, SPIRAL_FOLD] {
+            crate::gui::widgets::cards::set_fold_open(ctx, fold, true);
+        }
         crate::gui::pages::homes::draw(ctx, theme, state);
     });
 }
 
-/// Home plans as a newcomer meets it: the houses as pictures first (home_plans.rs), on a computer and on a phone.
+/// Home plans as a newcomer meets it (home_plans.rs): one house large with its tanks and its two presses, the others to
+/// pick from; on a computer, on a television and on a phone.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_home_plans() {
-    render_page_png("home_plans", 1280, 900, |ctx, theme, state| {
-        homes_state(state);
-        crate::gui::pages::homes::draw(ctx, theme, state);
-    });
+    for (name, width, height) in [("home_plans", 1280, 720), ("home_plans_tv", 2560, 1440)] {
+        render_page_png(name, width, height, |ctx, theme, state| {
+            homes_state(state);
+            crate::gui::pages::homes::draw(ctx, theme, state);
+        });
+    }
     phone_snapshot_of("home_plans_phone", crate::gui::GuiPage::Homes, homes_state);
 }
 
-/// How your house looks (home_outside.rs), on the Home page with the shipped homestead: a shingle roof,
+/// The animals as a table and as cards, as the Animals widget of Home, under Game, draws them (herd.rs).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_herd() {
+    use crate::gui::widgets::view_toggle::{set_remembered, ListView};
+    for (name, view) in [("herd_table", ListView::Table), ("herd_cards", ListView::Cards)] {
+        render_page_png(name, 760, 900, |ctx, theme, _| {
+            set_remembered(ctx, crate::gui::pages::herd::VIEW_ID, view);
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::herd::draw_rows_under_counts(ui, theme, &sample_herd())));
+        });
+    }
+}
+
+/// How your house looks (home_outside.rs), on Home under Game with the shipped homestead: a shingle roof,
 /// brick walls, a wattle fence, teal paint and geraniums picked, the drawing beside the choices.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
@@ -7221,7 +7312,7 @@ fn snapshot_home_show() {
     });
 }
 
-/// The Home page on a 2560-point window: the operator's "a ton of unused space", now filled. The
+/// Home plans on a 2560-point window with the sums open: the operator's "a ton of unused space", now filled. The
 /// ideal Power loop's "How this is worked out" is open: its words in a panel the width of the
 /// grid under the loops' row, in three columns (the note, the arithmetic, what it assumes).
 #[test]
@@ -7235,19 +7326,15 @@ fn snapshot_homes_wide() {
     });
 }
 
-/// The Home page on a narrow window with both lists as tables (the animals, the ideal loops) and
-/// the first loop's "How this is worked out" open (its words in a panel under the Energy card's
-/// row, the Water card beside it its own size): every table and fold readable.
+/// Home plans on a narrow window with the ideal loops as a table.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_homes_narrow_tables() {
     use crate::gui::widgets::view_toggle::{set_remembered, ListView};
     render_page_png("homes_narrow_tables", 760, 3600, |ctx, theme, state| {
         homes_state(state);
-        set_remembered(ctx, crate::gui::pages::herd::VIEW_ID, ListView::Table);
         set_remembered(ctx, crate::gui::pages::home_loops::OUTLINE_VIEW_ID, ListView::Table);
         crate::gui::widgets::cards::set_fold_open(ctx, crate::gui::pages::homes::WORKSHEET_FOLD, true);
-        crate::gui::widgets::cards::set_fold_open(ctx, ("homes_loop_how", 0usize), true);
         crate::gui::pages::homes::draw(ctx, theme, state);
     });
 }
@@ -8509,10 +8596,15 @@ fn check_a_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
         let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests/fixtures/coins/reports").join(report);
         let report: humanity_protocol::coin_facts::Report = serde_json::from_str(&std::fs::read_to_string(path).expect("the kept report")).expect("it parses");
+        // A made-up week of prices, always the same.
+        let end = 1_798_761_600;
+        let week = crate::gui::pages::coin_prices::Past { series: humanity_protocol::candles::made_up(3_600, 168, end), since: end - 168 * 3_600, each: Some(end - 168 * 3_600), coins: 1_000_000.0 };
+        state.market.coin_check.prices = crate::gui::pages::coin_prices::CoinPrices::told(&report.address, Ok(week));
         state.market.coin_check.address = report.address.clone();
         state.market.coin_check.told = Some(Ok(report));
         crate::gui::pages::coin_check::open(ctx, state); // told already, so nobody is asked
         if phone {
+            // The page above it is taller than a picture can be.
             ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::coin_check::section(ui, theme, state)));
         } else {
             crate::gui::pages::donate::draw(ctx, theme, state);
@@ -8528,8 +8620,8 @@ fn check_a_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_check_a_coin() {
-    check_a_coin("check_a_coin", (1280, 4600), false, "pump-fee-to-github.json");
-    check_a_coin("check_a_coin_rules", (1280, 4800), false, "dollar-newer.json");
+    check_a_coin("check_a_coin", (1280, 5600), false, "pump-fee-to-github.json");
+    check_a_coin("check_a_coin_rules", (1280, 5800), false, "dollar-newer.json");
 }
 
 #[test]

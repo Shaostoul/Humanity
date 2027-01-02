@@ -140,13 +140,13 @@
       st.textContent =
         '.hos-help-backdrop{position:fixed;inset:0;z-index:var(--z-shade);background:rgba(0,0,0,0.65);display:flex;align-items:center;justify-content:center;padding:20px;animation:hos-help-fade 0.15s ease-out;}' +
         '@keyframes hos-help-fade{from{opacity:0}to{opacity:1}}' +
-        '.hos-help-modal{background:var(--bg-card,#161616);border:1px solid var(--border,#333);border-left:3px solid var(--accent,#ed8c24);border-radius:var(--radius,8px);max-width:480px;width:100%;padding:28px;color:var(--text,#e0e0e0);box-shadow:0 12px 40px rgba(0,0,0,0.5);font-family:inherit;}' +
+        '.hos-help-modal{background:var(--bg-card,#161616);border:1px solid var(--border,#333);border-left:3px solid var(--accent,#ed8c24);border-radius:var(--radius,8px);max-width:480px;width:100%;max-height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding:28px;color:var(--text,#e0e0e0);box-shadow:0 12px 40px rgba(0,0,0,0.5);font-family:inherit;}' +
         '.hos-help-modal h3{margin:0 0 14px;font-size:1.15rem;font-weight:700;color:var(--text,#fff);}' +
-        '.hos-help-body{font-size:0.95rem;line-height:1.65;color:var(--text-muted,#bbb);margin-bottom:22px;}' +
+        '.hos-help-body{overflow-y:auto;min-height:0;padding-right:var(--space-lg);font-size:0.95rem;line-height:1.65;color:var(--text-muted,#bbb);margin-bottom:22px;}' +
         '.hos-help-body p{margin:0 0 12px;}' +
         '.hos-help-body p:last-child{margin-bottom:0;}' +
         '.hos-help-body strong{color:var(--text,#fff);}' +
-        '.hos-help-close{background:var(--accent,#ed8c24);color:#000;border:none;padding:10px 22px;border-radius:var(--radius,6px);font-weight:600;cursor:pointer;font-family:inherit;font-size:0.92rem;transition:filter 0.15s;}' +
+        '.hos-help-close{flex:none;align-self:flex-start;background:var(--accent,#ed8c24);color:#000;border:none;padding:10px 22px;border-radius:var(--radius,6px);font-weight:600;cursor:pointer;font-family:inherit;font-size:0.92rem;transition:filter 0.15s;}' +
         '.hos-help-close:hover{filter:brightness(1.1);}' +
         '.hos-help-btn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:transparent;border:1px solid var(--border,#333);color:var(--text-muted,#888);font-size:0.72rem;font-weight:700;cursor:pointer;font-family:inherit;margin-left:8px;transition:all 0.15s;line-height:1;padding:0;flex-shrink:0;}' +
         '.hos-help-btn:hover{border-color:var(--accent,#ed8c24);color:var(--accent,#ed8c24);}';
@@ -167,7 +167,15 @@
       root.remove();
       document.removeEventListener('keydown', onHelpKey);
     }
-    function onHelpKey(e) { if (e.key === 'Escape') closeHelp(); }
+    // The arrow and page keys move the words at once, whatever has the focus: no box to step into first, which
+    // would need a hint, and a hint over the words covers what is being read (2027-01-02).
+    var words = root.querySelector('.hos-help-body');
+    function onHelpKey(e) {
+      if (e.key === 'Escape') { closeHelp(); return; }
+      var page = words.clientHeight * 0.9, all = words.scrollHeight;
+      var by = { ArrowDown: 48, ArrowUp: -48, PageDown: page, PageUp: -page, End: all, Home: -all }[e.key];
+      if (by) { words.scrollTop += by; e.preventDefault(); }
+    }
     root.addEventListener('click', function(e) { if (e.target === root) closeHelp(); });
     root.querySelector('.hos-help-close').addEventListener('click', closeHelp);
     document.addEventListener('keydown', onHelpKey);
@@ -231,10 +239,24 @@
   //  - glossary.js self-loads /data/glossary.json and scans the DOM for
   //    [data-term] elements (it also watches for later additions), so loading
   //    it is enough.
-  //  - i18n.js does NOT self-init (it exposes load()/setLanguage() only), so we
-  //    call i18n.load() once it is present, reading the saved `humanity_language`
+  //  - i18n.js does NOT say it is ready by itself (it exposes load()/setLanguage()), so we
+  //    call i18n.load(), reading the saved `humanity_language`
   //    preference. This sets <html lang>/<dir> and fires `languagechange` early,
   //    before page content that listens for it renders.
+  // What this file has to measure, it measures in one go just before the page is painted. Measured on the spot it made the browser lay
+  // the whole page out four times while it started, 1.3 seconds on a slow phone (traced 2027-01-02, docs/design/words-i18n.md 13).
+  var measures = [], measuring = false;
+  function beforePaint(fn) {
+    if (measures.indexOf(fn) < 0) measures.push(fn);
+    if (measuring) return;
+    measuring = true;
+    requestAnimationFrame(function () {
+      var now = measures;
+      measures = [];
+      measuring = false;
+      now.forEach(function (measure) { measure(); });
+    });
+  }
   function loadSharedModule(src, onload) {
     var sc = document.createElement('script');
     sc.src = src;
@@ -246,27 +268,13 @@
   // A Show / Hide eye beside every passphrase, PIN and token box (2026-11-22; the desktop app's
   // twin is src/gui/widgets/secret_field.rs).
   if (!window.HosSecretField) loadSharedModule('/shared/secret-field.js');
-  if (!window.i18n) {
-    // English first (generated from data/i18n/en.json), so i18n.t() has every
-    // word the moment i18n.js runs. A page that builds with i18n.t() loads both
-    // itself, before its own script (web/shared/i18n.js says how). Chained, not
-    // side by side: two added scripts run in whichever order they arrive.
-    var loadI18n = function () {
-      loadSharedModule('/shared/i18n.js', function () {
-        // Apply the stored language as early as possible. Falls back to English
-        // inside i18n.load() when a language file is missing, so this never throws.
-        try {
-          if (window.i18n && typeof window.i18n.load === 'function') {
-            window.i18n.load().catch(function () {});
-          }
-        } catch (e) { /* non-fatal */ }
-      });
-    };
-    if (window.HOS_I18N_EN) loadI18n();
-    else loadSharedModule('/shared/i18n-en.js', loadI18n);
-  } else if (typeof window.i18n.load === 'function') {
-    window.i18n.load().catch(function () {});
-  }
+  // Every page of ours loads its own words and i18n.js before this file (scripts/tests/i18n-before-page-web.test.js);
+  // a front page an operator wrote may not, and gets them here. The language somebody chose is laid over the English,
+  // which stays where that language's file cannot be read.
+  var chosenLanguage = function () {
+    if (window.i18n && typeof window.i18n.load === 'function') window.i18n.load().catch(function () {});
+  };
+  if (window.i18n) chosenLanguage(); else loadSharedModule('/shared/i18n.js', chosenLanguage);
 
   // ── Extra accessibility toggles applier (site-wide) ──
   // Two choices have no dedicated module: "Hold the changing colors still" (the Theme page) and
@@ -2236,7 +2244,7 @@
     if (corners) navCornersTop(outer, lit);
     // The phone's one-row bar ends with the chat button (bar.rs BUTTON_ROOM): it opens the Chat page.
     else if (navTopBar() === 'menu' && !HOS_IN_CHAT_BOX) outer.appendChild(chatButtonEl('bar'));
-    navBarFit(outer);
+    beforePaint(navFitNow);
     navCornersApply(lit);
     navPartsStrip();
   }
@@ -2313,6 +2321,9 @@
     document.documentElement.setAttribute('data-topbar', navTopBar());
     if (navRealmsOn()) document.documentElement.setAttribute('data-realms', 'on');
     else document.documentElement.removeAttribute('data-realms');
+    beforePaint(navFitNow);
+  }
+  function navFitNow() {
     var bar = document.querySelector('.hub-nav .hos-bar');
     if (bar) navBarFit(bar);
   }
@@ -4651,7 +4662,7 @@
       panel.setAttribute('aria-label', navWord('help.page_title'));
       document.body.appendChild(panel);
 
-      place();
+      beforePaint(place);
       window.addEventListener('resize', place);
       // Again once the page is read: the server strip, a script after this one, is on it by then.
       document.addEventListener('DOMContentLoaded', place);
@@ -5084,7 +5095,7 @@
         muteBtn.textContent = word(key);
         muteBtn.setAttribute('data-tip-desc', word(hint));
       }
-      syncHeight();
+      beforePaint(syncHeight);
       clearTimeout(expiry);
       if (mute && Number.isInteger(mute.until)) expiry = setTimeout(applyMute, Math.min((mute.until - now) * 1000 + 500, 2147483647));
       if (strip.hidden) closeMenu();

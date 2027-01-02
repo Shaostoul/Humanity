@@ -1,10 +1,21 @@
 {
-  "_comment": "The house plans the Home plans page opens with, in both apps (docs/design/homes-as-profiles.md, 2027-01-01). Each: design, a file of data/homes/shipped/; garden, the plan of data/homes/gardens/ its picture shows (in the game any home may have any of them); name and line, words of data/i18n/en.json. The pictures are data/gui/pictures/home_<design>.svg, drawn from those files by node scripts/gen-home-pictures.js: run it after a change here, to a design or to a garden.",
+  "_comment": "The house plans the Home plans page opens with, in both apps (docs/design/homes-as-profiles.md, 2027-01-01). Each: design, a file of data/homes/shipped/; garden, the plan of data/homes/gardens/ its picture shows and one walks through (in the game any home may have any of them); people, how many it is made for; street, true once its photograph from the street is there, data/gui/pictures/home_<design>_street.webp; name and line, words of data/i18n/en.json. The pictures are data/gui/pictures/home_<design>.svg, drawn from those files by node scripts/gen-home-pictures.js: run it after a change here, to a design or to a garden. What each makes and needs in a day is data/homes/figures.json, written by the game's own measured day (the test the_home_plans_page_shows_what_the_game_measures says how). build: the Library's documents about building one for real, by slug, in the order one needs them.",
   "plans": [
-    { "design": "homestead", "garden": "kitchen_garden", "name": "home_plans.homestead", "line": "home_plans.homestead_line" },
-    { "design": "homestead_barn", "garden": "market_garden", "name": "home_plans.barn", "line": "home_plans.barn_line" },
-    { "design": "homestead_courtyard", "garden": "lawn_and_beds", "name": "home_plans.courtyard", "line": "home_plans.courtyard_line" },
-    { "design": "homestead_long", "garden": "orchard", "name": "home_plans.long", "line": "home_plans.long_line" },
-    { "design": "homestead_tower", "garden": "wild_garden", "name": "home_plans.tower", "line": "home_plans.tower_line" }
+    { "design": "homestead", "garden": "kitchen_garden", "people": 1, "name": "home_plans.homestead", "line": "home_plans.homestead_line" },
+    { "design": "homestead_barn", "garden": "market_garden", "people": 1, "name": "home_plans.barn", "line": "home_plans.barn_line" },
+    { "design": "homestead_courtyard", "garden": "lawn_and_beds", "people": 1, "name": "home_plans.courtyard", "line": "home_plans.courtyard_line" },
+    { "design": "homestead_long", "garden": "orchard", "people": 1, "name": "home_plans.long", "line": "home_plans.long_line" },
+    { "design": "homestead_tower", "garden": "wild_garden", "people": 1, "name": "home_plans.tower", "line": "home_plans.tower_line" }
+  ],
+  "build": [
+    "choosing-where-to-build",
+    "how-a-building-stands-up",
+    "framing-a-building",
+    "roofs-and-keeping-water-out",
+    "collecting-rainwater",
+    "greywater",
+    "first-solar-power",
+    "heating-a-home-safely",
+    "growing-food-you-can-live-on"
   ]
 }

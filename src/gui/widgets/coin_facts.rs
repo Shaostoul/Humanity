@@ -31,8 +31,9 @@ fn words(say: &Say, time: &str) -> String {
     i18n::fill(i18n::t_dyn(&say.say), &gaps)
 }
 
-/// Draw `report`: whatever it says is there to be shown beside it first, then its answers, then its limits.
-pub fn coin_facts(ui: &mut Ui, theme: &Theme, report: &Report) {
+/// Draw `report`: whatever it says is there to be shown beside it first, its name and what `under` draws, then its answers,
+/// then its limits.
+pub fn coin_facts(ui: &mut Ui, theme: &Theme, report: &Report, under: impl FnOnce(&mut Ui)) {
     let when = crate::gui::pages::chat::format_timestamp(report.read_at);
     let line = |ui: &mut Ui, words: String| {
         ui.label(RichText::new(words).size(theme.font_size_body).color(theme.text_primary()));
@@ -45,6 +46,7 @@ pub fn coin_facts(ui: &mut Ui, theme: &Theme, report: &Report) {
         ui.label(RichText::new(ticker).size(theme.font_size_title).color(theme.text_strong()));
     }
     ui.label(RichText::new(tf("coin_check.checked", &[("address", &report.address)])).size(theme.font_size_heading).color(theme.text_primary()));
+    under(ui);
     for answer in &report.answers {
         ui.separator();
         one(ui, theme, answer, &when);

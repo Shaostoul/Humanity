@@ -274,13 +274,13 @@ mod tests {
         assert!(!reg.is_empty(), "data/help/topics.json produced no topics (parse error?)");
     }
 
-    /// BUG-763: the way to a button, "Settings > Export / Import", lost its arrows in every guide.
+    /// BUG-763: the way to a button, "Settings > This computer > Advanced", lost its arrows in every guide.
     /// Seen red 2026-12-25 with the function as it was: left "Settings  Export  2 ".
     #[test]
     fn a_topic_keeps_its_arrows_and_loses_its_bold() {
         assert_eq!(strip_html("Settings > <strong>Export</strong> > 2 < 3"), "Settings > Export > 2 < 3");
         let texts: Vec<String> = shipped().topics.values().flat_map(|t| t.body.iter().map(|p| strip_html(p))).collect();
-        assert!(texts.iter().any(|t| t.contains("Settings > Export / Import > Export JSON")), "the Notes guide's way to its copy");
+        assert!(texts.iter().any(|t| t.contains("Settings > This computer > Advanced, with Export JSON")), "the Notes guide's way to its copy");
         assert!(texts.iter().all(|t| !t.contains("strong>")), "no tag is left to read");
     }
 

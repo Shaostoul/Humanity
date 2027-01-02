@@ -341,6 +341,13 @@ pub struct MachineDef {
     /// a bad model never blanks the machine.
     #[serde(default)]
     pub model: Option<String>,
+    /// A finer model of the same size out of a download (data/models/packs.ron), drawn instead of `model` for who has
+    /// installed it: the app's own is there for everybody, so a room is never grey boxes for want of a download (2027-01-01).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finer_model: Option<String>,
+    /// The turn the finer one gets inside the box, as `model_yaw` is the app's own model's: their makers' fronts differ.
+    #[serde(default, skip_serializing_if = "is_zero_f32")]
+    pub finer_yaw: f32,
     /// The turn the MODEL gets inside its box, degrees about up, glam's sense like the instance's
     /// `rotation` (model inspector rung 2, 2026-11-15; docs/design/model-inspector.md section 4): a
     /// model authored lying across the way its box runs (the double bed's long axis is the file's
@@ -655,6 +662,12 @@ pub struct MachineStorage {
 }
 
 impl MachineDef {
+    /// Every model this may be drawn as, each with its turn: the app's own, and the finer one out of a download.
+    pub fn models(&self) -> impl Iterator<Item = (&str, f32)> {
+        let own = self.model.as_deref().map(|m| (m, self.model_yaw));
+        own.into_iter().chain(self.finer_model.as_deref().map(|m| (m, self.finer_yaw)))
+    }
+
     /// The machine's physical ports: the declared `ports`, and the electrical one its `power` role
     /// implies unless they declare one, so the watts of a printer with a bead port are written once.
     /// Electrical inference is reliable (direction + watts come straight from `MachinePower`); fluid
@@ -3879,6 +3892,8 @@ mod tests {
             works_as: Vec::new(),
             anchors: Vec::new(),
             model: None,
+            finer_model: None,
+            finer_yaw: 0.0,
             model_yaw: 0.0,
             clears_skirting: false,
             screen: None,

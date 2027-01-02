@@ -2,9 +2,11 @@
   "_comment": "Library taxonomy: the SOURCE OF TRUTH for what the in-app Library contains. scripts/build-library.js reads this, copies each `src` into data/library/, and generates the runtime manifest index.json from it. Add a doc by adding a row HERE, never by editing code (see docs/design/infinite-of-x.md). `tags` cross-cut the categories: the category is the one shelf a doc sits on, tags are every other way someone might look for it. Every tag id must exist in tags.json. `search`, where a doc has one, is what someone who needs it would type: the trouble it answers in plain words, only what it really does answer (docs/design/front-door.md, section 7.4); \"my plant\" in it also answers every plant's name in data/plants.csv.",
   "default": "overview",
   "_default_note": "The document the Library opens on when the address names none (a plain /library): its slug, the file name without .md, lower case, with _ as -. HumanityOS on One Page (docs/OVERVIEW.md), the operator's choice on 2026-12-20. scripts/build-library.js refuses to build when it names no document here, and both apps open the first document if a manifest's default names none.",
+  "_picture_note": "A category with a `picture` stands on the Library's front as a card, over the document it opens on, in this file's order: a drawing of data/gui/pictures/, its name without .svg (docs/design/page-walk-2027-01.md, 2027-01-01). Without one it is in the list at the side only. scripts/build-library.js refuses a picture that is not there.",
   "categories": [
     {
       "name": "Where You Are",
+      "picture": "shelf_where_you_are",
       "section": "Learn",
       "docs": [
         {
@@ -174,6 +176,7 @@
     },
     {
       "name": "Grow Food",
+      "picture": "shelf_grow_food",
       "section": "Learn",
       "docs": [
         {
@@ -511,6 +514,7 @@
     },
     {
       "name": "Wild Food",
+      "picture": "shelf_wild_food",
       "section": "Learn",
       "docs": [
         {
@@ -552,6 +556,7 @@
     },
     {
       "name": "Water",
+      "picture": "shelf_water",
       "section": "Learn",
       "docs": [
         {
@@ -676,6 +681,7 @@
     },
     {
       "name": "Shelter and Power",
+      "picture": "shelf_shelter_and_power",
       "section": "Learn",
       "docs": [
         {
@@ -860,6 +866,7 @@
     },
     {
       "name": "When Somebody Is Hurt",
+      "picture": "shelf_when_somebody_is_hurt",
       "section": "Learn",
       "docs": [
         {
@@ -1010,6 +1017,7 @@
     },
     {
       "name": "Making and Repair",
+      "picture": "shelf_making_and_repair",
       "docs": [
         {
           "title": "Units and Converting Them",
@@ -1420,6 +1428,7 @@
     },
     {
       "name": "The Accord",
+      "picture": "shelf_the_accord",
       "docs": [
         {
           "title": "The Humanity Accord",
@@ -1924,6 +1933,7 @@
     },
     {
       "name": "The Game's Story",
+      "picture": "shelf_the_games_story",
       "docs": [
         {
           "title": "The Fleet",

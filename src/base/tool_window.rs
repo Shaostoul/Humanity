@@ -131,7 +131,7 @@ impl ToolWindow {
         crate::config::AppConfig::load().apply_held(&mut state, keys);
         // The unlock window is its form alone, asking the way the person chose (unlock.rs).
         if page == unlock::UNLOCK_PAGE {
-            state.identity.passphrase_mode = unlock::form(&state).ok_or("there is no identity on this computer to unlock")?;
+            state.identity.passphrase_mode = crate::gui::locked::form(&state).ok_or("there is no identity on this computer to unlock")?;
             state.identity.passphrase_needed = true;
         }
         // The protected setup, from its own file, as the game's start reads it (engine_boot.rs): the

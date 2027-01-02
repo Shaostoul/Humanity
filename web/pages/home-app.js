@@ -5,23 +5,78 @@
     return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
   const T = (key, vars) => i18n.html(key, vars);
-  // The houses there are, before any number (2027-01-01): the app's src/gui/pages/home_plans.rs.
-  fetch('/data/homes/plans.json').then((r) => r.json()).then(({ plans }) => {
-    document.getElementById('h-list').append(...plans.map((p) => {
-      const card = document.createElement('div'), img = document.createElement('img');
-      const name = document.createElement('div'), line = document.createElement('p');
-      card.className = 'card-cell';
-      img.src = '/data/gui/pictures/' + 'home_' + p.design + '.svg';
-      img.alt = ''; // the words under it say what it shows
-      name.className = 'card-name';
-      name.textContent = i18n.t(p.name);
-      line.className = 'words';
-      line.textContent = i18n.t(p.line);
-      card.append(img, name, line);
-      return card;
+  // Real homes, one large with its four tanks and its two presses (2027-01-01): the app's src/gui/pages/home_plans.rs, from
+  // the same files. The tanks are what the game measured (data/homes/figures.json); a house without a figure has none.
+  const json = (asked) => asked.then((r) => { if (!r.ok) throw new Error(r.url + ' ' + r.status); return r.json(); });
+  const at = (id) => document.getElementById(id);
+  const make = (tag, set) => Object.assign(document.createElement(tag), set);
+  function homes({ plans, build }, figures) {
+    // The pictures' folder stands whole in each address: scripts/tests/web-root-retired.test.js reads folder names from here.
+    const TANKS = ['food', 'water', 'power', 'air'];
+    // The smaller figures have a place after the point; nothing is a plain 0.
+    const number = (n, places) => n.toLocaleString('en-US', { minimumFractionDigits: n ? places : 0, maximumFractionDigits: places });
+    let now = plans[0], street = false;
+    function tank(id, day) {
+      const places = day.needs < 100 ? 1 : 0, row = make('div', { className: 'plan-tank' }), shape = make('span', { className: 'tank ' + id }), words = make('div');
+      shape.style.setProperty('--full', day.needs > 0 ? Math.min(1, day.makes / day.needs) : 0);
+      shape.append(make('i'));
+      words.append(i18n.t('home_plans.' + id), make('span', { className: 'much', textContent: i18n.t('home_plans.' + id + '_of', { makes: number(day.makes, places), needs: number(day.needs, places) }) }));
+      row.dataset.tipDesc = i18n.t('home_plans.' + id + '_hint');
+      row.append(shape, words);
+      return row;
+    }
+    function show() {
+      const photo = street && now.street, picture = at('h-picture');
+      picture.src = '/data/gui/pictures/' + 'home_' + now.design + (photo ? '_street.webp' : '.svg');
+      picture.classList.toggle('photo', !!photo);
+      at('h-views').hidden = !now.street;
+      at('h-views').replaceChildren(...[['above', false], ['street', true]].map(([key, is]) => {
+        const b = make('button', { type: 'button', className: 'hos-button ghost' + (street === is ? ' active' : ''), textContent: i18n.t('home_plans.' + key), onclick: () => { street = is; show(); } });
+        b.setAttribute('aria-pressed', street === is);
+        b.dataset.tipDesc = i18n.t('home_plans.' + key + '_hint');
+        return b;
+      }));
+      at('h-name').textContent = i18n.t(now.name);
+      at('h-line').textContent = i18n.t(now.line);
+      at('h-people').textContent = i18n.tn('home_plans.people', now.people);
+      const day = figures[now.design] || {};
+      at('h-tanks').replaceChildren(...TANKS.filter((id) => day[id]).map((id) => tank(id, day[id])));
+      for (const b of at('h-list').children) b.setAttribute('aria-pressed', b.dataset.design === now.design);
+    }
+    at('h-list').append(...plans.map((p) => {
+      const b = make('button', { type: 'button', onclick: () => { now = p; show(); } });
+      b.dataset.design = p.design;
+      b.dataset.tipDesc = i18n.t('home_plans.pick_hint');
+      b.append(make('img', { src: '/data/gui/pictures/' + 'home_' + p.design + '.svg', alt: '' }), i18n.t(p.name)); // the words say what it shows
+      return b;
     }));
-    document.getElementById('h-plans').hidden = false;
-  }).catch(() => {}); // the rest of the page stands without them
+    at('h-real').onclick = () => {
+      const open = at('h-books').hidden;
+      at('h-books').hidden = !open;
+      at('h-real').setAttribute('aria-expanded', open);
+      at('h-real').classList.toggle('active', open);
+      if (open && !at('h-book-list').children.length) books(build || []);
+    };
+    show();
+    at('h-plans').hidden = false;
+  }
+  // The Library's own names for the books, by the slug of each one's file (web/pages/library-app.js slugOf).
+  async function books(slugs) {
+    const names = {};
+    (function walk(x) {
+      if (!x || typeof x !== 'object') return;
+      if (x.file && x.title) names[String(x.file).replace(/\.md$/i, '').replace(/_/g, '-').toLowerCase()] = x.title;
+      Object.values(x).forEach(walk);
+    })(await json(fetch('/data/library/index.json')).then((l) => i18n.texts('library/index.json', l)).catch(() => null));
+    at('h-book-list').append(...slugs.filter((s) => names[s]).map((slug) => {
+      const li = make('li'), a = make('a', { href: '/library#' + slug, textContent: names[slug] });
+      a.dataset.tipDesc = i18n.t('home_plans.book_hint');
+      li.append(a);
+      return li;
+    }));
+  }
+  Promise.all([json(fetch('/data/homes/plans.json')), json(fetch('/data/homes/figures.json')).catch(() => ({}))])
+    .then(([plans, figures]) => homes(plans, figures)).catch(() => {}); // the rest of the page stands without them
   let o;
   try {
     const res = await fetch('/data/home_outline.json');

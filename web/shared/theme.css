@@ -200,6 +200,16 @@
   --inspect-box: #f5bd1f;
   --inspect-collision: rgba(56, 219, 219, 0.85);
 
+  /* The lines of a chart, in their order (web/shared/named-lines.js). */
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #0aac23;
+  --chart-7: #9887ef;
+  --chart-8: #eb6263;
+
   /* Emoji pictures (docs/design/emoji.md): the faint light outline round each one, so
      OpenMoji's black lines still show on a dark ground; its colour and its width in px
      (0 is off). web/shared/emoji.js builds the outline's SVG filter from these two;
@@ -493,6 +503,14 @@
   --inspect-bounds: rgba(40, 40, 52, 0.8);
   --inspect-box: #8a6100;
   --inspect-collision: rgba(0, 120, 128, 0.902);
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+  --chart-6: #008a17;
+  --chart-7: #6a4ce2;
+  --chart-8: #ec4647;
   --dm-bg: #f6e6e6;
   --dm-row-bg: #f0dada;
   --dm-row-hover: #e8cccc;

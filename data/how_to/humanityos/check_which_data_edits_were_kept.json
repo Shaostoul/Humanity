@@ -43,7 +43,7 @@
     {
       "id": "open_data",
       "kind": "go",
-      "text": "Open Settings, Data.",
+      "text": "Open Settings, This computer, then Data.",
       "page": "settings",
       "section": "data",
       "cites": ["settings"]

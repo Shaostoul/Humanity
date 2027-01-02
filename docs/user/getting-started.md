@@ -105,13 +105,17 @@ rows for the Steam Deck, Chromebooks and consoles, with its sources:
 
 1. **Open it.** Visit [united-humanity.us](https://united-humanity.us) in a browser, or
    download the desktop app or the Android app from the site.
-2. **Create your identity.** The app or the website makes it the first time you open it.
-   There is no sign-up form, no email, and no password stored on any server. Behind the
-   scenes your device makes a private key that is your account. (You can also lock that
-   key with a passphrase on your own device.)
-3. **Back up your 24 words.** You will be shown a 24-word recovery phrase. Write it down
-   on paper and keep it safe. This is the one thing only you hold: it can restore your
-   identity on any device. Do not share it with anyone.
+2. **Say who you are.** In the app's first window, type the name people will see and press
+   **Join the community**. You must be 18 or older to join: joining says that you are, and nobody
+   asks for a date of birth. The website makes your account the first time you open the chat. There is no
+   sign-up form, no email, and no password stored on any server: your account is a key your
+   own device makes and keeps. (You can also lock that key with a passphrase, in
+   Settings > Account.) Have an account already? Press **I have an account already** and
+   bring it here with its 24 words, or with the code your other device shows.
+3. **Write down your 24 words.** The app's next window shows them when you ask. Write them
+   on paper and keep the paper safe: they bring your account back on any device, and only
+   you have them. Show them to nobody. You find them again in Settings > Account (on the
+   website, under Security there).
 4. **Say hello.** Join a channel and send your first message. The lines at the top of each
    room say what it is for: press them to fold them to one line, and again to open them. #help
    is the room for questions. Try a direct message, it

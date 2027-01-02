@@ -417,8 +417,8 @@ test("7. Settings > Privacy has the levels and both switches, each with its word
   // cards with i18n.t as it mounts, and the copies shell.js adds to the page run only after the
   // page's own scripts, so without these two the cards showed their keys ("privacy.tier_private_
   // name"). The tests above hand the section its i18n directly, which is why they could not see it.
-  // Red before the two tags were added to settings.html: "settings.html loads /shared/i18n-en.js".
-  assert.ok(at("/shared/i18n-en.js") < at("/shared/i18n.js"), "English first, then i18n.js (web/shared/i18n.js says why)");
+  // Red before the two tags were added to settings.html: "settings.html loads /shared/i18n-en.js" (the whole list then).
+  assert.ok(at("/shared/words/en/settings.js") < at("/shared/i18n.js"), "English first, then i18n.js (web/shared/i18n.js says why)");
   assert.ok(at("/shared/i18n.js") < at("/shared/privacy-tiers.js"), "the words before the privacy scripts");
   const order = ["/chat/pq.js", "/shared/pq-relay-auth.js", "/shared/profile-changes.js", "/shared/relay-session.js", "/shared/privacy-tiers.js", "/pages/settings-privacy.js"];
   for (let i = 1; i < order.length; i++) assert.ok(at(order[i - 1]) < at(order[i]), order[i - 1] + " before " + order[i]);
@@ -439,7 +439,7 @@ test("8. Both apps say who sees what you keep for friends in one key, and the Pr
   assert.ok(glossary.terms["friendship pass"], "the glossary explains it");
   // The website's Profile page: the locks' words by key, the profile's and the Interests tab's too.
   const profile = read("pages/profile.html");
-  for (const key of ["privacy.kept_for_friends", "profile.lock_public_note", "profile.network_seen_by", "profile.interests_kept_here"]) {
+  for (const key of ["privacy.kept_for_friends", "profile.lock_defaults", "profile.network_seen_by", "profile.interests_kept_here"]) {
     assert.ok(profile.includes('data-i18n="' + key + '"'), "the Profile page shows " + key);
   }
   const shown = profile.replace(/<!--[\s\S]*?-->/g, "");
@@ -452,7 +452,7 @@ test("8. Both apps say who sees what you keep for friends in one key, and the Pr
   const desktop = fs.readFileSync(path.join(ROOT, "src", "gui", "pages", "privacy.rs"), "utf8");
   assert.ok(desktop.includes('t_marked("privacy.kept_for_friends")'), "the desktop's Settings > Privacy");
   const desktopProfile = fs.readFileSync(path.join(ROOT, "src", "gui", "pages", "profile.rs"), "utf8");
-  assert.ok(desktopProfile.includes('t("profile.network_seen_by")'), "the desktop's Network Profile says who sees it, in the same words");
+  assert.ok(desktopProfile.includes('"profile.network_seen_by"'), "the desktop's Profile says who sees it, in the same words");
 });
 
 // ── 9. Off until chosen, and the word written (BUG-241) ─────────────────

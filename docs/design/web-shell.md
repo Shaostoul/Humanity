@@ -38,7 +38,8 @@ A standalone page (`web/pages/<name>.html`, for example `calculator.html`) loads
    `/shared/safe-markup.js`, the last thing in the head, so its `data-on-*` handler runner is
    ready before the body's markup (ui-system.md, "The web's markup").
 2. At the top of `<body>`: `/shared/events.js` (the small event bus, `window.hos.on`),
-   `/shared/i18n-en.js` (the English words, `window.HOS_I18N_EN`), `/shared/i18n.js` (`i18n.t`),
+   `/shared/words/en/<page>.js` (this page's own English words, `window.HOS_I18N_EN`;
+   [words-i18n.md](words-i18n.md) 13), `/shared/i18n.js` (`i18n.t`),
    `/shared/icons.js` (`hosIcon`, which the menu needs), then `/shared/shell.js` with
    `data-active="<page>"`, then `/shared/defaults.js` (`HOS_DEFAULTS`, every setting's default),
    `/shared/theme-values.js` (`HosTheme`, which value of the theme is which variable; since 2026-12-23) and
@@ -59,7 +60,7 @@ there, so what a page built then showed the key, and kept it (BUG-586, GitHub #5
 storage card read `storage_card.title` for good, and a returning person's panels showed their keys
 while "Connecting…"). `scripts/tests/i18n-before-page-web.test.js` holds it for every page:
 a script that calls `i18n.t`, `tn`, `hint`, `fill`, `html` or `apply` stands after
-`/shared/i18n-en.js` then `/shared/i18n.js`, neither async nor deferred. Checked against the
+its own list of words then `/shared/i18n.js`, neither async nor deferred. Checked against the
 code on 2026-12-20: the chat, Add, Dev, Maps, Files and Settings pages now load both at the top of
 `<body>` (Files and Settings had them part way down, after scripts that ask for words). A shared script a page loads with `?v=<n>` has its bytes pinned in
 `scripts/tests/fixtures/script-versions.json`; a changed script gets a new `?v=` on every page that
@@ -83,9 +84,8 @@ file order, each marked by a `// ──` comment:
 - **Help topics:** fetches `/data/help/topics.json`; the help panel shows the topics the file's
   `pages` map lists for the current address (the same map the desktop reads).
 - **Shared modules on every page:** loads `/shared/icons.js` if the page forgot,
-  `/shared/accessibility.js`, `/shared/glossary.js`, `/shared/secret-field.js`, and, when the page
-  did not load them, `/shared/i18n-en.js` then `/shared/i18n.js`, chained so English is there
-  before `i18n.load()` applies the stored language.
+  `/shared/accessibility.js`, `/shared/glossary.js`, `/shared/secret-field.js`, and, on a front page an
+  operator wrote that does not load it, `/shared/i18n.js`, which then reads the whole list of words.
 - **The space background** behind every page, the **active tab** (the script tag's
   `data-active`, else the address), and the injected CSS for the menu and footer.
 - **The menu's generated block** (2.3) and the code that draws the old single row from it.
@@ -209,6 +209,29 @@ BUG-547, what is deleted or renamed and not committed yet, so a run before the c
 4. Register it in [PAGES.md](../PAGES.md) (the web heading's count is checked).
 5. Its page meta lines are written by `scripts/gen-page-meta.js` from `data/site/page_meta.json`.
 
+### 2.8 What is sent: the same scripts without their comments (2027-01-02)
+
+Our comments are long on purpose, and they were nearly half of what a first visit loaded: the chat's scripts and
+styles weigh 1,123 KB on the wire with them and 629 without, the front page's 163 and 104. So the repository keeps
+every comment, and a server sends copies without them. `scripts/bare-web.js` makes the copies:
+
+- **The same program.** It reads each script with the reader of JavaScript that node carries inside (acorn), drops
+  what stands between two words, reads the copy again and compares word by word and line by line. A file where that
+  fails goes as it is. So no name is shortened and nothing is rewritten: that would save a little more and need a
+  tool of somebody else's in every deploy.
+- **The same lines.** Every line keeps its number, so an error somebody reports names the line of our own file.
+- **Licence notices stay**, and so does everything in `web/shared/vendor/`.
+- **Styles too.** Comments in the pages' HTML stay, they weigh little.
+
+They travel with the pages' own words (`light-website.tar.gz`, [words-i18n.md](words-i18n.md) section 13 says how it
+reaches each server). `scripts/sync-web-root.sh` lays out our own files first and moves the copies over them at the
+end, one at a time. Without them, or with half an archive, our own files are sent: slower, and the same program.
+
+The website's tests see what is sent: `just rig-tests` makes the copies once and `scripts/phone-web.js` serves them
+(`HOS_WEB_SENT`). A test started alone with `node --test` is served our own files, and so is whoever opens
+`scripts/preview-server.js`.
+To look at a copy: `node --expose-internals scripts/bare-web.js --out <folder>`; `--sizes` says what each page saves.
+
 ## 3. Data and modding
 
 | File | What the website takes from it | How it gets there |
@@ -244,6 +267,8 @@ fail until they do. Files fetched at run time take effect on the next page load.
   down: `inner-html-web.test.js`.
 - Scripts are never served stale while online: `sw-fresh-code-web.test.js`.
 - A `?v=` matches the pinned bytes: `script-versions-web.test.js`.
+- What is sent is the same program as ours, in the same lines: `bare-web.test.js`; it reaches the servers and can
+  hold up no deploy: `light-website-deploy.test.js`.
 - Every `z-index` is a scale step: `z-index-scale-web.test.js`; text contrast: `contrast.test.js`.
 - All of these are `scripts/tests/*.test.js` files, which `just rig-tests` runs (minus the few it
   lists as excluded in `scripts/rig-tests.js`); one alone: `node --test scripts/tests/<file>`.
@@ -283,7 +308,7 @@ one KISS pass.
 - `web/shared/i18n.js`, `i18n-en.js` (generated), `glossary.js`, `icons.js`, `accessibility.js`.
 - `web/shared/theme.css` (generated block), `settings.js`, `defaults.js`.
 - `scripts/gen-navigation.js`, `gen-i18n.js`, `i18n-web.js`, `gen-theme-css.js`,
-  `bundle-web.js`, `sync-web-root.sh`, `bump-version.js`.
+  `bundle-web.js`, `bare-web.js`, `pack-light-website.sh`, `sync-web-root.sh`, `bump-version.js`.
 - `scripts/preview-server.js`: a local preview with the site's policy.
 - Tests: `scripts/tests/navigation-web.test.js`, `sw-fresh-code-web.test.js`,
   `inline-script-web.test.js`, `script-versions-web.test.js`, `i18n-web.test.js`,

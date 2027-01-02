@@ -173,6 +173,36 @@ test('7. the microphone and the camera chosen are the ones a call asks for; the 
   assert.deepEqual(d, { was: 'mic-b', opened: [true, 'spk-1'], kept: ['mic-a', 'cam-a'], none: null, loud: '40%', size: '125%', again: '70%' });
 });
 
+// Seen red 2027-01-02 with Security under Privacy and safety: under Account the 24 words were only in the red part, beside replacing it.
+test('9. the 24 words are behind Account, in a part of their own, as in the app', { skip }, async () => {
+  const d = await (await open('/settings'))(() => {
+    document.querySelector('#settings-front > [data-group="account"]').click();
+    window.showSection('security');
+    const shows = document.querySelector('#sec-security [data-on-click="settingsOpenSeed()"]');
+    return { title: window.now().title, row: window.now().row, there: shows.offsetHeight > 0 };
+  });
+  assert.deepEqual(d, { title: words('settings.sections.account'), row: ['account', 'security', 'vault'], there: true });
+});
+
+// Seen red 2027-01-02: the window grew taller than the screen, its heading above the top edge where no scroll reached it.
+test('10. the help window of the longest topic fits the screen: its name, its button, and the words scroll between', { skip }, async () => {
+  const run = await open('/settings');
+  await PW.until(() => run(() => !!(window.hosHelp && window.hosHelp.get('your-home'))));
+  const d = await run(() => {
+    window.hosHelp.show('your-home');
+    const box = s => document.querySelector(s).getBoundingClientRect();
+    const words = document.querySelector('.hos-help-body');
+    const at = { name: box('.hos-help-modal h3').top, button: innerHeight - box('.hos-help-close').bottom, scrolls: words.scrollHeight > words.clientHeight && getComputedStyle(words).overflowY };
+    const press = key => { document.dispatchEvent(new KeyboardEvent('keydown', { key })); return words.scrollTop; };
+    at.keys = [press('PageDown'), press('ArrowDown'), press('Home')];
+    document.querySelector('.hos-help-close').click();
+    return at;
+  });
+  assert.ok(d.name > 0 && d.button > 0, JSON.stringify(d));
+  assert.equal(d.scrolls, 'auto');
+  assert.ok(d.keys[0] > 0 && d.keys[1] > d.keys[0] && d.keys[2] === 0, 'the keys move the words: ' + d.keys);
+});
+
 test('8. nothing is said twice, and the meter stands there at rest', { skip }, async () => {
   const run = await open('/settings#sound');
   const drawn = await PW.until(() => run(() => {

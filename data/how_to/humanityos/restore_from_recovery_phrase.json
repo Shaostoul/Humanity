@@ -1,7 +1,7 @@
 {
   "id": "restore_from_recovery_phrase",
   "title": "Restore your account from its recovery phrase",
-  "summary": "Put your HumanityOS account on this computer from the 24 words you wrote down, and lock it with a passphrase so it stays.",
+  "summary": "Put your HumanityOS account on this computer from the 24 words you wrote down.",
   "for": "Anyone with a HumanityOS account who has its 24-word recovery phrase and wants it in the desktop app: on a new computer, after reinstalling, or coming from the website or another device.",
   "audience": "everyone",
   "category": "humanityos_account",
@@ -27,6 +27,7 @@
       "id": "open_account",
       "kind": "go",
       "text": "Open Settings, Account.",
+      "detail": ["Is this the first time HumanityOS opens here? Then you can press I have an account already in its first window instead, and type the words there."],
       "page": "settings",
       "section": "account",
       "cites": ["settings"]
@@ -34,7 +35,7 @@
     {
       "id": "replaces",
       "kind": "check",
-      "text": "Look under Restore Your Account from Your Recovery Phrase. If a line warns that restoring replaces the identity on this device: have you written down that identity's own words, or do you no longer need it? (No warning: yes.)",
+      "text": "Press Restore Your Account from Your Recovery Phrase to open it. If a line warns that restoring replaces the identity on this device: have you written down that identity's own words, or do you no longer need it? (No warning: yes.)",
       "no": "would_replace",
       "cites": ["settings"]
     },
@@ -61,15 +62,15 @@
     {
       "id": "recovered",
       "kind": "check",
-      "text": "Does it say Identity recovered!, with the start and end of your key?",
+      "text": "Did the box for the words close, with no line that begins Error:?",
       "no": "words_wrong",
       "cites": ["settings"]
     },
     {
       "id": "passphrase",
       "kind": "do",
-      "text": "In Encrypt Your Private Key, type a passphrase in Passphrase and again in Confirm Passphrase, then press Encrypt Key.",
-      "why": ["Without a passphrase the account is not kept on this computer: it is gone when the app closes. The passphrase is asked each time you start the app."],
+      "text": "If a window asks you to choose a passphrase, type one in Passphrase and again in Confirm Passphrase, then press Set passphrase. If no window asks, you are done.",
+      "why": ["Most computers keep the account by themselves, and nothing is asked. The window comes where the computer cannot, where the app keeps its files beside itself (a USB stick), or where the account that was here had a passphrase. When it comes, the account is kept only once you set one."],
       "safety": {
         "level": "caution",
         "short": "Choose a passphrase you will remember. It locks the account on this computer only; your 24 words still bring it back anywhere."
@@ -78,8 +79,8 @@
     }
   ],
   "worked_if": [
-    "Settings said Identity recovered!, and the key it shows is the one you know as yours (your profile and contacts come back once the app has reconnected).",
-    "You set a passphrase, so the account is kept on this computer."
+    "The box for the words closed, and your name comes back once the app has reconnected. On a new computer you may have to follow some people again.",
+    "Close the app and open it again: your account is still there. If you set a passphrase, it stays locked until you type it."
   ],
   "problems": [
     {
@@ -92,15 +93,15 @@
     {
       "id": "words_wrong",
       "sign": "It says Error:, then that it expected 24 words, or names an unknown word, or says the 24 words do not add up.",
-      "why": "Every word must be one of the recovery phrase's word list, all 24 must be there, in order, and the last one checks the others, so a single wrong or swapped word is caught.",
-      "fix": "Check each numbered word under the box against your paper, in order, fix the one that differs, and press Recover Identity again.",
+      "why": "Every word must be one of the recovery phrase's word list, all 24 must be there, in order, and the last one checks the others, so a wrong or swapped word is nearly always caught.",
+      "fix": "Check each numbered word under the box against your paper, in order, fix the one that differs, and press Recover Identity again. If an account opens that is not yours, check the words once more too: now and then a wrong one slips through.",
       "cites": ["phrase"]
     },
     {
       "id": "passphrase_refused",
       "sign": "It says Passphrase cannot be empty, or Passphrases do not match.",
       "why": "The passphrase has to be typed the same way twice.",
-      "fix": "Type it again in both boxes and press Encrypt Key.",
+      "fix": "Type it again in both boxes and press Set passphrase.",
       "cites": ["passphrase"]
     }
   ],
@@ -122,7 +123,7 @@
       "title": "restore_from_phrase",
       "dated": "undated",
       "read": "2026-12-16",
-      "note": "Recover Identity reads the phrase, puts its identity in place of the one in memory, reconnects, and opens the passphrase box in its Set new mode. Without a passphrase the identity is not kept (settings.key_not_kept)."
+      "note": "Recover Identity reads the phrase, puts its identity in place of the one in memory, reconnects, and keeps it in the computer's own key store. Re-read 2027-01-02: only where that cannot be (files beside the app, no key store, or the account before it had a passphrase) does the passphrase box open in its Set new mode, and then the identity is not kept until one is set (settings.key_not_kept)."
     },
     {
       "key": "phrase",
@@ -136,13 +137,13 @@
     {
       "key": "passphrase",
       "in_project": "src/gui/widgets/passphrase_modal.rs",
-      "title": "The passphrase box: Encrypt Your Private Key",
+      "title": "The passphrase box: Choose a passphrase",
       "dated": "undated",
       "read": "2026-12-16",
-      "note": "Set new mode: Passphrase, Confirm Passphrase, Encrypt Key, and the messages Passphrase cannot be empty and Passphrases do not match (data/i18n/en.json, passphrase.*)."
+      "note": "Re-read 2027-01-02. Set new mode: Passphrase, Confirm Passphrase, Set passphrase, and the messages Passphrase cannot be empty and Passphrases do not match (data/i18n/en.json, passphrase.*)."
     }
   ],
-  "review": { "status": "sourced", "hash": "14e51bb2bae5dfef6c5f73b01bff4b14826cdb3a0ebb0cb90ed643a0a10fa36c", "checked": "2026-12-16", "by": "written from the code (AI)", "person": null },
+  "review": { "status": "verified", "hash": "729444f8adedc6dee9bcd9781fa3154f49385dc02abb2719d50e5ce91fd37a8e", "checked": "2027-01-02", "by": "two refutation passes (AI)", "person": null },
   "written_by": "ai",
-  "updated": "2026-12-16"
+  "updated": "2027-01-02"
 }

@@ -128,6 +128,9 @@ pub struct GardenPlan {
     /// Areas laid in a look of their own, over the `floor`.
     #[serde(default)]
     pub ground: Vec<GroundArea>,
+    /// Benches and things to play on, each a piece of data/homes/woodwork.ron.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub woodwork: Vec<crate::woodwork::Stood>,
 }
 
 /// One area of a garden's ground: a rectangle of its room's floor from one corner to the

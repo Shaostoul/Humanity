@@ -461,6 +461,25 @@ jobs:
         # Writes data-manifest-${tag}.json in repo root: exactly the archive's files (the same
         # list, scripts/lib/release-files.js).
 
+      # Each page's own words and the scripts without our comments, for the servers that follow the releases: they have no node to make them
+      # (scripts/sync-web-root.sh fetches this file there). Both steps may fail, and nothing waits for the
+      # file (scripts/publish-release.js, WITHOUT_WAITING): the pages work without it. Before the files
+      # below, since the release may be published as soon as those are on it.
+      - name: Pack the lighter website
+        id: light
+        continue-on-error: true
+        timeout-minutes: 5
+        run: bash scripts/pack-light-website.sh light-website.tar.gz
+      - name: Upload the lighter website to the GitHub release
+        if: steps.light.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: |
+            light-website.tar.gz
+
       # THIRD-PARTY-NOTICES.txt (2026-11-20, scripts/gen-third-party-notices.js) as its own asset,
       # for the headless relays: each is a bare binary with no archive around it, and the licences
       # of the packages it links ask that their notices go wherever it goes. Every platform bundle

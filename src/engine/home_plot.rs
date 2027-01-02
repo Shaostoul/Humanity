@@ -387,6 +387,8 @@ pub(crate) struct JoinGate {
     pub slot_ready: bool,
     /// Waiting in line for the shared world, or out of it until the person asks (engine/world_line.rs).
     pub in_line: bool,
+    /// They said that they are old enough for it (gui/age.rs).
+    pub old_enough: bool,
 }
 
 /// What the join gate does this frame.
@@ -397,6 +399,8 @@ pub(crate) enum JoinStep {
     /// The world loaded without a ship of its own (the legacy layout): say so under the HUD,
     /// once per connection, instead of joining.
     RefuseOwnShip,
+    /// Everything is ready, and they have not said yet that they are old enough: ask.
+    AskAge,
 }
 
 /// The join gate. Pure. Round 4 of the 1b review: a returning player's game identifies on the
@@ -414,6 +418,9 @@ pub(crate) fn join_step(g: &JoinGate) -> JoinStep {
     }
     if !g.has_ship {
         return JoinStep::RefuseOwnShip;
+    }
+    if !g.old_enough {
+        return JoinStep::AskAge;
     }
     JoinStep::Join
 }
@@ -3748,8 +3755,11 @@ mod tests {
             has_ship: true,
             slot_ready: true,
             in_line: false,
+            old_enough: true,
         };
         assert_eq!(join_step(&ready), JoinStep::Join);
+        // 2027-01-02, GitHub #285. Seen red 2027-01-02.
+        assert_eq!(join_step(&JoinGate { old_enough: false, ..ready }), JoinStep::AskAge, "nobody goes in who has not said that they are old enough");
         let pressed = JoinGate { world_loaded: false, has_ship: false, ..ready };
         assert_eq!(join_step(&pressed), JoinStep::Wait, "a join on the frame Enter World was pressed, before the world loaded");
         assert_eq!(join_step(&JoinGate { has_ship: false, ..ready }), JoinStep::RefuseOwnShip, "a world with no ship of its own says so");
@@ -3763,6 +3773,7 @@ mod tests {
             ("refused here, no ship", JoinGate { refused_here: true, has_ship: false, ..ready }),
             ("the server's save is not live yet", JoinGate { slot_ready: false, ..ready }),
             ("waiting in line", JoinGate { in_line: true, ..ready }),
+            ("asked how old they are, and not answered yet", JoinGate { in_line: true, old_enough: false, ..ready }),
         ] {
             assert_eq!(join_step(&g), JoinStep::Wait, "{what}");
         }

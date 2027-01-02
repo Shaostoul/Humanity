@@ -20,6 +20,46 @@ mkdir -p "$DST"
 # Chat client (its own dir, deletions tracked - stale chat JS is a live bug).
 rsync -a --delete "$SRC/web/chat/" "$DST/chat/"
 rsync -a "$SRC/web/shared/" "$DST/shared/"
+# What we send lighter than the repository holds it: each page's own words (words/, scripts/page-words.js,
+# docs/design/words-i18n.md section 13) and the scripts and styles without our comments (web/, scripts/bare-web.js,
+# docs/design/web-shell.md section 2.8). The deploy makes them on GitHub and brings them as
+# target/light-website.tar.gz, since the live servers have no node; `commit` in there is the commit they were
+# made from. A computer with node makes them itself. One without node that stands on a release (public.guide, and
+# everybody whose server follows the releases) fetches them from that release: here and not in
+# relay-follow-releases.sh, because an update is run by the OLD copy of that script, and by the release's own copy
+# of this one. What none of the three gives is sent as the repository holds it: a page reads the whole list of
+# words (web/shared/i18n-en.js), and the scripts have their comments. Slower, and complete. Nothing here may end
+# the script: half a copy would leave half a website. safe.directory: as further down, for data/.
+LIGHT="$DST/.light"
+rm -rf "$LIGHT"
+mkdir -p "$LIGHT"
+packed="$SRC/target/light-website.tar.gz"
+light_git() { git -c safe.directory="$SRC" -C "$SRC" "$@" 2>/dev/null || true; }
+made_from() { tar -xzOf "$packed" ./commit 2>/dev/null || true; }
+laid_out="$(light_git rev-parse HEAD)"
+release="$(light_git describe --tags --exact-match --match 'v*' HEAD)"
+if [ -n "$release" ] && [ "$(made_from)" != "$laid_out" ] && ! command -v node >/dev/null 2>&1; then
+  mkdir -p "$SRC/target" && curl -fsSL --connect-timeout 15 --max-time 180 -o "$packed" \
+    "${DOWNLOAD_BASE:-https://github.com/Shaostoul/Humanity/releases/download}/$release/light-website.tar.gz" ||
+    echo "The release $release brought no lighter website"
+fi
+if [ -n "$laid_out" ] && [ "$(made_from)" = "$laid_out" ] &&
+  tar -xzf "$packed" -C "$LIGHT" --no-same-owner --no-same-permissions 2>/dev/null; then
+  :
+else
+  rm -rf "$LIGHT"
+  mkdir -p "$LIGHT"
+  if command -v node >/dev/null 2>&1; then
+    node "$SRC/scripts/page-words.js" --out "$LIGHT/words" || rm -rf "$LIGHT/words"
+    node --expose-internals "$SRC/scripts/bare-web.js" --out "$LIGHT/web" || rm -rf "$LIGHT/web"
+  fi
+fi
+rm -rf "$DST/shared/words"
+if [ -d "$LIGHT/words" ]; then
+  mv "$LIGHT/words" "$DST/shared/words"
+else
+  echo "The pages' own word lists could not be made here: every page reads the whole list"
+fi
 rsync -a "$SRC/assets/" "$DST/assets/"
 
 # Orphaned pages from retired designs. The pages copy below has no --delete
@@ -217,5 +257,18 @@ fi
 if [ -f "$SRC/docs/PRIORITIES.md" ]; then
   cp "$SRC/docs/PRIORITIES.md" "$DST/dev-info/priorities.md"
 fi
+
+# The lighter scripts and styles (above), over the full ones that are all in place by now. One file at a time, each
+# whole at once; whatever stops this leaves a full file where a lighter one belongs, which is the same program.
+# With the time of our own file: a browser asks by time and size whether its copy is still good, and a deploy
+# that did not change a file must not make everybody load it again.
+if [ -d "$LIGHT/web" ]; then
+  (cd "$LIGHT/web" && find . -type f) | while IFS= read -r f; do
+    if [ -f "$DST/$f" ] && touch -r "$SRC/web/$f" "$LIGHT/web/$f"; then mv -f "$LIGHT/web/$f" "$DST/$f"; fi
+  done || true
+else
+  echo "The scripts without our comments could not be made here: they are sent as the repository holds them"
+fi
+rm -rf "$LIGHT"
 
 echo "web root synced: $SRC -> $DST"

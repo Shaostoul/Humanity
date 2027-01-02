@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+<!-- The Library's shelf: Rain from a roof runs into a barrel, and a clear glass beside it. -->
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#31506e"/><stop offset="1" stop-color="#86a9bb"/></linearGradient><linearGradient id="barrel" x2="0" y2="1"><stop stop-color="#3f78a8"/><stop offset="1" stop-color="#1d3f63"/></linearGradient><linearGradient id="glass" x2="0" y2="1"><stop stop-color="#e9fbff"/><stop offset="1" stop-color="#8fd3ee"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h320v180H0z"/><g fill="#a9bfcc" opacity=".65"><ellipse cx="240" cy="24" rx="52" ry="17"/><ellipse cx="284" cy="34" rx="42" ry="15"/><ellipse cx="200" cy="34" rx="34" ry="12"/></g>
+<g stroke="#d6efff" stroke-width="2.200" stroke-linecap="round" opacity=".8"><path d="M178 58l-5 14M206 62l-5 14M232 56l-5 14M258 64l-5 14M286 58l-5 14M304 76l-5 14M192 92l-5 14M222 92l-5 14M248 98l-5 14M276 92l-5 14"/></g>
+<path fill="#4d6b4a" d="M0 150h320v30H0z"/><path fill="#8d4b3a" d="M0 18l132 34v14H0z"/><path fill="#6d372a" d="M0 46l132 20H0z"/><path fill="#d8c6a4" d="M0 64h92v88H0z"/><path fill="#48617a" d="M18 82h36v34H18z"/><path fill="#ffd98a" d="M21 85h14v28H21zM38 85h13v28H38z"/>
+<path stroke="#dfe7ec" stroke-width="8" fill="none" d="M0 62l134 8M126 70v20"/><path fill="#8fd3ee" d="M121 90h10v16h-10z"/>
+<path fill="url(#barrel)" d="M92 102h70q8 28 0 58H92q-8-30 0-58z"/><path stroke="#14304d" stroke-width="3.500" fill="none" d="M88 118h78M88 144h78"/><ellipse cx="127" cy="102" rx="35" ry="8" fill="#bdeaff"/><ellipse cx="127" cy="102" rx="12" ry="2.800" fill="none" stroke="#fff" stroke-width="1.500"/>
+<path fill="#c9ced4" d="M164 140h12v6h-6v6h-6z"/><path fill="#5cb8e6" d="M170 154q5 7 0 11-5-4 0-11z"/>
+<path fill="url(#glass)" opacity=".95" d="M212 112h42l-5 54h-32z"/><path fill="#38a3d8" d="M214 126h38l-4 38h-30z"/><path fill="#8ee0ff" d="M214 126q9-5 19 0t19 0l-1 6h-36z"/><path stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8" d="M222 120l3 34"/><path stroke="#fff" stroke-width="2" fill="none" d="M212 112h42l-5 54h-32z"/>
+</svg>

@@ -23,6 +23,8 @@
       var breadcrumbEl = document.getElementById('laws-breadcrumb');
       var disclaimerEl = document.getElementById('laws-disclaimer');
       var categoriesEl = document.getElementById('laws-categories');
+      var whereEl = document.getElementById('laws-where');
+      var filtersEl = document.getElementById('laws-filters'), filterEl = document.getElementById('laws-filter'), showAllEl = document.getElementById('laws-show-all');
       var searchEl = document.getElementById('laws-search');
 
       function make(tag, cls, words) {
@@ -41,6 +43,7 @@
       }
 
       function renderBreadcrumb() {
+        whereEl.className = 'hos-card laws-where' + (state.location ? ' chosen' : ''); // and no longer `loading`
         breadcrumbEl.textContent = state.location ? logic.locationBreadcrumb(lawsData, state.location) : i18n.t('laws.place_none');
       }
 
@@ -49,7 +52,21 @@
         bar.querySelectorAll('[role="tab"]').forEach(function (b) { b.setAttribute('aria-selected', isOn(b) ? 'true' : 'false'); });
       }
 
-      /** The categories, made once so the keyboard stays on the one pressed. */
+      /** The filters wait behind one button that names the one that is on (laws.rs `find`); choosing one closes them. */
+      function openFilters(open) {
+        filtersEl.hidden = !open;
+        filterEl.setAttribute('aria-expanded', String(open));
+        var on = (state.kindTab ? [i18n.t(state.kindTab === 1 ? 'laws.kind_base' : 'laws.kind_real')] : []).concat(state.category || []);
+        filterEl.textContent = on.length ? i18n.t('laws.filter_on', { what: on.join(i18n.t('common.list_separator')) }) : i18n.t('laws.filter');
+        showAllEl.hidden = !on.length;
+      }
+      function chose(tab) {
+        var held = tab.contains(document.activeElement);
+        openFilters(false);
+        if (held) filterEl.focus();
+      }
+
+      /** The categories, made once. */
       function renderCategories() {
         var cats = lawsData.categories || [];
         categoriesEl.hidden = !cats.length;
@@ -177,6 +194,7 @@
         if (!btn) return;
         state.kindTab = parseInt(btn.dataset.kind, 10) || 0;
         markTabs(kindsEl, function (b) { return b === btn; });
+        chose(btn);
         if (lawsData) renderRules();
       });
 
@@ -186,7 +204,18 @@
         // Click the active category again to clear it (native chip behavior).
         state.category = state.category === btn.dataset.category ? '' : btn.dataset.category;
         renderCategories();
+        chose(btn);
         renderRules();
+      });
+
+      filterEl.addEventListener('click', function () { openFilters(filtersEl.hidden); });
+      showAllEl.addEventListener('click', function () {
+        state.kindTab = 0;
+        state.category = '';
+        markTabs(kindsEl, function (b) { return b.dataset.kind === '0'; });
+        openFilters(false);
+        filterEl.focus();
+        if (lawsData) { renderCategories(); renderRules(); }
       });
 
       searchEl.addEventListener('input', function () {
@@ -200,13 +229,9 @@
         .then(function (data) { return logic.inLanguage(data, function (d) { return i18n.texts('laws/laws.json', d); }); })
         .then(function (data) {
           lawsData = data || {};
-          if (data.disclaimer) {
-            // The file's own words now; a later language switch must not put
-            // the fallback back over them.
-            disclaimerEl.removeAttribute('data-i18n');
-            disclaimerEl.textContent = data.disclaimer;
-            disclaimerEl.hidden = false;
-          }
+          disclaimerEl.textContent = data.disclaimer || '';
+          document.getElementById('laws-more').hidden = !data.disclaimer;
+          openFilters(false);
           state.location = place.read(storage, data.jurisdictions || []);
           renderPlace();
           renderAll();

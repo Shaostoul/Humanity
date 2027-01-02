@@ -55,6 +55,7 @@ pub mod safety_what_is_protected;
 pub mod profile;
 /// The Profile page itself (`GuiPage::Profile`; `real.rs` until 2026-11-27): the section_nav over
 /// the profile's sections (`profile`) and the pages it folds in.
+pub mod profile_card; // your profile as others see it
 pub mod profile_links;
 pub mod profile_page;
 /// Play's own page (navigation rung 2, 2026-11-03): who and where you played last, and Enter the
@@ -104,6 +105,8 @@ pub mod earnings; // your earnings: what you earned, paid and sold, by year (doc
 pub mod earnings_save; // a year of them as one file for a tax adviser
 pub mod stuff; // your stuff: what you own and where it is kept (docs/design/stuff.md)
 pub mod stuff_recalls; // was one of your things recalled, by the number on its label (docs/design/real-products.md)
+/// What a coin traded for, in the report of Check a coin (2027-01-01, docs/design/price-chart.md).
+pub mod coin_prices;
 /// Check a coin, on the Donate page: what the blockchain says about any coin (2026-12-22).
 pub mod coin_check;
 #[cfg(test)]

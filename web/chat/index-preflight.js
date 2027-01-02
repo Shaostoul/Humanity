@@ -12,8 +12,8 @@
       // chat app can import that identity, even on a fresh device with no key
       // yet. Do NOT bounce to the welcome page (it would drop the fragment).
       if (location.hash.indexOf('devicelink=') !== -1) return;
-      // "Restore from recovery phrase" on the welcome step leads to /chat#restore (chat-ui.js opens
-      // the box for the 24 words). Who comes that way has no key in this browser by definition; until
+      // "Restore from recovery phrase" on the welcome step, and "I have an account" on a page that needs one
+      // (/shared/sign-in.js), lead to /chat#restore (chat-ui.js opens the box for the 24 words). Who comes that way has no key in this browser by definition; until
       // 2027-01-01 they were sent to /chat/read#restore, "There is no channel #restore on this server".
       if (location.hash === '#restore') return;
       try {

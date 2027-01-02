@@ -34,7 +34,7 @@ const settle = () => new Promise((r) => setTimeout(r, 0));
     what a closed folder holds. */
 function seen(el) {
   if (el.nodeType === 3) return el.textContent;
-  if (el.tagName === 'DETAILS' && !el.open) return seen(el.childNodes[0]);
+  if (el.tagName === 'DETAILS' && !el.open) return el.childNodes.length ? seen(el.childNodes[0]) : ''; // one of laws.html's own stands here without its words
   return el.tagName === 'SELECT' ? '' : el.childNodes.map(seen).join(' ');
 }
 const all = (el) => el.children.flatMap((c) => [c, ...all(c)]);

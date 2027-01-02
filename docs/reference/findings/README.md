@@ -1255,6 +1255,10 @@ what we will say about it.
   selling 3D models as files for printing, from Washington State: very likely a taxed "digital good"; a marketplace that collects the
   sales tax does not replace registering; what CGTrader, Gumroad and Patreon say about tax, share and rights, and which shops
   refused our reading; naming the phone a case fits, and whether its shape is free. General information, not advice to one person.
+- [`2027-01-01-past-prices-of-a-coin.md`](2027-01-01-past-prices-of-a-coin.md),
+  where the past prices for a candle chart of any coin can come from: from Solana itself, every trade from the day a coin is first
+  looked at, and one price for each hour or day before that, about five questions each (measured). It needs a Solana server of the
+  owner's own, for which a free plan is enough; CoinGecko's terms, read anew, still do not fit. Nothing is adopted yet.
 - [`2027-01-01-app-and-game-stores.md`](2027-01-01-app-and-game-stores.md),
   what does each app and game store ask before HumanityOS can be in it? Steam, Microsoft, Google Play, Apple, itch.io, Flathub,
   Meta Quest, winget and more: cost, time, the name shown, coins, tips, AI, reporting and blocking, updates, pictures. One store

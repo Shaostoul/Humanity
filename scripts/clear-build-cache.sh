@@ -69,6 +69,8 @@ entries() { for p in "$1"/* "$1"/.[!.]* "$1"/..?*; do if [ -e "$p" ] || [ -L "$p
 while IFS= read -r p; do
   name="${p##*/}"
   if [ "$name" = release ] && [ -d "$p" ] && [ ! -L "$p" ]; then continue; fi
+  # What this deploy just brought for the website (scripts/sync-web-root.sh unpacks it after this).
+  if [ "$name" = light-website.tar.gz ]; then continue; fi
   if rm -rf -- "$p"; then removed+=("$name"); else failed+=("$name"); fi
 done < <(entries "$TARGET")
 

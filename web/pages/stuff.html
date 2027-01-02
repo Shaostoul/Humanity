@@ -20,6 +20,8 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/lively.css">
+  <link rel="stylesheet" href="/shared/sign-in.css">
   <style>
     /* Stuff, as the app draws it (src/gui/pages/stuff.rs; docs/design/stuff.md): one column, a thing a
        card, the open one edged in the accent with its fields in it. Nothing is bold: what egui calls
@@ -58,7 +60,7 @@
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
-<script src="/shared/i18n-en.js"></script>
+<script src="/shared/words/en/stuff.js"></script>
 <script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="stuff"></script>
@@ -70,13 +72,15 @@
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
 <script src="/shared/key-store.js?v=2027010123"></script>
 <script src="/shared/pq-relay-auth.js?v=2027010170"></script>
+<script src="/shared/sign-in.js?v=1"></script>
+<script src="/shared/lively.js"></script>
 <script src="/shared/sealed-list.js?v=2027010103"></script>
 <script src="/shared/stuff-store.js?v=2027010102"></script>
 <main class="hos-page dense column" id="page-app">
   <h1 data-i18n="stuff.title">Your stuff</h1>
   <p data-i18n="stuff.intro">What you own, how many, and where each thing is kept.</p>
   <p class="quiet small" data-i18n="stuff.private_note">Kept on this device, locked with your key. No server ever sees it.</p>
-  <p class="hos-alert" id="sf-locked" role="status" hidden data-i18n="stuff.locked">Your stuff is locked. Unlock your key to see and change it.</p>
+  <section class="hos-sign-in" id="sf-locked" hidden></section>
   <p class="hos-alert danger" id="sf-problem" role="alert" hidden></p>
   <div id="sf-open" hidden>
     <p class="hos-alert warning" id="sf-recalls" role="status" hidden></p>
@@ -98,6 +102,6 @@
     <div id="sf-list"></div>
   </div>
 </main>
-<script src="/pages/stuff-app.js?v=2027010101"></script>
+<script src="/pages/stuff-app.js?v=2027010202"></script>
 </body>
 </html>
