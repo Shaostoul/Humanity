@@ -3453,7 +3453,7 @@ window, and with a copy of the person's files, saves and messages made first.
 From the release after v0.1601.0 on, the download is about 146 MB on Windows, 154 on a Mac with an Apple
 chip and 164 on Linux: the program, every page and tool, the words and their letters. The Download page and
 the Linux installer say the size the newest release really has. From the first start the app brings the
-game's world (about 620 MB, 936 files) by itself while the rest is used. A quiet line at the bottom and Settings > Updates say how much is left and about how
+game's world (about 530 MB, 874 files) by itself while the rest is used. A quiet line at the bottom and Settings > Updates say how much is left and about how
 long, with Pause and Go on; on a connection that is paid by the amount it asks first; on a full disk it
 says how much is missing; after a dropped connection it goes on where it stopped. Play pressed early says
 what is still to come and for how long, and opens the world by itself once the last file is here.

@@ -27,6 +27,12 @@
 //     not in every person's download of files nothing reads). The thumbnails ship: about 3 MiB, and
 //     the wardrobe choosers are where they belong (nothing reads them yet either; they are the
 //     garments' own preview pictures, kept so a picture chooser needs no new download).
+//   - the plants' files nothing reads (2027-01-01, 90 MB of the packed download): three plants no scene
+//     places, and beside the single trees and tufts the game draws their source (all of them in one
+//     file), a merged copy, and pictures no single one names. They stay whole in git, for whoever draws
+//     them next. `readLeftOut` proves it on every push (its test) and in every build (--copy,
+//     --copy-first refuse): no data file, no code and no guide names one, and every model that ships
+//     has all its files.
 //
 // Usage:
 //   node scripts/lib/release-files.js --list            one path a line (POSIX), for `tar -T`
@@ -88,7 +94,61 @@ const EXCLUDED = [
     why: "the app reads each garment's .dds the converter made from them, never the PNGs; they stay whole in git",
     test: (rel) => rel.startsWith("assets/models/characters/makehuman/garments/") && rel.endsWith(".png") && !rel.endsWith(".thumb.png"),
   },
+  {
+    what: "three plants no scene places (assets/models/plants/fern_02, potted_plant_01, shrub_01)",
+    why: "nothing reads them; they stay whole in git. To draw one, take its name out of this rule",
+    test: (rel) => /^assets\/models\/plants\/(fern_02|potted_plant_01|shrub_01)\//.test(rel),
+    unread: "set",
+  },
+  {
+    what: "the fir's, the pine's and the grass tuft's source, merged copy and unnamed pictures (assets/models/plants/)",
+    why: "the game draws the single trees and tufts (<name>_v1.gltf and on) and the pictures those name; to read one of these, take it out of this rule",
+    test: (rel) => /^assets\/models\/plants\/(fir_sapling|grass_medium_02|pine_sapling_small)\/(\1(_merged|_[12]k)?\.(bin|gltf)|textures\/\1_(\w+_)?(arm|nor_gl)_[12]k\.jpg|textures\/\1_twigs?_diff_[12]k\.jpg)$/.test(rel),
+    unread: "file",
+  },
 ];
+
+/** What names a file the app reads: its data, its code and its shaders, and the guides for people who change
+ * the game. Not the words of other languages, nor the Library's copies of documents (its history names all). */
+const READERS = ["data", "src", "crates", "assets/shaders", "docs/user"];
+const NOT_READERS = /^(data\/(i18n|library|announcements)|crates\/[^/]+\/llama-src\/)/;
+
+/** What is wrong with leaving those files out, one line each; none when nothing reads them. A rule with
+ * `unread` says so of its files: nothing in READERS may name one (of a whole set, its name). And every model
+ * that ships has the files it is made of. */
+function readLeftOut(root, readers) {
+  const wrong = [];
+  const names = new Map();
+  for (const { path: rel, rule } of leftOut(root)) {
+    if (!rule.unread) continue;
+    const name = rule.unread === "set" ? rel.split("/")[3] : path.posix.basename(rel).replace(/\.gltf$/, "");
+    if (!names.has(name)) names.set(name, rel);
+  }
+  const texts = readers || READERS.flatMap((d) => walk(path.join(root, d), [])).map((f) => path.relative(root, f).split(path.sep).join("/"))
+    .filter((f) => /\.(rs|ron|json|csv|toml|js|wgsl|txt|md)$/.test(f) && !NOT_READERS.test(f));
+  for (const f of texts) {
+    const text = fs.readFileSync(path.join(root, f), "latin1");
+    for (const [name, rel] of names) if (text.includes(name)) wrong.push(`${f} names ${name}, and the release leaves ${rel} out`);
+  }
+  const ships = new Set(releaseFiles(root));
+  for (const rel of ships) {
+    if (!rel.endsWith(".gltf")) continue;
+    const model = JSON.parse(fs.readFileSync(path.join(root, rel), "utf8"));
+    for (const { uri } of [...(model.buffers || []), ...(model.images || [])]) {
+      if (!uri || uri.startsWith("data:")) continue;
+      const needs = path.posix.join(path.posix.dirname(rel), decodeURIComponent(uri));
+      if (!ships.has(needs)) wrong.push(`${rel} ships without ${needs}`);
+    }
+  }
+  return wrong;
+}
+
+/** Whether a build has to stop, rather than leave a file out that something reads; it says which. */
+function refused(root) {
+  const wrong = readLeftOut(root);
+  if (wrong.length) console.error("release-files: REFUSED, a file the release leaves out is read:\n  " + wrong.join("\n  "));
+  return wrong.length > 0;
+}
 
 /** What only the 3D world reads: the first download leaves it out (the comment at the top). Each rule a
  * test on a POSIX path relative to the repo root, and why. */
@@ -263,6 +323,7 @@ function main(argv) {
       console.error("usage: release-files.js --copy <dest>");
       return 2;
     }
+    if (refused(root)) return 1;
     const files = releaseFiles(root);
     copyInto(root, files, arg);
     const left = leftOut(root);
@@ -284,6 +345,7 @@ function main(argv) {
       console.error("usage: release-files.js --copy-first <dest>");
       return 2;
     }
+    if (refused(root)) return 1;
     const files = firstFiles(root);
     copyInto(root, files, arg);
     const updates = path.join(arg, "updates");
@@ -318,7 +380,7 @@ function main(argv) {
   return 2;
 }
 
-module.exports = { ROOTS, FILES, EXCLUDED, UNTRACKED, WORLD, OPTIONAL, excludedBy, optionalBy, isWorld, releaseFiles, optionalFiles, leftOut, firstFiles, versionOf };
+module.exports = { ROOTS, FILES, EXCLUDED, UNTRACKED, WORLD, OPTIONAL, excludedBy, optionalBy, isWorld, releaseFiles, optionalFiles, leftOut, readLeftOut, firstFiles, versionOf };
 
 // exitCode, not process.exit() (2026-11-22): on Linux a write to a pipe finishes in the background,
 // so exiting at once could cut `--list` or `--phone-list` off at 64 KiB when read through a pipe
