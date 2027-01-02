@@ -76,7 +76,9 @@ function ask(pid, debug, pictures) {
   }
   const d = require("./lib/stack-dump.js").dumperExe();
   if (!d.ok) throw new Error(d.error);
-  const file = path.join(path.dirname(debug), JSON.parse(fs.readFileSync(done, "utf8")).file);
+  const answer = JSON.parse(fs.readFileSync(done, "utf8"));
+  console.log(`there is: ${Object.entries(answer.counts || {}).map(([k, n]) => `${k} ${n}`).join(", ")}\n`);
+  const file = path.join(path.dirname(debug), answer.file);
   const r = spawnSync(d.exe, [String(pid), "--name", file], { encoding: "utf8", timeout: 180_000, maxBuffer: 1 << 28, windowsHide: true });
   if (r.status !== 0) throw new Error((r.stderr || "").trim() || String(r.error));
   return r.stdout;

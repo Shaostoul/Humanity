@@ -45,7 +45,7 @@ pub(crate) fn run(state: &mut EngineState) {
     poll_camera_request(state);
     crate::engine::ipc::poll_remote_players_request(state, clock_dt); // drawn remote players for verify-copresence
     crate::engine::ipc::poll_door_points_request(state); // the ship's door points, for verify-copresence (increment 2)
-    crate::engine::who_asks::poll(); // who asks for memory, for scripts/who-asks-for-memory.js
+    crate::engine::who_asks::poll(state); // who asks for memory, for scripts/who-asks-for-memory.js
     crate::engine::talk::frame(state); // the talk card: its dev IPC, its AI box (engine/talk.rs)
     crate::engine::movie::poll_request(state);
     crate::engine::movie::steer(state);

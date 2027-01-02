@@ -2051,6 +2051,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("cores_off") {
         humanity_core::cores::OFF.store(t.trim().parse().unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
     }
+    // MEASURING ONLY: {"reuse":"0"|"1"}: the Performance page's "turn off all reuse", for a rig (humanity_core::reuse).
+    if let Some(t) = grab("reuse") {
+        humanity_core::reuse::set_enabled(t.trim() != "0");
+    }
     // {"triangles":"1"}: the next picture says in the log whose the triangles are, once (renderer/triangles.rs).
     if grab("triangles").is_some_and(|t| t.trim() == "1") {
         crate::renderer::triangles::ask();
