@@ -313,7 +313,8 @@ is still bare is [ship-inside.md](ship-inside.md). Checked against the code 2027
   (`openings_m` in `data/ways/kinds.ron`). More than half of a strip stays planted. On the streets between homes a bench stands beside a lamp about every 55 m, in
   the grass, first on one side and then on the other.
 - **Bins at the corners, taps by the gates, notice boards beside the town halls' doors,** in the benches' oak and dark iron (models of our own by Homes and gardens,
-  2027-01-01). Nobody can drink from a tap or read a paper on a board yet. A row whose machine an app does not have stands nowhere, and the game's log says so.
+  2027-01-01). Nobody can drink from a tap yet. What hangs on the boards is in
+  [surface-marks.md](surface-marks.md), "Papers on the notice boards". A row whose machine an app does not have stands nowhere, and the game's log says so.
 - **Bicycles belong on the squares:** their stand is 1.8 m deep and a planted strip 0.85 m.
 - **You sit down with the use key,** you cannot walk through them, and others see you sit there (`src/engine/set_out.rs`, by the same rules as the furniture of
   an open home).

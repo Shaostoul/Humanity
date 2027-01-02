@@ -1,6 +1,8 @@
 // WHICH PAPERS HANG ON THE NOTICE BOARDS, AND WHERE (2027-01-01, docs/design/surface-marks.md, "Papers on the notice
 // boards"). Save this file and the boards change at once.
 //
+// machine   the board of data/machines/catalog.ron they hang on, both sides of it
+// cork_m    the middle of its cork: how high over the ground, and how far before the board's own middle, metres
 // scale     how large a paper hangs, as a part of how large data/art/papers.ron draws it: 0.25 makes its 0.84 by 1.19
 //           a sheet of office paper
 // face_m    how wide and high a board's cork is, metres
@@ -15,6 +17,8 @@
 //           metres; `turn` degrees to the left; `size` 1.4 makes a poster of it; `pin` a color of papers.ron, `two` pins
 //           one in each upper corner. Those further down the list lie over those before them.
 (
+    machine: "notice_board",
+    cork_m: (1.35, 0.0125),
     scale: 0.25,
     face_m: (1.368, 0.92),
     seen_m: 40.0,

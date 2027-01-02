@@ -20,6 +20,9 @@ const BENT: (usize, usize) = (4, 6);
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Boards {
+    /// The machine of data/machines/catalog.ron they hang on, and its cork's middle: how high over its foot and how far before its middle, metres.
+    pub machine: String,
+    pub cork_m: At,
     /// How large a paper hangs, as a part of how large it is drawn.
     pub scale: f32,
     /// How wide and how high a board's cork is, metres.
