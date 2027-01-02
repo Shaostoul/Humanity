@@ -484,6 +484,28 @@
       "blender": "5.3.1",
       "bytes": 673376
     },
+    "coat_stand": {
+      "script": "d6c90eb6f8be4c70",
+      "triangles": 10548,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.494,
+        1.801,
+        0.505
+      ],
+      "row_size_m": [
+        0.5,
+        1.8,
+        0.51
+      ],
+      "blender": "5.3.1",
+      "bytes": 1061196
+    },
     "composter": {
       "script": "2ca96529976fbea5",
       "triangles": 3688,
@@ -614,6 +636,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 1072008
+    },
+    "filing_cabinet": {
+      "script": "e6525ca356093c4d",
+      "triangles": 4136,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.46,
+        1.372,
+        0.67
+      ],
+      "row_size_m": [
+        0.46,
+        1.37,
+        0.67
+      ],
+      "blender": "5.3.1",
+      "bytes": 583756
     },
     "freezer": {
       "script": "a104f73c96b40a60",
@@ -899,6 +943,52 @@
       ],
       "blender": "5.3.1",
       "bytes": 1290092
+    },
+    "office_desk": {
+      "script": "71545c24620cd482",
+      "triangles": 11932,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.4,
+        1.175,
+        0.699
+      ],
+      "row_size_m": [
+        1.4,
+        1.18,
+        0.7
+      ],
+      "blender": "5.3.1",
+      "bytes": 1576484
+    },
+    "office_desk_papers": {
+      "script": "32115f2392ea6cd4",
+      "triangles": 10468,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.4,
+        1.174,
+        0.699
+      ],
+      "row_size_m": [
+        1.4,
+        1.18,
+        0.7
+      ],
+      "blender": "5.3.1",
+      "bytes": 1591472
     },
     "oven": {
       "script": "a63d92c429d42ad8",

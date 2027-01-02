@@ -1098,6 +1098,72 @@
             rotation: 0.0,
             zone: "town-centre",
         ),
+        // The town offices, where somebody works (2027-01-01): four cabinets after the shelves, a stand for coats by the door, a couch for
+        // whoever waits; coats in the meeting room and the foyer too.
+        (
+            id: "office_cabinet_1",
+            machine: "filing_cabinet",
+            room: "town-offices",
+            offset: (28.98, 0.0, 12.425),
+            rotation: 180.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "office_cabinet_2",
+            machine: "filing_cabinet",
+            room: "town-offices",
+            offset: (29.45, 0.0, 12.425),
+            rotation: 180.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "office_cabinet_3",
+            machine: "filing_cabinet",
+            room: "town-offices",
+            offset: (29.92, 0.0, 12.425),
+            rotation: 180.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "office_cabinet_4",
+            machine: "filing_cabinet",
+            room: "town-offices",
+            offset: (30.39, 0.0, 12.425),
+            rotation: 180.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "office_coats",
+            machine: "coat_stand",
+            room: "town-offices",
+            offset: (21.05, 0.0, 14.6),
+            rotation: 20.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "office_couch",
+            machine: "couch",
+            room: "town-offices",
+            offset: (24.6, 0.0, 20.45),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "meeting_coats",
+            machine: "coat_stand",
+            room: "meeting-room",
+            offset: (18.55, 0.0, 49.4),
+            rotation: 75.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "foyer_coats",
+            machine: "coat_stand",
+            room: "town-foyer",
+            offset: (18.55, 0.0, 45.4),
+            rotation: 130.0,
+            zone: "town-centre",
+        ),
         // The town hall's foyer: two couches between the meeting and quiet rooms' doors.
         (
             id: "foyer_couch_1",
@@ -1902,7 +1968,7 @@
         ),
         // The town offices: six desks in facing pairs, a chair at each, shelves along the wall.
         (
-            machine: "desk",
+            machine: "office_desk",
             room: "town-offices",
             origin: (23.4, 0.0, 14.65),
             rows: 1,
@@ -1913,7 +1979,7 @@
             zone: "town-centre",
         ),
         (
-            machine: "desk",
+            machine: "office_desk_papers",
             room: "town-offices",
             origin: (23.4, 0.0, 15.35),
             rows: 1,
@@ -2004,7 +2070,7 @@
         ),
         // The foyer's public counter: three desks in a row, a chair behind each.
         (
-            machine: "desk",
+            machine: "office_desk",
             room: "town-foyer",
             origin: (21.8, 0.0, 36.6),
             rows: 1,
