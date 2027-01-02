@@ -36,6 +36,14 @@ on:
         description: 'How many of the walkers ask for a home and walk in it, round the ring; the others are in the square'
         default: '0'
         type: string
+      all_round:
+        description: 'With homes: spread them evenly over every free home of the ship, right round the ring'
+        default: false
+        type: boolean
+      to_square:
+        description: 'With homes: after the hold everybody at home sets off for the first town square, this many metres a second'
+        default: ''
+        type: string
       columns:
         description: 'Open that many columns of homes for this run, some 70 each (empty: the shipped number, data/ship/homes.ron)'
         default: ''
@@ -180,6 +188,8 @@ jobs:
           PEOPLE: ${{ inputs.world_people }}
           SLOW: ${{ matrix.world != '0' && inputs.slow || '0' }}
           HOMES: ${{ matrix.world != '0' && inputs.homes || '0' }}
+          ROUND: ${{ matrix.world != '0' && inputs.all_round && '--all-round' || '' }}
+          TO_SQUARE: ${{ matrix.world != '0' && inputs.to_square || '' }}
           CORES: ${{ inputs.cores }}
           LINE: ${{ inputs.line }}
           HOME_COLUMNS: ${{ inputs.columns }}
@@ -207,7 +217,7 @@ jobs:
             grep MemAvailable /proc/meminfo
           fi
           if [ -n "$HOME_COLUMNS" ]; then sed -i "s/^    columns: [0-9]*,/    columns: $HOME_COLUMNS,/" data/ship/homes.ron; fi
-          node scripts/load-test.js "$STEPS" --rate "$RATE" --world "$WORLD" ${PEOPLE:+--world-people "$PEOPLE"} --waiting "$WAITING" --homes "$HOMES" ${CORES:+--cores "$CORES"} ${LINE:+--line "$LINE"} --slow "$SLOW" --standing "$STANDING" $FRONT --crowd-threads "$THREADS" $PROFILE --out "load/${{ matrix.crowd }}.json"
+          node scripts/load-test.js "$STEPS" --rate "$RATE" --world "$WORLD" ${PEOPLE:+--world-people "$PEOPLE"} --waiting "$WAITING" --homes "$HOMES" $ROUND ${TO_SQUARE:+--to-square "$TO_SQUARE"} ${CORES:+--cores "$CORES"} ${LINE:+--line "$LINE"} --slow "$SLOW" --standing "$STANDING" $FRONT --crowd-threads "$THREADS" $PROFILE --out "load/${{ matrix.crowd }}.json"
 
       - name: Show the table
         if: always()

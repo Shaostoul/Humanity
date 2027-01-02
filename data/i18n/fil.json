@@ -4634,7 +4634,7 @@
     "chat_empty": "Wala pang mensahe - bumati ka (Enter para buksan ang chat).",
     "chat_offline": "{{channel}} - offline",
     "chat_sign_in": "Mag-log in (Mga setting > Account > I-unlock ang susi) para makasali sa chat.",
-    "clock": "Araw {{day}} {{time}} {{season}}",
+    "clock": "{{date}} {{time}} {{season}}",
     "compass": {
       "e": "E",
       "n": "N",
@@ -10876,7 +10876,7 @@
       "chat_empty": "1e2abe",
       "chat_offline": "bb285e",
       "chat_sign_in": "ceffd0",
-      "clock": "30387f",
+      "clock": "3e302c",
       "compass": {
         "e": "0bf040",
         "n": "0c011a",

@@ -6,7 +6,9 @@
 //
 // EVERYTHING IS SAID THE WAY THE PERSON WOULD SAY IT, as in poses.ron. A direction is (to their left, up, ahead); only
 // the direction counts, not how long it is. A bend is (forward, to their left, turned left), in degrees. The numbers
-// are for somebody whose weight is on the right leg; half of the people stand the other way round, as in a mirror.
+// are for somebody whose weight is on the right leg. Each time somebody takes another way of standing (keep_s) the
+// weight goes over to the other leg, and the back and the arms are as in a mirror. Half of the people have the right
+// foot before the left one instead, always.
 //
 //   feet       the ankles apart_m side to side, the left one ahead_m before the right, each foot turned out_deg out
 //              (left, right). People like to stand with about 17 cm between the heels and 14 degrees between the feet

@@ -88,6 +88,7 @@
    * it there, as the chat loads no picture before it is pressed; any other file is a link to it.
    */
   function fillWords(box, text) {
+    if (!text.includes('/uploads/')) { box.textContent = text; return; }
     for (const piece of text.split(/(\/uploads\/[\w.%()+~-]+)/)) {
       if (!piece.startsWith('/uploads/')) {
         if (piece) box.append(piece);

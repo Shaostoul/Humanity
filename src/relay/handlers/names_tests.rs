@@ -192,7 +192,8 @@ async fn a_name_can_be_asked_about_before_signing_up() {
     }
     *state.lockdown.write().await = true;
     assert_eq!(may("Maria-9").await["refused"], "locked");
-    assert_eq!(state.db.get_member_count(None).unwrap(), 1, "asking signs nobody up");
+    let members = state.db.with_read_conn(|c| c.query_row("SELECT COUNT(*) FROM server_members", [], |r| r.get::<_, i64>(0))).unwrap();
+    assert_eq!(members, 1, "asking signs nobody up");
     drop(ada);
     for offered in [Some("Anonymous"), None] {
         let (_sock, _, mine) = sign_in(port, 9, offered).await;

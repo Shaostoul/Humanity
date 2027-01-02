@@ -29,7 +29,10 @@
         (look: "soil_on_steel_deck", from: (2.0, 4.6), to: (29.2, 27.2)),
         (look: "meadow", from: (0.0, 0.0), to: (34.0, 4.6)),
         (look: "meadow", from: (0.0, 4.6), to: (2.0, 28.4)),
-        (look: "meadow", from: (32.4, 4.6), to: (34.0, 28.4)),
+        (look: "meadow", from: (32.4, 4.6), to: (34.0, 21.0)),
+        // The line to the garden behind: flowers, and between them the way through.
+        (look: "street_strip", from: (33.1, 21.0), to: (34.0, 26.7)),
+        (look: "street_strip", from: (33.1, 28.3), to: (34.0, 34.0)),
     ],
     beds: [
         // One long bed a line, from the far side toward the house.

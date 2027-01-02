@@ -667,7 +667,7 @@ fn run_speeds(csv: &[u8]) -> Result<BTreeMap<String, f32>, String> {
 /// Everybody in the shared world, and whether their line has dropped (`away` holds those by key). `keys` keeps everybody's key from
 /// one step to the next, so that it is copied when they come in and not ten times a second.
 fn everybody<T>(world: &GameWorld, away: &HashMap<String, T>, keys: &mut HashMap<Who, Arc<str>>) -> Vec<Here> {
-    let people = world.entities.iter().filter(|(_, e)| e.entity_type == "player");
+    let people = world.entities.people().iter();
     let here: Vec<Here> = people
         .filter_map(|(id, e)| {
             let owner = e.owner.as_ref()?;

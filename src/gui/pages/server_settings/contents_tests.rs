@@ -336,12 +336,14 @@ fn whole_server(role: &str) -> (Shown, std::sync::mpsc::Receiver<String>) {
     p.state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[1; 32]);
     let base = p.state.servers.server_url.clone();
     p.state.governance.books.server.clone_from(&base);
+    p.state.governance.giving.server.clone_from(&base);
     p.state.governance.books.shown = crate::gui::server_books::Shown::Nothing;
     if crate::net::roles::is_owner_role(role) {
         // The books' editor wants books; who is signed in stays the person of this role.
         let me = p.state.profile.profile_public_key.clone();
         super::super::books::tests::owner_with_sample(&mut p.state);
         p.state.profile.profile_public_key = me;
+        p.state.governance.donate_giving = crate::gui::load_donate_giving(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
     }
     super::super::continuous_backup::answered(json!({ "stream": { "state": "up_to_date", "words": "" }, "config": { "enabled": false }, "host": { "senders": [] } }));
     let console = &mut p.state.servers.admin_console;

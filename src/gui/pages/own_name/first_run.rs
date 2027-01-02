@@ -140,6 +140,9 @@ mod tests {
     /// asked about anew; the server is asked once, and only after the box has rested. An account
     /// brought here with its words is never told its own name is taken, and no server, or one that
     /// gives no answer, holds nobody up.
+    ///
+    /// Seen red 2027-01-01 with the answer not looked at: `Fine` where "Somebody on this server is
+    /// already called Maria-Lopez" is wanted.
     #[test]
     fn a_taken_name_is_said_under_the_box() {
         let asked = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));

@@ -1,11 +1,19 @@
 {
-  "_comment": "More ways to give to the maintainer directly. Like the Patreon route in data/donate/routes.json, money sent through any of these goes to the maintainer personally and is NOT tax-deductible; the Donate page says so above the list. Patreon moved to routes.json on 2026-10-04, when the operator named it as THE direct link 'for the time being'; these three are the handles he added on 2026-07-13, each checked with a plain HTTP request on 2026-10-04 (all 200). Read by BOTH the web donate page (fetch /data/donate/methods.json, merged + de-duped into the grid) AND native donate.rs (load_donate_methods -> build_tip_sources). Add a method = add an object here; no code change (infinite-of-X). Crypto addresses are handled separately (the server's funding config), not listed here.",
+  "_comment": "The ways to give money, side by side on the Donate page in this order. Each is a tip to the maintainer personally and is NOT tax-deductible; the page says so once, under them (en.json donate.tip_line), so no row says it again. Patreon is first: the operator named it as the direct link on 2026-10-04, and it stood alone in a file of its own (routes.json) until 2027-01-01. GitHub Sponsors, PayPal and Cash App are the handles the operator added on 2026-07-13, each checked with a plain HTTP request on 2026-10-04 (all 200). Read by BOTH web/pages/donate-app.js and src/gui/pages/donate.rs (tests/page_parity_lint.rs). Add a way = add an object here; no code change. Fields: network, type (url: a link, which Give opens), value, label (how often, in a few words), abbrev and color (the circle).",
   "methods": [
+    {
+      "network": "Patreon",
+      "type": "url",
+      "value": "https://www.patreon.com/Shaostoul",
+      "label": "Every month.",
+      "abbrev": "PAT",
+      "color": "#f96854"
+    },
     {
       "network": "GitHub Sponsors",
       "type": "url",
       "value": "https://github.com/sponsors/Shaostoul",
-      "label": "Recurring or one-time tips via GitHub.",
+      "label": "Once or every month.",
       "abbrev": "GH",
       "color": "#6e5494"
     },
@@ -13,7 +21,7 @@
       "network": "PayPal",
       "type": "url",
       "value": "https://paypal.me/Shaostoul",
-      "label": "One-time or recurring via PayPal.",
+      "label": "Once, when you like.",
       "abbrev": "PP",
       "color": "#0070ba"
     },
@@ -21,7 +29,7 @@
       "network": "Cash App",
       "type": "url",
       "value": "https://cash.app/$Shaostoul",
-      "label": "Send to $Shaostoul on Cash App.",
+      "label": "Once, to $Shaostoul.",
       "abbrev": "$",
       "color": "#00d632"
     }

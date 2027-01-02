@@ -121,6 +121,11 @@ impl OceanMask {
     /// 5.56 km mask quantization.
     pub fn is_ocean_near(&self, unit: Vec3) -> bool {
         let (lat, lon) = dir_to_latlon_deg(unit);
+        self.is_ocean_near_latlon(lat, lon)
+    }
+
+    /// `is_ocean_near` for one who has the place in degrees already.
+    pub fn is_ocean_near_latlon(&self, lat: f32, lon: f32) -> bool {
         let dlat = 180.0 / self.height as f32;
         let dlon = 360.0 / self.width as f32;
         for j in -1i32..=1 {
