@@ -2383,6 +2383,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.local_shadows.still_faces.off = t == "0";
         log::info!("Showcase: still_faces -> {t}");
     }
+    // {"shadow_patches":"0"}: a garden's plants cast their shadows all together, into every lamp's map that sees any of them, as before
+    // 2027-01-02 (humanity_terrain::patches, the red twin); "1" or "auto": patch by patch.
+    if let Some(t) = grab("shadow_patches") {
+        gpu!(state).renderer.local_shadows.patches_off = t == "0";
+        log::info!("Showcase: shadow_patches -> {t}");
+    }
     // {"lamp_least":"0"}: the lamps' sharp shadows reach as far by day as by night, as before 2027-01-01
     // (renderer/least_light.rs, the red twin); "1" or "auto" ends them where the eye no longer sees them.
     if let Some(t) = grab("lamp_least") {

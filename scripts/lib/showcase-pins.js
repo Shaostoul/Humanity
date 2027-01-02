@@ -225,6 +225,12 @@ const STICKY_PIN_RESETS = Object.freeze({
   closed_rooms: "1",
   // Plants cast with their plainer shape into a coarse shadow map (2026-12-26, renderer/plainer_shapes.rs): "0" is the twin.
   plainer_shapes: "auto",
+  // A garden casts patch by patch (2027-01-02, humanity_terrain::patches): "0" casts it whole into every map (the twin).
+  shadow_patches: "1",
+  // The lamps' shadows of what stands still are kept (2027-01-01, renderer/still_faces.rs) and end where the eye no longer sees them
+  // (renderer/least_light.rs): "0" are the twins.
+  still_faces: "1",
+  lamp_least: "1",
   // A frame's work is shared between the cores (2026-12-25, humanity_core::cores): "1" does all of it on the main thread (the twin).
   one_core: "0",
   // The solid things' depth before anything is lit (2026-12-25, renderer/scene_share.rs): "1" all of them, "2" the large ones,

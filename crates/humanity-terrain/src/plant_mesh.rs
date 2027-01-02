@@ -552,6 +552,8 @@ impl Organ {
 pub struct PlantMeshBuilder {
     pub vertices: Vec<Vertex>,
     pub indices: Vec<u32>,
+    /// Where its patches lie in `indices`, once it is cut into them (`cut_into_patches`) and if it is wide and heavy.
+    pub patches: Vec<crate::patches::Patch>,
     /// Set by each organ primitive before it emits; `tri` bakes it into the UV.
     organ: Organ,
     /// How many leaves came before this one, and how badly the plant is, 0 to 3.
@@ -561,7 +563,12 @@ pub struct PlantMeshBuilder {
 
 impl PlantMeshBuilder {
     pub fn new() -> Self {
-        PlantMeshBuilder { vertices: Vec::new(), indices: Vec::new(), organ: Organ::Stem, leaves: 0, ill: 0.0 }
+        PlantMeshBuilder { vertices: Vec::new(), indices: Vec::new(), patches: Vec::new(), organ: Organ::Stem, leaves: 0, ill: 0.0 }
+    }
+
+    /// Nothing more is added: a wide, heavy mesh is put in order patch by patch (`patches::cut`).
+    pub fn cut_into_patches(&mut self) {
+        self.patches = crate::patches::cut(&self.vertices, &mut self.indices);
     }
 
     /// Tag the faces emitted from here on as belonging to `o`.
