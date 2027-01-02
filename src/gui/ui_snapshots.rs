@@ -8778,6 +8778,32 @@ fn snapshot_stuff() {
     });
 }
 
+/// A thing whose number a recall names, open (pages/stuff_recalls.rs), on a computer and on a phone. The recalls are
+/// the four the tests keep.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_stuff_recalls() {
+    use crate::gui::stuff_store::Item;
+    let page = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+        if state.tools.stuff.items.is_empty() {
+            stuff_sample(state);
+            let mut plane = Item::new("Model airplane", 6);
+            plane.model = "4161".into();
+            crate::gui::pages::stuff::open_for_test(Some(&plane.id));
+            state.tools.stuff.items[0].model = "PCL206B".into();
+            state.tools.stuff.items.push(plane);
+            let saved = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/recalls-v1.json"));
+            let saved: serde_json::Value = serde_json::from_str(saved).unwrap();
+            state.tools.recalls.list = crate::gui::pages::people::Asked::Done(Ok(serde_json::from_value(saved["handed_on"].clone()).unwrap()));
+        }
+        crate::gui::pages::stuff::draw(ctx, theme, state);
+    };
+    render_page_png("stuff_recalls", 1280, 1000, page);
+    humanity_core::platform::device::set_phone_preview(true);
+    let _off = NavPhonePreviewOff;
+    render_page_png_covered("stuff_recalls_phone", PHONE_UPRIGHT.0, 3200, 200.0, PHONE_BARS, page);
+}
+
 /// The same on the operator's phone held upright (412 x 915 points, drawn at 200%): one column.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]

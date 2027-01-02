@@ -1880,6 +1880,15 @@ The operator, reworking the menu for people with low tech skills, asked whether 
 - Data: `data/i18n/en.json` (`stuff.*`, `nav.stuff*`)
 - Tests: `src/gui/stuff_store_tests.rs` (what is added comes back after a restart and the file is encrypted, locked nothing moves, a file another seed sealed is kept aside, another identity reads its own file, a failed write is tried once per change, clamping, places), `crates/humanity-core/src/sealed_file_tests.rs`, `src/gui/navigation_tests.rs` (nine categories, Stuff's row), `scripts/tests/stuff-web.test.js`; snapshots `stuff`, `stuff_phone`
 
+### Was one of your things recalled? (2027-01-01)
+A thing on the Stuff page has a model number, and the page looks it up in the US Consumer Product Safety Commission's list of
+recalls: a match marks the thing, and shows the agency's title, its day and a button to its page. No match says the day of the
+list, and never "safe". **Compared on the device:** the server hands everybody the same whole list, so nobody learns what one owns.
+- **Code**: `crates/humanity-protocol/src/recalls.rs` (which numbers, how they are compared), `src/relay/recalls.rs`
+  (`GET /api/recalls`, read from the agency when somebody first asks that day), `src/gui/pages/stuff_recalls.rs`, `web/shared/recalls.js`.
+- **Design**: docs/design/real-products.md, rung 2. Tests: `recalls_tests.rs` (two), `stuff_recalls_tests.rs`,
+  `scripts/tests/recalls-web.test.js`, over four real recalls in `scripts/tests/fixtures/recalls-v1.json`; snapshot `stuff_recalls`.
+
 ## Marketplace
 
 ### Listings
@@ -5083,8 +5092,8 @@ button to its maker's own page. Each says that it is a real product. Nothing is 
 - **Code**: `src/gui/pages/real_products.rs`, `web/pages/real-products.js`; drawings: `scripts/gen-pc-pictures.js`.
 - **Data**: `data/products/makers.json` and a file for each maker: a new maker needs no code. The dream PC's cases name their
   product there and repeat nothing.
-- **Design and the next rungs** (recalls matched on the person's own device, "I own one", 3D at true size, adding what you own):
-  docs/design/real-products.md. Tests: `real_products_tests.rs`, `scripts/tests/real-products-web.test.js`.
+- **"I own one"** on a card puts the product on the person's Stuff list, with its model number where we know it.
+- **Design and the next rungs** (3D at true size, adding what you own): docs/design/real-products.md. Tests: `real_products_tests.rs`, `scripts/tests/real-products-web.test.js`.
 
 ### Pages with nothing in them yet, and the houses of Home plans (2027-01-01)
 A newcomer meets Market, Votes and Watch before anybody has put anything there. Each shows one picture, two sentences

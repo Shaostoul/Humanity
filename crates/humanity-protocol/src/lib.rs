@@ -107,6 +107,9 @@ pub mod puzzle;
 /// trusted people, the one-time key a new device asks with, and the code that names an ask.
 /// Shared by the relay and the desktop app; web/shared/recovery.js is its twin.
 pub mod recovery;
+/// Recalled products by the number on their label (2027-01-01, docs/design/real-products.md, rung 2): what the
+/// server makes of the US agency's list, and how a device looks a number up in it, at home.
+pub mod recalls;
 /// Checking that the project's release keys made a release (moved from the app's release_update on
 /// 2026-11-02): the desktop updater checks a download by it, and the server checks a signed pair by
 /// it before the website marks that release Signed (docs/design/front-door.md, section 3.1).

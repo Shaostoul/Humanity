@@ -32,7 +32,7 @@ function read(file) {
 /** One maker's products, each with its maker's name. */
 const makers = async (id) => {
   const file = await read('products/' + id + '.json');
-  return file.products.map((p) => ({ ...p, maker: file.maker }));
+  return file.products.map((p) => ({ ...p, maker: file.maker, key: id + '/' + p.id }));
 };
 
 /** A product by the name others call it by, "<maker>/<id>"; null where the shelf has none. */
@@ -67,6 +67,11 @@ function card(p) {
     window.i18n.hint(a, 'market.real.open_hint');
     box.append(a);
   }
+  const own = el('button', 'hos-button secondary', t('market.real.own'));
+  own.type = 'button';
+  window.i18n.hint(own, 'market.real.own_hint');
+  own.addEventListener('click', () => { sessionStorage.setItem('hos_own', p.key); location.href = '/stuff'; });
+  box.append(own);
   return box;
 }
 

@@ -115,7 +115,7 @@ test('the filters, the search, the places and the grouping', () => {
 });
 
 test('the record is the desktop shape: its order, empty fields left out', () => {
-  const it = { id: 'a'.repeat(32), name: 'Drill', count: 1, place: '', runs_out: false, lent_to: 'Marcus', notes: '', created_at: 5, updated_at: 6 };
+  const it = { id: 'a'.repeat(32), name: 'Drill', model: '', count: 1, place: '', runs_out: false, lent_to: 'Marcus', notes: '', created_at: 5, updated_at: 6 };
   assert.equal(JSON.stringify(S.body([it])), '{"v":1,"items":[{"id":"' + 'a'.repeat(32) + '","name":"Drill","lent_to":"Marcus","created_at":5,"updated_at":6}]}');
   assert.deepEqual(S.itemsOf(S.body([it])), [it], 'and reads back whole');
   assert.equal(S.itemsOf({ v: 2, items: [] }), null, 'another version is not a body');

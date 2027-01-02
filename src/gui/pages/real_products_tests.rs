@@ -7,12 +7,18 @@ fn data() -> std::path::PathBuf {
     Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
 }
 
-/// The Market page's middle, `width` wide, with the group `label` chosen.
-fn drawn(width: f32, label: &str) -> Vec<egui::epaint::ClippedShape> {
+/// The app with the shelf that ships, and the group `label` chosen.
+fn on_the_shelf(label: &str) -> GuiState {
     let mut state = GuiState::default();
     state.market.shelf = load(&data());
     state.prefs.market_categories = crate::gui::load_market_categories(&data());
     state.market.listing_filter_category = label.to_string();
+    state
+}
+
+/// The Market page's middle, `width` wide, with the group `label` chosen.
+fn drawn(width: f32, label: &str) -> Vec<egui::epaint::ClippedShape> {
+    let mut state = on_the_shelf(label);
     let theme = crate::gui::theme::load_theme();
     let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
@@ -23,7 +29,7 @@ fn drawn(width: f32, label: &str) -> Vec<egui::epaint::ClippedShape> {
         shapes = ctx
             .run_pass(input, |ctx| {
                 ctx.root_ui(|root| {
-                    egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, &state))
+                    egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, &mut state))
                 });
             })
             .shapes;
@@ -78,4 +84,48 @@ fn the_shelf_shows_every_product_and_says_what_it_is() {
 #[test]
 fn a_length_is_never_rounded_to_a_centimeter() {
     assert_eq!([cm(15.9), cm(185.0), cm(296.6), cm(60.0), cm(599.6)], ["1.6", "18.5", "29.7", "6", "60"]);
+}
+
+/// Red with the number left behind, and with the Stuff page not opened.
+#[test]
+fn i_own_one_puts_the_product_on_the_stuff_list_with_its_number() {
+    let mut state = on_the_shelf("");
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.profile.profile_public_key = "ab12cd34".into();
+    state.servers.server_url.clear();
+    let (name, model) = state.market.shelf.products.iter().find_map(|(_, p)| Some((p.name.clone(), p.models.first()?.clone()))).unwrap();
+    // The button of the first product whose number we know: the n-th one from the top left, as the cards stand.
+    let nth = state.market.shelf.products.iter().position(|(_, p)| p.name == name).unwrap();
+    let theme = crate::gui::theme::load_theme();
+    let ctx = crate::gui::headless::context();
+    crate::gui::install_fonts(&ctx);
+    theme.apply_to_egui(&ctx);
+    let frame = |state: &mut GuiState, events: Vec<egui::Event>| {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(360.0, 9000.0))), events, ..Default::default() };
+        ctx.run_pass(input, |ctx| {
+            if state.shell.active_page == GuiPage::Stuff {
+                crate::gui::pages::stuff::draw(ctx, &theme, state);
+            } else {
+                ctx.root_ui(|root| {
+                    egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, state));
+                });
+            }
+        })
+        .shapes
+    };
+    state.shell.active_page = GuiPage::Market;
+    frame(&mut state, vec![]);
+    let shapes = frame(&mut state, vec![]);
+    let own = t("market.real.own");
+    let mut buttons: Vec<egui::Pos2> = shapes.iter().filter_map(|s| find_text_in_shapes(std::slice::from_ref(s), own)).map(|r| r.center()).collect();
+    buttons.sort_by(|a, b| a.y.total_cmp(&b.y));
+    let at = buttons[nth]; // one card to a row on so narrow a page
+    let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    frame(&mut state, vec![egui::Event::PointerMoved(at)]);
+    frame(&mut state, vec![press(true)]);
+    frame(&mut state, vec![press(false)]);
+    assert_eq!(state.shell.active_page, GuiPage::Stuff);
+    frame(&mut state, vec![]);
+    let things: Vec<(&str, &str)> = state.tools.stuff.items.iter().map(|i| (i.name.as_str(), i.model.as_str())).collect();
+    assert_eq!(things, [(name.as_str(), model.as_str())]);
 }

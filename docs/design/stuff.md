@@ -87,13 +87,15 @@ Every algorithm is in docs/reference/cryptography.md ("Your stuff").
 
 ```json
 { "v": 1, "items": [
-  { "id": "32 lowercase hex", "name": "Cordless drill", "count": 1, "place": "Garage, shelf 3",
+  { "id": "32 lowercase hex", "name": "Cordless drill", "model": "PCL206B", "count": 1, "place": "Garage, shelf 3",
     "runs_out": false, "lent_to": "Marcus", "notes": "18 V", "created_at": 1765400000,
     "updated_at": 1765400100 } ] }
 ```
 
-Empty fields are left out; `count` defaults to 1, `runs_out` to false. Limits (the same on both
-apps): name, place and lent-to 120 characters, notes 2,000, count 0 to 1,000,000. No backwards
+Empty fields are left out; `count` defaults to 1, `runs_out` to false. `model` (2027-01-01) is the number on
+the thing's label, which recalls are looked up by, on the device itself (docs/design/real-products.md, rung 2); a list
+without it reads as before, so `v` stayed 1. Limits (the same on both
+apps): name, place and lent-to 120 characters, model 60, notes 2,000, count 0 to 1,000,000. No backwards
 compatibility before v1.0: a later rung changes the shape outright and bumps `v`.
 
 ## 5. The rungs

@@ -21,6 +21,7 @@
 
   // The limits (src/gui/stuff_store.rs).
   const NAME_MAX = 120;
+  const MODEL_MAX = 60;
   const PLACE_MAX = 120;
   const LENT_MAX = 120;
   const NOTES_MAX = 2000;
@@ -58,7 +59,7 @@
   /** A new item named `name`, one of it, at `now` (seconds). */
   function newItem(name, now) {
     const at = now == null ? nowSecs() : now;
-    return { id: newId(), name: clean(name, NAME_MAX, false), count: 1, place: '', runs_out: false, lent_to: '', notes: '', created_at: at, updated_at: at };
+    return { id: newId(), name: clean(name, NAME_MAX, false), model: '', count: 1, place: '', runs_out: false, lent_to: '', notes: '', created_at: at, updated_at: at };
   }
 
   /** The item as it may be kept, or null when its id is not one. */
@@ -70,6 +71,7 @@
     return {
       id: item.id,
       name: clean(item.name, NAME_MAX, false),
+      model: clean(item.model, MODEL_MAX, false),
       count,
       place: clean(item.place, PLACE_MAX, false),
       runs_out: item.runs_out === true,
@@ -83,6 +85,7 @@
   /** The item as the file writes it: the fields in order, empty ones left out (the desktop's bytes). */
   function written(item) {
     const out = { id: item.id, name: item.name };
+    if (item.model) out.model = item.model;
     if (item.count !== 1) out.count = item.count;
     if (item.place) out.place = item.place;
     if (item.runs_out) out.runs_out = true;
@@ -96,7 +99,7 @@
   /** Does the item hold `needleLower` in any of its words? */
   function matches(item, needleLower) {
     if (!needleLower) return true;
-    return [item.name, item.place, item.lent_to, item.notes].some((w) => String(w || '').toLowerCase().includes(needleLower));
+    return [item.name, item.model, item.place, item.lent_to, item.notes].some((w) => String(w || '').toLowerCase().includes(needleLower));
   }
 
   /** Does the filter (`all`, `lasts`, `runs_out`, `lent`) keep the item? */
@@ -305,7 +308,7 @@
   }
 
   const api = {
-    NAME_MAX, PLACE_MAX, LENT_MAX, NOTES_MAX, COUNT_MAX, VERSION,
+    NAME_MAX, MODEL_MAX, PLACE_MAX, LENT_MAX, NOTES_MAX, COUNT_MAX, VERSION,
     clean, isId, newId, newItem, clamped, written, matches, keeps, places, groups, merged, body, itemsOf, openStore,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

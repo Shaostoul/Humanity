@@ -14,7 +14,7 @@ use humanity_core::i18n::{t, tf};
 use super::money::day_words;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, drawing};
-use crate::gui::GuiState;
+use crate::gui::{GuiPage, GuiState, How};
 
 /// A drawing of `data/gui/pictures/`, whose it is and under which license.
 #[derive(Debug, Clone, Default, serde::Deserialize)]
@@ -112,7 +112,16 @@ fn words(ui: &mut egui::Ui, text: &str, size: f32, color: egui::Color32) {
 }
 
 /// The shelf, of the group chosen at the left.
-pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
+pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    if let Some((name, model)) = shelf(ui, theme, state) {
+        super::stuff::bring(&name, &model);
+        state.go(GuiPage::Stuff, How::From);
+    }
+}
+
+/// Draw it; the name and the number of the product somebody says they own.
+fn shelf(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) -> Option<(String, String)> {
+    let mut own = None;
     let shelf = &state.market.shelf;
     let said = |text: &str| shelf.words.get(text).cloned().unwrap_or_else(|| text.to_string());
     let group = state.prefs.market_categories.iter().find(|c| c.label == state.market.listing_filter_category).map(|c| c.id.as_str());
@@ -153,8 +162,12 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
             if p.link.starts_with("https://") && widgets::Button::secondary(&tf("market.real.open", &[("maker", &p.maker)])).hint("market.real.open_hint").show(ui, theme) {
                 ui.ctx().open_url(egui::OpenUrl::new_tab(&p.link));
             }
+            if widgets::Button::secondary(t("market.real.own")).hint("market.real.own_hint").show(ui, theme) {
+                own = Some((p.name.clone(), p.models.first().cloned().unwrap_or_default()));
+            }
         });
     });
+    own
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 # Real products: real makers' goods in the Market
 
 Code: `src/gui/pages/real_products.rs`, `web/pages/real-products.js`. Data: `data/products/`. Pictures:
-`scripts/gen-pc-pictures.js`. Status: **rung 1 built 2027-01-01**; the rest is the plan.
+`scripts/gen-pc-pictures.js`. Status: **rungs 1 and 2 built 2027-01-01**; the rest is the plan.
 
 The operator, 2027-01-01: "Can we add the manufacturers and their stock to our game? Like, Corsair has all of this stuff. Let's
 add it to the game so people can see it in-game and buy it as a real product?" What we may do without asking anybody, what
@@ -45,13 +45,21 @@ them, because everything else here is public domain.
 ## The rungs
 
 1. **The shelf (built 2027-01-01).** Six makers, in both apps: Framework's laptop and the five cases of the dream PC.
-2. **Recalls, and "I own one".** A thing in Stuff gets a model number, and the shelf's button puts a product there with it.
-   Once a day the server takes the whole list of the US Consumer Product Safety Commission (10,152 recalls on 2027-01-01,
-   28 MB) and keeps of each its number, day, title, address and the model numbers in its text: 660 KB packed. A device takes all of it and
-   compares at home, so **nobody learns what a person owns**, the server included. The agency's own field for the model is
-   empty in every one of them, so the numbers come out of its sentences; a name alone never counts (the word "Corsair" stands
-   in two old recalls, of a ceiling fan and of a toy airplane). A match says "One recall names this number. Compare it with yours", with the agency's
-   title, its day and its page, and that the words are the agency's.
+2. **Recalls, and "I own one" (built 2027-01-01).** A thing in Stuff has a model number, and the shelf's button puts a product there with it.
+   The server takes the whole list of the US Consumer Product Safety Commission (10,152 recalls on 2027-01-01, 28 MB) when
+   somebody first asks that day, and hands on each one's day, title, page and the numbers in its text: 612 KB packed
+   (`GET /api/recalls`, src/relay/recalls.rs). No timer runs, and nothing is kept on disk. A device takes all of it once a
+   thing has a number, holds it for that run only, and compares at home, so **nobody learns what a person owns**, the server included.
+   - **Which numbers** (crates/humanity-protocol/src/recalls.rs): the agency's own field for the model is empty in every recall, so
+     they come out of its sentences, its products' names, its captions and its barcodes: 4 to 24 letters and digits with a digit
+     among them, dashes and spaces aside. One that stands in more than five recalls is a year or a size, and is left out.
+     2,324 of the recalls name none, and no number can find those.
+   - **A name alone never counts:** the word "Corsair" stands in two old recalls, of a ceiling fan and of a toy airplane.
+   - **What is said** (src/gui/pages/stuff_recalls.rs, web/shared/recalls.js): "A recall names this number. Compare it with yours:
+     another product can have the same one.", the agency's title, its day and its page, and that the titles are the agency's. The
+     thing is marked in the list, and a line above the list counts such things.
+   - **Not yet:** other countries' lists (the EU's is called Safety Gate; its terms were not read), and a warning on what members offer
+     each other in the Market, where selling a recalled product is against US law.
 3. **True size, in 3D.** The product's plain shape in the spec sheet's window (docs/design/spec-sheets.md), beside a person. Framework
    publishes the outer model of its laptop under CC BY 4.0: that one is shown as it is, with their name and the license.
 4. **Add what you own.** A form in the Market: maker, name, model number, size, your own photo. It stays on the device, and a
@@ -60,5 +68,5 @@ them, because everything else here is public domain.
 
 ## Budgets
 
-A shelf reads its files once, a few kilobytes each. The recalls are one file a day, kept on the device beside the others. Nothing
-is done each frame but drawing what is in sight.
+A shelf reads its files once, a few kilobytes each. The recalls are 612 KB, once for a run of
+the app or a visit to the page, and only where a thing has a number. Looking one up is one step in a table.

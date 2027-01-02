@@ -505,5 +505,7 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2027-01-01, for the Claude Duet and Grok: what an empty page is for, and one example on it (docs/FEATURES.md, "Pages with nothing in them yet"). New to translate:
   `empty_page` (47 lines) in `data/i18n/en.json`. No guide is out of date by it.
 - 2027-01-01, for the Claude Duet and Grok: a shelf of real products in the Market (docs/FEATURES.md, "Real products"; docs/design/real-products.md). New to translate:
-  `market.real` (13 lines) in `data/i18n/en.json` and the texts of `data/products/*.json` (listed in data/i18n/translating/texts.json; makers' and products' names stay as they are).
-  A guide that says the Market has two parts, the Directory and the Classifieds, is out of date: there are three.
+  `market.real` (15 lines), `stuff.recall` (13 lines) and `stuff.model`, `stuff.model_hint`, `stuff.model_placeholder` in `data/i18n/en.json`; `stuff.search_hint` changed;
+  and the texts of `data/products/*.json` (listed in data/i18n/translating/texts.json; makers' and products' names stay as they are).
+  A guide that says the Market has two parts, the Directory and the Classifieds, is out of date: there are three. One about the Stuff page
+  lacks the model number and what it is for: recalls, looked up on the device itself.
