@@ -10,8 +10,9 @@
 //! household the home starts with set out in it, at the player's own width, through every doorway whose door somebody can
 //! open and up every stair:
 //!
-//! - **every room is walked into**: the floor nearest its middle is joined to the front door. A room too narrow to stand in
-//!   (the trunk's shaft) is reached into: it has a door that opens, and the floor before that door is reached;
+//! - **every room is walked into**: its floor is joined to the front door, all of it but small pieces nobody is meant to stand
+//!   on (the earth in the courtyard's planter, the ledge over the foot of the tower's stair). A room too narrow to stand in (the
+//!   trunk's shaft) is reached into: it has a door that opens, and the floor before that door is reached;
 //! - **every door opens**, for somebody who stands before it.
 //!
 //! The message names the home and the room.
@@ -19,7 +20,8 @@
 //! Seen red 2027-01-01 on the homes as they were (run 53266933156), 24 findings: "homestead with home_cell.ron: Command center
 //! and stair down (room-command): nobody can get into it from the front door" and the trunk, "nobody can reach into it", in all
 //! five homes, each with the door nobody can open, and the courtyard house's courtyard with its two gateways. The last of the
-//! 24 was no room: the ledge over the foot of the tower's stair, which is why a narrow part of a room is left out (`NARROW_M`).
+//! 24 was no room but the ledge of the tower, and with the mend (run 53267359514) the courtyard's planter stood alone beside it:
+//! the walk had taken the floor nearest a room's middle for the room, which is why it weighs the pieces now (`A_PART`).
 
 use crate::crowd_nav::{Footprint, NavInput, NavMesh};
 use crate::door_panels::{panel_placements, PanelPlacement};
@@ -33,9 +35,10 @@ use crate::wall_collision::{door_panel_segment, wall_segments_with_shell_cuts, P
 use glam::Vec2;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// A room as narrow as this, metres, is reached into through its door and not walked into. A part as narrow of a room with a
-/// wider one is looked at with that one: a landing's ledge over the foot of its stair is seen across the well, and no more.
+/// A room as narrow as this, metres, is reached into through its door and not walked into.
 const NARROW_M: f32 = 1.5;
+/// A piece of a room's floor counts from this share of its largest piece on: a corner behind a shelf or a planter is no room.
+const A_PART: f32 = 0.25;
 /// Somebody stands this far before a door's middle, or a stair's first step, metres.
 const BEFORE_M: f32 = 0.45;
 /// The floor somebody stands on is looked for this far round such a point, metres.
@@ -134,34 +137,38 @@ fn problems(name: &str, design: &HomeDesign, home: Option<&MachineHome>) -> (Vec
         out.push(format!("{name}: the {:.1} m door at ({:.2}, {:.2}), {:.1} m up ({}): {why}", p.size.x, p.center.x, p.center.z, p.center.y, p.style));
     }
 
-    // The floor in an area nearest its middle, and the piece of floor it is on.
-    let stands = |z: &Zone| {
-        let (k, step) = (body.storey_of_zone(z), meshes[body.storey_of_zone(z)].cell);
-        let middle = Vec2::new(z.size.0, z.size.2) * 0.5;
-        let cells = (1..(z.size.0 / step) as i32).flat_map(|a| (1..(z.size.2 / step) as i32).map(move |c| Vec2::new(a as f32, c as f32) * step));
-        let free = cells.filter(|p| meshes[k].walkable(*p + Vec2::new(z.origin.0, z.origin.2)));
-        let nearest = free.min_by(|a, b| a.distance(middle).total_cmp(&b.distance(middle)))?;
-        piece(k, nearest + Vec2::new(z.origin.0, z.origin.2))
+    // The pieces of floor in an area, and how much of each, in cells of the walk.
+    let floor_in = |z: &Zone, sums: &mut BTreeMap<Piece, u32>| {
+        let k = body.storey_of_zone(z);
+        let step = meshes[k].cell;
+        for a in 1..(z.size.0 / step) as i32 {
+            for c in 1..(z.size.2 / step) as i32 {
+                let p = Vec2::new(z.origin.0 + a as f32 * step, z.origin.2 + c as f32 * step);
+                if let Some(poly) = meshes[k].poly_at(p) {
+                    *sums.entry((k, meshes[k].component(poly))).or_insert(0) += 1;
+                }
+            }
+        }
     };
-    // A room may be several areas ("room-barn-part-2"): every one with floor to stand on is got to.
+    // A room may be several areas ("room-barn-part-2"): every large piece of their floor is got to.
     let mut rooms: BTreeMap<&str, Vec<&Zone>> = BTreeMap::new();
     for z in &body.zones {
         rooms.entry(crate::house_move::room_of(&z.id)).or_default().push(z);
     }
     for (id, areas) in &rooms {
-        let wide = |z: &&&Zone| z.size.0 >= NARROW_M && z.size.2 >= NARROW_M;
-        let any_wide = areas.iter().any(|z| wide(&z));
-        let floor: Vec<Piece> = areas.iter().filter(|z| !any_wide || wide(z)).filter_map(|z| stands(z)).collect();
+        let mut floor: BTreeMap<Piece, u32> = BTreeMap::new();
+        areas.iter().for_each(|z| floor_in(z, &mut floor));
+        let least = floor.values().max().map_or(0.0, |most| *most as f32 * A_PART);
         let beside = |p: &PanelPlacement, z: &Zone| {
             let (x, y) = (p.center.x.clamp(z.origin.0, z.origin.0 + z.size.0), p.center.z.clamp(z.origin.2, z.origin.2 + z.size.2));
             body.storey_of_y(p.center.y) == body.storey_of_zone(z) && Vec2::new(x, y).distance(Vec2::new(p.center.x, p.center.z)) < 0.2
         };
         let why = if !floor.is_empty() {
-            if floor.iter().all(|f| reached.contains(f)) {
+            if floor.iter().all(|(piece, much)| (*much as f32) < least || reached.contains(piece)) {
                 continue;
             }
             "nobody can get into it from the front door"
-        } else if any_wide {
+        } else if areas.iter().any(|z| z.size.0 >= NARROW_M && z.size.2 >= NARROW_M) {
             "there is no floor free to stand on in it"
         } else if doors.iter().any(|p| areas.iter().any(|z| beside(p, z)) && opened(p)) {
             continue;
