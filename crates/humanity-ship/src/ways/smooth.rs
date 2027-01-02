@@ -38,9 +38,13 @@ fn oval() -> f32 {
     2.0
 }
 
-/// How many faces round it, and the longest from one ring of them to the next, metres.
-const SIDES: usize = 24;
-const STEP_M: f32 = 0.3;
+/// The longest from one ring of faces to the next, metres.
+const STEP_M: f32 = 0.4;
+/// How many faces round a body that is so wide or so high from its middle out, metres: as many as look round, and no more. By fours, so
+/// that one point is its top and one its foot.
+const SIDES: [(f32, usize); 4] = [(0.12, 8), (0.3, 12), (0.6, 16), (f32::MAX, 20)];
+/// A face smaller than this is none, square metres: where a body ends in a point.
+const LEAST_M2: f32 = 5e-7;
 /// An end wider than this is closed with a flat face, metres.
 const OPEN_M: f32 = 0.02;
 
@@ -83,7 +87,7 @@ impl Smooth {
 
     /// Its cuts, and as many between them as it takes to look smooth.
     fn rings(&self) -> Vec<Cut> {
-        let step = self.folds.map_or(STEP_M, |f| f.1 / 6.0);
+        let step = self.folds.map_or(STEP_M, |f| f.1 / 5.0);
         let of = [|c: &Cut| c.1, |c: &Cut| c.2, |c: &Cut| c.3];
         // How steep each of the three is at every cut: nothing at a high or a low place, and never so steep that it goes past its neighbours
         // (Fritsch and Carlson, "Monotone piecewise cubic interpolation", 1980).
@@ -115,11 +119,16 @@ impl Smooth {
         out
     }
 
-    /// The place `k` of `SIDES` round the ring `c`, from its side at +x over its top.
-    fn place(&self, c: Cut, k: usize) -> Vec3 {
+    fn sides(&self) -> usize {
+        let out = self.cuts.iter().map(|c| c.1.max((c.3 - c.2) * 0.5)).fold(0.0, f32::max);
+        SIDES.iter().find(|s| out < s.0).map_or(8, |s| s.1)
+    }
+
+    /// The place `k` of `sides` round the ring `c`, from its side at +x over its top.
+    fn place(&self, c: Cut, k: usize, sides: usize) -> Vec3 {
         let (z, half, foot, top) = c;
         let round = if self.hangs { std::f32::consts::PI } else { std::f32::consts::TAU };
-        let (s, cos) = det_math::sin_cos(k as f32 / SIDES as f32 * round);
+        let (s, cos) = det_math::sin_cos(k as f32 / sides as f32 * round);
         // (The sine of a half turn is not quite nothing: a cloth ends at its foot.)
         let out = |v: f32| if v.abs() < 1e-5 { 0.0 } else { det_math::powf(v.abs(), 2.0 / self.square) * v.signum() };
         let (middle, tall) = if self.hangs { (foot, top - foot) } else { ((foot + top) * 0.5, (top - foot) * 0.5) };
@@ -133,8 +142,9 @@ impl Smooth {
 
     /// It standing at `at`, turned so many quarters round, put among the shapes of its paint.
     pub fn stand(&self, v: &mut Vec<Vertex>, ix: &mut Vec<u32>, colour: Option<[f32; 2]>, at: Vec3, turned: u32) {
-        let rings = self.rings();
-        let spots: Vec<Vec<Vec3>> = rings.iter().map(|c| (0..=SIDES).map(|k| self.place(*c, k)).collect()).collect();
+        let (rings, sides) = (self.rings(), self.sides());
+        let spots: Vec<Vec<Vec3>> = rings.iter().map(|c| (0..=sides).map(|k| self.place(*c, k, sides)).collect()).collect();
+        let is_one = |[a, b, c]: [Vec3; 3]| (b - a).cross(c - a).length() * 0.5 > LEAST_M2;
         let uv = |p: Vec3| colour.unwrap_or([p.z, p.x + p.y]);
         for x in self.middles() {
             let mut put = |p: Vec3, normal: Vec3| {
@@ -144,23 +154,26 @@ impl Smooth {
             let mut slots = Vec::new();
             for n in 0..rings.len() {
                 let (back, on) = (&spots[n.saturating_sub(1)], &spots[(n + 1).min(rings.len() - 1)]);
-                for k in 0..=SIDES {
-                    let (a, b) = if self.hangs { (k.saturating_sub(1), (k + 1).min(SIDES)) } else { ((k + SIDES - 1) % SIDES, (k + 1) % SIDES) };
+                for k in 0..=sides {
+                    let (a, b) = if self.hangs { (k.saturating_sub(1), (k + 1).min(sides)) } else { ((k + sides - 1) % sides, (k + 1) % sides) };
                     let normal = (spots[n][b] - spots[n][a]).cross(on[k] - back[k]).normalize_or(Vec3::Z * if n == 0 { -1.0 } else { 1.0 });
                     slots.push(put(spots[n][k], normal));
                 }
             }
             for (n, near) in [(0, true), (rings.len() - 1, false)].into_iter().filter(|(n, _)| rings[*n].1 > OPEN_M) {
                 let ring: Vec<u32> = spots[n].iter().map(|p| put(*p, if near { Vec3::NEG_Z } else { Vec3::Z })).collect();
-                for k in 1..SIDES {
+                for k in (1..sides).filter(|k| is_one([0, *k, *k + 1].map(|i| spots[n][i]))) {
                     ix.extend(if near { [ring[0], ring[k + 1], ring[k]] } else { [ring[0], ring[k], ring[k + 1]] });
                 }
             }
-            let wide = SIDES + 1;
             for n in 0..rings.len() - 1 {
-                for k in 0..SIDES {
-                    let (a, b, c, d) = (slots[n * wide + k], slots[n * wide + k + 1], slots[(n + 1) * wide + k], slots[(n + 1) * wide + k + 1]);
-                    ix.extend([a, b, c, b, d, c]);
+                for k in 0..sides {
+                    let [a, b, c, d] = [(n, k), (n, k + 1), (n + 1, k), (n + 1, k + 1)];
+                    for corners in [[a, b, c], [b, d, c]] {
+                        if is_one(corners.map(|(n, k)| spots[n][k])) {
+                            ix.extend(corners.map(|(n, k)| slots[n * (sides + 1) + k]));
+                        }
+                    }
                 }
             }
         }
@@ -192,9 +205,11 @@ mod tests {
                 assert!((top - c.3).abs() < 1e-3, "at z {} it is {top} high and not {}", c.0, c.3);
             }
             let inside = |p: Vec3| Vec3::new(0.0, 0.5, p.z.clamp(-1.0, 1.0));
+            // (A bow that ends in a point has no face without a size there.)
             for t in ix.chunks_exact(3) {
                 let [a, b, c] = [t[0], t[1], t[2]].map(|i| Vec3::from(v[i as usize].position));
                 let face = (b - a).cross(c - a);
+                assert!(face.length() > LEAST_M2, "a face at {a} has no size");
                 if face.length() > 1e-5 {
                     assert!(face.dot((a + b + c) / 3.0 - inside((a + b + c) / 3.0)) > -1e-5, "the face at {a} looks inward");
                     assert!(face.dot(Vec3::from(v[t[0] as usize].normal)) > -1e-5, "and is lit from inside");

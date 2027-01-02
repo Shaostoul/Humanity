@@ -259,7 +259,9 @@ mod tests {
         for t in &things.things {
             let up = Some(over(&t.id)).filter(|m| *m < f32::MAX).or(of_the_lift(&t.id)).unwrap_or(0.0);
             for (v, ix) in t.shapes(&halls).values() {
-                assert!(ix.len() < 9000, "'{}' has {} triangles", t.id, ix.len() / 3);
+                // (A craft eight metres long may have more of them than a crate.)
+                let long = t.bounds().iter().fold(0.0, |m: f32, (lo, hi)| m.max((*hi - *lo).max_element()));
+                assert!(ix.len() / 3 < if long > 5.5 { 4500 } else { 3000 }, "'{}' has {} triangles", t.id, ix.len() / 3);
                 for k in ix.chunks(3) {
                     let [a, b, c] = [k[0], k[1], k[2]].map(|i| Vec3::from(v[i as usize].position));
                     let n = Vec3::from(v[k[0] as usize].normal) + Vec3::from(v[k[1] as usize].normal) + Vec3::from(v[k[2] as usize].normal);
