@@ -48,6 +48,8 @@
     "cloth_wine": { "color": [0.19, 0.022, 0.04], "rough": 0.94, "bump": { "size_m": [0.012, 0.012, 0.012], "height_m": 0.0012 } },
     "cloth_moss": { "color": [0.09, 0.12, 0.045], "rough": 0.94, "bump": { "size_m": [0.012, 0.012, 0.012], "height_m": 0.0012 } },
     "cloth_denim": { "color": [0.06, 0.115, 0.215], "rough": 0.94, "bump": { "size_m": [0.012, 0.012, 0.012], "height_m": 0.0012 } },
+    "cardboard": { "color": [0.42, 0.27, 0.15], "rough": 0.9 },
+    "amber_glass": { "color": [0.16, 0.055, 0.012], "rough": 0.12 },
     "paint_sky": { "color": [0.117, 0.392, 0.658], "rough": 0.38, "vary": { "amount": 0.06, "size_m": 0.15 } },
     "paint_sun": { "color": [0.905, 0.491, 0.042], "rough": 0.38, "vary": { "amount": 0.06, "size_m": 0.15 } },
     "paint_coral": { "color": [0.776, 0.122, 0.08], "rough": 0.38, "vary": { "amount": 0.06, "size_m": 0.15 } },

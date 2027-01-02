@@ -59,8 +59,11 @@ fn lies(p: &Piece) -> (f32, f32, f32, f32) {
 fn near_ground_covers_every_cell_nothing_stands_on() {
     let (mut ship, near) = aboard();
     let lawns = crate::lawns::Lawns::load(&data_dir()).expect("lawns.ron");
-    // In the second town's middle the paved square and the homes that stand beside it are more than half of what lies round you.
-    for (what, at, green) in [("the second town", (115.0, 1850.0), 0.35), ("the pasture", (1408.0, 20.0), 0.5), ("the free rows", (-1150.0, 27.0), 0.5), ("homes not open yet", (71.0, 2500.0), 0.5)] {
+    // How much of what lies round you has a ground, and how much of it grass, at the least: in the second town's middle the paved
+    // square and the homes that stand beside it are more than half, half the pasture's round is the Hub Green, and a home not open yet
+    // has its picture's house on it, which brings its own floor.
+    let places = [("the second town", (115.0, 1850.0), 0.8, 0.35), ("the pasture", (1408.0, 20.0), 0.8, 0.4), ("the free rows", (-1150.0, 27.0), 0.8, 0.5), ("homes not open yet", (71.0, 2500.0), 0.5, 0.25)];
+    for (what, at, ground, green) in places {
         ship.around = Some(at);
         let pieces = near.round(&ship, at);
         let stands: Vec<(f32, f32, f32, f32)> = ship.standing_plots().iter().map(|p| (p.origin.0, p.origin.2, p.origin.0 + p.size.0, p.origin.2 + p.size.2)).collect();
@@ -68,12 +71,14 @@ fn near_ground_covers_every_cell_nothing_stands_on() {
         let holds = |r: &(f32, f32, f32, f32), (x, z): (f32, f32)| [-round, 0.0, round].iter().any(|w| r.0 <= x && x <= r.2 && r.1 <= z + w && z + w <= r.3);
         // Every two metres for 30 m round: how much of it has a ground, or a plot that stands.
         let spots: Vec<(f32, f32)> = (-15..=15).flat_map(|i| (-15..=15).map(move |k| (at.0 + 2.0 * i as f32, at.1 + 2.0 * k as f32))).collect();
-        let covered = spots.iter().filter(|s| pieces.iter().map(lies).chain(stands.iter().copied()).any(|r| holds(&r, **s))).count();
+        let shared = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID && z.origin.1.abs() < 1.0).map(|z| (z.origin.0, z.origin.2, z.origin.0 + z.body.width, z.origin.2 + z.body.depth));
+        let grounds: Vec<(f32, f32, f32, f32)> = pieces.iter().map(lies).chain(stands.iter().copied()).chain(shared).collect();
+        let covered = spots.iter().filter(|s| grounds.iter().any(|r| holds(r, **s))).count();
         let grows = spots.iter().filter(|s| pieces.iter().any(|p| lawns.on(&p.area.look).is_some() && holds(&lies(p), **s))).count();
         println!("{what}: {} pieces, {covered} of {} spots have a ground and {grows} grow", pieces.len(), spots.len());
         assert!(!pieces.is_empty(), "{what} has no ground told at all");
         // The rest is streets.
-        assert!(covered as f32 > 0.8 * spots.len() as f32, "{what}: {covered} of {} spots have a ground", spots.len());
+        assert!(covered as f32 > ground * spots.len() as f32, "{what}: {covered} of {} spots have a ground", spots.len());
         assert!(grows as f32 > green * spots.len() as f32, "{what}: grass grows at {grows} of {} spots", spots.len());
         for (i, p) in pieces.iter().enumerate() {
             let r = lies(p);

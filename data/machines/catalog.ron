@@ -1802,6 +1802,166 @@
             model: Some("assets/models/machines/market_shelf_jars/market_shelf_jars.glb"), // scripts/blender/models/market_shelf_jars.py
             model_yaw: 180.0,
         ),
+        "shelf_pots": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of pots and young plants",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/shelf_pots/shelf_pots.glb"), // scripts/blender/models/shelf_pots.py
+            model_yaw: 180.0,
+        ),
+        "shelf_seeds": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of seeds and garden tools",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/shelf_seeds/shelf_seeds.glb"), // scripts/blender/models/shelf_seeds.py
+            model_yaw: 180.0,
+        ),
+        "shelf_remedies": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of remedies",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/shelf_remedies/shelf_remedies.glb"), // scripts/blender/models/shelf_remedies.py
+            model_yaw: 180.0,
+        ),
+        "shelf_care": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of towels, soap and bandages",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/shelf_care/shelf_care.glb"), // scripts/blender/models/shelf_care.py
+            model_yaw: 180.0,
+        ),
+        "shelf_parts": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of parts and wire",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/shelf_parts/shelf_parts.glb"), // scripts/blender/models/shelf_parts.py
+            model_yaw: 180.0,
+        ),
+        "shelf_devices": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of mended radios and lamps",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/shelf_devices/shelf_devices.glb"), // scripts/blender/models/shelf_devices.py
+            model_yaw: 180.0,
+        ),
+        "shelf_tools": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of tools",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/shelf_tools/shelf_tools.glb"), // scripts/blender/models/shelf_tools.py
+            model_yaw: 180.0,
+        ),
+        "shelf_paint": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of paint and brushes",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/shelf_paint/shelf_paint.glb"), // scripts/blender/models/shelf_paint.py
+            model_yaw: 180.0,
+        ),
         "medicine_cabinet": (
             shape: "box",
             size: (0.719, 1.001, 0.749),
@@ -2035,6 +2195,20 @@
             auto_recipe: None,
             container_type: None,
             model: Some("assets/models/machines/clothes_table/clothes_table.glb"), // scripts/blender/models/clothes_table.py
+        ),
+        "potted_fig": (
+            shape: "box",
+            size: (0.92, 1.62, 0.87),
+            color: (0.6, 0.6, 0.6),
+            label: "Fig in a pot",
+            category: "Furniture",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/potted_fig/potted_fig.glb"), // scripts/blender/models/potted_fig.py
         ),
         "dress_form": (
             shape: "box",
