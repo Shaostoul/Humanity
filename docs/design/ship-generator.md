@@ -901,7 +901,7 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        place of its own in the atlas's second layer, and looked up from where it was drawn until then
        (renderer/wide_kept.rs; showcase `wide_every` "1" draws it for every picture, WIDE_EVERY_MEASURED). Past it, and on Simplified, one figure (0.7) stands for
        it; a plant takes 0.6, its mesh and its far picture alike.
-     - **What hangs over a place sends light down too** (2027-01-01, BUG-NEW-28). Under a roof without walls, a parasol or a crown the far
+     - **What hangs over a place sends light down too** (2027-01-01, BUG-981). Under a roof without walls, a parasol or a crown the far
        side overhead is hidden, and a floor sees none of the ground, so the market of the Commons and the cafe's tables were black
        at noon beside white paving. The same ground lights the underside of what hangs there, and that gives half of it down again
        (`RING_UNDER`, `from_what_hangs_over`): as much as four spots round the place find the ground in the sunline's light, spread as

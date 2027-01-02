@@ -1139,7 +1139,7 @@ fn restore_phrase(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         }
     }
-    // The good news outlives the box, which closes as the account arrives (BUG-NEW-3: it stood for one frame).
+    // The good news outlives the box, which closes as the account arrives (BUG-985: it stood for one frame).
     let status = &state.prefs.settings.seed_phrase_recovery_status;
     if recovered(status) || (state.prefs.settings.seed_phrase_show_recover && !status.is_empty()) {
         ui.add_space(theme.spacing_xs);
