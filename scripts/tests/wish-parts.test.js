@@ -50,13 +50,16 @@ let server = null, browser = null;
 const skip = require(path.join(ROOT, 'scripts', 'browser-webrtc.js')).findBrowser() ? false : 'no browser found here';
 test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
 
-async function open(width, address) {
+/** `late`: what stands above the wishes comes so many milliseconds later, as on a slow line. */
+async function open(width, address, late = 0) {
   if (!server) server = await PW.serve();
   if (!browser) browser = await PW.openBrowser();
   const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
   await browser.cdp('Page.enable', {}, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
+  if (late) await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const real = window.fetch;
+    window.fetch = (u, i) => (/methods.json|page.json/.test(String(u)) ? new Promise((r) => setTimeout(r, ${late})).then(() => real(u, i)) : real(u, i)); })()` }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${address}` }, sessionId);
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   await run(async () => {
@@ -78,7 +81,8 @@ const look = () => {
   };
 };
 
-// Seen red 2027-01-01 with the drives counted once ("$105,938.24" in the card) and with the address's #dream-pc not read.
+// Seen red 2027-01-01 with the drives counted once ("$105,938.24" in the card) with the address's #dream-pc not read, and
+// with the lists above the wish coming while the page still moved: the phone came to rest 1,015 points above it.
 test('a wish opens into its parts, by its button and by its address', { skip }, async () => {
   const add = (prices) => prices.reduce((sum, p) => sum + Math.round(Number(p.usd) * 100) * (p.count || 1), 0) / 100;
   const dollars = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0 });
@@ -100,7 +104,13 @@ test('a wish opens into its parts, by its button and by its address', { skip }, 
   const again = await run(look);
   assert.ok(again.shut && again.at === '' && again.card.includes(EN.open), 'shut by the button under it');
 
-  const phone = await (await open(412, '/donate#dream-pc'))(look);
+  const there = await open(412, '/donate#dream-pc', 300);
+  await there(async () => { // the lists above it and the questions under it are drawn, and the page has come to rest
+    const all = () => document.querySelector('#ways-grid > *') && document.querySelector('.faq-item');
+    const top = () => document.querySelector('#giving-parts').getBoundingClientRect().top;
+    for (let was = NaN, end = Date.now() + 20000; Date.now() < end && !(all() && top() === was);) { was = top(); await new Promise((r) => setTimeout(r, 1000)); }
+  });
+  const phone = await there(look);
   assert.ok(!phone.shut && phone.top > 0 && phone.top < 200, 'an address that ends in #dream-pc opens it, in sight: ' + phone.top);
   assert.equal(phone.out, 0, 'nothing sticks out on a phone');
 });
