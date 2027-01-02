@@ -16,7 +16,8 @@
     lost_at: 0.25,
     // How much one person standing an hour takes, when people outnumber aliens. JUDGEMENT.
     take_per_person_hour: 0.10,
-    // How many people on one street count. More than this do not take it faster. JUDGEMENT.
+    // How much of the surplus on one street counts, people or aliens. A bigger crowd still
+    // wins; only the pace is capped. JUDGEMENT.
     most_count: 6,
     // How much one alien standing an hour takes back, when aliens outnumber people. JUDGEMENT.
     lose_per_alien_hour: 0.08,

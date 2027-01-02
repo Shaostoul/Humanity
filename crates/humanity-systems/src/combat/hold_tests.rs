@@ -231,6 +231,24 @@ fn more_people_than_the_street_counts_do_not_take_it_faster() {
     assert!(counted > fewer, "up to most_count, more people still take it faster");
 }
 
+/// A BIG CROWD DOES NOT LOSE TO A SMALL ONE. The cut is on the surplus, not on the count:
+/// 50 people against 8 aliens still take the street; 50 aliens against 8 people take it back
+/// no faster than most_count aliens would.
+///
+/// RED 2027-01-01 with after_hours cutting the people to most_count before comparing them
+/// with the aliens: 50 against 8 counted as 6 against 8, and the hold fell.
+#[test]
+fn a_big_crowd_does_not_lose_to_a_small_one() {
+    let rules = shipped();
+    let start = 0.5;
+    let after_people = after_hours(&rules, 2, start, crowd(50, 8), 1.0);
+    assert!(after_people > start, "50 people against 8 aliens: hold rose from {start} to {after_people}");
+    let after_aliens = after_hours(&rules, 2, start, crowd(8, 50), 1.0);
+    let most_aliens = after_hours(&rules, 2, start, crowd(0, rules.most_count), 1.0);
+    assert!(after_aliens < start, "50 aliens against 8 people: hold fell from {start} to {after_aliens}");
+    assert!(after_aliens >= most_aliens - 1e-9, "50 aliens fell faster than most_count: {after_aliens} vs {most_aliens}");
+}
+
 /// A BROKEN FILE IS REFUSED.
 ///
 /// RED 2027-01-01 with from_ron accepting a file whose lost_at sits above held_at.

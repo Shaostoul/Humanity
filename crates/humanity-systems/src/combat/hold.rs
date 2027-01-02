@@ -140,15 +140,14 @@ pub fn after_hours(rules: &Hold, ring: u8, hold: f64, crowd: Crowd, hours: f64) 
     if !(hours.is_finite() && hours > 0.0) {
         return hold.clamp(0.0, 1.0);
     }
-    let people = crowd.people.min(rules.most_count);
     let mut next = hold;
-    if people > crowd.aliens {
-        let extra = (people - crowd.aliens) as f64;
+    if crowd.people > crowd.aliens {
+        let extra = (crowd.people - crowd.aliens).min(rules.most_count) as f64;
         next += rules.take_per_person_hour * extra * hours;
-    } else if crowd.aliens > people {
-        let extra = (crowd.aliens - people) as f64;
+    } else if crowd.aliens > crowd.people {
+        let extra = (crowd.aliens - crowd.people).min(rules.most_count) as f64;
         next -= rules.lose_per_alien_hour * extra * hours;
-    } else if people == 0 {
+    } else if crowd.people == 0 {
         // Nobody stands there: it goes back toward the ring's own start, and never past
         // the floor. Ring 1 starts held, so an empty street stays held. Ring 2 falls to
         // the floor once people have raised it; a street still at the start stays there.
