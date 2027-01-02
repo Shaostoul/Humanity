@@ -1339,7 +1339,7 @@ struct Face<'a> {
     name: &'a str,
     hint: &'a str,
     /// The hint stands above this height: the chat box's top while it is open, or the hint of the corner just
-    /// pressed lay over the line the person is about to write in (BUG-NEW-21).
+    /// pressed lay over the line the person is about to write in (BUG-945).
     hint_above: Option<f32>,
 }
 

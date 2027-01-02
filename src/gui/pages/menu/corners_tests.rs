@@ -2118,7 +2118,7 @@ fn the_world_getting_ready_shows_in_plays_corner() {
     }
 }
 
-/// THE CHAT CORNER'S HINT NEVER LIES OVER ITS OPEN BOX (BUG-NEW-21, 2027-01-01): a press on the corner opens
+/// THE CHAT CORNER'S HINT NEVER LIES OVER ITS OPEN BOX (BUG-945, 2027-01-01): a press on the corner opens
 /// the box and leaves the pointer on the corner, and its hint stood across the line to write in. Shut, the
 /// hint stands by the corner as every corner's does.
 ///

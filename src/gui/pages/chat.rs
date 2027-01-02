@@ -392,7 +392,7 @@ pub(crate) fn windows(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
 /// the lock buttons on the open room's top corners. A phone and a narrow window draw
 /// `phone::columns` instead.
 fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    // The side lists are never so wide that the conversation is squeezed out (BUG-NEW-17): two lists
+    // The side lists are never so wide that the conversation is squeezed out (BUG-941): two lists
     // dragged wide on a large window still leave it its room in a small one. (The first size too:
     // egui widens a panel's range to hold the first size it is given.)
     let most = ((ctx.content_rect().width() - phone::CONVERSATION_LEAST) / 2.0).clamp(MIN_PANEL_WIDTH, MAX_PANEL_WIDTH);

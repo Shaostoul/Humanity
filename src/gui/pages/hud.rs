@@ -1681,7 +1681,7 @@ const ROOM_CARD_GAP: f32 = 8.0;
 /// The feed's block on `screen` with `rows` message lines (an empty feed shows its one hint
 /// line): its dark backing, from the corner up. Where it would reach the hotbar, whose slots begin at
 /// `hotbar_left` (None: no slot is drawn), it stands on top of the hotbar instead, and it is never
-/// wider than the window (BUG-NEW-18: with nine slots they crossed in any window under 1,300 points).
+/// wider than the window (BUG-942: with nine slots they crossed in any window under 1,300 points).
 pub(crate) fn chat_feed_rect(screen: Rect, rows: usize, hotbar_left: Option<f32>) -> Rect {
     let box_h = CHAT_FEED_LINE_H * (rows.max(1) as f32 + 1.0) + 10.0;
     let x0 = screen.left() + CHAT_FEED_X;
@@ -1700,7 +1700,7 @@ const TOP_WORDS_BESIDE: f32 = 800.0;
 const TOP_RIGHT_ENDS: f32 = 106.0;
 
 /// Where the words under the health bar start, in a window `width` points wide: at `y`, or under the
-/// right-hand words where the two would cross (BUG-NEW-18: the quest was written over the power).
+/// right-hand words where the two would cross (BUG-942: the quest was written over the power).
 fn words_top(width: f32, y: f32) -> f32 {
     if width < TOP_WORDS_BESIDE { y.max(TOP_RIGHT_ENDS) } else { y }
 }

@@ -129,7 +129,7 @@ fn the_name_has_its_box() {
     }
 }
 
-/// THE WORDS ON TURNING THE FIGURE ARE NEVER A THIN COLUMN OVER IT (BUG-NEW-20): with a panel open in a
+/// THE WORDS ON TURNING THE FIGURE ARE NEVER A THIN COLUMN OVER IT (BUG-944): with a panel open in a
 /// small window they are left out, and with it shut they are there, clear of both sides.
 ///
 /// Seen red 2027-01-01 with the words as before: "412 x 915, a panel open: true: 17 lines, 47 points wide".

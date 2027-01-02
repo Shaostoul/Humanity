@@ -334,7 +334,7 @@ fn strip(ctx: &Context, theme: &Theme, top: bool, ends: [f32; 2], add: impl FnOn
 }
 
 /// The narrowest the words on turning the figure are written, points: a column narrower than this had one
-/// or two words a line, down the whole figure (BUG-NEW-20).
+/// or two words a line, down the whole figure (BUG-944).
 const TURN_WORDS_LEAST: f32 = 200.0;
 
 /// How to turn the figure and come closer, written over the stage until somebody did. Beside an open

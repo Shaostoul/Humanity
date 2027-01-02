@@ -138,7 +138,7 @@ pub fn studio_scene_from_preset(p: &StudioScenePreset) -> StudioScene {
 /// and a data folder copy this version cannot read gives the embedded one
 /// (BUG-163).
 #[cfg(feature = "native")]
-fn read_data_json<T: serde::de::DeserializeOwned>(
+pub(super) fn read_data_json<T: serde::de::DeserializeOwned>(
     data_dir: &std::path::Path,
     relative: &str,
 ) -> Option<T> {
@@ -1466,108 +1466,6 @@ pub struct StudioStreamingConfig {
 #[cfg(feature = "native")]
 pub fn load_studio_streaming_config(data_dir: &std::path::Path) -> StudioStreamingConfig {
     read_data_json::<StudioStreamingConfig>(data_dir, "studio/streaming_config.json")
-        .unwrap_or_default()
-}
-
-/// One Q&A entry on the Donate page FAQ.
-#[cfg(feature = "native")]
-#[derive(Debug, Clone, serde::Deserialize)]
-pub struct DonateFaqEntry {
-    pub question: String,
-    pub answer: String,
-}
-
-/// Load donate-page FAQ entries from `data/donate/faq.json`.
-#[cfg(feature = "native")]
-pub fn load_donate_faq(data_dir: &std::path::Path) -> Vec<DonateFaqEntry> {
-    #[derive(serde::Deserialize)]
-    struct File { entries: Vec<DonateFaqEntry> }
-    read_data_json::<File>(data_dir, "donate/faq.json")
-        .map(|f| f.entries)
-        .unwrap_or_default()
-}
-
-/// One more direct link for tips (GitHub Sponsors, PayPal, Cash App;
-/// Patreon is a route, see `DonateRoute`). These go to the maintainer
-/// and are not tax-deductible. Data-driven
-/// from `data/donate/methods.json` so adding a method needs no code change; the
-/// same file is read by the web donate page.
-#[cfg(feature = "native")]
-#[derive(Debug, Clone, serde::Deserialize)]
-pub struct DonateMethod {
-    pub network: String,
-    #[serde(default)] pub label: String,
-    pub value: String,
-    /// "url" (external link) or "address". Deserialized from the JSON `type` key.
-    #[serde(rename = "type", default)] pub kind: String,
-    #[serde(default)] pub abbrev: String,
-    /// Badge color as "#rrggbb"; parsed to a Color32 at render time.
-    #[serde(default)] pub color: String,
-}
-
-/// Load the direct ways to send a tip from `data/donate/methods.json`.
-#[cfg(feature = "native")]
-pub fn load_donate_methods(data_dir: &std::path::Path) -> Vec<DonateMethod> {
-    #[derive(serde::Deserialize)]
-    struct File { methods: Vec<DonateMethod> }
-    read_data_json::<File>(data_dir, "donate/methods.json")
-        .map(|f| f.methods)
-        .unwrap_or_default()
-}
-
-/// One charity the maintainer personally endorses on the donate page. These are
-/// INDEPENDENT nonprofits (not HumanityOS, not the maintainer): a gift goes to
-/// that organization directly. Data-driven from `data/donate/charities.json`,
-/// shared with the web donate page.
-#[cfg(feature = "native")]
-#[derive(Debug, Clone, serde::Deserialize)]
-pub struct DonateCharity {
-    pub name: String,
-    #[serde(default)] pub mission: String,
-    #[serde(default)] pub url: String,
-    /// Deductibility / relationship disclosure shown under the card.
-    #[serde(default)] pub note: String,
-    #[serde(default)] pub abbrev: String,
-    #[serde(default)] pub color: String,
-}
-
-/// Load endorsed charities from `data/donate/charities.json`.
-#[cfg(feature = "native")]
-pub fn load_donate_charities(data_dir: &std::path::Path) -> Vec<DonateCharity> {
-    #[derive(serde::Deserialize)]
-    struct File { charities: Vec<DonateCharity> }
-    read_data_json::<File>(data_dir, "donate/charities.json")
-        .map(|f| f.charities)
-        .unwrap_or_default()
-}
-
-/// One of the ways to give shown first on the Donate page: today the
-/// maintainer on Patreon (not tax-deductible), as the operator set it on 2026-10-04. `goes_to` is the one plain sentence saying
-/// where the money goes and whether it is tax-deductible; it must agree with
-/// `tax_deductible` (checked by a test in pages/donate.rs). Shared with the web
-/// donate page through `data/donate/routes.json`.
-#[cfg(feature = "native")]
-#[derive(Debug, Clone, serde::Deserialize)]
-pub struct DonateRoute {
-    pub name: String,
-    #[serde(default)] pub kind: String,
-    #[serde(default)] pub about: String,
-    pub url: String,
-    #[serde(default)] pub button: String,
-    pub goes_to: String,
-    pub tax_deductible: bool,
-    #[serde(default)] pub note: String,
-    #[serde(default)] pub abbrev: String,
-    #[serde(default)] pub color: String,
-}
-
-/// Load the giving routes from `data/donate/routes.json`.
-#[cfg(feature = "native")]
-pub fn load_donate_routes(data_dir: &std::path::Path) -> Vec<DonateRoute> {
-    #[derive(serde::Deserialize)]
-    struct File { routes: Vec<DonateRoute> }
-    read_data_json::<File>(data_dir, "donate/routes.json")
-        .map(|f| f.routes)
         .unwrap_or_default()
 }
 

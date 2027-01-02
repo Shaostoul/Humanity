@@ -124,9 +124,9 @@ fn donate_frames(state: &mut GuiState, size: egui::Vec2, frames: u32, click: Opt
     let theme = w.theme.clone();
     // The page's own cards, as the app loads them at its start, and one address longer than those.
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    state.governance.donate_routes = crate::gui::load_donate_routes(&data);
+    state.governance.donate_page = crate::gui::load_donate_page(&data);
     state.governance.donate_methods = crate::gui::load_donate_methods(&data);
-    assert!(!state.governance.donate_routes.is_empty() && !state.governance.donate_methods.is_empty(), "the page's cards are read");
+    assert!(!state.governance.donate_page.without_money.is_empty() && !state.governance.donate_methods.is_empty(), "the page's cards are read");
     let mut long = state.governance.donate_methods[0].clone();
     (long.network, long.value) = ("Sample".into(), "https://give.example/an-address/longer-than-a-phone/is-wide/for-this-test".into());
     state.governance.donate_methods.push(long);

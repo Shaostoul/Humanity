@@ -53,7 +53,7 @@ const KEYBOARD_LEAST: f32 = 120.0;
 
 /// The least width a conversation is given beside the two side lists.
 pub(super) const CONVERSATION_LEAST: f32 = 280.0;
-/// A window narrower than this shows Chat one column at a time, as a phone does (BUG-NEW-17): the two
+/// A window narrower than this shows Chat one column at a time, as a phone does (BUG-941): the two
 /// side lists at their first width (220 points each) and the least a conversation needs. Under it the
 /// lists took the whole window (412 points wide, the conversation had none of it).
 const THREE_COLUMNS: f32 = 2.0 * 220.0 + CONVERSATION_LEAST;

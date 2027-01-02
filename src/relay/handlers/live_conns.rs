@@ -281,11 +281,17 @@ async fn depart_voice_seat(state: &Arc<RelayState>, key: &str, conn_id: u64) -> 
     ours
 }
 
-fn take_out_of(rooms: &mut HashMap<String, crate::relay::relay::VoiceRoom>, key: &str) {
+/// Takes the person out of voice; whether they were in it. Only then is anybody told: the list of who is in voice goes to everybody
+/// connected, and until 2027-01-01 every sign-out sent it, of people who had never been in voice too.
+pub(crate) fn take_out_of(rooms: &mut HashMap<String, crate::relay::relay::VoiceRoom>, key: &str) -> bool {
+    let mut was_in = false;
     rooms.retain(|_, room| {
+        let before = room.participants.len();
         room.participants.retain(|(k, _)| k != key);
+        was_in |= room.participants.len() < before;
         !room.participants.is_empty()
     });
+    was_in
 }
 
 /// The person's last socket closed without holding their place in voice: a room that still lists them
@@ -296,9 +302,11 @@ pub(crate) async fn leave_voice_unless_rejoined(state: &Arc<RelayState>, key: &s
     if state.live_conns.read().await.voice_seat.contains_key(key) {
         return;
     }
-    take_out_of(&mut rooms, key);
+    let was_in = take_out_of(&mut rooms, key);
     drop(rooms);
-    crate::relay::handlers::broadcast::broadcast_voice_channel_list(state).await;
+    if was_in {
+        crate::relay::handlers::broadcast::broadcast_voice_channel_list(state).await;
+    }
 }
 
 /// The words for a name that belongs to the app's own voice or the server's (core
@@ -626,6 +634,25 @@ mod tests {
         release_voice_seat(&state, "back").await;
         leave_voice_unless_rejoined(&state, "back").await;
         assert!(state.voice_rooms.read().await.is_empty(), "nobody holds the place: out of the room");
+    }
+
+    /// WHO IS IN VOICE IS TOLD TO EVERYBODY WHEN IT CHANGES, AND ONLY THEN (2027-01-01): somebody who was never in voice signs out, or says
+    /// they leave it, and nobody hears of it.
+    #[tokio::test]
+    async fn a_sign_out_says_nothing_of_voice_when_they_were_not_in_it() {
+        use crate::relay::relay::VoiceRoom;
+        let state = fresh_state("voice_quiet");
+        let room = VoiceRoom { name: "Lounge".into(), participants: vec![("ann".into(), "Ann".into()), ("ben".into(), "Ben".into())] };
+        state.voice_rooms.write().await.insert("lounge".into(), room);
+        let mut hears = state.broadcast_tx.subscribe();
+        leave_voice_unless_rejoined(&state, "cy").await;
+        crate::relay::handlers::broadcast::leave_voice_room(&state, "cy").await;
+        assert!(hears.try_recv().is_err(), "everybody was sent the list for somebody who was not in it");
+        leave_voice_unless_rejoined(&state, "ann").await;
+        assert!(hears.try_recv().is_ok(), "Ann left, and everybody hears of it");
+        crate::relay::handlers::broadcast::leave_voice_room(&state, "ben").await;
+        assert!(hears.try_recv().is_ok(), "and Ben");
+        assert!(state.voice_rooms.read().await.is_empty());
     }
 
     /// A seat is departed only by the socket that holds it, and only once.

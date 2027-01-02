@@ -4683,8 +4683,8 @@ mod storey_fields_tests {
             // 2026-12-31; they were 0afef8b06e6b4cd1 and 7ebe6de28b862c1d). Then the hens' run had a garden gate and its fences
             // were of boards, and a home no longer wrote its two empty lists of rails, which are roads of a kind now
             // (ship-network.md step 1a, both 2027-01-01; they were df65c352e4b5ee48 and 2d51f7a18d5e88cc).
-            "26d01179f407406d",
-            "a005d996ab90a025",
+            "a2bbc9078055fdd4",
+            "e6f551b934c060a2",
         ];
         let moved: Vec<String> = now
             .iter()

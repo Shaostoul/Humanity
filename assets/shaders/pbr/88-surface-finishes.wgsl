@@ -282,7 +282,7 @@ var<private> g_beside: vec3<f32> = vec3<f32>(0.0);
 var<private> g_cone_cos: f32 = -2.0;
 // WHERE THE TOLD SHADE ENDS, on the chest and the back, the pictures take over: both answers are worked out in full and then mixed by
 // the share. (Until 2027-01-01 the share moved the place the picture was asked about, so at one share it came out past the jaw all at once: dark
-// islands with hard edges on a chest far too light, BUG-NEW-4.) Ways that lean apart within a triangle are a little short between its
+// islands with hard edges on a chest far too light, BUG-933.) Ways that lean apart within a triangle are a little short between its
 // corners: from this long on it is all told.
 const SKIN_ALL: f32 = 0.85;
 // The light in a fold has been on skin before and is redder for it.
@@ -350,7 +350,7 @@ fn cap_open(c: f32, d: f32) -> f32 {
 
 // How much it sees of all round it, each way by how squarely the light from there falls on it. The cone's edge is soft: a little narrower and
 // a little wider, and half of each. (Until 2027-01-01 a cone the skin's own horizon cuts counted too little, and one level with it
-// nothing: a black line under every jaw, BUG-NEW-10.)
+// nothing: a black line under every jaw, BUG-939.)
 const SKIN_SPREAD: f32 = 0.112;
 fn skin_open(n: vec3<f32>) -> f32 {
     let d = dot(n, g_cone.xyz);

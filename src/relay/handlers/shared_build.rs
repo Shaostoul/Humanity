@@ -84,7 +84,7 @@ use humanity_core::build_permission::{Permit, PermitMay, Why};
 use humanity_systems::construction::placement::quarter_turn;
 use humanity_systems::construction::BlueprintRegistry;
 use glam::{Quat, Vec3};
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 /// The longest a permit's issuer may be, characters: a Dilithium3 public key is 1,952 bytes, 3,904
@@ -106,19 +106,20 @@ pub struct PieceBook {
     frames: BuildFrames,
     /// What a piece may be: data/blueprints/basic.ron (the file on disk, else the copy built in).
     blueprints: BlueprintRegistry,
-    /// The pieces, by frame and then by number, with each frame's count of changes.
+    /// The pieces, by frame and then by number.
     by_frame: BTreeMap<String, FrameBook>,
+    /// Each frame's count of changes, by its place in `frames`: up by one for every piece built or taken down in it since the relay started.
+    /// (Beside the pieces, not with them: a check looks at it for each of some 650 frames in each person's view.)
+    seqs: Vec<u64>,
     /// Each player in the shared world, by entity id: who they are and which frames they have in
     /// view. Made on their join ([`on_join`]), forgotten when they leave
     /// (`GameWorld::despawn_player`).
     views: HashMap<u64, Viewer>,
 }
 
-/// One frame's pieces and its count of changes.
+/// One frame's pieces.
 #[derive(Default)]
 struct FrameBook {
-    /// Up by one for every piece built or taken down in this frame since the relay started.
-    seq: u64,
     pieces: BTreeMap<u64, StoredPiece>,
 }
 
@@ -127,18 +128,22 @@ struct Viewer {
     key: String,
     /// Their id as plots are held under it (`plot_owner_id`): what tells their own pieces apart.
     did: String,
-    /// The frames in their view, and where they were when that was last worked out.
-    frames: BTreeSet<String>,
-    judged_at: Option<Vec3>,
+    /// The frames in their view, by their places in the ship's list (`PieceBook::frames`) and in its order.
+    frames: Vec<usize>,
 }
 
 /// Whoever walked less since is not looked at again, metres: a frame comes into view at 250 m or up to this much later, and goes out of
-/// it 50 m further off. (Every 2 m, a thousand people walking among their homes took a tenth of a processor core, 2026-12-26.)
-const LOOK_AGAIN_M: f32 = 10.0;
+/// it 50 m further off. (Every 2 m, a thousand people walking among their homes took a tenth of a processor core, 2026-12-26. Every 10 m,
+/// 3,200 on their way to one square kept the whole world waiting for a third of every second, 2027-01-01.)
+pub(crate) const LOOK_AGAIN_M: f32 = 25.0;
 
 impl Viewer {
+    fn sees(&self, frame: usize) -> bool {
+        self.frames.binary_search(&frame).is_ok()
+    }
+
     fn new(key: &str) -> Viewer {
-        Viewer { key: key.to_string(), did: plot_owner_id(key), frames: BTreeSet::new(), judged_at: None }
+        Viewer { key: key.to_string(), did: plot_owner_id(key), frames: Vec::new() }
     }
 }
 
@@ -148,6 +153,7 @@ impl Default for PieceBook {
             frames: BuildFrames::default(),
             blueprints: BlueprintRegistry::new(),
             by_frame: BTreeMap::new(),
+            seqs: Vec::new(),
             views: HashMap::new(),
         }
     }
@@ -157,6 +163,8 @@ impl PieceBook {
     /// The frames and blueprints of the ship the relay just loaded (`GameWorld::load_ship`).
     pub fn set_ship(&mut self, ship: &ShipStructure) {
         self.frames = BuildFrames::of_ship(ship);
+        self.seqs = vec![0; self.frames.frames.len()];
+        self.views.values_mut().for_each(|v| v.frames.clear());
         self.blueprints = load_blueprints(std::path::Path::new("data"));
     }
 
@@ -175,20 +183,27 @@ impl PieceBook {
         self.by_frame.get(frame).map(|f| f.pieces.values().collect()).unwrap_or_default()
     }
 
-    /// Whether players are told of `frame` at all: somebody has built in it, whether or not anything stands there now.
-    fn spoken_of(&self, frame: &str) -> bool {
-        self.seq_of(frame) > 0
+    /// The names of those of `frames` that players are told of at all: somebody has built in them, whether or not anything stands there now.
+    fn spoken_of<'a>(&'a self, frames: &'a [usize]) -> impl Iterator<Item = (&'a String, u64)> {
+        frames.iter().filter(move |i| self.seqs[**i] > 0).map(move |i| (&self.frames.frames[*i].id, self.seqs[*i]))
+    }
+
+    /// `by` changes in `frame`: its count of changes now.
+    fn changed(&mut self, frame: &str, by: u64) -> u64 {
+        let Some(i) = self.frames.index_of(frame) else { return 0 };
+        self.seqs[i] += by;
+        self.seqs[i]
     }
 
     /// The frames the player with key `key` has in view.
     #[cfg(test)]
-    pub fn in_view_of(&self, key: &str) -> BTreeSet<String> {
-        self.views.values().find(|v| v.key == key).map(|v| v.frames.clone()).unwrap_or_default()
+    pub fn in_view_of(&self, key: &str) -> std::collections::BTreeSet<String> {
+        self.views.values().find(|v| v.key == key).map(|v| self.names(&v.frames).collect()).unwrap_or_default()
     }
 
     /// `frame`'s count of changes since the relay started, which counts the pieces it found there as the first.
     pub fn seq_of(&self, frame: &str) -> u64 {
-        self.by_frame.get(frame).map_or(0, |f| f.seq)
+        self.frames.index_of(frame).map_or(0, |i| self.seqs[i])
     }
 
     /// How many pieces `owner_did` keeps on this ship.
@@ -208,38 +223,43 @@ impl PieceBook {
 
     /// The frames `player` has in view (empty for one the relay does not know).
     pub fn frames_in_view(&self, player: u64) -> Vec<String> {
-        self.views.get(&player).map(|v| v.frames.iter().cloned().collect()).unwrap_or_default()
+        self.views.get(&player).map(|v| self.names(&v.frames).collect()).unwrap_or_default()
+    }
+
+    fn names<'a>(&'a self, frames: &'a [usize]) -> impl Iterator<Item = String> + 'a {
+        frames.iter().map(move |i| self.frames.frames[*i].id.clone())
     }
 
     /// The players with `frame` in view.
     fn viewers(&self, frame: &str) -> impl Iterator<Item = &Viewer> {
-        let frame = frame.to_string();
-        self.views.values().filter(move |v| v.frames.contains(&frame))
+        let frame = self.frames.index_of(frame);
+        self.views.values().filter(move |v| frame.is_some_and(|i| v.sees(i)))
     }
 
     /// Judge which frames `player`, standing at `at`, has in view: a frame comes into view within
     /// `in_m` of its floor and leaves it only past `out_m`; between the two nothing changes.
-    /// Returns the frames that came into view and those that left it, in the ship's order.
-    pub fn rejudge(&mut self, player: u64, at: Vec3, in_m: f32, out_m: f32) -> (Vec<String>, Vec<String>) {
+    /// Returns the frames that came into view and those that left it, by their places in the ship's list and in its order.
+    pub fn rejudge(&mut self, player: u64, at: Vec3, in_m: f32, out_m: f32) -> (Vec<usize>, Vec<usize>) {
         let Some(v) = self.views.get_mut(&player) else { return (Vec::new(), Vec::new()) };
-        v.judged_at = Some(at);
-        let (mut came, mut went) = (Vec::new(), Vec::new());
-        // Those near enough to come into view, and those in view now however far off they are since.
-        let mut look = self.frames.around(at, out_m.max(in_m));
-        look.extend(v.frames.iter().filter_map(|id| self.frames.index_of(id)));
-        look.sort_unstable();
-        look.dedup();
-        for f in look.into_iter().map(|i| &self.frames.frames[i]) {
-            let d = self.frames.floor_distance(f, at);
-            let seen = v.frames.contains(&f.id);
-            if !seen && d <= in_m {
-                v.frames.insert(f.id.clone());
-                came.push(f.id.clone());
-            } else if seen && d > out_m {
-                v.frames.remove(&f.id);
-                went.push(f.id.clone());
+        let near = self.frames.around(at, out_m.max(in_m));
+        // What they saw and is not among those is further off than either.
+        let mut went: Vec<usize> = v.frames.iter().copied().filter(|i| near.binary_search(i).is_err()).collect();
+        let (mut came, mut sees) = (Vec::new(), Vec::with_capacity(near.len()));
+        for i in near {
+            let d = self.frames.floor_distance(&self.frames.frames[i], at);
+            match v.sees(i) {
+                true if d > out_m => went.push(i),
+                false if d > in_m => {}
+                seen => {
+                    sees.push(i);
+                    if !seen {
+                        came.push(i);
+                    }
+                }
             }
         }
+        went.sort_unstable();
+        v.frames = sees;
         (came, went)
     }
 }
@@ -293,9 +313,10 @@ pub fn load_pieces(world: &mut GameWorld, db: &Storage) {
             left_out += 1;
             continue;
         }
-        let frame = book.by_frame.entry(p.frame.clone()).or_default();
-        frame.seq = 1;
-        frame.pieces.insert(p.piece_id, p);
+        if let Some(i) = book.frames.index_of(&p.frame) {
+            book.seqs[i] = 1;
+        }
+        book.by_frame.entry(p.frame.clone()).or_default().pieces.insert(p.piece_id, p);
         kept += 1;
     }
     tracing::info!("Game: ship {ship} keeps {kept} building piece(s) in its shared world ({left_out} left out)");
@@ -556,10 +577,9 @@ pub fn keep(world: &mut GameWorld, db: &Storage, a: Accepted) -> Result<(StoredP
         .insert_world_piece(&a.piece)
         .map_err(|e| Refused::of(&a.name, Refusal::new(Reason::StorageError, format!("the piece was not written: {e}"))))?;
     let kept = a.piece.kept_as(id);
-    let frame = world.pieces.by_frame.entry(kept.frame.clone()).or_default();
-    frame.seq += 1;
-    frame.pieces.insert(id, kept.clone());
-    Ok((kept, frame.seq))
+    world.pieces.by_frame.entry(kept.frame.clone()).or_default().pieces.insert(id, kept.clone());
+    let seq = world.pieces.changed(&kept.frame, 1);
+    Ok((kept, seq))
 }
 
 /// Judge a take-down by `who`: the piece is on this ship (`no_such_piece`), and `who` may take it
@@ -590,10 +610,8 @@ pub fn take_down(world: &mut GameWorld, db: &Storage, piece: &StoredPiece) -> Re
                 // down here too, so every game agrees with the database.
                 tracing::warn!("Game: piece {} on {} had no row left; taken down all the same", piece.piece_id, piece.frame);
             }
-            let frame = world.pieces.by_frame.entry(piece.frame.clone()).or_default();
-            frame.pieces.remove(&piece.piece_id);
-            frame.seq += 1;
-            Ok(frame.seq)
+            world.pieces.by_frame.entry(piece.frame.clone()).or_default().pieces.remove(&piece.piece_id);
+            Ok(world.pieces.changed(&piece.frame, 1))
         }
     }
 }
@@ -671,14 +689,14 @@ pub fn snapshot_messages(book: &PieceBook, frame: &str, viewer_did: &str, server
 
 /// Send `player` the names of the frames that left their view, in one message, and the whole list of each that came into it:
 /// of those somebody has built in, and not a word of the rest (`PieceBook::spoken_of`).
-fn send_view_changes(state: &RelayState, book: &PieceBook, player: u64, came: &[String], went: &[String]) {
+fn send_view_changes(state: &RelayState, book: &PieceBook, player: u64, came: &[usize], went: &[usize]) {
     let Some(v) = book.views.get(&player) else { return };
     let (_, server_time, _) = now();
-    let gone: Vec<String> = went.iter().filter(|f| book.spoken_of(f)).cloned().collect();
+    let gone: Vec<String> = book.spoken_of(went).map(|(f, _)| f.clone()).collect();
     if !gone.is_empty() {
         send_to(state, HashSet::from([v.key.clone()]), &wire(&FromRelay::View { gone }));
     }
-    for frame in came.iter().filter(|f| book.spoken_of(f)) {
+    for (frame, _) in book.spoken_of(came) {
         for m in snapshot_messages(book, frame, &v.did, server_time) {
             send_to(state, HashSet::from([v.key.clone()]), &m);
         }
@@ -693,15 +711,18 @@ fn resend_frame(state: &RelayState, book: &PieceBook, frame: &str) {
     send_all(state, book.viewers(frame).flat_map(list).collect());
 }
 
-/// Each player's check (`game_pieces_check`; the review of increment 5, findings 1 and 5), as (to,
-/// message): every frame in their view that somebody has built in, with its `seq`, and `ranks`, their ranks as read just now
-/// ([`ranks_of`]). A player whose ranks were not read (they joined since) is left for the next one.
-pub fn check_messages(book: &PieceBook, ranks: &HashMap<String, Ranks>) -> Vec<(HashSet<String>, serde_json::Value)> {
-    book.views
-        .values()
-        .filter_map(|v| {
-            let ranks = *ranks.get(&v.key)?;
-            let frames = v.frames.iter().filter(|f| book.spoken_of(f)).map(|f| (f.clone(), book.seq_of(f))).collect();
+/// How many people are sent their check while the world waits once.
+const CHECKS_AT_ONCE: usize = 64;
+
+/// The check of each of `people`, by their number in the world (`game_pieces_check`; the review of increment 5, findings 1 and 5), as (to,
+/// message): every frame in their view that somebody has built in, with its `seq`, and their ranks as read just now
+/// ([`ranks_of`]). Whoever left since has none.
+pub fn check_messages(book: &PieceBook, people: &[(u64, Ranks)]) -> Vec<(HashSet<String>, serde_json::Value)> {
+    people
+        .iter()
+        .filter_map(|&(id, ranks)| {
+            let v = book.views.get(&id)?;
+            let frames = book.spoken_of(&v.frames).map(|(f, seq)| (f.clone(), seq)).collect();
             Some((HashSet::from([v.key.clone()]), wire(&FromRelay::Check { frames, ranks })))
         })
         .collect()
@@ -715,20 +736,16 @@ pub fn check_messages(book: &PieceBook, ranks: &HashMap<String, Ranks>) -> Vec<(
 /// another `seq` lost a message, never one still on its way. (A list someone asked for goes out
 /// under a read lock too, so its parts can straddle a check; the game leaves a list still
 /// arriving at the check's `seq` to its parts.)
+///
+/// [`CHECKS_AT_ONCE`] people at a time (2027-01-01): each check has to be in order with that person's news only, and whoever wants to join or
+/// to build waits for these few and not for everybody's, an eighth of a second with 3,200 people aboard.
 pub async fn send_checks(state: &Arc<RelayState>) {
-    let keys: Vec<String> = state.game_world.read().await.pieces.views.values().map(|v| v.key.clone()).collect();
-    if keys.is_empty() {
-        return;
+    let keys: Vec<(u64, String)> = state.game_world.read().await.pieces.views.iter().map(|(id, v)| (*id, v.key.clone())).collect();
+    for some in keys.chunks(CHECKS_AT_ONCE) {
+        let people: Vec<(u64, Ranks)> = some.iter().map(|(id, key)| (*id, ranks_of(state, key))).collect();
+        let world = state.game_world.read().await;
+        send_all(state, check_messages(&world.pieces, &people));
     }
-    let ranks: HashMap<String, Ranks> = keys
-        .into_iter()
-        .map(|k| {
-            let r = ranks_of(state, &k);
-            (k, r)
-        })
-        .collect();
-    let world = state.game_world.read().await;
-    send_all(state, check_messages(&world.pieces, &ranks));
 }
 
 // ── The world's comings and goings ────────────────────────────────────────
@@ -745,16 +762,11 @@ pub fn on_join(state: &RelayState, world: &mut GameWorld, player: u64, key: &str
     send_view_changes(state, &world.pieces, player, &came, &went);
 }
 
-/// People moved (crowd/mod.rs `after_steps`): for whoever is some steps from where they were last looked at, a frame that
-/// came into their view is sent whole, one that left it is said to have gone. Called with the
+/// People moved (crowd/mod.rs `after_steps`): for each of `further`, who are [`LOOK_AGAIN_M`] from where they were last looked at, a frame
+/// that came into their view is sent whole, one that left it is said to have gone. Called with the
 /// world's lock held, before it is let go (increment 4's P4 rule).
-pub fn on_moves(state: &RelayState, world: &mut GameWorld) {
-    let far = |v: &Viewer, at: Vec3| v.judged_at.is_none_or(|was| was.distance(at) >= LOOK_AGAIN_M);
-    let moved = |(id, v): (&u64, &Viewer)| {
-        let at = Vec3::from_array(world.entities.get(id)?.position);
-        far(v, at).then_some((*id, at))
-    };
-    let moved: Vec<(u64, Vec3)> = world.pieces.views.iter().filter_map(moved).collect();
+pub fn on_moves(state: &RelayState, world: &mut GameWorld, further: &[u64]) {
+    let moved: Vec<(u64, Vec3)> = further.iter().filter_map(|id| Some((*id, Vec3::from_array(world.entities.get(id)?.position)))).collect();
     let (in_m, out_m) = (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m);
     for (player, at) in moved {
         let (came, went) = world.pieces.rejudge(player, at, in_m, out_m);
@@ -790,7 +802,7 @@ pub fn forget_frame(state: &RelayState, world: &mut GameWorld, frame: &str) {
     let Some(f) = world.pieces.by_frame.get_mut(frame) else { return };
     let had = f.pieces.len() as u64;
     f.pieces.clear();
-    f.seq += had;
+    world.pieces.changed(frame, had);
     if had > 0 {
         resend_frame(state, &world.pieces, frame);
     }
@@ -802,8 +814,7 @@ pub fn things_gone(state: &RelayState, world: &mut GameWorld, key: &str, packed:
     for piece in packed {
         let Some(f) = world.pieces.by_frame.get_mut(&piece.frame) else { continue };
         if f.pieces.remove(&piece.piece_id).is_some() {
-            f.seq += 1;
-            let seq = f.seq;
+            let seq = world.pieces.changed(&piece.frame, 1);
             send_all(state, unbuilt_messages(&world.pieces, key, None, piece, seq));
         }
     }
@@ -869,8 +880,9 @@ pub fn put_up(state: &RelayState, world: &mut GameWorld, frame: &str, pieces: Ve
         return;
     }
     let f = world.pieces.by_frame.entry(frame.to_string()).or_default();
-    f.seq += pieces.len() as u64;
+    let more = pieces.len() as u64;
     f.pieces.extend(pieces.into_iter().map(|p| (p.piece_id, p)));
+    world.pieces.changed(frame, more);
     resend_frame(state, &world.pieces, frame);
 }
 
@@ -904,11 +916,11 @@ pub fn erase_account(state: &RelayState, world: &mut GameWorld, db: &Storage, ke
         f.pieces.retain(|_, p| p.owner_did != did);
         let gone = (before - f.pieces.len()) as u64;
         if gone > 0 {
-            f.seq += gone;
-            changed.push(frame.clone());
+            changed.push((frame.clone(), gone));
         }
     }
-    for frame in &changed {
+    for (frame, gone) in &changed {
+        world.pieces.changed(frame, *gone);
         resend_frame(state, &world.pieces, frame);
     }
     on_plot
@@ -1130,7 +1142,7 @@ async fn pieces_request(state: &Arc<RelayState>, key: &str, raw: &serde_json::Va
     for m in snapshot_messages(book, &frame, &v.did, server_time) {
         send_to(state, HashSet::from([key.to_string()]), &m);
     }
-    if !v.frames.contains(&frame) {
+    if book.frames.index_of(&frame).is_none_or(|i| !v.sees(i)) {
         send_to(state, HashSet::from([key.to_string()]), &wire(&FromRelay::View { gone: vec![frame] }));
     }
 }

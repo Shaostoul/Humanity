@@ -129,6 +129,8 @@ pub mod send_log;
 pub mod give_made;
 // v0.415.0: resources module removed (retired into the Library, v0.374-375).
 pub mod donate;
+/// What giving goes to, on the Donate page: the monthly steps, the wishlist, a server near you (2027-01-01).
+pub mod giving;
 pub mod studio;
 pub mod studio_live;
 pub mod watch;

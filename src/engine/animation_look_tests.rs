@@ -3139,7 +3139,7 @@ fn hair_is_told_how_much_light_reaches_it() {
     assert!(shader.contains(&format!("const HAIR_TAKES: f32 = {};", humanity_animation::hair_light::TAKES)));
 }
 
-/// THE SHADOW PICTURES ARE ASKED PAST THE WHOLE HEAD (BUG-NEW-4): the place from which they answer for a told point of skin lies over the crown,
+/// THE SHADOW PICTURES ARE ASKED PAST THE WHOLE HEAD (BUG-933): the place from which they answer for a told point of skin lies over the crown,
 /// however low on the neck the point is. Within the head, no light from ahead or behind arrived either: a green patch with a hard edge
 /// under every throat.
 #[test]
