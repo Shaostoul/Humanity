@@ -54,6 +54,8 @@ pub struct Single {
     pub brows: Strand,
     /// One for each column of the picture.
     pub full: Vec<f32>,
+    /// (how full of hairs the strips at the hairline are, how far inside it they are as full as the rest, millimetres).
+    pub edge: (f32, f32),
     pub springs: Springs,
     pub levels: Vec<SingleLevel>,
 }
@@ -83,6 +85,7 @@ pub struct Lies {
     pub mm: (f32, f32),
     pub settles: f32,
     pub hat_mm: f32,
+    pub lowest: f32,
 }
 
 /// Hair farther off than people have bodies of their own (docs/design/bodies-from-bones.md, "Hair from a recipe"): the
@@ -124,11 +127,20 @@ pub struct HairMoves {
     pub rub: f32,
     pub air: f32,
     pub stir: f32,
+    pub fades_m: (f32, f32),
+}
+
+impl HairMoves {
+    /// How much of its swing hair keeps that is seen from `off_m` metres away: all of it near, none where it goes with the head alone.
+    pub fn swings(&self, off_m: f32) -> f32 {
+        1.0 - ((off_m - self.fades_m.0) / (self.fades_m.1 - self.fades_m.0).max(1.0e-3)).clamp(0.0, 1.0)
+    }
 }
 
 /// Lashes grown out of the lids' edges.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Lashes {
+    pub tone: Tone,
     /// (a lashes garment, the longest upper ones, the longest lower ones).
     pub long_mm: Vec<(String, f32, f32)>,
     pub upper: LidLashes,
@@ -170,7 +182,20 @@ pub struct Brows {
     pub meet_deg: f32,
     pub stray_deg: f32,
     pub lift_mm: f32,
+    pub under: f32,
+    pub tone: Tone,
     pub shapes: Vec<BrowShape>,
+}
+
+/// What brows and lashes are beside the hair of their head: how much of its light they have, and how much of that is grey.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Tone(pub f32, pub f32);
+
+impl Tone {
+    pub fn of(self, hair: [f32; 3]) -> [f32; 3] {
+        let light = 0.2126 * hair[0] + 0.7152 * hair[1] + 0.0722 * hair[2];
+        hair.map(|c| (c + (light - c) * self.1) * self.0)
+    }
 }
 
 /// One brow's shape: its garment; where it begins and ends in the picture; the same of the other side's, and how much lower that lies;
@@ -407,6 +432,8 @@ impl HairRecipe {
         let h = &r.single;
         within("single: near_m", h.near_m, 0.2, 10.0)?;
         within("single: gone_m", h.gone_m, h.near_m + 0.1, 20.0)?;
+        within("single: edge, how full", h.edge.0, 0.0, 1.0)?;
+        within("single: edge, how far in", h.edge.1, 0.1, 100.0)?;
         for (whose, s) in [("hair", &h.hair), ("lashes", &h.lashes), ("brows", &h.brows)] {
             for (what, v, lo, hi) in [
                 ("cover", s.cover, 0.1, 3.0),
@@ -434,7 +461,7 @@ impl HairRecipe {
         ] {
             within(&format!("far: {what}"), v, lo, hi)?;
         }
-        for (what, v, lo, hi) in [("over_cm", r.lies.over_cm, 0.1, 100.0), ("mm, the lowest", r.lies.mm.0, 0.0, 100.0), ("mm, the highest", r.lies.mm.1, 0.0, 100.0), ("settles", r.lies.settles, 0.0, 1.0), ("hat_mm", r.lies.hat_mm, 0.5, 20.0)] {
+        for (what, v, lo, hi) in [("over_cm", r.lies.over_cm, 0.1, 100.0), ("mm, the lowest", r.lies.mm.0, 0.0, 100.0), ("mm, the highest", r.lies.mm.1, 0.0, 100.0), ("settles", r.lies.settles, 0.0, 1.0), ("hat_mm", r.lies.hat_mm, 0.5, 20.0), ("lowest", r.lies.lowest, 0.0, 1.0)] {
             within(&format!("lies: {what}"), v, lo, hi)?;
         }
         let s = &h.springs;
@@ -481,6 +508,11 @@ impl HairRecipe {
             ("meet_deg", b.meet_deg, 0.0, 90.0),
             ("stray_deg", b.stray_deg, 0.0, 90.0),
             ("lift_mm", b.lift_mm, 0.0, 10.0),
+            ("under", b.under, 0.0, 1.0),
+            ("tone: light", b.tone.0, 0.0, 2.0),
+            ("tone: grey", b.tone.1, 0.0, 1.0),
+            ("tone: light, lashes", r.lashes.tone.0, 0.0, 2.0),
+            ("tone: grey, lashes", r.lashes.tone.1, 0.0, 1.0),
         ] {
             within(&format!("brows: {what}"), v, lo, hi)?;
         }
@@ -657,6 +689,19 @@ mod tests {
     fn a_looks_hair_values_stay_within_their_ends() {
         let v = HairValues::of(&BTreeMap::from([("hair_length".into(), 7.0), ("hair_curl".into(), f32::NAN), ("hair_line".into(), -0.25)]));
         assert_eq!(v, HairValues { length: 1.0, line: -0.25, ..Default::default() });
+    }
+
+    /// BROWS ARE DARKER THAN THE HAIR and lashes darker still, whatever its color, and less bright a red (the operator's picture of
+    /// 2027-01-01: brows like scratches of red ink).
+    #[test]
+    fn brows_are_a_shade_darker_than_the_hair() {
+        let r = HairRecipe::parse(HAIR).unwrap();
+        let light = |c: [f32; 3]| 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        for hair in [[0.45, 0.055, 0.012], [0.5, 0.36, 0.17], [0.012, 0.009, 0.008], [0.4, 0.4, 0.4]] {
+            let (brow, lash) = (r.brows.tone.of(hair), r.lashes.tone.of(hair));
+            assert!(light(brow) < 0.75 * light(hair) && light(lash) < 0.6 * light(brow), "{hair:?}: {brow:?}, {lash:?}");
+            assert!(brow[0] / brow[1] <= hair[0] / hair[1] + 1.0e-4, "{hair:?}: redder, {brow:?}");
+        }
     }
 
     /// NEAR ALL OF IT, FAR NONE, AND ALWAYS ENOUGH: walking up to somebody the share only grows, and the hairs of a

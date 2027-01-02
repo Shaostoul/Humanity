@@ -553,6 +553,15 @@ out-of-atlas room always does). Measured 2026-11-13 at home-racks-noon, reuse on
 against off: gpu.room_probes 0.24 to 0.40 ms, cpu.room_probes 0.71 to 0.99 ms,
 and the room looks the same in the two captures.
 
+### When the light outside jumps (2027-01-01, `src/renderer/room_day.rs`)
+
+A probe takes over 3 % of what it sees at each of its turns, so a day that passes is followed calmly. From noon to midnight the light outside grows some
+hundred thousand times weaker, and that takes about 400 turns: 20 seconds in the room you stand in, minutes in one you look into. A bed, a loaded save, a
+picture tour and a walk back in after hours away jump like that, and the eye, open for the night, showed what was left of the day as glow (BUG-NEW-23).
+Now `Day` follows the light outside as slowly as the probes do. Once what comes in is four times brighter or darker than what they hold, or the Sun's
+way has turned by 0.15 radians within one picture, the rooms forget for that one picture what the reuse switch makes them forget in every one: each begins
+with the color its own lamps and windows give it now, and the pictures its shiny things mirror are drawn again. Written and reckoned, not yet seen in the game.
+
 ### The neighbours' rooms: ambient-only rooms and unlit lamps (2026-11-14)
 
 Row Street's open green (deleted with the draft homes on 2026-12-11) showed what a
@@ -638,9 +647,13 @@ A garden with no roof counts as the open air, and takes the light of the rooms r
 lights the ground before it. Open ground is a box too, but its sides send nothing back except where a wall or a
 building stands along them (`walls_of`). The dev request `{"windows_light":"0"}` makes the walls whole again.
 
+**A wall that is glass from end to end is one opening** (2027-01-01; `glass_walls` in `engine/room_gi.rs`), cut only where a room beside
+it begins or ends, and it passes what its glass does. A door in it has no opening of its own. Until then such walls were whole to the room's
+light and only their doors counted, so the glass hall on the square was black inside at noon.
+
 Left out: what stands outside a window (the house next door) does not hide the sky from it; a wall that
-is not square to the room has no openings; nor do a neighbour's rooms, or walls that are glass from end
-to end.
+is not square to the room has no openings; nor do a neighbour's rooms. The kick board at the foot of a greenhouse's glass
+counts as glass, and so does a solid door in a wall of glass, as if it were not there.
 
 **A hall that stands open to a garden** (2026-12-24): the Commons' mess hall has no wall over 6.8 m of its south side. The
 walk that finds a ship's rooms goes on through the gap, so hall and court were one room, over half of it under the open air. A
@@ -773,7 +786,8 @@ world with 0 panics.
   is left: that view covers only `sun_extent_m` either side of the camera (16 m on Full, 12 m on
   Simplified, `data/gui/shadow_levels.json`) and is off when Room light shadows or Sun shadows is
   Off, so beyond it (on a ring's deck, beyond the wide view's 128 m on Full), or with it off, the old disagreement returns.
-- **Glass walls are opaque to the probes.** A glass partition reflects its
+- **Glass walls that are not square to their room, or stand in the middle of it, are opaque to the probes** (the others are openings
+  since 2027-01-01). A glass partition reflects its
   `alpha * colour` and passes nothing to the room behind it. Windows and open
   doorways pass light since 2026-12-23 (section 3).
 - **Rooms are boxes.** An L-shaped room is its bounding box. A room wholly

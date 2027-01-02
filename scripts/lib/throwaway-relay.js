@@ -439,7 +439,7 @@ function openHomes(destData) {
 function openWorld(destData) {
   const file = path.join(destData, "server", "world_line.ron");
   if (!fs.existsSync(file)) return;
-  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/^(\s*verified_only: )true,/m, "$1false,"));
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/^(\s*who: )verified,/m, "$1everybody,"));
 }
 
 /**

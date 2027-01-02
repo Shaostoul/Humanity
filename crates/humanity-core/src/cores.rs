@@ -61,7 +61,8 @@ pub fn hold(one: bool) {
     STATE.store(if one { ONE } else { ALL }, Ordering::Relaxed);
 }
 
-/// MEASURING ONLY: which steps are done on one core all the same: 1 the main scene, 2 the passes, 4 the far trees.
+/// MEASURING ONLY: which steps are done on one core all the same: 1 the main scene, 2 the passes, 4 the far trees, 8 the lawns
+/// and 32 the people's movements.
 pub static OFF: AtomicU8 = AtomicU8::new(0);
 
 pub fn off(step: u8) -> bool {

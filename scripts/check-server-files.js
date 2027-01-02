@@ -26,31 +26,11 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { spawn, execFileSync } = require("child_process");
+const { execFileSync } = require("child_process");
+const { asManifest, load, sshRead } = require("./lib/servers.js");
 const { parseManifest, filesFor, remoteScript, parseRemote, judgeServer, judgeSettings } = require("./lib/server-files.js");
 
 const ROOT = path.join(__dirname, "..");
-
-function sshRead(alias, script, input) {
-  return new Promise((resolve) => {
-    const p = spawn("ssh", ["-o", "BatchMode=yes", "-o", "ConnectTimeout=8", alias, script], { stdio: ["pipe", "pipe", "pipe"] });
-    p.stdin.on("error", () => {});
-    p.stdin.end(input || "");
-    let out = "";
-    let err = "";
-    const timer = setTimeout(() => p.kill(), 30000);
-    p.stdout.on("data", (d) => (out += d));
-    p.stderr.on("data", (d) => (err += d));
-    p.on("error", (e) => {
-      clearTimeout(timer);
-      resolve({ ok: false, out, err: String(e.message) });
-    });
-    p.on("close", (code) => {
-      clearTimeout(timer);
-      resolve({ ok: code === 0 && /^HEAD /m.test(out), code, out, err });
-    });
-  });
-}
 
 // The repo's md5 of `src` at `commit`, as committed; null when the commit is not in this repo.
 function repoMd5At(commit) {
@@ -66,10 +46,11 @@ function repoMd5At(commit) {
 }
 
 async function main() {
-  const { files, servers } = parseManifest(fs.readFileSync(path.join(ROOT, "scripts", "server-files.txt"), "utf8"));
+  const { files } = parseManifest(fs.readFileSync(path.join(ROOT, "scripts", "server-files.txt"), "utf8"));
+  const servers = asManifest(load());
   const results = await Promise.all(
     servers.map(async (s) => {
-      const r = await sshRead(s.alias, remoteScript(filesFor(files, s.role)));
+      const r = await sshRead(s.server, remoteScript(filesFor(files, s.role)));
       if (!r.ok) {
         const why = (r.err.trim().split("\n").pop() || "no answer").slice(0, 120);
         return { ok: false, line: `UNREACHABLE: ${s.name}: could not read its installed files over ssh ${s.alias} (${why})` };
@@ -79,7 +60,7 @@ async function main() {
     }),
   );
   const script = fs.readFileSync(path.join(ROOT, "scripts", "server-settings.sh"), "utf8").replace(/\r/g, "");
-  results.push(...(await Promise.all(servers.map(async (s) => judgeSettings(s, await sshRead(s.alias, "bash -s check", script))))));
+  results.push(...(await Promise.all(servers.map(async (s) => judgeSettings(s, await sshRead(s.server, "bash -s check", { input: script }))))));
   for (const r of results) console.log(r.line);
   process.exit(results.every((r) => r.ok) ? 0 : 1);
 }

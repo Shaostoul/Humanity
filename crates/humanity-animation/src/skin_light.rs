@@ -15,14 +15,28 @@ use glam::Vec3;
 
 use crate::hair_light::Triangle;
 
-/// As far as this a face shades itself; past it the shadow pictures do. LOCKSTEP with `g_through_out` in `skin_told`.
-pub const SELF_M: f32 = 0.3;
+/// As far as this a face shades itself; past it the shadow pictures do. LOCKSTEP with SKIN_SELF in pbr/88-surface-finishes.wgsl.
+pub const SELF_M: f32 = 0.36;
+/// Where the told shade ends, low on the neck, this much further. LOCKSTEP with SKIN_LOWER there.
+pub const LOWER_M: f32 = 0.14;
+/// From this share on a point goes by its cone alone. LOCKSTEP with SKIN_ALL there.
+const ALL_TOLD: f32 = 0.85;
+
+/// How far a point with this share of its cone counts by it, and from how far on the shadow pictures answer for it: past the whole
+/// head, which stands the further over a point the lower that is. (30 cm for every point, until 2027-01-01, came out within the crown for the pit of
+/// the neck: no light from ahead and behind arrived there either, and a green patch with a hard edge lay under the throat, BUG-933.)
+/// LOCKSTEP with `skin_reach` there.
+pub fn reach(share: f32) -> f32 {
+    SELF_M + (1.0 - (share / ALL_TOLD).clamp(0.0, 1.0)) * LOWER_M
+}
+
 /// How soft the cone's edge is, in the cosine. LOCKSTEP with SKIN_EDGE in pbr/88-surface-finishes.wgsl.
 pub const EDGE: f32 = 0.25;
-/// Round the middle of the head this far every point has its cone, and by `NONE_M` none has any more: from the pit of the neck to
-/// under the collar. (It ended on the neck once, 21 to 29 cm, where neither the cone nor the shadow picture counted the whole chin.)
-const ALL_M: f32 = 0.29;
-const NONE_M: f32 = 0.38;
+/// Round the middle of the head this far every point has its cone, and by `NONE_M` none has any more: it ends on the neck, under the chin, where
+/// it is dark either way. (Until 2027-01-01 it went on over the chest, from where one cone cannot tell of a head that stands free before the sky:
+/// pale patches, BUG-933.)
+const ALL_M: f32 = 0.17;
+const NONE_M: f32 = 0.24;
 /// Points this much further are asked too, only for how wide: between a corner that knows and one that does not the numbers mean nothing.
 const ASKED_M: f32 = 0.05;
 /// The middle of a head over its joint, metres.
@@ -30,30 +44,9 @@ const MIDDLE_M: f32 = 0.07;
 /// Rays start this far off the skin.
 const OFF_M: f32 = 0.0006;
 const WAYS: usize = 128;
-/// Skin with cloth this close over it is seen by nobody: only its triangle comes out from under the cloth.
-const UNDER_M: f32 = 0.01;
-
-/// A CORNER RIGHT UNDER CLOTH sees nothing, and told so it darkened the whole of its triangle, the part beside the cloth too: dark
-/// teeth one triangle high stood on a collar (BUG-933). Nobody sees that corner, so it is told what the corners beside it in the open
-/// see, as the covered points of a light map are. `under`: which of the points those are; `triangles`: three points each.
-fn beside_the_cloth(points: &[(Vec3, Vec3)], triangles: impl Iterator<Item = [usize; 3]>, under: &[bool], cones: &mut [(Vec3, f32)]) {
-    // The copies of a point along a seam of the skin's picture stay one: by its place, to a hundredth of a millimetre.
-    let place = |i: usize| (points[i].0 * 1.0e5).round().as_ivec3();
-    let mut beside: std::collections::HashMap<glam::IVec3, (Vec3, f32, f32)> = Default::default();
-    for t in triangles {
-        for i in t.into_iter().filter(|&i| under[i]) {
-            for j in t.into_iter().filter(|&j| !under[j]) {
-                let all = beside.entry(place(i)).or_default();
-                *all = (all.0 + cones[j].0, all.1 + cones[j].1, all.2 + 1.0);
-            }
-        }
-    }
-    for i in (0..points.len()).filter(|&i| under[i]) {
-        if let Some(&(way, cosine, many)) = beside.get(&place(i)) {
-            cones[i] = (way.try_normalize().unwrap_or(cones[i].0), cosine / many);
-        }
-    }
-}
+/// Cloth closer than this to a point is left out: its corners stand a centimetre or two apart, and the narrow shade beside a hem came
+/// out as dark teeth as wide as a triangle (BUG-933). What lies so close is the screen's own shade to draw.
+const CLOTH_M: f32 = 0.015;
 
 /// What a point is told: the way it is most open, times how much of the light goes by its cone (0 where the head ends), and the cosine
 /// of how wide.
@@ -161,9 +154,9 @@ fn cone(seen: &[(Vec3, f32, f32)]) -> (Vec3, f32) {
     (way, cosine)
 }
 
-/// The cones of these points (each with the way it faces), among what is solid and what is hair.
-pub fn cones(points: &[(Vec3, Vec3)], solid: Vec<Triangle>, hair: &[(Triangle, f32)]) -> Vec<(Vec3, f32)> {
-    let boxes = Boxes::new(solid);
+/// The cones of these points (each with the way it faces), among what is solid, what is cloth and what is hair, as `far` from each as that says.
+pub fn cones(points: &[(Vec3, Vec3)], far: &dyn Fn(Vec3) -> f32, solid: Vec<Triangle>, cloth: Vec<Triangle>, hair: &[(Triangle, f32)]) -> Vec<(Vec3, f32)> {
+    let (boxes, cloth) = (Boxes::new(solid), Boxes::new(cloth));
     let hair = crate::hair_light::Grid::new(hair, &[]);
     let ways: [Vec3; WAYS] = crate::hair_light::ways();
     let mut seen = Vec::with_capacity(WAYS);
@@ -171,11 +164,12 @@ pub fn cones(points: &[(Vec3, Vec3)], solid: Vec<Triangle>, hair: &[(Triangle, f
         .iter()
         .map(|&(p, n)| {
             seen.clear();
-            let from = p + n * OFF_M;
+            let (from, far) = (p + n * OFF_M, far(p));
             for way in ways {
                 let faces = n.dot(way);
                 if faces > 0.0 {
-                    let mut left = if boxes.anything(from, way, SELF_M) { 0.0 } else { 1.0 };
+                    let hidden = boxes.anything(from, way, far) || cloth.anything(p + way * CLOTH_M, way, far - CLOTH_M);
+                    let mut left = if hidden { 0.0 } else { 1.0 };
                     if left > 0.0 {
                         left = hair.as_ref().map_or(1.0, |h| h.left(p, way));
                     }
@@ -206,7 +200,7 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
         q.indices
             .chunks_exact(3)
             .map(move |t| [t[0], t[1], t[2]].map(|i| Vec3::from(q.vertices[i as usize].position)))
-            .filter(move |t: &Triangle| t.iter().any(|p| p.distance(middle) < NONE_M + SELF_M))
+            .filter(move |t: &Triangle| t.iter().any(|p| p.distance(middle) < NONE_M + reach(0.0)))
     };
     let (mut hair, mut solid, mut cloth) = (Vec::new(), Vec::new(), Vec::new());
     for (k, part) in mesh.parts.iter().enumerate().take(mesh.model.primitives.len()) {
@@ -214,13 +208,8 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
             Some((K::Hair, both_sides)) => hair.extend(near(k).map(|t| (t, if both_sides { 0.5 } else { 1.0 }))),
             Some((K::Brows | K::Lashes, _)) => {}
             _ if of(part, "eye") => {}
-            worn => {
-                let from = solid.len();
-                solid.extend(near(k));
-                if worn.is_some() {
-                    cloth.extend_from_slice(&solid[from..]);
-                }
-            }
+            Some(_) => cloth.extend(near(k)),
+            None => solid.extend(near(k)),
         }
     }
     let share = |p: Vec3| {
@@ -268,11 +257,7 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
         );
         told.push((k, Vec::with_capacity(vertices.len())));
     }
-    let mut cones = cones(&points, solid, &hair);
-    let cloth = Boxes::new(cloth);
-    let under: Vec<bool> = points.iter().map(|&(p, n)| cloth.anything(p + n * OFF_M, n, UNDER_M)).collect();
-    let triangles = told.iter().zip(&which).flat_map(|((k, _), at)| mesh.model.primitives[*k].indices.chunks_exact(3).map(move |t| [t[0], t[1], t[2]].map(|i| at[i as usize])));
-    beside_the_cloth(&points, triangles.filter(|t| t.iter().all(|&i| i != usize::MAX)), &under, &mut cones);
+    let cones = cones(&points, &|p| reach(share(p)), solid, cloth, &hair);
     for ((k, told), at) in told.iter_mut().zip(&which) {
         for (v, &i) in mesh.model.primitives[*k].vertices.iter().zip(at) {
             let part = share(stands(*k, v).0);
@@ -319,7 +304,7 @@ mod tests {
             let (behind, up) = (Vec3::new(0.0, s, -c), Vec3::new(0.0, c, s));
             let at = |x: f32, y: f32| behind * 0.002 + Vec3::X * x + up * y;
             let neck = vec![[at(-3.0, -3.0), at(3.0, -3.0), at(3.0, 3.0)], [at(-3.0, -3.0), at(3.0, 3.0), at(-3.0, 3.0)]];
-            let (way, cosine) = cones(&[(Vec3::ZERO, n)], neck, &[])[0];
+            let (way, cosine) = cones(&[(Vec3::ZERO, n)], &|_| SELF_M, neck, Vec::new(), &[])[0];
             let (mut sees, mut all) = (0.0, 0.0);
             for i in 0..4000 {
                 let y = 1.0 - 2.0 * (i as f32 + 0.5) / 4000.0;
@@ -350,7 +335,7 @@ mod tests {
     fn a_cheek_sees_past_the_nose() {
         let up = Vec3::Y;
         let points: Vec<(Vec3, Vec3)> = (0..12).map(|k| (Vec3::new(0.021 + 0.006 * k as f32, 0.0, 0.0), up)).chain([(Vec3::new(0.19, 0.0, 0.0), up)]).collect();
-        let cones = cones(&points, nose(), &[]);
+        let cones = cones(&points, &|_| SELF_M, nose(), Vec::new(), &[]);
         let low = |x: f32| Vec3::new(x, 0.5, 0.0).normalize();
         let (way, cosine) = cones[0];
         assert!(way.x > 0.1, "beside the nose it is open toward {way}");
@@ -373,34 +358,22 @@ mod tests {
         assert!(worst < 0.08, "the light on the cheek is {worst} off");
     }
 
-    /// SKIN BESIDE A COLLAR IS LIT UP TO IT (BUG-933). A strip of skin in steps of a centimetre goes on under a collar that lies two
-    /// millimetres off it and ends at 3.5 cm, between two rows of corners. Where light that comes
-    /// low over the collar just clears it, two millimetres out, it arrives. Without `beside_the_cloth` a third of it does.
+    /// SKIN BESIDE A HEM IS AS LIT AS THE SKIN ROUND IT (BUG-933): a row of corners a centimetre apart that goes on under a hem four
+    /// millimetres high, and light low over the hem. Seen red with cloth counted from the skin on: the corner under the hem saw nothing of it.
     #[test]
     fn skin_is_lit_up_to_the_cloth_over_it() {
-        let at = |i: usize, j: usize| Vec3::new(i as f32 * 0.01, 0.0, j as f32 * 0.01 - 0.01);
-        let points: Vec<(Vec3, Vec3)> = (0..8).flat_map(|i| (0..3).map(move |j| (at(i, j), Vec3::Y))).collect();
-        let row = |i: usize, j: usize| i * 3 + j;
-        let triangles: Vec<[usize; 3]> =
-            (0..7).flat_map(|i| (0..2).flat_map(move |j| [[row(i, j), row(i, j + 1), row(i + 1, j)], [row(i + 1, j), row(i, j + 1), row(i + 1, j + 1)]])).collect();
-        let [a, b, c, d] = [(-0.5, -0.5), (0.035, -0.5), (0.035, 0.5), (-0.5, 0.5)].map(|(x, z)| Vec3::new(x, 0.002, z));
-        let collar = vec![[a, b, c], [a, c, d]];
-        let boxes = Boxes::new(collar.clone());
-        let under: Vec<bool> = points.iter().map(|&(p, n)| boxes.anything(p + n * OFF_M, n, UNDER_M)).collect();
-        assert!((0..8).all(|i| under[row(i, 1)] == (i < 4)), "the four rows under the collar are known: {under:?}");
-        let before = cones(&points, collar, &[]);
-        let mut after = before.clone();
-        beside_the_cloth(&points, triangles.into_iter(), &under, &mut after);
-        let light = Vec3::new(-1.0, 1.0, 0.0).normalize();
-        // As the card does between two corners: from the last one under the cloth 0.7 of the way to the first in the open.
-        let between = |cones: &[(Vec3, f32)]| {
-            let ((w0, c0), (w1, c1)) = (cones[row(3, 1)], cones[row(4, 1)]);
-            sees(w0.lerp(w1, 0.7).normalize(), c0 + (c1 - c0) * 0.7, light)
+        let points: Vec<(Vec3, Vec3)> = (0..8).map(|i| (Vec3::new(i as f32 * 0.01, 0.0, 0.0), Vec3::Y)).collect();
+        let sheet = |high: f32| {
+            let [a, b, c, d] = [(-0.5, -0.5), (0.035, -0.5), (0.035, 0.5), (-0.5, 0.5)].map(|(x, z)| Vec3::new(x, high, z));
+            vec![[a, b, c], [a, c, d]]
         };
-        assert!(between(&before) < 0.5, "told only what it sees, the corner under the cloth darkens the skin beside it: {}", between(&before));
-        assert!(between(&after) > 0.9, "beside the collar {} of the light arrives", between(&after));
-        assert_eq!(&before[row(4, 0)..], &after[row(4, 0)..], "what is in the open is told what it sees");
-        assert_eq!(before[row(0, 1)], after[row(0, 1)], "far under the cloth nothing changes");
+        let light = Vec3::new(-1.0, 1.0, 0.0).normalize();
+        for (i, (way, cosine)) in cones(&points, &|_| SELF_M, Vec::new(), sheet(0.004), &[]).into_iter().enumerate() {
+            assert!(sees(way, cosine, light) > 0.95, "corner {i}: {} of the light", sees(way, cosine, light));
+        }
+        // A brim that stands off keeps its shade.
+        let (way, cosine) = cones(&points, &|_| SELF_M, Vec::new(), sheet(0.05), &[])[0];
+        assert!(sees(way, cosine, Vec3::Y) < 0.1, "under a brim {} of the light", sees(way, cosine, Vec3::Y));
     }
 
     /// Hair over a place takes a part of the light there and not all, more where it is thicker.
@@ -413,7 +386,7 @@ mod tests {
         let point = [(Vec3::ZERO, Vec3::Y)];
         let left = |layers: usize| {
             let hair: Vec<(Triangle, f32)> = (0..layers).flat_map(|k| sheet(0.02 + 0.004 * k as f32)).collect();
-            let (way, cosine) = cones(&point, Vec::new(), &hair)[0];
+            let (way, cosine) = cones(&point, &|_| SELF_M, Vec::new(), Vec::new(), &hair)[0];
             sees(way, cosine, Vec3::Y)
         };
         let (one, six) = (left(1), left(6));

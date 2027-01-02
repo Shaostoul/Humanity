@@ -151,7 +151,7 @@ impl Strands {
         let layout = r.device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("Single Hairs Layout"),
             entries: &[
-                uniform(0, wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT, std::mem::size_of::<ObjectUniforms>() as u64),
+                uniform(0, wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT, super::super::pipeline::OBJECT_WINDOW),
                 read(1),
                 read(2),
                 read(3),
@@ -163,7 +163,7 @@ impl Strands {
         Strands {
             runs: buffer("Single Hairs Runs", (handles.max(1) as u64) * u64::from(MOST_RUNS) * 16, wgpu::BufferUsages::STORAGE),
             held: vec![[Held::default(); 3]; handles],
-            numbers: buffer("Single Hairs Numbers", MOST_HEADS as u64 * STEP, wgpu::BufferUsages::UNIFORM),
+            numbers: buffer("Single Hairs Numbers", MOST_HEADS as u64 * STEP + super::super::pipeline::OBJECT_WINDOW, wgpu::BufferUsages::UNIFORM),
             psos: Deferred::empty(),
             asked: None,
             source: None,
@@ -303,7 +303,7 @@ impl Renderer {
             label: Some("Single Hairs"),
             layout: &st.layout,
             entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: part(0, std::mem::size_of::<ObjectUniforms>()) },
+                wgpu::BindGroupEntry { binding: 0, resource: part(0, super::super::pipeline::OBJECT_WINDOW as usize) },
                 wgpu::BindGroupEntry { binding: 1, resource: sk.palette.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 2, resource: sk.prev_palette.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 3, resource: own.sources.as_entire_binding() },
@@ -338,7 +338,9 @@ impl Renderer {
                 Some((i, own.handle_of(d.body)?, many))
             })
             .collect();
-        let thicker = fit(heads.iter().map(|&(place, h, hairs)| (st.held[h][st.draws[place].hairs as usize].runs, hairs)), level.thousand);
+        // (Brows and lashes are a hundredth of it all, and have few hairs as it is: thinned with the head's, a brow was a few scratches.)
+        let of_heads = heads.iter().filter(|h| st.draws[h.0].hairs == Hairs::Head);
+        let fewer = fit(of_heads.map(|&(place, h, hairs)| (st.held[h][st.draws[place].hairs as usize].runs, hairs)), level.thousand);
         let mut bytes = vec![0u8; st.draws.len() * STEP as usize];
         let mut shown = Vec::with_capacity(heads.len());
         for (place, handle, wanted) in heads {
@@ -348,6 +350,7 @@ impl Renderer {
             // (A share of the pixels, `RenderObject::fade`; 0 is all of them.)
             model.x_axis.w = if draw.share >= 1.0 { 0.0 } else { draw.share };
             let object = ObjectUniforms { model: model.to_cols_array_2d(), normal_matrix: Mat4::IDENTITY.to_cols_array_2d(), prev_model: Mat4::IDENTITY.to_cols_array_2d() };
+            let thicker = if draw.hairs == Hairs::Head { fewer } else { 1.0 };
             let hairs = (wanted / thicker).max(1.0);
             let numbers = StrandDraw {
                 at: [sk.bodies[draw.body].base_vertex + held.first_point, handle as u32 * MOST_RUNS + held.first_run, held.runs, draw.model_index],

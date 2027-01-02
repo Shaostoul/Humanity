@@ -45,6 +45,7 @@ pub mod key_lights;
 /// The Sun as a body (2026-10-21): its true-size disc, limb darkening, colour,
 /// brightness, corona and the aperture glare round it. Pure math and tests.
 pub mod sun_disc;
+pub mod wide_kept;
 /// The Sun's glare on the GPU: the share of the disc each view can see (depth
 /// taps) and the numbers the present pass adds the glare with.
 pub mod sun_glare;
@@ -99,6 +100,7 @@ pub mod hologram;
 /// The megashader's shared 2D lattice value noise and its CPU twin (BUG-103: corners hashed from
 /// the INTEGER lattice point, so neighbouring cells can never disagree about a shared corner).
 pub mod lattice_noise;
+pub mod least_light;
 pub mod light;
 pub mod lightning;
 pub mod surface_finishes;
@@ -188,6 +190,7 @@ pub mod room_probes_gpu;
 pub mod room_stands;
 /// A room on another plate of a ring's floor than the eye's.
 pub mod room_turn;
+mod room_day;
 /// What stands in a room, for the probes' rays (rung 2, 2026-12-23).
 pub mod room_blocks;
 pub mod bounced_light_detail;
@@ -196,6 +199,8 @@ pub mod bounced_light_detail;
 pub mod scene_draw;
 /// The clothes of everybody past the near tier, each once behind the shared body (2026-12-25).
 pub mod skin_wardrobe;
+/// Fewer triangles over the same points for whoever is far off (2027-01-01).
+pub mod simpler_figures;
 /// Skinned bodies (character animation rung 1, 2026-11-08): compute skinning for near bodies,
 /// vertex-shader skinning for middle ones, and the pose palette both read.
 pub mod skinning;
@@ -213,6 +218,7 @@ pub mod shadow_cutout;
 /// Shadows from the room lights and the sun near you (2026-11-10, docs/design/local-light-shadows.md).
 pub mod local_shadows;
 pub mod kept_lamps;
+pub mod standing;
 /// Beside the shadow atlas (2026-11-13): its GPU-driven casters (the arena, the compute cull, the indirect draws), its partial casters (glass and frosted film in a transmittance atlas), and the blur behind a frosted film (a colour pyramid of the scene behind it).
 pub mod shadow_gpu; pub mod shadow_transmit; pub mod film_blur;
 /// Mirrors: the planar reflection drawn when a mirror is in view (2026-11-21, docs/design/mirrors.md).
@@ -968,9 +974,9 @@ pub struct Renderer {
     /// multi-draw needs since wgpu 27) with INDIRECT_FIRST_INSTANCE granted (increment 2): true =
     /// the celestial batch is one indirect submit.
     pub patch_indirect: bool,
-    /// One INSTANCE_STRIDE of zeros bound at vertex slot 1 for every CLASSIC
-    /// draw (the pipelines declare the per-instance attributes; non-batched
-    /// draws read element 0 = zeros, which the classic accessors ignore).
+    /// Bound at vertex slot 1 for every CLASSIC draw (the pipelines declare the
+    /// per-instance attributes): `copies::rows`. A draw with a binding to
+    /// itself reads element 0, all zeros; the scene's things each read their row.
     dummy_instance_buf: wgpu::Buffer,
     /// ── Near-field grass strands (v0.1091) ──
     /// ONE shared unit-height tiller mesh, drawn once per visible tiller
@@ -1453,17 +1459,15 @@ impl Renderer {
         let uniform_align = 256_u64; // minimum uniform buffer offset alignment
         let object_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Object Uniform Buffer (Dynamic)"),
-            size: uniform_align * MAX_OBJECTS as u64,
+            size: uniform_align * MAX_OBJECTS as u64 + pipeline::OBJECT_WINDOW,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
             mapped_at_creation: false,
         });
 
-        // Zero per-instance data for classic draws (vertex slot 1; see the
-        // dummy_instance_buf field doc). Must be a whole INSTANCE_STRIDE or
-        // the layout's location-6 attribute reads past the buffer.
+        // Per-instance data for classic draws (vertex slot 1; see the dummy_instance_buf field doc).
         let dummy_instance_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Dummy Instance Data"),
-            contents: &[0u8; mesh::INSTANCE_STRIDE as usize],
+            contents: bytemuck::cast_slice(&copies::rows()),
             usage: wgpu::BufferUsages::VERTEX,
         });
 
@@ -1475,7 +1479,7 @@ impl Renderer {
                 resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
                     buffer: &object_buffer,
                     offset: 0,
-                    size: wgpu::BufferSize::new(std::mem::size_of::<ObjectUniforms>() as u64),
+                    size: wgpu::BufferSize::new(pipeline::OBJECT_WINDOW),
                 }),
             }],
         });

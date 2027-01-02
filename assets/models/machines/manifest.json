@@ -111,6 +111,28 @@
       "blender": "5.3.1",
       "bytes": 1078080
     },
+    "bicycle_stand": {
+      "script": "c871cc06b85713f5",
+      "triangles": 9040,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        3.477,
+        1.031,
+        1.756
+      ],
+      "row_size_m": [
+        3.48,
+        1.04,
+        1.76
+      ],
+      "blender": "5.3.1",
+      "bytes": 1170616
+    },
     "book_box": {
       "script": "6b393b61d7c13d52",
       "triangles": 5380,
@@ -461,6 +483,28 @@
       "blender": "5.3.1",
       "bytes": 1071972
     },
+    "drinking_tap": {
+      "script": "d1e50b8b5142e44c",
+      "triangles": 4542,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.413,
+        1.094,
+        0.439
+      ],
+      "row_size_m": [
+        0.45,
+        1.1,
+        0.45
+      ],
+      "blender": "5.3.1",
+      "bytes": 845444
+    },
     "freezer": {
       "script": "a104f73c96b40a60",
       "triangles": 5464,
@@ -745,6 +789,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 1290092
+    },
+    "notice_board": {
+      "script": "79ca290f603ac42d",
+      "triangles": 4872,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.8,
+        2.202,
+        0.35
+      ],
+      "row_size_m": [
+        1.8,
+        2.2,
+        0.35
+      ],
+      "blender": "5.3.1",
+      "bytes": 1653524
     },
     "oven": {
       "script": "a63d92c429d42ad8",
@@ -1400,6 +1466,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 1191112
+    },
+    "street_bins": {
+      "script": "6d68c4b9e0b9a357",
+      "triangles": 4288,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.898,
+        1.095,
+        0.395
+      ],
+      "row_size_m": [
+        0.9,
+        1.1,
+        0.4
+      ],
+      "blender": "5.3.1",
+      "bytes": 990632
     },
     "trunk_power": {
       "script": "f55b8a82a8af614d",

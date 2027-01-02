@@ -260,6 +260,7 @@ pub mod low_impact;
 /// (`MapSelf`), and renders the page's world layer (your ship from its meshes).
 pub mod map_feed;
 pub mod map_view;
+pub mod setting_preview;
 /// The Maps page's dev verbs and the rig's report (Maps increments 1 and 2).
 pub mod map_rig;
 /// Maps increment 3 (2026-10-22): the level verbs and the ship block of the rig's report, the
@@ -329,6 +330,9 @@ pub(crate) mod door_signs;
 pub(crate) mod home_sign;
 /// The real rooms of the open home near you: its copy fetched, its furniture made ready and drawn.
 pub(crate) mod shown_home;
+pub(crate) mod set_out;
+pub(crate) mod hall_sets;
+pub(crate) mod goods;
 /// Waiting for a place in a server's shared world (docs/design/flood-defense.md section 15).
 pub(crate) mod world_line;
 /// Looking round a copy of a home, and back (the home showcase; what the person sees: gui/home_look.rs).
@@ -414,6 +418,8 @@ pub mod tree_card_stage;
 pub mod tram_look;
 /// Riding the tram: its clock, a rider carried, its doors, the card on the HUD, its lamps and drawing.
 pub mod trams;
+/// Whether anything of a planet can be seen: its clouds and its air are worked out only then.
+pub(crate) mod planet_seen;
 /// The carts that go round the homes' pods under the deck: waiting for people, carrying one, their shelves and crates.
 pub mod carts;
 /// What comes to your own shelf with the cart, and goes with it.

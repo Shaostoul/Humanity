@@ -41,6 +41,9 @@ const FITTINGS_M: f32 = 240.0;
 const FITTINGS_ACROSS_M: f32 = 90.0;
 const BY_IT_M: f32 = 30.0;
 const LIT_M: f32 = 38.0;
+/// How far a car under way sways to each side at its full speed, radians: about 2 cm at its floor, for the eye alone. What you walk on
+/// and against stays where it is, and with "Reduce motion" on it hangs still.
+const SWAY: f32 = 0.006;
 
 /// The trams' clock and what they are drawn with (`EngineState::trams`).
 #[derive(Default)]
@@ -233,6 +236,7 @@ pub(crate) fn ceiling_over(state: &EngineState, eye: Vec3) -> Option<f32> {
 
 /// The cars as they stand, for telling a body's own motion from its ride's (engine/animation.rs): each as
 /// the box a body in it is in, and how far it went this step.
+#[derive(Default)]
 pub(crate) struct Rides(Vec<(Vec3, Vec3, Vec3)>);
 
 impl Rides {
@@ -311,7 +315,7 @@ fn card<'a>(ship: impl Into<humanity_ship::zone_finder::Zones<'a>>, tracks: &[Tr
                     Some(if wait <= 0.0 { tf("tram.here", &[("stop", &stop)]) } else { tf("tram.next", &[("stop", &stop), ("time", &time_words(wait.ceil()))]) })
                 })
                 .collect();
-            return Some(made(id.clone(), humanity_ship::room_types::zone_words(&id, &z.label), t("tram.platform").to_string(), board));
+            return Some(made(id.clone(), humanity_ship::room_types::zone_words(&id, &z.label), format!("{} {}", t("tram.platform"), t("tram.magnets")), board));
         }
     }
     None
@@ -346,7 +350,7 @@ impl Drawn {
         let spans = [up(r, tram_look::over_hall(wide[0], car, GAP_M)), up(r, tram_look::over_strip(wide[1], car, GAP_M))];
         let unit = Mesh::soft_box(&r.device, 1.0, 1.0, 1.0);
         let unit = r.add_mesh(unit);
-        let all = [Stuff::Paint, Stuff::Dark, Stuff::Floor, Stuff::Seat, Stuff::Metal, Stuff::Lamp, Stuff::Glass, Stuff::Steel];
+        let all = [Stuff::Paint, Stuff::Dark, Stuff::Floor, Stuff::Seat, Stuff::Metal, Stuff::Lamp, Stuff::Glass, Stuff::Beam, Stuff::Copper];
         let paint = all
             .into_iter()
             .map(|of| {
@@ -393,7 +397,7 @@ pub(crate) fn lamps(state: &EngineState) -> Vec<RoomLight> {
         let half = Vec3::X * tram_look::LAMP_LONG_M * 0.5;
         for (_, a, b) in ship.lowest.iter().flat_map(|low| spans(low, &t)) {
             for x in tram_look::lamps_at(b - a).map(|x| a + x).filter(|x| (x - eye.x).abs() < LIT_M) {
-                let at = Vec3::new(x, edge.y + tram_look::LAMP_Y_M, edge.z + tram_look::LAMP_Z_M);
+                let at = Vec3::new(x, edge.y + tram_look::beam_m(&t.line.car) - 0.02, edge.z + tram_look::mid_m(&t.line.car, GAP_M));
                 out.push(RoomLight::line(at - half, at + half, color, sends(tram_look::LAMP_LUMENS), 9.0));
             }
         }
@@ -408,6 +412,15 @@ pub(crate) fn lamps(state: &EngineState) -> Vec<RoomLight> {
     out
 }
 
+/// How a car going `speed_m_s` of its line's most hangs at `now_s`, and how far that moves its floor's middle from where it is: it turns
+/// about the slot of the beam, `up` metres over that.
+fn sway(now_s: f64, speed_m_s: f64, most_m_s: f64, up: f32) -> (Quat, Vec3) {
+    let wave = |every_s: f64| (now_s.rem_euclid(every_s) / every_s * std::f64::consts::TAU).sin() as f32;
+    let share = (speed_m_s.abs() / most_m_s).min(1.0) as f32;
+    let turn = Quat::from_rotation_x(SWAY * share * (0.65 * wave(3.1) + 0.35 * wave(4.7)));
+    (turn, Vec3::Y * up - turn * (Vec3::Y * up))
+}
+
 /// The cars, for what is heard of them (drive_sound.rs).
 pub(crate) fn runs(state: &EngineState) -> Vec<Runs> {
     let now = state.trams.now_s();
@@ -419,6 +432,7 @@ pub(crate) fn runs(state: &EngineState) -> Vec<Runs> {
 pub(crate) fn push(state: &mut EngineState, opaque: &mut Vec<RenderObject>, clear: &mut Vec<RenderObject>) {
     let eye = state.camera.effective_position();
     let now = state.trams.now_s();
+    let still = state.gui_state.prefs.settings.reduce_motion;
     let Some(ship) = state.gui_state.build.ship_structure.as_ref().filter(|s| state.aboard_station && !s.trams.is_empty()) else { return };
     let Some(gpu) = state.gpu.as_mut() else { return };
     for t in ship.tram_tracks().iter().filter(|t| in_sight(t, eye)) {
@@ -429,8 +443,8 @@ pub(crate) fn push(state: &mut EngineState, opaque: &mut Vec<RenderObject>, clea
             state.trams.drawn = Some(Drawn::new(&mut gpu.renderer, c, wide));
         }
         let Some(d) = state.trams.drawn.as_ref() else { return };
-        let mut one = |of: Stuff, mesh: usize, position: Vec3, scale: Vec3| {
-            let obj = RenderObject { fade: 0.0, position, rotation: Quat::IDENTITY, scale, mesh, material: d.paint[&of] };
+        let mut one = |of: Stuff, mesh: usize, position: Vec3, scale: Vec3, rotation: Quat| {
+            let obj = RenderObject { fade: 0.0, position, rotation, scale, mesh, material: d.paint[&of] };
             if of == Stuff::Glass { &mut *clear } else { &mut *opaque }.push(obj);
         };
         // Its way, what of it is the same from end to end, as blocks measured from the first stop's platform edge.
@@ -438,28 +452,30 @@ pub(crate) fn push(state: &mut EngineState, opaque: &mut Vec<RenderObject>, clea
         let last = t.stops_m.last().copied().unwrap_or(0.0) as f32;
         for (of, lo, hi) in tram_look::way((-OVERRUN_M, last + OVERRUN_M), c, GAP_M) {
             let mid = (lo + hi) * 0.5;
-            one(of, d.unit, edge + Vec3::new(mid.x, lo.y, mid.z), hi - lo);
+            one(of, d.unit, edge + Vec3::new(mid.x, lo.y, mid.z), hi - lo, Quat::IDENTITY);
         }
         let far = if (eye.z - t.from.z).abs() < BY_IT_M { FITTINGS_M } else { FITTINGS_ACROSS_M };
         for (k, a, b) in spans.into_iter().filter(|(_, a, b)| *b > eye.x - far && *a < eye.x + far) {
             // (The same width to the bit but for what an f32 drops far along the ship.)
             if (b - a - wide[k]).abs() < 0.01 {
                 for &(of, mesh) in &d.spans[k] {
-                    one(of, mesh, Vec3::new(a, edge.y, edge.z), Vec3::ONE);
+                    one(of, mesh, Vec3::new(a, edge.y, edge.z), Vec3::ONE, Quat::IDENTITY);
                 }
             }
         }
         for (at, car) in t.cars(now) {
+            let (turn, by) = if still { (Quat::IDENTITY, Vec3::ZERO) } else { sway(now, car.speed_m_s, t.line.running.speed_m_s, tram_look::beam_m(c)) };
+            let at = at + by;
             for &(of, mesh) in &d.body {
-                one(of, mesh, at, Vec3::ONE);
+                one(of, mesh, at, Vec3::ONE, turn);
             }
             // Each door's two leaves, slid apart along the inside of the side.
             let z = c.width_m * 0.5 - c.side_m - 0.02;
             for door in &c.doors_at_m {
                 let shift = car.doors * c.door_width_m * 0.5;
                 for &(of, mesh) in &d.leaf {
-                    one(of, mesh, at + Vec3::new(door + shift, 0.0, z), Vec3::ONE);
-                    one(of, mesh, at + Vec3::new(door - c.door_width_m * 0.5 - shift, 0.0, z), Vec3::ONE);
+                    one(of, mesh, at + turn * Vec3::new(door + shift, 0.0, z), Vec3::ONE, turn);
+                    one(of, mesh, at + turn * Vec3::new(door - c.door_width_m * 0.5 - shift, 0.0, z), Vec3::ONE, turn);
                 }
             }
         }

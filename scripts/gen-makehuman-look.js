@@ -39,6 +39,8 @@
 //   node scripts/gen-makehuman-look.js                 write everything (needs the sources)
 //   node scripts/gen-makehuman-look.js --check         exit 1 if a committed file differs (without
 //                                                      the sources: against LOOK-SOURCE.md's hashes)
+//   node scripts/gen-makehuman-look.js --sliders       only the sliders (makehuman_details.bin, details.ron), in
+//                                                      seconds: nothing of the garments changed
 //   node scripts/gen-makehuman-look.js --words FILE    also write the sliders' and garments' words
 //                                                      as an i18n fragment (node scripts/i18n-add.js FILE)
 //   node scripts/gen-makehuman-look.js --pack DIR      also build the optional garment texture packs
@@ -64,7 +66,7 @@ const garmentTexture = require('./lib/garment-texture.js');
 const { lowerPriority } = require('./lib/platform.js');
 const { bodyFaces } = require('./lib/suit-shape.js');
 const { larger } = require('./lib/chest-shape.js');
-const { patches, evened } = require('./lib/even-tip.js');
+const moves = require('./body/moves.js');
 
 // Where the outputs are written and checked: the repo, or (HUMANITY_LOOK_ROOT, for the converter's
 // own test) a copy of its outputs elsewhere, so a hand-edited file can be checked without touching
@@ -267,7 +269,7 @@ function groupOf(mhGroup, base) {
 }
 
 // The groups in the order the character page shows them (the face first, top down, then the body).
-const GROUP_ORDER = ['head', 'forehead', 'brows', 'eyes', 'nose', 'cheeks', 'mouth', 'chin', 'ears', 'neck', 'torso', 'chest', 'stomach', 'hips', 'arms', 'hands', 'legs', 'feet', 'measure', 'bodyshape', 'asymmetry'];
+const GROUP_ORDER = ['head', 'forehead', 'brows', 'eyes', 'nose', 'cheeks', 'mouth', 'chin', 'ears', 'neck', 'torso', 'chest', 'stomach', 'hips', 'arms', 'hands', 'legs', 'feet', 'measure', 'bodyshape', 'asymmetry', 'figure'];
 
 /**
  * A slider id from a target's base, with its high end when MakeHuman has more than one slider on
@@ -360,15 +362,13 @@ function makeSliders(src, mods, manifest, used) {
   return { sliders: own, targets };
 }
 
-/** The chest's sliders without the small point MakeHuman's own shape has at the tip, which they would bring back to a figure that is smooth
- * there (scripts/lib/even-tip.js): at the largest size the surface bends there as round as further out. */
-function evenChests(targets, shared, sliders) {
-  const torso = shared.regions.flatMap((r, v) => (body.COVER_REGIONS[r] === 'torso' ? [v] : []));
-  const around = patches(shared.raw, torso), whole = (x) => Math.round(x / DELTA_UNIT_M) * DELTA_UNIT_M;
-  for (const name of new Set(sliders.filter((s) => s.group === 'chest' && !s.hangs).flatMap((s) => [...s.low, ...s.high]))) {
-    const moved = new Map(targets.get(name)), at = (v) => moved.get(v) || [0, 0, 0];
-    for (const [v, d] of around.flatMap((p) => evened(p, at))) moved.set(v, d.map(whole));
-    targets.set(name, [...moved].filter(([, d]) => d.some((x) => x !== 0)).sort((a, b) => a[0] - b[0]));
+/** Every target laid plain at the chest's tips and between the legs (scripts/lib/thin-sheet.js), where MakeHuman's own shapes have details
+ * they would bring back: so a body stays smooth there with any slider anywhere, and with several. */
+function plainTargets(targets, shared) {
+  for (const [name, list] of targets) {
+    const d = shared.raw.map(() => [0, 0, 0]);
+    for (const [v, x] of list) d[v] = x;
+    targets.set(name, shared.sheets.plain(d).map((x, v) => [v, x.map((c) => Math.round(c / DELTA_UNIT_M) * DELTA_UNIT_M)]).filter(([, x]) => x.some((c) => c !== 0)));
   }
 }
 
@@ -386,6 +386,21 @@ function largerChests(targets, { shared, bodies }, sliders) {
     const list = larger({ body: bodies[b].base.P0, raw: shared.raw, tris, most: end('high'), least: end('low'), ...how });
     const whole = (x) => Math.round(x / DELTA_UNIT_M) * DELTA_UNIT_M;
     targets.set(`chest-larger-${b}`, list.map(([v, d]) => [v, d.map(whole)]).filter(([, d]) => d.some((x) => x !== 0)));
+  }
+}
+
+/** The other figures there are lists for (scripts/body/moves/), and MakeHuman's own, each as the way there from the figure people have: a
+ * slider of its own for each body, whose far end is that figure exactly, smooth as every one is (scripts/lib/thin-sheet.js). Edit look shows
+ * them side by side (docs/design/bodies-from-bones.md). */
+function otherFigures(targets, { shared, bodies }, sliders) {
+  for (const name of ['makehuman', ...moves.names().filter((n) => n !== body.PEOPLE)]) {
+    const there = name === 'makehuman' ? null : moves.read(name);
+    for (const b of moves.GENDERS) {
+      const { made, P0 } = bodies[b].base, way = made.map((_, v) => (there ? [0, 1, 2].map((k) => there[b][v * 3 + k]) : [0, 0, 0])), even = shared.sheets.neck(way);
+      const list = shared.sheets.plain(made.map((p, v) => p.map((x, k) => x + even[v][k]))).map((p, v) => [v, p.map((x, k) => Math.round((x - P0[v][k]) / DELTA_UNIT_M) * DELTA_UNIT_M)]);
+      targets.set(`figure-${name}-${b}`, list.filter(([, d]) => d.some((x) => x !== 0)));
+      sliders.push({ id: `figure_${name}`, group: 'figure', low: [], high: [`figure-${name}-${b}`], bodies: [b], ends: ['none', 'full'] });
+    }
   }
 }
 
@@ -473,10 +488,12 @@ const GROUP_WORDS = {
   measure: ['Measurements', 'Each one changes the body around one place people measure (bust, waist, hips, arms, legs), as a tailor would.'],
   bodyshape: ['Body shapes', "Whole-body shapes a MakeHuman artist made and named by where a body carries its weight (the names are the artist's). Each adds its shape on top of the rest."],
   asymmetry: ['One side', 'Real faces and bodies are not quite the same on both sides. Each slider makes one side differ, to the left or to the right.'],
+  figure: ['Figure', 'The figures of other makers, to compare with the one people have.'],
 };
 
 // Names the rule below would word badly, by slider id.
 const NAMED = {
+  figure_makehuman: "MakeHuman's", figure_blender: "Blender's",
   neck_double: 'Double chin', leg_valgus: 'Knock knees', chin_jaw_drop: 'Jaw drop', chin_bones: 'Jaw width at the back',
   chin_prognathism: 'Underbite', chin_prominent: 'Chin jut', cheek_bones: 'Cheekbones', cheek_inner: 'Inner cheeks', cheek_volume: 'Cheek fullness',
   mouth_philtrum_volume: 'Groove above the lip',
@@ -960,6 +977,26 @@ function readPacksRon() {
   return packs;
 }
 
+/** The source note's line on the sliders. */
+const detailsLine = (targets, sliders) =>
+  `- \`makehuman_details.bin\`: ${targets} detail targets driven by ${sliders.length} sliders (\`data/characters/details.ron\`), and ${Object.keys(LARGER).length} of our own, a chest past MakeHuman's largest for each body (\`scripts/lib/chest-shape.js\`, 2026-12-31: grown skin with a weight in it at rest on MakeHuman's own ribs). And the way from the figure people have to ${new Set(sliders.filter((s) => s.group === 'figure').map((s) => s.id)).size} others, for each body, to look at beside it in Edit look (\`scripts/body/moves/\`).`;
+
+/** `--sliders`: the sliders' two files alone, seconds in place of minutes, where nothing of the garments changed: their hashes, their line and the
+ * size of it all in the source note with them. */
+function writeSliders(files, targets, sliders, words) {
+  for (const [p, bytes] of files) fs.writeFileSync(p, bytes);
+  const rels = files.map(([p]) => path.relative(ROOT, p).replace(/\\/g, '/'));
+  let note = fs.readFileSync(NOTE, 'utf8').replace(/\r\n/g, '\n');
+  const put = (what, to) => { if (note.split(what).length !== 2) fail(`${path.relative(ROOT, NOTE)}: ${what} is not there once`); note = note.replace(what, () => to); };
+  put(/^- `makehuman_details\.bin`: .*$/m, detailsLine(targets, sliders));
+  files.forEach(([, bytes], k) => put(new RegExp(`^- \`${rels[k]}\` \`[0-9a-f]{64}\`$`, 'm'), `- \`${rels[k]}\` \`${sha256(bytes)}\``));
+  const sizes = [...note.matchAll(/^- `([^`]+)` `[0-9a-f]{64}`$/gm)].filter(([, rel]) => !rel.endsWith('.ron')).map(([, rel]) => fs.statSync(path.join(ROOT, rel)).size);
+  put(/ files, [0-9.]+ MB/, ` files, ${(sizes.reduce((a, b) => a + b, 0) / 1048576).toFixed(1)} MB`);
+  fs.writeFileSync(NOTE, note);
+  if (words) fs.writeFileSync(words, JSON.stringify(wordsFragment(sliders, []), null, 1));
+  console.log(`made ${rels.join(' and ')}: ${sliders.length} sliders, ${(files[0][1].length / 1048576).toFixed(1)} MB`);
+}
+
 /** Whether the committed catalog lists exactly the packs and garments the levels and art ask for. */
 function catalogProblems(plan) {
   const have = readPacksRon();
@@ -1013,7 +1050,7 @@ function noteText(files, inputs, sliders, garments, totals) {
     '',
     '## What was made',
     '',
-    `- \`makehuman_details.bin\`: ${inputs.targets} detail targets driven by ${sliders.length} sliders (\`data/characters/details.ron\`), and ${Object.keys(LARGER).length} of our own, a chest past MakeHuman's largest for each body (\`scripts/lib/chest-shape.js\`, 2026-12-31: grown skin with a weight in it at rest on MakeHuman's own ribs; CC0 like the rest).`,
+    detailsLine(inputs.targets, sliders),
     `- ${garments.length} garments (\`data/characters/garments.ron\`): ${['clothes', 'shoes', 'hat', 'hair', 'brows', 'lashes'].map((k) => `${garments.filter((g) => g.kind === k).length} ${k}`).join(', ')}; ${totals.files} files, ${(totals.bytes / 1048576).toFixed(1)} MB in all.`,
     `- Each garment's texture as the game draws it (\`<id>.dds\`, ${(totals.dds / 1048576).toFixed(1)} MB for the ${garments.length}): the colour (times its ambient occlusion map) beside the normal map, every level down to 4 texels a half, each half at most ${garmentTexture.TEXTURE_PX} texels, BC7 (sRGB) by our own encoder (\`scripts/lib/bc7.js\`; the scan: \`docs/reference/research/2026-11-10-bc7-encoders/\`). The source PNGs beside them stay whole. Level 0 against the packed source, peak signal-to-noise ratio (dB; higher is closer, about 40 and over is hard to tell apart; a card's colour where its alpha is at least a half, where it shows):`,
     '',
@@ -1090,11 +1127,13 @@ async function main() {
   const used = new Map();
   const { sliders, targets } = makeSliders(DETAIL_SRC, mods, manifest, used);
   const read = targets.size;
-  evenChests(targets, shared, sliders);
   largerChests(targets, made, sliders);
+  plainTargets(targets, shared);
+  otherFigures(targets, made, sliders);
   const files = [];
   files.push([path.join(OUT, 'makehuman_details.bin'), writeDetails(targets, shared.raw.length)]);
   files.push([DETAILS_RON, Buffer.from(detailsRon(sliders))]);
+  if (process.argv.includes('--sliders') && !check) return writeSliders(files, read, sliders, wordsOut);
   // The garments.
   const pack = packReader(PACK_SRC);
   // Each helper vertex's nearest body vertex on the raw base mesh (whose weights it takes, blendSkin).

@@ -55,7 +55,13 @@ pub trait OwnerRules: Serialize + DeserializeOwned {
     }
 }
 
-/// What was changed in Server Settings, over the file.
+/// What was changed in Server Settings, over the file. A name the rules have no more (a newer server's file) is left out: it would
+/// take every other number the owner set with it.
 pub(crate) fn changed<R: OwnerRules>(db: &Storage) -> Map<String, Value> {
-    db.get_state(R::KEY).ok().flatten().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+    let mut kept: Map<String, Value> = db.get_state(R::KEY).ok().flatten().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    if !kept.is_empty() {
+        let known = json!(R::from_file());
+        kept.retain(|name, _| known.get(name).is_some());
+    }
+    kept
 }

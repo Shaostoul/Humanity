@@ -27,6 +27,38 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, livelier controls, and a setting shown before it is chosen (docs/design/ui-system.md, "Lively controls")
+
+What a person sees: new kinds of controls that other pages now use: two pictures with a line between them, cards to choose by looking, a slider with marks, a
+dial, colors to press, a sound level, a ring that fills, a switch whose light glides, a field to try the mouse speed in. A picture setting can be
+tried before it is chosen: the world you stand in, as it is and as it would be. All of them on the app's Testing page, Controls, and on the website's
+/widgets. The plain slider answers to Home and End everywhere, and stands still with Reduce motion on.
+
+- Done in the same change: ui-system.md, FEATURES.md, builds.md (pictures of website pages made on GitHub).
+- Out of date: nothing yet. The guides to Settings change with the new Settings page, which has its own entry when it lands; the words
+  `lively.*` in the other languages.
+
+### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
+
+### 2027-01-01, bodies measured against people, and bones under the skin (branch claude/people-joined)
+What a person sees: women and men have faces of their own, hands, feet, wrists and arms as large as people's, shoulder blades, ribs, knees and
+shins, and on bare skin near them collarbones and the two cords of the neck. "Show the bare form" in Edit look shows an adult's body alone, smooth,
+in one clay color; with everything off an adult wears swimwear of real cloth in any color. Out of date: any picture of a person in the guides,
+`docs/user/creating/characters.md` where it speaks of painted clothes. Right already: `docs/FEATURES.md`, `docs/design/bodies-from-bones.md`.
+
+### 2027-01-01, hair as a mass (branch claude/hair-mass)
+What a person sees: full hair one cannot look through, finer hairs, shade within a lock, a hairline that begins thin. Nothing is out of date; right
+already: `docs/design/bodies-from-bones.md`.
+
+### 2027-01-01, real colors, brows and lashes (branch claude/person-look)
+What a person sees: in Edit look a row of real tones to click beside the free picker of skin, hair and eyes. Brows are dense and a shade darker than the hair, lashes darker and closer; before, close up, a few bright scratches. Nothing is out
+of date; right already: `docs/design/bodies-from-bones.md`.
+
+### 2027-01-01, three bodies to compare in Edit look (branch claude/three-figures)
+What a person sees: under Body in Edit look a row "Figure" with three buttons, MakeHuman's, MHR (now) and Blender's. A press shows their own figure with
+that body, N goes back and forth between the last two, and "Keep this body" makes it theirs. Only for bodies that look like an adult's. Out of date:
+`docs/FEATURES.md`, the lines on Edit look. Right already: `docs/design/bodies-from-bones.md`, `docs/user/creating/key-bindings.md`.
+
 ### 2027-01-01, the crypto wallet is gone; "Check a coin" is on the Donate page (branch claude/no-wallet, docs/design/wallet.md)
 - There is no Wallet page, no Wallet guide and no Wallet part in Settings, in the app or on the website. "Check a coin" is a bar under the Money part of
   the Donate page. Whoever has coins in an old wallet gets its key with `node scripts/wallet-key-out.js`.
@@ -38,12 +70,34 @@ make sure you inform the duet to update docs as you develop them."
 - The front page, the Download page and the Game page, on the website and in the app, say that with the desktop app you can play in your own world, chat and
   use every tool right away, and that the shared world opens with a small group first, with a link "How to ask to be let in". On the website's Game page
   the card "The shared world" now starts with how to ask; in the app the link opens the question on the Game page itself.
-- It goes by itself once the server's owner lets everybody in (Server Settings, Waiting line, "Only verified people may enter").
+- The second sentence follows the owner's choice in Server Settings, Waiting line, "Who may enter": verified people only (as above), visitors too ("look round as a
+  visitor... ask to be verified once you are in"), nobody ("closed for now"), everybody (no second sentence).
 - Docs: `docs/user/` on getting started and on the Game page, `docs/user/every-page.md`, the help topics of Download and Game, `docs/admin/` on the waiting line.
+
+### 2027-01-01, one list of all our servers (branch claude/our-servers)
+- Every server we run is one line in `data/admin/servers.json`: the deploy, the mirror, the daily check and the operator's commands read it. `just servers` shows them all
+  in one table, `just add-server <name>` sets a new one up.
+- Server Settings has a new topic for the operator of such a server, "All our servers", in the app and on the website.
+- Docs: `docs/admin/` on Server Settings (one more topic). The commands themselves are in `docs/ai/release.md`, already true.
+
+### 2027-01-01, visitors in the shared world (branch claude/visitors)
+- The owner of a server chooses who may enter the shared world: verified people only (as it stays until they change it), visitors too, everybody, or nobody.
+- A visitor walks, looks round and rides. They can't have a home, build, or put down or take things. "Visitor" stands under their name, and they ask to be verified on
+  the Game page while they are inside.
+- Settings, Safety has a new switch, "See and hear visitors". Moderators find Mute, Send out and Keep out on a visitor's card in the world.
+- Docs: `docs/user/` on the shared world and on Safety, `docs/admin/` on Server Settings, Waiting line, and on moderating.
+
+
+
 ### 2027-01-01, a newcomer's first hour (branch claude/newcomer-waits)
 - A message written too soon after joining, or right after another, is no longer "Not sent": under it stands "Sends by itself in 42 s", and it goes then.
 - Who stands in line for the shared world on the website keeps the place for an hour while the app downloads. Nobody has to be there within two minutes any more.
 - Docs: `docs/user/` on the chat's first minute and the line for the shared world, `docs/admin/` on Server Settings, Waiting line (one more number).
+- **A full ship's crowd** (2027-01-01, flood-defense.md section 27): with over 120 people near, those further off are sent less often, and only the nearest 1,000 are
+  drawn; a chat room busier than one can read says how many more lines there were; a ship holds as many built pieces as its server's memory has room for (it was 4,096).
+  Pages that say who sees whom, how many pieces a ship holds, or how the chat works in a crowd.
+
+
 
 ### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
 What a person sees: the great disc at the ship's stern faces the Sun always, the rings ride in its shade, and Earth goes round the ship once a
@@ -66,6 +120,15 @@ ship the day is twelve hours all year, as it was.
 - Chat in a narrow window on a computer (under 720 points) shows one column at a time, as on a phone: the messages first, the rooms behind the arrow, the
   people behind the person sign. "Choose your privacy" is no longer cut off. In the world the needs and the quest stand under the clock and the power.
 - Docs: `docs/user/` on Chat, where it describes three columns.
+
+
+
+### 2027-01-01, a summer dress, and skirts and coats that follow the legs (branch claude/a-dress)
+What a person sees: a new piece in the wardrobe, Summer Dress, a cotton dress to the knee with short sleeves and small flowers. And the front of every
+skirt, dress and long coat now lies on the leg that steps forward and its back on the other one, so knees no longer come through the cloth in a walk or
+a jog. Out of date: `docs/FEATURES.md`, the lists of clothes and the lines on clothes that move. Right already: `docs/design/bodies-from-bones.md`,
+`docs/user/creating/characters.md`.
+
 ### 2027-01-01, people shift their weight, Edit look is lit like the place behind it, and no clothes in the colour of skin (branch claude/other-leg)
 What a person sees: everybody who stands, their own figure too, moves their weight to the other leg every 25 to 70 seconds and keeps their
 feet where they are. In Edit look the lamps follow how bright the backdrop is, so the figure is well lit before all of them. People who did
@@ -511,3 +574,4 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2027-01-01, grass and ground wherever you walk on the ring, and our own models for beds, bunks and shop counters (branch claude/bare-places; docs/FEATURES.md,
   "Ground and grass wherever you walk on the ring" and "No room aboard is grey boxes"): a guide that says the Medical Bay pack is needed to see its furniture can
   say that the pack has finer ones.
+- 2027-01-01, many people at once cost less (branch claude/many-people; docs/design/character-animation.md, section 21): who is far off or out of the picture is moved less often and drawn with fewer triangles, and the numbers are in data/characters/characters.ron, "tiers" (seldom, unseen_wait_s, simpler_m, nobody_sees). Left out of date: docs/FEATURES.md, the row about people aboard.

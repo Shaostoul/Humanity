@@ -298,6 +298,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libasound2-dev libudev-dev
 
+      # A graphics card in software: without one every test that draws opened nothing and passed (2027-01-01). Below, such a test fails.
+      - name: Install a software graphics card (Mesa's Vulkan driver, as pictures.yml does)
+        run: sudo apt-get install -y mesa-vulkan-drivers
+
       # Its own key: a test build's dependencies differ from native-linux's (the dev-dependencies
       # join the feature unification). As there, only third-party builds are kept between runs.
       - uses: Swatinem/rust-cache@v2
@@ -330,6 +334,7 @@ jobs:
           HUMANITY_WRITE_SPEC_SHEETS: ${{ inputs.write && '1' || '0' }}
           HUMANITY_WRITE_LOUDNESS: ${{ inputs.write && '1' || '0' }}
           HUMANITY_WRITE_NAME_LOOKS: ${{ inputs.write && '1' || '0' }}
+          HUMANITY_TEST_GPU_REQUIRED: '1'
         run: |
           asked=(--force)
           if [ -n "$TESTS" ]; then
@@ -360,6 +365,16 @@ jobs:
         with:
           name: written
           path: written
+          if-no-files-found: ignore
+
+      # When the ship changed and the website still shows the old one, its test writes both files as they should be: take
+      # them from the run, with no build on a PC (gh run download <run> -n website-sheets -D web/shared/sheets).
+      - name: Keep the website's ship as it should be (when its test found the old one)
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-sheets
+          path: target/website-sheets/
           if-no-files-found: ignore
 
       # Tests alone do not show that the app compiles: code that only the tests have (#[cfg(test)]) is there for

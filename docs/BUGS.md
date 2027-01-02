@@ -350,6 +350,7 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-957: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
 ## BUG-948: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
 
 **Seen:** on a walk through the website as a newcomer. The front page, the Download page and the Game page said to get the app, 750 MB, and nothing of it;
@@ -357,9 +358,9 @@ it was read after "Take a place in line".
 
 **Cause:** nothing said before signing in whether a server's shared world is open to everybody, so no page could know.
 
-**Fix:** the three pages, and the app's Game page, say what anybody can do right away and that the shared world opens with a small group first, with the way
-to ask. `/api/server-info` has `world_verified_only`, which takes the words away where the world is open to everybody. Tests:
-`scripts/tests/world-line-web.test.js`, `the_small_group_is_said_before_going_in_with_the_way_to_ask`, `the_server_says_to_anybody_that_its_world_is_for_a_small_group`.
+**Fix:** the three pages, and the app's Game page, say what anybody can do right away and who may come into the shared world: a small group first, with the way
+to ask; everybody as a visitor; or nobody for now. `/api/server-info` says which (`world_for`), and the words follow it. Tests:
+`scripts/tests/world-line-web.test.js`, `who_may_enter_is_said_before_going_in_with_the_way_to_ask`, `the_server_says_to_anybody_who_may_enter_its_world`.
 The same look found that the words in the world sent people to the Avatar page for "Join the shared world", which has been on the Game page since
 2026-12-31. How it works: docs/design/flood-defense.md, section 15.
 
@@ -8891,7 +8892,7 @@ he noticed the "2+ hour task".
 **Found by** the arm64 server work, reading `scripts/provision-vps.sh` while making it pick the server build by machine type.
 - **Symptom**: section 5 ran `install -m 600 "$REPO/ops/vps/operator-pubkeys.txt" /root/.ssh/authorized_keys` on every machine, so a self-hoster who followed the guide gave the project operator root SSH on their server (the two keys in `ops/vps/operator-pubkeys.txt`) and lost their own root keys; it then turned root's password login off whether or not root had a key of its own. Without a `node.env`, the domain defaulted to united-humanity.us (written into the relay's `ALLOWED_ORIGINS`, `PUBLIC_HOSTS` and `TURN_PUBLIC_HOST` and the nginx names) and the certificate's mail address to the project operator's. `scripts/node.env.example` called itself "the ENTIRE surface a self-hoster changes" while the SSH keys could not be changed at all.
 - **Cause**: the script was written to rebuild united-humanity.us after the 2026-08-07 incident and became the self-hosting installer later; its defaults kept the first purpose.
-- **Fix**: no built-in identity: `HUMANITY_DOMAIN` and `HUMANITY_CERT_MAIL` are required and refused, before anything changes, when missing; root's `authorized_keys` is touched only when `HUMANITY_SSH_KEYS` names a file of keys, which are ADDED (never replacing or removing one); password login goes off only once root has a key, else the script says why and leaves it on. The project's two servers keep their settings in the repo, `ops/vps/node.env.united-humanity.us` and `ops/vps/node.env.public.guide`, copied to `node.env` on a rebuild with the certificate mail line added by hand (a personal address never goes into the repo; docs/INCIDENT-PLAYBOOK.md). docs/admin/SELF-HOSTING.md says what the script does with SSH keys and how to clean up after a run from before the fix.
+- **Fix**: no built-in identity: `HUMANITY_DOMAIN` and `HUMANITY_CERT_MAIL` are required and refused, before anything changes, when missing; root's `authorized_keys` is touched only when `HUMANITY_SSH_KEYS` names a file of keys, which are ADDED (never replacing or removing one); password login goes off only once root has a key, else the script says why and leaves it on. The project's two servers keep their settings in the repo, `ops/vps/node.env.united-humanity.us` (removed) and `ops/vps/node.env.public.guide` (removed), copied to `node.env` on a rebuild with the certificate mail line added by hand (a personal address never goes into the repo; docs/INCIDENT-PLAYBOOK.md). docs/admin/SELF-HOSTING.md says what the script does with SSH keys and how to clean up after a run from before the fix.
 - **Held by**, each seen red on the script as it was: `scripts/tests/provision-identity.test.js` (the script's opening and its section 5 run under bash in a scratch machine: root's keys untouched without the setting, keys only added with it, no lockout without a key, refused without a domain or a mail address, nothing the script runs names the project's server or its operator).
 
 ## BUG-416: the headless relay's published .sha256 named dist/HumanityOS-relay-linux-x64, so the self-hosting guide's `sha256sum -c` always failed (FIXED 2026-11-28, found 2026-11-28)
@@ -12866,7 +12867,7 @@ inside the rings: 973 patches of the 2,000 a frame may draw, each all three dish
 - **Fix**: a welcome lists the 64 nearest, and the next beat, a thirtieth of a second later, brings the others in messages that are made
   once for all who see them (`src/relay/handlers/game_interest.rs`, `movers_to_welcome`). What is sent at once is written in pieces of
   16 KB. The same crowd takes 942 MB, and joining takes a fifth of the time it did (5 ms, was 21).
-- **Held by**: `a_welcome_lists_the_nearest_and_the_next_beat_the_others`; the memory by the load test (docs/design/flood-defense.md,
+- **Held by**: `a_welcome_lists_the_nearest_and_the_next_beats_the_others`; the memory by the load test (docs/design/flood-defense.md,
   section 24).
 
 ## BUG-812: a build that ran out of memory was no longer started again by itself (FIXED 2026-12-26, found 2026-12-26)
@@ -13604,11 +13605,67 @@ and lines are left out while the screen is open. Tests: `the_side_you_look_at_is
 
 ## BUG-946: the head of the inlet at Silverdale looks like wet sand (OPEN, found 2027-01-01)
 
-**Seen:** over Silverdale's waterfront at noon on 20 March, 86 m above the sea (the place `coast-silverdale-waterfront`), nearly all of the water in front of the town is
-sand-colored, with a few white flecks; only farther out is it blue. **What is known:** the map has water there, 2 to 6 m deep along the line that was measured
-(the place's `-shore.json`), so it is the sea's bottom that shows through almost undimmed. The game already takes Puget Sound to
-be murkier than the ocean (`data/water/seas.ron`: a white disc is seen 6 m down), so some of the bottom shows by rights. **Not looked into:** whether this
-inlet's head is murkier than the Sound's middle, and whether its bottom should be dark mud instead of pale sand.
+## BUG-NEW-29: entering the world takes about a minute at every start (OPEN, found 2027-01-01)
+
+**Seen:** Menus and settings, walking as a newcomer on build c7fdf26758: 82 s from "Enter World" to the first picture, on the second and third
+start as well. 66 s of it is one line of game.log, "25 PSOs compiled in 66.1s wall (729.0s serial sum)", with two other compiles beside it. The
+renderer's own runs that evening took 45 to 75 s for the same step.
+
+**How it grew:** the quickest start in the logs kept on this PC took 12 to 20 s on 2026-12-26 and 30 to 45 s on 2027-01-01. The logs come from different
+builds and a PC with other work on it, so they show the direction and not a measurement.
+
+**Cause:** not worked out yet. What is known: each pipeline of the big shader is compiled from the start at every boot (`src/renderer/pipeline.rs`,
+"Parallel PBR pipeline compile"), the source is 1.4 MB, and the same pipelines made a second time in one running game take 0.3 s.
+
+**To find out first:** how the time splits between our translation, the shader compiler and the graphics driver; which pipeline is dearest (the paved ground's, 66 s
+here); which pipelines the first picture needs at all. Nothing may be kept across runs before launch (the no-caches rule), so the first start itself has to get
+quick.
+
+## BUG-NEW-27: a hall of glass was black inside at noon (FIXED 2027-01-01, found 2027-01-01)
+
+**Seen:** the glass head of the station on the town square, at the ship's noon: the square in full sunshine, and behind the glass a floor and walls nearly black.
+**Cause:** a room's own light took the day in through its glass roof, its windows and its doors only. A wall that is glass from end to end counted as whole, and
+this hall has nothing else on any side. **Fix:** such a wall is one opening that passes what its glass does, cut where a room beside it begins or ends
+(`glass_walls` in `src/engine/room_gi.rs`, docs/design/room-gi.md "Windows and doorways"). Greenhouses and a house's wall of glass get their light the same way.
+Test: `a_hall_of_glass_has_the_day_in_it`. Not seen in the game yet.
+
+## BUG-NEW-26: everybody past the nearest sixteen was drawn even behind the eye (FIXED 2027-01-01, found 2027-01-01)
+
+Whoever is not skinned beforehand is sent to the graphics card region by region, straight from a list (`draw_skinned_middle`), and that
+list was never asked what is in view: the rest of the scene is (`src/renderer/in_view.rs`), and people near the eye were left out of
+the question on purpose, since they are posed on the card. So with a town behind you every one of them went through the card whole.
+Now each is held in a ball round their body (`BODY_BOUNDS`) and left out where no part of it can show. Their shadows and their
+reflections ask for themselves, as before. Test: `a_person_behind_the_eye_is_not_drawn_and_one_at_the_edge_is`.
+
+## BUG-NEW-25: a Sun far out of the picture laid a grey haze over the night sky (FIXED 2027-01-01, found 2027-01-01)
+
+**Seen:** in a film still from behind the ship, 42 km off in the dark, the lower half of the sky was a grey-brown haze, the stars in it were weak and the petals had a purple
+tinge. **Cause:** the Sun's glare in the lens. The Sun stood far below the picture, and its light came in by the angle alone, still more than a third of it from 70 degrees off;
+at the exposure of a night sky that is a haze. The same still with the glare off (showcase `sun_glare` "0") was clean. **Fix:** the lens has a hood: past the picture's
+corner the glare fades, and from 15 degrees past it there is none (`glare_for_view`, src/renderer/sun_glare.rs). A Sun in the picture or just out of it does as before.
+Test: `the_glare_is_placed_where_the_sun_is`. Not seen in the game yet.
+
+## BUG-NEW-24: by night aboard, smoke on a street was black under its lamps (FIXED 2027-01-01, found 2027-01-01)
+
+**Seen:** the smoke round a ghost was nearly black at night on both rings, and only its stars showed. **Cause, by reading:** smoke, steam and dust are told the light of
+the lamps in the list and of the sky. A ring's 55,000 street lamps stand in no list; the main shader reckons them from their pattern. So on a street by night
+smoke had the dark sky's light alone. **Fix:** particles, strips of smoke and smoke with a body are told the street lamps' light where they are
+(`src/renderer/street_light.rs`, which the eye already asks). Test: `smoke_under_a_street_lamp_has_its_light`. Not seen in the game yet.
+
+## BUG-NEW-23: after a jump of the clock a glass hall stood bright green in the night (FIXED 2027-01-01, found 2027-01-01)
+
+**Seen:** before the glass hall at the square's station, at the ship's midnight, after the clock had jumped there from noon: the whole hall glowed bright green at
+once, and still did 20 seconds later. With the clock at night for two and a half minutes it was a cool white, as it should be. Going to bed, a loaded
+save and a picture tour jump the clock too.
+
+**Cause:** the rooms' light probes take over 3 % of the new light at a time. What they still held of the noon, green from the sunlit lawn, was thousands of times
+brighter than the night, and the eye had opened for the night. **Fix:** when the light outside jumps, every room forgets what it kept and begins with what its own
+lamps and windows give it in that picture (`src/renderer/room_day.rs`, docs/design/room-gi.md "When the light outside jumps"). Tests:
+`a_jump_of_the_clock_starts_the_rooms_anew_once`, `a_passing_day_never_starts_the_rooms_anew`, `a_turning_ring_is_no_jump`. Not seen in the game yet.
+
+**Still to look at:** in the same pictures the hall's left glass wall had a zigzag edge, steps about 20 cm high, where the green light met the dark. In the white
+pictures it is not to be seen. Not proved: the steps are as high as the blocks by which a room's light knows what stands in the room
+(`src/renderer/room_blocks.rs`), so beside a pane each block seems to let the light through or not, and it shows once inside and outside differ very much.
 
 ## BUG-934: the glowing grass beside the streets grew through the front walk of every home (FIXED 2027-01-01, found 2027-01-01)
 
@@ -13629,14 +13686,23 @@ since the rings turn (2026-12-28).
 
 ## BUG-939: a black line along people's jaws, like a beard's shadow (FIXED 2027-01-01)
 
-**Seen:** aboard, on dark skin from 60 cm a hard black line along the whole jaw; at one metre a dark smear under the jaws of women and men, at four metres still there on men
-(People and clothes; `images/people/2027-01-01 jaw at one metre, male, as it is.png`). Gone with the showcase's `skin_light` 0.
+## BUG-NEW-11: aboard the ship every picture worked out the sky for nobody (FIXED 2027-01-01)
 
-**Cause:** how much light from all round a place on a head gets is worked out from the cone it is told (`skin_open`, pbr/88-surface-finishes.wgsl), by a
-formula that holds only while the whole cone lies over the skin's own horizon. Under a jaw the neck hides the half behind, the cone nearest to what is left
-lies level with the skin, and the formula gave nothing: 0.00 and 0.07 of the light where 0.07 and 0.18 come in.
+**Seen:** the operator turned the clouds and the planets' detailed ground off while in the ship and the game ran far better. Measured the same day at six
+places aboard, all at its best: clouds and planets were 1.5 to 2.3 ms of the graphics card's 25 to 50 in every one of them, whether any sky was to be seen or
+not, 1.1 of it for the clouds' shade and the sunlight among them. (That alone does not explain a huge gain. What else a picture costs aboard is in
+`docs/design/concurrency-roadmap.md`.)
 
-**Fix:** the light by a cone the horizon cuts, in closed form (`cap_open`), with the cone's soft edge counted. Test: `under_a_jaw_skin_is_as_open_as_what_it_sees`.
+**Cause:** three things were worked out wherever one stood. The map of the clouds' shade and the sunlight among the clouds, which only what is within
+100 km of a cloud reads, and the ship is 35,786 km up. Earth's clouds and air, marched, kept and laid over the whole picture, with Earth behind the eye.
+And one rule left them out behind the ring's deck alone, which since the ship's new heading, with Earth ahead of the bow, hardly ever holds.
+
+**Fix:** the map and the sunlight among the clouds are drawn only where something can read them (`cloud_shade::read_from`); a planet's clouds and air only while
+some of it can show in the picture (`engine/planet_seen.rs`). The picture is the same dot for dot. When a planet comes back into sight its clouds begin
+anew and do not show the last ones kept, which they could after the deck had hidden them. `{"behind_deck":"1"}` works a planet out always, as before. While a camera's
+screen or the map shows the ship's surroundings everything is made ready and only your own picture goes without: both draw the same lists from elsewhere, and
+the map's Earth could stand without clouds or air while your own eye was behind the deck. In the halls under the deck none of it is worked out. Tests, seen
+red: `cloud_shade_is_drawn_only_where_it_can_be_read`, `planet_seen_is_left_out_only_while_no_dot_shows_it`; `planet_seen_from_the_map_alone_is_not_in_your_picture`.
 
 ## BUG-938: pale copies of a dark number on the wall round it (FIXED 2027-01-01)
 
@@ -13667,8 +13733,16 @@ a neckline, its own shade on and off.png`: gone with the showcase's `skin_light`
    from under it. (Found in a model of one collar; not what the second picture shows.)
 
 **Fix:** where the told shade ends, both answers are worked out in full and mixed, for the ship's light and for lamps
-(`assets/shaders/pbr/80-fragment-shared.wgsl`, `face_part`); and a corner with cloth less than a centimetre over it is told what the corners beside it
-in the open see (`beside_the_cloth`). Tests: `a_chest_below_a_jaw_is_shaded_evenly_where_the_told_shade_ends`, `skin_is_lit_up_to_the_cloth_over_it`.
+(`assets/shaders/pbr/80-fragment-shared.wgsl`, `face_part`). That left soft pale patches on the chest and dark teeth beside a hem (People and clothes, the same day).
+So the told shade now ends on the neck, where it is dark either way, and the chest lies in the picture's alone (`ALL_M`, `NONE_M`); and cloth within a centimetre and a
+half of a corner is left to the screen's own shade (`CLOTH_M`). Seen in the game by People and clothes, 2027-01-01: the islands and the teeth are gone.
+
+**What was left then, and its mend (the same day):** a greenish patch with a hard edge under the throat, in the town by day; gone with `skin_light` 0, still there with the
+head's own view, the near shade or the rooms' light off. Skin that is told its shade asks the shadow picture once for the whole strip of light, from 30 cm
+further up, past the face. For the pit of the neck that place is still within the crown, so none of the strip arrived, not even what comes from ahead and behind, and
+only the lawns' light was left. It is asked from past the whole head now, 36 cm up, and up to 50 cm for the lowest points, and the cone counts exactly as far (`reach`,
+`skin_reach`). Not seen in the game yet.
+Tests: `a_chest_below_a_jaw_is_shaded_evenly_where_the_told_shade_ends`, `skin_is_lit_up_to_the_cloth_over_it`, `told_skin_asks_the_shadow_pictures_past_its_own_head`.
 
 ## BUG-900: Two of the town's people stood in one spot at the top of the station's stair (fixed 2026-12-31)
 
@@ -13886,6 +13960,40 @@ game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-
 folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
 `scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
 
+## BUG-NEW: the halls under the homes had a flat dark slab for a ceiling (FIXED 2027-01-01)
+
+**Seen** in the game on 2027-01-01, in the first build with the whole line in it: no girders, ribs or ducts over the halls and the strips, except in one
+stretch beside Main Street, which stood too low (BUG-NEW-3). It had been so since the halls were first drawn.
+
+**Cause:** the generator drew the deck as one body down to the clear height of the underside, 13.0 m over the floor. That is where the girders'
+feet are, so the deck's flat underside hid all that hangs between there and the plate, 14.2 m up. `data/ways/halls.ron` was written for the plate.
+
+**Fix:** `data/ship/gen_rules.ron`'s stack says how deep the open girders are (`girders_m`, 1.2 m, a part of `deck_m`). The deck's body ends at the
+plate; the halls' and strips' air, the fire walls and what hangs reach up to it. The clear height stays 13 m. Tests:
+`halls_the_ceiling_is_under_the_decks_plate`, and the underside's own in `ship_gen/tests.rs`.
+
+## BUG-NEW-2: nothing stopped a walker at the two ends of the ring (FIXED 2027-01-01)
+
+**Found** by reading, while every place aboard was being walked through on paper: the glass front and the steel wall at a ring's ends were drawn and
+stopped nobody, on the grass and on the lowest floor. Past them there is no floor.
+
+**Fix:** the walk asks the ship's plan where its rings end (`Lowest::close_ends`, `ends_near` in `ways/lowest.rs`) and is stopped by the same faces
+that are drawn, at both ends of every ring, on both floors. Test: `ways_the_rings_ends_stop_a_walker`.
+
+## BUG-NEW-3: past Main Street the halls stood up to 2 m in the ground, and their pipes ended in the air (FIXED 2027-01-01)
+
+**Seen** by the Orchestrator in a picture of the tram over a hall: the pipes, the air ducts and the girders broke off at the avenue, and went on lower behind
+it. Measured in the picture, the whole piece of hall behind it leaned 1.4 degrees too much and began 2 m too low: its doors were half under the floor, and
+what one saw as its floor was the hull's.
+
+**Cause:** two things. A hall is drawn in pieces of five plates, made in the frame of the one in the middle, but the frame put each mesh on the plate its
+own middle was over (`frame_floor.rs`), which is the next one for a piece counted from the other end, and for whatever stands at one end alone (an
+avenue's signs and paint). And the middle plate was worked out with a division that rounds toward zero, so the blocks below zero had another middle than the
+blocks above, though both share their shapes.
+
+**Fix:** a piece of the halls goes by the plate its place is on (`WaysLook::is_laid`), and every block's middle is as many plates in
+(`ways/halls.rs`, `middle`). Tests: `frame_floor_a_piece_of_the_halls_lies_where_it_was_made_for`, `halls_a_piece_fits_every_block_it_is_used_for`.
+
 ## BUG-925: Whoever sent a burst of messages lost the next one, even the request to enter the shared world (fixed 2027-01-01)
 
 **Seen:** in the checks where two players meet (`just verify-copresence --plots`), the 129th player to join one relay got no answer: not to its
@@ -14031,6 +14139,8 @@ moved its boxes. A lamp under the ceiling at the far end was then outside its ow
 **Fix:** each room says how it is turned, its lamps are asked and sent as they hang in its own box, and a deep far room's box is taller by what its ends
 rise (`src/renderer/room_turn.rs`). Test: `a_room_on_another_plate_keeps_its_lamps_and_its_corners`.
 
+
+
 ## BUG-947: The Windows download's text files were not the release's own, so the first update took them for your edits (fixed 2027-01-01)
 
 **Found while measuring the download:** in v0.1601.0's Windows zip 6,534 of 8,373 files have another size than in the release's own list of files.
@@ -14121,3 +14231,20 @@ and a wishlist; the description that search engines and shared links show still 
 **Cause:** the first four rows of data/machines/catalog.ron named the download's models and nothing else; the other three had none.
 
 **Fix:** seven models of our own in the app. The download's stand in their place once it is installed (`MachineDef::finer_model`, src/engine/machine_models.rs `take_finer`).
+
+## BUG-NEW-30: squares of lighter and darker green on the lawns, seen from above with everything at its best
+
+**Found:** 2027-01-01, in Menus' pictures for the graphics settings: on the lawn beside home 1, from 20 m up, hard-edged squares of a few
+metres, each its own green. On the shipped settings the same lawn looked natural.
+
+**Cause:** far off a lawn's blades come in patches two and four metres wide (`Blades::patch_m`), and each patch is drawn in one colour: its
+ground's at the patch's middle, with noise finer than the patch in it, a little lighter or darker by its dice, and as dry as the spot its
+middle is on. Near by the patches are half a metre and nobody sees it. With everything at its best the wide ones cover the ground from
+20 m on.
+
+**Fix:** a patch wider than a metre shows only what changes over three patches and more (`told`, src/engine/lawns.rs), and its dice and its
+dryness go down with its size. What is uneven in a far lawn lies inside its patches instead: lighter and darker places baked into their
+blades (`Blotches`, crates/humanity-ship/src/lawns.rs), which come to nothing over the whole of a patch and are alike along all its sides, so
+that any two meet without a line.
+
+**Check:** `wide_patches_show_no_squares`. Not yet looked at in the game.

@@ -28,7 +28,8 @@
     //                    plain view shows it (zoomed in twice, they come at twice as far)
     //   hair, lashes,
     //   brows            what the hairs of the head are like, the lashes and the brows:
-    //   cover            how much of a strip its hairs cover, side by side: more hairs the nearer one is
+    //   cover            how much of a strip its hairs cover, side by side: more hairs the nearer one is (where one line on the screen
+    //                    stands for many hairs it is half see-through, so twice as many of them are drawn)
     //   thick_mm         a hair's thickness, where a pixel is no wider
     //   locks            how many locks a strip falls into; gather: how far its hairs draw together in them
     //   deep_mm          how far a lock's hairs lie over and under one another; stray_mm: how far each goes its own way
@@ -36,6 +37,8 @@
     //   ends, point      how much shorter than the strip the shortest is, and over how much of its length a hair narrows to
     //                    its point (shares of 1)
     //   full             how full of hairs each of the picture's columns is, for the strips that show it
+    //   edge             the hairline: how full of hairs the strips are that grow along it, and how many millimetres inside it they are as
+    //                    full as the rest (as full from the first, it began as a comb does)
     //   uneven           how unlike one another the locks and the hairs are, 0 all alike to 1: how many locks a strip has, where
     //                    each begins to draw together and how closely, how soon it ends, its tone, how many hairs lie between the
     //                    locks, and how thick each hair is
@@ -49,13 +52,14 @@
     //       each         the most single hairs one spring is drawn with, and thick_mm how thick those are at the least
     //       tip_mm       they are drawn over the last millimetres of a strip: what lies further in, the strip itself fills
     //   levels           what Settings offers: the most hairs in a strip (0: none), and in all heads in view together, in
-    //                    thousands of triangles; past that every head has fewer, thicker ones
+    //                    thousands of triangles; past that every head has fewer, thicker ones (never fewer brows or lashes)
     single: (
         near_m: 1.6, gone_m: 2.4,
-        hair: (cover: 0.8, thick_mm: 0.09, locks: 3, gather: 0.35, deep_mm: 4, stray_mm: 1.1, loose: (0.07, 4.0), ends: 0.4, point: 0.3, uneven: 0.9),
-        lashes: (cover: 0.35, thick_mm: 0.09, locks: 2, gather: 0.55, deep_mm: 0.3, stray_mm: 0.3, loose: (0, 1), ends: 0.3, point: 0.65, uneven: 0),
-        brows: (cover: 0.8, thick_mm: 0.08, locks: 1, gather: 0.05, deep_mm: 0.3, stray_mm: 0.5, loose: (0.1, 2.0), ends: 0.4, point: 0.7, uneven: 0),
+        hair: (cover: 1.6, thick_mm: 0.09, locks: 3, gather: 0.35, deep_mm: 4, stray_mm: 1.1, loose: (0.07, 4.0), ends: 0.4, point: 0.3, uneven: 0.9),
+        lashes: (cover: 0.6, thick_mm: 0.09, locks: 2, gather: 0.55, deep_mm: 0.3, stray_mm: 0.03, loose: (0, 1), ends: 0.3, point: 0.65, uneven: 0),
+        brows: (cover: 1.2, thick_mm: 0.08, locks: 1, gather: 0.05, deep_mm: 0.1, stray_mm: 0.04, loose: (0, 1), ends: 0.4, point: 0.5, uneven: 0),
         full: [1, 1, 0.6, 0.2, 1, 0.5, 1, 0.6],
+        edge: (0.25, 16),
         springs: (from: 6, tall_mm: 170, turns: 28, round: 0.095, side: [5, 3], each: 2, thick_mm: 0.2, tip_mm: 40),
         levels: [(id: "off", most: 0, thousand: 0), (id: "some", most: 24, thousand: 900), (id: "full", most: 64, thousand: 3000)],
     ),
@@ -78,7 +82,9 @@
     //   settles  how much of the way down to what carries it a lock comes with every step (of 2 cm), where that faces up: at 0 a
     //            lock that slides off a shoulder flies on and hangs two centimetres clear of the chest and the shoulder blades
     //   hat_mm   how far off the head hair lies at most under a hat with a crown (a cap, a hard hat)
-    lies: (over_cm: 10, mm: (3, 9), settles: 0.85, hat_mm: 3),
+    //   lowest   the strips of one place lie over one another: how high the lowest lies, as a share of the uppermost's height. Near 1 they
+    //            all lie on top, and full hair is a hollow shell one looks through
+    lies: (over_cm: 10, mm: (3, 9), settles: 0.85, hat_mm: 3, lowest: 0.15),
 
     // HAIR THAT MOVES. Some fifty strips of a head are guides that swing, fall and trail by themselves; every other strip
     // goes with the two nearest.
@@ -92,7 +98,9 @@
     //   rub            how soon it stops swinging: 0 never, 1 at once
     //   air            how much the air holds it back when it moves, times a second
     //   stir           how much the air stirs it when all is still, metres per second each second
-    moves: (on: true, from_cm: 7, guides: 48, piece_mm: 40, most: 10, held: 32, grips: 20, stiff: 14, rub: 0.45, air: 2.5, stir: 0.08),
+    //   fades_m        between these two it swings less and less, and further off it goes with head and shoulders alone. As far off as
+    //                  they look: a zoomed lens brings them nearer
+    moves: (on: true, from_cm: 7, guides: 48, piece_mm: 40, most: 10, held: 32, grips: 20, stiff: 14, rub: 0.45, air: 2.5, stir: 0.08, fades_m: (8, 10)),
 
     // LASHES as single hairs: they grow in a row out of each lid's edge, for whoever stands as close as above; from
     // further off a card with a picture of them does (garments.ron).
@@ -103,7 +111,9 @@
     //   turn           how far from level they point at the root and at the tip, degrees: up for the upper lid, down for
     //                  the lower
     //   short          how much shorter than the longest those at the far ends are; fan: how far they spread to the sides
+    //   tone           how much of the light of the head's hair they have, and how much of their color is grey (0 to 1)
     lashes: (
+        tone: (0.14, 0.45),
         long_mm: [("eyelashes01", 7.5, 4.5), ("eyelashes02", 10.5, 5.0), ("eyelashes03", 10.0, 5.5), ("eyelashes04", 9.5, 5.5)],
         upper: (strips: 14, from: 0.96, to: 0.82, in_lid: 0.045, turn: (-12, 42), short: 0.55, fan: 0.35),
         lower: (strips: 12, from: 0.96, to: 0.70, in_lid: 0.045, turn: (20, 45), short: 0.6, fan: 0.35),
@@ -115,11 +125,14 @@
     //   up_deg, up_to  by the nose they stand up from the brow's own line by so many degrees, less and less up to this share of it
     //   meet_deg       further out those of the lower edge point up by so much and those of the upper edge down: they meet
     //   stray_deg      how far one points its own way; lift_mm: how far their tips stand off the skin
+    //   under          how much of the card's picture stays beneath them: the shade of roots and of hairs too fine to see, without
+    //                  which a brow is a few scratches
+    //   tone           how much of the light of the head's hair they have, and how much of their color is grey (0 to 1)
     //   shapes         each brow, measured off its picture: its name; where it begins by the nose and ends by the temple, as shares
     //                  of the picture's width; the same of the other side's, and how much lower down that lies; and from the nose to
     //                  the temple its lower edge, its upper edge (shares of the height, from the top) and how full of hair it is
     brows: (
-        along: 16, rows: 2, wide_mm: 4.0, long_mm: (6.5, 9), up_deg: 62, up_to: 0.35, meet_deg: 22, stray_deg: 14, lift_mm: 1.2,
+        along: 16, rows: 2, wide_mm: 4.0, long_mm: (6.5, 9), up_deg: 62, up_to: 0.35, meet_deg: 22, stray_deg: 14, lift_mm: 1.2, under: 0.5, tone: (0.5, 0.3),
         shapes: [
             ("eyebrow001", (0.041, 0.910), (0.938, 0.068, 0.268), [(0.459, 0.357, 0.36), (0.428, 0.344, 0.45), (0.406, 0.334, 0.48), (0.391, 0.328, 0.49), (0.379, 0.328, 0.46), (0.373, 0.326, 0.45), (0.375, 0.328, 0.44), (0.381, 0.336, 0.36), (0.395, 0.348, 0.34), (0.410, 0.369, 0.29), (0.436, 0.395, 0.21), (0.469, 0.426, 0.16)]),
             ("eyebrow002", (0.039, 0.932), (0.949, 0.057, 0.350), [(0.457, 0.363, 0.46), (0.432, 0.346, 0.60), (0.414, 0.334, 0.59), (0.396, 0.324, 0.58), (0.381, 0.314, 0.54), (0.373, 0.307, 0.54), (0.365, 0.299, 0.53), (0.365, 0.303, 0.48), (0.379, 0.318, 0.47), (0.406, 0.348, 0.40), (0.441, 0.383, 0.31), (0.477, 0.426, 0.25)]),

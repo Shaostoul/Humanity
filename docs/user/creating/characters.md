@@ -72,7 +72,7 @@ id,name,slot,r,g,b,description,model,covers
 | `slot` | Where it is worn: `head`, `chest`, `legs`, `feet`, `hands` or `back` (the slots in `inventory/equipment_slots.json`), or one of the space suit's mounts for armor in `characters/layers.ron`. |
 | `r`, `g`, `b` | Its colour: red, green and blue, each from 0 to 1. |
 | `description` | A short sentence. |
-| `model` | Optional. The id of a modelled garment in `characters/garments.ron` or in one of the files of our own beside it (`helmets.ron`, `gloves_boots.ron`, `hats.ron`, `packs.ron`, `coats.ron`, `knits.ron`, `skirts.ron`, `swimwear.ron`), or of a plate in `characters/layers.ron`. `:top` or `:legs` behind an outfit's id is that half of it by itself. With a `/` between two ids, each body wears the one made for it. Leave it out for a plain painted piece. |
+| `model` | Optional. The id of a modelled garment in `characters/garments.ron` or in one of the files of our own beside it (`helmets.ron`, `gloves_boots.ron`, `hats.ron`, `packs.ron`, `coats.ron`, `dresses.ron`, `knits.ron`, `skirts.ron`, `swimwear.ron`), or of a plate in `characters/layers.ron`. `:top` or `:legs` behind an outfit's id is that half of it by itself. With a `/` between two ids, each body wears the one made for it. Leave it out for a plain painted piece. |
 | `covers` | Optional, only with a `model`: the parts of the body the garment hides, joined by `;` (for example `neck;torso;hips`), so skin never shows through it. |
 
 There are three kinds of clothing:
@@ -184,6 +184,11 @@ they meet yours and how much they then smile. `meets: 0.0` and nobody ever looks
 `tiers` says how finely people are drawn by how far off they are. `near_cap` is how many of those nearest to you are drawn one
 by one, with their own folds, single hairs and eyes. More of them reach farther into a crowd, and each takes about 4 MB of video
 memory. If you ask for more than your graphics card can draw, the game draws what it can and says so in `game.log`.
+
+People you can hardly see cost less, and three more numbers of `tiers` say how much. `seldom` is two pairs: under what share of
+the picture's height somebody is moved less often, and how many seconds pass from one movement to the next. `unseen_wait_s` is the
+same for whoever is out of your sight. `simpler_m` says how far off the true shape, in metres, the two simpler figures may be;
+each is used once nobody could see it. Make the last number of each `seldom` pair 0.5 and watch people far off walk in jerks.
 
 Save, and the game reads every file in `characters/` again at once. So a change shows while you
 watch, which makes this a good file to experiment with.

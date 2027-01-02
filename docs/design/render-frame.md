@@ -312,3 +312,39 @@ same places, one game after the other. Every place was read twice in a row; the 
   `cloud_light`). The sky was not the same: the older build showed gray haze there and no cloud at all.
 - **Silverdale's ground was still loading** in all four readings: 6,400 to 11,300 pieces of it were drawn, about 12,000 once it stands
   (the game's log, 25 seconds). Loaded whole it is no faster: 79 ms a picture two minutes later, at 8:36 and under more cloud.
+
+## Measured aboard, before the crowd and the sidewalks were made cheaper (2027-01-01)
+
+RTX 4070 (12 GB, 7.6 GB in use) and i7-8700K, 2560x1387, every graphics setting at its highest (High clouds), background window, build
+c7fdf26758, the ship **without its spine**. Milliseconds of one picture: `HUMANITY_FRAME_COSTS=1`, `scripts/probe-hot-ab.js`, one
+running game, the arms one after the other with the shipped state between them.
+
+| Place | Whole picture | Card |
+|---|---|---|
+| Town square, noon (home 125, 1.75, -7; game hour 20.15) | 55 to 64 | 48 to 54 |
+| Garden, noon | 53 to 55 | 52 to 53 |
+| Town square, 18:00 aboard (game hour 2.15), before the people are there | 47 to 49 | 46 |
+| The same, with the people | 56 to 57 | 54 to 55 |
+
+Where the card's 53 ms go on the town square at noon: the ship's own floors and walls 16.6, the copies of the far homes 6.9, glass and
+all that is seen through 5.2, the street lamps' shadows 4 to 5, leaves 2.8, skinning 2.2 to 3.0, the Sun's near shadows 1.6, shade
+before the light 1.4. The town's people add 8 ms in the evening.
+
+The ship's floors and walls taken apart: what is left of the row when one part is left out, neighbours 16.5 to 16.7.
+
+| Left out | Row, ms | So that part costs |
+|---|---|---|
+| All paving | 8.9 | 7.8 |
+| The sidewalks (stones, sand, cut pieces) | 10.6 | 6.0 |
+| Only their single stones | 12.7 | 3.9 |
+| Street paint | 15.4 | 1.2 |
+| Cut pieces in the sidewalks | 16.0 | 0.7 |
+| Close-up detail within 10 m | 15.9 | 0.8 |
+| Lamps | 15.4 | 1.2 |
+| Shade asked before the Sun | 15.4 | 1.2 |
+| The ring's round light | 16.2 | 0.4 |
+| Marks and wear | 16.2 | 0.4 |
+| The town's tiles | 16.6 | nothing to measure |
+
+Where the processor's time goes at 18:00 with the people, of a whole picture of 46 ms (`scripts/where-time-goes.js`, main thread):
+people 21 % (their hair 9.4, feet 3.4, loose cloth 3.0), handing work to the card 13 %, lawns 7.2 %, living lines 6.8 %.

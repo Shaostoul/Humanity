@@ -404,6 +404,8 @@ pub struct SettingsState {
     pub cloud_quality: String,
     /// Everything at its best (2026-12-23, gui/graphics_presets.rs): the graphics choice that stays chosen.
     pub best: crate::gui::graphics_presets::Kept,
+    /// What a page shows of a setting before it is chosen (gui/widgets/setting_preview.rs). Never saved.
+    pub preview: crate::gui::widgets::setting_preview::Previews,
     /// Download new packs as they come (2026-12-23, src/gui/new_packs.rs): off until the person turns it on.
     pub new_packs: crate::gui::new_packs::Choice,
     // Audio
@@ -509,6 +511,8 @@ pub struct SettingsState {
     pub privacy_tier: String,
     /// Settings > Safety, "Warnings on messages" (step F, 10g): On by default; Off hides them all.
     pub warnings_on_messages: bool,
+    /// People the server has not verified are seen and heard in the shared world (engine/block.rs `hides`).
+    pub see_visitors: bool,
     /// How many lines of each conversation's last message the DM list shows, 0 for names only
     /// (2026-11-03; Settings > Privacy and the DMs cog; pages/chat/dm_rows.rs).
     pub dm_preview_lines: u8,
@@ -680,6 +684,7 @@ impl Default for SettingsState {
             far_tree_sheet: false,
             cloud_quality: "high".to_string(),
             best: Default::default(),
+            preview: Default::default(),
             new_packs: Default::default(),
             lights_tiled: false,
             bounced_light_detail: crate::renderer::bounced_light_detail::DEFAULT_DETAIL.to_string(),
@@ -715,6 +720,7 @@ impl Default for SettingsState {
             online_status_visible: false,
             privacy_tier: String::new(),
             warnings_on_messages: true,
+            see_visitors: true,
             dm_preview_lines: crate::gui::pages::chat::dm_rows::DEFAULT_LINES,
             outside_help_country: String::new(),
             place: String::new(),

@@ -25,7 +25,17 @@
     // and, until rung 4's baked far tier, beyond it. 40 m is where the crew nameplate retires too.
     // More near_cap means finer clothes and faces farther into a crowd, 4 MB of video memory each. More than your graphics
     // card can hold in one piece (40 on many) are not drawn as near ones, and the game's log says so.
-    tiers: (near_m: 15.0, middle_m: 40.0, near_cap: 16),
+    // WHO MOVES LESS OFTEN: somebody under this share of the picture's height (0.045 is 65 of 1,440 dots, a grown-up 34 m away) goes this many
+    // seconds from one movement to the next, and somebody out of the picture, whose shadow may still be in it, unseen_wait_s.
+    // Their place moves in every picture all the same. 0 moves everybody every time.
+    // SIMPLER FIGURES: how far, in metres, the skin and clothes of each simpler figure may lie from the whole one's. One is drawn
+    // where that is under nobody_sees of the picture's height (0.0005 is 0.7 of 1,440 dots): the first from 5 m, the second from 21 m.
+    // Larger numbers draw simpler figures nearer and cost the graphics card less.
+    tiers: (
+        near_m: 15.0, middle_m: 40.0, near_cap: 16,
+        seldom: ((0.045, 0.06), (0.018, 0.12)), unseen_wait_s: 0.06,
+        simpler_m: (0.003, 0.012), nobody_sees: 0.0005,
+    ),
     // A FACE THAT LIVES (crates/humanity-animation/src/face.rs): what the faces of people near you do of their own.
     // Worked out on each computer for itself; nothing of it is sent.
     face: (
@@ -99,7 +109,7 @@
         tread_margin_m: 0.035,
         // How far ahead of its toe tips a swinging foot reads the ground, so its lift rises before
         // the next step instead of popping up at the riser.
-        swing_ahead_m: 0.12,
+        swing_ahead_m: 0.14,
         // The most a frame spends on full foot solves (ms): the nearest bodies get the full solve,
         // as many as this buys at what one has been costing on this machine (about 12 microseconds
         // on the operator's i7-8700K, so all 16 near bodies), the rest of the near tier the pelvis
@@ -119,6 +129,19 @@
     // encodes each at 1024 texels a half, BC7, with every level below it (garments.ron's texture),
     // and Settings > Graphics > Garment textures chooses Full or Low memory
     // (data/gui/garment_textures.json).
+    // THE CLAY the bare form is shown in (Edit look, "Show the bare form"), linear: one matt color all over, so light alone tells the shape.
+    clay: (0.40, 0.33, 0.28),
+    // REAL COLORS, to click in Edit look beside the free picker (2027-01-01), linear, 0 to 1. Skin is red by its blood and yellow by its
+    // pigment, whoever's: a color picked freely is easily paler and greyer than anybody's, and a face of it looks like plaster. The skins
+    // are the measured ones of `complexions` below, lightest first. The hair and the eyes are theirs too, and between and beyond them
+    // colors of our own judgment: ginger, copper, strawberry blond, light blond, grey and white hair, hazel and grey eyes.
+    // "swim": of swimwear, which an adult wears who takes everything else off; any color can be picked beside them.
+    real_colors: {
+        "swim": [(0.020, 0.100, 0.200), (0.012, 0.014, 0.018), (0.016, 0.028, 0.100), (0.010, 0.140, 0.140), (0.030, 0.130, 0.040), (0.380, 0.020, 0.024), (0.480, 0.140, 0.010), (0.560, 0.400, 0.020), (0.140, 0.030, 0.180), (0.620, 0.620, 0.600)],
+        "skin": [(0.581, 0.405, 0.328), (0.542, 0.360, 0.285), (0.493, 0.306, 0.236), (0.431, 0.247, 0.184), (0.362, 0.200, 0.133), (0.310, 0.155, 0.098), (0.254, 0.130, 0.077), (0.190, 0.101, 0.065), (0.118, 0.066, 0.047), (0.080, 0.044, 0.032)],
+        "hair": [(0.005, 0.003, 0.003), (0.012, 0.007, 0.005), (0.068, 0.033, 0.016), (0.195, 0.093, 0.037), (0.346, 0.221, 0.103), (0.554, 0.422, 0.234), (0.405, 0.205, 0.093), (0.297, 0.102, 0.031), (0.203, 0.056, 0.020), (0.102, 0.030, 0.009), (0.175, 0.167, 0.153), (0.524, 0.497, 0.446)],
+        "eyes": [(0.012, 0.006, 0.004), (0.023, 0.010, 0.005), (0.044, 0.019, 0.008), (0.120, 0.067, 0.024), (0.133, 0.168, 0.091), (0.114, 0.195, 0.238), (0.159, 0.270, 0.352), (0.177, 0.206, 0.226)],
+    },
     // Each kind of wearer's defaults: the bodies a person of this kind is drawn with when their look
     // names none (one each, by a stable hash of who they are, so a crew is women and men), their
     // skin, hair and eyes when they have no look of their own, and each cosmetic slot's colour when
@@ -130,7 +153,7 @@
             // The mean of European cheeks as measured (see `complexions` below).
             skin: (0.418, 0.244, 0.183),
             hair: (0.22, 0.15, 0.10),
-            eyes: (0.30, 0.45, 0.55),
+            eyes: (0.114, 0.195, 0.238),
             clothes: {
                 "head": Hair,
                 "chest": Rgb(0.15, 0.62, 0.72),
