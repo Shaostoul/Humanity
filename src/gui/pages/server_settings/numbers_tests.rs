@@ -15,7 +15,7 @@ fn forms() -> [(&'static str, &'static [Number]); 5] {
 fn at_the_line() -> Shown {
     let (mut p, _sent) = connected_as("admin", Vec2::new(1600.0, 2200.0));
     p.state.servers.server_settings_page.topic = "line".into();
-    p.state.servers.admin_console.line = Some(json!({ "in_world": 3, "waiting": 0, "rules": { "people": 200, "turn_seconds": 60 } }));
+    p.state.servers.admin_console.line = Some(json!({ "in_world": 3, "waiting": 0, "rules": { "who": "verified", "people": 200, "turn_seconds": 60 } }));
     p
 }
 

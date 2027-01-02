@@ -436,10 +436,6 @@ HumanityOS --headless   <span class="t-note" data-i18n="technical.code_headless"
               <td><span data-i18n="technical.row_at_rest_body">The desktop app keeps the key in a vault: AES-256-GCM under PBKDF2-SHA-256 at 600,000 iterations, unlocked by a passphrase that never leaves the device, with optional shortcuts (the OS keychain, or the keychain plus a PIN). The website uses the same scheme once you turn on key protection; until then the key sits unwrapped in the browser's own storage.</span> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span></td>
             </tr>
             <tr>
-              <td translate="no">Ed25519</td>
-              <td><span data-i18n="technical.row_ed25519_body">It signs for the Solana wallet and nothing else. It is made from the same 32-byte root through BLAKE3 in key-derivation mode under a label of its own, so giving away the wallet key gives away nothing else. It is not the chat identity.</span> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span></td>
-            </tr>
-            <tr>
               <td data-i18n="technical.row_guardian">Recovery through trusted people</td>
               <td><span data-i18n="technical.row_guardian_body">You choose 2 to 10 people and how many of them must help. The phrase's 32 bytes are split into pieces (Shamir's secret sharing), each sealed to one person's ML-KEM-768 key. A new device asks with a one-time key and a short code you read aloud, and the pieces come back sealed to that key. The server is never told who the people are and cannot collect a piece.</span> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span></td>
             </tr>
@@ -456,7 +452,7 @@ HumanityOS --headless   <span class="t-note" data-i18n="technical.code_headless"
       </p>
 
       <div class="t-callout">
-        <b data-i18n="technical.not_done_lead">What this does not do.</b><span data-i18n="technical.not_done_body"> The platform never holds anyone's money. Your wallet is yours alone, and where a server's owner allows it, the server only passes on a payment you signed yourself. The market is a directory, not an escrow. Losing your recovery phrase means losing the identity; no server can give it back.</span>
+        <b data-i18n="technical.not_done_lead">What this does not do.</b><span data-i18n="technical.not_done_body"> The platform never holds anyone's money and passes no payment on. The market is a directory, not an escrow. Losing your recovery phrase means losing the identity; no server can give it back.</span>
       </div>
     </section>
 
@@ -863,9 +859,7 @@ BIND_ADDRESS=0.0.0.0           <span class="t-note" data-i18n="technical.code_bi
     </section>
 
     <p class="t-footnote">
-      <span data-i18n="technical.footnote_a">This is the technical front door, last revised on 12 October 2026 against the code on main
-      that day (latest release v0.1487.1); its lines on the crates, the wallet key and recovery through trusted
-      people were put right on 23 December 2026. The same project, told mission first, is at</span>
+      <span data-i18n="technical.footnote_a">This is the technical front door, last revised on 12 October 2026 against the code on main that day (latest release v0.1487.1); its lines on the crates and recovery through trusted people were put right on 23 December 2026, and its line on the wallet left with the wallet on 1 January 2027. The same project, told mission first, is at</span>
       <a href="https://united-humanity.us" rel="noopener">united-humanity.us</a><span data-i18n="technical.footnote_b">.
       This page ships in the repository at</span> <code>web/home/technical.html</code><span data-i18n="technical.footnote_c"> as a homepage
       flavour, so any self-hoster can choose it for their own node.</span>

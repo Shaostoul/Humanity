@@ -1,5 +1,5 @@
 //! What the Solana blockchain says about who can change a coin (2026-12-22, step 4 of
-//! docs/design/money-page.md; docs/design/wallet.md, "Checking a coin").
+//! docs/design/money-page.md; docs/design/coin-check.md).
 //!
 //! **Facts, never a verdict.** Each fact is a question, its answer, and what the answer means and does
 //! not rule out. Nothing here scores a coin or calls one safe. What could not be read
@@ -7,7 +7,7 @@
 //! and why: docs/reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md.
 //!
 //! **Bytes in, words out, no network.** [`Check`] says which accounts it needs, whoever asks Solana
-//! (the server, `src/relay/api_v2_solana.rs`) hands them over, and [`Check::report`] tells what they
+//! (the server, `src/relay/coin_check.rs`) hands them over, and [`Check::report`] tells what they
 //! say. The report names its sentences by key, so both apps draw the same words in the reader's own
 //! language from one place, and neither decodes anything.
 //!

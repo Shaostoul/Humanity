@@ -1,7 +1,7 @@
 //! The coin checker over the real router (coin_check.rs), with a stand-in for Solana that serves the saved
 //! accounts of tests/fixtures/coins/. Nothing here reaches the real one. What the bytes say is tested where
 //! they are read (crates/humanity-protocol/src/coin_facts/tests.rs). Every test here seen red 2026-12-22 with
-//! what it is about switched off in coin_check.rs or api_v2_solana.rs; the price and the ticker 2026-12-23.
+//! what it is about switched off; the price and the ticker 2026-12-23.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -11,9 +11,10 @@ use axum::Json;
 use serde_json::{json, Value};
 use tokio::time::Instant;
 
-use super::api_v2_solana::Nodes;
-use super::api_v2_solana_tests::{ask, relay_with};
-use super::coin_check::still_told;
+use super::coin_check::{self, still_told};
+use super::features::{Feature, Features};
+use super::relay::RelayState;
+use super::storage::Storage;
 
 const COIN: &str = "AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump";
 const SAVED: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/tests/fixtures/coins/pump-fee-to-github.json"));
@@ -86,12 +87,32 @@ async fn stand_in(solana: Arc<Solana>) -> String {
 }
 
 async fn relay(tag: &str, solana: &Arc<Solana>, owners: bool) -> String {
-    let nodes = Nodes::new(&stand_in(solana.clone()).await, "http://127.0.0.1:9/", "http://127.0.0.1:9/", Duration::ZERO);
-    relay_with(tag, if owners { nodes.named_by_the_owner() } else { nodes }, false).await
+    let asks = coin_check::Solana::at(&stand_in(solana.clone()).await, owners);
+    relay_with(tag, asks, Features::default()).await
 }
 
-fn coin(address: &str) -> Value {
-    json!({ "ask": { "coin": { "address": address } } })
+async fn relay_with(tag: &str, solana: coin_check::Solana, features: Features) -> String {
+    let mut state = RelayState::new(Storage::open_temp(tag));
+    (state.features, state.solana) = (features, solana);
+    let state = Arc::new(state);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let bound = listener.local_addr().unwrap();
+    let _ = state.own_names.set(super::audience::OwnNames::loopback(bound));
+    let app = super::build_router(state);
+    tokio::spawn(async move { axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await.unwrap() });
+    format!("http://{bound}")
+}
+
+/// Ask about a coin as a browser does, with an `Origin`; the status and the answer.
+async fn ask(base: &str, address: &str) -> (u16, Value) {
+    let got = humanity_protocol::http_client::client()
+        .post(format!("{base}/api/v2/coin/check"))
+        .header("Origin", base)
+        .json(&json!({ "address": address }))
+        .send().await.unwrap();
+    let status = got.status().as_u16();
+    let text = got.text().await.unwrap();
+    (status, serde_json::from_str(&text).unwrap_or(Value::String(text)))
 }
 
 /// One question of the report: how much is known, and the keys of its sentences.
@@ -106,7 +127,7 @@ fn told(answer: &Value, asks: &str) -> (String, Vec<String>) {
 async fn a_coin_is_read_in_few_questions_and_the_public_servers_are_not_asked_for_what_they_refuse() {
     let solana = Arc::new(Solana::default());
     let base = relay("coinpublic", &solana, false).await;
-    let (status, answer) = ask(&base, "read", coin(COIN)).await;
+    let (status, answer) = ask(&base, COIN).await;
     assert_eq!((status, &answer["result"]["address"]), (200, &json!(COIN)));
     assert_eq!(told(&answer, "name"), ("all".into(), vec!["name_is".into()]));
     assert_eq!(told(&answer, "more"), ("all".into(), vec!["more_no".into()]));
@@ -125,12 +146,12 @@ async fn a_coin_is_read_in_few_questions_and_the_public_servers_are_not_asked_fo
 async fn a_solana_server_of_the_owners_is_asked_for_the_largest_accounts() {
     let solana = Arc::new(Solana::default());
     let base = relay("coinowners", &solana, true).await;
-    let (_, answer) = ask(&base, "read", coin(COIN)).await;
+    let (_, answer) = ask(&base, COIN).await;
     // The second is no account that holds this coin, whatever Solana's list says.
     assert_eq!(told(&answer, "largest"), ("part".into(), ["largest_are", "held_pool", "held_unread"].map(String::from).into()));
     let refusing = Arc::new(Solana { refuses_largest: true.into(), ..Default::default() });
     let base = relay("coinrefused", &refusing, true).await;
-    let (_, answer) = ask(&base, "read", coin(COIN)).await;
+    let (_, answer) = ask(&base, COIN).await;
     assert_eq!(told(&answer, "largest"), ("part".into(), ["largest_unread", "largest_some", "held_pool"].map(String::from).into()));
     assert_eq!(told(&answer, "fee").0, "all", "the rest is told all the same");
 }
@@ -140,14 +161,14 @@ async fn a_solana_server_of_the_owners_is_asked_for_the_largest_accounts() {
 async fn a_coin_many_people_look_up_is_asked_about_once_a_minute() {
     let solana = Arc::new(Solana::default());
     let base = relay("coinkept", &solana, false).await;
-    let (_, first) = ask(&base, "read", coin(COIN)).await;
-    let (_, second) = ask(&base, "read", coin(COIN)).await;
+    let (_, first) = ask(&base, COIN).await;
+    let (_, second) = ask(&base, COIN).await;
     assert_eq!((first, solana.asked("getMultipleAccounts")), (second, 2));
 
     let refusing = Arc::new(Solana { refuses_largest: true.into(), ..Default::default() });
     let base = relay("coingap", &refusing, true).await;
-    ask(&base, "read", coin(COIN)).await;
-    ask(&base, "read", coin(COIN)).await;
+    ask(&base, COIN).await;
+    ask(&base, COIN).await;
     assert_eq!(refusing.asked("getTokenLargestAccounts"), 2, "a gap is asked about again");
 
     let then = Instant::now();
@@ -162,17 +183,17 @@ async fn what_solana_does_not_answer_is_not_made_up() {
     // Its second question fails: who gets the fee was not read, the coin itself was.
     let solana = Arc::new(Solana { accounts_answered: Mutex::new(Some(1)), ..Default::default() });
     let base = relay("coinhalf", &solana, false).await;
-    let (status, answer) = ask(&base, "read", coin(COIN)).await;
+    let (status, answer) = ask(&base, COIN).await;
     assert_eq!((status, told(&answer, "more").1), (200, vec!["more_no".to_string()]));
     assert_eq!(told(&answer, "fee"), ("part".into(), ["fee_goes_to", "fee_to_unread", "fee_maker_cannot", "fee_site_can"].map(String::from).into()));
     assert_eq!(told(&answer, "price"), ("no".into(), vec!["price_unread".to_string()]));
     // Its first fails, or cannot be matched to what was asked: nothing is known, and it says so.
     let silent = Arc::new(Solana { accounts_answered: Mutex::new(Some(0)), ..Default::default() });
     let base = relay("coinsilent", &silent, false).await;
-    assert_eq!(ask(&base, "read", coin(COIN)).await.0, 422);
+    assert_eq!(ask(&base, COIN).await.0, 422);
     let short = Arc::new(Solana { leaves_one_out: true.into(), ..Default::default() });
     let base = relay("coinshort", &short, false).await;
-    let (status, answer) = ask(&base, "read", coin(COIN)).await;
+    let (status, answer) = ask(&base, COIN).await;
     assert_eq!((status, &answer["error"]), (502, &json!("solana_unreachable")));
 }
 
@@ -180,14 +201,27 @@ async fn what_solana_does_not_answer_is_not_made_up() {
 async fn a_strangers_check_is_bounded() {
     let solana = Arc::new(Solana::default());
     let base = relay("coinbounds", &solana, false).await;
-    for wrong in ["", "HOS", "https://pump.fun/coin/x", &"z".repeat(5000)] {
-        let (status, answer) = ask(&base, "read", coin(wrong)).await;
+    for wrong in ["", "HOS", "https://pump.fun/coin/x", &"z".repeat(900)] {
+        let (status, answer) = ask(&base, wrong).await;
         assert_eq!((status, &answer["error"]), (400, &json!("bad_question")), "{wrong:.40}");
     }
+    assert_eq!(ask(&base, &"z".repeat(5000)).await.0, 413, "a question this long is not read to its end");
     assert_eq!(solana.asked("getMultipleAccounts"), 0, "Solana is not asked about what is no address");
     // Five coins at once, two of them with Solana at a time.
     let others: Vec<String> = (1..=5u8).map(|n| bs58::encode([n; 32]).into_string()).collect();
-    let answers = futures::future::join_all(others.iter().map(|address| ask(&base, "read", coin(address)))).await;
+    let answers = futures::future::join_all(others.iter().map(|address| ask(&base, address))).await;
     assert!(answers.iter().all(|(status, answer)| *status == 200 && told(answer, "what").1 == ["what_nothing"]), "{answers:?}");
     assert_eq!(solana.now.lock().unwrap().1, 2);
+}
+
+/// The owner turns it off: nobody's question reaches Solana, and the answer says why.
+#[tokio::test]
+async fn a_server_that_does_not_offer_it_says_so_and_asks_nothing() {
+    let solana = Arc::new(Solana::default());
+    let mut features = Features::default();
+    features.set(Feature::CoinCheck, false);
+    let base = relay_with("coinoff", coin_check::Solana::at(&stand_in(solana.clone()).await, false), features).await;
+    let (status, answer) = ask(&base, COIN).await;
+    assert_eq!((status, &answer["error"], &answer["feature"]), (403, &json!("feature_disabled"), &json!("coin_check")));
+    assert_eq!(solana.asked("getMultipleAccounts"), 0);
 }

@@ -28,7 +28,7 @@ fn a_blocked_players_figure_and_name_are_not_drawn() {
         .into_iter()
         .filter_map(|m| match m { NetMessage::PlayerJoined { person, is, .. } => Some((person, is)), _ => None })
         .collect();
-    let named = |who: &str, name: &str| Person { who: who.into(), name: Some(name.into()), key: None };
+    let named = |who: &str, name: &str| Person { who: who.into(), name: Some(name.into()), ..Default::default() };
     assert_eq!(people, [(named("c0de-cy", "Cy"), Some(is(&cy)))], "who a snapshot entry says they are reaches the player record");
 
     let mut world = hecs::World::new();
@@ -54,6 +54,18 @@ fn a_blocked_players_figure_and_name_are_not_drawn() {
     // 10m R9: nor in the HUD's "N here: ..." list, which counts every other player.
     let here = crate::engine::net_route::copresence_names(&world, &|p| hides_player(&gs, p));
     assert_eq!(here, (vec!["Dee".to_string()], 1), "the blocked players are not in the HUD's list, and one more is there");
+
+    // A VISITOR (relay: visitors.rs) has it under their name, and is not drawn once this person switched visitors off.
+    for (_, r) in world.query_mut::<(hecs::Entity, &mut crate::net::sync::RemotePlayer)>() {
+        r.person.visitor = r.player_id == 8;
+    }
+    let shown = |gs: &crate::gui::GuiState| -> Vec<(String, String)> {
+        crate::engine::net_route::nameplate_labels(&world, crate::engine::state::HomeFrame::at(glam::Vec3::ZERO), &|p| hides_player(gs, p)).into_iter().map(|l| (l.name, l.activity)).collect()
+    };
+    assert_eq!(shown(&gs), [("Dee".to_string(), humanity_core::i18n::t("visitors.label").to_string())]);
+    gs.prefs.settings.see_visitors = false;
+    assert!(shown(&gs).is_empty(), "visitors are switched off, and one is there");
+    gs.prefs.settings.see_visitors = true;
 
     let lib = humanity_terrain::planet_chunks::frame_loop_source();
     assert_eq!(

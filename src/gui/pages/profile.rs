@@ -62,7 +62,7 @@ use humanity_core::i18n::t;
 // nav_legacy_red / accent / success) so the theme editor can restyle them.
 
 /// Render the currently-selected Profile section's content into `ui`. The
-/// Profile page composes these sections alongside Wallet / Market /
+/// Profile page composes these sections alongside Market /
 /// Organisations in ONE unified section_nav page. The caller supplies the panel + scroll
 /// area.
 pub fn draw_section_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
