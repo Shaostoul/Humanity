@@ -374,6 +374,44 @@ fn feet_land_on_the_homesteads_own_stair() {
     }
 }
 
+#[test]
+fn try_the_stair() {
+    use std::cell::Cell;
+    let lib = read_library(&repo_data()).unwrap();
+    let def = lib.characters.feet;
+    let w = crate::engine::footing::test_aboard::Aboard::homestead();
+    struct Ref<'a> {
+        footing: crate::engine::footing::Footing<'a>,
+        root: Cell<f32>,
+    }
+    impl Ground for Ref<'_> {
+        fn ground(&self, at: Vec3) -> Option<humanity_animation::GroundHit> {
+            crate::engine::feet_ground::ShipGround { footing: self.footing, reference: self.root.get() }.ground(at)
+        }
+    }
+    let ground = Ref { footing: w.footing(), root: Cell::new(0.0) };
+    let up_line = |p: Vec3| ((41.0 - p.x) / 4.5 * 3.0).clamp(0.0, 3.0);
+    for choice in ["female", "male"] {
+        let b = body(&lib, choice);
+        let set = |y: f32| ground.root.set(y);
+        let fig = parse_path("42.6,0,38.65;41.0,0,38.65;36.5,3.0,38.65;35.5,3.0,38.65;0.9").expect("the vantage's path");
+        let base = def;
+        for (ahead, follow, margin) in [(0.10, 1.0, 0.0), (0.12, 1.0, 0.0), (0.13, 1.0, 0.0), (0.14, 1.0, 0.0), (0.15, 1.0, 0.0), (0.16, 1.0, 0.0), (0.18, 1.0, 0.0), (0.14, 0.7, 0.0), (0.12, 0.7, 0.0), (0.14, 1.0, 0.01), (0.14, 1.0, -0.01)] {
+            let mut def = base;
+            def.swing_ahead_m = ahead;
+            def.lift_follow_s *= follow;
+            def.tread_margin_m += margin;
+            let full = walk_path(&lib, b, "walk", 0.75, Vec3::new(41.6, 0.0, 38.65), -Vec3::X, &up_line, &ground, &set, FootMode::Full, &def, 6.0, None);
+            let graph = walk_path(&lib, b, "walk", 0.0, Vec3::ZERO, Vec3::X, &|_| 0.0, &ground, &set, FootMode::Full, &def, 8.0, Some((&fig, 60.0)));
+            let g30 = walk_path(&lib, b, "walk", 0.0, Vec3::ZERO, Vec3::X, &|_| 0.0, &ground, &set, FootMode::Full, &def, 8.0, Some((&fig, 30.0)));
+            let round = walk_path(&lib, b, "walk", 0.0, Vec3::ZERO, Vec3::X, &|_| 0.0, &ground, &set, FootMode::Full, &def, 20.0, Some((&fig, 30.0)));
+            let round60 = walk_path(&lib, b, "walk", 0.0, Vec3::ZERO, Vec3::X, &|_| 0.0, &ground, &set, FootMode::Full, &def, 20.0, Some((&fig, 60.0)));
+            let mm = |m: &Measured| format!("{:.1} {:.1} {:.1}", m.lowest * 1e3, m.highest * 1e3, m.swing_lowest * 1e3);
+            eprintln!("TRY {choice} ahead {ahead} follow {follow} margin {margin}: pace {} | graph {} | 30 {} | round30 {} | round60 {}", mm(&full), mm(&graph), mm(&g30), mm(&round), mm(&round60));
+        }
+    }
+}
+
 /// A PERSON'S OWN RIG CARRIES WHAT THE BODY MEASURED: the game builds each person's legs on their
 /// reshaped skeleton (`person_rig`, as `draw_people` does), and what the body's mesh measured at
 /// load (the reach, the toe cap ahead of the toe tips, the heel counter behind the heel) must come

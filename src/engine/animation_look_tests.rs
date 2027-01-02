@@ -3196,3 +3196,19 @@ fn an_outfit_is_drawn_as_top_and_legs() {
     }
     assert!(split >= 9, "{split} outfits of two colours");
 }
+
+#[test]
+fn try_the_points() {
+    let lib = read_library(&repo_data()).unwrap();
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        let count = |lib: &CharacterLibrary, d: &std::collections::BTreeMap<String, f32>| build(lib, bi, d, &[], true, true).model.vertex_count();
+        let mut more = lib.clone();
+        more.look.as_mut().unwrap().finer.most_points = 1_000_000;
+        for d in [Default::default(), [("breast_size".to_string(), 1.0)].into(), [("breast_larger".to_string(), 1.0)].into()] {
+            eprintln!("TRY points {choice} {d:?}: body {}, as shipped {}, without a limit {}", b.model.vertex_count(), count(&lib, &d), count(&more, &d));
+        }
+    }
+    eprintln!("TRY room {:?}", lib.largest_own_mesh());
+}
