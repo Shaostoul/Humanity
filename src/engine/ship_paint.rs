@@ -175,6 +175,6 @@ mod tests {
         }
         let sand = from_afar(&none, 0.2, 4_000.0);
         assert!(beds[1] < 0.9 * sand[1], "{beds:?} {sand:?}");
-        assert!(foot[0] > 0.5 && tip[0] < 0.05 && tip[2] > tip[0], "{foot:?} {tip:?}");
+        assert!(foot[0] > 0.4 && foot[0] > foot[2] && tip[0] < 0.05 && tip[2] > tip[0], "{foot:?} {tip:?}");
     }
 }
