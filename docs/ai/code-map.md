@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3162 Rust files (1,319,406 lines) under `src/` and `crates/*/src/`; 286 JavaScript files (157,449 lines) under `web/`.
+3162 Rust files (1,319,406 lines) under `src/` and `crates/*/src/`; 286 JavaScript files (157,468 lines) under `web/`.
 
 ## Folders
 
@@ -3152,7 +3152,7 @@
 - `front-door.js` (175): The front door's rules and its update card (docs/design/front-door.md, 2026-11-02), shared by the Main items: plainWords, isReleasePage, cardLayout, slugOf, buildIndex, hits, search, firstHref (+3 more).
 - `game-example.js` (292): PLAY'S EXAMPLE PAGES on the website (2026-12-20, docs/design/top-menu-and-game-pages.md section 10): Main items: t, el, kg, count, section, meter, tile, itemMeta (+8 more).
 - `giving.js` (46): giving.js: what giving goes to (docs/design/funding.md, 2027-01-01): the sums behind the Donate page's Main items: monthCents, amounts, about, months.
-- `glossary.js` (417): HumanityOS Glossary, Inline term definitions Main items: settle, take, loadGlossary, namedWithoutSpaces, cut, define, getEntry, positionTooltip (+4 more).
+- `glossary.js` (419): HumanityOS Glossary, Inline term definitions Main items: settle, take, loadGlossary, namedWithoutSpaces, cut, define, getEntry, positionTooltip (+4 more).
 - `ground.js` (197): What lies behind the pages, drawn: a pattern or a picture under every panel, a tint over it, and the boxes Main items: stored, add, remove, file, image, read, variables, lay (+4 more).
 - `group-report.js` (359): ── group-report.js ─────────────────────────────────────────────────────── Main items: say, sayN, groupReportFoundBadge, groupReportArrivedLine, groupReportCountTitle, groupReportRemoveConfirm, utf8Length, hasFile (+15 more).
 - `held-seal.js` (437): held-seal.js: the website's twin of crates/humanity-protocol/src/held_seal.rs (2026-11-20, Main items: headerLen, sealedLen, hexOf, partContext, pieceAad, wrapAad, nonceOf, deriveKey (+22 more).
@@ -3231,7 +3231,7 @@
 - `server-operator.js` (241): Who runs this server (2026-11-30), for the website's privacy page and rules page. Main items: t, el, load, operatorOf, isEmpty, isSaid, longLines, contactNode (+8 more).
 - `server-strip.js` (447): ── server-strip.js ─────────────────────────────────────────────────────── Main items: say, stripLabel, linkedOrigin, samePagePath, switchLinks, protectedHidesServers, mountServerStrip.
 - `settings.js` (328): How the website looks, as the person chose it on the Theme page (/theme; the text size also in Settings > Main items: load, save, hexToRgb, aFile, lookOf, applyText, comfortable, applyLines (+12 more).
-- `shell.js` (5210): HumanityOS Shared Shell, Nav + Footer Main items: toStartPage, errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl (+116 more).
+- `shell.js` (5227): HumanityOS Shared Shell, Nav + Footer Main items: toStartPage, errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, beforePaint, loadSharedModule (+118 more).
 - `ship-find.js` (308): FIND AND DIRECTIONS ABOARD for the web Maps page's ship plan (Maps increment 4, rungs 1 and 2, Main items: dist3, search, quickest, directions, distanceWords, walkWords, legWords, legsWords (+7 more).
 - `ship-plan.js` (210): The ship's PLAN for the web Maps page (Maps increment 3, "into the ship, deck by deck", Main items: storeyIndex, wallInStorey, bodyOnLevel, levelAt, resolve, wallsAt, roomsOn, roomIsNamed (+4 more).
 - `site-pages.js` (56): Written by scripts/gen-page-meta.js from data/site/page_meta.json and data/gui/navigation.json; edit those, not this file.

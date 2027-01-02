@@ -149,10 +149,10 @@ test('a page\'s own list stays small', () => {
   for (const [name, file] of PAGES) {
     const kb = zlib.gzipSync(LISTS.english(words, name, file)).length / 1024;
     sum += kb;
-    if (kb > 80) heavy.push(`${name}: ${Math.round(kb)} KB (node scripts/page-words.js --why ${name} says what fills it)`);
+    if (kb > 85) heavy.push(`${name}: ${Math.round(kb)} KB (node scripts/page-words.js --why ${name} says what fills it)`);
   }
   assert.deepStrictEqual(heavy, []);
-  assert.ok(ONLY.length || sum / PAGES.length < 25, `${Math.round(sum / PAGES.length)} KB for the middle page, 18 when the lists were made`);
+  assert.ok(ONLY.length || sum / PAGES.length < 28, `${Math.round(sum / PAGES.length)} KB for the middle page, 23 when the lists were made`);
 });
 
 test('in another language: the same words, and only those that still fit the English', () => {

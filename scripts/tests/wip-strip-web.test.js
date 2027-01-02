@@ -208,7 +208,7 @@ function loadShell(version) {
     localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
     navigator: anything(), matchMedia: () => ({ matches: false, addEventListener() {} }),
     fetch: () => new Promise(() => {}), XMLHttpRequest: class { open() {} send() {} setRequestHeader() {} },
-    setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, requestAnimationFrame: () => 0,
+    setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, requestAnimationFrame: (f) => { try { f(0); } catch { /* the picture behind the page, which there is none of here */ } return 0; },
     ResizeObserver: class { observe() {} }, MutationObserver: class { observe() {} disconnect() {} },
     console: { log() {}, warn() {}, error() {}, info() {}, debug() {} },
     addEventListener() {}, removeEventListener() {},

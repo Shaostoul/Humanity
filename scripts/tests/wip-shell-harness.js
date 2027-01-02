@@ -152,7 +152,7 @@ function loadShell(opts = {}) {
     localStorage: local, sessionStorage: session,
     navigator: anything(), matchMedia: () => ({ matches: !!opts.phone, addEventListener() {} }),
     fetch: fetchFile, XMLHttpRequest: class { open() {} send() {} setRequestHeader() {} },
-    setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, requestAnimationFrame: () => 0,
+    setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, requestAnimationFrame: (f) => { try { f(0); } catch { /* the picture behind the page, which there is none of here */ } return 0; },
     ResizeObserver: class { observe() {} }, MutationObserver: class { observe() {} disconnect() {} },
     console: { log() {}, warn() {}, error() {}, info() {}, debug() {} },
     addEventListener: (type, f) => { (winListeners[type] = winListeners[type] || []).push(f); }, removeEventListener() {},

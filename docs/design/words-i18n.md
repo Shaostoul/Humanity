@@ -193,7 +193,7 @@ code, a new control without a hint) and on FEWER (asking for the win to be locke
 | `tests/i18n_lint.rs` `native_hint_coverage_only_grows` | controls without a hint per page (`HINT_REPORT=1`) | `tests/hint_budget.txt` |
 | `scripts/tests/i18n-web.test.js` | `i18n-en.js` is current; words written into each web file | `scripts/tests/fixtures/i18n-web-budget.txt` |
 | `scripts/tests/i18n-before-page-web.test.js` (2026-12-20, BUG-586) | a page script asking for words before the page has loaded its own list then `i18n.js`; a page that loads another page's list | none: always zero |
-| `scripts/tests/page-words-web.test.js` (2027-01-02) | a word a page asks for, also after everything on it was pressed, that its own list lacks; a key on screen; a list over 80 KB packed | none |
+| `scripts/tests/page-words-web.test.js` (2027-01-02) | a word a page asks for, also after everything on it was pressed, that its own list lacks; a key on screen; a list over 85 KB packed | none |
 | `scripts/tests/page-words-deploy.test.js` (2027-01-02) | a deploy that would leave the lists out, or lay out another commit's | none |
 | `scripts/tests/hints-web.test.js` | web controls without a hint, per page | `scripts/tests/fixtures/hint-web-budget.txt` |
 | `scripts/tests/glossary-terms.test.js` | a mark naming no entry, a half-written mark, a marked key read without its marks | none |
@@ -651,7 +651,7 @@ loaded the whole Spanish on top of it. On a slow phone that was most of the wait
 hundred of them.
 
 `scripts/page-words.js` reads what a page names, in its HTML, in every script it loads, at once or only
-when something is opened, and in the data files those read, and writes that page's words and no others:
+when something is opened, and in the data files those read or name (a menu's rows carry their key), and writes that page's words and no others:
 
 - a key (`'donate.title'`), with its `.one` and `.other`;
 - the beginning of keys (`'books.kind_' + id`): all that begin so;
@@ -659,7 +659,7 @@ when something is opened, and in the data files those read, and writes that page
 
 `/shared/words/en/<page>.js` is the page's `<script>`, `/shared/words/<code>/<page>.json` the same words in
 another language, with what no longer says what the English says left out (section 9). On average a
-page's list is 18 KB on the wire, the chat's, the largest, 73.
+page's list is 23 KB on the wire, the chat's, the largest, 76.
 
 **A word that a list lacks is still there.** `web/shared/i18n.js` then reads the whole list, once, in step
 with the page, and the word comes a moment later; a key is never shown in its place. The address it asks
