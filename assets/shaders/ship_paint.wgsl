@@ -259,9 +259,9 @@ struct PaintRow {
 
 fn paint_row(first: vec2<i32>, f: vec2<f32>, row: i32, k: i32, loose: f32) -> PaintRow {
     let h = paint_bits4(vec4<i32>(first.x) + vec4<i32>(0, 1, 2, 3), vec4<i32>(first.y + row), k);
-    let from = 0.5 - 0.5 * loose;
-    return PaintRow(vec4<f32>(0.0, 1.0, 2.0, 3.0) + (from - f.x) + vec4<f32>(h & vec4<u32>(0xffffu)) * (loose / 65536.0),
-        vec4<f32>(f32(row) + from - f.y) + vec4<f32>(h >> vec4<u32>(16u)) * (loose / 65536.0));
+    let start = 0.5 - 0.5 * loose;
+    return PaintRow(vec4<f32>(0.0, 1.0, 2.0, 3.0) + (start - f.x) + vec4<f32>(h & vec4<u32>(0xffffu)) * (loose / 65536.0),
+        vec4<f32>(f32(row) + start - f.y) + vec4<f32>(h >> vec4<u32>(16u)) * (loose / 65536.0));
 }
 
 // The nearest point so far.
@@ -365,7 +365,7 @@ fn paint_cells(c: ptr<function, Coat>, n: u32, p: PaintPlace) {
     }
     var border = vec3<f32>(9.0, 1.0, 0.0);
     if (high != 0.0 || line.w > 0.0 || roundness > 0.0) {
-        let far = select(-2, 2, q.f.y >= 0.5);
+        let far = select(-2i, 2i, q.f.y >= 0.5);
         border = paint_border(own, nearest.to, paint_border(low, nearest.to, paint_border(high_row, nearest.to, border)));
         border = paint_border(paint_row(corner, f, far, seed, loose), nearest.to, border);
     }
