@@ -65,6 +65,18 @@ impl Page {
     }
 }
 
+/// THE OPEN DOCUMENT'S TAGS SAY WHAT THEY ARE FOR, in front of them on their line, and one shortens the list (the
+/// website's look of 2027-01-02: "Start here", "Project" and "Reference" alone looked like three pages).
+#[test]
+fn the_documents_tags_say_what_they_are_for() {
+    let mut page = Page::new();
+    let words = page.at(t("library.more_like")).expect("the words stand before the tags");
+    let all: Vec<(String, String)> = page.state.tools.library_tags.iter().flat_map(|g| g.tags.iter()).map(|x| (x.id.clone(), x.label.clone())).collect();
+    let (id, tag) = all.into_iter().find(|(_, label)| page.at(label).is_some_and(|p| (p.y - words.y).abs() < 12.0 && p.x > words.x)).expect("a tag after them");
+    page.press(&tag);
+    assert_eq!(lib_state(|s| s.tag_filter.take()), Some(id), "pressing {tag} shortens the list to its kind");
+}
+
 /// EVERY CARD HAS ITS DRAWING AND OPENS SOMETHING, and every shelf of Learn has a card. Seen red 2027-01-01 with
 /// the picture of Where You Are taken out of the catalog: "a card for Where You Are".
 #[test]

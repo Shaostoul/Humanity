@@ -147,6 +147,15 @@
   <script src="/shared/profile-links.js?v=2"></script>
   <!-- The shared over-limit mirror for the bio (2026-10-24). -->
   <script src="/shared/over-limit.js?v=1"></script>
+  <!-- "Choose a picture" signs this page in to the server to keep it there: the key, and the connection (profile-picture.js). -->
+  <script src="/shared/pq-identity.js"></script>
+  <script src="/chat/pq.js?v=2027010160"></script>
+  <script src="/shared/key-store.js?v=2027010123"></script>
+  <script src="/shared/pq-relay-auth.js?v=2027010170"></script>
+  <script src="/shared/roles.js?v=1"></script>
+  <script src="/shared/blake3.js?v=3"></script>
+  <script src="/shared/puzzle.js?v=2"></script>
+  <script src="/shared/relay-session.js?v=2026122401"></script>
   <div id="profile-app">
     <!-- ── Left sidebar ── -->
     <div id="profile-sidebar">
@@ -398,12 +407,16 @@
               <label class="prof-check"><input type="checkbox" class="hos-check" id="privacy-website" data-on-change="togglePrivacy('website')" data-i18n-tip="profile.friends_field_hint" data-tip-desc="Ticked: only people holding a friendship pass from you see this. Unticked: everyone on the server sees it."><span data-i18n="profile.friends_only">Friends only</span></label>
             </div>
             <div class="hos-form-row">
-              <label for="f-avatar-url" data-i18n="profile.avatar_label">Picture (web address)</label>
-              <input type="url" class="hos-text" id="f-avatar-url" placeholder="https://..." maxlength="512" data-i18n-tip="profile_form.avatar_url_hint" data-tip-desc="The web address of a picture for your profile, starting with https://. Everyone who sees your profile sees it.">
+              <label for="f-avatar-url" data-i18n="profile.avatar_label">Picture</label>
+              <button type="button" class="hos-button secondary" data-choose-picture="avatar-url" data-i18n="profile.choose_picture" data-i18n-tip="profile.choose_picture_hint" data-tip-desc="Takes a picture from this device, makes it small, and keeps it on this server for your profile. Where a photo was taken does not go with it.">Choose a picture</button>
+              <input type="url" class="hos-text" id="f-avatar-url" placeholder="or a web address" data-i18n-placeholder="profile.picture_address" maxlength="512" data-i18n-tip="profile_form.avatar_url_hint" data-tip-desc="For a picture that is on the web already: its address, starting with https://. Everyone who sees your profile sees it.">
+              <p class="prof-small" id="avatar-url-said" role="status"></p>
             </div>
             <div class="hos-form-row">
-              <label for="f-banner-url" data-i18n="profile_form.banner_url">Banner (web address)</label>
-              <input type="url" class="hos-text" id="f-banner-url" placeholder="https://..." maxlength="512" data-i18n-tip="profile_form.banner_url_hint" data-tip-desc="The web address of a wide picture for the top of your profile, starting with https://. Everyone who sees your profile sees it.">
+              <label for="f-banner-url" data-i18n="profile_form.banner_url">Banner</label>
+              <button type="button" class="hos-button secondary" data-choose-picture="banner-url" data-i18n="profile.choose_picture" data-i18n-tip="profile.choose_picture_hint" data-tip-desc="Takes a picture from this device, makes it small, and keeps it on this server for your profile. Where a photo was taken does not go with it.">Choose a picture</button>
+              <input type="url" class="hos-text" id="f-banner-url" placeholder="or a web address" data-i18n-placeholder="profile.picture_address" maxlength="512" data-i18n-tip="profile_form.banner_url_hint" data-tip-desc="For a wide picture that is on the web already: its address, starting with https://. Everyone who sees your profile sees it.">
+              <p class="prof-small" id="banner-url-said" role="status"></p>
             </div>
             <!-- Unticked until the person ticks it (BUG-241, 2026-11-03): a server lists only a
                  profile whose privacy map says "directory": "listed", which nobody has until they
@@ -672,5 +685,6 @@
 
   <script src="/pages/profile-app.js?v=2027010101"></script>
   <script src="/pages/profile-card.js?v=1"></script>
+  <script src="/pages/profile-picture.js?v=1"></script>
 </body>
 </html>

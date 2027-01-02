@@ -3,11 +3,11 @@
 
 use egui::{CursorIcon, Label, RichText, Sense, Ui};
 
-use super::{front, tag_chip, LibState};
+use super::{front, tag_chip_resp, LibState};
 use crate::gui::areas::tools::ToolsArea;
 use crate::gui::LibraryEntry;
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{markdown, Button};
+use crate::gui::widgets::{markdown, one_pane, Button, Hint};
 use humanity_core::i18n::{aside, t, tf};
 
 /// Draw it. `behind`: the Library places one step back from here, each the app's own Back (gui/history.rs). Returns
@@ -33,11 +33,18 @@ pub(super) fn draw(ui: &mut Ui, theme: &Theme, tools: &ToolsArea, s: &mut LibSta
         if s.define_mode {
             ui.label(RichText::new(t("library.define_note")).size(theme.font_size_small).color(theme.text_muted()));
         }
-        // The document's own tags: a reader who likes it finds its siblings in one press.
-        for id in entry.iter().filter(|_| !tools.library_tags.is_empty()).flat_map(|e| e.tags.iter()) {
+        // The document's own tags: a reader who likes it finds its siblings in one press. Their words say what they are
+        // for (2027-01-02: "Start here", "Project" and "Reference" alone looked like three pages), and the list they
+        // shorten comes up where only one pane shows, on a phone.
+        let tags = entry.filter(|_| !tools.library_tags.is_empty()).map_or(&[][..], |e| &e.tags[..]);
+        if !tags.is_empty() {
+            ui.label(RichText::new(t("library.more_like")).size(theme.font_size_small).color(theme.text_muted()));
+        }
+        for id in tags {
             let on = s.tag_filter.as_deref() == Some(id.as_str());
-            if tag_chip(ui, theme, &front::tag_label(tools, id), on) {
+            if tag_chip_resp(ui, theme, &front::tag_label(tools, id), on).hint("library.more_like_hint").clicked() {
                 s.tag_filter = (!on).then(|| id.clone());
+                one_pane::show_pane(ui.ctx(), "library", 0);
             }
         }
     });

@@ -18,6 +18,16 @@ pub struct SharedUpload {
     pub uploader_name: String,
 }
 
+/// The stored names of the uploads a person's own profile here shows: its picture and its banner, under each name their
+/// key holds.
+fn names_in_profile(conn: &rusqlite::Connection, public_key: &str) -> Result<Vec<String>, rusqlite::Error> {
+    let mut stmt = conn.prepare(
+        "SELECT p.avatar_url || ' ' || p.banner_url FROM profiles p JOIN registered_names r ON r.name = p.name COLLATE NOCASE WHERE r.public_key = ?1",
+    )?;
+    let links = stmt.query_map(params![public_key], |row| row.get::<_, String>(0))?.filter_map(|r| r.ok());
+    Ok(links.flat_map(|l| upload_names_in(&l)).collect())
+}
+
 /// The stored names of the uploads a message's text links (`/uploads/<name>`, alone or inside a
 /// full address), in order, each once. A name is what a stored name can hold (letters, digits,
 /// `_`, `-`, `.`), a sentence's last dot taken off; anything else ends it. The message-delete road
@@ -126,34 +136,24 @@ impl Storage {
                 params![public_key, filename, now, shared, original_name, size_bytes, poster_bytes.max(0)],
             )?;
 
-            // Count this key's NON-shared uploads (the media-FIFO population). Files from private
+            // This key's NON-shared uploads, newest first (the media-FIFO population). Files from private
             // conversations (`.enc`, storage/private_files.rs) are not in it (B5, 2026-10-11): they
             // would push out the person's own room posts, and the room posts would delete the
             // files their DMs point at. Their lifetime and the role's held limit bound them.
-            let count: i64 = conn.query_row(
-                "SELECT COUNT(*) FROM user_uploads WHERE public_key = ?1 AND shared = 0 AND LOWER(filename) NOT LIKE '%.enc'",
-                params![public_key],
-                |row| row.get(0),
+            // Nor is the picture or the banner of their own profile, for as long as it stands there
+            // (2027-01-02): a few photos in the chat must never take somebody's picture away.
+            let in_profile = names_in_profile(conn, public_key)?;
+            let mut stmt = conn.prepare(
+                "SELECT id, filename FROM user_uploads
+                 WHERE public_key = ?1 AND shared = 0 AND LOWER(filename) NOT LIKE '%.enc' ORDER BY id DESC",
             )?;
-
+            let rows: Vec<(i64, String)> = stmt.query_map(params![public_key], |row| Ok((row.get(0)?, row.get(1)?)))?.filter_map(|r| r.ok()).collect();
             let mut to_delete = Vec::new();
-            if count > max_per_user {
-                let excess = count - max_per_user;
-                // Find the oldest NON-shared uploads to delete.
-                let mut stmt = conn.prepare(
-                    "SELECT id, filename FROM user_uploads
-                     WHERE public_key = ?1 AND shared = 0 AND LOWER(filename) NOT LIKE '%.enc' ORDER BY id ASC LIMIT ?2",
-                )?;
-                let rows: Vec<(i64, String)> = stmt.query_map(params![public_key, excess], |row| {
-                    Ok((row.get(0)?, row.get(1)?))
-                })?.filter_map(|r| r.ok()).collect();
-
-                for (id, fname) in &rows {
-                    conn.execute("DELETE FROM user_uploads WHERE id = ?1", params![id])?;
-                    to_delete.push(fname.clone());
-                }
+            for (id, fname) in rows.into_iter().filter(|(_, f)| !in_profile.contains(f)).skip(max_per_user as usize) {
+                conn.execute("DELETE FROM user_uploads WHERE id = ?1", params![id])?;
+                to_delete.push(fname);
             }
-
+            to_delete.reverse(); // the oldest first
             Ok(to_delete)
         })
     }
@@ -430,6 +430,30 @@ mod shared_library_tests {
         let listed = db.list_shared_uploads(50, None).expect("list");
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0].original_name, "phone_case.blend");
+    }
+
+    /// Your picture and banner stay for as long as your profile shows them, however many photos you post; the one you
+    /// put in their place lets them go, and nobody else's profile keeps a file of yours.
+    #[test]
+    fn the_picture_in_your_profile_survives_the_media_fifo() {
+        let db = make_test_storage();
+        for (name, key) in [("Ann", "ann_key"), ("Bea", "bea_key")] {
+            db.register_name(name, key).unwrap();
+        }
+        let shows = |name: &str, avatar: &str, banner: &str| {
+            db.with_conn(|c| c.execute("INSERT OR REPLACE INTO profiles (name, avatar_url, banner_url) VALUES (?1, ?2, ?3)", params![name, avatar, banner])).unwrap();
+        };
+        let post = |from: i32, n: i32| -> Vec<String> {
+            (from..from + n).flat_map(|i| db.record_upload("ann_key", &format!("{i}_photo.png"), 2, false, "photo.png", 10).unwrap()).collect()
+        };
+        for f in ["face.jpg", "wide.jpg", "bea_likes.jpg"] {
+            db.record_upload("ann_key", f, 9, false, f, 10).unwrap();
+        }
+        shows("ann", "https://here.example/uploads/face.jpg", "https://here.example/uploads/wide.jpg");
+        shows("Bea", "https://here.example/uploads/bea_likes.jpg", "");
+        assert_eq!(post(1, 4), ["bea_likes.jpg", "1_photo.png", "2_photo.png"], "the photos go, the oldest first, and never your own picture or banner");
+        shows("ann", "https://elsewhere.example/new.jpg", "https://here.example/uploads/wide.jpg");
+        assert_eq!(post(5, 1), ["face.jpg", "3_photo.png"], "the picture you replaced goes with the next upload");
     }
 
     /// Only shared=1 rows are listed (chat media stays unlisted), and the

@@ -1097,7 +1097,7 @@ const RAIL_W: f32 = 250.0;
 
 /// The page's two panes on a phone: the shelves (the rail) and the reader.
 const LIBRARY_PANES: [crate::gui::widgets::one_pane::Pane; 2] = [
-    crate::gui::widgets::one_pane::Pane { word: "library.pane_shelves", hint: "library.pane_shelves_hint" },
+    crate::gui::widgets::one_pane::Pane { word: "library.pane_list", hint: "library.pane_list_hint" },
     crate::gui::widgets::one_pane::Pane { word: "library.pane_reading", hint: "library.pane_reading_hint" },
 ];
 

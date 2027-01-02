@@ -93,7 +93,7 @@
   function sayCount(key, n) { return esc(window.i18n && window.i18n.tn ? window.i18n.tn('library.' + key, n) : String(n)); }
 
   /* ── One pane at a time on a phone (widgets/one_pane.rs) ──
-     The shelves, or what you opened from them. A wide screen shows both whatever this says. */
+     The list of every document, or what you opened from it. A wide screen shows both whatever this says. */
   function showPane(pane) {
     var app = document.getElementById('page-app');
     if (!app) return;
@@ -805,22 +805,23 @@
   }
 
   /* ── Reader ── */
-  /** The open document's own tags, clickable so a reader who likes this doc can
-      find its siblings in one tap. Mirrors the native doc pane. */
+  /** The open document's own tags, after the words that say what they are for (2027-01-02), clickable
+      so a reader who likes this doc can find its siblings in one tap. Mirrors the native doc pane. */
   function docTagsHtml(doc) {
     var tags = doc.tags || [];
     if (!tags.length || !((manifest && manifest.tags) || []).length) return '';
-    return '<div class="lib-doc-tags">' + tags.map(function(id) {
+    return '<div class="lib-doc-tags"><span class="lib-small">' + say('more_like') + '</span>' + tags.map(function(id) {
       var on = tagFilter === id;
       return '<button class="lib-tag' + (on ? ' active' : '') + '" data-doctag="' +
-        esc(id) + '" aria-pressed="' + (on ? 'true' : 'false') + '" data-i18n-tip="library.tag_hint" data-tip-desc="' + say('tag_hint') + '">' +
+        esc(id) + '" aria-pressed="' + (on ? 'true' : 'false') + '" data-i18n-tip="library.more_like_hint" data-tip-desc="' + say('more_like_hint') + '">' +
         esc(tagLabel(id)) + '</button>';
     }).join('') + '</div>';
   }
 
   function bindDocTags(el) {
     el.querySelectorAll('[data-doctag]').forEach(function(b) {
-      b.addEventListener('click', function() { setTagFilter(b.getAttribute('data-doctag')); });
+      // On a phone the list they shorten is the other pane: show it, or a press does nothing one can see.
+      b.addEventListener('click', function() { setTagFilter(b.getAttribute('data-doctag')); showPane('list'); window.scrollTo(0, 0); });
     });
   }
 

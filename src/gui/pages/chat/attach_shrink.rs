@@ -64,6 +64,12 @@ pub(crate) fn may_shrink(name: &str, len: u64) -> bool {
 /// The picture `bytes` (named `name`) at phone size, or None when it is left as it is (see the
 /// module's words). Its bytes are what they say they are, never what the name says.
 pub(crate) fn shrink(bytes: &[u8], name: &str) -> Option<Shrunk> {
+    shrink_to(bytes, name, LONG_SIDE, false)
+}
+
+/// The same with its longest side at most `side`; `always`: a new picture even of a small one (your profile's, so that
+/// no hidden detail of the file goes with it).
+pub(crate) fn shrink_to(bytes: &[u8], name: &str, side: u32, always: bool) -> Option<Shrunk> {
     use humanity_protocol::picture_decode::{self, OWN_PHOTO_DECODE_BYTES};
     use image::metadata::Orientation;
     let kind = describe_metadata::sniff_kind(bytes);
@@ -89,9 +95,9 @@ pub(crate) fn shrink(bytes: &[u8], name: &str) -> Option<Shrunk> {
     let (was_width, was_height) = if turned { (h, w) } else { (w, h) };
     // Made small first, then turned "this way up": no second copy at full size. A thumbnail
     // averages the pixels into the small picture directly, with no big buffer between.
-    let resized = was_width.max(was_height) > LONG_SIDE;
+    let resized = was_width.max(was_height) > side;
     if resized {
-        img = img.thumbnail(LONG_SIDE, LONG_SIDE);
+        img = img.thumbnail(side, side);
     }
     img.apply_orientation(orientation);
     let see_through = img.color().has_alpha() && img.to_rgba8().pixels().any(|p| p.0[3] < 255);
@@ -105,7 +111,7 @@ pub(crate) fn shrink(bytes: &[u8], name: &str) -> Option<Shrunk> {
     };
     let out = out.into_inner();
     // Within phone size already: only worth a new copy when it saves at least a quarter.
-    if !resized && out.len() * 4 > bytes.len() * 3 {
+    if !always && !resized && out.len() * 4 > bytes.len() * 3 {
         return None;
     }
     Some(Shrunk {

@@ -25,6 +25,8 @@ use super::profile;
 use humanity_core::i18n::t;
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    super::profile_picture::step(ctx, theme, state); // the picture being chosen, or on its way
+
     // ── Unified left section-nav sidebar (the TOC) ──
     ctx.root_ui(|root| egui::Panel::left("profile_section_nav")
         .default_size(210.0)

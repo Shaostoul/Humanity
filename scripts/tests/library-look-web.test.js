@@ -87,7 +87,7 @@ test('a phone shows the shelves or the reading, and opening a document reads it'
   const run = await open(412);
   const at = () => run(async () => { const on = (q) => document.querySelector(q).offsetHeight > 0; return { shelves: on('#lib-rail-wrap'), filter: on('#lib-filter'), reading: on('#lib-content'), panes: on('.lib-panes'), wide: document.documentElement.scrollWidth <= innerWidth }; });
   assert.deepEqual(await at(), { shelves: false, filter: false, reading: true, panes: true, wide: true }, 'it opens on the reading');
-  await run(async () => { document.querySelector('[data-lib-pane="shelves"]').click(); });
+  await run(async () => { document.querySelector('[data-lib-pane="list"]').click(); });
   assert.deepEqual(await at(), { shelves: true, filter: true, reading: false, panes: true, wide: true }, 'the shelves, with their filter');
   await run(async () => { [...document.querySelectorAll('.lib-doc[data-ci]')].find((b) => b.offsetHeight && !b.classList.contains('active')).click(); });
   assert.deepEqual(await at(), { shelves: false, filter: false, reading: true, panes: true, wide: true }, 'a document opens to read');

@@ -39,6 +39,8 @@ pub struct ProfileArea {
     pub private_profile: crate::gui::private_profile::Keep,
     pub profile_network_bio: String,
     pub profile_network_avatar: String,
+    /// "Choose a picture": its picker, its sending, and how it went (pages/profile_picture.rs).
+    pub picture: crate::gui::pages::profile_picture::Choosing,
     /// Whether to appear in the server's public member directory. On sends profile privacy
     /// `directory:"listed"`, off `directory:"unlisted"`; only "listed" lists (BUG-241).
     /// Defaults to unlisted, as every server keeps someone who never chose (2026-11-03; it
@@ -99,6 +101,7 @@ impl Default for ProfileArea {
             private_profile: Default::default(),
             profile_network_bio: String::new(),
             profile_network_avatar: String::new(),
+            picture: Default::default(),
             profile_directory_listed: false, // BUG-241: nobody is listed until they choose it
             profile_network_saved_note: String::new(),
             profile_interests: Vec::new(),

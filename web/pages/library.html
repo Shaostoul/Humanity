@@ -209,7 +209,7 @@
       .lib-main { flex-direction:column; align-items:stretch; }
       .lib-rail { flex:none; width:100%; position:static; padding-right:0; }
       .lib-content { width:100%; padding-left:0; border-left:none; }
-      #page-app[data-pane="reading"] :is(.lib-rail, .lib-tags, #lib-filter), #page-app[data-pane="shelves"] .lib-content { display:none; }
+      #page-app[data-pane="reading"] :is(.lib-rail, .lib-tags, #lib-filter), #page-app[data-pane="list"] .lib-content { display:none; }
     }
     @media (pointer:coarse) { .lib-section, .lib-cat-head, .lib-doc, .lib-tag, .lib-toc summary, .cur-subject > summary { min-height:var(--touch-target); } }
 
@@ -279,14 +279,14 @@
   <p class="lib-lead"><span data-i18n="library.lead">The Humanity Accord, the reference it rests on, and a dictionary for every term. Looking for software or help services? Those are on the</span> <a href="/apps" data-i18n="library.lead_apps" data-i18n-tip="library.lead_apps_hint" data-tip-desc="Opens Apps: free software, tools and help services.">Apps page.</a></p>
 
   <div class="lib-panes hos-tabs" role="tablist">
-    <button type="button" class="hos-button ghost" role="tab" data-lib-pane="shelves" data-i18n="library.pane_shelves" data-i18n-tip="library.pane_shelves_hint" data-tip-desc="The Library's shelves: its documents, the Dictionary and Things.">Shelves</button>
+    <button type="button" class="hos-button ghost" role="tab" data-lib-pane="list" data-i18n="library.pane_list" data-i18n-tip="library.pane_list_hint" data-tip-desc="Every document, shelf by shelf, with the Dictionary and Things.">List</button>
     <button type="button" class="hos-button ghost" role="tab" data-lib-pane="reading" aria-selected="true" data-i18n="library.pane_reading" data-i18n-tip="library.pane_reading_hint" data-tip-desc="What you opened from the shelves.">Reading</button>
   </div>
 
   <div class="lib-tags" id="lib-tags" hidden></div>
 
   <div class="lib-main">
-    <nav class="lib-rail" id="lib-rail-wrap" data-i18n-aria-label="library.pane_shelves" aria-label="Shelves">
+    <nav class="lib-rail" id="lib-rail-wrap" data-i18n-aria-label="library.pane_list" aria-label="List">
       <input type="search" id="lib-search" class="hos-text" placeholder="Search all documents  (press /)" data-i18n-placeholder="library.search" data-i18n-tip="library.search_hint" autocomplete="off" data-tip-desc="Type a word to find every document that uses it, titles first. Press / to come here from anywhere on the page, and Escape to clear it.">
       <div id="lib-results" class="lib-results" hidden></div>
       <div id="lib-rail"><div class="lib-empty" data-i18n="common.loading">Loading...</div></div>

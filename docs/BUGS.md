@@ -14409,3 +14409,19 @@ names: "a cheaper choice says what share of the memory or the room one keeps, an
 **Found before it was live (2027-01-02):** the chat page did not load the file with the yes, so its old entry form could not let anyone in: "HosAge is not defined". `scripts/tests/erase-sign-up-again.test.js` said so, and takes the page's own list of files since.
 
 **Fix:** the operator chose 18, as a precaution while the game is being made. One number, `data/rules/age.json`, and one sentence, `rules.age_line`, at every way in and among the rules; whoever never said yes is asked once before the shared world, in the app and on the website. The privacy notice, the page for families, the first guide and the application as a digital public good say the same. Tests: `scripts/tests/age-line-web.test.js`, `world-line-web.test.js`, `src/gui/age_tests.rs`, `the_join_waits_for_the_world_and_its_ship`.
+
+## BUG-NEW: Your profile's picture could only be one that stood on the web already, and one kept on the server was deleted after a few more uploads (fixed 2027-01-02)
+
+**Seen:** looking over the live pages: the picture's and the banner's box on Profile asked for a web address, where most people have a file.
+
+**Cause:** nothing on the page took a file. Somebody who posted their picture in the chat and used its address lost it: a person's uploads are kept up to the number their role allows, the oldest goes first, and nothing looked whether it was still their picture.
+
+**Fix:** "Choose a picture" beside both boxes on the website, and beside the picture's in the app: made small on the device (512 pixels across, a banner 1,500), drawn anew so that no hidden detail goes with it, kept as an ordinary upload. `names_in_profile` (`src/relay/storage/uploads.rs`) leaves out of the count whatever a person's own profile shows. It asks no more rights than any upload does: whom the server does not let upload is told so, and the web address stays. Tests: `the_picture_in_your_profile_survives_the_media_fifo`, `src/gui/pages/profile_picture_tests.rs`, `scripts/tests/profile-picture-web.test.js`.
+
+## BUG-NEW-2: The Library's "Start here", "Project" and "Reference" looked like three pages, and on a phone pressing one did nothing one could see (fixed 2027-01-02)
+
+**Seen:** looking over the live pages: three buttons stand under the shelves and do not say what they are for.
+
+**Cause:** they are the open document's marks, and pressing one shortens the list to the documents that carry it. Nothing said so; and where a phone shows the list or the document, the list stayed out of sight.
+
+**Fix:** "More like this:" stands before them, their hint says what they do, and on a phone the list comes up with the press. Its tab there is "List": "Shelves" stood beside a page that said "Pick a shelf". In the app and on the website. Test: `the_documents_tags_say_what_they_are_for`.

@@ -314,7 +314,7 @@ fn you_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
 
         ui.add_space(theme.spacing_sm);
-        field_row(ui, theme, humanity_core::i18n::t("profile.avatar_label"), &mut state.profile.profile_network_avatar);
+        super::profile_picture::row(ui, theme, state);
         problem_line(ui, theme, "avatar", &state.profile.profile_network_avatar);
 
         // Member-directory choice (audit 2026-06-12; opt-in since BUG-241, 2026-11-03: unticked

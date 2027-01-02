@@ -345,6 +345,7 @@
 
   /** Open your list: the identity this browser keeps, and the key the list is kept under. */
   async function open() {
+    $('sf-opening').hidden = false;
     try {
       if (!S || typeof window.getPqIdentity !== 'function' || typeof window.getPqStuffKey !== 'function' || !window.indexedDB) throw new Error('not on this page');
       const id = await window.getPqIdentity();
@@ -356,9 +357,11 @@
       ({ dayWords } = await import('/shared/money-view.js'));
     } catch (e) {
       console.info('[stuff] your stuff is not open here:', e && e.message);
+      $('sf-opening').hidden = true;
       window.HosSignIn.show($('sf-locked'), { words: i18n.t('stuff.signed_out'), picture: 'choice_stuff', page: 'nav.stuff', open });
       return;
     }
+    $('sf-opening').hidden = true;
     $('sf-open').hidden = false;
     showProblem();
     const input = $('sf-new');

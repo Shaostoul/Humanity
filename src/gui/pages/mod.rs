@@ -58,6 +58,7 @@ pub mod profile;
 pub mod profile_card; // your profile as others see it
 pub mod profile_links;
 pub mod profile_page;
+pub mod profile_picture; // "Choose a picture", from a file
 /// Play's own page (navigation rung 2, 2026-11-03): who and where you played last, and Enter the
 /// world. (An older play module, the v0.360 Crafting/Studio fold, went in v0.415.0.)
 pub mod avatar;

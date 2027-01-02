@@ -704,3 +704,6 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2027-01-01, for the Claude Duet and Grok: the Money part shows what came in month by month (docs/design/money-page.md, "Month by month"). New to translate: the twelve
   `books.chart_*` lines in `data/i18n/en.json`; `books_admin.complete_since_hint` says more than it did, since every book asks for that day now. Guides that say only a coin's
   book can say "everything is listed since" can say every book.
+- 2027-01-02, for the Claude Duet and Grok: a picture of your own on your profile, chosen from a file (docs/BUGS.md, the entry on it). New to translate in `data/i18n/en.json`: `profile.choose_picture`,
+  `profile.picture_*`, `library.more_like`, `library.pane_list` (in place of `library.pane_shelves`, which can go), `stuff.opening`, and the changed `profile.avatar_label`, `profile_form.banner_url`, `profile_form.*_url_hint`.
+  A guide that says your profile's picture needs a web address is out of date: a file will do, where the server lets you upload.
