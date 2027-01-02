@@ -142,6 +142,8 @@ the Silverdale waterfront (BUG-156); there is now one. In order:
      7,200 x 3,600 cells of 0.05 degree (about 5.5 km), box-averaged from NOAA ETOPO 2022 by
      `examples/build_earth_grid.rs`, quantized over -11,000 to 8,900 m, cell-centred, bilinear.
      When it loads, the planet's `sea_level` is overridden with the grid's true 0 m.
+     It ships packed without loss, 27.8 MB for 51.8 (`packed_grid.rs`, written by
+     `scripts/planet-grid.js`), like the four worlds' colours; a plain file is read as well.
    - **A body with no grid** (Moon, Mars, Pluto, Agartha, any mod) gets one synthesized at load
      (`procedural_heightmap::synthesize`: 1,024 x 512, fractal highlands plus stamped craters, from
      the RON's own seed and noise fields), so every body gets the chunked ground.
@@ -241,8 +243,8 @@ the parts the terrain pipeline touches:
 | File | Format | What it holds | Reload |
 |---|---|---|---|
 | `data/planets/<id>.ron` | RON, `PlanetDef` (`planet.rs`) | one surface per `sol.json` body id (shipped: earth, moon, mars, pluto, agartha) | live: saving it reloads every planet (`engine::hot_reload_gates`) |
-| `data/planets/earth_heightmap.bin` | `HOSHGT1` | Earth's base heights | at world entry |
-| `data/planets/<id>_albedo.bin` | `HOSALB1` (`planet_albedo.rs`) | real surface colour (Earth, Moon, Mars, Pluto) | at world entry |
+| `data/planets/earth_heightmap.bin` | `HOSHGT1`, packed (`packed_grid.rs`) | Earth's base heights | at world entry |
+| `data/planets/<id>_albedo.bin` | `HOSALB1` (`planet_albedo.rs`), packed (`packed_grid.rs`) | real surface colour (Earth, Moon, Mars, Pluto) | at world entry |
 | `data/planets/earth_ocean_mask.bin` | `HOSOCM1` | connected ocean | at boot (`engine_boot.rs`) |
 | `data/planets/earth_tiles/N00E000.bin` | `HOSHGT1` per tile | optional 460 m tier, not shipped | streamed while playing |
 | `data/maps/levels.ron` | RON (`map_levels.rs`) | data levels, lattice, road classes, shore band, `pack_detail`, `edge_blend_m` | at world entry |

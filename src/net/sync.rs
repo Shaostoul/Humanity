@@ -219,7 +219,7 @@ pub fn pick_greeting(lines: &[String], seed: u64) -> Option<&str> {
 // next one at the most (`expect_next`), and:
 //   7. The figure is drawn that much further in the past (`behind`), so it is still always between
 //      two real updates. When somebody comes near, the drawing catches up a twentieth faster than they
-//      walk; when they go far, it falls back as gently as in step 2.
+//      walk (a quarter while they are more than 0.7 s behind: those far off in a big crowd); when they go far, it falls back as gently as in step 2.
 //   8. Between two updates that far apart it goes on a curve that leaves the first and reaches the
 //      second at the speed and in the direction they really had there (a cubic Hermite curve), so
 //      a turn is a turn and not a corner.
@@ -276,6 +276,8 @@ pub const TELEPORT_SPEED_MPS: f32 = 50.0;
 /// afresh from the next arrival (they left the shared world view, or the link
 /// stalled) instead of measuring the next update against the old ones.
 const RESYNC_GAP_S: f64 = 1.0;
+/// The longest until somebody's next update that is believed, seconds (step 7): `others_every_s` in data/ship/shared_world.ron is held to it.
+const SLOWEST_PACE_S: f64 = 4.0;
 
 /// The clock difference (step 2 of the note) is the smallest one seen over
 /// this long, seconds. A second holds about 15 updates, so it nearly always
@@ -303,6 +305,9 @@ const OFFSET_MAX_RATE: f64 = 0.25;
 /// scripts/verify-copresence.js allows a steady walk, as single frames measure up to 0.04 m/s
 /// more: the real game drew up to 1.56 at a tenth and 1.547 at 0.08 (2026-12-24).
 const CATCH_UP_RATE: f64 = 0.05;
+/// Somebody drawn longer behind than this, seconds, was one of hundreds of people far off in a crowd a moment ago: the drawing catches up at
+/// `OFFSET_MAX_RATE` until they are this near to now, so that they are by the time one meets them.
+const FAR_BEHIND_S: f64 = 0.7;
 /// Updates farther apart than this, seconds, are joined by a curve instead of a straight line
 /// (step 8). A desktop's own are at most 0.1 apart.
 const CURVE_FROM_S: f64 = 0.105;
@@ -450,6 +455,8 @@ pub struct SnapshotBuffer {
     /// How long until their next update at the most, seconds (`expect_next`), and how much further in
     /// the past than `INTERP_DELAY_S` they are drawn for it (step 7): the second follows the first.
     next_in: f64,
+    /// How long a silence may last that says nothing: as long as the update before promised, or this one.
+    quiet: f64,
     behind: f64,
     /// What came with the updates beside the place, each at its moment of the sender's clock: how
     /// fast they went, how they stood and what they did (`said`).
@@ -482,6 +489,7 @@ impl SnapshotBuffer {
             learned_at: arrival,
             phase: MotionPhase::Waiting,
             next_in: 0.0,
+            quiet: RESYNC_GAP_S,
             behind: 0.0,
             said: VecDeque::new(),
         }
@@ -490,7 +498,9 @@ impl SnapshotBuffer {
     /// Their next update is at most this far away, seconds; 0: as often as they send. Said with each
     /// update, before it is pushed.
     pub(crate) fn expect_next(&mut self, next_in_s: f32) {
-        self.next_in = f64::from(next_in_s).clamp(0.0, RESYNC_GAP_S);
+        let next_in = f64::from(next_in_s).clamp(0.0, SLOWEST_PACE_S);
+        self.quiet = RESYNC_GAP_S.max(1.5 * self.next_in.max(next_in));
+        self.next_in = next_in;
         if !self.drawn {
             self.behind = self.next_in;
         }
@@ -610,7 +620,7 @@ impl SnapshotBuffer {
         let x = arrival - sender_time;
         let newest = self.snaps.back().map(|n| n.s);
         let relearn = !self.clocked // the first stamped update (the buffer began from a join message)
-            || gap > RESYNC_GAP_S // a long silence
+            || gap > self.quiet // a long silence
             || newest.map_or(false, |n| sender_time <= n) // the clock went backwards: restarted
             || (x - self.offset_target()).abs() > CLOCK_JUMP_S; // or jumped
         if relearn {
@@ -719,7 +729,7 @@ impl SnapshotBuffer {
         }
         // And the time they are drawn behind, toward how long the next update takes (step 7).
         let to_go = self.next_in - self.behind;
-        let rate = if to_go > 0.0 { OFFSET_MAX_RATE } else { CATCH_UP_RATE };
+        let rate = if to_go > 0.0 || self.behind > FAR_BEHIND_S { OFFSET_MAX_RATE } else { CATCH_UP_RATE };
         self.behind += to_go.signum() * (rate * dt as f64).min(to_go.abs());
         let keep = (-dt / BLEND_BACK_S).exp();
         self.pos_error *= keep;
@@ -1002,6 +1012,8 @@ pub struct NetSyncSystem {
     /// never lazy-spawned, until something brings it back (its join, `game_in_view`, which
     /// arrives as PlayerJoined or NpcProfile, or a welcome). Ship homes increment 4 review, P4.
     gone: std::collections::HashSet<u64>,
+    /// Who the players are that a crowd took out of our view (`CrowdedOut`), for when they are back in it.
+    crowded_out: std::collections::HashMap<u32, (Person, Option<humanity_core::player_look::PlayerLook>, Option<humanity_protocol::did::WhoIs>)>,
     /// Reads the movement of the people around us (engine/net_route.rs `moves_from`).
     pub(crate) moves: humanity_core::move_row::Reader,
     /// Our own newest update as it went out, but its time, and when (`worth_saying`).
@@ -1023,6 +1035,7 @@ impl NetSyncSystem {
             local_player_id: None,
             pending_messages: Vec::new(),
             gone: std::collections::HashSet::new(),
+            crowded_out: Default::default(),
             moves: Default::default(),
             said: None,
             woke: Vec::new(),
@@ -1119,6 +1132,7 @@ impl System for NetSyncSystem {
                     self.local_player_id = Some(player_id);
                     // A welcome and the beat after it bring everyone in view afresh.
                     self.gone.clear();
+                    self.crowded_out.clear();
                     log::info!("Connected as player {}", player_id);
                     // The relay broadcasts our own join + position back to us; if a remote-player
                     // entity was spawned for our own id before the Welcome arrived (a race), drop it.
@@ -1141,6 +1155,15 @@ impl System for NetSyncSystem {
                                 r.look = look.clone();
                                 break;
                             }
+                        }
+                    }
+                }
+
+                NetMessage::PlayerVisitor { player_id, visitor } => {
+                    for r in world.query_mut::<&mut RemotePlayer>() {
+                        if r.player_id == player_id {
+                            r.person.visitor = visitor;
+                            break;
                         }
                     }
                 }
@@ -1212,6 +1235,14 @@ impl System for NetSyncSystem {
                     log::info!("Player {player_id} is in view");
                 }
 
+                NetMessage::CrowdedOut { player_id } => {
+                    let theirs = world.query_mut::<(hecs::Entity, &mut RemotePlayer)>().into_iter().find(|(_, r)| r.player_id == player_id);
+                    if let Some((e, r)) = theirs {
+                        self.crowded_out.insert(player_id, (std::mem::take(&mut r.person), r.look.take(), r.is.take()));
+                        let _ = world.despawn(e);
+                    }
+                }
+
                 NetMessage::PlayerLeft { player_id } => {
                     // Find and despawn the remote player entity; an update of theirs still on its
                     // way draws no figure (`gone`).
@@ -1281,7 +1312,9 @@ impl System for NetSyncSystem {
                     // Lazy-spawn: a player already in the world when we joined never sent us a
                     // PlayerJoined (it fired before we connected), so their first position update
                     // is where we first learn of them. Spawn them so co-presence is join-order
-                    // independent.
+                    // independent. Or a crowd had taken them out of our view, and we know who they are.
+                    let (person, look, is) = self.crowded_out.remove(&player_id).unwrap_or_default();
+                    let called = Name(person.called().to_string());
                     let rot = clean_rotation(rot).unwrap_or(Quat::IDENTITY);
                     let mut buffer = SnapshotBuffer::new(pos, rot, vel, now, timestamp);
                     buffer.expect_next(next_in_s);
@@ -1289,9 +1322,9 @@ impl System for NetSyncSystem {
                         Transform { position: pos, rotation: rot, scale: Vec3::ONE },
                         RemotePlayer {
                             player_id,
-                            person: Person::default(),
-                            look: None,
-                            is: None,
+                            person,
+                            look,
+                            is,
                             last_position: pos,
                             target_position: pos,
                             last_rotation: rot,
@@ -1304,7 +1337,7 @@ impl System for NetSyncSystem {
                         },
                         buffer,
                         OtherPerson(player_id.into()),
-                        Name(Person::default().called().to_string()),
+                        called,
                     ));
                 }
 
@@ -1555,7 +1588,7 @@ pub(crate) mod tests {
     use humanity_core::ecs::systems::System;
 
     fn ada() -> Person {
-        Person { who: "a5".into(), name: Some("Ada".into()), key: None }
+        Person { who: "a5".into(), name: Some("Ada".into()), ..Default::default() }
     }
 
     /// WHO SOMEBODY IS IS WHAT THE SERVER SAID LAST. A move of theirs may come before their entry (the co-presence proof of v0.796):
@@ -1585,7 +1618,7 @@ pub(crate) mod tests {
         sys.tick(&mut world, 0.016, &data);
         let people = |w: &mut hecs::World| -> Vec<(u32, Person, String)> { w.query_mut::<(&RemotePlayer, &Name)>().into_iter().map(|(r, n)| (r.player_id, r.person.clone(), n.0.clone())).collect() };
         assert_eq!(people(&mut world), [(42, Person::default(), "Somebody".to_string())], "drawn, and nobody we know");
-        let pilot = Person { who: "c0de".into(), name: Some("Test Pilot A".into()), key: Some("pilot-a-key".into()) };
+        let pilot = Person { who: "c0de".into(), name: Some("Test Pilot A".into()), key: Some("pilot-a-key".into()), ..Default::default() };
 
         let look = humanity_core::player_look::PlayerLook { skin: [0.7, 0.5, 0.4], hair: [0.1, 0.1, 0.1], height: 1.05, body: String::new(), shape: Default::default(), ..Default::default() };
         sys.queue_messages(vec![NetMessage::PlayerJoined {
@@ -2569,6 +2602,25 @@ pub(crate) mod tests {
         sys.queue_messages(vec![NetMessage::PositionUpdate { player_id: 6, position: [0.0, 1.7, 0.0], rotation: [0.0, 0.0, 0.0, 1.0], velocity: [0.0, 0.0, 0.0], timestamp: 1.0, stance: Default::default(), doing: Default::default(), next_in_s: 0.0 }]);
         sys.tick(&mut world, 0.016, &data);
         assert!(players(&mut world).iter().any(|(id, _)| *id == 6), "a player never seen before appears from its first update");
+    }
+
+    /// WHOM A CROWD TOOK OUT OF VIEW COMES BACK AS WHO THEY ARE, with nothing but a row: the server says it once (src/relay/crowd/beat.rs).
+    #[test]
+    fn somebody_crowded_out_is_back_with_their_next_row_as_who_they_are() {
+        let data = humanity_core::hot_reload::data_store::DataStore::new();
+        let (mut sys, mut world) = (NetSyncSystem::new(), hecs::World::new());
+        let row = |x: f32| NetMessage::PositionUpdate { player_id: 5, position: [x, 1.7, 10.0], rotation: [0.0, 0.0, 0.0, 1.0], velocity: [0.0; 3], timestamp: f64::from(x), stance: Default::default(), doing: Default::default(), next_in_s: 0.0 };
+        let look = Some(humanity_core::player_look::PlayerLook::default());
+        let mut hears = |said: Vec<NetMessage>| {
+            sys.queue_messages(said);
+            sys.tick(&mut world, 0.016, &data);
+            world.query_mut::<(&RemotePlayer, &Name)>().into_iter().map(|(r, n)| (r.player_id, n.0.clone(), r.look.is_some())).collect::<Vec<_>>()
+        };
+        let drawn = vec![(5, "Ada".to_string(), true)];
+        assert_eq!(hears(vec![NetMessage::PlayerJoined { player_id: 5, person: ada(), is: None, position: [10.0, 1.7, 10.0], look, woke: false }, row(10.0)]), drawn);
+        assert_eq!(hears(vec![NetMessage::CrowdedOut { player_id: 5 }, NetMessage::CrowdedOut { player_id: 6 }]), vec![], "not drawn, nor anybody never seen");
+        assert_eq!(hears(vec![row(20.0)]), drawn);
+        assert_eq!(hears(vec![NetMessage::CrowdedOut { player_id: 5 }, NetMessage::Welcome { player_id: 1, world_snapshot: Vec::new() }, row(21.0)])[0].2, false, "a new welcome starts afresh");
     }
 
     // ── Crew figures face the way they walk (BUG-166) ──

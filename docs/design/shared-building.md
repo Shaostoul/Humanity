@@ -192,7 +192,7 @@ Here every change is written immediately, before it is broadcast. The owner is s
 
    The relay then **canonicalises** the pose (exact grid, exact quarter-turn quaternion), so every client stores identical numbers.
 6. Under `build_world.write()`:
-   - caps: 2048 per world (`world_full`) and 512 per owner (`owner_full`) (as built: 512 per frame, `frame_full`, 512 per owner and 4,096 per ship);
+   - caps: 2048 per world (`world_full`) and 512 per owner (`owner_full`) (as built: 512 per frame, `frame_full`, 512 per owner and, since 2027-01-01, as many per ship as its server's computer has room for, flood-defense.md section 27);
    - `shared::same_box` against pieces in the same frame (the `SAME_BOX_M` 2 cm rule of placement.rs:70, 269-283), otherwise `occupied`;
    - the DB insert (otherwise `storage_error`), then the map insert;
    - `seq += 1`, and the `game_built` broadcast, sent while still holding the lock so ring order equals seq order.
@@ -420,7 +420,7 @@ None of these changes a message.
 4. **Lost pending builds.** A build pending when the player leaves and never rejoins loses its materials if the relay refused it. This is rare.
 5. **Data skew.** The relay's registry decides shareability and size, and the client's decides scaffold time and tint. A modded client shows an odd box in the right place. The relay loads the registry only at boot; there is no hot reload.
 6. **Private overlap.** The relay cannot see private pieces, so a shared and a private piece can overlap on one client.
-7. **Limits are constants.** The caps and bounds are compile-time constants for now. Making them server settings needs Server Settings rows (the GUI-first rule). Logged in [in-app-ops.md](in-app-ops.md) (2026-10-05) with the caps as built: 512 pieces per frame, 512 per builder, 4,096 per ship.
+7. **Limits are constants.** The caps and bounds are compile-time constants for now. Making them server settings needs Server Settings rows (the GUI-first rule). Logged in [in-app-ops.md](in-app-ops.md) (2026-10-05) with the caps as built: 512 pieces per frame, 512 per builder. How many a whole ship holds follows from its computer's memory since 2027-01-01 (it was 4,096).
 8. **Clocks.** Each client's scaffold finishes at a slightly different moment because of clock skew. This is cosmetic.
 
 **Later:**

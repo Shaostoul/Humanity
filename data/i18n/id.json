@@ -137,7 +137,6 @@
     "top_bar_menu_hint": "Satu baris: Kembali, Maju, tombol Menu, dan posisi Anda. Inilah yang tampil di ponsel.",
     "top_bar_rows": "Dua baris",
     "top_bar_rows_hint": "Semua bagian berjajar di atas, dan halaman-halaman dari bagian yang sedang dibuka ada di bawahnya. Memerlukan layar lebar.",
-    "wallet": "Dompet",
     "notes": "Catatan",
     "calendar": "Kalender",
     "button_style_both": "Tombol bilah atas: ikon dan teks",
@@ -197,7 +196,6 @@
     "profile_hint": "Anda: tubuh dan ukurannya, identitas, minat dan keterampilan, serta apa yang bisa dilihat orang lain.",
     "tasks_hint": "Tugas Anda sendiri di papan: akan dikerjakan, sedang dikerjakan, selesai.",
     "maps_hint": "Semua peta di satu tempat, dari tata surya sampai ke permukaan tanah.",
-    "wallet_hint": "Dompet Anda: saldo, alamat, dan pengiriman.",
     "market_hint": "Membeli, menjual, atau memberikan barang nyata: lihat apa yang ditawarkan orang, dan kirim pesan ke penjualnya.",
     "notes_hint": "Catatan, ditulis dan disimpan di sini.",
     "calendar_hint": "Satu bulan sekilas pandang, dengan acara Anda.",
@@ -1742,8 +1740,7 @@
       "graphics": "Grafis",
       "media": "Media",
       "safety": "Keselamatan",
-      "updates": "Pembaruan",
-      "wallet": "Dompet"
+      "updates": "Pembaruan"
     },
     "web": {
       "account": {
@@ -5649,7 +5646,6 @@
     "roadmap": "Rencana ke depan, HumanityOS",
     "rules": "Aturan, HumanityOS",
     "settings": "Pengaturan, HumanityOS",
-    "wallet_guide": "Panduan dompet, HumanityOS",
     "watch": "Tonton, HumanityOS",
     "websites": "Situs web, HumanityOS",
     "widgets": "Playground widget, HumanityOS",
@@ -6364,7 +6360,6 @@
       "top_bar_menu_hint": "61f196",
       "top_bar_rows": "ceac4c",
       "top_bar_rows_hint": "3f6d0b",
-      "wallet": "8248cd",
       "notes": "f01b65",
       "calendar": "5265a1",
       "button_style_both": "1911c3",
@@ -6424,7 +6419,6 @@
       "profile_hint": "442935",
       "tasks_hint": "d84e53",
       "maps_hint": "47d228",
-      "wallet_hint": "14653a",
       "market_hint": "9988bc",
       "notes_hint": "9d64c3",
       "calendar_hint": "0b7d47",
@@ -7969,8 +7963,7 @@
         "graphics": "2b9f1e",
         "media": "0fca72",
         "safety": "4d1797",
-        "updates": "3075ed",
-        "wallet": "8248cd"
+        "updates": "3075ed"
       },
       "web": {
         "account": {
@@ -11894,7 +11887,6 @@
       "roadmap": "fc2c44",
       "rules": "38dfc9",
       "settings": "a15f64",
-      "wallet_guide": "81e102",
       "watch": "fa080e",
       "websites": "4aea8a",
       "widgets": "8269e0",

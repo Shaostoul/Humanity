@@ -38,7 +38,8 @@ test('each page has the shared frame and widgets, and nothing bold', () => {
     assert.match(html, /<(main|div) (class="hos-page( dense)? column" id="page-app"|id="page-app" class="hos-page( dense)? column")/, p + ': the shared page frame');
     assert.doesNotMatch(html, /font-weight:\s*(500|600|700|800|900|bold)|<strong|<b[ >]/, p + ': nothing bold');
     for (const m of html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(button|input|select|textarea)\b[^>]*>/g)) {
-      assert.match(m[0], /class="hos-(button|text|select|check|radio)\b/, p + ': ' + m[0].slice(0, 90));
+      // Or the Money part's bar, which opens what is under it (money-view.css).
+      assert.match(m[0], /class="(hos-(button|text|select|check|radio)\b|money-bar")/, p + ': ' + m[0].slice(0, 90));
       assert.match(m[0], /data-i18n-tip=/, p + ' hints: ' + m[0].slice(0, 90));
     }
   }

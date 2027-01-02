@@ -25,7 +25,7 @@ if (!binPath || !outPath) {
   fail('usage: node scripts/dump-albedo-png.js <albedo.bin> <out.png>');
 }
 
-const buf = fs.readFileSync(binPath);
+const buf = require('./planet-grid.js').read(binPath); // packed or plain
 if (buf.length < 15 || buf.toString('ascii', 0, 7) !== 'HOSALB1') {
   fail('not a HOSALB1 albedo file');
 }

@@ -83,7 +83,7 @@ pub fn whom(msg: &RelayMessage) -> For<'_> {
         | M::DeviceList { target, .. } => target.as_deref().map_or(For::Nobody, For::One),
         // An answer to whoever asked, or, when it changed, for everybody.
         M::ProfileData { target, .. } | M::ServerSettingsState { target, .. } | M::RoleList { target, .. } => target.as_deref().map_or(For::Everybody, For::One),
-        M::GameTo { to, .. } => For::These(to),
+        M::GameTo { to, .. } | M::LineFor { to, .. } => For::These(to),
         M::GameEach(each) => For::Parts(each),
         _ => For::Everybody,
     }
@@ -234,6 +234,7 @@ fn weight(msg: &RelayMessage) -> usize {
     }
     let words = match msg {
         RelayMessage::Private { message, .. } | RelayMessage::GameTo { message, .. } => return message.len(),
+        RelayMessage::LineFor { line, .. } => return weight(line),
         other => other,
     };
     let mut count = Count(0);

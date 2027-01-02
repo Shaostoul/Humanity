@@ -142,7 +142,6 @@
     "top_bar_menu_hint": "Одна строка: «Назад», «Вперёд», кнопка «Меню» и где вы находитесь. Так это выглядит на телефоне.",
     "top_bar_rows": "Две строки",
     "top_bar_rows_hint": "Все разделы вверху, а под ними страницы того раздела, где вы находитесь. Нужен широкий экран.",
-    "wallet": "Кошелёк",
     "notes": "Заметки",
     "calendar": "Календарь",
     "button_style_both": "Кнопки вверху: значок и текст",
@@ -204,7 +203,6 @@
     "profile_hint": "Вы: ваше тело и мерки, ваша личность, ваши интересы и навыки, а также что видят другие.",
     "tasks_hint": "Ваши собственные задачи на доске: нужно сделать, в работе, готово.",
     "maps_hint": "Все карты в одном месте, от Солнечной системы до поверхности земли.",
-    "wallet_hint": "Ваш кошелёк: баланс, адрес и отправка.",
     "market_hint": "Купить, продать или отдать настоящие вещи: посмотрите, что предлагают люди, и напишите продавцу.",
     "notes_hint": "Заметки, которые пишут и хранят здесь.",
     "calendar_hint": "Месяц целиком, с вашими событиями.",
@@ -1681,8 +1679,7 @@
       "graphics": "Графика",
       "media": "Медиа",
       "safety": "Безопасность",
-      "updates": "Обновления",
-      "wallet": "Кошелёк"
+      "updates": "Обновления"
     },
     "web": {
       "account": {
@@ -5340,7 +5337,6 @@
     "roadmap": "План развития, HumanityOS",
     "rules": "Правила, HumanityOS",
     "settings": "Настройки, HumanityOS",
-    "wallet_guide": "Руководство по кошельку, HumanityOS",
     "watch": "Смотреть, HumanityOS",
     "websites": "Сайты, HumanityOS",
     "widgets": "Песочница виджетов, HumanityOS",
@@ -6012,7 +6008,6 @@
       "top_bar_menu_hint": "61f196",
       "top_bar_rows": "ceac4c",
       "top_bar_rows_hint": "3f6d0b",
-      "wallet": "8248cd",
       "notes": "f01b65",
       "calendar": "5265a1",
       "button_style_both": "1911c3",
@@ -6074,7 +6069,6 @@
       "profile_hint": "442935",
       "tasks_hint": "d84e53",
       "maps_hint": "47d228",
-      "wallet_hint": "14653a",
       "market_hint": "9988bc",
       "notes_hint": "9d64c3",
       "calendar_hint": "0b7d47",
@@ -7551,8 +7545,7 @@
         "graphics": "2b9f1e",
         "media": "0fca72",
         "safety": "4d1797",
-        "updates": "3075ed",
-        "wallet": "8248cd"
+        "updates": "3075ed"
       },
       "web": {
         "account": {
@@ -11228,7 +11221,6 @@
       "roadmap": "fc2c44",
       "rules": "38dfc9",
       "settings": "a15f64",
-      "wallet_guide": "81e102",
       "watch": "fa080e",
       "websites": "4aea8a",
       "widgets": "8269e0",

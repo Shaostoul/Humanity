@@ -6,7 +6,7 @@
 // which gave the project operator root SSH and deleted the owner's own keys. Now the domain and the
 // mail address are required, root's keys are touched only when HUMANITY_SSH_KEYS names a file (and
 // then only ADDED to), and password login goes off only once root has a key. The project's own
-// servers keep their settings in ops/vps/node.env.<server>.
+// servers have theirs written from data/admin/servers.json (scripts/servers.js).
 //
 // Run: node --test scripts/tests/provision-identity.test.js
 //
@@ -158,27 +158,18 @@ test("a node's own node.env is what it runs on, its key file read from inside th
   assert.match(r.out, new RegExp(`SETTLED domain=example\\.org mail=me@example\\.org keys=${px(repo).replace(/[.]/g, "\\.")}/keys/mine\\.pub`));
 });
 
-// The project's own servers keep working: each one's settings are in the repo and name its domain
-// and the operator's key file, but NOT the certificate mail address (a personal address never goes
-// into the repo: it is added on the server by hand, as each file's header says), and the opening
-// runs on them once that line is added. Seen red with the two files moved away: "the project's
-// servers keep their settings in ops/vps/node.env.<server>".
-test("the project's own servers' settings are in the repo, and the script runs on them", () => {
-  const profiles = fs.readdirSync(path.join(ROOT, "ops", "vps")).filter((f) => f.startsWith("node.env."));
-  assert.deepStrictEqual(profiles.sort(), ["node.env.public.guide", "node.env.united-humanity.us"], "the project's servers keep their settings in ops/vps/node.env.<server>");
-  for (const p of profiles) {
-    const text = lf(fs.readFileSync(path.join(ROOT, "ops", "vps", p), "utf8"));
-    const server = p.slice("node.env.".length);
-    assert.match(text, new RegExp(`^HUMANITY_DOMAIN=${server.replace(/[.]/g, "\\.")}$`, "m"), `${p} names its own domain`);
-    assert.ok(!/^HUMANITY_CERT_MAIL=/m.test(text) && !/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(text), `${p} holds no mail address (it is set on the server by hand)`);
-    assert.match(text, /^#.*echo 'HUMANITY_CERT_MAIL=<[^>]+>' >> \/opt\/Humanity\/node\.env$/m, `${p} says how to add the mail line by hand`);
-    assert.match(text, /^HUMANITY_SSH_KEYS=ops\/vps\/operator-pubkeys\.txt$/m, `${p} asks for the operator's keys`);
-    const without = runOpening(scratchRepo({ "node.env": text }));
-    assert.strictEqual(without.code, 1, `${p} alone is refused until the mail line is added: ${without.out}`);
+// The project's own servers keep working: each one's settings are written from its entry in data/admin/servers.json,
+// and the opening runs on them. The certificate's mail address is a personal one and never in the repo: without it the
+// script refuses, by name.
+test("the project's own servers' settings come from the list, and the script runs on them", () => {
+  const { load, nodeEnv } = require("../lib/servers.js");
+  for (const server of load()) {
+    const without = runOpening(scratchRepo({ "node.env": nodeEnv(server, "") }));
+    assert.strictEqual(without.code, 1, `${server.name} without a mail address is refused: ${without.out}`);
     assert.match(without.out, /!! no mail address: set HUMANITY_CERT_MAIL/);
-    const r = runOpening(scratchRepo({ "node.env": `${text}HUMANITY_CERT_MAIL=ops@example.org\n` }));
-    assert.strictEqual(r.code, 0, `${p}: ${r.out}`);
-    assert.match(r.out, new RegExp(`SETTLED domain=${server.replace(/[.]/g, "\\.")} `));
+    const r = runOpening(scratchRepo({ "node.env": nodeEnv(server, "ops@example.org") }));
+    assert.strictEqual(r.code, 0, `${server.name}: ${r.out}`);
+    assert.match(r.out, new RegExp(`SETTLED domain=${server.name.replace(/[.]/g, "\\.")} mail=ops@example\\.org keys=\\S+/ops/vps/operator-pubkeys\\.txt`));
   }
 });
 

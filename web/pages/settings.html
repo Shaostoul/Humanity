@@ -133,7 +133,6 @@
     #sec-security, .s-nav[data-sec="security"] { --section: var(--nav-sim); }
     #sec-storage, .s-nav[data-sec="storage"] { --section: var(--nav-settings); }
     #sec-ai, .s-nav[data-sec="ai"] { --section: var(--nav-dev); }
-    #sec-wallet, .s-nav[data-sec="wallet"] { --section: var(--success); }
     #sec-vault, .s-nav[data-sec="vault"] { --section: var(--warning); }
     #sec-server-info, .s-nav[data-sec="server-info"] { --section: var(--info); }
     /* Privacy levels (BUG-237): the desktop's level cards (src/gui/pages/privacy.rs tier_card),
@@ -536,7 +535,6 @@
     <div class="s-nav" data-sec="security" data-on-click="showSection('security')" data-i18n="settings.account.security">Security</div>
     <div class="s-nav" data-sec="storage" data-on-click="showSection('storage')" data-i18n="settings.data.storage">Storage</div>
     <div class="s-nav" data-sec="ai" role="button" tabindex="0" data-on-click="showSection('ai')" data-on-keydown="hosOn.onKeyPrevent(event, ['Enter', ' '], showSection, 'ai')" data-i18n-tip="ai.web.nav_hint" data-tip-desc="Whether HumanityOS uses AI, and why the website offers none."><span data-i18n="ai.title">AI</span></div>
-    <div class="s-nav" data-sec="wallet" data-on-click="showSection('wallet')" data-i18n="nav.wallet">Wallet</div>
     <div class="s-nav" data-sec="vault" data-on-click="showSection('vault')" data-i18n="settings.web.vault.title">Vault</div>
     <div class="s-nav" data-sec="server-info" data-on-click="showSection('server-info')" data-i18n="settings.web.server.title">Server Info</div>
     </div>
@@ -754,52 +752,6 @@
              (renderWipMuteRow) through web/shared/shell.js's window.hosWipMute; absent on 1.0. -->
         <div id="wip-mute-row"></div>
         <p class="section-desc" data-i18n="notifications.muted_web_note">Mutes and room levels are kept in this browser only.</p>
-      </div>
-    </section>
-
-    <!-- Wallet -->
-    <section class="settings-section" id="sec-wallet">
-      <h1 data-i18n="nav.wallet">Wallet</h1>
-      <p class="section-desc" data-i18n="settings.web.wallet.desc">Optional Solana wallet, derived from the same BIP39 recovery phrase as your post-quantum identity but via a separate KDF path. Decoupled from identity, using HumanityOS doesn't require any blockchain.</p>
-
-      <h2 class="settings-group-title" data-i18n="wallet.address">Address</h2>
-        <div class="settings-group hos-card">
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="wallet.solana_address">Solana Address</strong>
-            <span data-i18n="wallet.settings_address_desc">The wallet's own Ed25519 key, made from your recovery phrase in a one-way step and kept apart from your identity key</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:var(--space-md);">
-            <span id="wallet-sol-address" style="font-family:monospace;font-size:0.82rem;color:var(--text);">-</span>
-            <button id="wallet-copy-btn" style="background:none;border:var(--line);border-radius:var(--radius);padding:2px 8px;font-size:0.72rem;color:var(--text-muted);cursor:pointer;" data-i18n="common.copy">Copy</button>
-          </div>
-        </div>
-      </div>
-
-      <h2 class="settings-group-title" data-i18n="settings.wallet.network">Network</h2>
-        <div class="settings-group hos-card">
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.wallet.network">Network</strong>
-            <span data-i18n="settings.web.wallet.network_hint">Which Solana cluster to connect to</span>
-          </div>
-          <select class="hos-select" id="wallet-network" data-on-change="walletNetworkChanged()" style="min-width:130px;">
-            <option value="mainnet" data-i18n="wallet.network_mainnet">Mainnet</option>
-            <option value="devnet" data-i18n="wallet.network_devnet">Devnet</option>
-            <option value="testnet" data-i18n="wallet.network_testnet">Testnet</option>
-          </select>
-        </div>
-      </div>
-
-      <h2 class="settings-group-title" data-i18n="settings.web.wallet.display">Display</h2>
-        <div class="settings-group hos-card">
-        <div class="setting-row">
-          <div class="setting-label">
-            <label for="wallet-show-nav-balance" data-i18n="settings.web.wallet.nav_balance">Show balance in nav</label>
-            <span data-i18n="settings.web.wallet.nav_balance_hint">Display your SOL balance in the navigation bar</span>
-          </div>
-          <input type="checkbox" class="hos-check" id="wallet-show-nav-balance" data-on-change="walletSaveNavBalance()">
-        </div>
       </div>
     </section>
 
@@ -1944,20 +1896,18 @@
 <script src="/shared/strict-json.js?v=2026121301"></script>
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
 <script src="/shared/key-store.js?v=2027010123"></script>
-<script src="/chat/crypto.js?v=2027010123"></script>
+<script src="/chat/crypto.js?v=2027010160"></script>
 <!-- Dilithium identity bridge for relay REST auth (Inc5c-tail, v0.277.2). -->
 <!-- `pq.js` installs window.pqDeriveIdentity + window.pqSignMessage; -->
 <!-- `pq-relay-auth.js` installs window.getPqSignedAuth used by vault sync. -->
-<script src="/chat/pq.js?v=2026122506"></script>
-<script src="/shared/pq-relay-auth.js?v=2026122410"></script>
+<script src="/chat/pq.js?v=2027010160"></script>
+<script src="/shared/pq-relay-auth.js?v=2027010160"></script>
 <!-- Your notes and log, sealed, which Export / Import carries as they are (2026-12-18). -->
 <script src="/shared/notes-store.js?v=2026121801"></script>
 <script src="/shared/key-card.js?v=2026122251"></script>
 <script src="/shared/own-fingerprint.js?v=2"></script>
 <!-- What a name may be, in any alphabet: Account, and the mentions rule (notify-rules.js). -->
 <script src="/shared/names.js"></script>
-<!-- The wallet key, derived from the identity seed under its own label (Wallet section) -->
-<script src="/shared/wallet.js"></script>
 <!-- Settings > Privacy (BUG-237, 2026-11-03): the levels and how a choice is kept
      (privacy-tiers.js, shared with the chat), the directory choice recorded in the profile the
      chat sends (profile-changes.js), and this page's own signed-in connection, which tells this
@@ -1982,7 +1932,7 @@
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=2"></script>
 <script src="/shared/widgets.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2026123101"></script>
+<script src="/pages/settings-app.js?v=2027010160"></script>
 <script src="/pages/settings-find.js?v=3"></script>
 </body>
 </html>

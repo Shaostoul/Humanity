@@ -762,7 +762,7 @@ function wrapSocket(ws) {
       // The movement of the players around us comes in bytes; an attack's pictures too, which no scripted player sees.
       const bytes = Buffer.from(ev.data);
       if (!MOVE_ROW.isMoves(bytes)) return;
-      const game = { type: "game_moves", moves: moves.read(bytes, at) };
+      const game = { type: "game_moves", moves: moves.read(bytes, at), crowdedOut: MOVE_ROW.crowdedOut(bytes) };
       for (const fn of [...listeners]) fn({ type: "game_moves" }, game);
       return;
     }
@@ -944,7 +944,11 @@ function logOthers(client, me, log, { minMoveM = 0.25, everyS = 2 } = {}) {
     } else if (g.type === "game_out_of_view" && g.entity_id !== me) {
       last.delete(g.entity_id);
       log(`out of view: entity ${g.entity_id}`);
-    } else for (const m of movesIn(g)) {
+    } else for (const id of g.crowdedOut || []) {
+      last.delete(id);
+      log(`out of view: entity ${id}`);
+    }
+    for (const m of movesIn(g)) {
       if (m.player_id === me) continue;
       const prev = last.get(m.player_id);
       const now = Date.now();

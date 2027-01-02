@@ -62,7 +62,7 @@ over the start screen:
 
 | How it unlocks (`auto_unlock_mode`) | What happens |
 |---|---|
-| Always ask (`AlwaysPrompt`, the default) | The app opens with the key locked ("limited mode"): chat can be read, signing and the wallet wait |
+| Always ask (`AlwaysPrompt`, the default) | The app opens with the key locked ("limited mode"): chat can be read, signing waits |
 | Remember on this device (`Keychain`) | The seed is read from the key store and the key is unlocked silently |
 | Quick PIN (`KeychainPin`) | The device key is found; the key stays locked until the PIN is typed |
 | A remembered mode whose secret is gone (a new device, a cleared entry) | Treated as Always ask, so Settings shows that and one click remembers again |

@@ -1,6 +1,6 @@
 //! Stuff (`GuiPage::Stuff`, 2026-12-10, docs/design/stuff.md rung 1): the things you own in real
 //! life, how many, and where each one is kept. The page the Stuff category opens (its row: Files,
-//! Wallet and Market). The real side of the game's Inventory (docs/design/two-realities.md): the
+//! Market). The real side of the game's Inventory (docs/design/two-realities.md): the
 //! game's backpack is reached from inside the world, this is your actual garage.
 //!
 //! ONE COLUMN, so the same page reads on a phone held upright and on a television: the add box at

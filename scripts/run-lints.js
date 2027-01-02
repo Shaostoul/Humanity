@@ -98,6 +98,8 @@ function runLint(exe) {
 async function main() {
   require("./lib/scratch.js").strict("run-lints");
   const t0 = Date.now();
+  // The whole run keeps every processor busy: not while somebody measures the game.
+  if (argv.includes("--all")) require("./lib/measuring.js").wait("run-lints");
   const missing = names.filter((n) => !fs.existsSync(path.join(ROOT, "tests", `${n}.rs`)));
   if (missing.length) {
     for (const n of missing) {
