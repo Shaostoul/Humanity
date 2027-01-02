@@ -27,7 +27,8 @@
 //     order"; a `function startCall() {}` added to stand-ins.js: "no stand-in replaces the
 //     website's own startCall"; stand-ins.js's `let allUsersSnapshot = [];` (the first real run's
 //     mistake, which kept chat-voice-rooms.js from loading at all): "no stand-in replaces the
-//     website's own allUsersSnapshot (/chat/chat-voice-rooms.js)".
+//     website's own allUsersSnapshot (/chat/chat-voice-rooms.js)". The page without chat-voice-sound.js, 2027-01-01:
+//     "/chat/chat-voice-rooms.js uses HosCallSound, so the page loads /chat/chat-voice-sound.js before it".
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -97,8 +98,10 @@ test("the page loads the website's own scripts in index.html's order, and no sta
   const site = scriptsOf(fs.readFileSync(path.join(ROOT, 'web', 'chat', 'index.html'), 'utf8'));
   const theirs = page.filter((s) => !s.startsWith('/harness/'));
   assert.ok(theirs.length >= 8, `the website's scripts: ${theirs}`);
-  for (const s of theirs) assert.ok(site.includes(s), `${s} is one the chat page loads`);
-  const order = theirs.map((s) => site.indexOf(s));
+  // The chat page has a list of its own words (scripts/page-words.js); this one, which is no page of the website, takes the whole list.
+  const shared = theirs.filter((s) => s !== '/shared/i18n-en.js');
+  for (const s of shared) assert.ok(site.includes(s), `${s} is one the chat page loads`);
+  const order = shared.map((s) => site.indexOf(s));
   assert.deepStrictEqual(order, [...order].sort((x, y) => x - y), `in index.html's order: ${theirs.join(', ')}`);
 
   // A script that says its words by key needs the words and their reader first. The website's calls
@@ -109,6 +112,20 @@ test("the page loads the website's own scripts in index.html's order, and no sta
   for (const s of byKey) {
     for (const need of ['/shared/i18n-en.js', '/shared/i18n.js']) {
       assert.ok(theirs.includes(need) && theirs.indexOf(need) < theirs.indexOf(s), `${s} says its words by key, so the page loads ${need} before it`);
+    }
+  }
+
+  // The same for a neighbour's own object: one script sets window.HosX, another calls HosX.something without asking
+  // whether it is there (chat-voice-sound.js's HosCallSound, 2027-01-01: every call would have thrown here again).
+  const text = (s) => { const p = path.join(ROOT, 'web', s.replace(/^\//, '')); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : ''; };
+  const setBy = new Map();
+  for (const s of site) for (const m of text(s).matchAll(/\b(?:window|self|root|globalThis)\.(Hos[A-Za-z]+)\s*=[^=]/g)) if (!setBy.has(m[1])) setBy.set(m[1], s);
+  assert.ok(setBy.has('HosCallSound'), 'the neighbours are found');
+  for (const s of theirs) {
+    const src = text(s).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
+    for (const [name, by] of setBy) {
+      if (by === s || !new RegExp(`(?<![.\\w])${name}\\.\\w`).test(src) || new RegExp(`typeof ${name}\\b|window\\.${name}\\s*(?:&&|\\?|\\))`).test(src)) continue;
+      assert.ok(theirs.includes(by) && theirs.indexOf(by) < theirs.indexOf(s), `${s} uses ${name}, so the page loads ${by} before it`);
     }
   }
 

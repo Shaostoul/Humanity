@@ -233,9 +233,17 @@ vanished for eight weeks unseen: `docs/admin/forgejo-setup.md`.
 | The check from outside, every 15 minutes (`uptime.yml`, `scripts/check-servers-up.js`) | every server: website, relay, every name in DNS, every certificate |
 | `just servers` | all of it in one table within seconds, with version, disk, memory, people in and the last backup; what is wrong stands under it |
 | Server Settings in the app and on the website, All our servers | the same table for its admins (`system.servers`, `src/relay/admin/servers.rs`). The list is the one in the server's own data folder, and a server that stands in none shows nothing |
+| The deploy's last job and `just servers`: can the released game come in? | every server's ship, compared with the released game's (below) |
 | `just brief`, `just server-files`, `just server-upkeep` | every server, and how it is updated |
 | `just add-server <name>` | the new server's `node.env`: with it its web server, certificate, call port and firewall |
 | Server Settings on the website, Federation | the suggestions for a new server's first peers (`as_first_peer`) |
+
+**Can the released game come in? (2027-01-01)** A game joins the shared world only when its ship is the server's. A server that follows main gets a
+changed ship with the next push, the game people download only with the next release, so in between nobody who downloads it can come in (on 2027-01-01
+that was so for a day and nobody had noticed). `data/server/released_ship.json` holds the released game's ship; `just tag` writes it
+(`scripts/released-ship.js`, which asks a throwaway relay of the release build) and it is committed with the release's record. The deploy's summary and
+`just servers` then say it in red, and Server Settings, under Waiting line, tells the owner (`src/relay/released_ship.rs`). It stops nothing: the cure
+is a release, or the plan for ships that differ.
 
 **Another server is one entry and one command.** Rent the machine (Debian 13) with the keys of `ops/vps/operator-pubkeys.txt`, write its entry, point
 its names to it, then `just add-server <name>`. The command first says what is still missing (a name that leads elsewhere, no login, no mail address) and
@@ -408,6 +416,11 @@ names; `just sign-release` downloads them (`--pattern '*.hmpack'`) and the manif
 missing or not matching the catalog at the tag. After `just map-packs` builds a pack, commit it and run
 `node scripts/gen-map-pack-catalog.js` (the recipe does), or `just preflight` refuses the stale catalog.
 
+**The pages' word lists ride beside it too (2027-01-02, docs/design/words-i18n.md section 13).** The same job
+packs `page-words.tar.gz` (6.5 MB) for the servers that follow the releases and have no node, public.guide
+among them. A release without it is whole: the step may fail, publish-release.js waits for no such file,
+and the pages there then read the whole list, more slowly.
+
 **A name keeps its kind (BUG-431, 2026-12-17).** A path once carried as a file can never become a folder,
 nor the reverse: give the new folder or file a name of its own. A device moves a release's changed files
 in all or nothing (src/updater/data_sync.rs `move_in`), so one that holds the old kind could never move
@@ -483,7 +496,7 @@ GitHub's CDN.
 
 ## Instrument packs (release assets; the top-level session uploads)
 
-Settings > Audio > Instruments downloads them (docs/design/music.md rung 6).
+Settings > Sound > Instruments downloads them (docs/design/music.md rung 6).
 
 1. Build (needs the raw libraries on `E:\HumanityOS\instruments-src`, recorded in
    `docs/reference/instrument-sources.md`, and ffmpeg with libvorbis; about half an hour):
@@ -511,7 +524,7 @@ Settings > Audio > Instruments downloads them (docs/design/music.md rung 6).
 2. Upload (the top-level session):
 
    ```bash
-   gh release create assets-instruments-1 --repo Shaostoul/Humanity --latest=false --title "Instrument packs" --notes "Instrument packs for Settings > Audio > Instruments: public domain except Choir and Electric pianos (CC BY 4.0, credited in the app). Built by just instrument-packs; sources in docs/reference/instrument-sources.md." E:/HumanityOS/instrument-packs/*.tar E:/HumanityOS/instrument-packs/*.sha256
+   gh release create assets-instruments-1 --repo Shaostoul/Humanity --latest=false --title "Instrument packs" --notes "Instrument packs for Settings > Sound > Instruments: public domain except Choir and Electric pianos (CC BY 4.0, credited in the app). Built by just instrument-packs; sources in docs/reference/instrument-sources.md." E:/HumanityOS/instrument-packs/*.tar E:/HumanityOS/instrument-packs/*.sha256
    # later rebuilds:
    gh release upload assets-instruments-1 --repo Shaostoul/Humanity --clobber E:/HumanityOS/instrument-packs/*.tar E:/HumanityOS/instrument-packs/*.sha256
    ```

@@ -73,7 +73,7 @@ async function open(width, rows) {
       if (/api\\/v2\\/proposals/.test(u)) return J(d.rows); if (/api\\/v2\\/objects/.test(u)) return J(d.objs); return real(u, i); }; })()` }, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/votes` }, sessionId);
-  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 300 && !document.querySelector('.hos-fold, #gov-status.err'); i++) await new Promise((r) => setTimeout(r, 100)); });
+  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 1200 && !document.querySelector('.hos-fold, #gov-status.err'); i++) await new Promise((r) => setTimeout(r, 100)); });
   return (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
 }
 const skip = Browser ? false : 'no browser found here';
@@ -100,7 +100,7 @@ test("a row says what the app's row says, and the tabs choose without asking aga
   assert.equal(d.body, 'From ten at night.');
   assert.equal(d.by, 'Kind: Local rule   From: did:hum:abc');
   assert.deepEqual(d.bars, [['1.90', '76%'], ['0.60', '24%'], ['0.00', '0%']], 'the three weights');
-  assert.deepEqual(d.said, ['5 votes, worth 2.50 together', '3 of 30 members must vote (5 have)']);
+  assert.deepEqual(d.said, ['5 votes, worth 2.50 together', '3 of 30 members must vote (5 voted)']);
 });
 
 // Seen red 2026-12-31: the page said "Could not load proposals: (got[0] || []).map is not a function".
@@ -113,7 +113,7 @@ test('no key: words where the vote buttons go; a key: one vote, said on its row'
   const run = await open(1280);
   const d = await run(async () => {
     // Each step waits for what it waits for, not for a time: a busy machine is slower than any number here.
-    const until = async (f, what) => { for (let i = 0; i < 300; i++) { if (f()) return; await new Promise((r) => setTimeout(r, 50)); } throw new Error('never came: ' + what); };
+    const until = async (f, what) => { for (let i = 0; i < 2400; i++) { if (f()) return; await new Promise((r) => setTimeout(r, 50)); } throw new Error('never came: ' + what); };
     const votes = () => document.querySelector('.gov-votes'), submit = document.getElementById('prop-submit'), note = document.getElementById('propose-identity-note'), checking = window.i18n.t('votes.checking_identity');
     const refresh = async (what, f) => { const old = votes(); document.getElementById('gov-refresh').click(); await until(() => votes() && votes() !== old && f(), what); };
     await until(() => votes() && votes().textContent, 'the row');

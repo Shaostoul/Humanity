@@ -22,6 +22,14 @@ const part = (name) => {
   return m[1].split('\n').filter((l) => l.trim() && !l.trim().startsWith('#'));
 };
 
+// Two runs were lost on 2027-01-02 to a full memory, one with its log (53235297015). Seen red that day on the file as it was.
+test('the build has the memory it needs, and a run without says so', () => {
+  const draws = YML.slice(YML.indexOf('mesa-vulkan-drivers'));
+  assert.ok(draws.indexOf('swapon') > 0 && draws.indexOf('swapon') < draws.indexOf('lib-tests.js'), 'swap before the build');
+  assert.match(YML, /CARGO_PROFILE_DEV_DEBUG: line-tables-only/, 'no more debug data than a crash needs');
+  assert.match(YML, /OUT OF MEMORY/, 'the program that filled it is named');
+});
+
 test('it is started by hand, and may only read', () => {
   assert.deepStrictEqual(part('on').filter((l) => /^ {2}\S/.test(l)).map((l) => l.trim()), ['workflow_dispatch:'], 'started by hand only');
   assert.deepStrictEqual(part('permissions').map((l) => l.trim()), ['contents: read'], 'it may only read');
@@ -34,7 +42,7 @@ test('the names typed never become the shell\'s own text, and only plain ones pa
   // Three lines ask only whether there are any, and no shell reads them: the group and each job's `if`.
   const asks = ["group: pictures-${{ github.ref }}-${{ inputs.web && 'web' || 'app' }}", 'if: ${{ inputs.web }}', 'if: ${{ !inputs.web }}'];
   const given = lines.map((l) => l.trim()).filter((l) => !asks.includes(l));
-  assert.deepStrictEqual(given, ['WEB: ${{ inputs.web }}', 'NAMES: ${{ inputs.names }}', 'TESTS: ${{ inputs.tests }}'], 'the names reach the shell through the environment');
+  assert.deepStrictEqual(given, ['WEB: ${{ inputs.web }}', 'SPEED: ${{ inputs.speed }}', 'NAMES: ${{ inputs.names }}', 'TESTS: ${{ inputs.tests }}'], 'the names reach the shell through the environment');
   const web = /plain='(\^\[A-Za-z0-9_ -\][^']+)'/.exec(YML);
   assert.ok(web && YML.includes('"$WEB" =~ $plain') && YML.indexOf(web[0]) < YML.indexOf('scripts/page-pictures.js --out'), 'the pages are checked before they are used');
   for (const good of ['widgets', 'server-settings widgets']) assert.ok(new RegExp(web[1]).test(good), `taken: ${good}`);

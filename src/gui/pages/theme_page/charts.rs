@@ -10,6 +10,7 @@ use humanity_core::i18n::{t, t_dyn, tf};
 use super::rows::{size, Look};
 use crate::gui::theme::eyes::{self, Eyes};
 use crate::gui::theme::{unmultiplied, Theme};
+use crate::gui::widgets::candle_chart;
 use crate::gui::widgets::line_graph::{self, Graph, Line};
 use crate::gui::widgets::{self, Button, Hint};
 use crate::gui::GuiState;
@@ -41,6 +42,9 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState) -
         }
         sample(ui, &theme.as_seen_by(*seen_by));
     });
+    let seen = theme.as_seen_by(state.prefs.theme_page.eyes);
+    let at = &mut state.prefs.theme_page.price;
+    look.card(ui, t("theme_page.charts.price"), t("theme_page.charts.price_note"), |ui| price(ui, &seen, at));
     changed |= look.colors(ui, t("theme_page.charts.colors"), t("theme_page.charts.colors_note"), vec![
         (t("theme_page.colors.names.chart_1"), &mut theme.chart_1),
         (t("theme_page.colors.names.chart_2"), &mut theme.chart_2),
@@ -156,6 +160,27 @@ fn graph(ui: &mut egui::Ui, theme: &Theme) {
     };
     line_graph::show(ui, theme, &g);
     line_graph::legend(ui, theme, &g);
+}
+
+/// A made-up price over a month of hours and a day of 5 minutes, ending now, as the pages with prices draw it. The
+/// website's twin is web/pages/theme-price.js.
+fn price(ui: &mut egui::Ui, theme: &Theme, look: &mut candle_chart::Look) {
+    use humanity_protocol::candles::made_up;
+    const HOUR: i64 = 3_600;
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |since| since.as_secs() as i64);
+    let month = 36 * 24 * HOUR;
+    let (range, step) = look.wants(month);
+    let all = if step < HOUR { made_up(step, 24 * HOUR / step, now) } else { made_up(HOUR, 24 * 30, now) };
+    let shown = if range == 0 { all } else { all.from(now - range) }.gathered(step);
+    let chart = candle_chart::Chart {
+        label: t("theme_page.charts.price_of"),
+        series: Ok(&shown),
+        age: month,
+        coins: 1_000_000.0,
+        money: &|number| format!("${number}"),
+        offset: &|at| crate::gui::pages::calendar::zone_offset(at * 1000),
+    };
+    candle_chart::show(ui, theme, "theme_price", look, &chart);
 }
 
 /// A star with its orbits, its belts and their names, and two rooms, as the maps draw them.

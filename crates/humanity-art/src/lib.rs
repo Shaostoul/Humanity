@@ -3,11 +3,13 @@
 //! comes out on every computer, so nothing has to be sent and nothing is downloaded.
 //!
 //! Begun 2026-12-24 with what a hand draws with chalk or a spray can (`drawing`): data/art/drawings.ron and, for the
-//! words in them, data/art/letters.ron.
+//! words in them, data/art/letters.ron. Since 2027-01-01 also the papers on the notice boards (`boards`): data/art/papers.ron and
+//! data/art/boards.ron.
 //!
 //! WHAT IT IS NOT: no graphics card, no window, no files. The engine reads the files, works the pictures
 //! out on another core and lays them on the streets (`engine::street_art`, `renderer::surface_art`).
 
+pub mod boards;
 pub mod drawing;
 
 /// A picture: rows of dots from the lower left corner, `wide` to a row. A dot is a color (linear red, green and

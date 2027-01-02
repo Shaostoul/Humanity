@@ -47,6 +47,8 @@ pub struct CoinCheck {
     again: Option<Receiver<Answered>>,
     /// Whether the last try to read it again failed.
     not_fresh: bool,
+    /// What it traded for (coin_prices.rs).
+    pub prices: super::coin_prices::CoinPrices,
     /// The coin the checker opens on; empty for none.
     pub example: String,
     /// The words that say who here earns from which coin, when they tell of the example too.
@@ -299,9 +301,11 @@ fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_md);
     let mut instead = None;
     let mut wrong = false;
-    if let Some(Ok(report)) = &state.market.coin_check.told {
-        let example = report.address == state.market.coin_check.example;
-        let fresh = if state.market.coin_check.not_fresh {
+    let on = server(state);
+    let check = &mut state.market.coin_check;
+    if let Some(Ok(report)) = &check.told {
+        let example = report.address == check.example;
+        let fresh = if check.not_fresh {
             tf("coin_check.not_fresh", &[("time", &super::chat::format_timestamp(report.read_at))])
         } else {
             t("coin_check.kept_fresh").to_string()
@@ -312,7 +316,7 @@ fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
             }
             ui.label(RichText::new(fresh).size(theme.font_size_body).color(theme.text_primary()));
             ui.add_space(theme.spacing_sm);
-            widgets::coin_facts::coin_facts(ui, theme, report);
+            widgets::coin_facts::coin_facts(ui, theme, report, |ui| super::coin_prices::show(ui, theme, &mut check.prices, on.as_deref(), &report.address));
             ui.add_space(theme.spacing_sm);
             ui.horizontal_wrapped(|ui| {
                 if let Some(coin) = &report.instead {

@@ -32,18 +32,16 @@ enum Act {
     Dismiss(String),
 }
 
-/// The section, inside Settings > Safety's band (`accent` is the band's colour).
-pub(crate) fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: egui::Color32) {
+/// The section, inside Settings > Safety.
+pub(crate) fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let reports: Vec<KeptReport> = state.chat.dm_store.as_ref().map(|s| s.group_reports().into_iter().cloned().collect()).unwrap_or_default();
     if reports.is_empty() && !state.chat.p2p_groups.iter().any(|g| g.is_creator) {
         return;
     }
     // The reasons' labels come from the same file the Report dialog reads.
     crate::engine::report::ensure_reasons(state);
-    widgets::subsection_header(ui, theme, accent, gr::title(), gr::help());
     let mut act: Option<Act> = None;
-    widgets::card(ui, theme, |ui| {
-        ui.set_min_width(ui.available_width());
+    widgets::card_titled(ui, theme, state.prefs.settings.hint_display, gr::title(), gr::help(), |ui| {
         if reports.is_empty() {
             widgets::body_hint(ui, theme, gr::none_yet());
         }

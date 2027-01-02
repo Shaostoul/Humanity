@@ -30,6 +30,7 @@ pub mod empty_page;
 // A list that drops down under (or up over) the button that opens it (egui 0.32's `Popup`).
 pub mod drop_down;
 // The settings a page draws, by name, for the Settings page's search (2026-12-24).
+pub mod named_lines;
 pub mod named_rows;
 // What a page's "Find a setting" is made of: how well a name is meant, a result's row, the ring round what was
 // gone to (2026-12-25): Settings and Server settings.
@@ -96,6 +97,8 @@ pub mod shelf;
 pub mod contents_list;
 /// A switch that says in words what it does now.
 pub mod said_switch;
+pub mod setting_more;
+pub mod fold;
 /// A row that says how something stands, with the one button that goes there.
 pub mod said_row;
 /// A press that asks first, and says what is lost.
@@ -139,6 +142,8 @@ pub mod tile_grid;
 // in the Ship status page.
 pub mod flow;
 pub mod line_graph;
+// A price over time, as candles or as a line (2027-01-01).
+pub mod candle_chart;
 // A video fetched and played in the app, with its sound (2026-10-18): the Media page and the chat.
 pub mod video_view;
 // A sound played in the app with its waveform and spectrum, and the waveform itself (2026-10-19):
@@ -277,6 +282,41 @@ pub fn card(ui: &mut Ui, theme: &Theme, add_contents: impl FnOnce(&mut Ui)) {
         .show(ui, |ui| {
             add_contents(ui);
         });
+}
+
+/// A [`card`] as wide as the room there is, whatever is in it: for a page of rows, whose ? stand at their ends, so that no
+/// two cards have another width (Settings).
+pub fn card_wide(ui: &mut Ui, theme: &Theme, add_contents: impl FnOnce(&mut Ui)) {
+    card(ui, theme, |ui| {
+        ui.set_min_width(ui.available_width());
+        add_contents(ui);
+    });
+}
+
+/// A [`card_wide`] under its own name, with `says` behind the ? beside it (empty: none). The space after it is the
+/// same after every one, so a page of them has one rhythm.
+pub fn card_titled(ui: &mut Ui, theme: &Theme, mode: super::HintDisplay, title: &str, says: &str, add_contents: impl FnOnce(&mut Ui)) {
+    card_wide(ui, theme, |ui| {
+        let words = ui.label(RichText::new(title).size(theme.font_size_heading).color(theme.text_strong()));
+        // As tall as a line of settings, so the ? stands level with the middle of the larger words.
+        let high = words.rect.height().min(ui.spacing().interact_size.y);
+        named_rows::note(ui, title, egui::Rect::from_center_size(words.rect.center(), Vec2::new(words.rect.width(), high)));
+        if says.is_empty() {
+            named_rows::take_last(ui);
+            ui.add_space(theme.spacing_sm);
+        } else {
+            setting_hint(ui, theme, mode, says);
+        }
+        add_contents(ui);
+    });
+    ui.add_space(theme.spacing_sm);
+}
+
+/// [`setting_hint`] for words with terms of the glossary in them: each opens its card.
+pub fn setting_hint_marked(ui: &mut Ui, theme: &Theme, mode: super::HintDisplay, key: &'static str) {
+    setting_more::show(ui, theme, mode, humanity_core::i18n::t_dyn(key), None, |ui| {
+        glossary_words(ui, theme, humanity_core::i18n::t_marked_dyn(key), theme.font_size_small, theme.text_secondary());
+    });
 }
 
 /// A `card` that acts as one big button: whole-surface click sense, hand
@@ -674,75 +714,10 @@ pub fn fill_ring(painter: &egui::Painter, theme: &Theme, center: egui::Pos2, r: 
     painter.add(egui::Shape::line((0..=filled).map(at).collect(), egui::Stroke::new(wide, color)));
 }
 
-/// Emit a per-setting DESCRIPTION — the muted help line that sits under one
-/// control on the Settings page — grouped to the control above it (v0.1116,
-/// operator 2026-08-12).
-///
-/// The problem it fixes: every description used to be a bare
-/// `ui.label(RichText::new("...").color(text_muted).size(font_size_small))`
-/// dropped right after a control. egui inserts one item-spacing before it and
-/// the caller added another after it, so the gap ABOVE a description equalled
-/// the gap BELOW, and a control did not visually own its description — the whole
-/// column read as an even "staircase". This helper instead produces the rhythm
-///
-///   [control][tight gap][description ...][BIG gap][next control][tight][desc]…
-///
-/// so a control and its description read as ONE unit and the units are
-/// separated by air. Multi-line descriptions wrap normally; that is fine.
-///
-/// `mode` (a [`crate::gui::HintDisplay`], read from
-/// `state.settings.hint_display`) chooses:
-///   * `Full`  — description drawn inline, tight above, big gap below. Default.
-///   * `Off`   — no text; only the between-unit gap is emitted, so the controls
-///                keep the same airy rhythm with the descriptions simply gone.
-///   * `Hover` — description not shown inline; a small muted "(?)" marker is
-///                drawn where the description would begin, tight under the
-///                control, and hovering the marker shows the full text.
-///
-/// Honest note on Hover: it does NOT hover the control itself (the post-control
-/// label pattern never captured the control's `Response`, and threading that
-/// through every call site is a far bigger change than this warrants). It
-/// hovers a dedicated "(?)" marker that stands in for the description.
-///
-/// Extensible: any future [`crate::gui::HintDisplay`] variant falls through to
-/// the `Full` layout here until it earns its own arm, so adding a mode never
-/// blanks the help text.
+/// A setting's words, after its control: one line a setting, its words behind a small ? (`setting_more`), or under
+/// it, or none, as the person chose in Settings > Look and language > Hints.
 pub fn setting_hint(ui: &mut Ui, theme: &Theme, mode: super::HintDisplay, text: &str) {
-    use super::HintDisplay;
-    // Off: draw nothing, but keep the unit-separating air so consecutive
-    // controls do not crowd together once their descriptions are hidden.
-    if matches!(mode, HintDisplay::Off) {
-        ui.add_space(theme.spacing_md);
-        return;
-    }
-    // Tighten the gap ABOVE this line. egui inserts `item_spacing.y` before the
-    // next widget; shrinking it to spacing_xs (~2 px) pulls the description up
-    // against the control it explains. Restored immediately after.
-    let saved_spacing = ui.spacing().item_spacing.y;
-    ui.spacing_mut().item_spacing.y = theme.spacing_xs;
-    match mode {
-        HintDisplay::Hover => {
-            let marker = ui.label(
-                RichText::new("(?)")
-                    .size(theme.font_size_small)
-                    .color(theme.text_muted()),
-            );
-            marker.on_hover_text(text);
-        }
-        // Full — and any future variant until it is given its own arm.
-        _ => {
-            ui.label(
-                RichText::new(text)
-                    .size(theme.font_size_small)
-                    .color(theme.text_muted()),
-            );
-        }
-    }
-    ui.spacing_mut().item_spacing.y = saved_spacing;
-    // Big gap BELOW, so the next control starts a fresh unit. This is added on
-    // top of the (restored) normal item-spacing the next widget will also get,
-    // guaranteeing below-gap >> above-gap even where the caller adds no spacer.
-    ui.add_space(theme.spacing_md);
+    setting_more::words(ui, theme, mode, text);
 }
 
 /// Render a text label that, when the user holds Alt and hovers over it,
@@ -857,7 +832,13 @@ fn labelled_row(ui: &mut Ui, theme: &Theme, label: &str, switch: bool, add_contr
     // was laid out that much wider).
     if settings_row_stacks(ui, theme) {
         let words = row_words(ui, theme, label, switch);
-        let control = ui.horizontal_wrapped(|ui| hint::with_name(ui, label, add_control)).response.rect;
+        // The control leaves the end of its line to the setting's ?.
+        let control = ui
+            .scope(|ui| {
+                ui.set_max_width((ui.available_width() - setting_more::room(ui)).max(1.0));
+                ui.horizontal_wrapped(|ui| hint::with_name(ui, label, add_control)).response.rect
+            })
+            .inner;
         named_rows::note(ui, label, words.rect.union(control));
         return words;
     }
@@ -1310,7 +1291,7 @@ pub fn toggle(ui: &mut Ui, theme: &Theme, label: &str, value: &mut bool) -> bool
     // The box's unchecked outline is stroked OUTSIDE its rect (1.5 px), so
     // leave 2 px for it or a box flush with the panel edge loses its right side.
     let box_w = checkbox_place(ui, theme) + ui.spacing().item_spacing.x + 2.0;
-    let room = ui.available_width() - box_w;
+    let room = ui.available_width() - box_w - setting_more::room(ui);
     // Its words are the switch's own: a click on them flips it (`row_words`, 2026-12-18).
     if room >= theme.settings_label_width {
         let mut changed = false;

@@ -137,3 +137,21 @@ systemctl() { echo "systemctl $*"; }
     assert.ok(nodeEnv(s, 'x').includes('HUMANITY_DOMAIN=example.org\n'));
   }
 });
+
+// A game comes into the shared world only with the server's own ship, and a server that follows main changes its ship before the
+// next release does (2027-01-01). Seen red with `comesIn` answering true for every ship.
+test('a server whose ship is not the released game\'s is named, and one that does not say is no good news', async () => {
+  const released = require('../released-ship.js');
+  const file = { version: '1.2.3', ship: '0123456789abcdef' };
+  const ships = { 'a.example.org': '0123456789abcdef', 'b.example.org': 'fedcba9876543210', 'c.example.org': null };
+  const said = await released.askServers({ servers: Object.keys(ships).map((name) => ({ name })), ask: async (s) => ships[s.name], released: file });
+  assert.deepStrictEqual(said.map((s) => s.can), [true, false, null]);
+  assert.match(said[1].text, /^The ship at b\.example\.org is not the released game's \(v1\.2\.3\)/);
+  const now = released.load();
+  assert.match(now.version, /^\d+\.\d+\.\d+$/);
+  const copy = path.join(fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-ship-')), 'released_ship.json');
+  fs.copyFileSync(released.FILE, copy);
+  released.write('1.2.4', 'fedcba9876543210', copy);
+  assert.deepStrictEqual(released.load(copy), { ...now, version: '1.2.4', ship: 'fedcba9876543210' });
+  assert.throws(() => released.write('1.2.4', '', copy), /no ship/);
+});

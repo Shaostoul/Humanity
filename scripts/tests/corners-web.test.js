@@ -14,7 +14,7 @@
 //     Game's own page, Society's Humanity), named and hinted from en.json (its corner hint); the realm of
 //     the page on screen is lit (aria-current), and on the Menu the one its #part names.
 //  4. The clock's words are the language's form (realm.clock_format), in this computer's time or UTC
-//     as Settings > Basics > Time zone says.
+//     as Settings > Look and language > Time zone says.
 //  5. Where the app has its door into the world, Download stands, its word on it (13.33).
 //  7. A corner opens its realm's own page, never a submenu (13.22, 2026-12-21, the operator: "Instead
 //     of clicking on life and going to a submenu, just go to the life page with its data and what

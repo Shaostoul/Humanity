@@ -406,5 +406,5 @@ in `data/music/packs.ron`): the core set gains the accordion, the ukulele, the s
 small jazz guitar, a dozen LMMS hits and risers, and 207 AKWF single cycles kept as plain PCM; six new
 packs hold the rest: Band and jazz, Brushes and jazz drum kits, Folk and world, Synth waves, and the
 two credited packs, Electric pianos and Choir (each credited on the Credits page, `data/credits.ron`,
-and in its own licence line in Settings > Audio > Instruments). The summary table is in
+and in its own licence line in Settings > Sound > Instruments). The summary table is in
 [`docs/design/music.md`](../design/music.md) section 23.

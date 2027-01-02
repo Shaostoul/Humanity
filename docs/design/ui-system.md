@@ -98,7 +98,7 @@ The rules that do belong here, because they are rules rather than values:
 
 ### One scale: the size of everything is the app's zoom (2026-11-03, BUG-225)
 
-Settings > Basics > Size of everything (100% to 200%; the top bar's size button changes the same setting, and
+Settings > Look and language > Size of everything (100% to 200%; the top bar's size button changes the same setting, and
 the website's is the same percent of the browser's text size, navigation-redesign.md 13.32) is egui's zoom factor on the main window, set
 before every pass by `gui::font_size::before_frame`, so every size in the theme and in the code
 grows together. The rules that follow from it:
@@ -165,7 +165,7 @@ English; a key English lacks fails the build.
 | Placeholders | `tf("k", &[("name", &v)])` fills `{{name}}` | `i18n.t('k', { name: v })` |
 | Counts | `tn("k", n, &[])` reads `k.one` / `k.other` | `i18n.tn('k', n)` |
 | Attributes | n/a | `data-i18n-title`, `-placeholder`, `-aria-label`, `-alt`, `-tip`, `-tip-title` |
-| Language | Settings > Basics > Language (`config.json` `language`) | Settings > App > Language |
+| Language | Settings > Look and language > Language (`config.json` `language`) | Settings > App > Language |
 
 **Keys** are `<page>.<thing>`, lower case with underscores (`calculator.clear_hint`). Shared
 words (`common.save`, `common.cancel`) live under `common`; reuse them rather than adding a
@@ -286,11 +286,12 @@ rest. **Every name at once** (13.33): the question mark at the end of System's c
 control that shows no words takes part by saying its name (`.called(name)` before its hint in the app, an
 `aria-label` or `data-tip` on the website), and one in a bar its picture too (`.pictured(icon)`).
 
-**The hint modes** are the person's (Settings > Basics in the desktop app, Settings > Basics >
-Page Hints on the website, the same three): **Full** shows each setting's description under it
-and every control's hint on hover; **Hover** tucks the descriptions behind a small (?) and keeps
-the hover hints; **Off** hides both, for someone who knows the app, and
-keeps an icon's name. A Settings row's description is
+**The hint modes** are the person's (Settings > Look and language > Explanations, the same three in the
+desktop app and on the website; 2027-01-01): **When I ask**, which the app comes with, keeps each setting on one
+line with a small ? at its end that opens its words under it (`src/gui/widgets/setting_more.rs`; `.s-more` in
+`web/shared/shell.js`); **Always** shows the words under every setting; both show every control's hint on
+hover. **Never** hides both, for someone who knows the app, and keeps an icon's name. What says how something
+stands now ("muted until 18:00") is no description and never hides. A Settings row's description is
 also its control's hover hint.
 
 **The ratchets:** `native_hint_coverage_only_grows` in `tests/i18n_lint.rs`
@@ -448,6 +449,8 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | View toggle: Table or Cards (2026-10-30) | `widgets::view_toggle::{show, remembered, set_remembered, ListView}`: two joined segments, each a painted picture and its word (`common.view_table`, `common.view_cards`, hints by key), the choice kept per list while the app runs; with `widgets::data_table::{show, Column, text_cell, dot, widths}`, a compact striped table whose columns share the width by weight, none under its minimum (it scrolls sideways past that). The Home page's animals and ideal loops | `HosViewToggle.render` (`web/shared/view-toggle.js`, the choice kept per list on the device) + `.view-toggle`, `.data-table` in `web/shared/list-views.css`; the website's Home page's loops | `bg_secondary`, `bg_tertiary`, `accent`, `text_on_accent`, `text_primary`, `text_secondary`, `border`, `pill_radius`, `compact_button_height`, `row_stripe`, `row_height`, `status_dot_size`, `spacing_*`, `font_size_small` |
 | The dashboard's widgets (2026-12-18, Your home; docs/design/companion-play.md, "The dashboard") | `widgets::stat_tile::{show, Stat}`: a tile that says how one thing stands (a picture, its name, one headline figure, its state in words in its colour, a bar of that colour along its top), the whole tile one button that goes to the thing's widget. `widgets::tile_grid::{show, Tile, across, tile_size}`: a grid of square tiles, one per place of something (a tower's cups, a bed's plots, a rack's shelves), each its picture, a fill for how far along, an edge for a state, as many across as the data says when they fit (else as many as fit; never under the finger's 44 points on a phone), a hover card and a selection the caller keeps. `widgets::stacked_bar::{show, widths, Part}`: shares of one whole as one bar with a legend of each part's name and count. `widgets::level::{show, share, Shape}`: how full a tank or a battery is, as its picture. `widgets::band_bar::{show, place, inside}`: a reading on its scale with its good band drawn under it. Words beside each say what the colours say | *none yet*: the website mirrors Your home in rung 12 of companion-play.md, and these get their CSS twins with it | `bg_card`, `bg_tertiary`, `border`, `border_radius`, `card_padding`, `accent`, `slider_track`, `text_primary`, `text_secondary`, `text_strong`, `hover_over`, `hover_stroke`, `font_size_small`, `font_size_body`, `font_size_heading`, `font_size_title`, `spacing_xs`, `spacing_sm`, `spacing_md`, and the state colours the caller passes (`success`, `warning`, `danger`, `info`) |
 | A flow chart and a line graph (2026-12-18, Your home's power, water and air, which took in the Ship status page; docs/design/companion-play.md, "The dashboard") | `widgets::flow::{show, End, thicknesses}`: where an amount comes from and goes (a Sankey diagram): the sources in a column on the left, the middle (the home) one bar in the centre as tall as the larger side, the sinks on the right, each end a bar with its name and amount beside it and a band as wide as its share, eased so it leaves and arrives level; each end at least as tall as its words and two points of band, so names never overlap and a small flow beside a large one still shows. `widgets::line_graph::{show, legend, Graph, Line, value_range, thinned}`: readings over time as lines, the oldest at the left and now at the right with the span in words under it, three values marked up the side, from 0 or from the lowest; pointing marks a moment and gives each line's value then; thousands of points keep each pixel column's lowest and highest, so a spike still shows; the legend under it names each line and its newest value. `view_toggle::Picture::None` gives the toggle's segments a word alone (a span of time), and every segment is a finger's size on a phone. Your home first | none yet: Your home has no website page (companion play rung 12 brings both) | `bg_card`, `border`, `slider_track`, `text_primary`, `text_secondary`, `text_muted`, the colours the caller passes (theme tokens), `spacing_*`, `touch_target`, `font_size_body`, `font_size_small` |
+| A price over time (2027-01-01, docs/design/price-chart.md; on the Theme page with a made-up price) | `widgets::candle_chart::{show, Chart, Look}`: candles or a line by choice, the price of one or the value of all, what was traded under it, closer and further by buttons, keys, wheel and two fingers, a drag through the time, and one candle read out in words; hollow where the price ended higher and filled where lower, in one color; what is not known is hatched and never crossed by a line. The page keeps the `Look`; the sums are `humanity_protocol::candles` | `candleChart({ label, money, coins, ask })` (`web/shared/candle-chart.js`, a module) + `web/shared/candle-chart.css`, the joined buttons from `web/shared/list-views.css` | `chart_1`, `bg_card`, `text_primary`, `text_secondary`, `text_muted`, `border_focus`, `font_size_small`, `spacing_*` |
+| A few lines of readings that each count, one for a month say (2027-01-01, the Money part's income month by month; docs/design/money-page.md) | `widgets::named_lines::{show, Lines, Line, round_top, step_under, apart}`: every reading has a mark of its line's own shape, each line is named at its right end (names that would stand on each other move apart, a thin line leading to them), a month with no reading breaks the line, and pointing says every line's value there. For thousands of readings of the last hours, `widgets::line_graph`; the two share the lines across | `namedLines({ label, lines, valueWords, under, told })` (`web/shared/named-lines.js`, styles in `money-view.css`): the same shapes, steps and places; it draws itself again when its width changes | `chart_1` to `chart_8`, `text_primary`, `text_muted`, `bg_card` |
 | Characters past a limit (2026-10-24) | `widgets::over_limit::{layouter, count, layout_job, over_from}`: a `TextEdit` layouter drawing every character past the limit in the danger colour on the danger background, and its "312 / 280" count. A SOFT limit, for a field whose limit a server enforces: what is over shows and Save says to shorten it, where `char_limit` would cut a paste without a word. The chat's message box, the in-world chat panel's (one line) and the Profile page's bio | `hosOverLimit(input, limit)` (`web/shared/over-limit.js`, a mirror layer behind the box) + `web/shared/over-limit.css`; the chat's message box and the profile page's bio | `danger`, `danger_bg`, `warning`, `text_muted` |
 | The bottom strip: the unfinished-software warning (2026-10-30) | `gui::bottom_strip::draw` (`src/gui/bottom_strip.rs`, app chrome rather than a widget: `engine/frame_ui_run.rs` draws it on every page but the first-person world, before the page, the warning outermost and the update line above it (the chat footer above them from 2026-11-15 to 2026-12-18, replaced by the chat box, `src/gui/chat_box.rs`, standing on the strip at the right); `docs/design/app-bottom-strip.md`) | `#hos-wip-strip.hos-wip-strip` built by `web/shared/shell.js` (`wipStrip`), the footer standing on it through `--hos-wip-h`, `.hos-bottom-spacer` ending every page (its height `--hos-bottom-h`, the strip's and the open footer's room, 2026-12-20) | `warning_bg`, `warning`, `text_primary`, `text_muted`, `accent` (its glossary word), `font_size_small` |
 | The chat button and the chat box (2026-12-18; the notice bell and its panel from 2026-10-31) | `widgets::chat_button::{chat_button, count_text, label_with, paint_dot, paint_pill}` (a square button with the chat icon, `icons::paint_chat`, the count of notices not opened yet in a pill on its corner: nothing, the number, then "99+"; with none, the accent dot for a conversation unread; with the four corners it is the bottom right corner itself, `pages/menu/corners.rs`, 13.38); the box is app chrome, `gui::chat_box::{button, draw}` (the Chat page's own rows and composer in a box at the bottom right, its top-left corner the button that closes it; docs/design/navigation-redesign.md 13.17); the notices are a place in the chat, `pages::chat::notices` (docs/design/notifications.md section 3); with the four corners the count is on the bell beside the language button, in two numbers, from people and from the game, and the bell opens the chat at the Notices (`src/gui/pages/menu/bell.rs`, 13.28 and 13.32) | `.hos-chat-btn` + `.hos-chat-pill` / `.hos-chat-dot`, `.hos-corner` (`data-chat-kind="corner"`), `.hos-band-bell`, `.hos-chat-box` in `web/shared/shell.js` ("The chat button and the chat box", the Chat page itself in a frame); `.unified-notices-row`, `.notices-view` / `.notice-entry` in `web/chat/layout.css`, drawn by `web/chat/chat-notify.js` | `bg_secondary`, `border`, `border_radius`, `text_muted`, `text_primary`, `accent` + `text_on_accent` while open, `danger` + `Theme::ink_on` for the pill (web `--text-on-accent`), `realm_chat` (the band, the box's edge and its inner tint with the corners), `bg_card`, `font_size_small` |
@@ -526,16 +529,23 @@ slider's rainbow edge is the one thing that moves by itself; with Reduce motion 
 as their settings are and as they would be with `change` (settings by their names in config.json), a line between.
 
 - **It is the game's own frame, not a model of one.** While the page shows it, `src/engine/setting_preview.rs` draws the
-  world behind the page for some twenty frames each way, keeps a picture of both, and stops. So any setting the
+  world behind the page for some twenty frames each way, keeps a picture of both, draws it as it is once more, and stops. So any setting the
   drawing reads can be shown: add its name to `lendable!` in `src/gui/widgets/setting_preview.rs`.
 - **The person's settings are never changed by it.** The other choice is lent to the drawing and taken back before the
   page is drawn; a save meanwhile keeps their own.
-- **Cost.** Nothing before and after. While it draws, each frame costs what a frame of the game costs there; what one
-  preview took is in the log (`[SettingPreview]`).
+- **Cost.** Nothing before and after. While it draws, each frame costs what a frame of the game costs there. Measured
+  2027-01-01 on Main Street by day on the highest graphics (RTX 4070, 2560x1387, 50 to 57 ms a frame): both pictures are
+  there after 2.3 to 2.9 s, for plants and how far you see after 6.3 to 6.8 s, and the third drawing takes half as long
+  again. Several on one page are drawn one after the other. What one took is in the log (`[SettingPreview]`).
+- **Why a third time.** A place is never twice the same: grass sways, steam rises, the computer does something else. What the
+  first and the third drawing differ by is the place's own doing, and only what goes beyond it is the setting's.
 - **Frames a second.** Under the two pictures it says about how many frames a second each way would give here: a frame's
-  work on the processor or on the graphics card, whichever is longer, measured while the two were drawn. Where the card
-  has no timers it says nothing. `Shown::frame_ms` is the number, for a page that wants it in other words.
-- **Where the two look the same** from where the person stands, it says so. Where no world is loaded, the pictures
+  work on the processor or on the graphics card, whichever is longer, the middle one of the last half of the frames.
+  Where the two times of now are further from each other than the other way is from them, it says that both run about
+  equally fast. Where the card has no timers it says nothing. `Shown::speed` has it, for a page that wants it in other words.
+- **Where the two look the same** from where the person stands, it says so: when no more than twice as many pieces of the
+  picture (16 by 16 dots, by their color) differ as between the two drawings of now. In a close-up the pieces are compared by
+  how sharp they are, since smooth edges change single dots and no color. Where no world is loaded, the pictures
   `data/gui/pictures/settings/<setting>/<choice>.webp` stand in, and it says so too.
 - How many frames, which settings need more, and which are shown dot for dot, twice as large (smooth edges):
   `data/gui/setting_previews.ron`.
@@ -723,7 +733,7 @@ offer something, propose a vote, stream, listen in the app.
 - **A button that cannot work on the website is not on the website**, or it says where it works ("Offer something in the
   app").
 - A page that is mostly numbers opens with what they are about, as pictures, and has the numbers behind a press: Home plans
-  shows its houses first (`src/gui/pages/home_plans.rs`, `data/homes/plans.json`), drawn from the files the game builds them
+  shows one house large with four tanks for its figures, and the sums last (`src/gui/pages/home_plans.rs`, `data/homes/plans.json`), drawn from the files the game builds them
   from by `node scripts/gen-home-pictures.js`. Run that after a change to `data/homes/shipped/` or `data/homes/gardens/`:
   `scripts/tests/home-pictures.test.js` refuses an old picture.
 

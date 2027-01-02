@@ -15,7 +15,9 @@ use serde::Deserialize;
 use crate::engine::animation::FigureKey;
 use crate::engine::state::EngineState;
 use crate::engine::street_art::StreetArt;
+use crate::engine::board_papers::BoardPapers;
 use crate::engine::leaf_lights;
+use crate::engine::signs_of_use::{self, Used};
 use crate::engine::living_lines::{self, Living, LivingLines, OnRing};
 use crate::engine::living_strings::dye_bits;
 use crate::engine::street_grass::StreetGrass;
@@ -35,6 +37,7 @@ pub(crate) const ART: &str = "data/art/";
 const KINDS: &str = "marks/kinds.ron";
 const FEET: &str = "marks/feet.ron";
 const PLACED: &str = "marks/placed.ron";
+const USED: &str = "marks/used.ron";
 const PATHS: &str = "marks/paths.ron";
 /// How plants glow (its `glows`).
 pub(crate) const PLANTS: &str = "plants_visual.ron";
@@ -83,6 +86,7 @@ struct Files {
     kinds: Vec<MarkKind>,
     feet: Option<FeetRules>,
     placed: Vec<PlacedMark>,
+    used: Used,
     paths: Paths,
     /// How the grass beside the streets glows, when its plant does.
     glow: Option<PlantGlow>,
@@ -126,6 +130,7 @@ impl Files {
         // A person's own kinds may have dropped one the shipped rules name: then feet leave nothing.
         let feet = load_data_or_embedded(&dir, FEET, |b| Self::feet(&text(b)?, &kinds)).ok();
         let placed = load_data_or_embedded(&dir, PLACED, |b| Self::placed(&text(b)?, &kinds));
+        let used = load_data_or_embedded(&dir, USED, |b| signs_of_use::parse(&text(b)?, |id| known(&kinds, id).is_ok())).unwrap_or_default();
         let paths = load_data_or_embedded(&dir, PATHS, |b| Paths::parse(&text(b)?)).unwrap_or_default();
         let plants = std::fs::read_to_string(dir.join(PLANTS)).unwrap_or_default();
         let glow = Self::glow(&plants, &paths).unwrap_or_else(|e| {
@@ -136,7 +141,7 @@ impl Files {
             log::warn!("[Marks] {PLANTS}: {e}: no leaves glow");
             Vec::new()
         });
-        Self { feet, placed: placed.unwrap_or_default(), kinds, paths, glow, leaves }
+        Self { feet, placed: placed.unwrap_or_default(), used, kinds, paths, glow, leaves }
     }
 
     /// The row of the plants' file that the grass of `paths` names.
@@ -203,6 +208,8 @@ pub(crate) struct Marks {
     pub(crate) living: LivingLines,
     /// The paintings on the walls.
     pub(crate) paintings: WallArt,
+    /// The papers on the notice boards.
+    pub(crate) board_papers: BoardPapers,
     seed: u16,
     /// Showcase pin `marks`: a level's id.
     pub(crate) pin: Option<String>,
@@ -217,6 +224,7 @@ impl Marks {
         self.ways = WayNets::default();
         self.art = StreetArt::default();
         self.paintings.reread();
+        self.board_papers.reread();
     }
 
     /// What the grass of `body` leans away from now, for the frame it is drawn in (engine/tread.rs).
@@ -335,6 +343,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // In the numbers of the ring you are in, which turns with you; from outside, of the first.
     let ring = state.ring_turns.eye.unwrap_or(0);
     let ship = if body.is_none() { crate::engine::zone_view::plan_to_render(state, Some(ring)) } else { None };
+    let things = if ship.is_some() { signs_of_use::on_paving(state, reach) } else { Vec::new() };
     let m = &mut state.marks;
     let files = m.files.get_or_insert_with(Files::read);
 
@@ -397,6 +406,12 @@ pub(crate) fn run(state: &mut EngineState) {
         let turn = lying(up, Quat::from_axis_angle(up.normalize(), p.turn_deg.to_radians()) * up.normalize().any_orthonormal_vector());
         if let (Some(k), Some(at)) = (find(&p.kind), to_render(&Lies::Home(p.at.into(), turn))) {
             add(k, at, false, (i as u16).wrapping_mul(7919).wrapping_add(31), 1.0, 1.0);
+        }
+    }
+    // What people left round the benches and the taps.
+    for s in things.iter().flat_map(|t| signs_of_use::round(&files.used, t)) {
+        if let (Some(k), Some(at)) = (find(s.kind), to_render(&Lies::Home(s.at, lying(Vec3::Y, s.ahead)))) {
+            add(k, at, false, s.seed, s.strength, 1.0);
         }
     }
     if let (Some(k), Some(b)) = (find(SCORCH), body) {
@@ -593,7 +608,7 @@ mod tests {
 
     fn shipped() -> Files {
         let kinds = MarkKind::parse(MARKS_KINDS_RON).unwrap();
-        Files { feet: Some(Files::feet(MARKS_FEET_RON, &kinds).unwrap()), placed: Files::placed(MARKS_PLACED_RON, &kinds).unwrap(), kinds, paths: Paths::parse(MARKS_PATHS_RON).unwrap(), glow: None, leaves: Vec::new() }
+        Files { feet: Some(Files::feet(MARKS_FEET_RON, &kinds).unwrap()), placed: Files::placed(MARKS_PLACED_RON, &kinds).unwrap(), used: Used::default(), kinds, paths: Paths::parse(MARKS_PATHS_RON).unwrap(), glow: None, leaves: Vec::new() }
     }
 
     /// Someone walks through snow, over wet soil and in at the door: prints of each, then muddy ones on

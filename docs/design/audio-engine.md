@@ -46,7 +46,7 @@ background launch).
 | Call | Used for | Volume |
 |---|---|---|
 | `play_sound_bus(path, vol, bus)` | catalogued one-shots: clicks, notices, footsteps, the systems' sounds | master x bus x `vol` x the kind's level x the person's level |
-| `preview(path, vol, bus)` | Settings > Audio > Sound levels' Play (stops the previous preview) | as above |
+| `preview(path, vol, bus)` | Settings > Sound > Sound levels' Play (stops the previous preview) | as above |
 | `play_music(path, vol)` | a looping file (kept for callers; the game's music is generated, below) | master x music x `vol` |
 | `play_data(data)` | any kira `SoundData`: the generated score and bed (`humanity_music`) | the caller's |
 | `play_stream(data, amplitude, pan)` | the media player's Opus track (`src/media/mod.rs`), the Files page's sound view (`gui/widgets/sound_view.rs`) | **absolute**: the caller composes master x bus x placement and re-sends it each frame |
@@ -102,13 +102,13 @@ and vehicle entries are names waiting for recordings.
 
 ### Loudness
 
-With "Even out loudness" on (Settings > Audio, on by default), each sound is first levelled to the
+With "Even out loudness" on (Settings > Sound, on by default), each sound is first levelled to the
 loudness of its kind (speech, video, music, sound effects, ambience, interface, notifications),
 measured with the ITU-R BS.1770 meter (`audio/loudness.rs`); the catalog's `volume` then says how far
 under that it sits. The targets are `data/audio/loudness.toml`, the shipped files' measurements
 `data/audio/measured_loudness.toml` (`just loudness` regenerates it; a lib test catches a stale one);
 a sound not measured there is measured as it loads. On top, each person can raise or lower any
-shipped sound by -24 to +12 dB (Settings > Audio > Sound levels, `audio/sound_levels.rs`), and
+shipped sound by -24 to +12 dB (Settings > Sound > Sound levels, `audio/sound_levels.rs`), and
 chooses the volume a new video starts at (`audio/start_volume.rs`). The rules and the later rungs:
 [loudness.md](loudness.md).
 
@@ -129,7 +129,7 @@ chooses the volume a new video starts at (`audio/start_volume.rs`). The rules an
 - **Owned by:** `EngineState::audio` (`Option<AudioManager>`); the GUI reaches it through the engine
   (the Settings page's sliders write `GuiState`, applied by `sfx::sync_volumes`).
 - **Callers:** `engine/sfx.rs`, `frame_audio.rs`, `music.rs`, `src/media/`, `engine/screens/video.rs`,
-  `gui/widgets/sound_view.rs`, `gui/pages/chat/voice_note.rs`, Settings > Audio.
+  `gui/widgets/sound_view.rs`, `gui/pages/chat/voice_note.rs`, Settings > Sound.
 - **Measurement for tools:** `audio::measure_file`, `measure_shipped` (what `just loudness` runs).
 - **Nothing here is networked** (CLAUDE.md's compute and bandwidth budget: cosmetic sound runs on
   each client).

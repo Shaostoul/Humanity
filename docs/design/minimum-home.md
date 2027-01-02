@@ -230,7 +230,7 @@ rectangle to its limit). **The trunk stands there.**
 | Square | Size | What goes there | Why there |
 |---|---|---|---|
 | **A** | 1 x 1 | **The trunk** (section 12). The command center's screens hang on its faces | the eye: everything branches from here, and it never moves |
-| **B + C** | 1 x 1 and 2 x 2 | **The command center**: one swivel seat facing the trunk's screens, every page of the game on them at once, looking out over the garden | the busiest place. Its design is the in-world screens work's ([in-world-screens.md](in-world-screens.md)); this page only gives it the place |
+| **B + C** | 1 x 1 and 2 x 2 | **The command center**: one swivel seat with its screens round it, every page of the game on them at once, looking out over the garden | the busiest place. Its design is the in-world screens work's ([in-world-screens.md](in-world-screens.md)); this page only gives it the place |
 | **D** | 3 x 3 | **The wet corner**: diverting toilet, shower and basin, washer, behind a frosted screen | the most plumbing, the shortest drains. It touches the garden, where the bioreactor is |
 | **E** | 5 x 5 | **Living**: kitchen block, table and chair, bed, wardrobe | the sink on the trunk's edge, the bed furthest from the makers |
 | **F** | 8 x 8 | **Life support and industry** | power, coolant and air extraction |

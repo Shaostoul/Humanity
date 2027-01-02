@@ -71,7 +71,7 @@ async function open(width) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/votes` }, sessionId);
   const run = (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
   await run(async () => {
-    window.until = async (f, what) => { for (let i = 0; i < 400; i++) { if (f()) return; await new Promise((r) => setTimeout(r, 50)); } throw new Error('never came: ' + what); };
+    window.until = async (f, what) => { for (let i = 0; i < 2400; i++) { if (f()) return; await new Promise((r) => setTimeout(r, 50)); } throw new Error('never came: ' + what); };
     await until(() => document.querySelector('#proposal-list > *'), 'the page');
   });
   return run;

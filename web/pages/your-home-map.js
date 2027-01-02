@@ -193,9 +193,9 @@
     return c;
   }
 
-  function field(key, id) {
+  function field(key, id, hint) {
     const l = el('label', 'home-map-field');
-    l.appendChild(i18n.hint(el('span', '', T(key)), 'home_map.' + key + '_hint'));
+    l.appendChild(i18n.hint(el('span', '', T(key)), 'home_map.' + (hint || key + '_hint')));
     const i = el('input');
     i.type = 'number'; i.min = 1; i.id = id; i.inputMode = 'numeric';
     l.appendChild(i);
@@ -209,7 +209,7 @@
     let l;
     [l, at.street] = field('street', 'home-map-street'); row.appendChild(l);
     [l, at.number] = field('house', 'home-map-number'); row.appendChild(l);
-    [l, at.nth] = field('home_number', 'home-map-nth'); row.appendChild(l);
+    [l, at.nth] = field('home_number', 'home-map-nth', 'home_n_hint'); row.appendChild(l);
     at.nth.title = T('home_n_hint');
     c.appendChild(row);
     const show = (i) => { if (i >= 0) { choose(i, true); goTo(Math.max(M.STREETS, Math.round(view.z))); } };

@@ -6,7 +6,7 @@
 //! none installed, the part plays what its `fallback_part` plays (the handpan: the steel pan), else
 //! the role's own synthesised instrument. So the music always plays.
 //!
-//! Installing or removing a pack (Settings > Audio > Instruments) reaches the music playing at its
+//! Installing or removing a pack (Settings > Sound > Instruments) reaches the music playing at its
 //! next phrase: the install bumps [`super::ui::installed_generation`], the music builds a new score on
 //! its worker thread and the new score takes over at the next phrase boundary (engine/music.rs,
 //! BUG-266). Before, it reached the music only when a new score started, after 30 s off the music.
@@ -69,7 +69,7 @@ pub fn recorded_id(definition_id: &str) -> String {
 
 /// Every part `music` names: its moods' roles, its genres' added roles and their palettes, each
 /// once, with the synthesised instrument the first naming gives it and the middle of its register
-/// (MIDI; a palette entry with no register of its own, middle C). The parts Settings > Audio >
+/// (MIDI; a palette entry with no register of its own, middle C). The parts Settings > Sound >
 /// Instruments can truthfully say the music plays.
 pub fn named_parts(music: &MusicLibrary) -> Vec<(String, String, i32)> {
     let mut named: Vec<(String, String, i32)> = Vec::new();

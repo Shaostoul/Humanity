@@ -4,7 +4,7 @@
 `src/engine/engine_boot.rs` (not `src/lib.rs`); the game plays a sound only where something asks
 for its id, so the guide now starts with giving an existing sound your own file; today playback
 uses only `path`, `volume` and `bus` (`variations`, `loop`, `spatial` and the falloff fields are
-read but not used yet); the `notifications` bus added; Settings > Audio > Sound levels shows a new
+read but not used yet); the `notifications` bus added; Settings > Sound > Sound levels shows a new
 entry within seconds; where the folders are; `just validate-data` is for source checkouts only.
 
 This guide shows you how to put your own sound into the game, step by step. You do not need any programming experience. If you can open a folder and edit a text file, you can do this.
@@ -64,7 +64,7 @@ The game plays a sound when something in the game asks for its id: opening a doo
 
 The game reads the sound catalog **once, when it starts**. In technical terms: `src/engine/engine_boot.rs` calls `SoundCatalog::load` with your data folder at engine startup, which parses `data/sounds.toml` into a lookup table of dotted ids (the code for this lives in `crates/humanity-core/src/audio/sounds.rs`). So after you add or change an entry, **fully close and restart the game** to hear the change. (The comment at the top of `data/sounds.toml` says "Hot-reloadable via FileWatcher"; nothing reloads the playing catalog yet, so a restart is required.)
 
-There is one quick check that needs no restart: open **Settings > Audio > Sound levels**. That list reads `sounds.toml` again every few seconds while it is open, and shows every entry whose sound file it can find. A new entry of yours appears there within a few seconds of saving, named after the last part of its id (`sfx.my_sound` shows as "my sound"). If it does not appear, the entry has a mistake or its `path` does not match where you put the file. Its **Play** button plays it once you have restarted.
+There is one quick check that needs no restart: open **Settings > Sound > Sound levels**. That list reads `sounds.toml` again every few seconds while it is open, and shows every entry whose sound file it can find. A new entry of yours appears there within a few seconds of saving, named after the last part of its id (`sfx.my_sound` shows as "my sound"). If it does not appear, the entry has a mistake or its `path` does not match where you put the file. Its **Play** button plays it once you have restarted.
 
 ## If something goes wrong
 
@@ -79,8 +79,8 @@ Every field you can put in a sound entry, in plain words. The first three are th
 
 - `path` : where the audio file is, starting from inside `assets/`. Example: `"audio/sfx/my_sound.ogg"`. Required.
 - `volume` : how loud, from 0.0 (silent) to 1.0 (full). If you leave it out, the game uses 0.5.
-- `bus` : which volume slider in Settings > Audio controls this sound. `"ui"` is the interface volume, `"notifications"` the notifications volume, `"music"` the music volume, `"ambient"` the ambience volume, and `"sfx"` and `"voice"` both follow the sound-effects volume. If you leave it out, the game uses `"sfx"`.
-- `category` (optional) : the kind of sound it is for "Even out loudness" in Settings > Audio, such as `"interface"`, when its bus does not already say it. The kinds are listed in `data/audio/loudness.toml`.
+- `bus` : which volume slider in Settings > Sound controls this sound. `"ui"` is the interface volume, `"notifications"` the notifications volume, `"music"` the music volume, `"ambient"` the ambience volume, and `"sfx"` and `"voice"` both follow the sound-effects volume. If you leave it out, the game uses `"sfx"`.
+- `category` (optional) : the kind of sound it is for "Even out loudness" in Settings > Sound, such as `"interface"`, when its bus does not already say it. The kinds are listed in `data/audio/loudness.toml`.
 - `loop` : `true` means the sound should repeat until stopped; `false` means it plays once. Written down for each sound, but the game plays every catalogued sound once today.
 - `spatial` : `true` means the sound should come from a spot in the 3D world and get quieter with distance. Not used yet: sounds play at the same level wherever you are.
 - `falloff_min` and `falloff_max` : for spatial sounds, the distances in meters where the sound starts to fade and where it is silent (`falloff_max` is 20.0 if left out). Not used yet, like `spatial`.

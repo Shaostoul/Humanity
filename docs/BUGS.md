@@ -350,7 +350,6 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
-## BUG-957: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
 ## BUG-948: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
 
 **Seen:** on a walk through the website as a newcomer. The front page, the Download page and the Game page said to get the app, 750 MB, and nothing of it;
@@ -13971,6 +13970,17 @@ game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-
 folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
 `scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
 
+## BUG-NEW: The drawing of one's house was wider than some graphics cards take (fixed 2027-01-01)
+
+**Seen:** the picture of Home, under Game, at a television's size stopped in run 53223264342: "Texture home_outside has size 2524x500, but the
+maximum texture side is 2048".
+
+**Cause:** "How your house looks" draws two dots a point (`src/gui/pages/home_outside.rs`) whatever its width, and on a wide screen its half of
+the card is 1,260 points. A card that takes 16,384 dots never shows it; one that takes 2,048 would have no picture there.
+
+**Fix:** where the drawing is wider than the card takes, it has fewer dots a point. Test:
+`a_wide_screens_drawing_stays_inside_what_the_graphics_card_takes`.
+
 ## BUG-966: The ship's 3D model on her spec sheet was a bare gray cylinder, without leaves, armor or still rings (2027-01-01)
 
 - **Symptom**: on https://united-humanity.us/colony, and on the same sheet in the app, the ship one can turn round was the hull alone ([issue 220](https://github.com/Shaostoul/Humanity/issues/220)), while the game shows her with 39 leaves 31 km across.
@@ -14242,3 +14252,129 @@ and a wishlist; the description that search engines and shared links show still 
 **Cause:** the page's first line was rewritten with the costs and the wishlist, and `page_meta.donate` is a line of its own that nobody thought of.
 
 **Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.
+
+## BUG-NEW: most of the ring is one flat green underfoot
+
+**Status:** fixed 2027-01-01 (branch claude/bare-places).
+
+**Symptom:** in the second town, in the pasture, on the rows behind the glass front and between the homes nobody can have yet, the ground near you is one flat colour: no grass, no paths, no beds, however long you wait.
+
+**Cause:** a garden's ground and its grass are laid for the two dozen homes that stand as themselves, and for no others. The picture of every other home shows from 15 m off, so nearer than that only the ring's own floor is there. The free rows behind the glass front hold no home, so no plot is made of them at all.
+
+**Fix:** the ground of every cell within 92 m of you that does not stand is laid with the gardens' (crates/humanity-ship/src/near_ground.rs), and again each dozen metres you walk. `near_ground_covers_every_cell_nothing_stands_on` holds it.
+
+## BUG-NEW-2: the medbay, the barracks and the shops' counters are grey boxes
+
+**Status:** fixed 2027-01-01 (branch claude/bare-places).
+
+**Symptom:** for who has not downloaded the Medical Bay pack, the medbay's beds, cabinets, screens and stools are plain boxes; the barracks' ten bunks, the counters of the shops and the looms are boxes for everybody.
+
+**Cause:** the first four rows of data/machines/catalog.ron named the download's models and nothing else; the other three had none.
+
+**Fix:** seven models of our own in the app. The download's stand in their place once it is installed (`MachineDef::finer_model`, src/engine/machine_models.rs `take_finer`).
+
+## BUG-967: A visitor in the shared world was offered a home, and told "You knocked." (fixed 2027-01-01)
+
+**Seen:** in the first look at the newest game as a visitor beside a verified person. The map in the square said "Hold F at a free one to live there", though homes
+are for people the server has verified; at a closed home "You knocked." stood over "That is for people this server has verified"; and after
+a line that was lost for ten seconds the welcome for visitors was read out again.
+
+**Cause:** the server refuses a visitor rightly, but the map's words, the words at a gate and the welcome never asked whether one is a visitor.
+
+**Fix:** on the map a visitor reads that homes are for people this server has verified, and no key chooses one (`engine/floor_map.rs`); at a closed home
+they read that visitors can't knock (`engine/home_door.rs` `at_the_gate`); the welcome is read once for each arrival (`engine/world_line.rs`). Tests: in
+`floor_map_tests.rs` beside the other reasons no home can be chosen, and `a_visitor_is_offered_no_knock`.
+## BUG-968: a website test whose browser started late never ended, and the whole run stood still without a word (fixed 2027-01-01)
+
+**Seen:** on a busy PC `chat-read-files-web` and `newcomer-way-back-web` never ended, and nothing said which files the run waited for. Four more
+(`page-guide-web`, `websites-look-web`, `maps-look-web`, `site-footer-web`) were red with nothing wrong on their pages.
+
+**Cause:** a test that gave up while its browser was still starting had nobody left to close that browser, and an open browser holds its program
+open. Node's `--test-timeout` is for each test, not for the file (tried: 60 s with a limit of 10). The four waited a fixed time, or counted some
+seconds and then went on without what they waited for.
+
+**Fix:** a browser holds the program only while somebody waits for its answer, and ends with it; one that breaks says so (`scripts/phone-web.js`).
+`just rig-tests` names and stops a file that has not ended after 20 minutes, 10 on GitHub (`scripts/lib/test-file-limit.js`). `PW.until` waits for a
+state, and every counted wait of the website's tests now has two minutes. Tests, each seen red first: three in `phone-web.test.js`, one in
+`rig-tests-turn.test.js`.
+## BUG-969: a shop's new name shut everybody out of the shared world (fixed 2027-01-02)
+
+**Seen:** the servers' ship had new names for some shops, and nobody with the released game (v0.1601.0) could come in: "this server's ship is not the one
+your version of HumanityOS has". Every lamp moved after a release did the same.
+
+**Cause:** the fingerprint by which a game and a server know they have the same ship covered the whole written ship, names, colors and lamps included.
+
+**Fix:** it covers what one stands on and rides: outlines, floors, stairs, lifts, passages, plots, trams, the ring and the lowest floor. A second one
+covers walls and doors: where only that differs, people come in and read once that others may seem to walk through a wall. Everything else may
+differ (`crates/humanity-ship/src/same_ship.rs`; docs/design/ship-homes-and-logistics.md, "The same ship"). It helps from the next release on: the
+game of v0.1601.0 still compares the old way. And the sentence for whoever stays out no longer sends them to an update that does not exist
+(`gui/areas/world_people.rs` `refusal_now`). Tests: five in `same_ship_tests.rs`, two in `crossing_tests/ship_structure.rs`, and
+`a_doorway_only_their_own_ship_shows_leads_into_no_closed_home`.
+
+## BUG-970: a visitor's card offered to hand them things, and a home refused in Characters was refused without a word (fixed 2027-01-02)
+
+**Seen:** in the first look at the newest game as a visitor beside a verified person. The visitor's card had "Give" beside everything one carries, though
+a visitor can pick nothing up. And a visitor who chose a home in Characters and then played on never read that the server had said no.
+
+**Cause:** the card never asked whether the person is a visitor before its list; the server's answer about a home went only to the page that asked.
+
+**Fix:** a visitor's card says that they are one, and offers nothing (`gui/pages/person_card.rs`); the refusal of a home asked for in Characters is also
+said in the world, once (`engine/save_slot.rs` `take_answer`). Tests: `a_moderator_finds_on_a_visitors_card_what_to_do`,
+`a_home_asked_for_and_refused_is_said_in_the_world`.
+
+
+## BUG-974: a setting changed on the website jumped back at a later sign-in (FIXED 2027-01-01, found 2027-01-01)
+
+- **What a person saw:** with two devices on one account, a theme, a color or the text size chosen on the Settings page was the old
+  one again after the chat had been opened, and the phone took the computer's text size and speaker.
+- **Why** (`web/chat/app.js`, "User Data Sync"): a change was noticed by taking over `localStorage.setItem` on the chat page only. Settings
+  and Theme are pages of their own, so what was changed there was never marked as newer, and the other device's copy was laid over
+  it by the clock. Firefox ignores such a takeover altogether. Nine of the eleven things it named no longer exist.
+- **Mended:** only the settings travel, without what belongs to one device (text size, speaker, loudness, microphone's loudness). Every
+  sign-in and every change fetches the server's copy and lays the two together setting by setting: what was changed here since the
+  last copy stands, everything else comes from there. A copy counts as carried once the server says it is kept, which it no longer
+  says when its database failed (`msg_handlers.rs`).
+- **Checked:** `scripts/tests/sync-sealed-web.test.js`, two devices, both open at once, a line that breaks; each seen red.
+
+
+## BUG-973: The website's Settings chose a microphone, a camera, a speaker and a loudness that no call used (FIXED 2027-01-01)
+
+**Seen:** while Settings > Sound got its dial: Settings on the website kept the microphone, the camera, the speaker, "Input Gain" and "Output
+Volume" among its own settings, and nothing else on the website read any of the five. A call takes the microphone and the camera kept as
+`humanity-preferred-mic` and `humanity-preferred-camera` (chat-voice-webrtc.js), which only the Studio and the camera's own list wrote.
+
+**Fix, the microphone and the camera:** Settings reads and writes those two (`saveDevice`, settings-app.js), so a call and Settings have one choice.
+Test: `the microphone and the camera chosen are the ones a call asks for` (scripts/tests/settings-front-web.test.js).
+
+**Fix, the speaker and the two loudnesses:** `web/chat/chat-voice-sound.js`. Every voice is multiplied by the dial for everything
+(`applyPeerGain`, chat-voice-modal.js; a call between two: `HosCallSound.hear`) and plays on the speaker chosen (`setSinkId`); the microphone
+goes out through a gain of its own where "How loud others hear you" is not 100 %. A change in Settings in another tab is heard at once. On the
+way: a voice room's own Volume turned a sound that was already silent (the audio elements, while the voices play through the gain graph), so
+that slider did nothing either; it goes the same way now.
+Test: `scripts/tests/call-sound-web.test.js`, measured with a steady tone in a real browser.
+
+
+## BUG-975: Nobody could get into the command center, nor open the trunk's access door (fixed 2027-01-01)
+
+**Seen:** by the operator, standing in home 1's living room: "there's the room in the screenshots in the house that I can't get into. This door I'm looking at doesn't open."
+
+**Cause:** three things. The command center's open doorway was written as a door of the kind `fixed`, which the game draws as a shut leaf that never moves: in all five shipped homes, and the two gateways of the courtyard house the same. Its seat and the home's server stood right behind that door, so nobody could have walked in past them either. And the access door of the trunk waits for a hand (`auto_open: false`) and has no panel and no lock, which are the only places the E key looked for one. The test that walks into rooms left a `fixed` door out and asked only whether a room is reached from some doorway on its storey.
+
+**Fix:** a kind `open`, a frame with no door in it (`Opening::has_leaf`; a door that says `fixed` has no leaf either), in every home; closed by its owner to visitors, such a room gets a locked door. A door that waits for a hand opens at its leaf, and "[E] open door" says so. The seat stands in the back corner with its ten screens round it, the server under them. Test: `home_walk_tests.rs` walks from the front door into every room of every home and place we ship, furnished, and names each room and each door nobody can get through.
+
+## BUG-971: The dream PC's cheaper choices used "a quarter" and "three quarters" the wrong way round (fixed 2027-01-02)
+
+**Seen:** on the live Donate page (issue 301). The cheaper memory said "A quarter of the memory" and meant what one keeps; the cheaper graphics card said the
+same and meant what one loses (72 of 96 GB), and the cheaper drives "Three quarters of the room: 8 TB in all" (8 of 32 TB).
+
+**Cause:** the lines stand under "Cheaper", in a field called `loses`, and nothing held them to one way of saying it.
+
+**Fix:** every line says the share one keeps, then what no longer works (`data/donate/parts/dream-pc.json`). A test works the share out from the sizes in the
+names: "a cheaper choice says what share of the memory or the room one keeps, and it is true" (`scripts/tests/wish-parts.test.js`).
+
+
+## BUG-972: A vote with one voter read "(1 have)" (fixed 2027-01-02)
+
+**Seen:** on the live Votes page (issue 302): "6 of 114 members must vote (1 have)". The app has the same line.
+
+**Fix:** it reads "(1 voted)", which is right for any number, so the line needs no second form in any language (`votes.quorum` in `data/i18n/en.json`).

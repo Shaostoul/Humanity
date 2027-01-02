@@ -156,7 +156,7 @@ pub(crate) fn reconnects_alone(config: &crate::config::AppConfig) -> bool {
     if config.needs_key_migration() {
         return true;
     }
-    config.needs_passphrase() && config.auto_unlock_mode == AutoUnlockMode::Keychain && !config.public_key_hex.is_empty()
+    config.holds_account() && config.auto_unlock_mode == AutoUnlockMode::Keychain && !config.public_key_hex.is_empty()
 }
 
 /// The run's thread: the run, its panic caught, and its end told unless the window took over.

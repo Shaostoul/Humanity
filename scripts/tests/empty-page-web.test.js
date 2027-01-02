@@ -53,11 +53,8 @@ async function open(page, width, proposals = []) {
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${page}` }, sessionId);
   const run = (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
-  await run(async () => {
-    const shown = () => [...document.querySelectorAll('.hos-empty img, .hos-fold[data-pid]')].some((e) => e.offsetParent && (e.tagName !== 'IMG' || (e.complete && e.parentElement.querySelector('.hos-empty-example'))));
-    // By the clock: a tab behind another counts its tenths of a second as whole ones.
-    for (const end = Date.now() + 20000; Date.now() < end && !shown();) await new Promise((r) => setTimeout(r, 100));
-  });
+  // What is meant to be there, however long it takes: eight pages at once beside a build needed more than 20 seconds (2027-01-02).
+  await PW.until(() => run(() => [...document.querySelectorAll('.hos-empty img, .hos-fold[data-pid]')].some((e) => e.offsetParent && (e.tagName !== 'IMG' || (e.complete && e.parentElement.querySelector('.hos-empty-example'))))));
   return run;
 }
 

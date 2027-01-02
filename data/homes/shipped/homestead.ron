@@ -224,7 +224,7 @@
                 height: 3.0,
                 material: 3,
                 openings: [
-                    (kind: Door, at: 0.8, width: 1.1, sill: 0.0, height: 2.3, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Door, at: 0.85, width: 0.95, sill: 0.0, height: 2.3, style: "open", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                 ],
                 thickness: Some(0.1),
                 layers: [],

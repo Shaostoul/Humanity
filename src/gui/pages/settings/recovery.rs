@@ -205,7 +205,7 @@ fn day(ms: i64) -> String {
 }
 
 /// The subsection, drawn by Settings > Account right after Security.
-pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Color32) {
+pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let ctx = ui.ctx().clone();
     {
         let r = &mut state.identity.recovery;
@@ -230,7 +230,6 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Colo
     let base = crate::gui::widgets::image_cache::http_base(&state.active_server());
     let account = my_account(state);
 
-    widgets::subsection_header(ui, theme, accent, title(), "");
     draw_intro(ui, theme);
     draw_mine(ui, theme, state, &base, account.as_ref());
     draw_help(ui, theme, state, &base, account.as_ref());

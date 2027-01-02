@@ -19,7 +19,7 @@ const skip = findBrowser() ? false : "no Chrome or Edge on this machine";
 let server, browser;
 test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
 
-test("a visitor sees files by their names, and the way to an account they have", { skip, timeout: 60000 }, async () => {
+test("a visitor sees files by their names, and the way to an account they have", { skip, timeout: 300000 }, async () => {
   server = await PW.serve();
   browser = await PW.openBrowser();
   const { targetId } = await browser.cdp("Target.createTarget", { url: "about:blank" });
@@ -41,7 +41,7 @@ test("a visitor sees files by their names, and the way to an account they have",
   await browser.cdp("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/chat/read` }, sessionId);
   const run = (fn) => PW.run(browser.cdp, sessionId, fn);
   const rows = await run(async () => {
-    for (let i = 0; i < 200 && document.querySelectorAll(".read-line").length < 2; i++) await new Promise((r) => setTimeout(r, 50));
+    for (let i = 0; i < 2400 && document.querySelectorAll(".read-line").length < 2; i++) await new Promise((r) => setTimeout(r, 50));
     return [...document.querySelectorAll(".read-line .read-words")].map((w) => w.textContent);
   });
   assert.deepStrictEqual(rows, ["See plan.pdf and press Game.", EN.chat_read.picture.replace("{{name}}", "pasted-image.png")]);

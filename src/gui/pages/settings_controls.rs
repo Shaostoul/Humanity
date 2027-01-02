@@ -22,64 +22,78 @@ use humanity_core::i18n::{t, t_dyn, tf};
 use humanity_core::input::bindings::{pretty_key_name, GameAction};
 use humanity_core::input::key_names;
 
-/// The keys part of the Controls page: the grid by group, the capture's status, the move-or-keep
-/// question, the problems of a key file that did not read, and Reset all.
+/// The keys part of the Controls page: how a key is changed, the capture's status, the move-or-keep
+/// question, the problems of a key file that did not read, the actions by group, each group behind one
+/// line (2027-01-01: they stood in one list of a hundred), and Reset all.
 pub(crate) fn draw_keys(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let hint = state.prefs.settings.hint_display;
-    ui.add_space(theme.spacing_md);
-    crate::gui::widgets::named_rows::heading(ui, theme, t("controls.keybinds_title"));
-    ui.add_space(theme.spacing_xs);
     let back = state.prefs.keybinds.key_words(GameAction::MenuBack);
-    widgets::setting_hint(ui, theme, hint, &tf("controls.keybinds_hint", &[("back", &back)]));
-    problems(ui, theme, state);
-    status_and_conflict(ui, theme, state);
-
-    // A phone held upright has no room for the grid's four columns (the settings rows' rule):
-    // each action's words, then its keys under them, wrapping. Measured 2026-12-09: the grid laid
-    // the Settings scroll out 657 points wide on a 412-point phone, and every section after
-    // Controls was cut off at the screen's edge (gui::phone_path_tests).
-    let stacked = widgets::settings_row_stacks(ui, theme);
-    let groups: Vec<String> = state.prefs.keybinds.defaults().groups().into_iter().map(str::to_string).collect();
-    for group in groups {
-        ui.add_space(theme.spacing_sm);
-        ui.label(RichText::new(t_dyn(&format!("controls.group.{group}"))).color(theme.text_muted()).size(theme.font_size_small).strong());
-        let actions: Vec<GameAction> = state.prefs.keybinds.defaults().in_group(&group).collect();
-        if stacked {
-            for action in actions {
-                ui.label(RichText::new(action.label()).color(theme.text_secondary())).hint_dyn(&action.hint_key());
-                ui.horizontal_wrapped(|ui| {
-                    key_cell(ui, theme, state, action, false);
-                    key_cell(ui, theme, state, action, true);
-                    more_and_reset(ui, theme, state, action);
-                });
-            }
-            continue;
+    widgets::card_titled(ui, theme, hint, t("controls.keybinds_title"), &tf("controls.keybinds_hint", &[("back", &back)]), |ui| {
+        problems(ui, theme, state);
+        status_and_conflict(ui, theme, state);
+        if widgets::Button::ghost(t("controls.reset_all")).hint("controls.reset_all_hint").show(ui, theme) {
+            state.prefs.keybinds.reset_all();
+            state.prefs.keybind_capture = None;
+            state.prefs.keybind_conflict = None;
+            state.prefs.keybind_status.clear();
+            state.prefs.keybinds_dirty = true;
         }
-        widgets::fitted_grid(format!("keybinds_grid_{group}"), 4, ui).spacing([24.0, theme.row_gap]).show(ui, |ui| {
-            for head in ["controls.col_action", "controls.col_primary", "controls.col_secondary"] {
-                ui.label(RichText::new(t_dyn(head)).color(theme.text_muted()).size(theme.font_size_small));
-            }
-            ui.end_row();
+    });
+    let groups: Vec<String> = state.prefs.keybinds.defaults().groups().into_iter().map(str::to_string).collect();
+    let mut open = std::mem::take(&mut state.prefs.settings.folds);
+    for group in groups {
+        let actions: Vec<GameAction> = state.prefs.keybinds.defaults().in_group(&group).collect();
+        // What is in it: its first few actions, by name.
+        let some: Vec<&str> = actions.iter().take(4).map(|a| a.label()).collect();
+        let says = if actions.len() > some.len() { tf("controls.group_says", &[("some", &some.join(t("common.list_separator")))]) } else { some.join(t("common.list_separator")) };
+        widgets::fold::show(ui, theme, &mut open, widgets::fold::id_of(&format!("keys_{group}")), t_dyn(&format!("controls.group.{group}")), &says, |ui| {
             for action in actions {
-                ui.label(RichText::new(action.label()).color(theme.text_secondary())).hint_dyn(&action.hint_key());
-                key_cell(ui, theme, state, action, false);
-                key_cell(ui, theme, state, action, true);
-                // The last column takes what is left of the row and wraps, so the note never
-                // widens the grid.
-                ui.horizontal_wrapped(|ui| more_and_reset(ui, theme, state, action));
-                ui.end_row();
+                key_row(ui, theme, state, action);
             }
         });
     }
+    state.prefs.settings.folds.append(&mut open);
+}
 
-    ui.add_space(theme.spacing_sm);
-    if widgets::Button::ghost(t("controls.reset_all")).hint("controls.reset_all_hint").show(ui, theme) {
-        state.prefs.keybinds.reset_all();
-        state.prefs.keybind_capture = None;
-        state.prefs.keybind_conflict = None;
-        state.prefs.keybind_status.clear();
-        state.prefs.keybinds_dirty = true;
+/// One action: what it is called, with what it does over it, and its keys, at the same places in every group. A phone held
+/// upright has no room for that (the settings rows' rule): there the keys stand under the name. Measured 2026-12-09: a
+/// grid of four columns laid the Settings scroll out 657 points wide on a 412-point phone (gui::phone_path_tests).
+fn key_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, action: GameAction) {
+    /// The width of a key and of what may stand after them, in points.
+    const KEY: f32 = 120.0;
+    const AFTER: f32 = 110.0;
+    let name = |ui: &mut egui::Ui| ui.add(egui::Label::new(RichText::new(action.label()).color(theme.text_secondary())).wrap()).hint_dyn(&action.hint_key()).rect;
+    let place;
+    if widgets::settings_row_stacks(ui, theme) {
+        place = name(ui);
+        ui.horizontal_wrapped(|ui| {
+            key_cell(ui, theme, state, action, false);
+            key_cell(ui, theme, state, action, true);
+            more_and_reset(ui, theme, state, action);
+        });
+    } else {
+        let high = ui.spacing().interact_size.y;
+        let names = (ui.available_width() - 2.0 * KEY - AFTER).clamp(120.0, 260.0);
+        let cell = |ui: &mut egui::Ui, wide: f32, add: &mut dyn FnMut(&mut egui::Ui)| {
+            ui.allocate_ui_with_layout(Vec2::new(wide, high), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                ui.set_min_width(wide);
+                ui.set_max_width(wide);
+                add(ui);
+            });
+        };
+        place = ui
+            .horizontal(|ui| {
+                cell(ui, names, &mut |ui| {
+                    name(ui);
+                });
+                cell(ui, KEY, &mut |ui| key_cell(ui, theme, state, action, false));
+                cell(ui, KEY, &mut |ui| key_cell(ui, theme, state, action, true));
+                more_and_reset(ui, theme, state, action);
+            })
+            .response
+            .rect;
     }
+    widgets::named_rows::note(ui, action.label(), place);
 }
 
 /// After an action's two key slots: that it has more keys than the page shows (they are in the
@@ -206,9 +220,7 @@ fn problems(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
 /// useful there), the card says so instead, with no buttons and no paths.
 pub(crate) fn draw_file_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if humanity_core::platform::device::phone() {
-        widgets::card(ui, theme, |ui| {
-            crate::gui::widgets::named_rows::heading(ui, theme, t("controls.file_title"));
-            ui.add_space(theme.spacing_xs);
+        widgets::card_titled(ui, theme, state.prefs.settings.hint_display, t("controls.file_title"), "", |ui| {
             ui.add(egui::Label::new(RichText::new(t("controls.phone_no_editor")).color(theme.text_primary())).wrap());
         });
         return;
@@ -216,11 +228,7 @@ pub(crate) fn draw_file_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
     let hint = state.prefs.settings.hint_display;
     let person = keybinds_file::person_path();
     let defaults = keybinds_file::defaults_path(&humanity_core::storage::data_dir());
-    widgets::card(ui, theme, |ui| {
-        crate::gui::widgets::named_rows::heading(ui, theme, t("controls.file_title"));
-        ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(t("controls.file_intro")).color(theme.text_primary()));
-        ui.add_space(theme.spacing_xs);
+    widgets::card_titled(ui, theme, hint, t("controls.file_title"), t("controls.file_intro"), |ui| {
         let person_words = person.display().to_string();
         let defaults_words = defaults.display().to_string();
         ui.label(RichText::new(tf("controls.file_path", &[("path", &person_words)])).size(theme.font_size_small).color(theme.text_muted()));
@@ -244,18 +252,13 @@ pub(crate) fn draw_file_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
         if let Some(Err(e)) = outcome {
             state.shell.pending_toasts.push((e, ToastKind::Error));
         }
-        widgets::setting_hint(ui, theme, hint, t("controls.open_file_hint"));
     });
 }
 
 /// The keys the operating system keeps, each with why, grouped by reason (the two Windows keys are
 /// one line). No action can have them; the files refuse them in words too.
-pub(crate) fn draw_reserved_card(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
-    let hint = state.prefs.settings.hint_display;
-    widgets::card(ui, theme, |ui| {
-        crate::gui::widgets::named_rows::heading(ui, theme, t("controls.reserved_title"));
-        ui.add_space(theme.spacing_xs);
-        widgets::setting_hint(ui, theme, hint, t("controls.reserved_intro"));
+pub(crate) fn draw_reserved_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    super::settings::folded(ui, theme, state, "reserved_keys", t("controls.reserved_title"), t("controls.reserved_intro"), |ui, _| {
         let mut rows: Vec<(&'static str, Vec<String>)> = Vec::new();
         for (written, why) in key_names::OS_RESERVED {
             let words = pretty_key_name(written);
@@ -274,19 +277,17 @@ pub(crate) fn draw_reserved_card(ui: &mut egui::Ui, theme: &Theme, state: &GuiSt
     });
 }
 
-/// Settings > Audio's push key: the same capture as the Controls grid (it is the keymap's
+/// Settings > Sound's push key: the same capture as the Controls grid (it is the keymap's
 /// push_to_talk), with the same move-or-keep question when the key is taken.
 pub(crate) fn push_key_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let hint = state.prefs.settings.hint_display;
     let action = GameAction::PushToTalk;
-    ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(action.label()).size(theme.font_size_small).color(theme.text_secondary())).hint_dyn(&action.hint_key());
-        key_cell(ui, theme, state, action, false);
-    });
+    widgets::settings_row(ui, theme, action.label(), |ui| key_cell(ui, theme, state, action, false));
+    widgets::setting_hint(ui, theme, hint, t_dyn(&action.hint_key()));
     status_and_conflict(ui, theme, state);
     // Caps Lock also switches capitals at every push: a fact about that key, said when it is the one.
     if state.prefs.keybinds.keys(action).first().is_some_and(|k| k == "CapsLock") {
-        widgets::setting_hint(ui, theme, hint, t("controls.caps_lock_note"));
+        widgets::body_hint(ui, theme, t("controls.caps_lock_note"));
     }
 }
 

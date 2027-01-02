@@ -612,7 +612,7 @@ impl GuiState {
         let locked_words = i18n::t("chat.status_identity_locked");
         if !unlocked
             && self.chat.ws_client.is_none()
-            && !self.identity.encrypted_private_key.is_empty()
+            && self.identity.kept_here()
             && self.chat.ws_status != locked_words
         {
             // Surface the actionable reason once.

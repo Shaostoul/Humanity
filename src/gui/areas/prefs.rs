@@ -40,7 +40,7 @@ pub struct PrefsArea {
     /// Controls page wrote over it while it did not read (BUG-479, `keybinds_file::save_if_changed`).
     /// Settings > Controls says so, with the path, for the rest of the session.
     pub keybind_file_kept: Option<std::path::PathBuf>,
-    /// Runtime: Some((action, secondary_slot)) while the Controls page (or Settings > Audio's push
+    /// Runtime: Some((action, secondary_slot)) while the Controls page (or Settings > Sound's push
     /// key) waits for the next key press to become that bind. The Back key cancels, Delete clears
     /// the slot. Not persisted.
     pub keybind_capture: Option<(humanity_core::input::bindings::GameAction, bool)>,

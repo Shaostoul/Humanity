@@ -412,5 +412,7 @@
   };
 
   // ── Init ──
-  loadGlossary();
+  // Once the page itself stands: the dictionary is 71 KB on the wire, more than a page's own words and script together, and
+  // nobody reads a definition before the page (2027-01-02).
+  if (document.readyState === 'complete') loadGlossary(); else window.addEventListener('load', loadGlossary);
 })();

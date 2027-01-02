@@ -407,6 +407,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [The Market: a federated directory of providers and offerings](market-directory.md)
 - [Real products: real makers' goods in the Market](real-products.md)
 - [Your earnings: what you earned, paid and sold, kept on your own device](earnings.md)
+- [A price over time: candles or a line, and where old prices come from](price-chart.md)
 - [Funding & Donation System](funding.md)
 - [Live funding: what donations bring in against what the project costs](live-funding.md)
 - [The Money page: one address for what comes in, what goes out, its history, and the coin checker](money-page.md)
