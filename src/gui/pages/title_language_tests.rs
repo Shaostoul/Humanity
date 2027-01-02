@@ -146,6 +146,50 @@ fn every_language_and_join_show_above_the_warning() {
     assert!(wrong.is_empty(), "{} faults:\n{}", wrong.len(), wrong.join("\n"));
 }
 
+/// THE LAST LINK CAN BE REACHED IN A SMALL WINDOW TOO (2027-01-02, after the sentence about 18 had pushed the links at the
+/// bottom below a phone's edge). A window of 960 x 540 points, one of 640 x 360 (1280 x 720 with everything at 200%), a
+/// phone, and a phone with everything at 150%: what does not fit scrolls, and with the wheel turned to the end the last
+/// link shows in full above the warning. Some of these sizes have to need the wheel, or this proves nothing.
+#[test]
+fn the_last_link_can_be_reached_in_a_small_window() {
+    let (mut wrong, mut needed) = (Vec::new(), 0);
+    for size in [egui::vec2(960.0, 540.0), egui::vec2(640.0, 360.0), egui::vec2(412.0, 915.0), egui::vec2(275.0, 610.0)] {
+        for code in ["en", "de"] {
+            let mut state = first_run();
+            assert!(humanity_core::i18n::set_language(code));
+            state.prefs.settings.language = code.to_string();
+            let (ctx, theme) = headless();
+            let (mut out, mut room) = frame_at(size, &ctx, &theme, &mut state, Vec::new());
+            for _ in 0..3 {
+                (out, room) = frame_at(size, &ctx, &theme, &mut state, Vec::new());
+            }
+            let last = t("onboarding.protected_link");
+            needed += usize::from(!wholly_shown(&out.shapes, last, room));
+            frame_at(size, &ctx, &theme, &mut state, vec![egui::Event::PointerMoved(room.center())]);
+            for _ in 0..4 {
+                let wheel = egui::Event::MouseWheel {
+                    unit: egui::MouseWheelUnit::Point,
+                    delta: egui::vec2(0.0, -600.0),
+                    phase: egui::TouchPhase::Move,
+                    source: egui::MouseWheelSource::Wheel,
+                    modifiers: egui::Modifiers::default(),
+                };
+                frame_at(size, &ctx, &theme, &mut state, vec![wheel]);
+                // The wheel's way is spread over the frames after it.
+                for _ in 0..20 {
+                    (out, room) = frame_at(size, &ctx, &theme, &mut state, Vec::new());
+                }
+            }
+            if !wholly_shown(&out.shapes, last, room) {
+                wrong.push(format!("{code} at {}x{}: {last:?} cannot be reached", size.x, size.y));
+            }
+        }
+    }
+    humanity_core::i18n::set_language("en");
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert!(needed > 0, "every size showed the last link at once");
+}
+
 /// More languages will come: forty of them stand in rows, several to a row where there is room,
 /// none over another and none past the sides.
 #[test]
