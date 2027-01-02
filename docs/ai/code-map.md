@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3215 Rust files (1,328,822 lines) under `src/` and `crates/*/src/`; 291 JavaScript files (158,340 lines) under `web/`.
+3216 Rust files (1,328,991 lines) under `src/` and `crates/*/src/`; 291 JavaScript files (158,340 lines) under `web/`.
 
 ## Folders
 
@@ -128,7 +128,7 @@
 - `src/relay/crossing_tests/` (3 files): TESTS OF THE CRATES BELOW, TOGETHER WITH THE SERVER (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and needed be...
 - `src/relay/crowd/` (6 files): Everybody who walks in the shared world, apart from the world's own lock (2026-12-26, docs/design/flood-defense.md section 21).
 - `src/relay/features/tests/` (1 files)
-- `src/relay/handlers/` (120 files): Handler submodules for the relay server.
+- `src/relay/handlers/` (121 files): Handler submodules for the relay server.
 - `src/relay/storage/` (107 files): SQLite persistence for relay message history and peers.
 - `src/relay/transport/` (2 files): Transport layer (Phase 7b, LoRa mesh stub).
 - `src/renderer/` (234 files): Renderer, the `Renderer` struct, its construction, and its registries.
@@ -2606,8 +2606,8 @@
 - `entities.rs` (167): Everything in the shared world, by its number: its PEOPLE, and apart from them its THINGS (the crew, the food stores, what stands in its rooms). Main items: Entities, PLAYER.
 - `federation_flow.rs` (424): How fast each linked server may send, and what happens when it sends faster (2026-10-22, docs/design/federation-activation.md Phase 2). Main items: Kind, KindLimit, FlowLimits, Admit, PeerFlow.
 - `federation_history.rs` (304): Filling in a shared room's history from a linked server (2026-12-20, BUG-580). Main items: Stamp, Filling, shown, start, stop, serve_index, serve_posts, take_index (+6 more).
-- `federation_log.rs` (866): Federation's numbered log: what a server sends its links, how a link catches up, and what a linked server's edits, deletes and bans do here (2026-10-22, docs/design/federation-activation.md Phases... Main items: Sending, FedState, publish, link_up, link_down, written, read_wait, tick (+20 more).
-- `federation.rs` (1859): Server-to-server federation functions extracted from relay.rs. Main items: Rechecked, FederatedLine, sign_with_server_key, should_accept_profile_gossip, profile_gossip_refusal, chat_words, forward_to_federation, key_in_log (+22 more).
+- `federation_log.rs` (876): Federation's numbered log: what a server sends its links, how a link catches up, and what a linked server's edits, deletes and bans do here (2026-10-22, docs/design/federation-activation.md Phases... Main items: Sending, FedState, publish, link_up, link_down, written, read_wait, tick (+20 more).
+- `federation.rs` (1862): Server-to-server federation functions extracted from relay.rs. Main items: Rechecked, FederatedLine, sign_with_server_key, should_accept_profile_gossip, profile_gossip_refusal, chat_words, forward_to_federation, key_in_log (+22 more).
 - `fleet_ledger.rs` (724): THE FLEET LEDGER: what each player used from the fleet and what they gave it, in the red or in the black (the operator's decision of 2026-10-04 on question 12 of docs/design/ship-homes-and-logistic... Main items: Direction, Counts, Balance, KindDef, LedgerFile, LedgerData, take_meal_and_record, record_body (+18 more).
 - `friend_passes.rs` (110): Friendship passes at the relay (v2, 2026-10-09, docs/design/blocking-and-safe-mode.md 10b). Main items: friend_pass, friend_pass_from_owner, test_pass, handle_cert_revoke.
 - `game_interest.rs` (541): Who is in view of whom, and so who is sent what (increment 4 of docs/design/ship-homes-and-logistics.md, section 5.10: "Deliver game events by zone, or to the people involved, not to every socket"). Main items: Each, components_told, view_again, send_to, send_all.
@@ -2632,7 +2632,7 @@
 - `map_suns.rs` (173): THE SUNS OVER THE TOWN SQUARE'S FLOOR MAP (docs/design/ship-homes-and-logistics.md section 10.4, 2026-12-23). Main items: MapSuns, handle.
 - `market_access.rs` (60): Whose offers this server's market shows and takes: nobody's who is banned or muted here, for as long as that lasts (operator, 2026-12-22; docs/design/market-directory.md, "Who is kept out"). Main items: refusal, object_refusal, hides, BANNED, MUTED.
 - `member_list.rs` (474): Who is here: short rows, a page of them to whoever has the list open, and what changes only to whoever is looking (2026-12-24, docs/design/flood-defense.md section 19). Main items: MemberRow, MemberList, Moved, Ask, View, with_powers, counts, tell_of (+5 more).
-- `mod.rs` (110): Handler submodules for the relay server.
+- `mod.rs` (112): Handler submodules for the relay server.
 - `move_check.rs` (1174): The relay's speed check (increment 4 of docs/design/ship-homes-and-logistics.md, section 5.10: "Replace the 100 m rule with a speed check ... Main items: MoveState, Verdict, MoveContext, JoinKind, relay_now_s, relay_unix_s, on_a_floor_of, on_plot (+5 more).
 - `msg_handlers.rs` (4178): Message handler functions extracted from handle_connection's match arms. Main items: is_sealed_sync_blob, handle_sync_save, handle_sync_load, handle_skill_update, handle_skill_verify_request, handle_skill_verify_response, handle_skill_endorsements_request, is_admin_role (+67 more).
 - `mute.rs` (77): What a mute stops, in one place (BUG-676, 2026-12-22; docs/design/chat-access.md section 8). Main items: muted, silenced, keeps_from, refused, WORDS.
@@ -2660,11 +2660,11 @@
 - `utils.rs` (177): Pure utility helpers extracted from relay.rs to reduce file size. Main items: is_room, fetch_link_preview, extract_meta, extract_meta_name, extract_tag, html_decode, shortKey_rust.
 - `voice_access.rs` (153): Who may be in a channel's voice room: whoever may read the channel, asked in the one place its messages ask (chat_access.rs `may_see`, docs/design/chat-access.md section 8), while voice is on there... Main items: refusal, may_be_in, for_socket, list_for, may_signal, is_in, take_out_the_refused, watch (+1 more).
 - `world_date.rs` (75): THE SHARED WORLD'S DAY, set by its owner (docs/design/in-app-ops.md, `world.day`). Main items: set.
-- tests: `attacks_tests.rs`, `chat_gate_tests.rs`, `chat_rate_tests.rs`, `dm_answer_tests.rs`, `dm_rate_tests.rs`, `door_tests.rs`, `federation_history_tests.rs`, `federation_log_tests.rs`, `federation_phase3_tests.rs`, `fleet_ledger_tests.rs`, `held_restore_tests.rs`, `held_round10_tests.rs`, `held_round8_tests.rs`, `held_tests.rs`, `home_doors_tests.rs`, `home_guests_tests.rs`, `home_houses_tests.rs`, `home_shared_tests.rs`, `homes_away_tests.rs`, `key_cards_tests.rs`, `lending_tests.rs`, `link_preview_tests.rs`, `lying_tests.rs`, `market_access_tests.rs`, `member_list_tests.rs`, `msg_handlers_mod_action_tests.rs`, `msg_handlers_notif_prefs_tests.rs`, `msg_handlers_pass_tests.rs`, `msg_handlers_reach_tests.rs`, `msg_handlers_sync_tests.rs`, `msg_handlers_task_rules_tests.rs`, `msg_handlers_voice_name_tests.rs`, `mute_tests.rs`, `name_held_tests.rs`, `names_shown_tests.rs`, `names_tests.rs`, `owner_home_tests.rs`, `owner_tests.rs`, `presence_hidden_tests.rs`, `presence_tests.rs`, `profile_tests.rs`, `reach_file_pass_tests.rs`, `reach_group_report_tests.rs`, `reach_tests.rs`, `reports_tests.rs`, `reserved_names_tests.rs`, `role_commands_tests.rs`, `server_books_tests.rs`, `shared_build_tests.rs`, `stored_world_tests.rs`, `task_notice_tests.rs`, `voice_access_tests.rs`, `world_date_tests.rs`
+- tests: `attacks_tests.rs`, `chat_gate_tests.rs`, `chat_rate_tests.rs`, `dm_answer_tests.rs`, `dm_rate_tests.rs`, `door_tests.rs`, `erase_log_tests.rs`, `federation_history_tests.rs`, `federation_log_tests.rs`, `federation_phase3_tests.rs`, `fleet_ledger_tests.rs`, `held_restore_tests.rs`, `held_round10_tests.rs`, `held_round8_tests.rs`, `held_tests.rs`, `home_doors_tests.rs`, `home_guests_tests.rs`, `home_houses_tests.rs`, `home_shared_tests.rs`, `homes_away_tests.rs`, `key_cards_tests.rs`, `lending_tests.rs`, `link_preview_tests.rs`, `lying_tests.rs`, `market_access_tests.rs`, `member_list_tests.rs`, `msg_handlers_mod_action_tests.rs`, `msg_handlers_notif_prefs_tests.rs`, `msg_handlers_pass_tests.rs`, `msg_handlers_reach_tests.rs`, `msg_handlers_sync_tests.rs`, `msg_handlers_task_rules_tests.rs`, `msg_handlers_voice_name_tests.rs`, `mute_tests.rs`, `name_held_tests.rs`, `names_shown_tests.rs`, `names_tests.rs`, `owner_home_tests.rs`, `owner_tests.rs`, `presence_hidden_tests.rs`, `presence_tests.rs`, `profile_tests.rs`, `reach_file_pass_tests.rs`, `reach_group_report_tests.rs`, `reach_tests.rs`, `reports_tests.rs`, `reserved_names_tests.rs`, `role_commands_tests.rs`, `server_books_tests.rs`, `shared_build_tests.rs`, `stored_world_tests.rs`, `task_notice_tests.rs`, `voice_access_tests.rs`, `world_date_tests.rs`
 
 ## src/relay/storage/
 
-- `account.rs` (1238): Account data export + erasure (data sovereignty, 2026-08-23).
+- `account.rs` (1248): Account data export + erasure (data sovereignty, 2026-08-23).
 - `admin_log.rs` (192): The admin log (2026-10-22, docs/design/in-app-ops.md): every change an admin makes through the action registry (src/relay/admin/), so the admins of a server can see who changed what and when, from... Main items: AdminLogRow, admin_log_fingerprint, kept_summary, ADMIN_LOG_KEEP, ADMIN_LOG_SUMMARY_MAX, THE_SERVER.
 - `agent_sessions.rs` (250): Agent coordination state tracking (v0.116.0). Main items: AgentSessionRow, CLAIM_TIMEOUT_SECS.
 - `ai_status.rs` (303): AI-as-citizen status tracking (Phase 8 PR 1). Main items: SubjectClass, AiStatus.
@@ -2685,8 +2685,8 @@
 - `dms.rs` (611): DM mailbox, sealed-sender store-and-forward (v2, 2026-08-23). Main items: DmMailRow, DoorMark, unix_day_now, DAY_SHIFT, OLD_NUMBER_CEILING, DOOR_ORG, DOOR_ORG_PASS.
 - `docs_accord.rs` (262): Humanity Accord document browser: a FIXED ALLOWLIST of the 17 governance markdown files under `docs/accord/`. Main items: AccordDoc, find_by_slug, read_doc, ACCORD_DOCS.
 - `erased_accounts.rs` (747): Accounts erased here, remembered for a limited time (BUG-135, 2026-10-04). Main items: NameRegistered, LinkRedeemed, fingerprint, load_secret, erase_memory_sentence, KEY_FILE, DEFAULT_TTL_DAYS.
-- `expiry.rs` (235): The expiry pass: everything this relay keeps only for a set time, deleted once that time is up.
-- `federation_log.rs` (482): Federation's stored half (2026-10-22, docs/design/federation-activation.md Phases 2 and 3): the outbox this server sends its links from, where it is in each linked server's outbox, the bans linked... Main items: OutboxRow, FederatedBan, OUTBOX_ROWS_KEPT, OUTBOX_DAYS_KEPT.
+- `expiry.rs` (255): The expiry pass: everything this relay keeps only for a set time, deleted once that time is up.
+- `federation_log.rs` (491): Federation's stored half (2026-10-22, docs/design/federation-activation.md Phases 2 and 3): the outbox this server sends its links from, where it is in each linked server's outbox, the bans linked... Main items: OutboxRow, FederatedBan, OUTBOX_ROWS_KEPT, OUTBOX_DAYS_KEPT.
 - `federation_pause.rs` (117): Paused federation peers (2026-10-22, the Federation panel of docs/design/in-app-ops.md).
 - `files_extra.rs` (88): The Files page's storage, the increment 2 follow-ups (2026-10-11; docs/design/files-showcase.md, "Increment 2 follow-ups, exact" and "The operator's answers (2026-10-11)"). Main items: MyWaitingUpload.
 - `files_items.rs` (705): The Files page's storage, round 5 (2026-10-12; docs/design/media-round-5-plan.md 3.1, with the orchestrator's decisions in its section 9). Main items: Featured, Sort, ItemFile, Signed, LicenceChoice, Edit, Attached, Detached (+10 more).

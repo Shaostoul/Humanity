@@ -126,7 +126,7 @@ pub(crate) fn gossip_text(card: &KeyCard) -> Option<String> {
 pub async fn gossip_card(state: &Arc<RelayState>, card: &KeyCard, exclude: Option<&str>) {
     let Some(json) = gossip_text(card) else { return };
     let Ok(event) = serde_json::from_str::<serde_json::Value>(&json) else { return };
-    crate::relay::handlers::federation_log::publish(state, "key_card", "", 0, exclude.unwrap_or(""), &event).await;
+    crate::relay::handlers::federation_log::publish(state, "key_card", &card.key, 0, exclude.unwrap_or(""), &event).await;
 }
 
 /// The catch-up when a link comes up, queued on that link's own channel: the cards of this

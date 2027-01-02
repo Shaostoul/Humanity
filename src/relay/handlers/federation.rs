@@ -867,7 +867,8 @@ pub async fn gossip_signed_object(
     let Ok(event) = serde_json::to_value(&msg) else { return };
     // Numbered in the outbox (federation_log.rs) and sent to every link but the one it came from.
     // The old outbound cap of 50 a second dropped the rest; the receiver's allowance paces it now.
-    let seq = crate::relay::handlers::federation_log::publish(state, "object", "", 0, exclude_server_id.unwrap_or(""), &event).await;
+    let author = hex::encode(&object.author_public_key);
+    let seq = crate::relay::handlers::federation_log::publish(state, "object", &author, 0, exclude_server_id.unwrap_or(""), &event).await;
     tracing::debug!("Federation: gossiped {} object {} as {:?} (excluded={:?})", object.object_type, event["object_id"], seq, exclude_server_id);
 }
 
@@ -909,7 +910,9 @@ pub async fn gossip_profile(
     // Numbered in the outbox (federation_log.rs), so a link that is down or paused gets it when it
     // catches up; the link it came from is sent a skip.
     let Ok(event) = serde_json::from_str::<serde_json::Value>(&json) else { return };
-    crate::relay::handlers::federation_log::publish(state, "profile", "", 0, exclude.unwrap_or(""), &event).await;
+    // A withdrawal has no author there: it must outlive the erase it comes with.
+    let (kind, author) = if profile_copy::is_withdrawal(copy) { ("withdrawal", "") } else { ("profile", public_key) };
+    crate::relay::handlers::federation_log::publish(state, kind, author, 0, exclude.unwrap_or(""), &event).await;
 }
 
 /// The `profile_gossip` frame carrying one signed copy, or None for an unsigned one (never sent).
