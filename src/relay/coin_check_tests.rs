@@ -16,13 +16,16 @@ use super::features::{Feature, Features};
 use super::relay::RelayState;
 use super::storage::Storage;
 
-const COIN: &str = "AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump";
+pub(super) const COIN: &str = "AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump";
 const SAVED: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/tests/fixtures/coins/pump-fee-to-github.json"));
 
 /// Solana's stand-in: what it was asked, and how it is to go wrong.
 #[derive(Default)]
-struct Solana {
-    heard: Mutex<Vec<(String, Value)>>,
+pub(super) struct Solana {
+    pub heard: Mutex<Vec<(String, Value)>>,
+    /// Transactions, the oldest first (coin_trades_tests.rs): when, the accounts it touches, and what is told of it. Null is
+    /// one that is listed and not there yet.
+    pub trades: Mutex<Vec<(i64, [String; 3], Value)>>,
     /// Answers about accounts until it was asked this often, then no more.
     accounts_answered: Mutex<Option<usize>>,
     /// Refuses the largest accounts, as Solana's public servers do.
@@ -33,8 +36,13 @@ struct Solana {
     now: Mutex<(usize, usize)>,
 }
 
+/// The place of a transaction by its signature: "t5" is the sixth there is.
+fn numbered(signature: &str) -> usize {
+    signature.trim_start_matches('t').parse().unwrap()
+}
+
 impl Solana {
-    fn asked(&self, method: &str) -> usize {
+    pub fn asked(&self, method: &str) -> usize {
         self.heard.lock().unwrap().iter().filter(|(m, _)| m == method).count()
     }
 
@@ -58,12 +66,23 @@ impl Solana {
                 let pool = saved["accounts"].as_object().unwrap().iter().find(|(_, a)| a["space"] == 170).unwrap().0.clone();
                 Some(json!({ "value": [{ "address": pool, "amount": "191680145271956", "decimals": 6 }, { "address": COIN, "amount": "5", "decimals": 6 }] }))
             }
+            "getSignaturesForAddress" => {
+                let number = |name: &str| params[1][name].as_str().map(numbered);
+                let (before, until) = (number("before").unwrap_or(usize::MAX), number("until"));
+                let trades = self.trades.lock().unwrap();
+                let listed = trades.iter().enumerate().rev()
+                    .filter(|(n, t)| t.1.iter().any(|account| params[0] == *account) && *n < before && until.is_none_or(|until| *n > until))
+                    .take(params[1]["limit"].as_u64().unwrap() as usize)
+                    .map(|(n, t)| json!({ "signature": format!("t{n}"), "blockTime": t.0, "err": null }));
+                Some(listed.collect())
+            }
+            "getTransaction" => Some(self.trades.lock().unwrap()[numbered(params[0].as_str().unwrap())].2.clone()),
             _ => None,
         }
     }
 }
 
-async fn stand_in(solana: Arc<Solana>) -> String {
+pub(super) async fn stand_in(solana: Arc<Solana>) -> String {
     let app = axum::Router::new().route("/", axum::routing::post(move |Json(body): Json<Value>| {
         let solana = solana.clone();
         async move {
@@ -86,12 +105,12 @@ async fn stand_in(solana: Arc<Solana>) -> String {
     url
 }
 
-async fn relay(tag: &str, solana: &Arc<Solana>, owners: bool) -> String {
+pub(super) async fn relay(tag: &str, solana: &Arc<Solana>, owners: bool) -> String {
     let asks = coin_check::Solana::at(&stand_in(solana.clone()).await, owners);
     relay_with(tag, asks, Features::default()).await
 }
 
-async fn relay_with(tag: &str, solana: coin_check::Solana, features: Features) -> String {
+pub(super) async fn relay_with(tag: &str, solana: coin_check::Solana, features: Features) -> String {
     let mut state = RelayState::new(Storage::open_temp(tag));
     (state.features, state.solana) = (features, solana);
     let state = Arc::new(state);

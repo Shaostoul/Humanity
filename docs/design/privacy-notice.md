@@ -117,7 +117,9 @@ copy (the scripts copy only the database).
 | The browser maker's push service | Any page where the person turned notifications on | Each push (sealed; it sees size and time) |
 
 **"Check a coin" goes through this server** (`src/relay/coin_check.rs`). So this server is told which coin is looked
-at, and the Solana server it asks sees this server's network address, not the person's. Neither is written down here.
+at, and the Solana server it asks sees this server's network address, not the person's. Who asked is never written down.
+A server whose owner named a Solana server of their own also keeps which coins were looked at in the last 30 days, with what
+they traded for, so that a chart of their past can be drawn (`src/relay/coin_trades.rs`): the coin and the day, no person.
 
 No cookies are set by the website, nginx or the relay. The browser keeps the person's own data in
 its storage: the identity (`humanity_key_backup`, in plain form until a passphrase is set, and only

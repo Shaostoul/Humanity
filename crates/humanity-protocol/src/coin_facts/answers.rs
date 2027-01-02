@@ -106,7 +106,7 @@ impl Check<'_> {
             needs.extend([at.curve, at.record]);
             // What its first sale holds, as long as it lasts: how its trades are read (price.rs).
             if matches!(self.curve(site, at), Read::Is(sale) if !sale.over) {
-                needs.push(self.coins_of(&at.curve));
+                needs.extend(self.coins_of(&at.curve));
             }
             for address in self.pools(site, at) {
                 needs.push(address);

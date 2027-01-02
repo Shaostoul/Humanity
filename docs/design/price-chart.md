@@ -60,11 +60,29 @@ It takes a Solana server of the owner's own (`SOLANA_RPC_URL`); a free plan is e
 ## Rungs
 
 1. **The chart itself**, in both apps, with a made-up price on the Theme page. Built.
-2. **The server reads trades** of the coins people look at, keeps candles of 5 minutes in SOL with SOL's price in dollars beside them, and answers with a
-   `Series`. A coin is followed for 30 days after somebody last looked at it. Nobody is written down.
+2. **The server reads trades** of the coins people look at, keeps candles of 5 minutes in dollars, as SOL was worth then, and answers with a
+   `Series`. A coin is followed for 30 days after somebody last looked at it. Nobody is written down. Built: see below.
 3. **"Check a coin" shows it**, in both apps, HOS's notice beside it.
 4. **The time before**: single prices, asked for a few at a time.
 5. **Prices of food and materials** in the same chart, from the public figures of `docs/design/colonies.md` where they fit.
+
+## How the server reads trades
+
+`crates/humanity-protocol/src/coin_trades.rs` (what a transaction says), `src/relay/coin_trades.rs` (the questions), `src/relay/storage/coin_prices.rs` (what
+is kept), `POST /api/v2/coin/prices` with `{"address", "range", "step"}`. Checked against the code on 2027-01-01.
+
+- **Once a minute** for a coin somebody looked at in the last ten minutes, every 15 minutes for any other it follows. Nothing is lost in between: the
+  list of transactions waits on the blockchain.
+- **What a trade is:** the place where the coin trades holds its coins and its SOL in two accounts, and a transaction says what both held before and after.
+  One up and the other down is a trade. Both up or both down is somebody who put money in or took it out.
+- **Its price** is the one change divided by the other. Who buys and sells in one transaction leaves crumbs whose ratio means nothing; then the price the
+  place itself had afterwards is taken.
+- **Dollars:** the last trade before it in a large pool of SOL against USDC, looked up once for each five minutes.
+- **Too many trades** to read in one go (400): one price is kept, and the stretch stays not known. So does the moment of a transaction that is still not
+  there ten minutes after it was listed.
+- **How much is asked** stands in `data/coins/known_programs.json`, `trades`: 5 questions a second, 30,000 a day, 12 coins at once.
+- **Why there may be no chart**, in the answer: `no_server` (the owner named no Solana server), `no_price` (nowhere known to read one), `full` (12 coins
+  are followed already), `reading` (the first trades are being read).
 
 ## Cost
 
