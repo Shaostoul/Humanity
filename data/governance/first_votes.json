@@ -23,11 +23,11 @@
         { "id": "lagoon", "label": "Lagoon", "about": "Sand, turquoise, then deep sea toward the tips. Nets of light drift over coral.", "picture": "look-lagoon" },
         { "id": "pearl", "label": "Mother of pearl", "about": "White with soft rose and green, in growth lines as in a shell. The sheen moves with you.", "picture": "look-pearl" },
         { "id": "meadow", "label": "Night meadow", "about": "Flowers round the middle and dusk at the tips. Its small lights glow steadily.", "picture": "look-meadow" },
-        { "id": "mended", "label": "Mended with gold", "about": "Pale green porcelain with rivers of gold, after kintsugi, the Japanese craft of mending a broken bowl.", "picture": "look-mended" },
+        { "id": "mended", "label": "Mended with gold", "about": "Pale green porcelain with gold-mended cracks, after kintsugi, the Japanese craft of mending pottery with lacquer and gold. Our own drawing.", "picture": "look-mended" },
         { "id": "feathers", "label": "Feathers", "about": "A fan from scarlet over gold to blue. Each petal is one feather with its shaft and an eye.", "picture": "look-feathers" },
         { "id": "starmap", "label": "Star map", "about": "The stars one can see without a telescope, each in its true place, gold in blue stone.", "picture": "look-starmap" },
         { "id": "seasons", "label": "The year", "about": "Every petal is one of 13 months: blossom, green, gold, red, frost. The seasons go round the ship once a year.", "picture": "look-seasons" },
-        { "id": "quilt", "label": "Quilt", "about": "Rings of warm and cool patches, sewn in old patterns that many peoples share.", "picture": "look-quilt" },
+        { "id": "quilt", "label": "Quilt", "about": "Rings of warm and cool patches, such as log cabin, a quilting pattern known in many countries. Our own drawing.", "picture": "look-quilt" },
         { "id": "flowers", "label": "Flower of flowers", "about": "One bloom from gold over red to blue, made of flowers that are made of flowers.", "picture": "look-flowers" }
       ]
     },
