@@ -34,7 +34,7 @@ test('the names typed never become the shell\'s own text, and only plain ones pa
   // Three lines ask only whether there are any, and no shell reads them: the group and each job's `if`.
   const asks = ["group: pictures-${{ github.ref }}-${{ inputs.web && 'web' || 'app' }}", 'if: ${{ inputs.web }}', 'if: ${{ !inputs.web }}'];
   const given = lines.map((l) => l.trim()).filter((l) => !asks.includes(l));
-  assert.deepStrictEqual(given, ['WEB: ${{ inputs.web }}', 'NAMES: ${{ inputs.names }}', 'TESTS: ${{ inputs.tests }}'], 'the names reach the shell through the environment');
+  assert.deepStrictEqual(given, ['WEB: ${{ inputs.web }}', 'SPEED: ${{ inputs.speed }}', 'NAMES: ${{ inputs.names }}', 'TESTS: ${{ inputs.tests }}'], 'the names reach the shell through the environment');
   const web = /plain='(\^\[A-Za-z0-9_ -\][^']+)'/.exec(YML);
   assert.ok(web && YML.includes('"$WEB" =~ $plain') && YML.indexOf(web[0]) < YML.indexOf('scripts/page-pictures.js --out'), 'the pages are checked before they are used');
   for (const good of ['widgets', 'server-settings widgets']) assert.ok(new RegExp(web[1]).test(good), `taken: ${good}`);

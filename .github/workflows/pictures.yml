@@ -16,6 +16,11 @@ name: Pictures
 #
 #   gh workflow run pictures.yml --ref <branch> -f web="widgets settings"
 #
+# Or how long those pages keep a slow phone waiting, this branch's beside main's (scripts/web-speed.js, 2027-01-02): a machine
+# that does nothing else gives steadier numbers than a PC that builds meanwhile. `front` is the front page.
+#
+#   gh workflow run pictures.yml --ref <branch> -f web="front chat game donate" -f speed=true
+#
 # Started by hand only, by someone who may write to the repo; it reads the code and writes nothing back.
 # The names reach the shell through the environment, never pasted into its text, and anything but
 # letters, digits, underscores and spaces is refused (scripts/tests/pictures-workflow.test.js).
@@ -41,6 +46,10 @@ on:
         description: 'Pages of the website to draw, by name with spaces between: widgets settings (the app is not drawn then)'
         required: false
         type: string
+      speed:
+        description: 'Measure how long those website pages keep a slow phone waiting, beside main, and draw nothing'
+        required: false
+        type: boolean
 
 permissions:
   contents: read
@@ -62,9 +71,10 @@ jobs:
         with:
           node-version-file: .node-version
 
-      - name: Draw
+      - name: Draw, or measure
         env:
           WEB: ${{ inputs.web }}
+          SPEED: ${{ inputs.speed }}
         run: |
           plain='^[A-Za-z0-9_ -]*[A-Za-z0-9_][A-Za-z0-9_ -]*$'
           if ! [[ "$WEB" =~ $plain ]]; then
@@ -72,7 +82,14 @@ jobs:
             exit 1
           fi
           read -ra asked <<< "$WEB"
-          node scripts/page-pictures.js --out web-pictures "${asked[@]}"
+          if [ "$SPEED" != true ]; then
+            node scripts/page-pictures.js --out web-pictures "${asked[@]}"
+            exit 0
+          fi
+          git fetch -q --depth 1 origin main
+          mkdir before
+          git archive FETCH_HEAD web | tar -x -C before
+          node scripts/web-speed.js --against "$PWD/before/web" --pages "$(IFS=,; echo "${asked[*]}")" --langs en,es --runs 5 --large
 
       - uses: actions/upload-artifact@v4
         if: always()
