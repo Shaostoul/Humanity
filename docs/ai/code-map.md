@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3117 Rust files (1,307,049 lines) under `src/` and `crates/*/src/`; 274 JavaScript files (154,669 lines) under `web/`.
+3117 Rust files (1,307,071 lines) under `src/` and `crates/*/src/`; 274 JavaScript files (154,669 lines) under `web/`.
 
 ## Folders
 
@@ -1346,7 +1346,7 @@
 - `farming_soil_ph.rs` (35): From systems/farming/soil_ph_tests.rs: a unit's pH through a save and load (`save_load`).
 - `farming_weeds.rs` (34): From systems/farming/weed_tests.rs: an area's weeds through a save and load (`save_load`).
 - `food_spoilage.rs` (57): From systems/food_spoilage_tests.rs: food keeps its age through a save, saved and loaded by the engine (`save_load`).
-- `kept_account.rs` (174): A NEW ACCOUNT IS STILL THERE THE NEXT DAY (2027-01-01, docs/design/first-hour-2027-01.md row 28): the first window makes it, the app closes, the app opens, and the same person is online without a w...
+- `kept_account.rs` (181): A NEW ACCOUNT IS STILL THERE THE NEXT DAY (2027-01-01, docs/design/first-hour-2027-01.md row 28): the first window makes it, the app closes, the app opens, and the same person is online without a w...
 - `machines.rs` (21): From machines.rs's tests: the drone dock shows while the drone is out, by the engine's `drone_dock_visible`.
 - `maps.rs` (35): From gui/pages/maps/tests.rs: the Maps page names the ship and its real height, fed as the engine's frame feeds it (`map_feed::frame_update`).
 - `mod.rs` (43): TESTS OF THE CRATES BELOW, TOGETHER WITH THE ENGINE (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and needed before each crate is cut").
@@ -1631,7 +1631,7 @@
 - `photo.rs` (391): PHOTO MODE's panel (2026-12-23, docs/design/camera-blur.md section 4): the lens, the focus, the brightness and the button, beside the picture. Main items: PhotoPerson, Camera, PhotoState, draw.
 - `planet_tuner.rs` (690): Planet Tuner: live per-planet physics editing (artificial-planet ladder item 3, docs/design/artificial-planet.md). Main items: PlanetTunerReadout, PlanetTunerState, fmt_curve, draw.
 - `preserving_panel.rs` (249): THE PRESERVING CARD on the Workshop page (preserving rung 1, 2026-11-21; docs/design/preserving.md). Main items: mode, send_choice, take_pending, set_choice, state_words, draw.
-- `privacy.rs` (471): Privacy tiers (operator direction, 2026-08-23): every user chooses exactly how private to be, ONCE, up front, and the default is maximum privacy. Main items: PrivacyTier, load_tiers, apply_tier, draw_privacy_content, send_presence_flag.
+- `privacy.rs` (466): Privacy tiers (operator direction, 2026-08-23): every user chooses exactly how private to be, ONCE, up front, and the default is maximum privacy. Main items: PrivacyTier, load_tiers, apply_tier, draw_privacy_content, send_presence_flag.
 - `profile_links.rs` (537): Social links and "I'm live" on the Profile page, and someone's links on their profile card (2026-11-29, BUG-436, docs/design/stream-live-status.md). Main items: EditLink, LinksEditor, Marked, ViewedLinks, copy_texts, refusal_words, problem, sites (+12 more).
 - `profile_page.rs` (152): Profile, your own page (`GuiPage::Profile`): your character / identity tab (page carve v0.358; its label became Profile in v0.378, and on 2026-11-27 its variant, this file and its state field follo... Main items: draw.
 - `profile.rs` (526): Profile section content: the editors for your character / identity. Main items: ProfileSection, draw_section_content, section_id, section_from_id, bio_refusal, draw_save_note.

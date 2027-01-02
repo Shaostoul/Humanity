@@ -616,6 +616,8 @@ fn a_phone_with_the_corners_opens_the_menu_on_the_four_realms() {
 /// WITH LARGE LETTERS THE FOUR REALMS STAND ONE BELOW THE OTHER (2027-01-01; the website cut them to "G..." and "S...", here
 /// the words ran out of their buttons): on a phone at twice the size each word is inside its own button, and on one at the
 /// plain size they stay two by two.
+///
+/// Seen red 2027-01-01 with two buttons beside each other at every size: System ran out of its button.
 #[test]
 fn the_realms_names_fit_their_buttons_at_twice_the_size() {
     use crate::gui::navigation::Corner;
