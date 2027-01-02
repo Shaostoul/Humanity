@@ -1966,7 +1966,7 @@ impl Storage {
             ) WITHOUT ROWID;"
         )?;
 
-        // What coins traded for (2027-01-01, storage/coin_prices.rs): five new tables in a batch of their own.
+        // What coins traded for (2027-01-01, storage/coin_prices.rs): six new tables in a batch of their own.
         conn.execute_batch(coin_prices::TABLES)?;
 
         // "Who can reach me" (2026-10-09, storage/reach.rs; blocking-and-safe-mode.md 10c): the

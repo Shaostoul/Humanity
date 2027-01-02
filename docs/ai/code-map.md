@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3147 Rust files (1,315,696 lines) under `src/` and `crates/*/src/`; 285 JavaScript files (156,892 lines) under `web/`.
+3149 Rust files (1,316,155 lines) under `src/` and `crates/*/src/`; 285 JavaScript files (156,903 lines) under `web/`.
 
 ## Folders
 
@@ -122,7 +122,7 @@
 - `src/model_packs/` (4 files): Downloadable 3D model packs (2026-11-09; docs/design/simready-props.md, section 7).
 - `src/net/` (85 files): Multiplayer networking: WebSocket client and ECS state synchronization.
 - `src/notifications/` (15 files): Notifications: telling a person that something happened while they were looking elsewhere (docs/design/notifications.md, the whole plan;...
-- `src/relay/` (131 files): Humanity Network relay server.
+- `src/relay/` (133 files): Humanity Network relay server.
 - `src/relay/admin/` (19 files): The admin action registry, and the two endpoints an app or an AI uses it through (2026-10-22; docs/design/in-app-ops.md, "North star: the...
 - `src/relay/backup_stream/` (12 files): Continuous backup of the relay's database (2026-10-22, PRIORITIES Tier 2 item 12).
 - `src/relay/crossing_tests/` (3 files): TESTS OF THE CRATES BELOW, TOGETHER WITH THE SERVER (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and needed be...
@@ -437,7 +437,7 @@
 - `calendar.rs` (655): One calendar event, the record every calendar in HumanityOS holds (docs/design/organisations.md section 8c.2, rung 3a, 2026-12-10): my own events on the Calendar page now, an organisation's events... Main items: Repeat, Event, Invalid, Fields, Field, Rules, Occurrence, is_id (+25 more).
 - `candles.rs` (389): A price over time, as candles or as a line: what is known, what is not, and the sums of drawing it (docs/design/price-chart.md). Main items: Candle, Series, At, View, Mark, drawn_step, offered, fitting (+8 more).
 - `chat_access.rs` (429): Chat access levels (docs/design/chat-access.md, 2026-11-02): who can read and who can post in each channel of a server. Main items: Rank, ReadLevel, PostLevel, PostRefusal, normalized_post, may_post, rank_for_member, links_in (+10 more).
-- `coin_facts.rs` (357): What the Solana blockchain says about who can change a coin (2026-12-22, step 4 of docs/design/money-page.md; docs/design/coin-check.md). Main items: Key, KnownPrograms, TradesRead, Pricing, Disclosure, LaunchSite, Layout, TradingPool (+13 more).
+- `coin_facts.rs` (370): What the Solana blockchain says about who can change a coin (2026-12-22, step 4 of docs/design/money-page.md; docs/design/coin-check.md). Main items: Key, KnownPrograms, TradesRead, PastRead, Pricing, Disclosure, LaunchSite, Layout (+14 more).
 - `coin_trades.rs` (165): What the blockchain tells of a coin's trades (docs/design/price-chart.md, rung 2): how a server that asks Solana once a minute gets true candles out of it. Main items: Listed, Place, Trade, Said, Reading, listed, said, add (+3 more).
 - `describe_metadata.rs` (1904): What a picture's or a video's hidden information says, in plain words (2026-10-11, docs/design/files-showcase.md, "Files on the sender's device and in messages, exact", part 1). Main items: Detail, Description, claimed_kind, sniff_kind, describe, describe_file, PICTURE_READ_MAX.
 - `did.rs` (280): Decentralized Identifier (DID) layer for HumanityOS. Main items: Fingerprint, WhoIs, fingerprint_of, fingerprint_of_text, code_of, hue_of, hue_of_key, parse_code (+8 more).
@@ -1480,7 +1480,7 @@
 - `text_input.rs` (568): THE PHONE'S KEYBOARD, TYPED THROUGH A REAL TEXT CONNECTION (2026-12-04, BUG-461; docs/design/platforms.md rung A1 "The keyboard", android/README.md "The Java in the APK"). Main items: KeyboardText, Report, Ask, Bridge, utf16_to_char, char_to_utf16, events_between, key_events (+5 more).
 - `texts.rs` (132): The longer texts the pages keep in memory, read again when the person chooses another language (2026-12-21, docs/design/words-i18n.md section 10): the help topics, the Library's documents and the c... Main items: follow_language.
 - `theme.rs` (1694): Theme system loaded from data/gui/theme.ron. Main items: Theme, translucent, unmultiplied, default_theme, LINE.
-- `ui_snapshots.rs` (10745): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+8 more).
+- `ui_snapshots.rs` (10750): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+8 more).
 - `unread_files.rs` (214): A FILE OF THE DATA FOLDER THE GAME CANNOT READ, SAID ON THE SCREEN (BUG-673, 2026-12-22; docs/design/data-folder-updates.md section 6). Main items: Mark, Unread, mark, tell, fault, is_ron_position, names_something_unknown.
 - `visible_area.rs` (327): The part of the window a person can see (2026-11-22, the phone; android/README.md, "What the code does differently on a phone"). Main items: CoveredPx, Covered, covered_px, in_points, before_frame, apply, covered, keep_in_view (+8 more).
 - `wake_view.rs` (44): What the death screen shows of where you can wake, and what it asked for (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21). Main items: WakeEntry, WakeView.
@@ -1576,7 +1576,7 @@
 - `cheats.rs` (583): The Cheats page (2026-12-11, docs/design/cheats.md): every cheat in one place. Main items: GuiSpecies, mode_words, unavailable_reason, draw, species_of, draw_creature_editor.
 - `cloud_dev.rs` (870): F10 cloud dev panel (v0.1254.4, operator request). Main items: DevTest, dev_tests, test_mark, draw.
 - `coin_check.rs` (339): Check a coin (2026-12-22, step 4 of docs/design/money-page.md; docs/design/coin-check.md): paste any coin's address, and see what the Solana blockchain says about who can change it. Main items: CoinCheck, Answered, NotChecked, open, section.
-- `coin_prices.rs` (185): What a coin traded for, in the report of "Check a coin" (2027-01-01, docs/design/price-chart.md, rung 3): a chart under the coin's name, beside the notice that says who here earns from it. Main items: Past, Why, CoinPrices.
+- `coin_prices.rs` (192): What a coin traded for, in the report of "Check a coin" (2027-01-01, docs/design/price-chart.md, rung 3): a chart under the coin's name, beside the notice that says who here earns from it. Main items: Past, Why, CoinPrices.
 - `colony.rs` (864): COLONY (2026-12-20, docs/design/top-menu-and-game-pages.md section 10, the third of Play's four pages): the place your home stands in, and the other colonies there are. Main items: Colony, Kind, Layout, Slot, fits, ordered, refused, choose (+2 more).
 - `construction.rs` (4060): Construction editor (v0.455+). Main items: draw, sync_ship_machine_lock, exec_construction_command.
 - `cooking_panel.rs` (160): THE COOKING CARD on the Workshop page (cooking rung 1, 2026-11-21; docs/design/cooking.md). Main items: mode, choice_for, set_choice, dish_words, draw.
@@ -2147,7 +2147,7 @@
 - `before_after.rs` (171): TWO PICTURES OF ONE PLACE, AND A LINE BETWEEN THEM (2027-01-01, docs/design/ui-system.md, "Lively controls"; the operator: "is there any way to show a live preview for settings that it is appropria... Main items: Side, show, show_kept.
 - `body_pill.rs` (505): Universal "world object label" widget, a single widget that morphs through three visual states tied to the same anchor: Main items: BodyPill, PlacedPill, PillsLayout, BodyCardData, BodyCardResponse, compute_pill_layout, paint_pill_backgrounds, paint_pill_overlays (+1 more).
 - `button.rs` (652): Universal button widget, single source of truth for every button in the app. Main items: ButtonVariant, ButtonSize, Button, btn_primary, btn_secondary, btn_danger, compact_button, TIP_ABOVE_LAST.
-- `candle_chart.rs` (590): A price over time that a person can look into: candles or a line, what was traded under it, closer and further, and every candle read out in words (2027-01-01, docs/design/price-chart.md). Main items: Look, Chart, show, stretch_words, long_words.
+- `candle_chart.rs` (602): A price over time that a person can look into: candles or a line, what was traded under it, closer and further, and every candle read out in words (2027-01-01, docs/design/price-chart.md). Main items: Look, Chart, show, moment_words, stretch_words, long_words.
 - `cards.rs` (452): Cards that use the width (operator, 2026-10-30, of the Home page: "everything is left aligned. Main items: Grid, columns_for, detail_heading, status_badge, plain_badge, gauge, fold, fold_is_open (+6 more).
 - `chat_button.rs` (208): The chat button (2026-12-18, docs/design/navigation-redesign.md 13.17; the notice bell before it, notifications rung 2, 2026-10-31): a square button with the chat's icon and, when some notices are... Main items: Shown, count_text, chat_button, paint_dot, paint_pill, label_for, notices_label, notices_by_group (+1 more).
 - `coin_facts.rs` (89): WHAT THE BLOCKCHAIN SAYS ABOUT A COIN, DRAWN (2026-12-22, docs/design/coin-check.md). Main items: coin_facts.
@@ -2437,7 +2437,8 @@
 - `chat_commands.rs` (30): The server's `/help`, from the one list of commands (data/chat_commands.json, read by humanity_core::chat_commands): the ones this server answers and this person may use. Main items: help.
 - `client_addr.rs` (510): Who a request comes from: the one place the relay decides a client's address (2026-10-22). Main items: TrustedProxies, DirectPeer, Decided, plain, client_ip, direct_peer, take_test_raw_peer, is_tor_circuit (+12 more).
 - `coin_check.rs` (305): Check a coin, the part that asks Solana (2026-12-22, step 4 of docs/design/money-page.md; docs/design/coin-check.md). Main items: Solana, Asked, answer, LARGEST_QUESTION.
-- `coin_trades.rs` (274): Old prices of coins, read from Solana itself (2027-01-01, docs/design/price-chart.md, rung 2). Main items: Asked, run, answer.
+- `coin_past.rs` (154): What a coin cost before this server read its trades (2027-01-01, docs/design/price-chart.md, rung 4): one price for each hour of the last week and each day of the last year, from the newest back, a...
+- `coin_trades.rs` (290): Old prices of coins, read from Solana itself (2027-01-01, docs/design/price-chart.md, rung 2). Main items: Asked, run, answer.
 - `connections.rs` (212): How many connections this server has room for: it works that out by itself, and the owner can fix the number instead (operator, 2026-12-26: "Yes, make it automatic", and "Once it figures out what t... Main items: By, Found, Rules, about, look, watch.
 - `cores.rs` (47): How many of the computer's processor cores the server uses (operator, 2026-12-26: "Why not max on 1 core on all cores?"): every one there is, each with as much as it can take. Main items: runtime.
 - `default_channels.rs` (251): The channels every server makes for itself (2026-11-02, docs/design/chat-channels.md section 4): Main items: Made, DefaultChannel, pinned_key, heading_key, english, all, get, make_missing (+1 more).
@@ -2457,7 +2458,7 @@
 - `home_copies.rs` (137): THE REAL ROOMS OF A HOME THAT OTHERS MAY COME INTO (docs/design/who-may-come-in.md, rung 3): the copy its person's app made of it, kept here so that whoever may come in can be shown it while that p... Main items: pack, unpack, keep, forget, show, SEND_EVERY_MS.
 - `ip_limit.rs` (436): Per-address limits on every HTTP route (2026-10-22, Tier 1 security residual 1). Main items: Class, Allowance, Verdict, IpLimits, chat_read, edge, too_many, CROWD_SOCKETS (+2 more).
 - `live.rs` (850): Live video fanout (v0.853.0). Main items: LiveStream, LiveRegistry, AuthFrame, pub_handler, sub_handler, list_handler, authenticate.
-- `mod.rs` (1979): Humanity Network relay server. Main items: allowed_origins, keep_out_of_search, hidden_upload_path, parse_bind_address, relay_listen_addr, validate_environment, serve_on, serve_owner_door (+7 more).
+- `mod.rs` (1980): Humanity Network relay server. Main items: allowed_origins, keep_out_of_search, hidden_upload_path, parse_bind_address, relay_listen_addr, validate_environment, serve_on, serve_owner_door (+7 more).
 - `onion.rs` (321): The onion door: an address of its own for every Tor circuit (2026-11-29, docs/design/ flood-defense.md sections 5 and 11; the operator's side is docs/admin/tor-onion-service.md). Main items: OnionCircuit, Refused, OnionListener, parse_line, read_line, port_setting, listen, serve (+4 more).
 - `origins.rs` (84): Which websites' pages a browser may call this relay from, when its owner never said (BUG-329, 2026-11-20). Main items: configured, own_site, same_origin, accepts, not_configured_line, unconfigured.
 - `outbound.rs` (510): Requests the server sends to an address someone else handed it: only to the public internet (2026-11-06, BUG-255). Main items: Schemes, Refusal, FetchError, OutboundGuard, url_shape, is_public, plain_client, refusal_in (+1 more).
@@ -2491,7 +2492,7 @@
 - `world_line.rs` (949): The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15; the operator: "Can we add a join queue where people can sit and wait for their spot in line to join? Main items: Rules, Allowed, Place, NotAhead, Answer, Quiet, Present, WorldLine (+12 more).
 - `world_lock.rs` (269): The shared world's lock, with a clock on it (2026-12-25, docs/design/flood-defense.md section 21). Main items: WorldLock, Held, WorldTimes, Step, start, SAID_AS.
 - `world_room.rs` (252): How many people the shared world has room for, found by the server itself (2026-12-26, docs/design/flood-defense.md section 22). Main items: Trip, Late, Room.
-- tests: `api_upload_tests.rs`, `api_v2_recovery_tests.rs`, `audience_tests.rs`, `bug_reports_tests.rs`, `call_credentials_tests.rs`, `call_forwarder_net_tests.rs`, `call_forwarder_tests.rs`, `call_stream_tests.rs`, `chat_access_tests.rs`, `chat_commands_tests.rs`, `coin_check_tests.rs`, `coin_trades_tests.rs`, `default_channels_tests.rs`, `files_counts_tests.rs`, `files_edit_tests.rs`, `files_follow_ups_tests.rs`, `files_page_tests.rs`, `files_round3_tests.rs`, `files_round4_tests.rs`, `files_round5_tests.rs`, `files_takedown_tests.rs`, `files_tests.rs`, `flood_tests.rs`, `front_door_tests.rs`, `group_reads_tests.rs`, `home_copies_tests.rs`, `ip_limit_tests.rs`, `live_access_tests.rs`, `onion_tests.rs`, `origins_tests.rs`, `outbound_tests.rs`, `owner_sweep_tests.rs`, `post_tests.rs`, `poster_tests.rs`, `push_routes_tests.rs`, `recalls_tests.rs`, `relay_wire_tests.rs`, `resumable_follow_ups_tests.rs`, `resumable_round3_tests.rs`, `resumable_round4_tests.rs`, `resumable_round5_tests.rs`, `resumable_tests.rs`, `server_operator_tests.rs`, `signed_request_tests.rs`, `still_there_tests.rs`, `stun_wire_tests.rs`, `traffic_tests.rs`, `upload_keep_tests.rs`, `upload_rooms_tests.rs`, `upload_round3_tests.rs`, `upload_rules_tests.rs`, `web_push_tests.rs`, `world_asks_tests.rs`, `world_line_tests.rs`
+- tests: `api_upload_tests.rs`, `api_v2_recovery_tests.rs`, `audience_tests.rs`, `bug_reports_tests.rs`, `call_credentials_tests.rs`, `call_forwarder_net_tests.rs`, `call_forwarder_tests.rs`, `call_stream_tests.rs`, `chat_access_tests.rs`, `chat_commands_tests.rs`, `coin_check_tests.rs`, `coin_past_tests.rs`, `coin_trades_tests.rs`, `default_channels_tests.rs`, `files_counts_tests.rs`, `files_edit_tests.rs`, `files_follow_ups_tests.rs`, `files_page_tests.rs`, `files_round3_tests.rs`, `files_round4_tests.rs`, `files_round5_tests.rs`, `files_takedown_tests.rs`, `files_tests.rs`, `flood_tests.rs`, `front_door_tests.rs`, `group_reads_tests.rs`, `home_copies_tests.rs`, `ip_limit_tests.rs`, `live_access_tests.rs`, `onion_tests.rs`, `origins_tests.rs`, `outbound_tests.rs`, `owner_sweep_tests.rs`, `post_tests.rs`, `poster_tests.rs`, `push_routes_tests.rs`, `recalls_tests.rs`, `relay_wire_tests.rs`, `resumable_follow_ups_tests.rs`, `resumable_round3_tests.rs`, `resumable_round4_tests.rs`, `resumable_round5_tests.rs`, `resumable_tests.rs`, `server_operator_tests.rs`, `signed_request_tests.rs`, `still_there_tests.rs`, `stun_wire_tests.rs`, `traffic_tests.rs`, `upload_keep_tests.rs`, `upload_rooms_tests.rs`, `upload_round3_tests.rs`, `upload_rules_tests.rs`, `web_push_tests.rs`, `world_asks_tests.rs`, `world_line_tests.rs`
 
 ## src/relay/admin/
 
@@ -2627,7 +2628,7 @@
 - `bugs.rs` (193): Bug report storage: CRUD for community bug reports with voting. Main items: BugReport.
 - `channels.rs` (1551): Server storage for chat channels and what grew beside them: channels, their messages and reply threads, registered names and device keys, roles, bans, mutes, wipes, expiry, counts. Main items: BannedUser, MutedUser, Page, ChannelPage, Revoked, SAME_TIME_MAX, REVOKE_PREFIX_MIN, RELEASE_HOLD_MS.
 - `civilization.rs` (403): The Civilization dashboard's numbers (`get_civilization_stats`, served at `/api/civilization`): population, infrastructure, economy, resources, social and activity counts from the relay's tables. Main items: CivilizationStats, PopulationStats, InfrastructureStats, EconomyStats, ResourceStats, SocialStats, ActivityStats.
-- `coin_prices.rs` (181): What coins traded for, as this server read it from Solana (docs/design/price-chart.md, rung 2): candles of five minutes, the stretches every trade of which was read, and single prices where there w... Main items: Followed, Added.
+- `coin_prices.rs` (223): What coins traded for, as this server read it from Solana (docs/design/price-chart.md, rung 2): candles of five minutes, the stretches every trade of which was read, and single prices where there w... Main items: Followed, Added.
 - `conn_lock.rs` (171): The writer connection's lock (the owner branch's sixth review, L3, 2026-11-21).
 - `credentials.rs` (524): Verifiable Credentials index (Phase 1 PR 2). Main items: CredentialIndex, extract_subject_did.
 - `data_files.rs` (277): File system operations for the data/ directory. Main items: FileEntry, validate_path, in_server_only_dir, is_server_only, is_text_extension, list_directory, read_file, write_file (+2 more).
@@ -3111,7 +3112,7 @@
 - `calendar-orgs.js` (162): ── calendar-orgs.js ────────────────────────────────────────────────────── Main items: frameZone, calendars, buckets, orgEventFrom, comingUp, link, parseFragment.
 - `calendar-remind.js` (174): ── calendar-remind.js ──────────────────────────────────────────────────── Main items: startOf, isDue, due, rangOf, rangFrom, choiceFrom, readList, readRang (+8 more).
 - `call-connection.js` (203): ── call-connection.js ──────────────────────────────────────────────────── Main items: say, modeOf, readMode, writeMode, readPublic, writePublic, effective, showsMyAddress (+10 more).
-- `candle-chart.js` (436): candle-chart.js: a price over time that a person can look into: candles or a line, what was traded under it, closer and Main items: markWords, stretchWords, longWords, choice, candleChart, drawn, ask, drawChoices (+5 more).
+- `candle-chart.js` (444): candle-chart.js: a price over time that a person can look into: candles or a line, what was traded under it, closer and Main items: markWords, stretchWords, longWords, choice, candleChart, drawn, ask, drawChoices (+5 more).
 - `candles.js` (272): candles.js: a price over time, as candles or as a line: what is known, what is not, and the sums of drawing it Main items: sound, told, joined, whole, unknown, line, gathered, at (+10 more).
 - `canonical-cbor.js` (270): canonical-cbor.js, byte-exact canonical CBOR encoder (no dependencies). Main items: _concat, _head, cborUint, _headBig, cborText, cborBytes, cborArray, _concat0 (+6 more).
 - `chat-access.js` (144): Chat access levels on the website (2026-11-02, docs/design/chat-access.md): the twin of Main items: readLevel, postLevel, readRank, postRank, normalizedPost, mayRead, mayPost, rankForMember (+8 more).
@@ -3119,7 +3120,7 @@
 - `chat-links.js` (121): Links to chat channels on the website (2026-11-03). The operator: "Can we make it so I can link Main items: wordOf, find, hashOf, link, isPublicHost, parse.
 - `coin-check.js` (146): Check a coin, a bar on the Donate page under the Money part (2026-12-22 on the Wallet page, here since Main items: openChecker, showExample, anotherCoin, checkCoin, showCoin, keepFresh.
 - `coin-facts.js` (155): What the blockchain says about a coin, drawn (2026-12-22, docs/design/coin-check.md). Main items: whyNot, ask, example, words, add, address, renew, draw.
-- `coin-prices.js` (83): What a coin traded for, in the report of "Check a coin" (docs/design/price-chart.md, rung 3): a chart under the coin's Main items: prices, part.
+- `coin-prices.js` (85): What a coin traded for, in the report of "Check a coin" (docs/design/price-chart.md, rung 3): a chart under the coin's Main items: prices, part.
 - `defaults.js` (87): shared/defaults.js, Single source of truth for all settings defaults.
 - `drop-overlay.js` (243): ── drop-overlay.js ─────────────────────────────────────────────────────── Main items: word, sendIn, uploadAndPostIn, addTo, carriesFiles, filesOf, attach.
 - `earnings-tables.js` (110): A year of your earnings as tables any spreadsheet opens, for a tax adviser (docs/design/earnings.md, rung 3). The Main items: utc, proofs, everything, coins, readFirst, files.
@@ -3147,7 +3148,7 @@
 - `home-needle.js` (32): THE NEEDLE THAT POINTS HOME, on the website's Maps page (docs/design/home-needle.md, rung 1): while Earth, or Sol among the stars, Main items: place, words.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (29771): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (29772): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (628): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (302): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

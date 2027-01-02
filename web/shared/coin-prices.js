@@ -5,7 +5,7 @@
 // and the stretch of time, and nothing about the person. coin-check.js calls CoinPrices.show(place, coin) each time it has
 // read the coin, which is once a minute while somebody looks. The desktop's twin is src/gui/pages/coin_prices.rs.
 
-import { candleChart } from '/shared/candle-chart.js';
+import { candleChart, momentWords } from '/shared/candle-chart.js';
 import { sound } from '/shared/candles.js';
 
 /** How soon to ask again while the server reads a coin's first trades. */
@@ -19,7 +19,7 @@ const el = (tag, key) => {
   return n;
 };
 
-/** { series, since, coins }, or { why }. */
+/** { series, since, each, coins }, or { why }. */
 async function prices(coin, range, step) {
   try {
     const answer = await fetch('/api/v2/coin/prices', {
@@ -59,7 +59,9 @@ function part(coin) {
       box.hidden = false;
       coins = got.coins;
       line.hidden = true;
-      since.textContent = window.i18n.t('coin_check.past.since', { time: new Date(got.since * 1000).toLocaleString() });
+      const each = got.each || got.since; // from when every trade was read; before that there are single prices
+      since.textContent = window.i18n.t('coin_check.past.since', { time: momentWords(each) });
+      if (got.since < each) since.textContent += ` ${window.i18n.t('coin_check.past.before', { since: momentWords(got.since) })}`;
       chart.box.hidden = false; // before it is drawn, which goes by its width
       return { series: got.series, age: Math.max(0, Math.floor(Date.now() / 1000) - got.since) };
     },

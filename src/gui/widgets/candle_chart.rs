@@ -29,6 +29,8 @@ use crate::gui::theme::Theme;
 const DAY: i64 = 86_400;
 /// The least width that tells a hollow candle from a filled one.
 const LEAST: f64 = 6.0;
+/// How far apart dots are told from a thick line.
+const DOTS: f32 = 8.0;
 /// The closest look: so many candles across.
 const CLOSEST: f64 = 8.0;
 
@@ -149,6 +151,12 @@ fn day(local: i64) -> String {
     crate::net::household::date_words(local.max(0) as u64)
 }
 
+/// A day and a time by the reader's clock.
+pub fn moment_words(moment: i64, offset: &dyn Fn(i64) -> i64) -> String {
+    let local = moment + offset(moment);
+    tf("chart.day_time", &[("day", &day(local)), ("time", &clock(local))])
+}
+
 /// What stands under a mark of the time.
 fn mark_words(local: i64, mark: Mark) -> String {
     let (year, month, day) = humanity_core::civil_date::epoch_days_to_ymd(local.div_euclid(DAY));
@@ -166,12 +174,11 @@ pub fn stretch_words(from: i64, to: i64, offset: &dyn Fn(i64) -> i64) -> String 
     let (a, b) = (from + offset(from), to + offset(to));
     let starts = |local: i64| local.rem_euclid(DAY) == 0;
     let same = |x: i64, y: i64| x.div_euclid(DAY) == y.div_euclid(DAY);
-    let moment = |local: i64| tf("chart.day_time", &[("day", &day(local)), ("time", &clock(local))]);
     if starts(a) && starts(b) {
         return if same(a, b - 1) { day(a) } else { tf("chart.from_to", &[("from", &day(a)), ("to", &day(b - 1))]) };
     }
-    let end = if same(a, b) || (starts(b) && same(a, b - 1)) { clock(b) } else { moment(b) };
-    tf("chart.from_to", &[("from", &moment(a)), ("to", &end)])
+    let end = if same(a, b) || (starts(b) && same(a, b - 1)) { clock(b) } else { moment_words(to, offset) };
+    tf("chart.from_to", &[("from", &moment_words(from, offset)), ("to", &end)])
 }
 
 /// A length of time: "5 minutes", "4 hours", "2 days".
@@ -403,14 +410,19 @@ fn plot(ui: &mut Ui, theme: &Theme, id: &str, look: &mut Look, chart: &Chart, s:
             only.add(Shape::line(run.iter().map(|p| Pos2::new(x_of(p.0 as f64), y_of(p.1))).collect(), Stroke::new(2.0, color)));
         }
     } else {
-        // The single prices looked up for the time before: dots, with a thin line between them.
+        // The single prices looked up for the time before: a thin line, and a dot for each where there is room for them or where
+        // it stands alone.
         let before: Vec<(i64, f64)> = s.prices.iter().filter(|p| inside(p.0) && !s.known.iter().any(|k| k.0 <= p.0 && p.0 < k.1)).copied().collect();
         let at = |p: &(i64, f64)| Pos2::new(x_of(p.0 as f64), y_of(p.1));
         for w in before.windows(2).filter(|w| w[1].0 - w[0].0 <= s.apart) {
             only.line_segment([at(&w[0]), at(&w[1])], Stroke::new(1.0, color));
         }
-        for p in &before {
-            only.circle_filled(at(p), 2.5, color);
+        let joined = |n: usize| n > 0 && before.get(n).is_some_and(|p| p.0 - before[n - 1].0 <= s.apart);
+        let room = before.len() < 2 || (at(&before[before.len() - 1]).x - at(&before[0]).x) / (before.len() - 1) as f32 >= DOTS;
+        for (n, p) in before.iter().enumerate() {
+            if room || !(joined(n) || joined(n + 1)) {
+                only.circle_filled(at(p), 2.5, color);
+            }
         }
     }
     let wide = x_of(from + s.step as f64) - left;

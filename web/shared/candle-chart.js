@@ -16,6 +16,8 @@ import { RANGES, STEPS, at, drawnStep, fitting, gathered, last, line, moved, off
 const SVG = 'http://www.w3.org/2000/svg';
 /** The least width that tells a hollow candle from a filled one. */
 const LEAST = 6;
+/** How far apart dots are told from a thick line. */
+const DOTS = 8;
 /** The closest look: so many candles across. */
 const CLOSEST = 8;
 
@@ -41,6 +43,9 @@ const clock = (moment) => `${two(here(moment).getUTCHours())}:${two(here(moment)
 const month = (moment, kind) => t(`calendar.month_${kind}${here(moment).getUTCMonth() + 1}`);
 const day = (moment) => t('files.item_view.day', { day: here(moment).getUTCDate(), month: month(moment, ''), year: here(moment).getUTCFullYear() });
 
+/** A day and a time by the reader's clock. */
+export const momentWords = (moment) => t('chart.day_time', { day: day(moment), time: clock(moment) });
+
 /** What stands under a mark of the time. */
 export function markWords(moment, kind) {
   if (kind === 'clock') return clock(moment);
@@ -52,8 +57,8 @@ export function markWords(moment, kind) {
 export function stretchWords(from, to) {
   const starts = (m) => clock(m) === '00:00';
   if (starts(from) && starts(to)) return day(from) === day(to - 1) ? day(from) : t('chart.from_to', { from: day(from), to: day(to - 1) });
-  const end = day(from) === day(to) || (starts(to) && day(from) === day(to - 1)) ? clock(to) : t('chart.day_time', { day: day(to), time: clock(to) });
-  return t('chart.from_to', { from: t('chart.day_time', { day: day(from), time: clock(from) }), to: end });
+  const end = day(from) === day(to) || (starts(to) && day(from) === day(to - 1)) ? clock(to) : momentWords(to);
+  return t('chart.from_to', { from: momentWords(from), to: end });
 }
 
 /** A length of time: "5 minutes", "4 hours", "2 days". */
@@ -161,7 +166,7 @@ export function candleChart(options) {
       n.append(el('b', '', words));
       parts.push(n);
     };
-    parts.push(el('strong', '', is && is.price ? t('chart.day_time', { day: day(is.price[0]), time: clock(is.price[0]) }) : stretchWords(Math.max(slot, all().from), Math.min(slot + s.step, all().to))));
+    parts.push(el('strong', '', is && is.price ? momentWords(is.price[0]) : stretchWords(Math.max(slot, all().from), Math.min(slot + s.step, all().to))));
     if (is && is.candle) {
       const c = is.candle;
       for (const [key, n] of [['first', c.open], ['most', c.high], ['least', c.low], ['end', c.close]]) say(key, money(n));
@@ -318,10 +323,13 @@ export function candleChart(options) {
       for (const run of runs) cut.append(svg('polyline', 'line', { points: run.map(([m, p]) => `${at2(X(m) - left)},${at2(Y(p))}`).join(' ') }));
       out.append(cut);
     } else {
-      // The single prices looked up for the time before: dots, with a thin line between them.
+      // The single prices looked up for the time before: a thin line, and a dot for each where there is room for them or where
+      // it stands alone.
       const before = (s.prices || []).filter(([m]) => m >= from && m <= to && !s.known.some(([a, b]) => a <= m && m < b));
-      for (const p of before) out.append(svg('circle', 'dot', { cx: at2(X(p[0])), cy: at2(Y(p[1])), r: 2.5 }));
-      for (let n = 1; n < before.length; n++) if (before[n][0] - before[n - 1][0] <= s.apart) out.append(svg('path', 'between', { d: `M${at2(X(before[n - 1][0]))} ${at2(Y(before[n - 1][1]))}L${at2(X(before[n][0]))} ${at2(Y(before[n][1]))}` }));
+      const joined = (n) => n > 0 && n < before.length && before[n][0] - before[n - 1][0] <= s.apart;
+      const room = before.length < 2 || (X(before[before.length - 1][0]) - X(before[0][0])) / (before.length - 1) >= DOTS;
+      before.forEach((p, n) => { if (room || !(joined(n) || joined(n + 1))) out.append(svg('circle', 'dot', { cx: at2(X(p[0])), cy: at2(Y(p[1])), r: 2.5 })); });
+      for (let n = 1; n < before.length; n++) if (joined(n)) out.append(svg('path', 'between', { d: `M${at2(X(before[n - 1][0]))} ${at2(Y(before[n - 1][1]))}L${at2(X(before[n][0]))} ${at2(Y(before[n][1]))}` }));
     }
     const wide = X(from + s.step) - left;
     const body = Math.max(1, Math.min(wide * 0.72, wide - 1.5));

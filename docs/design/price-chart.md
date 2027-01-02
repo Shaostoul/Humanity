@@ -2,7 +2,7 @@
 
 Code: `crates/humanity-protocol/src/candles.rs` (the sums), `src/gui/widgets/candle_chart.rs` (the app's chart); `web/shared/candles.js`,
 `web/shared/candle-chart.js`, `web/shared/candle-chart.css` (the website's). Both are held to `scripts/tests/fixtures/candles-v1.json`.
-Status: **rungs 1 to 3 built, 2027-01-01**: the chart stands on the Theme page with a made-up price, and in the report of "Check a coin" with real ones
+Status: **rungs 1 to 4 built, 2027-01-01**: the chart stands on the Theme page with a made-up price, and in the report of "Check a coin" with real ones
 (`src/gui/pages/coin_prices.rs`, `web/shared/coin-prices.js`). Where those come from is the dated finding
 `docs/reference/findings/2027-01-01-past-prices-of-a-coin.md`.
 
@@ -64,7 +64,7 @@ It takes a Solana server of the owner's own (`SOLANA_RPC_URL`); a free plan is e
 2. **The server reads trades** of the coins people look at, keeps candles of 5 minutes in dollars, as SOL was worth then, and answers with a
    `Series`. A coin is followed for 30 days after somebody last looked at it. Nobody is written down. Built: see below.
 3. **"Check a coin" shows it**, in both apps, HOS's notice beside it. Built: see below.
-4. **The time before**: single prices, asked for a few at a time.
+4. **The time before**: single prices, asked for a few at a time. Built: see below.
 5. **Prices of food and materials** in the same chart, from the public figures of `docs/design/colonies.md` where they fit.
 
 ## The chart in "Check a coin"
@@ -77,7 +77,8 @@ It takes a Solana server of the owner's own (`SOLANA_RPC_URL`); a free plan is e
   While the server reads a coin's first trades, every 15 seconds. The question holds the coin, the stretch and the step, and nothing about the person.
 - **No chart is said, not hidden:** one line for each reason a server gives, in place of the chart. Only of a coin with no known price is the part left
   out, because the report already says "Not known" there, and on a server whose owner turned "Check a coin" off or that is older than the chart.
-- **Prices that do not come** leave the older ones where they are. The line under the chart says since when this server has read them.
+- **Prices that do not come** leave the older ones where they are. The line under the chart says from when every trade was read, and how far back single
+  prices were looked up before that.
 
 ## How the server reads trades
 
@@ -96,6 +97,21 @@ is kept), `POST /api/v2/coin/prices` with `{"address", "range", "step"}`. Checke
 - **How much is asked** stands in `data/coins/known_programs.json`, `trades`: 5 questions a second, 30,000 a day, 12 coins at once.
 - **Why there may be no chart**, in the answer: `no_server` (the owner named no Solana server), `no_price` (nowhere known to read one), `full` (12 coins
   are followed already), `reading` (the first trades are being read).
+
+## The time before
+
+`src/relay/coin_past.rs`; the blocks found are kept in the table `past_blocks`. Checked against the code on 2027-01-01.
+
+- **Which moments:** the full hours of the last 168, then the full days of the last 365 (`trades.past` in the data file), from the newest back. Ten in
+  a round, for all coins together, so a coin's week is there after about seven minutes and its year after about twenty.
+- **How one is found:** a few guesses at a block's number lead to one written down in the five minutes before the moment (`getBlockTime`), and its first
+  transaction (`getBlock`) leads to the coin's last trade before it. The guesses go by how fast blocks were written near there, measured as it goes.
+- **What it costs:** about seven questions for the first coin. The block and what SOL was worth are kept, so the next coin needs two.
+- **What is told:** the price that stood at that block, in the dollars of that time. A dot for each where there is room, and a thin line between them;
+  never a candle. A look further back than a week gets no more prices than the chart has room for.
+- **Where it ends:** at the first trade in the place where the coin trades today. What a coin cost in a first sale that is over is not looked up.
+- **The trades come first:** the past takes no more than half of a day's questions, and rests for ten minutes when Solana's server does not answer. Some
+  keep no old blocks; then the chart begins where the trades do.
 
 ## Cost
 
