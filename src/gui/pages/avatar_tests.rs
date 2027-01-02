@@ -54,6 +54,19 @@ fn drawn(out: &egui::FullOutput, words: &str) -> Option<egui::Rect> {
     texts(out).into_iter().find(|(s, _)| s == words).map(|(_, r)| r)
 }
 
+/// THE PLACES YOU WEAR THINGS STAND LEVEL in their rows (the page's picture of 2027-01-02: with a picture in each, "Head",
+/// "Chest", "Legs" and "Feet" went down like stairs, 18 points over the four).
+#[test]
+fn the_places_you_wear_things_stand_level() {
+    let (ctx, theme) = ctx();
+    let mut state = state();
+    state.prefs.equipment_slots = crate::gui::load_equipment_slots(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data")));
+    frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
+    let out = frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
+    let tops: Vec<f32> = state.prefs.equipment_slots.iter().take(4).map(|(_, name)| drawn(&out, name).unwrap_or_else(|| panic!("{name} is drawn")).top()).collect();
+    assert!(tops.iter().all(|t| (t - tops[0]).abs() < 0.5), "the first four on one line: {tops:?}");
+}
+
 /// Every filled or outlined rectangle drawn this frame (a section's frame, a card's), as far as it
 /// can be seen: cut to the clip rectangle it was drawn in.
 fn frames(out: &egui::FullOutput) -> Vec<egui::Rect> {

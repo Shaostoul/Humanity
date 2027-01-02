@@ -45,7 +45,8 @@ pub(crate) enum First {
 pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.vertical_centered(|ui| {
         ui.add_space(theme.spacing_md);
-        ui.label(RichText::new(t("front_door.welcome_title")).size(theme.font_size_title).color(theme.accent()));
+        let title = t("front_door.welcome_title");
+        ui.label(RichText::new(title).size(one_line_size(ui, theme, title, theme.font_size_title)).color(theme.accent()));
         ui.add_space(theme.spacing_sm);
         // Above every word that has to be read: whoever cannot read these finds their language by its own name.
         language::draw(ui, theme, state);
@@ -68,6 +69,14 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_md);
     });
     other_ways(ui, theme, state);
+}
+
+/// The size at which `words` stand on one line here, down to three quarters of `size`; longer ones wrap at `size`. On a
+/// phone the title took two lines for want of a few points, and the links at the bottom had no room (2027-01-02).
+fn one_line_size(ui: &egui::Ui, theme: &Theme, words: &str, size: f32) -> f32 {
+    let wide = ui.painter().layout_no_wrap(words.to_string(), egui::FontId::proportional(size), theme.accent()).size().x;
+    let fits = (size * ui.available_width() / wide.max(1.0)).floor();
+    if fits >= size { size } else if fits >= size * 0.75 { fits } else { size }
 }
 
 /// The name people will see, and Join: beside its box where there is room (a small window then shows both, in

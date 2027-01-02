@@ -145,7 +145,7 @@ fn equip_slot(ui: &mut egui::Ui, theme: &Theme, slot: &str, worn: Option<&str>, 
         .inner_margin(Vec2::new(6.0, 4.0))
         .show(ui, |ui| {
             ui.set_width(EQUIP_SLOT_W - 12.0);
-            ui.horizontal(|ui| {
+            ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = theme.spacing_sm;
                 ui.scope(|ui| {
                     if worn.is_none() {
@@ -470,9 +470,9 @@ fn kind_color(theme: &Theme, kind: &str) -> egui::Color32 {
 
 /// Fixed tile width for the nested-container inventory so a row of tiles stays even.
 /// An equipment slot's width: room for "Right hand" and a short item name.
-const EQUIP_SLOT_W: f32 = 142.0;
+const EQUIP_SLOT_W: f32 = 148.0;
 /// The picture in a slot, points square, and how much of it is seen where nothing is worn: what goes there, not a thing you have.
-const EQUIP_PICTURE: f32 = 30.0;
+const EQUIP_PICTURE: f32 = 36.0;
 const EMPTY_SLOT_OPACITY: f32 = 0.35;
 /// An item tile's width (tightened 2026-11-11 from 96: a 40-point picture, its name, its count). Its words
 /// have 82 of it, so that "Destornillador" (76, and more once each letter is put on a whole pixel) stays unbroken.
@@ -3356,7 +3356,8 @@ fn equipment_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tre
     let per_row = slots.len().div_ceil(slots.len().div_ceil(fit).max(1)).max(1);
     let pictures = crate::gui::item_pictures::Pictures::now(ui.ctx());
     for row in slots.chunks(per_row) {
-        ui.horizontal(|ui| {
+        // From the top: in a centered row each card, as it grows past the row's first height, stood lower than the one before.
+        ui.horizontal_top(|ui| {
             for (slot_id, label) in row {
                 let worn: Option<String> = state.player.outfit.equipped.get(slot_id).filter(|id| *id != humanity_core::cosmetics::NOTHING).cloned();
                 let lent = state.player.outfit.lent.iter().find(|l| worn.is_none() && l.slot == *slot_id).map(|l| l.thing.0.clone());
