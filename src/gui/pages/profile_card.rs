@@ -92,7 +92,7 @@ fn picture(ui: &egui::Ui, theme: &Theme, state: &GuiState, r: Rect, hue: Color32
     let painter = ui.painter();
     painter.circle_filled(r.center(), PICTURE * 0.5 + 4.0, theme.bg_card());
     if let Some(tex) = state.chat.image_cache.get_texture(address) {
-        let size = tex.size_vec2();
+        let size = tex.resolution_vec2();
         let cut = (size - Vec2::splat(size.min_elem())) * 0.5 / size; // the middle square of a picture that is not square
         let uv = Rect::from_min_max(pos2(cut.x, cut.y), pos2(1.0 - cut.x, 1.0 - cut.y));
         egui::Image::from_texture((tex.id(), size)).uv(uv).corner_radius(PICTURE * 0.5).paint_at(ui, r);

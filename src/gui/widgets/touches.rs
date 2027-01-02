@@ -3,7 +3,7 @@
 //! soft glow when something is done, numbers that count up, a quiet ground behind a heading. Each answers a hand
 //! or something that has just happened; none moves while a page is read (`lively.rs` has the rules).
 
-use egui::{Color32, Context, CornerRadius, Id, Pos2, Rect, Shape, Stroke, Ui, Vec2};
+use egui::{Color32, Context, CornerRadius, Id, Rect, Shape, Stroke, Ui, Vec2};
 
 use super::lively;
 use crate::gui::theme::Theme;
@@ -124,8 +124,8 @@ pub fn heading_ground<R>(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSal
 
 /// Where a star stands at rest, for the website's twin, which draws the same ones (scripts/tests/lively-web.test.js).
 #[cfg(test)]
-fn star(k: u32) -> Pos2 {
-    Pos2::new(of_star(k, 1), of_star(k, 2))
+fn star(k: u32) -> egui::Pos2 {
+    egui::Pos2::new(of_star(k, 1), of_star(k, 2))
 }
 
 #[cfg(test)]

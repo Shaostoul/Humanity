@@ -152,7 +152,7 @@ pub fn shipped(cache: &mut super::image_cache::ImageCache, path: &str) -> Pictur
 
 /// A drawing that ships in data/gui/pictures/, by its name there without the ".svg": drawn once, at twice a card's size.
 pub fn drawing(ctx: &Context, name: &str) -> Picture<'static> {
-    super::drawing::drawn(ctx, name, Vec2::new(640.0, 360.0)).map_or(Picture::Waiting, |t| Picture::Texture(t.id(), t.size_vec2()))
+    super::drawing::drawn(ctx, name, Vec2::new(640.0, 360.0)).map_or(Picture::Waiting, |t| Picture::Texture(t.id(), t.resolution_vec2()))
 }
 
 #[cfg(test)]
