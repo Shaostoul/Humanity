@@ -45,6 +45,10 @@ function packed(inner) {
   });
 }
 
+/** The pages whose address is not their name. Without a key /chat leads to the reading page, so the chat itself is opened as by somebody who
+ *  just joined. */
+const ADDRESS = { front: '/', chat: '/chat#joined', chat_read: '/chat/read' };
+
 /** In the page, before anything of it: writes down when it works. */
 const WATCH = `(() => { const t = setInterval(() => {
   if (document.readyState === 'loading' || !window.i18n || !window.hosNavItems && !document.querySelector('nav, header')) return;
@@ -77,7 +81,7 @@ async function once(browser, origin, page, lang) {
   await say('Page.addScriptToEvaluateOnNewDocument', { source: WATCH });
   await say('Network.emulateNetworkConditions', { offline: false, latency: WAIT, downloadThroughput: KBS * 1024, uploadThroughput: KBS * 256 });
   await say('Emulation.setCPUThrottlingRate', { rate: SLOW });
-  await say('Page.navigate', { url: origin + (page === 'front' ? '/' : '/' + page) });
+  await say('Page.navigate', { url: origin + (ADDRESS[page] || '/' + page) });
   const look = async () => {
     const until = async (is) => { for (let n = 0; n < 900 && !is(); n++) await new Promise((r) => setTimeout(r, 50)); };
     await until(() => window.__works && performance.getEntriesByType('navigation')[0].loadEventEnd);
