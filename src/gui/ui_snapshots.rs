@@ -6448,6 +6448,7 @@ fn snapshot_relay_control_health() {
             disk_used_pct: Some(38),
             disk_total_bytes: Some(50_000_000_000),
             disk_avail_bytes: Some(31_000_000_000),
+            memory_used_pct: Some(41),
             backup_age_secs: Some(1800),
             backup_count: Some(20),
             queue: Some([2, 256, 0]),

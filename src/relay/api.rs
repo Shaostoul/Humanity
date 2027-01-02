@@ -1559,6 +1559,9 @@ pub async fn get_server_info(
         f.get("enabled").and_then(|v| v.as_bool()).unwrap_or(false)
     });
 
+    // Read before the answer is put together, which waits for other things: nobody is to wait for the line meanwhile.
+    let world_for = state.line().rules.who;
+
     Json(ServerInfoResponse {
         server_id: pk.clone(),
         name: server_name,
@@ -1567,7 +1570,7 @@ pub async fn get_server_info(
         channels,
         users_online,
         game_players,
-        world_for: state.line().rules.who,
+        world_for,
         accord_compliant: accord,
         server_did: state.db.server_did().unwrap_or_default(),
         public_key: pk,
