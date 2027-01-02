@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3124 Rust files (1,310,374 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,245 lines) under `web/`.
+3124 Rust files (1,310,403 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,245 lines) under `web/`.
 
 ## Folders
 
@@ -1275,7 +1275,7 @@
 - `room_doors.rs` (92): SHUTTING A ROOM'S DOOR (the operator's doors plan, 2026-12-29: "Rooms in a home: wooden, hinged, by hand, stays as left"). Main items: frame, activate.
 - `room_gi.rs` (1579): Room GI glue (rung 1, 2026-09-27, docs/design/room-gi.md). Main items: ShipRooms, Hall, rooms_changed, other_home_entered, stand_in, hall_boxes, room_openings, occluder_slabs (+7 more).
 - `same_picture.rs` (316): IS IT THE SAME PICTURE? Main items: poll.
-- `save_slot.rs` (1081): Which save is live, and the home it builds (ship homes increment 6, docs/design/ship-homes-increment-6-plan.md sections 3.6 and 3.7). Main items: Look, Boot, TakenUp, AfterChoice, wanted, boot_slot, boot, slot_ready (+33 more).
+- `save_slot.rs` (1085): Which save is live, and the home it builds (ship homes increment 6, docs/design/ship-homes-increment-6-plan.md sections 3.6 and 3.7). Main items: Look, Boot, TakenUp, AfterChoice, wanted, boot_slot, boot, slot_ready (+33 more).
 - `screens.rs` (1690): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a flat display placed in the 3D world. Main items: QuadGeom, ScreenQuad, ScreenIpc, IpcStage, Screens, Aimed, quad_from_placement, ray_hit_uv (+27 more).
 - `sea.rs` (65): THE SEA'S WAVES in the running game (2026-12-23; docs/design/sea-waves.md): which wind the sea near the eye stands under, the frame's order to the graphics card, and the same water's height for wha... Main items: run, rows, height_at.
 - `server_rules.rs` (151): A server's gameplay rules into the game (2026-11-21; docs/design/server-rules.md). Main items: on_welcome, on_game_message, forget.
@@ -1633,7 +1633,7 @@
 - `own_profile.rs` (727): This person's own profile on each server they use (2026-10-11, BUG-193, BUG-194, BUG-196). Main items: OwnProfile, FriendsOnly, Mine, not_taken, note_devices, other_devices_words, current_server, names_socket (+22 more).
 - `people.rs` (474): People (built 2026-12-19; docs/design/navigation.md section 8, "Who"): the people on this server and the people who build HumanityOS, in five parts, in this order: Main items: Counts, Member, Members, Asked, PeopleState, directory_url, draw, part (+5 more).
 - `performance.rs` (1037): Performance page (resource budgets increment 1 - MEASURE). Main items: BudgetSystem, systems, token_color, row_value, row_measurable, untimed_note, build_spec, draw (+4 more).
-- `person_card.rs` (168): THE CARD OF ANOTHER PERSON IN THE WORLD (2026-12-23; docs/design/game-modes.md, section 7.6, rung G2): opened with the Use key while facing somebody. Main items: hear, draw.
+- `person_card.rs` (169): THE CARD OF ANOTHER PERSON IN THE WORLD (2026-12-23; docs/design/game-modes.md, section 7.6, rung G2): opened with the Use key while facing somebody. Main items: hear, draw.
 - `photo.rs` (391): PHOTO MODE's panel (2026-12-23, docs/design/camera-blur.md section 4): the lens, the focus, the brightness and the button, beside the picture. Main items: PhotoPerson, Camera, PhotoState, draw.
 - `planet_tuner.rs` (690): Planet Tuner: live per-planet physics editing (artificial-planet ladder item 3, docs/design/artificial-planet.md). Main items: PlanetTunerReadout, PlanetTunerState, fmt_curve, draw.
 - `preserving_panel.rs` (249): THE PRESERVING CARD on the Workshop page (preserving rung 1, 2026-11-21; docs/design/preserving.md). Main items: mode, send_choice, take_pending, set_choice, state_words, draw.

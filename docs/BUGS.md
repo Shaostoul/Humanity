@@ -14214,3 +14214,13 @@ your version of HumanityOS has". Every lamp moved after a release did the same.
 covers walls and doors: where only that differs, people come in and read once that others may seem to walk through a wall. Everything else may
 differ (`crates/humanity-ship/src/same_ship.rs`; docs/design/ship-homes-and-logistics.md, "The same ship"). It helps from the next release on: the
 game of v0.1601.0 still compares the old way. Tests: four in `same_ship_tests.rs`, `a_ship_with_its_walls_elsewhere_is_come_into_and_said`.
+## BUG-NEW-2: a visitor's card offered to hand them things, and a home refused in Characters was refused without a word (fixed 2027-01-02)
+
+**Seen:** in the first look at the newest game as a visitor beside a verified person. The visitor's card had "Give" beside everything one carries, though
+a visitor can pick nothing up. And a visitor who chose a home in Characters and then played on never read that the server had said no.
+
+**Cause:** the card never asked whether the person is a visitor before its list; the server's answer about a home went only to the page that asked.
+
+**Fix:** a visitor's card says that they are one, and offers nothing (`gui/pages/person_card.rs`); the refusal of a home asked for in Characters is also
+said in the world, once (`engine/save_slot.rs` `take_answer`). Tests: `a_moderator_finds_on_a_visitors_card_what_to_do`,
+`a_home_asked_for_and_refused_is_said_in_the_world`.
