@@ -130,3 +130,26 @@ fn the_front_piece_is_cut_out() {
         assert!((0.3..0.9).contains(&cloth), "{of}: {cloth} of it is cloth");
     }
 }
+
+#[test]
+fn draw_the_patterns() {
+    let hex = |what: &str, wide: usize, dots: &[[u8; 3]]| {
+        for (j, row) in dots.chunks(wide).enumerate() {
+            eprintln!("DRAW {what} {wide} {j} {}", row.iter().flatten().map(|b| format!("{b:02x}")).collect::<String>());
+        }
+    };
+    for of in ["swimsuit", "swim_shorts"] {
+        let plan = plan(of);
+        for (name, p) in all() {
+            let (wide, dots) = front(&p, &worn(&name), &plan, &signs(), 110);
+            let over: Vec<[u8; 3]> = dots.iter().map(|d| std::array::from_fn(|k| ((u32::from(d[k]) * u32::from(d[3]) + 200 * (255 - u32::from(d[3]))) / 255) as u8)).collect();
+            hex(&format!("{of}.{name}"), wide, &over);
+        }
+    }
+    let (plan, p) = (plan("swimsuit"), all().into_iter().find(|(n, _)| n == "fleet_kit").unwrap().1);
+    let t0 = std::time::Instant::now();
+    let whole = painted(&p, &worn("fleet_kit"), &plan, 400);
+    eprintln!("DRAWN in {:?}", t0.elapsed());
+    hex("whole.fleet_kit", 400, &whole.iter().map(|c| c.map(|v| (v.max(0.0).powf(1.0 / 2.2) * 255.0) as u8)).collect::<Vec<_>>());
+    panic!("a trial");
+}
