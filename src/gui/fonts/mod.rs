@@ -158,6 +158,15 @@ pub fn language_changed(ctx: &egui::Context) {
     ctx.set_font_providers(providers(humanity_core::reuse::enabled()));
 }
 
+/// Files of letters came while the app runs (a small first download leaves Chinese, Japanese and Korean and
+/// three rare scripts for later; `updater::world_files`): what was not there is looked for again, and `ctx`
+/// writes with the app's own letters from the next frame on. A screen in the world that wrote with the
+/// computer's letters meanwhile keeps them until the next start.
+pub fn letters_came(ctx: &egui::Context) {
+    bundled::look_again(&fonts_dir());
+    language_changed(ctx);
+}
+
 /// `data/fonts/`, where the bundled table and files are.
 fn fonts_dir() -> std::path::PathBuf {
     humanity_core::storage::data_dir().join("fonts")

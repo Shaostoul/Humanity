@@ -276,6 +276,17 @@ struct Read {
     cjk: OnceLock<Option<Arc<Vec<u8>>>>,
 }
 
+/// Each folder's table and the files read from it, for every context ([`BundledFonts::new`]).
+static SHARED: OnceLock<Mutex<HashMap<PathBuf, (Arc<Table>, Arc<Read>)>>> = OnceLock::new();
+
+/// Forget what was read and what was missing under `fonts_dir`: the providers made from now on look at the
+/// files again.
+pub(crate) fn look_again(fonts_dir: &Path) {
+    if let Some(shared) = SHARED.get() {
+        shared.lock().unwrap_or_else(|e| e.into_inner()).remove(fonts_dir);
+    }
+}
+
 /// The bundled fonts as an egui [`FontProvider`].
 pub(crate) struct BundledFonts {
     table: Arc<Table>,
@@ -288,15 +299,15 @@ impl BundledFonts {
     /// reuse: site: with reuse on, every egui context (the main window and each in-world screen)
     /// shares one table and one copy of each file read (the CJK collection included), the first
     /// time any context needs it, for the rest of the run; with the Dev page's "Turn off all reuse" each provider reads the table
-    /// and its files afresh. A font file does not change while the app runs (only data/ ships the
-    /// files, and nothing writes them), so the shared copy cannot go stale.
+    /// and its files afresh. A font file does not change while the app runs; one that was missing can
+    /// come (a small first download fetches some, `updater::world_files`), and [`look_again`] drops the
+    /// shared copy then, so it cannot go stale.
     pub(crate) fn new(fonts_dir: &Path, reuse: bool) -> Self {
         if !reuse {
             return Self { table: Arc::new(Table::load(fonts_dir)), read: Arc::default() };
         }
         // reuse: site: the process-wide table and files (see `new`), keyed by the folder so a test
         // reading another folder gets its own.
-        static SHARED: OnceLock<Mutex<HashMap<PathBuf, (Arc<Table>, Arc<Read>)>>> = OnceLock::new();
         let mut shared = SHARED.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner());
         let (table, read) = shared
             .entry(fonts_dir.to_path_buf())
@@ -559,6 +570,24 @@ mod tests {
         let provider = BundledFonts { table: Arc::new(table), read: Arc::default() };
         assert!(provider.cjk_for('日', &egui::FontFamily::Proportional).is_none());
         assert!(provider.row_for('ก').is_some(), "the rows still answer");
+    }
+
+    /// LETTERS THAT COME WHILE THE APP RUNS ARE DRAWN WITHOUT A RESTART (a small first download leaves the
+    /// collection for later): missing, a kanji goes to the computer's fonts; once the file is there and the
+    /// folder is looked at again, the bundle draws it. Without `look_again` the shared copy keeps "missing".
+    #[test]
+    fn bundled_cjk_that_arrives_later_is_drawn() {
+        let dir = humanity_core::test_temp::dir("fonts_that_arrive");
+        let (from, to) = (fonts_dir(), dir.path().to_path_buf());
+        std::fs::copy(from.join("scripts.json"), to.join("scripts.json")).unwrap();
+        let draws = || BundledFonts::new(&to, true).cjk_for('日', &egui::FontFamily::Proportional).is_some();
+        assert!(!draws(), "the file is not there yet");
+        let file = "noto-cjk/NotoSansCJK-Regular.ttc";
+        std::fs::create_dir_all(to.join("noto-cjk")).unwrap();
+        std::fs::copy(from.join(file), to.join(file)).unwrap();
+        assert!(!draws(), "the shared copy is kept until somebody looks again");
+        look_again(&to);
+        assert!(draws(), "the file came and is not used");
     }
 
     /// A broken table is an empty one, never a panic: the app still starts.
