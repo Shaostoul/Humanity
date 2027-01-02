@@ -15,7 +15,7 @@ fn data_dir() -> std::path::PathBuf {
 /// A new character of the start everybody gets, in the Normal play mode, in their own world.
 fn made() -> (GuiState, hecs::World, hecs::Entity) {
     let mut world = hecs::World::new();
-    let starts = humanity_ship::starts::Starts::load(&data_dir()).expect("the starts");
+    let starts = humanity_ship::starts::Starts::load(&data_dir());
     let player = crate::save_load::spawn_player_of_start(&mut world, starts.default_start());
     let mut gui = GuiState::default();
     gui.prefs.settings.play_mode = PlayMode::Normal;

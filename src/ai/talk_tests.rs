@@ -174,7 +174,10 @@ fn the_prompt_names_the_ships_real_places() {
                     assert!(a.contains(&room), "the prompt names {room:?}, where {:?} leads: {a}", d.id);
                 }
             }
-            Some(DestinationAnchor::OwnFrontDoor { .. }) => {}
+            // A door, a mirror, a bench, a platform: real to the filter, and too small for the list of places.
+            Some(DestinationAnchor::OwnFrontDoor { .. } | DestinationAnchor::OwnOrFirstHome { .. } | DestinationAnchor::Spot { .. }) => {
+                assert!(places.also_real.contains(&d.label), "{:?} is a real place", d.label);
+            }
         }
     }
     // And since 2026-11-21 General Services, beside the Medical Bay (game-setting-and-intro.md rung 2).
