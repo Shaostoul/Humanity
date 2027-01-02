@@ -66,6 +66,7 @@ fn ask(rows: Option<&RingLights>, eye: Vec3, inside: bool, places: &[(Vec3, Vec3
 var<private> g_key: vec4<f32>;
 var<private> g_key_dir: vec3<f32>;
 var<private> g_unviewed: bool = false;
+var<private> g_rings: bool = false;
 {}
 {}
 {}
