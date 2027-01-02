@@ -305,6 +305,11 @@ definitions, reads the files afresh and lists the system's fonts again. Nothing 
 
 ### Startup
 
+**Letters that come later** (2027-01-01). A computer's small first download has no Chinese, Japanese and
+Korean collection, and no sign writing, Tangut or Duployan; the app fetches them before all other files
+([downloadable-packs.md](downloadable-packs.md) section 7). Until they are here such a character goes to the
+computer's own fonts, and when they came `gui::fonts::letters_came` looks at the files again.
+
 No font file is read at startup: a bundled file is read when a character first needs it, and the list of
 the computer's fonts is made on a background thread. Keep it so. Setting the fonts up took 3 to 8 ms on
 the operator's PC (2026-12-08), where reading four of the computer's fonts first had taken 20 to 22 ms;

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3076 Rust files (1,299,338 lines) under `src/` and `crates/*/src/`; 271 JavaScript files (155,239 lines) under `web/`.
+3076 Rust files (1,299,430 lines) under `src/` and `crates/*/src/`; 271 JavaScript files (155,239 lines) under `web/`.
 
 ## Folders
 
@@ -961,7 +961,7 @@
 - `release_update.rs` (617): Signed-release verification + signing (the supply-chain root of trust). Main items: handoff_block_reason, handoff_blocked_now, verify_file_against_sidecar, gen_release_key, sign_manifest_bytes, release_key_here, set_release_key_path_here, sign_release_hold (+4 more).
 - `save_load.rs` (3673): Offline save/load lifecycle (v0.381) -- homes increment 3. Main items: WorldHold, HomeFrame, LoadedHomeBox, Resumed, hold_world, run_world, frame_for_save, record_home_frame (+36 more).
 - `start_folder.rs` (68): The folder the app works in, whoever started it (BUG-725, 2026-12-23). Main items: settle, say.
-- `updater.rs` (4333): Auto-updater: checks GitHub Releases for new versions, notifies user, downloads and replaces binary. Main items: UpdateChannel, InstallMode, UpdateTarget, UpdateState, ReleaseInfo, ReleaseAsset, Updater, desktop_updates_folder (+5 more).
+- `updater.rs` (4334): Auto-updater: checks GitHub Releases for new versions, notifies user, downloads and replaces binary. Main items: UpdateChannel, InstallMode, UpdateTarget, UpdateState, ReleaseInfo, ReleaseAsset, Updater, desktop_updates_folder (+5 more).
 - `wasm_entry.rs` (428): WASM entry point, initializes the engine in the browser. Main items: main.
 - tests: `crash_tests.rs`, `save_load_body_tests.rs`, `save_load_farm_tests.rs`, `save_load_slot_tests.rs`
 
@@ -1121,7 +1121,7 @@
 - `frame_step.rs` (29): The simulation's step on the engine (the headless sim runner, increment 4, 2026-11-15; docs/design/headless-sim-runner.md, section 2): every stage of the frame that moves the world, in the frame's... Main items: run.
 - `frame_tail.rs` (270): The frame's tail (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: screenshots, the play journal's marks, the movie and the live broadcast copied from... Main items: run.
 - `frame_ui_paint.rs` (145): Painting the GUI (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the platform output handled, the shapes tessellated, the textures updated and the GU... Main items: run.
-- `frame_ui_run.rs` (624): Running the GUI (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the debug log drained into the GUI, the Garden data built for the Avatar page, the fo... Main items: run.
+- `frame_ui_run.rs` (628): Running the GUI (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the debug log drained into the GUI, the Garden data built for the Avatar page, the fo... Main items: run.
 - `frame_vars.rs` (95): The values one frame's stages hand to each other (the file-size split, step 1, 2026-11-14, docs/design/crate-split.md "The file-size split"). Main items: FrameVars.
 - `frame_walk_aboard.rs` (157): Walking aboard (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the elevators' tick, then the player's first-person movement aboard the ship and the h... Main items: run.
 - `frame_water.rs` (723): The planet's WATER SHELLS: the two quadtree layers that make a sea, built and pushed once per frame for whatever body the camera is standing on (extracted verbatim from lib.rs, v0.1320). Main items: WaterShellState, WaterView, push_water_shells, backstop_build_lift_m, backstop_shader_drop_m, patch_rebuild_due, BACKSTOP_CLEARANCE_M, WATER_REUSE_OFF_PERIOD.
@@ -1517,8 +1517,8 @@
 
 ## src/gui/fonts/
 
-- `bundled.rs` (572): The bundled Noto fonts for every writing system (2026-12-07, docs/design/typography.md "Every writing system"; the plan in docs/reference/research/2026-12-06-all-scripts/README.md). Main items: CjkFace, Cjk, Row, Table, BundledFonts, has_glyph, NAME_PREFIX.
-- `mod.rs` (433): The fonts of the native app: every human writing system, never a box where a font could draw. Main items: family_language, install_fonts, install_font_fallbacks, installed, weights, choose, chosen_works, language_changed (+5 more).
+- `bundled.rs` (601): The bundled Noto fonts for every writing system (2026-12-07, docs/design/typography.md "Every writing system"; the plan in docs/reference/research/2026-12-06-all-scripts/README.md). Main items: CjkFace, Cjk, Row, Table, BundledFonts, look_again, has_glyph, NAME_PREFIX.
+- `mod.rs` (442): The fonts of the native app: every human writing system, never a box where a font could draw. Main items: family_language, install_fonts, install_font_fallbacks, installed, weights, choose, chosen_works, language_changed (+6 more).
 - `system.rs` (356): The computer's own fonts, found through the operating system's font fallback (2026-12-07). Main items: SystemFonts, NAME_PREFIX.
 - tests: `tests.rs`
 
@@ -2863,7 +2863,7 @@
 
 ## src/updater/
 
-- `choices.rs` (244): The updater's choices that are lists, kept as data (2026-11-29; docs/design/platforms.md, "The rest of the approved list"): how often it looks for a new version (`data/updater/check_every.json`, Se... Main items: Every, CheckEvery, Mirror, LargeDownload, parse_check_every, parse_mirrors, public_host, check_every (+5 more).
+- `choices.rs` (246): The updater's choices that are lists, kept as data (2026-11-29; docs/design/platforms.md, "The rest of the approved list"): how often it looks for a new version (`data/updater/check_every.json`, Se... Main items: Every, CheckEvery, Mirror, LargeDownload, parse_check_every, parse_mirrors, public_host, check_every (+5 more).
 - `data_sync.rs` (1865): Smaller updates: only the files that changed, then the program alone (2026-11-28; docs/design/ platforms.md, rung A2, "Smaller updates"). Main items: DataFile, DataManifest, Wanted, Ready, Held, Replaced, MoveLock, StageLock (+80 more).
 - `desktop.rs` (657): The desktop's update (2026-11-29; docs/design/platforms.md "The rest of the approved list", BUG-430). Main items: Planned, LeftOut, Job, Synced, dev_build, never_by_itself, plan, left_out_of (+7 more).
 - `fetch.rs` (347): Downloads that continue where they stopped (2026-11-28; docs/design/platforms.md, rung A2, "Downloads that continue where they stopped"). Main items: Fetched, hash_and_size, turn, to_part, agent, to_part_with, slice_to_part, to_part_from (+4 more).
@@ -2873,7 +2873,7 @@
 - `test_server.rs` (123): A small web server on 127.0.0.1 for the updater's tests (no firewall prompt: loopback only), answering byte ranges the way GitHub's release-asset host does (measured 2026-11-28: `bytes=N-` answers... Main items: Mode, Server, serve, sha256_hex, sample, SLOW_ANSWER.
 - `trial.rs` (128): THE TRIAL RUN (2026-12-23, docs/design/updater.md): a downloaded and checked version is started once, before it takes the place of the one running, only to say its name and end. Main items: answer, trial.
 - `whats_new.rs` (101): What's new (2026-11-29; docs/design/platforms.md, "The rest of the approved list"): after an update installs, the first start of the new version says "Updated to v..." with What's new, on a desktop... Main items: WhatsNew, keep, take, forget, signed_notes, notes_sha256, WHATS_NEW_NAME, NOTES_NAME (+1 more).
-- `world_files.rs` (799): The game's world, arriving by itself after a small first download (2027-01-01; docs/design/downloadable-packs.md section 7). Main items: Entry, Directory, Missing, Stretch, Job, Told, End, Choice (+9 more).
+- `world_files.rs` (824): The game's world, arriving by itself after a small first download (2027-01-01; docs/design/downloadable-packs.md section 7). Main items: Entry, Directory, Missing, Stretch, Job, Told, End, Choice (+9 more).
 - tests: `charging_tests.rs`, `data_sync_tests.rs`, `desktop_tests.rs`, `fetch_tests.rs`, `hold_tests.rs`, `mirror_tests.rs`, `notes_tests.rs`, `often_tests.rs`, `phone_tests.rs`, `smaller_tests.rs`, `trial_tests.rs`, `update_apk_tests.rs`, `whats_new_tests.rs`, `world_files_tests.rs`
 
 ## src/web_reader/
