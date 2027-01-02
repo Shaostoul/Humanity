@@ -23253,8 +23253,6 @@ window.HOS_I18N_EN = {
     }
   },
   "sound_names": {
-    "hen_cluck": "A hen clucks",
-    "hen_croon": "A hen croons",
     "sfx": {
       "footstep_grass": "Footstep on grass",
       "footstep_stone": "Footstep on stone",
@@ -23272,6 +23270,8 @@ window.HOS_I18N_EN = {
       "success": "Success chime",
       "chat_message": "Chat message",
       "inventory_pickup": "Item picked up",
+      "hen_cluck": "A hen clucks",
+      "hen_croon": "A hen croons",
       "inventory_drop": "Item dropped",
       "mining_hit": "Mining hit",
       "hammer": "Hammer",

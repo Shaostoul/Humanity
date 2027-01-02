@@ -113,6 +113,18 @@ measure = "max_momentary"
 true_peak_dbtp = -1.93
 seconds = 0.70
 
+[sounds."audio/sfx/hen_cluck.wav"]
+loudness_lufs = -13.87
+measure = "max_momentary"
+true_peak_dbtp = -1.91
+seconds = 0.62
+
+[sounds."audio/sfx/hen_croon.wav"]
+loudness_lufs = -9.65
+measure = "max_momentary"
+true_peak_dbtp = -1.94
+seconds = 1.00
+
 [sounds."audio/sfx/mining_hit.ogg"]
 loudness_lufs = -16.24
 measure = "max_momentary"
