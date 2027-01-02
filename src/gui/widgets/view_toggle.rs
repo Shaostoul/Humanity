@@ -107,6 +107,13 @@ fn in_rows(widths: &[f32], room: f32) -> Vec<(usize, f32)> {
         .collect()
 }
 
+/// How much of `rect` the light lies under, 0 to 1. None of one in another row: two rects that do not meet have an "intersection" whose
+/// width can still be a whole segment's, which drew the first word of a phone's second row in the light's dark ink (2027-01-01).
+fn covered(rect: Rect, lit: Rect) -> f32 {
+    let both = rect.intersect(lit);
+    if both.is_positive() { (both.area() / rect.area().max(1.0)).clamp(0.0, 1.0) } else { 0.0 }
+}
+
 /// The same joined segments for any number of ways to see a list (the Library's things: cards, a
 /// detailed list and a spreadsheet, 2026-12-08). `chosen` is the index of the segment lit, changed
 /// when another is clicked; returns whether it was. What one row has no room for goes on the next (a phone).
@@ -163,7 +170,7 @@ pub fn show_choices(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, ch
             painter.set(hovered, egui::Shape::rect_filled(rect, corners, theme.hover_over(theme.bg_secondary())));
         }
         // The words take the light's ink as it comes over them.
-        let under = (rect.intersect(lit).width() / rect.width().max(1.0)).clamp(0.0, 1.0);
+        let under = covered(rect, lit);
         let ink = if resp.hovered() { theme.text_primary() } else { theme.text_secondary() }.lerp_to_gamma(theme.text_on_accent(), under);
         let icon_rect = Rect::from_min_size(Pos2::new(rect.left() + pad.x, rect.center().y - icon / 2.0), Vec2::splat(icon));
         paint_icon(&painter, v.picture, icon_rect, ink);
@@ -250,6 +257,16 @@ mod tests {
         assert_eq!(in_rows(&[50.0, 60.0, 70.0], 179.0), [(0, 0.0), (0, 50.0), (1, 0.0)]);
         assert_eq!(in_rows(&[200.0, 60.0], 100.0), [(0, 0.0), (1, 0.0)]);
         assert!(in_rows(&[], 100.0).is_empty());
+    }
+
+    /// A word takes the light's ink only where the light is: not in the row below it.
+    #[test]
+    fn the_light_covers_only_what_it_lies_under() {
+        let at = |x: f32, y: f32| Rect::from_min_size(Pos2::new(x, y), Vec2::new(50.0, 20.0));
+        assert_eq!(covered(at(0.0, 0.0), at(0.0, 0.0)), 1.0);
+        assert_eq!(covered(at(0.0, 0.0), at(25.0, 0.0)), 0.5);
+        assert_eq!(covered(at(0.0, 24.0), at(0.0, 0.0)), 0.0, "the row below");
+        assert_eq!(covered(at(50.0, 0.0), at(0.0, 0.0)), 0.0, "the one beside it");
     }
 
     /// THE TOGGLE WORKS, not only shows (the "shows != works" trap, docs/design/ui-system.md): a
