@@ -41,7 +41,6 @@
         return;
       }
       note(b, i18n.t('colony.where_here'));
-      if (c.kind === 'ship') note(b, i18n.t('colony.example_where'));
     },
     planet: function (b, data, c) {
       var p = c.planet;
@@ -52,14 +51,13 @@
       note(b, i18n.t('colony.planet_size', { km: p.km }));
       note(b, i18n.t('colony.planet_gravity', { g: p.g, times: p.times }));
       note(b, i18n.t('colony.planet_day', { hours: p.hours }));
-      note(b, i18n.t('colony.example_planet'));
     },
     power: function (b, data) {
       note(b, i18n.t('colony.power_plant', { homes: data.colony_plant.homes, plant: data.colony_plant.reactor, mw: data.colony_plant.mw }));
-      note(b, i18n.t('colony.example_power'));
     },
-    air: function (b) { note(b, i18n.t('colony.example_air')); },
-    yard: function (b) { note(b, i18n.t('yard.example')); },
+    // Both are read from the running world, so they are the app's alone: no card here.
+    air: function () { return false; },
+    yard: function () { return false; },
     ways: function (b, data, c) {
       note(b, i18n.t(c.kind === 'planet' ? 'colony.ways_lead_planet' : 'colony.ways_lead'));
       var a = G.el('a', 'game-get', i18n.t('colony.ways_open'));
@@ -80,8 +78,7 @@
     d.id = 'sec-' + id;
     var h = G.el('h2', 'game-card-title', (lay.icons[id] ? lay.icons[id] + ' ' : '') + i18n.t('colony.' + id));
     d.appendChild(i18n.hint(h, 'colony.' + id + '_hint'));
-    fill(d, data, c);
-    return d;
+    return fill(d, data, c) === false ? null : d;
   }
 
   // The switch, the chosen colony's line, and its cards.
@@ -117,7 +114,6 @@
 
   G.load()
     .then(function (data) {
-      document.getElementById('game-lead').textContent = i18n.t('colony.example_lead');
       cardsEl.style.setProperty('--card-least', data.colony_layout.card_width + 'px');
       if (!data.colonies.length) throw new Error('no colonies');
       show(data, data.colonies[0]);

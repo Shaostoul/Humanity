@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, a walk through every page, and the first mends (branch claude/page-walk)
+
+Every page of the app and the website was drawn, marked and described: docs/design/page-walk-2027-01.md. The website's Avatar, Your home,
+Colony and Workshop now say in one line what they are; Colony's cards for the captain, the crew and the hangars are hidden until there is
+something to show; Your home's tiles come before "Show your home". Maps: the time's buttons wait behind "Change the time", the sky events
+behind their own switch, and the details' column is there once a body is chosen. To translate: `maps.time.change`, `maps.time.change_hint`,
+`maps.body.title`, `maps.bodies.title`, `workshop.lead_home`, `game.running`, the sky_events row of data/maps/layers.ron, `avatar.example_lead`, `your_home.example_lead`,
+`your_home.lead`, `colony.example_lead`, `colony.lead`, `workshop.example_lead` (their old translations were taken out), and the
+changed Colony topic in data/help/topics.json. Look through the user guides for the words "An example of" and for the captain's card.
+
 ### 2027-01-01, the crypto wallet is gone; "Check a coin" is on the Donate page (branch claude/no-wallet, docs/design/wallet.md)
 - There is no Wallet page, no Wallet guide and no Wallet part in Settings, in the app or on the website. "Check a coin" is a bar under the Money part of
   the Donate page. Whoever has coins in an old wallet gets its key with `node scripts/wallet-key-out.js`.

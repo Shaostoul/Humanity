@@ -140,4 +140,4 @@ pub(super) fn to_earth(ui: &Ui, paint: &Painter, theme: &Theme, rect: Rect, (pro
 
 #[cfg(test)]
 #[path = "home_needle_tests.rs"]
-mod tests;
+pub(super) mod tests;

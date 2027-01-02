@@ -27,7 +27,9 @@
       at('gp-rules').textContent = '';
       return;
     }
-    at('gp-people').textContent = i18n.tn('game.in_world', Number(info.game_players) || 0, { online: Number(info.users_online) || 0 });
+    // With nobody in it, only that it runs, as the app says it: "0 people" told a newcomer to go away.
+    var inIt = Number(info.game_players) || 0;
+    at('gp-people').textContent = inIt ? i18n.tn('game.in_world', inIt, { online: Number(info.users_online) || 0 }) : i18n.t('game.running');
     at('gp-about').textContent = info.description || '';
     at('gp-rules').replaceChildren(...briefs(levels, info.rules && info.rules.levels).filter(() => info.rules).map((key) => {
       const p = document.createElement('p');
