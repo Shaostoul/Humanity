@@ -10157,6 +10157,25 @@ waits for one funnel (docs/design/cheats.md, section 5). The Dev page keeps the 
   `snapshot_cheats`, `src/gui/navigation_tests.rs`, `scripts/tests/navigation-web.test.js`
 - Design: docs/design/cheats.md
 
+### Lively controls, and a setting shown before it is chosen (2027-01-01)
+
+Controls that show what they bring: two pictures with a line between them, cards to choose by looking, a slider with
+marks, a dial, colors to press, a level that moves with sound, a switch whose light glides, a ring that fills, a field to
+try the mouse speed in, and small touches for any page (light that follows the pointer, a glow when something is done, numbers that count up, a quiet
+ground behind a heading). A setting of the picture can be tried out before it is chosen: the world you stand in is drawn
+as it is and as it would be, and you drag the line between the two. Nothing moves by itself, nothing flashes, and with
+Reduce motion on, or Movement off on the Theme page, nothing moves at all. Which one for what, and how to use them in a
+page: `docs/design/ui-system.md`, "Lively controls".
+
+- Native: `src/gui/widgets/`: `lively.rs` (the rules), `before_after.rs`, `picture_cards.rs`, `marked_slider.rs`,
+  `dial.rs`, `swatches.rs`, `sound_meter.rs`, `ring.rs`, `look_field.rs`, `touches.rs`, `view_toggle.rs`, `setting_preview.rs`; all of them
+  on the Testing page, Controls (`src/gui/pages/testing/controls.rs`); the world drawn behind a page:
+  `src/engine/setting_preview.rs`
+- Web: `web/shared/lively.css`, `web/shared/lively.js`; on `/widgets` (`web/pages/widgets-lively.js`)
+- Data: `data/gui/setting_previews.ron` (how the two pictures are drawn), `data/gui/pictures/settings/` (pictures of a
+  setting for where no world is loaded); words `lively.*`
+- Tests: each widget's own, `snapshot_testing_controls`, `scripts/tests/lively-web.test.js`
+
 ### A server's books: the Money part of the Donate page, at /money (2026-12-22)
 The operator: "I want people to be able to got to a single URL and see what's what." A server's owner writes down what running the server costs, what comes in and every payment, in Server Settings > Books (both apps), sees the page as others will, and publishes it as one object signed with their own key. Everyone reads it as the Money part of the Donate page: an ordinary month with one sentence comparing income and costs, then one bar for each company or way of giving that opens in steps (what is coming up, then every payment by month). Money that came in says what kind it is (tips, ad income, commission or other; `data/donate/income_kinds.json`, another kind with no code), with a plain sentence for each when the bar is open; the owner chooses it for every line of income. `/money` opens the page there, and `/money#<company>` at that bar. Only the owner can publish; a published line stays, and a correction is marked beside it; the reader's app checks the signature and the limits before drawing. A book about a coin is kept apart: its fees, purchases, sales, paid promotions and holdings never enter the server's totals, its note stands above its figures, and words that read as a promise are pointed out while it is written. It replaced the monthly funding figures of 2026-11-22. Not built: the CSV reader; the coin checker's facts in the coin's book. Design: docs/design/money-page.md.
 - Shared: `crates/humanity-protocol/src/server_books.rs` (the shape, the limits, the sums, `refusal_after`), `server_books_edit.rs` (what each press of the editor does)

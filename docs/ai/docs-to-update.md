@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, livelier controls, and a setting shown before it is chosen (docs/design/ui-system.md, "Lively controls")
+
+What a person sees: new kinds of controls that other pages now use: two pictures with a line between them, cards to choose by looking, a slider with marks, a
+dial, colors to press, a sound level, a ring that fills, a switch whose light glides, a field to try the mouse speed in. A picture setting can be
+tried before it is chosen: the world you stand in, as it is and as it would be. All of them on the app's Testing page, Controls, and on the website's
+/widgets. The plain slider answers to Home and End everywhere, and stands still with Reduce motion on.
+
+- Done in the same change: ui-system.md, FEATURES.md, builds.md (pictures of website pages made on GitHub).
+- Out of date: nothing yet. The guides to Settings change with the new Settings page, which has its own entry when it lands; the words
+  `lively.*` in the other languages.
+
 ### 2027-01-01, a walk through every page, and the first mends (branch claude/page-walk)
 
 Every page of the app and the website was drawn, marked and described: docs/design/page-walk-2027-01.md. The website's Avatar, Your home,
