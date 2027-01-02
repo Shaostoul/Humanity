@@ -44,6 +44,14 @@ test('every page on the tester path is served as the site serves it', async () =
 });
 
 // Seen red 2026-12-22 with a name the list lacks dropped, as it was: "a page the list lacks".
+// Seen red 2027-01-02, with the helper that passed on only the first value: "2, null and the end: 2 undefined undefined".
+test('what is run in a page gets every value it is handed', async () => {
+  const inPage = async (_, { expression }) => ({ result: { value: await (0, eval)(expression) } });
+  const got = await PW.run(inPage, 's', (a, b, c) => [a, b, c].map(String).join(' '), 2, null, 'end');
+  assert.equal(got, '2 null end', '2, null and the end: ' + got);
+  assert.equal(await PW.run(inPage, 's', (a) => String(a)), 'undefined', 'and nothing when it is handed nothing');
+});
+
 test('a page asked for by name is opened and held, on the list or not', () => {
   assert.equal(PW.pagesOf(LIST.pages, null), LIST.pages, 'the whole list by itself');
   assert.deepEqual(PW.pagesOf(LIST.pages, ['laws']), [{ name: 'laws', url: '/laws', held: true }], 'a page the list lacks');
