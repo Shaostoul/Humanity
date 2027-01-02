@@ -434,8 +434,10 @@ fn paint_points(c: ptr<function, Coat>, n: u32, p: PaintPlace) {
         let on = seen * paint_within(d - r, max(p.foot, r * 0.1));
         if (on > 0.0) {
             paint_lay(c, n, paint_ramp(n, fract(luck.y * 7.7)), on * paint.layers[n].what.z);
-            // A round drop: it leans the more the nearer its edge is.
-            (*c).skin = mix((*c).skin, -high * to / sqrt(max(r * r - d * d, 0.02 * r * r)), on * select(0.0, 1.0, high > 0.0));
+            // A round drop: it leans the more the nearer its edge is. Smaller than a dot of the screen it leans every way at once, so not at
+            // all: each one was a black speck there, up to 400 metres off.
+            let inside = to * min(1.0, 0.97 * r / max(d, 1.0e-6));
+            (*c).skin = mix((*c).skin, -high * inside / sqrt(r * r - dot(inside, inside)), on * paint_seen(r, p.foot) * select(0.0, 1.0, high > 0.0));
         }
     }
 }
