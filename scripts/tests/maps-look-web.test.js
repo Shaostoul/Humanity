@@ -99,7 +99,7 @@ test("the details' sections, words and numbers are the app's", () => {
   assert.equal(P.formatKm(1.5e8), '150.00 million km');
   assert.equal(P.formatPeriod(-0.7183), '-17.24 hours', 'a backward orbit');
   // The words are the ones the app writes.
-  for (const w of ['Physical', 'Orbit', 'Atmosphere', 'Discovery', 'Radius', 'Mass', 'Surface gravity', 'Mean temperature', 'Semi-major axis', 'Orbital period', 'Year', 'Discoverer', 'Focus', 'Select a body', 'Celestial Bodies']) {
+  for (const w of ['Physical', 'Orbit', 'Atmosphere', 'Discovery', 'Radius', 'Mass', 'Surface gravity', 'Mean temperature', 'Semi-major axis', 'Orbital period', 'Year', 'Discoverer', 'Focus', 'Select a body', 'Planets and moons']) {
     assert.ok(RUST.includes('"' + w + '"'), 'the app says ' + w);
     assert.ok(Object.values(EN.body).includes(w), 'and the website ' + w);
   }
@@ -114,6 +114,7 @@ test('every control is a shared widget with a hint, in three columns that take t
     assert.match(b, /class="(hos-button |maps-layer")/, 'a shared button: ' + b.slice(0, 90));
     assert.match(b, /data-i18n-tip="maps\./, 'with a hint: ' + b.slice(0, 90));
   }
+  assert.match(CSS, /@media \(min-width: 920px\) \{ #page-app\[data-view="system"\] #maps-bodies, #page-app\[data-view="system"\]\.body-chosen #maps-details \{ display: block; \} \}/, 'the details beside the map once something is chosen');
   assert.match(CSS, /@media \(max-width: 919px\) \{\s*#page-app \{ flex-direction: column; \}/, "narrower than the app's three least widths, one at a time");
   assert.match(CSS, /\.maps-layer\[aria-pressed="true"\] \{ color: var\(--info\); border-color: var\(--info\); \}/, "a switched-on overlay in the app's blue");
   assert.doesNotMatch(CSS, /font-weight:\s*(500|600|700|800|bold)/, 'no bold');
@@ -175,7 +176,7 @@ test("the ship's plan leaves nothing of the map's words and controls, and closin
     const sweep = () => {
       const tip = document.getElementById('hover-tooltip');
       const r = document.getElementById('map-wrap').getBoundingClientRect(), said = new Set();
-      for (let y = r.top + 4; y < r.bottom; y += 8) for (let x = r.left + 4; x < r.right; x += 8) {
+      for (let y = r.top + 4; y < r.bottom; y += 12) for (let x = r.left + 4; x < r.right; x += 12) { // a planet answers 20 points across; finer ran out of time on a busy computer
         const on = document.elementFromPoint(x, y);
         if (!on) continue;
         on.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: x, clientY: y }));
