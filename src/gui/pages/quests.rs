@@ -170,7 +170,7 @@ fn draw_active(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, open: &mut Op
             });
         }
     }
-    widgets::with_hint(ui, "quests.show_way_hint", |ui| widgets::toggle(ui, theme, t("quests.show_way"), way));
+    widgets::with_hint(ui, "quests.show_way_hint", |ui| widgets::toggle_beside(ui, theme, t("quests.show_way"), way));
     ui.add_space(theme.spacing_sm);
 }
 
