@@ -66,7 +66,7 @@ pub enum Feature {
 
 impl Feature {
     /// How many features exist — the width of [`Features`].
-    pub const COUNT: usize = 12;
+    pub const COUNT: usize = 11;
 
     /// Every feature, in the order they appear in `server-config.json` and in
     /// `/api/server-info`.

@@ -9,10 +9,10 @@ const assert = require('node:assert');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const { execFileSync, spawn, spawnSync } = require('child_process');
 
 const SCRIPT = path.join(__dirname, '..', 'wallet-key-out.js');
-const { seedFromWords, walletFromSeed, base58 } = require(SCRIPT);
+const { seedFromWords, walletFromSeed, base58, refuse, main } = require(SCRIPT);
 
 const PHRASE = 'alpha deal scrub';
 const SEED = Buffer.alloc(32, 7);
@@ -35,10 +35,8 @@ test('the 24 words give the same key and address the wallet had', async () => {
   assert.deepEqual(seedFromWords(`  ${words.toUpperCase().replace(/ /g, '\n')} `), SEED, 'capitals and line ends do not matter');
   const w = await walletFromSeed(seedFromWords(words));
   assert.equal(w.secret.toString('hex'), SECRET);
-  assert.equal(w.pub.toString('hex'), PUB);
   assert.equal(w.address, ADDRESS);
-  assert.equal(w.text, base58(Buffer.from(SECRET + PUB, 'hex')), 'the key as text is the secret, then the public key');
-  assert.equal(Buffer.from(JSON.parse(w.list)).toString('hex'), SECRET + PUB);
+  assert.equal(w.pair.toString('hex'), SECRET + PUB, 'the secret, then the public key');
   assert.notEqual(w.secret.toString('hex'), SEED.toString('hex'), 'never the phrase itself');
 });
 
@@ -51,20 +49,58 @@ test('a wrong phrase is refused without repeating any of it', () => {
   }
 });
 
-test('the script writes the key only on a yes, and shows neither words nor key', () => {
-  for (const [answer, files] of [['no', 0], ['yes', 1]]) {
-    const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'wallet-key-out-'));
-    try {
-      const r = spawnSync(process.execPath, [SCRIPT], { cwd: dir, input: `${wordsOf(SEED)}\n${answer}\n`, encoding: 'utf8' });
-      const wrote = fs.readdirSync(dir);
-      assert.equal(r.status, 0, r.stderr);
-      assert.ok(r.stdout.includes(ADDRESS), r.stdout);
-      assert.equal(wrote.length, files, `${answer}: ${wrote}`);
-      const key = base58(Buffer.from(SECRET + PUB, 'hex'));
-      assert.ok(!r.stdout.includes(PHRASE) && !r.stdout.includes(key), 'nothing secret on the screen');
-      if (files) assert.ok(fs.readFileSync(path.join(dir, wrote[0]), 'utf8').includes(key));
-    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+/** One run with somebody at the keyboard who gives `answers`: what was said, asked and written. */
+async function run(key, answers) {
+  const folder = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'wallet-key-out-'));
+  const said = [], asked = [];
+  try {
+    await main({ say: (t) => said.push(t), ask: async (q, hide) => { asked.push([q, !!hide]); return answers.shift(); } }, { key, folder });
+    const files = fs.readdirSync(folder).map((f) => path.join(folder, f));
+    const others = !files[0] ? null : process.platform === 'win32'
+      ? (execFileSync('icacls', [files[0]], { encoding: 'utf8' }).match(/:\([^\r\n]*\)/g) || []).length - 1
+      : fs.statSync(files[0]).mode & 0o077;
+    return { said: said.join('\n'), asked, others, written: files.map((f) => fs.readFileSync(f, 'utf8')) };
+  } finally { fs.rmSync(folder, { recursive: true, force: true }); }
+}
+
+test('step 1 shows the address and stops; step 2 writes the key after a yes, for that person alone', async () => {
+  const words = wordsOf(SEED), key = base58(Buffer.from(SECRET + PUB, 'hex'));
+  const first = await run(false, [words]);
+  assert.match(first.said, /^Nobody from HumanityOS ever asks for your 24 words, and no website needs them/, 'said before anything else');
+  assert.deepEqual([first.asked.map((a) => a[1]), first.written.length], [[true], 0], 'one question, hidden, and no file');
+  const no = await run(true, [words, 'no']), yes = await run(true, [words, 'yes']);
+  assert.equal(no.written.length, 0);
+  assert.ok(yes.written[0].includes(key) && yes.written[0].includes(JSON.stringify([...Buffer.from(SECRET + PUB, 'hex')])));
+  assert.equal(yes.others, 0, 'nobody else may read the file');
+  assert.match(yes.said, /Delete the file now/);
+  for (const r of [first, no, yes]) {
+    assert.ok(r.said.includes(ADDRESS) && !r.said.includes(PHRASE) && !r.said.includes(key), 'the address, and nothing secret');
   }
+});
+
+test('it does not run with the words in the command, through a pipe, or under a debugger', () => {
+  const words = wordsOf(SEED), tty = { isTTY: true };
+  assert.equal(refuse([], [], {}, tty), null);
+  assert.equal(refuse(['--key'], [], {}, tty), null);
+  assert.match(refuse(words.split(' '), [], {}, tty), /Never give the 24 words/);
+  assert.match(refuse([], ['--inspect-brk=9229'], {}, tty), /debugger/);
+  assert.match(refuse([], [], { NODE_OPTIONS: '--max-old-space-size=99 --inspect' }, tty), /debugger/);
+  const piped = spawnSync(process.execPath, [SCRIPT], { input: `${words}\n`, encoding: 'utf8' });
+  assert.equal(piped.status, 1);
+  assert.match(piped.stderr, /your own keyboard/);
+  assert.equal(piped.stdout, '');
+});
+
+// A real terminal, by util-linux's `script`: what the program draws there is all a person beside you could read.
+test('in a real terminal the words are not shown while they are typed', { skip: process.platform !== 'linux' && 'needs script of util-linux' }, async () => {
+  const words = wordsOf(SEED);
+  const child = spawn('script', ['-qec', `"${process.execPath}" "${SCRIPT}"`, '/dev/null']);
+  let out = '', sent = false;
+  child.stdout.on('data', (d) => { out += d; if (!sent && out.includes('not shown): ')) { sent = true; child.stdin.write(`${words}\r`); } });
+  const code = await new Promise((done) => child.on('close', done));
+  assert.equal(code, 0, out);
+  assert.ok(out.includes(ADDRESS), out);
+  assert.ok(!words.split(' ').slice(0, 6).some((w) => w.length > 4 && out.includes(w)), 'none of the words on the screen');
 });
 
 test('the script reaches for no network', () => {

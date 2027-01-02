@@ -24,15 +24,20 @@ copy; the books of the Money page; and "Check a coin", which reads public facts 
 
 The 24 words still open it: the wallet's key is worked out from them, and no other wallet app knows how. The old version
 has no button that sends coins (the desktop never could, and united-humanity.us never turned payments on), so a small
-script gives the key in the form other Solana wallets take:
+script gives the key in the form other Solana wallets take. **Nobody from HumanityOS ever asks for your 24 words, and no
+website needs them for this.** In a copy of this repository:
 
 ```
 node scripts/wallet-key-out.js
+node scripts/wallet-key-out.js --key
 ```
 
-It runs on your own computer, uses no internet and sends nothing. It shows the wallet's address first, so you can look
-on any Solana explorer whether anything is in it, and only then offers to write the key to a file. Whoever has that file
-has the coins: bring it into a wallet you trust, move the coins to a fresh address there, and delete the file.
+The first shows the wallet's address and stops, so you can look on any Solana explorer whether anything is in it. The second,
+only if something is, writes the key to a file after a yes. Both ask for the words on your own screen without showing them, use
+no internet and send nothing, and refuse to run while a debugger is on. The file can be read by you alone; whoever gets it has
+the coins. Bring it into a wallet you trust, delete it, and move the coins to a fresh address there.
+
+**The script goes with v1.0**, with its test and the line about it in the next release's text.
 
 ## If it ever comes back
 

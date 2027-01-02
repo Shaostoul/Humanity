@@ -13,7 +13,7 @@ ship, `system.rs` the computer's own), with the text layout in `vendor/epaint/` 
 font, weight and spacing are `src/gui/theme/text_look.rs`; the recovery phrase is drawn by
 `src/gui/widgets/phrase_cover.rs`. The website's face, line spacing and Reading Comfort are in
 `web/shared/theme.css` and `web/shared/settings.js`, set on `web/pages/theme.html` and `settings.html`. **Data:**
-`data/fonts/` (`NotoSans-Regular.ttf`, `noto/`, `noto-cjk/`, `scripts.json`, `samples.json`, and the
+`data/fonts/` (`NotoSans-Regular.ttf`, `noto/`, `noto-cjk/`, `noto-cjk-first/`, `scripts.json`, `samples.json`, and the
 licences beside them) and the four text sizes in `data/gui/theme.ron`; the website's copies are
 `web/shared/fonts/`. **Tests:** at the end, and `tests/icon_glyph_lint.rs`.
 
@@ -230,6 +230,14 @@ MB per language, before the 2026-11-09 rule that space is not scarce for real as
    characters those scripts share (、。「」), and for the characters of no one script in its blocks
    (full-width forms, CJK symbols), all named in the table's `cjk` part; read the first time one of
    them is drawn, never at startup, and never for a stray symbol in an interface that shows no CJK.
+   **Until the collection is there** (2027-01-01: a computer's small first download leaves it for later, and
+   it comes before everything else that is left): the computer's own letters are used, which every Windows
+   and Mac has. On a Linux without any, a small file that is always there draws them,
+   `data/fonts/noto-cjk-first/NotoSansCJK-First.otf` (1.2 MB, `scripts/first-letters.js`): every letter of
+   our own Chinese and Japanese texts, all kana and the 3,755 most used Chinese characters, in the
+   simplified Chinese design. It is asked last of all (`gui::fonts::FirstLetters`), so nobody who has better
+   letters sees it. With no internet either, the whole app stays readable in both languages; what other
+   people write with a rarer letter, or in Korean, shows a box and the line under the message that says so.
 3. **The computer's own fonts**, `gui::fonts::SystemFonts` on fontique (the font library Parley
    uses; egui's own `egui_system_font_provider` shows the pattern, credited in `system.rs`): the
    operating system's list of installed fonts, read once on a background thread at startup, and

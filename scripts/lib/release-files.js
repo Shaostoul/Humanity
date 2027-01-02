@@ -199,12 +199,13 @@ function optionalFiles(root) {
 /** The letters a computer's first download leaves for later (2026-12-31's plan, rung 4): 19 MB packed that
  * most people's first minutes never need. The app fetches them before everything else that is left
  * (data/updater/large_download.json, `first_to_come`), and until they are here it writes Chinese, Japanese and
- * Korean with the computer's own letters (src/gui/fonts/system.rs). The phone app carries them: nothing fetches
- * them for it. Each rule a test on a POSIX path relative to the repo root, and why. */
+ * Korean with the computer's own letters (src/gui/fonts/system.rs), or where there are none with the small file
+ * data/fonts/noto-cjk-first/ (scripts/first-letters.js), which the first download has. The phone app carries
+ * them all: nothing fetches them for it. Each rule a test on a POSIX path relative to the repo root, and why. */
 const LETTERS = [
   {
     what: "data/fonts/noto-cjk/",
-    why: "Chinese, Japanese and Korean (15.6 MB packed): Windows, Mac and most Linux systems have letters of their own for them",
+    why: "Chinese, Japanese and Korean (15.6 MB packed): Windows, Mac and most Linux systems have letters of their own for them, and our own texts' letters are in data/fonts/noto-cjk-first/",
     test: (rel) => rel.startsWith("data/fonts/noto-cjk/"),
   },
   {

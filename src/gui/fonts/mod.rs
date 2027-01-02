@@ -3,7 +3,7 @@
 //! egui resolves a glyph by walking a family's chain of faces in order: the first face that has
 //! the character wins. When none has it, egui asks the context's font PROVIDERS (since egui 0.38)
 //! for one, appends what they find to the chain, and asks again only for the next character no
-//! face has. Three layers fill the chains (docs/design/typography.md, "Every writing system"):
+//! face has. Four layers fill the chains (docs/design/typography.md, "Every writing system"):
 //!
 //! 1. **The configured faces** (`build_font_definitions`), compiled in: Noto Sans, the face people
 //!    read (Latin, Cyrillic, Greek); egui's Ubuntu-Light and Hack behind it for the symbols and the
@@ -23,7 +23,11 @@
 //!    fallback by script and language: anything the two layers above lack (the rarest Han
 //!    characters, and the writing systems no Noto font draws yet).
 //!
-//! A character none of the three can draw is a box, and where people read other people's words
+//! 4. **The small file of Chinese and Japanese letters** (`bundled::FirstLetters`), until the collection is
+//!    there: a computer's small first download leaves that for later, and a Linux may have no such letters
+//!    of its own. Every letter of our own texts is in it.
+//!
+//! A character none of these can draw is a box, and where people read other people's words
 //! the app says so in words (`unshown_scripts`, pages/chat/rows.rs): never a silent box.
 //!
 //! Right-to-left text (Arabic, Hebrew, Syriac, Thaana, N'Ko ...) is laid out in reading order by
@@ -66,7 +70,7 @@ pub fn install_fonts(ctx: &egui::Context) {
     crate::gui::widgets::emoji::install_pack(ctx);
 }
 
-/// Install the configured faces and the two providers. Call once AFTER the egui `Context` exists
+/// Install the configured faces and the providers. Call once AFTER the egui `Context` exists
 /// and BEFORE the first frame. Nothing here reads a font file: the bundled files are read when a
 /// character needs one, and the system's font list is read on a background thread.
 ///
@@ -173,9 +177,32 @@ fn fonts_dir() -> std::path::PathBuf {
 }
 
 /// The providers every context asks, in order: the bundle first (the same design on every
-/// machine, Chinese, Japanese and Korean included), then the computer's own fonts.
+/// machine, Chinese, Japanese and Korean included), then the computer's own fonts, then the small file of
+/// Chinese and Japanese letters for a computer that has neither yet (`bundled::FirstLetters`).
 fn providers(reuse: bool) -> Vec<std::sync::Arc<dyn egui::FontProvider>> {
-    vec![std::sync::Arc::new(BundledFonts::new(&fonts_dir(), reuse)), std::sync::Arc::new(SystemFonts::new(reuse))]
+    let bundled = BundledFonts::new(&fonts_dir(), reuse);
+    let first = bundled.first_letters();
+    vec![std::sync::Arc::new(bundled), std::sync::Arc::new(SystemFonts::new(reuse)), std::sync::Arc::new(first)]
+}
+
+/// For the pictures and the tests: `ctx` writes as on a computer with no Asian letters of its own that the
+/// collection has not come to yet, the worst first start there is. `small_file` off leaves out the small file
+/// too, which is how that start looked before there was one; what nothing draws is a box then. Once a context.
+#[cfg(test)]
+pub(crate) fn as_on_a_bare_computer(ctx: &egui::Context, small_file: bool) {
+    if ctx.data_mut(|d| std::mem::replace(d.get_temp_mut_or_default::<bool>(egui::Id::unique("bare_computer")), true)) {
+        return;
+    }
+    if !small_file {
+        ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
+    }
+    let bundled = BundledFonts::before_the_collection(&fonts_dir());
+    let first = bundled.first_letters();
+    let mut providers: Vec<std::sync::Arc<dyn egui::FontProvider>> = vec![std::sync::Arc::new(bundled)];
+    if small_file {
+        providers.push(std::sync::Arc::new(first));
+    }
+    ctx.set_font_providers(providers);
 }
 
 /// The definitions a context installs (stutter survey 2, 2026-10-31: every in-world page screen

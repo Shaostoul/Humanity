@@ -57,7 +57,7 @@ impl Page {
         // Tall enough to need no scrolling.
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(self.width, 5000.0))), events, ..Default::default() };
         self.ctx.run_pass(input, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| coin_check::section(ui, &self.theme, &mut self.state));
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| coin_check::section(ui, &self.theme, &mut self.state)));
         })
     }
 

@@ -4979,6 +4979,27 @@ fn snapshot_first_run_language() {
     });
 }
 
+/// The worst first start there is (2027-01-01): a computer with no Chinese or Japanese letters of its own, no
+/// internet, and the collection of them not here yet. First as it was before there was a small file of letters,
+/// then with it: the list of languages, and the welcome in Chinese. A box panics in the last two.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_bare_computer_first_start() {
+    let draw = |name: &str, small_file: bool, language: &str, step: u8| {
+        humanity_core::i18n::set_language(language);
+        render_page_png(name, 1280, 900, |ctx, theme, state| {
+            crate::gui::fonts::as_on_a_bare_computer(ctx, small_file);
+            state.shell.onboarding_complete = false;
+            state.shell.onboarding_step = step;
+            crate::gui::pages::title::draw(ctx, theme, state);
+        });
+        humanity_core::i18n::set_language("en");
+    };
+    draw("bare_first_start_zh_without_the_small_file", false, "zh", 0);
+    draw("bare_first_start_languages", true, "en", crate::gui::pages::title::language::STEP);
+    draw("bare_first_start_zh", true, "zh", 0);
+}
+
 /// The same on a phone held upright (412 x 915 points, drawn at 2x, its bars painted grey): each
 /// language a finger-sized button, two to a row.
 #[test]

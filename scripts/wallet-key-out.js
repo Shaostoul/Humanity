@@ -1,23 +1,31 @@
 #!/usr/bin/env node
 // Gives back the key of an old HumanityOS wallet, so that coins in it can be moved out.
 //
-//   node scripts/wallet-key-out.js
+//   node scripts/wallet-key-out.js          step 1: shows the wallet's address, and stops
+//   node scripts/wallet-key-out.js --key    step 2: writes its key to a file, after a yes
+//
+// Nobody from HumanityOS ever asks for your 24 words, and no website needs them for this.
 //
 // The wallet left HumanityOS on 2027-01-01 (docs/design/wallet.md). Its key was worked out from the 24
 // words under a label of its own, which no other wallet app knows, so the 24 words typed into another
 // wallet open a different, empty one. This works the key out the same way and hands it over in the two
-// forms other Solana wallets take.
+// forms other Solana wallets take. It goes with v1.0.
 //
-// It uses no internet and sends nothing. It asks for the words on your own screen without showing them,
-// shows the wallet's ADDRESS first (public: look it up to see whether anything is in it), and writes the
-// key to a file only when you say so. Whoever has that file has the coins; your identity cannot be worked
-// out from it.
+// THE WORDS ARE A PERSON'S WHOLE ACCOUNT, so:
+// - they are typed on the person's own screen, which does not show them. Never given with the command (a
+//   shell keeps what it was given), never through a pipe (then they stand in a file or another program);
+// - it refuses to run while a debugger can look into it;
+// - what was worked out from them is overwritten once used. The line that was typed is let go of, which is
+//   as far as Node goes: it cannot overwrite a text;
+// - no internet is used and nothing is sent. The key file can be read by that person alone.
 //
 // Held by scripts/tests/wallet-key-out.test.js: the same known answer the app and the website were held to.
 'use strict';
 
 const crypto = require('crypto');
+const { execFileSync } = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const vm = require('vm');
 const { pathToFileURL } = require('url');
@@ -63,18 +71,28 @@ async function walletFromSeed(seed) {
   const key = crypto.createPrivateKey({ key: Buffer.concat([PKCS8_ED25519, secret]), format: 'der', type: 'pkcs8' });
   const pub = Buffer.from(crypto.createPublicKey(key).export({ format: 'jwk' }).x, 'base64url');
   const pair = Buffer.concat([secret, pub]);
-  return { secret, pub, address: base58(pub), text: base58(pair), list: JSON.stringify([...pair]) };
+  return { secret, pair, address: base58(pub) };
 }
 
-/** Asks lines on the terminal, one reader for all of them. `hide` shows nothing of what is typed or pasted. */
+/** Why this must not run now, in plain words, or null. */
+function refuse(args, execArgs, env, input) {
+  if (args.some((a) => a !== '--key')) return 'Never give the 24 words, or anything else, with the command: your terminal remembers it. Start this without them; it asks.';
+  const looked = require('inspector').url() || [...execArgs, env.NODE_OPTIONS || ''].some((a) => /--(inspect|debug|cpu-prof|heap-prof|heapsnapshot|report)/.test(a));
+  if (looked) return 'Another program can look into this one (a debugger or a recording is on). Start it without.';
+  if (!input.isTTY) return 'The 24 words are only taken from your own keyboard, in a terminal window.';
+  return null;
+}
+
+/** Asks lines on the terminal. `hide` shows nothing of what is typed or pasted. Nothing is kept as history. */
 function terminal() {
   const readline = require('readline');
   const { Writable } = require('stream');
   let quiet = false;
   const output = new Writable({ write(chunk, enc, done) { if (!quiet) process.stdout.write(chunk, enc); done(); } });
-  const rl = readline.createInterface({ input: process.stdin, output, terminal: !!process.stdin.isTTY });
+  const rl = readline.createInterface({ input: process.stdin, output, terminal: true, historySize: 0 });
   const lines = rl[Symbol.asyncIterator]();
   return {
+    say: (text) => console.log(text),
     async ask(question, hide) {
       process.stdout.write(question);
       quiet = !!hide;
@@ -87,28 +105,56 @@ function terminal() {
   };
 }
 
-async function main(term) {
-  console.log('The key of an old HumanityOS wallet. Nothing is sent anywhere, and no internet is used.\n');
-  const wallet = await walletFromSeed(seedFromWords(await term.ask('Your 24 words, in order, on one line (they are not shown): ', true)));
-  console.log(`\nThe wallet's address:  ${wallet.address}`);
-  console.log('Look it up on any Solana explorer. If nothing is in it, you are done: close this window.\n');
-  const yes = await term.ask('Write its key to a file here, to bring it into another Solana wallet? Type yes: ');
-  if (yes.trim().toLowerCase() !== 'yes') return console.log('Nothing was written.');
-  const file = path.resolve(`old-wallet-key-${wallet.address.slice(0, 6)}.txt`);
-  fs.writeFileSync(file, [
-    'WHOEVER HAS THIS FILE HAS THE COINS. Delete it once they are moved.', '',
-    `Address: ${wallet.address}`, '',
-    'The key as text, for "import a private key" in most Solana wallets:', wallet.text, '',
-    'The same key as a list of numbers, for the Solana command line:', wallet.list, '',
-  ].join('\n'), { mode: 0o600, flag: 'wx' });
-  console.log(`\nWritten: ${file}`);
-  console.log('1. In a Solana wallet you trust, choose to import a private key and paste the text.');
-  console.log('2. Send everything to a fresh address of that wallet.');
-  console.log('3. Delete the file, and empty the bin.');
+/** A new file that this person alone can read, made empty and closed to others before anything is in it. */
+function ownFile(file) {
+  fs.writeFileSync(file, '', { mode: 0o600, flag: 'wx' });
+  if (process.platform !== 'win32') return;
+  try {
+    execFileSync('icacls', [file, '/inheritance:r', '/grant:r', `${os.userInfo().username}:F`], { stdio: 'ignore', windowsHide: true });
+  } catch {
+    fs.rmSync(file);
+    throw new Error('Windows did not let the file be closed to other people, so nothing was written.');
+  }
 }
 
-module.exports = { seedFromWords, walletFromSeed, base58 };
+/** Step 1, and with `key` step 2. `folder` is where the key's file goes. */
+async function main(term, { key, folder }) {
+  term.say('Nobody from HumanityOS ever asks for your 24 words, and no website needs them for this.');
+  term.say('This runs on your computer alone: no internet is used and nothing is sent.\n');
+  const seed = seedFromWords(await term.ask('Your 24 words, in order, on one line (they are not shown): ', true));
+  const wallet = await walletFromSeed(seed);
+  seed.fill(0);
+  try {
+    term.say(`\nThe address of the old wallet:  ${wallet.address}`);
+    if (!key) {
+      term.say('Look it up on any Solana explorer. If nothing is in it, you are done.');
+      term.say('If something is in it, step 2 writes its key to a file:  node scripts/wallet-key-out.js --key');
+      return;
+    }
+    term.say('\nStep 2 writes its key to a file. Whoever gets that file has the coins.');
+    if ((await term.ask('Write it? Type yes: ')).trim().toLowerCase() !== 'yes') return term.say('Nothing was written.');
+    const file = path.join(folder, `old-wallet-key-${wallet.address.slice(0, 6)}.txt`);
+    ownFile(file);
+    fs.writeFileSync(file, [
+      'WHOEVER HAS THIS FILE HAS THE COINS. Delete it as soon as the key is in your other wallet.', '',
+      `Address: ${wallet.address}`, '',
+      'The key as text, for "import a private key" in most Solana wallets:', base58(wallet.pair), '',
+      'The same key as a list of numbers, for the Solana command line:', JSON.stringify([...wallet.pair]), '',
+    ].join('\n'));
+    term.say(`\nWritten, for you alone to read:  ${file}`);
+    term.say('1. In a Solana wallet you trust, choose to import a private key and paste the text.');
+    term.say('2. Delete the file now, and empty the bin.');
+    term.say('3. Send everything to a fresh address of that wallet.');
+  } finally { wallet.secret.fill(0); wallet.pair.fill(0); }
+}
+
+module.exports = { seedFromWords, walletFromSeed, base58, refuse, main };
 if (require.main === module) {
+  const args = process.argv.slice(2);
+  const no = refuse(args, process.execArgv, process.env, process.stdin);
+  if (no) { console.error(no); process.exit(1); }
   const term = terminal();
-  main(term).catch((e) => { console.error(`\n${e.code === 'EEXIST' ? 'The file is there already. Nothing was changed.' : e.message}`); process.exitCode = 1; }).finally(() => term.close());
+  main(term, { key: args.includes('--key'), folder: process.cwd() })
+    .catch((e) => { console.error(`\n${e.code === 'EEXIST' ? 'The file is there already. Nothing was changed.' : e.message}`); process.exitCode = 1; })
+    .finally(() => term.close());
 }
