@@ -13605,7 +13605,7 @@ and lines are left out while the screen is open. Tests: `the_side_you_look_at_is
 
 ## BUG-946: the head of the inlet at Silverdale looks like wet sand (OPEN, found 2027-01-01)
 
-## BUG-NEW-25: a Sun far out of the picture laid a grey haze over the night sky (FIXED 2027-01-01, found 2027-01-01)
+## BUG-964: a Sun far out of the picture laid a grey haze over the night sky (FIXED 2027-01-01, found 2027-01-01)
 
 **Seen:** in a film still from behind the ship, 42 km off in the dark, the lower half of the sky was a grey-brown haze, the stars in it were weak and the petals had a purple
 tinge. **Cause:** the Sun's glare in the lens. The Sun stood far below the picture, and its light came in by the angle alone, still more than a third of it from 70 degrees off;
@@ -13613,14 +13613,14 @@ at the exposure of a night sky that is a haze. The same still with the glare off
 corner the glare fades, and from 15 degrees past it there is none (`glare_for_view`, src/renderer/sun_glare.rs). A Sun in the picture or just out of it does as before.
 Test: `the_glare_is_placed_where_the_sun_is`. Not seen in the game yet.
 
-## BUG-NEW-24: by night aboard, smoke on a street was black under its lamps (FIXED 2027-01-01, found 2027-01-01)
+## BUG-963: by night aboard, smoke on a street was black under its lamps (FIXED 2027-01-01, found 2027-01-01)
 
 **Seen:** the smoke round a ghost was nearly black at night on both rings, and only its stars showed. **Cause, by reading:** smoke, steam and dust are told the light of
 the lamps in the list and of the sky. A ring's 55,000 street lamps stand in no list; the main shader reckons them from their pattern. So on a street by night
 smoke had the dark sky's light alone. **Fix:** particles, strips of smoke and smoke with a body are told the street lamps' light where they are
 (`src/renderer/street_light.rs`, which the eye already asks). Test: `smoke_under_a_street_lamp_has_its_light`. Not seen in the game yet.
 
-## BUG-NEW-23: after a jump of the clock a glass hall stood bright green in the night (FIXED 2027-01-01, found 2027-01-01)
+## BUG-962: after a jump of the clock a glass hall stood bright green in the night (FIXED 2027-01-01, found 2027-01-01)
 
 **Seen:** before the glass hall at the square's station, at the ship's midnight, after the clock had jumped there from noon: the whole hall glowed bright green at
 once, and still did 20 seconds later. With the clock at night for two and a half minutes it was a cool white, as it should be. Going to bed, a loaded
@@ -13654,7 +13654,7 @@ since the rings turn (2026-12-28).
 
 ## BUG-939: a black line along people's jaws, like a beard's shadow (FIXED 2027-01-01)
 
-## BUG-NEW-11: aboard the ship every picture worked out the sky for nobody (FIXED 2027-01-01)
+## BUG-961: aboard the ship every picture worked out the sky for nobody (FIXED 2027-01-01)
 
 **Seen:** the operator turned the clouds and the planets' detailed ground off while in the ship and the game ran far better. Measured the same day at six
 places aboard, all at its best: clouds and planets were 1.5 to 2.3 ms of the graphics card's 25 to 50 in every one of them, whether any sky was to be seen or
@@ -13928,17 +13928,17 @@ game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-
 folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
 `scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
 
-## BUG-NEW-4: The ship's 3D model on her spec sheet was a bare gray cylinder, without leaves, armor or still rings (2027-01-01)
+## BUG-NEW: The ship's 3D model on her spec sheet was a bare gray cylinder, without leaves, armor or still rings (2027-01-01)
 
 - **Symptom**: on https://united-humanity.us/colony, and on the same sheet in the app, the ship one can turn round was the hull alone ([issue 220](https://github.com/Shaostoul/Humanity/issues/220)), while the game shows her with 39 leaves 31 km across.
 - **Cause**: `crates/humanity-ship/src/ship_model.rs` made the model from the generator's surfaces only. The leaves, the armor and the still rings are not among them: the world draws those with shaders of their own, from `leaves_and_armor/`.
 - **Fix**: the model takes the same files and draws them as sheets: film and solar cells one sees through, a keel under each leaf, the open armor, three still rings and their long posts. To stay under 105,000 triangles it leaves out the disc's rails, hatches and glowing paint, and arches the glass roof in four pieces instead of six.
 - **Held by**: `ship_model_tests.rs` `the_small_model_has_the_leaves_the_armor_and_the_still_rings`, and `src/gui/widgets/spec_sheet_tests.rs` `the_viewer_reads_the_ships_model_to_its_size` (31 km across).
 
-## BUG-NEW: the halls under the homes had a flat dark slab for a ceiling (FIXED 2027-01-01)
+## BUG-958: the halls under the homes had a flat dark slab for a ceiling (FIXED 2027-01-01)
 
 **Seen** in the game on 2027-01-01, in the first build with the whole line in it: no girders, ribs or ducts over the halls and the strips, except in one
-stretch beside Main Street, which stood too low (BUG-NEW-3). It had been so since the halls were first drawn.
+stretch beside Main Street, which stood too low (BUG-960). It had been so since the halls were first drawn.
 
 **Cause:** the generator drew the deck as one body down to the clear height of the underside, 13.0 m over the floor. That is where the girders'
 feet are, so the deck's flat underside hid all that hangs between there and the plate, 14.2 m up. `data/ways/halls.ron` was written for the plate.
@@ -13947,7 +13947,7 @@ feet are, so the deck's flat underside hid all that hangs between there and the 
 plate; the halls' and strips' air, the fire walls and what hangs reach up to it. The clear height stays 13 m. Tests:
 `halls_the_ceiling_is_under_the_decks_plate`, and the underside's own in `ship_gen/tests.rs`.
 
-## BUG-NEW-2: nothing stopped a walker at the two ends of the ring (FIXED 2027-01-01)
+## BUG-959: nothing stopped a walker at the two ends of the ring (FIXED 2027-01-01)
 
 **Found** by reading, while every place aboard was being walked through on paper: the glass front and the steel wall at a ring's ends were drawn and
 stopped nobody, on the grass and on the lowest floor. Past them there is no floor.
@@ -13955,7 +13955,7 @@ stopped nobody, on the grass and on the lowest floor. Past them there is no floo
 **Fix:** the walk asks the ship's plan where its rings end (`Lowest::close_ends`, `ends_near` in `ways/lowest.rs`) and is stopped by the same faces
 that are drawn, at both ends of every ring, on both floors. Test: `ways_the_rings_ends_stop_a_walker`.
 
-## BUG-NEW-3: past Main Street the halls stood up to 2 m in the ground, and their pipes ended in the air (FIXED 2027-01-01)
+## BUG-960: past Main Street the halls stood up to 2 m in the ground, and their pipes ended in the air (FIXED 2027-01-01)
 
 **Seen** by the Orchestrator in a picture of the tram over a hall: the pipes, the air ducts and the girders broke off at the avenue, and went on lower behind
 it. Measured in the picture, the whole piece of hall behind it leaned 1.4 degrees too much and began 2 m too low: its doors were half under the floor, and

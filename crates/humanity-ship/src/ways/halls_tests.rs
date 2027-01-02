@@ -37,7 +37,7 @@ fn halls_the_shipped_file_fits() {
     assert!((75.0..150.0).contains(&lux), "{lux} lux in the halls");
 }
 
-/// THE DECK DOES NOT HIDE THE HALLS' CEILING (BUG-NEW): its plate lies over the ceiling, and the walls reach up to it. The deck was drawn
+/// THE DECK DOES NOT HIDE THE HALLS' CEILING (BUG-958): its plate lies over the ceiling, and the walls reach up to it. The deck was drawn
 /// down to the girders' feet, so the halls had a flat dark slab over them in place of their girders, ribs and ducts.
 #[test]
 fn halls_the_ceiling_is_under_the_decks_plate() {
@@ -154,7 +154,7 @@ fn halls_floors_meet_at_the_joints() {
     }
 }
 
-/// BLOCKS THAT LOOK ALIKE SHARE THEIR SHAPES (BUG-NEW-3), so the shapes made for one have to fit the other: on both sides of Main Street,
+/// BLOCKS THAT LOOK ALIKE SHARE THEIR SHAPES (BUG-960), so the shapes made for one have to fit the other: on both sides of Main Street,
 /// whose blocks are counted from below zero.
 #[test]
 fn halls_a_piece_fits_every_block_it_is_used_for() {

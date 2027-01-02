@@ -109,7 +109,6 @@
   }
 
   function lead() {
-    document.getElementById('game-lead').textContent = t('avatar.example_lead', { start: data.start.name });
   }
 
   document.getElementById('game-collapse').addEventListener('click', function () { G.setAll(colsEl, false); });

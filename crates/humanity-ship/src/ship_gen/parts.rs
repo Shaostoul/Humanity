@@ -207,7 +207,7 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
     let on_ring = order.shield == Shield::OnRing;
     let vaults = order.shape.vaults();
     // The deck's plate, with the girders that carry it hanging open under it: between them the underside reaches up to it. Were
-    // the deck drawn down to the girders' feet, a flat slab would hide them from everybody in the halls (BUG-NEW).
+    // the deck drawn down to the girders' feet, a flat slab would hide them from everybody in the halls (BUG-958).
     let plate = r + st.deck_m - st.girders_m;
     let underside_floor = r + st.deck_m + st.underside_m;
 

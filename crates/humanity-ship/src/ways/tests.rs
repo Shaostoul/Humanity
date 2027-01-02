@@ -81,7 +81,7 @@ fn lowest() -> (ShipStructure, std::sync::Arc<Lowest>) {
     (ship, low)
 }
 
-/// NOBODY WALKS OUT OF THE RING (BUG-NEW-2): at both ends of every ring, on the lowest floor and up on the grass, a body that walks or
+/// NOBODY WALKS OUT OF THE RING (BUG-959): at both ends of every ring, on the lowest floor and up on the grass, a body that walks or
 /// runs at the end stays on the floor, at a walk's steps and at the longest of a slow computer's; and no place stands in the wall.
 #[test]
 fn ways_the_rings_ends_stop_a_walker() {

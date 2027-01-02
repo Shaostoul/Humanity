@@ -557,7 +557,7 @@ and the room looks the same in the two captures.
 
 A probe takes over 3 % of what it sees at each of its turns, so a day that passes is followed calmly. From noon to midnight the light outside grows some
 hundred thousand times weaker, and that takes about 400 turns: 20 seconds in the room you stand in, minutes in one you look into. A bed, a loaded save, a
-picture tour and a walk back in after hours away jump like that, and the eye, open for the night, showed what was left of the day as glow (BUG-NEW-23).
+picture tour and a walk back in after hours away jump like that, and the eye, open for the night, showed what was left of the day as glow (BUG-962).
 Now `Day` follows the light outside as slowly as the probes do. Once what comes in is four times brighter or darker than what they hold, or the Sun's
 way has turned by 0.15 radians within one picture, the rooms forget for that one picture what the reuse switch makes them forget in every one: each begins
 with the color its own lamps and windows give it now, and the pictures its shiny things mirror are drawn again. Written and reckoned, not yet seen in the game.
