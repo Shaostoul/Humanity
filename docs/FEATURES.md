@@ -478,7 +478,7 @@ Emoji reactions on messages.
 ### Pictures of things, in place of letters (2027-01-02)
 
 Every thing in the backpack, in storage and in the Workshop, every place in the garden and every animal shows a picture,
-where a colored square with a letter stood: 1,594 items, 189 plants and 46 kinds of animal.
+where a colored square with a letter stood: 1,594 items, 189 plants, 46 kinds of animal and 110 abilities.
 - Data: `data/inventory/item_pictures.json` and `data/garden/plant_icons.json`, any emoji of the pack, read again when saved. A new item finds one by the last words of its id or by its kind.
 - Code: `src/gui/item_pictures.rs`, `src/gui/widgets/thing_tile.rs`; the website's example `scripts/lib/item-pictures.js`, `web/shared/game-example.js`.
 - Design and what comes later: docs/design/emoji.md, "Pictures of things".

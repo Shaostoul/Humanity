@@ -96,7 +96,11 @@ pub(super) fn abilities(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             }
         };
         widgets::words_beside(ui, row, cast, |ui| {
-            ui.label(RichText::new(&ab.name).color(theme.text_primary()).size(theme.font_size_body)).on_hover_text(&ab.description);
+            ui.horizontal_wrapped(|ui| {
+                let pictures = crate::gui::item_pictures::Pictures::now(ui.ctx());
+                widgets::thing_tile::in_line(ui, theme, theme.font_size_body * 1.3, pictures.ability(&ab.id));
+                ui.label(RichText::new(&ab.name).color(theme.text_primary()).size(theme.font_size_body)).on_hover_text(&ab.description);
+            });
             ui.label(RichText::new(ability_facts(ab)).color(theme.text_muted()).size(theme.font_size_small));
         });
         ui.add_space(theme.row_gap);

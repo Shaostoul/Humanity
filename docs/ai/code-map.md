@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3210 Rust files (1,327,384 lines) under `src/` and `crates/*/src/`; 290 JavaScript files (158,293 lines) under `web/`.
+3210 Rust files (1,327,407 lines) under `src/` and `crates/*/src/`; 290 JavaScript files (158,293 lines) under `web/`.
 
 ## Folders
 
@@ -1467,7 +1467,7 @@
 - `home_door.rs` (246): A knock at a home, as the two people see it (docs/design/who-may-come-in.md, section 3): what the crosshair says at a gate, what whoever knocked reads, and the card "Bo is at your door". Main items: AtDoor, HomeDoor, draw_card, WAIT.
 - `home_look.rs` (354): Looking round a copy of a home, as the person sees it (the home showcase, docs/design/home-showcase.md): the card on the Home page that opens one or posts it, Walk through on a home somebody posted... Main items: Ask, HomeLook, Coming, Post, Looking, Back, draw_card, draw_closed (+10 more).
 - `home_shut.rs` (110): A HOME THAT IS SHUT TO YOU, IN BIG WORDS over the middle of the screen, for as long as you walk against it. Main items: Shut, stood_outside, paint.
-- `item_pictures.rs` (166): The picture each thing, plant and animal has on its tiles (2027-01-02, docs/design/emoji.md, "Pictures of things"): a newcomer's backpack was a wall of colored squares with a letter in each. Main items: PlantIcons, Shown, Pictures, plants.
+- `item_pictures.rs` (173): The picture each thing, plant and animal has on its tiles (2027-01-02, docs/design/emoji.md, "Pictures of things"): a newcomer's backpack was a wall of colored squares with a letter in each. Main items: PlantIcons, Shown, Pictures, plants.
 - `kept_json.rs` (253): A data file a page reads, read again whenever the file's modified time changes (written 2026-12-17 for the Humanity row's pages: the Roadmap, Rules and Humanity pages read their words and lists fro... Main items: KeptJson, KeptRon, KeptJsonAt, DirRead, KeptJsonDir.
 - `laws.rs` (530): Location-aware rules ("Laws") loader (v0.496). Main items: Folder, Jurisdiction, Rule, Verified, Laws, RuleFolder, Nest, install.
 - `layers.rs` (540): THE LAYERS: what is drawn over what, one order for the whole app (navigation rung 3, 2026-11-04; docs/design/navigation.md section 6). Main items: Layer, Close, Shade, area, window, painter, urgent_top, shade (+8 more).
@@ -1736,7 +1736,7 @@
 
 - `gear.rs` (193): WHAT YOU ARE ARMED AND ARMORED WITH, at the foot of Avatar's Equipment (2026-12-31, docs/design/top-menu-and-game-pages.md section 13; the operator, 2026-12-29: "I guess armory is part of avatar"):... Main items: draw, went_on.
 - `layout.rs` (374): Avatar's columns: which sections stand in which column, left to right and top to bottom, read from `data/gui/avatar.ron` (docs/design/top-menu-and-game-pages.md section 9, 2026-12-19; Inventory's o... Main items: Layout, Column, parse, to_text, layout, load, save, name (+4 more).
-- `skills.rs` (456): The skill sheet: the Avatar page's Skills section (skills rung 1, 2026-11-14, docs/design/skills.md sections 3 and 4), and your abilities under it. Main items: PracticeFacts, section, why_lines, rule_lines, draw.
+- `skills.rs` (460): The skill sheet: the Avatar page's Skills section (skills rung 1, 2026-11-14, docs/design/skills.md sections 3 and 4), and your abilities under it. Main items: PracticeFacts, section, why_lines, rule_lines, draw.
 - tests: `gear_tests.rs`
 
 ## src/gui/pages/calculator/

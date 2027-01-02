@@ -353,7 +353,8 @@ chat_emoji`, whose member list now holds a member named with a sunflower.
 
 A newcomer's backpack was a wall of colored squares, each with the first letter of a name in it (the walk through the
 first hour, `first-hour-2027-01.md`, row 39). Every thing now has a picture on its tiles: the backpack and the home's
-storage, a thing's card, the garden's places, the animals, and in the Workshop what a recipe makes, needs and uses. The
+storage, a thing's card, the garden's places, the animals, your abilities, and in the Workshop what a recipe makes, needs
+and uses. The
 Home page's garden tiles had their plants' pictures since 2026-12-18.
 
 - **Which picture is data.** `data/inventory/item_pictures.json` for the 1,594 items of `data/items.csv`, the animals and

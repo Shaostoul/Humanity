@@ -36,10 +36,22 @@ fn every_item_has_a_picture_the_pack_draws() {
     let none: Vec<&String> = items.items.keys().filter(|id| pictures.item(&items, id).is_none()).collect();
     assert!(none.is_empty(), "no picture for {none:?}: give it words or its kind one in data/inventory/item_pictures.json");
     let b = &pictures.book;
-    let named = b.words.values().chain(b.kinds.values()).chain(b.marks.values()).chain(b.animals.values()).chain(pictures.plants.plants.values());
+    let named = b.words.values().chain(b.kinds.values()).chain(b.marks.values()).chain(b.animals.values()).chain(b.abilities.values()).chain(pictures.plants.plants.values());
     let mut unknown: Vec<&String> = named.filter(|p| file(&index, p).is_none()).collect();
     unknown.dedup();
     assert!(unknown.is_empty(), "the pack (assets/emoji/index.json) has no {unknown:?}, or a U+FE0F is missing after it");
+}
+
+/// Every ability has its own, so none is two bare letters in the bar ("FA" for first aid), and each names an ability.
+#[test]
+fn every_ability_has_a_picture() {
+    let pictures = shipped();
+    let text = read("data/abilities.csv");
+    let ids: Vec<&str> = text.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).skip(1).filter_map(|l| l.split(',').next()).collect();
+    let none: Vec<&&str> = ids.iter().filter(|id| pictures.ability(id).is_none()).collect();
+    assert!(none.is_empty(), "no picture for {none:?} in data/inventory/item_pictures.json");
+    let unknown: Vec<&String> = pictures.book.abilities.keys().filter(|k| !ids.contains(&k.as_str())).collect();
+    assert!(unknown.is_empty(), "no ability is called {unknown:?}");
 }
 
 /// A word stands under one picture only: under two, which one a thing shows would change from run to run.
