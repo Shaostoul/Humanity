@@ -124,7 +124,7 @@ pub(super) struct Posed {
     pub my_eye: Option<Vec3>,
     /// Their palms, while they are posed for a photograph.
     pub palms: Option<[Vec3; 2]>,
-    pub ghost: Option<(Option<[crate::engine::ghost::ArmSeen; 2]>, Vec3)>,
+    pub ghost: Option<(Option<[humanity_animation::ghost::ArmSeen; 2]>, Vec3)>,
 }
 
 /// Somebody's last movement, kept while they may wait for the next (`Now::waits`), and the mesh it was made for.
