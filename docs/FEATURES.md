@@ -839,7 +839,7 @@ Findings"): `docs/reference/findings/2026-10-13-game-stores-and-a-games-library.
   rule), nothing leaves the computer except a web link opened or Epic's covers turned on, "HumanityOS is not
   affiliated with Valve, Epic Games or GOG."
 - **GREEN, HumanityOS tools** (`apps/own_tools.rs`): the app's own pages a person uses (Maps, Tasks, Inventory,
-  Crafting, Quests, Home, Library, Notes, Calendar, Calculator, Chat, Studio, Watch, Media, Market, Wallet,
+  Crafting, Quests, Home, Library, Notes, Calendar, Calculator, Chat, Studio, Watch, Media, Market,
   Websites), as DATA in `data/gui/humanityos_tools.json` (name, page id, one line; dev-only pages left out), loaded
   at startup; each tile shows its page's nav icon (`widgets::icons::nav_icon`) and Open goes to its page.
 - **BLUE, Other programs** (`apps/programs.rs`; readers `src/software/`): the catalog's 40 free programs. Which are
@@ -2213,39 +2213,22 @@ own recovery phrase's words in a row is stopped. **An admin erases another perso
 
 ---
 
-## Wallet and Funding
+## Funding
 
-### Solana Wallet
-The wallet's Ed25519 key is derived from the identity seed under its own label (`hum/ed25519-wallet/v1`, since 2026-11-19; before, the seed itself was the wallet key). The website shows the address, balances and history, and sends SOL, USDC and NFTs on a server whose owner turned payments on (`wallet_payments`, off at first; BUG-636, 2026-12-22): it asks its own server, which asks Solana. The desktop page shows the address and says sending is on the website's Wallet page (it cannot send yet, BUG-541). Design: docs/design/wallet.md.
-- Web: `web/shared/wallet.js` (`walletKeyFromSeed`), `web/pages/wallet.html`, `web/pages/wallet-app.js`
-- Native: `src/net/identity.rs` (`wallet_address`), `src/gui/pages/wallet.rs`, Settings > Wallet
-- Relay: `src/relay/api_v2_solana.rs` (`/api/v2/solana/read` and `/pay`)
+(The Solana wallet, its guide and its settings were removed on 2027-01-01: docs/design/wallet.md.)
 
-### Coin checker (2026-12-22)
-In the Wallet, "Check a coin": paste any Solana coin's address and read, in plain words, who can make more of it,
+### Check a coin (2026-12-22)
+A bar on the Donate page, under the Money part (on the Wallet page until 2027-01-01): paste any Solana coin's address and read, in plain words, who can make more of it,
 freeze it, rename it, take it back, charge a fee on every transfer or stop them all, who gets its creator fee and who
 can change that, how many there are, which accounts hold the most, and what it trades for with the money really behind
 that price. It opens on an example (HOS, with the notice of who earns from it), and what is shown is read again about
 once a minute. Facts with what each does not rule out: no score, no link to trade, the same for everybody, and "not known" for whatever could not be read. It needs
-no wallet and no unlocking. The largest accounts show only on a server whose owner named a Solana server of their
-own (`SOLANA_RPC_URL`). Design: docs/design/wallet.md, "Checking a coin".
+no key and no unlocking. The largest accounts show only on a server whose owner named a Solana server of their
+own (`SOLANA_RPC_URL`). Design: docs/design/coin-check.md.
 - Reading: `crates/humanity-protocol/src/coin_facts.rs` and `coin_facts/`; launch sites, pools, the example, where dollar figures come from and who here earns from a coin: `data/coins/known_programs.json`
-- Relay: `src/relay/coin_check.rs` (`/api/v2/solana/read`, `coin`)
+- Relay: `src/relay/coin_check.rs` (`POST /api/v2/coin/check`)
 - Native: `src/gui/pages/coin_check.rs`, `src/gui/widgets/coin_facts.rs`
-- Web: `web/shared/coin-facts.js`, `web/shared/coin-facts.css`, `web/pages/wallet.html`
-
-### Token Swaps (not offered)
-Jupiter's terms rule it out (docs/reference/findings/2026-12-22-jupiter-trades.md); the Swap tab says so.
-
-### Staking (shown, not built)
-The website's Wallet page lists a wallet's stakes and the validators. Staking and unstaking from it are
-not built, and the page says so (2026-12-22, BUG-619).
-- Web: `web/shared/wallet.js`
-
-### NFT Support
-Lists the NFTs a wallet holds by name (Metaplex) and sends one. Their pictures are on other sites, which the
-page does not contact.
-- Web: `web/shared/wallet.js`
+- Web: `web/shared/coin-facts.js`, `web/shared/coin-facts.css`, `web/shared/coin-check.js`, `web/pages/donate.html`
 
 ### Donation Page
 Says what giving is for first, then the four ways to give money side by side and one size (Patreon, GitHub Sponsors,
@@ -2277,11 +2260,6 @@ the `giving.*` actions on the website.
 - Shared sums and checks: `crates/humanity-protocol/src/giving.rs`, both sides held to `scripts/tests/fixtures/giving-v1.json`
 - Data: `data/donate/steps.json`, `data/donate/wishlist.json`, `data/donate/parts/*.json` (pictures: `scripts/gen-pc-pictures.js`), `data/donate/servers.json`
 - Tests: `scripts/tests/giving-web.test.js`, `scripts/tests/wish-parts.test.js`, `src/gui/pages/wish_parts_tests.rs`, `src/gui/pages/giving_tests.rs`, `src/gui/pages/server_settings/giving_tests.rs`
-
-### Wallet Guide
-Step-by-step beginner guide for all wallet operations (receive, send, buy, sell, tokens, backup, glossary).
-- Web: `web/pages/wallet-guide.html`, `web/pages/wallet-guide-app.js`
-- Access: "?" help icon on wallet page tab bar
 
 ### Admin Donation Address Management
 Admin settings UI for adding, editing, removing, and reordering the addresses for tips shown on the Donate page.
@@ -2846,7 +2824,7 @@ Basics > Guided tour on the desktop, "Take the tour" at the bottom of a page or 
 - Web: `web/shared/onboarding-tour.js` (state in localStorage `hos_first_minutes`)
 
 ### Settings Panel
-Gear button with theme, notifications, wallet, and display settings.
+Gear button with theme, notifications, and display settings.
 - Web: `web/shared/settings.js`, `web/pages/settings.html`
 
 ### Every writing system in the desktop and phone app (2026-12-07)
@@ -2935,7 +2913,7 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   reader's own words. `scripts/lib/data-tables.js`, `registry_reload_tests.rs`.
 - The website's own data files translate too (2026-12-22): the front page's search answers in Chinese
   from that language's own list of search words, the How-to, Library, Maps, Files, Avatar, Your home,
-  Colony and wallet guide pages read their lists in the reader's language, and the recipe book names
+  Colony page reads their lists in the reader's language, and the recipe book names
   things as the item table does. A search typed without spaces is cut into words (`i18n.spaced`).
   `i18n.texts`, `i18n.table`, `howToIndex` in `scripts/gen-i18n.js`; words-i18n.md section 10.
 - Chinese brackets, question and exclamation marks are drawn by the Chinese font, not egui's icon font
@@ -3478,18 +3456,22 @@ window, and with a copy of the person's files, saves and messages made first.
   `way_back_tests.rs`, `desktop_tests.rs`.
 
 ### A small first download, and the game's world after it by itself (2027-01-01)
-From the release after v0.1601.0 on, the download is about 146 MB on Windows, 154 on a Mac with an Apple
-chip and 164 on Linux: the program, every page and tool, the words and their letters. The Download page and
+From the release after v0.1601.0 on, the download is about 127 MB on Windows, 135 on a Mac with an Apple
+chip and 145 on Linux: the program, every page and tool, the words and most of their letters. Chinese, Japanese
+and Korean and three rare scripts come right after it, before everything else; until then the computer's own
+letters are used, and on a Linux without any a small file draws them. The Download page and
 the Linux installer say the size the newest release really has. From the first start the app brings the
-game's world (about 530 MB, 874 files) by itself while the rest is used. A quiet line at the bottom and Settings > Updates say how much is left and about how
+game's world (about 520 MB with the letters, 879 files) by itself while the rest is used. A quiet line at the bottom and Settings > Updates say how much is left and about how
 long, with Pause and Go on; on a connection that is paid by the amount it asks first; on a full disk it
 says how much is missing; after a dropped connection it goes on where it stopped. Play pressed early says
 what is still to come and for how long, and opens the world by itself once the last file is here.
-"Everything in one file" (about 750 MB) stays as the second choice, for a stick or a computer without a
+"Everything in one file" (about 650 MB) stays as the second choice, for a stick or a computer without a
 good line, and whoever has it loads nothing more. Detail: docs/design/downloadable-packs.md section 7.
 - Native: src/updater/world_files.rs (what is missing, read packed out of the release's whole package by ranges, each file checked against the list that came with the program), src/gui/bottom_strip/world_files.rs (the line), src/engine/world_prep.rs (Play waits), src/updater.rs `step_world`
-- Release: scripts/lib/release-files.js (WORLD, `--copy-first`), .github/workflows/build-desktop.yml (two packages a computer), scripts/publish-release.js, scripts/vps/humanity-mirror-release
+- Letters: `gui::fonts::letters_came` looks at the files again once they are here; `first_to_come` in data/updater/large_download.json is the order
+- Release: scripts/lib/release-files.js (WORLD, LETTERS, `--copy-first`), .github/workflows/build-desktop.yml (two packages a computer), scripts/publish-release.js, scripts/vps/humanity-mirror-release
 - Web: web/pages/download-app.js (the small one is the button, everything in one file below it)
+- Smaller with nothing lost: the planets' heights and colours (scripts/planet-grid.js packs, crates/humanity-terrain/src/packed_grid.rs unpacks) and the sky's pictures (scripts/shrink-png.js), 48 MB less
 - Kept choice: config.json `update_world_files` (`by_itself`, `paused`, `any_line`); how much still comes with an update: data/updater/large_download.json
 - Tests: src/updater/world_files_tests.rs, scripts/tests/release-files.test.js, scripts/tests/download-web.test.js, scripts/tests/mirror-release.test.js
 
@@ -3678,7 +3660,7 @@ The operator: "Let's move the other pages to the top to the right of the back/fo
 diagnol border between those." and "add the language selector to the left of the WIP button with a darker yellow
 background. Then to the left of that the notifcation bell with an even dark yellow background while there's a new
 notification. Black background while no new notification." With the four corners, pages that share a button
-(Profile and Wallet; Tasks, Calendar and Notes) are slanted tabs in the top bar, by their icons in a narrower
+(Library and How-to; Tasks, Calendar and Notes) are slanted tabs in the top bar, by their icons in a narrower
 window, in a strip under the bar where not even those fit and on a phone. The bell is yellow with a number while a
 notice waits, black with none, and opens the chat at the Notices; the chat button keeps its dot for a conversation
 unread. The two yellows follow the theme's warning colour. From Life's corner the bar fades to the right the same way
@@ -3754,7 +3736,7 @@ The operator's four realms, each in a corner of a computer's window in its own c
 ### Pages folded together, a strip to go between them, and the corners' icons alone (2026-12-21, both apps; navigation-redesign.md 13.23)
 The operator, 2026-12-21, asked whether to fold the corners' 45 buttons down to 27: "Fold them all". Pages
 that belong together share one button in their corner: Planner (Tasks, Calendar, Notes), Library (and
-How-to), Apps (and Calculator, Music, Websites), Profile (and Wallet), Dev (and AI, Claude, Journal,
+How-to), Apps (and Calculator, Music, Websites), Profile, Dev (and AI, Claude, Journal,
 Performance, Planet Tuner, Testing), Servers (the ones you run, and Server settings), Humanity (and
 Mission), Roadmap (and Devlog), Rules (and Laws), Watch (and Studio). On each, tabs in the top bar (13.28;
 on a phone a strip under it, a finger tall) have a button for every one of them, the page on screen marked. The
@@ -3817,7 +3799,7 @@ its word on it.
 The operator, 2026-12-21: "Let's add all the buttons for the four corners menus to their respective
 spot. Instead of clicking on life and going to a submenu, just go to the life page with its data and
 what not. Life could be a combination of things, including profile." A press on a corner opens the
-realm's own page: Life's Profile (who you are, body, notes, network, interests, wallet, market and
+realm's own page: Life's Profile (who you are, body, notes, network, interests, market and
 organisations on one page), System's Settings, Play's Avatar (Society's opened Humanity until its corner became the chat button, 13.38). Every page of the
 realm stands as a button in its corner, in the file's order, each its icon
 and name, with its hint, the page on screen marked in the realm's colour and said "selected" to a
@@ -4274,7 +4256,7 @@ orbits, v0.647.0).
   the headless walk's guided legs. The website has no world to be guided in, so it has none.
 
 ### Profile Page
-Your own page: a section_nav over the profile's privacy-tiered sections plus Wallet, Market and
+Your own page: a section_nav over the profile's privacy-tiered sections plus Market and
 Organisations. `GuiPage::Profile` (the variant was `Real` until 2026-11-27, when the `Profile` alias
 that forwarded to it was deleted and it took the name people see).
 Each section says where its words go (BUG-427, 2026-11-28: until then two name boxes, a second bio box, the pronouns, location and website boxes, every measurement, the private notes and the interests saved nothing, every word gone at the next start). PRIVATE: Body & Measurements and Private Notes, kept only on this device, encrypted with the identity's key (`src/gui/private_profile.rs`; read-only while the identity is locked, saying why). PERSONAL: Identity (your name, changed in Settings > Account, and your key); Network Profile (the one bio, pronouns, location, website and picture, saved with the profile on the server you are on, the bio in the copy you sign for the servers it is linked with: `own_profile.rs`; each of pronouns, location and website with a Friends only box, the website's lock on the same privacy map words, a new location friends only and pronouns and website public in both apps; a box the server would refuse, such as a website without https://, says why beside it and a save goes without it rather than being refused whole, its note shown on the Profile page and beside the Privacy page's directory switch); Interests (kept with the private sections, on this device only). PUBLIC: Social links and Streaming (BUG-436, 2026-11-29, docs/design/stream-live-status.md): one list of every account a person has on other sites, any site at all, the sites in `data/social/sites.json` shown with their mark (a name typed on its own makes the link for a site with one shape of address): since 2026-11-29 each site's REAL LOGO where its owner's rules allow it (19 drawings from Simple Icons 16.39.0 in `assets/icons/brands/`, each its owner's trademark, in the colour its rules name; YouTube's only on a channel, Facebook's never beside the word, the person's handle beside a logo), else a neutral icon with the platform's rule in words on the row (TikTok, GitLab, LinkedIn; Kick and Bandcamp not yet checked; SoundCloud, drawn only from 48 pixels), every mark on one tile the same size on both apps (the file's `logo_tile`, 36 pixels with a 30-pixel mark: `src/gui/widgets/logo_tile.rs`, `HosProfileLinks.tileHtml` + `web/shared/logo-tile.css`; docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md), each link public or Friends only (a new one starts friends only), saved with the profile on the server in two link sets (`socials`, in the signed copy for linked servers; `socials_for_friends`, shown only to someone holding the person's friendship pass and in no copy; the rules in `crates/humanity-protocol/src/profile_links.rs`, the website's twin `web/shared/profile-links.js`); a link marked I stream here and an I'm live switch (Profile > Streaming, and the Studio page's right panel) put "Streaming live now" with Watch on <site> on the profile card and a LIVE badge in the member list of both apps for 12 hours or until turned off (the relay adds each member's public live time to the member list, `UserInfo::live`). Links are plain ASCII (the add box turns a host in another script into `xn--...`), two devices' edits are put together link by link, and a profile is kept only under a name registered to the saving key: a placeholder name such as "Player" keeps none, and a released name takes its profile with it (the critic's review, 2026-11-29). Nothing asks Twitch, YouTube or Rumble anything yet: what checking them would take is the finding docs/reference/findings/2026-11-29-stream-live-status.md, and the rungs after this one wait on the operator's decisions listed in the design.
@@ -4306,10 +4288,6 @@ suggestions hides them. The shared hollow card is `widgets::card_suggested` /
 `.card-suggested`.
 - Native: `src/gui/pages/tasks.rs` (draw_suggestion), `src/gui/widgets/mod.rs` (card_suggested)
 - Web: `web/pages/tasks-app.js` (renderSuggestions), `web/shared/theme.css` (.card-suggested)
-
-### Wallet Page
-Wallet management in native UI: balance, address, history and tokens; no send yet, so its send card names the website's Wallet page (BUG-541; `src/gui/pages/wallet_tests.rs`).
-- Native: `src/gui/pages/wallet.rs`
 
 ### Market Page
 Life's Market: the listings, the Directory (default) and free-form Classifieds. Trading game items

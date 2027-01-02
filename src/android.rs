@@ -201,7 +201,7 @@ fn reconnect(env: *mut std::ffi::c_void, app: *mut std::ffi::c_void, files_dir: 
 }
 
 /// The page files the APK carries (android/build-apk.sh: `assets/files/<path>`, listed in
-/// `assets/files.txt`, made by scripts/lib/release-files.js --first-list) copied into the app's
+/// `assets/files.txt`, made by scripts/lib/release-files.js --phone-list) copied into the app's
 /// folder, once per version of the app: `apk-files.stamp` holds the version and the list's size,
 /// so an updated APK writes its files again and a start after that writes nothing.
 ///

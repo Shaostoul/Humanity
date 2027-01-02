@@ -822,12 +822,6 @@ function showViewProfileCard(name, publicKey, profile) {
     html += '<div class="profile-card-key" id="profile-pk-copy" title="' + esc(i18n.t('chat.card.copy_key_hint')) + '">🔑 ' + esc(shortPk) + '</div>';
   }
 
-  // No wallet section here (removed 2026-11-19): it made a "Solana address" out of this
-  // person's identity key, but a wallet address cannot be worked out from anyone's public
-  // identity. The wallet key is derived from their private seed under its own label
-  // (web/shared/wallet.js walletKeyFromSeed), and the identity key has been Dilithium3, never an
-  // Ed25519 address, since the PQ cutover. Someone who wants to be paid shares their address.
-
   // Follow/friend status + button
   if (publicKey && publicKey !== myKey) {
     const friend = isFriend(publicKey);

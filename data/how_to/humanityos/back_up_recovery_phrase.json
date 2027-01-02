@@ -78,7 +78,7 @@
         "level": "caution",
         "short": "Anyone who has these words can use your account. Nobody from HumanityOS or any server will ever ask for them. Type them only into this app, to restore your account (Restore from Recovery Phrase, or Restore an existing account from its recovery phrase when the app first opens) or to reset the protected setup's PIN (Forgot the PIN?), and never send them.",
         "full": [
-          "The recovery phrase backs up your account and your wallet. When the app makes a new identity it says so plainly: these words are the only way to recover the account.",
+          "The recovery phrase backs up your account. When the app makes a new identity it says so plainly: these words are the only way to recover the account.",
           "Do not photograph them, or keep them in email, a notes app or cloud storage (our reading: photos and notes are easily copied to a cloud account without your noticing, and email and cloud storage are kept on other people's computers)."
         ]
       },
@@ -130,7 +130,7 @@
       "id": "words_seen",
       "sign": "Someone may have seen the words, or a copy of them left the paper.",
       "why": "Whoever has the words can use your account, from any device.",
-      "fix": "Under Replace Identity in Settings, Account, press Generate New Identity (replace current), then Yes, generate a new identity. When it asks for a passphrase, set one and press Encrypt Key: until you do, the new identity is kept only while the app is open. Then back up the new words. The old words still open the old identity, so whoever has them can still act as it: let the people you know find you under the new one. They also open the old wallet: if it holds anything, move it to the new identity's wallet straight away (our reading).",
+      "fix": "Under Replace Identity in Settings, Account, press Generate New Identity (replace current), then Yes, generate a new identity. When it asks for a passphrase, set one and press Encrypt Key: until you do, the new identity is kept only while the app is open. Then back up the new words. The old words still open the old identity, so whoever has them can still act as it: let the people you know find you under the new one.",
       "cites": ["settings"]
     },
     {
@@ -232,7 +232,7 @@
       "note": "What the chat says when it stops a message holding the recovery phrase; there is no send anyway. As the code stood on 2026-10-24."
     }
   ],
-  "review": { "status": "verified", "hash": "63aa424d7c5b193c493ec2b97e36da9f2c278ce4a2d99caa3e3d5b5036ea94ca", "checked": "2026-10-24", "by": "two refutation passes (AI)", "person": null },
+  "review": { "status": "verified", "hash": "7e6d9ea9b6fde3f8ffd515acd5de81910f1444788787798491a74ca60442deba", "checked": "2027-01-01", "by": "two refutation passes (AI)", "person": null },
   "written_by": "ai",
   "updated": "2026-10-23"
 }

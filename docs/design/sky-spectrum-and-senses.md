@@ -112,7 +112,7 @@ exist, and where they are:
 
 | Picture | Size | Where | Built from | Terms |
 |---|---|---|---|---|
-| Standard Milky Way glow | 8192 x 4096 PNG, 24,910,123 bytes (read from the file) | inside every install and the repository, `data/galaxy_glow.png` | the ATHYG catalogue (about 2.5 million stars) plus an analytic bulge term (`scripts/build-galaxy-glow.js`) | as ATHYG: CC BY-SA 4.0 per search results (ATHYG's own page was not read, and its Gaia question is open: the star-parameters finding, "still unknown") |
+| Standard Milky Way glow | 8192 x 4096 PNG, 19,100,123 bytes (read from the file; written smaller on 2027-01-01, every dot the same) | inside every install and the repository, `data/galaxy_glow.png` | the ATHYG catalogue (about 2.5 million stars) plus an analytic bulge term (`scripts/build-galaxy-glow.js`) | as ATHYG: CC BY-SA 4.0 per search results (ATHYG's own page was not read, and its Gaia question is open: the star-parameters finding, "still unknown") |
 | Ultra Milky Way glow | 16384 x 8192 PNG, 103,902,016 bytes (`GALAXY_GLOW_ULTRA_BYTES`, `src/renderer/stars.rs`) | `https://github.com/Shaostoul/Humanity/releases/download/assets-glow-1/galaxy_glow_ultra.png` | the Gaia G<14 catalogue (about 25 million stars) | ESA's terms: CC BY-NC 3.0 IGO, non-commercial, until ESA answers |
 | Website background | a ladder of crops 640, 1280, 1920 and 2560 wide | `/shared/bg/` on the site (commit 50539f00e, 2026-12-08, not yet on main when this was written) | a crop of the Ultra glow (`web/shared/shell.js`, the space-background comment) | as the Ultra glow |
 

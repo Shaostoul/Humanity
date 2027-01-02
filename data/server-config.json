@@ -16,7 +16,7 @@
   "quiet_ask_secs": 60,
   "quiet_answer_secs": 60,
   "features": {
-    "_comment": "The capability manifest: what this server offers. A feature this block does not name is on, except wallet_payments, which passes people's signed payments on to Solana and stays off until you set it to true: whether that needs a licence depends on the law where you live, so read docs/reference/findings/2026-12-22-passing-on-payments.md first. Set one to false and the relay REFUSES that feature's endpoints with HTTP 403 and rejects its WebSocket message types; it is not merely hidden in the client. Always served regardless: /health, /api/stats, /api/peers, /api/members, /api/server-info, /api/profile, identity and moderation - an owner cannot lock themselves out of their own box. The live manifest is published on /api/server-info so clients hide what they cannot use. Details: docs/admin/SELF-HOSTING.md.",
+    "_comment": "The capability manifest: what this server offers. A feature this block does not name is on. Set one to false and the relay REFUSES that feature's endpoints with HTTP 403 and rejects its WebSocket message types; it is not merely hidden in the client. Always served regardless: /health, /api/stats, /api/peers, /api/members, /api/server-info, /api/profile, identity and moderation - an owner cannot lock themselves out of their own box. The live manifest is published on /api/server-info so clients hide what they cannot use. Details: docs/admin/SELF-HOSTING.md.",
     "chat": true,
     "game": true,
     "market": true,
@@ -27,8 +27,7 @@
     "live_video": true,
     "federation": true,
     "push": true,
-    "wallet": true,
-    "wallet_payments": false
+    "coin_check": true
   },
   "funding": {
     "enabled": true,

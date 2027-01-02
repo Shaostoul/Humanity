@@ -210,6 +210,23 @@ test("the workflow's bundle copy and data archive are both made from the list", 
 // THE MAP PACKS ARE OPTIONAL (2026-12-09, docs/design/platforms.md S8): the phone app's APK leaves
 // them out (82.6 MB of its 189.1 MB at v0.1589.0) and the Maps page fetches them when it first needs
 // them; the desktop's download keeps them (its 3D world draws the ground around home from them).
+// The letters most people never need come after the first download, and the phone app carries them (nothing
+// fetches them for it). Each name on the list is a file that ships, so a renamed font cannot slip back in.
+test("a computer's first download leaves the Asian letters for later, the phone's does not", () => {
+  const first = new Set(release.firstFiles(ROOT));
+  const phone = release.phoneFiles(ROOT);
+  const later = phone.filter((rel) => !first.has(rel));
+  assert.deepStrictEqual(later, [
+    "data/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+    "data/fonts/noto-cjk/OFL.txt", // the font's licence travels with it
+    "data/fonts/noto/NotoSansDuployan-Regular.ttf",
+    "data/fonts/noto/NotoSansSignWriting-Regular.ttf",
+    "data/fonts/noto/NotoSerifTangut-Regular.ttf",
+  ]);
+  const order = JSON.parse(fs.readFileSync(path.join(ROOT, "data/updater/large_download.json"), "utf8")).first_to_come;
+  for (const rel of later) assert.ok(order.some((f) => rel.startsWith(f)), `${rel} is left for later and does not come first`);
+});
+
 // RED CHECK: firstFiles without its OPTIONAL filter. Failed with:
 //   AssertionError [ERR_ASSERTION]: the phone app's APK carries data/maps/packs/f00-320212.hmpack
 test("the phone app's files leave out the map packs, and the desktop's download keeps them", () => {

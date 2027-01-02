@@ -67,8 +67,8 @@ Humanity Network (implementation name). Part of Humanity OS.
 ## Non-goals
 - Guaranteed deletion in decentralized replication.
 - Anonymous global chat without moderation controls.
-- Global consensus ledger or blockchain dependency (Solana is used only for
-  the optional wallet feature, not network consensus).
+- Global consensus ledger or blockchain dependency (Solana is only read, by
+  "Check a coin"; the network runs on no blockchain).
 - Perfect metadata secrecy.
 
 ## Success criteria

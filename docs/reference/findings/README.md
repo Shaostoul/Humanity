@@ -1255,3 +1255,8 @@ what we will say about it.
   selling 3D models as files for printing, from Washington State: very likely a taxed "digital good"; a marketplace that collects the
   sales tax does not replace registering; what CGTrader, Gumroad and Patreon say about tax, share and rights, and which shops
   refused our reading; naming the phone a case fits, and whether its shape is free. General information, not advice to one person.
+- [`2027-01-01-app-and-game-stores.md`](2027-01-01-app-and-game-stores.md),
+  what does each app and game store ask before HumanityOS can be in it? Steam, Microsoft, Google Play, Apple, itch.io, Flathub,
+  Meta Quest, winget and more: cost, time, the name shown, coins, tips, AI, reporting and blocking, updates, pictures. One store
+  edition without wallet, coin, tips and updater fits every store read; itch.io is the easiest. Epic's and GOG's own pages could
+  not be read. An addition to the finding of 14 November 2026. Not legal advice.
