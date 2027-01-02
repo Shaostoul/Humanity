@@ -27,6 +27,38 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, livelier controls, and a setting shown before it is chosen (docs/design/ui-system.md, "Lively controls")
+
+What a person sees: new kinds of controls that other pages now use: two pictures with a line between them, cards to choose by looking, a slider with marks, a
+dial, colors to press, a sound level, a ring that fills, a switch whose light glides, a field to try the mouse speed in. A picture setting can be
+tried before it is chosen: the world you stand in, as it is and as it would be. All of them on the app's Testing page, Controls, and on the website's
+/widgets. The plain slider answers to Home and End everywhere, and stands still with Reduce motion on.
+
+- Done in the same change: ui-system.md, FEATURES.md, builds.md (pictures of website pages made on GitHub).
+- Out of date: nothing yet. The guides to Settings change with the new Settings page, which has its own entry when it lands; the words
+  `lively.*` in the other languages.
+
+### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
+
+### 2027-01-01, bodies measured against people, and bones under the skin (branch claude/people-joined)
+What a person sees: women and men have faces of their own, hands, feet, wrists and arms as large as people's, shoulder blades, ribs, knees and
+shins, and on bare skin near them collarbones and the two cords of the neck. "Show the bare form" in Edit look shows an adult's body alone, smooth,
+in one clay color; with everything off an adult wears swimwear of real cloth in any color. Out of date: any picture of a person in the guides,
+`docs/user/creating/characters.md` where it speaks of painted clothes. Right already: `docs/FEATURES.md`, `docs/design/bodies-from-bones.md`.
+
+### 2027-01-01, hair as a mass (branch claude/hair-mass)
+What a person sees: full hair one cannot look through, finer hairs, shade within a lock, a hairline that begins thin. Nothing is out of date; right
+already: `docs/design/bodies-from-bones.md`.
+
+### 2027-01-01, real colors, brows and lashes (branch claude/person-look)
+What a person sees: in Edit look a row of real tones to click beside the free picker of skin, hair and eyes. Brows are dense and a shade darker than the hair, lashes darker and closer; before, close up, a few bright scratches. Nothing is out
+of date; right already: `docs/design/bodies-from-bones.md`.
+
+### 2027-01-01, three bodies to compare in Edit look (branch claude/three-figures)
+What a person sees: under Body in Edit look a row "Figure" with three buttons, MakeHuman's, MHR (now) and Blender's. A press shows their own figure with
+that body, N goes back and forth between the last two, and "Keep this body" makes it theirs. Only for bodies that look like an adult's. Out of date:
+`docs/FEATURES.md`, the lines on Edit look. Right already: `docs/design/bodies-from-bones.md`, `docs/user/creating/key-bindings.md`.
+
 ### 2027-01-01, what anybody can do right away, said before the download (branch claude/before-you-download)
 - The front page, the Download page and the Game page, on the website and in the app, say that with the desktop app you can play in your own world, chat and
   use every tool right away, and that the shared world opens with a small group first, with a link "How to ask to be let in". On the website's Game page
@@ -59,6 +91,15 @@ ship the day is twelve hours all year, as it was.
 - Chat in a narrow window on a computer (under 720 points) shows one column at a time, as on a phone: the messages first, the rooms behind the arrow, the
   people behind the person sign. "Choose your privacy" is no longer cut off. In the world the needs and the quest stand under the clock and the power.
 - Docs: `docs/user/` on Chat, where it describes three columns.
+
+
+
+### 2027-01-01, a summer dress, and skirts and coats that follow the legs (branch claude/a-dress)
+What a person sees: a new piece in the wardrobe, Summer Dress, a cotton dress to the knee with short sleeves and small flowers. And the front of every
+skirt, dress and long coat now lies on the leg that steps forward and its back on the other one, so knees no longer come through the cloth in a walk or
+a jog. Out of date: `docs/FEATURES.md`, the lists of clothes and the lines on clothes that move. Right already: `docs/design/bodies-from-bones.md`,
+`docs/user/creating/characters.md`.
+
 ### 2027-01-01, people shift their weight, Edit look is lit like the place behind it, and no clothes in the colour of skin (branch claude/other-leg)
 What a person sees: everybody who stands, their own figure too, moves their weight to the other leg every 25 to 70 seconds and keeps their
 feet where they are. In Edit look the lamps follow how bright the backdrop is, so the figure is well lit before all of them. People who did

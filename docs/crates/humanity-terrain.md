@@ -35,7 +35,7 @@ both it compiles once and stays built.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-terrain/src/planet_chunks.rs` 4,618 of 4,740, `crates/humanity-terrain/src/grass.rs` 2,558 of 2,640, `crates/humanity-terrain/src/grass_mesh.rs` 959 of 1,000, `crates/humanity-terrain/src/drawn_surface.rs` 1,004 of 1,100, `crates/humanity-terrain/src/water_patches.rs` 356 of 450, `crates/humanity-terrain/src/grass_fields.rs` 238 of 350.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 23, `test-support` 8, `map-build` 1.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 21.
-- **May be used by** (the plan): systems, relay, renderer, gui, engine, base, app, big-part. **Used today by:** engine 210, renderer 49, gui 36, systems 7.
+- **May be used by** (the plan): systems, relay, renderer, gui, engine, base, app, big-part. **Used today by:** engine 212, renderer 49, gui 36, systems 7.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 321 tests, and this runs exactly them, checked against every test's name:
 
@@ -57,13 +57,13 @@ just test-lib --crate humanity-terrain
 | `terrain_tiles::TerrainTiles` | 8 | engine 7, systems 1 |
 | `plant_mesh::PlantVisualRegistry` | 7 | engine 7 |
 | `icosphere::Icosphere` | 6 | engine 5, renderer 1 |
+| `planet_chunks::FrustumPlanes` | 6 | engine 6 |
 | `osm_region::dir_to_latlon_f64` | 5 | engine 5 |
-| `planet_chunks::FrustumPlanes` | 5 | engine 5 |
 | `tree_registry::TreeDef` | 5 | renderer 4, engine 1 |
+| `celestial_projection::celestial_projection_f64` | 4 | engine 4 |
 | `drawn_surface::DrawnPatchSurface` | 4 | engine 3, systems 1 |
-| `map_ground` | 4 | engine 4 |
 
-And 108 more items, 176 references (`node scripts/crate-cards.js --interface humanity-terrain` lists them all).
+And 108 more items, 177 references (`node scripts/crate-cards.js --interface humanity-terrain` lists them all).
 <!-- end generated -->
 
 ## Rules

@@ -5,6 +5,9 @@
 
 use crate::engine::frame_prelude::*;
 
+/// What a frame is cleared to before a page is drawn over it.
+pub(crate) const PAGE_GROUND: wgpu::Color = wgpu::Color { r: 0.07, g: 0.07, b: 0.086, a: 1.0 };
+
 /// Acquires this frame's surface and records the world's passes into it (or clears it when a page
 /// covers the world).
 pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::SurfaceTexture, wgpu::TextureView), crate::renderer::surface::SurfaceError> {
@@ -16,12 +19,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
         if gpu!(state).renderer.world_built() {
             gpu!(state).renderer.eyes.shut();
         }
-        gpu!(state).renderer.acquire_surface_cleared(wgpu::Color {
-            r: 0.07,
-            g: 0.07,
-            b: 0.086,
-            a: 1.0,
-        })
+        gpu!(state).renderer.acquire_surface_cleared(PAGE_GROUND)
     } else {
         // In-game: render stars first, then scene objects on top
         match gpu!(state).renderer.acquire_surface() {
@@ -590,6 +588,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // Pass 0.88: how the ship's leaves, hull and armor stand (engine/big_leaves.rs), for the shade they throw and then
                 // for the picture (passes 2.02 and 2.03).
                 let rooms = crate::engine::closed_rooms::around_the_eye(state);
+                // Under the deck there is no daylight: no shadows of the Sun's are drawn, and no clouds (Pass 1).
+                let shut = crate::engine::closed_rooms::nobody_sees_over(state).is_some();
+                gpu!(state).renderer.sun_cascades.unseen = shut;
                 // None of it behind the Characters screen's figure: the bright leaves made the eye shut down, and the person was dark.
                 crate::engine::big_leaves::before_shadows(state, rooms.is_some() || f.showroom);
                 // Pass 0.9: THE SHADOW ATLAS (2026-11-10, renderer/local_shadows.rs): the room
@@ -629,7 +630,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 let inside_air = gpu!(state).renderer.water_depth_write;
                 gpu!(state).renderer.arm_clear_water(&state.camera, inside_air);
                 let (cloud_ground, ground_at) = (cloud_ground_params(state), ground_anchor(state));
-                gpu!(state).renderer.render_celestial_onto(&state.camera, &f.celestial_objects, &f.celestial_transparent, sun_dir_f, state.anim_clock_pin.unwrap_or_else(|| state.start_time.elapsed().as_secs_f32()), cloud_ground, ground_at, &view);
+                let shells = crate::engine::planet_seen::in_your_picture(if shut { &[] } else { &f.celestial_transparent }, &f.unseen_shells);
+                gpu!(state).renderer.render_celestial_onto(&state.camera, &f.celestial_objects, &shells, sun_dir_f, state.anim_clock_pin.unwrap_or_else(|| state.start_time.elapsed().as_secs_f32()), cloud_ground, ground_at, &view);
                 // Pass 1.55: how much of the Sun's disc this view can
                 // see, from the celestial depth, before the orbit lines
                 // write theirs (renderer/sun_glare.rs, step 1).
@@ -673,7 +675,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // The homes standing on the ship's far plots, and the ship under them drawn last; in a closed
                 // room none of them.
                 state.zone_view.far.copies.ship_drawn &= rooms.is_none();
-                crate::engine::plot_copies::place(state, &mut f.all_objects, std::mem::take(&mut f.ship_solids));
+                crate::engine::plot_copies::place(state, &mut f.all_objects, std::mem::take(&mut f.ship_solids), rooms.is_some());
                 // In a closed room, only what reaches into it (engine/closed_rooms.rs), until 2.5 is drawn.
                 let (hidden, hidden_glass) = {
                     let (r, rooms) = (&gpu_ref!(state).renderer, rooms.as_ref());

@@ -198,7 +198,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         return;
     }
     let meshes = &gpu_ref!(state).renderer.meshes;
-    let middle = |m: usize| meshes.get(m).map_or(Vec3::ZERO, |m| Vec3::new(m.bounds[0], m.bounds[1], m.bounds[2]));
+    let ways = &state.ways;
+    // (What is laid over several plates already goes by the one its place is on, wherever its own middle is: BUG-NEW-3.)
+    let middle = |m: usize| meshes.get(m).filter(|_| !ways.is_laid(m)).map_or(Vec3::ZERO, |m| Vec3::new(m.bounds[0], m.bounds[1], m.bounds[2]));
     let mut apart = Apart { home, last: None };
     let parts = &state.plate_parts;
     lay(&mut f.all_objects, &f.ship_solids, false, &mut apart, parts, &middle);
@@ -292,6 +294,29 @@ mod tests {
         assert!(list[1].position.y > 0.3 && (list[1].rotation * Vec3::Y).z > 0.02, "{:?} leans toward you", list[1].position);
         assert_eq!((list.len(), list[3].mesh, list[4].mesh), (5, 8, 9));
         assert_eq!((list[3].rotation, list[4].rotation), (list[1].rotation, Quat::IDENTITY));
+    }
+
+    /// A PIECE OF THE HALLS LIES ON THE PLATE IT WAS MADE FOR (BUG-NEW-3): five plates in one mesh, whose own middle is over the next
+    /// plate in some blocks. By its middle it leaned a plate too far and stood 2 m too low where the next piece began.
+    #[test]
+    fn frame_floor_a_piece_of_the_halls_lies_where_it_was_made_for() {
+        use humanity_ship::ways::halls::{middle, origin, Space};
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let low = humanity_ship::ring_plots::world_ship(&data).expect("the world ship").lowest.expect("its lowest floor");
+        let home = HomeFrame { on: Some((low.floor, 1)), ..HomeFrame::at(Vec3::ZERO) };
+        for (space, block) in (-3..=3).flat_map(|b| [(Space::Hall(16), b), (Space::Strip(16), b)]) {
+            let place = origin(&low, space, block).as_vec3();
+            let laid = |middle: Vec3| {
+                let piece = RenderObject { position: place, rotation: Quat::IDENTITY, scale: Vec3::ONE, mesh: 0, material: 0, fade: 0.0 };
+                let mut list = vec![piece];
+                lay(&mut list, &(0..0), false, &mut Apart { home, last: None }, &PlateParts::default(), &|_| middle);
+                list[0].position
+            };
+            let right = low.floor.seen_from(1, middle(&low, block)).point(place.as_dvec3()).as_vec3();
+            assert!(laid(Vec3::ZERO).distance(right) < 0.01, "{space:?} block {block}: {} and not {right}", laid(Vec3::ZERO));
+            // By a middle of its own 31 m from its place, as the pieces behind Main Street had.
+            assert!(laid(Vec3::Z * -31.0).distance(right) > 0.5, "{space:?} block {block}");
+        }
     }
 
     /// NOBODY'S HAIR STAYS BEHIND (BUG-850): what is drawn by the pose palette's place stands where the body in the list does,

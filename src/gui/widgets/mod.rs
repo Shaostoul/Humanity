@@ -88,6 +88,8 @@ pub mod cover_tile;
 pub mod coin_facts;
 // A library shelf (2026-10-19): the toolbar, the Grid and its tiles, the List, and the details panel
 // the Apps page's parts share.
+pub mod look_field;
+pub mod setting_preview;
 pub mod shelf;
 // One long list under headings that never leave it, like a table of contents (2026-12-24): the Apps page,
 // Server settings.
@@ -111,6 +113,16 @@ pub mod update_card;
 // Table or cards (2026-10-30): the toggle any list can show itself by, and the compact table it
 // switches to. The Home page's animals and loops first.
 pub mod view_toggle;
+// The lively controls (2027-01-01, docs/design/ui-system.md): what they share, then each. Testing > Controls shows all.
+pub mod lively;
+pub mod before_after;
+pub mod picture_cards;
+pub mod marked_slider;
+pub mod dial;
+pub mod swatches;
+pub mod sound_meter;
+pub mod ring;
+pub mod touches;
 pub mod data_table;
 // The dashboard's widgets (2026-12-18, Your home; docs/design/companion-play.md, "The dashboard"):
 // a tile that says how one thing stands, with a click to its widget; a grid of small tiles, one per
@@ -1003,6 +1015,13 @@ fn custom_slider_with_width(
         if up {
             *value = (*value + step).clamp(min, max);
         }
+        // To the ends, as on the web's sliders and the lively ones (widgets/marked_slider.rs).
+        if ui.input(|i| i.key_pressed(egui::Key::Home)) {
+            *value = min;
+        }
+        if ui.input(|i| i.key_pressed(egui::Key::End)) {
+            *value = max;
+        }
     }
 
     if ui.is_rect_visible(rect) {
@@ -1068,13 +1087,19 @@ fn custom_slider_with_width(
         } else {
             theme.text_secondary()
         };
+        // A soft light round it while a hand is on it (widgets/lively.rs); none at rest.
+        let held = lively::eased(ui.ctx(), theme, response.id.with("held"), response.hovered() || response.dragged() || response.has_focus());
+        lively::glow(painter, Rect::from_center_size(thumb_center, Vec2::splat(2.0 * thumb_r)), CornerRadius::same(thumb_r as u8), theme.accent(), 14.0, 0.6 * held);
         painter.circle_filled(thumb_center, thumb_r, thumb_fill);
-        // RGB animated border (1.5px)
-        let ctx_time = ui.ctx().input(|i| i.time);
+        // A border that goes through the colors (1.5 px); one that stands still, and no frame drawn for it, with
+        // Reduce motion on or Movement off.
+        let moves = lively::moves(ui.ctx(), theme);
+        let ctx_time = if moves { ui.ctx().input(|i| i.time) } else { 0.0 };
         let rgb_color = crate::gui::widgets::row::rgb_from_time(ctx_time);
         painter.circle_stroke(thumb_center, thumb_r, egui::Stroke::new(1.5_f32, rgb_color));
-        // Request repaint for animation
-        ui.ctx().request_repaint();
+        if moves {
+            ui.ctx().request_repaint();
+        }
     }
     focus_ring(ui, theme, &response);
 
@@ -1234,8 +1259,11 @@ pub fn custom_checkbox(ui: &mut Ui, theme: &Theme, value: &mut bool) -> bool {
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
         let rounding = CornerRadius::same(3);
+        // Ticked by a hand, the tick is drawn into the box and a soft light goes up round it once (widgets/lively.rs).
+        let ticked = lively::toward(ui.ctx(), theme, response.id.with("ticked"), if *value { 1.0 } else { 0.0 }, 0.28);
 
         if *value {
+            lively::glow(painter, rect, rounding, theme.accent(), 12.0, 2.0 * ticked * (1.0 - ticked));
             // Checked: filled accent background + checkmark
             painter.rect_filled(rect, rounding, theme.accent());
 
@@ -1249,8 +1277,9 @@ pub fn custom_checkbox(ui: &mut Ui, theme: &Theme, value: &mut bool) -> bool {
                 egui::pos2(cx - s * 0.3, cy + s * 0.7),
                 egui::pos2(cx + s, cy - s * 0.6),
             ];
-            painter.line_segment([points[0], points[1]], Stroke::new(2.0_f32, check_color));
-            painter.line_segment([points[1], points[2]], Stroke::new(2.0_f32, check_color));
+            let (down, up) = ((ticked * 3.0).min(1.0), ((ticked - 1.0 / 3.0) * 1.5).clamp(0.0, 1.0));
+            painter.line_segment([points[0], points[0].lerp(points[1], down)], Stroke::new(2.0_f32, check_color));
+            painter.line_segment([points[1], points[1].lerp(points[2], up)], Stroke::new(2.0_f32, check_color));
         } else {
             // Unchecked: a clearly visible outline. Uses text_muted, not the
             // card border token, because on a dark panel the border token is

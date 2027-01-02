@@ -123,7 +123,7 @@ impl Renderer {
         // (Rain and smoke are lit by a flash too: renderer/lightning.rs.)
         let sky = (glam::Vec3::from(self.open_light()) + self.lightning.round(camera.drawn_from())).to_array();
         let told = self.sky_told(camera.exposure);
-        effects.prepare(&particles::Scene { frames, eye: camera.drawn_from(), look: camera.forward(), lamps: &self.cur_lights, sky, exposure: camera.exposure, measured });
+        effects.prepare(&particles::Scene { frames, eye: camera.drawn_from(), look: camera.forward(), lamps: &self.cur_lights, street: self.street_light(), sky, exposure: camera.exposure, measured });
         let (sources, draws, used) = effects.told();
         let flying = !sources.is_empty() && used > 0;
         if !flying && pieces.is_empty() {
@@ -183,13 +183,21 @@ impl Renderer {
         // What comes from all round, without the leading light's own part. (Rain and smoke are lit by a flash too: renderer/lightning.rs.)
         let direct = glam::Vec3::from(self.cur_sun.1) * (self.cur_sun.2 * 0.5 * std::f32::consts::FRAC_1_PI);
         let round = (glam::Vec3::from(self.open_light()) + self.lightning.round(camera.drawn_from()) - direct).max(glam::Vec3::ZERO);
+        // The lamps along a ring's streets stand in no list (street_light.rs).
+        let street = self.street_light();
+        let under_lamps = |at: Vec3| street.as_ref().map_or(Vec3::ZERO, |s| s.at(at));
         // A fire's smoke is grey, and seen from any side about half of it is lit.
-        let on_smoke = (round + direct * 0.5) * (0.4 * camera.exposure);
+        let on_smoke = (round + direct * 0.5 + under_lamps(camera.drawn_from())) * (0.4 * camera.exposure);
         self.shape_pass.write(&self.device, &self.queue, pieces, on_smoke, if soft { 1.0 } else { 0.55 });
         let again = timer == "gpu.mirror_effects";
-        if !again {
+        // Asked only while there is a smoke: it takes the bare queue, and reaching for that waits until every pass so far is finished
+        // (renderer/hand_in.rs), the whole scene's among them (2026-12-25 to 2027-01-01 in every picture, smoke or none).
+        if !again && !pieces.smokes.is_empty() {
             let format = self.scene_format();
             self.smoke.ready(&self.device, &self.queue, format, pieces.smokes.len());
+        } else if !again && humanity_core::cores::off(16) {
+            // MEASURING ONLY: the wait as it was.
+            let _: &wgpu::Queue = &self.queue;
         }
         self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&self.lit_uniform(camera.uniforms())));
         let seen = self.particle_pool.view_group(&self.device, &self.queue, right, up, &camera.projection_matrix(), soft, &self.depth_view);
@@ -197,7 +205,7 @@ impl Renderer {
         let alone = |n: &Next| matches!(n, Next::Smoke(..));
         for run in effect_shapes::farthest_first(draws, pieces).chunk_by(|a, b| a.0 == b.0 && !alone(&a.1) && !alone(&b.1)) {
             if let Next::Smoke(k, s) = run[0].1 {
-                let seen = s.seen(camera, self.scene.size(), self.cur_sun, round, &self.cur_lights);
+                let seen = s.seen(camera, self.scene.size(), self.cur_sun, round + under_lamps(s.at), &self.cur_lights);
                 if let (Some(pass), Some(seen), false) = (self.smoke.pass(), seen, again) {
                     let timers = (self.compute_pass_timer("gpu.smoke_cells"), self.pass_timer("gpu.smoke"));
                     pass.one(&self.device, &self.queue, encoder, view, &self.depth_view, s, &seen, k, timers);

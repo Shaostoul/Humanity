@@ -18,6 +18,18 @@ use glam::Vec3;
 /// The map's side, texels (`CLOUD_MAP` in the shaders).
 pub const MAP: u32 = 256;
 
+/// So far from every cloud the far view alone draws them (`CLOUD_FAR_ALONE_KM`, 42-cloud-far.wgsl), metres.
+pub const FAR_ALONE_M: f64 = 100_000.0;
+
+/// Whether anything can read this map or the sun atlas it comes from, with the camera `eye_m` from the planet's centre. From
+/// `FAR_ALONE_M` over the highest cloud no ray is marched among them, and no surface is both near enough to ask the map and
+/// under their top (`cloud_shade`, 08-sky-light.wgsl), so neither is drawn: aboard the ship they were 1.1 ms of every
+/// picture for nobody (2027-01-01).
+pub fn read_from(eye_m: f64, f: &super::cloud_temporal::CloudLightFrame) -> bool {
+    let top = (f.shell_ratio * f.radius_m).max(f.slab_rb * f.radius_m + f64::from(super::reflect::CLOUD_TOP_M));
+    eye_m - top < FAR_ALONE_M
+}
+
 /// The rows of `ShadowUniforms.clouds`: straight up at the camera (w = there is a map), across the map
 /// from there, and the planet's centre with how far out the clouds begin. `sphere` is the planet the
 /// camera is at (its centre as the renderer places it, its radius), `base_m` the clouds' lowest height
@@ -130,6 +142,29 @@ mod tests {
         let peak = glam::DVec3::new(0.0, base + 2000.0, 0.0);
         let b = peak.dot(sun);
         assert!(((b * b - peak.length_squared() + base * base).max(0.0).sqrt() - b).max(0.0) == 0.0);
+    }
+
+    /// From where the far view draws every cloud alone, nothing reads the map or the atlas and neither is drawn; anywhere nearer
+    /// both are. The shader's own numbers say where that is.
+    /// Seen red 2027-01-01 with the far end a million times further: "117 km up".
+    #[test]
+    fn cloud_shade_is_drawn_only_where_it_can_be_read() {
+        let far = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/42-cloud-far.wgsl"));
+        assert!(far.contains(&format!("const CLOUD_FAR_ALONE_KM: f32 = {:.1};", FAR_ALONE_M / 1000.0)), "the shader's far view begins elsewhere");
+        assert_eq!(number("CLOUD_MAP_TOP_M"), super::super::reflect::CLOUD_TOP_M);
+        let radius_m = 6_371_000.0;
+        let f = super::super::cloud_temporal::CloudLightFrame {
+            ground_local_m: glam::DVec3::Y * radius_m,
+            sun_local: glam::DVec3::X,
+            radius_m,
+            shell_ratio: 1.0025,
+            slab_rb: 1.0001,
+        };
+        let top = f.shell_ratio * radius_m;
+        // On the ground, in an aeroplane, and 99 km over the highest cloud; then 101 km over it and at the ship.
+        for (height, read) in [(radius_m, true), (radius_m + 11_000.0, true), (top + 99_000.0, true), (top + 101_000.0, false), (radius_m + 35_786_000.0, false)] {
+            assert_eq!(read_from(height, &f), read, "{:.0} km up", (height - radius_m) / 1000.0);
+        }
     }
 
     #[test]

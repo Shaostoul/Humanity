@@ -926,7 +926,7 @@ person's language.
 - *Checked by:* two games on one server show the same step, door and clock at every tenth of a second from the
   warning to the end, and somebody who comes in half way shows the same.
 
-*5b. The attackers walk on the server (built 2026-12-23).* It keeps the walls, floors, furniture and doors of the place that is attacked, read from
+*5b. The attackers walk on the server (built 2026-12-23; since 2027-01-01 it also knows the goods lift in the yard and what stands along the streets, `and_in_the_open` in ai/ship_ground.rs).* It keeps the walls, floors, furniture and doors of the place that is attacked, read from
 the ship it already loads, and where everybody's feet are. A door that is not held opens there by the same rule as
 in the game.
 
