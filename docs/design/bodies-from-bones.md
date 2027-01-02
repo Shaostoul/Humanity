@@ -185,7 +185,9 @@ look right too." The swimwear: "Swimwear", below.)
 
 **An anatomy lesson, if one is built later, is a download of its own** (operator, 2027-01-01: "Separate download"). The app holds no
 unclothed full figure and no switch for one, and never any such figure of somebody under 18. Why, and how to build it: [the
-finding](../reference/findings/2027-01-01-unclothed-figure-and-anatomy-lesson.md).
+finding](../reference/findings/2027-01-01-unclothed-figure-and-anatomy-lesson.md). **The bare form is not meant by this:** the clay study for
+judging the shape of the body (Edit look, Body, "Show the bare form") is smooth and featureless, in one color, shows adults only, is never
+saved, and only the person themself sees it.
 
 - **What it stands for:** a suit that presses with stretch cloth in place of air, which is real research (sources below).
   From the skin out: a soft knit with flat seams; pads where the body curves inward; the squeeze layer, a stretch net with
