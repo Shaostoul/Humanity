@@ -159,6 +159,7 @@ pub fn cones(points: &[(Vec3, Vec3)], far: &(dyn Fn(Vec3) -> f32 + Sync), solid:
     let (boxes, cloth) = (Boxes::new(solid), Boxes::new(cloth));
     let hair = crate::hair_light::Grid::new(hair, &[]);
     let ways: [Vec3; WAYS] = crate::hair_light::ways();
+    crate::steps::done("head sorted");
     crate::cores::each(points, |&(p, n)| {
         let mut seen = Vec::with_capacity(WAYS);
         let (from, far) = (p + n * OFF_M, far(p));

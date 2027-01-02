@@ -2277,7 +2277,9 @@ pub fn build_person_unless(body: &LoadedBody, base: &BodyBase, look: &LookLibrar
     for (gi, &g) in inputs.garments.iter().enumerate() {
         let Some(gar) = look.garments.get(g) else { continue };
         if let Some(style) = gar.grown {
+            crate::steps::done("clothes drawn");
             let (hair, head, under, middles) = grow_hair(look, humanoid, &skeleton, (inputs.detail, inputs.garments), style, (&shaped, &skin_at, &skin_tris), &hidden, &as_drawn, &placed, &left_out, None);
+            crate::steps::done("hair grown");
             let size = (middles[0].y / look.layers.head_m).max(0.1);
             let ([on_head, on_chest, ..], _) = head(Vec3::ZERO);
             // (The head's joint is at its base: its middle is a hand higher, and forward. The chest's is the spine's.)
@@ -2303,6 +2305,7 @@ pub fn build_person_unless(body: &LoadedBody, base: &BodyBase, look: &LookLibrar
                 })
                 .collect();
             // The strips, which single hairs take the place of up close, and the coat, which stays: a primitive each.
+            crate::steps::done("hair hung");
             let coat = hair.strips.iter().find(|s| s.coat).map_or(vertices.len(), |s| s.first as usize);
             let made = crate::strands::strands(&hair, &look.hair.single, model.primitives.len(), 0);
             if !made.runs.is_empty() {

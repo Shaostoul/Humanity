@@ -231,6 +231,7 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary) -> Ve
     }
     // (One grid for all of them: a grown head of hair is two parts, and each made the same one.)
     let Some(grid) = Grid::new(&hair, &solid) else { return Vec::new() };
+    crate::steps::done("hair laid out");
     told.into_iter()
         .map(|k| {
             let points: Vec<Vec3> = mesh.model.primitives[k].vertices.iter().map(|v| Vec3::from(v.position)).collect();
