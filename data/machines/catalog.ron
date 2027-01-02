@@ -4307,5 +4307,62 @@
             container_type: None,
             model: Some("assets/models/machines/dress_form_coat/dress_form_coat.glb"), // scripts/blender/models/dress_form_coat.py
         ),
+        "office_desk": (
+            shape: "box",
+            size: (1.40, 1.18, 0.70),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
+            clears_skirting: true,
+            color: (0.6, 0.6, 0.6),
+            label: "Desk in use",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/office_desk/office_desk.glb"), // scripts/blender/models/office_desk.py
+        ),
+        "office_desk_papers": (
+            shape: "box",
+            size: (1.40, 1.18, 0.70),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
+            clears_skirting: true,
+            color: (0.6, 0.6, 0.6),
+            label: "Desk with a plan",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/office_desk_papers/office_desk_papers.glb"), // scripts/blender/models/office_desk_papers.py
+        ),
+        "filing_cabinet": (
+            shape: "box",
+            size: (0.46, 1.37, 0.67),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
+            color: (0.6, 0.6, 0.6),
+            label: "Filing cabinet",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/filing_cabinet/filing_cabinet.glb"), // scripts/blender/models/filing_cabinet.py
+        ),
+        "coat_stand": (
+            shape: "box",
+            size: (0.50, 1.80, 0.51),
+            color: (0.6, 0.6, 0.6),
+            label: "Coat stand",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/coat_stand/coat_stand.glb"), // scripts/blender/models/coat_stand.py
+        ),
     },
 )
