@@ -38,6 +38,11 @@ make sure you inform the duet to update docs as you develop them."
   `docs/FEATURES.md`. Still to do: the part of `docs/user/getting-started.md` about the first ten minutes of a world of your own, if it
   says the game begins at home or with First Steps; `docs/OVERVIEW.md` the same.
 
+### 2027-01-01, the ship's petals and leaves on the Maps page (branch claude/map-outside)
+- Maps shows the ship's petals, leaves and still rings, opens far enough off to have all of them in view, and shows the ship itself from much farther away
+  before it becomes an icon.
+- Docs: the same as the entry below.
+
 ### 2027-01-02, two ships are the same when one stands on and rides the same (docs/design/ship-homes-and-logistics.md, "The same ship")
 - From the next release on, a server's ship may have other names, colors and lamps than your game's: you come in all the same. Where a wall or a door stands
   elsewhere you come in too and read once, on arriving, that others may seem to walk through a wall. Only other floors, plots, lifts or trams keep you out,

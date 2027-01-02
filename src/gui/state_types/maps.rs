@@ -20,6 +20,9 @@ use humanity_ship::floor::Floor;
 
 use crate::gui::pages::maps::{MapCamera, MapView, StationRow, UpcomingSkyEvent};
 
+/// How many times its own width off the ship is still drawn from its meshes on the map.
+const SHIP_DRAWN_WIDTHS: f64 = 150.0;
+
 /// The whole hull your home is in (2027-01-01). `MapSelf::ship_rot` and `ship_pos_m` are your home's, which goes round with its
 /// ring once in 97 seconds; a map drawn in those alone had the Sun, the Earth and the ship itself going round your home.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -30,6 +33,8 @@ pub struct MapHull {
     pub rot: DQuat,
     /// How long or how wide it is, whichever is more, metres (rings, discs and shield).
     pub span_m: f64,
+    /// How far from that middle its petals and leaves stand out, metres.
+    pub out_m: f64,
 }
 
 /// Where you are, as the engine computed it THIS frame (Maps increment 1,
@@ -125,6 +130,12 @@ impl MapSelf {
             })
             .filter(|l| l.is_finite() && *l > 1.0)
             .unwrap_or(1_000.0)
+    }
+
+    /// From how far off its centre the ship's own meshes are drawn on the map: until the whole of it is some five pixels wide.
+    pub fn drawn_within_m(&self) -> f64 {
+        let wide = self.hull.map_or(0.0, |h| h.out_m * 2.0).max(self.ship_length_m());
+        (wide * SHIP_DRAWN_WIDTHS).max(crate::gui::pages::maps::camera::WORLD_LAYER_MAX_M)
     }
 
     /// A place aboard, in ship metres, in the world frame: where the picture has it.

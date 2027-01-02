@@ -3,7 +3,7 @@
 //! use the map page to navigate the multikilometer long spaceships AND planet surfaces including
 //! subterranean structures."
 //!
-//! Close to your ship (within `PICKER_SHIP_LENGTHS` of it, aboard) the LEVEL PICKER shows the
+//! Close to your ship (within `PICKER_OPENINGS` of it, aboard) the LEVEL PICKER shows the
 //! ship's levels top to bottom (ship/levels.rs: its distinct storey floors, from the data), yours
 //! marked. Picking one shows it CUT OPEN: everything above it taken away (engine/map_cut.rs, the
 //! build editor's cut-away rule, so the map and the editor cut a home alike), and over it the
@@ -37,9 +37,9 @@ use super::camera::{MapAnchor, MapProjector, MapScene, PITCH_LIMIT_RAD};
 use super::world_layer::WorldDrawn;
 use super::MapView;
 
-/// Within this many ship lengths of the ship's centre the level picker shows, and a level picked
-/// is shown (the page opens 1.5 lengths out).
-pub const PICKER_SHIP_LENGTHS: f64 = 3.0;
+/// Within this many times the distance the page opens at the level picker shows, and a level
+/// picked is shown.
+pub const PICKER_OPENINGS: f64 = 2.0;
 /// Picking a level from farther than three times this flies to you, this far, looking down at
 /// the rooms (a 90 m view is about 100 m across: a room's name reads).
 pub const INSIDE_VIEW_M: f64 = 90.0;
@@ -55,13 +55,13 @@ const WALLS_MIN_PX: f32 = 60.0;
 const YOU_REACH_PX: f32 = 18.0;
 
 /// Whether the level picker shows: aboard, the Solar System view (the map's own camera), not the
-/// Diagram, the camera within `PICKER_SHIP_LENGTHS` of the ship's centre.
+/// Diagram, the camera within `PICKER_OPENINGS` of the ship's centre.
 pub fn picker_shown(maps: &MapsState) -> bool {
     let Some(me) = maps.me.as_ref().filter(|m| m.aboard) else { return false };
     if maps.view != MapView::System || maps.diagram {
         return false;
     }
-    (maps.camera.pose(&maps.scene()).eye - me.ship_centre_m()).length() <= me.ship_length_m() * PICKER_SHIP_LENGTHS
+    (maps.camera.pose(&maps.scene()).eye - me.ship_centre_m()).length() <= super::opening::opens_at_m(me) * PICKER_OPENINGS
 }
 
 /// The level shown cut open (its ordinal): the one picked, or yours on the plan; only where the

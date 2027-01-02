@@ -10,7 +10,7 @@ use humanity_core::i18n::t;
 
 use crate::gui::state_types::MapsState;
 
-use super::camera::{NEAR_SPACE_MAX_M, WORLD_LAYER_MAX_M};
+use super::camera::NEAR_SPACE_MAX_M;
 use super::MapView;
 
 /// Whether the world layer is drawn, and if not, why not. One function for
@@ -104,7 +104,7 @@ pub fn world_layer_want(maps: &MapsState) -> WorldLayerWant {
 /// would show it (the band the reasons above are worth saying in).
 pub fn near_the_ship(maps: &MapsState) -> bool {
     let Some(me) = maps.me.as_ref() else { return false };
-    !maps.diagram && (maps.camera.pose(&maps.scene()).eye - me.ship_centre_m()).length() <= WORLD_LAYER_MAX_M
+    !maps.diagram && (maps.camera.pose(&maps.scene()).eye - me.ship_centre_m()).length() <= me.drawn_within_m()
 }
 
 /// Draw the world layer as the canvas backdrop when it is wanted and has
