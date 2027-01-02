@@ -94,7 +94,7 @@ impl Drawn {
     }
 }
 
-/// A stretch and a length of time in words, by the reader's own clock.
+/// A stretch and a length of time in words, by the reader's own clock. Red with the days counted by UTC.
 #[test]
 fn a_stretch_is_told_by_the_readers_clock() {
     let utc: &dyn Fn(i64) -> i64 = &|_| 0;
@@ -164,6 +164,7 @@ fn pointing_reads_what_is_known_of_that_moment() {
 }
 
 /// Closer shows less, further more, whole all of it, and a drag goes back in time, never past what there is.
+/// Red with a drag to the right that goes forward.
 #[test]
 fn the_time_is_gone_through_by_buttons_and_by_dragging() {
     let mut chart = Drawn::made_up(1_280.0);
@@ -189,6 +190,7 @@ fn the_time_is_gone_through_by_buttons_and_by_dragging() {
 }
 
 /// Another stretch or step is asked for, and the place somebody went to is let go; a newer answer for the same one keeps it.
+/// Red with the chart left where it was when a newer price came.
 #[test]
 fn another_stretch_is_asked_for_and_a_newer_answer_keeps_the_place() {
     let mut chart = Drawn::made_up(1_280.0);

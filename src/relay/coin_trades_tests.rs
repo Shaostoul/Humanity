@@ -139,7 +139,7 @@ async fn a_transaction_that_cannot_be_read_leaves_a_hole() {
 }
 
 /// Without a Solana server of the owner's own nothing is asked and nothing written down; with one, the first look says that
-/// it is being read. Wrong questions are turned away.
+/// it is being read. Wrong questions are turned away. Red with a coin looked up although no server was named.
 #[tokio::test]
 async fn the_answer_says_why_there_is_no_chart() {
     let ask = |base: String, asked: Value| async move {
@@ -184,16 +184,19 @@ async fn the_answer_holds_the_stretch_that_was_asked_for() {
     b.trade(THEN + 10, 0.1);
     b.trade(THEN + 3_700, 0.2);
     b.round(THEN + 4_000).await;
-    let asked = |range: i64, step: i64| {
+    let asked = |range: i64, step: i64, now: i64| {
         let asked = Asked { address: COIN.into(), range, step };
-        prices(&b.db, &b.reader.rules, &asked, &b.trading, THEN + 4_000).unwrap()
+        prices(&b.db, &b.reader.rules, &asked, &b.trading, now).unwrap()
     };
-    let all = asked(0, 300);
+    let all = asked(0, 300, THEN + 4_000);
     assert_eq!((&all["since"], all["series"]["candles"].as_array().unwrap().len()), (&json!(THEN + 10), 2));
-    let series: candles::Series = serde_json::from_value(asked(DAY, 300)["series"].clone()).unwrap();
+    let series: candles::Series = serde_json::from_value(asked(DAY, 300, THEN + 4_000)["series"].clone()).unwrap();
     assert!(series.sound(), "{series:?}");
     assert_eq!(series.candles[0].traded, None, "its first minute came before the first trade known");
     assert!(series.candles[1].traded.is_some());
+    // Half an hour more than a day later the first trade is older than the day that is asked for.
+    let later: candles::Series = serde_json::from_value(asked(DAY, 300, THEN + DAY + 1_800)["series"].clone()).unwrap();
+    assert_eq!(later.candles.iter().map(|c| c.at).collect::<Vec<_>>(), [THEN + 3_600]);
 }
 
 /// With a week of hours and two months of days looked up before: a look at the week has each hour, a longer one no more than it
