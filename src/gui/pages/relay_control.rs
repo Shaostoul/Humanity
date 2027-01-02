@@ -96,17 +96,22 @@ fn fmt_bytes(n: u64) -> String {
     else { format!("{n} B") }
 }
 
-/// Kick off a background fetch of the SIGNED /api/admin/stats for `base`.
+/// Fetch the statistics of the server chosen on this page.
+fn spawn_admin_stats_fetch(state: &mut GuiState, base: &str) {
+    state.servers.relay_admin_stats_rx = Some(fetch_admin_stats(state, base));
+    state.servers.relay_admin_stats_status = t("relay_control.loading").to_string();
+}
+
+/// Kick off a background fetch of the SIGNED /api/admin/stats for `base`; the answer, or the words that say
+/// why there is none, arrives on the receiver (this page, and Server settings' first one).
 /// The Dilithium3 signature is computed on the worker thread (CPU-bound), so
 /// the UI never blocks. Requires the operator's seed + public key (admin role
 /// on the target relay); otherwise the relay returns 401/403 and we surface it.
-fn spawn_admin_stats_fetch(state: &mut GuiState, base: &str) {
+pub(crate) fn fetch_admin_stats(state: &GuiState, base: &str) -> std::sync::mpsc::Receiver<Result<RelayAdminStats, String>> {
     let base = norm_url(base);
     let key = state.profile.profile_public_key.clone();
     let keys = state.identity.identity_keys.clone();
     let (tx, rx) = std::sync::mpsc::channel();
-    state.servers.relay_admin_stats_rx = Some(rx);
-    state.servers.relay_admin_stats_status = t("relay_control.loading").to_string();
 
     std::thread::spawn(move || {
         let fetch = || -> Result<RelayAdminStats, String> {
@@ -157,14 +162,17 @@ fn spawn_admin_stats_fetch(state: &mut GuiState, base: &str) {
                 disk_used_pct: sys["disk"]["used_pct"].as_u64().map(|x| x as u32),
                 disk_total_bytes: sys["disk"]["total_bytes"].as_u64(),
                 disk_avail_bytes: sys["disk"]["avail_bytes"].as_u64(),
+                memory_used_pct: super::server_settings::all_servers::memory_percent(&sys["memory"]),
                 backup_age_secs: sys["backup"]["newest_age_secs"].as_u64(),
                 backup_count: sys["backup"]["count"].as_u64(),
                 queue: (|| Some([v["queue"]["behind"].as_u64()?, v["queue"]["size"].as_u64()?, v["queue"]["skips"].as_u64()?]))(),
                 world_unread: v["world_unread"]["what"].as_str().map(|what| (what.to_string(), v["world_unread"]["count"].as_u64().unwrap_or(0))),
+                copies_away: v["continuous_backup"]["state"].as_str().unwrap_or_default().to_string(),
             })
         };
         let _ = tx.send(fetch());
     });
+    rx
 }
 
 /// Drain a finished admin-stats fetch into state (per-frame, non-blocking).
@@ -574,7 +582,7 @@ fn draw_control_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, _sel
         .size(theme.font_size_small).color(theme.text_muted()));
     ui.add_space(theme.spacing_xs);
     if widgets::Button::secondary(t("relay_control.open_server_settings")).hint("relay_control.open_server_settings_hint").show(ui, theme) {
-        state.go(GuiPage::ServerSettings, crate::gui::How::From);
+        state.go_to(super::server_settings::contents::place("health"), crate::gui::How::From);
     }
 }
 
@@ -749,14 +757,15 @@ fn draw_config_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::body_hint(ui, theme, t("relay_control.config_intro"));
     ui.add_space(theme.spacing_sm);
 
+    // Each with the topic of Server settings it opens.
     let items = [
-        (t("relay_control.config_roles"), t("relay_control.config_roles_desc")),
-        (t("server_settings.page.channels_title"), t("relay_control.config_channels_desc")),
-        (t("relay_control.config_policy"), t("relay_control.config_policy_desc")),
-        (t("relay_control.config_announcements"), t("relay_control.config_announcements_desc")),
-        (t("server_settings.federation.title"), t("relay_control.config_federation_desc")),
+        (t("relay_control.config_roles"), t("relay_control.config_roles_desc"), "roles"),
+        (t("server_settings.page.channels_title"), t("relay_control.config_channels_desc"), "channels"),
+        (t("server_settings.topics.security.name"), t("server_settings.topics.security.about"), "security"),
+        (t("relay_control.config_announcements"), t("relay_control.config_announcements_desc"), "channels"),
+        (t("server_settings.topics.linked.name"), t("relay_control.config_federation_desc"), "linked"),
     ];
-    for (title, desc) in items {
+    for (title, desc, topic) in items {
         Frame::NONE
             .fill(theme.bg_card())
             .stroke(Stroke::new(1.0_f32, theme.border()))
@@ -770,8 +779,7 @@ fn draw_config_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if widgets::Button::secondary(t("server_settings.all_actions.open")).hint("relay_control.config_open_hint").show(ui, theme) {
-                            state.go(GuiPage::ServerSettings, crate::gui::How::From);
-                            state.servers.server_settings_tab = 0;
+                            state.go_to(super::server_settings::contents::place(topic), crate::gui::How::From);
                         }
                     });
                 });

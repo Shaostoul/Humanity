@@ -83,7 +83,7 @@ fn a_lawn_keeps_to_its_budget() {
 /// all along to where they end, and at the most the settings allow a third of a lawn's triangles, in no more places than one.
 #[test]
 fn the_streets_strips_are_planted() {
-    let streets = humanity_ship::streets::Streets::load(&data()).expect("data/ship/streets.ron");
+    let streets = humanity_ship::streets::Streets::load(&data()).expect("data/ways/kinds.ron");
     let looks = streets.looks();
     let mut quads: Vec<Vertex> = Vec::new();
     for (way, wide, from) in [(humanity_ship::streets::Way::TownAvenue, 11.5, 0.0), (humanity_ship::streets::Way::Avenue, 7.5, 40.0)] {
@@ -389,6 +389,49 @@ fn a_round_bed_is_planted_and_the_lawn_closes_over_its_edge() {
     assert!(blades.iter().all(|p| off(*p) > 1.05 - PATCH_M * 0.73) && blades.iter().any(|p| off(*p) < 1.05), "blades in its middle, or none over its edge");
 }
 
+/// A lawn with everything on it that grows or lies there: three grounds side by side, a round bed, a raised one, two trees in flower, feet that
+/// went through the border, by day when its visitors fly.
+fn everything_at_once() -> Grown {
+    let looks = ShipLooks::load(&data()).expect("data/ship/looks.ron");
+    let quad = |x0: f32, z0: f32, x1: f32, z1: f32| [(x0, z0), (x1, z0), (x1, z1), (x0, z1)].map(|(x, z)| Vertex { position: [x, 0.0, z], normal: [0.0, 1.0, 0.0], uv: [x, z] });
+    let ground = |q: [Vertex; 4]| (q.to_vec(), vec![0, 2, 1, 0, 3, 2]);
+    let grounds = [
+        ("mown_lawn".to_string(), ground(quad(0.0, 0.0, 30.0, 24.0))),
+        ("meadow".to_string(), ground(quad(30.0, 0.0, 70.0, 60.0))),
+        ("garden_border".to_string(), ground(quad(0.0, 24.0, 30.0, 26.0))),
+    ];
+    let heaps = [Heap { look: "under_a_tree".into(), at: Vec3::new(9.1, 0.0, 12.9), mound: Mound { at: (0.0, 0.0), r: 1.05 } }];
+    let mut g = Grown { lay: growing(&grounds.into(), &heaps, Some(&looks), &data()), grass: Some(SHIPPED), now: (11.0, 400.0), ..Grown::default() };
+    let tree = |x: f32, z: f32| Blossom { foot: Vec3::new(x, 0.0, z), reach: 3.0, tall: 5.0, colour: Vec3::new(0.9, 0.6, 0.7) };
+    g.blossoms = vec![tree(9.1, 12.9), tree(29.0, 8.0)];
+    g.blocks = vec![Block { at: Vec3::new(14.0, 0.0, 16.0), turn: Quat::from_rotation_y(0.4), size: Vec3::new(2.0, 0.4, 1.0) }];
+    (0..12).for_each(|n| g.step(Vec3::new(12.0 + n as f32 * 0.2, 0.0, 25.0)));
+    g
+}
+
+/// HOWEVER MANY CORES LIST THE LAWNS, AND WHEREVER THEIR WALKS ARE CUT, THE LIST IS THE SAME TO THE BYTE: every blade, flower, visitor and
+/// petal, each once and in the same order, from three spots of a place that has all of them.
+/// Seen red 2027-01-01 with the last row of each piece left out.
+#[test]
+fn the_lawns_are_the_same_however_many_list_them() {
+    let g = everything_at_once();
+    for eye in [Vec3::new(13.0, 1.7, 20.0), Vec3::new(33.0, 1.6, 9.0), Vec3::new(4.0, 1.2, 25.4)] {
+        let seen = |p: Vec3, r: f32| (p - eye).dot(Vec3::new(0.6, -0.1, -0.79)) > (p - eye).length() * 0.3 - r;
+        let listed = |hands: usize, cells: usize| g.groups_between(hands, cells, eye, AS_IT_IS, &seen);
+        let one = listed(1, usize::MAX);
+        let has = |what: fn(&Part) -> bool| one.keys().any(what);
+        assert!(has(|p| matches!(p, Part::Patch { .. })) && has(|p| matches!(p, Part::Plant { .. })) && has(|p| matches!(p, Part::Petals { .. })), "from {eye}: {:?}", one.keys());
+        for (hands, cells) in [(1, 40), (5, 40), (5, CELLS_A_PIECE), (5, usize::MAX)] {
+            let many = listed(hands, cells);
+            assert!(one.keys().eq(many.keys()), "{hands} hands, {cells} cells a piece: other things");
+            for (part, copies) in &one {
+                assert!(copies == &many[part], "{part:?}, {hands} hands, {cells} cells a piece");
+            }
+        }
+    }
+    assert!(g.groups(Vec3::new(13.0, 1.7, 20.0), AS_IT_IS, &|_, _| true).keys().any(|p| matches!(p, Part::Visitor { .. })), "nobody visits a flower at 11");
+}
+
 /// WHAT IS PLANTED STANDS IN ITS OWN SHADE: every corner of a border's plants is told how open it stands, near and far, and is no
 /// blade of grass; it looks the way it did before it was told; and low in the plants there is less light than in their upper halves.
 #[test]
@@ -447,7 +490,7 @@ fn nothing_of_a_lawn_grows_through_a_bed() {
 fn a_plant_behind_you_is_not_drawn() {
     let g = grown("garden_border", Vec3::ZERO, Vec3::new(20.0, 0.0, 2.0));
     let eye = Vec3::new(10.0, 1.7, 1.0);
-    let feet = |in_view: &dyn Fn(Vec3, f32) -> bool| -> Vec<(f32, f32)> {
+    let feet = |in_view: InView| -> Vec<(f32, f32)> {
         let plants = g.groups(eye, AS_IT_IS, in_view).into_iter().filter(|(p, _)| matches!(p, Part::Plant { .. }));
         plants.flat_map(|(_, group)| group.into_iter().map(|c| (c.pos_fade[0], c.pos_fade[2])).collect::<Vec<_>>()).collect()
     };

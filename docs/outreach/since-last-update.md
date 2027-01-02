@@ -43,7 +43,7 @@ Each line is written the way a player would hear it; the release notes and
 - The desktop app shows emoji as the same OpenMoji pictures the website does, in messages, reactions and the reaction picker.
 - On dark themes every emoji gets a faint light outline, so dark-edged pictures stay readable, in both apps; it can be adjusted or turned off on the Theme page. The reaction panel no longer stutters the first time it opens.
 - The phone app starts in about a second (it no longer builds the 3D world it does not show) and redraws only when something changes, which saves battery. The download page shows the phone app's install steps once a release carries it.
-- The desktop app opens to its pages in about a second instead of ten: the 3D world is prepared when you press Play, with a card saying what is being prepared. Settings > Graphics lets you prepare it in the background or at start instead.
+- The desktop app opens to its pages in about a second instead of ten: the 3D world is prepared when you go into a world, with a card saying what is being prepared. Settings > Graphics lets you prepare it in the background or at start instead.
 - The phone app keeps your key in Android's own key store, sealed by a key the phone's secure hardware never lets out, and can stay connected to chat while closed, with notices hidden on a locked phone.
 - The Music page is rebuilt: a Now playing strip with Like, a mixer with Mute, Solo and real level meters, 20-second previews from the genre and mood cards, the pieces you heard kept with Clear, click a bar to play from there, and save or open MIDI and MEI music files.
 
@@ -101,7 +101,7 @@ Each line is written the way a player would hear it; the release notes and
 ### v0.1575.0 (29 November 2026)
 
 - The phone app installs its own updates: by itself on Wi-Fi while you are away from it, never while you have unsent words, checked against the release's signed record first; on mobile data it offers the update with its size.
-- Your home: one page under Play shows your whole game home, what needs you in the world, then crops, animals, water, power, air, storage and machines in plain words.
+- Home: one page under Game shows your whole game home, what needs you in the world, then crops, animals, water, power, air, storage and machines in plain words.
 - Servers keep room for their members during a flood, count sign-ins per account by role, and ask newcomers for a small puzzle only while under attack; a shared address (a school, a carrier, Tor) is no longer locked out by one neighbour holding sockets.
 - The game computes exactly the same on Windows, Linux and arm64, the groundwork for your home running on a server.
 - The server now comes for 64-bit ARM (Raspberry Pi and Arm servers), with measured requirements in the self-hosting guide; the installer no longer assumes it is the project's own server.
@@ -209,7 +209,7 @@ Each line is written the way a player would hear it; the release notes and
 - The four corners menu is finished: buttons light up clearly under the pointer, Tab goes round the corners in reading order, nothing overlaps in a narrow window, and the website has the four corners too.
 - Your notes are kept encrypted under your identity, no longer in plain text, in the desktop app and on the website.
 - The Identity page's Look up asks the server about an identity, and the desktop Wallet no longer shows a payment as sent when nothing was sent: it points to the website's Wallet, which sends from the same wallet.
-- Every size of colony ship stands at full size beyond the world ship: press F9 in Play to fly out to them, Z to cut them open, X to switch between zone colours and materials. The Maps page's Compare ships shows them all side by side.
+- Every size of colony ship stands at full size beyond the world ship: press F9 in the game to fly out to them, Z to cut them open, X to switch between zone colours and materials. The Maps page's Compare ships shows them all side by side.
 - Moderation typed in chat, and the moderation buttons on a profile, are recorded in the admin log.
 - The servers' certificates renew without stopping the site.
 
@@ -238,7 +238,7 @@ Each line is written the way a player would hear it; the release notes and
 ### v0.1595.0 (21 December 2026)
 
 - A chat room shared by two servers is one list in time order, and it holds every linked server's posts, the update posts included.
-- Play's corner is a button like Life's again. Its first page, Avatar, holds you, your quests, the fleet and crafting; Your home keeps your things: storage, the garden, mining and vehicles.
+- The game's corner is called Game and opens the worlds you can play in. Avatar holds you, your quests and the fleet; Home keeps your things: storage, the garden, mining and vehicles.
 - The website now looks like the app: its corners, chat, widgets, Settings and Menu pages use the app's own theme and rows.
 - The Library opens on HumanityOS on One Page in both apps, and pages no longer flash key names before their words load.
 - The ship holds still under a still camera, every homestead garden on the ring is planted from its plan, and a new home's car parks at its kerb.
@@ -329,3 +329,7 @@ Each line is written the way a player would hear it; the release notes and
 - A mirror hangs by the map in the town square: press E to change how you look, as a guest of a server too.
 - None in the wardrobe really takes a piece off, down to the space suit.
 - The middle of the ship is open from ring to ring.
+- The Donate page says what giving is for, puts the ways to give side by side, and shows six ways to help without money.
+- The Donate page says what HumanityOS costs each month, in steps whose every figure you can open and check, and has a wishlist.
+- The Donate page shows what a server costs in nine parts of the world, and how many people it holds.
+- The crypto wallet is gone from HumanityOS. If you ever put coins in it, they are still yours: [a small script in our repository](https://github.com/Shaostoul/Humanity/blob/main/scripts/wallet-key-out.js) gives you the wallet's key on your own computer, without internet, to bring into another Solana wallet ([how](https://github.com/Shaostoul/Humanity/blob/main/docs/design/wallet.md)). Nobody from HumanityOS ever asks for your 24 words, and no website needs them for this. "Check a coin" stays, on the Donate page.

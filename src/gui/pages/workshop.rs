@@ -15,7 +15,7 @@
 //! room for all three picks the bench from a list over the recipes; one with no room for two shows one at a
 //! time (widgets/one_pane.rs).
 //!
-//! WHAT A MACHINE KEEPS IN STOCK is set on Your home, with the rest of the home's loops; a button leads there.
+//! WHAT A MACHINE KEEPS IN STOCK is set on the Home page, with the rest of the home's loops; a button leads there.
 //!
 //! COST: one pass over the recipes to count each bench's, and the recipes' list draws only the rows in view. The
 //! machines' file is read again only when saved.
@@ -354,8 +354,6 @@ impl Body<'_> {
             ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(theme.text_secondary())).wrap());
         };
         small(ui, if home { t("workshop.lead_home") } else { t("workshop.lead_colony") });
-        // No money aboard (docs/design/ship-stores.md), said where the game's market used to be.
-        small(ui, t("workshop.no_money"));
         // A phone has no 3D world yet: say what making things needs (the hardware-notice rule). A computer
         // with no world open says that instead.
         if !device::has(Capability::World3d) {
@@ -375,6 +373,8 @@ impl Body<'_> {
         }
         ui.add_space(theme.spacing_md);
         if home {
+            // No money aboard (docs/design/ship-stores.md), said where the game's market used to be.
+            small(ui, t("workshop.no_money"));
             small(ui, t("workshop.stock_note"));
             if widgets::Button::secondary(t("workshop.stock_open")).hint("workshop.stock_open_hint").show(ui, theme) {
                 *self.press = Some(Press::YourHome);

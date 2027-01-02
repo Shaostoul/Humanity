@@ -12,8 +12,8 @@
 //! NOTHING CONNECTS WITHOUT THE PERSON'S YES ([`answer`]). Not now, or the dialog's close, forgets
 //! the link. Join adds the server to the person's saved servers and switches to it, as the Chat
 //! page's Add server and a server row's click do (`GuiState::switch_to_server`). During the first
-//! run (no identity yet) Join puts the address into the server step instead, where Connect is the
-//! person's next tap, so the first run's own order (server, then identity) is kept.
+//! run (no identity yet) Join chooses the server at once and dials nothing: the one first window
+//! names it, and the chat connects to it once the person is in (2027-01-01).
 
 use egui::RichText;
 
@@ -71,22 +71,6 @@ pub fn answer(state: &mut GuiState, answer: Answer) {
         }
         return;
     }
-    if !state.shell.onboarding_complete {
-        // The first run: the server step with this address in it; its Connect is the next tap.
-        state.servers.server_url = ask.server.clone();
-        state.servers.server_connected = false;
-        state.servers.server_check_error.clear();
-        state.servers.server_check_rx = None;
-        state.hold_dialling_until_connect();
-        // The language step stays first (2026-12-08, mobile-pilot.md C10 (b)): a village's link
-        // that opens the app for the first time must not skip it. The address waits in the server
-        // step, which follows the welcome.
-        if state.shell.onboarding_step != crate::gui::pages::title::language::STEP {
-            state.shell.onboarding_step = 1;
-        }
-        log::info!("links: a join link filled the first run's server step");
-        return;
-    }
     let norm = crate::gui::pages::chat::norm_server_url;
     let url = norm(&ask.server);
     if !state.chat.chat_servers.iter().any(|s| norm(&s.url) == url) {
@@ -98,7 +82,20 @@ pub fn answer(state: &mut GuiState, answer: Answer) {
             channels: Vec::new(),
             voice_channels: Vec::new(),
         });
-        state.prefs.settings_dirty = true;
+        state.prefs.settings_dirty = true; // written once the person's files have a place (config.rs)
+    }
+    if !state.shell.onboarding_complete {
+        // The first run (2027-01-01: one window, which asks for no server): the yes is the choice. The
+        // window names this server under its Join, and the chat dials it once the person is in. Whatever
+        // step is open stays open, the languages first of all (2026-12-08, mobile-pilot.md C10 (b)).
+        state.servers.server_url = url.clone();
+        state.servers.server_before_step = url;
+        state.servers.server_field_draft = false;
+        state.servers.server_connected = false;
+        state.servers.server_check_error.clear();
+        state.servers.server_check_rx = None;
+        log::info!("links: a join link chose the first run's server");
+        return;
     }
     if norm(&state.servers.server_url) != url || state.chat.ws_client.is_none() {
         log::info!("links: joining the server a link named, at the person's yes");

@@ -53,6 +53,8 @@ pub struct ActingArea {
     pub stores_shelves: Vec<crate::gui::pages::ship_stores::Shelf>,
     /// What the last take or give came to, or why it did not.
     pub stores_status: String,
+    /// Seconds until the next cart brings what is taken there (engine/parcels.rs); None where it is handed over at once.
+    pub stores_cart_s: Option<f64>,
     /// Pressed there this frame, carried out by engine/frame_settles.rs: an item to take and how many; one to give back, with
     /// its craft grade; a material to give back out of home storage, in grams, by the freight door.
     pub pending_stores_take: Option<(String, u32)>,
@@ -65,6 +67,8 @@ pub struct ActingArea {
     /// ECS Outfit (slot validated against equipment.csv).
     pub pending_equip: Option<String>,
     pub pending_unequip: Option<String>,
+    /// A saved set to put on (pages/avatar/gear.rs), by the same bridge.
+    pub pending_wear_set: Option<humanity_systems::saved_sets::SavedSet>,
     /// Last equip action's receipt or refusal, shown in the Equipment section.
     pub equip_status: String,
     /// Pending backpack <-> container transfers (item_id, qty, is_add). The inventory
@@ -200,12 +204,14 @@ impl Default for ActingArea {
             stores_open: false,
             stores_shelves: Vec::new(),
             stores_status: String::new(),
+            stores_cart_s: None,
             pending_stores_take: None,
             pending_stores_give: None,
             pending_stores_give_home: None,
             pending_yard_gift: None,
             pending_equip: None,
             pending_unequip: None,
+            pending_wear_set: None,
             equip_status: String::new(),
             pending_inventory_transfers: Vec::new(),
             pending_take_origins: Vec::new(),

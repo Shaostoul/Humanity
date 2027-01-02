@@ -13,9 +13,9 @@ The **Menu** button opens one list of every page. After the pages it has **Help*
 the page you were on (the same words as the sections below this guide links to), and **How buttons
 show**, where you choose pictures, names or both on the buttons and which top bar you use. With the
 four corners (on a computer; the website starts with them) there is no Menu button. Each corner opens
-a page of its own: Life your Profile, System Settings, Game Avatar and Society Humanity. Its other
-pages are icons in a column along the side of the window, and pages that belong together share one icon,
-with tabs in the top bar, after Back and Forward, to go between them (Planner, then Notes; Profile, then
+a page of its own: Life your Profile, System Settings and Game the worlds you can play in. Chat, bottom
+right, opens the chat. A corner's other pages are icons in a column along the side of the window, and pages
+that belong together share one icon, with tabs in the top bar, after Back and Forward, to go between them (Planner, then Notes; Profile, then
 Wallet). Help and How buttons show are under **More**, the icon above the question mark in the column under System, top right.
 
 Rest the pointer on any button or box and a short hint says what it does. On the website, reaching
@@ -24,13 +24,13 @@ shows what it means.
 
 Three things to know:
 
-- **The app's pages are your real life. The game is a place you go into through Game.** Pressing
-  Game opens the game's own page; only its Enter the world button (or, with the four corners, the button
-  with a door beside Game) takes you into the 3D world, and the 3D world is in the desktop app only.
+- **The app's pages are your real life. The game is a place you go into from the Game page.** Pressing
+  **Game** opens the worlds you can play in; only a button there named Start, Continue or Play (or, with the four
+  corners, the same button beside Game) takes you into the 3D world, and the 3D world is in the desktop app only.
 - **Desktop only** below means the page needs the desktop app, usually because it uses the game or
   this computer. On the website the Menu still lists it, dimmed, and opens the download page.
 - **The pages under Dev are for the people who build HumanityOS.** The desktop app lists them while
-  Settings > Basics > **Developer mode** is on, which it is until you turn it off. With it off, only Bugs stays.
+  Settings > Look and language > **Developer mode** is on, which it is until you turn it off. With it off, only Bugs stays.
 
 ## The pages
 
@@ -55,7 +55,7 @@ so it always matches the app. (Contributors: `node scripts/gen-every-page.js` af
 |---|---|---|---|
 | **Stuff** (the category's own page) | Your stuff: what you own and where each thing is kept, your files, your money and the market. | Desktop and website | `/stuff` |
 | Files | What people share on this server, the app's own folder, and your folders. | Desktop and website | `/files` |
-| Wallet | Your wallet: its balance, its address and sending. | Desktop and website | `/wallet` |
+| Earnings | What you earned, paid and sold, kept on your own device. | Desktop and website | `/earnings` |
 | Market | Buy, sell or give away real things: look through what people have listed, and message the seller. | Desktop and website | `/market` |
 
 ### Chat
@@ -74,7 +74,7 @@ so it always matches the app. (Contributors: `node scripts/gen-every-page.js` af
 | **Humanity** (the category's own page) | The overview: you, your character and the people here, and what HumanityOS is. | Desktop and website | `/humanity` |
 | Mission | Why HumanityOS exists, how it protects you, and how the work is going. | Desktop and website | `/mission` |
 | People | The people on this server, who looks after it, and the people who build HumanityOS. | Desktop and website | `/people` |
-| Governance | Shows Governance: the proposals people put forward, and where you vote on them. | Desktop and website | `/governance` |
+| Votes | What people propose, and where you vote on it. | Desktop and website | `/votes` |
 | Laws | Shows the rules that apply where you live, from the whole Earth down to your town. | Desktop and website | `/laws` |
 | Rules | This server's rules, who moderates it, and how to report a problem or appeal a decision. | Desktop and website | `/rules` |
 | Donate | Shows the ways to support HumanityOS: with money, or with something you made. | Desktop and website | `/donate` |
@@ -103,12 +103,11 @@ so it always matches the app. (Contributors: `node scripts/gen-every-page.js` af
 
 | Page | What it is for | Where | Website address |
 |---|---|---|---|
-| **Game** (the category's own page) | Game: opens Avatar, your character, with the world you go into. It never starts the game by itself: Continue, beside it, does. | Desktop and website | `/avatar` |
+| **Game** (the category's own page) | The worlds you can play in: the one you were in last, your own, and the servers. Nothing starts until you press a button. | Desktop and website | `/game` |
+| Avatar | You in the game: your characters, what you wear and carry, your quests and skills. | Desktop and website | `/avatar` |
 | Home | Your home in the game, all on one page: crops, animals, water, power, air, machines and your things. | Desktop and website | `/your-home` |
 | Workshop | Make things: every recipe, your home's benches and printers, and the big machines the whole colony shares. | Desktop and website | `/workshop` |
 | Colony | The colonies: the mothership, where your home stands, and Earth, with what things really cost there. | Desktop and website | `/colony` |
-
-Planned, not built yet: Worlds, Servers.
 
 ### Dev
 
@@ -145,9 +144,10 @@ Pages you reach another way than the two rows.
 
 | Page | What it is for | Where | Website address |
 |---|---|---|---|
-| Title screen | The first screen: every page in one table of contents, and Play. | Desktop only |  |
+| Title screen | The first screen HumanityOS opens on: the way into the game, and every page in one list. | Desktop only |  |
 | Servers you run | The servers running on this computer: start them, stop them and look after them. | Desktop only |  |
 | Menu | Opens the list of every page, with help for this page and how the buttons show. | Desktop and website | `/menu` |
+| Front page | The website's first screen: what HumanityOS is, in a few words and pictures. | Website only | `/` |
 | Download | Opens the Download page: the HumanityOS app for a computer or an Android phone, where the game and every tool work. | Website only |  |
 
 <!-- END GENERATED PAGE LIST -->

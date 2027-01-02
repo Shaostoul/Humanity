@@ -39,11 +39,11 @@ out about once or twice a day.
 
 ### Tools for real life
 - Organisations (members and roles; their decisions are being rebuilt after review)
-- Tasks, the marketplace, files, the wallet, maps, notes, a calendar and music
+- Tasks, the marketplace, files, maps, notes, a calendar and music
 - The Library: guides and how-tos inside the app and on the website
 
 ### The game
-- A 3D world you walk into through Play: your home aboard the fleet's ship, characters with full
+- A 3D world you walk into from the Game page: your home aboard the fleet's ship, characters with full
   human bodies, quests, inventory and crafting
 - Farming, construction and home-building, with the home's power, air and garden simulated
 - A true-scale Earth with real elevation, weather, oceans and atmosphere

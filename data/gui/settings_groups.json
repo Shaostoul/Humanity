@@ -1,0 +1,15 @@
+{
+  "_comment": "What stands under each picture on the front of Settings (docs/design/settings-page.md, section 7; src/gui/pages/settings/groups.rs, web/pages/settings-front.js). 'name': the key of its words in data/i18n. 'picture': the drawing on it (front.rs paints them by this name; 'photo:<file>' is a picture under data/gui/pictures). 'app': the app's sections in order, by their ids (settings.rs SECTIONS, lower case). 'web': the website's (the sec- ids in web/pages/settings.html). A group with none for one of them is not shown there; a section in no group goes to the last one, so none is ever lost.",
+  "groups": [
+    { "id": "graphics", "name": "settings.sections.graphics", "picture": "photo:settings/places/garden.webp", "app": ["graphics"], "web": [] },
+    { "id": "sound", "name": "settings.groups.sound", "picture": "sound", "app": ["audio", "music", "media"], "web": ["audiovideo"] },
+    { "id": "look", "name": "settings.groups.look", "picture": "look", "app": ["basics"], "web": ["basics", "accessibility"] },
+    { "id": "controls", "name": "settings.sections.controls", "picture": "controls", "app": ["controls"], "web": ["keybinds"] },
+    { "id": "game", "name": "settings.groups.game", "picture": "photo:settings/places/square.webp", "app": ["gameplay"], "web": [] },
+    { "id": "chat", "name": "settings.groups.chat", "picture": "chat", "app": [], "web": ["chat"] },
+    { "id": "notifications", "name": "settings.notifications", "picture": "notifications", "app": ["notifications"], "web": ["notifications"] },
+    { "id": "privacy", "name": "settings.groups.privacy", "picture": "privacy", "app": ["privacy", "safety"], "web": ["privacy"] },
+    { "id": "account", "name": "settings.sections.account", "picture": "account", "app": ["account"], "web": ["account", "security", "vault"] },
+    { "id": "computer", "name": "settings.groups.computer", "picture": "computer", "app": ["data", "updates", "ai", "credits"], "web": ["storage", "app", "ai", "advanced", "server-info"] }
+  ]
+}

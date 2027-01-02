@@ -19,6 +19,7 @@
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
   <link rel="stylesheet" href="/shared/unavailable.css?v=1">
+  <link rel="stylesheet" href="/shared/lively.css?v=1">
   <style>
     body { min-height: 100vh; }
     /* The page is the shared frame (.hos-page) and its cards the shared card (.hos-card), as the
@@ -28,6 +29,7 @@
     #wg .lead { color: var(--text-muted); font-size: var(--text-sm); margin: 0; }
     #wg .hos-card h2 { font-size: var(--text-base); color: var(--text); margin: 0 0 var(--space-xs); }
     #wg .hos-card .why { color: var(--text-muted); font-size: var(--text-sm); margin: 0 0 var(--space-sm); }
+    #wg-lively .hos-section-header { margin-top: var(--space-xl); }
     .wg-row { display: flex; flex-wrap: wrap; gap: var(--space-md); align-items: center; }
     .wg-note { color: var(--text-muted); font-size: var(--text-sm); }
     .wg-note:not(:empty) { margin-top: var(--space-sm); }
@@ -91,6 +93,50 @@
     <div>
       <h1 data-i18n="nav.widgets">Widget Playground</h1>
       <p class="lead" data-i18n="theme_page.controls.bench_note">Everything below is INERT - click, toggle and hold anything to watch the effect. Nothing here triggers a real action.</p>
+    </div>
+
+    <div class="hos-card" id="wg-lively">
+      <div class="hos-heading-ground"><h2 data-i18n="lively.title">Lively controls</h2><p class="why" data-i18n="lively.still_note">With Reduce motion on, or Movement off on the Theme page, nothing here moves.</p></div>
+      <h3 class="hos-section-header" data-i18n="lively.before_after">Two pictures and a line</h3>
+      <p class="why" data-i18n="lively.before_after_about">Drag the line: at its left is how it is now, at its right how it would be.</p>
+      <div class="hos-before-after"><img src="/data/gui/pictures/settings/leaf_light/simplified.webp" alt="" loading="lazy"><img src="/data/gui/pictures/settings/leaf_light/full.webp" alt="" loading="lazy"><span data-i18n="lively.leaves_now">Now: light stops at the leaves</span><span data-i18n="lively.leaves_then">Light shines through the leaves</span><i></i><input type="range" min="0" max="100" value="50" data-i18n-aria-label="lively.before_after" aria-label="Two pictures and a line" data-i18n-tip="lively.before_after_hint" data-tip-desc="Drag the line, press anywhere on the picture, or use the arrow keys."></div>
+      <h3 class="hos-section-header" data-i18n="lively.cards">Cards to choose from</h3>
+      <p class="why" data-i18n="lively.cards_about">Each card shows what it brings, so you choose by looking.</p>
+      <div class="hos-picture-cards" role="radiogroup" data-i18n-aria-label="lively.cards" aria-label="Cards to choose from">
+        <label class="hos-picture-card"><input type="radio" name="wg-place" checked data-i18n-tip="lively.cards_hint" data-tip-desc="Press a card to choose it."><span class="pic"><img src="/data/gui/pictures/settings/places/garden.webp" alt="" loading="lazy"></span><strong data-i18n="lively.place_garden">A garden at noon</strong><small data-i18n="lively.place_garden_note">Flowers, grass and a brick walk.</small><svg class="tick" viewBox="0 0 22 22" aria-hidden="true"><path d="M6.5 11.5 9.8 14.8 15.8 7.6"/></svg></label>
+        <label class="hos-picture-card"><input type="radio" name="wg-place" data-i18n-tip="lively.cards_hint" data-tip-desc="Press a card to choose it."><span class="pic"><img src="/data/gui/pictures/settings/places/street.webp" alt="" loading="lazy"></span><strong data-i18n="lively.place_street">Main Street at midnight</strong><small data-i18n="lively.place_street_note">Lamps and glowing pebbles.</small><svg class="tick" viewBox="0 0 22 22" aria-hidden="true"><path d="M6.5 11.5 9.8 14.8 15.8 7.6"/></svg></label>
+        <label class="hos-picture-card"><input type="radio" name="wg-place" data-i18n-tip="lively.cards_hint" data-tip-desc="Press a card to choose it."><span class="pic"><img src="/data/gui/pictures/settings/places/square.webp" alt="" loading="lazy"></span><strong data-i18n="lively.place_square">The town square</strong><small data-i18n="lively.place_square_note">People, trees and far things.</small><svg class="tick" viewBox="0 0 22 22" aria-hidden="true"><path d="M6.5 11.5 9.8 14.8 15.8 7.6"/></svg></label>
+      </div>
+      <h3 class="hos-section-header" data-i18n="lively.slider">A slider with marks</h3>
+      <p class="why" data-i18n="lively.slider_about">The knob holds on lightly to the marked places. The diamond is the best one for most people.</p>
+      <div class="hos-marked-slider" data-say="lively.percent"><input type="range" class="hos-slider" min="50" max="200" value="100" data-i18n-aria-label="lively.slider" aria-label="A slider with marks" data-i18n-tip="lively.slider_hint" data-tip-desc="Drag the knob, or use the arrow keys. Page Up and Page Down go from mark to mark."><datalist><option value="50"></option><option value="75"></option><option value="100" data-best></option><option value="150"></option><option value="200"></option></datalist></div>
+      <h3 class="hos-section-header" data-i18n="lively.dial">A dial</h3>
+      <p class="why" data-i18n="lively.dial_about">Take the knob round. One goes from nothing to full, the other round and round like a clock.</p>
+      <div class="wg-row"><div class="hos-dial" data-say="lively.percent"><input type="range" min="0" max="100" step="1" value="70" data-i18n-aria-label="lively.dial_loud" aria-label="How loud" data-i18n-tip="lively.dial_hint" data-tip-desc="Drag the knob round, or use the arrow keys."><output></output><small data-i18n="lively.dial_loud">How loud</small></div><div class="hos-dial" data-say="clock" data-round><input type="range" min="0" max="24" step="0.25" value="9.5" data-i18n-aria-label="lively.dial_time" aria-label="Time of day" data-i18n-tip="lively.dial_hint" data-tip-desc="Drag the knob round, or use the arrow keys."><output></output><small data-i18n="lively.dial_time">Time of day</small></div></div>
+      <h3 class="hos-section-header" data-i18n="lively.colors">Colors to press</h3>
+      <p class="why" data-i18n="lively.colors_about">Press one, or open the last square for any color at all.</p>
+      <div class="hos-swatches" role="radiogroup" data-i18n-aria-label="lively.colors" aria-label="Colors to press">
+        <label style="--c: #cb3030"><input type="radio" name="wg-color" data-i18n-aria-label="lively.color_red" aria-label="Red" data-i18n-tip="lively.swatch_hint" data-tip-desc="Press to choose this color."><i></i></label>
+        <label style="--c: #ec8b27"><input type="radio" name="wg-color" data-i18n-aria-label="lively.color_orange" aria-label="Orange" data-i18n-tip="lively.swatch_hint" data-tip-desc="Press to choose this color."><i></i></label>
+        <label style="--c: #ecc53f"><input type="radio" name="wg-color" checked data-i18n-aria-label="lively.color_gold" aria-label="Gold" data-i18n-tip="lively.swatch_hint" data-tip-desc="Press to choose this color."><i></i></label>
+        <label style="--c: #3fad59"><input type="radio" name="wg-color" data-i18n-aria-label="lively.color_green" aria-label="Green" data-i18n-tip="lively.swatch_hint" data-tip-desc="Press to choose this color."><i></i></label>
+        <label style="--c: #307ce1"><input type="radio" name="wg-color" data-i18n-aria-label="lively.color_blue" aria-label="Blue" data-i18n-tip="lively.swatch_hint" data-tip-desc="Press to choose this color."><i></i></label>
+        <label style="--c: #8945cb"><input type="radio" name="wg-color" data-i18n-aria-label="lively.color_violet" aria-label="Violet" data-i18n-tip="lively.swatch_hint" data-tip-desc="Press to choose this color."><i></i></label>
+        <label style="--c: #f3f3f3"><input type="radio" name="wg-color" data-i18n-aria-label="lively.color_white" aria-label="White" data-i18n-tip="lively.swatch_hint" data-tip-desc="Press to choose this color."><i></i></label>
+        <input type="color" id="wg-own-color" value="#ecc53f" data-i18n-aria-label="lively.own_color" aria-label="Your own color" data-i18n-tip="lively.own_color_hint" data-tip-desc="Opens a picker with every color there is.">
+      </div>
+      <h3 class="hos-section-header" data-i18n="lively.switch">A switch that glides</h3>
+      <p class="why" data-i18n="lively.switch_about">The light glides to the one you press.</p>
+      <div class="hos-switch" role="radiogroup" data-i18n-aria-label="lively.switch" aria-label="A switch that glides"><label><input type="radio" name="wg-glide" data-i18n-tip="lively.size_hint" data-tip-desc="Chooses this one. Nothing else happens."><span data-i18n="lively.size_small">Small</span></label><label><input type="radio" name="wg-glide" checked data-i18n-tip="lively.size_hint" data-tip-desc="Chooses this one. Nothing else happens."><span data-i18n="lively.size_medium">Medium</span></label><label><input type="radio" name="wg-glide" data-i18n-tip="lively.size_hint" data-tip-desc="Chooses this one. Nothing else happens."><span data-i18n="lively.size_large">Large</span></label><label><input type="radio" name="wg-glide" data-i18n-tip="lively.size_hint" data-tip-desc="Chooses this one. Nothing else happens."><span data-i18n="lively.size_best">As good as it gets</span></label></div>
+      <h3 class="hos-section-header" data-i18n="lively.sound">A level that moves with sound</h3>
+      <p class="why" data-i18n="lively.sound_about">Green is fine, yellow is loud, red is too loud. The thin line marks the loudest moment of the last second.</p>
+      <div class="wg-row"><canvas class="hos-sound-meter" id="wg-meter" role="img" data-i18n-aria-label="lively.sound" aria-label="A level that moves with sound" data-i18n-tip="lively.sound_hint" data-tip-desc="Shows how loud the sound is."></canvas><button type="button" class="hos-button secondary" id="wg-sound" data-i18n="lively.sound_try" data-i18n-tip="lively.sound_try_hint" data-tip-desc="Moves the bars for four seconds. You will not hear anything.">Show four beats</button></div>
+      <h3 class="hos-section-header" data-i18n="lively.ring">A ring that fills</h3>
+      <p class="why" data-i18n="lively.ring_about">It fills step by step, and glows once when it is full.</p>
+      <div class="wg-row"><span class="hos-ring" id="wg-ring" data-i18n-tip="lively.ring_hint" data-tip-desc="How much is done."></span><button type="button" class="hos-button secondary" id="wg-ring-more" data-i18n="lively.ring_more" data-i18n-tip="lively.ring_more_hint" data-tip-desc="Fills the ring by one step. After the last it starts again.">One step more</button></div>
+      <h3 class="hos-section-header" data-i18n="lively.touches">Small touches</h3>
+      <p class="why" data-i18n="lively.touches_about">Move the pointer over the card: a light follows it. Numbers count up to what they are. The ground behind the heading at the top of this page moves with your pointer.</p>
+      <div class="hos-card hos-lit"><div class="wg-note" data-i18n="lively.counted">Liters of water saved</div><div id="wg-count" style="font-size: var(--text-xl, 2rem)"></div><button type="button" class="hos-button secondary" id="wg-count-more" data-i18n="lively.counted_more" data-i18n-tip="lively.counted_more_hint" data-tip-desc="Adds 480 to the number, to see it count.">Save some more</button></div>
     </div>
 
     <div class="hos-card">
@@ -283,7 +329,7 @@
 
   <script src="/shared/events.js?v=1"></script>
   <!-- The words by key, before the page's own scripts, which ask for them (BUG-586). -->
-  <script src="/shared/i18n-en.js"></script>
+  <script src="/shared/words/en/widgets.js"></script>
   <script src="/shared/i18n.js"></script>
   <script src="/shared/icons.js"></script>
   <script src="/shared/notices.js?v=3"></script>
@@ -293,6 +339,8 @@
   <script src="/shared/settings.js"></script>
   <script src="/shared/hold-confirm.js?v=2026122451"></script>
   <script src="/shared/widgets.js?v=1"></script>
+  <script src="/shared/lively.js?v=1"></script>
+  <script src="/pages/widgets-lively.js"></script>
   <script src="/pages/widgets-hold-demo.js"></script>
   <script src="/pages/widgets-notices.js?v=1"></script>
   <script src="/pages/widgets-states.js"></script>

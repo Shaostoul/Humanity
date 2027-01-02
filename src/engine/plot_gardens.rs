@@ -83,6 +83,7 @@ use humanity_core::vertex::Vertex;
 use humanity_ship::gardens::{GardenPlan, GroundArea, COPY_PLANTS_M, FADE_SHARE, FAR_M, FAR_SHARE, NEAR_M, PICTURE_M};
 use humanity_ship::home_structure::{rect_without, Zone, SLAB_DRAW_LIFT_M};
 use humanity_ship::home_variety::{design_of, looks_of_plots, models, Recipe, GARDEN_CHOICE};
+use humanity_ship::near_ground::NearGround;
 use humanity_ship::neighbours::NeighbourView;
 use humanity_ship::ring_plots::{centre_of, STREET_PURPOSE};
 use humanity_ship::ship_looks::ShipLooks;
@@ -440,12 +441,13 @@ pub fn plot_plans(ship: &ShipStructure, data_dir: &std::path::Path) -> SitePlans
     let mut out = SitePlans::new();
     let view = humanity_ship::neighbours::neighbour_view(ship);
     // A home shown as its owner built it has its owner's machines and crops in its greenhouses, as your own has.
-    let theirs = view.neighbours.iter().map(|n| (&n.plot, n.design_id, n.design.body.zones.as_slice(), matches!(n.design, House::Shown(_))));
-    let own = own_rooms(ship).map(|(p, home)| (p, p.kind.as_str(), home.body.zones.as_slice(), true));
-    for (p, design, zones, own) in theirs.chain(own) {
+    let theirs = view.neighbours.iter().map(|n| (&n.plot, n.design_id, n.design.body.zones.as_slice(), matches!(n.design, House::Shown(_)), None));
+    // Your home may name its garden itself: a home of the Home plans page does, looked round (engine/home_look.rs `plan`).
+    let own = own_rooms(ship).map(|(p, home)| (p, p.kind.as_str(), home.body.zones.as_slice(), true, home.body.finishes.get(GARDEN_CHOICE)));
+    for (p, design, zones, own, named) in theirs.chain(own) {
         let rooms = Site::of_plot(p, zones).rooms();
         let mut plans_of = |picked| dealt.entry((design, picked)).or_insert_with(|| GardenPlan::for_plot(data_dir, &p.kind, design, picked)).clone();
-        let mut plans = plans_of(looks.get(&p.id).and_then(|l| l.pick(GARDEN_CHOICE)));
+        let mut plans = plans_of(named.map(String::as_str).or_else(|| looks.get(&p.id).and_then(|l| l.pick(GARDEN_CHOICE))));
         // A garden with a tree or a bed where the room two homes share stands gives way to its kind's usual one, which has none there.
         if plans.iter().any(|(_, plan)| humanity_ship::joined::garden_in_the_way(plan, &rooms)) {
             plans = plans_of(None);
@@ -652,13 +654,20 @@ pub fn bed_boxes(beds: &[Bed]) -> Vec<TurnedBox> {
     beds.iter().filter(|b| b.machine.is_some()).map(|b| (b.pos, b.yaw_deg, b.size)).collect()
 }
 
-/// What holds up plan `plan`'s trained rows (`gardens::TrainedRow`): their timber and their wires, on
-/// the floor or the raised ground each piece is over, in the plan's metres.
+/// What holds up plan `plan`'s trained rows (`gardens::TrainedRow`) and its benches and things to play on
+/// (`GardenPlan::woodwork`): their timber, and the rows' wires, on the floor or the raised ground each piece is over, in the plan's metres.
 pub fn row_boxes(data_dir: &std::path::Path, plan: &str) -> (Vec<TurnedBox>, Vec<TurnedBox>) {
     let Some(plan) = GardenPlan::load(data_dir, plan) else { return Default::default() };
     let stand = |p: humanity_ship::gardens::Piece| (Vec3::new(p.at.0, plan.height_at((p.at.0, p.at.2)) + p.at.1, p.at.2), p.rotation, p.size);
     let of = |pieces: fn(&humanity_ship::gardens::TrainedRow) -> Vec<humanity_ship::gardens::Piece>| plan.rows.iter().flat_map(pieces).map(stand).collect();
-    (of(humanity_ship::gardens::TrainedRow::timber), of(humanity_ship::gardens::TrainedRow::wires))
+    let mut timber: Vec<TurnedBox> = of(humanity_ship::gardens::TrainedRow::timber);
+    if !plan.woodwork.is_empty() {
+        match humanity_ship::woodwork::Woodwork::load(data_dir) {
+            Ok(all) => timber.extend(plan.woodwork.iter().flat_map(|w| all.of(w)).map(stand)),
+            Err(e) => log::warn!("plot gardens: the parks' benches are not drawn: {e}"),
+        }
+    }
+    (timber, of(humanity_ship::gardens::TrainedRow::wires))
 }
 
 /// The look of the soil in a bed, a row of data/ship/looks.ron.
@@ -960,17 +969,7 @@ pub(crate) fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)]
         let zones: Zones = ship.into();
         let holes = site.id.strip_prefix(PLACE).and_then(|p| zones.index_of(p)).map_or_else(Vec::new, |zi| humanity_ship::lifts::floor_openings(zones, zi));
         for (g, floor) in plans_of(site.id).flat_map(|plan| plan.ground_on(&rooms)) {
-            if let Some(mound) = g.mound() {
-                heaps.push(Heap { look: g.look.clone(), at: site.at(Vec3::new(mound.at.0, floor + SLAB_DRAW_LIFT_M, mound.at.1)), mound });
-            }
-            if !g.shape.whole() {
-                lay_area(out.entry(g.look.clone()).or_default(), &g, |(x, z)| site.at(Vec3::new(x, floor, z)));
-                continue;
-            }
-            for (x0, z0, x1, z1) in rect_without(g.rect(), if g.height == 0.0 { &holes } else { &[] }) {
-                let corners = g.back.from_the_front([(x0, z0), (x1, z0), (x1, z1), (x0, z1)]);
-                lay_face(out.entry(g.look.clone()).or_default(), corners.map(|(x, z)| site.at(Vec3::new(x, floor, z))));
-            }
+            lay_area_of(&mut out, &mut heaps, &g, if g.height == 0.0 { &holes } else { &[] }, |(x, z)| site.at(Vec3::new(x, floor, z)));
         }
     }
     // The streets, the front walks and the paths of the shared places, which no plan lays (BUG-783).
@@ -986,12 +985,28 @@ pub(crate) fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)]
     (out, heaps)
 }
 
+/// One area of a plan's ground, where `at` puts each spot of it: into its look's mesh, without the `holes` in a whole one, and a round
+/// bed's heap besides.
+pub(crate) fn lay_area_of(out: &mut BTreeMap<String, (Vec<Vertex>, Vec<u32>)>, heaps: &mut Vec<Heap>, g: &GroundArea, holes: &[Rect], at: impl Fn((f32, f32)) -> Vec3) {
+    if let Some(mound) = g.mound() {
+        heaps.push(Heap { look: g.look.clone(), at: at(mound.at) + Vec3::Y * SLAB_DRAW_LIFT_M, mound });
+    }
+    if !g.shape.whole() {
+        lay_area(out.entry(g.look.clone()).or_default(), g, at);
+        return;
+    }
+    // The look's mesh is asked for a face at a time, so that one with no face gets no empty mesh.
+    for (x0, z0, x1, z1) in rect_without(g.rect(), holes) {
+        lay_face(out.entry(g.look.clone()).or_default(), g.back.from_the_front([(x0, z0), (x1, z0), (x1, z1), (x0, z1)]).map(&at));
+    }
+}
+
 /// What the ground between a street or a cross path and what stands along it is laid in: a row of data/ship/looks.ron, and what grows there, of
 /// data/ship/lawns.ron.
 const VERGE_LOOK: &str = "home_verge";
 
 /// A piece of the floor: its low x and z and its high ones.
-type Rect = (f32, f32, f32, f32);
+pub(crate) type Rect = (f32, f32, f32, f32);
 
 /// What stands no farther than this from a street or a cross path has a verge before it, metres.
 const VERGE_AT_MOST_M: f32 = 1.2;
@@ -1001,19 +1016,13 @@ const VERGE_AT_MOST_M: f32 = 1.2;
 /// plot. So the ring's own floor showed there, painted flat and a few centimetres lower, with nothing drawn between: a bare green strip,
 /// and a black line at the foot of every fence.
 fn verges(ship: &ShipStructure, view: &NeighbourView) -> Vec<(Vec3, Vec3)> {
-    let zones: Zones = ship.into();
     let of_zone = |z: &ShipZone| (z.origin.0, z.origin.2, z.origin.0 + z.body.width, z.origin.2 + z.body.depth);
     let (ways, places): (Vec<&ShipZone>, Vec<&ShipZone>) = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID).partition(|z| z.purpose == STREET_PURPOSE);
     let plots = view.neighbours.iter().map(|n| &n.plot).chain(ship.home_plot());
     let plots = plots.map(|p| ((p.origin.0, p.origin.2, p.origin.0 + p.size.0, p.origin.2 + p.size.2), p.origin.1));
     let stand: Vec<(Rect, f32)> = plots.chain(places.iter().map(|z| (of_zone(z), z.origin.1))).collect();
-    let walks = ship.corridors.iter().filter_map(|c| ship.corridor_geometry_by(&zones, c).ok()).chain(view.neighbours.iter().filter_map(|n| n.tube.clone()));
-    let walks = walks.map(|g| {
-        let (a, b) = g.footprint();
-        ((a.0, a.1, b.0, b.1), g.floor_y)
-    });
     // What has its floor already, and each verge once it is laid.
-    let mut taken: Vec<(Rect, f32)> = walks.chain(ways.iter().map(|w| (of_zone(w), w.origin.1))).chain(stand.iter().copied()).collect();
+    let mut taken: Vec<(Rect, f32)> = walks_over(ship, view).into_iter().chain(ways.iter().map(|w| (of_zone(w), w.origin.1))).chain(stand.iter().copied()).collect();
     let mut out = Vec::new();
     for way in ways {
         let y = way.origin.1;
@@ -1030,6 +1039,23 @@ fn verges(ship: &ShipStructure, view: &NeighbourView) -> Vec<(Vec3, Vec3)> {
         }
     }
     out
+}
+
+/// The front walks over the verges, the own home's and the neighbours': the floor of each, and how high it lies.
+fn walks_over(ship: &ShipStructure, view: &NeighbourView) -> Vec<(Rect, f32)> {
+    let zones: Zones = ship.into();
+    let walks = ship.corridors.iter().filter_map(|c| ship.corridor_geometry_by(&zones, c).ok()).chain(view.neighbours.iter().filter_map(|n| n.tube.clone()));
+    let floor = |g: humanity_ship::ship_structure::CorridorGeom| {
+        let (a, b) = g.footprint();
+        ((a.0, a.1, b.0, b.1), g.floor_y)
+    };
+    walks.map(floor).collect()
+}
+
+/// The front walks of the homes that stand now, as the gardens were built: what grows beside the streets leaves them free
+/// (engine/street_grass.rs). The same list until they are built again.
+pub(crate) fn front_walks() -> Arc<Vec<(Rect, f32)>> {
+    PLANTED.with(|g| g.borrow().walks.clone())
 }
 
 /// The strips between the way `w` and what stands at `b` beside it, all along `b` and round its corners as far as the way goes. A corner
@@ -1110,6 +1136,8 @@ struct Planted {
     boards: Option<usize>,
     /// This frame's draws: each look with ground, its (mesh, material).
     drawn: Vec<(usize, usize)>,
+    /// The front walks (`front_walks`).
+    walks: Arc<Vec<(Rect, f32)>>,
 }
 
 thread_local! {
@@ -1150,12 +1178,13 @@ pub(crate) struct WorkedOut {
     ground: Vec<(String, Mesh, Vec<(i64, Mesh)>)>,
     /// The grass and the flowers that grow on it (`lawns::growing`).
     lawns: Option<lawns::Lay>,
+    walks: Vec<(Rect, f32)>,
     looks: Result<ShipLooks, String>,
 }
 
 /// Work out the plots' plans (`plot_plans`) and their ground for the homes that stand on `ship`, the recipes, the plans and
-/// the looks read from disk.
-pub(crate) fn work_out(device: &wgpu::Device, ship: &ShipStructure, data_dir: &std::path::Path) -> WorkedOut {
+/// the looks read from disk. `near`: the cells round you where nothing stands, once the far homes' worker has told of them.
+pub(crate) fn work_out(device: &wgpu::Device, ship: &ShipStructure, near: Option<&NearGround>, data_dir: &std::path::Path) -> WorkedOut {
     let view = humanity_ship::neighbours::neighbour_view(ship);
     let all = GardenPlan::load_all(data_dir);
     let plans = plot_plans(ship, data_dir);
@@ -1167,8 +1196,12 @@ pub(crate) fn work_out(device: &wgpu::Device, ship: &ShipStructure, data_dir: &s
         let (v, i) = crate::renderer::soft_edges::mark(&v, &i);
         (look, Mesh::from_vertices(device, &v, &i), PlateParts::cut(device, ship.floor.as_ref(), &v, &i))
     };
-    let ((ground, heaps), looks) = (ground_meshes(ship, &all, &plans, streets.as_ref()), ShipLooks::load(data_dir));
+    let ((mut ground, mut heaps), looks) = (ground_meshes(ship, &all, &plans, streets.as_ref()), ShipLooks::load(data_dir));
+    if let Some(near) = near {
+        crate::engine::near_ground::lay(near, ship, &mut ground, &mut heaps);
+    }
     WorkedOut {
+        walks: walks_over(ship, &view),
         built_from: (view, rooms_key(ship, &plans)),
         own_zone,
         every: gardens_of_kinds(ship, data_dir),
@@ -1188,6 +1221,7 @@ fn prepare_planted(state: &mut EngineState) {
             let mut g = g.borrow_mut();
             g.drawn.clear();
             g.plans.clear();
+            g.walks = Arc::default();
             g.own_zone = None;
         });
         lawns::lay(None);
@@ -1201,7 +1235,8 @@ fn prepare_planted(state: &mut EngineState) {
     if same && humanity_core::reuse::enabled() {
         return;
     }
-    let made = work_out(&gpu!(state).renderer.device, ship.ship, &humanity_core::storage::data_dir());
+    let near = state.zone_view.far.near.clone();
+    let made = work_out(&gpu!(state).renderer.device, ship.ship, near.as_deref(), &humanity_core::storage::data_dir());
     plant(state, made, true);
 }
 
@@ -1210,7 +1245,7 @@ fn prepare_planted(state: &mut EngineState) {
 /// `again`: every garden's lone plants are read again, and their pictures' stands with them; else only those of a garden not
 /// met before, since which homes stand changes no garden.
 pub(crate) fn plant(state: &mut EngineState, made: WorkedOut, again: bool) {
-    let WorkedOut { built_from, plans, own_zone, every, ground, lawns, looks } = made;
+    let WorkedOut { built_from, plans, own_zone, every, ground, lawns, walks, looks } = made;
     lawns::lay(lawns);
     // Each garden's lone plants, once a garden whatever the plots it is dealt, as its far job draws
     // them (`lone_plants`).
@@ -1221,6 +1256,7 @@ pub(crate) fn plant(state: &mut EngineState, made: WorkedOut, again: bool) {
     PLANTED.with(|g| {
         let mut g = g.borrow_mut();
         g.plans = plans;
+        g.walks = Arc::new(walks);
         g.own_zone = own_zone;
         g.every = every;
         if again {
@@ -1708,7 +1744,7 @@ pub(crate) fn draw_impostors(state: &EngineState, view: &wgpu::TextureView) {
         let mut near = Vec::new();
         PICTURED.with(|pictured| {
             for p in pictured.borrow().iter() {
-                let turn = frame.turn_at(p.origin.z);
+                let turn = frame.turn_at(p.origin);
                 let up = turn * Vec3::Y;
                 for s in pictures.set.stands.get(&p.garden).into_iter().flatten() {
                     let Some(pf) = picture(s.layer) else { continue };
@@ -2802,7 +2838,7 @@ mod tests {
         let mut ship = ship_on_p1();
         let plans = GardenPlan::load_all(&data());
         let dealt = plot_plans(&ship, &data());
-        let streets = Streets::load(&data()).expect("streets.ron");
+        let streets = Streets::load(&data()).expect("kinds.ron");
         let quads = |ship: &ShipStructure| -> Vec<(f32, f32, f32, f32, f32)> {
             let mut out = Vec::new();
             for (vs, is) in ground_meshes(ship, &plans, &dealt, Some(&streets)).0.values() {
@@ -2898,6 +2934,40 @@ mod tests {
         // The garden in the plot's metres: past the grass on a home turned half round.
         let theirs = if other.half_turn() { (0.0, 21.0, 34.0, 55.0) } else { garden };
         assert!(whole(covered(&built_over, other, theirs)), "{}'s garden lost its ground to r0-32-0's room", other.id);
+    }
+
+    /// NO TUFT STANDS ON A FRONT WALK (2027-01-01): the glowing grass beside the streets grew through the paved way in to every home. Before
+    /// each standing home with a walk over its verge the strip has tufts on that walk until they are told of it, and none after; the
+    /// others all stay.
+    #[test]
+    fn no_grass_of_the_streets_stands_on_a_front_walk() {
+        use crate::engine::street_grass::{StreetGrass, Walks};
+        let ship = ship_on_p1();
+        let view = humanity_ship::neighbours::neighbour_view(&ship);
+        let (plan, _, floor) = humanity_ship::ring_plots::world_plan(&data()).expect("the world ship generates");
+        let paths = crate::engine::path_stones::Paths::parse(humanity_core::embedded_data::MARKS_PATHS_RON).expect("the shipped paths read");
+        let grass = paths.grass.as_ref().expect("grass stands beside the streets");
+        let (none, laid) = (Arc::default(), Arc::new(walks_over(&ship, &view)));
+        let mut crossed = 0;
+        for ((x0, z0, x1, z1), y) in laid.iter().filter(|w| w.1.abs() < 0.05).take(12) {
+            let stands = Vec3::new(0.5 * (x0 + x1), y + 1.7, 0.5 * (z0 + z1));
+            let plate = floor.plate_at(f64::from(stands.z));
+            let to_render = floor.pose(plate).back();
+            let home = humanity_ship::home_frame::HomeFrame { on: Some((floor, plate)), ..humanity_ship::home_frame::HomeFrame::at(Vec3::ZERO) };
+            let eye = floor.pose(plate).point(stands.as_dvec3());
+            let tufts = |laid: &Arc<Vec<(Rect, f32)>>| {
+                let walks = Walks { laid, home };
+                StreetGrass::default().place((grass, &paths.shines, &[]), &[(&plan.rings[0].grid, &floor)], eye, (&to_render, &walks), (Vec3::ZERO, Vec3::ZERO), (1.0, 1.0), None)
+            };
+            let feet = |of: &[crate::renderer::mesh::GrassInstance]| -> Vec<Vec3> { of.iter().map(|g| home.to_home(Vec3::from_slice(&g.pos_fade[..3]))).collect() };
+            let on_it = |p: &&Vec3| p.x > *x0 && p.x < *x1 && p.z > *z0 && p.z < *z1;
+            let (all, left) = (feet(&tufts(&none)), feet(&tufts(&laid)));
+            crossed += usize::from(all.iter().filter(on_it).count() > 20);
+            assert_eq!(left.iter().filter(on_it).count(), 0, "on the walk at {stands}");
+            let walks = Walks { laid: &laid, home };
+            assert_eq!(left.len(), all.iter().filter(|p| !walks.over(**p)).count(), "and only those on a walk are gone, at {stands}");
+        }
+        assert!(crossed > 3, "the strips run under only {crossed} of the walks");
     }
 
     /// NOTHING LIES BARE BEFORE A HOME (2026-12-25): all along the side of each standing home that its front walk comes in at, the own

@@ -66,6 +66,7 @@ use humanity_ship::ship_gen::{self, GenData, RingGrid, Shape, VaultLayout, ZoneK
 use humanity_ship::ship_lamps::{ShipLamps, Stands as ShipStands, Strip};
 use humanity_ship::ship_looks::{Pattern, ShipLooks};
 use humanity_ship::street_lamps::StreetLamps;
+use humanity_ship::street_things::{StreetThings, STREET_THINGS_FILE};
 use humanity_ship::sunline::Sunline;
 
 use crate::engine::far_plots;
@@ -141,6 +142,14 @@ fn ships_box(ships: &[Stood], at: &Pose) -> humanity_ship::ship_space::Aabb {
 pub(crate) fn plan_to_render(state: &EngineState, part: Option<usize>) -> Option<Pose> {
     let world = state.zone_view.loaded.as_ref()?.result.as_ref().ok()?;
     Some(Stands::of(&state.home_frame(), world, part).render)
+}
+
+/// The middle of the world ship's axis in render space, and how long or how wide its whole hull is, whichever is more, metres: what
+/// the Maps page stands back from, and by (engine/map_feed.rs). None while there is no ship.
+pub(crate) fn world_hull(state: &EngineState) -> Option<(DVec3, f64)> {
+    let world = state.zone_view.loaded.as_ref()?.result.as_ref().ok()?;
+    let ship = world.ships.first()?;
+    Some((Stands::of(&state.home_frame(), world, None).render.point(ship.middle), ship.half_m.max(ship.radius_m) * 2.0))
 }
 
 /// The scene pass's far plane is the Render distance setting (frame_tail.rs; 500 m unless changed,
@@ -321,7 +330,7 @@ struct World {
     arches: Option<(BoxBars, u64, f64)>,
     /// The disc at its stern: from where it faces them to its other side, along the ship's axis, and how far out it reaches.
     disc: Option<(f64, f64, f64)>,
-    /// Where along the avenues the planted strips are paved (`Streets::openings_m`, data/ship/streets.ron).
+    /// Where along the avenues the planted strips are paved (`Streets::openings_m`, data/ways/kinds.ron).
     open_strips: Vec<(f32, f32)>,
     /// data/ship/sunline.ron, or why it did not read (the light is then the Sun's, as before the
     /// sunline, and the log says why once a read).
@@ -329,12 +338,19 @@ struct World {
     /// data/ship/street_lamps.ron, or why it did not read (the streets are then dark, and the log says why
     /// once a read).
     lamps: Result<StreetLamps, String>,
+    /// data/ship/street_things.ron, or why it did not read (nothing then stands along the streets, and the log says why once a read).
+    things: Result<StreetThings, String>,
     /// The fence round the herds' grass and where it stands on each ring, or why data/ship/pasture_fence.ron did not
     /// read (the grass is then open, and the log says why once a read).
     fence: Result<Arc<Fences>, String>,
     /// The house numbers by the gates, or why data/ship/house_sign.ron did not read (no sign then stands, and the log says why
     /// once a read).
     signs: Result<Arc<Signs>, String>,
+    /// What stands in the halls under the homes (data/ways/halls.ron), or why it did not read (they are then bare, and the
+    /// log says why once a read).
+    halls: Result<Arc<humanity_ship::ways::halls::Halls>, String>,
+    /// The carts that go round there and the shapes of what moves (data/ways/carts.ron, things.ron), or why they did not read.
+    moving: Result<Arc<humanity_ship::ways::carts::Moving>, String>,
     /// The strips of lamps under the roof's bars, as they look while the ship stands between the stars
     /// (data/ship/lamps.ron), or why the file did not read (the bars are then dark there).
     strip: Result<Strip, String>,
@@ -581,6 +597,8 @@ pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
         strip_half_m: sunline.strip_half_m,
         eye_m: (ring.floor_radius_m - cam.y.hypot(cam.z)) as f32,
         roof_m: ring.roof_m as f32,
+        // The halls are under the first ring's homes.
+        hall: if nth == 0 { crate::engine::ways_look::even_light(state, ring.floor_radius_m) } else { [0.0; 4] },
     };
     // The eye itself, which in third person stands off from the camera's own place.
     let eye = to_plan.point(state.camera.effective_position().as_dvec3());
@@ -709,7 +727,7 @@ fn files_stamp(data_dir: &std::path::Path) -> u64 {
             }
         }
     };
-    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::home_cells::HOMES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE, humanity_ship::streets::STREETS_FILE, humanity_ship::ship_lamps::SHIP_LAMPS_FILE, ship_gen::SECTIONS_FILE, humanity_ship::pasture_fence::PASTURE_FENCE_FILE, HOUSE_SIGN_FILE] {
+    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::home_cells::HOMES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE, STREET_THINGS_FILE, humanity_ship::ways::KINDS_FILE, humanity_ship::ways::RING_FILE, humanity_ship::ways::MEETS_FILE, humanity_ship::ways::halls::HALLS_FILE, humanity_ship::ways::carts::CARTS_FILE, humanity_ship::ways::carts::SOUNDS_FILE, humanity_ship::ways::cargo::CARGO_FILE, humanity_ship::ways::halls::signs::SIGNS_FILE, humanity_ship::ways::things::THINGS_FILE, humanity_ship::ways::sets::SETS_FILE, humanity_ship::ways::goods::GOODS_FILE, humanity_ship::ways::loads::LOADS_FILE, humanity_ship::ship_lamps::SHIP_LAMPS_FILE, ship_gen::SECTIONS_FILE, humanity_ship::pasture_fence::PASTURE_FENCE_FILE, HOUSE_SIGN_FILE] {
         note(&data_dir.join(rel));
     }
     if let Ok(entries) = std::fs::read_dir(data_dir.join(ship_gen::ORDERS_DIR)) {
@@ -781,9 +799,21 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
     if let Err(why) = &lamps {
         log::warn!("zone view: the streets have no lamps: {why}");
     }
+    let things = StreetThings::load(data_dir);
+    if let Err(why) = &things {
+        log::warn!("zone view: nothing stands along the streets: {why}");
+    }
     let fence = PastureFence::load(data_dir).map(|f| Arc::new(Fences::new(&f, &plan, &data.rules, |l| far_plots::from_afar(looks.of(l)))));
     if let Err(why) = &fence {
         log::warn!("zone view: the herds' grass has no fence: {why}");
+    }
+    let halls = humanity_ship::ways::halls::Halls::load(data_dir).map(Arc::new);
+    if let Err(why) = &halls {
+        log::warn!("zone view: the halls under the homes are bare: {why}");
+    }
+    let moving = halls.as_ref().map_err(Clone::clone).and_then(|h| humanity_ship::ways::carts::Moving::load(data_dir, h)).map(Arc::new);
+    if let Err(why) = &moving {
+        log::warn!("zone view: nothing moves in the halls: {why}");
     }
     let door = humanity_ship::ship_structure::HomeDesign::built_in_ref(humanity_ship::ring_plots::PLOT_KIND).map(|d| d.door);
     let signs = HouseSign::load(data_dir).and_then(|s| {
@@ -862,7 +892,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
     }
     // Read for the streets themselves too (far_plots.rs), which says so when it does not read.
     let open_strips = humanity_ship::streets::Streets::load(data_dir).map_or_else(|_| Vec::new(), |s| s.openings_m.iter().map(|o| (o.0 as f32, o.1 as f32)).collect());
-    Ok(World { shell, at, drums, kinds: data.kinds, looks, surface_material, surface_ring, turns, ships, rings, open_strips, disc, bars, arches, sunline, lamps, fence, signs, strip })
+    Ok(World { shell, at, drums, kinds: data.kinds, looks, surface_material, surface_ring, turns, ships, rings, open_strips, disc, bars, arches, sunline, lamps, things, fence, signs, halls, moving, strip })
 }
 
 impl ZoneViewState {
@@ -882,8 +912,18 @@ impl ZoneViewState {
         world.turns.round_s()?;
         let r = world.rings.first()?;
         let drums = world.rings.iter().map(|r| (r.x0, r.x1)).collect();
-        // The generator builds no spine yet, so no lamp hangs on one.
-        Some(ShipEdges { blocks: r.grid.blocks as u32, floor_r: r.floor_radius_m, hull_r: r.hull_radius_m, drums, spine: None, disc: world.disc })
+        Some(ShipEdges { blocks: r.grid.blocks as u32, floor_r: r.floor_radius_m, hull_r: r.hull_radius_m, drums, disc: world.disc })
+    }
+
+    /// What stands in the halls under the homes, and the looks it is made in; None while there is no ship or its file did not read.
+    pub(crate) fn halls(&self) -> Option<(Arc<humanity_ship::ways::halls::Halls>, &ShipLooks)> {
+        let world = self.loaded.as_ref()?.result.as_ref().ok()?;
+        Some((world.halls.as_ref().ok()?.clone(), &world.looks))
+    }
+
+    /// The carts of the halls and the shapes of what moves there; None while there is no ship or a file did not read.
+    pub(crate) fn moving(&self) -> Option<Arc<humanity_ship::ways::carts::Moving>> {
+        self.loaded.as_ref()?.result.as_ref().ok()?.moving.as_ref().ok().cloned()
     }
 
     /// The world ship's rings, none turned (engine/eye_plate.rs turns them); None while there is no ship.
@@ -903,6 +943,12 @@ impl ZoneViewState {
     /// The streets' lamps, for what hangs from them.
     pub(crate) fn street_lamps(&self) -> Option<&StreetLamps> {
         self.loaded.as_ref()?.result.as_ref().ok()?.lamps.as_ref().ok()
+    }
+
+    /// What stands along the streets, and the floor of each ring in turn; None while there is no ship or its file did not read.
+    pub(crate) fn street_things(&self) -> Option<(&StreetThings, impl Iterator<Item = Option<Floor>> + '_)> {
+        let w = self.loaded.as_ref()?.result.as_ref().ok()?;
+        Some((w.things.as_ref().ok()?, w.rings.iter().map(|r| r.floor)))
     }
 
     /// A number that changes when the ship is read again.

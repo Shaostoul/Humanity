@@ -366,13 +366,14 @@ export async function buildSpacePolicyV1({
 
 /* ── Governance payloads (Phase 5; src/relay/storage/governance.rs) ────── */
 
-/** `vote_v1` payload: `{ choice }` where choice is "yes" | "no" | "abstain".
- *  Mirrors the native client (src/gui/pages/governance.rs::build_vote). The
+/** `vote_v1` payload: `{ choice }` where choice is "yes" | "no" | "abstain", or for an open question the
+ *  id of one of its `answers` (docs/design/votes-with-choices.md).
+ *  Mirrors the native client (src/gui/pages/votes.rs::build_vote). The
  *  relay indexes any other string as "abstain", so we validate here to keep
  *  a typo from silently becoming an abstention. */
-export function voteV1Payload(choice) {
-  if (choice !== 'yes' && choice !== 'no' && choice !== 'abstain') {
-    throw new Error(`vote_v1: choice must be yes/no/abstain, got "${choice}"`);
+export function voteV1Payload(choice, answers = ['yes', 'no', 'abstain']) {
+  if (!answers.includes(choice)) {
+    throw new Error(`vote_v1: choice must be ${answers.join('/')}, got "${choice}"`);
   }
   return cborMap([[cborText('choice'), cborText(choice)]]);
 }
@@ -380,28 +381,57 @@ export function voteV1Payload(choice) {
 /**
  * Convenience: build + sign a `vote_v1` referencing `proposalId` (the
  * proposal's object_id hex). One vote per (proposal, voter) — the relay keeps
- * the FIRST vote and ignores later ones, so votes are final.
+ * the FIRST vote and ignores later ones, so votes are final; on an open question
+ * the newest counts.
  * Locked byte-for-byte to the Rust encoder by scripts/vote-object-kat.mjs
  * ↔ crates/humanity-protocol/src/object.rs::vote_v1_cross_language_kat (`just vote-kat`).
  * Returns `{ objectId (= the vote id), submission }`.
  */
-export async function buildVoteV1({ proposalId, choice, authorPublicKey, sign, blake3, createdAt }) {
+export async function buildVoteV1({ proposalId, choice, answers, authorPublicKey, sign, blake3, createdAt }) {
   return buildSignedObject({
     objectType: 'vote_v1',
-    payload: voteV1Payload(choice),
+    payload: voteV1Payload(choice, answers),
     references: [proposalId],
     authorPublicKey, sign, blake3,
     createdAt: createdAt ?? Date.now(),
   });
 }
 
-/** The two governance scopes. Mirrors src/gui/pages/governance.rs::SCOPES and
+/** The kind of proposal an open question is, and the last day of what has none (open_votes.rs KIND, NO_END). */
+export const OPEN_QUESTION = 'open_question';
+export const NO_END = 8_640_000_000_000_000;
+
+/** An open question's payload: a question with answers of its own and no last day. The twin of
+ *  crates/humanity-protocol/src/open_votes.rs `Question::payload`, held to the same bytes by
+ *  scripts/tests/fixtures/open-question-v1.json. `q`: `{ title, body, choices: [{ id, label, about?, picture? }],
+ *  written_by?, ready_made?, opens_after?, opens_on? }`. */
+export function openQuestionPayload(q, opensAt) {
+  const row = (o, keys) => keys.filter((k) => o[k]).map((k) => [cborText(k), cborText(o[k])]);
+  if (!Array.isArray(q.choices) || q.choices.length < 2 || q.choices.length > 12) throw new Error('open_question: 2 to 12 answers');
+  return cborMap([
+    [cborText('proposal_type'), cborText(OPEN_QUESTION)],
+    [cborText('scope'), cborText('local')],
+    [cborText('title'), cborText(q.title)],
+    [cborText('body'), cborText(q.body)],
+    [cborText('opens_at'), cborUint(opensAt)],
+    [cborText('choices'), cborArray(q.choices.map((c) => cborMap(row(c, ['id', 'label', 'about', 'picture']))))],
+    ...row(q, ['written_by', 'ready_made', 'opens_after', 'opens_on']),
+  ]);
+}
+
+/** Build and sign an open question; `objectId` of the answer is what a question that waits for it names. */
+export async function buildOpenQuestion({ question, authorPublicKey, sign, blake3, createdAt }) {
+  const now = createdAt ?? Date.now();
+  return buildSignedObject({ objectType: 'proposal_v1', payload: openQuestionPayload(question, now), authorPublicKey, sign, blake3, createdAt: now });
+}
+
+/** The two governance scopes. Mirrors src/gui/pages/votes.rs::SCOPES and
  *  the `scope` field of every entry in data/governance/proposal_types.ron. */
 export const PROPOSAL_SCOPES = ['local', 'civilization'];
 
 /** Smallest voting window the native builder will produce, in days (about 58
  *  minutes). Mirrors the `.max(0.04)` clamp in
- *  src/gui/pages/governance.rs::build_proposal, which exists because an
+ *  src/gui/pages/votes.rs::build_proposal, which exists because an
  *  unclamped sub-day value used to truncate to 0 and yield a proposal that was
  *  already closed the moment it was posted. */
 export const PROPOSAL_WINDOW_MIN_DAYS = 0.04;
@@ -412,7 +442,7 @@ const MS_PER_DAY = 86_400_000;
  * `proposal_v1` payload: the six fields the relay indexes plus the two text
  * fields it carries but does not index.
  *
- * Mirrors src/gui/pages/governance.rs::build_proposal. `proposal_type`, `scope`,
+ * Mirrors src/gui/pages/votes.rs::build_proposal. `proposal_type`, `scope`,
  * `opens_at` and `closes_at` are read by
  * src/relay/storage/governance.rs::index_proposal (a payload with no
  * `proposal_type` is silently NOT indexed, so it would never appear in any

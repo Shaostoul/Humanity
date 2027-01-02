@@ -327,7 +327,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // it works in-game (where egui isn't focused) AND supports
         // keys egui lacks, like CapsLock (the default push key).
         // A key binding like any other since 2026-12-08 (push_to_talk;
-        // Settings > Audio's push key arms the same capture as the
+        // Settings > Sound's push key arms the same capture as the
         // Controls page). Not consumed: the key may also type.
         if does(GA::PushToTalk) {
             state.gui_state.calls.voice_ptt_held = pressed;
@@ -402,11 +402,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                     return;
                 }
                 let was_picker = state.gui_state.build.showroom_mode == 0;
-                state.gui_state.build.showroom_active = false;
-                state.gui_state.build.showroom_confirm = false;
-                state.controller.showroom_lock = false;
-                state.camera.switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
-                state.put_eye(state.showroom_return_pos);
+                crate::engine::showroom_stage::close(state);
                 if was_picker {
                     state.gui_state.leave_world();
                 }

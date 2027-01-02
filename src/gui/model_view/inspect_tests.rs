@@ -206,15 +206,14 @@ fn every_catalog_box_fits_its_fitted_model() {
     let mut excused: Vec<(String, String)> = Vec::new();
     let mut not_here: Vec<String> = Vec::new();
     let mut checked = 0;
-    {
-        for (fname, id, def) in humanity_ship::machines::catalog::written_defs(&repo.join("data/machines")) {
-            let (id, def) = (&id, &def);
-            let Some(model) = def.model.as_deref() else { continue };
-            let size = [def.size.0, def.size.1, def.size.2];
-            if seen.iter().any(|(i, s, m, y)| i == id && *s == size && m == model && *y == def.model_yaw) {
+    for (fname, id, def) in humanity_ship::machines::catalog::written_defs(&repo.join("data/machines")) {
+        let (id, def) = (&id, &def);
+        let size = [def.size.0, def.size.1, def.size.2];
+        for (model, model_yaw) in def.models() {
+            if seen.iter().any(|(i, s, m, y)| i == id && *s == size && m == model && *y == model_yaw) {
                 continue;
             }
-            seen.push((id.clone(), size, model.to_string(), def.model_yaw));
+            seen.push((id.clone(), size, model.to_string(), model_yaw));
             let path = [repo.join("data").join(model), repo.join(model)].into_iter().find(|p| p.is_file());
             let Some(path) = path else {
                 let pack = packs.packs.iter().find(|p| model.starts_with(&format!("models/packs/{}/", p.id)));
@@ -227,8 +226,8 @@ fn every_catalog_box_fits_its_fitted_model() {
             let bufs = buffers(&gltf, path.parent()).unwrap_or_else(|e| panic!("{fname} {id}: {model}: {e}"));
             let prim = gltf.document.meshes().next().and_then(|m| m.primitives().next()).unwrap_or_else(|| panic!("{fname} {id}: {model} has no mesh"));
             let (pos, _) = triangles(&prim, &bufs).unwrap_or_else(|| panic!("{fname} {id}: {model} has no triangles"));
-            let (lo, hi) = turned_bounds(&pos, def.model_yaw);
-            let r = CatalogRow { file: fname.clone(), id: id.clone(), label: def.label.clone(), shape: def.shape.clone(), size, model_yaw: def.model_yaw };
+            let (lo, hi) = turned_bounds(&pos, model_yaw);
+            let r = CatalogRow { file: fname.clone(), id: id.clone(), label: def.label.clone(), shape: def.shape.clone(), size, model_yaw };
             let f = fit(lo, hi, &r, &tol);
             checked += 1;
             if f.verdict == Verdict::Fits {

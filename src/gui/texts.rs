@@ -38,6 +38,7 @@ fn follow_catalog_words(state: &mut GuiState, data_dir: &std::path::Path) {
     state.prefs.equipment_slots = super::load_equipment_slots(data_dir);
     state.prefs.crafting_category_groups = super::load_crafting_category_groups(data_dir);
     state.prefs.market_categories = super::load_market_categories(data_dir);
+    state.market.shelf = super::pages::real_products::load(data_dir);
     state.prefs.credits = humanity_core::credits::Credits::load(data_dir);
     state.homes.homestead_design = super::load_homestead_design(data_dir);
     state.homes.grow_media = humanity_systems::grow_machines::load_grow_media(data_dir);
@@ -45,8 +46,8 @@ fn follow_catalog_words(state: &mut GuiState, data_dir: &std::path::Path) {
     state.world_dev.studio_source_presets = super::load_studio_sources(data_dir);
     state.governance.donate_faq = super::load_donate_faq(data_dir);
     state.governance.donate_methods = super::load_donate_methods(data_dir);
+    state.governance.donate_giving = super::load_donate_giving(data_dir);
     state.governance.donate_charities = super::load_donate_charities(data_dir);
-    state.governance.donate_routes = super::load_donate_routes(data_dir);
     if let Some(home) = &mut state.homes.home_machines {
         home.resolve_catalog(&humanity_ship::machines::catalog::MachineCatalog::load(Some(&data_dir.join("machines"))));
     }

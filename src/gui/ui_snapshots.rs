@@ -16,7 +16,7 @@ use crate::gui::theme::{load_theme, Theme};
 use crate::gui::{
     ChatChannel, ChatDm, ChatMessage, ChatServer, ChatUser, GuiAsteroid, GuiCrop,
     GuiItemSlot, GuiListing, GuiNote, GuiQuest, GuiSkill, GuiState, GuiTask, GuiVitals, TaskPriority,
-    TaskStatus, WalletTransaction,
+    TaskStatus,
 };
 
 /// An egui context with the SAME font chains the running app installs.
@@ -107,6 +107,7 @@ pub(crate) fn demo_state() -> GuiState {
     s.prefs.crafting_category_groups = crate::gui::load_crafting_category_groups(data);
     s.acting.craft_recipes = crate::gui::load_crafting_recipes(data);
     s.prefs.market_categories = crate::gui::load_market_categories(data);
+    s.market.shelf = crate::gui::pages::real_products::load(data);
     let lib = crate::gui::load_library(data);
     s.tools.library = lib.sections;
     s.tools.library_tags = lib.tag_groups;
@@ -119,7 +120,8 @@ pub(crate) fn demo_state() -> GuiState {
     // snapshot ended on a "Frequently Asked Questions" heading over nothing.
     s.governance.donate_faq = crate::gui::load_donate_faq(data);
     // The rest of the Donate page's data, loaded at startup the same way.
-    s.governance.donate_routes = crate::gui::load_donate_routes(data);
+    s.governance.donate_page = crate::gui::load_donate_page(data);
+    s.governance.donate_giving = crate::gui::load_donate_giving(data);
     s.governance.donate_methods = crate::gui::load_donate_methods(data);
     s.governance.donate_charities = crate::gui::load_donate_charities(data);
     // The demo state renders the way every rig runs the game: the Dev mode, with its free
@@ -358,12 +360,6 @@ pub(crate) fn demo_state() -> GuiState {
     s.tools.cal_selected_day = 21;
     // My own events need an unlocked identity: calendar_sample (beside snapshot_calendar) gives them.
 
-    // ── Wallet ──
-    s.market.wallet_balance = 12.4;
-    s.market.wallet_address = "7xKQ9fAb...3mNp".into();
-    s.market.wallet_sol_price = 150.0;
-    s.market.wallet_transactions = vec![WalletTransaction { signature: "5gH...zP".into(), direction: "in".into(), amount: 2.0, counterparty: "Ada".into(), timestamp: "2026-06-20".into() }];
-
     // ── Profile ──
     s.profile.profile_name = "Shaostoul".into();
     s.profile.profile_network_bio = "Building HumanityOS to end poverty and unite humanity.".into();
@@ -585,6 +581,7 @@ pub(crate) fn render_page_png_checked(
                 frame(ctx, &mut theme, &mut state);
             });
             upload(&mut renderer, device, queue, &mut warm.textures_delta);
+            state.chat.image_cache.settle(&ctx);
         }
         let mut raw_input = raw_input;
         before_pass(&ctx, &mut raw_input, &mut state.prefs.settings.font_size);
@@ -772,7 +769,7 @@ fn spike_synthetic_click_registers() {
 /// REAL interaction test on app code: clicking the "Home" container header in the
 /// nested-container inventory toggles its open state. This is exactly the "shows !=
 /// works" check the operator otherwise has to do by hand in `just launch` -- now a
-/// headless lib test. No GPU: pure egui layout + hit-testing. On the Your home page, whose
+/// headless lib test. No GPU: pure egui layout + hit-testing. On the Home page, whose
 /// Your things holds the home's storage since 2026-12-20 (on Avatar before that).
 #[test]
 fn your_home_container_header_click_toggles_open() {
@@ -1015,6 +1012,8 @@ fn account_link_device_qr_is_discoverable_and_builds() {
     state.identity.key_salt = String::new();
     state.identity.link_device_qr_show = false;
     state.identity.link_device_qr = None;
+    // Its line on the Account part is open (one line a part since 2027-01-01).
+    state.prefs.settings.folds.insert("link_device");
     let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(960.0, 1800.0));
     let run = |ctx: &egui::Context, state: &mut GuiState, theme: &Theme| {
         let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
@@ -1285,11 +1284,11 @@ fn snapshot_chat_muted_server() {
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_audio_settings() {
     render_page_png("audio_settings", 960, 1100, |ctx, theme, state| {
-        settings_panel(ctx, theme, state, crate::gui::pages::settings::draw_audio_content);
+        settings_panel(ctx, theme, state, crate::gui::pages::settings::sound::draw_audio_content);
     });
 }
 
-// Settings > Audio > Instruments (2026-11-14, music.md section 23): the list as the shipped data
+// Settings > Sound > Instruments (2026-11-14, music.md section 23): the list as the shipped data
 // gives it (the core set, then each pack), each set's memory while its parts play counted from the
 // files as the app counts it, and the keys pack (version 2) shown installed with the memory measured
 // from the real pack (`instrument_packs::stream_tests::the_full_steinway_part_plays_under_its_memory_bound`,
@@ -1309,7 +1308,7 @@ fn snapshot_instruments_settings() {
     render_page_png("instruments_settings", 960, 1400, |ctx, theme, state| {
         settings_panel(ctx, theme, state, |ui, theme, state| {
             let hint = state.prefs.settings.hint_display;
-            crate::gui::pages::settings::instruments::draw_instruments(ui, theme, hint, theme.info(), &mut packs.lock().unwrap());
+            crate::gui::pages::settings::instruments::draw_instruments(ui, theme, hint, &mut packs.lock().unwrap());
         });
     });
 }
@@ -1320,7 +1319,7 @@ fn snapshot_instruments_settings() {
 const KEYS_HELD: u64 = 11_113_200;
 const KEYS_WHOLE: u64 = 474_000_452;
 
-// Settings > Audio > Sound levels (2026-11-06, settings/sound_levels.rs): every shipped sound by
+// Settings > Sound > Sound levels (2026-11-06, settings/sound_levels.rs): every shipped sound by
 // kind, the button click turned down 6 dB and the crash up 3.5, so a set level, its words and its
 // Reset show beside rows at 0 dB.
 #[test]
@@ -1336,7 +1335,7 @@ fn snapshot_sound_levels() {
         settings_panel(ctx, theme, state, |ui, theme, state| {
             let hint = state.prefs.settings.hint_display;
             let mut s = section.lock().unwrap();
-            crate::gui::pages::settings::sound_levels::draw(ui, theme, &mut s, hint, theme.info());
+            crate::gui::pages::settings::sound_levels::draw(ui, theme, &mut s, hint);
         });
     });
 }
@@ -1401,13 +1400,30 @@ fn theme_under_attack(name: &str, style: u8, time: f32) {
 
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
-    fn snapshot_settings_full() {
-    // The WHOLE settings page (left nav + all sections), so the per-section
-    // accent tint bands (v0.1114) are visible; the per-section snapshots above
-    // render one draw_*_content bare, without the band the page loop adds.
-    render_page_png("settings_full", 1400, 1600, |ctx, theme, state| {
-        crate::gui::pages::settings::draw(ctx, theme, state);
-    });
+    fn snapshot_settings_front() {
+    // Settings as it opens (2027-01-01): nine pictures, on a computer and on a phone.
+    for (name, w, h) in [("settings_front", 1440, 900), ("settings_front_phone", 412, 915)] {
+        humanity_core::platform::device::set_phone_preview_here(Some(w < 600));
+        render_page_png(name, w, h, |ctx, theme, state| {
+            state.profile.user_name = "Maria-9".into();
+            state.prefs.settings.front = true;
+            crate::gui::pages::settings::draw(ctx, theme, state);
+        });
+    }
+    humanity_core::platform::device::set_phone_preview_here(None);
+}
+
+/// Each part of Settings open, as its picture opens it, to its end or 2,000 points down.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_settings_parts() {
+    for group in crate::gui::pages::settings::groups::all() {
+        render_page_png(&format!("settings_part_{}", group.id), 1440, 2000, |ctx, theme, state| {
+            state.prefs.settings.front = false;
+            state.prefs.settings.category = group.sections[0];
+            crate::gui::pages::settings::draw(ctx, theme, state);
+        });
+    }
 }
 
 /// "Find a setting" (2026-12-24) with "GUI scale" typed, then the first thing found gone to: its row, ringed.
@@ -1423,8 +1439,7 @@ fn snapshot_settings_find() {
                 state.go(crate::gui::GuiPage::Settings, crate::gui::How::Beside);
                 state.prefs.settings.find = crate::gui::pages::settings::find::Finder::looking_for("GUI scale");
             }
-            // The rows it finds are the ones the first frame drew. The section named at the top is a frame
-            // behind, so the picture of the phone, its third frame, still says the first section.
+            // The rows it finds are the ones the first frame drew.
             if drawn.get() == 2 {
                 crate::gui::pages::settings::find::open_first(state);
             }
@@ -1445,7 +1460,7 @@ fn snapshot_settings_find() {
     fn snapshot_audio_settings_hints_off() {
     render_page_png("audio_settings_hints_off", 960, 1100, |ctx, theme, state| {
         state.prefs.settings.hint_display = crate::gui::HintDisplay::Off;
-        settings_panel(ctx, theme, state, crate::gui::pages::settings::draw_audio_content);
+        settings_panel(ctx, theme, state, crate::gui::pages::settings::sound::draw_audio_content);
     });
 }
 
@@ -1453,8 +1468,8 @@ fn snapshot_settings_find() {
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_audio_settings_hints_hover() {
     render_page_png("audio_settings_hints_hover", 960, 1100, |ctx, theme, state| {
-        state.prefs.settings.hint_display = crate::gui::HintDisplay::Hover;
-        settings_panel(ctx, theme, state, crate::gui::pages::settings::draw_audio_content);
+        state.prefs.settings.hint_display = crate::gui::HintDisplay::Asked;
+        settings_panel(ctx, theme, state, crate::gui::pages::settings::sound::draw_audio_content);
     });
 }
 
@@ -1471,7 +1486,7 @@ fn snapshot_settings_find() {
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_safety_settings() {
-    render_page_png("safety_settings", 960, 1480, |ctx, theme, state| {
+    render_page_png("safety_settings", 960, 2000, |ctx, theme, state| {
         if state.chat.dm_store.is_none() {
             use crate::net::dm_store::SentPass;
             use crate::net::reach::{intended_may_wire, Audience, ContactRequest, FriendTicks, ReachSettings};
@@ -1498,7 +1513,7 @@ fn snapshot_settings_find() {
             state.chat.dm_store = Some(store);
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            crate::gui::pages::safety::draw_safety_content(ui, theme, state, theme.info())
+            crate::gui::pages::safety::draw_safety_content(ui, theme, state)
         });
     });
 }
@@ -1519,7 +1534,7 @@ fn snapshot_settings_find() {
             state.chat.block_list = Some(list);
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            crate::gui::pages::safety::draw_blocked_people(ui, theme, state, theme.info())
+            crate::gui::pages::safety::draw_blocked_people(ui, theme, state)
         });
     });
 }
@@ -1562,7 +1577,7 @@ fn snapshot_protected_read() {
             state.chat.protected.step = Some(crate::net::protected::SetupStep::Read);
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            crate::gui::pages::safety_protected::draw_protected_section(ui, theme, state, theme.info())
+            crate::gui::pages::safety_protected::draw_protected_section(ui, theme, state)
         });
     });
 }
@@ -1580,7 +1595,7 @@ fn snapshot_protected_pin() {
             state.chat.protected.line = state.chat.protected.preset.as_ref().unwrap().pin_rule();
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            crate::gui::pages::safety_protected::draw_protected_section(ui, theme, state, theme.info())
+            crate::gui::pages::safety_protected::draw_protected_section(ui, theme, state)
         });
     });
 }
@@ -1598,7 +1613,7 @@ fn snapshot_protected_review() {
             state.chat.chat_channels.push(ChatChannel { id: "lounge".into(), name: "lounge".into(), voice_enabled: true, voice_joined: true, ..Default::default() });
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            crate::gui::pages::safety_protected::draw_protected_section(ui, theme, state, theme.info())
+            crate::gui::pages::safety_protected::draw_protected_section(ui, theme, state)
         });
     });
 }
@@ -1615,7 +1630,7 @@ fn snapshot_safety_protected_on() {
             protected_fixture(state, true);
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            crate::gui::pages::safety::draw_safety_content(ui, theme, state, theme.info())
+            crate::gui::pages::safety::draw_safety_content(ui, theme, state)
         });
     });
 }
@@ -2450,7 +2465,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
             state.chat.dm_store = Some(store);
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            crate::gui::pages::safety_group_reports::draw_section(ui, theme, state, theme.info())
+            crate::gui::pages::safety_group_reports::draw_section(ui, theme, state)
         });
     });
 }
@@ -2544,7 +2559,7 @@ fn snapshot_reports_hold_waiting() {
     render_page_png("admin_erase_confirm", 960, 640, |ctx, theme, state| {
         if state.identity.admin_erase.confirm.is_none() {
             state.profile.profile_public_key = "me".to_string();
-            state.servers.server_settings_tab = 1;
+            state.servers.server_settings_page.topic = "members".into();
             let user = |name: &str, key: &str, role: &str| ChatUser { name: name.into(), public_key: key.into(), role: role.into(), status: "online".into() };
             state.chat.chat_users = vec![
                 user("Sam", "me", "admin"),
@@ -2563,19 +2578,317 @@ fn snapshot_reports_hold_waiting() {
     });
 }
 
-// Server Settings > ADMIN > Channels (2026-12-19): the snapshots' sample channels (#global,
-// #announcements and #garden, `demo_state`), #announcements posted in by Moderators and admins,
-// the longest choice, which once pushed that row's later columns right of every other row's.
-// Nothing has changed, so the titles' one Save is greyed. Built in memory; nothing is sent.
-#[test]
-    #[ignore = "GPU snapshot; run via `just snapshots`"]
-    fn snapshot_server_settings_channels() {
-    render_page_png("server_settings_channels", 1000, 560, |ctx, theme, state| {
-        settings_panel(ctx, theme, state, crate::gui::pages::server_settings::draw_channels_admin);
+/// SERVER SETTINGS, A LIST OF TOPICS AND THE ONE SHOWN (2026-12-25, server_settings/contents.rs), as somebody of
+/// this `role` sees it, in one of the ready-made looks and at a size of everything.
+fn server_settings_topic(name: &str, width: u32, height: u32, percent: f32, worn: &str, role: &str, topic: &str, typed: &str) {
+    render_page_png_at(name, width, height, percent, |ctx, theme, state| {
+        if state.servers.server_settings.is_none() {
+            let made = crate::gui::theme::share::all();
+            theme.wear(&made.iter().find(|t| t.id == worn).expect("a ready-made theme").worn.values);
+            theme.apply_to_egui(ctx);
+            let user = |name: &str, key: &str, role: &str| ChatUser { name: name.into(), public_key: key.into(), role: role.into(), status: "online".into() };
+            state.profile.profile_public_key = "robin000000000000000".into();
+            state.chat.chat_users = vec![user("Robin", "robin000000000000000", role), user("Okoro", "okoro000000000000000", "mod"), user("Lin", "lin00000000000000000", "")];
+            state.servers.server_url = "http://127.0.0.1:9".into(); // a closed port: nothing is asked of a real server
+            let mut settings = crate::relay::storage::ServerSettings::default();
+            settings.server_name = "Riverside".into();
+            settings.server_description = "A small server for the people of Riverside.".into();
+            state.servers.server_settings = Some(settings);
+            state.servers.server_settings_page.topic = topic.into();
+            state.servers.server_settings_page.typed = typed.into();
+        }
+        crate::gui::pages::server_settings::draw(ctx, theme, state);
     });
 }
+/// An admin's list whole, at Channels; and at What the server keeps, a topic of several forms with one Save.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_topics_admin() {
+    server_settings_topic("server_settings_topics_admin", 1920, 1080, 100.0, "plain", "admin", "channels", "");
+    server_settings_topic("server_settings_topics_admin_keep", 1920, 1080, 100.0, "plain", "admin", "keep", "");
+}
+/// What a moderator and a member have: their own topics, nothing greyed out.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_topics_others() {
+    server_settings_topic("server_settings_topics_moderator", 1440, 900, 100.0, "plain", "mod", "members", "");
+    server_settings_topic("server_settings_topics_member", 1440, 900, 100.0, "plain", "", "inviting", "");
+    server_settings_topic("server_settings_topics_member_200", 1920, 1080, 200.0, "plain", "", "inviting", "");
+}
+/// In the light look; with everything twice the size; on a phone's width, the topics in a menu; and with a word typed
+/// in "Find a setting".
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_topics_looks() {
+    server_settings_topic("server_settings_topics_light", 1440, 900, 100.0, "light", "admin", "name", "");
+    server_settings_topic("server_settings_topics_200", 1920, 1080, 200.0, "plain", "admin", "name", "");
+    server_settings_topic("server_settings_topics_narrow", 412, 915, 100.0, "plain", "admin", "inviting", "");
+    server_settings_topic("server_settings_topics_find", 1440, 900, 100.0, "plain", "admin", "you", "delete");
+}
 
-// Server Settings > ADMIN > Alert channels (2026-10-22, docs/design/in-app-ops.md): two
+/// ONE TOPIC OF SERVER SETTINGS ON A SERVER THAT HAS ANSWERED (2026-12-25): people with every role, roles, somebody
+/// muted and somebody banned, backups, linked servers, warnings and the numbers. `then`: what is pressed or typed.
+fn server_settings_answered(name: &str, width: u32, height: u32, percent: f32, worn: &str, role: &str, topic: &str, then: impl Fn(&mut GuiState)) {
+    use crate::relay::storage::{backups::BackupEntry, BannedUser, GameBan, MutedUser, RoleDef, ServerSettings};
+    use serde_json::json;
+    render_page_png_at(name, width, height, percent, |ctx, theme, state| {
+        if state.servers.server_settings.is_none() {
+            let made = crate::gui::theme::share::all();
+            theme.wear(&made.iter().find(|t| t.id == worn).expect("a ready-made theme").worn.values);
+            theme.apply_to_egui(ctx);
+            let user = |name: &str, role: &str, status: &str| ChatUser { name: name.into(), public_key: format!("{:0<64}", name.to_lowercase()), role: role.into(), status: status.into() };
+            state.profile.profile_public_key = user("Robin", "", "").public_key;
+            state.chat.chat_users = vec![user("Robin", role, "online"), user("Okoro", "mod", "online"), user("Lin", "", "online"), user("Amara", "verified", "online"), user("Teo", "", "offline"), user("Mina", "owner", "offline"), user("Sten", "", "offline"), user("Priya", "gardener", "offline")];
+            let kind = |id: &str, label: &str, color: &str, built_in: bool| RoleDef {
+                id: id.into(), label: label.into(), color: color.into(), built_in, can_upload: true, can_image_share: true, can_voice: true, can_stream: id != "unverified", max_upload_mb: 20, ..Default::default()
+            };
+            state.chat.chat_roles = vec![kind("unverified", "Unverified", "#9AA4AE", true), kind("verified", "Verified", "#4FC3F7", true), kind("mod", "Moderator", "#81C784", true), kind("admin", "Admin", "#FFB74D", true), kind("gardener", "Gardener", "#BA68C8", false)];
+            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap();
+            state.chat.chat_muted_users = vec![MutedUser { public_key: user("Teo", "", "").public_key, name: "Teo".into(), muted_at: now.as_millis() as i64 - 7_200_000 }];
+            state.chat.chat_banned_users = vec![BannedUser { public_key: "b2".repeat(32), name: "Loud Larry".into(), banned_at: now.as_millis() as i64 - 9 * 86_400_000 }];
+            state.servers.game_bans = vec![GameBan { public_key: "c3".repeat(32), name: "Rook".into(), character_id: None, reason: "Took other people's things".into(), banned_by: String::new(), banned_at: now.as_millis() as i64 - 3 * 86_400_000 }];
+            state.chat.chat_active_channel = "garden".into();
+            let room = |id: &str| ChatChannel { id: id.into(), name: id.into(), ..Default::default() };
+            state.chat.chat_channels = vec![room("announcements"), room("global"), room("garden")];
+            state.servers.server_url = "http://127.0.0.1:9".into(); // a closed port: nothing is asked of a real server
+            state.chat.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
+            state.servers.server_settings = Some(ServerSettings { server_name: "Riverside".into(), image_sharing_enabled: true, voice_channels_enabled: true, ..Default::default() });
+            state.servers.backup_list = [2 * 3600, 8 * 3600, 26 * 3600].map(|ago| BackupEntry { file: format!("relay-backup-{ago}.db"), size_bytes: 8_600_000, modified_epoch: now.as_secs() - ago }).to_vec();
+            let console = &mut state.servers.admin_console;
+            console.server.clone_from(&state.servers.server_url);
+            console.asked = Some(Vec::new());
+            console.line = Some(json!({ "in_world": 12, "waiting": 0, "room_now": 260, "rules": { "who": "verified", "people": 200, "address_share_percent": 20, "friends_share_percent": 50, "turn_seconds": 60, "kept_minutes": 5, "idle_minutes_in_line": 15, "idle_minutes_always": 0, "staff_go_ahead": true, "members_go_ahead": false } }));
+            console.traffic = Some(json!({ "used_gb": 1500.0, "percent": 50, "lasts": "month", "ends": "2027-01-01", "rules": { "allowance_gb": 3000, "begins_on": 1, "count_incoming": false } }));
+            console.servers = Some(json!({ "servers": [{ "name": "riverside.example", "does": "The main server.", "here": true, "up": true, "people": 12, "certificate_days": 75, "names": 3, "astray": [], "system": { "version": "0.1601.0", "disk": { "used_pct": 74 }, "memory": { "total_mb": 6000, "used_mb": 900 }, "backup": { "newest_age_secs": 1800 } } },
+                { "name": "hillside.example", "does": "The second server, at another host.", "here": false, "up": true, "people": 0, "certificate_days": 9, "names": 2, "astray": ["www.hillside.example"] }] }));
+            console.flood = Some(json!({ "attack": { "on": false }, "slots": {}, "counts": {}, "room": { "connected": 412, "found": 4100, "by": "memory" }, "settings": { "attack": "auto", "connections": 0, "reserved_percent": 20, "opening_per_address": 20, "sign_ins_per_minute_per_address": 30, "known_after_days": 3, "attack_sign_ins_per_minute": 120, "puzzle_bits": 16, "puzzle_max_bits": 20, "new_accounts_per_hour": 5, "new_accounts_most_per_hour": 100, "allowances": {} } }));
+            console.federation = Some(json!({ "peers": [{ "server_id": "https://hillside.example", "name": "Hillside", "url": "https://hillside.example", "trust_tier": 3, "paused": false, "linked": true, "linked_secs": 26_000, "status": "online" }], "channels": [], "own_key": "ab".repeat(1952), "local_room_guaranteed": true }));
+            console.alerts = Some(json!({ "channels": [{ "index": 0, "kind": "ntfy", "label": "My phone", "enabled": true, "address": { "set": true, "host": "ntfy.sh", "ends": "k3Fz" }, "chat_id": { "set": false } }] }));
+            console.log = Some(vec![json!({ "label": "Pin a message", "at": now.as_millis() as i64 - 7_200_000, "ok": true })]);
+            let powers: Vec<_> = [("Mina", "owner"), (if crate::net::roles::is_owner_role(role) { "Amara" } else { "Robin" }, "admin"), ("Okoro", "mod"), ("Priya", "mod"), ("Sten", "mod")]
+                .map(|(name, role)| json!({ "name": name, "id": crate::engine::member_rows::id_of(&user(name, "", "").public_key), "role": role }))
+                .into();
+            for (action, answer) in [("registration.status", json!({ "open": true, "restart_opens": true })), ("members.powers", json!({ "people": powers }))] {
+                console.answers.insert(action.into(), answer);
+                console.results.insert(action.into(), (true, String::new()));
+            }
+            state.chat.reports.held.list = Some(Default::default());
+            (state.chat.chat_muted_requested, state.chat.chat_banned_requested) = (true, true);
+            state.servers.server_settings_page.topic = topic.into();
+            then(state);
+        }
+        // What was answered stays: the page asks for it again when it is opened, and nobody answers here.
+        state.servers.admin_console.asked = Some(Vec::new());
+        crate::gui::pages::server_settings::draw(ctx, theme, state);
+    });
+}
+/// The person called `name` picked in Members.
+fn pick_member(state: &mut GuiState, name: &str) {
+    state.servers.server_settings_members.picked = crate::engine::member_rows::listed(state, "").into_iter().find(|r| r.name == name);
+}
+/// Members: nobody picked; an ordinary member, by an admin and by a moderator; and the question before a ban.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_members() {
+    server_settings_answered("server_settings_members", 1920, 1080, 100.0, "plain", "admin", "members", |_| {});
+    server_settings_answered("server_settings_members_one", 1920, 1080, 100.0, "plain", "admin", "members", |s| pick_member(s, "Lin"));
+    server_settings_answered("server_settings_members_ban", 1440, 900, 100.0, "light", "admin", "members", |s| {
+        pick_member(s, "Lin");
+        let who = s.servers.server_settings_members.picked.as_ref().map(|p| p.id.clone()).expect("Lin is in the list");
+        s.servers.server_settings_confirm_action = Some(format!("ban:{who}"));
+    });
+    server_settings_answered("server_settings_members_moderator", 1440, 900, 100.0, "plain", "mod", "members", |s| pick_member(s, "Teo"));
+}
+/// SECURITY (2026-12-25, server_settings/security.rs): the owner's, with one thing to look at; an admin's, in the light
+/// look; with the protection off and somebody nameless who has powers; with everything twice the size; on a phone's
+/// width; and its numbers for experts. And Members with only those who have powers.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_security() {
+    let trouble = |s: &mut GuiState| {
+        let console = &mut s.servers.admin_console;
+        if let Some(flood) = &mut console.flood {
+            flood["settings"]["attack"] = "off".into();
+        }
+        console.answers.insert("registration.status".into(), serde_json::json!({ "open": false, "by_itself": true, "restart_opens": true }));
+        if let Some(people) = console.answers.get_mut("members.powers").and_then(|a| a["people"].as_array_mut()) {
+            people.insert(2, serde_json::json!({ "name": "", "id": "Qm7xT2", "role": "admin" }));
+        }
+    };
+    server_settings_answered("server_settings_security", 1920, 1080, 100.0, "plain", "owner", "security", |_| {});
+    server_settings_answered("server_settings_security_light", 1920, 1080, 100.0, "light", "admin", "security", |_| {});
+    server_settings_answered("server_settings_security_trouble", 1920, 1080, 100.0, "plain", "owner", "security", trouble);
+    server_settings_answered("server_settings_security_200", 1920, 1080, 200.0, "plain", "owner", "security", |_| {});
+    server_settings_answered("server_settings_security_narrow", 412, 1800, 100.0, "plain", "owner", "security", |_| {});
+    server_settings_answered("server_settings_security_numbers", 1920, 1400, 100.0, "plain", "admin", "security", |s| {
+        crate::gui::pages::server_settings::contents::open_at(s, "security", Some(("flood_more".into(), humanity_core::i18n::t("flood.limits_title"))));
+    });
+    server_settings_answered("server_settings_members_powers", 1440, 900, 100.0, "plain", "admin", "members", |s| s.servers.server_settings_members = crate::gui::pages::server_settings::members::Page::with_powers());
+}
+/// Members and Roles with everything twice the size, and on a phone's width.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_people_small() {
+    use crate::gui::pages::server_settings::roles::Shown;
+    server_settings_answered("server_settings_members_200", 1920, 1080, 200.0, "plain", "admin", "members", |s| pick_member(s, "Lin"));
+    server_settings_answered("server_settings_members_narrow", 412, 915, 100.0, "plain", "admin", "members", |s| pick_member(s, "Lin"));
+    server_settings_answered("server_settings_roles_200", 1920, 1080, 200.0, "plain", "admin", "roles", |s| s.servers.server_settings_roles.shown = Some(Shown::Role("verified".into())));
+    server_settings_answered("server_settings_roles_narrow", 412, 915, 100.0, "plain", "admin", "roles", |s| s.servers.server_settings_roles.shown = Some(Shown::Role("verified".into())));
+}
+/// Roles: the whole server, one of its own, and a new one.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_roles() {
+    use crate::gui::pages::server_settings::roles::Shown;
+    server_settings_answered("server_settings_roles", 1920, 1080, 100.0, "plain", "admin", "roles", |_| {});
+    server_settings_answered("server_settings_roles_one", 1920, 1080, 100.0, "plain", "admin", "roles", |s| s.servers.server_settings_roles.shown = Some(Shown::Role("gardener".into())));
+    server_settings_answered("server_settings_roles_new", 1440, 900, 100.0, "light", "admin", "roles", |s| s.servers.server_settings_roles.shown = Some(Shown::New));
+}
+/// Inviting people, muted and banned, clean up, backups.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_people() {
+    server_settings_answered("server_settings_inviting", 1440, 1100, 100.0, "plain", "admin", "inviting", |s| {
+        s.servers.admin_console.answers.insert("registration.invite".into(), serde_json::json!({ "code": "FROG-42", "hours": 24 }));
+    });
+    server_settings_answered("server_settings_kept_out", 1440, 900, 100.0, "plain", "admin", "muted", |_| {});
+    server_settings_answered("server_settings_cleanup", 1440, 900, 100.0, "plain", "admin", "cleanup", |s| s.servers.server_settings_confirm_action = Some("wipe:garden".into()));
+    server_settings_answered("server_settings_backups", 1440, 1100, 100.0, "plain", "admin", "backups", |_| {});
+}
+/// The topics that keep the server running.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_running() {
+    for topic in ["health", "linked", "line", "traffic", "all_servers", "keep", "rules", "you"] {
+        server_settings_answered(&format!("server_settings_{topic}"), 1440, 1200, 100.0, "plain", "admin", topic, |_| {});
+    }
+}
+
+/// SERVER SETTINGS' FIRST PAGE (2026-12-25, server_settings/overview.rs): a server that does well, with two things
+/// that would be good to have; or, with `trouble`, one that does not.
+fn server_settings_overview(name: &str, width: u32, height: u32, percent: f32, worn: &str, role: &str, trouble: bool) {
+    render_page_png_at(name, width, height, percent, |ctx, theme, state| {
+        if state.servers.server_settings.is_none() {
+            let made = crate::gui::theme::share::all();
+            theme.wear(&made.iter().find(|t| t.id == worn).expect("a ready-made theme").worn.values);
+            theme.apply_to_egui(ctx);
+            let user = |name: &str, key: &str, role: &str| ChatUser { name: name.into(), public_key: key.into(), role: role.into(), status: "online".into() };
+            state.profile.profile_public_key = "robin000000000000000".into();
+            state.chat.chat_users = vec![user("Robin", "robin000000000000000", role)];
+            state.chat.chat_users.extend((1..12).map(|i| user(&format!("Person {i}"), &format!("person{i:014}"), "")));
+            let room = |id: &str, pinned: &str| ChatChannel { id: id.into(), name: id.into(), pinned_text: pinned.into(), ..Default::default() };
+            state.chat.chat_channels = vec![room("announcements", "News of the server."), room("global", "Everybody, everywhere."), room("garden", "")];
+            state.chat.reports.answered = true;
+            state.servers.server_url = "http://127.0.0.1:9".into(); // a closed port: nothing is asked of a real server
+            state.servers.server_settings = Some(crate::relay::storage::ServerSettings { server_name: "Riverside".into(), ..Default::default() });
+            let mut stats = crate::gui::RelayAdminStats {
+                user_count: 60,
+                watchdog_state: "up".into(),
+                disk_used_pct: Some(38),
+                disk_avail_bytes: Some(31_000_000_000),
+                backup_age_secs: Some(2 * 3600),
+                copies_away: "up_to_date".into(),
+                ..Default::default()
+            };
+            let mut traffic = serde_json::json!({ "used_gb": 1500.0, "percent": 50, "lasts": "month", "rules": { "allowance_gb": 3000 } });
+            if trouble {
+                stats = crate::gui::RelayAdminStats { disk_used_pct: Some(97), disk_avail_bytes: Some(1_500_000_000), backup_age_secs: Some(4 * 86_400), copies_away: "off".into(), ..stats };
+                traffic = serde_json::json!({ "used_gb": 2800.0, "percent": 93, "lasts": "until", "until": "2026-12-28", "rules": { "allowance_gb": 3000 } });
+                state.chat.reports.list = vec![Default::default(); 2];
+            }
+            state.servers.server_settings_overview.stats = Some(stats);
+            state.servers.admin_console.traffic = Some(traffic);
+            state.servers.admin_console.alerts = Some(serde_json::json!({ "channels": [] }));
+        }
+        crate::gui::pages::server_settings::draw(ctx, theme, state);
+    });
+}
+/// A good day, a bad one, and what a moderator has of it.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_overview() {
+    server_settings_overview("server_settings_overview", 1920, 1080, 100.0, "plain", "owner", false);
+    server_settings_overview("server_settings_overview_trouble", 1920, 1080, 100.0, "plain", "admin", true);
+    server_settings_overview("server_settings_overview_moderator", 1440, 900, 100.0, "plain", "mod", false);
+}
+/// In the light look, with everything twice the size, and on a phone's width.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_overview_looks() {
+    server_settings_overview("server_settings_overview_light", 1440, 900, 100.0, "light", "admin", true);
+    server_settings_overview("server_settings_overview_200", 1920, 1080, 200.0, "plain", "owner", false);
+    server_settings_overview("server_settings_overview_moderator_200", 1920, 1080, 200.0, "plain", "mod", false);
+    server_settings_overview("server_settings_overview_narrow", 412, 915, 100.0, "plain", "admin", true);
+}
+
+/// SERVER SETTINGS > CHANNELS (2026-12-25, server_settings/channels.rs): a server of twelve channels under two
+/// headings, one open. `typed`: what is changed in it and not saved.
+fn server_settings_channels(name: &str, width: u32, height: u32, percent: f32, worn: &str, chosen: &str, typed: impl Fn(&mut crate::gui::ChannelDraft)) {
+    use humanity_protocol::chat_access::{PostLevel, ReadLevel};
+    render_page_png_at(name, width, height, percent, |ctx, theme, state| {
+        if state.servers.server_settings.is_none() {
+            let made = crate::gui::theme::share::all();
+            theme.wear(&made.iter().find(|t| t.id == worn).expect("a ready-made theme").worn.values);
+            theme.apply_to_egui(ctx);
+            state.profile.profile_public_key = "robin000000000000000".into();
+            state.chat.chat_users = vec![ChatUser { name: "Robin".into(), public_key: "robin000000000000000".into(), role: "admin".into(), status: "online".into() }];
+            state.servers.server_url = "http://127.0.0.1:9".into(); // a closed port: nothing is asked of a real server
+            state.servers.server_settings = Some(Default::default());
+            state.servers.admin_console.federation = Some(serde_json::json!({ "peers": [{ "name": "Hillside", "federates": true }] }));
+            state.servers.server_settings_page.topic = "channels".into();
+            let ch = |id: &str, heading: &str, about: &str, read, post, federated| ChatChannel {
+                id: id.into(), name: id.into(), heading: heading.into(), description: about.into(), read_level: read, post_level: post, federated, voice_enabled: post != PostLevel::Mods, ..Default::default()
+            };
+            let ship = "The ship";
+            state.chat.chat_channels = vec![
+                ch("global", "", "For everybody, here and on linked servers.", ReadLevel::Anyone, PostLevel::Members, true),
+                ch("announcements", "", "What is new, in plain words.", ReadLevel::Anyone, PostLevel::Mods, true),
+                ch("feedback", "", "What broke, and what you wish for.", ReadLevel::Anyone, PostLevel::Members, false),
+                ch("garden", "", "Seeds, soil and what is ripe this week.", ReadLevel::Members, PostLevel::Members, false),
+                ch("kitchen", "", "Recipes, and who cooks on Friday.", ReadLevel::Members, PostLevel::Members, false),
+                ch("moderators", "", "", ReadLevel::Verified, PostLevel::Mods, false),
+                ch("ship", ship, "The whole ship: every ring and every town.", ReadLevel::Members, PostLevel::Members, false),
+                ch("ring-1", ship, "Everybody who lives in ring 1.", ReadLevel::Members, PostLevel::Members, false),
+                ch("ring-2", ship, "Everybody who lives in ring 2.", ReadLevel::Members, PostLevel::Members, false),
+                ch("ring-3", ship, "Everybody who lives in ring 3.", ReadLevel::Members, PostLevel::Members, false),
+                ch("rosewood", ship, "The town of Rosewood, ring 1.", ReadLevel::Members, PostLevel::Members, false),
+                ch("lakeside", ship, "The town of Lakeside, ring 1.", ReadLevel::Members, PostLevel::Members, false),
+            ];
+            state.chat.chat_channels[3].pinned_text = "Welcome to the garden. Say what you grow, ask what is wrong with a plant, and tell us what is ripe. A picture of the leaf helps most.".into();
+            state.servers.server_settings_channels.chosen = chosen.into();
+            if let Some(ch) = state.chat.chat_channels.iter().find(|c| c.id == chosen) {
+                let mut draft = crate::gui::pages::server_settings::channels::draft_of(ch);
+                typed(&mut draft);
+                state.servers.server_settings_channel_drafts.insert(ch.id.clone(), draft);
+            }
+        }
+        crate::gui::pages::server_settings::draw(ctx, theme, state);
+    });
+}
+/// One open and saved; the same in the light look; and with changes not saved, one of which deletes messages.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_channels() {
+    server_settings_channels("server_settings_channels", 1920, 1080, 100.0, "plain", "garden", |_| {});
+    server_settings_channels("server_settings_channels_light", 1440, 900, 100.0, "light", "garden", |_| {});
+    server_settings_channels("server_settings_channels_changed", 1920, 1080, 100.0, "plain", "garden", |d| {
+        d.read_level = humanity_protocol::chat_access::ReadLevel::Anyone;
+        d.federated = true;
+        d.keep_minutes = Some(60 * 24);
+        d.max_chars = 4_000;
+        d.heading = "Growing things".into();
+    });
+}
+/// With everything twice the size; and on a phone's width, the list, and a channel.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_channels_small() {
+    server_settings_channels("server_settings_channels_200", 1920, 1080, 200.0, "plain", "garden", |_| {});
+    server_settings_channels("server_settings_channels_narrow_list", 412, 915, 100.0, "plain", "", |_| {});
+    server_settings_channels("server_settings_channels_narrow", 412, 915, 100.0, "plain", "garden", |_| {});
+}
+
+// Server Settings > Health (2026-10-22, docs/design/in-app-ops.md): two
 // channels as the server answers them (addresses by host and last characters only), one off,
 // the add row set to Telegram so its chat box shows, and a test's answer. Built in memory.
 #[test]
@@ -2593,7 +2906,7 @@ fn snapshot_reports_hold_waiting() {
     });
 }
 
-// Server Settings > ADMIN > Federation on the action registry (2026-10-22): a linked peer, a
+// Server Settings > Linked servers on the action registry (2026-10-22): a linked peer, a
 // paused one, one added by key below trust 2, the channels that travel, and this server's key.
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
@@ -2620,7 +2933,7 @@ fn snapshot_reports_hold_waiting() {
     });
 }
 
-// Server Settings > ADMIN > Every admin action (2026-10-22): the registry built into this build,
+// Server Settings > Every action (2026-10-22): the registry built into this build,
 // searched for "channel" so its groups open, one destructive form open with its confirm word,
 // and the admin log under it.
 #[test]
@@ -2673,15 +2986,42 @@ fn snapshot_reports_hold_waiting() {
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_graphics_settings() {
-    // Tall canvas (v0.1117): Graphics gained pronounced subsections (General /
-    // Planets seen from space / Ground detail / Detail distances / Light and
-    // sky / Experimental / Machine labels and Home view), and a 900 px crop
-    // showed only the first two. Render the whole section so the subsection
-    // ladder is reviewable in one image. Taller since 2026-11-10: every control has its cost line
-    // under its description (docs/design/graphics-settings.md); a snapshot has drawn no world frame,
-    // so the measured lines say they are measured in the world.
-    render_page_png("graphics_settings", 960, 6400, |ctx, theme, state| {
-        settings_panel(ctx, theme, state, crate::gui::pages::settings::graphics::draw_graphics_content);
+    // Settings > Graphics as it opens (2027-01-01): the choice, the everyday settings beside their picture, and the
+    // groups folded; on a computer and on a phone. Then every group open, each setting on its one line.
+    for (name, w, h) in [("graphics_settings", 1100, 1700), ("graphics_settings_phone", 412, 2600)] {
+        humanity_core::platform::device::set_phone_preview_here(Some(w < 600));
+        render_page_png(name, w, h, |ctx, theme, state| {
+            settings_panel(ctx, theme, state, crate::gui::pages::settings::graphics::draw_graphics_content);
+        });
+    }
+    humanity_core::platform::device::set_phone_preview_here(None);
+    // A setting's line with what it costs at its end, from nothing to all four bars; the last is not known.
+    render_page_png("graphics_row_costs", 700, 320, |ctx, theme, state| {
+        settings_panel(ctx, theme, state, |ui, theme, state| {
+            let words = humanity_core::i18n::t("graphics.sun_shadows_hint");
+            for cost in [Some(0), Some(1), Some(2), Some(3), Some(4), None] {
+                crate::gui::widgets::toggle(ui, theme, humanity_core::i18n::t("graphics.sun_shadows"), &mut state.prefs.settings.sun_shadows);
+                ui.push_id(cost, |ui| crate::gui::widgets::setting_more::show(ui, theme, crate::gui::HintDisplay::Asked, words, cost, |_| {}));
+            }
+        });
+    });
+    // "Measure here" in a world: the third choice being tried, and the numbers once it is done.
+    for (name, at) in [("graphics_measure_trying", Some(2)), ("graphics_measure_done", None)] {
+        render_page_png(name, 1100, 760, move |ctx, theme, state| {
+            let preview = &mut state.prefs.settings.preview;
+            let reading = |id: &str, n: u32| crate::gui::choice_measure::Reading { id: id.into(), frames_a_second: n, picture: None };
+            preview.can = true;
+            preview.measure.at = at;
+            preview.measure.read = vec![reading("smooth", 212), reading("balanced", 143), reading("best", 61)];
+            preview.measure.read.truncate(at.unwrap_or(3));
+            settings_panel(ctx, theme, state, crate::gui::pages::settings::graphics::draw_graphics_content);
+        });
+    }
+    render_page_png("graphics_settings_open", 1100, 6400, |ctx, theme, state| {
+        settings_panel(ctx, theme, state, |ui, theme, state| {
+            crate::gui::widgets::fold::open_all(ui.ctx(), true);
+            crate::gui::pages::settings::graphics::draw_graphics_content(ui, theme, state);
+        });
     });
 }
 
@@ -2695,7 +3035,7 @@ fn snapshot_garment_textures() {
     // chosen, the card's line, the own-mesh pool's line under them
     // (2026-11-10: the shipped library's plan, its buffers for 17 people of the largest dressed
     // person and the shared bodies' near places, `shipped_mesh_plan`), and the card's line. (The
-    // whole Graphics page's snapshot, `graphics_settings`, stops before Furniture and this section.)
+    // whole Graphics page is the snapshot `graphics_settings_open`.)
     render_page_png("garment_textures", 960, 460, |ctx, theme, state| {
         settings_panel(ctx, theme, state, |ui, theme, state| {
             let plan = shipped_garment_plan(true);
@@ -2705,7 +3045,7 @@ fn snapshot_garment_textures() {
             let hint = state.prefs.settings.hint_display;
             let partial = Default::default();
             let view = crate::gui::pages::settings::garments::View { plan: Some(&plan), meshes: Some(&meshes), line: line.as_deref(), notice: None, card: Some(&card), installed: &[], download: None, partial: &partial, read_error: None, remove_error: None };
-            crate::gui::pages::settings::garments::draw_with(ui, theme, state, hint, theme.accent(), &view);
+            crate::gui::pages::settings::garments::draw_with(ui, theme, state, hint, &view);
         });
     });
 }
@@ -2728,7 +3068,7 @@ fn snapshot_garment_textures_2k() {
             let progress = crate::instrument_packs::install::Progress { done: 40 << 20, total: pack.1, stage: crate::instrument_packs::install::Stage::Downloading, stop: false };
             let partial = Default::default();
             let view = crate::gui::pages::settings::garments::View { plan: Some(&plan), meshes: Some(&meshes), line: line.as_deref(), notice: None, card: Some(&card), installed: &[], download: Some((pack.0, progress)), partial: &partial, read_error: None, remove_error: None };
-            crate::gui::pages::settings::garments::draw_with(ui, theme, state, hint, theme.accent(), &view);
+            crate::gui::pages::settings::garments::draw_with(ui, theme, state, hint, &view);
         });
     });
 }
@@ -2745,7 +3085,7 @@ pub(crate) fn shipped_garment_arts() -> (Vec<crate::gui::garment_textures::Garme
         }
     };
     add(12, "Clothes", 1024, 2048);
-    add(1, "Clothes", 1024, 1024);
+    add(5, "Clothes", 1024, 1024);
     add(2, "Hat", 1024, 2048);
     add(10, "Hair", 1024, 2048);
     add(6, "Shoes", 1024, 1024);
@@ -2754,9 +3094,11 @@ pub(crate) fn shipped_garment_arts() -> (Vec<crate::gui::garment_textures::Garme
     add(12, "Skin", 2048, 2048);
     add(1, "Suit", 2048, 2048);
     add(8, "Hair", 1024, 1024);
-    add(1, "Hat", 1024, 1024);
-    add(1, "Gloves", 1024, 1024);
-    add(1, "Shoes", 1024, 1024);
+    add(4, "Hat", 1024, 1024);
+    add(1, "Pack", 1024, 1024);
+    add(2, "Clothes", 512, 512);
+    add(2, "Gloves", 1024, 1024);
+    add(2, "Shoes", 1024, 1024);
     (out, 16)
 }
 
@@ -2772,11 +3114,11 @@ pub(crate) fn shipped_garment_plan(compressed: bool) -> crate::gui::garment_text
 }
 
 /// The own-mesh pool's plan for the shipped library (2026-12-25, with the space suit, a plate on every mount and hair
-/// from a recipe, and since 2026-12-28 the space suit's gloves and boots): 136.4 MB for the 17 people of the near tier. The engine's test
+/// from a recipe, since 2026-12-28 the space suit's gloves and boots, and since 2026-12-31 a backpack and a coat over a skirt): 159.4 MB for the 17 people of the near tier. The engine's test
 /// `the_snapshot_shows_the_shipped_own_pool_plan` holds these equal to the plan the engine works out
 /// from the library (`engine::animation::own_pool_plan`), so the picture cannot drift from it (the
 /// GUI's tests may not reach the engine to work it out here: scripts/crate-layers.json).
-pub(crate) const SHIPPED_OWN_POOL: (u64, u32) = (143_065_440, 17);
+pub(crate) const SHIPPED_OWN_POOL: (u64, u32) = (167_195_648, 17);
 
 fn shipped_mesh_plan() -> crate::gui::garment_textures::MeshPlan {
     crate::gui::garment_textures::MeshPlan { bytes: SHIPPED_OWN_POOL.0, people: SHIPPED_OWN_POOL.1 }
@@ -2802,7 +3144,7 @@ fn snapshot_garment_textures_no_bc() {
             let installed: Vec<String> = crate::gui::garment_textures::packs::catalog().packs.iter().map(|p| p.id.clone()).collect();
             let partial = Default::default();
             let view = crate::gui::pages::settings::garments::View { plan: Some(&plan), meshes: Some(&meshes), line: None, notice: notice.as_deref(), card: Some(&card), installed: &installed, download: None, partial: &partial, read_error: None, remove_error: None };
-            crate::gui::pages::settings::garments::draw_with(ui, theme, state, hint, theme.accent(), &view);
+            crate::gui::pages::settings::garments::draw_with(ui, theme, state, hint, &view);
         });
     });
 }
@@ -2870,6 +3212,10 @@ fn snapshot_cloud_dev_collapsed() {
     render_page_png("theme_icon_chosen", 2000, 1125, |ctx, theme, state| {
         state.prefs.theme_page.icon = Some("inventory".to_string());
         state.prefs.theme_page.search = "in".to_string();
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Theme);
+    });
+    render_page_png("theme_charts_phone", 412, 3400, |ctx, theme, state| {
+        state.prefs.theme_page.part = "charts".to_string();
         wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Theme);
     });
     render_page_png("theme_phone", 412, 915, |ctx, theme, state| {
@@ -3191,7 +3537,7 @@ fn snapshot_where_you_live() {
 fn snapshot_watch() {
     render_page_png("watch", 1280, 900, |ctx, theme, state| {
         // Empty-directory state: no streams live, no viewer open. Exercises the
-        // page layout, the "Nobody is streaming" state, and the watch-by-name entry
+        // page layout, the picture a page with nothing in it shows, and the watch-by-name entry
         // without needing a network connection.
         crate::gui::pages::watch::draw(ctx, theme, state);
     });
@@ -4082,8 +4428,7 @@ fn snapshot_wip_strip_title() {
     crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
     render_page_png("wip_strip_title", 1280, 720, |ctx, theme, state| {
         state.shell.active_page = crate::gui::GuiPage::Title;
-        // The welcome (a new first run starts on the language step since 2026-12-08).
-        state.shell.onboarding_step = 0;
+        state.shell.onboarding_step = crate::gui::pages::title::language::STEP;
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
         crate::gui::pages::title::draw(ctx, theme, state);
     });
@@ -4170,10 +4515,12 @@ fn snapshot_wip_details_setup() {
     render_page_png("wip_details_setup", 1280, 900, |ctx, theme, state| {
         state.shell.active_page = crate::gui::GuiPage::Title;
         state.shell.onboarding_complete = false;
-        state.shell.onboarding_step = 0;
+        state.shell.onboarding_step = crate::gui::pages::title::language::STEP;
         crate::gui::bottom_strip::open_details_for_snapshot(ctx, state);
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
         crate::gui::pages::title::draw(ctx, theme, state);
+        // As lib.rs ends each frame: without it the window opened stood behind the card in the picture.
+        crate::gui::layers::arrange(ctx);
     });
     crate::gui::pages::title::set_version_for_snapshot(None);
 }
@@ -4260,7 +4607,7 @@ fn snapshot_nav_bar_full() {
     });
 }
 
-/// The app's frame (the top row, the bottom strip, the page) on Settings > Basics at a Font
+/// The app's frame (the top row, the bottom strip, the page) on Settings > Look and language at a Font
 /// Size (BUG-225, gui/font_size.rs), in a `w` x `h` PIXEL window: the page scrolled to its
 /// Basics section, where the setting itself is.
 fn settings_basics_at(name: &str, w: u32, h: u32, percent: f32) {
@@ -4271,7 +4618,7 @@ fn settings_basics_at(name: &str, w: u32, h: u32, percent: f32) {
     });
 }
 
-// Settings > Basics on the operator's 2560 by 1440 screen at 100%, 150% and 200% (BUG-225):
+// Settings > Look and language on the operator's 2560 by 1440 screen at 100%, 150% and 200% (BUG-225):
 // everything grows together, the top row and the bottom strip with the page.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
@@ -4630,53 +4977,133 @@ fn snapshot_files_edit_one_file() {
 
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_onboarding_identity() {
-    render_page_png("onboarding_identity", 1280, 900, |ctx, theme, state| {
-        // First-run identity step WITH the in-place 24-word backup card
+fn snapshot_onboarding_words() {
+    render_page_png("onboarding_words", 1280, 900, |ctx, theme, state| {
+        // The window after Join WITH the in-place 24-word backup card open
         // (v0.673): a fixed seed makes the rendered words deterministic.
         state.shell.onboarding_complete = false;
-        state.shell.onboarding_step = 2;
+        state.shell.onboarding_step = 3;
         state.profile.user_name = "Explorer".to_string();
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         state.prefs.settings.seed_phrase_visible = true;
+        crate::gui::pages::own_name::first_run::answered(state, serde_json::json!({ "refused": null }));
         crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
 
-/// The last onboarding page (first-hour audit 2026-10-04, Blocker 1): it says where Enter puts
-/// the player, their own home and alone unless they connected to a server on the server step,
-/// and where the shared world is (Characters, then a server).
+/// The card of a person one has turned to (2027-01-02, pages/person_card.rs), beside a grey stand-in for them: a visitor's, as a
+/// moderator sees it; a friend's with what one could give them open; and a friend's on a phone, where it lies at the foot.
+fn person_card_picture(name: &str, w: u32, h: u32, visitor: bool, choosing: bool) {
+    use crate::gui::areas::world::{PersonCard, Stands};
+    render_page_png(name, w, h, |ctx, theme, state| {
+        let screen = ctx.content_rect();
+        let half = 70.0 / screen.width();
+        let stands = Stands { left: 0.5 - half, right: 0.5 + half, top: 0.25 };
+        let at = egui::Rect::from_x_y_ranges(
+            egui::Rangef::new(screen.width() * stands.left, screen.width() * stands.right),
+            egui::Rangef::new(screen.height() * stands.top, screen.height()),
+        );
+        let under = crate::gui::layers::painter(ctx, egui::Id::unique("stand_in"), crate::gui::layers::Layer::Page);
+        under.rect_filled(screen, 0.0, theme.bg_secondary());
+        under.rect_filled(at, 60.0, theme.text_muted());
+        let person = humanity_core::person::Person { who: "c0de".into(), name: Some("Vic".into()), key: Some("vic".into()), visitor };
+        state.profile.profile_public_key = "me".into();
+        state.chat.chat_users = vec![crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: "mod".into(), status: String::new() }];
+        state.chat.chat_following_keys.insert("vic".into());
+        state.chat.chat_followers.insert("vic".into());
+        let carried = [("lettuce_seeds", "Lettuce Seeds", 5), ("purified_water", "Purified Water", 4), ("egg", "Egg", 6), ("trowel", "Trowel", 1), ("apple", "Apple", 8), ("canning_jar", "Canning Jar (pint)", 2)];
+        state.world.inventory_items =
+            carried.iter().map(|(id, name, n)| Some(crate::gui::GuiItemSlot { item_id: (*id).into(), name: (*name).into(), quantity: *n, wear: 0, quality: 0, age_s: 0.0 })).collect();
+        state.world.giving.person = Some(PersonCard { person, stands: Some(stands), choosing, ..Default::default() });
+        crate::gui::pages::person_card::draw(ctx, theme, state);
+    });
+}
+
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_onboarding_ready() {
-    render_page_png("onboarding_ready", 1280, 900, |ctx, theme, state| {
+fn snapshot_person_card() {
+    person_card_picture("person_card", 1280, 720, true, false);
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_person_card_give() {
+    person_card_picture("person_card_give", 1280, 720, false, true);
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_person_card_phone() {
+    person_card_picture("person_card_phone", 412, 915, false, false);
+}
+
+/// The first window for somebody whose name is somebody else's here (2027-01-01): said under the box,
+/// before an account is made (pages/own_name/first_run.rs).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_onboarding_name_taken() {
+    render_page_png("onboarding_name_taken", 1280, 900, |ctx, theme, state| {
+        state.shell.onboarding_complete = false;
+        state.shell.onboarding_step = crate::gui::pages::title::language::STEP;
+        state.profile.user_name = "Maria-Lopez".to_string();
+        crate::gui::pages::own_name::first_run::answered(state, serde_json::json!({ "refused": "taken" }));
+        crate::gui::pages::title::draw(ctx, theme, state);
+    });
+}
+
+/// The window after Join (2027-01-01): where to go first, in three pictures, and the way to the 24 words.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_onboarding_where() {
+    render_page_png("onboarding_where", 1280, 900, |ctx, theme, state| {
         state.shell.onboarding_complete = false;
         state.shell.onboarding_step = 3;
         state.profile.user_name = "Explorer".to_string();
         state.servers.server_connected = false;
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
 
-/// The first run's first step (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md): every
-/// language file by its own name, English chosen (a test build reads no device language), the line
-/// saying an untranslated word shows in English, and Continue.
+/// The app's one window (2027-01-01): every language file by its own name, English chosen (a test build
+/// reads no device language), the name, Join, and the lines under it.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_first_run_language() {
-    render_page_png("first_run_language", 1280, 900, |ctx, theme, state| {
+fn snapshot_first_run_window() {
+    render_page_png("first_run_window", 1280, 900, |ctx, theme, state| {
         state.shell.onboarding_complete = false;
         state.shell.onboarding_step = crate::gui::pages::title::language::STEP;
         crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
 
+/// The worst first start there is (2027-01-01): a computer with no Chinese or Japanese letters of its own, no
+/// internet, and the collection of them not here yet. First as it was before there was a small file of letters,
+/// then with it: the first window, and bringing an account back in Chinese. A box panics in the last two.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_bare_computer_first_start() {
+    let draw = |name: &str, small_file: bool, language: &str, step: u8| {
+        humanity_core::i18n::set_language(language);
+        render_page_png(name, 1280, 900, |ctx, theme, state| {
+            crate::gui::fonts::as_on_a_bare_computer(ctx, small_file);
+            state.shell.onboarding_complete = false;
+            state.shell.onboarding_step = step;
+            crate::gui::pages::title::draw(ctx, theme, state);
+        });
+        humanity_core::i18n::set_language("en");
+    };
+    draw("bare_first_start_zh_without_the_small_file", false, "zh", 2);
+    draw("bare_first_start_languages", true, "en", crate::gui::pages::title::language::STEP);
+    draw("bare_first_start_zh", true, "zh", 2);
+}
+
 /// The same on a phone held upright (412 x 915 points, drawn at 2x, its bars painted grey): each
 /// language a finger-sized button, two to a row.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_first_run_language_phone() {
-    render_page_png_covered("first_run_language_phone", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, 200.0, PHONE_BARS, |ctx, theme, state| {
+fn snapshot_first_run_window_phone() {
+    render_page_png_covered("first_run_window_phone", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, 200.0, PHONE_BARS, |ctx, theme, state| {
         state.shell.active_page = crate::gui::GuiPage::Title;
         state.shell.onboarding_complete = false;
         state.shell.onboarding_step = crate::gui::pages::title::language::STEP;
@@ -4685,7 +5112,7 @@ fn snapshot_first_run_language_phone() {
     });
 }
 
-/// The welcome step's "What is protected, and what is not" (2026-12-08, gap F3): the Library's page
+/// The first window's "What is protected, and what is not" (2026-12-08, gap F3): the Library's page
 /// in a window over the setup, never the Library page itself.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
@@ -4694,7 +5121,7 @@ fn snapshot_first_run_what_is_protected() {
     render_page_png("first_run_what_is_protected", 1280, 900, |ctx, theme, state| {
         state.shell.active_page = crate::gui::GuiPage::Title;
         state.shell.onboarding_complete = false;
-        state.shell.onboarding_step = 0;
+        state.shell.onboarding_step = crate::gui::pages::title::language::STEP;
         crate::gui::bottom_strip::open_library_doc(ctx, state, crate::gui::pages::title::PROTECTED_SLUG, "protected_page.body");
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
         crate::gui::pages::title::draw(ctx, theme, state);
@@ -4704,71 +5131,168 @@ fn snapshot_first_run_what_is_protected() {
 
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_governance() {
-    render_page_png("governance", 1400, 1400, |ctx, theme, state| {
-        // Inject a representative feed: the page loads live data on a background
-        // thread from the connected server, which a snapshot doesn't have, so
-        // seed two proposals (one open with a tally, one closed + already voted)
-        // and open the new-proposal form. Setting governance_fetched_for to the
-        // current server suppresses the auto-fetch.
-        if state.governance.governance_proposals.is_empty() {
-            use crate::gui::pages::governance::{ProposalView, TallyView};
-            let now = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_millis() as i64)
-                .unwrap_or(0);
-            state.servers.server_connected = true;
-            state.governance.governance_fetched_for = state.servers.server_url.trim_end_matches('/').to_string();
-            state.governance.governance_show_propose = true;
-            state.governance.governance_filter_tab = 1; // "All" so the closed one shows too
-            state.governance.governance_proposals = vec![
-                ProposalView {
-                    id: "prop_open".to_string(),
-                    proposer_did: "did:hum:ExampleProposer".to_string(),
-                    proposal_type: "local_rule".to_string(),
-                    scope: "local".to_string(),
-                    opens_at: now - 86_400_000,
-                    closes_at: now + 5 * 86_400_000,
-                    title: "Quiet hours in the shared workshop".to_string(),
-                    body: "Between 22:00 and 06:00, powered tools in the shared workshop stay off so the adjacent bunks can sleep.".to_string(),
-                    tally: Some(TallyView {
-                        yes_weight: 2.35,
-                        no_weight: 0.80,
-                        abstain_weight: 0.10,
-                        total_weight: 3.25,
-                        vote_count: 5,
-                        quorum_fraction: Some(0.10),
-                        electorate: Some(12),
-                        quorum_met: Some(true),
-                        passing: Some(true),
-                    }),
-                },
-                ProposalView {
-                    id: "prop_closed".to_string(),
-                    proposer_did: "did:hum:AnotherMember".to_string(),
-                    proposal_type: "parameter_change".to_string(),
-                    scope: "civilization".to_string(),
-                    opens_at: now - 10 * 86_400_000,
-                    closes_at: now - 2 * 86_400_000,
-                    title: "Raise the default upload cap to 32 MB".to_string(),
-                    body: String::new(),
-                    tally: Some(TallyView {
-                        yes_weight: 1.20,
-                        no_weight: 2.90,
-                        abstain_weight: 0.00,
-                        total_weight: 4.10,
-                        vote_count: 6,
-                        quorum_fraction: Some(0.05),
-                        electorate: Some(12),
-                        quorum_met: Some(true),
-                        passing: Some(false),
-                    }),
-                },
-            ];
-            state.governance.governance_my_votes.insert("prop_closed".to_string(), "no".to_string());
-        }
-        crate::gui::pages::governance::draw(ctx, theme, state);
+fn snapshot_votes() {
+    render_page_png("votes", 1400, 1400, |ctx, theme, state| {
+        votes_seed(state);
+        crate::gui::pages::votes::draw(ctx, theme, state);
     });
+    phone_snapshot_of("votes_phone", crate::gui::GuiPage::Votes, votes_seed);
+}
+
+/// Open questions (pages/votes_open.rs), as the server's owner sees them: two answers with their pictures, one in front
+/// for 9 days, with the ten looks that wait for it under them, and the votes that are ready; then the ten looks, once
+/// "Paint it" was decided.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_votes_open() {
+    fn seed(state: &mut GuiState, decided: bool) {
+        use crate::gui::pages::votes::ProposalView;
+        use crate::gui::pages::votes_open::{Count, OpenView, Standing, VoteWords};
+        if !state.governance.votes_proposals.is_empty() {
+            return;
+        }
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+        let words = VoteWords::load(&humanity_core::storage::data_dir());
+        let asked = |name: &str, id: &str, people: &[u64], opens_at: i64| {
+            let mut question = words.ready.iter().find(|v| v.id == name).unwrap().question.clone();
+            question.ready_made = name.into();
+            if !question.opens_after.is_empty() {
+                question.opens_after = "first".into();
+            }
+            let choices: Vec<Count> = question.choices.iter().zip(people).map(|(c, n)| Count { id: c.id.clone(), people: *n }).collect();
+            let most = people.iter().copied().max().unwrap_or(0);
+            let leader = people.iter().position(|n| *n == most && most > 0).map(|i| question.choices[i].id.clone());
+            ProposalView {
+                id: id.into(),
+                proposer_did: "did:hum:ExampleProposer".into(),
+                proposal_type: "open_question".into(),
+                scope: "local".into(),
+                opens_at,
+                closes_at: humanity_protocol::open_votes::NO_END,
+                title: question.title.clone(),
+                body: question.body.clone(),
+                tally: None,
+                open: Some(OpenView {
+                    standing: Standing { vote_count: people.iter().sum(), choices, yours: leader.clone().unwrap_or_default(), decided: leader.clone().filter(|_| decided && id == "first"), leader, led_since: now - 9 * 86_400_000, opened_by: "Example".into(), lead_days: 30, min_voters: 10, ..Default::default() },
+                    question,
+                }),
+            }
+        };
+        let days = now - 9 * 86_400_000;
+        state.governance.votes_proposals = if decided {
+            vec![asked("which-look", "second", &[4, 7, 2, 3, 1, 5, 6, 0, 2, 1], days), asked("plain-look", "first", &[6, 31], days)]
+        } else {
+            vec![asked("plain-look", "first", &[14, 6], days), asked("which-look", "second", &[], humanity_protocol::open_votes::NO_END)]
+        };
+        state.governance.votes_words = std::sync::Arc::new(words);
+        state.governance.votes_may_open = true;
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+        state.servers.server_connected = true;
+        state.governance.votes_fetched_for = state.servers.server_url.trim_end_matches('/').to_string();
+    }
+    /// Every picture read before the page is drawn, in each size it may be asked for.
+    fn read_pictures(ctx: &egui::Context) {
+        use crate::gui::widgets::thumbnails;
+        let Ok(files) = std::fs::read_dir(humanity_core::storage::data_dir().join("governance/pictures")) else { return };
+        let files: Vec<_> = files.flatten().map(|f| f.path()).collect();
+        for _ in 0..500 {
+            let read = files.iter().filter(|p| [256.0, 512.0, 1024.0].iter().all(|px| thumbnails::get(ctx, p, *px).is_some())).count();
+            if read == files.len() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    }
+    for (name, decided, tall) in [("votes_open", false, 1900), ("votes_open_looks", true, 2600)] {
+        render_page_png(name, 1400, tall, |ctx, theme, state| {
+            seed(state, decided);
+            read_pictures(ctx);
+            crate::gui::pages::votes::draw(ctx, theme, state);
+        });
+    }
+    phone_snapshot_of("votes_open_phone", crate::gui::GuiPage::Votes, |state| seed(state, false));
+}
+
+/// The pages with nothing in them yet (widgets/empty_page.rs): Votes asked its server, and nothing is open.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_votes_empty() {
+    fn nothing_open(state: &mut GuiState) {
+        state.servers.server_connected = true;
+        state.governance.votes_fetched_for = state.servers.server_url.trim_end_matches('/').to_string();
+    }
+    render_page_png("votes_empty", 1280, 900, |ctx, theme, state| {
+        nothing_open(state);
+        crate::gui::pages::votes::draw(ctx, theme, state);
+    });
+    phone_snapshot_of("votes_empty_phone", crate::gui::GuiPage::Votes, nothing_open);
+}
+
+/// Two proposals and the form open, for [`snapshot_votes`].
+fn votes_seed(state: &mut GuiState) {
+    // Inject a representative feed: the page loads live data on a background
+    // thread from the connected server, which a snapshot doesn't have, so
+    // seed two proposals (one open with a tally, one closed + already voted)
+    // and open the new-proposal form. Setting votes_fetched_for to the
+    // current server suppresses the auto-fetch.
+    if state.governance.votes_proposals.is_empty() {
+        use crate::gui::pages::votes::{ProposalView, TallyView};
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis() as i64)
+            .unwrap_or(0);
+        state.servers.server_connected = true;
+        state.governance.votes_fetched_for = state.servers.server_url.trim_end_matches('/').to_string();
+        state.governance.votes_show_propose = true;
+        state.governance.votes_filter_tab = 1; // "All" so the closed one shows too
+        state.governance.votes_proposals = vec![
+            ProposalView {
+                id: "prop_open".to_string(),
+                proposer_did: "did:hum:ExampleProposer".to_string(),
+                proposal_type: "local_rule".to_string(),
+                scope: "local".to_string(),
+                opens_at: now - 86_400_000,
+                closes_at: now + 5 * 86_400_000,
+                title: "Quiet hours in the shared workshop".to_string(),
+                body: "Between 22:00 and 06:00, powered tools in the shared workshop stay off so the adjacent bunks can sleep.".to_string(),
+                tally: Some(TallyView {
+                    yes_weight: 2.35,
+                    no_weight: 0.80,
+                    abstain_weight: 0.10,
+                    total_weight: 3.25,
+                    vote_count: 5,
+                    quorum_fraction: Some(0.10),
+                    electorate: Some(12),
+                    quorum_met: Some(true),
+                    passing: Some(true),
+                }),
+                open: None,
+            },
+            ProposalView {
+                id: "prop_closed".to_string(),
+                proposer_did: "did:hum:AnotherMember".to_string(),
+                proposal_type: "parameter_change".to_string(),
+                scope: "civilization".to_string(),
+                opens_at: now - 10 * 86_400_000,
+                closes_at: now - 2 * 86_400_000,
+                title: "Raise the default upload cap to 32 MB".to_string(),
+                body: String::new(),
+                tally: Some(TallyView {
+                    yes_weight: 1.20,
+                    no_weight: 2.90,
+                    abstain_weight: 0.00,
+                    total_weight: 4.10,
+                    vote_count: 6,
+                    quorum_fraction: Some(0.05),
+                    electorate: Some(12),
+                    quorum_met: Some(true),
+                    passing: Some(false),
+                }),
+                open: None,
+            },
+        ];
+        state.governance.my_votes.insert("prop_closed".to_string(), "no".to_string());
+    }
 }
 
 // Whole-page reviews. Each is its own test so a panic in one (a page that needs
@@ -4870,13 +5394,12 @@ fn snapshot_title_restore_phone_bars() {
     });
 }
 
-/// The identity step with the restore section open and twelve words typed, the seventh misspelled.
+/// The restore step with twelve words typed, the seventh misspelled.
 fn restore_on_phone(state: &mut GuiState) {
     state.shell.onboarding_complete = false;
     state.shell.onboarding_step = 2;
     state.identity.identity_keys = None;
     state.prefs.settings.seed_phrase_visible = false;
-    state.prefs.settings.seed_phrase_show_recover = true;
     state.prefs.settings.seed_phrase_input = "legal winner thank year wave sausage abandn ocean country dumb snake trial".to_string();
 }
 
@@ -4944,7 +5467,7 @@ fn snapshot_title_phrase_phone() {
     let bars = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
     render_page_png_covered("title_phrase_phone", 824, 1830, 200.0, bars, |ctx, theme, state| {
         state.shell.onboarding_complete = false;
-        state.shell.onboarding_step = 2;
+        state.shell.onboarding_step = 3;
         state.prefs.settings.seed_phrase_visible = true;
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         crate::gui::pages::title::draw(ctx, theme, state);
@@ -5039,8 +5562,7 @@ fn snapshot_file_picker_phone() {
 fn snapshot_title() {
     crate::gui::pages::title::set_version_for_snapshot(Some("0.0.0-snapshot"));
     render_page_png("title", 1280, 900, |ctx, theme, state| {
-        // The welcome (a new first run starts on the language step since 2026-12-08).
-        state.shell.onboarding_step = 0;
+        state.shell.onboarding_step = crate::gui::pages::title::language::STEP;
         crate::gui::pages::title::draw(ctx, theme, state);
     });
     crate::gui::pages::title::set_version_for_snapshot(None);
@@ -5126,7 +5648,7 @@ fn snapshot_splash() {
     });
 }
 /// The title screen on the operator's 2560 x 1440 TV at his size of everything (100%): how large it reads
-/// from the sofa. The whole app grows with Settings > Basics > Size of everything, this screen with it.
+/// from the sofa. The whole app grows with Settings > Look and language > Size of everything, this screen with it.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_title_tv() {
@@ -5829,7 +6351,7 @@ fn snapshot_inventory_transfer() {
     });
 }
 
-/// The Garden section's groups themselves (2026-10-31; on Your home's Your things since 2026-12-20): the snapshots above end before the
+/// The Garden section's groups themselves (2026-10-31; on the Home page's Your things since 2026-12-20): the snapshots above end before the
 /// first group. A normal window scrolled into the middle of a big garden (the demo's towers plus
 /// 800 crops in 40 machine groups), so groups and rows of tiles lie above and below the view and
 /// are SKIPPED (gui/widgets/offscreen.rs) on the captured frame, the harness's third. The picture
@@ -6141,10 +6663,12 @@ fn snapshot_relay_control_health() {
             disk_used_pct: Some(38),
             disk_total_bytes: Some(50_000_000_000),
             disk_avail_bytes: Some(31_000_000_000),
+            memory_used_pct: Some(41),
             backup_age_secs: Some(1800),
             backup_count: Some(20),
             queue: Some([2, 256, 0]),
             world_unread: Some(("left_out".into(), 2)),
+            copies_away: "up_to_date".into(),
         });
         crate::gui::pages::relay_control::draw(ctx, theme, state);
     });
@@ -6223,14 +6747,37 @@ fn snapshot_relay_control_host_node_running() {
     crate::gui::pages::host_node::reset_for_snapshot();
 }
 
-/// Native donate page: the ways to give (the maintainer on Patreon, from the
-/// shipped data/donate/routes.json) above the
-/// other direct links and the crypto cards. The data files come from the base
+/// Native donate page: what giving is for, the four ways to give money, giving without money, and the
+/// crypto cards. The data files come from the base
 /// fixture, so the snapshot shows what ships; only the two example crypto
 /// addresses are made up, to show those cards.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_donate() {
+    // What a server with no addresses of its own shows, on a computer and on a phone; then with one step
+    // and the strongest servers opened.
+    for (name, width, height, open) in [("donate_computer", 1280, 2700, false), ("donate_phone", 412, 5200, false), ("donate_opened", 1280, 3200, true)] {
+        render_page_png(name, width, height, |ctx, theme, state| {
+            if open {
+                crate::gui::widgets::cards::set_fold_open(ctx, ("giving_step", "one-person"), true);
+                ctx.data_mut(|d| d.insert_temp(egui::Id::unique("giving_servers_strong"), 1_usize));
+            }
+            crate::gui::pages::donate::draw(ctx, theme, state);
+        });
+    }
+    // The wish that opens into its parts; on a phone by itself, since the whole page is taller than a picture can be.
+    render_page_png("donate_dream_pc", 1280, 5200, |ctx, theme, state| {
+        crate::gui::pages::wish_parts::set_opened(ctx, Some("dream-pc"));
+        crate::gui::pages::donate::draw(ctx, theme, state);
+    });
+    let given = crate::gui::donate_data::load_donate_giving(std::path::Path::new("data"));
+    render_page_png("donate_dream_pc_phone", 412, 8000, |ctx, theme, _| {
+        let theme: &Theme = theme;
+        let panel = egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0));
+        ctx.root_ui(|root| panel.show(root, |ui| {
+            crate::gui::pages::wish_parts::draw(ui, theme, &given, "The dream PC", &given.parts["dream-pc"]);
+        }));
+    });
     render_page_png("donate", 1000, 1600, |ctx, theme, state| {
         state.governance.donate_addresses = vec![
             crate::gui::DonateAddress { network: "Solana (SOL)".into(), addr_type: "address".into(), value: "So1anaExampleAddress1111111111111111111111".into(), label: "Send SOL or SPL tokens".into() },
@@ -6238,6 +6785,45 @@ fn snapshot_donate() {
         ];
         crate::gui::pages::donate::draw(ctx, theme, state);
     });
+}
+
+/// The owner's editor of what giving goes to (pages/server_settings/giving.rs): the lists, and a wish being
+/// written down, on a computer and on a phone.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_donate_editor() {
+    for (name, width, height, writing) in [("donate_editor", 1100, 2000, false), ("donate_editor_wish", 1100, 1500, true), ("donate_editor_phone", 412, 2600, true)] {
+        render_page_png(name, width, height, |ctx, theme, state| {
+            if writing {
+                crate::gui::pages::server_settings::giving::tests::writing_a_wish(state);
+            }
+            ctx.root_ui(|root| {
+                egui::CentralPanel::default().show(root, |ui| {
+                    egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::server_settings::giving::draw(ui, theme, state, "owner"))
+                })
+            });
+        });
+    }
+}
+
+/// What came in, month by month (2027-01-01, pages/money_months.rs), with the made-up year of
+/// scripts/tests/fixtures/income-by-month-v1.json: on a computer, and on a phone with the first
+/// table open.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_money_months() {
+    use crate::gui::pages::money::{tests::show_sample_year, Step};
+    let page = |open: bool| {
+        move |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+            show_sample_year(state);
+            if open {
+                state.governance.books.view.set("town/months/USD", Step::Coming);
+            }
+            crate::gui::pages::donate::draw(ctx, theme, state);
+        }
+    };
+    render_page_png("money_months", 1280, 3600, page(false));
+    render_page_png("money_months_phone", 412, 8000, page(true));
 }
 
 /// The Donate page's Money part (2026-12-22, pages/money.rs) and its editor, with the invented books of
@@ -6340,7 +6926,8 @@ fn snapshot_settings_ai() {
     crate::gui::pages::settings::ai::reset_for_snapshot();
     crate::gui::pages::settings::ai::open_licence_for_snapshot("granite-4-0-1b");
     render_page_png("settings_ai", 1100, 2300, |ctx, theme, state| {
-        settings_panel(ctx, theme, state, |ui, theme, state| crate::gui::pages::settings::ai::draw(ui, theme, state, theme.nav_dev()));
+        crate::gui::widgets::fold::open_all(ctx, true);
+        settings_panel(ctx, theme, state, |ui, theme, state| crate::gui::pages::settings::ai::draw(ui, theme, state));
     });
     crate::gui::pages::settings::ai::reset_for_snapshot();
     crate::ai::paths::set_test_root(None);
@@ -6372,7 +6959,8 @@ fn snapshot_settings_ai_installed() {
     crate::gui::pages::settings::ai::reset_for_snapshot();
     crate::gui::pages::settings::ai::confirm_remove_all_for_snapshot();
     render_page_png("settings_ai_installed", 1100, 1900, |ctx, theme, state| {
-        settings_panel(ctx, theme, state, |ui, theme, state| crate::gui::pages::settings::ai::draw(ui, theme, state, theme.nav_dev()));
+        crate::gui::widgets::fold::open_all(ctx, true);
+        settings_panel(ctx, theme, state, |ui, theme, state| crate::gui::pages::settings::ai::draw(ui, theme, state));
     });
     crate::gui::pages::settings::ai::reset_for_snapshot();
     crate::ai::paths::set_test_root(None);
@@ -6385,7 +6973,8 @@ fn snapshot_settings_ai_installed() {
 fn snapshot_settings_ai_low_memory() {
     crate::ai::hardware::set_pretend_free_mb(Some(1536));
     render_page_png("settings_ai_low_memory", 1100, 1600, |ctx, theme, state| {
-        settings_panel(ctx, theme, state, |ui, theme, state| crate::gui::pages::settings::ai::draw(ui, theme, state, theme.nav_dev()));
+        crate::gui::widgets::fold::open_all(ctx, true);
+        settings_panel(ctx, theme, state, |ui, theme, state| crate::gui::pages::settings::ai::draw(ui, theme, state));
     });
     crate::ai::hardware::set_pretend_free_mb(None);
 }
@@ -6477,7 +7066,7 @@ fn snapshot_settings_recovery() {
     render_page_png("settings_recovery", 960, 900, |ctx, theme, state| {
         state.profile.profile_public_key = "07".repeat(1952);
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            crate::gui::pages::settings::recovery::draw(ui, theme, state, theme.info())
+            crate::gui::pages::settings::recovery::draw(ui, theme, state)
         });
     });
 }
@@ -6577,14 +7166,14 @@ fn sample_herd() -> Vec<humanity_systems::animal_care::HerdRow> {
     ]
 }
 
-/// The Home page as the game draws it: the sample herd, and the shipped household's machines, so
-/// the loops' gauges read the food its crops grow and its power meter (the page's live inputs).
+/// Home plans as the app draws it, with the spiral house, its towers and the Library its books are in.
 fn homes_state(state: &mut GuiState) {
-    if state.world_people.herd.is_empty() {
-        state.world_people.herd = sample_herd();
+    let data = std::path::Path::new("data");
+    if state.homes.homestead_design.is_none() {
+        state.homes.homestead_design = crate::gui::load_homestead_design(data);
     }
-    if state.homes.home_machines.is_none() {
-        state.homes.home_machines = humanity_systems::grow_machines::load_home(&std::path::Path::new("data").join("machines").join("home.ron"));
+    if state.tools.library.is_empty() {
+        state.tools.library = crate::gui::load_library(data).sections;
     }
 }
 
@@ -6597,8 +7186,18 @@ fn snapshot_your_home_operator() {
     render_page_png("your_home_operator", 2560, 1440, |ctx, theme, state| {
         humanity_core::platform::device::set_phone_preview_here(Some(false));
         crate::gui::pages::your_home::tests::fill_operator_state(state, false);
+        in_their_world(state);
         crate::gui::pages::your_home::draw(ctx, theme, state);
     });
+}
+
+/// In the world, on a ship with a home of theirs, so the pages offer Take me home.
+fn in_their_world(state: &mut GuiState) {
+    if state.build.ship_structure.is_none() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        state.build.ship_structure = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).ok();
+    }
+    state.world.world_entered = true;
 }
 
 /// The same home with every grow machine planted (each place by a fixed rule: most growing, a
@@ -6624,19 +7223,49 @@ fn snapshot_your_home_planted_whole() {
     });
 }
 
-/// The Home page (2026-10-30: one scroll, cards in rows that fill the width): the Household card
-/// beside Where you live, the animals as cards, the readouts side by side, the loops as cards with
-/// their explanations folded. Tall, to show the page down to the ideal loops.
+/// Home plans to its foot, both presses open: the sums behind a home, what no home can close, and the spiral house with its
+/// scale, its parts, its rooms and its towers.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_homes() {
-    render_page_png("homes", 1280, 2600, |ctx, theme, state| {
+    use crate::gui::pages::homes::{SPIRAL_FOLD, WORKSHEET_FOLD};
+    render_page_png("homes", 1280, 3600, |ctx, theme, state| {
         homes_state(state);
+        for fold in [WORKSHEET_FOLD, SPIRAL_FOLD] {
+            crate::gui::widgets::cards::set_fold_open(ctx, fold, true);
+        }
         crate::gui::pages::homes::draw(ctx, theme, state);
     });
 }
 
-/// How your house looks (home_outside.rs), on the Home page with the shipped homestead: a shingle roof,
+/// Home plans as a newcomer meets it (home_plans.rs): one house large with its tanks and its two presses, the others to
+/// pick from; on a computer, on a television and on a phone.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_home_plans() {
+    for (name, width, height) in [("home_plans", 1280, 720), ("home_plans_tv", 2560, 1440)] {
+        render_page_png(name, width, height, |ctx, theme, state| {
+            homes_state(state);
+            crate::gui::pages::homes::draw(ctx, theme, state);
+        });
+    }
+    phone_snapshot_of("home_plans_phone", crate::gui::GuiPage::Homes, homes_state);
+}
+
+/// The animals as a table and as cards, as the Animals widget of Home, under Game, draws them (herd.rs).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_herd() {
+    use crate::gui::widgets::view_toggle::{set_remembered, ListView};
+    for (name, view) in [("herd_table", ListView::Table), ("herd_cards", ListView::Cards)] {
+        render_page_png(name, 760, 900, |ctx, theme, _| {
+            set_remembered(ctx, crate::gui::pages::herd::VIEW_ID, view);
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::herd::draw_rows_under_counts(ui, theme, &sample_herd())));
+        });
+    }
+}
+
+/// How your house looks (home_outside.rs), on Home under Game with the shipped homestead: a shingle roof,
 /// brick walls, a wattle fence, teal paint and geraniums picked, the drawing beside the choices.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
@@ -6654,7 +7283,7 @@ fn snapshot_home_outside() {
     });
 }
 
-/// Show your home (gui/home_look.rs), on the Your home page: before a copy is opened, and while one is looked around.
+/// Show your home (gui/home_look.rs), on the Home page: before a copy is opened, and while one is looked around.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_home_show() {
@@ -6683,7 +7312,7 @@ fn snapshot_home_show() {
     });
 }
 
-/// The Home page on a 2560-point window: the operator's "a ton of unused space", now filled. The
+/// Home plans on a 2560-point window with the sums open: the operator's "a ton of unused space", now filled. The
 /// ideal Power loop's "How this is worked out" is open: its words in a panel the width of the
 /// grid under the loops' row, in three columns (the note, the arithmetic, what it assumes).
 #[test]
@@ -6691,23 +7320,21 @@ fn snapshot_home_show() {
 fn snapshot_homes_wide() {
     render_page_png("homes_wide", 2560, 2300, |ctx, theme, state| {
         homes_state(state);
+        crate::gui::widgets::cards::set_fold_open(ctx, crate::gui::pages::homes::WORKSHEET_FOLD, true);
         crate::gui::widgets::cards::set_fold_open(ctx, ("homes_outline_how", "power"), true);
         crate::gui::pages::homes::draw(ctx, theme, state);
     });
 }
 
-/// The Home page on a narrow window with both lists as tables (the animals, the ideal loops) and
-/// the first loop's "How this is worked out" open (its words in a panel under the Energy card's
-/// row, the Water card beside it its own size): every table and fold readable.
+/// Home plans on a narrow window with the ideal loops as a table.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_homes_narrow_tables() {
     use crate::gui::widgets::view_toggle::{set_remembered, ListView};
     render_page_png("homes_narrow_tables", 760, 3600, |ctx, theme, state| {
         homes_state(state);
-        set_remembered(ctx, crate::gui::pages::herd::VIEW_ID, ListView::Table);
         set_remembered(ctx, crate::gui::pages::home_loops::OUTLINE_VIEW_ID, ListView::Table);
-        crate::gui::widgets::cards::set_fold_open(ctx, ("homes_loop_how", 0usize), true);
+        crate::gui::widgets::cards::set_fold_open(ctx, crate::gui::pages::homes::WORKSHEET_FOLD, true);
         crate::gui::pages::homes::draw(ctx, theme, state);
     });
 }
@@ -6993,6 +7620,35 @@ fn snapshot_tasks_board() {
     });
     set_for_snapshot(Kind::Mine, None, &[]);
 }
+/// The Market and Watch before anybody has put anything there (widgets/empty_page.rs): what each is for, one example.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_market_empty() {
+    let nothing = |_: &mut GuiState| crate::gui::pages::market_directory::empty_for_snapshot();
+    render_page_png("market_empty", 1280, 1000, |ctx, theme, state| {
+        nothing(state);
+        crate::gui::pages::market::draw(ctx, theme, state);
+    });
+    phone_snapshot_of("market_empty_phone", crate::gui::GuiPage::Market, nothing);
+    render_page_png("market_empty_watch", 1280, 1000, |ctx, theme, state| {
+        state.tools.watch_streams.clear();
+        crate::gui::pages::watch::draw(ctx, theme, state);
+    });
+}
+
+/// The Market's shelf of real makers' goods (pages/real_products.rs), on a computer and a phone.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_real_products() {
+    let open = |_: &mut GuiState| crate::gui::pages::market::open_for_snapshot(true);
+    render_page_png("real_products", 1400, 1200, |ctx, theme, state| {
+        open(state);
+        crate::gui::pages::market::draw(ctx, theme, state);
+    });
+    phone_snapshot_of("real_products_phone", crate::gui::GuiPage::Market, open);
+    crate::gui::pages::market::open_for_snapshot(false); // one thread draws every page
+}
+
 /// Life's Market: the line saying that nothing in the game is bought, then the real listings.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
@@ -7065,15 +7721,14 @@ fn snapshot_maps_compare_ships_fitted() {
     );
 }
 
-/// The WHO/WHERE picker (v0.1147): the Play/Characters restructure's mode-0
-/// surface with the bottom pairing bar, proving the three-panel layout.
+/// The character picker: who goes in, and the bar that says where.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_showroom_picker() {
     render_page_png("showroom_picker", 1280, 900, |ctx, theme, state| {
         state.build.showroom_mode = 0;
         state.player.launcher_open_select = true;
-        // Seed the WHERE column instead of letting the page rescan the saves
+        // Seed the characters instead of letting the page rescan the saves
         // directory. Left to itself it read the saves of whatever machine ran
         // the test (the operator's own "My Homestead", "1 days ago"), so the
         // picture changed with the day and with the machine. One home, played
@@ -7098,169 +7753,128 @@ fn snapshot_showroom_picker() {
     });
 }
 
-/// Characters (Play), choosing where you live on a server (ship homes increment 6, lane 2B,
-/// pages/showroom.rs `draw_home_here`): the picker with the server the game is connected to
-/// selected in Open Net, a guest there who holds no home. Under the server's details, its card
-/// says "You have no home on this server yet." and offers the choice from the server's answer
-/// (15 cabins free, the Apartment greyed with the server's reason, no homestead free), with the
-/// note that a server starts you fresh. The WHO column carries the new hint (each server keeps its
-/// own home and things for you). The answer is the server's, so it is set each frame: the card's
-/// first frame asks the server afresh, as it does each time the picker opens.
-/// Since the 2026-11-02 relayout (docs/design/top-menu-and-game-pages.md section 5) the columns
-/// are shares of the window, the server's details beyond its description and people are behind
-/// Server details, and the kinds of home are cards side by side, so the picture changed: the same
-/// facts, laid out across the WHERE column instead of down it.
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_picker_where_you_live() {
-    use crate::gui::pages::where_you_live as wyl;
-    let starts = humanity_ship::starts::Starts::load(std::path::Path::new("data"));
-    let guest = wyl::tests::guest_answer(&starts);
-    wyl::reset_draft();
-    let (ws, _sent) = crate::net::ws_client::WsClient::recording();
-    let ws = std::cell::RefCell::new(Some(ws));
-    // Tall enough to show the whole card (a shorter window scrolls the WHERE column).
-    render_page_png("picker_where_you_live", 1280, 1560, |ctx, theme, state| {
-        state.build.showroom_mode = 0;
-        if let Some(ws) = ws.borrow_mut().take() {
-            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-            state.player.launcher_homes = vec![crate::gui::LauncherHome {
-                world: "My Homestead".into(),
-                character: "Wanderer".into(),
-                design: "homestead".into(),
-                timestamp: now.saturating_sub(26 * 3600),
-            }];
-            state.player.launcher_homes_loaded = true;
-            state.player.launcher_who = "My Homestead".into();
-            state.player.character_name = "Wanderer".into();
-            // Connected to united-humanity.us (demo_state's saved server), signed in.
-            state.servers.server_url = "https://united-humanity.us".into();
-            state.chat.ws_client = Some(ws);
-            state.chat.ws_identified = true;
-            state.player.launcher_where_kind = crate::gui::LauncherWhere::Server;
-            state.player.launcher_selected_server = Some("srv_united".into());
-            state.servers.server_info_cache.insert(
-                "srv_united".into(),
-                crate::gui::ServerInfo {
-                    name: "United Humanity".into(),
-                    description: "The project's own server: chat, the Commons and the mothership.".into(),
-                    version: "0.1490.0".into(),
-                    users_online: 3,
-                    game_players: 2,
-                    member_count: 41,
-                    accord_compliant: true,
-                    channels: vec!["global".into(), "announcements".into()],
-                    rules: Some(crate::relay::storage::GameplayRules::default()),
-                    ..Default::default()
-                },
-            );
-        }
-        state.homes.home_answer = Some(guest.clone());
-        crate::gui::pages::showroom::draw(ctx, theme, state);
-    });
-}
-
-/// Characters (Play), a new home (ship homes increment 6, lane 2B): the picker on a first run, the
-/// new character and the new-home row "A new home" selected, which shows "Choose where you live"
-/// with every start from data/homes/starts.ron (the Apartment greyed), the Cabin picked (by a
-/// click, as a person picks it), and the Enter bar naming the home Enter makes: "Enter as
-/// Wanderer -> a new Cabin (solo)". Since the 2026-11-02 relayout each start is a card (its first
-/// sentence, its "What it is like" fold), side by side, so the picture changed with it.
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_picker_new_home() {
-    use crate::gui::pages::where_you_live as wyl;
-    let starts = humanity_ship::starts::Starts::load(std::path::Path::new("data"));
-    // Pick the Cabin on the choice the way a person does: a click on its row (the draft is the
-    // widget's own, shared with the picker on this thread).
-    wyl::reset_draft();
-    let scratch = crate::gui::headless::context();
-    crate::gui::fonts::install_font_fallbacks(&scratch);
-    let theme = load_theme();
-    let frame = |events: Vec<egui::Event>| {
-        let raw = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(600.0, 1200.0))),
-            events,
-            ..Default::default()
-        };
-        scratch.run_pass(raw, |ctx| {
-            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
-                wyl::draw_choice(ui, &theme, &starts, false);
-            }));
-        })
-    };
-    let out = frame(Vec::new());
-    let cabin = crate::gui::screen_surface::find_text_in_shapes(&out.shapes, "Cabin").expect("the Cabin's row is drawn");
-    let pos = cabin.rect.center();
-    let m = egui::Modifiers::default();
-    frame(vec![egui::Event::PointerMoved(pos)]);
-    frame(vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
-    frame(vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
-    assert_eq!(wyl::draft_choice(&starts).start, "cabin", "the Cabin is picked");
-    render_page_png("picker_new_home", 1280, 1000, |ctx, theme, state| {
-        state.build.showroom_mode = 0;
-        state.player.launcher_homes.clear();
-        state.player.launcher_homes_loaded = true;
-        state.player.launcher_who.clear();
-        state.player.character_name = "Wanderer".into();
-        state.player.launcher_where_kind = crate::gui::LauncherWhere::Home;
-        state.player.launcher_selected_world.clear();
-        crate::gui::pages::showroom::draw(ctx, theme, state);
-    });
-}
-
-/// Characters (Play) as the operator sees it (his screenshot of 2026-11-02): Shaostoul with one
-/// home of his own, connected to united-humanity.us with public.guide and his own Super Secret
-/// Invite Only Server saved beside it, the live server selected and no home on it yet
-/// (showroom_tests.rs `make_operator`, `operator_answer`). Rendered at three sizes: the app's own
-/// restored window (1280 x 720), his 2000 x 1125, and 4K (3840 x 2160), the layout's whole range.
-fn picker_operator_png(name: &str, w: u32, h: u32) {
-    use crate::gui::pages::showroom::tests as picker;
-    use crate::gui::pages::where_you_live as wyl;
-    let starts = humanity_ship::starts::Starts::load(std::path::Path::new("data"));
-    let answer = picker::operator_answer(&starts);
-    wyl::reset_draft();
-    let (ws, _sent) = crate::net::ws_client::WsClient::recording();
-    let ws = std::cell::RefCell::new(Some(ws));
-    render_page_png(name, w, h, |ctx, theme, state| {
-        if let Some(ws) = ws.borrow_mut().take() {
-            picker::make_operator(state, ws);
-        }
-        state.homes.home_answer = Some(answer.clone());
-        crate::gui::pages::showroom::draw(ctx, theme, state);
-    });
-}
-
-/// At the scale his screenshot came in (2000 x 1125); its before picture is in ec6bd9a73.
+/// The character picker as the operator sees it (showroom_tests.rs `make_operator`): Shaostoul, and the server they go into, at
+/// the app's own restored window (1280 x 720), their screen (2560 x 1440) and 4K.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_picker_operator() {
-    picker_operator_png("picker_operator", 2000, 1125);
+    for (name, w, h) in [("picker_small", 1280, 720), ("picker_operator", 2560, 1440), ("picker_4k", 3840, 2160)] {
+        let (ws, _sent) = crate::net::ws_client::WsClient::recording();
+        let ws = std::cell::RefCell::new(Some(ws));
+        render_page_png(name, w, h, |ctx, theme, state| {
+            if let Some(ws) = ws.borrow_mut().take() {
+                crate::gui::pages::showroom::tests::make_operator(state, ws);
+            }
+            crate::gui::pages::showroom::draw(ctx, theme, state);
+        });
+    }
 }
 
-/// At his screen's real size, 2560 x 1440 (a 65-inch TV). The picture before the relayout is his
-/// own screenshot of 2026-11-02: the same fixed 230 and 310 point columns, which did not grow with
-/// the window.
+/// The Game page (2026-12-31, docs/design/top-menu-and-game-pages.md section 12) for the operator: the server they were on last
+/// large, their own world and the other servers as cards. `gear`: whose gear is open. `answer`: what the server says of homes.
+fn game_png(name: &str, (w, h, percent): (u32, u32, f32), gear: Option<crate::gui::pages::game::places::Place>, answer: humanity_ship::starts::HomeAnswer) {
+    use crate::gui::pages::{game, showroom, where_you_live as wyl};
+    wyl::reset_draft();
+    game::places::set_own_home(Some("My Homestead"));
+    let (ws, _sent) = crate::net::ws_client::WsClient::recording();
+    let ws = std::cell::RefCell::new(Some(ws));
+    render_page_png_at(name, w, h, percent, |ctx, theme, state| {
+        if let Some(ws) = ws.borrow_mut().take() {
+            showroom::tests::make_operator(state, ws);
+            for (id, people, online) in [("srv_https://public.guide", 3, 11), ("srv_http://127.0.0.1:3210", 0, 1)] {
+                let info = crate::gui::ServerInfo { game_players: people, users_online: online, ..Default::default() };
+                state.servers.server_info_cache.insert(id.into(), info);
+            }
+            game::set_gear(ctx, gear.clone());
+        }
+        state.homes.home_answer = Some(answer.clone());
+        game::show(ctx, theme, state);
+    });
+}
+
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_picker_operator_2560() {
-    picker_operator_png("picker_operator_2560", 2560, 1440);
+fn snapshot_game() {
+    use crate::gui::pages::game::{places::Place, tests::operator_answers};
+    let [open, closed, offered, has] = operator_answers();
+    let plain = crate::gui::font_size::DEFAULT_PERCENT;
+    let here = Place::Server(crate::gui::pages::game::servers::CONNECTED_SERVER_ID.into());
+    game_png("game", (2560, 1440, plain), None, closed.clone());
+    game_png("game_small", (1280, 720, plain), None, offered.clone());
+    // The size the operator reads at.
+    game_png("game_250", (2560, 1440, 250.0), None, closed.clone());
+    game_png("game_phone", (412, 915, plain), None, closed.clone());
+    game_png("game_homes_closed", (1707, 960, plain), Some(here.clone()), closed);
+    game_png("game_homes_open", (1707, 1200, plain), Some(here.clone()), open);
+    game_png("game_owner_offered", (1707, 960, plain), Some(here.clone()), offered);
+    game_png("game_owner_has", (1707, 960, plain), Some(here), has);
+    game_png("game_own_world", (1280, 900, plain), Some(Place::Own("My Homestead".into())), operator_answers()[1].clone());
 }
 
+/// The Game page opened from inside the world you are in, where you have a home: Take me home beside the title.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_picker_small() {
-    picker_operator_png("picker_small", 1280, 720);
+fn snapshot_game_in_world() {
+    use crate::gui::pages::{game, showroom, where_you_live as wyl};
+    wyl::reset_draft();
+    game::places::set_own_home(Some("My Homestead"));
+    let (ws, _sent) = crate::net::ws_client::WsClient::recording();
+    let ws = std::cell::RefCell::new(Some(ws));
+    render_page_png("game_in_world", 1707, 960, |ctx, theme, state| {
+        if let Some(ws) = ws.borrow_mut().take() {
+            showroom::tests::make_operator(state, ws);
+        }
+        in_their_world(state);
+        game::show(ctx, theme, state);
+    });
+    // Continue pressed while the 3D world is still being built.
+    let (ws, _sent) = crate::net::ws_client::WsClient::recording();
+    let ws = std::cell::RefCell::new(Some(ws));
+    render_page_png("game_getting_ready", 1707, 960, |ctx, theme, state| {
+        if let Some(ws) = ws.borrow_mut().take() {
+            showroom::tests::make_operator(state, ws);
+        }
+        let line = humanity_core::i18n::tf("world_prep.progress", &[("n", &3), ("total", &9), ("step", &humanity_core::i18n::t("world_prep.step.stars"))]);
+        state.world.getting_ready = Some(crate::gui::world_prep_choice::GettingReady { line, done: 0.25, stay: false });
+        game::show(ctx, theme, state);
+    });
 }
 
+/// A small first download (gui/bottom_strip/world_files.rs, 2027-01-01): the game's world on its way, while a page is used and
+/// Play was pressed already: the quiet row on the line at the bottom, and the band in Play's corner that says what is missing.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_picker_4k() {
-    picker_operator_png("picker_4k", 3840, 2160);
+fn snapshot_world_files() {
+    use crate::gui::bottom_strip::world_files;
+    render_page_png("world_files", 1707, 960, |ctx, theme, state| {
+        state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
+        state.updates.updater.world.note = Some(crate::updater::desktop::LeftOut { version: "0.0.0".into(), files: 936, bytes: 607 * 1024 * 1024 });
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Calculator);
+        let (line, done) = world_files::play_line(&state.updates.updater.world).expect("something is missing");
+        crate::gui::pages::menu::prep_band::draw(ctx, theme, &crate::gui::pages::menu::prep_band::Preparing { line: &line, lines: &world_files::widest_play_lines(), done });
+    });
 }
 
-/// The character page's appearance editor with the body shape sliders (2026-11-09; docs/design/
-/// character-animation.md section 14, the sliders): Edit look opened from the picker, the female
+/// The Game page for somebody who has not played yet, the kinds of home behind the gear of the world they can make.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_game_newcomer() {
+    use crate::gui::pages::game;
+    for (name, gear) in [("game_newcomer", None), ("game_newcomer_kinds", Some(game::places::Place::New))] {
+        crate::gui::pages::where_you_live::reset_draft();
+        game::places::set_own_home(None);
+        render_page_png(name, 1280, 900, |ctx, theme, state| {
+            if !state.player.launcher_homes_loaded {
+                state.player.launcher_homes_loaded = true;
+                game::set_gear(ctx, gear.clone());
+            }
+            game::show(ctx, theme, state);
+        });
+    }
+}
+
+/// Edit look with its Face and its Body open (its four corners, 2026-12-31; the body shape sliders, 2026-11-09, docs/design/
+/// character-animation.md section 14, the sliders): opened from the picker, the female
 /// body chosen, its sliders as the shipped body files list them (written out here as
 /// engine::animation publishes them: the page's crate reads no body file, and the engine's
 /// `every_body_slider_has_its_words` holds the files to their words), a look a little more muscular
@@ -7269,58 +7883,71 @@ fn snapshot_picker_4k() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_character_shape() {
-    use humanity_core::player_look::SliderBlock;
+    use humanity_core::player_look::{DetailBlock, DetailSliderView, SliderBlock};
     let block = |group: &str, sliders: &[&str], shares: bool| SliderBlock { group: group.into(), sliders: sliders.iter().map(|s| s.to_string()).collect(), shares };
     let blocks = vec![block("build", &["muscle", "weight"], false), block("build", &["proportions"], false), block("ancestry", &["african", "asian", "european"], true)];
     let sliders: std::collections::BTreeMap<String, Vec<SliderBlock>> = [("female".to_string(), blocks.clone()), ("male".to_string(), blocks)].into_iter().collect();
     let choices: Vec<String> = vec!["female".into(), "male".into()];
-    render_page_png_checked(
-        "character_shape",
-        2560,
-        1440,
-        crate::gui::font_size::DEFAULT_PERCENT,
-        |ctx, theme, state| {
-            state.build.showroom_mode = 1;
-            state.build.showroom_return_to_picker = true;
-            state.player.character_name = "Wanderer".into();
-            state.player.characters.body_choices = choices.clone();
-            state.player.characters.body_sliders = sliders.clone();
-            state.player.appearance.body_type = "female".into();
-            state.player.appearance.shape = [("muscle", 0.68), ("weight", 0.38), ("proportions", 0.55), ("african", 0.5), ("asian", 0.2), ("european", 0.3)]
-                .into_iter()
-                .map(|(k, v)| (k.to_string(), v))
-                .collect();
-            crate::gui::pages::showroom::draw(ctx, theme, state);
-        },
-        |_, out| {
-            for want in ["Body shape", "Build", "Muscle", "heavier", "longer legs", "Ancestry", "European", "50", "Reset body shape"] {
-                if crate::gui::screen_surface::find_text_in_shapes(&out.shapes, want).is_none() {
-                    return Err(format!("the editor drew no {want:?}"));
-                }
-            }
-            Ok(())
-        },
-    );
-}
-
-/// THE LOOK ON THE CHARACTER PAGE (2026-11-09; docs/design/character-animation.md section 16): the
-/// hair style, brows and lashes choosers and the face and body detail sliders as the engine
-/// publishes them (a few of the shipped groups and garments, by their shipped ids and words), with
-/// a nose and a chin moved so their groups open.
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_character_look() {
-    use humanity_core::player_look::{DetailBlock, DetailSliderView};
     let pair = |id: &str, low: &str, high: &str| DetailSliderView { id: id.into(), low: low.into(), high: high.into(), single: false, paired: false };
     let muscle = |id: &str, paired: bool| DetailSliderView { paired, ..pair(id, "decr", "incr") };
-    let blocks = vec![
+    let details = vec![
         DetailBlock { group: "muscles".into(), sliders: vec![muscle("neck", false), muscle("shoulder", true), muscle("arm_front", true), muscle("arm_back", true), muscle("calf", true)] },
         DetailBlock { group: "head".into(), sliders: vec![pair("head_age", "decr", "incr"), DetailSliderView { id: "head_oval".into(), low: "none".into(), high: "full".into(), single: true, paired: false }] },
         DetailBlock { group: "nose".into(), sliders: vec![pair("nose_trans_up", "down", "up"), pair("nose_hump", "decr", "incr"), pair("nose_curve", "concave", "convex")] },
         DetailBlock { group: "chin".into(), sliders: vec![pair("chin_width", "decr", "incr"), pair("chin_prognathism", "decr", "incr")] },
         DetailBlock { group: "measure".into(), sliders: vec![pair("m_waist_circ", "decr", "incr")] },
     ];
+    let details: std::collections::BTreeMap<String, Vec<DetailBlock>> = [("female".to_string(), details.clone()), ("male".to_string(), details)].into_iter().collect();
+    for (name, w, h, percent, left, right, want) in [
+        ("character_shape", 2560, 1440, crate::gui::font_size::DEFAULT_PERCENT, "face", "body", &["Body shape", "Build", "Muscle", "heavier", "longer legs", "Ancestry", "European", "50", "Reset body shape", "Nose (1 changed)", "Nose bump", "Chin and jaw (1 changed)", "Reset this group"][..]),
+        // The operator's own size of words, where one panel is open at a time.
+        ("character_body_250", 2560, 1440, 250.0, "", "body", &["Undo", "Done", "Face", "Hair", "Clothes"][..]),
+    ] {
+        render_page_png_checked(
+            name,
+            w,
+            h,
+            percent,
+            |ctx, theme, state| {
+                state.build.showroom_mode = 1;
+                state.build.showroom_return_to_picker = true;
+                state.player.character_name = "Wanderer".into();
+                state.player.characters.body_choices = choices.clone();
+                state.player.characters.body_sliders = sliders.clone();
+                state.player.appearance.body_type = "female".into();
+                state.player.appearance.shape = [("muscle", 0.68), ("weight", 0.38), ("proportions", 0.55), ("african", 0.5), ("asian", 0.2), ("european", 0.3)]
+                    .into_iter()
+                    .map(|(k, v)| (k.to_string(), v))
+                    .collect();
+                state.player.characters.detail_sliders = details.clone();
+                state.player.appearance.detail = [("nose_hump", 0.6), ("chin_width", -0.4), ("arm_front_left", 0.5), ("arm_front_right", 0.5)].into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+                crate::gui::pages::showroom::draw(ctx, theme, state);
+                state.build.edit_look.open(left, right);
+            },
+            |_, out| {
+                for want in want {
+                    if crate::gui::screen_surface::find_text_in_shapes(&out.shapes, want).is_none() {
+                        return Err(format!("the editor drew no {want:?}"));
+                    }
+                }
+                Ok(())
+            },
+        );
+    }
+}
+
+/// Edit look with its Hair and its Clothes open (docs/design/character-animation.md section 16): the hair style, brows and
+/// lashes choosers and the grown hair's sliders as the engine publishes them, and the wardrobe, by their shipped ids and words.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_character_look() {
+    use humanity_core::player_look::{DetailBlock, DetailSliderView, HAIR};
+    let pair = |id: &str, low: &str, high: &str| DetailSliderView { id: id.into(), low: low.into(), high: high.into(), single: false, paired: false };
+    let hair = vec![pair("hair_length", "shorter", "longer"), pair("hair_curl", "straighter", "curlier"), pair("hair_volume", "flatter", "fuller")];
+    let blocks = vec![DetailBlock { group: HAIR.into(), sliders: hair }];
     let details: std::collections::BTreeMap<String, Vec<DetailBlock>> = [("female".to_string(), blocks.clone()), ("male".to_string(), blocks)].into_iter().collect();
+    let clothes = [("mh_female_casualsuit01", "Casual top", "chest"), ("mh_shoes01", "Shoes", "feet")].map(|(id, name, slot)| (id.to_string(), name.to_string(), slot.to_string()));
+    let slots = [("chest", "Chest"), ("feet", "Feet")].map(|(id, name)| (id.to_string(), name.to_string()));
     let ids = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<String>>();
     let wearables: std::collections::BTreeMap<String, Vec<String>> = [
         ("hair".to_string(), ids(&["bob01", "bob02", "long01", "ponytail01", "short02"])),
@@ -7343,11 +7970,14 @@ fn snapshot_character_look() {
             state.player.characters.wearables = wearables.clone();
             state.player.appearance.body_type = "female".into();
             state.player.appearance.hair_style = "bob01".into();
-            state.player.appearance.detail = [("nose_hump", 0.6), ("chin_width", -0.4), ("arm_front_left", 0.5), ("arm_front_right", 0.5)].into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+            state.player.characters.grown_hair = vec!["bob01".into()];
+            state.player.cosmetics_list = clothes.to_vec();
+            state.prefs.equipment_slots = slots.to_vec();
             crate::gui::pages::showroom::draw(ctx, theme, state);
+            state.build.edit_look.open("hair", "clothes");
         },
         |_, out| {
-            for want in ["Hair style", "Bob 1", "Brows", "Lashes", "Face and body details", "Muscles (1 changed)", "Both sides the same", "Front of the upper arms", "Nose (1 changed)", "Nose bump", "Chin and jaw (1 changed)", "Reset this group", "Reset all details"] {
+            for want in ["Hair style", "Bob 1", "Brows", "Lashes", "curlier", "Casual top", "Undo", "Backdrop", "Done"] {
                 if crate::gui::screen_surface::find_text_in_shapes(&out.shapes, want).is_none() {
                     return Err(format!("the page drew no {want:?}"));
                 }
@@ -7614,7 +8244,7 @@ fn snapshot_settings_gameplay_joined() {
     });
 }
 
-/// Server Settings > ADMIN > Gameplay rules (2026-11-21): a Forgiving server, the admin picking
+/// Server Settings > Rules of the game (2026-11-21): a Forgiving server, the admin picking
 /// Custom (started from Realistic's levels, body heat moved to Forgiving), every ruled setting's
 /// levels drawn, Apply lit because the pick differs from the server's.
 #[test]
@@ -7956,20 +8586,29 @@ fn snapshot_library_things_phone_table() {
 fn snapshot_library_things_phone_entry() {
     library_things("library_things_phone_entry", PHONE_UPRIGHT, true, crate::gui::pages::library::ThingsView::Cards, "thing/plants/garlic", "");
 }
-// snapshot_governance is a hand-written test above (needs injected proposal
+// snapshot_votes is a hand-written test above (needs injected proposal
 // state to show the real feed; the bare macro version rendered an empty page).
-page_snapshot!(snapshot_wallet, "wallet", wallet, 1280, 900);
 
-/// The Wallet's coin checker with a whole report of it below, on a wide window and on a phone, each as
-/// tall as the report is long: the report kept for the tests (tests/fixtures/coins/reports/).
-fn wallet_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
+/// Check a coin open on the Donate page with a whole report below it, as tall as the page is then: the
+/// report kept for the tests (tests/fixtures/coins/reports/). On a phone that part alone, because the whole
+/// page with it is taller than a picture may be (8192 dots).
+fn check_a_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
         let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests/fixtures/coins/reports").join(report);
         let report: humanity_protocol::coin_facts::Report = serde_json::from_str(&std::fs::read_to_string(path).expect("the kept report")).expect("it parses");
+        // A made-up week of prices, always the same.
+        let end = 1_798_761_600;
+        let week = crate::gui::pages::coin_prices::Past { series: humanity_protocol::candles::made_up(3_600, 168, end), since: end - 168 * 3_600, each: Some(end - 168 * 3_600), coins: 1_000_000.0 };
+        state.market.coin_check.prices = crate::gui::pages::coin_prices::CoinPrices::told(&report.address, Ok(week));
         state.market.coin_check.address = report.address.clone();
         state.market.coin_check.told = Some(Ok(report));
         crate::gui::pages::coin_check::open(ctx, state); // told already, so nobody is asked
-        crate::gui::pages::wallet::draw(ctx, theme, state);
+        if phone {
+            // The page above it is taller than a picture can be.
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::coin_check::section(ui, theme, state)));
+        } else {
+            crate::gui::pages::donate::draw(ctx, theme, state);
+        }
     };
     if phone {
         render_page_png_covered(name, px.0, px.1, 200.0, PHONE_BARS, frame);
@@ -7980,15 +8619,15 @@ fn wallet_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
 
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_wallet_coin() {
-    wallet_coin("wallet_coin", (1280, 2500), false, "pump-fee-to-github.json");
-    wallet_coin("wallet_coin_rules", (1280, 2700), false, "dollar-newer.json");
+fn snapshot_check_a_coin() {
+    check_a_coin("check_a_coin", (1280, 5600), false, "pump-fee-to-github.json");
+    check_a_coin("check_a_coin_rules", (1280, 5800), false, "dollar-newer.json");
 }
 
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_wallet_coin_phone() {
-    wallet_coin("wallet_coin_phone", (PHONE_UPRIGHT.0, 8000), true, "pump-fee-to-github.json");
+fn snapshot_check_a_coin_phone() {
+    check_a_coin("check_a_coin_phone", (PHONE_UPRIGHT.0, 8000), true, "pump-fee-to-github.json");
 }
 /// The Avatar page opened at its Quests section (the Quests page folded into Play, 2026-12-19), in a
 /// window with room for three columns: You, Your home and the quests side by side, Crafting under
@@ -8327,6 +8966,72 @@ fn snapshot_stuff() {
     });
 }
 
+/// Your earnings of one year, made up, with a fee in coins open (docs/design/earnings.md), on a computer and on a phone.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_earnings() {
+    let page = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+        if state.tools.earnings.items.is_empty() {
+            let saved = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/earnings-v1.json"));
+            let saved: serde_json::Value = serde_json::from_str(saved).unwrap();
+            // The whole ones, and one half done.
+            let items: Vec<_> = (0..8).filter(|i| *i != 6).map(|i| serde_json::from_value(saved["items"][i].clone()).unwrap()).collect();
+            state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+            state.profile.profile_public_key = "ab12cd34".into();
+            state.tools.earnings = crate::gui::earnings_store::Keep::in_memory_for("ab12cd34", items);
+            crate::gui::pages::earnings::open_for_test(Some(&"b".repeat(32)), Some("2027"));
+        }
+        crate::gui::pages::earnings::draw(ctx, theme, state);
+    };
+    render_page_png("earnings", 1280, 1300, page);
+    render_page_png("earnings_phone", 412, 1900, page);
+    // Coins over two wallets and a year, with a sale open whose coins came from two entries.
+    let coins = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+        if state.tools.earnings.items.is_empty() {
+            let saved = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/earnings-v1.json"));
+            let saved: serde_json::Value = serde_json::from_str(saved).unwrap();
+            let mut items: Vec<humanity_protocol::earnings::Entry> = serde_json::from_value(saved["coins"]["items"].clone()).unwrap();
+            for e in &mut items {
+                e.who = if e.wallet.trim().eq_ignore_ascii_case("launcher") { "Example Launcher" } else { "Example Exchange" }.into();
+            }
+            let open = items[5].id.clone();
+            state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+            state.profile.profile_public_key = "ab12cd34".into();
+            state.tools.earnings = crate::gui::earnings_store::Keep::in_memory_for("ab12cd34", items);
+            crate::gui::pages::earnings::open_for_test(Some(&open), Some("2027"));
+        }
+        crate::gui::pages::earnings::draw(ctx, theme, state);
+    };
+    render_page_png("earnings_coins", 1280, 1500, coins);
+    render_page_png("earnings_coins_phone", 412, 2300, coins);
+}
+
+/// A thing whose number a recall names, open (pages/stuff_recalls.rs), on a computer and on a phone. The recalls are
+/// the four the tests keep.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_stuff_recalls() {
+    use crate::gui::stuff_store::Item;
+    let page = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+        if state.tools.stuff.items.is_empty() {
+            stuff_sample(state);
+            let mut plane = Item::new("Model airplane", 6);
+            plane.model = "4161".into();
+            crate::gui::pages::stuff::open_for_test(Some(&plane.id));
+            state.tools.stuff.items[0].model = "PCL206B".into();
+            state.tools.stuff.items.push(plane);
+            let saved = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/recalls-v1.json"));
+            let saved: serde_json::Value = serde_json::from_str(saved).unwrap();
+            state.tools.recalls.list = crate::gui::pages::people::Asked::Done(Ok(serde_json::from_value(saved["handed_on"].clone()).unwrap()));
+        }
+        crate::gui::pages::stuff::draw(ctx, theme, state);
+    };
+    render_page_png("stuff_recalls", 1280, 1000, page);
+    humanity_core::platform::device::set_phone_preview(true);
+    let _off = NavPhonePreviewOff;
+    render_page_png_covered("stuff_recalls_phone", PHONE_UPRIGHT.0, 3200, 200.0, PHONE_BARS, page);
+}
+
 /// The same on the operator's phone held upright (412 x 915 points, drawn at 200%): one column.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
@@ -8615,7 +9320,7 @@ fn weather_panel_time_stop_publishes_converted_global_hour() {
     state.world.show_weather_panel = true;
     state.world.game_time = Some(crate::gui::GuiGameTime {
         hour: 0.0,
-        day_count: 0,
+        day: 20_811,
         season: "Spring".to_string(),
         is_daytime: false,
         local_hour: Some(8.0),
@@ -9132,6 +9837,11 @@ fn snapshot_phone_music_written() {
 /// touch sizes and its notices are what is drawn. The preview is the process-wide switch, so it is
 /// turned off again even when the render panics (snapshots run single-threaded).
 fn phone_snapshot(name: &str, page: crate::gui::GuiPage) {
+    phone_snapshot_of(name, page, |_| {});
+}
+
+/// [`phone_snapshot`] of a page with something on it: `seed` sets it up, each frame.
+fn phone_snapshot_of(name: &str, page: crate::gui::GuiPage, seed: impl Fn(&mut GuiState)) {
     struct PreviewOff;
     impl Drop for PreviewOff {
         fn drop(&mut self) {
@@ -9143,6 +9853,7 @@ fn phone_snapshot(name: &str, page: crate::gui::GuiPage) {
     render_page_png_at(name, 824, 1830, 200.0, |ctx, theme, state| {
         state.player.launcher_last_character = "Ana".to_string();
         state.player.launcher_last_world = "home:".to_string();
+        seed(state);
         wip_strip_frame(ctx, theme, state, page);
     });
 }
@@ -9160,6 +9871,59 @@ fn snapshot_phone_avatar() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_phone_chat() {
     phone_snapshot("phone_chat", crate::gui::GuiPage::Chat);
+}
+
+/// A SMALL WINDOW ON A COMPUTER (412 by 915 points, no phone preview; 2027-01-01): Chat one column at a
+/// time, the first-run privacy window, and the world's words with the hotbar full.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_small_window_chat() {
+    render_page_png_at("small_window_chat", 824, 1830, 200.0, |ctx, theme, state| {
+        if state.chat.chat_messages.is_empty() {
+            state.chat.chat_active_channel = "general".into();
+            for (who, words) in [("Ana", "Good morning! The beans are up."), ("Ben", "Are you coming to the garden at noon?"), ("Ana", "Yes, I will bring the seeds.")] {
+                state.chat.chat_messages.push(crate::gui::ChatMessage { channel: "general".into(), sender_name: who.into(), content: words.into(), ..Default::default() });
+            }
+        }
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Chat);
+    });
+}
+
+/// The chat box over the guide on People, on the operator's screen with the four corners.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_people_guide_and_chat_box() {
+    render_page_png("people_guide_and_chat_box", 2560, 1387, |ctx, theme, state| {
+        if state.shell.help_registry.topics_for_page("People").is_empty() {
+            let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+            state.shell.help_registry = crate::gui::widgets::help_modal::load_help_registry(&data);
+        }
+        state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
+        state.chat.chat_box.open = true;
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::People);
+        crate::gui::layers::arrange(ctx);
+    });
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_small_window_world() {
+    render_page_png_at("small_window_world", 824, 1830, 200.0, |ctx, theme, state| {
+        state.world.vitals.hydration = 12.0;
+        state.world.vitals.hydration_max = 100.0;
+        (state.world.power_generation, state.world.power_consumption, state.world.power_balance) = (1234.0, 987.0, 247.0);
+        (state.world.power_battery_capacity_wh, state.world.power_battery_wh, state.world.power_autonomy_hours) = (20_000.0, 12_300.0, 9.5);
+        state.player.quests = vec![crate::gui::GuiQuest { name: "First Steps".into(), step_index: 1, step_total: 4, step_desc: "Plant a seed in the garden and water it before the evening comes".into(), ..Default::default() }];
+        state.acting.abilities = (0..8).map(|i| crate::gui::GuiAbility { id: format!("a{i}"), name: "First Aid".into(), castable_now: true, ..Default::default() }).collect();
+        if state.chat.chat_messages.is_empty() {
+            let channel = state.chat.chat_active_channel.clone();
+            for words in ["Good morning! The beans are up.", "Are you coming to the garden at noon?", "Yes, I will bring the seeds and the long hose from the shed."] {
+                state.chat.chat_messages.push(crate::gui::ChatMessage { channel: channel.clone(), sender_name: "Ana".into(), content: words.into(), ..Default::default() });
+            }
+        }
+        ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_primary())).show(root, |_ui| {}));
+        crate::gui::pages::hud::draw(ctx, theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO);
+    });
 }
 
 /// Settings on a phone: the left list, a section and the touch-sized controls.
@@ -9467,7 +10231,7 @@ fn snapshot_owner_rewrapping() {
     render_page_png_checked("owner_rewrapping", 1100, 520, crate::gui::font_size::DEFAULT_PERCENT, frame, drawn_check(humanity_core::i18n::t("owner.cancel")));
 }
 
-/// Server Settings > Overview's Check the held copies (2026-11-20, the owner review's finding 5), as
+/// Server Settings' Check the held copies (2026-11-20, the owner review's finding 5), as
 /// the member an owner is handing the role to sees it: who asks and what it means, where to read
 /// their own fingerprint from (Settings > Account on their own device: no fingerprint is drawn on
 /// the prompt, the sixth review's H1), Check and accept and Decline. Nothing changes until their
@@ -9610,7 +10374,7 @@ fn corners_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, r
 }
 
 /// [`corners_frame`] over `page` (reached from Apps, so the breadcrumb has a parent).
-fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, page: crate::gui::GuiPage, realm: Option<&str>) {
+pub(crate) fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, page: crate::gui::GuiPage, realm: Option<&str>) {
     // The clock (13.14) held to one time, so every run draws the same figures: 2026-12-15 14:03:09
     // UTC. The snapshot's thread ends with it.
     crate::gui::pages::menu::clock::pin(Some(1_797_343_389));
@@ -9790,21 +10554,21 @@ fn snapshot_corners_system() {
     render_page_png("corners_system", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Settings, None));
 }
 
-/// The four corners over Governance on the TV: Society lit, the tint blue.
+/// The four corners over Votes on the TV: Society lit, the tint blue.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_society() {
-    render_page_png("corners_society", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Governance, None));
+    render_page_png("corners_society", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Votes, None));
 }
 
-/// The four corners over the Play hub on the TV: Play lit, the tint green.
+/// The four corners over the Game page on the TV, which its corner opens: Game lit, the tint green.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_play() {
-    render_page_png("corners_play", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Avatar, None));
+    render_page_png("corners_play", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Game, None));
 }
 
-/// The pointer resting on Society's corner on the TV over Notes: the corner lit and its hint up.
+/// The pointer resting on the chat's corner (13.38) on the TV over Notes: its hover outline and its hint up.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_hover() {
@@ -9914,7 +10678,7 @@ fn snapshot_corners_short() {
     render_page_png_pointer("corners_short", 1280, 560, egui::pos2(1256.0, 130.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
 }
 
-/// Profile and Wallet as tabs in the top bar and a notice waiting on the bell (13.28): on the TV, at 1280 with
+/// Planner, Calendar and Notes as tabs in the top bar and a notice waiting on the bell (13.28): on the TV, at 1280 with
 /// Dev's seven tabs (the icons alone), and at 720, where the strip under the bar takes over.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
@@ -9924,7 +10688,7 @@ fn snapshot_corners_tabs() {
             if state.shell.history.is_empty() {
                 notices_waiting(state, 3, 2);
             }
-            corners_frame_on(ctx, theme, state, if dev { crate::gui::GuiPage::Testing } else { crate::gui::GuiPage::Profile }, None);
+            corners_frame_on(ctx, theme, state, if dev { crate::gui::GuiPage::Testing } else { crate::gui::GuiPage::Tasks }, None);
         });
     }
 }

@@ -14,7 +14,7 @@
 /// branches. For each shipped home: a Craft step's recipe has its station placed, a Make
 /// step's item comes from a recipe whose station is placed, and every material a Build step
 /// uses is in the home's stores (data/places/seed.json) or kept by the ship's stores, if the home has their hatch: it
-/// places (data/ship/stores.ron). Rock is not checked here: the drone on Your home
+/// places (data/ship/stores.ron). Rock is not checked here: the drone on the Home page
 /// brings it to every home, and tests/recipe_sources_lint.rs checks every quest item has a
 /// source.
 ///

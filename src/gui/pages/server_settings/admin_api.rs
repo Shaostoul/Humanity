@@ -60,6 +60,11 @@ pub(crate) fn run_action(state: &mut GuiState, action: &str, inputs: Value, conf
         return;
     };
     track_server(state, &base);
+    #[cfg(test)]
+    if let Some(asked) = &mut state.servers.admin_console.asked {
+        asked.push((action.to_string(), inputs, confirm));
+        return;
+    }
     let key = state.profile.profile_public_key.clone();
     let keys = state.identity.identity_keys.clone();
     let tx = state.servers.admin_console.tx.clone();
@@ -108,6 +113,8 @@ fn note(state: &mut GuiState, action: &str, ok: bool, message: String) {
         c.line_status = (ok, message.clone());
     } else if action.starts_with("traffic.") {
         c.traffic_status = (ok, message.clone());
+    } else if action.starts_with("servers.") {
+        c.servers_status = (ok, message.clone());
     } else if action.starts_with("homes.") {
         c.homes_status = (ok, message.clone());
     } else if action == "log.recent" {
@@ -149,6 +156,7 @@ pub(crate) fn drain(state: &mut GuiState, ctx: &egui::Context) {
                 };
                 if let Ok(v) = &result {
                     let data = &v["data"];
+                    c.answers.insert(action.clone(), data.clone());
                     if action.starts_with("alerts.") && data.get("channels").is_some() {
                         c.alerts = Some(data.clone());
                         if action != "alerts.list" {
@@ -167,6 +175,9 @@ pub(crate) fn drain(state: &mut GuiState, ctx: &egui::Context) {
                     }
                     if action.starts_with("traffic.") && data.get("rules").is_some() {
                         c.traffic = Some(data.clone());
+                    }
+                    if action == "system.servers" {
+                        c.servers = Some(super::all_servers::in_our_words(data));
                     }
                     if action.starts_with("homes.") && data.get("rules").is_some() {
                         c.homes = Some(data.clone());

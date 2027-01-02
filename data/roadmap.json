@@ -231,7 +231,7 @@
           "id": "locked_keys",
           "icon": "shield",
           "version": null,
-          "text": "Set a passphrase, and your key is locked on your device until you type it. In the app you choose how to open it: with the passphrase every time, with a short PIN, or by letting this device remember you. On the website your key lies open in your browser until you choose Protect Key in Chat; from then on it locks itself when you close the page."
+          "text": "Set a passphrase, and your key is locked on your device until you type it. In the app you choose how to open it: with the passphrase every time, with a short PIN, or by letting this device remember you. On the website your key lies open in your browser until you choose Lock my account in Chat; from then on it locks itself when you close the page."
         },
         {
           "status": "done",
@@ -273,7 +273,7 @@
           "id": "characters",
           "icon": "user",
           "version": null,
-          "text": "In Play you can make several characters, name them and change how they look, then play at home without internet or on a server. What a character gathers is kept on your own computer, apart for each server. Still to do: characters that a server looks after, so that nobody can cheat there, and taking a character along to another computer."
+          "text": "In the game you can make several characters, name them and change how they look, then play at home without internet or on a server. What a character gathers is kept on your own computer, apart for each server. Still to do: characters that a server looks after, so that nobody can cheat there, and taking a character along to another computer."
         },
         {
           "status": "done",
@@ -655,7 +655,7 @@
           "id": "one_look",
           "icon": "palette",
           "version": null,
-          "text": "The app and the website have nearly the same pages, in the same four corners: Life, System, Play and Society. Once you know one, you know the other. If you don't like the colors, change them on the Theme page."
+          "text": "The app and the website have nearly the same pages, in the same four corners: Life, System, Game and Chat. Once you know one, you know the other. If you don't like the colors, change them on the Theme page."
         },
         {
           "status": "done",
@@ -725,7 +725,7 @@
           "id": "real_or_game",
           "icon": "door",
           "version": null,
-          "text": "The app keeps your real life and the game apart. Life and Stuff are about your real days and the things you own; the game waits behind Play, and nothing you do there touches the rest."
+          "text": "The app keeps your real life and the game apart. Life and Stuff are about your real days and the things you own; the game waits behind Game, and nothing you do there touches the rest."
         },
         {
           "status": "future",

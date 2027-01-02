@@ -150,12 +150,21 @@ pub fn showing(state: &GuiState, id: &str, band: Band) -> bool {
     state.tools.maps.layer_on(id) && layers().iter().any(|l| l.id == id && l.bands.contains(&band))
 }
 
+/// How far under the canvas's top one line of the bar ends, points.
+pub(super) const BAR_BOTTOM: f32 = 62.0;
+
+/// A canvas under this, points, gives the bar its whole width.
+pub(super) const NARROW_PX: f32 = 600.0;
+
 /// The bar of switches in the canvas's top-right corner, one per layer that
 /// can be seen in this band, then the Diagram switch. Returns the bar's
 /// rectangle so the names keep off it.
 pub(super) fn draw_layer_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect: Rect, band: Band) -> Rect {
-    let bar = Rect::from_min_max(Pos2::new(rect.left() + rect.width() * 0.35, rect.top() + 36.0), Pos2::new(rect.right() - 8.0, rect.top() + 60.0));
-    let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(bar).layout(egui::Layout::right_to_left(egui::Align::Center)));
+    // The whole width on a narrow canvas, and on to a second line where that is not enough: the first buttons ran off a
+    // phone's left edge (2027-01-01).
+    let left = if rect.width() < NARROW_PX { rect.left() + 8.0 } else { rect.left() + rect.width() * 0.35 };
+    let bar = Rect::from_min_max(Pos2::new(left, rect.top() + 36.0), Pos2::new(rect.right() - 8.0, rect.top() + 60.0));
+    let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(bar).layout(egui::Layout::right_to_left(egui::Align::Center).with_main_wrap(true)));
     let mut used = Rect::NOTHING;
     // Right to left: Diagram at the far right, then the layers last to first.
     let diagram_label = if state.tools.maps.diagram { t("maps.diagram.on") } else { t("maps.diagram.off") };
@@ -199,12 +208,12 @@ fn toggle_button(ui: &mut egui::Ui, theme: &Theme, label: &str, on: bool, help: 
 // ─────────────────────── Reference orbits ──────────────────────────────────
 
 /// A reference ring of radius `r_m` round `centre`, `n` points in the
-/// body's equatorial plane: the world's XZ plane (the game has no axial tilt).
-pub(super) fn reference_ring_points(centre: DVec3, r_m: f64, n: usize) -> Vec<DVec3> {
+/// body's equatorial plane (`turn`: its own frame, +Y north, to the world's).
+pub(super) fn reference_ring_points(centre: DVec3, r_m: f64, n: usize, turn: glam::DQuat) -> Vec<DVec3> {
     (0..n)
         .map(|i| {
             let theta = i as f64 * std::f64::consts::TAU / n as f64;
-            centre + DVec3::new(r_m * theta.cos(), 0.0, r_m * theta.sin())
+            centre + turn * DVec3::new(r_m * theta.cos(), 0.0, r_m * theta.sin())
         })
         .collect()
 }
@@ -236,7 +245,8 @@ pub(super) fn draw_reference_orbits(
         if ring_px < (body_px * 1.4).max(6.0) || ring_px > too_big {
             continue;
         }
-        let pts: Vec<DVec3> = reference_ring_points(DVec3::ZERO, r_m, 128)
+        let turn = humanity_core::cosmos::body_world_rot(&body.id, 0.0, scene.sim_time);
+        let pts: Vec<DVec3> = reference_ring_points(DVec3::ZERO, r_m, 128, turn)
             .into_iter()
             .filter_map(|p| scene.near_m(&body.id, p))
             .collect();

@@ -186,7 +186,7 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
   | Chat | `/start?welcome=1&return=/chat` (the existing first-visit step) | Chat |
   | Everyday tools | `/apps` | Apps |
   | Why this exists | `/humanity` | Humanity |
-  | Decide together | `/governance` | Governance |
+  | Decide together | `/votes` | Votes |
   | What is being built | `/roadmap` | none (the roadmap is web only) |
 
   Four across on a desktop and a laptop, two on a tablet and a phone. The Chat button stays: it
@@ -781,4 +781,7 @@ is for somebody who does. They are two jobs, so two pages:
   6.3 s to the first words with the scripts in front, as every other page has them, and 1.4 s with them behind. The word
   lists (560 KB) come last, brought by the menu. The menu's height is kept free, so nothing moves when it arrives. Somebody
   who chose the light theme or larger text sees the page in its standard look for that moment.
+- **What anybody can do right away, and what not yet, stands over "Get the game"** (2027-01-01), in the words of the Download and the Game page:
+  the shared world opens with a small group first, with the way to ask (flood-defense.md section 15). One small request after the page is
+  drawn puts the sentence there that is true of this server: visitors may look round, it is closed for now, or none where everybody may come in.
 - **The privacy page is linked in plain sight** at the end of the page (privacy-notice.md), and on /start as before.

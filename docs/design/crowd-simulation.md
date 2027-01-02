@@ -766,7 +766,7 @@ at the mess hall, sleep at 22:00.
   one-offs (an admin's concert, a visiting ship).
 - **Added and removed while the world runs:** in a data file a modder edits in Notepad,
   `data/calendar/events.ron` (planned), reloaded live; and in the app by a server's admins,
-  beside the world clock (Server Settings > ADMIN > Shared world clock,
+  beside the world clock (Server Settings > Rules of the game > Shared world clock,
   `src/gui/pages/world_clock_admin.rs`, its web mirror the Game Admin window), so no shell is
   needed. An event added or removed reaches every game as one small message, a deviation, and
   every crew member's day reshapes itself at once, since a day is worked out from the routine, the

@@ -71,9 +71,11 @@ pub struct Identity {
 }
 
 impl Identity {
-    /// True when this holds an identity that can be unlocked (a vault or a PIN copy).
+    /// True when this holds an identity that can be unlocked: a vault, a PIN copy, or (2027-01-01) one
+    /// the computer's own key store keeps, which the file only names.
     pub fn holds(&self) -> bool {
-        !self.encrypted_private_key.is_empty() || !self.pin_encrypted_seed.is_empty()
+        let by_device = self.auto_unlock_mode == humanity_core::auto_unlock::AutoUnlockMode::Keychain && !self.public_key_hex.is_empty();
+        !self.encrypted_private_key.is_empty() || !self.pin_encrypted_seed.is_empty() || by_device
     }
 
     /// The same identity: the same public key, or the very same vault.

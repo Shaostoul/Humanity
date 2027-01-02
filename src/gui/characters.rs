@@ -61,6 +61,16 @@ pub struct CharactersGui {
     /// the look changes. The character page shows it beside the height slider ("1.62 m"). None
     /// until the character data loads.
     pub my_height_m: Option<f32>,
+    /// What a tape measure reads on the player's own body, metres, by the slider whose number it is (2026-12-31,
+    /// data/characters/sizes.ron), and the chest's size in letters by each way of counting it, with its slider's id ("34D", "75AA").
+    /// Published by engine::animation while the page that asks for them is open (`sizes_shown`, set each frame it is drawn).
+    pub my_sizes: std::collections::BTreeMap<String, f32>,
+    pub my_cups: (String, Vec<String>),
+    pub sizes_shown: bool,
+    /// The sliders nobody has who looks younger than an adult (sizes.ron's `grown_ups`), published with `detail_sliders`.
+    pub adults_only: Vec<String>,
+    /// A size that was typed beside a slider, as it was typed: the engine moves the sliders there.
+    pub size_asked: Option<(String, String)>,
     /// The Dev page's Show skeletons (2026-11-09; showcase `skeletons`): every drawn body's joints
     /// and bones on top of everything (engine::animation), so a reshaped skeleton can be seen to
     /// follow its body; with the feet on, where each foot found the ground too. Off by default;
@@ -84,6 +94,8 @@ pub struct CharactersGui {
     pub wearables: std::collections::BTreeMap<String, Vec<String>>,
     /// The outfit slots a player who chose nothing is dressed in (data/characters/characters.ron, `dress`).
     pub dressed_slots: std::collections::BTreeSet<String>,
+    /// Colors that living people have, to click beside the free picker: of "skin", "hair" and "eyes" (characters.ron `real_colors`).
+    pub real_colors: std::collections::BTreeMap<String, Vec<[f32; 3]>>,
     /// Those of the hair styles that are grown from the recipe (data/characters/hair.ron): the page shows
     /// their sliders while one of them is worn.
     pub grown_hair: Vec<String>,
@@ -103,12 +115,18 @@ impl Default for CharactersGui {
             body_choices: Vec::new(),
             body_sliders: Default::default(),
             my_height_m: None,
+            my_sizes: Default::default(),
+            my_cups: Default::default(),
+            sizes_shown: false,
+            adults_only: Vec::new(),
+            size_asked: None,
             show_skeletons: false,
             feet_on_world: true,
             detail_sliders: Default::default(),
             sides_apart: false,
             wearables: Default::default(),
             dressed_slots: Default::default(),
+            real_colors: Default::default(),
             grown_hair: Vec::new(),
             faces: None,
             wall: Default::default(),

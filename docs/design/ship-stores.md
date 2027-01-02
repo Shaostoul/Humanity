@@ -8,7 +8,7 @@ the fleet ledger `src/relay/handlers/fleet_ledger.rs`. **Data:** `data/ship/stor
 **Related:** [economy_model.md](economy_model.md) (the principles),
 [ship-homes-and-logistics.md](ship-homes-and-logistics.md) (the fleet ledger's design),
 [crafting.md](crafting.md), [market-directory.md](market-directory.md) (the Market between real
-people), [wallet.md](wallet.md) (the real Solana wallet).
+people).
 
 ## 1. The decision
 
@@ -32,6 +32,12 @@ Every home has a **stores hatch** (a `stores_hatch` machine), and some of the cr
   out of home storage by the tonne. What comes back is used again.
 
 Vehicles are not on the shelves: they are built.
+
+**How it comes home** (built 2027-01-01) is a setting of your own, Settings, Gameplay, **Deliveries** (`deliveries` in
+`data/gameplay/levels.json`). **At once**, as shipped: it is there when you press. **By cart**: what you take at home comes to the shelf in your pod with the
+next freight cart, within about half an hour, and what you give back at home waits on the shelf until a cart takes it. At the counter in town you always get
+it in your hand. What is on its way is kept in your save (`crates/humanity-systems/src/parcels.rs`, `src/engine/parcels.rs`), so nothing is lost when
+you leave. The carts are [ship-network.md](ship-network.md), rung 1.
 
 ## 3. The fleet ledger
 

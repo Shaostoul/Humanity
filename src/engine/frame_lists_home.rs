@@ -5,6 +5,9 @@
 
 use crate::engine::frame_prelude::*;
 
+/// How high the small car is that goes along a rail track while you build, metres.
+const RAIL_CAR_TALL_M: f32 = 0.7;
+
 /// Takes this frame's draw lists and fills them with the home.
 pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // Nothing to draw into before the world's renderer is built (a pages-only start, a phone:
@@ -226,18 +229,6 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         crate::engine::home_meshes::push_shell(state, true, &mut f.transparent_objects);
     }
 
-    // The stand the character stands on, on the Characters screen alone (2026-12-23): the home had it too,
-    // from the time a figure stood on it there, an empty grey drum in the middle of the living room.
-    let stand = if showroom { state.avatar_objects.as_slice() } else { &[] };
-    for &(mesh_idx, mat_idx, pos) in stand {
-        f.all_objects.push(RenderObject { fade: 0.0,
-            position: pos,
-            rotation: Quat::IDENTITY,
-            scale: Vec3::ONE,
-            mesh: mesh_idx,
-            material: mat_idx,
-        });
-    }
     // Home machines: a separate list so the construction editor can rebuild just
     // them on an edit. Hidden in the showroom (avatar-only). (v0.525)
     // v0.636: the per-type HIDE set skips a type's meshes to declutter a busy build.
@@ -379,34 +370,33 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 }
             }
         }
-        // RAIL CARS (v0.637, superstructure M2b): a small car animates along each rail
-        // edge in build mode so the line reads as ALIVE -- the visual payoff that the rail
-        // graph works. Render-only (no state); mirrors the conduit flow-marker pattern.
+        // RAIL CARS (v0.637, superstructure M2b): a small car goes along each rail track drawn in the build
+        // editor while you build, so a track shows which way it leads. Render-only (no state); mirrors the
+        // conduit flow-marker pattern.
         if state.gui_state.build.construction_active {
-            // Collect the edge endpoints first so the structure borrow ends before we
-            // mutate the renderer (lazy mesh/material) + push. EVERY zone's rail
-            // edges, offset by their zone origins (the track meshes render there
-            // too, v0.754).
-            let rail_edges: Vec<(Vec3, Vec3)> = match state.gui_state.build.ship_structure.as_ref() {
+            // The way of each track first, so the structure borrow ends before we mutate the renderer (lazy
+            // mesh/material) + push. EVERY zone's, offset by their zone origins (the track meshes render
+            // there too, v0.754). A car's middle is half its height over the rails.
+            let tracks: Vec<Vec<Vec3>> = match state.gui_state.build.ship_structure.as_ref() {
                 Some(ship) => ship
                     .zones
                     .iter()
                     .flat_map(|z| {
                         let o = z.origin_vec();
-                        let hs = &z.body;
-                        hs.rail_edges.iter().filter_map(move |e| {
-                            let a = hs.rail_node_pos(e.from)?;
-                            let b = hs.rail_node_pos(e.to)?;
-                            Some((Vec3::new(a.0, 0.15, a.1) + o, Vec3::new(b.0, 0.15, b.1) + o))
+                        z.body.road_edges.iter().filter_map(move |e| {
+                            let bed = humanity_ship::structure::road_type(&e.class).filter(|t| t.track.is_some())?;
+                            let y = bed.slab_m() + humanity_ship::home_structure::RAIL_TALL_M + RAIL_CAR_TALL_M * 0.5;
+                            Some(z.body.road_edge_centerline(e).into_iter().map(|p| Vec3::new(p.0, y, p.1) + o).collect::<Vec<_>>())
                         })
                     })
+                    .filter(|way| way.len() > 1)
                     .collect(),
                 None => Vec::new(),
             };
-            if !rail_edges.is_empty() {
+            if !tracks.is_empty() {
                 if state.rail_car_mesh.is_none() {
                     let gpu = gpu!(state);
-                    let m = gpu.renderer.add_mesh(Mesh::box_xyz(&gpu.renderer.device, 1.6, 0.7, 0.7));
+                    let m = gpu.renderer.add_mesh(Mesh::box_xyz(&gpu.renderer.device, 1.6, RAIL_CAR_TALL_M, 0.7));
                     state.rail_car_mesh = Some(m);
                 }
                 if state.rail_car_mat.is_none() {
@@ -416,11 +406,13 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 let mesh = state.rail_car_mesh.unwrap();
                 let mat = state.rail_car_mat.unwrap();
                 let t = state.start_time.elapsed().as_secs_f32();
-                const SPEED: f32 = 0.12; // fraction of an edge per second
-                for (i, (a, b)) in rail_edges.iter().enumerate() {
-                    let phase = (t * SPEED + i as f32 * 0.17).rem_euclid(1.0);
-                    let pos = *a + (*b - *a) * phase;
-                    let diff = *b - *a;
+                const SPEED: f32 = 0.12; // fraction of a track per second
+                for (i, way) in tracks.iter().enumerate() {
+                    let along = (t * SPEED + i as f32 * 0.17).rem_euclid(1.0) * (way.len() - 1) as f32;
+                    let k = (along as usize).min(way.len() - 2);
+                    let (a, b) = (way[k], way[k + 1]);
+                    let pos = a.lerp(b, along - k as f32);
+                    let diff = b - a;
                     let len = diff.length();
                     let rot = if len > 1e-4 {
                         Quat::from_rotation_arc(Vec3::X, diff / len)
@@ -469,6 +461,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             f.all_objects.push(RenderObject { fade: 0.0, position, rotation, scale, mesh: car_mesh, material: car_mat });
         }
         crate::engine::trams::push(state, &mut f.all_objects, &mut f.transparent_objects);
+        crate::engine::ways_look::push(state, &mut f.all_objects);
+        crate::engine::carts::push(state, &mut f.all_objects);
+        crate::engine::hall_sets::push(state, &mut f.all_objects);
+        crate::engine::goods::push(state, &mut f.all_objects);
     }
     f.showroom = showroom;
     f.hide_machines = hide_machines;

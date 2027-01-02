@@ -25,10 +25,16 @@ pub mod alert;
 pub mod dialog;
 // A vector picture of data/gui/pictures/ on a page, such as the hens' sign on the map of homes.
 pub mod drawing;
+// A page with nothing in it yet: a picture, two sentences and one thing to do (2027-01-01).
+pub mod empty_page;
 // A list that drops down under (or up over) the button that opens it (egui 0.32's `Popup`).
 pub mod drop_down;
 // The settings a page draws, by name, for the Settings page's search (2026-12-24).
+pub mod named_lines;
 pub mod named_rows;
+// What a page's "Find a setting" is made of: how well a name is meant, a result's row, the ring round what was
+// gone to (2026-12-25): Settings and Server settings.
+pub mod finder;
 // Every window fits the visible area: a phone's, above its keyboard (2026-11-23).
 pub mod window_fit;
 // A finger's controls on a phone: the small button, text boxes and short buttons at the touch
@@ -83,9 +89,25 @@ pub mod cover_tile;
 pub mod coin_facts;
 // A library shelf (2026-10-19): the toolbar, the Grid and its tiles, the List, and the details panel
 // the Apps page's parts share.
+pub mod look_field;
+pub mod setting_preview;
 pub mod shelf;
-// One long list under headings that never leave it, like a table of contents (2026-12-24): the Apps page.
+// One long list under headings that never leave it, like a table of contents (2026-12-24): the Apps page,
+// Server settings.
 pub mod contents_list;
+/// A switch that says in words what it does now.
+pub mod said_switch;
+pub mod setting_more;
+pub mod fold;
+/// A row that says how something stands, with the one button that goes there.
+pub mod said_row;
+/// A press that asks first, and says what is lost.
+pub mod ask_first;
+/// What only an expert touches, folded away behind a row that says when it is needed.
+pub mod experts;
+/// Save, "Put back as it was", and "Everything saved".
+pub mod save_row;
+pub use said_switch::said_switch;
 // Cards that use the width (2026-10-30): a grid of cards in rows that fill the window, and a card's
 // parts (a status pill, a have-of-need gauge, a fold for the long words). The Home page first.
 pub mod cards;
@@ -94,6 +116,16 @@ pub mod update_card;
 // Table or cards (2026-10-30): the toggle any list can show itself by, and the compact table it
 // switches to. The Home page's animals and loops first.
 pub mod view_toggle;
+// The lively controls (2027-01-01, docs/design/ui-system.md): what they share, then each. Testing > Controls shows all.
+pub mod lively;
+pub mod before_after;
+pub mod picture_cards;
+pub mod marked_slider;
+pub mod dial;
+pub mod swatches;
+pub mod sound_meter;
+pub mod ring;
+pub mod touches;
 pub mod data_table;
 // The dashboard's widgets (2026-12-18, Your home; docs/design/companion-play.md, "The dashboard"):
 // a tile that says how one thing stands, with a click to its widget; a grid of small tiles, one per
@@ -110,6 +142,8 @@ pub mod tile_grid;
 // in the Ship status page.
 pub mod flow;
 pub mod line_graph;
+// A price over time, as candles or as a line (2027-01-01).
+pub mod candle_chart;
 // A video fetched and played in the app, with its sound (2026-10-18): the Media page and the chat.
 pub mod video_view;
 // A sound played in the app with its waveform and spectrum, and the waveform itself (2026-10-19):
@@ -119,6 +153,7 @@ pub mod waveform;
 // Panes side by side or stacked, each a card, with handles to drag between them (2026-10-19): the
 // Media page's list, viewer and details.
 pub mod panes;
+pub mod press_tiles;
 // One column at a time where a page's columns do not fit side by side (2026-12-07, a phone upright):
 // Crafting, Studio and the Solar System map.
 pub mod one_pane;
@@ -247,6 +282,41 @@ pub fn card(ui: &mut Ui, theme: &Theme, add_contents: impl FnOnce(&mut Ui)) {
         .show(ui, |ui| {
             add_contents(ui);
         });
+}
+
+/// A [`card`] as wide as the room there is, whatever is in it: for a page of rows, whose ? stand at their ends, so that no
+/// two cards have another width (Settings).
+pub fn card_wide(ui: &mut Ui, theme: &Theme, add_contents: impl FnOnce(&mut Ui)) {
+    card(ui, theme, |ui| {
+        ui.set_min_width(ui.available_width());
+        add_contents(ui);
+    });
+}
+
+/// A [`card_wide`] under its own name, with `says` behind the ? beside it (empty: none). The space after it is the
+/// same after every one, so a page of them has one rhythm.
+pub fn card_titled(ui: &mut Ui, theme: &Theme, mode: super::HintDisplay, title: &str, says: &str, add_contents: impl FnOnce(&mut Ui)) {
+    card_wide(ui, theme, |ui| {
+        let words = ui.label(RichText::new(title).size(theme.font_size_heading).color(theme.text_strong()));
+        // As tall as a line of settings, so the ? stands level with the middle of the larger words.
+        let high = words.rect.height().min(ui.spacing().interact_size.y);
+        named_rows::note(ui, title, egui::Rect::from_center_size(words.rect.center(), Vec2::new(words.rect.width(), high)));
+        if says.is_empty() {
+            named_rows::take_last(ui);
+            ui.add_space(theme.spacing_sm);
+        } else {
+            setting_hint(ui, theme, mode, says);
+        }
+        add_contents(ui);
+    });
+    ui.add_space(theme.spacing_sm);
+}
+
+/// [`setting_hint`] for words with terms of the glossary in them: each opens its card.
+pub fn setting_hint_marked(ui: &mut Ui, theme: &Theme, mode: super::HintDisplay, key: &'static str) {
+    setting_more::show(ui, theme, mode, humanity_core::i18n::t_dyn(key), None, |ui| {
+        glossary_words(ui, theme, humanity_core::i18n::t_marked_dyn(key), theme.font_size_small, theme.text_secondary());
+    });
 }
 
 /// A `card` that acts as one big button: whole-surface click sense, hand
@@ -412,12 +482,13 @@ pub fn tinted_section(
 /// inside the Admin section of Server Settings). Pulls font + color from
 /// theme tokens so restyling propagates everywhere.
 pub fn subsection_label(ui: &mut Ui, theme: &Theme, text: &str) {
-    ui.label(
+    let words = ui.label(
         RichText::new(text)
             .size(theme.font_size_body)
             .color(theme.text_primary())
             .strong(),
     );
+    finder::note(ui, text, words.rect);
     ui.add_space(theme.spacing_xs);
 }
 
@@ -643,75 +714,10 @@ pub fn fill_ring(painter: &egui::Painter, theme: &Theme, center: egui::Pos2, r: 
     painter.add(egui::Shape::line((0..=filled).map(at).collect(), egui::Stroke::new(wide, color)));
 }
 
-/// Emit a per-setting DESCRIPTION — the muted help line that sits under one
-/// control on the Settings page — grouped to the control above it (v0.1116,
-/// operator 2026-08-12).
-///
-/// The problem it fixes: every description used to be a bare
-/// `ui.label(RichText::new("...").color(text_muted).size(font_size_small))`
-/// dropped right after a control. egui inserts one item-spacing before it and
-/// the caller added another after it, so the gap ABOVE a description equalled
-/// the gap BELOW, and a control did not visually own its description — the whole
-/// column read as an even "staircase". This helper instead produces the rhythm
-///
-///   [control][tight gap][description ...][BIG gap][next control][tight][desc]…
-///
-/// so a control and its description read as ONE unit and the units are
-/// separated by air. Multi-line descriptions wrap normally; that is fine.
-///
-/// `mode` (a [`crate::gui::HintDisplay`], read from
-/// `state.settings.hint_display`) chooses:
-///   * `Full`  — description drawn inline, tight above, big gap below. Default.
-///   * `Off`   — no text; only the between-unit gap is emitted, so the controls
-///                keep the same airy rhythm with the descriptions simply gone.
-///   * `Hover` — description not shown inline; a small muted "(?)" marker is
-///                drawn where the description would begin, tight under the
-///                control, and hovering the marker shows the full text.
-///
-/// Honest note on Hover: it does NOT hover the control itself (the post-control
-/// label pattern never captured the control's `Response`, and threading that
-/// through every call site is a far bigger change than this warrants). It
-/// hovers a dedicated "(?)" marker that stands in for the description.
-///
-/// Extensible: any future [`crate::gui::HintDisplay`] variant falls through to
-/// the `Full` layout here until it earns its own arm, so adding a mode never
-/// blanks the help text.
+/// A setting's words, after its control: one line a setting, its words behind a small ? (`setting_more`), or under
+/// it, or none, as the person chose in Settings > Look and language > Hints.
 pub fn setting_hint(ui: &mut Ui, theme: &Theme, mode: super::HintDisplay, text: &str) {
-    use super::HintDisplay;
-    // Off: draw nothing, but keep the unit-separating air so consecutive
-    // controls do not crowd together once their descriptions are hidden.
-    if matches!(mode, HintDisplay::Off) {
-        ui.add_space(theme.spacing_md);
-        return;
-    }
-    // Tighten the gap ABOVE this line. egui inserts `item_spacing.y` before the
-    // next widget; shrinking it to spacing_xs (~2 px) pulls the description up
-    // against the control it explains. Restored immediately after.
-    let saved_spacing = ui.spacing().item_spacing.y;
-    ui.spacing_mut().item_spacing.y = theme.spacing_xs;
-    match mode {
-        HintDisplay::Hover => {
-            let marker = ui.label(
-                RichText::new("(?)")
-                    .size(theme.font_size_small)
-                    .color(theme.text_muted()),
-            );
-            marker.on_hover_text(text);
-        }
-        // Full — and any future variant until it is given its own arm.
-        _ => {
-            ui.label(
-                RichText::new(text)
-                    .size(theme.font_size_small)
-                    .color(theme.text_muted()),
-            );
-        }
-    }
-    ui.spacing_mut().item_spacing.y = saved_spacing;
-    // Big gap BELOW, so the next control starts a fresh unit. This is added on
-    // top of the (restored) normal item-spacing the next widget will also get,
-    // guaranteeing below-gap >> above-gap even where the caller adds no spacer.
-    ui.add_space(theme.spacing_md);
+    setting_more::words(ui, theme, mode, text);
 }
 
 /// Render a text label that, when the user holds Alt and hovers over it,
@@ -826,7 +832,13 @@ fn labelled_row(ui: &mut Ui, theme: &Theme, label: &str, switch: bool, add_contr
     // was laid out that much wider).
     if settings_row_stacks(ui, theme) {
         let words = row_words(ui, theme, label, switch);
-        let control = ui.horizontal_wrapped(|ui| hint::with_name(ui, label, add_control)).response.rect;
+        // The control leaves the end of its line to the setting's ?.
+        let control = ui
+            .scope(|ui| {
+                ui.set_max_width((ui.available_width() - setting_more::room(ui)).max(1.0));
+                ui.horizontal_wrapped(|ui| hint::with_name(ui, label, add_control)).response.rect
+            })
+            .inner;
         named_rows::note(ui, label, words.rect.union(control));
         return words;
     }
@@ -982,6 +994,13 @@ fn custom_slider_with_width(
         if up {
             *value = (*value + step).clamp(min, max);
         }
+        // To the ends, as on the web's sliders and the lively ones (widgets/marked_slider.rs).
+        if ui.input(|i| i.key_pressed(egui::Key::Home)) {
+            *value = min;
+        }
+        if ui.input(|i| i.key_pressed(egui::Key::End)) {
+            *value = max;
+        }
     }
 
     if ui.is_rect_visible(rect) {
@@ -1047,13 +1066,19 @@ fn custom_slider_with_width(
         } else {
             theme.text_secondary()
         };
+        // A soft light round it while a hand is on it (widgets/lively.rs); none at rest.
+        let held = lively::eased(ui.ctx(), theme, response.id.with("held"), response.hovered() || response.dragged() || response.has_focus());
+        lively::glow(painter, Rect::from_center_size(thumb_center, Vec2::splat(2.0 * thumb_r)), CornerRadius::same(thumb_r as u8), theme.accent(), 14.0, 0.6 * held);
         painter.circle_filled(thumb_center, thumb_r, thumb_fill);
-        // RGB animated border (1.5px)
-        let ctx_time = ui.ctx().input(|i| i.time);
+        // A border that goes through the colors (1.5 px); one that stands still, and no frame drawn for it, with
+        // Reduce motion on or Movement off.
+        let moves = lively::moves(ui.ctx(), theme);
+        let ctx_time = if moves { ui.ctx().input(|i| i.time) } else { 0.0 };
         let rgb_color = crate::gui::widgets::row::rgb_from_time(ctx_time);
         painter.circle_stroke(thumb_center, thumb_r, egui::Stroke::new(1.5_f32, rgb_color));
-        // Request repaint for animation
-        ui.ctx().request_repaint();
+        if moves {
+            ui.ctx().request_repaint();
+        }
     }
     focus_ring(ui, theme, &response);
 
@@ -1169,7 +1194,7 @@ pub fn custom_slider_capped(
 /// button. The theme keeps it at `bg_card` so those boxes stay flat and dark
 /// like the house `custom_checkbox`, which on the near-black panels made the
 /// rail invisible: an egui slider drew as a lone hollow circle that read as a
-/// radio button (Cloud dev, Governance, Studio, Construction, found in the
+/// radio button (Cloud dev, Votes, Studio, Construction, found in the
 /// 2026-09-27 snapshot review). Scoping the change to the slider is the only
 /// way to fix the rail without restyling 90-odd checkboxes and radios.
 ///
@@ -1213,8 +1238,11 @@ pub fn custom_checkbox(ui: &mut Ui, theme: &Theme, value: &mut bool) -> bool {
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
         let rounding = CornerRadius::same(3);
+        // Ticked by a hand, the tick is drawn into the box and a soft light goes up round it once (widgets/lively.rs).
+        let ticked = lively::toward(ui.ctx(), theme, response.id.with("ticked"), if *value { 1.0 } else { 0.0 }, 0.28);
 
         if *value {
+            lively::glow(painter, rect, rounding, theme.accent(), 12.0, 2.0 * ticked * (1.0 - ticked));
             // Checked: filled accent background + checkmark
             painter.rect_filled(rect, rounding, theme.accent());
 
@@ -1228,8 +1256,9 @@ pub fn custom_checkbox(ui: &mut Ui, theme: &Theme, value: &mut bool) -> bool {
                 egui::pos2(cx - s * 0.3, cy + s * 0.7),
                 egui::pos2(cx + s, cy - s * 0.6),
             ];
-            painter.line_segment([points[0], points[1]], Stroke::new(2.0_f32, check_color));
-            painter.line_segment([points[1], points[2]], Stroke::new(2.0_f32, check_color));
+            let (down, up) = ((ticked * 3.0).min(1.0), ((ticked - 1.0 / 3.0) * 1.5).clamp(0.0, 1.0));
+            painter.line_segment([points[0], points[0].lerp(points[1], down)], Stroke::new(2.0_f32, check_color));
+            painter.line_segment([points[1], points[1].lerp(points[2], up)], Stroke::new(2.0_f32, check_color));
         } else {
             // Unchecked: a clearly visible outline. Uses text_muted, not the
             // card border token, because on a dark panel the border token is
@@ -1237,7 +1266,8 @@ pub fn custom_checkbox(ui: &mut Ui, theme: &Theme, value: &mut bool) -> bool {
             // (operator: "the outline of the setting is also black or very dark
             // gray, hard to read"). A faint fill lifts it off the background too.
             painter.rect_filled(rect, rounding, theme.bg_tertiary());
-            painter.rect_stroke(rect, rounding, Stroke::new(1.5_f32, theme.text_muted()), egui::epaint::StrokeKind::Outside);
+            // Inside, so an empty box is as big as a ticked one, and nothing cuts its side off at the edge of a pane.
+            painter.rect_stroke(rect, rounding, Stroke::new(1.5_f32, theme.text_muted()), egui::epaint::StrokeKind::Inside);
         }
     }
 
@@ -1261,7 +1291,7 @@ pub fn toggle(ui: &mut Ui, theme: &Theme, label: &str, value: &mut bool) -> bool
     // The box's unchecked outline is stroked OUTSIDE its rect (1.5 px), so
     // leave 2 px for it or a box flush with the panel edge loses its right side.
     let box_w = checkbox_place(ui, theme) + ui.spacing().item_spacing.x + 2.0;
-    let room = ui.available_width() - box_w;
+    let room = ui.available_width() - box_w - setting_more::room(ui);
     // Its words are the switch's own: a click on them flips it (`row_words`, 2026-12-18).
     if room >= theme.settings_label_width {
         let mut changed = false;
@@ -1671,7 +1701,12 @@ pub fn expandable_row_id(
     if let Some(open) = force {
         state.set_open(open);
     }
-    state.show_header(ui, |ui| header(ui)).body(|ui| body(ui));
+    match touch::target(ui.ctx()) {
+        Some(finger) => touch::opening_row(ui, state, finger, header, body),
+        None => {
+            state.show_header(ui, |ui| header(ui)).body(|ui| body(ui));
+        }
+    }
 }
 
 /// A fixed-width cell for an [`expandable_row`] header (or any aligned column row):
@@ -2250,12 +2285,13 @@ pub fn sidebar_dark_frame(theme: &Theme) -> egui::Frame {
 /// Section header with consistent styling across all pages.
 pub fn section_header(ui: &mut Ui, theme: &Theme, text: &str) {
     ui.add_space(theme.section_gap);
-    ui.label(
+    let words = ui.label(
         RichText::new(text)
             .size(theme.heading_size)
             .color(theme.text_primary())
             .strong(),
     );
+    finder::note(ui, text, words.rect);
     ui.add_space(theme.row_gap);
 }
 

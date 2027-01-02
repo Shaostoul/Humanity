@@ -4,8 +4,7 @@
 //! See `docs/network/object_format.md` for the canonical format spec.
 //!
 //! As of Phase 0, all object signing uses **ML-DSA-65 (Dilithium3)**, FIPS 204.
-//! Ed25519 is only retained for the one-time legacy migration bridge and the
-//! optional Solana wallet module — neither of which use this Object type.
+//! Ed25519 is used only for one half of a release's signature, never for an object.
 //!
 //! An object is a CBOR map with these fields:
 //! - protocol_version: integer
@@ -439,7 +438,7 @@ mod tests {
 
     // ── vote_v1 cross-language KAT (web governance voting) ──────────────
     // Fixed, language-neutral vote object shared with scripts/vote-object-kat.mjs.
-    // The web page (web/pages/governance.html) builds vote_v1 objects with
+    // The web page (web/pages/votes.html) builds vote_v1 objects with
     // web/shared/{canonical-cbor,pq-object}.js and the relay verifies them by
     // recomputing these exact signable bytes — any drift makes every web vote
     // unverifiable (401) — DO NOT SHIP a change that breaks this.

@@ -8,7 +8,6 @@
         "Your identity on HumanityOS is a cryptographic keypair generated on your device the first time you open the chat. No sign-up: no username, no password, no email.",
         "The key is <strong>self-custody</strong>: only you have it. Losing it means losing access, so back it up with the 24-word recovery phrase in Settings.",
         "<strong>Your name</strong> is what other people see beside your messages. Change it in Settings > Account, or by typing /nick and the new name in a room, up to five times a day. It can be written in any alphabet, one alphabet to a name, with numbers, - and _, up to 24 characters; a space becomes a dash. A name that could be taken for somebody else's on that server is refused, with the reason. Your older messages show the new name too, and your old name stays yours, so nobody else can take it.",
-        "Your wallet is made from the same recovery phrase, under a label of its own, so one phrase backs up both, yet the wallet's key is never your identity's.",
         "<strong>Look someone up</strong>, on the People page (in the desktop app and on the website): type someone's DID (their identity's address, starting did:hum:) and press Look up or Enter to see what the server knows of it: its public key, its trust score and what makes it up, the credentials issued to it, and whether it says it is an AI.",
         "You can move between servers, reinstall the app, or switch devices: enter your recovery phrase and you are yourself again."
       ]
@@ -23,16 +22,6 @@
         "<strong>Friends:</strong> two people who follow each other are friends at once, with nothing to accept. A request from somebody you do not follow waits under Requests in Settings > Safety (on the website, the Safety button under your name in the chat), where you press Accept or Ignore.",
         "<strong>Block</strong>, in a message's menu, on a person's profile or in your conversation with them, hides everything from somebody. They are not told. Every device you use with the same recovery phrase blocks them too, also one you set up later. Settings > Safety lists the people you blocked, by the name they had then, with Unblock beside each. Anyone you blocked before the end of December 2026 has to be blocked once more.",
         "<strong>In the game</strong>, only your friends see your name over your head, until you choose otherwise in Settings > Safety, in the row Your name in the world. To everybody else you are \"Somebody\". To block or report a person there, face them, press E, and press <strong>Block</strong> or <strong>Report</strong> on the card that opens. It works for somebody whose name you cannot see too."
-      ]
-    },
-    "wallet": {
-      "title": "The wallet",
-      "body": [
-        "Your Solana wallet is made from your recovery phrase, under a label of its own, so you do not set one up separately and exporting the wallet's key never hands over your identity.",
-        "On the website, the Wallet page shows your address, your SOL and USDC balances and your newest payments. It sends SOL and USDC where the server's owner has turned payments on; elsewhere its Send tab says so. It does not trade one coin for another, and you cannot stake there: the Swap and Stake tabs say so. In the desktop app, the Wallet page shows the same wallet's address and its QR code; it cannot send yet, and says so, pointing to the website's Wallet page, which sends from the same wallet.",
-        "To be paid, copy your wallet address and give it to the person paying you.",
-        "<strong>Check a coin</strong> stands beside Wallet in the desktop app, and is the last tab on the website. Paste any coin's address and press <strong>Check</strong> to read what the Solana blockchain says about it: whether somebody can make more of it, freeze it, rename it, take it back, or charge a fee on transfers or stop them, who gets the creator fee, and what it is trading for, with how much money is really behind that price. It needs no wallet and shows nothing of yours. These are facts, not advice: there is no score, and any coin can lose all its value. It opens on an example, the coin HOS, and says there what the maker of HumanityOS earns from it.",
-        "You are responsible for your keys. Back up your recovery phrase. Money sent to an address whose key you have lost cannot be recovered."
       ]
     },
     "federation": {
@@ -83,7 +72,7 @@
       "body": [
         "Your recovery phrase is 24 words. Your account's keys are worked out from them, so the 24 words are the one backup of your account: write them on paper, in order, and keep the paper somewhere safe.",
         "Do not photograph them. Do not keep them in cloud storage unless it is encrypted. Never type them into a page you did not open yourself, and never tell them to anyone, however they ask: nobody from HumanityOS will ever ask for them.",
-        "Anyone who has your recovery phrase can be you: sign in as you, send messages as you and use your wallet.",
+        "Anyone who has your recovery phrase can be you: sign in as you and send messages as you.",
         "Lost this device? Install HumanityOS on another one and choose Restore from recovery phrase. Lost the paper too? Recovery through trusted people (Settings > Account in the desktop app, /recovery on the website) lets friends you chose beforehand help you put it back. Set it up while you still have your device."
       ]
     },
@@ -151,7 +140,7 @@
       "title": "Notifications",
       "body": [
         "A notice tells you something happened while you were looking elsewhere: a direct message, a mention of you (@ and your name), a reply to something you wrote, or someone asking to reach you. By default a notice says who it is from, never what they said; Settings > Notifications > A notice shows changes that.",
-        "<strong>The bell</strong> (with the four corners, at the top right beside the language button) is yellow with a number while there are notices you have not opened yet, and black when there are none. Pressing it opens the chat at them. With the other top bars and on a phone there is no bell: the chat button shows the number. <strong>The chat button</strong> (at the top; with the four corners, at the bottom beside Society) has a dot when a conversation is unread. On a computer it opens the chat in a box at the bottom right of whatever page you are on (Alt+C does the same); on a phone it opens Chat. The notices themselves are <strong>Notices</strong>, a place in the chat's list just under the scratch pad: the last 100, each opening its conversation. The list is kept until you close HumanityOS (or the browser tab) and is never saved.",
+        "<strong>The bell</strong> (with the four corners, at the top right beside the language button) is yellow with a number while there are notices you have not opened yet, and black when there are none. Pressing it opens the chat at them. With the other top bars and on a phone there is no bell: the chat button shows the number. <strong>The chat button</strong> (at the top; with the four corners, the bottom right one) has a dot when a conversation is unread. On a computer it opens the chat in a box at the bottom right of whatever page you are on (Alt+C does the same); on a phone it opens Chat. The notices themselves are <strong>Notices</strong>, a place in the chat's list just under the scratch pad: the last 100, each opening its conversation. The list is kept until you close HumanityOS (or the browser tab) and is never saved.",
         "<strong>Muting:</strong> right-click a room or a direct message (on the website, its bell) to mute it for 1 hour, 8 hours or until you unmute it. A server's menu mutes the whole server, and Settings > Notifications > Mute everything mutes all of it. Muting never hides a message or an unread dot. Everything you muted is listed in Settings with Unmute.",
         "<strong>Each room</strong> notifies you about mentions and replies unless you change it: right-click it and choose Every line or Nothing.",
         "<strong>Quiet hours</strong> silence everything between two hours of your own clock. Two exceptions can let through a friend's direct message (a friend is someone you follow who follows you) and mentions or replies. Quiet hours and both exceptions are off unless you turn them on, and they are kept on your server so every device you use agrees."
@@ -160,8 +149,8 @@
     "home-plans": {
       "title": "Home plans",
       "body": [
-        "This page shows a homestead designed to keep food, water, power and air going, and what it takes. Pick a size (just you, a family, a community or a colony) to see what that home needs: the power and water it uses, the full parts list, the systems that make, collect and recycle what it needs, and its rooms.",
-        "It is a plan to read and learn from: nothing here is built or bought for you, and it does not change yet. Your home in the game has a page of its own, Home, under Game."
+        "Press a small picture to see that house large. Its four tanks show how much of its food, water, power and air a home makes by itself in a day; the ship gives the rest. The figures are what the game measures. <strong>Walk through it</strong> puts you inside that house in the game, and <strong>Build it for real</strong> lists the books about building a real one, in order.",
+        "Under the houses, a press opens the numbers behind a home that makes what it needs. Your own home in the game has a page of its own, Home, above the Game corner: there you also choose who may come in and how your house looks."
       ]
     },
     "profile": {
@@ -192,11 +181,23 @@
         "<strong>Coloured lines on the ship's sidewalks</strong> show the way without the map: a green vine to the nearest park, turquoise arrows to the town hall, pink rails to the tram, orange lightning to the reactors, and red little houses to your own home. Only you see the line to your home. They glow after dark. With Surface marks in Settings > Graphics on Off, there are none."
       ]
     },
+    "earnings": {
+      "title": "Earnings",
+      "body": [
+        "Earnings is for everybody who earns with what they make. Write down what came in, what you paid and the coins you sold, on the day it happens, and a year later you can still say what it came to.",
+        "Press one of the three buttons and fill in what you know. An entry tells you what it still lacks, and it counts in the sums as soon as it is whole. Every change is kept as you make it.",
+        "For coins, or money other than US dollars, write what it was worth that day and where you read that: the page never looks up a price. If somebody gave without getting anything for it, tick Perhaps a gift, and it is summed apart.",
+        "Coins you sell find the entries they came from and show what you gained or lost. Give each of your wallets a name of your own, and write down when you move coins from one into another, which is no sale.",
+        "Open an entry and press Add a file to keep its statement or receipt with it. Save for my tax adviser puts the year you look at into one file: the sums, every entry, what your coins gained, and those files. That file is not locked, so give it only to somebody you trust.",
+        "The list itself is encrypted with your key and kept on this device only. No server ever sees it, and there is no copy of it anywhere else, so keep your statements and bills too. It is a record, not tax advice."
+      ]
+    },
     "stuff": {
       "title": "Stuff",
       "body": [
         "Stuff is a list of the things you own in real life: what each one is, how many you have and where it is kept. Type a name in the box at the top and press Add; then fill in the rest.",
         "Your things are grouped by where they are kept. The filters show what lasts, what runs out, and what you have lent out. Tap a thing to change it; every change is kept as you make it.",
+        "Write the model number from a thing's label, and this device looks for it in the list of products recalled in the United States. No match does not prove that a thing is safe.",
         "The list is encrypted with your key and kept on this device only. No server ever sees it. Your character's backpack in the game is a different list, on the Avatar page."
       ]
     },
@@ -214,7 +215,7 @@
       "body": [
         "Life's Market is like a flea market everyone can use: people offer real things and services, and you find what you need.",
         "Pick a category, search or sort the listings, and open one to see it. <strong>Message Seller</strong> starts a conversation; <strong>Create Listing</strong> offers something of your own.",
-        "Nothing in the game is bought or sold: things aboard are printed, shared and recycled. The Workshop, under Game, shows what you can make.",
+        "Nothing in the game is bought or sold: things aboard are printed, shared and recycled. The Workshop, above the Game corner, shows what you can make.",
         "HumanityOS never handles payment: it lists and introduces, and the two of you settle directly."
       ]
     },
@@ -227,10 +228,10 @@
         "An organisation's events show on the Calendar beside your own."
       ]
     },
-    "governance": {
-      "title": "Governance",
+    "votes": {
+      "title": "Votes",
       "body": [
-        "Governance is where people decide things together. People put forward proposals, members vote on them, and the page shows how each vote stands.",
+        "Votes is where people decide things together. People put forward proposals, members vote on them, and the page shows how each vote stands.",
         "Every proposal is signed with the key of the person who wrote it, and every vote with the voter's own key, so anyone can check that each is real and was not changed."
       ]
     },
@@ -248,7 +249,8 @@
         "HumanityOS is free and has no ads. If you want to support it, this page shows the ways.",
         "You can give to the maintainer directly, which is not tax-deductible. You can also give something you made. The page answers common questions at the bottom, including what the HOS coin on Pump.fun is: a meme coin someone else made, which pays the maintainer a small commission on every trade. Buying it is not the way to give: almost all of that money goes to whoever sells the coin.",
         "Where a server's owner has published its books, the page also has a Money part: what running that server costs and what comes in. The button near the top, See what it costs and what comes in, goes down to it, and on a server's website the address /money opens it. A server that has published nothing shows no Money part.",
-        "In the Money part, In an ordinary month compares what comes in with what goes out. Each company or way of giving is a bar: open it to see what is coming up, then press All payments to see every payment. A line that was corrected stays on the page, marked. The owner typed and signed these figures, and HumanityOS has not checked them."
+        "In the Money part, In an ordinary month compares what comes in with what goes out. Each company or way of giving is a bar: open it to see what is coming up, then press All payments to see every payment. A line that was corrected stays on the page, marked. The owner typed and signed these figures, and HumanityOS has not checked them.",
+        "<strong>Check a coin</strong> stands under the Money part, on every server. Press it to open it. Paste any coin's address and press <strong>Check</strong> to read what the Solana blockchain says about it: whether somebody can make more of it, freeze it, rename it, take it back, or charge a fee on transfers or stop them, who gets the creator fee, and what it is trading for, with how much money is really behind that price. A chart above the answers shows what it traded for: candles from the day your server first read it, and a thin line for the year before. Point at it, or tap it, to read a moment in words. It shows nothing of yours. These are facts, not advice: there is no score, and any coin can lose all its value. It opens on an example, the coin HOS, and says there what the maker of HumanityOS earns from it."
       ]
     },
     "server-books": {
@@ -300,7 +302,7 @@
       "title": "Music",
       "body": [
         "HumanityOS composes its own music. Explore the genres: each piece comes from a number called its seed, so there are endless pieces and the same seed always plays the same piece.",
-        "The bar along the bottom plays, pauses and skips, and shows what is up next. Like the pieces you love to keep them, tune them, share one as a short code, or save it as an audio file."
+        "In the app, the bar along the bottom plays, pauses and skips, and shows what is up next. Like the pieces you love to keep them, tune them, share one as a short code, or save it as an audio file."
       ]
     },
     "websites": {
@@ -338,14 +340,24 @@
         "<strong>In a server's shared world where you have no home</strong>, your first quest is Around the Ship: a line in the chat, a free meal in the mall's food hall beside the square, the town hall and a ride on the tram. A line on the ground shows the way. The quests done at home wait until you have one, and nothing you have done is lost."
       ]
     },
+    "game": {
+      "title": "Game",
+      "body": [
+        "This page holds every world you can play in. The one you were in last stands large at the top: press <strong>Continue</strong> to go back into it, or <strong>Start</strong> if you have not played yet. <strong>Who plays</strong> lets you go in as somebody else. Nothing starts until you press a button.",
+        "<strong>Waiting for you</strong> shows up to three things to see to in that world, such as ripe crops or your quest. It is only there when something waits.",
+        "Under it are the other places: your own worlds, saved on this computer, and the servers you know, with how many people are in each. Press <strong>Play</strong> to go in, or <strong>Connect</strong> first on a server you are not connected to. <strong>Add a server</strong> takes a friend's server by its address.",
+        "The gear on a place shows its rules: whether other people can hurt you there, and how hard it is. On the server you are connected to it also shows where you live. On a world you have not made yet it lets you choose the kind of home.",
+        "The game runs in the desktop app only."
+      ]
+    },
     "avatar": {
       "title": "Avatar",
       "body": [
-        "Avatar is you in the game, the first of the Game pages. Across the top: the world you will go into and who goes in, the characters saved on this computer (pick one for <strong>Enter the world</strong>), <strong>Choose who and where</strong> for the full character picker, and <strong>Enter the world</strong>. Pressing Game in the menu opens this page: it never starts the game by itself.",
+        "Avatar is you in the game. Across the top are the characters saved on this computer: pick who you play, or press <strong>New character or look</strong> to make somebody new or change how you look. Which world you go into is on the Game page.",
         "Below, in columns: <strong>You</strong> (how you are, what you wear and what you carry, and how much it weighs), <strong>Quests and the fleet</strong> (your quests step by step, then what the fleet has and what you used of it and gave it) and <strong>Skills</strong> (each one's stage in words, what it lets you do and what the next stage asks, and the abilities they unlock). Making things is on the Workshop page. Pick an item to see its details and what you can do with it. Your home's storage, garden, mining and vehicles are on the Home page, under Your things.",
         "Arrange moves a section to another column or hides it; the same choice is written in data/gui/avatar.ron, which Notepad can change. Collapse all, Expand all and Start collapsed open and close every section at once. A narrower window shows as many columns as fit, the rest under the first ones; a phone held upright shows one at a time, with a button per column.",
         "This is the game. The things you own in real life go on the Stuff page. The game runs in the desktop app only; on the website this page is an example of it, a new character's Avatar page filled in from the game's own files.",
-        "<strong>How you look</strong>: press Choose who and where, then <strong>Edit look</strong>. Start from somebody shows made-up people from all over the world: click one to start from them, or up to four to mix them like a family. Then change your colours, height, build, hair and how old your skin looks. Face and body details has a slider for every part of the face and body, each muscle too. The mirror over the basin in your home opens the same page, and your clothes are in the wardrobe there.",
+        "<strong>How you look</strong>: press New character or look, then <strong>Edit look</strong>. Start from somebody shows made-up people from all over the world: click one to start from them, or up to four to mix them like a family. Then change your colours, height, build, hair and how old your skin looks. Face and body details has a slider for every part of the face and body, each muscle too. The mirror over the basin in your home opens the same page, and your clothes are in the wardrobe there.",
         "<strong>To put a thing down</strong> in the world, hold T: what is in your hand lies in front of you. Drop, at a stack in your backpack here, puts down all of it. Tap T within a minute to take it back. Press the Use key (E) at a thing that lies there to pick it up. On a server anybody can pick it up. What nobody has picked up after ten minutes is in your home storage again.",
         "<strong>To give a thing to one person</strong> on a server, face them, press E, and choose <strong>Give</strong> on the card that opens. They take it with E, or tap T for no thanks; after a minute it is back in your backpack. Only your friends can hold something out to you, unless you choose otherwise in Settings > Safety, in the row Gifts. The how-to Give somebody a thing in the game goes through it step by step.",
         "<strong>In a server's Combat world</strong>, press E at what somebody had in their hands when they went down, and you can use it until the attack is over, or for ten minutes when there is none. Then it goes back to them by itself. Hold T to let go of it sooner.",
@@ -379,7 +391,7 @@
       "body": [
         "Found something wrong? Report it here: say what you did, what you expected and what happened instead. The report goes to the server you are on, where the people building HumanityOS read it.",
         "The page also lists the problems already reported. Look there first: if yours is listed, add your vote to it (on the website) so the worst problems get fixed first.",
-        "If the website says <strong>Something went wrong</strong>, turn on Show Expert Details in Settings, under Page Hints, and do the same thing again: the note then names what failed. Put that line in your report."
+        "If the website says <strong>Something went wrong</strong>, turn on Show Expert Details in Settings > Look and language and do the same thing again: the note then names what failed. Put that line in your report."
       ]
     },
     "menu": {
@@ -387,7 +399,7 @@
       "body": [
         "The Menu lists every page of HumanityOS in one place. Pick one to go there; Back returns you to the page you were on.",
         "After the pages come <strong>Help</strong> (guidance for the page you were on, the keys, and how to report a problem) and <strong>How buttons show</strong>: pictures, names or both on the buttons, what goes between the parts of the path at the top, and which top bar to use.",
-        "With the four corners (on a computer; the website starts with them) there is no Menu button. Each corner opens a page of its own: Life your Profile, System Settings, Game Avatar and Society Humanity. Its other pages are icons in a column along the side of the window, down from a top corner and up from a bottom one, each with its name under it: rest the pointer on one to read what it is for. Pages that belong together share one icon, with tabs in the top bar to go between them: Planner holds Tasks, Calendar and Notes. At the top right, beside the yellow WIP, are how large everything is (100%), the language in short (EN), and the bell, which is yellow while a notice waits: the number above it counts notices from people, the one below it those from the game. Help and How buttons show are under <strong>More</strong>, the icon above the question mark in System's column. On a phone with the four corners, the Menu opens on four big buttons, Life, System, Game and Society, one for each part, the one you are in lit.",
+        "With the four corners (on a computer; the website starts with them) there is no Menu button. Each corner opens a page of its own: Life your Profile, System the Settings, and Game the worlds you can play in. Chat opens the chat. A corner's other pages are icons in a column along the side of the window, down from a top corner and up from a bottom one: rest the pointer on one to read its name and what it is for. Pages that belong together share one icon, with tabs in the top bar to go between them: Planner holds Tasks, Calendar and Notes. At the top right, beside the yellow WIP, are the language button, two scripts side by side, and the bell, which is yellow while a notice waits. Help and How buttons show are under <strong>More</strong>, the last icon in System's column. On a phone with the four corners, the Menu opens on four big buttons, Life, System, Game and Society, one for each part, the one you are in lit.",
         "On a computer, each page's guide also stands beside the page, at the right. <strong>Fold</strong> puts it away, and the <strong>Guide</strong> tab at the right edge of the page brings it back. Each page remembers what you chose. In a small window, and on a few pages that need the whole width, such as Chat and Maps, it starts folded.",
         "<strong>The question mark</strong> at the end of System's column, with the four corners, shows the name of every button on the screen at once. Press anywhere, or Escape, and the names go away. The ? key does the same. On the website, F1 opens the help for the page you are on."
       ]
@@ -395,7 +407,7 @@
     "settings": {
       "title": "Settings",
       "body": [
-        "Everything you can change about this app. The parts are listed down the side: account, basics (text size, language, hints, times and Reduce motion), notifications, wallet, sound and music, graphics, gameplay, controls, privacy, safety, AI, your data, updates and credits. Pick one and the page scrolls to it. How the app looks is on the Theme page: the button at the top opens it. (The website has fewer parts; the game's are desktop only.)",
+        "Everything you can change about this app. The parts are listed down the side: account, basics (text size, language, hints, times and Reduce motion), notifications, sound and music, graphics, gameplay, controls, privacy, safety, AI, your data, updates and credits. Pick one and the page scrolls to it. How the app looks is on the Theme page: the button at the top opens it. (The website has fewer parts; the game's are desktop only.)",
         "Account holds your identity: change the name other people see, back up your recovery phrase, lock this device with a passphrase, and set up recovery through trusted people.",
         "In the desktop app, Notifications decides whether the HumanityOS icon shows beside the clock, whether HumanityOS keeps running in the background after you close the game, and whether it stays connected while closed; Account decides what starts when you sign in to this computer and how long your identity stays unlocked.",
         "In the desktop app, Gameplay decides how hard the game is. Its <strong>Attacks</strong> row decides whether something sometimes tries to break into a shared part of the ship: Off, Drills only (practice, with crew in bright tops as the attackers), Few (how a new game starts) or Normal. <strong>Hold a drill now</strong> starts one in a minute. The <strong>Fighting</strong> row decides whether you mend a broken door and treat the crew who were hurt in one go (Forgiving, how a new game starts) or step by step, each with its reason (Realistic). Your home is never the target, a warning always comes first, and you do not have to go. A gun guards the mall's yard: during an attack, stand at its cabinet, inside by the goods door, and press the Use key (E) to switch it on, then again to aim it yourself.",
@@ -413,7 +425,7 @@
         "The game's effects, its lightning and its alerts never flash more than three times in a second, because faster flashing can cause seizures. A film or a live stream that flashes quickly plays on, only darker for a moment (on the website, up to three flashes can come through first). You cannot turn this off. It does not make every film safe: stripes and patterns in a film can cause seizures too, and nothing here stops those. With Reduce motion on, lightning is only a slow glow in the clouds.",
         "In the desktop app, Graphics also has <strong>Townspeople</strong>: how many people go about their day on the ship's town square, from Nobody to Busy (how the app starts). <strong>How far ship detail is drawn</strong> says how far from you the ship's homes and their trees are still built in 3D: lower is faster, and past that distance a home is a flat picture on the ground.",
         "<strong>Peaceful or Combat</strong>, the first row of Gameplay in the desktop app, says whether a fight can hurt you. In Peaceful, how a new game starts, no blow takes your health and nobody dies in a fight: whoever has taken too many rests for half a minute. In Combat a fight can wound you and kill you, and a blow or a shot hurts whoever it hits, friends too, but never at a home. Nobody can take your things in either.",
-        "On a server its owner chooses Peaceful or Combat, and how often attacks come, for everybody there. The server's card, under Choose who and where on the Avatar page, says which it is before you go in, and in a Combat world the word COMBAT stays on the screen. An attack or a drill there is the same one for everybody aboard, so you can brace the door, treat the hurt or fight it together.",
+        "On a server its owner chooses Peaceful or Combat, and how often attacks come, for everybody there. The gear on the server's card, on the Game page, says which it is before you go in, and in a Combat world the word COMBAT stays on the screen. An attack or a drill there is the same one for everybody aboard, so you can brace the door, treat the hurt or fight it together.",
         "In the desktop app, <strong>Soften flashes</strong>, in Basics, lets bright flashes come up slowly and gently: the burst of light when you wake after dying, lightning, and the flashes of magic and blasts. Reduce motion does that too."
       ]
     },
@@ -430,8 +442,8 @@
     "humanity": {
       "title": "Humanity",
       "body": [
-        "The shared civic side of HumanityOS, one card for each page of the Humanity row: Mission (why it exists, with live numbers from this server), Governance (decide together), Laws (the rules where you live), Rules (this server's rules and appeals), People (who is on this server, the member directory and Look someone up), Donate, the Roadmap, the Devlog and the Humanity Accord.",
-        "Press a card to open its page. The same pages are in the Humanity row of the menu. With the four corners they are the icons in the column above Society: Humanity also holds Mission, Rules holds Laws and Roadmap holds the Devlog, as tabs in the top bar."
+        "The shared civic side of HumanityOS, one card for each page of the Humanity row: Mission (why it exists, with live numbers from this server), Votes (decide together), Laws (the rules where you live), Rules (this server's rules and appeals), People (who is on this server, the member directory and Look someone up), Donate, the Roadmap, the Devlog and the Humanity Accord.",
+        "Press a card to open its page. The same pages are in the Humanity row of the menu. With the four corners they are the icons in the column above Chat: Humanity also holds Mission, Rules holds Laws and Roadmap holds the Devlog, as tabs in the top bar."
       ]
     },
     "watch": {
@@ -450,7 +462,7 @@
         "Every effect has three stands, side by side across the street: <strong>calm</strong>, <strong>as it is</strong> (the strength the game uses) and <strong>strong</strong>. The sign on each says its name, about how many particles it has in the air, and what it costs the graphics card each frame. An effect too big for a stand is shown smaller there than in the game, and one that is soon over, such as an explosion, goes off on one stand at a time.",
         "Walk up to a stand and press the Use key (E) to open its panel. What you change there shows at once, wherever that effect plays. <strong>Save</strong> writes it into the effect's file, so the whole game uses it from then on. <strong>Put back</strong> throws away what you have not saved. <strong>Try it on me</strong> plays the effect at its full size where you stand, so you see it from inside. <strong>Change these particles</strong> opens one part of it, such as the flames of the campfire, with its own colours, sizes and picture. Close shuts the panel; what you did not save lasts until you leave the game.",
         "Two portals stand on the same street, one by your gate and one where the street meets Main Street. Each shows what is at the other, and walking into one brings you out of the other. In a shared world they only show the view.",
-        "In the desktop app, <strong>Developer mode</strong> in Settings > Basics decides whether the menus list these pages. It is on until you turn it off. Bugs stays in the menus either way, so you can always report a problem.",
+        "In the desktop app, <strong>Developer mode</strong> in Settings > Look and language decides whether the menus list these pages. It is on until you turn it off. Bugs stays in the menus either way, so you can always report a problem.",
         "The <strong>flood hall</strong>, a room of glass, stands at the far end of the effects row. Its water is worked out while you look: without weight it hangs in lumps, and as the ring begins to turn it falls and climbs a wall. Press the Use key (E) at it to spin it, burst a pipe or open the drain. <strong>Go to the flood hall</strong>, on the Effects row card, puts you in front of it."
       ]
     },
@@ -551,7 +563,7 @@
         "<strong>The colony's power</strong> shows its power plant, whether your home is tied to it, what your home draws from it and gives back now, and the totals of its meter. The mothership's plant is a row of reactors, one for every 500 homes. Your home's own power (what it makes, uses and stores) is on the Home page.",
         "<strong>The ship's air</strong> (with the mothership chosen) shows how the air of the ring your home is on stands: its carbon dioxide, oxygen, humidity and methane, what comes next if something has failed, and what takes carbon dioxide out of the air and puts it back. If a hangar hall or a strip between two halls has a hole, it says which one, how much air goes out an hour, and how much spare air is left.",
         "<strong>The yard</strong> shows how far the ship's next ring of homes has come, built out of asteroids, and what sets its pace. Your home can give it iron, steel or nickel from its storage, one tonne or ten at a press. What you give does not come back.",
-        "<strong>Find your way</strong> opens the Map, which finds anything in the colony (places, streets, homes, rooms, lifts and hangars) and shows the way there, on foot and by lift. <strong>The captain</strong>, <strong>The crew</strong> and <strong>The hangars</strong> will show who leads the colony, who lives and works in it, and what comes and goes; nothing is there yet.",
+        "<strong>Find your way</strong> opens the Map, which finds anything in the colony (places, streets, homes, rooms, lifts and hangars) and shows the way there, on foot and by lift.",
         "Each colony is a file in data/colonies/, and which widgets show, and in what order, is the file data/gui/colony.json: edit them in any text editor and the page follows when they are saved. On the website this page is an example of it."
       ]
     }
@@ -604,8 +616,8 @@
     "/files": [
       "files"
     ],
-    "/governance": [
-      "governance"
+    "/votes": [
+      "votes"
     ],
     "/home": [
       "home-plans"
@@ -653,6 +665,7 @@
       "identity"
     ],
     "/avatar": ["avatar", "quests"],
+    "/game": ["game"],
     "/workshop": ["workshop"],
     "/profile": [
       "profile",
@@ -688,6 +701,9 @@
       "studio-chat-overlay",
       "studio-program-preview"
     ],
+    "/earnings": [
+      "earnings"
+    ],
     "/stuff": [
       "stuff"
     ],
@@ -700,10 +716,6 @@
     ],
     "/theme": [
       "theme"
-    ],
-    "/wallet": [
-      "wallet",
-      "identity"
     ],
     "/watch": [
       "watch"

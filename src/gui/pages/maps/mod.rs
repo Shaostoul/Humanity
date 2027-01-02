@@ -29,7 +29,7 @@
 //!
 //! Operator 2026-05-10: "We at least want our galaxy and solar system
 //! ... see the real stars and real constellations." This page reads
-//! from the existing data files (constellations.json, stars-nearby.json,
+//! from the existing data files (constellations.json, stars-named.json,
 //! stars-catalog.json, sol.json, stars-map.bin, data/maps/packs/).
 
 use egui::{Align2, Color32, Frame, Pos2, Rect, RichText, Sense, Stroke, Vec2};
@@ -44,15 +44,22 @@ mod bodies;
 mod body_list;
 pub mod camera;
 mod controls;
+mod corner_text;
 mod diagram;
 pub mod directions;
 mod galaxy_view;
+mod home_needle;
+mod voyage;
 mod labels;
+mod named_stars;
 pub mod lineup_view;
+mod lowest_floor;
+pub(crate) mod flight;
 mod follow_row;
 mod night_figures;
 mod night_sky;
 mod numbers;
+mod opening;
 use numbers::{body_name, body_type_word, format_km, format_with_commas};
 mod orbits;
 pub mod overlays;
@@ -162,16 +169,18 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 body_list::draw_body_browser(ui, theme, state);
             }));
 
-        // Right: details for the selected body.
-        ctx.root_ui(|root| egui::Panel::right("maps_body_details")
-            .resizable(true)
-            .min_size(260.0)
-            .max_size(420.0)
-            .default_size(300.0)
-            .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.spacing_md))
-            .show(root, |ui| {
-                body_list::draw_body_details(ui, theme, state);
-            }));
+        // Right: details for the selected body, once there is one: an empty column took a fifth of the map.
+        if state.tools.maps.selected_body.as_deref().and_then(humanity_core::cosmos::find_body).is_some() {
+            ctx.root_ui(|root| egui::Panel::right("maps_body_details")
+                .resizable(true)
+                .min_size(260.0)
+                .max_size(420.0)
+                .default_size(300.0)
+                .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.spacing_md))
+                .show(root, |ui| {
+                    body_list::draw_body_details(ui, theme, state);
+                }));
+        }
     }
 
     ctx.root_ui(|root| egui::CentralPanel::default()
@@ -200,19 +209,17 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 lineup_view::tab(ui, theme, state);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.add_space(theme.spacing_md);
+                    // The Solar System's are spelled out at the bottom of its canvas: said once.
                     let hint = match state.tools.maps.view {
                         MapView::Planet    => t("maps.planet_controls"),
-                        MapView::System    => t("maps.system_controls"),
+                        MapView::System    => return,
                         MapView::Galactic  => t("maps.galaxy_controls"),
                         MapView::NightSky  => t("maps.night_sky_controls"),
                         MapView::CompareShips => t("maps.compare_ships_controls"),
                     };
                     // Truncated to the room left beside the view tabs (full
                     // text on hover). Untruncated it ran leftward over the
-                    // tabs whenever the side panels left the centre narrow,
-                    // which with both System panels open is most of the time
-                    // (2026-09-27 snapshot review). The same controls are
-                    // spelled out at the bottom of the canvas anyway.
+                    // tabs on a narrow window (2026-09-27 snapshot review).
                     ui.add(
                         egui::Label::new(
                             RichText::new(hint)

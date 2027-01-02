@@ -31,7 +31,7 @@ lent it, and notes. Its row holds the rest of what you have:
 | In Stuff's row | Was under | Why it belongs |
 |---|---|---|
 | Files | Chat | Your digital things (it never fit Chat: a file is something you keep, not a conversation) |
-| Wallet | Life | Your money |
+| Wallet | Life | Your money (removed 2027-01-01) |
 | Market | Life | Getting and giving stuff: buying, selling, trading |
 
 Life keeps Profile, Tasks and Maps (and its own Home page). The top row is now nine: Humanity, Play,
@@ -87,13 +87,15 @@ Every algorithm is in docs/reference/cryptography.md ("Your stuff").
 
 ```json
 { "v": 1, "items": [
-  { "id": "32 lowercase hex", "name": "Cordless drill", "count": 1, "place": "Garage, shelf 3",
+  { "id": "32 lowercase hex", "name": "Cordless drill", "model": "PCL206B", "count": 1, "place": "Garage, shelf 3",
     "runs_out": false, "lent_to": "Marcus", "notes": "18 V", "created_at": 1765400000,
     "updated_at": 1765400100 } ] }
 ```
 
-Empty fields are left out; `count` defaults to 1, `runs_out` to false. Limits (the same on both
-apps): name, place and lent-to 120 characters, notes 2,000, count 0 to 1,000,000. No backwards
+Empty fields are left out; `count` defaults to 1, `runs_out` to false. `model` (2027-01-01) is the number on
+the thing's label, which recalls are looked up by, on the device itself (docs/design/real-products.md, rung 2); a list
+without it reads as before, so `v` stayed 1. Limits (the same on both
+apps): name, place and lent-to 120 characters, model 60, notes 2,000, count 0 to 1,000,000. No backwards
 compatibility before v1.0: a later rung changes the shape outright and bumps `v`.
 
 ## 5. The rungs
@@ -109,7 +111,7 @@ Each rung is a piece of the full feature, never a throwaway.
    yourself, exactly as Tasks of my own do (`[[hum:stuff:v1]]`, signed, sealed to your own key, in
    your own mailbox); per id the later change wins, a deletion is a tombstone. This is when the two
    apps share one list.
-3. **Value, receipts and pictures.** A value per thing in a currency (Wallet's), totals per place
+3. **Value, receipts and pictures.** A value per thing in a currency, totals per place
    and overall, the receipt or warranty as a file from Files, a photo; a printable list for
    insurance or after a fire or a theft (the moment this list matters most).
 4. **Supplies that run out.** "Tell me below N" on a thing that runs out, a shopping list made from
@@ -144,6 +146,6 @@ Each rung is a piece of the full feature, never a throwaway.
   Their files' bytes and names did not change; a name test in each store pins its file name, and
   BUG-515 (a second copy set aside in the same second replaced the first) is gone from the two
   stores that had it.
-- **The Profile page's Wallet and Market sections** repeat the two pages Stuff's row now opens (the
+- **The Profile page's Market section** repeats a page Stuff's row now opens (the
   no-duplicate-pages rule, 2026-12-10); whether Profile keeps them is the Profile page's own
   question.

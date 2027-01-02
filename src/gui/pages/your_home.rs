@@ -3,7 +3,7 @@
 //!
 //! WHY. The operator, 2026-11-24: "We also need to think of how players could do some gameplay
 //! stuff in a non-3D game wise. Like tending to crops, equipment, or something else." His answer
-//! to the plan's first question, 2026-11-28: "Sure.": the page is "Your home", under Play, because
+//! to the plan's first question, 2026-11-28: "Sure.": the page is "Home" ("Your home" until 2026-12-30), under Game, because
 //! it is the game (two-realities.md: the app's pages are real life, the game is reached through
 //! Play). Today a home's parts are spread over Inventory (Garden, Mining), the Homes page (Animals,
 //! the loops), the walk-up cards and the HUD; this is the one place they all show.
@@ -27,9 +27,11 @@
 //!   with a tile for each of its places (`widgets::tile_grid`);
 //! - the rest in columns of cards that fill the width, each card under the one above: water (a tank's level,
 //!   `widgets::level`), power (a battery's, and a pie of where the power comes from), air (each
-//!   reading on its scale with its good band, `widgets::band_bar`), animals (the Homes page's own
-//!   cards, `herd::draw_rows_under_counts`), storage (bars), machines (with their controls), the drone
-//!   (its trip's steps) and the loops (the Homes page's own cards, `home_loops::draw_home_loops`).
+//!   reading on its scale with its good band, `widgets::band_bar`), animals (a card each or a
+//!   table, `herd::draw_rows_under_counts`), storage (bars), machines (with their controls), the drone
+//!   (its trip's steps) and the loops (`home_loops::draw_home_loops`);
+//! - and what stood on the Home plans page until 2027-01-01: how your house looks (home_outside.rs), and who lives here and
+//!   may come in (household.rs).
 //!
 //! WHAT IT DRAWS FROM: the home's view, `GuiState.homes.home_view`, and its grow areas' tiles,
 //! `GuiState.homes.home_tiles` (humanity_systems::home_view and its `tiles`, built by
@@ -84,12 +86,12 @@ use humanity_systems::home_actions::Act;
 use humanity_systems::home_view::{AutoMachine, GrowArea, HomeView, Need, Rules};
 
 use crate::gui::home_acts::{self, Surface};
-use crate::gui::pages::{home_map, inventory};
+use crate::gui::pages::{home_map, inventory, maps::search};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::stat_tile::{self, Stat};
 use crate::gui::widgets::tint_section::{self, Tint};
 use crate::gui::widgets::{self, cards, Hint};
-use crate::gui::GuiState;
+use crate::gui::{GuideTo, GuiState};
 
 mod garden;
 pub mod layout;
@@ -208,7 +210,7 @@ fn draw_and_send(ui: &mut Ui, theme: &Theme, state: &mut GuiState, acts: &mut in
 
 fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState, sends: &mut Vec<Act>, acts: &mut inventory::Acts) {
     let layout = layout::layout();
-    let arranging = title_row(ui, theme);
+    let arranging = title_row(ui, theme, state);
     widgets::glossary_note(ui, theme, "your_home.lead");
     ui.add_space(theme.spacing_sm);
     // A guest in a shared world has no home aboard to run: that, and why (2026-12-27).
@@ -216,6 +218,8 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState, sends: &mut Vec<A
         widgets::card(ui, theme, |ui| {
             ui.set_min_width(ui.available_width());
             super::where_you_live::guest_lines(ui, theme, state);
+            ui.add_space(theme.spacing_sm);
+            super::where_you_live::own_home_here(ui, theme, state);
         });
         return;
     }
@@ -223,9 +227,12 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState, sends: &mut Vec<A
         arrange_panel(ui, theme, &layout);
     }
     if !device::has(Capability::World3d) {
-        // The home itself is in a 3D world this device cannot run; which one is yours is not.
+        // The home itself is in a 3D world this device cannot run; which one is yours is not, nor who may come in.
         if layout.shows("where") {
             where_you_live(ui, theme, state);
+        }
+        if layout.shows("household") {
+            household(ui, theme, state);
         }
         widgets::alert(ui, theme, widgets::AlertKind::Info, t("your_home.phone"));
         return;
@@ -245,7 +252,7 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState, sends: &mut Vec<A
     // map of the homes and Show your home change what GuiState holds, so they are drawn between the
     // runs of the others, and show even before the view is built (none comes from it).
     let shown: Vec<&layout::Slot> = layout.widgets.iter().filter(|s| s.show).collect();
-    for run in shown.split_inclusive(|s| matches!(s.id.as_str(), "things" | "where" | "show")) {
+    for run in shown.split_inclusive(|s| matches!(s.id.as_str(), "things" | "where" | "show" | "house" | "household")) {
         if let Some(view) = state.homes.home_view.as_ref() {
             dashboard(ui, theme, state, view, &layout, run, sends);
         }
@@ -257,19 +264,43 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState, sends: &mut Vec<A
                 let r = ui.scope(|ui| crate::gui::home_look::draw_card(ui, theme, state)).response.rect;
                 mark_target(ui, theme, "show", r);
             }
+            // Its roof, walls, fence and paint (2026-12-22, home_outside.rs).
+            Some("house") => {
+                let r = ui.scope(|ui| super::home_outside::draw_card(ui, theme, state)).response.rect;
+                mark_target(ui, theme, "house", r);
+            }
+            Some("household") => household(ui, theme, state),
             _ => {}
         }
     }
 }
 
-/// The map of the ship's homes; nothing until the ship has said where they are.
+/// Who may come in and live here (household.rs, ship homes 5b), beside which home of the start this world has
+/// (where_you_live.rs): side by side where both fit. They stood on the Home plans page until 2027-01-01.
+fn household(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
+    let r = ui
+        .scope(|ui| {
+            widgets::cards::Grid::new("your_home_household").plain().min_width(460.0).max_columns(2).show(ui, theme, 2, |ui, i| {
+                if i == 0 {
+                    super::household::draw_card(ui, theme, state);
+                } else {
+                    super::where_you_live::draw_home_line(ui, theme, state);
+                }
+            });
+        })
+        .response
+        .rect;
+    mark_target(ui, theme, "household", r);
+}
+
+/// The map of the ship's homes, once the ship has said where they are; and, for a server's owner, their own home there.
 fn where_you_live(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
-    if !state.homes.home_map.ready() {
-        return;
+    if state.homes.home_map.ready() {
+        let still = state.prefs.settings.reduce_motion;
+        let r = ui.scope(|ui| home_map::draw(ui, theme, &mut state.homes.home_map, still)).response.rect;
+        mark_target(ui, theme, "where", r);
     }
-    let still = state.prefs.settings.reduce_motion;
-    let r = ui.scope(|ui| home_map::draw(ui, theme, &mut state.homes.home_map, still)).response.rect;
-    mark_target(ui, theme, "where", r);
+    super::where_you_live::own_home_here(ui, theme, state);
     ui.add_space(theme.spacing_md);
 }
 
@@ -339,20 +370,50 @@ fn things(ui: &mut Ui, theme: &Theme, state: &mut GuiState, layout: &Layout, act
     ui.add_space(theme.spacing_md);
 }
 
-/// The page's title, with the Arrange button at its right. Returns whether the Arrange panel is open.
-fn title_row(ui: &mut Ui, theme: &Theme) -> bool {
+/// TAKE ME HOME (the operator, 2026-12-29: "I can't find my way to the home easily."): one press, and the Map's guide leads you through
+/// the world to your front door (maps/search.rs `guide_me`), by lift and tram where that is the way. On this page and on the Game page. Not
+/// drawn for a guest, who has no home there, nor while you are in no world.
+pub(crate) fn take_me_home(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
+    let Some(id) = state.build.ship_structure.as_ref().filter(|_| state.world.world_entered).and_then(|s| s.home_plot()).map(|p| format!("home:{}", p.id)) else { return };
+    if state.world.guide.as_ref().is_some_and(|g| matches!(&g.to, GuideTo::Find(f) if f.id == id)) {
+        if widgets::Button::secondary(t("talk.guide_clear")).hint("talk.guide_clear_hint").show(ui, theme) {
+            state.world.guide = None;
+        }
+    } else if widgets::Button::primary(t("your_home.take_me")).hint("your_home.take_me_hint").show(ui, theme) {
+        if let Some(home) = search::own_home(state) {
+            search::guide_me(state, &home);
+        }
+    }
+}
+
+/// Under this width, points, the title's row goes on to a second line.
+const TITLE_ROW_W: f32 = 480.0;
+
+/// The page's title and Take me home, with the Arrange button at its right. Returns whether the Arrange panel is open.
+fn title_row(ui: &mut Ui, theme: &Theme, state: &mut GuiState) -> bool {
     let id = egui::Id::unique("your_home_arranging");
     let mut open = ui.data(|m| m.get_temp::<bool>(id)).unwrap_or(false);
-    ui.horizontal(|ui| {
-        widgets::section_header(ui, theme, t("your_home.title"));
-        ui.with_layout(Lay::right_to_left(Align::Center), |ui| {
-            let words = if open { t("your_home.arrange_done") } else { t("your_home.arrange") };
-            if widgets::Button::secondary(words).hint("your_home.arrange_hint").show(ui, theme) {
-                open = !open;
-                ui.data_mut(|m| m.insert_temp(id, open));
-            }
+    let mut arrange = |ui: &mut Ui| {
+        let words = if open { t("your_home.arrange_done") } else { t("your_home.arrange") };
+        if widgets::Button::secondary(words).hint("your_home.arrange_hint").show(ui, theme) {
+            open = !open;
+            ui.data_mut(|m| m.insert_temp(id, open));
+        }
+    };
+    // Where the three do not fit beside each other, on to a second line: Arrange lay over Take me home (2027-01-01).
+    if ui.available_width() < TITLE_ROW_W {
+        ui.horizontal_wrapped(|ui| {
+            widgets::section_header(ui, theme, t("your_home.title"));
+            take_me_home(ui, theme, state);
+            arrange(ui);
         });
-    });
+    } else {
+        ui.horizontal(|ui| {
+            widgets::section_header(ui, theme, t("your_home.title"));
+            take_me_home(ui, theme, state);
+            ui.with_layout(Lay::right_to_left(Align::Center), |ui| arrange(ui));
+        });
+    }
     open
 }
 
@@ -480,7 +541,7 @@ fn card(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, layout: &
         // rows come without those two counts (BUG-428: "7 animals" twice).
         Domain::Animals => {
             super::herd::draw_rows_under_counts(ui, theme, &view.herd);
-            hands(ui, theme, "your_home.hands_animals");
+            ui.scope(|ui| hands(ui, theme, "your_home.hands_animals")).response.hint("home.animals_intro");
         }
         Domain::Water => systems::water(ui, theme, state, view, layout),
         Domain::Power => systems::power(ui, theme, state, view, layout),
@@ -489,6 +550,10 @@ fn card(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, layout: &
         Domain::Machines => machines::machines(ui, theme, state, view, sends),
         Domain::Drone => machines::drone(ui, theme, view, sends),
         Domain::Loops => {
+            // Whose machines these figures count (2026-11-21): the household's own, the ship's apart.
+            if let Some(home) = &state.homes.home_machines {
+                super::home_whose::draw(ui, theme, &super::home_whose::whose(home, super::homes::meter_basis(state)));
+            }
             let figs = super::homes::loop_figures(state);
             super::home_loops::draw_home_loops(ui, theme, &state.homes.homestead_loops, &figs.metered, figs.grown_kcal, figs.power_meter);
         }

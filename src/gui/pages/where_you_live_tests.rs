@@ -1,5 +1,5 @@
 //! Tests of "Choose where you live" (where_you_live.rs; ship homes increment 6, lane 1E): the widget
-//! drawn headlessly where the app draws it (Settings > Gameplay's own content, the Home page, the
+//! drawn headlessly where the app draws it (Settings > Gameplay's own content, Home, under Game, the
 //! choice, a server's card), its words read back from what was DRAWN, and its household choice
 //! clicked. Each was seen failing once on purpose; the break and the failure text are in its comment.
 
@@ -137,9 +137,9 @@ fn frame(ctx: &egui::Context, events: Vec<egui::Event>, draw: &mut dyn FnMut(&mu
     })
 }
 
-/// One frame of the Home page as the app draws it.
+/// One frame of Home, under Game, as the app draws it.
 fn home_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> egui::FullOutput {
-    ctx.run_pass(screen(Vec::new()), |ctx| crate::gui::pages::homes::draw(ctx, theme, state))
+    ctx.run_pass(screen(Vec::new()), |ctx| crate::gui::pages::your_home::draw(ctx, theme, state))
 }
 
 fn visit<'a>(shape: &'a egui::Shape, f: &mut dyn FnMut(&'a egui::epaint::TextShape)) {
@@ -222,9 +222,7 @@ fn nth_center(out: &egui::FullOutput, text: &str, n: usize) -> egui::Pos2 {
 ///   you live", "In this world you live in a Homestead (just you).", and how to live somewhere
 ///   else; the shipped Homestead has one household, so there is no household to pick (and no
 ///   "Takes effect the next time you enter the world."), and no "Home Design" or its Family/Solo
-///   radios. The Home page says the same line; it shows the homestead's section for a household
-///   file with loops (the acre's home.ron, and the shipped home_cell.ron since its Food loop,
-///   2026-12-20, BUG-568) and none for one without (home_cell.ron with its loops taken away).
+///   radios. Home, under Game, says the same line, and Home plans does not (2027-01-01).
 /// - The new-home choice, over the made starts (`made_starts`): the title and hint, then every
 ///   start in the file's order: the Cottage with its sentence, the places it shares aboard and its
 ///   food and water line; the Flat GREYED (muted, no radio) with its sentence and why it is not
@@ -251,12 +249,14 @@ fn where_you_live_in_words() {
     let cottage = starts.get("cottage").unwrap().clone();
     let flat = starts.get("flat").unwrap().clone();
     let homestead = starts.get("homestead").unwrap().clone();
-    let elsewhere = "Your own home on this computer stays the one you have. To move it to another address on the ship, open the page \
-         Your home. To live on a server, choose a home on its card under Choose who and where, on the Avatar page.";
+    let elsewhere = "Your own home on this computer stays the one you have. To move it to another address on the ship, open the Home page. \
+         To live on a server, press the gear on its card on the Game page.";
 
     // ── Your own homestead, on the shipped starts ──
     set_active_home(offline_homestead());
     let mut gs = GuiState::default();
+    // With every setting's words in sight: where else to live is said behind the card's ?.
+    gs.prefs.settings.hint_display = crate::gui::HintDisplay::Always;
     let out = frame(&ctx, Vec::new(), &mut |ui| crate::gui::pages::settings::draw_gameplay_content(ui, &theme, &mut gs));
     let want = ["Where you live", "In this world you live in a Homestead (just you).", elsewhere];
     assert_eq!(missing(&out, &want), Vec::<String>::new(), "Settings > Gameplay is missing these");
@@ -266,32 +266,12 @@ fn where_you_live_in_words() {
         "and no longer says these (the shipped Homestead has one household, so none to pick)"
     );
 
-    // (file, its loops taken away, the section shown): both shipped households close loops, so the
-    // no-loops case is home_cell.ron with them taken away.
-    for (file, no_loops, section) in [("home.ron", false, true), ("home_cell.ron", false, true), ("home_cell.ron", true, false)] {
-        let mut gs = GuiState::default();
-        gs.homes.homestead_design = crate::gui::load_homestead_design(Path::new("data"));
-        gs.homes.home_machines = humanity_systems::grow_machines::load_home(&Path::new("data").join("machines").join(file));
-        if no_loops {
-            gs.homes.home_machines.as_mut().expect("home_cell.ron loads").loops.clear();
-        }
-        let what = if no_loops { format!("{file} with no loops") } else { file.to_string() };
-        let out = home_page(&ctx, &theme, &mut gs);
-        assert_eq!(
-            missing(&out, &["Where you live", "In this world you live in a Homestead (just you)."]),
-            Vec::<String>::new(),
-            "the Home page of a homestead, with {what}"
-        );
-        let shown = present(&out, &["Your Home"]);
-        assert_eq!(!shown.is_empty(), section, "{what}: the homestead's section shown is {}", !shown.is_empty());
-        if !section {
-            assert_eq!(
-                present(&out, &["Closed-loop self-sufficiency", "What one home cannot close"]),
-                Vec::<String>::new(),
-                "{what} has no homestead section"
-            );
-        }
-    }
+    // Home, under Game, says it too; Home plans is about homes to look at, and says nothing of which one is yours.
+    let mut gs = GuiState::default();
+    let out = home_page(&ctx, &theme, &mut gs);
+    assert_eq!(missing(&out, &["Where you live", "In this world you live in a Homestead (just you)."]), Vec::<String>::new(), "Home of a homestead");
+    let plans = ctx.run_pass(screen(Vec::new()), |ctx| crate::gui::pages::homes::draw(ctx, &theme, &mut gs));
+    assert_eq!(present(&plans, &["In this world you live in a Homestead (just you)."]), Vec::<String>::new(), "Home plans");
 
     // ── The new-home choice, over the made starts ──
     reset_draft();
@@ -352,14 +332,36 @@ fn where_you_live_in_words() {
     click(&ctx, "Cottage", &mut |ui| {
         draw_choice(ui, &theme, &starts, false);
     });
-    assert_eq!(draft_choice(&starts), Choice { start: "cottage".into(), household: "solo".into() }, "an offered one can");
+    assert_eq!(draft_choice(&starts), Choice { start: "cottage".into(), household: "solo".into(), starts_on: None }, "an offered one can");
+
+    // ── The date the new world begins on (one calendar per world, docs/design/game-clock.md) ──
+    crate::gui::pages::calendar::set_today_for_tests(Some((2026, 12, 24)));
+    let begins = |typed: &str| {
+        DRAFT.with(|d| d.borrow_mut().begins = typed.to_string());
+        let out = frame(&ctx, Vec::new(), &mut |ui| {
+            draw_choice(ui, &theme, &starts, false);
+        });
+        (texts(&out), draft_choice(&starts).starts_on)
+    };
+    let june = humanity_core::civil_date::day_of_text("2027-06-30");
+    for (typed, day, said) in [
+        ("", None, "Your world begins today, 24 December 2026, in winter."),
+        ("2027-06-30", june, "Your world begins on 30 June 2027, in summer."),
+        ("30.6.2027", None, "That is not a date this can use. Write the year, the month and the day like 2026-12-24, from 1800 to 2200. Until then the world begins today."),
+        ("9999-01-01", None, "That is not a date this can use. Write the year, the month and the day like 2026-12-24, from 1800 to 2200. Until then the world begins today."),
+    ] {
+        let (shown, chosen) = begins(typed);
+        assert_eq!(chosen, day, "{typed:?}");
+        assert!(shown.iter().any(|t| t == said), "{typed:?}: {shown:?}");
+    }
+    crate::gui::pages::calendar::set_today_for_tests(None);
     reset_draft();
 
     // ── A server's home, over the made starts ──
     set_active_home(server_home("cottage"));
-    let hint = crate::gui::HintDisplay::Full;
+    let hint = crate::gui::HintDisplay::Always;
     let out = frame(&ctx, Vec::new(), &mut |ui| draw_settings_section_with(ui, &theme, hint, &starts));
-    assert_eq!(missing(&out, &["Where you live", "In this world you live in a Cottage (just you)."]), Vec::<String>::new());
+    assert_eq!(missing(&out, &["In this world you live in a Cottage (just you)."]), Vec::<String>::new());
     assert_eq!(
         present(&out, &["A family of three", "Just you", "Takes effect the next time you enter the world."]),
         Vec::<String>::new(),
@@ -401,18 +403,18 @@ fn where_you_live_in_words() {
 
     let mut chosen = None;
     click(&ctx, "Choose", &mut |ui| {
-        if let Some(c) = draw_server(ui, &theme, &starts, Some(&guest), false) {
+        if let Some(Pick::Home(c)) = draw_server(ui, &theme, &starts, Some(&guest), false) {
             chosen = Some(c);
         }
     });
-    assert_eq!(chosen, Some(Choice { start: "cottage".into(), household: "solo".into() }), "Choose on the Cottage chooses it");
+    assert_eq!(chosen, Some(Choice { start: "cottage".into(), household: "solo".into(), starts_on: None }), "Choose on the Cottage chooses it");
     // The Homestead's Choose (the second) is disabled: none is free.
     let out = frame(&ctx, Vec::new(), &mut |ui| {
         draw_server(ui, &theme, &starts, Some(&guest), false);
     });
     let mut chosen = None;
     click_at(&ctx, nth_center(&out, "Choose", 1), &mut |ui| {
-        if let Some(c) = draw_server(ui, &theme, &starts, Some(&guest), false) {
+        if let Some(Pick::Home(c)) = draw_server(ui, &theme, &starts, Some(&guest), false) {
             chosen = Some(c);
         }
     });
@@ -423,7 +425,7 @@ fn where_you_live_in_words() {
     let mut open = guest_answer(&starts);
     open.starts.iter_mut().find(|o| o.id == "homestead").unwrap().free = 12;
     let draw_open = |ui: &mut egui::Ui, chosen: &mut Option<Choice>| {
-        if let Some(c) = draw_server(ui, &theme, &starts, Some(&open), false) {
+        if let Some(Pick::Home(c)) = draw_server(ui, &theme, &starts, Some(&open), false) {
             *chosen = Some(c);
         }
     };
@@ -433,7 +435,7 @@ fn where_you_live_in_words() {
     click(&ctx, "A family of three", &mut |ui| draw_open(ui, &mut chosen));
     let out = frame(&ctx, Vec::new(), &mut |ui| draw_open(ui, &mut chosen));
     click_at(&ctx, nth_center(&out, "Choose", 1), &mut |ui| draw_open(ui, &mut chosen));
-    assert_eq!(chosen, Some(Choice { start: "homestead".into(), household: "family".into() }), "a homestead for a family");
+    assert_eq!(chosen, Some(Choice { start: "homestead".into(), household: "family".into(), starts_on: None }), "a homestead for a family");
     reset_draft();
 
     // A refusal says the server's own sentence.
@@ -453,7 +455,9 @@ fn where_you_live_in_words() {
         draw_server(ui, &theme, &starts, Some(&closed), false);
     });
     assert_eq!(missing(&out, &[t("where_you_live.refused_not_open")]), Vec::<String>::new());
-    assert_eq!(present(&out, &[t("where_you_live.none_free")]), Vec::<String>::new());
+    // Nothing to choose, so nothing that asks to: the operator's picture of 2026-12-30 had "Choose where you live" big over a Choose
+    // that did nothing. Seen red with the heading and the cards drawn all the same.
+    assert_eq!(present(&out, &[t("where_you_live.none_free"), t("where_you_live.title"), t("where_you_live.choose"), "Cottage"]), Vec::<String>::new());
 
     // One held for this person is theirs all the same, and is said in place of that.
     closed.held_for_you = Some("r0-33-0".into());
@@ -523,7 +527,7 @@ fn the_household_choice_is_the_saves() {
     let file = data.join(humanity_ship::starts::STARTS_FILE);
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
     std::fs::write(&file, ron::ser::to_string_pretty(&starts, ron::ser::PrettyConfig::default()).unwrap()).unwrap();
-    let hint = crate::gui::HintDisplay::Full;
+    let hint = crate::gui::HintDisplay::Always;
     set_active_home(offline_homestead());
     let mut gs = GuiState::default();
     let config_before = serde_json::to_value(AppConfig::from_gui_state(&gs)).expect("AppConfig serializes");
@@ -548,6 +552,61 @@ fn the_household_choice_is_the_saves() {
     set_active_home(ActiveHome::offline());
 }
 
+/// THE SERVER'S OWNER TAKES A HOME WITH ONE PRESS AND CAN GIVE IT BACK (the operator, 2026-12-31: "I don't technically have a home in the MMO so
+/// I can't visit my home."): the card names the home and what the press does, in place of "not open yet"; the home they have asks once more
+/// before it goes. Nobody else is offered either. The server's side: src/relay/handlers/owner_home_tests.rs.
+#[test]
+fn the_servers_owner_takes_a_home_and_gives_it_back() {
+    let starts = made_starts();
+    let (ctx, theme) = ctx_and_theme();
+    reset_draft();
+    let home = HeldHome { id: "r0-33-0".into(), kind: "homestead".into(), start: "homestead".into(), number: Some(2) };
+    let closed = HomeAnswer { open: Some(false), ..guest_answer(&starts) };
+    let offered = HomeAnswer { owner: true, own_home: Some(home.clone()), ..closed.clone() };
+    let said = |a: &HomeAnswer| texts(&frame(&ctx, Vec::new(), &mut |ui| { draw_server(ui, &theme, &starts, Some(a), false); }));
+    let press = |label: &str, a: &HomeAnswer, asking: bool| {
+        let mut pick = None;
+        click(&ctx, label, &mut |ui| pick = pick.take().or(draw_server(ui, &theme, &starts, Some(a), asking)));
+        pick
+    };
+    let words = said(&offered).join(" ");
+    assert!(words.contains("This server is yours") && words.contains("2 Street 18, home 2") && words.contains("For everybody else, homes stay closed."), "{words}");
+    assert!(!words.contains(t("where_you_live.refused_not_open")) && !words.contains(t("where_you_live.title")), "{words}");
+    assert_eq!(press(t("where_you_live.own_take"), &offered, true), None, "not while it is being asked");
+    assert_eq!(press(t("where_you_live.own_take"), &offered, false), Some(Pick::Own));
+
+    let has = HomeAnswer { plot: Some(home), owner: true, ..closed.clone() };
+    assert_eq!(press(t("where_you_live.own_give_back"), &has, false), None, "asked once more first");
+    assert!(said(&has).join(" ").contains("Give 2 Street 18, home 2 back?"));
+    assert_eq!(press(t("common.cancel"), &has, false), None);
+    assert!(!said(&has).join(" ").contains("Give 2 Street 18"), "kept");
+    press(t("where_you_live.own_give_back"), &has, false);
+    assert_eq!(press(t("where_you_live.own_give_back_yes"), &has, false), Some(Pick::GiveBack));
+    assert!(said(&HomeAnswer { gave_back: true, ..offered }).iter().any(|l| l == t("where_you_live.own_gave_back")));
+
+    for other in [closed, HomeAnswer { owner: false, ..has }] {
+        let words = said(&other);
+        assert!(!words.iter().any(|l| l == t("where_you_live.own_take") || l == t("where_you_live.own_give_back")), "{words:?}");
+    }
+    reset_draft();
+}
+
+/// A HOME TAKEN WAITS FOR YOU (BUG-917): with a page open you stay a guest until you are back in the world, and the line says your
+/// home is ready there; until then it said that the server had none free for you.
+#[test]
+fn a_home_taken_waits_for_you() {
+    let (ctx, theme) = ctx_and_theme();
+    let starts = made_starts();
+    let home = HeldHome { id: "r0-33-0".into(), kind: "homestead".into(), start: "homestead".into(), number: Some(2) };
+    let mut state = GuiState::default();
+    let said = |state: &GuiState| texts(&frame(&ctx, Vec::new(), &mut |ui| guest_lines(ui, &theme, state))).join(" ");
+    state.homes.home_answer = Some(guest_answer(&starts));
+    assert!(said(&state).contains(t("where_you_live.guest")), "{}", said(&state));
+    state.homes.home_answer = Some(HomeAnswer { plot: Some(home), ..guest_answer(&starts) });
+    let words = said(&state);
+    assert!(words.contains(t("where_you_live.guest_home_waits")) && !words.contains(t("where_you_live.guest")), "{words}");
+}
+
 /// NO TIER WORD ON THE CHOICE (plan 3.9 "Never written"): wherever the widget is drawn (the
 /// choice, a server's card held, as a guest, refused, with no answer, Settings for a homestead
 /// and a cottage, the Home page's line; over the made starts since 2026-12-18, so every kind's
@@ -560,7 +619,7 @@ fn the_household_choice_is_the_saves() {
 fn no_tier_word_on_the_choice() {
     let starts = made_starts();
     let (ctx, theme) = ctx_and_theme();
-    let hint = crate::gui::HintDisplay::Full;
+    let hint = crate::gui::HintDisplay::Always;
     let guest = guest_answer(&starts);
     let held = held_answer(&starts);
     let refused = HomeAnswer {

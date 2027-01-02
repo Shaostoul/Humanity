@@ -77,7 +77,7 @@ async function open(stored = {}, { light = false } = {}) {
     await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${at}` }, sessionId);
     await run(async () => {
       const made = () => { const page = document.getElementById('theme-app'); return !page || (page.hasAttribute('data-made') && document.querySelectorAll('#themes-ready .theme-tile').length); };
-      for (let i = 0; i < 300 && !(document.readyState === 'complete' && window.a11y && made()); i++) await new Promise((r) => setTimeout(r, 50));
+      for (let i = 0; i < 2400 && !(document.readyState === 'complete' && window.a11y && made()); i++) await new Promise((r) => setTimeout(r, 50));
       // A hand on the page, for the tests below.
       window.hand = {
         kept: () => JSON.parse(localStorage.getItem('humanity_settings') || '{}'),

@@ -20,6 +20,18 @@ use humanity_ship::floor::Floor;
 
 use crate::gui::pages::maps::{MapCamera, MapView, StationRow, UpcomingSkyEvent};
 
+/// The whole hull your home is in (2027-01-01). `MapSelf::ship_rot` and `ship_pos_m` are your home's, which goes round with its
+/// ring once in 97 seconds; a map drawn in those alone had the Sun, the Earth and the ship itself going round your home.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MapHull {
+    /// The middle of its axis, in the world frame.
+    pub middle_m: DVec3,
+    /// Its attitude, hull to world, whatever its rings do (`station.rs`, `AttitudeMode`).
+    pub rot: DQuat,
+    /// How long or how wide it is, whichever is more, metres (rings, discs and shield).
+    pub span_m: f64,
+}
+
 /// Where you are, as the engine computed it THIS frame (Maps increment 1,
 /// `engine/map_feed.rs`). The page reads it and never recomputes it: the
 /// ship's pose, the Sun and Earth's spin come from one source, the engine,
@@ -51,11 +63,11 @@ pub struct MapSelf {
     /// zones, plots, corridors and districts grown by the aboard margin), or
     /// None before a ship has assembled.
     pub ship_box_m: Option<(DVec3, DVec3)>,
+    /// The whole hull, which hangs still while its rings turn. None before the ship is drawn.
+    pub hull: Option<MapHull>,
     /// The ring's floor the ship's places lie on, and the plate of it that `ship_rot` and `ship_pos_m` are for, the eye's
     /// (`humanity_ship::home_frame`). None on a ship that is no ring, and while the plan is shown, which draws the floor flat.
     pub floor: Option<(Floor, i64)>,
-    /// Earth's turn this frame, radians (`EngineState::current_spin`).
-    pub earth_spin_rad: f64,
     /// The Sun: exactly `EngineState::sun_world_pos`.
     pub sun_pos_m: DVec3,
     /// Riding the ship (`EngineState::station_ride`).
@@ -90,14 +102,22 @@ impl MapSelf {
         self.ship_box_m.map(|(lo, hi)| (lo + hi) * 0.5).unwrap_or(DVec3::ZERO)
     }
 
-    /// The centre of the ship in the world frame.
+    /// The centre of the ship in the world frame: the hull's, or that of the box round your home's places before it is drawn.
     pub fn ship_centre_m(&self) -> DVec3 {
-        self.ship_pos_m + self.ship_rot * self.ship_centre_local()
+        self.hull.map_or_else(|| self.ship_pos_m + self.ship_rot * self.ship_centre_local(), |h| h.middle_m)
     }
 
-    /// The ship's longest side, metres (its box's), or 1 km before a ship
+    /// How the ship hangs, its rings left out: the hull's attitude.
+    pub fn hull_rot(&self) -> DQuat {
+        self.hull.map_or(self.ship_rot, |h| h.rot)
+    }
+
+    /// The ship's longest side, metres: the hull's, else its box's, or 1 km before a ship
     /// has assembled.
     pub fn ship_length_m(&self) -> f64 {
+        if let Some(hull) = self.hull {
+            return hull.span_m;
+        }
         self.ship_box_m
             .map(|(lo, hi)| {
                 let d = hi - lo;
@@ -111,6 +131,12 @@ impl MapSelf {
     pub fn place_to_world(&self, at: DVec3) -> DVec3 {
         let there = self.floor.map(|(floor, eye)| (floor, eye, floor.plate_at(at.z))).filter(|(_, eye, plate)| eye != plate);
         self.ship_to_world(there.map_or(at, |(floor, eye, plate)| floor.seen_from(eye, plate).point(at)))
+    }
+
+    /// The place aboard, in ship metres, that the picture has at `world`: `place_to_world` the other way.
+    pub fn world_to_place(&self, world: DVec3) -> DVec3 {
+        let seen = self.ship_rot.inverse() * (world - self.ship_pos_m);
+        self.floor.map_or(seen, |(floor, eye)| floor.to_plane(floor.pose(eye).point(seen)).1)
     }
 
     /// A point given in the ship's own frame, in the world frame.
@@ -247,6 +273,8 @@ pub struct MapsState {
     /// While `live` it is the engine's own sky clock (`MapSelf::sky_seconds`),
     /// set every frame by the feed; scrubbing detaches it. v0.208.0.
     pub sim_time_seconds: f64,
+    /// The buttons that run the clock forward and back are open (time_bar.rs).
+    pub time_open: bool,
     /// Sim speed multiplier — 0 = paused, 1 = real-time (1 second sim =
     /// 1 second real), 86400 = 1 day per real second, etc. Negative
     /// values rewind. v0.208.0.
@@ -459,6 +487,7 @@ impl Default for MapsState {
             tracked_body: None,
             camera: MapCamera::default(),
             sim_time_seconds: 0.0,
+            time_open: false,
             sim_speed: 0.0, // Paused when detached; Live runs on the engine's clock.
             last_real_instant: None,
             sim_time_initialized: false,

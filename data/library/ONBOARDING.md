@@ -26,7 +26,7 @@ life-OS, but:
 What's live right now (checked against the menu and the code 2026-12-21, the game's pages again 2026-12-26): chat rooms,
 end-to-end encrypted direct messages, voice and video calls, streaming (Watch and Studio),
 friends, organisations (members and roles; their decisions are being rebuilt after review
-and are not in the app yet), tasks, the marketplace, files, the wallet, maps, notes, a
+and are not in the app yet), tasks, the marketplace, files, maps, notes, a
 calendar, music, the Library with its how-tos, and the game (your character with its
 skills and quests, your home, the Workshop where you make things, and the colony your home
 stands in), on the desktop, the website, and an Android phone app that is
@@ -41,7 +41,7 @@ A free game teaching practical skills, homesteading, agriculture, building, heal
 survival. The game uses the same data layer as the platform. Skills you develop in the
 game reflect real-world capability. The game is how people learn to use the tools for
 real. There is no switch between the two: the app's pages are your real life, always,
-and the game is a place you walk into through Game, in the menu, with its own character, inventory
+and the game is a place you walk into from the Game page, with its own character, inventory
 and crafting ([Two Realities](/library#two-realities)).
 
 ### The Humanity Accord

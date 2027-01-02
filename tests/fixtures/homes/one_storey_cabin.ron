@@ -80,7 +80,5 @@
                 room_type: Some("bedroom"),
             ),
         ],
-        rail_nodes: [],
-        rail_edges: [],
     ),
 )

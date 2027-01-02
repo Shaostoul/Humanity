@@ -82,7 +82,7 @@ impl GameWorld {
             (self.map_suns.shown, self.map_suns.until_s) = (Vec::new(), now_s + 60.0);
             return;
         };
-        let here: HashMap<&str, [f32; 3]> = self.entities.values().filter(|e| e.entity_type == "player").filter_map(|e| Some((e.owner.as_deref()?, e.position))).collect();
+        let here: HashMap<&str, [f32; 3]> = self.entities.people().values().filter_map(|e| Some((e.owner.as_deref()?, e.position))).collect();
         // Whoever left is forgotten.
         self.map_suns.stars.retain(|key, _| here.contains_key(key.as_str()));
         let sp = &self.ship_plots;

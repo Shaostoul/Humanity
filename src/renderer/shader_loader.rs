@@ -177,6 +177,9 @@ struct BatchUniforms {
 };
 @group(1) @binding(0) var<uniform> batch: BatchUniforms;
 var<private> g_inst_data: vec4<f32> = vec4<f32>(0.0);
+// Every patch of a batch brings its own place; there are no rows here.
+var<private> g_row: u32 = 0u;
+fn row_told(x: f32) {}
 fn obj_model() -> mat4x4<f32> {
     var m = batch.rot;
     m[3] = vec4<f32>(g_inst_data.xyz, 1.0);

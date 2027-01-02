@@ -153,6 +153,24 @@ pub struct Stander<'a> {
     pub grips: &'a Grips,
 }
 
+/// On which sides somebody stands, seen from how the file says it: whether the feet have changed places, which is a habit for good, and
+/// whether the weight lies on the other leg, the arms and the back with it, which goes over now and then (`Standing::sides_at`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Sides {
+    pub feet: bool,
+    pub weight: bool,
+}
+
+impl Sides {
+    /// All four, as `insert` lays their clips.
+    pub const ALL: [Sides; 4] = [Sides { feet: false, weight: false }, Sides { feet: false, weight: true }, Sides { feet: true, weight: false }, Sides { feet: true, weight: true }];
+
+    /// Which of `ALL` it is.
+    pub fn nth(self) -> usize {
+        usize::from(self.feet) * 2 + usize::from(self.weight)
+    }
+}
+
 /// The file's numbers, a way's and a move's put together, for somebody whose weight is on the one leg or the other.
 struct Whole {
     bends: BTreeMap<String, Three>,
@@ -279,12 +297,12 @@ impl Standing {
     }
 
     /// Somebody stood one way, still; and where that puts their feet.
-    fn strike(&self, b: &Stander, whole: &Whole, other: bool, pose: &mut Pose, model: &mut Vec<Mat4>) -> Feet {
+    fn strike(&self, b: &Stander, whole: &Whole, sides: Sides, pose: &mut Pose, model: &mut Vec<Mat4>) -> Feet {
         let (skel, legs) = (b.skel, &b.feet.legs);
         let (feet, mut hips) = (self.feet, self.hips);
-        // The other way round, the feet, the weight and the turn of the hips change sides.
-        let (ahead, out) = if other { (-feet.ahead_m, [feet.out_deg.1, feet.out_deg.0]) } else { (feet.ahead_m, [feet.out_deg.0, feet.out_deg.1]) };
-        if other {
+        // The feet change places, or the weight and the turn of the hips change sides.
+        let (ahead, out) = if sides.feet { (-feet.ahead_m, [feet.out_deg.1, feet.out_deg.0]) } else { (feet.ahead_m, [feet.out_deg.0, feet.out_deg.1]) };
+        if sides.weight {
             (hips.weight_left, hips.turned_deg) = (1.0 - hips.weight_left, -hips.turned_deg);
         }
         *pose = skel.rest_pose();
@@ -331,13 +349,13 @@ impl Standing {
     }
 
     /// One way of standing as a movement of this body, which begins again where it ends.
-    pub fn bake(&self, b: &Stander, way: &Way, other: bool) -> Clip {
+    pub fn bake(&self, b: &Stander, way: &Way, sides: Sides) -> Clip {
         let skel = b.skel;
         let (mut pose, mut model) = (Pose::default(), Vec::new());
         let mut struck = |moves: usize| {
             let whole = self.whole(way, moves);
-            let whole = if other { whole.mirrored() } else { whole };
-            let feet = self.strike(b, &whole, other, &mut pose, &mut model);
+            let whole = if sides.weight { whole.mirrored() } else { whole };
+            let feet = self.strike(b, &whole, sides, &mut pose, &mut model);
             (pose.clone(), feet)
         };
         let (own, stand) = struck(0);
@@ -428,17 +446,22 @@ impl Standing {
         }
     }
 
-    /// The clip a way of standing is known by, for somebody whose weight is on the one leg or the other.
-    fn clip_id(&self, way: usize, other: bool) -> String {
+    /// The clip a way of standing is known by, on these sides.
+    fn clip_id(&self, way: usize, sides: Sides) -> String {
         let id = if way == 0 { STAND.to_string() } else { format!("{STAND}_{}", self.ways[way].id) };
-        if other { format!("{id}_other") } else { id }
+        format!("{id}{}{}", if sides.feet { "_feet" } else { "" }, if sides.weight { "_other" } else { "" })
+    }
+
+    /// How many times somebody has taken another way of standing by now: one every `keep_s`, by their own number.
+    fn turn(&self, seed: u64, clock_s: f32) -> u64 {
+        let keep = self.keep_s.0 + (self.keep_s.1 - self.keep_s.0) * stable_unit(seed, "keep standing");
+        (clock_s.max(0.0) / keep + stable_unit(seed, "stand from")).floor() as u64
     }
 
     /// Which way somebody stands at this moment, by their own number: another every `keep_s`, each as often as the file
     /// says. When the one picked is not for now, one of those for anybody at any time.
     pub fn way_at(&self, seed: u64, clock_s: f32, may: &dyn Fn(When) -> bool) -> usize {
-        let keep = self.keep_s.0 + (self.keep_s.1 - self.keep_s.0) * stable_unit(seed, "keep standing");
-        let turn = (clock_s.max(0.0) / keep + stable_unit(seed, "stand from")).floor() as u64;
+        let turn = self.turn(seed, clock_s);
         let pick = |what: &str, among: &dyn Fn(&Way) -> bool| {
             let ways = || self.ways.iter().enumerate().filter(|(_, w)| among(w));
             let mut left = stable_unit(seed ^ turn.wrapping_mul(0x9E37_79B9_7F4A_7C15), what) * ways().map(|(_, w)| w.often).sum::<f32>();
@@ -451,9 +474,11 @@ impl Standing {
         first.or_else(|| pick("another way", &|w| w.when == When::Always)).map_or(0, |(i, _)| i)
     }
 
-    /// Whether somebody's weight is on the other leg than the file says, for good.
-    pub fn other_leg(seed: u64) -> bool {
-        stable_unit(seed, "standing leg") >= 0.5
+    /// On which sides somebody stands at this moment: the feet by their own habit, the weight on the other leg each time they change
+    /// how they stand (the operator of their own figure, 2026-12-28: "My character seems to favor leaning left"; everybody kept one leg for good).
+    pub fn sides_at(&self, seed: u64, clock_s: f32) -> Sides {
+        let first = stable_unit(seed, "standing leg") >= 0.5;
+        Sides { feet: stable_unit(seed, "standing feet") >= 0.5, weight: first ^ (self.turn(seed, clock_s) % 2 == 1) }
     }
 
     /// The clip somebody who stands plays now. `company` says whether anybody is there to talk with, and is asked only
@@ -465,7 +490,12 @@ impl Standing {
             When::LookingAtNothing => !looks,
         });
         // As `insert` lays them.
-        Some(clips.index(STAND)? + way * 2 + usize::from(Self::other_leg(seed)))
+        Some(self.at_ease(clips, seed, clock_s)? + way * Sides::ALL.len())
+    }
+
+    /// The clip of somebody who stands at ease all the time, the first way: on the one leg or the other for now.
+    pub fn at_ease(&self, clips: &ClipSet, seed: u64, clock_s: f32) -> Option<usize> {
+        Some(clips.index(STAND)? + self.sides_at(seed, clock_s).nth())
     }
 }
 
@@ -479,7 +509,7 @@ fn put(skel: &Skeleton, pose: &mut Pose, model: &mut Vec<Mat4>, j: usize, at: Ve
     model_matrices(skel, pose, model);
 }
 
-/// Every way of standing put among a body's clips, in the file's order, each with its mirror after it. A body without arms or legs, and everybody when
+/// Every way of standing put among a body's clips, in the file's order, each on its four sides (`Sides::ALL`). A body without arms or legs, and everybody when
 /// the file could not be read, stands on guard.
 pub fn insert(standing: Option<&Standing>, body: Option<&Stander>, clips: &mut ClipSet) -> Result<(), String> {
     let guard = clips.index(GUARD).map(|c| clips.get(c).clone()).ok_or_else(|| format!("data/characters/clips.ron has no clip {GUARD}, the stance of somebody who fights"))?;
@@ -488,9 +518,9 @@ pub fn insert(standing: Option<&Standing>, body: Option<&Stander>, clips: &mut C
         return Ok(());
     };
     for (i, way) in s.ways.iter().enumerate() {
-        for other in [false, true] {
-            let clip = body.map_or_else(|| guard.clone(), |b| s.bake(b, way, other));
-            clips.insert(&s.clip_id(i, other), clip);
+        for sides in Sides::ALL {
+            let clip = body.map_or_else(|| guard.clone(), |b| s.bake(b, way, sides));
+            clips.insert(&s.clip_id(i, sides), clip);
         }
     }
     Ok(())

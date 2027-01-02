@@ -28,16 +28,16 @@ both it compiles once and stays built.
 
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** all of `crates/humanity-terrain/`, a crate of its own since the crate split cut it (`scripts/crate-layers.json` gives its `dir`; the rung is in `docs/design/crate-split.md`); the modules its `lib.rs` declares, by the gate each compiles under:
-  - no gate (every build): `crates/humanity-terrain/src/asteroid.rs`, `crates/humanity-terrain/src/heightmap.rs`, `crates/humanity-terrain/src/icosphere.rs`, `crates/humanity-terrain/src/planet.rs`, `crates/humanity-terrain/src/planet_albedo.rs`, `crates/humanity-terrain/src/planet_chunks.rs`, `crates/humanity-terrain/src/grass.rs`, `crates/humanity-terrain/src/drawn_surface.rs`, `crates/humanity-terrain/src/far_trees.rs`, `crates/humanity-terrain/src/tree_card_stage.rs`, `crates/humanity-terrain/src/card_hull.rs`, `crates/humanity-terrain/src/tree_registry.rs`, `crates/humanity-terrain/src/plant_mesh.rs`, `crates/humanity-terrain/src/crop_mesh.rs`, `crates/humanity-terrain/src/leaf_shape.rs`, `crates/humanity-terrain/src/leaf_light.rs`, `crates/humanity-terrain/src/tree_wood.rs`, `crates/humanity-terrain/src/near_tree_gate.rs`, `crates/humanity-terrain/src/osm_region.rs`, `crates/humanity-terrain/src/map_tiles.rs`, `crates/humanity-terrain/src/map_pack.rs`, `crates/humanity-terrain/src/map_levels.rs`, `crates/humanity-terrain/src/map_ground.rs`, `crates/humanity-terrain/src/ocean_events.rs`, `crates/humanity-terrain/src/ocean_mask.rs`, `crates/humanity-terrain/src/ocean_waves.rs`, `crates/humanity-terrain/src/sea_borders.rs`, `crates/humanity-terrain/src/sea_waves.rs`, `crates/humanity-terrain/src/terrain_tiles.rs`, `crates/humanity-terrain/src/planet_heightmap.rs`, `crates/humanity-terrain/src/procedural_heightmap.rs`, `crates/humanity-terrain/src/planet_surface.rs`, `crates/humanity-terrain/src/celestial_projection.rs`
+  - no gate (every build): `crates/humanity-terrain/src/asteroid.rs`, `crates/humanity-terrain/src/heightmap.rs`, `crates/humanity-terrain/src/icosphere.rs`, `crates/humanity-terrain/src/planet.rs`, `crates/humanity-terrain/src/planet_albedo.rs`, `crates/humanity-terrain/src/planet_chunks.rs`, `crates/humanity-terrain/src/grass.rs`, `crates/humanity-terrain/src/drawn_surface.rs`, `crates/humanity-terrain/src/far_trees.rs`, `crates/humanity-terrain/src/tree_card_stage.rs`, `crates/humanity-terrain/src/card_hull.rs`, `crates/humanity-terrain/src/tree_registry.rs`, `crates/humanity-terrain/src/plant_mesh.rs`, `crates/humanity-terrain/src/crop_mesh.rs`, `crates/humanity-terrain/src/leaf_shape.rs`, `crates/humanity-terrain/src/leaf_light.rs`, `crates/humanity-terrain/src/tree_wood.rs`, `crates/humanity-terrain/src/near_tree_gate.rs`, `crates/humanity-terrain/src/osm_region.rs`, `crates/humanity-terrain/src/map_tiles.rs`, `crates/humanity-terrain/src/map_pack.rs`, `crates/humanity-terrain/src/map_levels.rs`, `crates/humanity-terrain/src/map_ground.rs`, `crates/humanity-terrain/src/ocean_events.rs`, `crates/humanity-terrain/src/ocean_mask.rs`, `crates/humanity-terrain/src/ocean_waves.rs`, `crates/humanity-terrain/src/sea_borders.rs`, `crates/humanity-terrain/src/sea_waves.rs`, `crates/humanity-terrain/src/terrain_tiles.rs`, `crates/humanity-terrain/src/packed_grid.rs`, `crates/humanity-terrain/src/planet_heightmap.rs`, `crates/humanity-terrain/src/procedural_heightmap.rs`, `crates/humanity-terrain/src/planet_surface.rs`, `crates/humanity-terrain/src/celestial_projection.rs`
   - `any(test, feature = "map-build")`: `crates/humanity-terrain/src/map_build/`
   - test builds only: `crates/humanity-terrain/src/crossing_tests.rs`
-- **Size:** 35,380 lines in 59 files, 2,691 of them in 13 test files.
-- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-terrain/src/planet_chunks.rs` 4,618 of 4,740, `crates/humanity-terrain/src/grass.rs` 2,558 of 2,640, `crates/humanity-terrain/src/grass_mesh.rs` 959 of 1,000, `crates/humanity-terrain/src/drawn_surface.rs` 1,004 of 1,100, `crates/humanity-terrain/src/grass_fields.rs` 238 of 350, `crates/humanity-terrain/src/water_patches.rs` 244 of 450.
+- **Size:** 35,643 lines in 60 files, 2,683 of them in 13 test files.
+- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-terrain/src/planet_chunks.rs` 4,618 of 4,740, `crates/humanity-terrain/src/grass.rs` 2,558 of 2,640, `crates/humanity-terrain/src/grass_mesh.rs` 959 of 1,000, `crates/humanity-terrain/src/drawn_surface.rs` 1,004 of 1,100, `crates/humanity-terrain/src/water_patches.rs` 356 of 450, `crates/humanity-terrain/src/grass_fields.rs` 238 of 350.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 23, `test-support` 8, `map-build` 1.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 21.
-- **May be used by** (the plan): systems, relay, renderer, gui, engine, base, app, big-part. **Used today by:** engine 210, renderer 49, gui 36, systems 7.
+- **May be used by** (the plan): systems, relay, renderer, gui, engine, base, app, big-part. **Used today by:** engine 213, renderer 49, gui 36, systems 7.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 320 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 324 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-terrain
@@ -57,13 +57,13 @@ just test-lib --crate humanity-terrain
 | `terrain_tiles::TerrainTiles` | 8 | engine 7, systems 1 |
 | `plant_mesh::PlantVisualRegistry` | 7 | engine 7 |
 | `icosphere::Icosphere` | 6 | engine 5, renderer 1 |
+| `planet_chunks::FrustumPlanes` | 6 | engine 6 |
 | `osm_region::dir_to_latlon_f64` | 5 | engine 5 |
-| `planet_chunks::FrustumPlanes` | 5 | engine 5 |
 | `tree_registry::TreeDef` | 5 | renderer 4, engine 1 |
+| `celestial_projection::celestial_projection_f64` | 4 | engine 4 |
 | `drawn_surface::DrawnPatchSurface` | 4 | engine 3, systems 1 |
-| `map_ground` | 4 | engine 4 |
 
-And 108 more items, 176 references (`node scripts/crate-cards.js --interface humanity-terrain` lists them all).
+And 108 more items, 178 references (`node scripts/crate-cards.js --interface humanity-terrain` lists them all).
 <!-- end generated -->
 
 ## Rules

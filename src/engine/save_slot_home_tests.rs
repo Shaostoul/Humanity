@@ -135,7 +135,7 @@ fn switching_servers_swaps_saves_before_the_join() {
     let mut data = data_store();
     let mut gui = GuiState::default();
     gui.profile.profile_public_key = "AB".repeat(32);
-    gui.player.launcher_last_world = format!("server:{}", crate::gui::pages::showroom::CONNECTED_SERVER_ID);
+    gui.player.launcher_last_world = format!("server:{}", crate::gui::pages::game::servers::CONNECTED_SERVER_ID);
     gui.chat.connected_server_url = "https://a.example/".into();
     let mut world = hecs::World::new();
     crate::save_load::spawn_fresh_player(&mut world, &data_dir, "homestead");
@@ -287,6 +287,29 @@ fn a_home_chosen_as_a_guest_joins_again_to_take_it() {
     assert!(take_answer(&mut gui, asked).is_none());
 }
 
+/// A HOME ASKED FOR AND REFUSED IS SAID IN THE WORLD. Somebody chooses a home in Characters and plays on at once; the server's no (to a
+/// visitor, or with every home taken) stood only on the page they had left. Said once, and nothing is said of a refusal they asked for
+/// nowhere.
+/// Seen red 2027-01-02 with the answer only kept for the page: nothing was said.
+#[test]
+fn a_home_asked_for_and_refused_is_said_in_the_world() {
+    let mut gui = GuiState::default();
+    gui.profile.profile_public_key = "ab".repeat(32);
+    gui.chat.connected_server_url = "https://a.example".into();
+    gui.chat.ws_identified = true;
+    let (client, _sent) = crate::net::ws_client::WsClient::recording();
+    gui.chat.ws_client = Some(client);
+    gui.world.world_running = true;
+    let no = || HomeAnswer { refused: Some(humanity_ship::starts::HomeRefusal::Visitor), message: "A home is for verified people.".into(), ..Default::default() };
+    drop(take_answer(&mut gui, no()));
+    assert_eq!(gui.shell.pending_notices, Vec::<String>::new(), "nobody asked for a home");
+    crate::gui::pages::where_you_live::choose_on_server(&gui, "homestead").expect("the server is asked");
+    drop(take_answer(&mut gui, no()));
+    assert_eq!(gui.shell.pending_notices, vec!["A home is for verified people.".to_string()]);
+    drop(take_answer(&mut gui, no()));
+    assert_eq!(gui.shell.pending_notices.len(), 1, "said twice");
+}
+
 /// OTHERS MAY COME IN THAN BEFORE, SAYS THE SERVER, and it has let go of the copy of my home that it showed them: the next one goes at
 /// once, though two answers come in one frame and the second says what was so before the first.
 /// Seen red 2026-12-25 with the new choice passed over: "looked at again at once".
@@ -317,7 +340,7 @@ fn a_home_chosen_from_home_is_the_servers_fresh_save_on_its_plot() {
     let saves = humanity_core::test_temp::dir("chosen_from_home");
     let slot = server("https://a.example");
     let file = ShipStructure::load_ship_file(&data_dir).unwrap();
-    let choice = Choice { start: "homestead".into(), household: "solo".into(), place: place_on(Some(&file), "r0-30-0") };
+    let choice = Choice { start: "homestead".into(), household: "solo".into(), place: place_on(Some(&file), "r0-30-0"), starts_on: None };
     assert_ne!(file.default_plot_of_kind("homestead").as_deref(), Some("r0-30-0"), "r0-30-0 is not the default plot");
     remember_choice(&slot, choice.clone());
     assert_eq!(choice_for(&slot), Some(choice.clone()));
@@ -332,6 +355,33 @@ fn a_home_chosen_from_home_is_the_servers_fresh_save_on_its_plot() {
     assert_eq!(choice_for(&slot), None);
 }
 
+/// A NEW WORLD BEGINS TODAY, or on the date written on the new-home row (one calendar per world,
+/// docs/design/game-clock.md): the save says it in words a text editor can change, and its clock
+/// reads that day in that season.
+#[test]
+fn a_new_home_begins_today_or_on_the_date_chosen() {
+    let data_dir = data_dir();
+    let starts = Starts::load(&data_dir);
+    crate::gui::pages::calendar::set_today_for_tests(Some((2026, 12, 23)));
+    let made = |name: &str, starts_on: Option<i64>| {
+        let saves = humanity_core::test_temp::dir(name);
+        let choice = Choice { start: "homestead".into(), household: "solo".into(), place: None, starts_on };
+        write_chosen(&saves, &data_dir, &SaveSlot::Offline, &choice, &Look::default()).unwrap();
+        open_slot(&saves, &data_dir, &starts, &SaveSlot::Offline, Some("homestead"), Some("solo"), &Look::default()).unwrap().0
+    };
+    let season = |save: &WorldSave| {
+        let mut data = humanity_core::hot_reload::data_store::DataStore::new();
+        data.insert("game_time", std::sync::Mutex::new(humanity_systems::time::GameTime::default()));
+        humanity_systems::time::request_restore(&data, save.clock());
+        humanity_systems::time::now(&data).season
+    };
+    let today = made("begins_today", None);
+    assert_eq!((today.starts_on.as_str(), season(&today)), ("2026-12-23", humanity_systems::time::Season::Winter));
+    let june = made("begins_in_june", humanity_core::civil_date::day_of_text("2027-06-30"));
+    assert_eq!((june.starts_on.as_str(), season(&june)), ("2027-06-30", humanity_systems::time::Season::Summer));
+    crate::gui::pages::calendar::set_today_for_tests(None);
+}
+
 /// The boot's slot and the follow's agree: an erased account on that server is your own home's
 /// until a sign-up there again, and a swap waits for the world, a restore and the editor.
 #[test]
@@ -342,4 +392,28 @@ fn the_slot_rules_at_boot_and_in_the_frame() {
     assert!(may_swap(true, false, false));
     assert!(!may_swap(false, false, false) && !may_swap(true, true, false) && !may_swap(true, false, true));
     assert_eq!(boot_slot(None), SaveSlot::Offline, "a first run is your own home");
+}
+
+/// A NEWCOMER GOES IN AS THE PERSON THEY CHOSE (BUG-915): at the first Enter there is no save yet, and the one made then, the
+/// character in the world and the screen's own copy all carry the name and the face from the Characters screen. Any other time a home
+/// is made for whoever is in the world.
+#[test]
+fn a_first_home_is_made_for_the_person_chosen() {
+    let data_dir = data_dir();
+    let saves = humanity_core::test_temp::dir("first_home_person");
+    let (mut data, mut gui, mut world) = (data_store(), GuiState::default(), hecs::World::new());
+    crate::save_load::spawn_fresh_player(&mut world, &data_dir, "homestead");
+    gui.player.character_name = " Astra ".into();
+    gui.player.appearance.skin_tone = [0.11, 0.22, 0.33];
+    let face = gui.player.appearance.clone();
+    assert_eq!(Look::going_in(&gui, &world).name, Look::of_world(&world).name, "no Enter: whoever is in the world");
+    gui.build.showroom_confirm = true;
+    let look = Look::going_in(&gui, &world);
+    let starts = Starts::load(&data_dir);
+    let made = take_up_before_home(&mut world, &mut data, &mut gui, &saves, &data_dir, &starts, &SaveSlot::Offline, Some("homestead"), None, &look).unwrap();
+    take_up_after_home(&mut world, &data, &mut gui, &made, &look);
+    let there = Look::of_world(&world);
+    assert!(made.fresh, "a first home");
+    assert_eq!((made.save.character_name.as_str(), there.name.as_str(), gui.player.character_name.as_str()), ("Astra", "Astra", "Astra"));
+    assert!(made.save.appearance == face && there.appearance == face && gui.player.appearance == face, "the face chosen was lost on the way in");
 }

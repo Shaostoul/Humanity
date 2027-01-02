@@ -16,7 +16,7 @@
 //!
 //! WHEN EACH IS MADE: at every start (relay/mod.rs `run_relay`). A channel marked `always` is made
 //! whenever it is missing: #global, which every server has, and #local while the guaranteed local
-//! room is on (Server Settings > Federation) and no local-only channel is left. One marked `once` is
+//! room is on (Server Settings > Linked servers) and no local-only channel is left. One marked `once` is
 //! made the first time a server starts with it in the set, then recorded (`server_state`
 //! `default_channel_made:<id>`), so a channel an admin deleted stays deleted (BUG-036): that is how
 //! the live servers get #feedback at their next start. A channel already there keeps whatever its

@@ -20,7 +20,9 @@ pub(crate) fn run(state: &mut EngineState) {
     // where the graceful close-save would not fire. The character's own
     // home goes in as it stands (engine/own_home.rs).
     // And at once when something was given or taken in a server's world (engine/giving.rs).
-    if crate::save_load::periodic_save_due(120) || state.giving.wants_save(state.clock.elapsed_s) {
+    // Not of a world nobody has been in yet (`quit::made_here`).
+    let due = crate::save_load::periodic_save_due(120) && crate::engine::quit::made_here(state);
+    if due || state.giving.wants_save(state.clock.elapsed_s) {
         crate::engine::own_home::refresh_own_home(&mut state.gui_state);
         let saved = crate::save_load::save_active_home(
             &mut state.game_world.world,
@@ -92,13 +94,12 @@ pub(crate) fn run(state: &mut EngineState) {
         state.gui_state.player.appearance_dirty = false;
         state.gui_state.player.outfit_dirty = false;
         state.avatar_objects.clear();
-        let base = state.avatar_base;
         let app = state.gui_state.player.appearance.clone();
         let colors = humanity_core::cosmetics::resolve_outfit_colors(
             &state.gui_state.player.outfit,
             &state.cosmetics,
         );
-        place_avatar(state, base, &app, &colors);
+        place_avatar(state, &app, &colors);
     }
     // Rebuild the ground material when the backdrop changed.
     if state.gui_state.build.showroom_active
@@ -466,12 +467,8 @@ pub(crate) fn run(state: &mut EngineState) {
     if state.gui_state.build.showroom_cancel {
         state.gui_state.build.showroom_cancel = false;
         let was_picker = state.gui_state.build.showroom_mode == 0;
-        state.gui_state.build.showroom_active = false;
-        state.gui_state.build.showroom_confirm = false;
         state.gui_state.build.showroom_return_to_picker = false;
-        state.controller.showroom_lock = false;
-        state.camera.switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
-        state.put_eye(state.showroom_return_pos);
+        crate::engine::showroom_stage::close(state);
         if was_picker {
             state.gui_state.leave_world();
         }
@@ -495,25 +492,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // toggle to find and no dead end to escape.
         state.gui_state.record_pairing();
         state.gui_state.save_settings();
-        let app = state.gui_state.player.appearance.clone();
-        let outfit = state.gui_state.player.outfit.clone();
-        let cname = if state.gui_state.player.character_name.trim().is_empty() {
-            "Wanderer".to_string()
-        } else {
-            state.gui_state.player.character_name.clone()
-        };
-        for (n, a, o, _c) in state.game_world.world.query_mut::<(
-            &mut humanity_core::ecs::components::Name,
-            &mut humanity_core::ecs::components::Appearance,
-            &mut humanity_core::ecs::components::Outfit,
-            &Controllable,
-        )>() {
-            n.0 = cname.clone();
-            *a = app.clone();
-            humanity_core::cosmetics::change_looks(o, &outfit);
-            state.gui_state.player.outfit = o.clone();
-            break;
-        }
+        crate::engine::save_slot::Look::chosen(&state.gui_state).put_on(&mut state.game_world.world, &mut state.gui_state);
         crate::engine::own_home::refresh_own_home(&mut state.gui_state);
         crate::save_load::save_active_home(
             &mut state.game_world.world,
@@ -522,11 +501,8 @@ pub(crate) fn run(state: &mut EngineState) {
             !state.gui_state.prefs.settings.fresh_world_each_launch,
             state.gui_state.world.own_home.as_ref(),
         );
-        state.controller.showroom_lock = false;
-        state
-            .camera
-            .switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
-        state.put_eye(state.showroom_return_pos);
+        state.gui_state.player.launcher_homes_loaded = false; // Avatar and the Game page read the saves again
+        crate::engine::showroom_stage::close(state);
         // (cursor re-grabbed by the per-frame reconciliation below)
     }
 

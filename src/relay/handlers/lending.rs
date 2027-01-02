@@ -292,7 +292,7 @@ async fn look(state: &RelayState) {
     }
     let fight = under_attack(state).await;
     let (now, []) = there(state, []).await;
-    let here: HashSet<String> = state.game_world.read().await.entities.values().filter(|e| e.entity_type == "player").filter_map(|e| e.owner.clone()).collect();
+    let here: HashSet<String> = state.game_world.read().await.everybody().map(String::from).collect();
     let became = lent(state).look(now.real_s, fight, |key| here.contains(key), (RULES.lend_minutes * 60.0) as i64);
     tell(state, became).await;
 }

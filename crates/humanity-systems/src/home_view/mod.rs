@@ -1,12 +1,12 @@
 //! THE HOME'S VIEW (companion play rung 1, 2026-11-28; docs/design/companion-play.md sections 4.2
 //! and 11): the whole home in one small summary, built from what the systems already publish, for
-//! the Your home page.
+//! the Home page.
 //!
 //! WHY. The operator, 2026-11-24: "We also need to think of how players could do some gameplay
 //! stuff in a non-3D game wise. Like tending to crops, equipment, or something else." The plan:
 //! one host runs each home, and the 3D game and a panel on the desktop or the phone are both
 //! windows onto it. This is what the panel reads. In rung 1 it is built from the world running on
-//! this computer and drawn by the desktop's Your home page; in rung 6 the server builds the same
+//! this computer and drawn by the desktop's Home page; in rung 6 the server builds the same
 //! value from the home it hosts and sends it to a phone, so the type and its builder are the real
 //! ones and only where the view comes from changes later.
 //!

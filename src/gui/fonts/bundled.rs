@@ -27,6 +27,12 @@
 //! language's, the first face (simplified Chinese) for an interface language that is none of
 //! them. The rare historic kana a row's `ranges` claims stay that row's. The file is read the
 //! first time such a character appears, never at startup.
+//!
+//! BEFORE THE COLLECTION IS THERE (2027-01-01). A computer's small first download leaves it for later
+//! (`updater::world_files`), and the computer's own letters are used until it comes. Where there are none
+//! (a Linux without Asian letters), a small file of 4,800 letters that is always there draws them, asked
+//! last of all ([`FirstLetters`]): every letter of our own Chinese and Japanese texts, so the app itself
+//! never shows empty boxes.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -52,6 +58,8 @@ struct TableFile {
 struct CjkFile {
     folder: String,
     file: String,
+    /// The small file of letters that is there from the first second, from the fonts' folder.
+    first: String,
     scripts: Vec<String>,
     ranges: Vec<String>,
     faces: Vec<CjkFace>,
@@ -73,6 +81,8 @@ pub(crate) struct CjkFace {
 #[derive(Debug, Default)]
 pub(crate) struct Cjk {
     pub(crate) path: PathBuf,
+    /// The small file asked last ([`FirstLetters`]).
+    first: PathBuf,
     scripts: Vec<String>,
     ranges: Vec<std::ops::RangeInclusive<u32>>,
     pub(crate) faces: Vec<CjkFace>,
@@ -163,6 +173,7 @@ impl Table {
         }
         let cjk = Cjk {
             path: fonts_dir.join(&file.cjk.folder).join(&file.cjk.file),
+            first: fonts_dir.join(&file.cjk.first),
             scripts: file.cjk.scripts,
             ranges: file.cjk.ranges.iter().filter_map(|range| parse_range(range)).collect(),
             faces: file.cjk.faces,
@@ -274,6 +285,18 @@ type Loaded = HashMap<usize, Option<Arc<Vec<u8>>>>;
 struct Read {
     rows: Mutex<Loaded>,
     cjk: OnceLock<Option<Arc<Vec<u8>>>>,
+    first: OnceLock<Option<Arc<Vec<u8>>>>,
+}
+
+/// Each folder's table and the files read from it, for every context ([`BundledFonts::new`]).
+static SHARED: OnceLock<Mutex<HashMap<PathBuf, (Arc<Table>, Arc<Read>)>>> = OnceLock::new();
+
+/// Forget what was read and what was missing under `fonts_dir`: the providers made from now on look at the
+/// files again.
+pub(crate) fn look_again(fonts_dir: &Path) {
+    if let Some(shared) = SHARED.get() {
+        shared.lock().unwrap_or_else(|e| e.into_inner()).remove(fonts_dir);
+    }
 }
 
 /// The bundled fonts as an egui [`FontProvider`].
@@ -288,21 +311,34 @@ impl BundledFonts {
     /// reuse: site: with reuse on, every egui context (the main window and each in-world screen)
     /// shares one table and one copy of each file read (the CJK collection included), the first
     /// time any context needs it, for the rest of the run; with the Dev page's "Turn off all reuse" each provider reads the table
-    /// and its files afresh. A font file does not change while the app runs (only data/ ships the
-    /// files, and nothing writes them), so the shared copy cannot go stale.
+    /// and its files afresh. A font file does not change while the app runs; one that was missing can
+    /// come (a small first download fetches some, `updater::world_files`), and [`look_again`] drops the
+    /// shared copy then, so it cannot go stale.
     pub(crate) fn new(fonts_dir: &Path, reuse: bool) -> Self {
         if !reuse {
             return Self { table: Arc::new(Table::load(fonts_dir)), read: Arc::default() };
         }
         // reuse: site: the process-wide table and files (see `new`), keyed by the folder so a test
         // reading another folder gets its own.
-        static SHARED: OnceLock<Mutex<HashMap<PathBuf, (Arc<Table>, Arc<Read>)>>> = OnceLock::new();
         let mut shared = SHARED.get_or_init(Mutex::default).lock().unwrap_or_else(|e| e.into_inner());
         let (table, read) = shared
             .entry(fonts_dir.to_path_buf())
             .or_insert_with(|| (Arc::new(Table::load(fonts_dir)), Arc::default()))
             .clone();
         Self { table, read }
+    }
+
+    /// The same table with its first download only: as on a computer the collection has not come to yet.
+    #[cfg(test)]
+    pub(crate) fn before_the_collection(fonts_dir: &Path) -> Self {
+        let mut table = Table::load(fonts_dir);
+        table.cjk.path = fonts_dir.join("not-there-yet.ttc");
+        Self { table: Arc::new(table), read: Arc::default() }
+    }
+
+    /// The small file of Chinese and Japanese letters, to be asked after the computer's own fonts.
+    pub(crate) fn first_letters(&self) -> FirstLetters {
+        FirstLetters { table: self.table.clone(), read: self.read.clone() }
     }
 
     #[cfg(test)]
@@ -356,6 +392,34 @@ impl BundledFonts {
         let (name, index) = self.table.cjk_face(family)?;
         let bytes = self.cjk_file()?;
         has_glyph(&bytes, index, c).then_some((name, index, bytes))
+    }
+}
+
+/// The small file of Chinese and Japanese letters (scripts/first-letters.js), as an egui [`FontProvider`]
+/// that is asked LAST: the collection draws better where it is there, and a computer's own letters cover
+/// more. Shares the table and what was read with the [`BundledFonts`] it was made from.
+pub(crate) struct FirstLetters {
+    table: Arc<Table>,
+    read: Arc<Read>,
+}
+
+impl FontProvider for FirstLetters {
+    fn font_for(&self, request: &FallbackRequest<'_>) -> Option<FontInsert> {
+        let c = request.cluster.chars().next()?;
+        if c.is_ascii() || !self.table.asks_cjk(c) {
+            return None;
+        }
+        let opens = |bytes: &[u8]| skrifa::FontRef::new(bytes).is_ok();
+        let bytes = self.read.first.get_or_init(|| read_font(&self.table.cjk.first, "Chinese and Japanese, until the rest is here", opens)).clone()?;
+        if !has_glyph(&bytes, 0, c) {
+            return None;
+        }
+        let blob: egui::epaint::text::Blob = bytes;
+        Some(FontInsert {
+            name: format!("{NAME_PREFIX}Noto Sans CJK First"),
+            data: FontData::from_blob(blob, 0),
+            families: vec![InsertFontFamily { family: request.family.clone(), priority: FontPriority::Lowest }],
+        })
     }
 }
 
@@ -559,6 +623,24 @@ mod tests {
         let provider = BundledFonts { table: Arc::new(table), read: Arc::default() };
         assert!(provider.cjk_for('日', &egui::FontFamily::Proportional).is_none());
         assert!(provider.row_for('ก').is_some(), "the rows still answer");
+    }
+
+    /// LETTERS THAT COME WHILE THE APP RUNS ARE DRAWN WITHOUT A RESTART (a small first download leaves the
+    /// collection for later): missing, a kanji goes to the computer's fonts; once the file is there and the
+    /// folder is looked at again, the bundle draws it. Without `look_again` the shared copy keeps "missing".
+    #[test]
+    fn bundled_cjk_that_arrives_later_is_drawn() {
+        let dir = humanity_core::test_temp::dir("fonts_that_arrive");
+        let (from, to) = (fonts_dir(), dir.path().to_path_buf());
+        std::fs::copy(from.join("scripts.json"), to.join("scripts.json")).unwrap();
+        let draws = || BundledFonts::new(&to, true).cjk_for('日', &egui::FontFamily::Proportional).is_some();
+        assert!(!draws(), "the file is not there yet");
+        let file = "noto-cjk/NotoSansCJK-Regular.ttc";
+        std::fs::create_dir_all(to.join("noto-cjk")).unwrap();
+        std::fs::copy(from.join(file), to.join(file)).unwrap();
+        assert!(!draws(), "the shared copy is kept until somebody looks again");
+        look_again(&to);
+        assert!(draws(), "the file came and is not used");
     }
 
     /// A broken table is an empty one, never a panic: the app still starts.

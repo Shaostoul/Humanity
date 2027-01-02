@@ -46,7 +46,7 @@ A page's guide is on the page. One shared part draws it, so no page places or wo
 
 Checked 2026-12-24, every page against what its guide says:
 
-- **The nine website pages with no guide need none.** Join, Page not found, Privacy, the Wallet guide, Add
+- **The nine website pages with no guide need none.** Join, Page not found, Privacy, Add
   someone, Hi, Money, the read-only chat and the technical introduction are each an explanation already. They
   have no tab.
 - **The usual guide is about 140 words.** Two are far longer: Settings (1,344) and Chat (1,249, which starts

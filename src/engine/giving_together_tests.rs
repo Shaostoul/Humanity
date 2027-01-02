@@ -513,7 +513,7 @@ async fn tell<'a>(server: &'a Server, story: Story, room_l: f32, wrong: Option<(
     let what = format!("{story:?}, Ben has room for {room_l} l, {wrong:?}");
     let mut t = Telling { server, rx: server.state.broadcast_tx.subscribe(), story, games, on_its_way: Vec::new(), now: 0.0, moments: 0, wrong, log: Vec::new(), down_said: false, up: false };
     let rest = t.plays().await;
-    server.state.game_world.write().await.entities.clear();
+    server.state.game_world.write().await.entities = Default::default();
     let mut bad: Vec<String> = rest.err().into_iter().collect();
     if sum(&t.games) != all {
         bad.push(format!("there were {all:?}, and there are {:?}", sum(&t.games)));

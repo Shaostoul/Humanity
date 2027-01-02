@@ -26,6 +26,10 @@
     ( id: "scorch", shape: Scorch, size_m: (1.5, 1.5), vary: 0.15, color: (0.012, 0.011, 0.01), hides: 0.95, darkens: 0.2, roughness: 0.95, sheen: 1.0 ),
     ( id: "tyre", shape: Scuff, size_m: (0.22, 1.6), vary: 0.25, color: (0.02, 0.02, 0.02), hides: 0.5, darkens: 0.0, roughness: 0.7, sheen: 0.4 ),
     ( id: "scuff", shape: Scuff, size_m: (0.12, 0.5), vary: 0.5, color: (0.05, 0.045, 0.04), hides: 0.3, darkens: 0.0, roughness: 0.65, sheen: 0.4 ),
+    // What people leave round a bench, a bin, a tap, a notice board (data/marks/used.ron): stone polished by shoes, crumbs, old drips.
+    ( id: "worn", shape: Pool, size_m: (0.34, 0.42), vary: 0.35, color: (0.30, 0.28, 0.25), hides: 0.16, darkens: 0.0, roughness: 0.34, sheen: 0.55 ),
+    ( id: "crumbs", shape: Splash, size_m: (0.075, 0.085), vary: 0.6, color: (0.52, 0.36, 0.18), hides: 0.85, darkens: 0.0, roughness: 0.95, sheen: 0.8 ),
+    ( id: "drip", shape: Splash, size_m: (0.07, 0.09), vary: 0.6, color: (0.035, 0.022, 0.015), hides: 0.5, darkens: 0.25, roughness: 0.4, sheen: 0.4, rim: 0.4 ),
     // Prints: which one a foot leaves is `feet` in data/marks/feet.ron.
     ( id: "print_wet", shape: Sole, size_m: (0.105, 0.29), color: (0.0, 0.0, 0.0), hides: 0.0, darkens: 0.35, roughness: 0.1, sheen: 0.8, lasts_s: 120.0 ),
     ( id: "print_mud", shape: Sole, size_m: (0.105, 0.29), color: (0.11, 0.075, 0.045), hides: 0.75, darkens: 0.0, roughness: 0.9, sheen: 0.9, lasts_s: 600.0 ),

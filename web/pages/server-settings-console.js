@@ -1,7 +1,7 @@
 /**
  * The Server settings page's console on the server's action registry (2026-10-22;
  * docs/design/in-app-ops.md). Four panels, the web mirror of the desktop
- * app's Server Settings > ADMIN (src/gui/pages/server_settings/):
+ * app's Server Settings (src/gui/pages/server_settings/):
  *
  *  - Alert channels: where this server's warnings go (alerts.*). The first
  *    panel that writes. An address or token is typed once and never shown
@@ -281,8 +281,9 @@
   // ── The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15; the desktop's
   // twin is src/gui/pages/server_settings/world_line.rs, the same fields in the same order) ──
 
-  const LINE_NUMBERS = ['people', 'address_share_percent', 'friends_share_percent', 'turn_seconds', 'kept_minutes', 'idle_minutes_in_line', 'idle_minutes_always'];
-  const LINE_SWITCHES = ['verified_only', 'staff_go_ahead', 'members_go_ahead'];
+  const LINE_NUMBERS = ['people', 'visitors_share_percent', 'sent_out_minutes', 'address_share_percent', 'friends_share_percent', 'turn_seconds', 'kept_minutes', 'app_minutes', 'idle_minutes_in_line', 'idle_minutes_always'];
+  const LINE_SWITCHES = ['staff_go_ahead', 'members_go_ahead'];
+  const LINE_WHO = ['verified', 'visitors', 'everybody', 'nobody'];
 
   /** Who asks to be let in (src/relay/world_asks.rs `list`): name, when and what they wrote, with what an admin can do about each. */
   function lineAsks(asks, drawn) {
@@ -313,9 +314,20 @@
     });
     const save = btn('primary', 'line_admin.save', 'line_admin.save_hint', function () { run('line.set', floodTyped(boxes), 'line-status', drawn); });
     const room = view.full === true ? [small(t('line_admin.room_full'))] : Number.isInteger(view.room_now) ? [small(t('line_admin.room', { people: view.room_now }))] : [];
+    const getting = view.getting_app > 0 ? [small(t('line_admin.getting_app', { people: view.getting_app }))] : [];
     const fewer = Number.isInteger(view.people_now) ? [small(t('line_admin.traffic_fewer', { people: view.people_now }))] : [];
-    const asks = view.rules.verified_only === true ? lineAsks(view.asks, drawn).filter(Boolean) : [];
-    box.replaceChildren(el('p', { text: t('line_admin.now', { inside: view.in_world || 0, waiting: view.waiting || 0 }) }), ...room, ...fewer, ...asks, small(t('line_admin.cost')),
+    const asks = ['verified', 'visitors'].includes(view.rules.who) ? lineAsks(view.asks, drawn).filter(Boolean) : [];
+    const otherShip = view.other_ship ? [el('p', { cls: 'warn', text: t('line_admin.other_ship', { version: view.other_ship }) })] : [];
+    const visitors = view.visitors > 0 ? [small(t('line_admin.visitors_now', { n: view.visitors }))] : [];
+    const choice = hint(el('select', { cls: 'hos-select' }, LINE_WHO.map(function (who) {
+      const one = el('option', { text: t('line_admin.who_' + who) });
+      one.value = who;
+      return one;
+    })), 'line_admin.who_hint');
+    choice.value = view.rules.who;
+    choice.addEventListener('change', function () { run('line.set', { who: choice.value }, 'line-status', drawn); });
+    const who = [el('label', { cls: 'srv-row' }, [el('span', { text: t('line_admin.who') }), choice]), small(t('line_admin.who_' + view.rules.who + '_is'))];
+    box.replaceChildren(...otherShip, el('p', { text: t('line_admin.now', { inside: view.in_world || 0, waiting: view.waiting || 0 }) }), ...visitors, ...getting, ...room, ...fewer, ...who, ...asks, small(t('line_admin.cost')),
       numbers, ...switches, small(t('line_admin.empty_keeps')), el('div', { cls: 'srv-row' }, [save]));
   }
 
@@ -362,6 +374,69 @@
 
   function loadTraffic() {
     run('traffic.status', {}, 'traffic-status', function (r) { status('traffic-status', '', true); renderTraffic(r.data); });
+  }
+
+  // ── All our servers (2027-01-01; the desktop's twin is src/gui/pages/server_settings/all_servers.rs: the same columns, the
+  // same numbers from which something counts as a fault, the same sentences). A browser may not ask another server, so what
+  // one tells only its own admins is a dash here, and its name leads to its own page. ──
+
+  const DISK_FULL = 90, MEMORY_FULL = 92, CERTIFICATE_DAYS = 14, BACKUP_S = 7 * 60 * 60;
+
+  /** A time gone by in round words: "40 minutes", "2 hours", "3 days" (overview.rs `age_words`). */
+  function ageWords(secs) {
+    const m = Math.max(1, Math.floor(secs / 60));
+    return window.HosKeepTime.words(m < 60 ? m : m < 2880 ? Math.floor(m / 60) * 60 : Math.floor(m / 1440) * 1440);
+  }
+
+  /** One server of `system.servers`, as far as it was told; null is "nobody told", and never a zero. */
+  function serverLine(row) {
+    const s = row.system || {}, memory = s.memory, days = row.certificate_days;
+    const number = function (n) { return typeof n === 'number' ? n : null; };
+    return { name: row.name, here: row.here === true, does: row.does || '', up: row.up === true, people: number(row.people), version: s.version || null, disk: number(s.disk && s.disk.used_pct),
+      memory: memory && memory.total_mb ? Math.floor(memory.used_mb * 100 / memory.total_mb) : null, certificate: number(days) === null ? null : Math.max(0, days),
+      names: row.names || 0, astray: row.astray || [], backup: number(s.backup && s.backup.newest_age_secs), told: !!row.system };
+  }
+
+  /** What is wrong with a server, a sentence each. */
+  function serverFaults(l) {
+    const server = l.name;
+    if (!l.up) return [t('all_servers.wrong_down', { server: server })];
+    const out = l.astray.map(function (name) { return t('all_servers.wrong_name', { name: name, server: server }); });
+    if (l.certificate !== null && l.certificate < CERTIFICATE_DAYS) out.push(i18n.tn('all_servers.wrong_certificate', l.certificate, { server: server }));
+    if (l.disk !== null && l.disk >= DISK_FULL) out.push(t('all_servers.wrong_disk', { n: l.disk, server: server }));
+    if (l.memory !== null && l.memory >= MEMORY_FULL) out.push(t('all_servers.wrong_memory', { n: l.memory, server: server }));
+    if (l.backup !== null && l.backup > BACKUP_S) out.push(t('all_servers.wrong_backup', { age: ageWords(l.backup), server: server }));
+    if (l.backup === null && l.told) out.push(t('all_servers.wrong_no_backup', { server: server }));
+    return out;
+  }
+
+  function renderServers(rows) {
+    const box = document.getElementById('all-servers-view');
+    if (!box) return;
+    if (!rows.length) { box.replaceChildren(small(t('all_servers.in_no_list'))); return; }
+    const lines = rows.map(serverLine);
+    const cell = function (words, bad) { return el('td', { cls: bad ? 'err' : '', text: words === null ? '-' : String(words) }); };
+    const percent = function (n) { return n === null ? null : n + '%'; };
+    const head = el('tr', {}, ['server', 'up', 'people', 'version', 'disk', 'memory', 'certificate', 'names', 'backup'].map(function (k) { return el('th', { scope: 'col', text: t('all_servers.' + k) }); }));
+    const body = lines.map(function (l) {
+      const name = l.here ? el('span', { text: l.name }) : hint(el('a', { href: 'https://' + l.name + '/server-settings', text: l.name }), 'all_servers.open_hint');
+      return el('tr', {}, [el('td', {}, [name]), cell(t(l.up ? 'all_servers.yes' : 'all_servers.no'), !l.up), cell(l.people), cell(l.version && 'v' + l.version), cell(percent(l.disk), l.disk !== null && l.disk >= DISK_FULL),
+        cell(percent(l.memory), l.memory !== null && l.memory >= MEMORY_FULL), cell(l.certificate === null ? null : i18n.tn('all_servers.days', l.certificate), l.certificate !== null && l.certificate < CERTIFICATE_DAYS),
+        cell(t('all_servers.names_right', { n: l.names - l.astray.length, all: l.names }), l.astray.length > 0), cell(l.backup === null ? null : ageWords(l.backup), l.backup === null ? l.told : l.backup > BACKUP_S)]);
+    });
+    const faults = [].concat.apply([], lines.map(serverFaults));
+    box.replaceChildren(el('div', { cls: 'data-table-wrap' }, [el('table', { cls: 'data-table' }, [el('thead', {}, [head]), el('tbody', {}, body)])]),
+      ...(faults.length ? faults.map(function (words) { return el('p', { cls: 'err', text: words }); }) : [el('p', { text: t('all_servers.all_well') })]),
+      ...lines.map(function (l) { return small(t('all_servers.what_it_does', { server: l.name, does: l.does })); }),
+      ...(lines.some(function (l) { return !l.told; }) ? [small(t('all_servers.ask_there'))] : []));
+  }
+
+  function loadServers() {
+    run('system.servers', {}, 'all-servers-status', async function (r) {
+      // What a server is for is words of the list, which is translated.
+      const data = await i18n.texts('admin/servers.json', r.data || {});
+      renderServers(data.servers || []);
+    });
   }
 
   // ── Homes: open or not, the map of them, how long one is kept, whom one is held for and the numbers kept aside (2026-12-24,
@@ -482,7 +557,7 @@
   }
 
   /**
-   * Suggested first peers, read from data/federation/seed_servers.json. The
+   * Suggested first peers, read from data/admin/servers.json (`as_first_peer`). The
    * list is DATA, and nothing here joins itself: each entry is a button. A
    * seed list that auto-peered would quietly make whoever ships it the root
    * of the network. A suggestion already in the peer table, or this server itself, is hidden.
@@ -492,8 +567,8 @@
     if (!box) return;
     let data = null;
     try {
-      const res = await fetch('/data/federation/seed_servers.json', { cache: 'no-cache' });
-      if (res.ok) data = await i18n.texts('federation/seed_servers.json', await res.json());
+      const res = await fetch('/data/admin/servers.json', { cache: 'no-cache' });
+      if (res.ok) data = await i18n.texts('admin/servers.json', await res.json());
     } catch (e) { /* handled below */ }
     box.textContent = '';
     if (!data || !Array.isArray(data.servers)) {
@@ -502,7 +577,10 @@
     }
     const have = new Set((existing || []).map(function (s) { return String(s.url || '').replace(/\/+$/, ''); }));
     have.add(location.origin);
-    const rows = data.servers.filter(function (s) { return !have.has(String(s.url || '').replace(/\/+$/, '')); });
+    const rows = data.servers
+      .filter(function (s) { return s.as_first_peer; })
+      .map(function (s) { return { name: s.name, url: 'https://' + s.name, operator: s.run_by, description: s.as_first_peer }; })
+      .filter(function (s) { return !have.has(s.url); });
     if (!rows.length) {
       box.appendChild(small(t('server_admin_page.suggested_all')));
       return;
@@ -969,6 +1047,9 @@
     loadTraffic();
     const trafficRefresh = document.getElementById('traffic-refresh');
     if (trafficRefresh) trafficRefresh.addEventListener('click', loadTraffic);
+    loadServers();
+    const serversRefresh = document.getElementById('all-servers-refresh');
+    if (serversRefresh) serversRefresh.addEventListener('click', loadServers);
     loadHomes();
     loadFederation();
     loadChannels();

@@ -20,6 +20,38 @@ mkdir -p "$DST"
 # Chat client (its own dir, deletions tracked - stale chat JS is a live bug).
 rsync -a --delete "$SRC/web/chat/" "$DST/chat/"
 rsync -a "$SRC/web/shared/" "$DST/shared/"
+# Each page's own words (scripts/page-words.js, docs/design/words-i18n.md section 13). The deploy makes them
+# on GitHub and brings them as target/page-words.tar.gz, since the live servers have no node; `commit` in
+# there is the commit they were made from. A computer with node makes them itself. One without node that stands
+# on a release (public.guide, and everybody whose server follows the releases) fetches them from that release:
+# here and not in relay-follow-releases.sh, because an update is run by the OLD copy of that script, and by the
+# release's own copy of this one. With none of the three they go: a page without its own list reads the whole
+# one (web/shared/i18n-en.js), slower and complete. Nothing here may end the script: half a copy of the lists would leave half a website. safe.directory: as further down, for data/.
+WORDS="$DST/shared/words"
+rm -rf "$WORDS.new"
+mkdir -p "$WORDS.new"
+packed="$SRC/target/page-words.tar.gz"
+words_git() { git -c safe.directory="$SRC" -C "$SRC" "$@" 2>/dev/null || true; }
+made_from() { tar -xzOf "$packed" ./commit 2>/dev/null || true; }
+laid_out="$(words_git rev-parse HEAD)"
+release="$(words_git describe --tags --exact-match --match 'v*' HEAD)"
+if [ -n "$release" ] && [ "$(made_from)" != "$laid_out" ] && ! command -v node >/dev/null 2>&1; then
+  mkdir -p "$SRC/target" && curl -fsSL --connect-timeout 15 --max-time 180 -o "$packed" \
+    "${DOWNLOAD_BASE:-https://github.com/Shaostoul/Humanity/releases/download}/$release/page-words.tar.gz" ||
+    echo "The release $release brought no word lists for the pages"
+fi
+if [ -n "$laid_out" ] && [ "$(made_from)" = "$laid_out" ] &&
+  tar -xzf "$packed" -C "$WORDS.new" --no-same-owner --no-same-permissions --exclude=./commit 2>/dev/null; then
+  :
+elif rm -rf "$WORDS.new" && mkdir -p "$WORDS.new" &&
+  command -v node >/dev/null 2>&1 && node "$SRC/scripts/page-words.js" --out "$WORDS.new"; then
+  :
+else
+  echo "The pages' own word lists could not be made here: every page reads the whole list"
+  rm -rf "$WORDS.new"
+fi
+rm -rf "$WORDS"
+if [ -d "$WORDS.new" ]; then mv "$WORDS.new" "$WORDS"; fi
 rsync -a "$SRC/assets/" "$DST/assets/"
 
 # Orphaned pages from retired designs. The pages copy below has no --delete
@@ -93,15 +125,20 @@ rm -f "$DST/game-market.html" "$DST/pages/market-trades.js" "$DST/pages/trading.
 rm -f "$DST/data/resources.json" "$DST/data/resources/catalog.json" "$DST/data/tools/catalog.json"
 # Ops draws the admin map itself since 2026-12-21 (ops-app.js).
 rm -f "$DST/pages/ops-admin-map.js"
-# The Wallet page loads /shared/qrcode.js itself since 2026-12-22 (BUG-636).
-rm -f "$DST/pages/wallet-qrcode-loader.js"
 # The music page's buttons are the app's icon files since 2026-12-23 (shared/icons.js), as every icon is.
 rm -f "$DST/shared/transport-icons.js"
+# The crypto wallet left on 2027-01-01 (docs/design/wallet.md).
+rm -f "$DST/wallet.html" "$DST/wallet-guide.html" "$DST/pages/wallet-app.js" "$DST/pages/wallet-guide-app.js" "$DST/shared/wallet.js" "$DST/pages/wallet-qrcode-loader.js"
+rm -f "$DST/data/wallet/guide.json" "$DST/data/i18n/es/wallet/guide.json" "$DST/data/i18n/zh/wallet/guide.json"
 # The monthly funding figures became a server's books (2026-12-22, docs/design/money-page.md).
 rm -f "$DST/pages/donate-figures.js" "$DST/chat/chat-funding-admin.js"
 
 # The front page with the search became /start (start.html, pages/start-app.js), 2026-12-28.
 rm -f "$DST/pages/index-app.js"
+
+# Governance, the page, is called Votes since 2026-12-31 (votes.html, pages/votes-app.js); nginx sends
+# /governance there until the DPG review ends (scripts/nginx/humanity.conf).
+rm -f "$DST/governance.html" "$DST/pages/governance-app.js"
 
 # Standalone pages: HTML flattened to the root (the site's URLs are
 # /profile.html style), their JS under pages/.
@@ -192,7 +229,7 @@ fi
 web_data_files() {
   lists=$(grep -v '^#' "$SRC/data/things/categories.csv" | tail -n +2 | cut -d, -f3 | tr -d '\r' | sed -e '/^$/d' -e 's#^#data/#')
   # shellcheck disable=SC2086 # one name per word: the lists' file names hold no spaces
-  src_git ls-files -z -- 'data/*.json' 'data/i18n/*/library/*.md' data/things/categories.csv data/things/columns.csv data/skills/skills.csv data/gui/backgrounds data/gui/icons data/gui/pictures 'data/music/scores/*.mei' $lists
+  src_git ls-files -z -- 'data/*.json' 'data/i18n/*/library/*.md' data/things/categories.csv data/things/columns.csv data/skills/skills.csv data/governance/pictures data/gui/backgrounds data/gui/icons data/gui/pictures 'data/music/scores/*.mei' $lists
 }
 web_data_files | rsync -a --from0 --files-from=- "$SRC/" "$DST/"
 # The Library ships its markdown so the web library renders the SAME documents

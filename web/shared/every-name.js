@@ -16,7 +16,7 @@
 
   // The desktop's numbers (every.rs): the largest an icon is, between a name and what it stands by, the rows of names
   // under or over a row of icons on the page and past a bar, how far a bar's name moves along at a time.
-  var ICON_MOST = 72, GAP = 3, ROWS = 4, BAR_ROWS = 8, STEP = 8;
+  var ICON_MOST = 72, GAP = 3, ROWS = 6, BAR_ROWS = 8, STEP = 8;
   // The narrowest what a button does is still worth reading in, two rows of it.
   var FEW = 90;
   // A control with words of its own: two letters together, or one of a script that writes a word in one.
@@ -33,6 +33,8 @@
     return d;
   }
   function rect(e) { return sides(e.getBoundingClientRect()); }
+  // The top bar's bands that show a short word instead of a picture, and the picture each one's name has here.
+  var SHORT_WORDS = { '.hos-band-lang': 'translate', '.hos-band-size': 'search', '.hos-band-wip': 'warning' };
   function sides(r) {
     return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
   }
@@ -168,12 +170,13 @@
       });
       held.forEach(function (e) { free.reserveExact(rect(e)); });
       // From the bar's ends inward, so the names read in the order of their icons.
-      // The language's own short word ("EN") does not say what its button is for.
-      var wordless = held.filter(function (e) { return e.matches('.hos-band-lang') || e.matches('a, button') && e.querySelector('.hos-i') && nameOf(e) && !WORDS.test(e.innerText || ''); });
+      // Three bands' own short words ("EN", "100%", "WIP") do not say what they are for.
+      var shortOf = function (e) { return Object.keys(SHORT_WORDS).find(function (s) { return e.matches(s); }); };
+      var wordless = held.filter(function (e) { return shortOf(e) || e.matches('a, button') && e.querySelector('.hos-i') && nameOf(e) && !WORDS.test(e.innerText || ''); });
       var left = wordless.filter(function (e) { return rect(e).cx < wide / 2; });
       left.concat(wordless.slice(left.length).reverse()).forEach(function (e) {
         var at = rect(e);
-        put(nameOf(e), function (w, h) { return free.place(alongABar(wide, at, b, w, h, at.cx < wide / 2)); }, e.querySelector('.hos-i') || pictureOf('translate'));
+        put(nameOf(e), function (w, h) { return free.place(alongABar(wide, at, b, w, h, at.cx < wide / 2)); }, e.querySelector('.hos-i') || pictureOf(SHORT_WORDS[shortOf(e)]));
       });
     });
     var empty = function (r) { return !words.some(function (t) { return t.x0 < r.x1 && r.x0 < t.x1 && t.y0 < r.y1 && r.y0 < t.y1; }); };

@@ -1,5 +1,5 @@
 // The website's Server settings page's Backups panel (web/pages/backups-admin.js, 2026-10-22), the
-// mirror of the desktop app's Server Settings > ADMIN > Backups. Pure node, no
+// mirror of the desktop app's Server Settings > Backups. Pure node, no
 // browser: runs in `just rig-tests`.
 //
 // Run:  node --test scripts/tests/backups-admin-web.test.js

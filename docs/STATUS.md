@@ -7,7 +7,7 @@ the status line of its design document (most were checked against the code on 20
 and each says so), and the design document is where to go for detail. How it was checked: the
 `GuiPage` count against `src/gui/mod.rs`, the website's page count against `web/pages/*.html`, the
 version against `Cargo.toml`, every other line against the named design document. The page counts,
-the Market and Play's pages were checked against the code again on 2026-12-21, and the ore, mining
+the Market and the Game's pages were checked against the code again on 2026-12-21, and the ore, mining
 and ship's air lines on 2026-12-22; Files, the ship and its homes, the home showcase and the characters on
 2026-12-26. Nothing here
 was booted from the cloud thread that wrote it.
@@ -48,7 +48,7 @@ here.
 | Tasks | Rung 1, Mine, in both apps (2026-11-02) | Later rungs | [tasks.md](design/tasks.md) |
 | Stuff | Rung 1 (2026-12-10): your things, kept encrypted on the device | Later rungs | [stuff.md](design/stuff.md) |
 | Market | Real listings, in the Directory and the Classifieds; nothing in the game is bought or sold (2026-12-24) | The federated directory of providers | [market-directory.md](design/market-directory.md) |
-| Wallet | A wallet key under its own label from the same seed, never the identity's root (since 2026-11-19); Check a coin, what the Solana blockchain says about any coin, in both apps (2026-12-23) | The phases its design lists | [wallet.md](design/wallet.md) |
+| Check a coin | What the Solana blockchain says about any coin, in both apps, on the Donate page (2026-12-23). The crypto wallet was removed on 2027-01-01 ([wallet.md](design/wallet.md)) | Launch sites other than Pump.fun | [coin-check.md](design/coin-check.md) |
 | Organisations | Rung 1 (members, roles, invitations, the directory, the audit log) and rung 2, both apps | Organisation votes (rung 6), not built | [organisations.md](design/organisations.md) |
 | Laws | The page, the data model and nested jurisdictions (v0.496); the web mirror (2026-07-01) | More content, location auto-detect | [laws.md](design/laws.md) |
 | Files | Built on both apps: one page for this computer, a server and in between (since 2026-10-19), with homes as a fifth kind of item (2026-12-25) | Tiles and Content views; sealed private files on a server | [files-page.md](design/files-page.md) |
@@ -63,7 +63,7 @@ here.
 | Navigation | Rungs 1 to 3 in the desktop app (the Menu page, the breadcrumb, the bell) | Later rungs | [navigation-redesign.md](design/navigation-redesign.md) |
 | AI (optional) | Rungs 1 and 2 (2026-11-09): no AI installed by default, the door and the catalog | Later rungs; every model stays a download the person chooses | [embeddable-ai.md](design/embeddable-ai.md) |
 
-## The game: the world you walk into through Game
+## The game: the world you walk into from the Game page
 
 | Area | Works today | Next | Design |
 |---|---|---|---|
@@ -73,8 +73,8 @@ here.
 | The ship generator | Rungs 0 and 1 built 2026-12-17/18: every colony ship size from one order file, its figures tested against the master plan, side by side on Maps > Compare ships and at full size in the world's zone view (Z, F9 to fly round); goal 2 built 2026-12-18: the ships in their materials (X), from data/ship/looks.ron; goal 3 built 2026-12-18: the hand-built seed ship deleted, twelve plots and the shared places made from the plan (ring_plots.rs); 2026-12-19 and 20: the steel ship is your ship (two bare steel rings, 16,005 homes a ring, the 34 x 55 m plot, the hangars underneath, one dry disc at the stern), the colony orders removed; 2026-12-20 and 21: the gardens beside the homes planted, three kinds dealt plot by plot (five by now), and four parks across Main Street; 2026-12-23: the floor curves up and right round the ring and can be walked, homes on both sides of every street (3,003 open since 2026-12-25), the spine and the bow mast; 2026-12-24: lamps along the streets; 2026-12-26: its outside, with 39 petals of solar film, still rings and a bow of steel armor, in bare steel and aluminum | Walking the underside, the home's water, air and nutrient machines in its pod, furnishing | [ship-generator.md](design/ship-generator.md) |
 | The homestead | Built (v0.1023 to v0.1028): the shipped home with power, water and plumbing | The minimum home | [home-grid.md](design/home-grid.md) (section 17 holds the earlier home docs' decisions) |
 | The minimum home | Direction approved 2026-12-11; rung 1, the data model, built 2026-12-12 | The rest of its section 15 | [minimum-home.md](design/minimum-home.md), [home-grid.md](design/home-grid.md) |
-| Game's pages (the menu said Play until 2026-12-30) | Four, in both apps (2026-12-24): Avatar (you, your pack, quests, skills), Home, the Workshop (everything you make) and Colony (the place your home stands in, and what things cost on Earth) | People and hangars on Colony | [top-menu-and-game-pages.md](design/top-menu-and-game-pages.md) |
-| Home (your home without the 3D world) | Rungs 1 and 2 (2026-11-28 and 29): the whole home on one page, with its actions; its storage, garden, mining and vehicles too (2026-12-20) | Rungs 3 to 14 | [companion-play.md](design/companion-play.md) |
+| The Game's pages | Five, in both apps (2026-12-31): Game (the worlds you can play in, and the way in), Avatar (you, your pack, quests, skills), Home, the Workshop (everything you make) and Colony (the place your home stands in, and what things cost on Earth) | People and hangars on Colony | [top-menu-and-game-pages.md](design/top-menu-and-game-pages.md) |
+| Home (your home in the game, without the 3D world) | Rungs 1 and 2 (2026-11-28 and 29): the whole home on one page, with its actions; its storage, garden, mining and vehicles too (2026-12-20) | Rungs 3 to 14 | [companion-play.md](design/companion-play.md) |
 | Farming | Built: one system grows every crop in the home's grow machines | Farm clock rungs 3 and 4 | [farming-crop-model.md](design/farming-crop-model.md), [farm-clock.md](design/farm-clock.md) |
 | Farm animals | Built: starter animals and their yields | Butchering and aquaponics fish (no design yet) | [farm-animals.md](design/farm-animals.md) |
 | Offline progress | Built for crops and builds (2026-09-25) | The server clock for multiplayer | [offline-progression.md](design/offline-progression.md) |

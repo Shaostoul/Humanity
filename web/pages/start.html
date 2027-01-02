@@ -56,7 +56,8 @@
     .fd-welcome-form { display: flex; gap: var(--space-sm); justify-content: center; flex-wrap: wrap; max-width: 480px; margin: var(--space-md) auto 0; }
     .fd-welcome-form input { flex: 1; min-width: 220px; padding: 0 var(--space-sm); }
     @media (pointer: fine) { .fd-welcome-form input { min-height: 32px; } }
-    .fd-welcome .fd-welcome-error { color: var(--danger); min-height: 1.3em; margin: var(--space-sm) 0 0; font-size: var(--text-sm); }
+    .fd-welcome .fd-welcome-error, .fd-welcome .fd-welcome-says { min-height: 1.3em; margin: var(--space-sm) 0 0; font-size: var(--text-sm); }
+    .fd-welcome .fd-welcome-error { color: var(--danger); }
     .fd-welcome .fd-welcome-note, .fd-welcome .fd-welcome-links { font-size: var(--text-sm); }
     .fd-welcome-links a { color: var(--accent); }
 
@@ -159,7 +160,7 @@
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
-<script src="/shared/i18n-en.js"></script>
+<script src="/shared/words/en/start.js"></script>
 <script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js"></script>
@@ -175,7 +176,7 @@
     <div class="fd-welcome-kicker" data-i18n="front_door.welcome_kicker">First time here?</div>
     <h2 id="fd-welcome-h" data-i18n="front_door.welcome_title">Welcome to HumanityOS</h2>
     <p data-i18n="front_door.welcome_intro">One free app where anyone can learn to provide for themselves, share what they know, trade and build together. No ads, no email or password, no owner. Pick a name and go straight into the community.</p>
-    <p class="fd-welcome-note" data-i18n="front_door.welcome_name_note">Your name is just a label other members see: no password, no email, no profile to fill in. Your computer makes a private signing key so your messages prove they are yours, and the key never leaves this device. Next you are shown a 24-word recovery phrase: that phrase is your account. Until you set up another way back in, such as trusted friends, it is the only one if you lose this device, so write it down when it appears.</p>
+    <p class="fd-welcome-note" data-i18n="front_door.welcome_name_note">Your name is what other people see here. Your account is made and kept in this browser, with 24 words that bring it back on any device. You can save them once you are in.</p>
     <div class="fd-welcome-form">
       <input id="fd-welcome-name" class="hos-text" type="text" maxlength="160" autocomplete="nickname"
              data-i18n-placeholder="front_door.welcome_name_placeholder" placeholder="Your chosen name (letters, numbers, _ -)"

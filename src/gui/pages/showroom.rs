@@ -1,72 +1,39 @@
-//! Character showroom panel (v0.441/442). One orbiting-avatar scene, three modes:
-//!   0 = the Play picker: WHO (left column) + WHERE (right column) + ONE Enter
-//!       bar along the bottom that states the pairing it commits.
-//!   1 = appearance editor: the in-world wetroom mirror, and the picker's
+//! The character picker and the look editor: one stage with your character turning on it, in three modes:
+//!   0 = the picker: WHO you go in as (a column on the left), and one Enter bar along the bottom that says who goes where.
+//!   1 = Edit look, its four corners Face, Body, Hair and Clothes (edit.rs, 2026-12-31): a mirror in the world, and the picker's
 //!       "Edit look" (whose Done returns to the picker, not the world).
-//!   2 = wardrobe: equip cosmetics per slot, "Done". A home's wardrobe opens it, and so does the
-//!       tab beside the appearance editor's, wherever that was opened from (2026-12-29).
-//! The panel only edits `gui_state` (appearance / outfit / backdrop / selection /
-//! confirm); the main loop applies it to the avatar mesh, camera, backdrop, and
-//! save (edit-buffer-then-sync). Structure spec: docs/design/play-characters.md.
+//!   2 = the same page open on its clothes: a home's wardrobe opens it.
+//! It only edits `gui_state` (the look, the clothes, the backdrop, who is picked, the confirm); the main loop applies it to the
+//! figure, the camera, the backdrop and the save. Design: docs/design/play-characters.md.
 //!
-//! THE LAYOUT (2026-11-02, docs/design/top-menu-and-game-pages.md section 5; the operator: "The
-//! left and right bar areas are small so a lot of text is crammed vertically. We need to even
-//! things out."). The columns are SHARES of the window (`column_widths`): WHO a fifth, WHERE about
-//! two fifths, the stage the rest, each between a narrowest and a widest. The character stands in
-//! the middle of the stage, not of the window: lib.rs shifts the camera's lens by `stage_shift`.
-//! The WHERE column keeps its three coloured parts and uses the width: the homes and the servers
-//! are small cards side by side (`pick_cards`), the selected server's card shows the few lines a
-//! person choosing needs with the rest behind "Server details", and the kinds of home are cards
-//! side by side (where_you_live.rs). Every word comes from data/i18n/en.json (`characters.*`).
+//! WHERE YOU PLAY IS THE GAME PAGE'S (pages/game.rs, since 2026-12-31): your own worlds, the servers and the kinds of home stood
+//! in a second column here until then. The picker goes into the world that page or the last Enter chose. A character lives in
+//! the save of their home, so picking one picks that home with them, unless a server is chosen: anybody may visit one.
 //!
-//! CHOOSE WHERE YOU LIVE (ship homes increment 6, lane 2B, 2026-10-12;
-//! docs/design/ship-homes-increment-6-plan.md 3.9). Two places in the picker choose a home:
-//! - the new-home card ("A new home", `NEW_HOME`): selected while your own home has no save yet,
-//!   it shows the choice (`where_you_live::draw_choice`, every start from data/homes/starts.ron),
-//!   the Enter bar names the home it makes ("Enter as Wanderer -> a new Cabin (solo)"), and Enter
-//!   remembers the choice (`persistence::live_save::choose_new_home`), which `save_slot::follow` makes into
-//!   your own home's save once lib.rs records the pairing;
-//! - the card of the server the game is connected to (`draw_home_here`): it asks the server where
-//!   you live there (`where_you_live::ask_where_you_live`) and shows its answer
-//!   (`where_you_live::draw_server`): your home there, or the choice with each start's free count
-//!   and a Choose button (`where_you_live::choose_on_server`), whose answer engine/save_slot.rs puts
-//!   into that server's save.
-
-use std::cell::RefCell;
-use std::time::Instant;
+//! THE LAYOUT: the column is a share of the window (`who_width`), and the character stands in the middle of the stage, not of
+//! the window: lib.rs shifts the camera's lens by `stage_shift`. Every word comes from data/i18n/en.json (`characters.*`).
 
 use egui::{Context, RichText, ScrollArea};
-use humanity_core::i18n::{t, tf, tn};
+use humanity_core::i18n::{t, tf};
 
+use crate::gui::pages::game::{places, servers};
 use crate::gui::pages::where_you_live as wyl;
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, cards, Hint};
+use crate::gui::widgets::{self, Hint};
 use crate::gui::{GuiState, LauncherWhere};
 
+mod edit;
 mod faces;
+mod figures;
 mod rows;
 mod typed;
+
+pub use edit::EditLook;
 
 // Wardrobe slots come from data/inventory/equipment_slots.json (v0.942
 // infinite-of-x: was a hardcoded array duplicating that registry). The
 // Avatar page and this wardrobe now share the one slot list via
 // gui_state.equipment_slots (id, label), loaded at startup.
-
-/// Sentinel id for the VIRTUAL "server you are connected to right now" row in
-/// the picker's Open Net card (v0.775). The app auto-connects to `server_url`
-/// (united-humanity.us by default) for chat, but that live connection was never
-/// shown here -- only explicitly-saved `chat_servers` were -- so the operator
-/// saw "No servers yet" while actually connected. This id is not a real saved
-/// server; `resolve_server` special-cases it to read `server_url` directly.
-/// It is also the row a server pairing made by the probe's `{"pairing":"server"}` records
-/// (engine/save_slot.rs `enter_pairing_gui`), so the picker preselects that pairing's row: one
-/// constant for both, the picker's (it was engine/save_slot.rs's `CONNECTED_SERVER_ROW` too, until
-/// the crate split's rung 0, part B).
-pub(crate) const CONNECTED_SERVER_ID: &str = "__connected__";
-
-/// How long a server's card waits for its `game_home` answer before it stops saying it is asking,
-/// seconds. A relay from before increment 6 never answers; its card then says so.
-const ANSWER_WAIT_SECS: f32 = 10.0;
 
 // ── The layout's measures (2026-11-02) ───────────────────────────────────────────────────────────
 
@@ -76,80 +43,31 @@ const ANSWER_WAIT_SECS: f32 = 10.0;
 pub const WHO_SHARE: f32 = 0.20;
 const WHO_MIN: f32 = 260.0;
 const WHO_MAX: f32 = 520.0;
-/// The WHERE column's: at 2000 points it is 880, room for three kinds of home side by side.
-pub const WHERE_SHARE: f32 = 0.44;
-const WHERE_MIN: f32 = 400.0;
-const WHERE_MAX: f32 = 1280.0;
-/// The most of the window the two columns take together: the stage keeps the rest, at least a
-/// quarter, so on a very small window the columns give up their share before the character
-/// disappears behind them.
-const COLUMNS_AT_MOST: f32 = 0.75;
-/// The look editor's one column: its share of the window's width, between the narrowest its rows fit and the widest
-/// that helps them, points.
-const EDITOR_SHARE: f32 = 0.32;
-const EDITOR_MIN: f32 = 380.0;
-const EDITOR_MAX: f32 = 520.0;
-/// The narrowest a home's or a server's card is, before its row loses a column.
-const PICK_CARD_MIN: f32 = 200.0;
+/// The most of the window the column takes: the stage keeps the rest, at least a quarter, so that on a very small window the
+/// column gives up its share before the character disappears behind it.
+const COLUMN_AT_MOST: f32 = 0.75;
 /// The room kept at the WHO column's foot for the Name field and Edit look, under the list of
 /// characters (which scrolls on its own when there are more than fit above it).
 const WHO_FOOT: f32 = 110.0;
 
-/// The WHO and WHERE columns' widths for a window `screen_w` points wide.
-pub fn column_widths(screen_w: f32) -> (f32, f32) {
-    let who = (screen_w * WHO_SHARE).clamp(WHO_MIN, WHO_MAX);
-    let where_ = (screen_w * WHERE_SHARE).clamp(WHERE_MIN, WHERE_MAX);
-    let room = (screen_w * COLUMNS_AT_MOST).max(1.0);
-    if who + where_ > room {
-        let k = room / (who + where_);
-        (who * k, where_ * k)
-    } else {
-        (who, where_)
-    }
+/// The WHO column's width for a window `screen_w` points wide.
+pub fn who_width(screen_w: f32) -> f32 {
+    (screen_w * WHO_SHARE).clamp(WHO_MIN, WHO_MAX).min((screen_w * COLUMN_AT_MOST).max(1.0))
 }
 
-/// The card of the connected server: what it asked, and what is on its way.
-#[derive(Default)]
-struct HereCard {
-    /// The server the card asked where you live (its normalized address) since the picker opened.
-    asked: Option<String>,
-    /// When a request or a Choose went out, until its answer comes (or `ANSWER_WAIT_SECS` pass).
-    waiting_since: Option<Instant>,
-    /// The answer as it stood when the request or the Choose went out: one that differs is its
-    /// reply.
-    before: Option<humanity_ship::starts::HomeAnswer>,
-    /// A Choose that could not be sent, in the sentence that says why.
-    note: Option<String>,
-}
-
-// Thread-local, the way where_you_live.rs keeps its draft: the picker is drawn on the one main
-// thread, and a test's state stays its own.
-thread_local! {
-    /// The name of your own home's save (saves/offline_home.json) when the picker last scanned
-    /// the saves (`load_homes`), None when it has none: the new-home row offers the choice only
-    /// then (`save_slot::follow` makes the new home only for a save that does not exist yet).
-    static OWN_HOME: RefCell<Option<String>> = const { RefCell::new(None) };
-    /// The connected server's card (`draw_home_here`).
-    static HERE: RefCell<HereCard> = RefCell::new(HereCard::default());
-}
-
-/// Where the picker's parts were drawn on its last frame: the screen, the WHO and WHERE columns
-/// (the editor's two columns in modes 1 and 2), and how tall the WHERE column's contents ran
-/// against the room it had (taller means it scrolls). The layout tests read it
-/// (showroom_tests.rs), and lib.rs centres the character in the stage between the columns
-/// (`stage_shift`).
+/// Where the parts were drawn on the last frame: the screen, and what stands at its left and at its right, each a rectangle with
+/// no width where nothing does: the picker's WHO column at the left, Edit look's open panels at either side. The layout tests
+/// read it (showroom_tests.rs), and lib.rs centres the character in the stage between them (`stage_shift`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Drawn {
     pub screen: egui::Rect,
-    pub who: egui::Rect,
-    pub where_: egui::Rect,
-    pub where_content_h: f32,
-    pub where_view_h: f32,
+    pub left: egui::Rect,
+    pub right: egui::Rect,
 }
 
 impl Default for Drawn {
     fn default() -> Self {
-        Self { screen: egui::Rect::NOTHING, who: egui::Rect::NOTHING, where_: egui::Rect::NOTHING, where_content_h: 0.0, where_view_h: 0.0 }
+        Self { screen: egui::Rect::NOTHING, left: egui::Rect::NOTHING, right: egui::Rect::NOTHING }
     }
 }
 
@@ -163,7 +81,7 @@ pub fn drawn() -> Drawn {
     DRAWN.with(|d| d.get())
 }
 
-/// How far the middle of the stage (between the two columns) is from the middle of the window, as
+/// How far the middle of the stage (what the column leaves of the window) is from the middle of the window, as
 /// a share of half the window's width: the camera's lens shift that stands the character in the
 /// middle of the stage (lib.rs, `Camera::lens_shift_x`). 0 before anything is drawn.
 pub fn stage_shift() -> f32 {
@@ -173,33 +91,25 @@ pub fn stage_shift() -> f32 {
 /// [`stage_shift`] for a given frame.
 pub fn shift_for(d: &Drawn) -> f32 {
     let w = d.screen.width();
-    if !(w > 1.0) || !d.where_.is_positive() {
+    if !(w > 1.0) {
         return 0.0;
     }
-    // (The look editor has no column on the left: its stage begins at the window's edge.)
-    let left = if d.who.is_positive() { d.who.right() } else { d.screen.left() };
-    let mid = (left + d.where_.left()) * 0.5;
-    ((mid - d.screen.center().x) / (w * 0.5)).clamp(-1.0, 1.0)
-}
-
-/// The name of your own home's save, as the picker last scanned it (None: it has none).
-fn own_home() -> Option<String> {
-    OWN_HOME.with(|o| o.borrow().clone())
+    let left = if d.left.is_positive() { d.left.right() } else { d.screen.left() };
+    let right = if d.right.is_positive() { d.right.left() } else { d.screen.right() };
+    (((left + right) * 0.5 - d.screen.center().x) / (w * 0.5)).clamp(-1.0, 1.0)
 }
 
 pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
-    // Land any finished server-info fetch into the cache (v0.478).
-    drain_server_info(state);
     if state.build.showroom_mode == 0 {
         draw_picker(ctx, theme, state);
     } else {
-        draw_editor(ctx, theme, state);
+        edit::draw(ctx, theme, state);
     }
-    // (No CentralPanel: the 3D avatar renders in the center gap between the columns.)
+    // (No CentralPanel: the 3D avatar renders in the room the column leaves.)
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Mode 0: the Play picker (WHO / WHERE / one Enter)
+// Mode 0: the picker (WHO / one Enter)
 // ─────────────────────────────────────────────────────────────────────────
 
 /// The pairing the bottom bar states and the Enter button commits.
@@ -217,7 +127,15 @@ struct Pairing {
 fn draw_picker(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     // Rescan the saves once per opening; the openers clear the flag.
     if !state.player.launcher_homes_loaded {
-        load_homes(state);
+        places::load_homes(state);
+        // So does any other way in when there is nobody to go on with: from the corner's Start everybody began as the same
+        // plain "Player" (2027-01-01).
+        state.player.launcher_new_character |= nobody_yet(state);
+    }
+    // The Game page's Start opens it on somebody new.
+    if std::mem::take(&mut state.player.launcher_new_character) {
+        state.player.launcher_where_kind = LauncherWhere::Home;
+        new_character(state);
     }
 
     let pair = pairing(state);
@@ -259,7 +177,7 @@ fn draw_picker(ctx: &Context, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_sm);
     }));
 
-    let (who_w, where_w) = column_widths(ctx.content_rect().width());
+    let who_w = who_width(ctx.content_rect().width());
 
     // ── WHO: the characters you can be ──
     let who_rect = ctx.root_ui(|root| egui::Panel::left("showroom_select")
@@ -288,123 +206,30 @@ fn draw_picker(ctx: &Context, theme: &Theme, state: &mut GuiState) {
         .response
         .rect;
 
-    // ── WHERE: the worlds that character can enter ──
-    let where_side = ctx.root_ui(|root| egui::Panel::right("showroom_details")
-        .resizable(false)
-        .exact_size(where_w)
-        .show(root, |ui| {
-            ui.add_space(theme.spacing_md);
-            ui.label(
-                RichText::new(t("characters.where"))
-                    .size(theme.font_size_heading)
-                    .strong()
-                    .color(theme.text_primary()),
-            );
-            hint(ui, theme, t("characters.where_line"));
-            ui.add_space(theme.spacing_sm);
-            draw_where_column(ui, theme, state)
-        }));
-    let (where_content_h, where_view_h) = where_side.inner;
-    DRAWN.with(|d| {
-        d.set(Drawn { screen: ctx.content_rect(), who: who_rect, where_: where_side.response.rect, where_content_h, where_view_h })
-    });
+    DRAWN.with(|d| d.set(Drawn { screen: ctx.content_rect(), left: who_rect, right: egui::Rect::NOTHING }));
 }
 
-/// Rescan the saves directory into the picker's (character, home) rows.
-///
-/// This reads the files itself instead of calling `persistence::list_saves`,
-/// which returns only (world name, timestamp): the WHO column needs the
-/// character name and the home summary needs the design, and both already sit
-/// in the very file list_saves parses and throws away. Rows are deduped by
-/// world name (the saves dir holds `offline_home.json` AND `auto_save.json`,
-/// which carry the SAME `WorldSave.name`), newest kept, so a row name is a
-/// usable id.
-pub(crate) fn load_homes(state: &mut GuiState) {
-    let dir = humanity_systems::persistence::saves_dir();
-    // Your own home's save, if it has one (the new-home row offers the choice only while it has
-    // none), and the connected server's card asks the server afresh each time the picker opens.
-    let own = humanity_systems::persistence::slot_path(&dir, &humanity_systems::persistence::SaveSlot::Offline);
-    let own = own.exists().then(|| humanity_systems::persistence::load_world(&own).map(|s| s.name).unwrap_or_default());
-    OWN_HOME.with(|o| *o.borrow_mut() = own);
-    HERE.with(|h| *h.borrow_mut() = HereCard::default());
-    let mut homes: Vec<crate::gui::LauncherHome> = Vec::new();
-    if let Ok(entries) = std::fs::read_dir(&dir) {
-        for entry in entries.filter_map(|e| e.ok()) {
-            let path = entry.path();
-            if path.extension().and_then(|x| x.to_str()) != Some("json") {
-                continue;
-            }
-            let Ok(save) = humanity_systems::persistence::load_world(&path) else {
-                continue;
-            };
-            if save.name.trim().is_empty() {
-                continue;
-            }
-            match homes.iter_mut().find(|h| h.world == save.name) {
-                Some(existing) => {
-                    if save.timestamp > existing.timestamp {
-                        existing.character = save.character_name.clone();
-                        existing.design = save.start.clone();
-                        existing.timestamp = save.timestamp;
-                    }
-                }
-                None => homes.push(crate::gui::LauncherHome {
-                    world: save.name.clone(),
-                    character: save.character_name.clone(),
-                    design: save.start.clone(),
-                    timestamp: save.timestamp,
-                }),
-            }
-        }
-    }
-    // Most recently played first, so the fallback preselect lands on the home
-    // you were last in.
-    homes.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
-    state.player.launcher_homes = homes;
-    state.player.launcher_homes_loaded = true;
-    preselect(state);
+/// Whether nobody was ever made here: no character saved on this computer, and no server they were last on.
+fn nobody_yet(state: &GuiState) -> bool {
+    state.player.launcher_homes.is_empty() && state.player.launcher_where_kind == LauncherWhere::Home
 }
 
-/// Preselect the picker: the last pairing when its rows still exist, else the
-/// most recent home paired with itself, else the first-run "new character into
-/// a new home" pair. A row that vanished from disk never survives the fallback.
-fn preselect(state: &mut GuiState) {
-    let newest = state.player.launcher_homes.first().map(|h| h.world.clone());
-    let last_char = state.player.launcher_last_character.clone();
-    let last_where = state.player.launcher_last_world.clone();
-    // "" is the new-character row, which always exists; any other WHO must
-    // still have its save on disk.
-    let char_ok = last_char.is_empty() || state.player.launcher_homes.iter().any(|h| h.world == last_char);
-    if char_ok {
-        if let Some(id) = last_where.strip_prefix("server:") {
-            if !id.is_empty() {
-                state.player.launcher_who = last_char;
-                state.player.launcher_where_kind = LauncherWhere::Server;
-                state.player.launcher_selected_server = Some(id.to_string());
-                state.player.launcher_selected_world = String::new();
-                return;
-            }
-        }
-        if let Some(world) = last_where.strip_prefix("home:") {
-            // The fresh-homestead row only survives while you still have no
-            // home: entering it creates one, and that save is the real WHERE.
-            let row_ok = if world.is_empty() {
-                newest.is_none()
-            } else {
-                state.player.launcher_homes.iter().any(|h| h.world == world)
-            };
-            if row_ok {
-                state.player.launcher_who = last_char;
-                state.player.launcher_where_kind = LauncherWhere::Home;
-                state.player.launcher_selected_world = world.to_string();
-                return;
-            }
-        }
-    }
-    let world = newest.unwrap_or_default();
-    state.player.launcher_who = world.clone();
-    state.player.launcher_where_kind = LauncherWhere::Home;
-    state.player.launcher_selected_world = world;
+/// Somebody new: no home yet, a name to change, and a face from the wall of faces, somebody else each time, not the last one you
+/// previewed: nobody is the default person. (Before the character data loads, the plain one.)
+fn new_character(state: &mut GuiState) {
+    state.player.launcher_who.clear();
+    state.player.launcher_selected_world.clear();
+    state.player.character_name = name_for_new(state);
+    state.player.appearance = state.player.characters.faces.as_ref().and_then(|f| f.anybody(faces::fresh_seed())).unwrap_or_default();
+    state.player.outfit = Default::default();
+    state.player.appearance_dirty = true;
+    state.player.outfit_dirty = true;
+}
+
+/// What somebody new is called until they change it: the name the person chose for themselves (the first window's,
+/// 2027-01-01: everybody began as the same "Wanderer"), or the plain one for who chose none.
+pub(crate) fn name_for_new(state: &GuiState) -> String {
+    display_name(&state.profile.user_name)
 }
 
 /// WHO column: the hint, then one card per local character (its name, and the home it lives in)
@@ -419,7 +244,7 @@ fn draw_who_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     // Deferred so the card closures never mutate state while it is snapshotted.
     let mut pick: Option<String> = None;
-    let mut new_character = false;
+    let mut somebody_new = false;
     let mut edit_look = false;
 
     hint(ui, theme, t("characters.who_hint"));
@@ -446,7 +271,7 @@ fn draw_who_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         if pick_card(ui, theme, ("who", "+new"), who.is_empty(), "characters.new_character_hint", |ui| {
             card_title(ui, theme, t("characters.new_character"));
         }) {
-            new_character = true;
+            somebody_new = true;
         }
     });
     widgets::hint::name_scroll_area(ui, list.id, t("characters.who"), "characters.characters_hint");
@@ -483,203 +308,13 @@ fn draw_who_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // Preview this character on the 3D stage (lib.rs applies the save).
         state.player.launcher_pending_load = Some(world);
     }
-    if new_character {
-        state.player.launcher_who.clear();
-        state.player.launcher_selected_world.clear();
-        state.player.character_name = t("characters.default_name").to_string();
-        // A new character is anybody from the wall of faces, somebody else each time, not the last one
-        // you previewed: nobody is the default person. (Before the character data loads, the plain one.)
-        state.player.appearance = state.player.characters.faces.as_ref().and_then(|f| f.anybody(faces::fresh_seed())).unwrap_or_default();
-        state.player.outfit = Default::default();
-        state.player.appearance_dirty = true;
-        state.player.outfit_dirty = true;
+    if somebody_new {
+        new_character(state);
     }
     if edit_look {
         state.build.showroom_mode = 1;
         state.build.showroom_return_to_picker = true;
     }
-}
-
-/// WHERE column: the three trust models as colour cards (v0.784, operator's RGB scheme), each
-/// using the column's width (2026-11-02): its rows are small cards side by side, and the selected
-/// one's details are drawn under them, so every home and server stays in view above whatever the
-/// selected one opens. Returns how tall its contents ran and the room it had.
-fn draw_where_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> (f32, f32) {
-    // The Dev play mode also lists the drafts for developers among the kinds of home (Start::dev).
-    let dev = state.prefs.settings.play_mode.allows(crate::config::Capability::DevTools);
-    let homes = state.player.launcher_homes.clone();
-    let who_is_new = state.player.launcher_who.is_empty();
-    let kind = state.player.launcher_where_kind;
-    let sel_world = state.player.launcher_selected_world.clone();
-    let sel_server = state.player.launcher_selected_server.clone();
-    let servers = server_rows(state);
-    // Each server's address without its scheme ("public.guide", "127.0.0.1:3210").
-    let addresses: Vec<String> = servers
-        .iter()
-        .map(|(id, _, _)| {
-            let url = resolve_server(state, id).map(|s| s.1).unwrap_or_default();
-            url.trim_start_matches("https://").trim_start_matches("http://").trim_end_matches('/').to_string()
-        })
-        .collect();
-
-    let mut pick_world: Option<String> = None;
-    let mut pick_server: Option<String> = None;
-
-    let scroll = ScrollArea::vertical().id_salt("showroom_where").show(ui, |ui| {
-        // ── Your Homes: RED (offline, fully self-owned) ──
-        section_card(ui, theme, t("characters.your_homes"), theme.danger(), |ui| {
-            hint(ui, theme, t("characters.your_homes_hint"));
-            ui.add_space(theme.spacing_xs);
-            // The fresh-home card is offered when you own none, and whenever the new-character
-            // card is picked: a new character needs a new home until characters and worlds are
-            // separate files.
-            let offer_new = homes.is_empty() || who_is_new;
-            let count = homes.len() + usize::from(offer_new);
-            let new_sel = kind == LauncherWhere::Home && sel_world.is_empty();
-            pick_cards(ui, theme, "where_homes", count, |ui, i| match homes.get(i) {
-                Some(home) => {
-                    let is_sel = kind == LauncherWhere::Home && sel_world == home.world;
-                    if pick_card(ui, theme, ("home", &home.world), is_sel, "characters.home_hint", |ui| {
-                        card_title(ui, theme, &home.world);
-                        // The kind of home by its start's own name ("Homestead"), the save's id when
-                        // the starts file no longer lists it.
-                        let kind_name = wyl::starts().get(&home.design).map(|s| s.name.clone()).unwrap_or_else(|| home.design.clone());
-                        detail_row(ui, theme, t("characters.design"), &kind_name);
-                        detail_row(ui, theme, t("characters.last_played"), &last_played(home.timestamp));
-                    }) {
-                        pick_world = Some(home.world.clone());
-                    }
-                }
-                None => {
-                    if pick_card(ui, theme, ("home", "+new"), new_sel, "characters.new_home_hint", |ui| {
-                        card_title(ui, theme, t("characters.new_home"));
-                    }) {
-                        pick_world = Some(String::new());
-                    }
-                }
-            });
-            // Selected: where the new home is (increment 6, 3.9). The choice is offered while
-            // your own home has no save; Enter makes it (`remember_new_home`).
-            if offer_new && new_sel {
-                ui.add_space(theme.spacing_sm);
-                match own_home() {
-                    None => {
-                        wyl::draw_choice(ui, theme, wyl::starts(), dev);
-                    }
-                    Some(_) => hint(ui, theme, t("characters.new_home_taken")),
-                }
-            }
-        });
-
-        // ── Open Net: GREEN (discovery; bring your own character) ──
-        ui.add_space(theme.spacing_sm);
-        section_card(ui, theme, t("characters.open_net"), theme.success(), |ui| {
-            hint(ui, theme, t("characters.open_net_hint"));
-            ui.add_space(theme.spacing_xs);
-            if servers.is_empty() {
-                hint(ui, theme, t("characters.no_servers"));
-            } else {
-                pick_cards(ui, theme, "where_servers", servers.len(), |ui, i| {
-                    let (id, name, connected) = &servers[i];
-                    let is_sel = kind == LauncherWhere::Server && sel_server.as_deref() == Some(id.as_str());
-                    if pick_card(ui, theme, ("server", id), is_sel, "characters.server_hint", |ui| {
-                        card_title(ui, theme, name);
-                        // A second line on every card, so a row of them reads level: Connected for
-                        // the server the game talks to, else where it is.
-                        if *connected {
-                            cards::status_badge(ui, theme, t("characters.connected"), theme.success());
-                        } else {
-                            hint(ui, theme, &addresses[i]);
-                        }
-                    }) {
-                        pick_server = Some(id.clone());
-                    }
-                });
-                // The selected server's own card, under every server's, so the others stay in view.
-                if kind == LauncherWhere::Server {
-                    if let Some(id) = sel_server.as_deref().filter(|id| servers.iter().any(|s| s.0 == *id)) {
-                        ui.add_space(theme.spacing_sm);
-                        draw_server_info(ui, theme, state, id);
-                    }
-                }
-            }
-        });
-
-        // ── Closed Net: BLUE (the committed, server-held story world) ──
-        ui.add_space(theme.spacing_sm);
-        section_card(ui, theme, t("characters.closed_net"), theme.info(), |ui| {
-            hint(ui, theme, t("characters.closed_net_hint"));
-        });
-    });
-
-    if let Some(world) = pick_world {
-        state.player.launcher_where_kind = LauncherWhere::Home;
-        state.player.launcher_selected_world = world;
-    }
-    if let Some(id) = pick_server {
-        state.player.launcher_where_kind = LauncherWhere::Server;
-        state.player.launcher_selected_server = Some(id);
-    }
-    (scroll.content_size.y, scroll.inner_rect.height())
-}
-
-/// The Open Net rows: the LIVE connection you are on right now (virtual,
-/// v0.775) first, then your explicitly-saved bookmarks. The virtual row is what
-/// the operator was missing -- the app auto-connects to server_url for chat, but
-/// only saved chat_servers were listed, so a connected user saw "No servers
-/// yet". Deduped against saved servers by url so it never doubles.
-/// Returns (row id, display name, connected).
-fn server_rows(state: &GuiState) -> Vec<(String, String, bool)> {
-    let ws_connected = state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected());
-    let primary_url = state.servers.server_url.trim_end_matches('/').to_string();
-    let already_saved = state
-        .chat.chat_servers
-        .iter()
-        .any(|s| s.url.trim_end_matches('/') == primary_url);
-    let mut rows: Vec<(String, String, bool)> = Vec::new();
-    if ws_connected && !primary_url.is_empty() && !already_saved {
-        rows.push((
-            CONNECTED_SERVER_ID.to_string(),
-            crate::gui::pages::chat::server_display_name(&state.servers.server_url),
-            true,
-        ));
-    }
-    rows.extend(state.chat.chat_servers.iter().map(|s| {
-        // A saved bookmark of the server we're LIVE-connected to counts as
-        // connected (v0.779): ChatServer.connected is never maintained by the
-        // connection code, so without this URL match, bookmarking your own
-        // server made it show "Not connected" and permanently disabled Enter
-        // (the working virtual row is deduped away above).
-        let live = ws_connected && s.url.trim_end_matches('/') == primary_url;
-        (s.id.clone(), s.name.clone(), s.connected || live)
-    }));
-    rows
-}
-
-/// Resolve a WHERE server row to (display name, url, connected). The virtual
-/// CONNECTED_SERVER_ID row reads `server_url` directly: it is the LIVE
-/// connection, not a saved bookmark. None = the row is gone from your list.
-fn resolve_server(state: &GuiState, id: &str) -> Option<(String, String, bool)> {
-    let live = state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected());
-    if id == CONNECTED_SERVER_ID {
-        return Some((
-            crate::gui::pages::chat::server_display_name(&state.servers.server_url),
-            state.servers.server_url.clone(),
-            live,
-        ));
-    }
-    let s = state.chat.chat_servers.iter().find(|s| s.id == id)?;
-    let same = is_live_url(state, &s.url);
-    Some((s.name.clone(), s.url.clone(), s.connected || (live && same)))
-}
-
-/// True when `url` is the connection this client is actually live on. Entering
-/// a server world means joining the shared world over THAT socket; switching
-/// the live connection to a different saved server from here is the
-/// multiplayer-future step.
-fn is_live_url(state: &GuiState, url: &str) -> bool {
-    !state.servers.server_url.is_empty()
-        && url.trim_end_matches('/') == state.servers.server_url.trim_end_matches('/')
 }
 
 /// Compose the current selection into the pairing the Enter bar states. The
@@ -694,209 +329,15 @@ fn pairing(state: &GuiState) -> Pairing {
             } else {
                 state.player.launcher_selected_world.clone()
             };
-            // A character and its home are ONE file today, so the only home a
-            // character can enter is its own.
-            let blocked = if state.player.launcher_selected_world == state.player.launcher_who {
-                None
-            } else if state.player.launcher_who.is_empty() {
-                Some(t("characters.blocked_new").to_string())
-            } else {
-                Some(t("characters.blocked_move").to_string())
-            };
-            Pairing { who, world, shared: false, blocked }
+            Pairing { who, world, shared: false, blocked: None }
         }
         LauncherWhere::Server => {
-            let Some(id) = state.player.launcher_selected_server.as_deref() else {
-                return Pairing {
-                    who,
-                    world: t("characters.a_server").to_string(),
-                    shared: true,
-                    blocked: Some(t("characters.blocked_pick_server").to_string()),
-                };
+            let Some(row) = state.player.launcher_selected_server.as_deref().and_then(|id| servers::row(state, id)) else {
+                return Pairing { who, world: t("characters.a_server").to_string(), shared: true, blocked: Some(t("characters.gone").to_string()) };
             };
-            let Some((name, url, connected)) = resolve_server(state, id) else {
-                return Pairing {
-                    who,
-                    world: t("characters.a_server").to_string(),
-                    shared: true,
-                    blocked: Some(t("characters.gone").to_string()),
-                };
-            };
-            let blocked = if connected && is_live_url(state, &url) {
-                None
-            } else {
-                Some(t("where_you_live.connect_first").to_string())
-            };
-            Pairing { who, world: name, shared: true, blocked }
+            let blocked = (!row.live).then(|| t("where_you_live.connect_first").to_string());
+            Pairing { who, world: row.name, shared: true, blocked }
         }
-        LauncherWhere::ClosedNet => Pairing {
-            who,
-            world: t("characters.a_closed_server").to_string(),
-            shared: true,
-            blocked: Some(t("characters.blocked_closed").to_string()),
-        },
-    }
-}
-
-/// What a person has to know of a server's rules before they join: whether other people's blows and shots can hurt
-/// them there, and which preset it plays.
-fn draw_rules(ui: &mut egui::Ui, theme: &Theme, r: &crate::relay::storage::GameplayRules) {
-    use crate::gui::gameplay_levels;
-    let name = super::settings_gameplay::rules_name(r);
-    ui.label(RichText::new(tf("characters.rules", &[("rules", &name)])).size(theme.font_size_small).strong().color(theme.text_primary()));
-    for s in gameplay_levels::file().settings.iter().filter(|s| s.apart) {
-        if let Some(brief) = s.level(gameplay_levels::level_of(&r.levels, &s.id)).and_then(|l| l.brief.as_ref()) {
-            hint(ui, theme, humanity_core::i18n::t_dyn(brief));
-        }
-    }
-}
-
-/// The selected server's card, under the Open Net cards: the few lines a person choosing needs
-/// (its name and whether it is connected, its description, how many people, its rules), the rest behind
-/// "Server details" (its address, version, channels, the Accord, and for the connected server the
-/// note for its admins), then where you live on it. The details come from its /api/server-info,
-/// fetched once (v0.478). No Enter button: the bottom bar is the single place a pairing is
-/// committed.
-fn draw_server_info(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: &str) {
-    let Some((svr_name, svr_url, svr_connected)) = resolve_server(state, id) else {
-        hint(ui, theme, t("characters.gone"));
-        return;
-    };
-
-    // Kick off a one-time fetch of this server's info if we don't have it.
-    // The VIRTUAL row's cache entry is keyed by its URL (v0.779): the sentinel
-    // id maps to "whatever server_url is NOW", so a plain sentinel key served
-    // the PREVIOUS server's cached info after switching connections.
-    let cache_id = if id == CONNECTED_SERVER_ID {
-        format!("{CONNECTED_SERVER_ID}:{svr_url}")
-    } else {
-        id.to_string()
-    };
-    fetch_server_info(state, &cache_id, &svr_url);
-    let info = state.servers.server_info_cache.get(&cache_id).cloned();
-    let live = is_live_url(state, &svr_url);
-
-    egui::Frame::NONE
-        .fill(theme.bg_card())
-        .stroke(egui::Stroke::new(1.0_f32, theme.accent()))
-        .corner_radius(egui::CornerRadius::same(theme.border_radius as u8))
-        .inner_margin(theme.card_padding)
-        .show(ui, |ui| {
-            ui.set_min_width(ui.available_width());
-            // Name: the fetched name if we have it, else the locally-known one; and whether this
-            // game is connected to it, in words and colour.
-            let title = info.as_ref().map(|i| i.name.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| svr_name.clone());
-            ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(title).size(theme.font_size_body).strong().color(theme.text_primary()));
-                if svr_connected {
-                    cards::status_badge(ui, theme, t("characters.connected"), theme.success());
-                } else {
-                    cards::status_badge(ui, theme, t("characters.not_connected"), theme.warning());
-                }
-            });
-            match &info {
-                None => hint(ui, theme, t("characters.loading")),
-                Some(i) => {
-                    if !i.description.trim().is_empty() {
-                        cards::readable(ui, theme, |ui| {
-                            ui.label(RichText::new(&i.description).size(theme.font_size_small).color(theme.text_secondary()));
-                        });
-                    }
-                    // In-world co-presence count (v0.776): avatars actually in the shared world
-                    // right now, distinct from chat "Online now".
-                    let members = tn("characters.members", i.member_count as i64, &[]);
-                    let people = tf("characters.people", &[("members", &members), ("online", &i.users_online), ("in_world", &i.game_players)]);
-                    hint(ui, theme, &people);
-                    if let Some(r) = &i.rules {
-                        draw_rules(ui, theme, r);
-                    }
-                }
-            }
-            if cards::fold(ui, theme, ("showroom_server_details", &cache_id), t("characters.server_details"), "characters.server_details_hint") {
-                ui.indent("showroom_server_details_rows", |ui| {
-                    detail_row(ui, theme, t("characters.address"), &svr_url);
-                    if let Some(i) = &info {
-                        if !i.version.is_empty() {
-                            detail_row(ui, theme, t("characters.version"), &i.version);
-                        }
-                        detail_row(ui, theme, t("characters.channels"), &i.channels.len().to_string());
-                        detail_row(ui, theme, t("characters.accord"), if i.accord_compliant { t("characters.accord_yes") } else { t("characters.accord_no") });
-                    }
-                    // The description is EDITED in Server Settings (the admin's home for their
-                    // server), not here. For the server you are connected to, point the way.
-                    if live {
-                        hint(ui, theme, t("characters.admin_note"));
-                    }
-                });
-            }
-
-            // Where you live on it (increment 6, 3.9): only the server the game talks to can be asked.
-            if svr_connected && live {
-                ui.add_space(theme.spacing_xs);
-                ui.separator();
-                draw_home_here(ui, theme, state);
-            }
-        });
-}
-
-/// The connected server's card, "where you live here" (ship homes increment 6, 3.9): the server
-/// is asked where you live on it (`where_you_live::ask_where_you_live`) once each time the picker opens,
-/// and its `game_home` answer (`GuiState.homes.home_answer`) is shown by `where_you_live::draw_server`:
-/// "Where you live here: a Cabin, c2.", or "You have no home on this server yet." with the choice,
-/// each start's free count and a Choose button. Choose asks the server for that home
-/// (`where_you_live::choose_on_server`, with the household picked on the card, which it reads from
-/// the same draft `draw_server` returns); its answer goes into that server's save
-/// (engine/save_slot.rs `on_game_message`).
-///
-/// An answer kept from before the card asked (another server's, or an old one) is not shown: the
-/// card asks afresh and says it is asking until the reply comes or `ANSWER_WAIT_SECS` pass. While a
-/// Choose waits, the old result is cleared from the answer shown, so any reply differs from it.
-fn draw_home_here(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    if wyl::server_slot(state).is_none() {
-        ui.label(RichText::new(t("where_you_live.needs_identity")).size(theme.font_size_small).color(theme.warning()));
-        hint(ui, theme, t("where_you_live.server_note"));
-        return;
-    }
-    let server = state.active_server_key();
-    let now = Instant::now();
-    let asking = HERE.with(|h| {
-        let mut h = h.borrow_mut();
-        if h.asked.as_deref() != Some(server.as_str()) && wyl::ask_where_you_live(state) {
-            log::info!("Characters: asked this server where you live on it");
-            state.homes.home_answer = None;
-            *h = HereCard { asked: Some(server.clone()), waiting_since: Some(now), before: None, note: None };
-        }
-        if let Some(since) = h.waiting_since {
-            if state.homes.home_answer != h.before || now.duration_since(since).as_secs_f32() > ANSWER_WAIT_SECS {
-                h.waiting_since = None;
-                h.before = None;
-            }
-        }
-        // Not signed in to it yet: the request goes out once it is.
-        h.waiting_since.is_some() || h.asked.as_deref() != Some(server.as_str())
-    });
-    let picked = wyl::draw_server(ui, theme, wyl::starts(), state.homes.home_answer.as_ref(), asking);
-    if let Some(choice) = picked {
-        match wyl::choose_on_server(state, &choice.start) {
-            Ok(()) => {
-                if let Some(a) = state.homes.home_answer.as_mut() {
-                    a.chose = false;
-                    a.refused = None;
-                    a.message.clear();
-                }
-                let before = state.homes.home_answer.clone();
-                HERE.with(|h| {
-                    let mut h = h.borrow_mut();
-                    h.waiting_since = Some(now);
-                    h.before = before;
-                    h.note = None;
-                });
-            }
-            Err(why) => HERE.with(|h| h.borrow_mut().note = Some(why)),
-        }
-    }
-    if let Some(note) = HERE.with(|h| h.borrow().note.clone()) {
-        ui.label(RichText::new(note).size(theme.font_size_small).color(theme.warning()));
     }
 }
 
@@ -906,11 +347,11 @@ fn draw_home_here(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// Returns the choice remembered.
 fn remember_new_home(state: &GuiState) -> Option<wyl::Choice> {
     let new_home = state.player.launcher_where_kind == LauncherWhere::Home && state.player.launcher_selected_world.is_empty();
-    if !new_home || own_home().is_some() {
+    if !new_home || places::own_home().is_some() {
         return None;
     }
     let choice = wyl::draft_choice(wyl::starts());
-    humanity_systems::persistence::live_save::choose_new_home(&choice.start, &choice.household);
+    humanity_systems::persistence::live_save::choose_new_home(&choice.start, &choice.household, choice.starts_on);
     log::info!("Characters: a new home, a {} ({})", choice.start, choice.household);
     Some(choice)
 }
@@ -918,7 +359,7 @@ fn remember_new_home(state: &GuiState) -> Option<wyl::Choice> {
 /// The Enter bar's name for the new-home row: your own home's save when it has one (a new
 /// character moves into it), else "a new Cabin", the start chosen on the row.
 fn new_home_name() -> String {
-    match own_home() {
+    match places::own_home() {
         Some(name) if !name.trim().is_empty() => name,
         Some(_) => t("characters.your_own_home").to_string(),
         None => {
@@ -931,182 +372,8 @@ fn new_home_name() -> String {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Modes 1/2: the focused editors (wetroom mirror, bedroom wardrobe)
-// ─────────────────────────────────────────────────────────────────────────
-
-fn draw_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
-    let wardrobe = state.build.showroom_mode == 2;
-    // "Edit look" from the picker borrows this same editor, so Done has to go
-    // back where it came from instead of dropping you into the world.
-    let from_picker = state.build.showroom_return_to_picker;
-    // ONE column (2026-12-29; the operator, with the app in half a screen: "make the character editor fit properly on a
-    // half-screen"): the one on the left held the character's name alone, and took a fifth of the window from the stage.
-    let screen = ctx.content_rect();
-    let width = (screen.width() * EDITOR_SHARE).clamp(EDITOR_MIN, EDITOR_MAX).min(screen.width() * COLUMNS_AT_MOST);
-    let right = ctx.root_ui(|root| egui::Panel::right("showroom_details")
-        .resizable(false)
-        .exact_size(width)
-        .show(root, |ui| {
-            ui.add_space(theme.spacing_md);
-            ui.label(RichText::new(t("characters.edit_look")).size(theme.font_size_heading).strong().color(theme.text_primary()));
-            hint(ui, theme, t("characters.orbit_line"));
-            ui.add_space(theme.spacing_sm);
-            // Done stands beside the tabs, in reach however far down the sliders somebody is (at the title it lay under the
-            // page's own "?").
-            let mut done = false;
-            // The body and its clothes, one press apart (2026-12-29): the clothes were only at the
-            // wardrobe in a home, and the operator, in "Edit look", found no way to try any on.
-            ui.horizontal(|ui| {
-                if widgets::Button::tab(t("characters.appearance"), !wardrobe).hint("characters.appearance_tab_hint").show(ui, theme) {
-                    state.build.showroom_mode = 1;
-                }
-                if widgets::Button::tab(t("characters.wardrobe"), wardrobe).hint("characters.wardrobe_tab_hint").show(ui, theme) {
-                    state.build.showroom_mode = 2;
-                }
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    done = widgets::Button::primary(t("characters.done")).hint("characters.done_hint").show(ui, theme);
-                });
-            });
-            if done {
-                // The look goes to the shared world now (the look, 2026-11-09): once, when
-                // Done is pressed, never while a slider is dragged.
-                state.player.characters.look_send = true;
-                if from_picker {
-                    state.build.showroom_return_to_picker = false;
-                    state.build.showroom_mode = 0;
-                } else {
-                    state.build.showroom_confirm = true;
-                }
-            }
-            ui.add_space(theme.spacing_sm);
-
-            // Scrolls (2026-11-09): with the body shape sliders the editor is taller than a small window.
-            ScrollArea::vertical().id_salt("showroom_editor_scroll").auto_shrink([false, false]).show(ui, |ui| {
-                if wardrobe {
-                    draw_wardrobe(ui, theme, state);
-                } else {
-                    // The GAME character's name (separate from your chat profile).
-                    // The picker has its own inline Name field; this one serves the
-                    // in-world mirror, where there is no WHO column.
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new(t("characters.name")).color(theme.text_secondary()));
-                        ui.text_edit_singleline(&mut state.player.character_name).hint("characters.name_in_mirror_hint");
-                    });
-                    ui.add_space(theme.spacing_sm);
-                    draw_appearance(ui, theme, state);
-                }
-
-                ui.add_space(theme.spacing_sm);
-                // Backdrop lives here, not in the picker: it is stage dressing for
-                // editing, not part of the launch flow.
-                draw_backdrop(ui, theme, state);
-                ui.add_space(theme.spacing_md);
-            });
-        }))
-        .response
-        .rect;
-    let who_rect = egui::Rect::from_min_max(screen.left_top(), screen.left_bottom());
-    DRAWN.with(|d| d.set(Drawn { screen: ctx.content_rect(), who: who_rect, where_: right, where_content_h: 0.0, where_view_h: 0.0 }));
-}
-
-// ─────────────────────────────────────────────────────────────────────────
 // Shared pieces
 // ─────────────────────────────────────────────────────────────────────────
-
-/// How old a server's answer may get before its card asks again, seconds: its owner can change its rules, and whoever reads
-/// "Peaceful" there has to be able to rely on it. Sooner with the reuse switch off (every frame would be a request a frame).
-pub(crate) const SERVER_INFO_KEPT_S: f32 = 30.0;
-pub(crate) const SERVER_INFO_REUSE_OFF_S: f32 = 10.0;
-
-/// Is a server's answer `age_s` seconds old (None: no answer yet) used as it is? `reuse` is
-/// `humanity_core::reuse::enabled()` at the call (CLAUDE.md's reuse rule).
-pub(crate) fn server_info_kept(reuse: bool, age_s: Option<f32>) -> bool {
-    age_s.is_some_and(|a| a < if reuse { SERVER_INFO_KEPT_S } else { SERVER_INFO_REUSE_OFF_S })
-}
-
-/// Spawn a background blocking fetch of GET {url}/api/server-info. Stores the
-/// result channel in state; drain_server_info lands it into the cache. No-op if
-/// already cached or a fetch for this id is already in flight.
-fn fetch_server_info(state: &mut GuiState, server_id: &str, url: &str) {
-    let age_s = state.servers.server_info_cache.get(server_id).map(|i| i.fetched_at.map_or(f32::MAX, |t| t.elapsed().as_secs_f32()));
-    if server_info_kept(humanity_core::reuse::enabled(), age_s) {
-        return;
-    }
-    if state.servers.server_info_loader.as_ref().map_or(false, |(id, _)| id == server_id) {
-        return;
-    }
-    let api = format!("{}/api/server-info", url.trim_end_matches('/'));
-    let (tx, rx) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let result = (|| -> Result<crate::gui::ServerInfo, String> {
-            let resp = crate::net::http::get(&api).call().map_err(|e| e.to_string())?;
-            let body = resp.into_body().read_to_string().map_err(|e| e.to_string())?;
-            serde_json::from_str::<crate::gui::ServerInfo>(&body).map_err(|e| e.to_string())
-        })();
-        let _ = tx.send(result);
-    });
-    state.servers.server_info_loader = Some((server_id.to_string(), rx));
-}
-
-/// Land a finished server-info fetch into the cache. Called once per frame.
-fn drain_server_info(state: &mut GuiState) {
-    let mut done: Option<(String, Result<crate::gui::ServerInfo, String>)> = None;
-    if let Some((id, rx)) = &state.servers.server_info_loader {
-        match rx.try_recv() {
-            Ok(res) => done = Some((id.clone(), res)),
-            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                done = Some((id.clone(), Err("fetch worker exited".to_string())));
-            }
-            Err(std::sync::mpsc::TryRecvError::Empty) => {}
-        }
-    }
-    if let Some((id, res)) = done {
-        state.servers.server_info_loader = None;
-        let now = Some(std::time::Instant::now());
-        match res {
-            Ok(info) => {
-                state.servers.server_info_cache.insert(id, crate::gui::ServerInfo { fetched_at: now, ..info });
-            }
-            // It did not answer. What was known of it stays, but for its rules, which may have changed since.
-            Err(_) => {
-                if let Some(known) = state.servers.server_info_cache.get_mut(&id) {
-                    (known.rules, known.fetched_at) = (None, now);
-                }
-            }
-        }
-    }
-}
-
-/// A COLOR-CODED picker section card (v0.784, operator's RGB scheme):
-/// offline homes = RED, open-net = GREEN, closed-net = BLUE. A tinted frame +
-/// colored title so the three trust models read at a glance; the color carries
-/// meaning (self-custody vs discovery vs server-held), matching the same
-/// red/green/blue language planned across surfaces.
-fn section_card(
-    ui: &mut egui::Ui,
-    theme: &Theme,
-    title: &str,
-    color: egui::Color32,
-    add_contents: impl FnOnce(&mut egui::Ui),
-) {
-    egui::Frame::NONE
-        .fill(color.linear_multiply(0.06))
-        .stroke(egui::Stroke::new(1.0_f32, color.linear_multiply(0.55)))
-        .corner_radius(egui::CornerRadius::same(theme.border_radius as u8))
-        .inner_margin(egui::Margin::same(8))
-        .show(ui, |ui| {
-            ui.set_min_width(ui.available_width());
-            ui.label(RichText::new(title).size(theme.font_size_body).strong().color(color));
-            add_contents(ui);
-        });
-}
-
-/// `count` small cards side by side in rows that fill the width (as many to a row as fit at
-/// `PICK_CARD_MIN`), each drawn by `cell` (which draws its own `pick_card`). The homes and the
-/// servers: twenty servers wrap into rows rather than one tower.
-fn pick_cards(ui: &mut egui::Ui, theme: &Theme, id: &str, count: usize, cell: impl FnMut(&mut egui::Ui, usize)) {
-    cards::Grid::new(("showroom_pick", id)).plain().min_width(PICK_CARD_MIN).gap(theme.spacing_sm).show(ui, theme, count, cell);
-}
 
 /// One card to pick (a character, a home, a server): the card's frame the width there is, edged in
 /// the accent when `selected` (`widgets::shelf::tile_frame`), what `add` draws inside it, and the
@@ -1134,14 +401,6 @@ fn hint(ui: &mut egui::Ui, theme: &Theme, text: &str) {
     ui.add(egui::Label::new(RichText::new(text).size(theme.font_size_small).color(theme.text_muted())).selectable(false));
 }
 
-/// A "Label: value" detail line for the inline row summaries.
-fn detail_row(ui: &mut egui::Ui, theme: &Theme, label: &str, value: &str) {
-    ui.horizontal_wrapped(|ui| {
-        ui.add(egui::Label::new(RichText::new(humanity_core::words::label_alone(label)).size(theme.font_size_small).color(theme.text_secondary())).selectable(false));
-        ui.add(egui::Label::new(RichText::new(value).size(theme.font_size_small).color(theme.text_primary())).selectable(false));
-    });
-}
-
 /// A character's display name, with the same fallback the confirm handler uses
 /// so the Enter sentence never disagrees with who you end up as.
 fn display_name(name: &str) -> String {
@@ -1153,63 +412,57 @@ fn display_name(name: &str) -> String {
     }
 }
 
-/// Coarse "last played" for a save timestamp (unix seconds). Coarse on purpose:
-/// the row is a reminder of which home this is, not a log.
-fn last_played(timestamp: u64) -> String {
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    if timestamp == 0 || now <= timestamp {
-        return t("characters.just_now").to_string();
-    }
-    let secs = now - timestamp;
-    if secs < 3600 {
-        tf("characters.min_ago", &[("n", &(secs / 60).max(1))])
-    } else if secs < 86_400 {
-        tf("characters.hours_ago", &[("n", &(secs / 3600))])
-    } else {
-        tn("characters.days_ago", (secs / 86_400) as i64, &[])
-    }
-}
-
-fn draw_appearance(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    faces::draw(ui, theme, state);
-    rows::section(ui, theme, t("characters.body"));
-    ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(t("characters.skin")).color(theme.text_secondary()));
-        if ui.color_edit_button_rgb(&mut state.player.appearance.skin_tone).hint("characters.skin_hint").changed() {
-            state.player.appearance_dirty = true;
-        }
-        ui.add_space(theme.spacing_md);
-        ui.label(RichText::new(t("characters.hair")).color(theme.text_secondary()));
-        if ui.color_edit_button_rgb(&mut state.player.appearance.hair_color).hint("characters.hair_hint").changed() {
-            state.player.appearance_dirty = true;
-        }
-        ui.add_space(theme.spacing_md);
-        ui.label(RichText::new(t("characters.eyes")).color(theme.text_secondary()));
-        if ui.color_edit_button_rgb(&mut state.player.appearance.eye_color).hint("characters.eyes_hint").changed() {
+/// A color of the look: the skin's, the hair's or the eyes'.
+fn draw_color(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tint: edit::Tint) {
+    let look = &mut state.player.appearance;
+    let (of, words, hint_key, colour) = match tint {
+        edit::Tint::Skin => ("skin", t("characters.skin"), "characters.skin_hint", &mut look.skin_tone),
+        edit::Tint::Hair => ("hair", t("characters.hair"), "characters.hair_hint", &mut look.hair_color),
+        edit::Tint::Eyes => ("eyes", t("characters.eyes"), "characters.eyes_hint", &mut look.eye_color),
+        // (Nobody who looks younger than an adult wears it.)
+        edit::Tint::Swim if !humanity_core::player_look::grown_up(&look.body_type, &look.skin_age, look.height_scale, &look.detail) => return,
+        edit::Tint::Swim => ("swim", t("characters.swim"), "characters.swim_hint", &mut look.swim_color),
+    };
+    ui.add_space(theme.spacing_sm);
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(words).color(theme.text_secondary()));
+        if ui.color_edit_button_rgb(colour).hint_dyn(hint_key).changed() {
             state.player.appearance_dirty = true;
         }
     });
-    // The body (2026-11-09): one of the bodies data/characters/characters.ron lists (a female and a
-    // male MakeHuman body), published by engine::animation; everyone you meet sees the one chosen.
-    if !state.player.characters.body_choices.is_empty() {
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(t("characters.body")).color(theme.text_secondary())).hint("characters.body_hint");
-            for id in state.player.characters.body_choices.clone() {
-                let selected = state.player.appearance.body_type == id;
-                let label = humanity_core::i18n::t_dyn(&format!("characters.body_{id}"));
-                if ui.selectable_label(selected, label).hint_dyn(&format!("characters.body_{id}_hint")).clicked() && !selected {
-                    state.player.appearance.body_type = id;
-                    state.player.appearance_dirty = true;
-                }
-            }
-        });
+    // Those that living people have: what is picked freely is easily paler and greyer than anybody's.
+    if let Some(real) = state.player.characters.real_colors.get(of).filter(|r| !r.is_empty()) {
+        if let Some(one) = rows::swatches(ui, theme, real, *colour, of) {
+            *colour = one;
+            state.player.appearance_dirty = true;
+        }
     }
-    // The height in metres (character animation rung 2a, 2026-11-09): the chosen body's own height
-    // with the look's height, build and ancestry, measured from the body (engine::animation
-    // publishes it), in place of the bare multiplier the slider carries underneath.
+}
+
+/// The body (2026-11-09): one of the bodies data/characters/characters.ron lists (a female and a
+/// male MakeHuman body), published by engine::animation; everyone you meet sees the one chosen.
+fn draw_body_type(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    if state.player.characters.body_choices.is_empty() {
+        return;
+    }
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(t("characters.body")).color(theme.text_secondary())).hint("characters.body_hint");
+        for id in state.player.characters.body_choices.clone() {
+            let selected = state.player.appearance.body_type == id;
+            let label = humanity_core::i18n::t_dyn(&format!("characters.body_{id}"));
+            if ui.selectable_label(selected, label).hint_dyn(&format!("characters.body_{id}_hint")).clicked() && !selected {
+                state.player.appearance.body_type = id;
+                state.player.appearance_dirty = true;
+            }
+        }
+    });
+    figures::draw(ui, theme, state);
+}
+
+/// The height in metres (character animation rung 2a, 2026-11-09): the chosen body's own height
+/// with the look's height, build and ancestry, measured from the body (engine::animation
+/// publishes it), in place of the bare multiplier the slider carries underneath.
+fn draw_height(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let metres = state.player.characters.my_height_m;
     const SCALES: std::ops::RangeInclusive<f32> = 0.8..=1.2;
     let height_changed = rows::row(ui, theme, t("characters.height"), "characters.height_hint", ("", ""), |ui, piece| match piece {
@@ -1225,9 +478,6 @@ fn draw_appearance(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if height_changed {
         state.player.appearance_dirty = true;
     }
-    draw_body_shape(ui, theme, state);
-    draw_wearables(ui, theme, state);
-    draw_details(ui, theme, state);
 }
 
 /// THE BODY'S SHAPE (2026-11-09; docs/design/character-animation.md section 14, the sliders): the chosen body's
@@ -1266,11 +516,16 @@ fn draw_body_shape(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     }
     ui.add_space(theme.spacing_xs);
-    if ui.button(t("characters.shape_reset")).hint("characters.shape_reset_hint").clicked() {
-        state.player.appearance.shape.clear();
-        state.player.appearance.height_scale = 1.0;
-        state.player.appearance_dirty = true;
-    }
+    ui.horizontal_wrapped(|ui| {
+        if ui.button(t("characters.shape_reset")).hint("characters.shape_reset_hint").clicked() {
+            state.player.appearance.shape.clear();
+            state.player.appearance.height_scale = 1.0;
+            state.player.appearance_dirty = true;
+        }
+        if ui.button(t("characters.turn_round")).hint("characters.turn_round_hint").clicked() {
+            state.build.showroom_turned = Some(std::time::Instant::now());
+        }
+    });
 }
 
 /// The id a look uses for "wears none" (a data id, not words).
@@ -1279,14 +534,11 @@ const WEAR_NONE: &str = humanity_core::cosmetics::NOTHING;
 /// THE HAIR, BROWS, LASHES AND THE SKIN'S AGE (2026-11-09, the look; docs/design/character-animation.md section 16):
 /// MakeHuman's own, fitted to the body whatever its shape, chosen by id (data/characters/garments.ron)
 /// and coloured by the hair colour above. "Default" leaves the choice to the wearer's defaults,
-/// "None" wears none. Everyone you meet sees what you choose.
-fn draw_wearables(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+/// "None" wears none. Everyone you meet sees what you choose. `kinds`: those shown, in this order.
+fn draw_wearables(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, kinds: &[String]) {
     use humanity_core::i18n::t_dyn;
     let lists = state.player.characters.wearables.clone();
-    if lists.is_empty() {
-        return;
-    }
-    for (kind, ids) in &lists {
+    for (kind, ids) in kinds.iter().filter_map(|k| lists.get_key_value(k)) {
         let current = match kind.as_str() {
             "hair" => state.player.appearance.hair_style.clone(),
             "brows" => state.player.appearance.brows.clone(),
@@ -1337,19 +589,39 @@ fn draw_wearables(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// middle, with how many in its heading). A slider with two ends runs from one to
 /// the other with the body as made in the middle; one with a single end from none to full. The
 /// values go into `appearance.detail` by slider id (and to everyone you meet in your look, when Done
-/// is pressed); each group has its own reset, and one resets them all.
-fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    use humanity_core::i18n::{t_dyn, t_marked};
-    let blocks = match state.player.characters.detail_sliders.get(&state.player.appearance.body_type).or_else(|| state.player.characters.detail_sliders.values().next()) {
+/// is pressed); each group has its own reset, and one resets them all. `of`: the groups shown, by id.
+fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, of: impl Fn(&str) -> bool) {
+    use humanity_core::i18n::t_dyn;
+    let all = match state.player.characters.detail_sliders.get(&state.player.appearance.body_type).or_else(|| state.player.characters.detail_sliders.values().next()) {
         Some(b) if !b.is_empty() => b.clone(),
         _ => return,
     };
-    ui.add_space(theme.spacing_sm);
-    rows::section(ui, theme, t("characters.detail"));
-    widgets::glossary_words(ui, theme, t_marked("characters.detail_note"), theme.font_size_small, theme.text_muted());
+    // Some are for adults' bodies only: a look that is younger does not have them.
+    let app = &state.player.appearance;
+    let grown_up = humanity_core::player_look::grown_up(&app.body_type, &app.skin_age, app.height_scale, &app.detail);
+    let adults_only = &state.player.characters.adults_only;
+    let all: Vec<_> = all
+        .into_iter()
+        .map(|mut b| {
+            b.sliders.retain(|s| grown_up || !adults_only.contains(&s.id));
+            b
+        })
+        .filter(|b| !b.sliders.is_empty())
+        .collect();
+    state.player.characters.sizes_shown = true;
     // The hair's sliders are for the styles grown from the recipe.
     let grown = state.player.characters.grown_hair.contains(&state.player.appearance.hair_style);
-    for block in blocks.iter().filter(|b| grown || b.group != humanity_core::player_look::HAIR) {
+    let blocks: Vec<_> = all.into_iter().filter(|b| of(&b.group) && b.group != humanity_core::player_look::FIGURE && (grown || b.group != humanity_core::player_look::HAIR)).collect();
+    if blocks.is_empty() {
+        return;
+    }
+    ui.add_space(theme.spacing_sm);
+    // One group by itself stands open, its own name over it.
+    let alone = blocks.len() == 1;
+    if !alone {
+        rows::section(ui, theme, t("characters.detail")).hint("characters.detail_hint");
+    }
+    for block in &blocks {
         let hint_key = format!("characters.detail_group_{}_hint", block.group);
         let detail = &state.player.appearance.detail;
         let of = |id: &String| detail.get(id).copied().unwrap_or(0.0);
@@ -1364,7 +636,7 @@ fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // Each group's name on a bar of its own, the whole bar to press.
         ui.visuals_mut().collapsing_header_frame = true;
         let title = RichText::new(title).strong().color(if set > 0 { theme.accent() } else { theme.text_primary() });
-        let r = egui::CollapsingHeader::new(title).id_salt(("detail_group", &block.group)).default_open(set > 0).show(ui, |ui| {
+        let r = egui::CollapsingHeader::new(title).id_salt(("detail_group", &block.group)).default_open(set > 0 || alone).show(ui, |ui| {
             let mut same = !state.player.characters.sides_apart && !differ;
             if muscles && widgets::with_hint(ui, "characters.muscle_same_sides_hint", |ui| widgets::toggle(ui, theme, t("characters.muscle_same_sides"), &mut same)) {
                 state.player.characters.sides_apart = !same;
@@ -1400,9 +672,10 @@ fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         r.header_response.hint_dyn(&hint_key);
     }
     ui.add_space(theme.spacing_xs);
-    if !state.player.appearance.detail.is_empty() && ui.button(t("characters.detail_reset_all")).hint("characters.detail_reset_all_hint").clicked() {
-        state.player.appearance.detail.clear();
-        state.player.appearance_dirty = true;
+    let ids: Vec<String> = blocks.iter().flat_map(|b| &b.sliders).flat_map(|s| s.value_ids()).collect();
+    let changed = ids.iter().any(|id| state.player.appearance.detail.contains_key(id));
+    if !alone && changed && ui.button(t("characters.detail_reset_all")).hint("characters.detail_reset_all_hint").clicked() {
+        set_detail(state, &ids, 0.0);
     }
 }
 
@@ -1428,10 +701,29 @@ fn draw_detail_slider(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, s:
     let range = if s.single { 0.0..=1.0 } else { -1.0..=1.0 };
     let mut v = state.player.appearance.detail.get(&ids[0]).copied().unwrap_or(0.0);
     let end = |id: &str| t_dyn(&format!("characters.detail_end_{id}"));
-    let changed = rows::slider(ui, theme, name, hint_key, (end(&s.low), end(&s.high)), &mut v, range, (0.0, 0.01, ""));
+    // What a tape measure reads there, if it is a size: to be typed as one too.
+    let (changed, typed) = match size_of(&state.player.characters, &s.id) {
+        Some((shown, hint)) => rows::sized(ui, theme, name, hint_key, (end(&s.low), end(&s.high)), &mut v, range, (&shown, &hint)),
+        None => (rows::slider(ui, theme, name, hint_key, (end(&s.low), end(&s.high)), &mut v, range, (0.0, 0.01, "")), None),
+    };
     if changed {
         set_detail(state, ids, v);
     }
+    if let Some(text) = typed {
+        state.player.characters.size_asked = Some((s.id.clone(), text));
+    }
+}
+
+/// What a slider reads as a size, and the words that say it in full: the chest's in letters ("34D"), the rest in centimetres ("67 cm").
+fn size_of(c: &crate::gui::characters::CharactersGui, slider: &str) -> Option<(String, String)> {
+    let both = |m: f32| (format!("{:.0}", m * 100.0), format!("{:.1}", m / 0.0254));
+    if c.my_cups.0 == slider {
+        let (first, rest) = c.my_cups.1.split_first()?;
+        let other = rest.first().unwrap_or(first);
+        return Some((first.clone(), tf("characters.cup_hint", &[("size", first), ("other", other)])));
+    }
+    let (cm, inches) = both(*c.my_sizes.get(slider)?);
+    Some((format!("{cm} cm"), tf("characters.size_hint", &[("cm", &cm), ("in", &inches)])))
 }
 
 /// One slider from its low end to its high end, the body as made in the middle: its name, then the
@@ -1565,10 +857,11 @@ fn draw_wardrobe(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 }
 
+/// What stands behind the character: stage dressing for editing, no part of the look.
 fn draw_backdrop(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    rows::section(ui, theme, t("characters.backdrop"));
     let n = state.build.showroom_backdrop_names.len().max(1);
     ui.horizontal(|ui| {
+        ui.label(RichText::new(t("characters.backdrop")).color(theme.text_secondary()));
         if ui.button(RichText::new("  <  ")).hint("characters.backdrop_prev_hint").clicked() {
             state.build.showroom_backdrop = (state.build.showroom_backdrop + n - 1) % n;
         }

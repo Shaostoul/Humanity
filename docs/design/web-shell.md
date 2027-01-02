@@ -38,7 +38,8 @@ A standalone page (`web/pages/<name>.html`, for example `calculator.html`) loads
    `/shared/safe-markup.js`, the last thing in the head, so its `data-on-*` handler runner is
    ready before the body's markup (ui-system.md, "The web's markup").
 2. At the top of `<body>`: `/shared/events.js` (the small event bus, `window.hos.on`),
-   `/shared/i18n-en.js` (the English words, `window.HOS_I18N_EN`), `/shared/i18n.js` (`i18n.t`),
+   `/shared/words/en/<page>.js` (this page's own English words, `window.HOS_I18N_EN`;
+   [words-i18n.md](words-i18n.md) 13), `/shared/i18n.js` (`i18n.t`),
    `/shared/icons.js` (`hosIcon`, which the menu needs), then `/shared/shell.js` with
    `data-active="<page>"`, then `/shared/defaults.js` (`HOS_DEFAULTS`, every setting's default),
    `/shared/theme-values.js` (`HosTheme`, which value of the theme is which variable; since 2026-12-23) and
@@ -59,7 +60,7 @@ there, so what a page built then showed the key, and kept it (BUG-586, GitHub #5
 storage card read `storage_card.title` for good, and a returning person's panels showed their keys
 while "Connecting…"). `scripts/tests/i18n-before-page-web.test.js` holds it for every page:
 a script that calls `i18n.t`, `tn`, `hint`, `fill`, `html` or `apply` stands after
-`/shared/i18n-en.js` then `/shared/i18n.js`, neither async nor deferred. Checked against the
+its own list of words then `/shared/i18n.js`, neither async nor deferred. Checked against the
 code on 2026-12-20: the chat, Add, Dev, Maps, Files and Settings pages now load both at the top of
 `<body>` (Files and Settings had them part way down, after scripts that ask for words). A shared script a page loads with `?v=<n>` has its bytes pinned in
 `scripts/tests/fixtures/script-versions.json`; a changed script gets a new `?v=` on every page that
@@ -83,9 +84,8 @@ file order, each marked by a `// ──` comment:
 - **Help topics:** fetches `/data/help/topics.json`; the help panel shows the topics the file's
   `pages` map lists for the current address (the same map the desktop reads).
 - **Shared modules on every page:** loads `/shared/icons.js` if the page forgot,
-  `/shared/accessibility.js`, `/shared/glossary.js`, `/shared/secret-field.js`, and, when the page
-  did not load them, `/shared/i18n-en.js` then `/shared/i18n.js`, chained so English is there
-  before `i18n.load()` applies the stored language.
+  `/shared/accessibility.js`, `/shared/glossary.js`, `/shared/secret-field.js`, and, on a front page an
+  operator wrote that does not load it, `/shared/i18n.js`, which then reads the whole list of words.
 - **The space background** behind every page, the **active tab** (the script tag's
   `data-active`, else the address), and the injected CSS for the menu and footer.
 - **The menu's generated block** (2.3) and the code that draws the old single row from it.

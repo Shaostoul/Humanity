@@ -88,11 +88,11 @@ pub mod livestock;
 /// Farm animals need care: feed from home storage, water from the tanks, and what going
 /// without does in each mode (2026-10-12, first-hour audit S6).
 pub mod animal_care;
-/// The home's view: the whole home read only, for the Your home page and, from rung 6, the
+/// The home's view: the whole home read only, for the Home page and, from rung 6, the
 /// server's panel (docs/design/companion-play.md, rung 1, 2026-11-28). No gate: the relay builds it.
 pub mod home_view;
 /// The home's actions and the one judge every sender goes through: the walk-up card, the Mining
-/// panel and the Your home page (docs/design/companion-play.md, rung 2, 2026-11-29). No gate.
+/// panel and the Home page (docs/design/companion-play.md, rung 2, 2026-11-29). No gate.
 pub mod home_actions;
 /// A copy of a home, to show to others: the house and what is in it, nothing of who lives there
 /// (docs/design/home-showcase.md).
@@ -161,6 +161,8 @@ pub mod sleep;
 pub mod death_pack;
 /// Putting a thing down so that somebody else can have it, and picking one up (2026-12-23).
 pub mod giving;
+/// What somebody wears and holds, kept under a name and put on again with one press (2026-12-31).
+pub mod saved_sets;
 /// Fluids are litres: tap water for recipes, vessels filled at a tank.
 pub mod fluids;
 /// The words a person reads, by key, in the app's build and the server's (2026-12-22).
@@ -168,6 +170,8 @@ pub mod words;
 pub mod mining;
 /// A home's share of the ship's hauler (2026-12-22, ore-to-parts.md rung 6).
 pub mod hauler;
+/// What the ship's stores and a home send each other by cart (2027-01-01, ship-network.md step 1d).
+pub mod parcels;
 /// The yard that builds the ship's next ring, and what a home gives it (2026-12-22, ore-to-parts.md rung 7).
 pub mod yard;
 /// What rock is made of, and what the refinery makes of it (2026-12-22, ore-to-parts.md rung 2).
@@ -187,7 +191,6 @@ pub mod astronomy;
 pub mod manufacturing;
 pub mod waste;
 pub mod genetics;
-pub mod transportation;
 pub mod offline;
 pub mod self_sufficiency;
 pub mod grow_machines;

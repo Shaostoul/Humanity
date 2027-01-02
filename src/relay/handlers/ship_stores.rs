@@ -164,7 +164,7 @@ impl Provisions {
 pub enum Draw {
     /// One meal taken; this many are left (the stocked mode).
     Taken(f64),
-    /// One meal taken from an unlimited fleet: the stock was not touched.
+    /// One meal the stock was not touched for: an unlimited fleet's, or a visitor's.
     Unlimited,
     /// None left (only ever in the stocked mode).
     Empty,
@@ -292,7 +292,10 @@ impl GameWorld {
     /// Take one meal from a store, for anyone: a crew member's meal and a player's `take_meal`
     /// both come here, so they share one stock. With the fleet unlimited (the default) there
     /// is always a meal and the stock is not touched (`Draw::Unlimited`).
-    pub fn draw_meal(&mut self, store: u64) -> Option<Draw> {
+    ///
+    /// A `visitor` (visitors.rs) is fed wherever there is a meal, and takes none of the stock: anybody may come back under a new
+    /// key, so no limit for each of them would keep the stores full for the people who live here (operator, 2027-01-02).
+    pub fn draw_meal(&mut self, store: u64, visitor: bool) -> Option<Draw> {
         let unlimited = self.fleet_supply == FleetSupply::Unlimited;
         let e = self.entities.get_mut(&store).filter(|e| e.entity_type == "food_store")?;
         if unlimited {
@@ -301,6 +304,9 @@ impl GameWorld {
         let meals = e.components.get("meals").and_then(|v| v.as_f64()).unwrap_or(0.0);
         if meals < 1.0 {
             return Some(Draw::Empty);
+        }
+        if visitor {
+            return Some(Draw::Unlimited);
         }
         e.components["meals"] = serde_json::json!(meals - 1.0);
         Some(Draw::Taken(meals - 1.0))
@@ -313,10 +319,11 @@ impl GameWorld {
     pub(crate) fn stock_stores(&mut self, dt: f64) {
         let homesteads = self
             .entities
+            .things()
             .values()
             .filter(|e| e.components.get("household").and_then(|v| v.as_str()) == Some("homestead"))
             .count() as f64;
-        let ids: Vec<u64> = self.entities.iter().filter(|(_, e)| e.entity_type == "food_store").map(|(id, _)| *id).collect();
+        let ids: Vec<u64> = self.entities.things().iter().filter(|(_, e)| e.entity_type == "food_store").map(|(id, _)| *id).collect();
         // Each town centre that stands has its farms.
         let centres = ids.len() as f64 / self.provisions.stores.len().max(1) as f64;
         let per_day = self.provisions.ship_farms_meals_per_day * centres + homesteads * self.provisions.npc_homestead_fleet_meals_per_day;
@@ -418,7 +425,7 @@ impl GameWorld {
         let now = self.game_time;
         let interval = self.provisions.meal_interval_s();
         let retry = self.provisions.empty_store_retry_minutes * 60.0;
-        let drawn = self.store_for_place(place).and_then(|s| self.draw_meal(s));
+        let drawn = self.store_for_place(place).and_then(|s| self.draw_meal(s, false));
         let Some(e) = self.entities.get_mut(&id) else { return };
         let c = &mut e.components;
         let bump = |c: &mut serde_json::Value, k: &str| {
@@ -448,18 +455,20 @@ impl GameWorld {
 /// (`not_in_game`, `entity_not_found`, `not_a_store`, `too_far` with `distance` and `same_floor`,
 /// `not_yet` with `next_meal_in_s` game seconds, `empty`). A meal
 /// taken is a "used" line of the player's fleet ledger (fleet_ledger.rs
-/// `take_meal_and_record`), and the reply carries the ledger's answer as `ledger`.
+/// `take_meal_and_record`), and the reply carries the ledger's answer as `ledger`. A visitor eats
+/// there too, free: nothing comes off the stock and nothing is written down of them.
 pub async fn handle_take_meal(state: &Arc<RelayState>, my_key: &str, entity_id: u64) {
+    let visitor = crate::relay::visitors::is_one(state, my_key);
     let reply = {
         let mut world = state.game_world.write().await;
-        super::fleet_ledger::take_meal_and_record(&mut world, &state.db, my_key, entity_id)
+        super::fleet_ledger::take_meal_and_record(&mut world, (!visitor).then_some(&state.db), my_key, entity_id)
     };
     super::msg_handlers::send_game_private(state, my_key, &reply).await;
 }
 
 /// The world side of `handle_take_meal`: the reply it sends (the ledger line is written by the
 /// caller, `fleet_ledger::take_meal_and_record`).
-pub fn take_meal(world: &mut GameWorld, my_key: &str, entity_id: u64) -> serde_json::Value {
+pub fn take_meal(world: &mut GameWorld, my_key: &str, entity_id: u64, visitor: bool) -> serde_json::Value {
     let fail = |error: &str| serde_json::json!({ "type": "game_interact_result", "entity_id": entity_id, "action": "take_meal", "success": false, "error": error });
     let Some(player) = world.find_player_entity(my_key) else { return fail("not_in_game") };
     let Some(store) = world.entities.get(&entity_id) else { return fail("entity_not_found") };
@@ -483,7 +492,7 @@ pub fn take_meal(world: &mut GameWorld, my_key: &str, entity_id: u64) -> serde_j
         return r;
     }
     let supply = world.fleet_supply.as_str();
-    match world.draw_meal(entity_id) {
+    match world.draw_meal(entity_id, visitor) {
         Some(d) if d.fed() => {
             let interval = world.provisions.meal_interval_s();
             world.player_next_meal.insert(my_key.to_string(), now + interval);
@@ -626,7 +635,7 @@ mod tests {
         // A player in the mess hall takes one from the same store.
         let at = world.entities[&store].position;
         let p = world.spawn_player("e11e00aa", [at[0] + 1.0, 1.7, at[2]]);
-        let reply = take_meal(&mut world, "e11e00aa", store);
+        let reply = take_meal(&mut world, "e11e00aa", store, false);
         assert_eq!(reply["success"], true, "{reply}");
         assert_eq!(reply["meals_left"].as_f64(), Some(start - crew_meals as f64 - 1.0), "{reply}");
         assert_eq!(world.entities[&p].components["meals_taken"], 1);
@@ -652,7 +661,12 @@ mod tests {
         assert_eq!(meals_in(&world, store), 0.0, "never below zero");
         let at = world.entities[&store].position;
         world.spawn_player("e11e00ab", [at[0], 1.7, at[2] + 1.0]);
-        assert_eq!(take_meal(&mut world, "e11e00ab", store)["error"], "empty");
+        assert_eq!(take_meal(&mut world, "e11e00ab", store, false)["error"], "empty");
+        // A visitor finds it empty too, and where there is a meal it is theirs without one less in the store.
+        assert_eq!(take_meal(&mut world, "e11e00ab", store, true)["error"], "empty");
+        world.entities.get_mut(&store).unwrap().components["meals"] = serde_json::json!(2.0);
+        assert_eq!(take_meal(&mut world, "e11e00ab", store, true)["success"], true);
+        assert_eq!(meals_in(&world, store), 2.0, "a visitor's meal came off the stock");
     }
 
     /// A player takes a meal only within reach, only from a store, only in the world.
@@ -660,13 +674,13 @@ mod tests {
     fn take_meal_needs_reach_a_store_and_the_world() {
         let mut world = GameWorld::new();
         let store = stores(&world)[0];
-        assert_eq!(take_meal(&mut world, "e11e00ac", store)["error"], "not_in_game");
+        assert_eq!(take_meal(&mut world, "e11e00ac", store, false)["error"], "not_in_game");
         let at = world.entities[&store].position;
         world.spawn_player("e11e00ac", [at[0] + 20.0, 1.7, at[2]]);
-        assert_eq!(take_meal(&mut world, "e11e00ac", store)["error"], "too_far");
+        assert_eq!(take_meal(&mut world, "e11e00ac", store, false)["error"], "too_far");
         let other = *world.entities.iter().find(|(_, e)| e.entity_type == "dining_table").map(|(id, _)| id).expect("a dining table");
-        assert_eq!(take_meal(&mut world, "e11e00ac", other)["error"], "not_a_store");
-        assert_eq!(take_meal(&mut world, "e11e00ac", 999_999)["error"], "entity_not_found");
+        assert_eq!(take_meal(&mut world, "e11e00ac", other, false)["error"], "not_a_store");
+        assert_eq!(take_meal(&mut world, "e11e00ac", 999_999, false)["error"], "entity_not_found");
     }
 
     /// A STORE ONE STOREY UP IS OUT OF REACH (ship homes increment 7): the mess hall's store raised
@@ -684,14 +698,14 @@ mod tests {
         let at = world.entities[&store].position;
         world.spawn_player("e11e00ad", [at[0] + 1.0, 1.7, at[2]]);
         world.entities.get_mut(&store).unwrap().position = [at[0], at[1] + humanity_ship::moves::STOREY_M, at[2]];
-        let up = take_meal(&mut world, "e11e00ad", store);
+        let up = take_meal(&mut world, "e11e00ad", store, false);
         assert_eq!(up["error"], "too_far", "a store one storey up was in reach: {up}");
         assert_eq!(up["same_floor"], false, "{up}");
         world.entities.get_mut(&store).unwrap().position = at;
-        let here = take_meal(&mut world, "e11e00ad", store);
+        let here = take_meal(&mut world, "e11e00ad", store, false);
         assert_eq!(here["success"], true, "a store on your floor: {here}");
         let upstairs = world.spawn_player("e11e00ae", [at[0] - 1.0, 1.7 + humanity_ship::moves::STOREY_M, at[2]]);
-        let down = take_meal(&mut world, "e11e00ae", store);
+        let down = take_meal(&mut world, "e11e00ae", store, false);
         assert_eq!(down["error"], "too_far", "the store under an upstairs player's feet: {down}");
         let _ = upstairs;
     }
@@ -841,9 +855,9 @@ mod tests {
         let start = meals_in(&world, store);
         let at = world.entities[&store].position;
         world.spawn_player("e11e00ad", [at[0] + 1.0, 1.7, at[2]]);
-        let first = take_meal(&mut world, "e11e00ad", store);
+        let first = take_meal(&mut world, "e11e00ad", store, false);
         assert_eq!(first["success"], true, "{first}");
-        let second = take_meal(&mut world, "e11e00ad", store);
+        let second = take_meal(&mut world, "e11e00ad", store, false);
         assert_eq!(second["error"], "not_yet", "a second meal straight after the first was given: {second}");
         assert!(second["next_meal_in_s"].as_f64().unwrap_or(0.0) > 0.0, "the refusal says when: {second}");
         assert_eq!(meals_in(&world, store), start - 1.0, "the store is down by exactly one");
@@ -851,15 +865,15 @@ mod tests {
         // Out of the world and back in (a new entity, the same person): still not yet.
         world.despawn_player("e11e00ad");
         world.spawn_player("e11e00ad", [at[0] + 1.0, 1.7, at[2]]);
-        assert_eq!(take_meal(&mut world, "e11e00ad", store)["error"], "not_yet", "stepping out and back in reset the meal clock");
+        assert_eq!(take_meal(&mut world, "e11e00ad", store, false)["error"], "not_yet", "stepping out and back in reset the meal clock");
 
         // Someone else is not held up by it.
         world.spawn_player("e11e00ae", [at[0], 1.7, at[2] + 1.0]);
-        assert_eq!(take_meal(&mut world, "e11e00ae", store)["success"], true);
+        assert_eq!(take_meal(&mut world, "e11e00ae", store, false)["success"], true);
 
         // A meal interval later, the first player eats again.
         world.game_time += world.provisions.meal_interval_s();
-        assert_eq!(take_meal(&mut world, "e11e00ad", store)["success"], true, "the next meal time came");
+        assert_eq!(take_meal(&mut world, "e11e00ad", store, false)["success"], true, "the next meal time came");
         assert_eq!(meals_in(&world, store), start - 3.0);
     }
 

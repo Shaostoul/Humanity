@@ -23,6 +23,8 @@ use crate::gui::{AppVoice, Arg, GuiState, Relayed};
 use crate::relay::handlers::live_conns::is_placeholder_name;
 use crate::voice_key;
 
+pub(crate) mod first_run;
+
 /// What the servers say this person's name is, and the change being asked for. Part of
 /// `OwnProfile`, so another identity starts with none of it. Servers are by normalised address.
 #[derive(Default)]
@@ -39,6 +41,8 @@ pub struct OwnName {
     entered: Option<String>,
     /// Whether a /nick was typed in the chat, whose answer is then said there even when it is a no.
     asked_in_chat: bool,
+    /// The first run's question about the name in its box.
+    asking: first_run::Asking,
 }
 
 struct Said {
@@ -253,7 +257,7 @@ fn save(gs: &mut GuiState) {
 
 /// Settings > Account: the name box with Save, what it is for, and each server's word on it.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, gs: &mut GuiState) {
-    widgets::form_row(ui, theme, t("settings.account.display_name"), |ui| {
+    widgets::settings_row(ui, theme, t("settings.account.display_name"), |ui| {
         let mut typed = gs.profile.own_profile.name.typed.clone().unwrap_or_else(|| gs.profile.user_name.clone());
         let field = crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut typed).desired_width(200.0)).hint("settings.account.display_name_hint");
         if field.changed() {
@@ -264,7 +268,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, gs: &mut GuiState) {
             save(gs);
         }
     });
-    widgets::body_hint(ui, theme, t("names.settings_note"));
+    let hint = gs.prefs.settings.hint_display;
+    widgets::setting_hint(ui, theme, hint, t("names.settings_note"));
     let lines = words_by_server(gs);
     let several = lines.len() > 1;
     for (server, words, no) in lines {

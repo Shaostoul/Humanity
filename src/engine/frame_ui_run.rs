@@ -17,7 +17,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     }
 
     humanity_core::frame_costs::span("cpu.span.ui_run");
-    // The Garden data, built only on a frame that draws the Your home page, whose Your things holds
+    // The Garden data, built only on a frame that draws the Home page, whose Your things holds
     // the Garden section (engine/garden_mirror.rs); an in-world screen showing it asked already.
     if state.gui_state.shell.active_page == GuiPage::YourHome {
         crate::engine::garden_mirror::build_for_this_frame(state);
@@ -47,6 +47,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     crate::gui::text_input::before_frame(&state.egui_ctx, &mut raw_input);
     // The card while Play waits for the 3D world to be ready (engine/world_prep.rs).
     let world_prep_view = crate::engine::world_prep::view(state);
+    state.gui_state.world.getting_ready = world_prep_view.as_ref().map(crate::engine::world_prep::for_pages);
     // The picture over the world while you come aboard a shared one (engine/arriving.rs).
     let arriving = state.arriving.waits_for().filter(|_| state.gui_state.in_a_world(state.world_loaded));
     // The attack alert's look this frame, on a page while a hit (or Settings' test) is under 3 s
@@ -57,12 +58,13 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     // Labels project where the scene pass draws the home (v0.911: the ghost-markers half of the
     // vanishing-home bug).
     state.gui_state.world.home_frame = state.home_frame();
-    // Settings > Basics > Developer mode: whether this frame's menus list the developer's pages.
+    // Settings > Look and language > Developer mode: whether this frame's menus list the developer's pages.
     crate::gui::navigation::show_developer(state.theme.nav_dev_visible);
     // What the pool or spout one builds holds or gives, beside its handle (engine/water_tools.rs).
     let water_label = crate::engine::water_tools::label(state);
     let full_output = state.egui_ctx.run_pass(raw_input, |ctx| {
         crate::gui::attack_alert::begin(ctx, alert);
+        crate::gui::widgets::lively::set_still(ctx, state.gui_state.prefs.settings.reduce_motion);
         // (The `GuiPage::Profile` alias that forwarded to the Real page was normalised here until
         // 2026-11-27, when the alias went and the Real page took the name Profile: there is one
         // Profile page and nothing to normalise. A page draw still may not steer the app: the
@@ -120,6 +122,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             }
         }
 
+        // The letters a small first download left for later are here: write with them.
+        if state.gui_state.updates.updater.world.take_letters() {
+            crate::gui::fonts::letters_came(ctx);
+        }
         // Drain any freshly-decoded chat images into egui textures.
         state.gui_state.chat.image_cache.poll(ctx);
         // An Add to Media upload carries on whatever page is open.
@@ -152,7 +158,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // Full window and the chat videos' end of frame.
         crate::gui::pages::chat::draw_video_dock(ctx, &state.theme, &mut state.gui_state);
         crate::gui::pages::chat::draw_video_window(ctx, &state.theme, &mut state.gui_state.chat.chat_video);
-        // A chat video's "Volume settings" link (Settings > Audio).
+        // A chat video's "Volume settings" link (Settings > Sound).
         crate::gui::pages::chat::follow_volume_settings_link(&mut state.gui_state);
         // A Media item's window brought up from a chat card (files/chat_card.rs).
         crate::gui::pages::files::draw_item_window(ctx, &state.theme, &mut state.gui_state);
@@ -169,12 +175,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // (head center at +0.55, radius 0.17 -- see the crew render
         // pass). clear() also empties the HUD when crew despawn on
         // leaving the world; a query on an empty world is free.
-        // Where the compass's N goes: true north, aboard too.
-        state.gui_state.world.compass_north_yaw = humanity_ship::station::compass_north_yaw(
-            state.camera.surface_mode,
-            state.station_ride,
-            state.station_world_rot,
-        );
+        // North on the ground, the bow and the stern aboard.
+        state.gui_state.world.compass = humanity_ship::station::Compass::of(state.camera.surface_mode, state.station_ride);
         // The crew's and other players' names
         // (engine::net_route::nameplate_labels).
         state.gui_state.world.crew_labels = crate::engine::net_route::nameplate_labels(
@@ -262,11 +264,6 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
 
         // Somebody at my door, on whichever page I am (gui/home_door.rs).
         crate::gui::home_door::draw_card(ctx, &state.theme, &mut state.gui_state);
-
-        // Privacy-tier first-connect chooser (2026-08-23): asked ONCE per
-        // identity, over any page (privacy.rs `first_connect_prompt`, which
-        // the click test draws the same way).
-        crate::gui::pages::privacy::first_connect_prompt(ctx, &state.theme, &mut state.gui_state);
 
         // Vendor modal (v0.747, ladder rung 3): opened from
         // the stores hatch's card; draws over any page.
@@ -372,6 +369,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // The card of another person: what one can give them, and trading with them (engine/giving.rs).
         if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world.giving.person.is_some() {
             crate::gui::pages::person_card::draw(ctx, &state.theme, &mut state.gui_state);
+        }
+        // What the server said to a moderator's button on it.
+        if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.servers.admin_console.in_flight > 0 {
+            crate::gui::pages::person_card::hear(ctx, &mut state.gui_state);
         }
         // Reporting somebody met here, from their card.
         if state.gui_state.reports_in_world() {
@@ -581,7 +582,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // note over everything so actions are never silent.
         crate::gui::widgets::draw_toasts(ctx, &state.theme, &mut state.gui_state);
         if let Some(v) = &world_prep_view {
-            crate::engine::world_prep::draw(ctx, &state.theme, v, &mut state.world_prep);
+            let on_page = state.gui_state.world.getting_ready.as_ref().filter(|_| state.gui_state.shell.active_page == GuiPage::Game).map(|g| g.stay);
+            crate::engine::world_prep::draw(ctx, &state.theme, v, &mut state.world_prep, on_page);
         }
         // The first five minutes' tour card (gui/first_minutes.rs): bottom right,
         // over the open page, never over the world.

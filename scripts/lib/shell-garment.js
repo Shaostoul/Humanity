@@ -87,7 +87,7 @@ function meanColour({ points, drawn, faces }, colour, SIZE) {
 }
 
 // ── The files ───────────────────────────────────────────────────────
-function bin({ src: { X, shared }, points, drawn, faces, hidden }) {
+function bin({ src: { X, shared }, points, drawn, faces, hidden, under }) {
   const b = new body.Bin(), indices = faces.flatMap((f) => f.t);
   b.tag('HOSMHG01');
   for (const n of [points.length, drawn.length, indices.length, hidden.length]) b.u32(n);
@@ -106,16 +106,18 @@ function bin({ src: { X, shared }, points, drawn, faces, hidden }) {
   const spans = points.map((x, i) => [i, x]).filter(([, x]) => x.shares.length > 3);
   b.u32(spans.length);
   for (const [i, x] of spans) { b.u32(i); b.f32s(x.d); b.u32(x.shares.length); for (const [v, s] of x.shares) { b.u32(v); b.f32s([s]); } }
+  // Swimwear: where the skin under it ends.
+  if (under) { b.u32(under.length); for (const [v, d] of under) { b.u32(v); b.f32s([d]); } }
   return b.bytes();
 }
 
 
 /** One garment's row. */
-const row = ({ id, kind, dir, size, colour, covers }) => `        (
+const row = ({ id, kind, dir, size, colour, covers, tags = ['suit'], both = false }) => `        (
             id: "${id}", kind: ${kind}, file: "${dir}/${id}.bin",
             texture: "${dir}/${id}.dds", texture_px: ${size}, art_px: ${size}, normal_map: false, luma: ${(0.2126 * colour[0] + 0.7152 * colour[1] + 0.0722 * colour[2]).toFixed(3)},
-            colour: (${colour.map((x) => x.toFixed(3)).join(', ')}), roughness: 0.5, alpha: false, two_sided: false,
-            covers: [${covers.map((c) => `"${c}"`).join(', ')}], tags: ["suit"],
+            colour: (${colour.map((x) => x.toFixed(3)).join(', ')}), roughness: 0.5, alpha: false, two_sided: ${both},
+            covers: [${covers.map((c) => `"${c}"`).join(', ')}], tags: [${tags.map((t) => `"${t}"`).join(', ')}],
         ),
 `;
 

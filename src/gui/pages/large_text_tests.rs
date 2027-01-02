@@ -1,4 +1,4 @@
-//! The pages at Settings > Basics > Font Size 200% on the operator's TV, with the four corners
+//! The pages at Settings > Look and language > Font Size 200% on the operator's TV, with the four corners
 //! (2026-12-25: he introduces the app with pictures at that size, and on several pages things ran
 //! under the corners, over each other or off the screen). 2560 x 1440 at 200% is 1280 x 720 points,
 //! so what holds here holds for any window that size. Each page is drawn as the app draws it: the
@@ -67,9 +67,9 @@ fn notes(state: &mut GuiState) {
 }
 const NOTE: &str = "Greenhouse day, Saturday";
 
-fn governance(state: &mut GuiState) {
+fn votes(state: &mut GuiState) {
     state.servers.server_connected = true;
-    state.governance.governance_fetched_for = state.servers.server_url.trim_end_matches('/').to_string();
+    state.governance.votes_fetched_for = state.servers.server_url.trim_end_matches('/').to_string();
 }
 
 /// The map on a fixed day, as its own snapshots draw it.
@@ -99,7 +99,7 @@ const PAGES: [Page; 15] = [
     ("music_written", GuiPage::Music, |s| music(s, crate::gui::pages::music::Tab::Written, true)),
     ("calendar", GuiPage::Calendar, calendar),
     ("notes", GuiPage::Notes, notes),
-    ("governance", GuiPage::Governance, governance),
+    ("votes", GuiPage::Votes, votes),
     ("your_home", GuiPage::YourHome, |s| crate::gui::pages::your_home::tests::fill_operator_state(s, false)),
     ("roadmap", GuiPage::Roadmap, |_| {}),
     ("maps_solar", GuiPage::Maps, |s| map(s, crate::gui::pages::maps::MapView::System)),
@@ -213,7 +213,7 @@ fn every_listing_has_its_view_in_reach() {
     assert_eq!((columns(1280.0), columns(760.0)), (2, 1));
 }
 
-/// What stands beside what in one row stands level with it: the calendar's "<" and ">", governance's
+/// What stands beside what in one row stands level with it: the calendar's "<" and ">", Votes'
 /// two rows of filters and its buttons (BUG-760).
 ///
 /// Seen red 2026-12-25 on the pages as they were: "calendar: \"<\" at 78.2, its row at 86.0" and
@@ -223,7 +223,7 @@ fn what_is_in_one_row_stands_level() {
     let mut wrong = Vec::new();
     for (page, row) in [
         ("calendar", vec!["<", ">", t("calendar.today")]),
-        ("governance", vec![t("governance.scope_all"), t("governance.tab_local"), t("governance.filter_open"), t("governance.new_proposal"), t("common.refresh")]),
+        ("votes", vec![t("votes.scope_all"), t("votes.tab_local"), t("votes.filter_open"), t("votes.new_proposal"), t("common.refresh")]),
     ] {
         let words = seen(page, SCREEN);
         let middle = |word: &str| words.iter().find(|w| w.text == word).map_or(f32::NAN, |w| w.middle);

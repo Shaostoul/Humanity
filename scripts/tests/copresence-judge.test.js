@@ -436,7 +436,6 @@ const walkInPlot = (spawn) => framesFrom(frameTimes(RECORD_S), (t) => (t < APPEA
 const thingsAt = (dz) => ({
   respawn: [53.5, 1.7, 40.5 + dz],
   hologram: [-0.5, 1, 2.5 + dz],
-  showroom: [20, 0, 30 + dz],
   animals: [[9, 0, 78 + dz], [9, 0, 78 + dz], [15, 0, 78 + dz]],
   plants: [[30, 0, 60 + dz], [12, 0, 20 + dz]],
 });
@@ -453,6 +452,10 @@ test("plots: each holds its own by the join order, the camera and the walker ins
   assert.ok(plotsRun({ plots: parks, homeKind: "homestead" }).pass, explain(plotsRun({ plots: parks, homeKind: "homestead" })));
   const none = plotsRun({ plots: parks, homeKind: "cabin" });
   assert.deepEqual(none.checks.map((c) => [c.id, c.ok]), [["plots_known", false]], "no plot of the kind a newcomer is given: nothing to judge by, a failure");
+  // A home's number says which is given out first, wherever it stands in the list (2027-01-01: seen red with the list's order, "the
+  // game should hold p1 and holds p2").
+  const numbered = [{ ...PLOTS[1], number: 2 }, { ...PLOTS[0], number: 1 }];
+  assert.ok(plotsRun({ plots: numbered }).pass, explain(plotsRun({ plots: numbered })));
   // The other order swaps who should hold what.
   const g = judgePlots({ order: "game-first", plots: PLOTS, gamePlot: "p1", walkerPlot: "p2", camera: P1_SPAWN, homeThings: thingsAt(0), frames: walkInPlot(P2_SPAWN), walker: WALKER });
   assert.ok(g.pass, explain(g));
@@ -471,14 +474,14 @@ test("plots: the 1a shape (no plots handed out, the game still at p1) FAILS came
 
 // The shape the first 1b build left (the critic's findings 1 and 3): the home
 // and the camera moved to p2, but the Respawn point, the farm animals, the
-// plants, the hologram and the showroom stage stayed on p1, somebody else's.
+// plants and the hologram stayed on p1, somebody else's.
 // Seen red 2026-10-03: with the check made to pass anything, this test failed
 // "home_things_on_its_plot should fail".
 test("plots: the home's own things left on p1 while the home moved to p2 FAIL home_things_on_its_plot", () => {
   const r = plotsRun({ homeThings: thingsAt(0) });
   const c = r.checks.find((x) => x.id === "home_things_on_its_plot");
   assert.equal(c.ok, false, "home_things_on_its_plot should fail");
-  assert.match(c.detail, /^8 of 8 of the home's things are not on p2: the Respawn point at \(53\.5, 1\.7, 40\.5\) by p1/);
+  assert.match(c.detail, /^7 of 7 of the home's things are not on p2: the Respawn point at \(53\.5, 1\.7, 40\.5\) by p1/);
   // Only the Respawn point left behind is enough to fail.
   const one = thingsAt(99);
   one.respawn = P1_SPAWN;
@@ -1094,13 +1097,14 @@ const { judgeGuest, onPlotGround, GUEST_NO_EDITOR_START, GUEST_ARRIVAL_START } =
 const PLOTS2 = [
   { id: "p1", kind: "homestead", origin: [0, 0, 0], size: [55, 3, 89] },
   { id: "p2", kind: "homestead", origin: [0, 0, 99], size: [55, 3, 89] },
+  { id: "p3", kind: "homestead", origin: [0, 0, 900], size: [55, 3, 89] },
   { id: "c1", kind: "cabin", origin: [80.5, 0, 88], size: [3.15, 3, 2.5] },
 ];
 const GUEST_ARRIVAL = [82, 1.7, 47.5];
 const AWAY = [-1000, -200, 0];
-const THINGS_AWAY = { respawn: GUEST_ARRIVAL, hologram: [-990, -199, 10], showroom: [-980, -199, 20], animals: [[-970, -200, 30]], plants: [[-960, -199, 40]], structures: [], vehicles: [[-950, -200, 50]] };
+const THINGS_AWAY = { respawn: GUEST_ARRIVAL, hologram: [-990, -199, 10], animals: [[-970, -200, 30]], plants: [[-960, -199, 40]], structures: [], vehicles: [[-950, -200, 50]] };
 // The hologram hangs half a metre outside the home's west wall, as the game reports it.
-const THINGS_BACK = { respawn: P1_SPAWN, hologram: [-0.5, 1, 2.5], showroom: [20, 1, 20], animals: [[30, 0, 30]], plants: [[40, 1, 40]], structures: [], vehicles: [[50, 0, 50]] };
+const THINGS_BACK = { respawn: P1_SPAWN, hologram: [-0.5, 1, 2.5], animals: [[30, 0, 30]], plants: [[40, 1, 40]], structures: [], vehicles: [[50, 0, 50]] };
 const GUEST_OK = {
   plots: PLOTS2,
   doors: DOORS.doors,
@@ -1108,7 +1112,7 @@ const GUEST_OK = {
   defaultPlot: "p1",
   kind: "homestead",
   walkers: [{ name: "TestBotPlots", id: 1, plot: "p1" }, { name: "TestBotPlotsTwo", id: 2, plot: "p2" }],
-  arrived: { lastWelcome: "guest", homePlot: null, homeAway: true, camera: GUEST_ARRIVAL, homeThings: THINGS_AWAY, notices: [`${GUEST_ARRIVAL_START}, so you are a guest on its ship.`] },
+  arrived: { lastWelcome: "guest", homePlot: null, homeAway: true, camera: GUEST_ARRIVAL, homeThings: THINGS_AWAY, notices: [`${GUEST_ARRIVAL_START}, so you cannot build.`] },
   editor: { open: false, notices: [`${GUEST_NO_EDITOR_START}, so your home is not aboard to build on.`] },
   generalServices: SERVICES_BOX,
   respawn: { far: [74, 1.7, 194], relaySpawn: SERVICES_WAKE, camera: SERVICES_WAKE, nudged: [184.6, 1.7, 133], seen: [[184.6, 1.7, 133]] },
@@ -1129,7 +1133,7 @@ test("guest: a run that went right passes, every check its own", () => {
   const r = judgeGuest(GUEST_OK);
   assert.ok(r.pass, explain(r));
   assert.deepEqual(r.checks.map((c) => c.id), [
-    "guest_plots_taken",
+    "guest_others_at_home",
     "guest_welcome",
     "guest_told",
     "guest_in_commons",
@@ -1181,9 +1185,11 @@ test("guest: each broken guest run FAILS its own check", () => {
     ["the home never came back when the connection dropped", w({ reconnect: { ...GUEST_OK.reconnect, during: { ...GUEST_OK.reconnect.during, homeAway: true } } }), "guest_reconnect_setup"],
     ["the camera never walked into the home", w({ reconnect: { ...GUEST_OK.reconnect, before: GUEST_ARRIVAL } }), "guest_reconnect_setup"],
     ["the reconnected guest's move refused", w({ reconnect: { ...GUEST_OK.reconnect, seen: [] } }), "guest_reconnect_moves_reach_others"],
-    ["a plot left free (the game held p2)", w({ walkers: [GUEST_OK.walkers[0]] }), "guest_plots_taken"],
-    ["no plot kind recorded (every plot of the ship would be judged)", w({ kind: undefined }), "guest_plots_taken"],
-    ["the kind is the cabin's, which nobody holds", w({ kind: "cabin" }), "guest_plots_taken"],
+    ["one of the two got no home", w({ walkers: [GUEST_OK.walkers[0]] }), "guest_others_at_home"],
+    ["both said to hold one home", w({ walkers: [GUEST_OK.walkers[0], { ...GUEST_OK.walkers[1], plot: "p1" }] }), "guest_others_at_home"],
+    ["no home left that the game could have picked", w({ plots: PLOTS2.filter((p) => p.id !== "p3") }), "guest_others_at_home"],
+    ["no plot kind recorded (every plot of the ship would be judged)", w({ kind: undefined }), "guest_others_at_home"],
+    ["the kind is the cabin's, which nobody holds", w({ kind: "cabin" }), "guest_others_at_home"],
     ["the welcome moved the home onto a plot", w({ arrived: { ...GUEST_OK.arrived, lastWelcome: "move", homePlot: { id: "p2" }, homeAway: false } }), "guest_welcome"],
     // Told on arriving (engine/home_plot.rs GUEST_ARRIVAL, the first-hour audit's Blocker 1).
     // Seen red 2026-10-05 before judgeGuest had the check: "a guest told nothing on arriving

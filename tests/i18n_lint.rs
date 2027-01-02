@@ -1331,8 +1331,9 @@ fn hinted(toks: &[Token], i: usize) -> bool {
                 while ident(&toks[j]) == Some("response") && j + 1 < block_end && punct(&toks[j + 1], '.') {
                     j += 2;
                 }
-                // r.called(t("nav.back")).hint(..): a picture's name, then its hint (2026-12-22).
-                if ident(&toks[j]) == Some("called") && punct(&toks[j + 1], '(') {
+                // r.called(t("nav.back")).hint(..): a picture's name, then its hint (2026-12-22); `pictured` too,
+                // what the question mark shows in place of a word (2026-12-31).
+                while matches!(toks.get(j).and_then(ident), Some("called" | "pictured")) && punct(&toks[j + 1], '(') {
                     j = matching(toks, j + 1) + 2;
                 }
                 if toks.get(j).and_then(ident).is_some_and(|m| HINT_CALLS.contains(&m)) {
@@ -1351,7 +1352,7 @@ fn hinted(toks: &[Token], i: usize) -> bool {
     while m < block_end && m < n + 6 {
         // `graphics_hint` (2026-11-10) is Settings > Graphics' description line: the hint by key
         // and the control's cost on this computer (settings/graphics.rs).
-        if ident(&toks[m]) == Some("setting_hint") || ident(&toks[m]) == Some("graphics_hint") {
+        if ident(&toks[m]) == Some("setting_hint") || ident(&toks[m]) == Some("graphics_hint") || ident(&toks[m]) == Some("graphics_more") {
             return true;
         }
         if punct(&toks[m], '(') {
@@ -1568,7 +1569,7 @@ fn draw(ui: &mut Ui) {
     let called = r#"
 fn draw(ui: &mut Ui) {
     let (rect, cog) = ui.allocate_exact_size(sz, Sense::click());
-    if cog.called(t("nav.server_settings")).hint("x.cog_hint").clicked() { go(); }
+    if cog.called(t("nav.server_settings")).pictured("settings").hint("x.cog_hint").clicked() { go(); }
     let (rect, bare) = ui.allocate_exact_size(sz, Sense::click());
     bare.called(t("x.name"));
 }

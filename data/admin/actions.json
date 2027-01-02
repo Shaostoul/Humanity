@@ -34,21 +34,22 @@
 
   "categories": [
     { "id": "air", "label": "The ship's air", "description": "Drills in the shared world: something that keeps a ring's air good fails on purpose, and everyone aboard sees the air change until it is mended." },
-    { "id": "alerts", "label": "Alert channels", "description": "Where this server sends a warning when something goes wrong, such as the relay going down or the disk filling up: a phone notification through ntfy, a Discord or Slack channel, a Telegram chat, or any web address that takes a message." },
+    { "id": "alerts", "label": "Warnings", "description": "Where this server sends a warning when something goes wrong, such as the relay going down or the disk filling up: a phone notification through ntfy, a Discord or Slack channel, a Telegram chat, or any web address that takes a message." },
     { "id": "attack", "label": "Attacks on the ship", "description": "Drills and real attacks, for everyone in the shared world. In a drill crew members play the attackers: nobody is hurt and nothing is really broken. In a real attack people can be hurt, and a broken door stays broken until it is mended." },
-    { "id": "federation", "label": "Federation", "description": "The other servers this one links with, which channels travel between them, and how much each is trusted." },
+    { "id": "federation", "label": "Linked servers", "description": "The other servers this one links with, which channels travel between them, and how much each is trusted." },
     { "id": "channels", "label": "Channels", "description": "The chat rooms on this server and how they are grouped." },
     { "id": "members", "label": "Members and moderation", "description": "Who may post, who is a moderator, and who is kept out." },
     { "id": "registration", "label": "Joining the server", "description": "Whether new people may sign up, and invite codes for when they may not." },
-    { "id": "maintenance", "label": "Server maintenance", "description": "Clearing history and tidying up after accounts nobody uses." },
+    { "id": "maintenance", "label": "Clean up", "description": "Clearing history and tidying up after accounts nobody uses." },
     { "id": "backups", "label": "Backups", "description": "Copies of this server's database: the ones kept beside it, the continuous copy sent somewhere else, proving a copy restores, and other servers' copies kept here." },
     { "id": "system", "label": "System", "description": "The server's health, and its data folder." },
-    { "id": "flood", "label": "Flood defense", "description": "How this server keeps a flood of strangers from crowding out the people it knows (docs/design/flood-defense.md): room kept for known members (a member signing in at capacity closes a connection that has not signed in, never the other way round), allowances by role counted by key once a sign-in is proven, and a short puzzle newcomers solve while the server is under heavy load. Known members are spared it unless their address used up its own sign-in allowance or a failed signature from it put it under watch." },
-    { "id": "world", "label": "The shared world's day", "description": "Which day it is in the shared world. Its clock's speed is set in Server Settings, under Shared world clock." },
+    { "id": "flood", "label": "Protection against attacks", "description": "How this server keeps a flood of strangers from crowding out the people it knows (docs/design/flood-defense.md): room kept for known members (a member signing in at capacity closes a connection that has not signed in, never the other way round), allowances by role counted by key once a sign-in is proven, and a short puzzle newcomers solve while the server is under heavy load. Known members are spared it unless their address used up its own sign-in allowance or a failed signature from it put it under watch." },
+    { "id": "world", "label": "The shared world's day", "description": "Which day it is in the shared world. Its clock's speed is set in Server Settings, under Rules of the game, Shared world clock." },
     { "id": "line", "label": "The line for the shared world", "description": "How many people may be in the shared world at once, and how the rest wait their turn (docs/design/flood-defense.md, section 15). The chat and the website never have a line. The server finds by itself how many it has room for (section 22); people is the most it ever takes, 0 for no number of your own. What a crowd costs: 200 people in one square about 15 megabits a second, 400 about 50, 800 about 160." },
     { "id": "traffic", "label": "Traffic this month", "description": "What this server's host lets it send in a month, what is used, and how long it lasts at this rate (docs/design/flood-defense.md, section 17). When it would run out before the month ends the shared world takes fewer people at once; near the end it takes nobody new, and the chat and the website keep the rest." },
     { "id": "homes", "label": "Homes on the ship", "description": "Whether people may have a home on this server's ship yet, whether the map of them is shown, and how long one is kept for somebody who does not sign in (docs/design/ship-homes-and-logistics.md, questions 19 and 20). Nobody loses a home while any is free: only when somebody asks and every home is taken does the one of the person away longest go to them, with what stood on it packed and kept for its owner." },
     { "id": "log", "label": "Admin log", "description": "What admins changed here, when, and who did it." },
+    { "id": "giving", "label": "Goal and wishlist", "description": "What the Donate page says giving goes to (GET /api/giving): the monthly steps, each the sum of its lines, and the wishlist. Nothing is bought or paid by these actions; they change what the page says." },
     { "id": "operator", "label": "Who runs this server", "description": "Who is responsible for this server and how to reach them, shown on its privacy page and rules page (GET /api/server-operator). The law in many countries asks a server's operator to say this before collecting anything (docs/reference/findings/2026-11-30-philippines-data-privacy-act.md). Only the owner can change it." },
     { "id": "orgs", "label": "Organisations", "description": "Organisations people run on HumanityOS (docs/design/organisations.md). These run on the person's own device (\"run\": \"device\"): their app signs the change with their key, and every member's app checks it against the organisation's own roles (org_permission names the permission needed). No server runs, stores or sees them, so the run endpoint refuses them." }
   ],
@@ -441,7 +442,7 @@
 
     {
       "id": "flood.status",
-      "label": "Flood defense: what the server sees",
+      "label": "Protection against attacks: what the server sees",
       "description": "The settings in force and what the server sees now: whether it is defending itself and why, the puzzle's size, the connections in use (opening, newcomers, known members) against the share kept for known members, and how many puzzles were asked, answered and refused since it started.",
       "category": "flood",
       "role": "admin",
@@ -452,7 +453,7 @@
 
     {
       "id": "flood.attack",
-      "label": "Flood defense: the attack switch",
+      "label": "Protection against attacks: the switch",
       "description": "Auto: the server asks newcomers for the puzzle by itself while sign-ins flood in, and stops five minutes after. On: always ask newcomers (a server you know is being targeted). Off: the attack state never asks, but the puzzle is still asked of an address that used up its own sign-in allowance (instead of refusing it) and of a known key's claim from an address under watch after a failed signature.",
       "category": "flood",
       "role": "admin",
@@ -477,7 +478,7 @@
     },
     {
       "id": "flood.limits",
-      "label": "Flood defense: the shared limits",
+      "label": "Protection against attacks: the shared limits",
       "description": "The numbers every newcomer and every address shares. A field left empty keeps what it has. The puzzle never goes past 16 bits, about a second and a half on a low-end phone.",
       "category": "flood",
       "role": "admin",
@@ -535,17 +536,30 @@
       "role": "admin",
       "danger": "safe",
       "inputs": [
+        { "name": "who", "label": "Who may enter the shared world", "kind": "choice", "required": false, "choices": ["verified", "visitors", "everybody", "nobody"] },
+        { "name": "visitors_share_percent", "label": "The most of the places that visitors may hold together (%)", "kind": "number", "required": false, "min": 1, "max": 100, "hint": "80" },
+        { "name": "sent_out_minutes", "label": "How long a visitor who was sent out stays out (minutes)", "kind": "number", "required": false, "min": 1, "max": 10080, "hint": "60" },
         { "name": "people", "label": "The most people ever in the shared world at once (0 = as many as the server carries)", "kind": "number", "required": false, "min": 0, "max": 100000, "hint": "0" },
         { "name": "address_share_percent", "label": "The most of those from one internet address (%, never fewer than 5 people)", "kind": "number", "required": false, "min": 1, "max": 100, "hint": "10" },
         { "name": "friends_share_percent", "label": "Places for friends who are brought ahead of the line (%, 0 = nobody goes ahead)", "kind": "number", "required": false, "min": 0, "max": 100, "hint": "0" },
         { "name": "turn_seconds", "label": "How long a turn is held for a yes (seconds)", "kind": "number", "required": false, "min": 20, "max": 900, "hint": "120" },
         { "name": "kept_minutes", "label": "How long a place is kept for somebody who dropped out (minutes)", "kind": "number", "required": false, "min": 1, "max": 60, "hint": "5" },
+        { "name": "app_minutes", "label": "How long a place is kept for somebody who is still getting the app (minutes, from their turn on)", "kind": "number", "required": false, "min": 5, "max": 1440, "hint": "60" },
         { "name": "idle_minutes_in_line", "label": "Ask whoever does nothing for this long, while others wait (minutes, 0 = never)", "kind": "number", "required": false, "min": 0, "max": 1440, "hint": "15" },
         { "name": "idle_minutes_always", "label": "Ask whoever does nothing for this long, always (minutes, 0 = never)", "kind": "number", "required": false, "min": 0, "max": 1440, "hint": "0" },
-        { "name": "verified_only", "label": "Only verified people may enter the shared world (off = everybody)", "kind": "bool", "required": false },
         { "name": "staff_go_ahead", "label": "Moderators and admins go in without waiting", "kind": "bool", "required": false },
         { "name": "members_go_ahead", "label": "Members stand before newcomers", "kind": "bool", "required": false }
       ],
+      "run": "here"
+    },
+    {
+      "id": "system.servers",
+      "label": "All our servers",
+      "description": "Every server the same people run (data/admin/servers.json), one line each: whether it answers, how many people are in, how long its certificate lasts, whether its names lead to it, and of this server its version, disk, memory and last backup.",
+      "category": "system",
+      "role": "admin",
+      "danger": "read",
+      "inputs": [],
       "run": "here"
     },
     {
@@ -648,7 +662,7 @@
     },
     {
       "id": "flood.allowance",
-      "label": "Flood defense: one tier's allowance",
+      "label": "Protection against attacks: one role's allowance",
       "description": "How many sign-ins a minute and messages a minute one tier may use, counted by each person's key, never their address. 0 means no limit. A field left empty keeps what it has. Tiers: new, member (an account here old enough to count as known), verified, mod, admin. The owner's allowance is always no limit and cannot be set.",
       "category": "flood",
       "role": "admin",
@@ -749,6 +763,59 @@
       "chat": "/unban {name}"
     },
     {
+      "id": "members.visitor_mute",
+      "label": "Mute a visitor",
+      "description": "Stop a visitor who is in the shared world writing in the chat. In the world, press Use in front of them: the button is on their card.",
+      "category": "members",
+      "role": "mod",
+      "danger": "safe",
+      "inputs": [ { "name": "who", "label": "Who it is, as their card in the world says it", "kind": "text", "required": true, "max_len": 64 } ],
+      "run": "here"
+    },
+    {
+      "id": "members.visitor_send_out",
+      "label": "Send a visitor out",
+      "description": "Put a visitor out of the shared world now. They may come back after a while (the number is in Server Settings, under Waiting line).",
+      "category": "members",
+      "role": "mod",
+      "danger": "safe",
+      "inputs": [ { "name": "who", "label": "Who it is, as their card in the world says it", "kind": "text", "required": true, "max_len": 64 } ],
+      "run": "here"
+    },
+    {
+      "id": "members.visitor_keep_out",
+      "label": "Keep a visitor out",
+      "description": "Put a visitor out of the shared world now and don't let them come back. An admin can undo it under Muted and banned. Their chat is not touched.",
+      "category": "members",
+      "role": "mod",
+      "danger": "caution",
+      "inputs": [ { "name": "who", "label": "Who it is, as their card in the world says it", "kind": "text", "required": true, "max_len": 64 } ],
+      "run": "here"
+    },
+    {
+      "id": "members.game_ban",
+      "label": "Keep a member out of the game",
+      "description": "Put someone out of the game now and don't let them come aboard again. They still read, write and call here. Undo with Let a member play again.",
+      "category": "members",
+      "role": "admin",
+      "danger": "caution",
+      "inputs": [
+        { "name": "name", "label": "Their name", "kind": "text", "required": true, "max_len": 64 },
+        { "name": "reason", "label": "Why (they are told this)", "kind": "text", "required": false, "max_len": 200 }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "members.game_unban",
+      "label": "Let a member play again",
+      "description": "Let someone who was kept out of the game come aboard again.",
+      "category": "members",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [ { "name": "name", "label": "Their name", "kind": "text", "required": true, "max_len": 64 } ],
+      "run": "here"
+    },
+    {
       "id": "members.mod",
       "label": "Make a member a moderator",
       "description": "Moderators can kick, mute, pin, delete channels and review reports.",
@@ -782,6 +849,116 @@
         { "name": "contact", "label": "Contact for privacy questions and legal notices", "kind": "text", "required": false, "max_len": 200, "hint": "privacy@example.org or a postal address" },
         { "name": "country", "label": "Country the server's computer is in", "kind": "text", "required": false, "max_len": 60, "hint": "Philippines" },
         { "name": "regulators", "label": "Regulators people may complain to", "kind": "text", "required": false, "max_len": 200, "hint": "ph-npc, sg-pdpc" }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "giving.wish",
+      "label": "Add a wish, or change one",
+      "description": "Put a wish on the Donate page's wishlist: what it is, why it helps, whether the work needs it or only wants it, and its price with the day it was read. With the id of a wish that is there, that wish is replaced whole. When it has come, say the day and a thank-you.",
+      "category": "giving",
+      "role": "owner",
+      "danger": "safe",
+      "inputs": [
+        { "name": "id", "label": "The wish to change", "kind": "text", "required": false, "max_len": 32, "hint": "empty adds a new one" },
+        { "name": "name", "label": "What it is", "kind": "text", "required": true, "max_len": 60, "hint": "A VR headset" },
+        { "name": "why", "label": "Why it helps", "kind": "text", "required": false, "max_len": 240, "hint": "To build the world for VR, and test it from the inside." },
+        { "name": "kind", "label": "Need or want", "kind": "choice", "required": true, "choices": ["need", "want"] },
+        { "name": "icon", "label": "Picture", "kind": "choice", "required": false, "choices": ["phone", "monitor", "headset", "server", "translate", "users", "house", "image", "mic", "tool", "book", "globe", "star", "heart"] },
+        { "name": "usd", "label": "Price in US dollars", "kind": "text", "required": false, "max_len": 12, "hint": "only one you have read somewhere" },
+        { "name": "usd_read", "label": "The day the price was read", "kind": "text", "required": false, "max_len": 10, "hint": "2027-01-31" },
+        { "name": "link", "label": "Link", "kind": "text", "required": false, "max_len": 300, "hint": "https://" },
+        { "name": "got", "label": "The day it came", "kind": "text", "required": false, "max_len": 10, "hint": "2027-01-31" },
+        { "name": "thanks", "label": "The thank-you", "kind": "text", "required": false, "max_len": 240, "hint": "Thank you, whoever you are." },
+        { "name": "place", "label": "Place in the list", "kind": "number", "required": false, "min": 1, "max": 100, "hint": "1 is the first; empty leaves it where it is" }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "giving.step",
+      "label": "Add a monthly step, or change one",
+      "description": "A step is an amount a month and what it makes possible. The amount is never typed: it is the sum of the step's lines and of the steps before it. With the id of a step that is there, that step is replaced and its lines stay.",
+      "category": "giving",
+      "role": "owner",
+      "danger": "safe",
+      "inputs": [
+        { "name": "id", "label": "The step to change", "kind": "text", "required": false, "max_len": 32, "hint": "empty adds a new one" },
+        { "name": "name", "label": "What it is called", "kind": "text", "required": true, "max_len": 60, "hint": "The bills" },
+        { "name": "brings", "label": "What it makes possible", "kind": "text", "required": false, "max_len": 240, "hint": "The website and the server keep running." },
+        { "name": "icon", "label": "Picture", "kind": "choice", "required": false, "choices": ["phone", "monitor", "headset", "server", "translate", "users", "house", "image", "mic", "tool", "book", "globe", "star", "heart"] },
+        { "name": "note", "label": "What the figures are", "kind": "text", "required": false, "max_len": 240, "hint": "when they are somebody else's" },
+        { "name": "cite", "label": "The source, as it asks to be named", "kind": "text", "required": false, "max_len": 240 },
+        { "name": "link", "label": "Link to the source", "kind": "text", "required": false, "max_len": 300, "hint": "https://" },
+        { "name": "place", "label": "Place in the list", "kind": "number", "required": false, "min": 1, "max": 100, "hint": "1 is the first; empty leaves it where it is" }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "giving.line",
+      "label": "Add a line to a step, or change one",
+      "description": "One thing a step pays: what it is, what it costs each month or year, and the month that figure is from. Where a change is already known, say what it changes to and on which day.",
+      "category": "giving",
+      "role": "owner",
+      "danger": "safe",
+      "inputs": [
+        { "name": "step", "label": "The step it is in", "kind": "text", "required": true, "max_len": 32, "hint": "bills" },
+        { "name": "id", "label": "The line to change", "kind": "text", "required": false, "max_len": 32, "hint": "empty adds a new one" },
+        { "name": "what", "label": "What is paid", "kind": "text", "required": true, "max_len": 60, "hint": "The server" },
+        { "name": "usd", "label": "What it costs, in US dollars", "kind": "text", "required": true, "max_len": 12, "hint": "41" },
+        { "name": "every", "label": "Every", "kind": "choice", "required": true, "choices": ["month", "year"] },
+        { "name": "as_of", "label": "The month this figure is from", "kind": "text", "required": true, "max_len": 7, "hint": "2027-01" },
+        { "name": "later_usd", "label": "What it changes to", "kind": "text", "required": false, "max_len": 12, "hint": "empty when no change is known" },
+        { "name": "later_from", "label": "From which day", "kind": "text", "required": false, "max_len": 10, "hint": "2027-04-01" },
+        { "name": "place", "label": "Place in the list", "kind": "number", "required": false, "min": 1, "max": 100, "hint": "1 is the first; empty leaves it where it is" }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "giving.remove",
+      "label": "Take out a wish, a step or a line",
+      "description": "Take one wish off the wishlist, a step with all its lines, or one line out of a step. What was there is not kept.",
+      "category": "giving",
+      "role": "owner",
+      "danger": "caution",
+      "inputs": [
+        { "name": "list", "label": "What it is", "kind": "choice", "required": true, "choices": ["wish", "step", "line"] },
+        { "name": "id", "label": "Its id", "kind": "text", "required": true, "max_len": 32 },
+        { "name": "step", "label": "The step the line is in", "kind": "text", "required": false, "max_len": 32, "hint": "only for a line" }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "giving.as_shipped",
+      "label": "Go back to the list this server came with",
+      "description": "Forget this server's own steps, or its own wishlist, and show the ones HumanityOS ships with.",
+      "category": "giving",
+      "role": "owner",
+      "danger": "caution",
+      "inputs": [
+        { "name": "list", "label": "Which list", "kind": "choice", "required": true, "choices": ["steps", "wishes"] }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "members.powers",
+      "label": "Who has powers here?",
+      "description": "Everybody who can do more here than write: the owner, the admins and the moderators, by name.",
+      "category": "members",
+      "role": "admin",
+      "danger": "read",
+      "inputs": [],
+      "run": "here"
+    },
+    {
+      "id": "members.role",
+      "label": "Give a member a role",
+      "description": "Give a member any role this server has: admin, mod, donor, verified, unverified (no role), or one made here under Roles. The owner's role is never given.",
+      "category": "members",
+      "role": "admin",
+      "danger": "caution",
+      "inputs": [
+        { "name": "name", "label": "Their name", "kind": "text", "required": true, "max_len": 64, "hint": "or the letters the server knows them by, for somebody with powers whose name was freed" },
+        { "name": "role", "label": "The role's id", "kind": "text", "required": true, "max_len": 64, "hint": "admin, mod, donor, verified, unverified, or the id of a role made here" }
       ],
       "run": "here"
     },
@@ -823,6 +1000,7 @@
       "role": "admin",
       "danger": "caution",
       "inputs": [ { "name": "name", "label": "The name", "kind": "text", "required": true, "max_len": 64 } ],
+      "run": "here",
       "chat": "/name-release {name}"
     },
     {
@@ -857,12 +1035,13 @@
     },
     {
       "id": "members.reports_clear",
-      "label": "Clear decided reports",
+      "label": "Delete the decided reports",
       "description": "Delete the reports already decided. Open ones stay.",
       "category": "members",
       "role": "admin",
       "danger": "caution",
       "inputs": [],
+      "run": "here",
       "chat": "/reports-clear"
     },
     {
@@ -887,13 +1066,24 @@
     },
 
     {
-      "id": "registration.lockdown",
+      "id": "registration.status",
+      "label": "Can new people join?",
+      "description": "Whether sign-ups are open, whether the server closed them by itself because nobody who runs it was here, and whether a restart of the server opens them.",
+      "category": "registration",
+      "role": "admin",
+      "danger": "read",
+      "inputs": [],
+      "run": "here"
+    },
+    {
+      "id": "registration.open",
       "label": "Close or open sign-ups",
-      "description": "Switch whether new people may sign up. Members already here are not affected.",
+      "description": "Say whether new people may sign up. Members already here are not affected. Typed in chat, /lockdown turns it over.",
       "category": "registration",
       "role": "admin",
       "danger": "caution",
-      "inputs": [],
+      "inputs": [ { "name": "open", "label": "New people can join", "kind": "bool", "required": true } ],
+      "run": "here",
       "chat": "/lockdown"
     },
     {
@@ -904,6 +1094,7 @@
       "role": "mod",
       "danger": "safe",
       "inputs": [],
+      "run": "here",
       "chat": "/invite"
     },
     {
@@ -1028,17 +1219,16 @@
       "chat": "/channel-readonly {name}"
     },
     {
-      "id": "channels.reorder",
-      "label": "Move a channel in the list",
-      "description": "Lower numbers come first (0, 1, 2, 10, 20).",
+      "id": "channels.order",
+      "label": "Put the channels in order",
+      "description": "The channels by their ids, as in the list, in the order they should stand, with spaces between them. Any left out stand after them, in the order they have now.",
       "category": "channels",
       "role": "admin",
       "danger": "safe",
       "inputs": [
-        { "name": "name", "label": "The channel", "kind": "text", "required": true, "max_len": 24 },
-        { "name": "position", "label": "Position", "kind": "number", "required": true, "min": 0, "max": 10000 }
+        { "name": "order", "label": "The channels, in order (their ids, with spaces between)", "kind": "text", "required": true, "max_len": 20000 }
       ],
-      "chat": "/channel-reorder {name} {position}"
+      "run": "here"
     },
     {
       "id": "channels.heading",
@@ -1076,7 +1266,7 @@
     },
     {
       "id": "backups.restore_drill",
-      "label": "Run a restore drill",
+      "label": "Try whether the second copy works",
       "description": "Prove the copies restore: restore into a scratch file, check it and compare it with the live database, which it never touches. Action \"restore_drill\".",
       "category": "backups",
       "role": "admin",
@@ -1128,12 +1318,13 @@
     {
       "id": "maintenance.wipe",
       "label": "Clear one channel's history",
-      "description": "Delete every message in the channel the command is typed in. Cannot be undone.",
+      "description": "Delete every message in one channel. Typed in chat, /wipe does it to the channel it is typed in. Cannot be undone.",
       "category": "maintenance",
       "role": "admin",
       "danger": "destructive",
       "confirm_word": "WIPE",
-      "inputs": [],
+      "inputs": [ { "name": "channel", "label": "The channel's id", "kind": "text", "required": true, "max_len": 64 } ],
+      "run": "here",
       "chat": "/wipe"
     },
     {
@@ -1145,6 +1336,7 @@
       "danger": "destructive",
       "confirm_word": "WIPE ALL",
       "inputs": [],
+      "run": "here",
       "chat": "/wipe-all"
     },
     {
@@ -1155,6 +1347,7 @@
       "role": "admin",
       "danger": "caution",
       "inputs": [],
+      "run": "here",
       "chat": "/gc"
     },
     {

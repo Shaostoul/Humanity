@@ -122,7 +122,7 @@ Promise.all(['ranges', 'charts'].map(function (file) {
   function called(name) {
     var corner = /^realm_(life|play|system|society)(?:_(bright|deep))?$/.exec(name);
     if (corner) return t('theme_page.corners.realm_' + (corner[2] || 'middle'), { corner: t('realm.' + corner[1]) });
-    if (/^nav_cat_/.test(name)) return t('nav.' + name.slice(8));
+    if (/^nav_cat_/.test(name)) return t('nav.' + (name === 'nav_cat_play' ? 'game' : name.slice(8))); // the menu calls Play's first entry Game
     if (name === 'emoji_outline') return t('theme_page.colors.emoji_outline_colour');
     var part = T.partOf(name), group = { controls: 'controls', corners: 'corners', lines: 'lines', colors: name in H.sizes ? 'colors' : 'colors.names', charts: name in H.sizes ? 'charts' : 'colors.names' }[part];
     return t('theme_page.' + (name === 'nav_active_border_width' ? 'controls' : group) + '.' + name);

@@ -269,7 +269,7 @@ fn snapshot_settings_music() {
         state.prefs.settings.music.genre = "electro_swing".to_string();
         theme.apply_to_egui(ctx);
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::settings_music::draw(ui, theme, state, theme.nav_dev()));
+            egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::settings_music::draw(ui, theme, state));
         }));
     });
 }
@@ -488,7 +488,7 @@ fn snapshot_workshop() {
     humanity_core::platform::device::set_phone_preview_here(None);
 }
 
-/// The map of the ship's homes on Your home, wide: the whole ring, its streets and one home, with
+/// The map of the ship's homes on the Home page, wide: the whole ring, its streets and one home, with
 /// made-up neighbours, the first day's, when only the homes beside Main Street are open, and a full
 /// ship's: a bunk offered, and a place on the transport list.
 #[test]

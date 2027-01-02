@@ -3,7 +3,7 @@
 
 (
     file: "assets/models/characters/makehuman/makehuman_details.bin",
-    groups: ["head","forehead","brows","eyes","nose","cheeks","mouth","chin","ears","neck","torso","chest","stomach","hips","arms","hands","legs","feet","measure","bodyshape","asymmetry"],
+    groups: ["head","forehead","brows","eyes","nose","cheeks","mouth","chin","ears","neck","torso","chest","stomach","hips","arms","hands","legs","feet","measure","bodyshape","asymmetry","figure"],
     sliders: [
         (id: "head_age", group: "head", low: ["head-age-decr"], high: ["head-age-incr"], ends: ("decr", "incr")),
         (id: "head_angle", group: "head", low: ["head-angle-in"], high: ["head-angle-out"], ends: ("in", "out")),
@@ -128,6 +128,8 @@
         (id: "torso_vshape", group: "torso", low: ["torso-vshape-decr"], high: ["torso-vshape-incr"], ends: ("decr", "incr")),
         (id: "breast_size", group: "chest", low: ["female-young-averagemuscle-averageweight-mincup-averagefirmness"], high: ["female-young-averagemuscle-averageweight-maxcup-averagefirmness"], ends: ("decr", "incr"), bodies: ["female"]),
         (id: "breast_size", group: "chest", low: [], high: ["female-young-averagemuscle-averageweight-maxcup-averagefirmness"], ends: ("none", "full"), bodies: ["male"]),
+        (id: "breast_larger", group: "chest", low: [], high: ["chest-larger-female"], ends: ("none", "full"), bodies: ["female"], hangs: true),
+        (id: "breast_larger", group: "chest", low: [], high: ["chest-larger-male"], ends: ("none", "full"), bodies: ["male"], hangs: true),
         (id: "breast_firmness", group: "chest", low: ["female-young-averagemuscle-averageweight-averagecup-minfirmness"], high: ["female-young-averagemuscle-averageweight-averagecup-maxfirmness"], ends: ("decr", "incr")),
         (id: "breast_trans", group: "chest", low: ["breast-trans-down"], high: ["breast-trans-up"], ends: ("down", "up")),
         (id: "breast_dist", group: "chest", low: ["breast-dist-decr"], high: ["breast-dist-incr"], ends: ("decr", "incr")),
@@ -243,5 +245,9 @@
         (id: "asym_top_2", group: "asymmetry", low: ["asym-top-2-l"], high: ["asym-top-2-r"], ends: ("left", "right")),
         (id: "asym_breast_1", group: "asymmetry", low: ["asymm-breast-1-l"], high: ["asymm-breast-1-r"], ends: ("left", "right")),
         (id: "asym_trunk_1", group: "asymmetry", low: ["asymm-trunk-1-l"], high: ["asymm-trunk-1-r"], ends: ("left", "right")),
+        (id: "figure_makehuman", group: "figure", low: [], high: ["figure-makehuman-female"], ends: ("none", "full"), bodies: ["female"]),
+        (id: "figure_makehuman", group: "figure", low: [], high: ["figure-makehuman-male"], ends: ("none", "full"), bodies: ["male"]),
+        (id: "figure_blender", group: "figure", low: [], high: ["figure-blender-female"], ends: ("none", "full"), bodies: ["female"]),
+        (id: "figure_blender", group: "figure", low: [], high: ["figure-blender-male"], ends: ("none", "full"), bodies: ["male"]),
     ],
 )

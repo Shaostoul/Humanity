@@ -227,6 +227,14 @@ pub struct Opening {
     pub locks: Vec<LockInstance>,
 }
 
+impl Opening {
+    /// Whether something hangs in it: a pane, or a door's leaf. A doorway that stands `open` has only its frame, and so has a door
+    /// that says `fixed`, a window's word: with a leaf nobody could ever go through it.
+    pub fn has_leaf(&self) -> bool {
+        self.kind == OpeningKind::Window || !matches!(self.style.as_str(), "open" | "fixed")
+    }
+}
+
 /// A lock placed on a specific door (or, later, wall). References a `lock_types.ron` type by id; its
 /// runtime open/locked state lives in EngineState (mirrors `door_manual_open`), this is the AUTHORED
 /// initial state that saves with the home. (v0.570)
@@ -751,8 +759,8 @@ pub struct HomeStructure {
     pub structures: Vec<PlacedStructure>,
     /// ROAD GRAPH (v0.586): roads as a NODE + EDGE graph (the operator's "laying the road out being
     /// simple graph like nodes with splines"). Each edge is a ribbon between two nodes, carrying a
-    /// FIXED road-class material stack (`road_types.ron`). Empty by default. Straight segments in
-    /// Stage 1; curved splines are a later refinement.
+    /// FIXED road-class material stack (`road_types.ron`), or a rail track, which is one class more
+    /// (2027-01-01: rails had a second graph just like this one). Empty by default.
     #[serde(default)]
     pub road_nodes: Vec<RoadNode>,
     #[serde(default)]
@@ -764,28 +772,6 @@ pub struct HomeStructure {
     /// resizes them as wireframe boxes; later stages add transit + zone-scoped sub-structures.
     #[serde(default)]
     pub zones: Vec<Zone>,
-    /// RAIL GRAPH (v0.635, superstructure M2 -- transit): rail transit as a NODE + EDGE graph (a
-    /// multi-stop line), generalising the v0.592 paired-platform link. Mirrors the road graph. Empty by
-    /// default. Cars + multi-stop routing are a later stage (M2b); this is the editable topology.
-    #[serde(default)]
-    pub rail_nodes: Vec<RailNode>,
-    #[serde(default)]
-    pub rail_edges: Vec<RailEdge>,
-}
-
-/// A rail-graph stop/junction (v0.635): a point a rail line routes through. Mirrors RoadNode.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct RailNode {
-    pub id: u32,
-    /// Home-local ground position (x, z).
-    pub pos: (f32, f32),
-}
-
-/// A rail segment (v0.635): a straight track between two RailNodes (cars run it in M2b).
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct RailEdge {
-    pub from: u32,
-    pub to: u32,
 }
 
 /// A labelled bounded VOLUME inside a structure (v0.631): the macro building block of a mothership.
@@ -846,7 +832,7 @@ pub struct RoadNode {
 pub struct RoadEdge {
     pub from: u32,
     pub to: u32,
-    /// -> `road_types.ron` id (footpath / residential / highway / runway).
+    /// -> `road_types.ron` id (footpath / residential / highway / runway / rail).
     pub class: String,
     /// Carriageway width in metres.
     #[serde(default = "default_road_width")]
@@ -1731,7 +1717,8 @@ impl HomeStructure {
         // centerline (a chain of wall_box sub-segments), sitting on the floor, coloured by its road
         // class's TOP layer (the wearing course). Bends through degree-2 nodes, straight at junctions.
         // Grouped by colour like the structures so identical road classes share a draw.
-        use crate::structure::road_type;
+        use crate::structure::{road_type, road_types};
+        let (mut rail_geo, mut tie_geo) = (Geo::default(), Geo::default());
         let mut rcolor: std::collections::HashMap<[i32; 3], (Vec<Vertex>, Vec<u32>, [f32; 3])> =
             std::collections::HashMap::new();
         for e in &self.road_edges {
@@ -1740,14 +1727,14 @@ impl HomeStructure {
                 continue; // a node is missing
             }
             // Colour + slab thickness from the road class's stack (top layer = wearing course).
-            let (col, slab) = match road_type(&e.class) {
-                Some(rt) => {
-                    let top = rt.layers.first().map(|l| l.material).unwrap_or(2);
-                    let total: f32 = rt.layers.iter().map(|l| l.thickness_m.max(0.0)).sum();
-                    (Self::material_color(top), total.clamp(0.04, 0.2))
-                }
+            let class = road_type(&e.class);
+            let (col, slab) = match class {
+                Some(rt) => (Self::material_color(rt.layers.first().map_or(2, |l| l.material)), rt.slab_m()),
                 None => ([0.25, 0.25, 0.27, 1.0], 0.1),
             };
+            if let Some(track) = class.and_then(|rt| rt.track) {
+                lay_track(&center, slab, track, &mut rail_geo, &mut tie_geo);
+            }
             let key = [(col[0] * 64.0) as i32, (col[1] * 64.0) as i32, (col[2] * 64.0) as i32];
             let g = rcolor
                 .entry(key)
@@ -1782,11 +1769,9 @@ impl HomeStructure {
         // platform-beside-track placement is a cosmetic refinement.
         use crate::structure::{structure_type as rail_stype, StructureKind as RailKind};
         let mut seen_rails: std::collections::HashSet<(usize, usize)> = std::collections::HashSet::new();
-        let mut rail_geo: (Vec<Vertex>, Vec<u32>) = (Vec::new(), Vec::new());
-        let mut tie_geo: (Vec<Vertex>, Vec<u32>) = (Vec::new(), Vec::new());
-        const GAUGE: f32 = 1.435; // standard gauge (m)
+        let platforms_track = road_types().iter().find_map(|t| t.track);
         for (i, ps) in self.structures.iter().enumerate() {
-            let Some(ty) = rail_stype(&ps.type_id) else { continue };
+            let (Some(ty), Some(track)) = (rail_stype(&ps.type_id), platforms_track) else { continue };
             if ty.kind != RailKind::Train {
                 continue;
             }
@@ -1807,31 +1792,7 @@ impl HomeStructure {
             if len < 0.5 {
                 continue;
             }
-            let d = ((b.0 - a.0) / len, (b.1 - a.1) / len);
-            let perp = (-d.1, d.0);
-            let y = ps.pos.1.min(pj.pos.1); // rails at the lower (base) level
-            // Two rails, offset +/- half-gauge from the centreline.
-            for s in [1.0f32, -1.0] {
-                let off = (perp.0 * GAUGE * 0.5 * s, perp.1 * GAUGE * 0.5 * s);
-                let ra = Vec3::new(a.0 + off.0, 0.0, a.1 + off.1);
-                let rb = Vec3::new(b.0 + off.0, 0.0, b.1 + off.1);
-                let (mut v, idx) = wall_box(ra, rb, y, 0.12, 0.08);
-                let base = rail_geo.0.len() as u32;
-                rail_geo.0.append(&mut v);
-                rail_geo.1.extend(idx.into_iter().map(|k| k + base));
-            }
-            // Cross ties every ~0.6 m.
-            let n = (len / 0.6).floor().max(1.0) as usize;
-            for k in 0..=n {
-                let t = k as f32 / n as f32;
-                let (cx, cz) = (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
-                let ta = Vec3::new(cx - perp.0 * GAUGE * 0.62, 0.0, cz - perp.1 * GAUGE * 0.62);
-                let tb = Vec3::new(cx + perp.0 * GAUGE * 0.62, 0.0, cz + perp.1 * GAUGE * 0.62);
-                let (mut v, idx) = wall_box(ta, tb, y, 0.06, 0.2);
-                let base = tie_geo.0.len() as u32;
-                tie_geo.0.append(&mut v);
-                tie_geo.1.extend(idx.into_iter().map(|k| k + base));
-            }
+            lay_track(&[a, b], ps.pos.1.min(pj.pos.1), track, &mut rail_geo, &mut tie_geo); // at the lower (base) level
         }
         if !rail_geo.0.is_empty() {
             material_walls.push((rail_geo.0, rail_geo.1, Self::material_color(1))); // steel rails
@@ -2044,8 +2005,7 @@ impl HomeStructure {
             road_nodes: Vec::new(),
             road_edges: Vec::new(),
             zones: Vec::new(),
-            rail_nodes: Vec::new(),
-            rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
+            shell_finish: Default::default(), water: Default::default(),
         };
         // The parts a plot finishes its own way are kept apart, a group a part and material; the rest
         // go with the floors and the placed pieces, a group a material.
@@ -2134,55 +2094,6 @@ impl HomeStructure {
     pub fn remove_road_node(&mut self, id: u32) {
         self.road_nodes.retain(|n| n.id != id);
         self.road_edges.retain(|e| e.from != id && e.to != id);
-    }
-
-    // --- RAIL graph (v0.635, M2). Mirrors the road graph; straight edges (no spline). ---
-
-    /// A fresh rail-node id (max existing + 1, or 1).
-    pub fn unique_rail_node_id(&self) -> u32 {
-        self.rail_nodes.iter().map(|n| n.id).max().unwrap_or(0) + 1
-    }
-
-    /// A rail node's position by id (None if unknown).
-    pub fn rail_node_pos(&self, id: u32) -> Option<(f32, f32)> {
-        self.rail_nodes.iter().find(|n| n.id == id).map(|n| n.pos)
-    }
-
-    /// Add a rail node at `pos`; returns its new id.
-    pub fn add_rail_node(&mut self, pos: (f32, f32)) -> u32 {
-        let id = self.unique_rail_node_id();
-        self.rail_nodes.push(RailNode { id, pos });
-        id
-    }
-
-    /// Remove a rail node + every edge touching it -- keeps the graph consistent.
-    pub fn remove_rail_node(&mut self, id: u32) {
-        self.rail_nodes.retain(|n| n.id != id);
-        self.rail_edges.retain(|e| e.from != id && e.to != id);
-    }
-
-    /// Add a rail edge between two existing nodes. Refuses a self-loop, an unknown endpoint, or an exact
-    /// duplicate (either direction). Returns true if added.
-    pub fn add_rail_edge(&mut self, from: u32, to: u32) -> bool {
-        if from == to
-            || self.rail_node_pos(from).is_none()
-            || self.rail_node_pos(to).is_none()
-            || self.rail_edges.iter().any(|e| (e.from == from && e.to == to) || (e.from == to && e.to == from))
-        {
-            return false;
-        }
-        self.rail_edges.push(RailEdge { from, to });
-        true
-    }
-
-    /// Remove the rail edge at `idx`. Returns true if removed.
-    pub fn remove_rail_edge(&mut self, idx: usize) -> bool {
-        if idx < self.rail_edges.len() {
-            self.rail_edges.remove(idx);
-            true
-        } else {
-            false
-        }
     }
 
     /// The sampled CENTERLINE (x, z) of a road edge as a smooth CURVE (v0.591). A Catmull-Rom spline
@@ -3034,6 +2945,46 @@ pub fn rect_without(whole: (f32, f32, f32, f32), holes: &[(f32, f32, f32, f32)])
     pieces
 }
 
+/// What one draw holds: its corners and its triangles.
+type Geo = (Vec<Vertex>, Vec<u32>);
+
+/// How high a rail stands over the bed and how wide it is, and the same of a tie, metres.
+pub const RAIL_TALL_M: f32 = 0.12;
+const RAIL_WIDE_M: f32 = 0.08;
+const TIE_M: (f32, f32) = (0.06, 0.2);
+
+/// A rail track along `line` (x, z) whose bed's top is at `y`: two rails as far apart as the gauge, and the ties across under them.
+fn lay_track(line: &[(f32, f32)], y: f32, track: crate::structure::Track, rails: &mut Geo, ties: &mut Geo) {
+    let add = |to: &mut Geo, a: (f32, f32), b: (f32, f32), (tall, wide): (f32, f32)| {
+        let (mut v, idx) = wall_box(Vec3::new(a.0, 0.0, a.1), Vec3::new(b.0, 0.0, b.1), y, tall, wide);
+        let base = to.0.len() as u32;
+        to.0.append(&mut v);
+        to.1.extend(idx.into_iter().map(|i| i + base));
+    };
+    let long = |a: (f32, f32), b: (f32, f32)| Vec3::new(b.0 - a.0, 0.0, b.1 - a.1).length();
+    let whole: f32 = line.windows(2).map(|w| long(w[0], w[1])).sum();
+    let every = whole / (whole / track.ties_every_m).floor().max(1.0);
+    // How far on the next tie lies from where this piece begins.
+    let mut next = 0.0;
+    for w in line.windows(2) {
+        let (a, b, len) = (w[0], w[1], long(w[0], w[1]));
+        if len < 1e-3 {
+            continue;
+        }
+        let on = ((b.0 - a.0) / len, (b.1 - a.1) / len);
+        let beside = |p: (f32, f32), by: f32| (p.0 - on.1 * by, p.1 + on.0 * by);
+        for side in [0.5, -0.5] {
+            add(rails, beside(a, track.gauge_m * side), beside(b, track.gauge_m * side), (RAIL_TALL_M, RAIL_WIDE_M));
+        }
+        while next <= len + 1e-3 {
+            let p = (a.0 + on.0 * next, a.1 + on.1 * next);
+            add(ties, beside(p, track.gauge_m * -0.62), beside(p, track.gauge_m * 0.62), TIE_M);
+            next += every;
+        }
+        next -= len;
+    }
+}
+
 /// Build an interior wall as solid pier/sill/header pieces with its DOOR/WINDOW openings cut. The 4
 /// footprint corners (al/ar at a, bl/br at b) carry the MITRE at the true wall ENDS only; every
 /// opening cut stays PERPENDICULAR to the wall (90 deg jambs + headers), so a mitred corner never
@@ -3298,7 +3249,7 @@ mod tests {
     use super::*;
 
     fn box_only() -> HomeStructure {
-        HomeStructure { width: 55.0, depth: 89.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(), walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default() }
+        HomeStructure { width: 55.0, depth: 89.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(), walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), shell_finish: Default::default(), water: Default::default() }
     }
 
     /// v0.631 superstructure M1: zones add/remove with unique ids, the zone_types registry parses, and a
@@ -3372,8 +3323,7 @@ mod tests {
             road_nodes: Vec::new(),
             road_edges: Vec::new(),
             zones: Vec::new(),
-            rail_nodes: Vec::new(),
-            rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
+            shell_finish: Default::default(), water: Default::default(),
         };
         // Baseline: no zones -> generate_meshes still works (existing behavior unchanged).
         let base = hs.generate_meshes();
@@ -3485,34 +3435,6 @@ mod tests {
         );
     }
 
-    /// v0.635 superstructure M2: the RAIL graph -- unique node ids, edge validation (self-loop / unknown /
-    /// duplicate refused), node removal prunes its edges, and the graph survives a RON round-trip.
-    #[test]
-    fn rail_graph_nodes_edges_and_round_trip() {
-        let mut hs = box_only();
-        let a = hs.add_rail_node((1.0, 2.0));
-        let b = hs.add_rail_node((10.0, 2.0));
-        let c = hs.add_rail_node((20.0, 2.0));
-        assert!(a != b && b != c, "minted ids are unique");
-        assert!(hs.add_rail_edge(a, b), "valid edge added");
-        assert!(hs.add_rail_edge(b, c), "valid multi-stop edge added");
-        assert!(!hs.add_rail_edge(a, b), "exact duplicate refused");
-        assert!(!hs.add_rail_edge(b, a), "reverse duplicate refused");
-        assert!(!hs.add_rail_edge(a, a), "self-loop refused");
-        assert!(!hs.add_rail_edge(a, 999), "unknown endpoint refused");
-        assert_eq!(hs.rail_edges.len(), 2);
-        // RON round-trip preserves the rail graph.
-        let ron = ron::ser::to_string(&hs).expect("serialize");
-        let back: HomeStructure = ron::from_str(&ron).expect("deserialize");
-        assert_eq!(back.rail_nodes.len(), 3);
-        assert_eq!(back.rail_edges.len(), 2);
-        // Removing a node prunes its edges.
-        hs.remove_rail_node(b);
-        assert_eq!(hs.rail_nodes.len(), 2);
-        assert!(hs.rail_edges.is_empty(), "both edges touched b -> pruned");
-        assert!(hs.remove_rail_edge(0) == false, "no edges left to remove by index");
-    }
-
     /// Total wall vertices across BOTH the legacy `walls` family and the per-material `material_walls`
     /// groups -- the home path now emits per-material groups (v0.552) instead of one merged family.
     fn wall_vcount(m: &HomesteadMeshes) -> usize {
@@ -3583,7 +3505,7 @@ mod tests {
         let mut h = HomeStructure {
             width: 30.0, depth: 30.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(),
             walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None,
-            structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
+            structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), shell_finish: Default::default(), water: Default::default(),
         };
         // A right-angle chain A(0,0) - B(10,0) - C(10,10): B is a degree-2 through-node.
         h.road_nodes.push(RoadNode { id: 1, pos: (0.0, 0.0) });
@@ -3612,7 +3534,7 @@ mod tests {
         let mut h = HomeStructure {
             width: 40.0, depth: 40.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(),
             walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None,
-            structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
+            structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), shell_finish: Default::default(), water: Default::default(),
         };
         let base = wall_vcount(&h.generate_meshes());
         // Two train platforms; unpaired -> no track yet.
@@ -3629,12 +3551,37 @@ mod tests {
         let _ = base;
     }
 
+    /// A RAIL TRACK IS A ROAD OF ITS OWN KIND: on its bed of stone two steel rails lie as far apart as the file says, and oak ties under
+    /// them all along, round a bend too; a road of stone alone has neither.
+    #[test]
+    fn a_rail_track_is_laid_on_its_bed() {
+        let track = crate::structure::road_type("rail").and_then(|t| t.track).expect("road_types.ron has a track");
+        let mut h = box_only();
+        h.road_nodes = [(1, (2.0, 2.0)), (2, (14.0, 2.0)), (3, (14.0, 14.0))].map(|(id, pos)| RoadNode { id, pos }).to_vec();
+        h.road_edges = [(1, 2), (2, 3)].map(|(from, to)| RoadEdge { from, to, class: "rail".into(), width: 3.0 }).to_vec();
+        let of = |h: &HomeStructure, material: u32| {
+            let c = HomeStructure::material_color(material);
+            h.generate_meshes().material_walls.iter().filter(|(_, _, k)| *k == c).map(|(v, _, _)| v.len()).sum::<usize>()
+        };
+        let mut road = h.clone();
+        road.road_edges.iter_mut().for_each(|e| e.class = "footpath".into());
+        let (rails, ties) = (of(&h, 1) - of(&road, 1), of(&h, 3) - of(&road, 3));
+        // Two rails to each piece of the curve, eight pieces to a stretch; a tie at least every `ties_every_m` of 24 m and more.
+        let (mut rail, mut tie) = (Geo::default(), Geo::default());
+        lay_track(&[(0.0, 0.0), (track.ties_every_m * 1.01, 0.0)], 0.0, track, &mut rail, &mut tie);
+        let (one_rail, one_tie) = (rail.0.len() / 2, tie.0.len() / 2);
+        assert_eq!(rails, one_rail * 2 * 8 * 2, "two rails all along");
+        assert!(ties / one_tie > (24.0 / track.ties_every_m) as usize, "{} ties", ties / one_tie);
+        let apart = rail.0.iter().map(|v| v.position[2]).fold((f32::MAX, f32::MIN), |(lo, hi), z| (lo.min(z), hi.max(z)));
+        assert!((apart.1 - apart.0 - track.gauge_m - RAIL_WIDE_M).abs() < 1e-4, "rails {apart:?}, the gauge {}", track.gauge_m);
+    }
+
     #[test]
     fn road_graph_meshes_edges_and_node_removal_prunes() {
         let mut h = HomeStructure {
             width: 20.0, depth: 20.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(),
             walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None,
-            structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
+            structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), shell_finish: Default::default(), water: Default::default(),
         };
         let n1 = h.unique_road_node_id();
         h.road_nodes.push(RoadNode { id: n1, pos: (2.0, 2.0) });
@@ -3781,7 +3728,7 @@ mod tests {
                     Opening { kind: OpeningKind::Window, at: 10.0, width: 1.5, sill: 1.0, height: 1.2, style: "fixed".into(), open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: Vec::new() },
                 ],
             )],
-            shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
+            shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), shell_finish: Default::default(), water: Default::default(),
         };
         let tmp = std::env::temp_dir().join(format!("humanity_home_structure_rt_{}.ron", std::process::id()));
         h.save(&tmp).expect("save");
@@ -3819,7 +3766,7 @@ mod tests {
     fn locks_round_trip_through_save() {
         use crate::lock_types::LockState;
         let h = HomeStructure {
-            width: 20.0, depth: 20.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
+            width: 20.0, depth: 20.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), shell_finish: Default::default(), water: Default::default(),
             walls: vec![wall((2.0, 2.0), (2.0, 12.0), vec![
                 Opening { kind: OpeningKind::Door, at: 2.0, width: 1.0, sill: 0.0, height: 2.1, style: "swing".into(), open_dist: 2.6, locked: false, auto_open: false, control_panel: true,
                     locks: vec![

@@ -222,6 +222,16 @@
             attribution_required: false,
             shown_in: ["Credits"],
         ),
+        (
+            id: "mhr",
+            name: "MHR, Momentum Human Rig (Meta)",
+            used_for: "The shape of the female and male bodies: our own body's points, moved onto MHR's surface (release v1.2.2, mhr-assets-v1-lod1.zip). Changed by HumanityOS; none of MHR's own files is shipped.",
+            licence: "Apache 2.0",
+            notice: "Body shape derived from MHR (Momentum Human Rig), Copyright (c) Meta Platforms, Inc. and affiliates, Apache License 2.0; changed by HumanityOS. Meta does not endorse HumanityOS.",
+            url: "https://github.com/facebookresearch/MHR",
+            attribution_required: true,
+            shown_in: ["Credits", "The bodies' folder (MHR-LICENSE.txt and MHR-SOURCE.md)"],
+        ),
         // The people's walk, jog, sprint, idle, crouch, jump and sit clips (2026-11-09). Quaternius's
         // Universal Animation Library [Standard], CC0 by the License.txt inside the download (copied
         // beside the clips in assets/models/characters/quaternius_ual/); downloaded 2026-11-09 from
@@ -308,7 +318,7 @@
         ),
         // The two credited instrument packs (2026-11-13; the operator: "credit-only CC BY libraries
         // allowed in OPTIONAL packs, never in the core set"). Downloaded only when a person chooses
-        // them in Settings > Audio > Instruments; each pack's licence line there names the makers, and
+        // them in Settings > Sound > Instruments; each pack's licence line there names the makers, and
         // its LICENSE.txt in every sample folder carries the licence and attribution text.
         // src/instrument_packs/data_tests.rs holds every credited pack (packs.ron `credits`) to its row
         // here, marked required and shown on both surfaces. Sources and checksums:
@@ -317,22 +327,22 @@
         (
             id: "epic_choir",
             name: "epic-choir (thepok), from VocalSet",
-            used_for: "The Choir instrument pack, a download in Settings > Audio > Instruments: soprano, alto, tenor and bass voices singing \"ah\" (epic-choir v1.0, 2026-10-24), trimmed and converted to Ogg Vorbis by HumanityOS.",
+            used_for: "The Choir instrument pack, a download in Settings > Sound > Instruments: soprano, alto, tenor and bass voices singing \"ah\" (epic-choir v1.0, 2026-10-24), trimmed and converted to Ogg Vorbis by HumanityOS.",
             licence: "CC BY 4.0",
             notice: "Choir samples: epic-choir by thepok (2026), derived from VocalSet (Wilkins, Seetharaman, Wahl, Pardo 2018), CC BY 4.0, https://doi.org/10.5281/zenodo.1442513; trimmed and converted by HumanityOS",
             url: "https://github.com/thepok/epic-choir",
             attribution_required: true,
-            shown_in: ["Credits", "Settings > Audio > Instruments (the Choir pack's licence line)", "The pack's sample folders (LICENSE.txt)"],
+            shown_in: ["Credits", "Settings > Sound > Instruments (the Choir pack's licence line)", "The pack's sample folders (LICENSE.txt)"],
         ),
         (
             id: "greg_sullivan_epianos",
             name: "Greg Sullivan's electric pianos",
-            used_for: "The Electric pianos instrument pack, a download in Settings > Audio > Instruments: a Wurlitzer EP200, a Yamaha CP80 and a Hohner Pianet T, from the SFZ conversion by kinwie, trimmed and converted to Ogg Vorbis by HumanityOS.",
+            used_for: "The Electric pianos instrument pack, a download in Settings > Sound > Instruments: a Wurlitzer EP200, a Yamaha CP80 and a Hohner Pianet T, from the SFZ conversion by kinwie, trimmed and converted to Ogg Vorbis by HumanityOS.",
             licence: "CC BY 4.0",
             notice: "Electric piano samples by Greg Sullivan (www.sullivang.net), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); SFZ mapping by kinwie; trimmed and converted by HumanityOS",
             url: "https://www.sullivang.net/",
             attribution_required: true,
-            shown_in: ["Credits", "Settings > Audio > Instruments (the Electric pianos pack's licence line)", "The pack's sample folders (LICENSE.txt)"],
+            shown_in: ["Credits", "Settings > Sound > Instruments (the Electric pianos pack's licence line)", "The pack's sample folders (LICENSE.txt)"],
         ),
         // OpenMoji (2026-11-20), the emoji pictures: the operator chose it ("of that list the
         // OpenMoji sounds better") to replace Twemoji, whose pictures came from a CDN per visitor
@@ -392,12 +402,12 @@
         (
             id: "noto_cjk",
             name: "Noto Sans CJK",
-            used_for: "Chinese, Japanese and Korean in the desktop and phone app, each in its own design (simplified and traditional Chinese, Hong Kong, Japanese, Korean), from our own copy of the Noto Sans CJK collection, read only when a Chinese, Japanese or Korean character first appears.",
+            used_for: "Chinese, Japanese and Korean in the desktop and phone app, each in its own design (simplified and traditional Chinese, Hong Kong, Japanese, Korean), from our own copy of the Noto Sans CJK collection, read only when a Chinese, Japanese or Korean character first appears. A small file with 4,827 of its letters is there from the first start, until the collection has come.",
             licence: "SIL Open Font License 1.1",
             notice: "Noto Sans CJK, © 2014-2021 Adobe (http://www.adobe.com/), licensed under the SIL Open Font License, Version 1.1. Noto is a trademark of Google Inc.",
             url: "https://github.com/googlefonts/noto-cjk",
             attribution_required: false,
-            shown_in: ["Credits", "data/fonts/noto-cjk/OFL.txt, beside the font", "LICENSES.md", "CREDITS.md"],
+            shown_in: ["Credits", "data/fonts/noto-cjk/OFL.txt and data/fonts/noto-cjk-first/OFL.txt, beside the fonts", "LICENSES.md", "CREDITS.md"],
         ),
         // The word lists that wrap Thai, Lao, Khmer and Burmese (2026-12-07): Unicode's line
         // breaker (ICU4X's icu_segmenter 2.4, Unicode-3.0, its notice in THIRD-PARTY-NOTICES.txt)

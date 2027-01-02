@@ -48,8 +48,10 @@ owns it (made 2026-12-20).
   the cup (`src/engine/grow_tower.rs`). `data/towers/aeroponic_configs.ron` gives the height, the
   column's width, the cups' number, size and spiral, and the reservoir's litres.
 
-**Not built yet:** the underside's floor, lanes and columns as places to walk (the pod's roller
-door stays shut), the spiral stair, the house floor's own opening over the shaft (the ship's deck
+- **The lowest floor to walk, 2027-01-01** ([ship-network.md](ship-network.md), rung 1): the pod's roller
+  door opens onto the yard, and the halls, their roads, one lane and a cart on its round lead to the town.
+
+**Not built yet:** the spiral stair, the house floor's own opening over the shaft (the ship's deck
 under it is open since 2026-12-22: ship-geometry.md section 9, rung 1), the trunk's lines as pipe
 rows, the electrolyser, printers, mill, kiln and shredder, the odd rows and the cells further round
 (the generator's rung 3), and everything else in sections 10 to 13.
@@ -376,8 +378,8 @@ The operator's "central computer and server" (the lift scan's section 4, real pr
 | A lithium battery backup, 1,000 VA | 2U | about 50 minutes of ride-through (derived, rough) |
 | A fibre patch panel | 1U | none |
 
-**Six units in a nine-unit wall cabinet, 0.6 x 0.4 x 0.49 m**, on the command center's wall beside the
-trunk: the fibre arrives through the trunk, the person can reach it, and **their own data stays in
+**Six units in a nine-unit wall cabinet, 0.6 x 0.4 x 0.49 m**, in the command center's back corner,
+under its screens (on the wall beside the trunk until 2027-01-01, where it stood in the way in): the fibre arrives through the trunk, the person can reach it, and **their own data stays in
 their own home**. It gives off at most about 0.28 kW, two people's worth of heat, which the coolant
 carries. It runs the home's machines and holds the person's files, the same way a HumanityOS node
 runs on any computer today.
@@ -419,7 +421,8 @@ the 5 m deck and the 2 m floor zone are judgement, `gen_rules.ron`'s `stack`):
  radius    what                                                gravity
  2,322     topside: grass, homes, greenhouses, paths           1.000 g
  2,322-27  the deck, 5 m: 1.2 m of soil and drainage, the deck
-           plate, 3.5 m of trusses with every main line in them
+           plate, 3.5 m of trusses with every main line in them;
+           the last 1.2 m is open girders, seen from below
  2,291     the underside's ceiling                             1.002 g
  2,291-304 the underside, 13 m clear
  2,304     the underside's floor                               1.008 g
@@ -582,7 +585,7 @@ never a lorry or a craft (section 8's "paths, not streets for lorries"); everyth
 | Ramp cells | about 111 cells (weight 1) | one plot: a helix ramp 33 m across to the underside, for carts, small vehicles and animals (section 12.3) | spread evenly |
 | Shaft cells | about 111 cells (weight 1) | one plot: the ring's air intakes and returns, a small park over them | spread evenly |
 | The eight town centres | 96 cells, 12 each, and the middle street between them | the plan needs 4 plots at six of them and 8 at two: what each holds is in section 11.5 | the ring's middle, on Main Street and every 1,824 m round from there |
-| Paths | the rest | streets 6 m round the ring between pairs; cross paths along it between blocks, 11.5 m at the eight town centres and 7.5 m elsewhere (`data/ship/streets.ron`); Main Street, the cross path at column 0 | section 9 |
+| Paths | the rest | streets 6 m round the ring between pairs; cross paths along it between blocks, 11.5 m at the eight town centres and 7.5 m elsewhere (`data/ways/kinds.ron`); Main Street, the cross path at column 0 | section 9 |
 
 The shared cells' counts are the generator's (`gen_rules.ron`'s `shared_fraction` 0.06 and the
 `shared_cells` weights 2:4:2:1:1, spread evenly by `RingGrid::cell_kind`), worked for the steel ship
@@ -1008,6 +1011,10 @@ around the ship. All that stuff." Sized by the
 [ways scan](../reference/research/2026-12-20-ways-around-the-ring/README.md) (its source ids, S1 to
 S38, kept below).
 
+**Since 2026-12-31 the plan is [one network](ship-network.md)** of streets, trams, roads, lifts and freight. It hangs the trams under the
+deck instead of on the lowest floor (12.6) and takes over the roads (12.9) and the shorter trips (12.12), a rung at a time. Until a rung
+is built, this section says how it is.
+
 ### 12.1 The spin decides which way is fast
 
 A ring at 1 g turns its floor at 150.9 m/s (derived: the square root of 9.81 m/s2 x 2,322 m; 149.6 on the
@@ -1042,7 +1049,7 @@ the change on every rider; simplified mode shows none (the dual-mode rule).
   the underside. Section 8's "two carts pass and a small emergency vehicle" holds only with carts that
   narrow.
 - **What lies across a street** (built 2026-12-24, not seen in the game yet; the bands are
-  `data/ship/streets.ron`, a text file anybody can change). The operator: "the sidewalks would look one
+  `data/ways/kinds.ron`, a text file anybody can change). The operator: "the sidewalks would look one
   way and then the roads that vehicles can travel on look another with clear markings like the side
   lines and center line."
 
@@ -1195,7 +1202,10 @@ crosses the whole 14.4 km at 7 m/s:
   the platform is level with it and the track raised to the platform, so nobody meets a step. Where a lift or a stair of the lower zone comes up, the floor over it is
   open by the piece itself (`lifts::floor_openings`), drawn and walked from the same footprint, so no
   file says it twice; the home's floor over its own lift opened the same way.
-- **The first tram: built 2026-12-23** (rung 7a, `trams` in `data/ship/shared_places.ron`). One car
+- **The line hangs under the deck since 2026-12-31** ([ship-network.md](ship-network.md), rung 1, step 1e): its floor and its platforms are 9 m down, half way down
+  the stop's stair, and the stair goes on to the stop's foot on the lowest floor, which has a door to the yards and halls. There is no closed tunnel
+  any more: under the line the halls' road is open. Where the lines below speak of a tunnel on the lowest floor, this is what stands now.
+- **The first tram: built 2026-12-23** (rung 7a; how it runs is the `tram` row of `data/ways/kinds.ron` since 2026-12-31). One car
   goes there and back under Main Street between three stops: the glass front (pair -16), the town
   centre (pair 0) and the hub end (pair +17), 1,184 and 1,258 m apart. Each end has its stop under a
   new green, the Fore Green and the Hub Green, a cell of lawns and 42 fruit trees with the glass head
@@ -1249,6 +1259,8 @@ crosses the whole 14.4 km at 7 m/s:
   trips spread over 22 lines.
 
 ### 12.7 To the other ring, and off the ship
+
+*Since 2027-01-01 nothing stands on the ship's axis (mothership-master-plan.md 1.32): the lifts up the edge wall, the spoke lifts and the hub of this section are gone. The way to the other ring is the rim car in the still ring, five minutes (1.29).*
 
 The rings are 80 m apart, a 60 m hub between two 10 m bearing gaps open to space, turning opposite
 ways (master plan 3.22.4). The only way between them is through the still hub at the axis:
@@ -2045,6 +2057,28 @@ draws them is what draws the chalk and the paint on the streets (`crates/humanit
   see in the whole. **Alone** (2026-12-27, the same place with the paintings and without): 31.2 to 31.6 ms of the scene with them and 31.4
   without, so 0.1 to 0.2 ms at most of the graphics card, less than one run differs from the next; and nothing to be seen on the processor.
 
+### 13.8 The ground round you where nothing stands (2027-01-01)
+
+<!-- code: crates/humanity-ship/src/near_ground.rs, src/engine/near_ground.rs, src/engine/surroundings.rs, data/ship/lawns.ron -->
+
+A walk through every place aboard found one cause behind four of its ten worst: the towns still to be built, the homes nobody can have
+yet (some 13,000), the herds' pasture and the rows kept free behind the glass front were one flat green underfoot. Two dozen homes
+and parks stand as themselves, the nearest to you, and only their gardens had ground and grass. Every other home is a copy on a picture of it
+from above, and that picture shows from 15 m off: nearer than that the floor is the ring's own.
+
+- **What is laid now**: the ground of every cell within 92 m of you that does not stand. A home's or a park's as its own garden plan lays it,
+  so that its paths, beds and lawns lie where its picture has them. A town's place the same: its square is laid out before its
+  halls come. Whatever is left is `pasture`, short grass with daisies, clover and buttercups, in the colours of the ring's own
+  floor, so that no edge shows where it ends. And the metre between each of them and its street.
+- **As you walk**: each 12 m the thread that makes the next homes ready lays the ground again. Where the same homes stand as before it lays
+  the ground alone, which is far less work (game.log, "The ground round you").
+- **The budget, before it was built**: some thirty cells of a dozen areas, four vertices each; well under a millisecond to tell, no new
+  draw but one for the `pasture` look. The blades count within the lawns' budget (13.7), which is that of a lawn all round you.
+- **Not in it**: the trees and crops of a town's place to come, and a board that says what comes there.
+
+**The parks** have a path, benches, a table and things to play on since the same day: pieces of timber (data/homes/woodwork.ron), which a garden's
+plan places (`woodwork`). To come: that they stop who walks into them, and that one sits on the benches.
+
 ## 14. What this changes elsewhere
 
 Each in its own lane's files, sent through the orchestrator (2026-12-20):
@@ -2061,7 +2095,7 @@ Each in its own lane's files, sent through the orchestrator (2026-12-20):
     (built 2026-12-22, `RingGrid::stop_cells`: the last plot before the path, on the pair's fore
     row);
     a 14 m strip of the middle hangar band (under Street 19) for the round line, its berths 41 m
-    (built 2026-12-22, `gen_rules.ron`'s `underside_ways`);
+    (built 2026-12-22, in `data/ways/` since 2026-12-31);
     `rail` respaced to run under every third cross path, 21 lines, Main Street's first (built
     2026-12-22, renamed `trams`);
   - fire walls round the ring along the edges of every hangar band (section 12.5; built 2026-12-22 as
@@ -2072,7 +2106,7 @@ Each in its own lane's files, sent through the orchestrator (2026-12-20):
     strip's 19, so `underside_lane_m`'s lane cannot pass them (dropped 2026-12-22);
   - the pod's place a plot, so the hand flip of section 13 can move it with the lift;
   - a lift up each edge wall at the hub end, from the underside to the spoke lifts' station
-    (section 12.7; built 2026-12-22, one beside each spoke lift's foot, 37 a ring since the spine of 2026-12-23 gave them room);
+    (section 12.7; built 2026-12-22, one beside each spoke lift's foot; gone 2027-01-01 with the lifts to the axis they led to);
   - `plot_look` read by its far-floor bake (rung 3b, section 13.5).
 - **[mothership-master-plan.md](mothership-master-plan.md)** (the fleet-design lane): the words in
   1.12, 1.14 and 1.16 ("the deck below"); a dated note in 3.18.8's zone table that the ring's air

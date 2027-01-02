@@ -62,6 +62,11 @@ impl FloorMapView {
     pub(crate) fn squares(&self) -> &[Vec3] {
         self.at.as_ref().map_or(&[], |(_, squares)| squares)
     }
+
+    /// When the pillar over your own home stands (engine/home_pillar.rs); None until the file is read.
+    pub(crate) fn pillar(&self) -> Option<&humanity_ship::floor_map::Pillar> {
+        self.file.as_ref()?.as_ref().ok().map(|f| &f.pillar)
+    }
 }
 
 /// THE HOLD: which plot the key is held down for, and how long. Looking away from the plot, letting go, or a page
@@ -232,6 +237,8 @@ fn see(gui: &GuiState, file: &FloorMapFile, from: Vec3, way: Vec3) -> Option<Flo
         return Some(FloorMapHud { on_it, ..near });
     }
     let once = gui.prefs.settings.press_once;
+    // A visitor may look at it all and choose nothing (relay: visitors.rs).
+    let visitor = people.line.visitor.is_some();
     let key = gui.prefs.keybinds.key_words(GameAction::ChooseHome);
     let at = map.pointed((x, f64::from(from.y) - file.rise_m, z), (f64::from(way.x), f64::from(way.y), f64::from(way.z)), file.reach_m);
     let Some((over, letter)) = at.and_then(|(x, z)| map.plot_at(x, z)).and_then(|k| Some((k, map.letter(k)?))) else {
@@ -240,18 +247,22 @@ fn see(gui: &GuiState, file: &FloorMapFile, from: Vec3, way: Vec3) -> Option<Flo
             let when = if homes.homes_not_open { ["\n", t("floor_map.not_open")].concat() } else { String::new() };
             return Some(FloorMapHud { on_it, words: format!("{}{when}", t("floor_map.look_round")), ..near });
         }
+        if visitor {
+            return Some(FloorMapHud { on_it, words: format!("{}\n{}", t("floor_map.look_round"), t("floor_map.verified_only")), ..near });
+        }
         return Some(FloorMapHud { on_it, words: tf(if once { "floor_map.look_once" } else { "floor_map.look" }, &[("key", &key)]), ..near });
     };
     let address = address_words(&over.to_string());
     let wait = homes.move_wait_until.map_or(0, |u| u.saturating_duration_since(Instant::now()).as_secs_f32().ceil() as i64);
     let asking = homes.move_house_asked.is_some();
     let yours = homes.rings_mine == Some(over);
-    let free = letter == FREE && !yours && !homes.homes_not_open && !homes.rings_unsaid;
+    let free = letter == FREE && !yours && !homes.homes_not_open && !homes.rings_unsaid && !visitor;
     let say = |key: &'static str| tf(key, &[("address", &address)]);
     let words = match letter {
         _ if yours => say("floor_map.yours"),
         FREE if homes.homes_not_open => format!("{address}\n{}", t("floor_map.not_open")),
         FREE if homes.rings_unsaid => address,
+        FREE if visitor => format!("{address}\n{}", t("floor_map.verified_only")),
         FREE if asking => t("floor_map.asking").to_string(),
         FREE if wait > 0 => format!("{address}\n{}", tn("floor_map.wait", wait, &[])),
         FREE => {

@@ -42,6 +42,7 @@ const http = require('node:http');
 const { spawn } = require('node:child_process');
 const PLAT = require('./lib/platform.js');
 const { browserArgs, findBrowser, frameReader } = require('./browser-webrtc.js');
+const PAGE_WORDS = require('./page-words.js');
 
 const ROOT = path.join(__dirname, '..');
 const PATH_FILE = path.join(__dirname, 'lib', 'phone-path.json');
@@ -302,6 +303,18 @@ function serve(answers = { current: null }) {
       res.end('{"error":"no server in the phone check"}');
       return;
     }
+    // A page's own words, made as it asks for them. A page that then reads the whole list lacked one: said here, and the run fails.
+    const words = p.startsWith('/shared/words/') ? PAGE_WORDS.answer(p, WEB) : null;
+    if (words !== null) {
+      res.writeHead(200, { 'content-type': TYPES[path.extname(p)] });
+      res.end(words);
+      return;
+    }
+    const lacked = p === '/shared/i18n-en.js' && /[?&]for=([^&]+)/.exec(req.url || '');
+    if (lacked) {
+      console.error(`MISSING WORD: ${decodeURIComponent(lacked[1])} is not in the list of ${(req.headers.referer || '').replace(/^https?:\/\/[^/]+/, '') || 'a page'} (scripts/page-words.js says how a page's words are found)`);
+      process.exitCode = 1;
+    }
     for (const f of candidates(p)) {
       if (fs.existsSync(f) && fs.statSync(f).isFile()) {
         res.writeHead(200, { 'content-type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream' });
@@ -330,7 +343,11 @@ function parseArgs(argv) {
   return o;
 }
 
-/** A Chromium on a fresh profile, driven over its pipe: { cdp, close }. */
+/** A Chromium on a fresh profile, driven over its pipe: { cdp, close }.
+ *
+ * IT HOLDS THE PROGRAM OPEN ONLY WHILE SOMEBODY WAITS FOR ITS ANSWER, and ends with the program. A test that gave up while its browser was
+ * still starting leaves nobody to close it: on a busy PC (2027-01-01) two test files never ended for that. And a browser or a tab that breaks
+ * says so to whoever waits for it, rather than never answering. */
 async function openBrowser() {
   const exe = findBrowser();
   if (!exe) return null;
@@ -341,7 +358,9 @@ async function openBrowser() {
   PLAT.lowerPriority(process.pid);
   const child = spawn(exe, browserArgs(profile), { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'], windowsHide: true });
   let exited = false;
-  child.on('exit', () => { exited = true; });
+  const endWithUs = () => child.kill();
+  process.once('exit', endWithUs);
+  child.on('exit', () => { exited = true; process.off('exit', endWithUs); broke(() => true, 'the browser ended'); });
   child.stderr.on('data', () => {});
   const toBrowser = child.stdio[3];
   toBrowser.on('error', () => {});
@@ -349,14 +368,22 @@ async function openBrowser() {
   let nextId = 1;
   const waiting = new Map();
   const events = [];
+  const pipes = [child, ...child.stdio.slice(2)];
+  const hold = () => { for (const p of pipes) if (waiting.size) p.ref(); else p.unref(); };
+  const broke = (whose, why) => {
+    for (const [id, w] of waiting) if (whose(w)) { waiting.delete(id); w.reject(new Error(`${w.method}: ${why}`)); }
+    hold();
+  };
   child.stdio[4].on('data', frameReader((msg) => {
     if (msg.id && waiting.has(msg.id)) {
       const w = waiting.get(msg.id);
       waiting.delete(msg.id);
+      hold();
       if (msg.error) w.reject(new Error(`${w.method}: ${msg.error.message}`));
       else w.resolve(msg.result);
     } else if (msg.method) {
       events.push(msg);
+      if (msg.method === 'Inspector.targetCrashed') broke((w) => w.sessionId === msg.sessionId, 'the tab broke');
     }
   }));
   async function cdp(method, params = {}, sessionId) {
@@ -369,7 +396,9 @@ async function openBrowser() {
     const msg = { id, method, params };
     if (sessionId) msg.sessionId = sessionId;
     return new Promise((resolve, reject) => {
-      waiting.set(id, { resolve, reject, method });
+      if (exited) return reject(new Error(`${method}: the browser ended`));
+      waiting.set(id, { resolve, reject, method, sessionId });
+      hold();
       toBrowser.write(JSON.stringify(msg) + '\0');
     });
   }
@@ -400,11 +429,33 @@ async function openBrowser() {
   return { cdp, close, events, exe };
 }
 
-/** Evaluate `fn(arg)` in the page, its value back. */
-async function run(cdp, sessionId, fn, arg) {
-  const r = await cdp('Runtime.evaluate', { expression: `(${fn.toString()})(${JSON.stringify(arg)})`, returnByValue: true, awaitPromise: true }, sessionId);
+/** Evaluate `fn(...args)` in the page, each of `args` as JSON, its value back. Until 2027-01-02 only the first went along: a
+ *  test that handed over two, the second what to wait for, never waited. */
+async function run(cdp, sessionId, fn, ...args) {
+  const r = await cdp('Runtime.evaluate', { expression: `(${fn.toString()})(${args.map((a) => String(JSON.stringify(a))).join(', ')})`, returnByValue: true, awaitPromise: true }, sessionId);
   if (r.exceptionDetails) throw new Error(`in the page: ${r.exceptionDetails.text} ${(r.exceptionDetails.exception || {}).description || ''}`);
   return r.result.value;
+}
+
+/** A TEST WAITS FOR A STATE, NEVER FOR A NUMBER OF MILLISECONDS: what takes 300 ms here takes 30 seconds on a PC that builds the game
+ *  beside it. Asks `ask()` until `good` of its answer, twice in a row (not a state in passing), and gives the answer. One that never
+ *  comes is given as it was last, for the test to say what was wrong with it. An `ask` that fails is asked again (a page between two
+ *  loads has nothing to run in), unless the browser or the tab is gone. */
+async function until(ask, good = Boolean, { every = 50, limit = 120000 } = {}) {
+  const end = Date.now() + limit;
+  for (let yes = 0, last, wrong; ; await sleep(every)) {
+    try {
+      last = await ask();
+      wrong = null;
+      yes = good(last) ? yes + 1 : 0;
+    } catch (e) {
+      if (/: the (browser ended|tab broke)$/.test(e.message)) throw e;
+      wrong = e;
+      yes = 0;
+    }
+    if (yes === 2) return last;
+    if (Date.now() > end) { if (wrong) throw wrong; return last; }
+  }
 }
 
 async function emulate(cdp, sessionId, width, height) {
@@ -420,7 +471,6 @@ async function emulate(cdp, sessionId, width, height) {
 function SETUP(kind) {
   if (kind === 'named') localStorage.setItem('humanity_name', 'Tester');
   if (kind === 'identity') {
-    localStorage.setItem('humanity_onboarding_done', '1');
     if (!localStorage.getItem('humanity_name')) localStorage.setItem('humanity_name', 'Tester');
   }
   return true;
@@ -428,9 +478,7 @@ function SETUP(kind) {
 
 /**
  * What is opened on a page after it loads (phone-path.json's `then`), run in the page.
- * "wizard:N": the chat's first-run guide (web/chat/chat-onboarding.js) at its step N. The chat
- * opens it once the server has confirmed a new identity (app.js onIdentityConfirmed); there is no
- * server here, so it is opened the way that does, with a fresh recovery phrase.
+ * "wizard:N": the chat's guide (web/chat/chat-onboarding.js) at its step N, as Help opens it.
  */
 async function THEN(kind) {
   // "people" and "my_code" (2026-11-30): the chat's People list and My code (web/chat/chat-people.js).
@@ -445,12 +493,7 @@ async function THEN(kind) {
   }
   const m = /^wizard:(\d+)$/.exec(kind || '');
   if (!m) return false;
-  localStorage.removeItem('humanity_onboarding_done');
-  let phrase = null;
-  try {
-    phrase = await Promise.race([generateMnemonic(), new Promise((r) => setTimeout(() => r(null), 3000))]);
-  } catch (e) { /* the guide copes */ }
-  showOnboardingWizard(phrase);
+  showOnboardingWizard();
   const wait = async (ok) => {
     for (let i = 0; i < 50 && !ok(); i++) await new Promise((r) => setTimeout(r, 100));
     return ok();
@@ -473,15 +516,11 @@ async function THEN(kind) {
 /** Wait until the page is loaded with its fonts, then two seconds for what its scripts draw and move.
  *  A flat three seconds from the navigation measured a page still loading on a busy computer. */
 async function settled(cdp, sessionId) {
-  for (let i = 0; i < 100; i++) {
-    const done = await run(cdp, sessionId, async () => {
-      if (location.href === 'about:blank' || document.readyState !== 'complete') return false;
-      await document.fonts.ready;
-      return true;
-    }).catch(() => false); // the page between two addresses has nothing to run in
-    if (done === true) break;
-    await sleep(100);
-  }
+  await until(() => run(cdp, sessionId, async () => {
+    if (location.href === 'about:blank' || document.readyState !== 'complete') return false;
+    await document.fonts.ready;
+    return true;
+  }));
   await sleep(2000);
 }
 
@@ -588,7 +627,7 @@ async function main() {
   process.exit(failed ? 1 : 0);
 }
 
-module.exports = { MEASURE, KEYBOARD, COVER, SETUP, THEN, VIEWS, TOUCH, serve, openBrowser, run, emulate, settled, parseArgs, pagesOf };
+module.exports = { MEASURE, KEYBOARD, COVER, SETUP, THEN, VIEWS, TOUCH, serve, openBrowser, run, until, emulate, settled, parseArgs, pagesOf };
 
 if (require.main === module) {
   main().catch((e) => {

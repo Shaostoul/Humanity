@@ -12,14 +12,13 @@
     { "path": "/apps", "what": "the everyday tools" },
     { "path": "/humanity", "what": "the mission and the shared civic pages" },
     { "path": "/mission", "what": "why this exists, and the live numbers" },
-    { "path": "/governance", "what": "decide together" },
+    { "path": "/votes", "what": "decide together" },
     { "path": "/laws", "what": "the rules that apply where you live" },
     { "path": "/accord", "what": "the Humanity Accord" },
     { "path": "/rules", "what": "this server's rules and appeals" },
     { "path": "/home", "what": "the ideal homestead outline" },
     { "path": "/donate", "what": "how to support the project" },
     { "path": "/money", "what": "what running this server costs and what comes in" },
-    { "path": "/wallet-guide", "what": "the wallet's help page" },
     { "path": "/websites", "what": "the reading list of other sites" },
     { "path": "/privacy", "what": "what this server keeps about you, and how to erase it" }
   ]

@@ -206,7 +206,7 @@ That is why this closure outranks everything else.
 
 ## T4: COMMUNITY (surfaces live, sims disconnected)
 
-**What exists:** LIVE native governance page with Dilithium-signed
+**What exists:** LIVE native Votes page with Dilithium-signed
 proposals/votes via the relay object store; LIVE laws browser
 (data/laws/laws.json, 2680 lines); guild CRUD on the relay with a native
 Guilds page that is a local mock; relay civilization stats storage with a

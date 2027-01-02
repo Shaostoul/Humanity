@@ -1,4 +1,4 @@
-//! Tests of the Files page's places (places.rs) in the launcher's red, green and blue
+//! Tests of the Files page's places (places.rs) in their red, green and blue
 //! (2026-11-03). The operator, on the navigation mock-up of the page: "I feel like that first image
 //! should be ordered as your private local files files, your publicly shared files, then files by
 //! friends/servers? Maintains the RGB styling. R for private, B for servers." Each test reads what
@@ -93,50 +93,22 @@ fn the_places_come_red_then_green_then_blue_and_admin_is_an_admins_alone() {
     assert_eq!((label(&offline, Place::Shared), label(&offline, Place::Yours)), ("Shared on a server".to_string(), "Yours on a server".to_string()));
 }
 
-/// The launcher's picker (showroom.rs), drawn as a first run opens it with Open Net picked: its
-/// three trust models' sections, each titled in its colour.
-fn launcher(ctx: &egui::Context, theme: &Theme) -> egui::FullOutput {
-    crate::config::keep_saves_off_disk();
-    let mut gs = GuiState::default();
-    gs.build.showroom_mode = 0;
-    gs.player.launcher_homes_loaded = true;
-    gs.player.character_name = "Wanderer".into();
-    gs.player.launcher_where_kind = crate::gui::LauncherWhere::Server;
-    let raw = |_: ()| egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 3000.0))), ..Default::default() };
-    let mut out = ctx.run_pass(raw(()), |ctx| crate::gui::pages::showroom::draw(ctx, theme, &mut gs));
-    for _ in 0..2 {
-        out = ctx.run_pass(raw(()), |ctx| crate::gui::pages::showroom::draw(ctx, theme, &mut gs));
-    }
-    out
-}
-
-/// EACH GROUP DRAWS IN ITS COLOUR, THE LAUNCHER'S (2026-11-03): the group headings over the
-/// places, "Private, on this computer", "What you share" and "What everyone shares", are drawn in
-/// `danger`, `success` and `info`, the very colours the character and server picker titles Your
-/// Homes, Open Net and Closed Net in (drawn here too and compared), so the same trust model reads
-/// the same on both screens and the Settings theme moves them together. The fold of "How this page
-/// works" heads each place's line with its group's colour.
+/// EACH GROUP DRAWS IN ITS COLOUR (2026-11-03): the group headings over the places, "Private, on this
+/// computer", "What you share" and "What everyone shares", are drawn in `danger`, `success` and `info`,
+/// so the Settings theme moves them. (Until 2026-12-31 the character picker titled Your Homes, Open Net
+/// and Closed Net in the same three, and this drew both; the worlds stand on the Game page since.) The
+/// fold of "How this page works" heads each place's line with its group's colour.
 ///
 /// Seen red 2026-11-03 with `Group::color` giving the places' colours before the groups (this
-/// computer's `nav_tools`, the server's `nav_legacy_red`): "Private, on this computer is drawn in
-/// the launcher's Your Homes colour" (left: Some(#34_97_DB_FF), the computer's old blue; right:
-/// Some(#E5_3F_33_FF), the launcher's red).
+/// computer's `nav_tools`, the server's `nav_legacy_red`): left: Some(#34_97_DB_FF), the computer's old
+/// blue; right: Some(#E5_3F_33_FF), the theme's red.
 #[test]
-fn the_groups_draw_in_the_launchers_colours() {
-    let (ctx, theme) = ctx_and_theme();
-    let homes = launcher(&ctx, &theme);
-    let pairs = [
-        (Group::Private, t("characters.your_homes")),
-        (Group::YouShare, t("characters.open_net")),
-        (Group::EveryoneShares, t("characters.closed_net")),
-    ];
-    let (fctx, ftheme) = ctx_and_theme();
+fn the_groups_draw_in_their_colours() {
+    let (fctx, theme) = ctx_and_theme();
     let mut state = page_state(demo_answer(), true);
-    let out = settled(&fctx, &ftheme, &mut state);
-    for (group, title) in pairs {
-        let launcher_color = color_of(&homes, title).unwrap_or_else(|| panic!("the launcher draws {title:?}"));
-        assert_eq!(color_of(&out, group.heading()), Some(launcher_color), "{} is drawn in the launcher's {title} colour", group.heading());
-        assert_eq!(group.color(&theme), launcher_color, "{group:?}'s token is the launcher's");
+    let out = settled(&fctx, &theme, &mut state);
+    for group in [Group::Private, Group::YouShare, Group::EveryoneShares] {
+        assert_eq!(color_of(&out, group.heading()), Some(group.color(&theme)), "{} is drawn in its group's colour", group.heading());
     }
     assert_eq!(
         (Group::Private.color(&theme), Group::YouShare.color(&theme), Group::EveryoneShares.color(&theme)),
@@ -152,7 +124,7 @@ fn the_groups_draw_in_the_launchers_colours() {
 
     // The fold heads each place's line in its group's colour.
     state.prefs.settings.files_how_open = true;
-    let out = settled(&fctx, &ftheme, &mut state);
+    let out = settled(&fctx, &theme, &mut state);
     for line in [super::super::how::line_of(Place::Yours), super::super::how::line_of(Place::YourSharedFiles)] {
         assert!(find_text_in_shapes(&out.shapes, line).is_some(), "the fold says {line:?}");
     }

@@ -650,7 +650,7 @@ async function connect(how) {
   document.getElementById('crypto-status').style.color = 'var(--text-muted)';
 
   // The identity's 32-byte seed (/shared/key-store.js). Every key is derived from it under its own
-  // label: Dilithium3 and Kyber768 below, the Solana wallet in web/shared/wallet.js.
+  // label: Dilithium3 and Kyber768 below.
   myIdentity = await getOrCreateIdentity();
   if (!myIdentity) {
     // The key is locked and the person chose "Not now": the entry screen, whose Enter asks again
@@ -751,98 +751,79 @@ async function decryptSyncData(data) {
   }
 }
 
-const SYNC_KEYS = [
-  'humanity_settings', 'humanity_notes', 'humanity_todos', 'humanity_garden', 'humanity_garden_v2',
-  'humanity_pins', 'humanity_default_tab',
-  'humanity_browse', 'humanity_dashboard',
-  'footer_collapsed', 'sidebar_tab'
-];
+// What goes to a person's other devices: what they chose in Settings and on the Theme page. Notes, tasks and the garden
+// keep themselves elsewhere, each with its own way across.
+const SYNC_KEY = 'humanity_settings';
+// What belongs to the device in front of them stays there: how big everything is, which speaker, how loud.
+const SYNC_STAYS = ['sizePercent', 'speaker-device', 'speaker-vol', 'mic-gain'];
 let syncDebounceTimer = null;
-let syncInitialized = false;
+let syncOnItsWay = null; // the copy sent and not yet confirmed
 let syncNotSealedSaid = false; // the notice below, once a page load
 
+function syncObject(text) {
+  try { const o = JSON.parse(text); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+}
+
+/** The settings that travel, in a fixed order, so two copies can be compared as text. */
 function getSyncBlob() {
-  const blob = {};
-  for (const key of SYNC_KEYS) {
-    const val = localStorage.getItem(key);
-    if (val !== null) blob[key] = val;
-  }
-  return JSON.stringify(blob);
+  const kept = syncObject(localStorage.getItem(SYNC_KEY)), goes = {};
+  for (const k of Object.keys(kept).sort()) if (!SYNC_STAYS.includes(k)) goes[k] = kept[k];
+  return JSON.stringify({ [SYNC_KEY]: JSON.stringify(goes) });
 }
 
+/** The server's copy, laid under what was changed on this device since the last one (sync_last): somebody's latest choice on
+ *  the device in their hand is never put back by an older copy. The Settings page is a page of its own and tells nobody
+ *  when something changes, so the two are compared, not watched (2027-01-01). */
 function applySyncBlob(jsonStr) {
-  try {
-    const blob = JSON.parse(jsonStr);
-    for (const key of SYNC_KEYS) {
-      if (key in blob) {
-        localStorage.setItem(key, blob[key]);
-      }
-    }
-    // Re-apply settings if they changed.
-    if (blob.humanity_settings && window.humanitySettings) {
-      try {
-        const s = JSON.parse(blob.humanity_settings);
-        if (typeof applySettings === 'function') applySettings(s);
-      } catch (e) {}
-    }
-  } catch (e) {
-    console.warn('Failed to apply sync blob:', e);
+  const theirs = syncObject(syncObject(jsonStr)[SYNC_KEY]), kept = syncObject(localStorage.getItem(SYNC_KEY));
+  const last = localStorage.getItem('sync_last'), base = syncObject(syncObject(last)[SYNC_KEY]);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), now = {};
+  for (const k of new Set([...Object.keys(theirs), ...Object.keys(kept)])) {
+    const mine = last === null ? !(k in theirs) : !same(kept[k], base[k]);
+    const value = mine ? kept[k] : theirs[k];
+    if (value !== undefined) now[k] = value;
   }
+  localStorage.setItem(SYNC_KEY, JSON.stringify(now));
+  localStorage.setItem('sync_last', jsonStr);
+  if (window.hosApplySettings) window.hosApplySettings();
 }
 
-function scheduleSyncSave() {
-  if (!syncInitialized) return;
+/** Something was changed: a few seconds later the server's copy is fetched, as at a sign-in, and the two are laid together. */
+function scheduleSync() {
   clearTimeout(syncDebounceTimer);
-  syncDebounceTimer = setTimeout(async () => {
-    if (!ws || ws.readyState !== WebSocket.OPEN) return;
-    const data = getSyncBlob();
-    const now = Date.now();
-    localStorage.setItem('sync_updated_at', String(now));
-    const encrypted = await encryptSyncData(data);
-    if (encrypted === null) {
-      // Never unsealed (BUG-283): say plainly why nothing was copied, once.
-      if (!syncNotSealedSaid && typeof addNotice === 'function') {
-        syncNotSealedSaid = true;
-        addNotice(window.i18n ? i18n.t('chat.sync_not_sealed') : '', 'yellow', 20);
-      }
-      return;
-    }
-    ws.send(JSON.stringify({ type: 'sync_save', data: encrypted }));
-  }, 5000);
+  syncDebounceTimer = setTimeout(requestSyncLoad, 5000);
 }
 
+/** The server's copy came ('null': it has none). One way for everything: lay the two together, and send what the server
+ *  does not have. Never by the clock: two devices' clocks differ, and the older one would always lose. */
 async function handleSyncData(payload) {
-  if (payload === 'null') {
-    // No server data, push local data to server.
-    syncInitialized = true;
-    scheduleSyncSave();
+  let theirs = null;
+  if (payload !== 'null') {
+    try { theirs = await decryptSyncData(JSON.parse(payload).data); }
+    catch (e) { console.warn('Sync data parse error:', e); }
+    // One that does not open with this key: this device's own goes out in its place.
+  }
+  if (theirs) applySyncBlob(theirs);
+  const data = getSyncBlob();
+  if (data === theirs) return;
+  const encrypted = await encryptSyncData(data);
+  if (encrypted === null) {
+    // Never unsealed (BUG-283): say plainly why nothing was copied, once.
+    if (!syncNotSealedSaid && typeof addNotice === 'function') {
+      syncNotSealedSaid = true;
+      addNotice(window.i18n ? i18n.t('chat.sync_not_sealed') : '', 'yellow', 20);
+    }
     return;
   }
-  try {
-    const resp = JSON.parse(payload);
-    const serverData = resp.data;
-    const serverUpdatedAt = resp.updated_at || 0;
-    const localUpdatedAt = parseInt(localStorage.getItem('sync_updated_at') || '0', 10);
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  syncOnItsWay = data;
+  ws.send(JSON.stringify({ type: 'sync_save', data: encrypted }));
+}
 
-    if (!localUpdatedAt || localUpdatedAt < serverUpdatedAt) {
-      // Server is newer, decrypt and apply server data.
-      const decrypted = await decryptSyncData(serverData);
-      if (decrypted) {
-        applySyncBlob(decrypted);
-        localStorage.setItem('sync_updated_at', String(serverUpdatedAt));
-      } else {
-        // Can't decrypt (different device key), keep local, re-encrypt on next save.
-        console.warn('Could not decrypt sync data from server, keeping local data.');
-        setTimeout(() => scheduleSyncSave(), 1000);
-      }
-    } else {
-      // Local is newer or equal, push to server.
-      setTimeout(() => scheduleSyncSave(), 1000);
-    }
-  } catch (e) {
-    console.warn('Sync data parse error:', e);
-  }
-  syncInitialized = true;
+/** The server has it. Only now it counts as carried: lost on the way, it goes again at the next sign-in. */
+function syncKept() {
+  if (syncOnItsWay !== null) localStorage.setItem('sync_last', syncOnItsWay);
+  syncOnItsWay = null;
 }
 
 function requestSyncLoad() {
@@ -850,16 +831,9 @@ function requestSyncLoad() {
   ws.send(JSON.stringify({ type: 'sync_load' }));
 }
 
-// Watch localStorage changes, intercept setItem to detect changes.
-(function() {
-  const origSetItem = localStorage.setItem.bind(localStorage);
-  localStorage.setItem = function(key, value) {
-    origSetItem(key, value);
-    if (SYNC_KEYS.includes(key)) {
-      scheduleSyncSave();
-    }
-  };
-})();
+// A setting changed on this page (shared/settings.js) or on another one open beside it goes out a few seconds later.
+window.addEventListener('hos-settings', scheduleSync);
+window.addEventListener('storage', (e) => { if (e.key === SYNC_KEY) scheduleSync(); });
 
 // Called once the server accepts our identity (sends peer_list).
 function onIdentityConfirmed() {
@@ -873,12 +847,8 @@ function onIdentityConfirmed() {
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('chat-screen').style.display = 'flex';
 
-  // Privacy tiers (2026-08-23): first-ever connect asks the user how
-  // visible they want to be (default = maximum privacy); later connects
-  // just re-assert the stored choice to this server.
-  if (typeof window.maybeShowPrivacyTierModal === 'function') {
-    window.maybeShowPrivacyTierModal();
-  }
+  HosKey.notNew();
+  if (typeof sendPresenceChoice === 'function') sendPresenceChoice();
 
   // Show identity in sidebar.
   document.getElementById('my-key-display').textContent = myKey;
@@ -893,35 +863,11 @@ function onIdentityConfirmed() {
     kpBtn.style.color = 'var(--success)';
   }
 
-  // Launch onboarding wizard for first-time users, explains the identity
-  // system in plain language and walks them through the recovery phrase backup.
-  if (myIdentity && myIdentity.isNew) {
-    myIdentity.isNew = false; // Only trigger once
-    setTimeout(async () => {
-      // Generate mnemonic first so the wizard can show it on step 2.
-      let mnemonic = null;
-      try { mnemonic = await generateMnemonic(); } catch(e) {}
-      if (typeof showOnboardingWizard === 'function') {
-        showOnboardingWizard(mnemonic);
-      } else {
-        // Fallback: just download the backup file if wizard script didn't load.
-        const ok = await downloadIdentityBackup(myName);
-        if (ok) addNotice(i18n.t('identity.backup.downloaded_notice'), 'red', 60);
-      }
-      requestPersistentStorage();
-    }, 1200);
-  }
-
   // Request persistent storage to prevent browser eviction of keys.
   requestPersistentStorage();
 
-  // Nudge users who haven't backed up (show once per session, not on first visit)
-  if (!sessionStorage.getItem('backup_nudge_shown') && localStorage.getItem('humanity_onboarding_done') && !HosKey.backups().length) {
-    sessionStorage.setItem('backup_nudge_shown', '1');
-    setTimeout(function() {
-      if (!HosKey.backups().length) addNotice(i18n.t('identity.backup.missing_notice'), 'red', 30);
-    }, 5000);
-  }
+  // Until the 24 words are saved, a line over the message box says so (chat-save-words.js).
+  if (typeof drawSaveWords === 'function') drawSaveWords();
 
   // Request notification permission once.
   requestNotifications();
@@ -1339,6 +1285,7 @@ async function loadHistory() {
   } catch (e) {
     console.warn('Failed to draw history:', e);
   }
+  if (typeof roomDrawWaiting === 'function') roomDrawWaiting();
   // Reading the room back to its first post (BUG-552, chat-room-history.js): what lies before this
   // page, and the top of the list that says a page is coming, failed, or the start. After the lines,
   // so nothing about the top can keep them from being drawn (BUG-590: before the page's words had
@@ -1682,8 +1629,8 @@ async function handleMessage(msg) {
       break;
     }
     case 'chat_refused':
-      // A line that waited, refused for the relay's pace: it goes again (chat-outbox.js).
-      if (window.hosOutbox && hosOutbox.lineRefused(msg.timestamp, msg.reason)) break;
+      // A line that only came too soon counts down and goes again by itself (chat-outbox.js).
+      if (window.hosOutbox && hosOutbox.lineRefused(msg.timestamp, msg.reason, msg.wait_s)) break;
       // The server did not post one of my lines (relay ChatRefused, 2026-10-24).
       markLineNotSent(msg.timestamp, msg.reason, msg.limit);
       // A room's own limit (`channel_limit`, GitHub #85) is that room's, never mine everywhere.
@@ -1923,6 +1870,12 @@ async function handleMessage(msg) {
       applyEditToDOM('fed:' + msg.from, msg.timestamp, msg.new_content);
       break;
     }
+    case 'room_more': {
+      // A room was busier than anybody can read: how many lines there were beside those that came (relay, room_pace.rs).
+      const more = Number(msg.count) || 0;
+      if (msg.channel === activeChannel && more > 0 && roomViewOpen()) appLine('chat.room_more', { count: more });
+      break;
+    }
     case 'messages_expired': {
       // Past their room's keep time and gone from the server (chat-keep-time.js).
       if (typeof takeOffExpired === 'function') takeOffExpired(msg);
@@ -2069,7 +2022,7 @@ async function handleMessage(msg) {
         handleSyncData(payload);
         break;
       }
-      if (msg.message === 'sync_ack') break; // Silent ack
+      if (msg.message === 'sync_ack') { syncKept(); break; }
       // Game-engine traffic (ambient NPC chatter, quest events, world ticks)
       // is broadcast as system-prefixed messages so AI agents subscribed to
       // game state can listen. They must NOT pollute regular chat channels.
@@ -2091,6 +2044,7 @@ async function handleMessage(msg) {
               // The shared world's clock and how fast it runs (2026-10-04): the Game Admin
               // window's Shared world clock shows the speed.
               if (typeof game.time_scale === 'number') window.worldClockSpeed = game.time_scale;
+              if (typeof game.date === 'string') window.sharedWorldDate = game.date;
               if (typeof renderGameAdminClock === 'function') renderGameAdminClock();
               break;
             case 'game_fleet_totals':
@@ -2202,6 +2156,18 @@ async function handleMessage(msg) {
       // Stop reconnecting, this is a permanent error, not a transient disconnect.
       clearTimeout(reconnectTimer);
       reconnectDelay = 1000;
+      // Somebody new, whose first name was taken (the chat never opened for them): back to the
+      // welcome step they came from, which says so beside the name they typed. The login screen
+      // below asks for link codes and invite codes, which nobody new has (2027-01-01).
+      // A server that takes nobody new stays there: that screen has the box for an invite code.
+      if (HosKey.isNew()
+        && ((await HosNames.ask(myName, (u, o) => fetch(u, o))) || {}).refused !== 'locked') {
+        try { sessionStorage.setItem('hum_name_taken', localStorage.getItem('humanity_name') || ''); } catch (e) { /* the page asks without the reason */ }
+        localStorage.removeItem('humanity_name');
+        if (ws) { ws.onclose = null; ws.close(); ws = null; }
+        location.replace('/start?welcome=1&return=/chat');
+        break;
+      }
       // Clear the saved name so auto-login doesn't loop.
       localStorage.removeItem('humanity_name');
       // Show login screen with error.
@@ -2442,7 +2408,7 @@ async function sendMessage() {
     return;
   }
   ws.send(JSON.stringify(msg));
-  if (window.hosOutbox) hosOutbox.lineWentNow(Date.now());
+  if (window.hosOutbox) hosOutbox.lineWent(room, timestamp, msg, Date.now());
   draw();
   markLineSending(timestamp, content);
   emptied();

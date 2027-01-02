@@ -34,6 +34,7 @@
   const OPEN = 'hos_key_open';
   const USED = 'hos_key_used';
   const SAVED = 'hos_backup_saved';
+  const NEW = 'humanity_account_new'; // '1' from an account's making here until its first sign-in
   const CARRY_MS = 2 * 60 * 1000; // a hidden tab's timers run once a minute, so less would lock it
   const BEAT_MS = 20 * 1000;
   const PEER_MS = 400;
@@ -70,7 +71,10 @@
   /** Keep `seed` as this browser's key, readable: an account just made, restored or imported. */
   function store(seed) {
     const before = now();
-    if (!before || hex(before) !== hex(seed)) root.localStorage.removeItem(SAVED); // another account's backups
+    if (!before || hex(before) !== hex(seed)) {
+      root.localStorage.removeItem(SAVED); // another account's backups
+      notNew(); // brought here; make() below says otherwise
+    }
     root.localStorage.setItem(PLAIN, JSON.stringify({ privateKeyPkcs8: b64(pkcs8(seed)) }));
     forget();
   }
@@ -361,17 +365,31 @@
     root.document.head.append(s);
   }
 
-  /** A new account's key, kept in this browser. `isNew` says so until crypto.js has read it. */
+  /**
+   * Was this account made here, and has no server let it in yet? Its first name may then still be
+   * refused (app.js `name_taken`), and the welcome step asks about a name before it goes on.
+   */
+  let newHere = false; // a browser that keeps nothing still knows it on this page
+  function isNew() {
+    try { return newHere || root.localStorage.getItem(NEW) === '1'; } catch (e) { return newHere; }
+  }
+  function notNew() {
+    newHere = false;
+    try { root.localStorage.removeItem(NEW); } catch (e) { /* nothing is kept here */ }
+  }
+
+  /** A new account's key, kept in this browser. `isNew` says so until its first sign-in. */
   function make() {
     const seed = root.crypto.getRandomValues(new Uint8Array(32));
     try { store(seed); } catch (e) { console.warn('key-store: this browser did not keep the new key', e); }
-    api.isNew = true;
+    newHere = true;
+    try { root.localStorage.setItem(NEW, '1'); } catch (e) { /* this page remembers it */ }
     return seed;
   }
 
   const api = {
     has, isProtected, now, load, store, make, backups, backedUp, protect, unprotect, lock: () => lock(false), passphraseKey, pkcs8,
-    isNew: false,
+    isNew, notNew,
     /** Chat sets this: its window also offers a new account instead. */
     offerNew: false,
     /** Chat replaces this: true during a call, which locking would end. */

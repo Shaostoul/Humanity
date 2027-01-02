@@ -11,6 +11,9 @@
 //!
 //! Vote weight is the voter's trust score at vote time, capped at 0.95
 //! (power-asymmetry mitigation: no single high-trust user can dominate a vote).
+//!
+//! A proposal of the kind `open_question` (answers of its own, no last day, everybody
+//! counts once) is kept and counted by open_votes.rs beside this.
 
 use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
@@ -52,7 +55,7 @@ pub struct ProposalTally {
 }
 
 /// Read a CBOR text field from a payload.
-fn read_text(object: &Object, field: &str) -> Option<String> {
+pub(super) fn read_text(object: &Object, field: &str) -> Option<String> {
     let value = humanity_protocol::encoding::from_canonical_bytes(&object.payload).ok()?;
     if let ciborium::Value::Map(entries) = value {
         for (k, v) in entries {
@@ -91,7 +94,7 @@ fn read_int(object: &Object, field: &str) -> Option<i64> {
 impl Storage {
     /// Index a proposal_v1 object after it has been stored. Idempotent.
     /// Returns Ok(true) if a new proposal row was inserted.
-    pub fn index_proposal(&self, object: &Object) -> Result<bool, rusqlite::Error> {
+    pub fn index_proposal(&self, object: &Object, linked: bool) -> Result<bool, rusqlite::Error> {
         if object.object_type != "proposal_v1" {
             return Ok(false);
         }
@@ -100,6 +103,10 @@ impl Storage {
             Some(t) => t,
             None => return Ok(false),
         };
+        if proposal_type == humanity_protocol::open_votes::KIND {
+            // It belongs to the server it was asked on: one that a linked server passes on is not asked here.
+            return if linked { Ok(false) } else { self.index_open_question(object, super::now_millis() as i64) };
+        }
         let scope = read_text(object, "scope").unwrap_or_else(|| "local".to_string());
         let opens_at = read_int(object, "opens_at").unwrap_or_else(|| super::now_millis() as i64);
         let closes_at = read_int(object, "closes_at").unwrap_or(opens_at + 604_800_000); // 7d default
@@ -493,7 +500,11 @@ impl Storage {
     /// require sentient consent; AI authority must not exceed humans). The vote
     /// signed_object is still stored as audit trail, but no row hits the votes
     /// table, so it doesn't affect the tally.
-    pub fn index_vote(&self, object: &Object) -> Result<bool, rusqlite::Error> {
+    ///
+    /// A vote counts only while voting is open. One sent here directly is judged by when it ARRIVED,
+    /// because the date in it is its voter's own claim; one that a linked server passes on (`linked`)
+    /// by that date, since it may come late through no fault of the voter's.
+    pub fn index_vote(&self, object: &Object, linked: bool) -> Result<bool, rusqlite::Error> {
         if object.object_type != "vote_v1" {
             return Ok(false);
         }
@@ -506,6 +517,14 @@ impl Storage {
             None => return Ok(false),
         };
         let choice = read_text(object, "choice").unwrap_or_else(|| "abstain".to_string());
+        let now = super::now_millis() as i64;
+        if let Some(counted) = self.index_open_vote(object, &proposal_object_id, &choice, now)? {
+            return Ok(counted);
+        }
+        let at = if linked { object.created_at.map_or(now, |t| t as i64) } else { now };
+        if self.get_proposal(&proposal_object_id)?.is_some_and(|p| at < p.opens_at || at >= p.closes_at) {
+            return Ok(false);
+        }
 
         // Snapshot the voter's trust score at vote time (capped at MAX_VOTE_WEIGHT).
         let raw_weight = self
@@ -520,11 +539,10 @@ impl Storage {
             .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(
                 std::io::Error::new(std::io::ErrorKind::InvalidData, e.to_string()),
             )))?;
-        let cast_at = super::now_millis() as i64;
+        let cast_at = now;
 
         self.with_conn(|conn| {
-            // One vote per (proposal, voter); subsequent votes by the same voter are
-            // ignored. Future revision (Phase 5.1) may allow vote changes before close.
+            // One vote per (proposal, voter); subsequent votes by the same voter are ignored.
             let rows = conn.execute(
                 "INSERT OR IGNORE INTO votes
                     (vote_object_id, proposal_object_id, voter_did, choice, weight_at_vote, cast_at)

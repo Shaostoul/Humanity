@@ -2,7 +2,7 @@
 //!
 //! WHY. Until now nothing in the relay limited HTTP requests by where they came from. The bot
 //! API's `POST /api/send` (API_SECRET) could be guessed at without end, every public read
-//! (search, a Solana balance the relay fetches on the asker's behalf, a zk proof it checks) could
+//! (search, a coin the relay asks Solana about, a zk proof it checks) could
 //! be asked for as fast as a script could ask, and every signed POST costs a Dilithium3 check
 //! before it can be refused. nginx's `limit_req` covers the deployed servers, but only where its
 //! zones are configured, and not a self-hosted relay without them. This is the relay's own floor.
@@ -60,7 +60,7 @@ pub enum Class {
     /// guessed at speed.
     Bot,
     /// A public route that costs the relay real work per request: full-text search, the skills
-    /// search, a Solana balance (fetched from Solana's servers), a zk proof check, trust scores
+    /// search, a coin checked (asked of Solana's servers), a zk proof check, trust scores
     /// and proposal tallies.
     Costly,
     /// Any other request that changes something (POST, PUT, PATCH, DELETE under /api/): signed
@@ -159,7 +159,9 @@ impl Class {
         }
         let costly = path == "/api/search"
             || path == "/api/skills/search"
-            || path.starts_with("/api/v2/solana/")
+            // 620 KB an answer (recalls.rs).
+            || path == "/api/recalls"
+            || path.starts_with("/api/v2/coin/")
             || path == "/api/v2/zk/verify"
             // A release's signed pair (front_door.rs): anyone may send one, and each costs an
             // Ed25519 and a Dilithium3 check before a bad one is refused.

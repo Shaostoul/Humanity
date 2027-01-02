@@ -4,7 +4,7 @@
  * It does NOT replace the existing Ed25519 chat in web/chat/ — it augments
  * the experience by giving any page on the site read access to the new
  * /api/v2/* endpoints: DID resolution, Verifiable Credentials, trust score,
- * governance proposals, AI status, recovery setup, Solana balance, etc.
+ * governance proposals, AI status, recovery setup, etc.
  *
  * Usage (no build step — plain script tag):
  *   <script src="/shared/pq-identity.js"></script>
@@ -104,8 +104,9 @@
     return getJson(`/api/v2/proposals/${encodeURIComponent(id)}`);
   }
 
-  async function getProposalTally(id) {
-    return getJson(`/api/v2/proposals/${encodeURIComponent(id)}/tally`);
+  /** `key`: the asker's public key in hex, for an open question: which answer is theirs. */
+  async function getProposalTally(id, key = '') {
+    return getJson(`/api/v2/proposals/${encodeURIComponent(id)}/tally` + (key ? '?key=' + encodeURIComponent(key) : ''));
   }
 
   /* ─── AI status (Phase 8) ──────────────────────────────────────────── */
@@ -337,7 +338,6 @@
     listObjects,
     getObject,
     postObject,
-    // Solana
     // Schema docs
     getZkSchema,
     getLivenessSchema,

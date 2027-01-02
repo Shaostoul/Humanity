@@ -19,7 +19,7 @@
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
   <link rel="stylesheet" href="/shared/list-views.css">
-  <link rel="stylesheet" href="/shared/game-example.css?v=4">
+  <link rel="stylesheet" href="/shared/game-example.css?v=5">
   <link rel="stylesheet" href="/shared/tint-section.css">
   <link rel="stylesheet" href="/shared/spec-sheet.css?v=1">
   <!-- THE WEBSITE'S COLONY PAGE: an example of the desktop app's Colony page (2026-12-20,
@@ -36,33 +36,23 @@
 <body>
 <script src="/shared/events.js?v=1"></script>
 <script src="/shared/icons.js"></script>
-<script src="/shared/i18n-en.js"></script>
+<script src="/shared/words/en/colony.js"></script>
 <script src="/shared/i18n.js"></script>
 <script src="/shared/notices.js?v=3"></script>
 <script src="/shared/shell.js" data-active="play"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
-<script src="/shared/eli5.js"></script>
-<div class="eli5-block">
-  <div class="eli5-simple" data-i18n="colony.eli5_simple">An example of the game's Colony page, filled in from the game's own files. The game itself runs in the desktop app.</div>
-  <div class="eli5-expert" data-i18n="colony.eli5_expert">A read-only mirror of the desktop's Colony page: the widgets of data/gui/colony.json in its order, filled from data/game_example.json, which scripts/gen-game-example.js writes from that file and data/ship_power.ron. Nothing is saved.</div>
-</div>
-
 <main id="game-page">
   <div class="game-title">
     <h1 data-i18n="colony.title">Colony</h1>
     <span class="game-badge" data-i18n="game_example.badge">Example</span>
   </div>
 
-  <!-- The banner: what this example is, the download, and the Stuff page for what you really own. -->
-  <section id="game-banner" class="game-tint tint-green">
-    <div class="game-tint-title" data-i18n="colony.example_title">An example of Colony</div>
-    <p id="game-lead"></p>
-    <div class="game-banner-row">
-      <a class="game-get" href="/download" data-i18n="game_example.download" data-i18n-tip="game_example.download_hint" data-tip-desc="Opens the download page for the free desktop app, where the game runs.">Get the desktop app</a>
-      <span class="game-stuff"><span data-i18n="game_example.stuff_lead">Listing the things you really own, where they are kept and when they need care, is the Stuff page's job.</span> <a href="/stuff" data-i18n="game_example.stuff_link" data-i18n-tip="game_example.stuff_link_hint" data-tip-desc="Opens Stuff, the page for the things you own in real life: where each one is kept and when it needs care.">Open Stuff</a></span>
-    </div>
+  <!-- What the page is, in one line, and the app. -->
+  <section id="game-banner">
+    <p data-i18n="colony.example_lead">Where people live. In the desktop app you see your own home here, and how the ship is doing.</p>
+    <a class="game-get" href="/download" data-i18n="game_example.download" data-i18n-tip="game_example.download_hint" data-tip-desc="Opens the download page for the free desktop app, where the game runs.">Get the desktop app</a>
   </section>
 
   <!-- The colonies, yours first (the app's switch, src/gui/pages/colony.rs; the shared tab row), and the
@@ -77,10 +67,10 @@
 
 <script src="/shared/amount.js?v=4"></script>
 <script src="/shared/hold-confirm.js?v=2026122451"></script>
-<script src="/shared/game-example.js?v=9"></script>
+<script src="/shared/game-example.js?v=12"></script>
 <script src="/shared/model-view.js?v=2026122420"></script>
 <script src="/shared/spec-sheet.js?v=1"></script>
 <script src="/pages/colony-market.js?v=2"></script>
-<script src="/pages/colony-app.js?v=2026122411"></script>
+<script src="/pages/colony-app.js?v=2027010101"></script>
 </body>
 </html>

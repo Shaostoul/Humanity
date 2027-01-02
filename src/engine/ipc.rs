@@ -1319,6 +1319,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             log::info!("Showcase: {verb} -> {on}");
         }
     }
+    // {"skin_smoothness":"2"}: times the points of data/characters/finer.ron, "auto" is Settings.
+    if let Some(t) = grab("skin_smoothness") {
+        state.animation.smooth_pin = t.trim().parse::<f32>().ok().map(|v| v.clamp(0.0, crate::config::SKIN_SMOOTHNESS_MAX));
+        log::info!("Showcase: skin_smoothness -> {:?}", state.animation.smooth_pin);
+    }
     // {"single_hairs":"off"}: a level's id pins it, "auto" is Settings (engine/single_hairs.rs).
     if let Some(t) = grab("single_hairs") {
         log::info!("Showcase: single_hairs -> {t}");
@@ -1599,6 +1604,27 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             None => log::warn!("Showcase: take_down wants the id of a piece the server keeps, not {spec:?}"),
         }
     }
+    // {"use":"1"} (2027-01-01): what E does here about other people, in the E chain's own order (engine/frame_keys.rs):
+    // something that was put down, the person looked at (their card), a room's door, the gate of a home that is not open
+    // (a knock). {"use":"up"} and {"use":"down"} are the elevator's keys. verify-visitors opens a visitor's card and rides
+    // with them. Permanent dev tooling.
+    if let Some(what) = grab("use") {
+        use humanity_core::input::bindings::GameAction;
+        let way = match what.trim() {
+            "up" => Some(GameAction::Jump),
+            "down" => Some(GameAction::Sprint),
+            _ => None,
+        };
+        let did = match way {
+            Some(key) => {
+                state.controller.apply_action(key, true);
+                state.controller.apply_action(key, false);
+                true
+            }
+            None => crate::engine::giving::activate(state) || crate::engine::room_doors::activate(state) || crate::engine::home_door::activate(state),
+        };
+        log::info!("Showcase: use -> {what} ({})", if did { "done" } else { "nothing here" });
+    }
     // {"console":"add_structure deck 32.5 2.8 62 0"} (2026-10-21, verify-falls): one line of the
     // build editor's console on the live home, for this session only (`console_this_session`:
     // never written to the data files or a save). verify-falls places the deck its walks aboard
@@ -1638,9 +1664,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(which) = grab("dev_home") {
         state.gui_state.homes.dev_home = Some(which == "own");
     }
-    // {"home_look":"mine"}, "example", "back" or "post" (2026-12-25): the buttons of the Your home page's Show
-    // your home card (gui/home_look.rs); "walk:<id>" is Walk through on that item of the Files page's list.
-    // Permanent dev tooling.
+    // {"home_look":"mine"}, "example", "back" or "post" (2026-12-25): the buttons of the Home page's Show
+    // your home card (gui/home_look.rs); "plan:homestead_barn" is Walk through on that home of the Home plans page;
+    // "walk:<id>" is Walk through on that item of the Files page's list. Permanent dev tooling.
     if let Some(what) = grab("home_look") {
         use crate::gui::home_look::{walk_through, Ask};
         let gui = &mut state.gui_state;
@@ -1654,8 +1680,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
                 "example" => Some(Ask::Example),
                 "back" => Some(Ask::Back),
                 "post" => Some(Ask::Post),
+                plan if plan.starts_with("plan:") => Some(Ask::Plan(plan["plan:".len()..].to_string())),
                 _ => {
-                    log::warn!("Showcase: home_look wants mine, example, back, post or walk:<id>, not {what:?}");
+                    log::warn!("Showcase: home_look wants mine, example, plan:<house>, back, post or walk:<id>, not {what:?}");
                     None
                 }
             },
@@ -1861,15 +1888,15 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         }
     }
     // Optional "sky_date":"2026-12-08" holds the sky at midnight UTC of that day; "auto" hands it back
-    // to the real date (BUG-666). Every body but Earth is placed and turned by the real date, so a view
-    // of the Moon's ground at a fixed place has two weeks of day and two of night, and "time" (Earth's
+    // to the world's own date (BUG-666). A new world begins on the real date, so without it a view of
+    // the Moon's ground at a fixed place has two weeks of day and two of night, and "time" (Earth's
     // own turn) does not reach it. It holds the Sun's place on the star map and the season with it.
     if let Some(d) = grab("sky_date") {
         match parse_sky_date(&d) {
             Some(pin) => {
-                state.sky_date_pin = pin;
+                humanity_systems::time::hold_sky(&state.data_store, pin);
                 // Now, not at the next frame: a camera request read in this same frame parks by it.
-                state.clock.sim_epoch_s = pin.unwrap_or_else(humanity_core::cosmos::real_sky_seconds);
+                state.clock.sim_epoch_s = humanity_systems::time::sky_seconds(&state.data_store);
                 log::info!("Showcase: sky_date -> {d}");
             }
             None => log::warn!("Showcase: sky_date \"{d}\" is not a date (2026-12-08) or \"auto\" - pin unchanged"),
@@ -2013,7 +2040,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         crate::renderer::scene_share::hold_first(t.trim().parse().unwrap_or(crate::renderer::scene_share::PLAYED), false);
         log::info!("Showcase: depth_first -> {}", crate::renderer::scene_share::first());
     }
-    // MEASURING ONLY: {"cores_off":"0".."7"} (humanity_core::cores::off).
+    // MEASURING ONLY: {"cores_off":"0".."15"} (humanity_core::cores::off).
     if let Some(t) = grab("cores_off") {
         humanity_core::cores::OFF.store(t.trim().parse().unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
     }
@@ -2024,6 +2051,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // MEASURING ONLY: {"by_kind":"0"|"1"} (renderer/scene_share.rs).
     if let Some(t) = grab("by_kind") {
         crate::renderer::scene_share::set_by_kind(t.trim() == "1");
+    }
+    // MEASURING ONLY: {"one_by_one":"0"|"1"} (renderer/scene_share.rs).
+    if let Some(t) = grab("one_by_one") {
+        crate::renderer::scene_share::set_one_by_one(t.trim() == "1");
     }
     // MEASURING ONLY: {"nearest":"0"|"1"|"2"} (renderer/scene_share.rs).
     if let Some(t) = grab("nearest") {
@@ -2355,6 +2386,18 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         (kept.off, kept.in_turn) = (t == "0", t == "turn");
         log::info!("Showcase: kept_lamps -> {t}");
     }
+    // {"lamp_least":"0"}: the lamps' sharp shadows reach as far by day as by night, as before 2027-01-01
+    // (renderer/least_light.rs, the red twin); "1" or "auto" ends them where the eye no longer sees them.
+    if let Some(t) = grab("lamp_least") {
+        gpu!(state).renderer.local_shadows.least.off = t == "0";
+        log::info!("Showcase: lamp_least -> {t}");
+    }
+    // {"wide_every":"1"}: the Sun's wide view over a ring's deck is drawn for every picture, as before 2027-01-01
+    // (renderer/wide_kept.rs, the red twin); "auto" draws it for one in four.
+    if let Some(t) = grab("wide_every") {
+        gpu!(state).renderer.local_shadows.wide.off = t == "1";
+        log::info!("Showcase: wide_every -> {t}");
+    }
     // {"ring_env":"0"}: the shade on a ring's deck has the old fixed floor and the sunline's shadows end
     // 16 m away, as before 2026-12-22 (renderer/ring_shade.rs, the red twin); "flat" gives the light one
     // figure for how open the deck is and draws no wide view, as Simplified does; "1" or "auto" is whole.
@@ -2460,6 +2503,19 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("skin_light") {
         gpu!(state).renderer.leave_out(|l| l.light = t == "0");
         log::info!("Showcase: skin_light -> {t}");
+    }
+    // {"ship_points":"floor_at_planet"}: how the ship lies, the F11 card's four ways by name ("disc_at_sun", "bow_at_sun",
+    // "floor_at_planet" as until the disc faced the Sun, "fixed"); "auto" is what data/stations/home.ron says.
+    if let Some(t) = grab("ship_points") {
+        let at = match t.as_str() {
+            "auto" => Some(humanity_ship::station::home(&humanity_ship::station::load_all(&state.data_dir)).attitude.points_at()),
+            word => humanity_ship::station::PointsAt::named(word),
+        };
+        if let Some(at) = at {
+            state.gui_state.world.station_points_at = at;
+            state.gui_state.world.station_attitude_dirty = true;
+        }
+        log::info!("Showcase: ship_points -> {t} ({at:?})");
     }
     if let Some(t) = grab("own_eyes") {
         gpu!(state).renderer.leave_out(|l| l.eyes = t == "0");
@@ -3591,13 +3647,11 @@ pub(crate) fn star_fades(state: &EngineState) -> crate::renderer::sky_frame::Sky
 /// The star camera's turn (`StarRenderer::update_camera`'s `sky_rot`): render
 /// frame to world (the hull frame aboard the homestead,
 /// `station::render_to_world_rot`), then world to the star catalogue's
-/// equatorial axes for today's date (`sky_frame::equatorial_to_world`, which
-/// sets the world sun on the real sun's right ascension, BUG-139). The one
+/// equatorial axes (`sky_frame::equatorial_to_world`, BUG-139). The one
 /// rule for the live frame and every off-screen view, so a camera screen and
 /// the player can never see two different skies.
 pub(crate) fn sky_rotation(state: &EngineState) -> glam::Quat {
-    let days_since_j2000 = state.clock.sim_epoch_s / 86_400.0; // the frame's clock (frame_sim::FrameClock)
-    let to_catalogue = crate::renderer::sky_frame::equatorial_to_world(state.sun_world_pos, days_since_j2000).inverse();
+    let to_catalogue = crate::renderer::sky_frame::equatorial_to_world().inverse();
     (to_catalogue * humanity_ship::station::render_to_world_rot(state.station_ride, state.station_world_rot)).as_quat()
 }
 
@@ -3627,10 +3681,10 @@ mod celestial_sun_tests {
     use super::*;
     use humanity_ship::station::orbit;
 
-    /// Aboard at local noon over the ship (the Sun straight above it), the
+    /// Aboard a ship whose floor faces the planet, at local noon (the Sun straight above it), the
     /// celestial pass's Sun is the hull's own up, +Y, so the Earth under the
     /// ship shows its whole day side; off the station it is the world's
-    /// direction, unchanged.
+    /// direction, unchanged. Aboard ours, which holds its disc at the Sun, it is straight aft at any hour.
     ///
     /// Seen red 2026-10-21 on the old world-axes direction: "aboard at local
     /// noon the celestial Sun is (-0.534, -0.000, 0.845), not the hull's up"
@@ -3640,8 +3694,13 @@ mod celestial_sun_tests {
         let def = humanity_ship::station::default_home();
         for t in [0.0, 6.0 * 3600.0, 14.5 * 3600.0] {
             let (pos, vel) = orbit::propagate(&def.orbit, orbit::MU_EARTH, orbit::REAL_SECONDS_PER_DAY, t, 86_400.0);
-            let rot = orbit::attitude(&def.attitude, pos, vel);
+            let sky = 8.4e8;
+            let ours = orbit::attitude_round_earth(&def.attitude, pos, vel, sky);
+            let sun = humanity_core::cosmos::sun_from_earth(sky) * humanity_core::cosmos::M_PER_AU;
+            let aft = celestial_sun_dir_from(true, ours, sun, pos);
+            assert!(aft.x > 0.999_999, "aboard the mothership the Sun is behind the disc, straight aft: {aft}");
             let sun = pos.normalize() * 1.496e11; // straight above the ship
+            let rot = orbit::attitude(&orbit::AttitudeMode::default(), pos, vel, sun - pos, glam::DVec3::Y);
             let d = celestial_sun_dir_from(true, rot, sun, pos);
             assert!(
                 d.y > 0.999,
@@ -5159,7 +5218,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
     let dir_out = if let Some((lat, lon)) = latlon {
         // The body's own turn (2026-10-21): a lat/lon is on THAT body's ground.
         let d = humanity_terrain::planet_heightmap::latlon_to_dir(lat as f32, lon as f32);
-        let world = crate::engine::planet_build::body_world_rot(&body_id, state.current_spin, sim_t)
+        let world = humanity_core::cosmos::body_world_rot(&body_id, state.current_spin, sim_t)
             * glam::DVec3::new(d.x as f64, d.y as f64, d.z as f64);
         world.normalize_or_zero()
     } else {
@@ -5288,7 +5347,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
         state.surface_vr = 0.0;
         state.gui_state.world_dev.cheat_travel_away = true;
         {
-            let rot = crate::engine::planet_build::body_world_rot(&body_id, state.current_spin, sim_t);
+            let rot = humanity_core::cosmos::body_world_rot(&body_id, state.current_spin, sim_t);
             let cam_local = glam::DVec3::new(
                 state.camera.position.x as f64,
                 state.camera.position.y as f64,
@@ -5360,7 +5419,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
     // surface holds still instead of spinning past at tens of km/s. Capture
     // the anchor at the current spin from where the camera ends up.
     {
-        let rot = crate::engine::planet_build::body_world_rot(&body_id, state.current_spin, sim_t);
+        let rot = humanity_core::cosmos::body_world_rot(&body_id, state.current_spin, sim_t);
         let cam_local = glam::DVec3::new(
             state.camera.position.x as f64,
             state.camera.position.y as f64,
@@ -5451,14 +5510,14 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
     };
     // SAFETY GUARD (2026-07-12 incident): the autopilot is a THROWAWAY dev
     // tool that fabricates a "DevBot" identity + name. It must NEVER hijack a
-    // REAL user's install. If an encrypted vault already exists (a real
+    // REAL user's install. If an account is already kept here (a real
     // onboarded identity, loaded from %APPDATA%), refuse outright -- otherwise
     // (as happened) it activates the DevBot key + overwrites `user_name`, and
     // the next config save persists "DevBot" over the real identity, so the
     // operator's chat posted as DevBot. Dev/agent verify runs MUST use a
     // fresh/portable scratch folder (drop `portable.txt` beside the exe),
     // which has no real vault, so this guard never fires there.
-    if !state.gui_state.identity.encrypted_private_key.is_empty() {
+    if state.gui_state.identity.kept_here() {
         log::warn!(
             "Autopilot: REFUSING to run -- a real encrypted identity is present. \
              The autopilot must run in a portable/fresh scratch folder (drop \
@@ -5845,12 +5904,14 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
     let done = serde_json::json!({
         "world_loaded": state.world_loaded,
         "ws_identified": state.gui_state.chat.ws_identified,
+        // A window stands over everything and wants an answer (gui/layers.rs `deciding`): nobody new meets one.
+        "asks": state.gui_state.shell.decision_open,
         "game_joined": state.game_joined,
         "copresence_active": state.gui_state.world_people.copresence_active,
         "home_plot": home_plot,
         "ship_plots": ship_plots,
-        // Where the home's own things stand (Respawn point, hologram, showroom stage, animals,
-        // plants): the --plots judge checks each is on the game's plot (home_plot.rs).
+        // Where the home's own things stand (Respawn point, hologram, animals, plants): the --plots
+        // judge checks each is on the game's plot (home_plot.rs).
         "home_things": crate::engine::home_plot::home_things_json(state),
         // Where the player may wake, where the last respawn woke them, the floor stood on and the
         // room the HUD names (game-setting-and-intro.md rung 2): what verify-respawn judges.
@@ -5886,6 +5947,9 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
         // Every transit link the ship has (its teleporter pairs, crates/humanity-ship/src/transit.rs): the rig
         // walks onto the home's own west pad and judges where it lands (the increment 4 review, R1).
         "transit": crate::engine::move_check::transit_probe_json(state),
+        // Where the trams are and where a person boards, and every elevator's stops and car (verify-visitors rides both).
+        "trams": crate::engine::trams::probe_json(state),
+        "lifts": crate::engine::footing::lifts_json(state.gui_state.build.ship_structure.as_ref(), &state.elevator_state),
         // Only riding are the camera's numbers ship metres; off the ship's frame they are another
         // frame's small numbers, which a teleport parks just above the hull (2026-12-18).
         "aboard_ship": state.station_ride && state.aboard_bounds.is_some_and(|b| humanity_ship::ship_space::in_box(&b, state.camera.position)),
@@ -7443,7 +7507,7 @@ mod home_session_ipc_tests {
         let mut gs = GuiState::default();
         gs.profile.profile_public_key = me.clone();
         gs.servers.server_url = server.clone();
-        gs.player.launcher_last_world = format!("server:{}", crate::gui::pages::showroom::CONNECTED_SERVER_ID);
+        gs.player.launcher_last_world = format!("server:{}", crate::gui::pages::game::servers::CONNECTED_SERVER_ID);
         gs.player.save_slot = slot.clone();
         gs.build.ship_structure = Some(ship);
         gs.world.vitals.satiation = 70.0;

@@ -37,8 +37,8 @@
 // Its edges (home-grid.md 12.2: "a park's or a commons' low wall, never a wall across a path"): open
 // to Main Street, and a low wall 0.45 m tall, a seat's height, along its other three sides, where it
 // meets the homes' plots. Lamps along the path. What it does not have yet: the pond (a home's body has
-// no water surface; when one exists it goes in the lawn's far half), play equipment (no machine of
-// the catalog is a swing or a climbing frame), and benches (the low wall is the seat for now).
+// no water surface; when one exists it goes in the lawn's far half). Its benches, its picnic table and
+// what there is to play on are in its garden's plan (data/homes/gardens/park_orchard.ron, `woodwork`).
 (
     kind: "park",
     door: (17.0, 55.0),
@@ -77,7 +77,5 @@
         zones: [
             (id: "park-green", type_id: "room_garden", origin: (0.0, 0.0, 0.0), size: (34.0, 3.0, 55.0), label: "Park", room_type: Some("garden")),
         ],
-        rail_nodes: [],
-        rail_edges: [],
     ),
 )

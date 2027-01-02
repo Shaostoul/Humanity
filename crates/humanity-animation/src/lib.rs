@@ -42,13 +42,16 @@
 //! written to disk (plan section 8.7); the engine rebuilds the library when the files change and,
 //! with the reuse switch off, every few seconds (`engine::animation`).
 
+pub(crate) mod cells;
 pub mod clip;
 pub mod cloth_moves;
+pub mod cores;
 pub mod cuts;
 pub mod dyes;
 pub mod ease;
 pub mod eyes;
 pub mod face;
+pub mod falls;
 pub mod feet;
 pub mod finer;
 pub mod gesture;
@@ -61,19 +64,26 @@ pub mod hair;
 pub mod hair_light;
 pub mod hair_moves;
 pub mod layers;
+pub mod light;
 pub mod brows;
 pub mod lashes;
+pub mod lean;
 pub mod library;
 pub mod look;
 pub mod motion;
 pub mod muscles;
+pub mod near_skin;
+mod over_skirt;
 pub mod pose;
+pub mod seams;
 pub mod poses;
 pub mod retarget;
 pub mod role_map;
+pub mod sizes;
 pub mod skeleton;
 pub mod skin_light;
 pub mod standing;
+pub mod steps;
 pub mod strands;
 pub mod tiers;
 

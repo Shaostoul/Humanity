@@ -487,10 +487,11 @@
         // table (its front is its -Z, so the turn that points the desk at it points the chair away).
         (id: "table_1", machine: "desk", room: "room-living", offset: (0.0, 0.0, -3.45), rotation: 270.0, zone: "home"),
         (id: "chair_1", machine: "chair", room: "room-living", offset: (0.4, 0.0, -3.45), rotation: 90.0, zone: "home"),
-        // The command seat, facing the trunk's screens (the screen walls below).
-        (id: "command_seat_1", machine: "chair", room: "room-command", offset: (-1.1, 0.0, 0.2), rotation: 270.0, zone: "home"),
-        // The home's server, on the wall beside the trunk (home-grid.md section 6).
-        (id: "home_server_1", machine: "home_server", room: "room-command", offset: (-1.31, 0.0, -0.235), rotation: 90.0, zone: "home"),
+        // The command seat, in the corner its screens hang round (the screen walls below), turned to both: the way in from the
+        // living room and the floor before the trunk's access door stay clear. It stood in the way in until 2027-01-01.
+        (id: "command_seat_1", machine: "chair", room: "room-command", offset: (-0.78, 0.0, 1.6), rotation: 135.0, zone: "home"),
+        // The home's server, in that corner under the screens (home-grid.md section 6).
+        (id: "home_server_1", machine: "home_server", room: "room-command", offset: (-1.36, 0.0, 2.16), rotation: 0.0, zone: "home"),
         // The urine-diverting toilet, its back to the back wall.
         (id: "toilet_1", machine: "toilet", room: "room-wet", offset: (2.85, 0.0, 2.072), rotation: 0.0, zone: "home"),
         // In the corner by the pillar, its two white walls against the room's and its glass to the room.
@@ -598,26 +599,19 @@
     // the game on them at once"). The same ten pages the acre's bedroom showed (in-world-screens.md
     // section 6), each picture 0.80 x 0.45 m (36 inches), two rows from 0.77 to 1.84 m over the
     // floor: a page's body text reads from about 0.7 m, where the seat is (that section's reading
-    // rule, 14 px x 0.45 / 0.72 m = 8.75 px). The trunk's east face keeps its access door clear, so
-    // its wall carries none. Origins are the first cell's base centre, from the trunk like every row.
+    // rule, 14 px x 0.45 / 0.72 m = 8.75 px). They hang on the two walls of the corner the seat is in, so
+    // the way in and the trunk's access door stay clear (2027-01-01: two of them hung on the trunk, and the
+    // seat before those stood in the way in). Origins are the first cell's base centre, from the trunk like every row.
     screen_walls: [
-        // On the trunk's north face (z 24.75), in front of the seat: the map and Your home (its power,
-        // water and air are the ship's status since that page folded into it, 2026-12-18).
+        // On the back wall (z 41.925): the map and Your home (its power, water and air are the ship's status since that
+        // page folded into it, 2026-12-18), and under them what you carry, make, are asked and own.
         (
             id_prefix: "command", machine: "wall_screen", zone: "home", room: "room-command",
-            origin: (-0.43, 1.33, 0.05), along: (0.0, 0.0, 1.0), rotation: 90.0,
+            origin: (-0.215, 1.33, 2.395), along: (-1.0, 0.0, 0.0), rotation: 0.0,
             size_m: Some((0.80, 0.45)), gap_m: 0.05, rows: 2,
-            pages: ["maps", "your_home"],
+            pages: ["maps", "your_home", "avatar", "homes"],
         ),
-        // On the back wall (x 7.925), facing west: what you carry, make, are asked and own.
-        (
-            id_prefix: "command", machine: "wall_screen", zone: "home", room: "room-command",
-            origin: (-0.183, 1.33, 2.395), along: (-1.0, 0.0, 0.0), rotation: 0.0,
-            size_m: Some((0.80, 0.45)), gap_m: 0.05, rows: 2,
-            pages: ["avatar", "homes"],
-        ),
-        // On the north wall (z 25.925), behind the seat, past the home server: the people and the
-        // days, and your own page.
+        // On the wall to the cool glass (x 29.075): the people and the days, and your own page.
         (
             id_prefix: "command", machine: "wall_screen", zone: "home", room: "room-command",
             origin: (-1.545, 1.33, 1.895), along: (0.0, 0.0, -1.0), rotation: 270.0,

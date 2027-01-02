@@ -356,8 +356,8 @@ mod native_app {
 
     /// Open the character showroom in the given mode (1 = appearance / wetroom mirror,
     /// 2 = wardrobe / bedroom). Syncs the edit buffers from the live player, orbits the
-    /// avatar, and frees the cursor. Aboard, the figure stands where the player stands: at the home's respawner a
-    /// shared world's guest, whose home is put away, saw nobody. The home is hidden while the showroom is open.
+    /// avatar, and frees the cursor. The figure stands where the player stands (engine/showroom_stage.rs), and the home
+    /// is hidden while the showroom is open.
     pub(crate) fn open_showroom(state: &mut EngineState, mode: u8) {
         let (name, app, outfit) = state
             .game_world
@@ -378,8 +378,8 @@ mod native_app {
         state.gui_state.build.showroom_mode = mode;
         state.gui_state.player.appearance_dirty = true; // rebuild the avatar to match the player
         state.gui_state.player.outfit_dirty = true;
-        if crate::engine::home_plot::aboard(state) {
-            state.avatar_base = crate::engine::creature_ground::player_feet(state);
+        if !state.gui_state.build.showroom_active {
+            state.showroom_return_look = (state.camera.yaw, state.camera.pitch);
         }
         state.gui_state.build.showroom_active = true;
         state.showroom_return_pos = state.camera.position;
@@ -1089,6 +1089,7 @@ mod native_app {
                     crate::engine::frame_step::run(state, &mut f);
                     // The step ends here (tests/frame_split_lint.rs): every stage above is the simulation's,
                     // run once; everything below draws it or brings input for the next step.
+                    crate::engine::setting_preview::begin(state); // a setting tried out behind a page
                     crate::engine::frame_particles::run(state);
                     crate::engine::frame_copresence::run(state);
                     crate::engine::frame_save_editor::run(state);
@@ -1113,6 +1114,7 @@ mod native_app {
                     // anything after the picture asks where they are.
                     crate::engine::attack_guns::look_through(state);
                     let scene_result = crate::engine::frame_world_passes::run(state, &mut f);
+                    crate::engine::setting_preview::after_world(state, scene_result.as_ref().ok());
                     if scene_result.is_err() {
                         crate::engine::attack_guns::look_back(state);
                     }
@@ -1181,6 +1183,8 @@ mod native_app {
                     if (delta.0.abs() + delta.1.abs()) > 0.5 && state.probe_hold.is_some() {
                         state.probe_hold = None;
                     }
+                } else {
+                    crate::gui::widgets::look_field::moved(&state.egui_ctx, delta); // Settings > Controls
                 }
             }
         }

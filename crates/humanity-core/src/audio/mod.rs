@@ -8,16 +8,21 @@
 pub mod loudness;
 /// "Even out loudness": the kinds of sound, their targets and the shipped sounds' measurements.
 pub mod levels;
-/// What volume a new video starts at (Settings > Audio, 2026-11-06).
+/// What volume a new video starts at (Settings > Sound, 2026-11-06).
 pub mod start_volume;
-/// The person's own level for each shipped sound (Settings > Audio > Sound levels, 2026-11-06).
+/// The person's own level for each shipped sound (Settings > Sound > Sound levels, 2026-11-06).
 pub mod sound_levels;
+/// Motors on rubber wheels: the carts, the crane, the trams (2027-01-01).
+pub mod electric_drive;
 /// Thunder, made from the lightning it belongs to (2026-12-23).
 pub mod falling_water;
 pub mod thunder;
 
 #[cfg(feature = "native")]
 pub mod sounds;
+/// How loud what the app plays is right now (Settings > Sound, 2027-01-01).
+#[cfg(feature = "native")]
+pub mod output_meter;
 
 #[cfg(feature = "native")]
 use std::collections::HashMap;
@@ -40,7 +45,7 @@ pub struct AudioManager<B: kira::backend::Backend = kira::DefaultBackend> {
     /// reuse: site: how loud each unlisted sound was measured; with the switch off it is measured
     /// again at every play.
     measured_cache: HashMap<String, loudness::SoundLoudness>,
-    /// "Even out loudness" (Settings > Audio, on by default): each sound played at its kind's
+    /// "Even out loudness" (Settings > Sound, on by default): each sound played at its kind's
     /// loudness (`levels`).
     even_loudness: bool,
     /// The targets and measurements, read from `data_dir` the first time a sound plays (None after
@@ -69,11 +74,11 @@ pub struct AudioManager<B: kira::backend::Backend = kira::DefaultBackend> {
     /// `sfx_volume`, so a user can quiet clicks without silencing footsteps
     /// and machines. Default 1.0.
     ui_volume: f64,
-    /// Notifications bus gain (0.0 - 1.0, Settings > Audio's Notifications volume, BUG-265): a
+    /// Notifications bus gain (0.0 - 1.0, Settings > Sound's Notifications volume, BUG-265): a
     /// notice's chime, and every catalogued sound whose `bus` is "notifications", so turning the
     /// interface clicks down never silences a notice (docs/design/loudness.md, rung 4).
     notifications_volume: f64,
-    /// The sound Settings > Audio > Sound levels' Play started last, stopped when the next starts
+    /// The sound Settings > Sound > Sound levels' Play started last, stopped when the next starts
     /// (so a long sound previewed twice does not play twice over itself).
     preview_handle: Option<kira::sound::static_sound::StaticSoundHandle>,
 }
@@ -89,9 +94,7 @@ impl AudioManager {
     /// startup - the engine stores Option<AudioManager> and skips play
     /// calls when None.
     pub fn try_new() -> Result<Self, String> {
-        let manager = kira::AudioManager::<kira::DefaultBackend>::new(
-            kira::AudioManagerSettings::default(),
-        )
+        let manager = kira::AudioManager::<kira::DefaultBackend>::new(output_meter::settings())
         .map_err(|e| format!("audio device init failed: {e}"))?;
         Ok(Self::with_manager(manager))
     }
@@ -104,7 +107,7 @@ impl AudioManager<kira::backend::mock::MockBackend> {
     /// tests (they run on machines with no sound card, and must never make a sound): what
     /// `one_shot` and `preview` answer is what the app plays at. The app never builds one.
     pub fn without_device() -> Self {
-        let manager = kira::AudioManager::<kira::backend::mock::MockBackend>::new(kira::AudioManagerSettings::default())
+        let manager = kira::AudioManager::<kira::backend::mock::MockBackend>::new(output_meter::settings())
             .expect("kira's mock backend opens no device and cannot fail");
         Self::with_manager(manager)
     }
@@ -201,7 +204,7 @@ impl<B: kira::backend::Backend> AudioManager<B> {
     /// The decoded sound at `path` and the amplitude a one-shot of it plays at on `bus` with its
     /// authored volume `vol`: master x bus x volume x its loudness level ([`Self::level_for`], 1.0
     /// with "Even out loudness" off) x the person's own level for it ([`Self::persons_level`],
-    /// Settings > Audio > Sound levels). One function, so what is played and what a test checks
+    /// Settings > Sound > Sound levels). One function, so what is played and what a test checks
     /// are the same number. The "ui" bus is the interface volume, "notifications" the notifications
     /// volume, "music" the music volume, "ambient" the ambience volume (BUG-271: it fell through to
     /// the sound-effects volume), any other ("sfx", "voice") the sound-effects volume.
@@ -215,7 +218,7 @@ impl<B: kira::backend::Backend> AudioManager<B> {
         Ok((data, self.master_volume * bus_gain * vol * level * persons))
     }
 
-    /// Play the catalogued sound at `path` once, the way Settings > Audio > Sound levels' Play
+    /// Play the catalogued sound at `path` once, the way Settings > Sound > Sound levels' Play
     /// does: the one-shot it is in the game ([`Self::one_shot`]: its authored volume `vol`, its
     /// `bus`, its loudness level and the person's level for it as it is NOW, so a slider just
     /// moved is heard at once), after stopping the sound the last Play started. The amplitude it
@@ -231,7 +234,7 @@ impl<B: kira::backend::Backend> AudioManager<B> {
         Ok(amplitude)
     }
 
-    /// The person's own level for the sound at `path` as an amplitude (Settings > Audio > Sound
+    /// The person's own level for the sound at `path` as an amplitude (Settings > Sound > Sound
     /// levels, [`sound_levels`]): the catalogue says which sound id the file is, and a file no
     /// catalogue entry names (a mod's, a video's) has no level, 1.0.
     fn persons_level(&self, path: &str) -> f64 {
@@ -258,7 +261,7 @@ impl<B: kira::backend::Backend> AudioManager<B> {
         }
     }
 
-    /// "Even out loudness" on or off (Settings > Audio; the engine sends it every frame). Applies to
+    /// "Even out loudness" on or off (Settings > Sound; the engine sends it every frame). Applies to
     /// sounds that start from now on.
     pub fn set_even_loudness(&mut self, on: bool) {
         self.even_loudness = on;
@@ -675,7 +678,7 @@ mod kira_edge_tests {
     }
 }
 
-/// The person's level for a sound (Settings > Audio > Sound levels) reaching what the mixer plays,
+/// The person's level for a sound (Settings > Sound > Sound levels) reaching what the mixer plays,
 /// through the app's own `one_shot` and `preview` on kira's mock backend: no sound card, no sound,
 /// the same numbers the app hands kira. Each test on its own thread's levels.
 #[cfg(all(test, feature = "native"))]

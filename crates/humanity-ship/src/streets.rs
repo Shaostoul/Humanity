@@ -1,6 +1,6 @@
 //! WHAT LIES ACROSS A STREET (2026-12-24, docs/design/home-grid.md section 12.2): the sidewalks, the planted strips and the
 //! road of Main Street and of every path along the ring, and the shared lane between the grass of a street round it.
-//! The bands are data/ship/streets.ron, their colours rows of data/ship/looks.ron.
+//! The bands are those of three kinds of data/ways/kinds.ron (`ways`), their colours rows of data/ship/looks.ron.
 //!
 //! TWO WAYS TO DRAW THEM, ONE FILE: the streets that stand as themselves are laid band by band with the other ways people
 //! walk (paved_ways.rs, `near`), and every other street of the ring is drawn by the ring floor's own shader from the same
@@ -13,10 +13,8 @@ use crate::floor::Floor;
 use crate::ring_plots::{avenue_number, SPINE_ID};
 use crate::ship_gen::WaysRound;
 use crate::ship_structure::ShipZone;
-use serde::{Deserialize, Serialize};
+use crate::ways::{Band, Kinds, AVENUE, KINDS_FILE, STREET, TOWN_AVENUE};
 use std::path::Path;
-
-pub const STREETS_FILE: &str = "ship/streets.ron";
 
 /// The most bands to a street, looks in the file and openings of the strips: what the table the shader reads holds.
 pub const MOST_BANDS: usize = 9;
@@ -37,6 +35,15 @@ pub enum Way {
 impl Way {
     pub const ALL: [Way; 3] = [Way::TownAvenue, Way::Avenue, Way::Street];
 
+    /// Its row of kinds.ron.
+    pub fn kind(self) -> &'static str {
+        match self {
+            Way::TownAvenue => TOWN_AVENUE,
+            Way::Avenue => AVENUE,
+            Way::Street => STREET,
+        }
+    }
+
     /// The kind cross path `k` of a ring is.
     pub fn of_path(ways: &WaysRound, k: i64) -> Way {
         if ways.is_town(k) {
@@ -47,30 +54,14 @@ impl Way {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// What lies across the three kinds of street, as the floor's shader and the paving read it.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Streets {
     /// Each kind's bands: a path's from the edge the way round begins at, a street's from its fore edge.
-    pub town_avenues: Vec<Band>,
-    pub avenues: Vec<Band>,
-    pub streets: Vec<Band>,
+    bands: [Vec<Band>; 3],
     /// Where the bands of a path along the ring show their `open` look: metres along from the fore edge of each street that
     /// crosses it.
-    #[serde(default)]
     pub openings_m: Vec<(f64, f64)>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Band {
-    /// Where it ends, metres from the street's edge.
-    pub to_m: f64,
-    /// Its row of looks.ron; empty is the ring's own grass.
-    #[serde(default)]
-    pub look: String,
-    /// What it is laid in where the strips stand open; empty is the same all along.
-    #[serde(default)]
-    pub open: String,
 }
 
 /// A band across a street of a certain width.
@@ -94,32 +85,36 @@ pub struct Stretch {
 
 impl Streets {
     pub fn load(data_dir: &Path) -> Result<Self, String> {
-        let path = data_dir.join(STREETS_FILE);
-        let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        Self::from_ron(&text)
+        let text = std::fs::read_to_string(data_dir.join(KINDS_FILE)).map_err(|e| format!("data/{KINDS_FILE}: {e}"))?;
+        Self::of(&Kinds::from_ron(&text)?)
     }
 
-    pub fn from_ron(text: &str) -> Result<Self, String> {
-        let s: Streets = ron::from_str(text).map_err(|e| format!("{STREETS_FILE}: {e}"))?;
-        for (name, bands) in [("town_avenues", &s.town_avenues), ("avenues", &s.avenues), ("streets", &s.streets)] {
-            if bands.is_empty() || bands.len() > MOST_BANDS {
-                return Err(format!("{STREETS_FILE}: {name} takes 1 to {MOST_BANDS} bands, not {}", bands.len()));
+    /// The streets among these kinds. Err says what the shader's table cannot hold, or which kind is missing.
+    pub fn of(kinds: &Kinds) -> Result<Self, String> {
+        let wrong = |what: String| Err(format!("{KINDS_FILE}: {what}"));
+        let mut bands: [Vec<Band>; 3] = Default::default();
+        let mut openings_m: Vec<(f64, f64)> = Vec::new();
+        for (i, way) in Way::ALL.into_iter().enumerate() {
+            let Some(kind) = kinds.get(way.kind()) else { return wrong(format!("there is no kind '{}'", way.kind())) };
+            if kind.across.len() > MOST_BANDS {
+                return wrong(format!("{} takes 1 to {MOST_BANDS} bands, not {}", kind.id, kind.across.len()));
             }
-            let mut from = 0.0;
-            for b in bands {
-                if !(b.to_m > from && b.to_m < 100.0) {
-                    return Err(format!("{STREETS_FILE}: {name}: the band to {} m must end past the one before it ({from} m), and before 100 m", b.to_m));
+            if way != Way::Street {
+                if !openings_m.is_empty() && openings_m != kind.openings_m {
+                    return wrong(format!("the strips of {TOWN_AVENUE} and {AVENUE} stand open at the same places: `openings_m` must be alike"));
                 }
-                from = b.to_m;
+                openings_m.clone_from(&kind.openings_m);
             }
+            bands[i].clone_from(&kind.across);
         }
+        let s = Streets { bands, openings_m };
         if s.looks().len() > MOST_LOOKS {
-            return Err(format!("{STREETS_FILE}: up to {MOST_LOOKS} different looks, not {}: {}", s.looks().len(), s.looks().join(", ")));
+            return wrong(format!("up to {MOST_LOOKS} different looks on the streets, not {}: {}", s.looks().len(), s.looks().join(", ")));
         }
         let mut from = 0.0;
         for &(a, b) in &s.openings_m {
             if !(a >= from && b > a && b < 600.0) || s.openings_m.len() > MOST_OPENINGS {
-                return Err(format!("{STREETS_FILE}: openings_m takes up to {MOST_OPENINGS} stretches, each from its nearer end to its farther one and past the one before it, not ({a}, {b})"));
+                return wrong(format!("openings_m takes up to {MOST_OPENINGS} stretches, each from its nearer end to its farther one and past the one before it: ({a}, {b})"));
             }
             from = b;
         }
@@ -127,11 +122,7 @@ impl Streets {
     }
 
     fn bands(&self, way: Way) -> &[Band] {
-        match way {
-            Way::TownAvenue => &self.town_avenues,
-            Way::Avenue => &self.avenues,
-            Way::Street => &self.streets,
-        }
+        &self.bands[Way::ALL.iter().position(|w| *w == way).unwrap_or(0)]
     }
 
     /// Every look the bands name, once each, in the order they come.

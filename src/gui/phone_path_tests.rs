@@ -232,7 +232,7 @@ pub(super) fn scene_state_from(mut state: GuiState, scene: &Scene) -> GuiState {
 /// would show the refusal, or still be asking, by how fast its worker ran, and until 2026-12-15 each
 /// asked united-humanity.us itself). Found by the refusals the sweep printed: the Humanity page's
 /// live numbers (drawn by page_humanity, and under join_link_ask's and first_minutes' windows), the
-/// Governance page's proposals (none, as on united-humanity.us that day), the Bugs page's list and
+/// Votes page's proposals (none, as on united-humanity.us that day), the Bugs page's list and
 /// the Market's signed directory (rows, as united-humanity.us has; its snapshot rows, kept on this
 /// thread). The Files page is seeded in its own scene (`seed_files`): its list belongs to the
 /// server the scene connects to. Since 2026-12-17 the live numbers are the Mission page's
@@ -243,7 +243,7 @@ fn server_answers(s: &mut GuiState) {
     seed_civilization(s);
     seed_releases_and_rules(s);
     crate::gui::pages::people::tests::seed(s);
-    s.governance.governance_fetched_for = s.servers.server_url.trim_end_matches('/').to_string();
+    s.governance.votes_fetched_for = s.servers.server_url.trim_end_matches('/').to_string();
     seed_bugs();
     crate::gui::pages::market_directory::seed_for_snapshot();
 }
@@ -333,6 +333,14 @@ fn page_draw(page: GuiPage) -> Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiSt
     })
 }
 
+/// Settings with every group of it open (widgets/fold.rs).
+fn settings_draw() -> Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiState)> {
+    Box::new(|ctx, theme, state| {
+        crate::gui::widgets::fold::open_all(ctx, true);
+        (page_draw(GuiPage::Settings))(ctx, theme, state);
+    })
+}
+
 /// The first-run card as a phone shows it (the title screen, no top menu).
 fn first_run_draw() -> Box<dyn Fn(&egui::Context, &mut Theme, &mut GuiState)> {
     Box::new(|ctx, theme, state| {
@@ -360,10 +368,9 @@ fn first_run(name: &str, setup: impl Fn(&mut GuiState) + 'static) -> Scene {
 /// Every scene on the tester's path.
 pub(super) fn scenes() -> Vec<Scene> {
     let mut out = vec![
-        // The language step, first of all (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md).
-        first_run("first_run_language", |s| s.shell.onboarding_step = crate::gui::pages::title::language::STEP),
-        first_run("first_run_welcome", |s| s.shell.onboarding_step = 0),
-        // The welcome's "What is protected, and what is not" (2026-12-08, gap F3): the Library's
+        // The one window (2027-01-01): the languages, the name and Join.
+        first_run("first_run_window", |s| s.shell.onboarding_step = crate::gui::pages::title::language::STEP),
+        // Its "What is protected, and what is not" (2026-12-08, gap F3): the Library's
         // page in a window over the setup.
         Scene {
             name: "first_run_what_is_protected".into(),
@@ -371,7 +378,7 @@ pub(super) fn scenes() -> Vec<Scene> {
             setup: Box::new(|s| {
                 s.shell.active_page = GuiPage::Title;
                 s.shell.onboarding_complete = false;
-                s.shell.onboarding_step = 0;
+                s.shell.onboarding_step = crate::gui::pages::title::language::STEP;
                 s.tools.library = crate::gui::load_library(std::path::Path::new("data")).sections;
             }),
             draw: Box::new(|ctx, theme, state| {
@@ -380,25 +387,21 @@ pub(super) fn scenes() -> Vec<Scene> {
             }),
         },
         first_run("first_run_server", |s| s.shell.onboarding_step = 1),
-        first_run("first_run_identity", |s| s.shell.onboarding_step = 2),
         first_run("first_run_phrase", |s| {
-            s.shell.onboarding_step = 2;
+            s.shell.onboarding_step = 3;
             s.prefs.settings.seed_phrase_visible = true;
             s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             s.profile.profile_public_key = "ab".repeat(32);
         }),
-        first_run("first_run_restore", |s| {
-            s.shell.onboarding_step = 2;
-            s.prefs.settings.seed_phrase_show_recover = true;
-        }),
+        first_run("first_run_restore", |s| s.shell.onboarding_step = 2),
         first_run("first_run_passphrase", |s| {
-            s.shell.onboarding_step = 2;
+            s.shell.onboarding_step = 3;
             s.prefs.settings.seed_phrase_visible = true;
             s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
             s.identity.passphrase_needed = true;
             s.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
         }),
-        first_run("first_run_ready", |s| s.shell.onboarding_step = 3),
+        first_run("first_run_where", |s| s.shell.onboarding_step = 3),
         // The offer of staying connected while closed (2026-11-30, gap C1): a phone, a server chosen.
         first_run("first_run_stay_connected", |s| {
             s.servers.server_connected = true;
@@ -427,7 +430,7 @@ pub(super) fn scenes() -> Vec<Scene> {
             held: true,
             setup: Box::new(|s| {
                 s.shell.onboarding_complete = false;
-                s.shell.onboarding_step = 0;
+                s.shell.onboarding_step = crate::gui::pages::title::language::STEP;
                 s.tools.links.join_ask = Some(crate::links::join::Ask { server: "https://village.example".into(), name: "village.example".into(), named_by_link: false });
             }),
             draw: Box::new(|ctx, theme, state| {
@@ -453,12 +456,13 @@ pub(super) fn scenes() -> Vec<Scene> {
         out.push(Scene {
             name: format!("settings_{}", name.to_lowercase()),
             held: cat == crate::gui::SettingsCategory::Account,
-            // Settings is one long scroll of every section: each scene scrolls to its own.
+            // Each scene shows its own section, with every group of it open.
             setup: Box::new(move |s| {
+                s.prefs.settings.front = false;
                 s.prefs.settings.category = cat;
                 s.prefs.settings.scroll_to_section = Some(cat);
             }),
-            draw: page_draw(GuiPage::Settings),
+            draw: settings_draw(),
         });
     }
     // Settings > Updates on the computer that holds the release key (2026-11-29), the key a stand-in
@@ -573,7 +577,7 @@ pub(super) fn scenes() -> Vec<Scene> {
     // phone's width as its owner sees it, held at no fault: a server that says nothing (the words
     // saying so, the owner's form near the top, its boxes above the keyboard once tapped), and a
     // filled one with the whole notice open. Drawn on its own as the release-hold form is: the
-    // Overview tab's other sections are laid out wider than a phone (BUG-432). Seen red 2026-11-30
+    // page's other topics hold tables wider than a phone (BUG-432). Seen red 2026-11-30
     // with `.touch(ui)` taken off the form's text boxes: 5 faults, "upright: TAP: \"A person's or a
     // group's name\" is 362 x 21 points (a finger needs 44 x 44)" among them.
     for (name, filled) in [("server_operator_unfilled_owner", false), ("server_operator_filled_owner", true)] {
@@ -681,6 +685,38 @@ pub(super) fn scenes() -> Vec<Scene> {
             s.go(GuiPage::Calendar, crate::gui::How::Replace);
         }),
         draw: page_draw(GuiPage::Calendar),
+    });
+    // The Votes page with two proposals and the form for a new one open, held at no fault. Seen red 2027-01-01 on the page with
+    // its choices ("Open now" at x 358..437), its buttons and each proposal's title on one line, and the same day with the lines
+    // mended: 5 faults, its boxes 22 points tall and under the keyboard, a proposal opening by an arrow of 18 x 14.
+    out.push(Scene {
+        name: "page_votes_form".to_string(),
+        held: true,
+        setup: Box::new(|s| {
+            use crate::gui::pages::votes::{ProposalKind, ProposalView, TallyView};
+            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+            let day = 86_400_000_i64;
+            let proposal = |id: &str, scope: &str, title: &str| ProposalView {
+                id: id.into(),
+                proposer_did: "did:hum:ExampleProposer".into(),
+                proposal_type: "local_rule".into(),
+                scope: scope.into(),
+                opens_at: now - day,
+                closes_at: now + 5 * day,
+                title: title.into(),
+                body: "Powered tools stay off from 22:00 to 06:00.".into(),
+                tally: Some(TallyView { yes_weight: 2.35, total_weight: 2.35, vote_count: 5, quorum_met: Some(true), passing: Some(true), ..Default::default() }),
+                open: None,
+            };
+            s.servers.server_connected = true;
+            s.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+            s.governance.votes_show_propose = true;
+            s.governance.votes_kinds = vec![ProposalKind { id: "accord_amendment".into(), scope: "civilization".into(), description: String::new(), default_duration_ms: 30 * day }];
+            s.governance.votes_new_kind = "accord_amendment".into();
+            s.governance.votes_proposals = vec![proposal("prop_hours", "local", "Quiet hours in the shared workshop beside the sleeping rooms"), proposal("prop_cap", "civilization", "A larger upload cap")];
+            s.go(GuiPage::Votes, crate::gui::How::Replace);
+        }),
+        draw: page_draw(GuiPage::Votes),
     });
     // The Calendar with organisations' events (rung 3d, 2026-12-10): the ticks above the month (Mine and
     // two organisations with long names, wrapping at a phone's width), an organisation's card I may
@@ -1126,7 +1162,7 @@ fn settings_data_shows_the_map_packs_section_whole_on_a_phone() {
         name: "settings_data_map_packs".into(),
         held: false,
         setup: Box::new(|_| {}),
-        draw: page_draw(GuiPage::Settings),
+        draw: settings_draw(),
     };
     let (ctx, mut theme) = headless();
     let mut state = GuiState::default();
@@ -1140,9 +1176,8 @@ fn settings_data_shows_the_map_packs_section_whole_on_a_phone() {
     let drawn = texts(out.as_ref().unwrap());
     let words: Vec<&str> = drawn.iter().map(|(w, _, _)| w.as_str()).collect();
     let find = |want: &dyn Fn(&str) -> bool| drawn.iter().find(|(w, _, _)| want(w)).map(|(_, r, _)| *r);
-    assert!(find(&|w| w == t("map_packs.title")).is_some(), "the map packs section is not on the phone's Settings > Data: {words:?}");
     let wifi = find(&|w| w == t("map_packs.on_wifi_setting"));
-    assert!(wifi.is_some(), "the phone's Settings > Data does not show the map packs' Wi-Fi setting");
+    assert!(wifi.is_some(), "the phone's Settings > Data does not show the map packs' Wi-Fi setting: {words:?}");
     let download = t("map_packs.download").replace("({{size}})", "(");
     assert!(find(&|w| w.starts_with(&download)).is_some(), "the phone's Settings > Data does not offer the download");
     assert!(find(&|w| w == t("map_packs.remove")).is_some(), "the phone's Settings > Data does not offer Remove for the pack it holds");
@@ -1169,10 +1204,18 @@ fn settings_data_shows_the_map_packs_section_whole_on_a_phone() {
 #[test]
 fn settings_is_laid_out_no_wider_than_a_phone() {
     let _phone = PhoneHere;
-    let scene = Scene { name: "settings_width".into(), held: false, setup: Box::new(|_| {}), draw: page_draw(GuiPage::Settings) };
-    for view in VIEWS {
+    let scene = Scene { name: "settings_width".into(), held: false, setup: Box::new(|_| {}), draw: settings_draw() };
+    // Its front, then each of its parts with every group open (2027-01-01: one long page until then).
+    let parts = std::iter::once(None).chain(crate::gui::pages::settings::groups::all().iter().map(Some));
+    let mut tall = false;
+    for (view, part) in parts.flat_map(|p| VIEWS.iter().map(move |v| (*v, p))) {
         let (ctx, mut theme) = headless();
         let mut state = GuiState::default();
+        state.prefs.settings.front = part.is_none();
+        if let Some(part) = part {
+            state.prefs.settings.category = part.sections[0];
+        }
+        let shown = part.map_or("its front", |p| p.id.as_str());
         for _ in 0..SETTLE {
             frame(&ctx, &mut theme, &mut state, &scene, view, view.bars);
         }
@@ -1192,14 +1235,15 @@ fn settings_is_laid_out_no_wider_than_a_phone() {
             }
         });
         past.sort_by(|a, b| a.min.y.total_cmp(&b.min.y));
-        assert!(content.height() > visible.height(), "{}: the measure did not find the page's scroll content: {content:?}", view.name);
+        tall |= content.height() > visible.height();
         assert!(
             content.max.x <= visible.max.x + 1.0,
-            "{}: Settings is laid out {:.0} points wide on a {:.0}-point screen; the topmost thing past the edge: {:?}",
+            "{}, {shown}: Settings is laid out {:.0} points wide on a {:.0}-point screen; the topmost thing past the edge: {:?}",
             view.name,
             content.max.x,
             visible.width(),
             past.first()
         );
     }
+    assert!(tall, "the measure did not find any part's scroll content");
 }

@@ -35,7 +35,7 @@ The status probe now also asks systemd for the unit's LoadState (`systemctl show
 --value`, no privilege). Only "loaded" counts as installed, and `ServiceInfo` carries it as
 `daemon_installed`. The panel then says "not installed on this server" with no Start or Stop, and
 `services::control` refuses such a unit in words before sudo. Voice keeps its soft gate,
-`voice_channels_enabled`, in the Server master row only.
+`voice_channels_enabled`, in Roles, "The whole server", only (the "Server master" row until 2026-12-25).
 
 **Checked against the code 2026-12-19 (GitHub issue 6, rung 1): the P2P gate is read.**
 `p2p_distribution_enabled` is no longer a no-op: `/api/server-info` serves it as
@@ -82,7 +82,7 @@ add a second voice bool. The Services panel **reuses**
 **daemon control** for `coturn.service`. Rationale: a duplicate bool
 would be exactly the "two detached toggles for the same thing" the
 operator rejected during the roles-table consolidation. One field,
-one shared `send_server_settings_update` builder, two entry points
+one builder (`settings_draft.rs` `save`), two entry points
 (Server-master row + Services panel), coherent, not duplicated logic.
 
 For P2P there was no existing gate, so v0.262.16 adds

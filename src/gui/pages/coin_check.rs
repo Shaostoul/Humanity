@@ -1,17 +1,18 @@
-//! The Wallet's coin checker (2026-12-22, step 4 of docs/design/money-page.md; docs/design/wallet.md,
-//! "Checking a coin"): paste any coin's address, and see what the Solana blockchain says about who can
-//! change it. Nothing here needs the wallet, a key or an account, so it opens without unlocking either.
+//! Check a coin (2026-12-22, step 4 of docs/design/money-page.md; docs/design/coin-check.md): paste any
+//! coin's address, and see what the Solana blockchain says about who can change it. Nothing here needs a
+//! key or an account. It is a bar on the Donate page, under the Money part, closed until it is pressed
+//! (since 2027-01-01; on the Wallet page before, which left that day: docs/design/wallet.md).
 //!
-//! The app asks its own server (`POST /api/v2/solana/read`, `coin`), which reads Solana; the app never
+//! The app asks its own server (`POST /api/v2/coin/check`), which reads Solana; the app never
 //! does. The question holds the address and nothing about the person. It goes out when they press Check, and
 //! once by itself: the checker opens on an example, a coin named in data/coins/known_programs.json, whose
-//! facts are asked for when the tab is opened and never before. The operator, 2026-12-23: "I figure we
+//! facts are asked for when the bar is opened and never before. The operator, 2026-12-23: "I figure we
 //! default to me and explaining what people are looking at. Then they can click to search a new CA and the
 //! data for the CA comes up."
 //!
 //! What is shown is read again about once a minute while somebody can see it, so that the price is a recent one:
-//! not on another page or tab, nor in a window put away. The server keeps what it read for a minute too, so
-//! Solana is asked once however many people look. The website's twin is the same tab of web/pages/wallet.html.
+//! not on another page, nor in a closed bar or a window put away. The server keeps what it read for a minute too, so
+//! Solana is asked once however many people look. The website's twin is web/shared/coin-check.js.
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::{Duration, Instant};
@@ -33,7 +34,7 @@ pub(super) const AGAIN: Duration = Duration::from_secs(60);
 /// What the checker remembers while the app runs.
 #[derive(Default)]
 pub struct CoinCheck {
-    /// Whether the Wallet page shows the checker rather than the wallet. [`open`] sets it.
+    /// Whether the bar is open. [`open`] sets it.
     pub open: bool,
     /// What stands in the box.
     pub address: String,
@@ -46,6 +47,8 @@ pub struct CoinCheck {
     again: Option<Receiver<Answered>>,
     /// Whether the last try to read it again failed.
     not_fresh: bool,
+    /// What it traded for (coin_prices.rs).
+    pub prices: super::coin_prices::CoinPrices,
     /// The coin the checker opens on; empty for none.
     pub example: String,
     /// The words that say who here earns from which coin, when they tell of the example too.
@@ -61,7 +64,7 @@ pub enum NotChecked {
     NotAnAddress,
     /// The app is on no server that could be asked.
     NoServer,
-    /// The server's owner turned its wallet tools off.
+    /// The server's owner turned this off.
     Off,
     /// The server is older than the checker.
     NotThere,
@@ -102,8 +105,8 @@ impl NotChecked {
 /// Ask the server at `origin` about a coin. Blocks: called on a thread of its own.
 fn ask(origin: &str, address: &str) -> Answered {
     use crate::net::http::{self, Failed, RequestExt};
-    let asked = json!({ "network": "mainnet", "ask": { "coin": { "address": address } } }).to_string();
-    let sent = http::post(&format!("{origin}/api/v2/solana/read")).header("Content-Type", "application/json").keep_refusals().within(WAIT).send(asked);
+    let asked = json!({ "address": address }).to_string();
+    let sent = http::post(&format!("{origin}/api/v2/coin/check")).header("Content-Type", "application/json").keep_refusals().within(WAIT).send(asked);
     match http::refusal(sent) {
         Ok(answer) => {
             let answer = http::text(answer).map_err(|_| NotChecked::Unreachable)?;
@@ -127,7 +130,7 @@ fn server(state: &GuiState) -> Option<String> {
 }
 
 /// Show the checker. With nothing typed or read yet it holds the example, whose facts are asked for now.
-/// Whatever the person put in the box stays, whichever tab they come back from.
+/// Whatever the person put in the box stays, however often the bar is closed.
 pub fn open(ctx: &egui::Context, state: &mut GuiState) {
     // Read at every opening, so an edit of the file shows at the next one.
     let data = humanity_core::storage::data_dir();
@@ -229,7 +232,23 @@ fn keep_fresh(ctx: &egui::Context, state: &mut GuiState) {
     }
 }
 
-pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
+/// The bar on the Donate page, and the checker under it while it is open.
+pub fn section(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
+    let is_open = state.market.coin_check.open;
+    if super::money::row(ui, theme, "check_a_coin", is_open, t("coin_check.title"), "", t("coin_check.bar"), None, "coin_check.tab_hint") {
+        if is_open {
+            state.market.coin_check.open = false;
+        } else {
+            open(ui.ctx(), state);
+        }
+    }
+    if state.market.coin_check.open {
+        ui.add_space(theme.spacing_sm);
+        draw(ui, theme, state);
+    }
+}
+
+fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     listen(state);
     keep_fresh(ui.ctx(), state);
     let mut go = false;
@@ -282,9 +301,11 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_md);
     let mut instead = None;
     let mut wrong = false;
-    if let Some(Ok(report)) = &state.market.coin_check.told {
-        let example = report.address == state.market.coin_check.example;
-        let fresh = if state.market.coin_check.not_fresh {
+    let on = server(state);
+    let check = &mut state.market.coin_check;
+    if let Some(Ok(report)) = &check.told {
+        let example = report.address == check.example;
+        let fresh = if check.not_fresh {
             tf("coin_check.not_fresh", &[("time", &super::chat::format_timestamp(report.read_at))])
         } else {
             t("coin_check.kept_fresh").to_string()
@@ -295,7 +316,7 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
             }
             ui.label(RichText::new(fresh).size(theme.font_size_body).color(theme.text_primary()));
             ui.add_space(theme.spacing_sm);
-            widgets::coin_facts::coin_facts(ui, theme, report);
+            widgets::coin_facts::coin_facts(ui, theme, report, |ui| super::coin_prices::show(ui, theme, &mut check.prices, on.as_deref(), &report.address));
             ui.add_space(theme.spacing_sm);
             ui.horizontal_wrapped(|ui| {
                 if let Some(coin) = &report.instead {

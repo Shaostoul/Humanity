@@ -5,7 +5,7 @@
 //! because out of the box only friends may send the owner a message.
 //!
 //! `POST /api/world-line/ask-in {key, timestamp, sig, found}`, signed for [`PURPOSE`] and, on the next line, `found` itself. It answers as the
-//! line does: `verified_only` with `asked: true`, or `let_in` for somebody who may come in by now. Only an account with a name here may ask,
+//! line does: `verified_only` with `asked: true` (`visitor` where they may visit meanwhile, visitors.rs), or `let_in` for somebody who is verified by now. Only an account with a name here may ask,
 //! since the badge goes to a name. The limits are data (data/server/world_line.ron): so many on the list, so many a day from one address
 //! (counted in memory only, as the copyright reports are), and so many days that an ask is kept.
 
@@ -46,8 +46,8 @@ pub async fn ask_in(State(state): State<Arc<RelayState>>, headers: HeaderMap, Js
     let no = |status: StatusCode, words: &str| Err((status, words.to_string()));
     signed_request::check(&state, &ask.key, ask.timestamp, &ask.sig, &format!("{PURPOSE}\n{}", ask.found), PURPOSE).await?;
     world_line_api::may_come_at_all(&state, &ask.key)?;
-    if world_line::locked_out(&state, &ask.key).is_none() {
-        return Ok(Json(json!({ "let_in": true })));
+    if world_line::unverified(&state, &ask.key).is_none() {
+        return Ok(Json(world_line::locked_out(&state, &ask.key).map_or(json!({ "let_in": true }), |why| why.json())));
     }
     let found = one_line(&ask.found);
     if found.is_empty() || found.chars().count() > MOST_CHARS {
@@ -69,17 +69,17 @@ pub async fn ask_in(State(state): State<Arc<RelayState>>, headers: HeaderMap, Js
     if first {
         // Once, and not for each: the list says the rest.
         for to in state.db.owner_keys().unwrap_or_default() {
-            let message = "Somebody asks to be let into the shared world. Who, and where they found this server, is in Server Settings under \"The line for the shared world\".".to_string();
+            let message = "Somebody asks to be let into the shared world. Who, and where they found this server, is in Server Settings, under Waiting line.".to_string();
             let _ = state.broadcast_tx.send(RelayMessage::Private { to, message });
         }
     }
-    Ok(Json(world_line::locked_out(&state, &ask.key).map_or(json!({ "let_in": true }), |why| why.json())))
+    Ok(Json(world_line::unverified(&state, &ask.key).unwrap_or_else(|| json!({ "let_in": true }))))
 }
 
 /// `key`'s role was changed, or the world was opened to everybody: if they asked to be let in and may come in now, they are told so and are on
 /// the list no more.
 pub fn perhaps_let_in(state: &RelayState, key: &str) {
-    if state.db.asks_in(key).unwrap_or(false) && world_line::locked_out(state, key).is_none() {
+    if state.db.asks_in(key).unwrap_or(false) && world_line::unverified(state, key).is_none() && world_line::locked_out(state, key).is_none() {
         if let Err(e) = state.db.asks_in_no_more(key) {
             tracing::error!("The list of who asks to be let in: one could not be taken off it: {e}");
         }

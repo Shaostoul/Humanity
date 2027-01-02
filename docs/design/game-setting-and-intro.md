@@ -167,7 +167,7 @@ crew's standard implants, which the fleet fits in every new body" (2.4).
   ended are the project's own five adversaries, defined as structures, not people
   ([docs/mission/the_five_adversaries.md](../mission/the_five_adversaries.md)), whose closing line
   the page quotes: "Peaceful harmony is not the absence of conflict." Conflict between people is
-  settled by governance (the signed votes already live, docs/FEATURES.md "Native Governance page"),
+  settled by governance (the signed votes already live, docs/FEATURES.md "Native Votes page"),
   never by weapons. What weapons are for is section 3.5.
 - **Earth is healthy; we left by choice.** The older lore says the same:
   [docs/game/humanity_one.md](../game/humanity_one.md) ("The game takes place well after departure,
@@ -443,7 +443,7 @@ speed are the danger to whatever still flies between the stars under its own dri
 
 **How an upgrade happens, all from systems that exist:**
 - Anyone proposes one, and the crew votes on which comes next: signed governance proposals and
-  votes are live (docs/FEATURES.md, "Native Governance page").
+  votes are live (docs/FEATURES.md, "Native Votes page").
 - The crew builds it from contributions: materials and work given to a fleet project, written as
   Contributed lines in the fleet ledger (data/ship/fleet_ledger.ron).
 - Each upgrade is a data row (proposed: `data/fleet/upgrades.ron`, with id, line, level, effect,
@@ -655,7 +655,7 @@ The departure from Earth that plays before these beats, ending in beat 1, is in
     shifted and the Sun is one bright star behind). No sun, so the mothership is lit by itself: the
     windows of homes and farms, the drum rims. Other ships of the fleet far off. A beacon's light,
     where one is near.
-  - *At Earth (today's code):* the ship in its synchronous orbit over Silverdale, Earth below. This
+  - *At Earth (today's code):* the ship in its synchronous orbit over Silverdale, its disc at the Sun, Earth going round it once a day. This
     view renders now.
 - **The mothership from outside.** A true-scale exterior of the ship for the ride is new work (rung 6).
   The generated ring has its own structure and look; nothing draws the whole ship from far off yet.
@@ -720,9 +720,9 @@ What the desk does, in order. Every card has its default, so pressing on through
    children the desk suggests Simplified.
 5. **Where you wake:** your home's respawner (the default) or general services; more places later
    (5.6).
-6. **What others see of you.** The privacy choice that today opens mid-screen in the world, with the
-   mouse still captured (first-hour audit, step 7; `privacy_tier_prompt_open` in
-   src/engine/input.rs), belongs at this desk. It is a real choice and this is the natural moment.
+6. **What others see of you.** The privacy choice, a real one, and this is the natural moment. (Until
+   2027-01-01 it opened as a window mid-screen in the world; now nobody is asked before they are here,
+   nobody is seen online until they choose it, and Settings > Privacy has the choice.)
 7. **The way home:** the opening quest, its first step "Go home".
 
 **GUI-first.** Every choice made at the desk also lives in the app outside the world (Settings >
@@ -786,7 +786,7 @@ changes the same settings. The receptionist's lines and the desk's cards are dat
     pairing; the pilot's lines now also name where you are arriving.
   - Friction 1, no guidance in the world: the desk teaches E and shows I, F1 and the help button.
   - Becoming a guest said nothing: general services and the desk say it.
-  - The privacy window mid-screen with the mouse captured: moves to the desk (5.4, item 6).
+  - The privacy window mid-screen with the mouse captured: gone 2027-01-01; the desk may ask it (5.4, item 6).
   - Death was free: Simplified stays free by his decision; the lore gives every death a meaning and
     the wake place is a real choice.
   - The spawn just inside the front door (and data/world/spawn.ron saying "bedroom", read by
@@ -859,7 +859,7 @@ changes the same settings. The receptionist's lines and the desk's cards are dat
 | Ambient crew | relay-side crew working chores at sites, with nameplates (docs/FEATURES.md, "Crew Chore AI") | the receptionist's desk; the Welcomer; crew in the hangar |
 | Mission departures | designed (ship-homes-and-logistics.md sections 3 and 5.10), not built | arrivals in the same shape |
 | The fleet ledger | data/ship/fleet_ledger.ron; src/relay/handlers/fleet_ledger.rs (meal, item, power, body) | a kind `reissue`; contributions to fleet projects |
-| Governance | live: signed proposals and votes (docs/FEATURES.md, "Native Governance page") | votes on the fleet's next upgrade |
+| Governance | live: signed proposals and votes (docs/FEATURES.md, "Native Votes page") | votes on the fleet's next upgrade |
 | The galaxy and the stars | the Maps Galaxy view on the HYG catalogue (data/stars-map.bin); src/renderer/stars.rs | the fleet's position, the link's bubbles, beacons, the frontier |
 | Positions between the stars | `ContainerRef::Deep` designed (cosmos-architecture.md sections 4d and 10), with no call sites (gravity-and-movement.md) | the fleet between the stars, in light-years, f64 |
 | Where the ship is | a synchronous orbit over Silverdale (data/stations/home.ron); the ship lights its own ring (data/ship/sunline.ron) | where the fleet is, per world |
@@ -926,7 +926,7 @@ Each rung is playable and is a rung of the real thing, not a throwaway (the real
    bubbles, the death screen's line. Gate: lib tests of the union of spheres in light-years, with
    points just inside and just outside the edge, and one that fails on f32 positions; a snapshot of
    the Maps page.
-6. **The mothership from outside, at true scale.** A data-driven exterior of the drums, the spine
+6. **The mothership from outside, at true scale.** A data-driven exterior of the drums, the disc
    and the drive at the size the lore states, with its levels of detail, for the ride and every
    outside view. Gate: the fidelity-expert's reference technique before the rung is fenced; visual
    sweep vantages from the transport and from a home looking up; `just verify-runtime`; frame costs.

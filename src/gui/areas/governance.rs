@@ -2,7 +2,7 @@
 //!
 //! Carved VERBATIM out of `GuiState` (src/gui/mod.rs) on 2026-12-15: the fields, their doc comments
 //! and their default values are exactly as they were there; code reaches them as
-//! `state.governance.<field>`. The area's fields, as the design's sort names them: Governance, laws, civilization, donations.
+//! `state.governance.<field>`. The area's fields, as the design's sort names them: votes, laws, civilization, donations.
 
 #[allow(unused_imports)]
 use crate::gui::*;
@@ -33,17 +33,14 @@ pub struct GovernanceArea {
     /// native's Donate page stayed empty for everyone except a self-hosting
     /// operator who had manually filled in Settings.
     pub donate_addresses_server: Vec<DonateAddress>,
-    /// The connected server's funding goal, from `funding.goal_usd` +
-    /// `funding.goal_label` (v0.659). Replaces the Donate page's old hardcoded
-    /// fake "$350 / $1000" progress bar -- the card only renders when a real
-    /// goal exists.
-    pub donate_funding_goal: Option<(f64, String)>,
+    /// What giving goes to as the connected server's owner changed it (2027-01-01, gui/giving.rs).
+    pub giving: crate::gui::giving::ServerGiving,
     /// The server's books (2026-12-22, gui/server_books.rs): what it publishes, and its owner's own copy.
     pub books: crate::gui::server_books::ServerBooks,
-    /// Which server (trimmed URL) the two fields above came from. Where tips go is
+    /// Which server (trimmed URL) `donate_addresses_server` came from. Where tips go is
     /// MONEY-ROUTING data: server A's addresses must never be displayed while
     /// connected to server B (adversarial review, 2026-07-01), so the connect
-    /// handler clears the fields whenever this doesn't match the new server, and
+    /// handler clears them whenever this doesn't match the new server, and
     /// `apply_server_funding` discards results that arrive tagged with a URL we
     /// are no longer connected to.
     pub donate_funding_server: String,
@@ -64,56 +61,63 @@ pub struct GovernanceArea {
     pub donate_new_label: String,
     /// Donate page FAQ entries (`data/donate/faq.json`).
     pub donate_faq: Vec<DonateFaqEntry>,
-    /// More ways to send the maintainer a tip (`data/donate/methods.json`).
+    /// The ways to give money on the Donate page (`data/donate/methods.json`).
     pub donate_methods: Vec<DonateMethod>,
     /// Endorsed charities (`data/donate/charities.json`).
     pub donate_charities: Vec<DonateCharity>,
-    /// The ways to give shown first on the Donate page (`data/donate/routes.json`).
-    pub donate_routes: Vec<DonateRoute>,
-    /// Active scope tab on the Governance page (0=All, 1=Local, 2=Civilization).
-    pub governance_scope_tab: usize,
+    /// The Donate page's pictures, and its ways to help without money (`data/donate/page.json`).
+    pub donate_page: DonatePage,
+    /// What giving goes to as this app ships it: the steps, the wishlist, what servers cost.
+    pub donate_giving: DonateGiving,
+    /// Active scope tab on the Votes page (0=All, 1=Local, 2=Civilization).
+    pub votes_scope_tab: usize,
     /// Proposals joined from GET /api/v2/proposals + each object's payload +
-    /// tally, loaded on a background thread (see pages/governance.rs).
-    pub governance_proposals: Vec<crate::gui::pages::governance::ProposalView>,
+    /// tally, loaded on a background thread (see pages/votes.rs).
+    pub votes_proposals: Vec<crate::gui::pages::votes::ProposalView>,
     /// The proposal kinds the server takes, from GET /api/v2/proposal-types with the proposals
     /// (GitHub issue 15): the New proposal form lists these. Empty until they arrive, or when the
     /// server did not say; then the form says so and cannot be sent.
-    pub governance_kinds: Vec<crate::gui::pages::governance::ProposalKind>,
+    pub votes_kinds: Vec<crate::gui::pages::votes::ProposalKind>,
     /// In-flight proposal fetch, tagged with the server URL it targets so a
     /// late result from a previous server is discarded (same staleness rule as
     /// `donate_info_rx`).
-    pub governance_rx: Option<(String, std::sync::mpsc::Receiver<Result<crate::gui::pages::governance::Feed, String>>)>,
-    /// Which server URL `governance_proposals` BELONGS TO (the data-origin tag,
+    pub votes_rx: Option<(String, std::sync::mpsc::Receiver<Result<crate::gui::pages::votes::Feed, String>>)>,
+    /// Which server URL `votes_proposals` BELONGS TO (the data-origin tag,
     /// same rule as `donate_funding_server`): when it doesn't match the current
     /// server, the page clears the list immediately -- another server's
     /// proposals must never render or take votes.
-    pub governance_fetched_for: String,
+    pub votes_fetched_for: String,
     /// Set to request a refetch (Refresh button; after a vote/proposal lands so
     /// the tally updates). Cleared ONLY when a fetch spawns, never by a fetch
     /// completing -- so an invalidation raised while a fetch was already in
     /// flight still triggers its own refetch instead of being clobbered.
-    pub governance_refresh: bool,
+    pub votes_refresh: bool,
     /// Last proposal-list fetch error, shown on the page.
-    pub governance_error: String,
+    pub votes_error: String,
     /// Votes cast THIS SESSION: proposal_id -> choice. Server-side votes are
     /// final (INSERT OR IGNORE on (proposal, voter DID)), so this only needs to
     /// stop double-submits and relabel the row; it intentionally doesn't try to
     /// reconstruct votes from earlier sessions.
-    pub governance_my_votes: std::collections::HashMap<String, String>,
+    pub my_votes: std::collections::HashMap<String, String>,
     /// In-flight vote submission; Ok carries (proposal_id, choice) back.
-    pub governance_vote_rx: Option<std::sync::mpsc::Receiver<Result<(String, String), String>>>,
+    pub vote_rx: Option<std::sync::mpsc::Receiver<Result<(String, String), String>>>,
     /// Status line for the last vote/proposal submission.
-    pub governance_vote_status: String,
+    pub vote_status: String,
     /// In-flight proposal submission.
-    pub governance_propose_rx: Option<std::sync::mpsc::Receiver<Result<(), String>>>,
+    /// What was sent, by the key of the words that say so.
+    pub votes_propose_rx: Option<std::sync::mpsc::Receiver<Result<&'static str, String>>>,
+    /// Whether this person may open a question without a last day here (the server says), and the votes that are ready
+    /// to be opened (pages/votes_open.rs).
+    pub votes_may_open: bool,
+    pub votes_words: std::sync::Arc<crate::gui::pages::votes_open::VoteWords>,
     /// Whether the new-proposal form is open.
-    pub governance_show_propose: bool,
+    pub votes_show_propose: bool,
     /// New-proposal form fields.
-    pub governance_new_title: String,
-    pub governance_new_body: String,
-    /// The chosen kind's id (one of `governance_kinds`); its scope is the kind's own.
-    pub governance_new_kind: String,
-    pub governance_new_days: f32,
+    pub votes_new_title: String,
+    pub votes_new_body: String,
+    /// The chosen kind's id (one of `votes_kinds`); its scope is the kind's own.
+    pub votes_new_kind: String,
+    pub votes_new_days: f32,
     /// Free-text search on the Laws page.
     pub laws_search: String,
     /// Kind filter tab (0=All, 1=HumanityOS base, 2=Real laws).
@@ -122,8 +126,8 @@ pub struct GovernanceArea {
     /// `data/laws/laws.json`'s own `categories` list (v0.661 -- loaded since
     /// v0.496 but never surfaced in the UI until now).
     pub laws_category: String,
-    /// Active filter tab on the Governance page (0=Open, 1=All).
-    pub governance_filter_tab: usize,
+    /// Active filter tab on the Votes page (0=Open, 1=All).
+    pub votes_filter_tab: usize,
 }
 
 impl Default for GovernanceArea {
@@ -139,7 +143,7 @@ impl Default for GovernanceArea {
             people: Default::default(),
             donate_addresses: Vec::new(),
             donate_addresses_server: Vec::new(),
-            donate_funding_goal: None,
+            giving: Default::default(),
             books: Default::default(),
             donate_funding_server: String::new(),
             donate_info_rx: None,
@@ -150,27 +154,30 @@ impl Default for GovernanceArea {
             donate_faq: Vec::new(),
             donate_methods: Vec::new(),
             donate_charities: Vec::new(),
-            donate_routes: Vec::new(),
-            governance_scope_tab: 0,
-            governance_proposals: Vec::new(),
-            governance_rx: None,
-            governance_kinds: Vec::new(),
-            governance_fetched_for: String::new(),
-            governance_refresh: false,
-            governance_error: String::new(),
-            governance_my_votes: std::collections::HashMap::new(),
-            governance_vote_rx: None,
-            governance_vote_status: String::new(),
-            governance_propose_rx: None,
-            governance_show_propose: false,
-            governance_new_title: String::new(),
-            governance_new_body: String::new(),
-            governance_new_kind: String::new(),
-            governance_new_days: 7.0,
+            donate_page: DonatePage::default(),
+            donate_giving: DonateGiving::default(),
+            votes_scope_tab: 0,
+            votes_proposals: Vec::new(),
+            votes_rx: None,
+            votes_kinds: Vec::new(),
+            votes_fetched_for: String::new(),
+            votes_refresh: false,
+            votes_error: String::new(),
+            my_votes: std::collections::HashMap::new(),
+            vote_rx: None,
+            vote_status: String::new(),
+            votes_propose_rx: None,
+            votes_may_open: false,
+            votes_words: Default::default(),
+            votes_show_propose: false,
+            votes_new_title: String::new(),
+            votes_new_body: String::new(),
+            votes_new_kind: String::new(),
+            votes_new_days: 7.0,
             laws_search: String::new(),
             laws_filter_tab: 0,
             laws_category: String::new(),
-            governance_filter_tab: 0,
+            votes_filter_tab: 0,
         }
     }
 }

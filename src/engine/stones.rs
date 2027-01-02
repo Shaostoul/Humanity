@@ -102,7 +102,7 @@ pub(crate) fn set_off(off: bool) -> String {
 pub(crate) fn prepare(state: &mut EngineState) {
     let (home, eye) = (state.home_frame(), state.camera.effective_position());
     let fences = std::mem::take(&mut state.home_draw.fences);
-    LAID.with(|l| l.borrow_mut().make(&mut gpu!(state).renderer, &fences, eye, &|z| home.standing_at(z)));
+    LAID.with(|l| l.borrow_mut().make(&mut gpu!(state).renderer, &fences, eye, &|p| home.standing_at(p)));
     state.home_draw.fences = fences;
 }
 
@@ -127,13 +127,13 @@ pub(crate) fn place(eye: Vec3, stands: Stands, in_view: &dyn Fn(Vec3, f32) -> bo
 /// nearest are drawn first, and hide what is behind them.
 type Group = (usize, usize, usize);
 
-/// The turn and the step to render space of what stands at `z` in ship metres: the ring's floor is flat plates, each
-/// turned a little from the next.
-type Stands<'a> = &'a dyn Fn(f32) -> (Quat, Vec3);
+/// The turn and the step to render space of what stands at a place in ship metres: a ring's floor is flat plates, each
+/// turned a little from the next, and the rings turn against each other.
+type Stands<'a> = &'a dyn Fn(Vec3) -> (Quat, Vec3);
 
 /// Those of the plate a run of fence stands on, and `eye` in ship metres as if that plate went on flat to it.
 fn stood(run: &Run, eye: Vec3, stands: Stands) -> (Quat, Vec3, Vec3) {
-    let (turn, off) = stands(run.from.z + run.along.z * run.len * 0.5);
+    let (turn, off) = stands(run.from + run.along * run.len * 0.5);
     (turn, off, turn.inverse() * (eye - off))
 }
 

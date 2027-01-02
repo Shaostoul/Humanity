@@ -878,7 +878,7 @@ struct ItemCardActions {
 /// item row to expand in place — picture/3d + full details over rows — instead of a
 /// popup/top detail"). Rendered under the selected row by the places/backpack tree's
 /// inline renderer: a colored placeholder image tile (the universal widget, swatch by
-/// item id) + category badge + a details grid + description + quick actions. Records
+/// item id) + category badge + description + quick actions + a details grid. Records
 /// the chosen action into `acts`; the caller bridges it into GuiState.
 fn draw_item_card(
     ui: &mut egui::Ui,
@@ -890,6 +890,7 @@ fn draw_item_card(
 ) {
     let details = items.items.get(&item.item_id);
     ui.add_space(theme.spacing_xs);
+    let start = ui.cursor().min;
     ui.horizontal_top(|ui| {
         // Colored placeholder image / 3D-model stand-in (stable colour per item id).
         let glyph = item
@@ -923,6 +924,30 @@ fn draw_item_card(
             }
         });
     });
+    if let Some(d) = &details {
+        if !d.description.is_empty() {
+            ui.add_space(theme.spacing_xs);
+            ui.label(
+                RichText::new(&d.description)
+                    .color(theme.text_secondary())
+                    .size(theme.font_size_small),
+            );
+        }
+    }
+    // What can be done with it, right under its name and before its facts (2027-01-01: the second of the
+    // first tasks asks for Eat, which stood under nine facts, below the edge of a 1440-point screen):
+    // Eat (food) / Drink (liquid) / Plant (seed) / Use, then Equip +
+    // Drop. Only shown for items in the LIVE backpack (acts = Some); a seeded item in
+    // some other container is inspect-only (acts = None) until item transfer lands.
+    if let Some(acts) = acts {
+        ui.add_space(theme.spacing_sm);
+        item_actions(ui, theme, item, details, acts);
+    }
+    // The whole card is in sight when the item is clicked: its name, its words and its buttons first.
+    let top = egui::Rect::from_min_max(start, ui.cursor().min.max(start + Vec2::new(1.0, 1.0)));
+    if card_is_new(ui, &item.item_id) {
+        ui.scroll_to_rect(top, None);
+    }
     ui.add_space(theme.spacing_xs);
     // Details grid.
     widgets::card(ui, theme, |ui| {
@@ -962,23 +987,33 @@ fn draw_item_card(
             }
         }
     });
-    if let Some(d) = &details {
-        if !d.description.is_empty() {
-            ui.add_space(theme.spacing_xs);
-            ui.label(
-                RichText::new(&d.description)
-                    .color(theme.text_secondary())
-                    .size(theme.font_size_small),
-            );
-        }
-    }
-    // Quick actions — Eat (food) / Drink (liquid) / Plant (seed) / Use, then Equip +
-    // Drop. Only shown for items in the LIVE backpack (acts = Some); a seeded item in
-    // some other container is inspect-only (acts = None) until item transfer lands.
-    let Some(acts) = acts else {
-        return;
-    };
-    ui.add_space(theme.spacing_sm);
+}
+
+/// Whether the item card for `id` has only just opened: true on its first few frames (the layout
+/// settles over them), false while it stays open and when another card of the same item stays.
+fn card_is_new(ui: &egui::Ui, id: &str) -> bool {
+    /// The item, the pass its card opened on, and the last pass it was drawn on.
+    #[derive(Clone)]
+    struct Shown(String, u64, u64);
+    let now = ui.ctx().cumulative_pass_nr();
+    let key = egui::Id::unique("inventory_item_card_shown");
+    ui.data_mut(|d| {
+        let was = d.get_temp::<Shown>(key).filter(|w| w.0 == id && now <= w.2 + 1);
+        let since = was.map_or(now, |w| w.1);
+        d.insert_temp(key, Shown(id.to_string(), since, now));
+        now < since + 3
+    })
+}
+
+/// The buttons of an item in the live backpack: Eat, Drink, Plant, Use or Deploy (by what it is),
+/// then Equip and Drop.
+fn item_actions(
+    ui: &mut egui::Ui,
+    theme: &Theme,
+    item: &crate::gui::GuiItemSlot,
+    details: Option<&humanity_systems::inventory::ItemDef>,
+    acts: &mut ItemCardActions,
+) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
         // What is eaten or drunk comes from the food data, the same source
@@ -2344,6 +2379,10 @@ pub(crate) fn draw_garden_section(
                                                 if !c.light_need.is_empty() {
                                                     stat(ui, t("inventory.crop_light_need"), c.light_need.clone());
                                                 }
+                                                // A field crop out of its season, and when it grows again (farming::season_word).
+                                                if !c.season.is_empty() {
+                                                    stat(ui, t("inventory.crop_season"), c.season.clone());
+                                                }
                                                 // The unit's pH against the crop's window (farming::soil_ph).
                                                 if let Some(ph) = c.ph {
                                                     let (k, v) = if c.ph_held {
@@ -2770,6 +2809,10 @@ pub(crate) fn after(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, ac
 // TABLE now, not a tree, so the tree-node builders are no longer needed.)
 
 // detail_row moved to crate::gui::widgets::detail_row
+
+#[cfg(test)]
+#[path = "inventory_card_tests.rs"]
+mod card_tests;
 
 #[cfg(test)]
 #[path = "inventory_garden_tests.rs"]
@@ -3325,6 +3368,7 @@ fn equipment_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tre
             }
         });
     }
+    super::avatar::gear::draw(ui, theme, state);
 
     } // ── end Equipment ──
     });

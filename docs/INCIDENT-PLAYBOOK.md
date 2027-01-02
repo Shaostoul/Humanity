@@ -160,7 +160,7 @@ the start-up recovery fixes.
    <backup.key>`, at most a few hours old.
 
 ### Backups are behind (alert "continuous backup ... behind" or "refused")
-**Diagnosis**: Server Settings > ADMIN > Backups says why in one sentence; the relay log has
+**Diagnosis**: Server Settings > Backups says why in one sentence; the relay log has
 `continuous backup:` lines.
 - **Destination unreachable** (the other server down, the bucket's provider down, the folder's
   disk unmounted): nothing to do on this server; changes wait in `data/backup-stream/pending/`
@@ -178,7 +178,7 @@ the start-up recovery fixes.
 - **The other server says "not allowed"**: its list no longer has this server's sending key
   (removed, or `backup-destination.secrets.json` was lost here, which makes a new key): give its
   admin the key shown in this server's Backups panel again.
-After any fix, press Restore drill.
+After any fix, press **Try whether it works** (Server Settings, Backups; on the website, Restore drill).
 
 ### Stolen recovery phrase (user reports)
 The user's identity is the seed. Anyone with the seed is them. There is no central revocation today (key_rotation was removed in Inc5b).
@@ -209,8 +209,8 @@ Then **update every bot config** that holds the old value (Deploy Bot in GitHub 
 **First, which kind.** Does `https://united-humanity.us/health` answer, even slowly?
 
 **It answers but is slow or full** (many real-looking requests):
-1. In the app: Server Settings, ADMIN, Flood defense, attack state **On**. Members keep getting in. Back to
-   Auto afterwards.
+1. In the app: Server Settings > Security, "Protection against attacks", **Always on**. Members keep getting in.
+   Back to **By itself** afterwards.
 2. See who is asking:
 ```bash
 ssh humanity-vps 'tail -5000 /var/log/nginx/access.log | cut -d" " -f1 | sort | uniq -c | sort -rn | head'
@@ -243,12 +243,12 @@ The anti-spam gates are firing (checked against the code 2026-12-16; the design 
 - `journalctl -u humanity-relay -n 100 | grep -E "rate limit|cap hit"` to see what's triggering.
 - **Sign-ins from one address** (a household, a school, a hackathon): the per-address numbers (30
   sign-in attempts a minute, 8 sockets opening at once by default) and each role's allowance are
-  set in the app, Server Settings > ADMIN > Flood defense (the website's Server settings page has the
-  same panel), or through the `flood.limits` and `flood.allowance` actions. No redeploy needed; past
+  set in the app, Server Settings > Security, "For experts" (the website's Server settings page has the
+  same numbers), or through the `flood.limits` and `flood.allowance` actions. No redeploy needed; past
   the allowance a person gets a puzzle, not a locked door.
-- **New accounts from one address**: at most 5 an hour (`NEW_ID_MAX_PER_IP` in
-  `src/relay/handlers/sign_ups.rs`, a constant: raising it means a code change and a deploy).
-  Document an elevated threshold; revert after.
+- **New accounts from one address** (checked against the code 2026-12-25): five an hour come straight in, further
+  ones answer the small puzzle, up to 100 an hour. Both numbers are in the same place. Write down an elevated
+  number; put it back after.
 - **"New accounts wait Ns"**: a new key waits 60 seconds before posting in public channels
   (`NEW_IDENTITY_GRACE_SECS` in `src/relay/handlers/chat_gate.rs`); direct messages work at once.
 
@@ -486,11 +486,14 @@ a whole-box outage was invisible for 12 hours - the off-box uptime check
 3. Reply to the abuse ticket with SPECIFIC cause + remediation; ask for flow
    logs; reinstall the OS rather than disinfect.
 4. ssh-keygen -R the hostname on the operator PC (host key changes on
-   reinstall), clone the repo to /opt/Humanity, copy the server's settings into
-   place (`cp /opt/Humanity/ops/vps/node.env.united-humanity.us /opt/Humanity/node.env`,
-   or `node.env.public.guide`), add the certificate mail line by hand
-   (`echo 'HUMANITY_CERT_MAIL=<address>' >> /opt/Humanity/node.env`: a personal
-   address, so it is never in the repo), then provision-vps.sh does the rest. Since
+   reinstall), put `ops/vps/operator-pubkeys.txt` into root's authorized_keys, then
+   `just add-server <name>` on the operator PC does the rest: it writes the server's
+   settings from `data/admin/servers.json`, with the certificate's mail address from
+   the private file on that PC (a personal address, so it is never in the repo), and
+   runs provision-vps.sh there. Without that PC: clone the repo to /opt/Humanity on
+   the server, write /opt/Humanity/node.env by hand (the settings are described in
+   `scripts/node.env.example`; `node scripts/servers.js env <name>` prints them on any
+   computer with the repo) and run provision-vps.sh. Since
    2026-11-28 the script has no built-in identity: without the domain or the mail
    line it refuses to start and names the missing one, and the operator's SSH keys
    are added only because the file's `HUMANITY_SSH_KEYS` line names them.

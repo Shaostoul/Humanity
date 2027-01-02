@@ -17,13 +17,13 @@
     {
       "id": "enter",
       "kind": "do",
-      "text": "Open Avatar (under Game in the menu), choose the character whose home you want to show, and press Enter the world.",
-      "cites": ["avatar", "card"]
+      "text": "Press Game in the menu, and press Play on the world your home is in, or Continue if it stands large at the top.",
+      "cites": ["game", "card"]
     },
     {
       "id": "open_home",
       "kind": "do",
-      "text": "Open Home (under Game in the menu) and find Show your home, under the map.",
+      "text": "Open Home (one of the Game pages in the menu) and find Show your home, under the map.",
       "cites": ["menu", "card"]
     },
     {
@@ -89,10 +89,10 @@
     },
     {
       "id": "cannot_press",
-      "sign": "The buttons under Show your home cannot be pressed, and the card says Enter the world first.",
+      "sign": "The buttons under Show your home cannot be pressed, and the card says Go into the world first.",
       "why": "You walk through a copy inside the game's world, and you are not in it yet.",
-      "fix": "Open Avatar and press Enter the world. Then open Home again.",
-      "cites": ["card", "avatar"]
+      "fix": "Press Game in the menu and go into your world. Then open Home again.",
+      "cites": ["card", "game"]
     },
     {
       "id": "no_button",
@@ -154,12 +154,12 @@
       "note": "Title, category, who can see it, licence, and Also post in chat with the room (files.add.*); open_form in src/gui/home_look.rs ticks it for #showcase."
     },
     {
-      "key": "avatar",
-      "in_project": "src/gui/pages/avatar.rs",
-      "title": "The Avatar page: the characters and Enter the world",
+      "key": "game",
+      "in_project": "src/gui/pages/game.rs",
+      "title": "The Game page: the worlds and the way in",
       "dated": "undated",
       "read": "2026-12-26",
-      "note": "Pick a character, then Enter the world (data/i18n/en.json, avatar.*)."
+      "note": "Continue, or Play on a world's card (data/i18n/en.json, game.*)."
     },
     {
       "key": "menu",
@@ -167,7 +167,7 @@
       "title": "The menu: Game's pages",
       "dated": "undated",
       "read": "2026-12-26",
-      "note": "Home is an item of Game (page id your_home); the map and Show your home come first on it (data/gui/your_home.ron)."
+      "note": "Home is one of Game's pages (page id your_home); the map and Show your home come first on it (data/gui/your_home.ron)."
     },
     {
       "key": "room",
@@ -194,7 +194,7 @@
       "note": "home_copy_allowed: no copy of a home is posted or sent while it is on, with or without the PIN."
     }
   ],
-  "review": { "status": "sourced", "hash": "665c9aaac6e1e370f1d7ef547856de2f696d0d1e9e8b345a99f6f9bd068cdf67", "checked": "2026-12-26", "by": "written from the code (AI)", "person": null },
+  "review": { "status": "sourced", "hash": "3eb3e129aaaaa47b9fc62bf1bc4292f20dff087ba235b1434c6b04e4c1159e2f", "checked": "2026-12-31", "by": "written from the code (AI)", "person": null },
   "written_by": "ai",
   "updated": "2026-12-31"
 }

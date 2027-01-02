@@ -109,7 +109,7 @@ impl<T> Default for Asked<T> {
 
 impl<T> Asked<T> {
     /// Take in an answer that has come, asking for another look in a moment while it has not.
-    fn take_in(&mut self, ctx: &egui::Context) {
+    pub(crate) fn take_in(&mut self, ctx: &egui::Context) {
         if let Asked::Asking(rx) = self {
             match rx.try_recv() {
                 Ok(answer) => *self = Asked::Done(answer),
@@ -127,10 +127,15 @@ impl<T> Asked<T> {
 /// Ask `url` on a worker thread and read its answer as a `T`; the words for a failure are the
 /// page's own (`people.*`), so the person reads why, never an error's code.
 fn ask<T: DeserializeOwned + Send + 'static>(url: String) -> Asked<T> {
+    ask_within(url, ASK_WITHIN)
+}
+
+/// The same, for an answer that takes its time.
+pub(crate) fn ask_within<T: DeserializeOwned + Send + 'static>(url: String, within: Duration) -> Asked<T> {
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let answer = (|| -> Result<T, String> {
-            let body = match crate::net::http::get(&url).within(ASK_WITHIN).call() {
+            let body = match crate::net::http::get(&url).within(within).call() {
                 Ok(r) => r.into_body().read_to_string().map_err(|_| t("people.no_answer").to_string())?,
                 Err(ureq::Error::StatusCode(404)) => return Err(t("people.old_server").to_string()),
                 Err(_) => return Err(t("people.no_answer").to_string()),
@@ -164,7 +169,7 @@ pub struct PeopleState {
 }
 
 /// The server's address without a trailing slash; empty when there is none.
-fn base(state: &GuiState) -> String {
+pub(crate) fn base(state: &GuiState) -> String {
     state.servers.server_url.trim().trim_end_matches('/').to_string()
 }
 

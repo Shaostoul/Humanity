@@ -1,0 +1,317 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 434" width="660" height="434">
+<!-- Drawn from data/homes/shipped/homestead_courtyard.ron and data/homes/gardens/ by scripts/gen-home-pictures.js: change those, then run it. -->
+<defs><g id="lettuce"><rect x="-6" y="-12" width="12" height="24" rx="2" fill="#6d4a30"/><circle cy="-8" r="4.3" fill="#5aa84f"/><circle cy="-8" r="2.4" fill="#a8dc6e"/><circle cy="0" r="4.3" fill="#5aa84f"/><circle cy="0" r="2.4" fill="#a8dc6e"/><circle cy="8" r="4.3" fill="#5aa84f"/><circle cy="8" r="2.4" fill="#a8dc6e"/></g>
+<g id="beet"><rect x="-6" y="-12" width="12" height="24" rx="2" fill="#6d4a30"/><circle cy="-8" r="4.3" fill="#5aa84f"/><circle cy="-8" r="2.4" fill="#a8446e"/><circle cy="0" r="4.3" fill="#5aa84f"/><circle cy="0" r="2.4" fill="#a8446e"/><circle cy="8" r="4.3" fill="#5aa84f"/><circle cy="8" r="2.4" fill="#a8446e"/></g>
+<g id="garlic"><rect x="-6" y="-12" width="12" height="24" rx="2" fill="#6d4a30"/><circle cy="-8" r="4.3" fill="#5aa84f"/><circle cy="-8" r="2.4" fill="#dfe6c4"/><circle cy="0" r="4.3" fill="#5aa84f"/><circle cy="0" r="2.4" fill="#dfe6c4"/><circle cy="8" r="4.3" fill="#5aa84f"/><circle cy="8" r="2.4" fill="#dfe6c4"/></g>
+<g id="carrot"><rect x="-6" y="-12" width="12" height="24" rx="2" fill="#6d4a30"/><circle cy="-8" r="4.3" fill="#5aa84f"/><circle cy="-8" r="2.4" fill="#f39a3a"/><circle cy="0" r="4.3" fill="#5aa84f"/><circle cy="0" r="2.4" fill="#f39a3a"/><circle cy="8" r="4.3" fill="#5aa84f"/><circle cy="8" r="2.4" fill="#f39a3a"/></g>
+<g id="bean"><rect x="-6" y="-12" width="12" height="24" rx="2" fill="#6d4a30"/><circle cy="-8" r="4.3" fill="#5aa84f"/><circle cy="-8" r="2.4" fill="#5fb350"/><circle cy="0" r="4.3" fill="#5aa84f"/><circle cy="0" r="2.4" fill="#5fb350"/><circle cy="8" r="4.3" fill="#5aa84f"/><circle cy="8" r="2.4" fill="#5fb350"/></g>
+<g id="tomato"><rect x="-6" y="-12" width="12" height="24" rx="2" fill="#6d4a30"/><circle cy="-8" r="4.3" fill="#5aa84f"/><circle cy="-8" r="2.4" fill="#e2483c"/><circle cy="0" r="4.3" fill="#5aa84f"/><circle cy="0" r="2.4" fill="#e2483c"/><circle cy="8" r="4.3" fill="#5aa84f"/><circle cy="8" r="2.4" fill="#e2483c"/></g>
+<g id="potato"><rect x="-6" y="-12" width="12" height="24" rx="2" fill="#6d4a30"/><circle cy="-8" r="4.3" fill="#5aa84f"/><circle cy="-8" r="2.4" fill="#7fae58"/><circle cy="0" r="4.3" fill="#5aa84f"/><circle cy="0" r="2.4" fill="#7fae58"/><circle cy="8" r="4.3" fill="#5aa84f"/><circle cy="8" r="2.4" fill="#7fae58"/></g>
+<g id="watermelon"><rect x="-6" y="-12" width="12" height="24" rx="2" fill="#6d4a30"/><circle cy="-8" r="4.3" fill="#5aa84f"/><circle cy="-8" r="2.4" fill="#4b9a4a"/><circle cy="0" r="4.3" fill="#5aa84f"/><circle cy="0" r="2.4" fill="#4b9a4a"/><circle cy="8" r="4.3" fill="#5aa84f"/><circle cy="8" r="2.4" fill="#4b9a4a"/></g>
+<g id="pumpkin"><rect x="-6" y="-12" width="12" height="24" rx="2" fill="#6d4a30"/><circle cy="-8" r="4.3" fill="#5aa84f"/><circle cy="-8" r="2.4" fill="#f08a2c"/><circle cy="0" r="4.3" fill="#5aa84f"/><circle cy="0" r="2.4" fill="#f08a2c"/><circle cy="8" r="4.3" fill="#5aa84f"/><circle cy="8" r="2.4" fill="#f08a2c"/></g>
+<g id="corn"><rect x="-6" y="-12" width="12" height="24" rx="2" fill="#6d4a30"/><circle cy="-8" r="4.3" fill="#5aa84f"/><circle cy="-8" r="2.4" fill="#f3cf4a"/><circle cy="0" r="4.3" fill="#5aa84f"/><circle cy="0" r="2.4" fill="#f3cf4a"/><circle cy="8" r="4.3" fill="#5aa84f"/><circle cy="8" r="2.4" fill="#f3cf4a"/></g>
+<g id="strawberry"><rect x="-6" y="-12" width="12" height="24" rx="2" fill="#6d4a30"/><circle cy="-8" r="4.3" fill="#5aa84f"/><circle cy="-8" r="2.4" fill="#e8475a"/><circle cy="0" r="4.3" fill="#5aa84f"/><circle cy="0" r="2.4" fill="#e8475a"/><circle cy="8" r="4.3" fill="#5aa84f"/><circle cy="8" r="2.4" fill="#e8475a"/></g>
+<g id="lemongrass"><rect x="-6" y="-12" width="12" height="24" rx="2" fill="#6d4a30"/><circle cy="-8" r="4.3" fill="#5aa84f"/><circle cy="-8" r="2.4" fill="#b8d86a"/><circle cy="0" r="4.3" fill="#5aa84f"/><circle cy="0" r="2.4" fill="#b8d86a"/><circle cy="8" r="4.3" fill="#5aa84f"/><circle cy="8" r="2.4" fill="#b8d86a"/></g>
+<g id="pineapple"><rect x="-6" y="-12" width="12" height="24" rx="2" fill="#6d4a30"/><circle cy="-8" r="4.3" fill="#5aa84f"/><circle cy="-8" r="2.4" fill="#e9b63a"/><circle cy="0" r="4.3" fill="#5aa84f"/><circle cy="0" r="2.4" fill="#e9b63a"/><circle cy="8" r="4.3" fill="#5aa84f"/><circle cy="8" r="2.4" fill="#e9b63a"/></g>
+<g id="sunflower"><rect x="-6" y="-12" width="12" height="24" rx="2" fill="#6d4a30"/><circle cy="-8" r="4.3" fill="#5aa84f"/><circle cy="-8" r="2.4" fill="#f4b92e"/><circle cy="0" r="4.3" fill="#5aa84f"/><circle cy="0" r="2.4" fill="#f4b92e"/><circle cy="8" r="4.3" fill="#5aa84f"/><circle cy="8" r="2.4" fill="#f4b92e"/></g>
+<g id="flax"><rect x="-6" y="-12" width="12" height="24" rx="2" fill="#6d4a30"/><circle cy="-8" r="4.3" fill="#5aa84f"/><circle cy="-8" r="2.4" fill="#7fa4e6"/><circle cy="0" r="4.3" fill="#5aa84f"/><circle cy="0" r="2.4" fill="#7fa4e6"/><circle cy="8" r="4.3" fill="#5aa84f"/><circle cy="8" r="2.4" fill="#7fa4e6"/></g></defs>
+<clipPath id="frame"><rect width="660" height="434" rx="12"/></clipPath>
+<g clip-path="url(#frame)" fill="none">
+<rect x="0" y="0" width="660" height="408" fill="#93cd78"/>
+<rect x="408" y="0" width="60" height="60" fill="#e6b985"/>
+<rect x="468" y="0" width="36" height="36" fill="#d3d6dc"/>
+<rect x="468" y="36" width="12" height="8.4" fill="#d3d6dc"/>
+<rect x="468" y="36" width="36" height="24" fill="#d3d6dc"/>
+<rect x="504" y="34.8" width="30.6" height="37.2" fill="#d3d6dc"/>
+<rect x="408" y="60" width="96" height="96" fill="#ece2cb"/>
+<rect x="504" y="0" width="156" height="156" fill="#ece2cb"/>
+<rect x="564" y="252" width="96" height="96" fill="#ece2cb"/>
+<rect x="564" y="156" width="96" height="96" fill="#ece2cb"/>
+<rect x="408" y="156" width="156" height="96" fill="#ddd6c8"/>
+<rect x="470.4" y="188.4" width="31.2" height="31.2" fill="#7a5638"/>
+<rect x="564" y="348" width="96" height="60" fill="#e7cf93"/>
+<rect x="0" y="0" width="408" height="408" fill="#93cd78"/>
+<rect x="0" y="0" width="72" height="408" fill="#79bb62"/>
+<rect x="72" y="348" width="232.8" height="60" fill="#79bb62"/>
+<rect x="72" y="0" width="248.4" height="60" fill="#79bb62"/>
+<rect x="339.6" y="0" width="68.4" height="10.8" fill="#a9d790"/>
+<rect x="304.8" y="405.1" width="56.6" height="2.9" fill="#cdbf9c"/>
+<rect x="382.6" y="405.1" width="25.4" height="2.9" fill="#cdbf9c"/>
+<rect x="361.4" y="39.4" width="1.4" height="368.6" fill="#cdbf9c"/>
+<rect x="362.9" y="39.4" width="18.2" height="368.6" fill="#e6dabd"/>
+<rect x="381.1" y="337.2" width="1.4" height="70.8" fill="#cdbf9c"/>
+<rect x="381.1" y="322.8" width="26.9" height="14.4" fill="#e6dabd"/>
+<rect x="381.1" y="40.8" width="1.4" height="282" fill="#cdbf9c"/>
+<rect x="362.9" y="20.6" width="45.1" height="18.7" fill="#e6dabd"/>
+<rect x="361.4" y="19.2" width="1.4" height="20.2" fill="#cdbf9c"/>
+<rect x="381.1" y="39.4" width="26.9" height="1.4" fill="#cdbf9c"/>
+<rect x="362.9" y="19.2" width="45.1" height="1.4" fill="#cdbf9c"/>
+<rect x="382.6" y="337.2" width="25.4" height="67.9" fill="#7a5638"/>
+<rect x="382.6" y="288" width="25.4" height="34.8" fill="#7a5638"/>
+<rect x="351.6" y="288" width="9.8" height="103.2" fill="#7a5638"/>
+<rect x="342" y="288" width="9.6" height="103.2" fill="#7a5638"/>
+<rect x="304.8" y="391.2" width="56.6" height="13.9" fill="#7a5638"/>
+<rect x="304.8" y="379.2" width="37.2" height="12" fill="#7a5638"/>
+<rect x="305.4" y="335.4" width="25.2" height="25.2" fill="#74ab5c"/>
+<rect x="352.8" y="141.6" width="0" height="129.6" fill="#7a5638" rx="3"/>
+<rect x="393.6" y="141.6" width="0" height="129.6" fill="#7a5638" rx="3"/>
+<rect x="408" y="252" width="156" height="156" fill="#93cd78"/>
+<rect x="408" y="396" width="156" height="12" fill="#79bb62"/>
+<use href="#lettuce" transform="translate(420 134.4)"/>
+<use href="#lettuce" transform="translate(420 108)"/>
+<use href="#lettuce" transform="translate(420 81.6)"/>
+<use href="#beet" transform="translate(439.2 134.4)"/>
+<use href="#beet" transform="translate(439.2 108)"/>
+<use href="#beet" transform="translate(439.2 81.6)"/>
+<use href="#garlic" transform="translate(458.4 134.4)"/>
+<use href="#garlic" transform="translate(458.4 108)"/>
+<use href="#garlic" transform="translate(458.4 81.6)"/>
+<use href="#carrot" transform="translate(477.6 134.4)"/>
+<use href="#carrot" transform="translate(477.6 108)"/>
+<use href="#carrot" transform="translate(477.6 81.6)"/>
+<use href="#bean" transform="translate(520.8 133.2)"/>
+<use href="#bean" transform="translate(520.8 106.8)"/>
+<use href="#tomato" transform="translate(540 133.2)"/>
+<use href="#tomato" transform="translate(540 106.8)"/>
+<use href="#potato" transform="translate(559.2 133.2)"/>
+<use href="#potato" transform="translate(559.2 106.8)"/>
+<use href="#potato" transform="translate(559.2 80.4)"/>
+<use href="#potato" transform="translate(559.2 54)"/>
+<use href="#potato" transform="translate(559.2 27.6)"/>
+<use href="#watermelon" transform="translate(578.4 133.2)"/>
+<use href="#watermelon" transform="translate(578.4 106.8)"/>
+<use href="#watermelon" transform="translate(578.4 80.4)"/>
+<use href="#watermelon" transform="translate(578.4 54)"/>
+<use href="#watermelon" transform="translate(578.4 27.6)"/>
+<use href="#pumpkin" transform="translate(597.6 133.2)"/>
+<use href="#pumpkin" transform="translate(597.6 106.8)"/>
+<use href="#pumpkin" transform="translate(597.6 80.4)"/>
+<use href="#pumpkin" transform="translate(597.6 54)"/>
+<use href="#pumpkin" transform="translate(597.6 27.6)"/>
+<use href="#corn" transform="translate(616.8 133.2)"/>
+<use href="#corn" transform="translate(616.8 106.8)"/>
+<use href="#corn" transform="translate(616.8 80.4)"/>
+<use href="#corn" transform="translate(616.8 54)"/>
+<use href="#corn" transform="translate(616.8 27.6)"/>
+<use href="#corn" transform="translate(636 133.2)"/>
+<use href="#corn" transform="translate(636 106.8)"/>
+<use href="#corn" transform="translate(636 80.4)"/>
+<use href="#corn" transform="translate(636 54)"/>
+<use href="#corn" transform="translate(636 27.6)"/>
+<use href="#tomato" transform="translate(576 326.4)"/>
+<use href="#tomato" transform="translate(576 300)"/>
+<use href="#tomato" transform="translate(576 273.6)"/>
+<use href="#tomato" transform="translate(595.2 326.4)"/>
+<use href="#tomato" transform="translate(595.2 300)"/>
+<use href="#tomato" transform="translate(595.2 273.6)"/>
+<use href="#strawberry" transform="translate(614.4 326.4)"/>
+<use href="#strawberry" transform="translate(614.4 300)"/>
+<use href="#strawberry" transform="translate(614.4 273.6)"/>
+<use href="#strawberry" transform="translate(633.6 326.4)"/>
+<use href="#strawberry" transform="translate(633.6 300)"/>
+<use href="#strawberry" transform="translate(633.6 273.6)"/>
+<use href="#lemongrass" transform="translate(585.6 230.4)"/>
+<use href="#lemongrass" transform="translate(585.6 204)"/>
+<use href="#lemongrass" transform="translate(585.6 177.6)"/>
+<use href="#pineapple" transform="translate(604.8 230.4)"/>
+<use href="#pineapple" transform="translate(604.8 204)"/>
+<use href="#pineapple" transform="translate(604.8 177.6)"/>
+<use href="#lemongrass" transform="translate(624 230.4)"/>
+<use href="#lemongrass" transform="translate(624 204)"/>
+<use href="#lemongrass" transform="translate(624 177.6)"/>
+<circle cx="646.8" cy="235.2" r="9.6" fill="#6dbb4d"/>
+<circle cx="646.8" cy="235.2" r="4.3" fill="#f2d24b"/>
+<circle cx="646.8" cy="204" r="9.6" fill="#6dbb4d"/>
+<circle cx="646.8" cy="204" r="4.3" fill="#f2d24b"/>
+<circle cx="646.8" cy="172.8" r="9.6" fill="#6dbb4d"/>
+<circle cx="646.8" cy="172.8" r="4.3" fill="#f2d24b"/>
+<circle cx="642" cy="219.6" r="9.6" fill="#3d8a48"/>
+<circle cx="642" cy="219.6" r="4.3" fill="#d3423a"/>
+<circle cx="642" cy="188.4" r="9.6" fill="#3d8a48"/>
+<circle cx="642" cy="188.4" r="4.3" fill="#d3423a"/>
+<use href="#lettuce" transform="translate(434.4 242.4) rotate(90)"/>
+<use href="#garlic" transform="translate(463.2 242.4) rotate(90)"/>
+<use href="#sunflower" transform="translate(96 391.2) rotate(90)"/>
+<use href="#bean" transform="translate(123.6 391.2) rotate(90)"/>
+<use href="#corn" transform="translate(151.2 391.2) rotate(90)"/>
+<use href="#sunflower" transform="translate(178.8 391.2) rotate(90)"/>
+<use href="#sunflower" transform="translate(206.4 391.2) rotate(90)"/>
+<use href="#bean" transform="translate(234 391.2) rotate(90)"/>
+<use href="#corn" transform="translate(261.6 391.2) rotate(90)"/>
+<use href="#sunflower" transform="translate(289.2 391.2) rotate(90)"/>
+<use href="#strawberry" transform="translate(96 369.6) rotate(90)"/>
+<use href="#flax" transform="translate(123.6 369.6) rotate(90)"/>
+<use href="#lettuce" transform="translate(151.2 369.6) rotate(90)"/>
+<use href="#tomato" transform="translate(178.8 369.6) rotate(90)"/>
+<use href="#strawberry" transform="translate(206.4 369.6) rotate(90)"/>
+<use href="#flax" transform="translate(234 369.6) rotate(90)"/>
+<use href="#lettuce" transform="translate(261.6 369.6) rotate(90)"/>
+<use href="#tomato" transform="translate(289.2 369.6) rotate(90)"/>
+<use href="#strawberry" transform="translate(96 38.4) rotate(90)"/>
+<use href="#garlic" transform="translate(123.6 38.4) rotate(90)"/>
+<use href="#flax" transform="translate(151.2 38.4) rotate(90)"/>
+<use href="#lettuce" transform="translate(178.8 38.4) rotate(90)"/>
+<use href="#strawberry" transform="translate(206.4 38.4) rotate(90)"/>
+<use href="#garlic" transform="translate(234 38.4) rotate(90)"/>
+<use href="#flax" transform="translate(261.6 38.4) rotate(90)"/>
+<use href="#lettuce" transform="translate(289.2 38.4) rotate(90)"/>
+<use href="#corn" transform="translate(96 16.8) rotate(90)"/>
+<use href="#sunflower" transform="translate(123.6 16.8) rotate(90)"/>
+<use href="#bean" transform="translate(151.2 16.8) rotate(90)"/>
+<use href="#sunflower" transform="translate(178.8 16.8) rotate(90)"/>
+<use href="#corn" transform="translate(206.4 16.8) rotate(90)"/>
+<use href="#sunflower" transform="translate(234 16.8) rotate(90)"/>
+<use href="#bean" transform="translate(261.6 16.8) rotate(90)"/>
+<use href="#sunflower" transform="translate(289.2 16.8) rotate(90)"/>
+<circle cx="52.8" cy="345.6" r="8.1" fill="#5ea552"/>
+<circle cx="52.8" cy="345.6" r="3.6" fill="#c4d96b"/>
+<circle cx="52.8" cy="290.4" r="8.1" fill="#4e9a4c"/>
+<circle cx="52.8" cy="290.4" r="3.6" fill="#d93a5e"/>
+<circle cx="52.8" cy="237.6" r="10.4" fill="#3d8a48"/>
+<circle cx="52.8" cy="237.6" r="4.7" fill="#d3423a"/>
+<circle cx="52.8" cy="163.2" r="10.4" fill="#3d8a48"/>
+<circle cx="52.8" cy="163.2" r="4.7" fill="#d3423a"/>
+<circle cx="52.8" cy="110.4" r="8.1" fill="#4e9a4c"/>
+<circle cx="52.8" cy="110.4" r="3.6" fill="#d93a5e"/>
+<circle cx="52.8" cy="57.6" r="8.1" fill="#5ea552"/>
+<circle cx="52.8" cy="57.6" r="3.6" fill="#c4d96b"/>
+<rect x="445.2" y="4.8" width="18" height="24" fill="#f6efe2" rx="3"/>
+<rect x="447" y="6" width="14.4" height="5.4" fill="#ffffff" rx="2"/>
+<rect x="445.2" y="15.6" width="18" height="13.2" fill="#5b84c4" rx="3"/>
+<circle cx="427.2" cy="43.2" r="7.2" fill="#9a6a42"/>
+<circle cx="427.2" cy="53.4" r="2.9" fill="#7a5032"/>
+<circle cx="427.2" cy="33" r="2.9" fill="#7a5032"/>
+<rect x="568.8" y="376.8" width="21.6" height="26.4" fill="#b5683f" rx="2"/>
+<rect x="568.8" y="389.4" width="21.6" height="1.2" fill="#8d4c2b"/>
+<circle cx="592.8" cy="375" r="4.1" fill="#fffaf0"/>
+<circle cx="592.8" cy="371.4" r="2.4" fill="#fffaf0"/>
+<circle cx="592.8" cy="370" r="1.1" fill="#e2483c"/>
+<circle cx="623.5" cy="366" r="4.1" fill="#fffaf0"/>
+<circle cx="623.5" cy="362.4" r="2.4" fill="#fffaf0"/>
+<circle cx="623.5" cy="361" r="1.1" fill="#e2483c"/>
+<circle cx="636" cy="387" r="4.1" fill="#fffaf0"/>
+<circle cx="636" cy="383.4" r="2.4" fill="#fffaf0"/>
+<circle cx="636" cy="382" r="1.1" fill="#e2483c"/>
+<circle cx="604.3" cy="356.4" r="4.1" fill="#fffaf0"/>
+<circle cx="604.3" cy="352.8" r="2.4" fill="#fffaf0"/>
+<circle cx="604.3" cy="351.4" r="1.1" fill="#e2483c"/>
+<rect x="408" y="60" width="96" height="96" fill="#bfe9f5" fill-opacity=".28" stroke="#5aa9c9" stroke-width="3"/>
+<path d="M432 156L432 60M456 156L456 60M480 156L480 60" stroke="#fff" stroke-opacity=".55" stroke-width="1.5"/>
+<rect x="564" y="252" width="96" height="96" fill="#bfe9f5" fill-opacity=".28" stroke="#5aa9c9" stroke-width="3"/>
+<path d="M588 348L588 252M612 348L612 252M636 348L636 252" stroke="#fff" stroke-opacity=".55" stroke-width="1.5"/>
+<rect x="564" y="156" width="96" height="96" fill="#bfe9f5" fill-opacity=".28" stroke="#5aa9c9" stroke-width="3"/>
+<path d="M588 252L588 156M612 252L612 156M636 252L636 156" stroke="#fff" stroke-opacity=".55" stroke-width="1.5"/>
+<rect x="504" y="0" width="156" height="156" fill="#bfe9f5" fill-opacity=".28" stroke="#5aa9c9" stroke-width="3"/>
+<path d="M528 156L528 0M552 156L552 0M576 156L576 0M600 156L600 0M624 156L624 0M648 156L648 0" stroke="#fff" stroke-opacity=".55" stroke-width="1.5"/>
+<path d="M408.6 0L408.6 60" stroke="#4d3b30" stroke-width="4"/>
+<path d="M408.6 7.2L408.6 18" stroke="#a9dcf0" stroke-width="3"/>
+<path d="M408.6 24L408.6 36" stroke="#f3dcae" stroke-width="5"/>
+<path d="M408.6 42L408.6 52.8" stroke="#a9dcf0" stroke-width="3"/>
+<path d="M408 0.9L504 0.9" stroke="#4d3b30" stroke-width="4"/>
+<path d="M451.2 0.9L462 0.9" stroke="#a9dcf0" stroke-width="3"/>
+<path d="M412.8 60L423.6 60" stroke="#a9dcf0" stroke-width="3"/>
+<path d="M448.8 60L459.6 60" stroke="#f3dcae" stroke-width="5"/>
+<path d="M504 12.9L504 20.1" stroke="#a9dcf0" stroke-width="3"/>
+<path d="M468 0L468 36" stroke="#4d3b30" stroke-width="4"/>
+<path d="M468 18L468 27.6" stroke="#f3dcae" stroke-width="5"/>
+<path d="M468 36L504 36" stroke="#4d3b30" stroke-width="4"/>
+<path d="M468 36L468 60" stroke="#4d3b30" stroke-width="4"/>
+<path d="M468 46.2L468 57.6" stroke="#f3dcae" stroke-width="5"/>
+<path d="M468 44.4L480 44.4" stroke="#4d3b30" stroke-width="4"/>
+<path d="M480 36L480 44.4" stroke="#4d3b30" stroke-width="4"/>
+<path d="M480 36.6L480 43.8" stroke="#f3dcae" stroke-width="5"/>
+<path d="M511.6 34.8L527.2 34.8" stroke="#f3dcae" stroke-width="5"/>
+<path d="M474 155.4L488.4 155.4" stroke="#f3dcae" stroke-width="5"/>
+<path d="M504 108L504 122.4" stroke="#f3dcae" stroke-width="5"/>
+<path d="M534 156L548.4 156" stroke="#f3dcae" stroke-width="5"/>
+<path d="M612 156L626.4 156" stroke="#f3dcae" stroke-width="5"/>
+<path d="M564 204L564 189.6" stroke="#f3dcae" stroke-width="5"/>
+<path d="M612 252L626.4 252" stroke="#f3dcae" stroke-width="5"/>
+<path d="M659.4 347.4L659.4 156" stroke="#4d3b30" stroke-width="4"/>
+<circle cx="489" cy="207" r="21.9" fill="#000" opacity=".14"/>
+<circle cx="486" cy="204" r="21.9" fill="#4c9a52"/>
+<circle cx="480.5" cy="198.5" r="12" fill="#fff" opacity=".16"/>
+<circle cx="492.6" cy="194.2" r="2" fill="#7b4a86"/>
+<circle cx="491.5" cy="214.9" r="2" fill="#7b4a86"/>
+<circle cx="474" cy="202.9" r="2" fill="#7b4a86"/>
+<circle cx="488.2" cy="207.3" r="2" fill="#7b4a86"/>
+<circle cx="29.4" cy="375" r="21.9" fill="#000" opacity=".14"/>
+<circle cx="26.4" cy="372" r="21.9" fill="#4c9a52"/>
+<circle cx="20.9" cy="366.5" r="12" fill="#fff" opacity=".16"/>
+<circle cx="33" cy="362.2" r="2" fill="#7b4a86"/>
+<circle cx="31.9" cy="382.9" r="2" fill="#7b4a86"/>
+<circle cx="14.4" cy="370.9" r="2" fill="#7b4a86"/>
+<circle cx="28.6" cy="375.3" r="2" fill="#7b4a86"/>
+<circle cx="29.4" cy="321" r="19.6" fill="#000" opacity=".14"/>
+<circle cx="26.4" cy="318" r="19.6" fill="#3f8f4c"/>
+<circle cx="21.5" cy="313.1" r="10.8" fill="#fff" opacity=".16"/>
+<circle cx="32.3" cy="309.2" r="2" fill="#f59a2c"/>
+<circle cx="31.3" cy="327.8" r="2" fill="#f59a2c"/>
+<circle cx="15.6" cy="317" r="2" fill="#f59a2c"/>
+<circle cx="28.4" cy="320.9" r="2" fill="#f59a2c"/>
+<circle cx="29.4" cy="267" r="18" fill="#000" opacity=".14"/>
+<circle cx="26.4" cy="264" r="18" fill="#55a04b"/>
+<circle cx="21.9" cy="259.5" r="9.9" fill="#fff" opacity=".16"/>
+<circle cx="31.8" cy="255.9" r="2" fill="#f7d84a"/>
+<circle cx="30.9" cy="273" r="2" fill="#f7d84a"/>
+<circle cx="16.5" cy="263.1" r="2" fill="#f7d84a"/>
+<circle cx="28.2" cy="266.7" r="2" fill="#f7d84a"/>
+<circle cx="31.8" cy="219" r="17.3" fill="#000" opacity=".14"/>
+<circle cx="28.8" cy="216" r="17.3" fill="#6dbb4d"/>
+<circle cx="24.5" cy="211.7" r="9.5" fill="#fff" opacity=".16"/>
+<circle cx="34" cy="208.2" r="2" fill="#f2d24b"/>
+<circle cx="33.1" cy="224.6" r="2" fill="#f2d24b"/>
+<circle cx="19.3" cy="215.1" r="2" fill="#f2d24b"/>
+<circle cx="30.5" cy="218.6" r="2" fill="#f2d24b"/>
+<circle cx="27" cy="190.2" r="16.9" fill="#000" opacity=".14"/>
+<circle cx="24" cy="187.2" r="16.9" fill="#6dbb4d"/>
+<circle cx="19.8" cy="183" r="9.3" fill="#fff" opacity=".16"/>
+<circle cx="29.1" cy="179.6" r="2" fill="#f2d24b"/>
+<circle cx="28.2" cy="195.7" r="2" fill="#f2d24b"/>
+<circle cx="14.7" cy="186.4" r="2" fill="#f2d24b"/>
+<circle cx="25.7" cy="189.7" r="2" fill="#f2d24b"/>
+<circle cx="29.4" cy="141" r="18.4" fill="#000" opacity=".14"/>
+<circle cx="26.4" cy="138" r="18.4" fill="#55a04b"/>
+<circle cx="21.8" cy="133.4" r="10.1" fill="#fff" opacity=".16"/>
+<circle cx="31.9" cy="129.7" r="2" fill="#f7d84a"/>
+<circle cx="31" cy="147.2" r="2" fill="#f7d84a"/>
+<circle cx="16.3" cy="137.1" r="2" fill="#f7d84a"/>
+<circle cx="28.2" cy="140.8" r="2" fill="#f7d84a"/>
+<circle cx="29.4" cy="87" r="19.2" fill="#000" opacity=".14"/>
+<circle cx="26.4" cy="84" r="19.2" fill="#3f8f4c"/>
+<circle cx="21.6" cy="79.2" r="10.5" fill="#fff" opacity=".16"/>
+<circle cx="32.2" cy="75.4" r="2" fill="#f59a2c"/>
+<circle cx="31.2" cy="93.6" r="2" fill="#f59a2c"/>
+<circle cx="15.9" cy="83" r="2" fill="#f59a2c"/>
+<circle cx="28.3" cy="86.9" r="2" fill="#f59a2c"/>
+<circle cx="29.4" cy="39" r="21.9" fill="#000" opacity=".14"/>
+<circle cx="26.4" cy="36" r="21.9" fill="#4c9a52"/>
+<circle cx="20.9" cy="30.5" r="12" fill="#fff" opacity=".16"/>
+<circle cx="33" cy="26.2" r="2" fill="#7b4a86"/>
+<circle cx="31.9" cy="46.9" r="2" fill="#7b4a86"/>
+<circle cx="14.4" cy="34.9" r="2" fill="#7b4a86"/>
+<circle cx="28.6" cy="39.3" r="2" fill="#7b4a86"/>
+<circle cx="153" cy="285" r="21.9" fill="#000" opacity=".14"/>
+<circle cx="150" cy="282" r="21.9" fill="#4c9a52"/>
+<circle cx="144.5" cy="276.5" r="12" fill="#fff" opacity=".16"/>
+<circle cx="156.6" cy="272.2" r="2" fill="#7b4a86"/>
+<circle cx="155.5" cy="292.9" r="2" fill="#7b4a86"/>
+<circle cx="138" cy="280.9" r="2" fill="#7b4a86"/>
+<circle cx="152.2" cy="285.3" r="2" fill="#7b4a86"/>
+<circle cx="237" cy="135" r="19.6" fill="#000" opacity=".14"/>
+<circle cx="234" cy="132" r="19.6" fill="#3f8f4c"/>
+<circle cx="229.1" cy="127.1" r="10.8" fill="#fff" opacity=".16"/>
+<circle cx="239.9" cy="123.2" r="2" fill="#f59a2c"/>
+<circle cx="238.9" cy="141.8" r="2" fill="#f59a2c"/>
+<circle cx="223.2" cy="131" r="2" fill="#f59a2c"/>
+<circle cx="236" cy="134.9" r="2" fill="#f59a2c"/>
+<circle cx="321" cy="351" r="22.3" fill="#000" opacity=".14"/>
+<circle cx="318" cy="348" r="22.3" fill="#4f9d4f"/>
+<circle cx="312.4" cy="342.4" r="12.3" fill="#fff" opacity=".16"/>
+<circle cx="324.7" cy="337.9" r="2" fill="#e2483c"/>
+<circle cx="323.6" cy="359.2" r="2" fill="#e2483c"/>
+<circle cx="305.7" cy="346.9" r="2" fill="#e2483c"/>
+<circle cx="320.2" cy="351.4" r="2" fill="#e2483c"/>
+<rect y="408" width="660" height="26" fill="#c9c5bd"/><path d="M0 411H660" stroke="#e9e5db" stroke-width="6"/>
+</g>
+</svg>

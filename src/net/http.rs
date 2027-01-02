@@ -185,6 +185,8 @@ pub trait RequestExt: Sized {
     /// This request asking for a file from byte `start` on (`Range: bytes=<start>-`), as the file's
     /// own bytes (`Accept-Encoding: identity`): what arrives appends to the bytes already held.
     fn from_byte(self, start: u64) -> Self;
+    /// The same for the bytes `first` to `last` alone, both included (`Range: bytes=<first>-<last>`).
+    fn bytes(self, first: u64, last: u64) -> Self;
 }
 
 impl<B> RequestExt for ureq::RequestBuilder<B> {
@@ -196,6 +198,9 @@ impl<B> RequestExt for ureq::RequestBuilder<B> {
     }
     fn from_byte(self, start: u64) -> Self {
         self.header("Range", format!("bytes={start}-")).header("Accept-Encoding", "identity")
+    }
+    fn bytes(self, first: u64, last: u64) -> Self {
+        self.header("Range", format!("bytes={first}-{last}")).header("Accept-Encoding", "identity")
     }
 }
 

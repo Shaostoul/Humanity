@@ -104,7 +104,7 @@ impl Gestures {
 }
 
 /// The way joint `j` faces in `pose`, in the frame of the skeleton's root.
-fn facing(skel: &Skeleton, pose: &Pose, j: usize) -> Quat {
+pub(crate) fn facing(skel: &Skeleton, pose: &Pose, j: usize) -> Quat {
     let mut at = Some(j);
     let mut q = Quat::IDENTITY;
     while let Some(i) = at {

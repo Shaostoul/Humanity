@@ -41,8 +41,8 @@ fn the_shipped_navigation_file_parses() {
     let own = &disk.file.categories[0];
     assert_eq!((own.id.as_str(), own.label.as_str()), ("own_life", "nav.own_life"));
     assert_eq!(humanity_core::i18n::t("nav.own_life"), "Life", "the working name (section 16.1)");
-    // A tap on Play opens its page, Avatar (16.1, question 2; Avatar since 2026-12-20).
-    assert_eq!(disk.desktop[6].button.page, GuiPage::Avatar, "Play's button opens the Avatar page");
+    // A tap on Game opens its page, the Game page (Avatar from 2026-12-20 to 2026-12-31).
+    assert_eq!(disk.desktop[6].button.page, GuiPage::Game, "Game's button opens the Game page");
     // Cheats opens its own page, desktop only, with no row of its own (2026-12-11).
     let cheats = &disk.desktop[8];
     assert_eq!((cheats.id.as_str(), cheats.button.page, cheats.items.len()), ("cheats", GuiPage::Cheats, 0));
@@ -101,19 +101,20 @@ fn every_page_in_the_rows_exists() {
     let want: Vec<(&str, Vec<&str>)> = vec![
         // Trade joined the Market on 2026-11-27 (page audit 2026-11-24): its trades are on the Market page.
         ("own_life", vec!["profile", "tasks", "maps"]),
-        // Stuff (2026-12-10, docs/design/stuff.md): Files from Chat, Wallet and Market from Life.
-        ("stuff", vec!["files", "wallet", "market"]),
+        // Stuff (2026-12-10, docs/design/stuff.md): Files from Chat, Market from Life, and Earnings (2027-01-01).
+        ("stuff", vec!["files", "earnings", "market"]),
         ("chat", vec!["watch", "studio", "orgs"]),
         // Mission, Rules, Roadmap and Devlog joined on 2026-12-17, when each got its desktop page;
         // People took the Directory's place on 2026-12-19, taking in its look-up.
-        ("humanity", vec!["mission", "people", "governance", "laws", "rules", "donate", "roadmap", "devlog"]),
+        ("humanity", vec!["mission", "people", "votes", "laws", "rules", "donate", "roadmap", "devlog"]),
         ("apps", vec!["notes", "calendar", "calculator", "music", "websites"]),
         ("library", vec!["how_to"]),
         // Crafting folded into Inventory on 2026-12-19 (its Crafting column), then Characters, Quests
-        // and Inventory into Play the same day (the Avatar page holds them; Worlds and Servers are planned).
+        // and Inventory into Play the same day (the Avatar page holds them). Avatar is a page of the row
+        // since 2026-12-31, when the Game page took the category's place and Worlds' and Servers'.
         // Colony joined on 2026-12-20 (top-menu-and-game-pages.md section 10).
         // The Workshop on 2026-12-24 (section 11), taking Avatar's Crafting column.
-        ("play", vec!["your_home", "workshop", "colony"]),
+        ("play", vec!["avatar", "your_home", "workshop", "colony"]),
         ("dev", vec!["bugs", "testing", "performance", "planet_tuner", "claude", "journal", "ai"]),
         // Cheats (2026-12-11): its page holds every cheat, so it has no row.
         ("cheats", vec![]),
@@ -134,10 +135,8 @@ fn every_page_in_the_rows_exists() {
             assert!(b.page == GuiPage::None || crate::gui::dispatch::ALL_PAGES.contains(&b.page), "{} opens a page the app has", b.id);
         }
     }
-    // What waits for rung 7, named so a change to it is deliberate.
-    let mut waiting: Vec<&str> = new.iter().copied().collect();
-    waiting.sort_unstable();
-    assert_eq!(waiting, ["servers", "worlds"]);
+    // Nothing waits: Worlds and Servers were planned until the Game page took their place (2026-12-31).
+    assert!(new.is_empty(), "a page not built yet is named here, so a change to the plan is deliberate: {new:?}");
 }
 
 /// The entry `id` in a file read as JSON (a category, an item, or one outside the rows).
@@ -191,16 +190,19 @@ fn a_malformed_row_fails_loudly() {
             entry(v, "ops")["page"] = "dev".into();
             entry(v, "ops")["section"] = "dev".into();
         }, "the entry `ops` is on the website only, so it has no desktop page"),
-        ("a part with no page", |v| entry(v, "worlds")["section"] = "list".into(), "the entry `worlds`: a section is a part of a page, and it has no page"),
+        ("a part with no page", |v| {
+            entry(v, "colony")["page"] = serde_json::Value::Null;
+            entry(v, "colony")["section"] = "list".into();
+        }, "the entry `colony`: a section is a part of a page, and it has no page"),
         ("a part the page does not have", |v| entry(v, "claude")["section"] = "claud".into(), "the entry `claude`: the desktop page `dev` has no part `claud`"),
         ("an entry that opens nothing", |v| {
-            entry(v, "governance")["page"] = serde_json::Value::Null;
-            entry(v, "governance")["web"] = serde_json::Value::Null;
-        }, "the entry `governance` opens nothing on either app"),
+            entry(v, "votes")["page"] = serde_json::Value::Null;
+            entry(v, "votes")["web"] = serde_json::Value::Null;
+        }, "the entry `votes` opens nothing on either app"),
         ("an address without its slash", |v| entry(v, "tasks")["web"] = "tasks".into(), "the website address `tasks` does not start with /"),
         ("a page not built yet standing in", |v| {
-            entry(v, "servers")["page"] = "notes".into();
-        }, "the entry `servers` is a page not built yet (`new`), so it opens no desktop page"),
+            entry(v, "colony")["new"] = true.into();
+        }, "the entry `colony` is a page not built yet (`new`), so it opens no desktop page"),
         ("a colour that is not a token", |v| entry(v, "chat")["colour"] = "nav_cat_chatt".into(), "the category `chat`: `nav_cat_chatt` is not a theme token"),
         ("a category with no page", |v| entry(v, "library")["page"] = serde_json::Value::Null, "the category `library` opens no whole desktop page"),
         // A name no picture will ever have: "grid" stood here until a grid picture was drawn (2026-12-10).
@@ -212,6 +214,11 @@ fn a_malformed_row_fails_loudly() {
         // Play's press and hold was taken out on 2026-11-11 (a press on Play only opens its hub):
         // a file still giving it a length is refused, not quietly read.
         ("Play's old hold coming back", |v| v["timings"]["play_hold_ms"] = 800.into(), "unknown field `play_hold_ms`"),
+        ("a realm's list opening with a page that is nowhere", |v| v["realms"]["list"][1]["first"] = serde_json::json!(["no_such_page"]), "realms: the realm `system`: `first` names `no_such_page`"),
+        // The Game page stands in no column: its corner is its one button (2026-12-31).
+        ("a corner whose page stands nowhere", |v| v["realms"]["list"][2]["first"] = serde_json::json!([]), "realms: the realm `play`: its page `play` is in none of its groups, and not in `first`"),
+        ("a page of the rows opening a list its corner does not open", |v| v["realms"]["list"][1]["first"] = serde_json::json!(["title_screen", "tasks"]), "realms: the realm `system`: `first` names `tasks`, a page of the rows its corner does not open"),
+        ("a corner's page in a column as well", |v| v["realms"]["list"][2]["groups"][0]["items"] = serde_json::json!(["avatar", "play"]), "`play` is in play/first already"),
         ("an outside entry with no reason", |v| entry(v, "hi")["why"] = " ".into(), "the entry `hi` is outside the rows and does not say why"),
         ("today's website row naming a desktop-only page", |v| v["today_row"]["web"][0]["items"][0] = "studio".into(), "today's website row names `studio`, which has no website address"),
         ("web_active for a tab not in the row", |v| v["today_row"]["web_active"]["studio"] = "studio".into(), "web_active names `studio`"),
@@ -261,7 +268,8 @@ fn place_of_finds_each_page_in_its_row() {
     let cat = |id: &str| menu.desktop.iter().position(|c| c.id == id).unwrap();
     let item = |c: usize, id: &str| menu.desktop[c].items.iter().position(|b| b.id == id).unwrap();
     let (dev, play, humanity) = (cat("dev"), cat("play"), cat("humanity"));
-    assert_eq!(menu.place_of(GuiPage::Avatar, ""), Some((play, None)));
+    assert_eq!(menu.place_of(GuiPage::Game, ""), Some((play, None)));
+    assert_eq!(menu.place_of(GuiPage::Avatar, ""), Some((play, Some(item(play, "avatar")))));
     assert_eq!(menu.place_of(GuiPage::YourHome, ""), Some((play, Some(item(play, "your_home")))));
     assert_eq!(menu.place_of(GuiPage::People, ""), Some((humanity, Some(item(humanity, "people")))));
     assert_eq!(menu.place_of(GuiPage::Dev, "claude"), Some((dev, Some(item(dev, "claude")))));
@@ -290,9 +298,10 @@ fn boot_pages_start_with_the_title_screen() {
     for b in menu.boot_pages() {
         assert!(humanity_core::i18n::has(&b.label), "{}: its words `{}` are in en.json", b.id, b.label);
     }
-    let words = "\"label\": \"nav.title_screen\", \"hint\": \"nav.title_screen_hint\", ";
-    let bare = shipped_text().replace(words, "");
-    assert_ne!(bare, shipped_text(), "the title screen's words were found in the file to take out");
+    // System's table of contents opens with it since 2026-12-31, and what stands there has words, so it goes first.
+    let (words, listed) = ("\"label\": \"nav.title_screen\", \"hint\": \"nav.title_screen_hint\", ", "\"first\": [\"title_screen\", ");
+    assert!(shipped_text().contains(words) && shipped_text().contains(listed), "the title screen's words and its place were found in the file to take out");
+    let bare = shipped_text().replace(words, "").replace(listed, "\"first\": [");
     let bare = parse(&bare).unwrap_or_else(|e| panic!("the file reads without them: {e}"));
     assert_ne!(bare.boot_pages().first().map(|b| b.page), Some(GuiPage::Title), "without its words the title screen is no choice");
 }

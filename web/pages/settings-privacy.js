@@ -7,8 +7,9 @@
 // is always this one page.
 //
 // What each control does (the levels and how a choice is kept: /shared/privacy-tiers.js):
-//  - a level card picks the level; "Use this privacy level" uses it: both switches set from it,
-//    and it is kept as the level last used, exactly as the chat's first-connect chooser does;
+//  - a level sets both switches at once and is kept as the level last used, exactly as the chat's
+//    first-connect chooser does; the one that says what the switches say now is lit, and none is when
+//    the person set them to something no level says;
 //  - "Show others when I am online" keeps the presence choice in this browser and tells this
 //    server at once ({"type":"privacy_update","hide_presence":b}) on this page's own signed-in
 //    connection (/shared/relay-session.js), when this browser holds a readable key; with the key
@@ -38,9 +39,6 @@
     const words = (key, vars) => (d.i18n ? d.i18n.t(key, vars) : key);
     const state = {
       tiers: [],
-      defaultTier: 'private',
-      selected: '',
-      cards: [],      // [{ id, card, radio }]
       session: null,
       sessionAsked: false,
       pending: null,  // the presence frame waiting for the sign-in, the latest choice only
@@ -72,55 +70,36 @@
       if (line) line.textContent = key ? words(key, vars) : '';
     }
 
-    function showSelected() {
-      for (const c of state.cards) {
-        c.card.className = 'privacy-tier-card' + (c.id === state.selected ? ' selected' : '');
-        c.radio.checked = c.id === state.selected;
-      }
-    }
-
-    function renderCards() {
-      const host = el('privacy-tier-cards');
+    /** The levels side by side, and behind the ? of their line what each one does. */
+    function renderLevels() {
+      const host = el('privacy-tier-cards'), says = el('privacy-level-says');
       if (!host) return;
-      host.textContent = '';
-      state.cards = [];
-      for (const tier of state.tiers) {
-        const card = doc.createElement('label');
-        card.setAttribute('data-tier', tier.id);
-        const head = doc.createElement('div');
-        head.className = 'tier-head';
-        const radio = doc.createElement('input');
-        radio.type = 'radio';
-        radio.name = 'privacy-tier';
-        radio.value = tier.id;
-        if (d.i18n) d.i18n.hint(radio, 'privacy.tier_card_hint');
-        radio.addEventListener('change', () => { state.selected = tier.id; showSelected(); });
-        const name = doc.createElement('span');
-        name.className = 'tier-name';
-        name.textContent = words(tier.name);
-        const tagline = doc.createElement('span');
-        tagline.className = 'tier-tagline';
-        tagline.textContent = words(tier.tagline);
-        const desc = doc.createElement('div');
-        desc.className = 'tier-desc';
-        desc.textContent = words(tier.description);
-        head.appendChild(radio);
-        head.appendChild(name);
-        head.appendChild(tagline);
-        card.appendChild(head);
-        card.appendChild(desc);
-        host.appendChild(card);
-        state.cards.push({ id: tier.id, card, radio });
+      const hidden = P.presenceHidden(d.storage) !== false, listed = P.directoryListed(d.storage);
+      const lit = state.tiers.find((x) => !!x.hide_presence === hidden && !!x.directory_unlisted !== listed);
+      if (host.children.length !== state.tiers.length) {
+        host.textContent = '';
+        for (const tier of state.tiers) {
+          const b = doc.createElement('button');
+          b.type = 'button';
+          b.className = 'view-toggle-seg';
+          b.setAttribute('data-tier', tier.id);
+          b.textContent = words(tier.name);
+          if (d.i18n) d.i18n.hint(b, 'privacy.level_hint');
+          b.addEventListener('click', () => { useLevel(tier.id); });
+          host.appendChild(b);
+        }
+        if (says) says.textContent = '';
+        for (const tier of says ? state.tiers : []) {
+          const line = doc.createElement('span'), name = doc.createElement('b');
+          name.textContent = words(tier.name) + ': ';
+          line.appendChild(name);
+          const what = doc.createElement('span');
+          what.textContent = words('common.two_sentences', { first: words(tier.tagline), second: words(tier.description) });
+          line.appendChild(what);
+          says.appendChild(line);
+        }
       }
-      showSelected();
-    }
-
-    /** The level last used, in its words ("Privacy level last used: Private"); empty when none. */
-    function renderCurrent() {
-      const line = el('privacy-current');
-      if (!line) return;
-      const tier = P.tierById(state.tiers, P.chosenTierId(d.storage));
-      line.textContent = tier ? words('privacy.current_tier', { tier: words(tier.name) }) : '';
+      for (const b of Array.from(host.children)) b.setAttribute('aria-pressed', String(!!lit && b.getAttribute('data-tier') === lit.id));
     }
 
     /** Both switches as this browser keeps them; presence never chosen shows as hidden, as a
@@ -134,8 +113,7 @@
     }
 
     function render() {
-      renderCards();
-      renderCurrent();
+      renderLevels();
       renderSwitches();
     }
 
@@ -185,9 +163,9 @@
       await s.start();
     }
 
-    /** "Use this privacy level". */
-    async function useSelected() {
-      const tier = P.tierById(state.tiers, state.selected);
+    /** A level, pressed. */
+    async function useLevel(id) {
+      const tier = P.tierById(state.tiers, id);
       if (!tier) return;
       const frame = P.applyTier(d.storage, tier, d.changes || null);
       render();
@@ -197,26 +175,21 @@
     /** "Show others when I am online", changed. */
     async function setPresenceVisible(visible) {
       const frame = P.setPresence(d.storage, !visible);
+      renderLevels();
       await tellServer(frame);
     }
 
     /** "List me in the public member directory", changed. */
     function setListed(listed) {
       P.setDirectory(d.storage, !!listed, d.changes || null);
+      renderLevels();
       say('privacy.web_directory_saved');
     }
 
     async function mount() {
       const loaded = await P.loadTiers(d.fetch, d.i18n && d.i18n.has ? (k) => d.i18n.has(k) : null);
       state.tiers = loaded.tiers;
-      state.defaultTier = loaded.defaultTier;
-      // The level last used, if the file still has it (Spotlight was taken out, BUG-238); else the
-      // default is picked, and nothing changes until the button is pressed.
-      const chosen = P.chosenTierId(d.storage);
-      state.selected = P.tierById(state.tiers, chosen) ? chosen : state.defaultTier;
       render();
-      const apply = el('privacy-apply');
-      if (apply) apply.addEventListener('click', () => { useSelected(); });
       const presence = el('privacy-presence');
       if (presence) presence.addEventListener('change', () => { setPresenceVisible(!!presence.checked); });
       const directory = el('privacy-directory');
@@ -224,7 +197,7 @@
       return state;
     }
 
-    return { mount, render, useSelected, setPresenceVisible, setListed, state };
+    return { mount, render, useLevel, setPresenceVisible, setListed, state };
   }
 
   /** The browser's own page: a signed-in session made only when a change is sent. */

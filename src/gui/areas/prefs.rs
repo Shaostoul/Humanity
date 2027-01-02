@@ -13,6 +13,8 @@ pub struct PrefsArea {
     /// descriptions from. Set by every load and reload of the registries (engine/registry_reload.rs
     /// `mirror`, 2026-12-11; the card parsed items.csv itself until then).
     pub item_registry: humanity_systems::inventory::ItemRegistry,
+    /// What is worn and held, and what it does (data/equipment.csv), set with the item registry.
+    pub equipment: humanity_systems::equipment::EquipmentRegistry,
     /// Each plant's name by its id (data/plants.csv), set with the item registry.
     pub plant_names: std::collections::HashMap<String, String>,
     pub keymaps: Vec<crate::gui::pages::keymap::KeymapContext>,
@@ -38,7 +40,7 @@ pub struct PrefsArea {
     /// Controls page wrote over it while it did not read (BUG-479, `keybinds_file::save_if_changed`).
     /// Settings > Controls says so, with the path, for the rest of the session.
     pub keybind_file_kept: Option<std::path::PathBuf>,
-    /// Runtime: Some((action, secondary_slot)) while the Controls page (or Settings > Audio's push
+    /// Runtime: Some((action, secondary_slot)) while the Controls page (or Settings > Sound's push
     /// key) waits for the next key press to become that bind. The Back key cancels, Delete clears
     /// the slot. Not persisted.
     pub keybind_capture: Option<(humanity_core::input::bindings::GameAction, bool)>,
@@ -81,6 +83,7 @@ impl Default for PrefsArea {
         Self {
             settings: SettingsState::default(),
             item_registry: Default::default(),
+            equipment: Default::default(),
             plant_names: Default::default(),
             credits: humanity_core::credits::Credits::default(),
             audio_input_device: String::new(),

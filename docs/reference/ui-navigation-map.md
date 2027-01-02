@@ -6,6 +6,7 @@
 water and air on 2026-12-18, so it is no page now), Trade's merge into Market (2026-11-27),
 the website's phone bar and `/menu` (2026-12-01) and the Apps rename; its web tree named Platform
 and Tools, and its OPEN items named `GuiPage::Cosmos`, `Trade` and `Recovery`, none of which exist.
+**Again 2026-12-31:** Play is called Game, and opens the Game page (`/game` on the website): the worlds you can play in.
 **Again 2026-12-20:** Play's block and the website's rows follow `navigation.json`: Play opens the
 Avatar page (the Inventory, Crafting, Quests and Characters pages folded into it), at `/avatar` on the
 website. **Again 2026-12-19:** Ship status is gone from `data/gui/navigation.json` and `src/gui/dispatch.rs`;
@@ -35,7 +36,7 @@ How the frame draws it: [gui-architecture.md](../design/gui-architecture.md).
 
 Two rows since navigation rung 2 (2026-11-03). The PRIMARY row: Back and Forward, the ten
 categories in the file's order (the operator's of 2026-12-11: Life, Stuff, Chat, Humanity, Apps,
-Library, Play, Dev, Cheats, Settings) (each a page of its own), the Aa cycle, the notices bell and help.
+Library, Game, Dev, Cheats, Settings) (each a page of its own), the Aa cycle, the notices bell and help.
 The SECOND row: the items of the category of the page on screen, or of another category while the
 pointer rests on its button (the preview, 200 ms; it goes 300 ms after the pointer leaves); what
 does not fit goes under More. An item with no desktop page is not drawn. On a phone, and on a
@@ -51,7 +52,6 @@ HumanityOS (native top menu, from data/gui/navigation.json)
 |   |- Maps              -> Maps page (Planet | Solar System | Galaxy | Night Sky)
 |- Stuff          -> Stuff page (what you own and where it is kept, 2026-12-10)
 |   |- Files             -> Files page
-|   |- Wallet            -> Wallet page
 |   |- Market            -> Market page (listings, the directory, trades; Trade joined it 2026-11-27)
 |- Chat           -> Chat page
 |   |  (in the page: the server's cog -> Server settings; the servers you run -> the Relay
@@ -61,7 +61,7 @@ HumanityOS (native top menu, from data/gui/navigation.json)
 |   |- Organisations     -> Orgs page
 |- Humanity       -> Humanity page (the Mission Dashboard)
 |   |- People            -> People page (2026-12-19: the Directory and the Identity page folded in)
-|   |- Governance        -> Governance page
+|   |- Governance        -> Votes page
 |   |- Laws              -> Laws page
 |   |- Donate            -> Donate page
 |   |  (Mission, Rules, Roadmap and Devlog since 2026-12-17; People since 2026-12-19)
@@ -69,30 +69,28 @@ HumanityOS (native top menu, from data/gui/navigation.json)
 |   |- Notes | Calendar | Calculator | Music | Websites
 |- Library        -> Library page
 |   |- How-to            -> How-to page
-|- Game           -> Avatar page: you in the game (2026-12-20; the Play page from 2026-12-19). The
-|   |                 world you go into, your characters and Enter the world across the top, then
-|   |                 You, Quests and the fleet, and Skills; the Inventory, Quests and Characters
-|   |                 pages folded into it on 2026-12-19. A press on Game
-|   |                 never goes into the world (since 2026-11-11)
-|   |- Home              -> Home page (your things; power, water and air; the machines' controls)
+|- Game           -> Game page (2026-12-31): the worlds you can play in, the one you were in last on top, and the
+|   |                 button that takes you in. A press on Game never goes into the world (since 2026-11-11)
+|   |- Avatar            -> Avatar page: you in the game (2026-12-20), your characters, Quests and the fleet, and
+|   |                 Skills; the Inventory, Quests and Characters pages folded into it on 2026-12-19
+|   |- Home              -> Your home page (your things; power, water and air; the machines' controls)
 |   |- Workshop          -> Workshop page (making things, 2026-12-24: Your workshop | The colony's laboratory)
 |   |- Colony            -> Colony page (the mothership and Earth)
-|   |  (planned, `new`, not drawn: Worlds, Servers)
-|- Dev            -> Dev page (listed, with its pages but Bugs, while Settings > Basics > Developer mode is on)
+|- Dev            -> Dev page (listed, with its pages but Bugs, while Settings > Look and language > Developer mode is on)
 |   |- Bugs              -> Bug report page
 |   |- Testing           -> Testing page
 |   |- Performance | Planet Tuner | Claude | Journal | AI   (parts of the Dev page)
 |- Cheats         -> Cheats page (every cheat in one place, 2026-12-11; desktop only, no row:
 |                     the website's /menu lists it dimmed, opening /download)
 |- Settings       -> Settings page, 16 sections:
-|   |   Account | Basics | Notifications | Wallet | Audio | Music | Graphics | Gameplay
+|   |   Account | Basics | Notifications | Audio | Music | Graphics | Gameplay
 |   |   Controls | Privacy | Safety | Media | AI | Data | Updates | Credits
 |   |- Server settings   -> Server Settings page
 |   |- Theme             -> Theme page (how everything looks; Appearance, Animations and Widgets until 2026-12-23)
 |- [Aa]           display-mode cycle (icons / text / both)
 
 Outside the rows (each with its reason in the file's `outside`):
-|- the world (page `none`): Enter the world on the Avatar page, or Enter in the character picker
+|- the world (page `none`): Start, Continue or Play on the Game page, or Enter in the character picker
 |- the title screen (page `title`): shown at launch
 |- Servers you run (Relay Control page): from the chat's sidebar
 |- Menu (Menu page): the top bar's Menu button; every page in one list, Help and How buttons show last
@@ -112,7 +110,7 @@ the desktop's two rows), in coloured groups:
 ```
 united-humanity.us (web, wider than 768 px)
 |
-|- [Play (/avatar) | Apps]                (the website's Avatar page is a read-only example; its banner's button is the download)
+|- [Game (/game) | Apps]                  (the website's Avatar page is a read-only example; its banner's button is the download)
 |- [Humanity]
 |- [Chat]
 |- [Watch | Files]
@@ -131,15 +129,15 @@ that opens `/download`), then the Help chapter and How buttons show. The notices
 in this bar: on the website it lives in the chat page's own header.
 
 **The menu file's website addresses**, by category (an item without one is desktop-only or not
-built): Humanity `/humanity` (`/mission`, `/people`, `/governance`, `/laws`, `/rules`, `/donate`,
-`/roadmap`, `/devlog`; all on the desktop too since 2026-12-17, People since 2026-12-19); Play `/avatar` (`/inventory` until 2026-12-19, `/play` until 2026-12-20, each gone with no redirect;
-`/your-home`, `/workshop`, `/colony`; Worlds and Servers have no website address yet); Chat `/chat` (`/watch`, `/orgs`); Life `/home` (`/profile`, `/tasks`,
-`/maps`); Stuff `/stuff` (`/files`, `/wallet`, `/market`); Apps `/apps` (`/notes`, `/calendar`,
+built): Humanity `/humanity` (`/mission`, `/people`, `/votes`, `/laws`, `/rules`, `/donate`,
+`/roadmap`, `/devlog`; all on the desktop too since 2026-12-17, People since 2026-12-19); Game `/game` (`/avatar`, which was
+`/inventory` until 2026-12-19 and `/play` until 2026-12-20, each gone with no redirect; `/your-home`, `/workshop`, `/colony`); Chat `/chat` (`/watch`, `/orgs`); Life `/home` (`/profile`, `/tasks`,
+`/maps`); Stuff `/stuff` (`/files`, `/market`); Apps `/apps` (`/notes`, `/calendar`,
 `/calculator`, `/music`, `/websites`); Library `/library` (`/how-to`); Dev `/dev` (`/bugs`,
 `/dev#claude`, and the website-only `/ops` and `/widgets`); Cheats none (desktop only: `/menu` lists
 it dimmed with "In the desktop app", opening `/download`); Settings `/settings` (`/server-settings`, Server
 settings; `/theme`). Outside the rows: `/menu`, `/`, `/accord`,
-`/wallet-guide`, `/recovery`, `/hi`, `/join`, `/add`, `/privacy`, `/404`.
+`/recovery`, `/hi`, `/join`, `/add`, `/privacy`, `/404`.
 
 **The drawer** (`#mobile-hub-drawer`, the old row's overflow): still a hand-written list in
 `shell.js` ("Main (mirrors the app)", "Community and trade", "Tools and system"), not drawn from
@@ -203,8 +201,8 @@ The 2026-08-16 list, re-checked 2026-12-11. Closed items are kept one line each 
   settings took the menu's names on 2026-12-11).
   Recommendation: draw it from `NAV_TREE` as `/menu` does, or remove it now that `/menu` exists.
 - **10. Web orphans:** `/server-settings` is now Server settings' address and `/devlog`, `/mission`,
-  `/rules`, `/roadmap` are planned items with website pages; `/wallet-guide` and `/recovery` are
-  outside the rows with reasons. No `agents` page exists any more.
+  `/rules`, `/roadmap` are planned items with website pages; `/recovery` is
+  outside the rows with a reason. No `agents` page exists any more.
 - **11. Icon collisions (native):** every entry names its own icon in the file, and the desktop
   draws one for each name (`widgets/icons.rs` `named`; commit 5770211f9). Whether any two still
   look alike was not re-checked.

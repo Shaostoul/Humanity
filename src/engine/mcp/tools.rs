@@ -65,9 +65,9 @@ pub(crate) fn handled() -> Vec<&'static str> {
 /// Showcase verbs no MCP tool sends, each because it reaches a server or acts for the identity:
 /// accept_request answers a contact request with a pass; choose_start and pairing pick and join a
 /// server's world; meal and water draw on the fleet's ledger; place and take_down build or take
-/// down pieces the server keeps; drop_link and solo cut or leave the shared world. The rigs that
-/// need them (verify-copresence, verify-starts, verify-household) run against a throwaway relay of
-/// their own.
+/// down pieces the server keeps; use picks up what is another's and knocks; drop_link and solo cut
+/// or leave the shared world. The rigs that need them (verify-copresence, verify-starts,
+/// verify-household, verify-visitors) run against a throwaway relay of their own.
 pub(crate) const REFUSED_VERBS: &[&str] = &[
     "accept_request",
     "choose_start",
@@ -76,6 +76,7 @@ pub(crate) const REFUSED_VERBS: &[&str] = &[
     "water",
     "place",
     "take_down",
+    "use",
     "drop_link",
     "solo",
 ];

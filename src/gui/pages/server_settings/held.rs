@@ -42,7 +42,7 @@ pub(crate) fn draw_refusal(ui: &mut egui::Ui, theme: &Theme, why: &str) {
     widgets::body_hint(ui, theme, t("held.no_owner_today"));
 }
 
-/// The section, inside the Moderator band, for admins.
+/// The topic Hidden and kept, for admins.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::subsection_label(ui, theme, t("held.title"));
     widgets::body_hint(ui, theme, t("held.intro"));

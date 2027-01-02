@@ -41,7 +41,7 @@ fn somebody(choice: &str, seed: u64) -> Somebody {
     let cosmetics = humanity_core::cosmetics::load_cosmetics(&data());
     let garments = lib.dress_for(bi, "other", seed, &Default::default(), &|id| cosmetics.iter().find(|c| c.id == id).map(|c| c.model.clone()));
     let detail = Default::default();
-    let inputs = PersonInputs { shape: &shape, detail: &detail, garments: &garments, plates: &[], covers: true, soles: true };
+    let inputs = PersonInputs { shape: &shape, detail: &detail, garments: &garments, plates: &[], covers: true, soles: true, finer: Default::default() };
     let mesh = humanity_animation::look::build_person(b, b.base.as_ref().expect("a MakeHuman body"), lib.look.as_ref().expect("the look"), &lib.humanoid, &inputs, 1);
     Somebody { bi, mesh, scale }
 }
@@ -177,7 +177,7 @@ fn somebody_added_stands_where_the_camera_looks() {
         turned_deg: seen.turned_deg + 180.0,
     };
     let mut drawn = Vec::new();
-    let posing = stand(&[new], me, eye, lib, &WorldGround::Flat(floor), &mut drawn);
+    let posing = stand(&[new], me, eye, lib, &WorldGround::Flat { on: Vec3::Y * floor, up: Vec3::Y }, &mut drawn);
     assert_eq!((drawn.len(), posing.poses.len()), (2, 2), "the two of them, each in a pose of their own");
     let (one, other) = (&drawn[0], &drawn[1]);
     assert!(one.feet.distance(spot + Vec3::Y * 0.25) < 1.0e-3, "they stand at {}, not {spot}", one.feet);

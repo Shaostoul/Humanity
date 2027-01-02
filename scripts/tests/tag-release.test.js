@@ -56,6 +56,7 @@ function fake(world = {}) {
       if (/check-path-kinds\.js$/.test(args[0] || '')) {
         return { status: w.pathKinds, stdout: w.pathKinds ? '' : '>> path kinds ok', stderr: w.pathKindsErr };
       }
+      if (/released-ship\.js$/.test(args[0] || '')) return { status: w.ship || 0, stdout: 'its ship is written down', stderr: 'no relay' };
       if (!/check-delivery\.js$/.test(args[0] || '')) {
         unexpected.push(`node ${args.join(' ')}`);
         return { status: 128, stdout: '', stderr: 'not allowed in this test' };

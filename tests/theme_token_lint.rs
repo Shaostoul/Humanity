@@ -213,7 +213,7 @@ fn looks_like_hardcoded_color(line: &str) -> bool {
 /// bare, egui paints the rail from the checkbox fill the theme keeps at
 /// `bg_card`, which is invisible on the black panels, so the slider draws as a
 /// lone hollow circle that reads as a radio button (2026-09-27 snapshot review:
-/// Cloud dev, Governance, Studio, Construction). This test is the reason a new
+/// Cloud dev, Votes, Studio, Construction). This test is the reason a new
 /// slider cannot quietly bring that back.
 ///
 /// The rule is textual: the `Slider::new(` call must sit inside a

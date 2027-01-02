@@ -12,8 +12,14 @@
 .coin-facts .means{color:var(--text-secondary)}
 .coin-facts .coin-facts-notice{border:var(--line);border-radius:var(--radius-lg);background:var(--bg-secondary);padding:var(--space-lg);margin-bottom:var(--space-xl)}
 .coin-facts .coin-facts-ticker{margin:0;font-size:var(--text-xl);font-weight:700}
+/* When the prices under a coin's name were read from: the chart's own small words. */
+.coin-facts-past .means{margin:var(--space-sm) 0 0;font-size:var(--text-sm)}
 .coin-facts-known{font-weight:400;font-size:var(--text-sm);color:var(--text-secondary);border:var(--line);border-radius:var(--pill-radius);padding:0 var(--space-md)}
 /* A notice of two paragraphs is one text with an empty line in it. */
 .coin-facts .coin-facts-notice{white-space:pre-line}
 .coin-facts .coin-facts-address{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm);margin-bottom:var(--space-sm)}
 .coin-facts-limits{border-top:var(--line);padding-top:var(--space-lg)}
+/* Check a coin on the Donate page (web/shared/coin-check.js): the cards under its bar, and the box with its button. */
+#coin-check .hos-card{margin-top:var(--space-sm)}
+.coin-row{display:flex;flex-wrap:wrap;gap:var(--space-sm);align-items:center;margin-top:var(--space-sm)}
+.coin-row input{flex:1 1 16rem;min-width:0}

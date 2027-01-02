@@ -63,8 +63,8 @@ W3C-style VCs over the signed-object substrate. 12 indexed schemas. Issuer-auth-
 - API: `/api/v2/proposals`, `/api/v2/proposals/{id}`, `/api/v2/proposals/{id}/tally`, `/api/v2/proposal-types` in `src/relay/api_v2_governance.rs`
 - Types: `data/governance/proposal_types.ron`, served whole by `/api/v2/proposal-types` (GitHub issue 15, 2026-12-17): both apps' New proposal forms list the kinds the server serves, each by its words (`governance.type_<id>`, else the server's own description), its scope its own (no separate Scope choice) and its voting window starting at the kind's default. A kind a server owner adds to the file shows in both forms with no rebuild.
 
-### Native Governance page: live feed + signed voting + proposal form (v0.660)
-The native Governance page went from static instructional text to fully live: background
+### Native Votes page: live feed + signed voting + proposal form (v0.660)
+The native Votes page went from static instructional text to fully live: background
 fetch joins GET /api/v2/proposals with each proposal object's CBOR payload (title/body) and
 its weighted tally; proposals render as expandable rows (OPEN/CLOSED chip, scope, voting
 window, tally bars for yes/no/abstain weights); voting and proposal creation build
@@ -81,8 +81,8 @@ switch. 7 regression tests, including a full round-trip through the real relay s
 a wire-struct deserialization lock. Web voting became real on 2026-07-01 (d70cf340c:
 Dilithium3-signed vote_v1 from the browser, locked byte for byte to the relay by `just vote-kat`),
 and proposing from the web on 2026-09-06 (6966e3bf0).
-- Native: `src/gui/pages/governance.rs` (fetch/build/post/draw + tests), `src/gui/mod.rs` (`governance_*` GuiState fields; `apply_pq_identity` clears per-identity vote tracking)
-- Snapshot: `src/gui/ui_snapshots.rs::snapshot_governance` (state-injected feed render)
+- Native: `src/gui/pages/votes.rs` (fetch/build/post/draw + tests), `src/gui/mod.rs` (`governance_*` GuiState fields; `apply_pq_identity` clears per-identity vote tracking)
+- Snapshot: `src/gui/ui_snapshots.rs::snapshot_votes` (state-injected feed render)
 
 ### Laws (location-aware rules and rights) (v0.496, chips v0.661)
 Nested jurisdiction tree (Humanity -> Earth -> country -> state -> county -> town); pick where you live and see the rules that apply, or open the folders from Earth down. Two kinds: HumanityOS base set (our framework, from the Humanity Accord) and real laws (plain-language summaries with a source, not legal advice). Condense, do not ingest. v0.661: the data file's own `categories` list (loaded since v0.496 but never surfaced) renders as clickable filter chips (Rights, Privacy, Work and money, ...), and the BASE/REAL kind badge is a real bordered chip instead of bare text.
@@ -116,6 +116,8 @@ built, with the server's two lookups and no screen to choose trusted people or s
   (`account_id`, the server's own `did_for_pubkey`), your own when the field is empty.
 - Web: `web/pages/recovery.html`, linked from the website's Settings > Security.
 - Storage: `src/relay/storage/recovery.rs`
+- Coming back with the 24 words alone, and a first name asked about before an account is made (2027-01-01, docs/design/first-hour-2027-01.md): the restore box takes the words and no name, since the server says it; an account a server has no name for is asked for one. The welcome step and the app's first run say under the box that a name is taken (`GET /api/names/<name>`), before anything is kept.  Web: `web/shared/names.js` `ask`, `web/pages/start-app.js`, `web/shared/key-store.js` `isNew`; app: `src/gui/pages/own_name/first_run.rs`; tests: `scripts/tests/newcomer-way-back-web.test.js`.
+- One window before the first word on the website (2027-01-01, docs/design/first-hour-2027-01.md point 4): the welcome step asks for a name, in the browser's language, and the chat is there. A line over the message box (`web/chat/chat-save-words.js`) says that the account is kept in this browser only, with Show my 24 words and Later; after Later it is a small button that stays until the words or a backup file are saved (`HosKey.backups`). The guide of six steps opens from Help. Test: `scripts/tests/newcomer-way-back-web.test.js` 4 and 5.
 - Recovery through trusted people (built 2026-10-21, docs/design/recovery-through-trusted-people.md): choose 2 to 10 friends and how many must help; pieces of the recovery phrase sealed to each, posted as `recovery_share_v1` (the server never learns who they are); a new device asks with a one-time key and a 16-character code read aloud; trusted people check it is really them and send their piece sealed to that key; the account is restored from the rebuilt phrase. Desktop: Settings > Account (`src/gui/pages/settings/recovery.rs`, `recovery_net.rs`); website: /recovery (`web/pages/recovery-app.js`, `web/shared/recovery.js`). API in `src/relay/api_v2_recovery.rs`: `GET /api/v2/recovery/setup/{account}`, `POST .../withdraw`, `POST .../ask`, `GET .../ask/{code}`, `GET .../asks`, `POST .../answer`, `POST .../close`, `POST .../not-me`
 - Key cards (built 2026-10-22, docs/design/key-cards.md): each person's Kyber768 key signed by their own Dilithium3 identity, sent with every sign-in (`identify.key_card`), kept one per person (`key_cards`), served with `key_card_request`/`key_cards` and `GET /api/key-card/{key}`, passed between linked servers as `key_card_gossip`. Every seal to a person on both apps uses only a key from a card the app checked and pinned; a newer card with another key is a change shown in the conversation with "Accept the new key", and nothing is sealed to them until it is accepted. Card: `crates/humanity-protocol/src/key_card.rs`, `web/shared/key-card.js`; relay: `src/relay/handlers/key_cards.rs`, `src/relay/storage/key_cards.rs`; desktop: `src/engine/key_cards.rs`, `src/net/key_pins.rs`, `src/gui/pages/chat/key_change.rs`; website: `web/chat/chat-key-cards.js` (pins in `chat-dm-store.js`)
 
@@ -726,7 +728,7 @@ its model clears it (`MachineDef::clears_skirting`, the desk on legs, held to th
 - Web: "Media on {host}", the Admin tab, Sort, scroll paging, the shelf per category, `/media/<id>` addresses (`web/pages/files-app.js`); the server strip (`web/shared/server-strip.js`). The website's item page and editor (lane 2A) is next.
 The pictures, videos, 3D models and files people on a server chose to show (design: `docs/design/files-showcase.md`). Nothing is on it unless its uploader put it there, nothing from a private conversation can be, and an item can be members only (only a file uploaded for Media; a file already public in a chat or Shared Files goes on as public only). Categories are the server's (admins set them, members suggest); content labels (Spoiler, Flashing lights, Graphic) hide an item until clicked; Picks (yours) and Featured (the admins'); its own storage budget, each person's share, and a meter with prune lists. Every write is Dilithium-signed with a purpose that names its target.
 - Server: `src/relay/files.rs` (routes under `/api/media`, signed purposes, the members' file route `GET /api/media/file/{id}?token=`), `src/relay/storage/files.rs` (tables `media_items`, `media_categories`, `media_category_suggestions`, `media_picks`), `POST /api/upload?media=1`, server settings `media_visibility`, `media_budget_mb`, `media_per_person_mb`
-- Native: the Media page beside Watch, `src/gui/pages/files.rs` (state for one server and one identity, jobs off the frame, `poll_upload` every frame from src/lib.rs, the page, a 409 to an action on a tile reloads and says so), `media/api.rs` (requests, signing, answers; every action names the item's file, `filename`; the members' file fetched with the token in an `X-Upload-Token` header; `/api/media/mine` for the share; `featured=1`; picks by signed POST and `picked_by_me`; Keep on the server), `media/tiles.rs` (filters, tiles, what a tile shows: protected setup, label, click-to-load for non-friends, too large to show in place, the picture; Kept badge; Pick, Remove, Feature, Keep, Report with the `media` context), `media/add.rs` (Add to Media with the server's own share count and an over-share upload stopped before it starts, Put on Media, a waiting upload's publish, the category shown is the category sent, Suggest a category), `media/resumable.rs` (the upload in pieces: hash, start, pieces, Pause and Resume, resume after a dropped connection, the 429 allowance waited out, Retry after no room at the finish, `done` when the answer was lost; the unfinished upload kept in config.json `media_unfinished_upload`), `media/uploading.rs` (the page's side: progress bar, Cancel stops the upload and the publish, the person's waiting uploads with Put it on Media and Remove, Carry on after a restart), `media/open.rs` (public picture to the image viewer; card with Download for everything else, a picture inside; video in `crate::media::VideoPlayer` without sound for now; no whole-transfer timeout; Play here's temporary copy deleted on close, at exit and at the next start; Download named by the uploader's own file name), `media/kinds.rs`; Put on Media on your own Shared Files rows (`src/gui/pages/files.rs`, its list forgotten on a server switch); Server Settings > ADMIN > Media (now `src/gui/pages/files/admin.rs`: unsaved category edits kept until Save or Discard, the changed-underneath note, the kept line on the meter, Keep in the prune lists); Server Settings > Roles' upload limits per role (`src/gui/pages/server_settings/role_limits.rs`: Media file, private file, private held, a day, an hour, sent with every role save); the Reports page shows a reported Media item with Open the item (`src/gui/pages/server_settings/reports.rs`); the chat's private-file limit from the server (`src/gui/pages/chat/attach_send.rs` `Limits`, `private_limit_mb`) and a private file's Save streamed and decrypted a megabyte at a time (`src/gui/pages/chat/attach_view.rs` `save_file`, `src/net/dm_file_stream.rs`); no upload token in any error words (`src/gui/widgets/image_cache.rs` `hide_token`)
+- Native: the Media page beside Watch, `src/gui/pages/files.rs` (state for one server and one identity, jobs off the frame, `poll_upload` every frame from src/lib.rs, the page, a 409 to an action on a tile reloads and says so), `media/api.rs` (requests, signing, answers; every action names the item's file, `filename`; the members' file fetched with the token in an `X-Upload-Token` header; `/api/media/mine` for the share; `featured=1`; picks by signed POST and `picked_by_me`; Keep on the server), `media/tiles.rs` (filters, tiles, what a tile shows: protected setup, label, click-to-load for non-friends, too large to show in place, the picture; Kept badge; Pick, Remove, Feature, Keep, Report with the `media` context), `media/add.rs` (Add to Media with the server's own share count and an over-share upload stopped before it starts, Put on Media, a waiting upload's publish, the category shown is the category sent, Suggest a category), `media/resumable.rs` (the upload in pieces: hash, start, pieces, Pause and Resume, resume after a dropped connection, the 429 allowance waited out, Retry after no room at the finish, `done` when the answer was lost; the unfinished upload kept in config.json `media_unfinished_upload`), `media/uploading.rs` (the page's side: progress bar, Cancel stops the upload and the publish, the person's waiting uploads with Put it on Media and Remove, Carry on after a restart), `media/open.rs` (public picture to the image viewer; card with Download for everything else, a picture inside; video in `crate::media::VideoPlayer` without sound for now; no whole-transfer timeout; Play here's temporary copy deleted on close, at exit and at the next start; Download named by the uploader's own file name), `media/kinds.rs`; Put on Media on your own Shared Files rows (`src/gui/pages/files.rs`, its list forgotten on a server switch); Server Settings > What the server keeps (now `src/gui/pages/files/admin.rs`: unsaved category edits kept until Save or Discard, the changed-underneath note, the kept line on the meter, Keep in the prune lists); Server Settings > Roles' upload limits per role (`src/gui/pages/server_settings/role_limits.rs`: Media file, private file, private held, a day, an hour, sent with every role save); the Reports page shows a reported Media item with Open the item (`src/gui/pages/server_settings/reports.rs`); the chat's private-file limit from the server (`src/gui/pages/chat/attach_send.rs` `Limits`, `private_limit_mb`) and a private file's Save streamed and decrypted a megabyte at a time (`src/gui/pages/chat/attach_view.rs` `save_file`, `src/net/dm_file_stream.rs`); no upload token in any error words (`src/gui/widgets/image_cache.rs` `hide_token`)
 - Data: `data/files/labels.json` (the content labels, read by the relay from data/files/ since 2026-10-20: until then it read data/media/ and served its built-in copy), `data/files/kinds.json` (the kinds' names and marks)
 - Tests: `src/relay/files_tests.rs`, `src/relay/storage/files_tests.rs`, `src/gui/pages/files/api_tests.rs` (each signed purpose with its target and the item's file, accepted by the relay's own check and body types), `src/gui/pages/files/page_tests.rs` (the page's states), `src/gui/pages/files/resumable_tests.rs` (the upload in pieces against a simulated relay), `src/gui/pages/files/open_tests.rs` (the transfers on loopback), `src/gui/pages/files/admin_tests.rs` (the admin section), `src/gui/pages/server_settings/role_limits.rs`, `src/net/dm_file_stream.rs` (the streamed decrypt against the one-shot one)
 
@@ -837,7 +839,7 @@ Findings"): `docs/reference/findings/2026-10-13-game-stores-and-a-games-library.
   rule), nothing leaves the computer except a web link opened or Epic's covers turned on, "HumanityOS is not
   affiliated with Valve, Epic Games or GOG."
 - **GREEN, HumanityOS tools** (`apps/own_tools.rs`): the app's own pages a person uses (Maps, Tasks, Inventory,
-  Crafting, Quests, Home, Library, Notes, Calendar, Calculator, Chat, Studio, Watch, Media, Market, Wallet,
+  Crafting, Quests, Home, Library, Notes, Calendar, Calculator, Chat, Studio, Watch, Media, Market,
   Websites), as DATA in `data/gui/humanityos_tools.json` (name, page id, one line; dev-only pages left out), loaded
   at startup; each tile shows its page's nav icon (`widgets::icons::nav_icon`) and Open goes to its page.
 - **BLUE, Other programs** (`apps/programs.rs`; readers `src/software/`): the catalog's 40 free programs. Which are
@@ -1200,8 +1202,9 @@ layout choice.
 - Native: `src/lib.rs` (dm_new/dm_batch/chat WS handlers), `src/engine/dm.rs` (store glue), `src/gui/pages/chat.rs` (row painters), `src/gui/pages/escape_menu.rs` (nav dot)
 
 ### Privacy Tiers + Presence Privacy (both clients, 2026-08-23)
-Every user chooses how visible to be, once, at first connect; the DEFAULT is
-maximum privacy (Private, Balanced, Open; a fourth, "Spotlight", promised to show a
+Every user chooses how visible to be; the DEFAULT is maximum privacy, in place before anybody
+chooses. The app asks once, at first connect; the website asks nothing before the first word
+(2027-01-01, docs/design/first-hour-2027-01.md point 4), Settings > Privacy does. The levels (Private, Balanced, Open; a fourth, "Spotlight", promised to show a
 live stream to viewers and was taken out until that is built, BUG-238). Tiers are data (`data/gui/privacy_tiers.json`, their words keys in en.json), presets over two
 real switches: server-enforced presence hiding (never online, no last_seen
 WRITTEN, no join/leave/typing signals; new members join hidden until they
@@ -1211,12 +1214,11 @@ BUG-237: the level cards, both switches, and its own signed-in connection that t
 the presence choice at once; the chat tells each server it connects to). Settings > Privacy says (since
 2026-11-03, BUG-235) what each switch hides and what none of them hides: the
 name, key and role in a server's people list, the profile on that server, and
-channel posts, in the same words in both apps (`privacy.*` keys). Web additionally nudges an
-unwrapped seed into the passphrase-protection flow after the chooser. (Its old "relay my calls"
+channel posts, in the same words in both apps (`privacy.*` keys). (The website's old "relay my calls"
 switch is gone: calls go through the server by default, chosen under Settings > Safety > Calls and
 voice rooms, docs/user/privacy.md.)
 - Native: `src/gui/pages/privacy.rs` (modal + Settings section), relay `privacy_update`
-- Web: `web/shared/privacy-tiers.js` (the levels, what each sets, how a choice is kept), `web/chat/chat-privacy.js` (the first-connect chooser, the presence choice told on every connect), `web/pages/settings-privacy.js` (Settings > Privacy); tests `scripts/tests/privacy-web.test.js`
+- Web: `web/shared/privacy-tiers.js` (the levels, what each sets, how a choice is kept), `web/chat/chat-privacy.js` (the presence choice told on every connect), `web/pages/settings-privacy.js` (Settings > Privacy); tests `scripts/tests/privacy-web.test.js`
 - Server: `src/relay/storage/members.rs` (hide_presence), roster masking in `handlers/broadcast.rs`
 - Who sees a field kept for friends, in one key both apps show (BUG-239, 2026-11-03): `privacy.kept_for_friends` (the holder of a friendship pass from you, on that server: every mutual follow, and each person you send a contact request), in both apps' Settings > Privacy and under the website's Profile locks; `profile.network_seen_by` on both Network Profiles; glossary entry "friendship pass"
 
@@ -1347,8 +1349,38 @@ docs/design/chat-channels.md section 5: servers other than the current one start
 a small "x" forgets the bookmark. The active server shows "(current)".
 - Native: `src/gui/pages/chat.rs` (saved-servers loop + `draw_add_server_modal`)
 
+### Server Settings, a topic at a time (docs/design/server-settings-page.md)
+The operator, 2026-12-25: "It feels a bit overwhelming at the moment. Maybe it needs a table of contents panel on the
+left? Like the apps page?" One server's settings as 23 topics at the left, four of them folded away under "For experts",
+the one pressed at the right, and "Find a setting" on top, which knows the other words people use (a menu on top in a narrow window). Each person
+sees only the topics they may use; each topic has one Save, for its own settings alone, and a dot in the list while
+something in it is not saved.
+- Native: `src/gui/pages/server_settings/contents.rs` (the page), `topics.rs` (what is where and for whom),
+  `settings_draft.rs` (each topic's Save), `src/gui/widgets/finder.rs` (the search, shared with Settings),
+  `src/gui/widgets/contents_list.rs` (the list, shared with the Apps page)
+- **Overview** (`server_settings/overview.rs`, 2.3.2), what moderators and admins see first: one sentence for how the
+  server does, a tile for each number (people here, reports, disk, this month's traffic, the last backup), "Needs you" with
+  one button to each place, and the commonest jobs as tiles (`src/gui/widgets/press_tiles.rs`)
+- **Channels** (`server_settings/channels.rs`, 2.3.1): the channels as a list on two alternating blues, one open at a time,
+  every box with a word, every switch saying what it does, Put back after a Save too, Delete apart and asking first; a
+  drag or Move up and Move down moves one (action `channels.order`, `src/relay/admin/channels.rs`)
+- **Security** (`server_settings/security.rs`, 2.3.4), right under the first page: one sentence for whether anything wants a
+  look, then what protects the server from outside (who may join, the protection against attacks, new accounts, files,
+  muted and banned, linked servers) and from inside (who has powers, what they did, who takes over from the owner), each
+  line with its state in plain words and one button or a few choices (`src/gui/widgets/said_row.rs`)
+- **People** (2.3.3): Members (`members.rs`: press somebody, then mute, put out, give a role, ban, free the name, erase;
+  "With powers" leaves only those with powers, a key nobody goes by the name of too, action `members.powers`), Roles (`roles.rs`, `role_limits.rs`: the whole server and each role, every permission a switch that says what it does),
+  Muted and banned (`kept_out.rs`), Clean up (`cleanup.rs`: empty one channel or all, free unused names); and under You,
+  Inviting people (the link, a code for one person, a friend code; `joining.rs`). What a press came to is said on the page, not in the chat (`doing.rs`)
+- **The same in every topic**: Save and "Put back as it was", after a Save too (`src/gui/widgets/save_row.rs`), numbers with
+  their unit in words (`numbers.rs`), what can't be undone asks first and says what is lost (`widgets/ask_first.rs`), and what
+  only an expert needs stands last under "For experts" (`widgets/experts.rs`)
+- Data: `data/gui/server_settings.json`; words `server_settings.topics.*`
+- Tests: `contents_tests.rs`, `overview_tests.rs` (the five jobs), `security_tests.rs`, `channels_tests.rs`, `members_tests.rs`, `roles_tests.rs`,
+  `joining_tests.rs`, `kept_out_tests.rs`, `cleanup_tests.rs`, `numbers_tests.rs`, `topics_tests.rs`, `settings_draft_tests.rs`; `scripts/tests/server-settings-topics.test.js`
+
 ### System Health Panel (native, v0.720)
-Server Settings → admin tab → "System health": read-only live snapshot of the
+Server Settings → Health: read-only live snapshot of the
 connected server via its public `/health` + `/api/stats` — status, deployed build
 (git commit; a stale deploy is visible in-app), humanized uptime, messages stored,
 connected peers. Worker-thread fetch + Refresh. In-app ops slice 1 native parity
@@ -1407,11 +1439,11 @@ Post-quantum cryptographic keypair (Dilithium3 / ML-DSA-65, FIPS 204) IS your id
 - Server: `src/relay/relay.rs` (signature verification), `crates/humanity-protocol/src/pq_crypto.rs`
 
 ### A passphrase on the website's key (web, 2026-12-22, BUG-621)
-Chat's account menu, Protect Key, sets a passphrase. From then on the browser keeps the key only
+Chat's account menu, Lock my account, sets a passphrase. From then on the browser keeps the key only
 sealed with it: the sealed copy is written, read back and opened before the readable one goes. The
 first page that needs the key asks for the passphrase, once a visit; the site's other tabs get the key
 from the open one, and Not now leaves the page as a visitor's. It locks again when the last tab closes,
-after the time chosen in Settings, Security (Auto-Lock Timer), and with Lock now in the Protect Key
+after the time chosen in Settings, Security (Auto-Lock Timer), and with Lock now in the Lock my account
 window; never during a call. Nobody can open it without the passphrase: the recovery phrase brings the
 account back. An account with no passphrase is still kept readable, and Settings says so. The desktop
 app's own: "The base service holds the identity, and locks it", below.
@@ -1466,17 +1498,18 @@ Encrypted cloud backup of settings/keys (AES-256-GCM + PBKDF2-SHA-256 at 600,000
 ### Rate Limiting
 Fibonacci backoff per public key to prevent spam.
 - Server: `src/relay/relay.rs`, `src/relay/handlers/chat_rate.rs`
-- Flood defense (2026-11-27, docs/design/flood-defense.md): doors by role on the socket. Before sign-in a per-address allowance every claim pays (30 a minute, then a puzzle; a known member's verified sign-in gives its token back) and 8 sockets opening at once (past it the address's own oldest is closed, never a refusal: an address can be a whole onion service, Tor exit or school, revised 2026-11-28 after the review's third round; an owner can make room for many people behind one address since 2027-01-01, off as shipped); after the proof allowances by tier (new, member = an account here 30+ days, verified, mod, admin; the owner always no limit) counted by KEY (sign-ins and messages a minute); 20% of the slots kept for known members: past the open share a socket may open into a small proving pool (25 of 500, its oldest closed to make room without a word, two per address past which the address's own oldest goes, a mark adding only a puzzle) with 10 s to prove a known key (60 once asked a puzzle), and a member's verified sign-in at capacity closes the oldest socket that has not signed in (which then cannot sign in), so no unsigned socket can take a member's place; sockets in all at most max_connections + pool + door + peers, LimitNOFILE=65536 in the relay's unit (scripts/systemd-dropins/humanity-relay-open-files.conf); before sign-in every reply and close has a 3 s limit (a socket closed to make room really ends) and a backstop on the live socket count refuses new sockets past the counted ceiling plus half max_connections, never the owner's door; a puzzle never keeps a socket past 90 s; a poisoned lock is recovered, so the owner's door always gets through; under attack (auto at 300 sign-in claims a minute or the open share 90% full, or held on/off) newcomers' challenges carry a BLAKE3 puzzle in 8 parts (1 to 16 bits as set, bound to the challenge's nonce, 60 s; one cap the apps read too, solvers that give up), checked before the Dilithium3 signature; a spent address allowance asks for the puzzle instead of refusing; a failed signature for a known key puts the address under watch (puzzle, never lockout); a key's shape is checked before any state and the tables keep 16-byte digests. Every limit and the attack switch in Server Settings > ADMIN > Flood defense (native) and the Server settings page (web), on the registry's `flood.status`/`flood.attack`/`flood.limits`/`flood.allowance`. Clients solve off the UI thread with a plain notice and Cancel. `src/relay/flood.rs`, `src/relay/admin/flood.rs`, `crates/humanity-protocol/src/puzzle.rs`, `src/net/puzzle_solve.rs`, `src/gui/puzzle_card.rs`, `src/gui/pages/server_settings/flood.rs`, `web/shared/puzzle.js`, `web/shared/puzzle-worker.js`, `web/shared/puzzle.css`, `web/pages/server-settings-console.js` (renderFlood). Replaced `RelayState::identify_rate`; the never-built per-message stamp design (docs/reference/proof_of_work_stamps.md) removed. Algorithm scan: docs/reference/research/2026-11-27-proof-of-work/
-- How many can be connected (2026-12-26, docs/design/flood-defense.md section 24). The server works out from its free memory how many connections it takes, and says so at the top of Server Settings, Flood defense; the owner can fix a number of their own, which holds at once, or give it back. `memory_a_person_mb` and `memory_kept_free_mb` in `data/server-config.json` took the place of `max_connections`.
+- Flood defense (2026-11-27, docs/design/flood-defense.md): doors by role on the socket. Before sign-in a per-address allowance every claim pays (30 a minute, then a puzzle; a known member's verified sign-in gives its token back) and 8 sockets opening at once (past it the address's own oldest is closed, never a refusal: an address can be a whole onion service, Tor exit or school, revised 2026-11-28 after the review's third round; an owner can make room for many people behind one address since 2027-01-01, off as shipped); after the proof allowances by tier (new, member = an account here 30+ days, verified, mod, admin; the owner always no limit) counted by KEY (sign-ins and messages a minute); 20% of the slots kept for known members: past the open share a socket may open into a small proving pool (25 of 500, its oldest closed to make room without a word, two per address past which the address's own oldest goes, a mark adding only a puzzle) with 10 s to prove a known key (60 once asked a puzzle), and a member's verified sign-in at capacity closes the oldest socket that has not signed in (which then cannot sign in), so no unsigned socket can take a member's place; sockets in all at most max_connections + pool + door + peers, LimitNOFILE=65536 in the relay's unit (scripts/systemd-dropins/humanity-relay-open-files.conf); before sign-in every reply and close has a 3 s limit (a socket closed to make room really ends) and a backstop on the live socket count refuses new sockets past the counted ceiling plus half max_connections, never the owner's door; a puzzle never keeps a socket past 90 s; a poisoned lock is recovered, so the owner's door always gets through; under attack (auto at 300 sign-in claims a minute or the open share 90% full, or held on/off) newcomers' challenges carry a BLAKE3 puzzle in 8 parts (1 to 16 bits as set, bound to the challenge's nonce, 60 s; one cap the apps read too, solvers that give up), checked before the Dilithium3 signature; a spent address allowance asks for the puzzle instead of refusing; a failed signature for a known key puts the address under watch (puzzle, never lockout); a key's shape is checked before any state and the tables keep 16-byte digests. Every limit and the attack switch in Server Settings > Security (native) and the Server settings page (web), on the registry's `flood.status`/`flood.attack`/`flood.limits`/`flood.allowance`. Clients solve off the UI thread with a plain notice and Cancel. `src/relay/flood.rs`, `src/relay/admin/flood.rs`, `crates/humanity-protocol/src/puzzle.rs`, `src/net/puzzle_solve.rs`, `src/gui/puzzle_card.rs`, `src/gui/pages/server_settings/flood.rs`, `web/shared/puzzle.js`, `web/shared/puzzle-worker.js`, `web/shared/puzzle.css`, `web/pages/server-settings-console.js` (renderFlood). Replaced `RelayState::identify_rate`; the never-built per-message stamp design (docs/reference/proof_of_work_stamps.md) removed. Algorithm scan: docs/reference/research/2026-11-27-proof-of-work/
+- How many can be connected (2026-12-26, docs/design/flood-defense.md section 24). The server works out from its free memory how many connections it takes, and says so in Server Settings, Security; the owner can fix a number of their own, which holds at once, or give it back. `memory_a_person_mb` and `memory_kept_free_mb` in `data/server-config.json` took the place of `max_connections`.
 - Who is here (2026-12-24, docs/design/flood-defense.md section 19). An app is told of itself, the owner and the people in front of it (whoever it writes with or follows, a group's members, whoever wrote what is on the screen), and is sent the list of members a hundred at a time while it is on the screen, searched on the server. A row has a short id (the code of the person's DID and add link) and no key; the whole key is asked for when somebody is opened and checked against the id. A name in a private message is never asked about. `src/relay/handlers/member_list.rs`; the app `src/engine/member_rows.rs`, the website `web/chat/chat-members.js`
+- Room for a full ship (2027-01-01, docs/design/flood-defense.md section 27). Everybody gets the nearest 1,000 people, the near ones often and those further off less so, and what a crowd costs each person stops growing there (`src/relay/crowd/beat.rs`, `data/ship/shared_world.ron`). A chat room busier than one can read sends everybody as many lines as one can follow and says how many more there were (`src/relay/handlers/room_pace.rs`, `chat_mbit`). A ship holds as many built pieces as its server's memory has room for (`src/relay/handlers/standing_pieces.rs`, `memory_for_pieces_percent`).
 - Movement for a crowd (2026-12-23, docs/design/flood-defense.md sections 14, 16 and 21). The server works out what each person is sent on every processor core it has, and one person's step never waits for another's. The shared world's movement goes to each player as one message of bytes a beat, some 14 bytes for each mover: the 8 nearest whenever they move, the next about seven times a second and the rest twice, nothing about somebody who stands still, and the game draws whoever comes less often later and on a curve, so nobody is seen to stop and start (`src/relay/crowd/`, `crates/humanity-core/src/move_row.rs`, `src/net/sync.rs`, the numbers in `data/ship/shared_world.ron`). What goes to many players at once is one entry in the relay's queue (`game_interest.rs` `send_all`)
 - Each person's whole key goes over a connection once (2026-12-26, docs/design/flood-defense.md section 23): the server gives it a number the first time and sends the number after that, in every kind of message, to the desktop app and the website's chat. A chat line is about 200 letters and no longer 4,100, and movement no longer waits behind the chat. `crates/humanity-protocol/src/keys_once.rs`, `web/shared/keys-once.js`.
-- The shared world for verified people only (2026-12-28, docs/design/flood-defense.md section 15). On as shipped: whoever has no verified badge plays in their own world; one switch in Server Settings opens it to everybody.
-- Ask to be let in (2026-12-31, the same section). Whoever is not verified says on the Avatar page, in the app or on the website, where they found the server; the admins read name and answer in Server Settings (The line for the shared world) with "Mark verified" and "Take off the list" beside each, and whoever is let in hears it at once. `src/relay/world_asks.rs`, `src/relay/storage/asks_in.rs`, `src/gui/world_line.rs`, `web/shared/world-line.js`.
+- Who may enter the shared world (2026-12-28 and 2027-01-01, docs/design/flood-defense.md section 15). One choice of four in Server Settings, Waiting line: only people the owner verified (as shipped), visitors too, everybody, or nobody. `GET /api/server-info` says which as `world_for`, and the front page, the Download page and the Game page (app and website) say it in plain words before the download, with what anybody can do right away. `who` in `data/server/world_line.ron`, `web/shared/world-for.js`.
+- Visitors (2027-01-01, the same section). Where the owner lets them in, somebody who is not verified walks, looks and rides everywhere in the shared world that anybody may go, and can have no home, build, leave or take things, or bring a link or a picture. Everybody sees that they are a visitor, a moderator can mute them, send them out or keep them out from their card, and everybody can switch visitors off in Settings, Safety. `src/relay/visitors.rs`, `src/relay/admin/visitors.rs`, `src/gui/pages/person_card.rs`.
+- Ask to be let in (2026-12-31, the same section). Whoever is not verified says on the Game page, in the app or on the website, where they found the server; the admins read name and answer in Server Settings (Waiting line) with "Mark verified" and "Take off the list" beside each, and whoever is let in hears it at once. `src/relay/world_asks.rs`, `src/relay/storage/asks_in.rs`, `src/gui/world_line.rs`, `web/shared/world-line.js`.
 
 - A connection that died quietly is noticed (2026-12-31, docs/design/flood-defense.md section 25). The app and the server each ask a line that went quiet whether anybody is still there, and close it when nothing comes back: the app dials again at once, and whoever shut their laptop leaves the list of who is here. `src/relay/still_there.rs`, `src/net/ws_client.rs`.
-- The shared world for verified people only (2026-12-28, docs/design/flood-defense.md section 15). On as shipped: whoever has no verified badge is told whom to write to and plays in their own world; one switch in Server Settings opens it to everybody.
-- The line for the shared world (2026-12-23, docs/design/flood-defense.md sections 15 and 22). The world takes as many people as the server finds it carries: it lets more in while people see each other move on time, and holds the rest while they do not. An owner may set the most there may ever be (Server Settings, Line for the shared world; `data/server/world_line.ron`). The chat has no line. Whoever comes after them stands in a line with a place number and an estimated wait, and goes on using everything else; a turn is held for them, a dropped connection keeps its place, one address has a bounded share of the world and of the line, and a restart keeps the line. `src/relay/world_line.rs`, `src/relay/world_line_api.rs`; the app `src/engine/world_line.rs`, the website `web/shared/world-line.js` Where the owner allows it (a share of the places, 0 as shipped), somebody in the world brings a friend ahead from the friend's card (2026-12-24).
+- The line for the shared world (2026-12-23, docs/design/flood-defense.md sections 15 and 22). Who stands in it on the website keeps the place for an hour while the app downloads, and holds no seat meanwhile. The world takes as many people as the server finds it carries: it lets more in while people see each other move on time, and holds the rest while they do not. An owner may set the most there may ever be (Server Settings, Line for the shared world; `data/server/world_line.ron`). The chat has no line. Whoever comes after them stands in a line with a place number and an estimated wait, and goes on using everything else; a turn is held for them, a dropped connection keeps its place, one address has a bounded share of the world and of the line, and a restart keeps the line. `src/relay/world_line.rs`, `src/relay/world_line_api.rs`; the app `src/engine/world_line.rs`, the website `web/shared/world-line.js` Where the owner allows it (a share of the places, 0 as shipped), somebody in the world brings a friend ahead from the friend's card (2026-12-24).
 - Homes open or not (2026-12-24, docs/design/ship-homes-and-logistics.md question 20). A server gives nobody a home, whether they join, choose one or move house, until its owner opens them (Server Settings, Homes on the ship; `open` in `data/server/homes.ron`, off on a new server); whoever has one keeps it, whoever one is held for may take it, and everybody else who joins is a guest who can take a bunk. Joining gives nobody a home once they are open either (2026-12-28): a guest picks their own, on the map in the first town's square (hold the key for three seconds), on Home ("Live here") or under Where you live, and opening homes turns the map on too. A second switch, "Homes may still be reset" (`may_reset`, on as shipped), says so wherever somebody picks one, and resets nothing. `map` beside it shows or hides the map of which homes are free. Before homes are open, "Let every home go" (All actions; `homes.start_over`) frees those given out so far. While they are closed a newcomer arrives at a random free spot of their own on or round the map in the first town's square (`data/ship/newcomers.ron`), hears nothing of a home they do not have, and is given first steps that need none ("Around the Ship", `guest_opening` in `data/homes/starts.ron`; 2026-12-27, `just verify-newcomers`). `src/relay/handlers/homes_away.rs` (`Rules`)
 - Homes of people who stay away (2026-12-24, docs/design/ship-homes-and-logistics.md question 19). When every home on the ship is taken and somebody asks for one, the home whose holder has been away longest goes to them, once that is more than 30 days (Server Settings, Homes on the ship; `data/server/homes.ron`; 0 keeps every home for good). What stood on it is packed and put back when its holder has a home again, and they are told in one sentence. `src/relay/handlers/homes_away.rs`, `src/relay/storage/homes_away.rs`, `src/relay/admin/homes.rs`
 - Home numbers, homes held for somebody, and prizes (2026-12-24, the same document, question 19, 9 to 11). Each ring counts its own homes from 1, the nearest to its first town hall, 16,005 of them, open or not; a home keeps its number while more of the ship opens, and for good from the day homes are open. The map of homes, in the app and on the website, shows the number and finds a home by it, with the nearest free number beside one that is not to be had; in the world it stands on a board by each front walk (`data/ship/house_sign.ron`). A server's owner can hold any home for one person (Homes held for somebody; `held`; the action `homes.hold`), who may take it at any time, and keep numbers aside as gifts and prizes (Home numbers kept aside; `aside`; `homes.aside`). Home 1488 of each ring is the hens' (`never`).
@@ -1850,6 +1883,30 @@ The operator, reworking the menu for people with low tech skills, asked whether 
 - Data: `data/i18n/en.json` (`stuff.*`, `nav.stuff*`)
 - Tests: `src/gui/stuff_store_tests.rs` (what is added comes back after a restart and the file is encrypted, locked nothing moves, a file another seed sealed is kept aside, another identity reads its own file, a failed write is tried once per change, clamping, places), `crates/humanity-core/src/sealed_file_tests.rs`, `src/gui/navigation_tests.rs` (nine categories, Stuff's row), `scripts/tests/stuff-web.test.js`; snapshots `stuff`, `stuff_phone`
 
+### Your earnings (2027-01-01)
+For anybody who earns with what they make: what came in (a tip, a membership, a fee in coins), what they paid and the coins they
+sold, each with its day, its value in US dollars, where that was read, what the service kept and its proof. A year's sums stand on
+top, with what may be a gift apart. An entry counts as it is typed and says what it still lacks. Kept encrypted on the device, never
+sent, never deleted by itself. A record, not tax advice. **Coins** that are sold or spent find the entries they came from, wallet by
+wallet and the first acquired first, and tell the gain or the loss; coins bought, coins moved between one's own wallets and a fee not
+claimed yet have entries of their own, and after the end of a year the page asks what was left unclaimed. **"Save for my tax adviser"**
+puts a year into one file: the sums, a table of every entry, a table of the coins that left, and the files kept as proof. **Proofs**: a
+statement, a receipt or a photo of one kept with its entry, sealed on the same device.
+- **Code**: `crates/humanity-protocol/src/earnings.rs` (the entries, a year's sums), `src/gui/earnings_store.rs`,
+  `src/gui/pages/earnings.rs`; `web/pages/earnings.html`, `web/pages/earnings-app.js`, `web/shared/earnings.js`, and
+  `web/shared/sealed-list.js`, the encrypted list it shares with the Stuff page. Kinds of income: `data/donate/income_kinds.json`.
+- **Design**: docs/design/earnings.md, rungs 1 to 4 of 7. Tests: `earnings_tests.rs` (the rules and the page), `earnings_store_tests.rs`,
+  `scripts/tests/earnings-web.test.js`, over one made-up list in `scripts/tests/fixtures/earnings-v1.json`; snapshots `earnings`, `earnings_coins`.
+
+### Was one of your things recalled? (2027-01-01)
+A thing on the Stuff page has a model number, and the page looks it up in the US Consumer Product Safety Commission's list of
+recalls: a match marks the thing, and shows the agency's title, its day and a button to its page. No match says the day of the
+list, and never "safe". **Compared on the device:** the server hands everybody the same whole list, so nobody learns what one owns.
+- **Code**: `crates/humanity-protocol/src/recalls.rs` (which numbers, how they are compared), `src/relay/recalls.rs`
+  (`GET /api/recalls`, read from the agency when somebody first asks that day), `src/gui/pages/stuff_recalls.rs`, `web/shared/recalls.js`.
+- **Design**: docs/design/real-products.md, rung 2. Tests: `recalls_tests.rs` (two), `stuff_recalls_tests.rs`,
+  `scripts/tests/recalls-web.test.js`, over four real recalls in `scripts/tests/fixtures/recalls-v1.json`; snapshot `stuff_recalls`.
+
 ## Marketplace
 
 ### Listings
@@ -2066,7 +2123,7 @@ in a window over the setup, `src/gui/bottom_strip.rs` `open_library_doc`; web a 
 `safety_what_is_protected_tests.rs`, `scripts/tests/what-is-protected-web.test.js`. **Hide and keep, both apps** (2026-11-20, rung 5): on an open report about a post,
 "Hide and keep" beside the other decisions with the decider's signed action, or the relay's reason
 it cannot keep a copy and what to do today (native `src/gui/pages/server_settings/reports.rs`,
-web `web/chat/chat-held.js`); **Held copies** for admins (native Server Settings > Moderator,
+web `web/chat/chat-held.js`); **Held copies** for admins (native Server Settings > Hidden and kept,
 `src/gui/pages/server_settings/held.rs`; web `/held` and the Reports view's button): count, dates,
 sizes and the signed log, no contents and no view button; the owner's Legal hold, Destroy now
 (asks first), Export (opened on the owner's device straight into one .zip, `src/net/held.rs`,
@@ -2084,12 +2141,12 @@ only ciphertext (`GET /api/held/{id}/{part}`); public counts at `GET /api/held-c
 server's owner, set in the app** (2026-11-20, `docs/design/hide-and-keep.md` Built): while no key
 holds the role the relay prints a one-time claim code to its log and writes
 `data/owner-claim-code.txt` (never sent to a client; the data-file routes refuse it even to admins);
-**Claim ownership** takes it (desktop: Server Settings > Overview, `src/gui/pages/server_settings/owner.rs`;
+**Claim ownership** takes it (desktop: over any topic of Server Settings, `src/gui/pages/server_settings/owner.rs`;
 website: the chat line, `/claim` alone and the palette's "Claim ownership", `web/chat/chat-owner.js`;
 `/claim <code>` in chat on both, sent to the server alone), always compared in constant time, the
 right code never locked out by wrong guesses (counted per key and logged), the claimer's key card
 required (`src/relay/handlers/owner.rs`, `src/relay/storage/owner.rs`). For the owner,
-**Ownership** (the desktop app only: Server Settings > Moderator under Held copies; the website's
+**Ownership** (the desktop app only: Server Settings > Who runs this server; the website's
 Held copies shows who the owner and the successor are and the owner log, read only, and says in
 words why owner changes happen in the desktop app: the page comes from the server it would be
 checking, the seventh review's M2): **Hand over ownership** and **Name or Remove a successor**, each signed
@@ -2111,7 +2168,7 @@ RE-WRAPPING every held copy for the new recipients' checked key cards, headers a
 `held_seal::rewrap_header`; web `rewrapHeader`), the relay taking only a header with the old
 commitment and copying every body byte for byte, then waiting for every recipient's own device to
 check its own slot of each new header and sign an acceptance bound to the change's round (**Check
-and accept**, the desktop app only: Server Settings > Overview; the website draws a line saying the
+and accept**, the desktop app only: over any topic of Server Settings; the website draws a line saying the
 desktop app does the check, with none of the frame's text, `web/chat/chat-owner.js`;
 `src/relay/handlers/owner_accept.rs`, core `held_seal::check_header`) before swapping roles and
 folders in one step or none, rollback and carry-out excluding each other
@@ -2157,55 +2214,54 @@ own recovery phrase's words in a row is stopped. **An admin erases another perso
 
 ---
 
-## Wallet and Funding
+## Funding
 
-### Solana Wallet
-The wallet's Ed25519 key is derived from the identity seed under its own label (`hum/ed25519-wallet/v1`, since 2026-11-19; before, the seed itself was the wallet key). The website shows the address, balances and history, and sends SOL, USDC and NFTs on a server whose owner turned payments on (`wallet_payments`, off at first; BUG-636, 2026-12-22): it asks its own server, which asks Solana. The desktop page shows the address and says sending is on the website's Wallet page (it cannot send yet, BUG-541). Design: docs/design/wallet.md.
-- Web: `web/shared/wallet.js` (`walletKeyFromSeed`), `web/pages/wallet.html`, `web/pages/wallet-app.js`
-- Native: `src/net/identity.rs` (`wallet_address`), `src/gui/pages/wallet.rs`, Settings > Wallet
-- Relay: `src/relay/api_v2_solana.rs` (`/api/v2/solana/read` and `/pay`)
+(The Solana wallet, its guide and its settings were removed on 2027-01-01: docs/design/wallet.md.)
 
-### Coin checker (2026-12-22)
-In the Wallet, "Check a coin": paste any Solana coin's address and read, in plain words, who can make more of it,
+### Check a coin (2026-12-22)
+A bar on the Donate page, under the Money part (on the Wallet page until 2027-01-01): paste any Solana coin's address and read, in plain words, who can make more of it,
 freeze it, rename it, take it back, charge a fee on every transfer or stop them all, who gets its creator fee and who
 can change that, how many there are, which accounts hold the most, and what it trades for with the money really behind
-that price. It opens on an example (HOS, with the notice of who earns from it), and what is shown is read again about
+that price. A chart shows what it traded for, as candles or a line from the day the server first read it and as single prices for the year before, with every
+gap shown as one (docs/design/price-chart.md). It opens on an example (HOS, with the notice of who earns from it), and what is shown is read again about
 once a minute. Facts with what each does not rule out: no score, no link to trade, the same for everybody, and "not known" for whatever could not be read. It needs
-no wallet and no unlocking. The largest accounts show only on a server whose owner named a Solana server of their
-own (`SOLANA_RPC_URL`). Design: docs/design/wallet.md, "Checking a coin".
+no key and no unlocking. The largest accounts and the chart show only on a server whose owner named a Solana server of their
+own (`SOLANA_RPC_URL`). Design: docs/design/coin-check.md.
 - Reading: `crates/humanity-protocol/src/coin_facts.rs` and `coin_facts/`; launch sites, pools, the example, where dollar figures come from and who here earns from a coin: `data/coins/known_programs.json`
-- Relay: `src/relay/coin_check.rs` (`/api/v2/solana/read`, `coin`)
-- Native: `src/gui/pages/coin_check.rs`, `src/gui/widgets/coin_facts.rs`
-- Web: `web/shared/coin-facts.js`, `web/shared/coin-facts.css`, `web/pages/wallet.html`
-
-### Token Swaps (not offered)
-Jupiter's terms rule it out (docs/reference/findings/2026-12-22-jupiter-trades.md); the Swap tab says so.
-
-### Staking (shown, not built)
-The website's Wallet page lists a wallet's stakes and the validators. Staking and unstaking from it are
-not built, and the page says so (2026-12-22, BUG-619).
-- Web: `web/shared/wallet.js`
-
-### NFT Support
-Lists the NFTs a wallet holds by name (Metaplex) and sends one. Their pictures are on other sites, which the
-page does not contact.
-- Web: `web/shared/wallet.js`
+- Relay: `src/relay/coin_check.rs` (`POST /api/v2/coin/check`), `src/relay/coin_trades.rs` (`POST /api/v2/coin/prices`), `src/relay/coin_past.rs` (the time before)
+- Native: `src/gui/pages/coin_check.rs`, `src/gui/widgets/coin_facts.rs`, `src/gui/pages/coin_prices.rs`
+- Web: `web/shared/coin-facts.js`, `web/shared/coin-facts.css`, `web/shared/coin-check.js`, `web/shared/coin-prices.js`, `web/pages/donate.html`
 
 ### Donation Page
-Leads with the ways to give (`data/donate/routes.json`): today the maintainer on
-Patreon (who receives it personally, not tax-deductible), the card saying so in one
-sentence with a badge. The nonprofit Sponsor-a-Can's card was taken out for now on 2026-12-22. Then more direct links, the server's funding goal (no "raised so far": nothing
-tracks it) and any addresses it lists, endorsed charities, and the FAQ. Entries with
+Says what giving is for first, then the four ways to give money side by side and one size (Patreon, GitHub Sponsors,
+PayPal, Cash App), with one line under them that each is a tip to the maintainer, not tax-deductible; then giving
+without money (try it, report a problem, translate, code, pictures, guides) with "Give something you made"; then what it
+costs each month, a wishlist and a server near you (below), any addresses the server lists, endorsed charities, the
+questions, and the licences last (rewritten 2027-01-01; the order and why: `docs/design/funding.md`). The nonprofit
+Sponsor-a-Can's card was taken out for now on 2026-12-22. Entries with
 no link or address are not shown. Native and web read the same four data files.
 - Web: `web/pages/donate.html`, `web/pages/donate-app.js`
 - Native: `src/gui/pages/donate.rs`
-- Data: `data/donate/routes.json`, `methods.json`, `charities.json`, `faq.json`; `data/server-config.json` (funding goal + addresses array)
-- Tests: `tests/page_parity_lint.rs` (both sides read all four files: it matches the read calls, the native loader, the startup line and the web fetch, not just a mention of the path), `src/gui/pages/donate.rs` tests (each route's sentence agrees with its tax flag, no route listed twice, never the viewer's own wallet, and, drawn headlessly, no card for a route with no link and no FAQ heading over an empty FAQ)
+- Data: `data/donate/methods.json`, `page.json` (its pictures, giving without money), `charities.json`, `faq.json`; `data/server-config.json` (addresses array)
+- Tests: `tests/page_parity_lint.rs` (both sides read all four files: it matches the read calls, the native loader, the startup line and the web fetch, not just a mention of the path), `src/gui/pages/donate.rs` tests (the order on the page, the tax line said once, the four ways one size and in line, every way without money going to a place there is, no link listed twice, never the viewer's own wallet, no card for a way with no link and no FAQ heading over an empty FAQ)
 
-### Wallet Guide
-Step-by-step beginner guide for all wallet operations (receive, send, buy, sell, tokens, backup, glossary).
-- Web: `web/pages/wallet-guide.html`, `web/pages/wallet-guide-app.js`
-- Access: "?" help icon on wallet page tab bar
+### What giving goes to: monthly steps, a wishlist, a server near you (2027-01-01)
+On the Donate page of both apps, in place of one goal of $100,000 a year (`docs/design/funding.md`). **What it costs each
+month**: the bills, then the bills and one person full time; each step's amount is the sum of its lines on the day it is
+read, so a price known to change in April changes by itself, and every step opens to show its costs, whose figures they are
+and how old. What comes in is shown only where the server's books say it: no empty bar. **Wishlist**: needs and wants, with
+a price only where one was read, and a thank-you for what came; a wish of several things (the dream PC) opens into its
+parts, each with its price, a cheaper choice and why it is that one, with five cases to pick from and a button to say
+what you would change. **A server near you**: what a server costs in nine parts of
+the world and how many people it holds (measured), or the strongest one there with what we think it could hold (said to be
+an estimate). The server's owner changes the steps and the wishes in the app (Server settings, Goal and wishlist) or with
+the `giving.*` actions on the website.
+- Native: `src/gui/pages/giving.rs`, `src/gui/pages/wish_parts.rs`, `src/gui/giving.rs`, `src/gui/donate_data.rs`, `src/gui/pages/server_settings/giving.rs`
+- Web: `web/pages/donate-giving.js`, `web/pages/donate-parts.js`, `web/shared/giving.js`
+- Server: `src/relay/giving.rs` (`GET /api/giving`), `src/relay/admin/giving.rs`, `src/relay/storage/giving.rs`
+- Shared sums and checks: `crates/humanity-protocol/src/giving.rs`, both sides held to `scripts/tests/fixtures/giving-v1.json`
+- Data: `data/donate/steps.json`, `data/donate/wishlist.json`, `data/donate/parts/*.json` (pictures: `scripts/gen-pc-pictures.js`), `data/donate/servers.json`
+- Tests: `scripts/tests/giving-web.test.js`, `scripts/tests/wish-parts.test.js`, `src/gui/pages/wish_parts_tests.rs`, `src/gui/pages/giving_tests.rs`, `src/gui/pages/server_settings/giving_tests.rs`
 
 ### Admin Donation Address Management
 Admin settings UI for adding, editing, removing, and reordering the addresses for tips shown on the Donate page.
@@ -2415,7 +2471,7 @@ of child sexual abuse material) and where legal notices go. The law: the four
   `server_settings.operator`), `src/relay/admin/operator.rs` (the registry action `operator.set`,
   role `owner`), `src/relay/server_operator.rs` (`GET /api/server-operator`, public); tests
   `src/relay/server_operator_tests.rs`
-- Native: Server Settings > Overview > Who runs this server
+- Native: Server Settings > Who runs this server
   (`src/gui/pages/server_settings/operator.rs`): the notice for everyone, the form for the owner;
   phone scenes in `src/gui/phone_path_tests.rs`
 - Web: `web/shared/server-operator.js` on `/privacy` and `/rules`; the form is `operator.set` in the
@@ -2770,7 +2826,7 @@ Basics > Guided tour on the desktop, "Take the tour" at the bottom of a page or 
 - Web: `web/shared/onboarding-tour.js` (state in localStorage `hos_first_minutes`)
 
 ### Settings Panel
-Gear button with theme, notifications, wallet, and display settings.
+Gear button with theme, notifications, and display settings.
 - Web: `web/shared/settings.js`, `web/pages/settings.html`
 
 ### Every writing system in the desktop and phone app (2026-12-07)
@@ -2859,7 +2915,7 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   reader's own words. `scripts/lib/data-tables.js`, `registry_reload_tests.rs`.
 - The website's own data files translate too (2026-12-22): the front page's search answers in Chinese
   from that language's own list of search words, the How-to, Library, Maps, Files, Avatar, Your home,
-  Colony and wallet guide pages read their lists in the reader's language, and the recipe book names
+  Colony page reads their lists in the reader's language, and the recipe book names
   things as the item table does. A search typed without spaces is cut into words (`i18n.spaced`).
   `i18n.texts`, `i18n.table`, `howToIndex` in `scripts/gen-i18n.js`; words-i18n.md section 10.
 - Chinese brackets, question and exclamation marks are drawn by the Chinese font, not egui's icon font
@@ -2890,14 +2946,28 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   Settings' list on the website (`web/pages/settings-app.js` `reflectLanguagePref`) from the same
   files. Tests `src/gui/pages/title_language_tests.rs`, `scripts/tests/first-run-language-web.test.js`;
   a test build's language is its own thread's (`i18n.rs` `CHOSEN_HERE`), so a test that chooses
-  Spanish never changes the words the tests beside it read; snapshots `first_run_language`,
-  `first_run_language_phone`.
+  Spanish never changes the words the tests beside it read; snapshots `first_run_window`,
+  `first_run_window_phone`.
 - Native: `crates/humanity-core/src/i18n.rs` (`t`, `tf`, `tn`, `t_marked`)
-- Web: `web/shared/i18n.js`, `web/shared/i18n-en.js` (generated by `scripts/gen-i18n.js`)
+- Web: `web/shared/i18n.js`; each page loads its own words (`scripts/page-words.js`, `docs/design/words-i18n.md` section 13), and `web/shared/i18n-en.js` (every word, generated by `scripts/gen-i18n.js`) only when one is missing
 - Data: `data/i18n/*.json`
-- Plain-language hints on every control, three hint modes (Full / Hover / Off):
+- Plain-language hints on every control, three ways to show them (When I ask / Always / Never):
   `src/gui/widgets/hint.rs`, `web/shared/shell.js`; ratchets `tests/hint_budget.txt`,
   `scripts/tests/hints-web.test.js`.
+
+### Settings, pictures first (2027-01-01, docs/design/settings-page.md section 7)
+The operator: "It's a wall of text. It is very overwhelming, especially the graphics section." Settings opens on a few pictures
+instead of 16 sections. One line a setting: its name, a control that fits it, and a ? that opens what it does and costs.
+- **Graphics** is one choice with pictures (Smooth, Balanced, Beautiful, My own) and a few everyday settings; the rest is behind
+  "All graphics settings". "Measure here" tries each choice for a few seconds in your own world and writes the frames a second on
+  its card. In the world an opened setting shows the place you stand in both ways, and four small bars say what it costs here.
+- **Sound**: dials for the loudness, heard when let go, and a level that moves with your microphone. **Size of everything** is a
+  slider with a sample line. **Notifications** show a real one. **Gameplay** shows the survival bars as three small screens.
+- Native: `src/gui/pages/settings/` (`front.rs`, `groups.rs`, `choice.rs`, `everyday.rs`, `row_picture.rs`, `sound.rs`,
+  `play_screen.rs`), `src/gui/widgets/setting_more.rs`, `src/gui/choice_measure.rs`, `src/engine/choice_measure.rs`,
+  `src/engine/setting_preview.rs`; data `data/gui/settings_groups.json`, `data/gui/graphics_presets.json`,
+  `data/gui/setting_previews.ron`; snapshots `settings_front`, `graphics_settings`, `graphics_row_costs`, `sound_levels`.
+- Web: `web/pages/settings-front.js`, `web/pages/settings-app.js`, `web/shared/lively.js`; `scripts/tests/settings-front-web.test.js`.
 
 ### Find a setting (2026-12-24)
 A box over Settings' sections, on both apps: type "GUI scale", "mic" or "dark mode", press what it lists, and be at that
@@ -2913,7 +2983,7 @@ attribute on every page, `data-reduced-motion` on `<html>` (2026-12-23; docs/BUG
 Colours that stay apart to color-blind eyes are on the Theme page, Maps and charts (they took the place of the website's
 colorblind filters, 2026-12-23, BUG-722). The text size is `web/shared/settings.js`'s, on every page with the menu.
 - Web: `web/shared/accessibility.js`, `web/shared/theme.css`
-- Native: Settings > Basics > Size of everything (2026-11-03, BUG-225; called Font Size until 2026-12-24): 100% to 200%, the zoom of the
+- Native: Settings > Look and language > Size of everything (2026-11-03, BUG-225; called Font Size until 2026-12-24): 100% to 200%, the zoom of the
   whole desktop app (every page, both menus, the bottom strip, the HUD), applied before each frame
   and saved; Ctrl+Plus / Ctrl+Minus step it by ten, Ctrl+0 puts it back to 100%. The in-world
   screens keep their own scale. `src/gui/font_size.rs`; snapshots `settings_basics_100/150/200`
@@ -2930,6 +3000,14 @@ colorblind filters, 2026-12-23, BUG-722). The text size is `web/shared/settings.
 ---
 
 ## Server and Infrastructure
+
+### One list of all our servers, and `just servers` (2027-01-01)
+Every server we run is one entry in `data/admin/servers.json`; the deploy, the release copies, the check from outside every
+15 minutes, `just brief` and the setup of a new server all read it. `just servers` shows all of them in one table within seconds
+(up, people in, version, disk, memory, certificate, names, last backup, what the domains are paid until) and says what is wrong.
+`just add-server <name>` sets up a new one from its entry. What is private stands in a file outside the repository.
+- Scripts: `scripts/servers.js`, `scripts/lib/servers.js`, `scripts/lib/servers-look.js`, `scripts/deploy-plan.js`, `scripts/check-servers-up.js`
+- Docs: `docs/ai/release.md` ("Our servers: one list"); Test: `scripts/tests/servers.test.js`
 
 ### Licences: which licence covers what (2026-11-14)
 Plan B of the licence findings: the code is AGPL-3.0-or-later (root `LICENSE`, every `Cargo.toml`), the Library
@@ -2983,10 +3061,10 @@ works in the Pi's browser, the desktop app's 3D world has no Pi build).
 `HUMANITY_SSH_KEYS` names a file of keys, which it adds (never replacing or removing a key); and it
 turns password login off only once root has a key, so it cannot lock anyone out. Until then it
 defaulted to united-humanity.us and installed the project operator's keys as root's only keys on
-every machine. The project's own servers keep their settings in the repo (all but the certificate
-mail address, a personal address set on each server by hand) and copy them to `node.env` on a rebuild.
+every machine. The project's own servers are listed in `data/admin/servers.json`, and `just add-server`
+writes their `node.env` from there (the certificate's mail address comes from a private file outside the repo).
 - Script: `scripts/provision-vps.sh` (the identity checks; section 5); template `scripts/node.env.example`
-- The project's servers: `ops/vps/node.env.united-humanity.us`, `ops/vps/node.env.public.guide`
+- The project's servers: `data/admin/servers.json`, `scripts/servers.js`, `scripts/lib/servers.js`
 - Docs: `docs/admin/SELF-HOSTING.md` ("What provision-vps.sh does with SSH, and with your identity"), `docs/INCIDENT-PLAYBOOK.md` (the recovery sequence)
 - Test: `scripts/tests/provision-identity.test.js`
 
@@ -3027,7 +3105,7 @@ sending key; the keeper allowlists senders with a size limit and stores cipherte
 Generations with periodic snapshots, retention window (default 72 h), point-in-time restore
 (`HumanityOS --restore-backup <file> [--at <time>]`), restore drill (in-app, compares with
 the live database; `--backup-drill` for the PC's monthly task, `scripts/backup-drill-pc.ps1`),
-alerts when behind. Both apps: Server Settings > ADMIN > Backups and the website's Server settings page's
+alerts when behind. Both apps: Server Settings > Backups and the website's Server settings page's
 Backups panel, one endpoint `POST /api/admin/backups`. Runbook: `docs/admin/continuous-backup.md`.
 - Server: `src/relay/backup_stream/` (wal, capture, seal, names, dest, s3, peer, host, restore, api)
 - Native: `src/gui/pages/server_settings/continuous_backup.rs`
@@ -3071,7 +3149,7 @@ mess halls have tables and chairs, and the Commons a recreation room with couche
 - Server: `src/relay/handlers/ship_stores.rs`
 
 ### Fleet ledger (2026-10-04)
-The operator: "the fleet has unlimited of everything and just track what they player uses and contributes. That way they can be in the red or black." Each player's own ledger on the relay: meals taken and reactor power drawn (used), items given at a fleet store and surplus power returned (contributed), each line valued from data (`data/ship/fleet_ledger.ron`: a meal as a Basic Ration, power per kWh, an item at its `trade_goods.ron` base value), with a balance in the red or the black. A give's items leave the backpack when it is made and are held with it (saved with the backpack) until the server answers: a yes keeps them given, a refusal puts them back, so they are never in two places; items promised to a confirmed trade are not free to give. Each give carries its home's id, and after a save load the game settles again any of that home's recorded gives the save does not list (with a correction when fewer items were there). Gifts made in Creative mode are recorded but not counted. A player sees only their own ledger (Inventory > The fleet; on the web, read-only, the chat's command palette "Your fleet ledger"); an admin sees the fleet's totals once three other players have a ledger, and picks Unlimited or Stocked (Server Settings > ADMIN > Fleet supply, mirrored in the web chat's Game Admin window). Erasing an account deletes its ledger.
+The operator: "the fleet has unlimited of everything and just track what they player uses and contributes. That way they can be in the red or black." Each player's own ledger on the relay: meals taken and reactor power drawn (used), items given at a fleet store and surplus power returned (contributed), each line valued from data (`data/ship/fleet_ledger.ron`: a meal as a Basic Ration, power per kWh, an item at its `trade_goods.ron` base value), with a balance in the red or the black. A give's items leave the backpack when it is made and are held with it (saved with the backpack) until the server answers: a yes keeps them given, a refusal puts them back, so they are never in two places; items promised to a confirmed trade are not free to give. Each give carries its home's id, and after a save load the game settles again any of that home's recorded gives the save does not list (with a correction when fewer items were there). Gifts made in Creative mode are recorded but not counted. A player sees only their own ledger (Inventory > The fleet; on the web, read-only, the chat's command palette "Your fleet ledger"); an admin sees the fleet's totals once three other players have a ledger, and picks Unlimited or Stocked (Server Settings > Rules of the game > Fleet supply, mirrored in the web chat's Game Admin window). Erasing an account deletes its ledger.
 - Server: `src/relay/handlers/fleet_ledger.rs`, `src/relay/storage/fleet_ledger.rs` (table `fleet_ledger`), setting `fleet_supply_mode` (`src/relay/storage/server_settings.rs`)
 - Native: `src/gui/pages/fleet_ledger.rs` (panel + admin), `src/engine/fleet.rs` (held gives, answers, settling again after a save load, meals eaten, power reports)
 - Web: `web/chat/chat-fleet.js` (your ledger, read-only), `web/chat/chat-game-admin.js` (Fleet supply + totals)
@@ -3108,7 +3186,7 @@ steps). In testing on the operator's phone (2026-12-01: BUG-444 was found holdin
   key exists (`just android-signing-key`, `scripts/android-signing-key.sh`); else a test-signed
   workflow artifact. Tool comparison: `docs/reference/research/2026-11-14-android-build-tools/`.
 - Entry: `src/android.rs` (`android_main`; HOME and TMPDIR in the app's private folder; the APK's page
-  files, `scripts/lib/release-files.js --phone-list`, copied once per version; stdout and stderr to
+  files, `scripts/lib/release-files.js --first-list`, copied once per version; stdout and stderr to
   logcat).
 - Lifecycle: `src/engine/app_lifecycle.rs` (surface dropped on `suspended`, rebuilt on `resumed`;
   `Renderer::drop_surface` / `recreate_surface` in `src/renderer/surface.rs`).
@@ -3401,6 +3479,26 @@ window, and with a copy of the person's files, saves and messages made first.
   `docs/user/getting-started.md`, "If HumanityOS will not open after an update". Checks: `trial_tests.rs`,
   `way_back_tests.rs`, `desktop_tests.rs`.
 
+### A small first download, and the game's world after it by itself (2027-01-01)
+From the release after v0.1601.0 on, the download is about 127 MB on Windows, 135 on a Mac with an Apple
+chip and 145 on Linux: the program, every page and tool, the words and most of their letters. Chinese, Japanese
+and Korean and three rare scripts come right after it, before everything else; until then the computer's own
+letters are used, and on a Linux without any a small file draws them. The Download page and
+the Linux installer say the size the newest release really has. From the first start the app brings the
+game's world (about 520 MB with the letters, 879 files) by itself while the rest is used. A quiet line at the bottom and Settings > Updates say how much is left and about how
+long, with Pause and Go on; on a connection that is paid by the amount it asks first; on a full disk it
+says how much is missing; after a dropped connection it goes on where it stopped. Play pressed early says
+what is still to come and for how long, and opens the world by itself once the last file is here.
+"Everything in one file" (about 650 MB) stays as the second choice, for a stick or a computer without a
+good line, and whoever has it loads nothing more. Detail: docs/design/downloadable-packs.md section 7.
+- Native: src/updater/world_files.rs (what is missing, read packed out of the release's whole package by ranges, each file checked against the list that came with the program), src/gui/bottom_strip/world_files.rs (the line), src/engine/world_prep.rs (Play waits), src/updater.rs `step_world`
+- Letters: `gui::fonts::letters_came` looks at the files again once they are here; `first_to_come` in data/updater/large_download.json is the order
+- Release: scripts/lib/release-files.js (WORLD, LETTERS, `--copy-first`), .github/workflows/build-desktop.yml (two packages a computer), scripts/publish-release.js, scripts/vps/humanity-mirror-release
+- Web: web/pages/download-app.js (the small one is the button, everything in one file below it)
+- Smaller with nothing lost: the planets' heights and colours (scripts/planet-grid.js packs, crates/humanity-terrain/src/packed_grid.rs unpacks) and the sky's pictures (scripts/shrink-png.js), 48 MB less
+- Kept choice: config.json `update_world_files` (`by_itself`, `paused`, `any_line`); how much still comes with an update: data/updater/large_download.json
+- Tests: src/updater/world_files_tests.rs, scripts/tests/release-files.test.js, scripts/tests/download-web.test.js, scripts/tests/mirror-release.test.js
+
 ### On Windows a small program starts first, and an update fetches a quarter of the size (2026-12-23)
 `HumanityOS.exe` is a small program with all the rest of HumanityOS packed behind it, in one file under the same
 name. It takes the rest out once, checks it, loads it and hands over. When the rest is missing, damaged, refused by
@@ -3586,7 +3684,7 @@ The operator: "Let's move the other pages to the top to the right of the back/fo
 diagnol border between those." and "add the language selector to the left of the WIP button with a darker yellow
 background. Then to the left of that the notifcation bell with an even dark yellow background while there's a new
 notification. Black background while no new notification." With the four corners, pages that share a button
-(Profile and Wallet; Tasks, Calendar and Notes) are slanted tabs in the top bar, by their icons in a narrower
+(Library and How-to; Tasks, Calendar and Notes) are slanted tabs in the top bar, by their icons in a narrower
 window, in a strip under the bar where not even those fit and on a phone. The bell is yellow with a number while a
 notice waits, black with none, and opens the chat at the Notices; the chat button keeps its dot for a conversation
 unread. The two yellows follow the theme's warning colour. From Life's corner the bar fades to the right the same way
@@ -3653,7 +3751,7 @@ From the operator on his phone: "Let's turn the main menu into a hamburger that'
 - Website (2026-12-01, section 11 of the design): the same bar in `web/shared/shell.js` under 768 px (the width its menu already used) or by the person's choice, in place of the whole row: Back and Forward (the browser's history; resting where the browser's Navigation API says there is nothing, which Safari does not have yet), the Menu button, the breadcrumb (`nav` named "Where you are" holding an `ol`, the current page `aria-current="page"` named with the whole path, the separators `aria-hidden`; the same fitting: the parent becomes a "..." button to /menu, then the "..." goes, then the name ends in an ellipsis). No bell in it: the website's notices bell stays in the chat page's own header (docs/design/notifications.md), and the "?" is hidden there. `/menu` (`web/pages/menu.html` + `menu-app.js`): every page with a website address as a chapter per category, each a large row with its name and hint (a choice replaces the Menu in the history), Help (the topics for the page it was opened over from `data/help/topics.json`, Report a problem) and How buttons show (button style, separator, top bar, kept in the `humanity_settings` store as `nav_display_mode`, `nav_separator`, `nav_top_bar`; the Aa button writes `nav_display_mode` too). One data source: `scripts/gen-navigation.js` writes `NAV_TREE`, `NAV_OUTSIDE`, the separators, the chapters and the bar's words into shell.js, which exposes them and the path function as `window.hosNav`. Tests: `scripts/tests/navigation-web.test.js` (the path over every page with an address, the ARIA structure, the words), `scripts/lib/phone-path.json` (`menu` held, `how_to` showing the bar with a parent).
 
 ### The four corners on a computer and the website (2026-12-14; docs/design/navigation-redesign.md 13.8, rung 1, 13.11 to 13.23)
-The operator's four realms, each in a corner of a computer's window in its own colour (13.5 to 13.7): Life top left (red: your things and money, home plans, notes, calendar, learning), System top right (grey: settings, the dev tools, cheats, the servers you run), Play bottom left (green: the game: characters, worlds, servers, crafting, inventory, quests, your ship and home), Society bottom right (blue: chat, people, groups and organisations, rules, laws, governance, sharing, HumanityOS itself). A THIRD CHOICE OF THE TOP BAR, "Four corners" (Top bar, in the Menu's last chapter and Theme > Menu and corners; a computer's only, a phone keeps its Menu page): the one-row bar runs between the top two corners, a new bar along the bottom holds the bottom two, and the chat button (the notices bell until 2026-12-18, 13.17) stands in it, on a band of its own along Society's slanted end, in Society's blue (13.12, the operator: "the bell could be in a slanted sliver like the WIP badge"); it opens the chat box over the page. A CORNER OPENS ITS REALM'S OWN PAGE AND EVERY PAGE OF THE REALM IS A BUTTON IN ITS CORNER (2026-12-21, 13.22, the entry below). A realm's TABLE OF CONTENTS (System's More, and every corner with the words slanted): the Menu page holding that realm alone, its groups and their pages A to Z in the words shown, a page chosen there taking the Menu's place in the history; System's ends with the Menu's Help and How buttons show (13.19: the corners have no Menu button; `menu.chapters_after[].realm` in the file). A table of contents has no "You are here" line: its heading names the realm (2026-12-19; it had named the page it was opened over, "You are here: Humanity · Chat" over Play's pages), and the page listing every page at once is the other bars' (13.19, point 6: where each of the Menu page's pieces went). SECTIONS, NOT A LINE ACROSS (13.11, the operator: "What if we got rid of the full line and instead added slanted end caps to the life/play/etc. sections"): both bars are the page's own colour, and each corner holds its part of a bar, edged in its realm's colour and ended at 45 degrees back to the window's edge; after Life's come the clock, then Back and Forward, each half as wide again as it is tall (13.25; the Menu button and the path are the other top bars' only, 13.19). WHITE WORDS (13.12, the operator: "Let's do white text on all text by default"): every corner's icon and word are white (the corner ink, a colour of its own in Theme > Menu and corners since 2026-12-17, so a light theme keeps it white), the red and grey darkened so white reads on them at 4.5 to 1; the WIP badge keeps dark ink, the only one that reads on yellow; since 13.26 so does the corner itself, its realm's brightest shade. THE TINT (13.12, the operator: "add a vignette to the interior window area of the color of the page"; 13.13: "that vignette should be into those black bar spots so the window looks fuller. The vignette should adjust to fit the corner widget shape/size"): the window takes the colour of the realm you are in at its edges, into the bars between the sections, and along every corner's section, band and triangle, never over them, fading inward; strength and depth are sliders in Theme > Menu and corners (0 turns it off); lightning, fire and smoke designs are planned in 13.12 with their budgets. THE REALM YOU ARE IN has its corner in full colour, its word underlined and cycling through the menu's colours (13.12: the RGB cycle by default, kept readable, stilled by the theme's active border animation or animations switch); the other corners are dimmed. EVERY CORNER'S BORDER (13.13, the operator: "The corner widgets should all have active borders where the vignette runs along"): each section's edge is its realm's full colour at the active width, lit or not. THE WIP BADGE (13.11): the unfinished-software warning becomes a yellow band with the letters WIP on the slanted end of System's corner, the letters turned 45 degrees along it (13.13: "rotate the wip text 45 degrees so it looks in line with its spot"); resting the pointer on it shows the warning's sentence, pressing it opens the sentence ("WIP: work in progress", the glossary's card on warranty, the version) with What this means, which opens the Library's page on it; Escape or a click outside closes it. The warning strip along the bottom is gone with the corners; the title screen keeps the whole strip at every start, and phones and the other top bars keep it everywhere. THE CLOCK (13.14, the operator: "Let's do the clock on life. Form YYYY:MM:DD:HH:MM:SS"): the date and time, `2026:12:15:14:03:09`, on a band along the slanted end of Life's corner, in Life's red, in the time zone of Settings > Basics > Time zone (UTC written after the time when that is the zone, 13.16), its form in the language file; pressing it opens the Calendar on the day it shows. THE DOOR INTO THE WORLD (13.14, the operator: "for play I like the idea of the door for immediate entry on the sliver"): a door on a band along the slanted end of Play's corner, in Play's green; one press goes straight into the world as the character played last and where (the character picker first when nothing has been played), while Play's corner opens Play's own page, Avatar. Each corner's three shades (13.26), the band's the middle one, have their rows in Theme > Menu and corners under The four corners. Play's pages that the operator asked for the same day (characters, worlds and their settings, a save editor, the aim upgrade) are planned in docs/design/play-pages.md. Each corner is a keyboard stop with its hint (what it opens), named "selected" for screen readers when lit; Tab reads the two bars left to right, the top one first (13.15). ON A NARROW WINDOW the clock gives way, and nothing in the bars overlaps down to 640 points wide (13.15). THE CHAT BUTTON'S whole band takes the press, as the other bands do. UNDER THE POINTER (13.16, the operator: "so people with poor vision see it clearly"): every corner, band and button of the bars takes the hover outline and fill, the app-wide hover tokens (Theme > Buttons and sizes). THE WEBSITE (rung 8, 2026-12-17, 13.15): the same four corners from the same file on a screen wider than 768 pixels when Four corners is chosen on the Menu page (a phone keeps its Menu bar): the sections, the clock (this computer's time or UTC, opening the Calendar), the WIP badge and its popup, the door (opening the download page: the world is in the desktop app), the lit realm's word and tint; a corner opens its realm's own page (13.22), and System's More /menu#system, the realm's groups and pages A to Z; the chat button on its band (13.17, the chat box on the website too). TWO WAYS TO SET THE WORD (question 1 of 13.9, still the operator's): `level` (the default: the icon in a triangle in the very corner, the word beside it inside the bar, nothing over the page) or `diagonal` (the operator's drawing: the word at 45 degrees on a larger triangle that reaches over the page's corner, its click area the triangle itself). Windows anchored to the bottom (dialogs, toasts, the chat videos' dock, the first minutes' card) stand on the bottom bar. THE WEBSITE STARTS IN THE CORNERS (13.21, 2026-12-19): with nothing chosen, a computer's website shows the four corners (it showed the two rows); its Theme page, under Menu and corners, has the How buttons show choices too. A PHONE KEEPS ITS REALMS (13.21): the one-row bar stays, in the app with the corners chosen and on the website, but the Menu opens on four big buttons (Life, System, Play, Society, placed as the corners stand, the one you are in lit), each page shows its realm's colour at the screen's edges and the line under the bar is in that colour; the Four corners choice is offered on a phone. Not yet: the corners as the computer's own, the world and the title screen (rungs 2 to 6 of 13.8).
+The operator's four realms, each in a corner of a computer's window in its own colour (13.5 to 13.7): Life top left (red: your things and money, home plans, notes, calendar, learning), System top right (grey: settings, the dev tools, cheats, the servers you run), Play bottom left (green: the game: characters, worlds, servers, crafting, inventory, quests, your ship and home), Society bottom right (blue: chat, people, groups and organisations, rules, laws, governance, sharing, HumanityOS itself). A THIRD CHOICE OF THE TOP BAR, "Four corners" (Top bar, in the Menu's last chapter and Theme > Menu and corners; a computer's only, a phone keeps its Menu page): the one-row bar runs between the top two corners, a new bar along the bottom holds the bottom two, and the bottom right one is the chat button (13.38, 2026-12-31, the operator: "What if we make the only button on the bottom right the chat button?"): it opens the chat box over the page, with Society's pages in the column above it. A CORNER OPENS ITS REALM'S OWN PAGE AND EVERY PAGE OF THE REALM IS A BUTTON IN ITS CORNER (2026-12-21, 13.22, the entry below). A realm's TABLE OF CONTENTS (System's More, and every corner with the words slanted): the Menu page holding that realm alone, its groups and their pages A to Z in the words shown, a page chosen there taking the Menu's place in the history; System's opens with the title screen (13.39; the website's with the front page) and ends with the Menu's Help and How buttons show (13.19: the corners have no Menu button; `menu.chapters_after[].realm` in the file). A table of contents has no "You are here" line: its heading names the realm (2026-12-19; it had named the page it was opened over, "You are here: Humanity · Chat" over Play's pages), and the page listing every page at once is the other bars' (13.19, point 6: where each of the Menu page's pieces went). SECTIONS, NOT A LINE ACROSS (13.11, the operator: "What if we got rid of the full line and instead added slanted end caps to the life/play/etc. sections"): both bars are the page's own colour, and each corner holds its part of a bar, edged in its realm's colour and ended at 45 degrees back to the window's edge; after Life's come the clock, then Back and Forward, each half as wide again as it is tall (13.25; the Menu button and the path are the other top bars' only, 13.19). WHITE WORDS (13.12, the operator: "Let's do white text on all text by default"): every corner's icon and word are white (the corner ink, a colour of its own in Theme > Menu and corners since 2026-12-17, so a light theme keeps it white), the red and grey darkened so white reads on them at 4.5 to 1; the WIP badge keeps dark ink, the only one that reads on yellow; since 13.26 so does the corner itself, its realm's brightest shade. THE TINT (13.12, the operator: "add a vignette to the interior window area of the color of the page"; 13.13: "that vignette should be into those black bar spots so the window looks fuller. The vignette should adjust to fit the corner widget shape/size"): the window takes the colour of the realm you are in at its edges, into the bars between the sections, and along every corner's section, band and triangle, never over them, fading inward; strength and depth are sliders in Theme > Menu and corners (0 turns it off); lightning, fire and smoke designs are planned in 13.12 with their budgets. THE REALM YOU ARE IN has its corner in full colour, its word underlined and cycling through the menu's colours (13.12: the RGB cycle by default, kept readable, stilled by the theme's active border animation or animations switch); the other corners are dimmed. EVERY CORNER'S BORDER (13.13, the operator: "The corner widgets should all have active borders where the vignette runs along"): each section's edge is its realm's full colour at the active width, lit or not. THE WIP BADGE (13.11): the unfinished-software warning becomes a yellow band with the letters WIP on the slanted end of System's corner, the letters turned 45 degrees along it (13.13: "rotate the wip text 45 degrees so it looks in line with its spot"); resting the pointer on it shows the warning's sentence, pressing it opens the sentence ("WIP: work in progress", the glossary's card on warranty, the version) with What this means, which opens the Library's page on it; Escape or a click outside closes it. The warning strip along the bottom is gone with the corners; the title screen keeps the whole strip at every start, and phones and the other top bars keep it everywhere. THE CLOCK (13.14, the operator: "Let's do the clock on life. Form YYYY:MM:DD:HH:MM:SS"): the date and time, `2026:12:15:14:03:09`, on a band along the slanted end of Life's corner, in Life's red, in the time zone of Settings > Look and language > Time zone (UTC written after the time when that is the zone, 13.16), its form in the language file; pressing it opens the Calendar on the day it shows. THE DOOR INTO THE WORLD (13.14, the operator: "for play I like the idea of the door for immediate entry on the sliver"): a door on a band along the slanted end of Play's corner, in Play's green; one press goes straight into the world as the character played last and where (the character picker first when nothing has been played), while Play's corner opens Play's own page, Avatar. Each corner's three shades (13.26), the band's the middle one, have their rows in Theme > Menu and corners under The four corners. Play's pages that the operator asked for the same day (characters, worlds and their settings, a save editor, the aim upgrade) are planned in docs/design/play-pages.md. Each corner is a keyboard stop with its hint (what it opens), named "selected" for screen readers when lit; Tab reads the two bars left to right, the top one first (13.15). ON A NARROW WINDOW the clock gives way, and nothing in the bars overlaps down to 640 points wide (13.15). UNDER THE POINTER (13.16, the operator: "so people with poor vision see it clearly"): every corner, band and button of the bars takes the hover outline and fill, the app-wide hover tokens (Theme > Buttons and sizes). THE WEBSITE (rung 8, 2026-12-17, 13.15): the same four corners from the same file on a screen wider than 768 pixels when Four corners is chosen on the Menu page (a phone keeps its Menu bar): the sections, the clock (this computer's time or UTC, opening the Calendar), the WIP badge and its popup, the door (opening the download page: the world is in the desktop app), the lit realm's word and tint; a corner opens its realm's own page (13.22), and System's More /menu#system, the realm's groups and pages A to Z; the chat button in the bottom right corner (13.38, the chat box on the website too). TWO WAYS TO SET THE WORD (question 1 of 13.9, still the operator's): `level` (the default: the icon in a triangle in the very corner, the word beside it inside the bar, nothing over the page) or `diagonal` (the operator's drawing: the word at 45 degrees on a larger triangle that reaches over the page's corner, its click area the triangle itself). Windows anchored to the bottom (dialogs, toasts, the chat videos' dock, the first minutes' card) stand on the bottom bar. THE WEBSITE STARTS IN THE CORNERS (13.21, 2026-12-19): with nothing chosen, a computer's website shows the four corners (it showed the two rows); its Theme page, under Menu and corners, has the How buttons show choices too. A PHONE KEEPS ITS REALMS (13.21): the one-row bar stays, in the app with the corners chosen and on the website, but the Menu opens on four big buttons (Life, System, Play, Society, placed as the corners stand, the one you are in lit), each page shows its realm's colour at the screen's edges and the line under the bar is in that colour; the Four corners choice is offered on a phone. Not yet: the corners as the computer's own, the world and the title screen (rungs 2 to 6 of 13.8).
 - Data: `data/gui/navigation.json` `realms` (`label_style`, each realm's id, words, icon, colour token, corner and groups of entry ids; every page in exactly one group, the file refused whole otherwise and read again when saved; modder guide `docs/user/creating/top-menu.md`), theme tokens `realm_life`, `realm_system`, `realm_play`, `realm_society` (each with a `_bright` and a `_deep` shade since 2026-12-23, 13.26: the corner itself brightest, the piece beside it, then its icons darkest; `src/gui/theme/realm_shades.rs` keeps the order and the inks readable), `realm_corner_size`, `realm_area_alpha`, `realm_area_depth` in `data/gui/theme.ron` (red `#BB5566`, grey `#767676`, green `#228833`, blue `#4477AA`, each editable in Theme > Menu and corners; the sections' edges use `nav_active_border_width` and `border_width`, the badge `warning`), words `realm.*`, `nav.top_bar_corners`, `wip.badge`, `wip.badge_heading`, `settings.theme_realm_bright`, `settings.theme_realm_middle`, `settings.theme_realm_deep`, `realm.clock_format`, `realm.clock_label`, `realm.clock_hint`, `realm.door_label`, `realm.door_hint`, `settings.theme_realm_area_*` in `data/i18n/en.json`
 - Native: `src/gui/pages/menu/corners.rs` (the corners, the bottom bar, the sections `section`, `sliver`, `paint_sections`, `top_right_start`, `sorted`, `ink_on`; 13.12's `ink`, `lit_word`, `bell_band`, `band_rect`, `band_shape`, `vignette`), `src/gui/pages/menu/wip_badge.rs` (the badge and the warning under it), `src/gui/pages/menu/clock.rs` (13.14's clock), `src/gui/pages/menu/door.rs` (13.14's door, `icons::paint_door`), `src/gui/navigation.rs` (`Realms`, `check_realms`, `Menu::realm_of`, `realm_button`), `menu/prefs.rs` (`TopBar::Corners`, `top_bar`, `corners_on`), `menu/mod.rs` (`realm_chapters`), `menu/bar.rs` (the bar between the corners, the realm in the breadcrumb, the top sections painted under its buttons), `escape_menu.rs` (`bell_rect`), `notice_panel.rs` (the bell's place and its band, the list opening upward), `widgets/notice_bell.rs` (`notice_bell_on`, the bell on a band), `bottom_strip.rs` (`add_height`: the bottom bar counts in the strip's height; `draw_at` leaves the warning to the badge)
 - Tests: `src/gui/pages/menu/corners_tests.rs` (every page in one realm and each realm in its corner, a bad file refused saying why, A to Z in the words shown, the corners' places and what a click opens, the lit realm, the bell, windows standing on the bottom bar, the slanted corners' click area, the ink's contrast, phones, the frame cost and one frame a second when idle (the clock's, 13.14); 13.11: the operator's colours, the sections' 45-degree ends, the bars holding sections and no line across, the badge and the warning it opens, the strip giving way to it; 13.12: white ink on every corner and dark on both bands, the bell on its band, the lit word's colour cycle staying readable; 13.13: the tint to the window's edges and round every corner's section and band, cut round a slanted corner's triangle, every section's edge full and at the active width, the WIP letters along the slant; 13.14: the clock's form, band and press, the door's band and press, both bands' colours and ink)
@@ -3662,7 +3760,7 @@ The operator's four realms, each in a corner of a computer's window in its own c
 ### Pages folded together, a strip to go between them, and the corners' icons alone (2026-12-21, both apps; navigation-redesign.md 13.23)
 The operator, 2026-12-21, asked whether to fold the corners' 45 buttons down to 27: "Fold them all". Pages
 that belong together share one button in their corner: Planner (Tasks, Calendar, Notes), Library (and
-How-to), Apps (and Calculator, Music, Websites), Profile (and Wallet), Dev (and AI, Claude, Journal,
+How-to), Apps (and Calculator, Music, Websites), Profile, Dev (and AI, Claude, Journal,
 Performance, Planet Tuner, Testing), Servers (the ones you run, and Server settings), Humanity (and
 Mission), Roadmap (and Devlog), Rules (and Laws), Watch (and Studio). On each, tabs in the top bar (13.28;
 on a phone a strip under it, a finger tall) have a button for every one of them, the page on screen marked. The
@@ -3679,10 +3777,10 @@ themselves, mouse over shows horizontal text then description continue right. Ea
 top remains the life button but, after that becomes the clock horizontally. Then extrapolate to all 4
 corners." Each corner keeps its button and label; its realm's pages stand as icons in a column down the
 window's side from a top corner and up it from a bottom one, the first nearest the corner. The bars are
-one row tall: Life, the clock, Back and Forward, then (13.28) the page's tabs, the bell and the language button, the WIP badge and System along the top; Play, the door,
-the chat and Society along the bottom. Resting on an icon, or landing on it with the keyboard, opens one
+one row tall: Life, the clock, Back and Forward, then (13.28) the page's tabs, the bell and the language button, the WIP badge and System along the top; Game, the door
+and Chat along the bottom. Resting on an icon, or landing on it with the keyboard, opens one
 line in its own row: its name in bold, then what it does (leftwards on the right side, the name still
-next to the icon). Each icon stands 44 points tall where the window has room (`realms.icon_height`),
+next to the icon). Each icon stands 44 points tall where the window has room, with its name up to 60 on a large screen (`realms.icon_height`),
 less on a lower window, down to 28, then each column's last place is More, the realm's table of
 contents. With names chosen under "How buttons show" the columns are as wide as their longest name.
 Phones keep the one-row bar and the Menu page, a phone held sideways too.
@@ -3725,8 +3823,8 @@ its word on it.
 The operator, 2026-12-21: "Let's add all the buttons for the four corners menus to their respective
 spot. Instead of clicking on life and going to a submenu, just go to the life page with its data and
 what not. Life could be a combination of things, including profile." A press on a corner opens the
-realm's own page: Life's Profile (who you are, body, notes, network, interests, wallet, market and
-organisations on one page), System's Settings, Play's Avatar, Society's Humanity. Every page of the
+realm's own page: Life's Profile (who you are, body, notes, network, interests, market and
+organisations on one page), System's Settings, Play's Avatar (Society's opened Humanity until its corner became the chat button, 13.38). Every page of the
 realm stands as a button in its corner, in the file's order, each its icon
 and name, with its hint, the page on screen marked in the realm's colour and said "selected" to a
 screen reader; since 2026-12-22 in a column from the corner (the entry above). System's always ends in
@@ -3815,7 +3913,7 @@ The operator: "Let's do a fresh linux install to full HOS gameplay and dev envir
 - Tests: `scripts/tests/install-linux.test.js` (the pieces, and the one line identical in the script, the guide and the page), `.github/workflows/install-linux.yml` (the whole run in a fresh Ubuntu 24.04 container, run again, then uninstalled)
 
 ### Every key in a text file: data/keybinds.toml and your own keybinds.toml, hot-reloaded (2026-12-08)
-The operator: "Can we not make all bindings rebindable in a human readable format editable with a text editor like notepad++?" Every key the game reads is a line of `data/keybinds.toml` (TOML: `jump = ["Space"]`; several keys, `Ctrl+`/`Shift+`/`Alt+` chords, `[]` for none; W3C key codes with letters and digits bare), grouped as Settings > Controls shows them: movement, interaction, camera, world, hotbar, the construction editor, every screen (Back/Escape, the F1 key list, Back and Forward, the text size, the chat footer, paste a picture, push to talk) and the developer keys (F2 to F11). Nothing is fixed but what the operating system keeps (the Windows key, Print Screen, Alt+Tab, Alt+F4, Alt+Space, Alt+Escape, Ctrl+Escape, Ctrl+Shift+Escape, Ctrl+Alt+Delete), which the file and the page list with why. The defaults are built into the exe too and read from the data folder first (a mod is an edit there). The PERSON'S OWN changes go in `keybinds.toml` beside config.json (only the changed actions; the rest are listed as `#` notes); Settings > Controls writes only that file (config.json holds no key, and its old `keybind_overrides` and `voice_ptt_key` are gone). Both files are watched by the one data watcher (`FileWatcher::watch_file` for the one outside data/): a save changes what a key does on the next press; a file that does not read (a key name or action the game does not know, a key given to two actions, an action written twice, broken TOML) is refused whole, the keys stay as they were, and the page and a toast say which line and why. A person's file refused at START runs on every line of it that read, with the default for each line to fix, and the Controls page never writes over a file that does not read without first keeping it whole as `keybinds.kept-<n>.toml` beside it, saying where (BUG-479). The watch follows the file when the first-boot chooser's Portable moves it beside the exe. On a phone the card offers no text editor and says so. Settings > Controls lists every action by group with its words and hint from en.json, a primary and second key cell (chords captured with Ctrl/Shift/Alt held; a modifier alone binds itself; a key another action holds asks before moving), Open my key file (Notepad on Windows; the file is made first), Show the folder, Open the defaults, and the keys the system keeps. Settings > Audio's push key is the same binding. The F1 key list (`data/keymaps.ron`) writes `{action_id}` where a key goes, so it names the keys that work for this person. A key bound alone works with any modifier held; a chord needs exactly its modifiers and wins over the same key alone. The website does not run the 3D game, so it has no copy of this keymap (its page shortcuts are `data/keybindings/web.json`).
+The operator: "Can we not make all bindings rebindable in a human readable format editable with a text editor like notepad++?" Every key the game reads is a line of `data/keybinds.toml` (TOML: `jump = ["Space"]`; several keys, `Ctrl+`/`Shift+`/`Alt+` chords, `[]` for none; W3C key codes with letters and digits bare), grouped as Settings > Controls shows them: movement, interaction, camera, world, hotbar, the construction editor, every screen (Back/Escape, the F1 key list, Back and Forward, the text size, the chat footer, paste a picture, push to talk) and the developer keys (F2 to F11). Nothing is fixed but what the operating system keeps (the Windows key, Print Screen, Alt+Tab, Alt+F4, Alt+Space, Alt+Escape, Ctrl+Escape, Ctrl+Shift+Escape, Ctrl+Alt+Delete), which the file and the page list with why. The defaults are built into the exe too and read from the data folder first (a mod is an edit there). The PERSON'S OWN changes go in `keybinds.toml` beside config.json (only the changed actions; the rest are listed as `#` notes); Settings > Controls writes only that file (config.json holds no key, and its old `keybind_overrides` and `voice_ptt_key` are gone). Both files are watched by the one data watcher (`FileWatcher::watch_file` for the one outside data/): a save changes what a key does on the next press; a file that does not read (a key name or action the game does not know, a key given to two actions, an action written twice, broken TOML) is refused whole, the keys stay as they were, and the page and a toast say which line and why. A person's file refused at START runs on every line of it that read, with the default for each line to fix, and the Controls page never writes over a file that does not read without first keeping it whole as `keybinds.kept-<n>.toml` beside it, saying where (BUG-479). The watch follows the file when the first-boot chooser's Portable moves it beside the exe. On a phone the card offers no text editor and says so. Settings > Controls lists every action by group with its words and hint from en.json, a primary and second key cell (chords captured with Ctrl/Shift/Alt held; a modifier alone binds itself; a key another action holds asks before moving), Open my key file (Notepad on Windows; the file is made first), Show the folder, Open the defaults, and the keys the system keeps. Settings > Sound's push key is the same binding. The F1 key list (`data/keymaps.ron`) writes `{action_id}` where a key goes, so it names the keys that work for this person. A key bound alone works with any modifier held; a chord needs exactly its modifiers and wins over the same key alone. The website does not run the 3D game, so it has no copy of this keymap (its page shortcuts are `data/keybindings/web.json`).
 - Core: `crates/humanity-core/src/input/bindings.rs` (`GameAction` with stable ids, `Keymap`, `Keybinds`, `Mods`, `parse_chord`, `actions_for`, `egui_pressed`), `input/keymap_file.rs` (`parse_defaults`, `parse_person`, `person_file_text`, `Problem`), `input/key_names.rs` (`KEY_CODES`, `OS_RESERVED`), `hot_reload/watcher.rs` (`watch_file`), `embedded_data.rs` (`KEYBINDS_TOML`)
 - Native: `src/config/keybinds_file.rs` (`load_at_boot`, `reload`, `apply_changes`, `save_if_changed`, `open_person_file`), `src/gui/pages/settings_controls.rs`, `src/engine/frame_keys.rs` (every key through the keymap), `src/engine/keybind_capture.rs`, `src/engine/hot_reload_gates.rs`, `src/gui/font_size.rs`, `src/gui/history.rs`, `src/gui/chat_box.rs`, `src/gui/pages/keymap.rs` (`live_keys`)
 - Data: `data/keybinds.toml`, `data/keymaps.ron`, `data/i18n/en.json` (`controls.*`, `keys.*`)
@@ -3853,7 +3951,8 @@ later an outpost, a station or a town on Earth, every word fitting any colony. `
 live (which colony and your home's address, `humanity_ship::finds::address`), the colony's power (its
 plant from `data/ship_power.ron`, your home's tie, what it draws and gives back now, the meter's
 totals: these rows left Your home's power widget), Find your way (opens the Map, its Find and
-Directions), and spaces for the captain, the crew and the hangars. The website's `/colony`
+Directions). The cards for the captain, the crew and the hangars wait, hidden in the file, for what they will
+show (2027-01-01). The website's `/colony`
 (`colony.html`, `colony-app.js`) is a read-only example from `data/game_example.json`.
 
 **The ship's air (2026-12-22, docs/design/ship-life-support.md section 12.7, rung d).** A card of the
@@ -3978,12 +4077,12 @@ The second pass of the levels: the five settings left as hand-drawn switches bec
 - Tests: `gentle_keeps_half_of_what_an_unpollinated_crop_loses`, `off_mode_sets_fully` (pollination), `every_soil_ph_level_takes_what_its_words_say`, `picking_off_harvests_every_crop_once`, `realistic_picking_loses_what_is_not_picked_in_time`, `every_garden_level_reaches_its_system`, `the_panels_requests_reach_their_systems`, the save's and the Garden page's key (`garden_mirror_tests`)
 
 ### A server's gameplay rules: Forgiving on united-humanity.us (2026-11-21)
-The operator: "Let's make sure the first server we have setup, via united-humanity is the forgiving game mode. I think realistic will be too much for most people." In a server's shared world the realism levels of Settings > Gameplay are the SERVER'S, the same for everyone there; solo play keeps each person's own, and leaving the world gives them back untouched. A ruleset is a preset (data/gameplay/presets.json: Forgiving, a new server's, every setting at the level a new player gets; Realistic, every setting at its full level) or Custom (a level per setting). An admin picks it in Server Settings > ADMIN > Gameplay rules (mirrored in the web chat's Game Admin window); the relay saves it (`server_settings.gameplay_preset`, `gameplay_levels`), sends it in each `game_welcome` and, on a change, as a `game_rules` to every game in the world at once. Every system reads the effective level (`SettingsState::level`, `level_value`, `rules_map`, `vitals_drain_rate`), and Settings > Gameplay shows the server's rules greyed, tagged "this server's rules", while joined. The bodies' Animation is `personal`: always the person's own. Design and rungs: docs/design/server-rules.md.
+The operator: "Let's make sure the first server we have setup, via united-humanity is the forgiving game mode. I think realistic will be too much for most people." In a server's shared world the realism levels of Settings > Gameplay are the SERVER'S, the same for everyone there; solo play keeps each person's own, and leaving the world gives them back untouched. A ruleset is a preset (data/gameplay/presets.json: Forgiving, a new server's, every setting at the level a new player gets; Realistic, every setting at its full level) or Custom (a level per setting). An admin picks it in Server Settings > Rules of the game (mirrored in the web chat's Game Admin window); the relay saves it (`server_settings.gameplay_preset`, `gameplay_levels`), sends it in each `game_welcome` and, on a change, as a `game_rules` to every game in the world at once. Every system reads the effective level (`SettingsState::level`, `level_value`, `rules_map`, `vitals_drain_rate`), and Settings > Gameplay shows the server's rules greyed, tagged "this server's rules", while joined. The bodies' Animation is `personal`: always the person's own. Design and rungs: docs/design/server-rules.md.
 - Relay: `src/relay/storage/gameplay_rules.rs` (`GameplayRules`, the presets file, `checked`, `wire`), `src/relay/storage/server_settings.rs` (`gameplay_rules`), `src/relay/handlers/gameplay_rules.rs` (`welcome_field`, `announce`), `src/relay/handlers/server_settings_update.rs`, the welcome in `src/relay/handlers/msg_handlers.rs`
 - Native: `src/gui/server_rules.rs` (the effective level), `src/engine/server_rules.rs` (welcome, `game_rules`, forgotten on leaving), `src/gui/pages/gameplay_rules_admin.rs` (the admin panel), `src/gui/pages/settings_gameplay.rs` (greyed while joined)
 - Web: `web/chat/chat-game-admin.js` (Gameplay rules), `web/chat/app.js` (`window.gameplayRules`)
 - Data: `data/gameplay/presets.json`, `data/gameplay/levels.json` (`personal`), `data/admin/ops_registry.json`
-- Tests: `a_joined_game_reads_the_servers_levels_and_leaving_gives_the_persons_back`, `a_joined_games_systems_play_the_servers_levels_and_leaving_gives_the_persons_back`, `a_new_server_plays_forgiving_and_an_admins_rules_persist`, `an_admins_change_reaches_the_games_and_a_member_changes_nothing`, `in_a_servers_world_the_page_shows_its_rules_greyed`, `the_panel_shows_the_servers_rules_and_a_pick_becomes_the_update`, `every_ruled_setting_has_a_realistic_level`
+- Tests: `a_joined_game_reads_the_servers_levels_and_leaving_gives_the_persons_back`, `a_joined_games_systems_play_the_servers_levels_and_leaving_gives_the_persons_back`, `a_new_server_plays_forgiving_and_an_admins_rules_persist`, `an_admins_change_reaches_the_games_and_a_member_changes_nothing`, `in_a_servers_world_the_page_shows_its_rules_and_no_choice`, `the_panel_shows_the_servers_rules_and_a_pick_becomes_the_update`, `every_ruled_setting_has_a_realistic_level`
 
 ### The inventory's sections (Play's columns since 2026-12-19; the Inventory page until then)
 **In columns** (2026-12-19, docs/design/top-menu-and-game-pages.md section 8, the operator: "I was
@@ -4005,6 +4104,9 @@ sections (the Play entry above).
   `src/gui/pages/fleet_ledger.rs` (`draw_stock`);
   data `data/gui/avatar.ron`
 - The recipe book left this page for the Workshop on 2026-12-24, in the app and on the website (its entry below).
+
+Armed and armored, at the foot of Equipment (2026-12-31): what your clothes and armor keep off you by kind of harm, the weapons in your backpack with Hold, ammunition counted, and saved sets, what you wear and hold kept under a name and put on again with one press.
+- Native: `src/gui/pages/avatar/gear.rs`, `crates/humanity-systems/src/saved_sets.rs`; kept in config.json (`saved_sets`)
 
 Every part in a tint section (2026-11-11, the operator: "Tighten it up. Bring in the RGB sections like we have elsewhere"): Status red, The fleet blue, Equipment yellow, You and your places green, Garden cyan, Mining magenta, Vehicles red, each still a fold. The status cards are compact (name and number on one line over a thin bar, up to four across: two short rows for eight vitals), the equipment slots are labelled cards with the worn thing's name or Empty (a click takes it off), and the item tiles are tighter (86 points, a 40-point picture). Words by key. An item's tile shows its whole name on up to three lines (2026-12-25; one line had cut 1,082 of the 1,592 names in Spanish).
 - Native: `src/gui/pages/inventory.rs`, `src/gui/widgets/tint_section.rs` (`frame`, the section without a title of its own)
@@ -4179,7 +4281,7 @@ orbits, v0.647.0).
   the headless walk's guided legs. The website has no world to be guided in, so it has none.
 
 ### Profile Page
-Your own page: a section_nav over the profile's privacy-tiered sections plus Wallet, Market and
+Your own page: a section_nav over the profile's privacy-tiered sections plus Market and
 Organisations. `GuiPage::Profile` (the variant was `Real` until 2026-11-27, when the `Profile` alias
 that forwarded to it was deleted and it took the name people see).
 Each section says where its words go (BUG-427, 2026-11-28: until then two name boxes, a second bio box, the pronouns, location and website boxes, every measurement, the private notes and the interests saved nothing, every word gone at the next start). PRIVATE: Body & Measurements and Private Notes, kept only on this device, encrypted with the identity's key (`src/gui/private_profile.rs`; read-only while the identity is locked, saying why). PERSONAL: Identity (your name, changed in Settings > Account, and your key); Network Profile (the one bio, pronouns, location, website and picture, saved with the profile on the server you are on, the bio in the copy you sign for the servers it is linked with: `own_profile.rs`; each of pronouns, location and website with a Friends only box, the website's lock on the same privacy map words, a new location friends only and pronouns and website public in both apps; a box the server would refuse, such as a website without https://, says why beside it and a save goes without it rather than being refused whole, its note shown on the Profile page and beside the Privacy page's directory switch); Interests (kept with the private sections, on this device only). PUBLIC: Social links and Streaming (BUG-436, 2026-11-29, docs/design/stream-live-status.md): one list of every account a person has on other sites, any site at all, the sites in `data/social/sites.json` shown with their mark (a name typed on its own makes the link for a site with one shape of address): since 2026-11-29 each site's REAL LOGO where its owner's rules allow it (19 drawings from Simple Icons 16.39.0 in `assets/icons/brands/`, each its owner's trademark, in the colour its rules name; YouTube's only on a channel, Facebook's never beside the word, the person's handle beside a logo), else a neutral icon with the platform's rule in words on the row (TikTok, GitLab, LinkedIn; Kick and Bandcamp not yet checked; SoundCloud, drawn only from 48 pixels), every mark on one tile the same size on both apps (the file's `logo_tile`, 36 pixels with a 30-pixel mark: `src/gui/widgets/logo_tile.rs`, `HosProfileLinks.tileHtml` + `web/shared/logo-tile.css`; docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md), each link public or Friends only (a new one starts friends only), saved with the profile on the server in two link sets (`socials`, in the signed copy for linked servers; `socials_for_friends`, shown only to someone holding the person's friendship pass and in no copy; the rules in `crates/humanity-protocol/src/profile_links.rs`, the website's twin `web/shared/profile-links.js`); a link marked I stream here and an I'm live switch (Profile > Streaming, and the Studio page's right panel) put "Streaming live now" with Watch on <site> on the profile card and a LIVE badge in the member list of both apps for 12 hours or until turned off (the relay adds each member's public live time to the member list, `UserInfo::live`). Links are plain ASCII (the add box turns a host in another script into `xn--...`), two devices' edits are put together link by link, and a profile is kept only under a name registered to the saving key: a placeholder name such as "Player" keeps none, and a released name takes its profile with it (the critic's review, 2026-11-29). Nothing asks Twitch, YouTube or Rumble anything yet: what checking them would take is the finding docs/reference/findings/2026-11-29-stream-live-status.md, and the rungs after this one wait on the operator's decisions listed in the design.
@@ -4211,10 +4313,6 @@ suggestions hides them. The shared hollow card is `widgets::card_suggested` /
 `.card-suggested`.
 - Native: `src/gui/pages/tasks.rs` (draw_suggestion), `src/gui/widgets/mod.rs` (card_suggested)
 - Web: `web/pages/tasks-app.js` (renderSuggestions), `web/shared/theme.css` (.card-suggested)
-
-### Wallet Page
-Wallet management in native UI: balance, address, history and tokens; no send yet, so its send card names the website's Wallet page (BUG-541; `src/gui/pages/wallet_tests.rs`).
-- Native: `src/gui/pages/wallet.rs`
 
 ### Market Page
 Life's Market: the listings, the Directory (default) and free-form Classifieds. Trading game items
@@ -4262,6 +4360,12 @@ refetches the directory. Enum dropdowns read the same
 against a throwaway `--headless` relay).
 - Native: `src/gui/pages/market_publish.rs`; identity: `src/net/identity.rs::pq_object_keypair`
 
+### Maps: the needle that points home (2026-12-31)
+While Earth is out of the Solar System's or the Galaxy's picture, a small needle at the edge points to it, with how far it is and how long light takes; a press goes there. In the app and on the website.
+- **The fleet's way (the same day):** the Galaxy view draws the line from Sol to the next star, the stops between the jumps and where the fleet is, and its corner
+  says the jumps and days left; a press brings the whole way into view. Where it goes, how far a jump reaches and how long a stop lasts: `data/fleet/voyage.json`.
+- Native: `src/gui/pages/maps/home_needle.rs`, `voyage.rs`; web: `web/shared/home-needle.js`, `fleet-voyage.js`; plan: `docs/design/home-needle.md`
+
 ### Maps Galaxy View on the Real Catalog (v0.1145)
 The Maps page's Galaxy view draws data/stars-map.bin: the full HYG catalog
 (109,400 stars) as true galactic-cartesian positions in light-years,
@@ -4299,8 +4403,8 @@ dropped connection, "Continue on mobile data" after a pause, a failure line and 
 views work without them. Settings > Data > Map packs downloads or removes them ahead of time with
 their size. Each pack must match data/maps/packs.json (size and SHA-256; a data file the APK's
 signature and every vouched update carry), checked when it arrives and whenever the Planet view
-reads it; the signed release manifest lists them too. The desktop's download keeps them (its 3D
-world uses them). The website's Maps page uses OpenStreetMap tiles, so nothing to mirror. Detail:
+reads it; the signed release manifest lists them too. On a computer they come with the
+game's world (its 3D ground uses them). The website's Maps page uses OpenStreetMap tiles, so nothing to mirror. Detail:
 docs/design/platforms.md S8.
 - Native: src/map_packs/ (catalog.rs, fetch.rs, ui.rs: the frame step), src/gui/pages/maps/planet_view/ (places.rs: the worker that reads and checks the packs; pack_offer.rs), src/gui/pages/settings/map_packs.rs
 - Release: scripts/gen-map-pack-catalog.js (data/maps/packs.json), scripts/lib/release-files.js OPTIONAL, scripts/make-release-manifest.js, scripts/publish-release.js, .github/workflows/build-desktop.yml (bundle-data uploads the packs)
@@ -4361,7 +4465,7 @@ sized for its 225 m end vaults.
 - **Streets with a road and sidewalks** (2026-12-24): the 64 paths along each ring
   have a sidewalk and a planted strip on both sides and a road of two lanes between them, 11.5 m wide at the eight town centres
   (Main Street among them) and 7.5 m elsewhere, and the streets round the ring a shared
-  lane between two strips of grass, all the way round and overhead. The bands are data/ship/streets.ron
+  lane between two strips of grass, all the way round and overhead. The bands are data/ways/kinds.ron
   (crates/humanity-ship/src/streets.rs; the far streets from the same bands in `ship_homes`,
   assets/shaders/pbr/90-fragment-main.wgsl; docs/design/home-grid.md 12.2).
 - **The homestead fills its plot** (2026-12-19): the house and its lift at the plot's back, the
@@ -4440,8 +4544,8 @@ sized for its 225 m end vaults.
   stair cell stands over each of their 210 stops (`gen_rules.ron`'s `trams`, `at_tram_stops`). Since
   the same day the plan also has the rest of the underside's ways (`underside_ways`, home-grid.md
   12.5 to 12.9): fire walls along both edges of every hangar hall, a tram line round the ring under
-  Street 19, a road through every hall, a one-way lane under each path without a tram, and at the
-  hub end a lift up the edge wall to each lift to the axis. They show on Maps' ship lineup; none is
+  Street 19, a road through every hall, and a one-way lane under each path without a tram.
+  They show on Maps' ship lineup; none is
   drawn in the world or can be used yet.
 - **The disc at the stern** (2026-12-19, one disc since 2026-12-20): one still disc past the last
   ring, 4,755 m across, 60 m deep and 30 m off it, the bow open (master plan 1.18: one disc a train, so one side
@@ -4471,12 +4575,10 @@ sized for its 225 m end vaults.
   184 hatches and numbers a pilot can read from 70 km. Since 2026-12-28 for the night too: paint that glows, dark numbers on it,
   striped pier edges, green lamps along every berth (master plan 1.36). A list in `gen_rules.ron` (`discs.back`), so a new thing on
   the disc is a new row (`crates/humanity-ship/src/ship_gen/fittings.rs`). Not seen in the game yet; no ships at the berths.
-- **The spine and the bow mast** (2026-12-23, master plan 1.26): a still tube 300 m across down the
-  whole axis, with the hub, the bearings, the spokes and the lifts round it; and on its bow end a mast
-  785 m long through the middle of the mirror that will turn sunlight down the ship, the jump field's
-  dark far pole, and a glass observatory 50 m across on the tip (`head: Mast` in the order; sizes in
-  `gen_rules.ron`'s `spine` and `mast`). With the mast and the disc's cooling blades the ship is 6,770 m long. Compare ships has a
-  "Head" row: none, a mast or a locomotive. The mirror sends no light yet, and nobody can walk out there.
+- **The open middle** (2027-01-01, master plan 1.32): nothing stands on the axis of the ship you live in, from its glass front to
+  its disc, so that smaller colony ships can fly in. The spine, the bow mast with its mirror and observatory, the hub, the spokes and
+  the lifts to the axis (2026-12-23) are gone from the generator, the map and the spec sheet; the still ring holds the rings at their rims. With the
+  disc's cooling blades the ship is 5,950 m long, and 6,020 with the still ring that carries the armor at her bow. Compare ships has a "Head" row: none or a locomotive.
 - **The colony orders removed** (2026-12-19): the 10,000, 100,000 and 1,000,000 colony modules'
   order files are gone; the row of every size (Z, F9) shows the sector car, Drum 1 train and the
   steel ship. The generator's tests build the three colony sizes in code, so the master plan's
@@ -4521,8 +4623,8 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   workshop (workbench, smelter, electronics bench, mushroom cabinet), its battery, CO2 scrubber,
   cistern, greywater recycler and composter, and its stores (the Barn). Your lift stands in it:
   call it from the landing beside the house, step in, Shift rides down 18 m in 18 seconds, Space
-  rides up. First Steps is walked to its end at home. The pod's roller door onto the underside
-  stays shut until the underside can be walked; Maps shows the pods as Basement 1. No loops between
+  rides up. First Steps is walked to its end at home. The pod's roller door opens onto the
+  lowest floor since 2027-01-01 ("The lowest floor, one line complete"); Maps shows the pods on the lowest floor, Basement 2 (since 2027-01-01; Basement 1 is the trams' platforms). No loops between
   the machines yet.
 - **The refuge at the foot of every home's lift** (2026-12-22; the operator said yes to "A refuge at the
   foot of every home's lift, one room for both storms and lost air"): a steel room of 25 m3 beside the
@@ -4604,8 +4706,14 @@ of it at the floors). Since 2026-12-25 the roof, clear as shipped, can be a pale
 is a noon's warm white, shade is soft and lit, and the streets and squares are paved in slabs that differ in tone, with bands
 of a darker stone in the town square. Outside the rings (flying round the ship, the other sizes
 in the lineup) the Sun lights as before, and the construction editor's own sun still wins.
+Since 2026-12-25 **the ship holds the great disc at its stern at the Sun**, always: the hull, the mast and the rings
+ride in its shade, the disc's back is in full sun, and Earth goes round the ship once a day and lights it from
+outside: brightest at the ship's noon, not at all at its midnight (src/renderer/planet_light.rs). F11's card
+chooses between that, the bow at the Sun, the floor at the planet and a heading fixed among the stars
+(`attitude` in data/stations/home.ron). Aboard, the compass names the bow and the stern.
 - Data: data/ship/sunline.ron, crates/humanity-ship/src/sunline.rs
 - Native: src/engine/zone_view.rs (`RingSpace`, `ring_light`), src/engine/frame_sky_light.rs; the camera's `ring_light` rows (src/renderer/camera.rs) and `key_light_dir` and `ring_along` in assets/shaders/pbr/80-fragment-shared.wgsl
+- The ship's heading: crates/humanity-ship/src/station/orbit.rs (`AttitudeMode`, `PointsAt`, `attitude_round_earth`), `Compass` in station/mod.rs
 - Vantage: `far-side-up` (tests/visual/vantages.json)
 - Design: docs/design/ship-generator.md section 9, rung 3
 
@@ -4996,6 +5104,71 @@ amounts decimal text (`dirDecimal`), never floats; encoder untouched, byte-lock 
 `scripts/group-object-kat.mjs`.
 - Web: `web/pages/market-app.js`, `web/pages/market.html`, `web/shared/canonical-cbor.js`
 
+### Home plans: a home to look at, to walk through and to build (2027-01-01)
+One page, the same in the app and on the website. One of the game's five houses stands large, seen from above, with four
+tanks beside it: how much of its food, water, power and air it makes by itself in a day, for how many people. A press on a
+small picture shows another house. **Walk through it** starts the game inside that very house, planted, in the garden the
+picture shows; your own home waits and nothing done there is kept. **Build it for real** lists the Library's books about
+building a house, in the order one needs them. The sums and the old spiral house are behind a press each, under them.
+Who may come in, and how your house looks, moved to Home, under Game.
+- **Native**: `src/gui/pages/home_plans.rs`, `src/gui/pages/homes.rs`; the walk: `src/gui/home_look.rs` (`walk_plan`),
+  `src/engine/home_look.rs` (`plan`, `moved`). A rig asks for one with `{"home_look":"plan:homestead_barn"}`.
+- **Web**: `web/pages/home.html`, `web/pages/home-app.js`.
+- **Data**: `data/homes/plans.json` (houses, gardens, people, words, books), `data/homes/figures.json` (the tanks),
+  `data/gui/pictures/home_homestead.svg` and its four neighbours, written by `scripts/gen-home-pictures.js` from
+  `data/homes/shipped/` and `data/homes/gardens/` (an old picture is refused). The
+  figures are never typed: `the_home_plans_page_shows_what_the_game_measures`
+  (`src/engine/crossing_tests/farming_life_support.rs`) runs each home for a day as the game does, compares, and with
+  `HUMANITY_WRITE_HOME_FIGURES=1` writes the file.
+- **Tests**: `src/gui/pages/home_plans_tests.rs`, `scripts/tests/home-pictures.test.js`, and
+  `every_home_of_the_plans_page_can_be_walked_through` in `src/engine/home_look_tests.rs`.
+
+### Votes with answers of their own, and a vote that leads to another (2027-01-01)
+A new kind of proposal, the open question: 2 to 12 answers, each with words and a picture if it has one, and no last day.
+Everybody counts once and the same, and may change their vote at any time (the newest counts, the older one is kept). The
+answer in front becomes the decision once it has led for 30 days with at least 10 people having voted; both numbers are
+in `data/governance/proposal_types.ron`. A question can wait for the answer of another: it shows its pictures at once and
+opens when that answer is decided. Whoever runs the server finds votes that are ready, each with the button "Open this
+vote": five first ones written by Claude, and ten looks for the mothership as the second question of the first.
+- **Design**: `docs/design/votes-with-choices.md` (rungs 4 and 5: questions by everybody, people's own looks).
+- **Server**: `crates/humanity-protocol/src/open_votes.rs`, `src/relay/storage/open_votes.rs`, `src/relay/api_v2_governance.rs`.
+- **App**: `src/gui/pages/votes_open.rs`. **Web**: `web/pages/votes-open.js`, `web/shared/pq-object.js`.
+- **Data**: `data/governance/first_votes.json`, `data/governance/pictures/`.
+- **Tests**: `src/relay/storage/open_votes_tests.rs`, `src/gui/pages/votes_open_tests.rs`, `scripts/tests/votes-open-web.test.js`,
+  `scripts/tests/open-question-web.test.js` (the website signs the same bytes as the app).
+
+### Real products: a shelf of real makers' goods in the Market (2027-01-01)
+A third tab beside the Directory and the Classifieds (`/market#real` on the website): Framework's laptop and the five cases of
+the dream PC, each with our own drawing in true proportions, its size to the millimeter, what fits, the day it was read and a
+button to its maker's own page. Each says that it is a real product. Nothing is bought here, no link pays us, there is no price
+(the button says where it is), and the makers stand from A to Z.
+- **Code**: `src/gui/pages/real_products.rs`, `web/pages/real-products.js`; drawings: `scripts/gen-pc-pictures.js`.
+- **Data**: `data/products/makers.json` and a file for each maker: a new maker needs no code. The dream PC's cases name their
+  product there and repeat nothing.
+- **"I own one"** on a card puts the product on the person's Stuff list, with its model number where we know it.
+- **Design and the next rungs** (3D at true size, adding what you own): docs/design/real-products.md. Tests: `real_products_tests.rs`, `scripts/tests/real-products-web.test.js`.
+
+### Pages with nothing in them yet (2027-01-01)
+A newcomer meets Market, Votes and Watch before anybody has put anything there. Each shows one picture, two sentences
+(what the page is good for; that nothing is there yet) and one button for what a person can do now: offer something,
+propose a vote, stream. The website's Music page does the same for Now playing, whose eight buttons did nothing there:
+it says that the music plays in the app and gets you the app. Under the button stand the things the page is for (the Market: time and help, lessons, tools to lend, seeds,
+repairs, things made at home, 3D-print plans, free things) and one example, in a broken line and marked as one.
+- **Web**: `web/shared/empty-page.js` (`.hos-empty` in `web/shared/theme.css`).
+- **Native**: `src/gui/widgets/empty_page.rs`.
+- **Data**: `data/gui/empty_pages.json` (what each page is for, its example); `data/gui/pictures/page_market.svg`, `page_votes.svg`, `page_watch.svg`, `page_music.svg`.
+- **Tests**: `scripts/tests/empty-page-web.test.js`.
+- Design: `docs/design/ui-system.md`, "A page with nothing in it yet".
+
+### The Game page: every place you can play in (2026-12-31)
+The operator, 2026-12-29: "Yeah, Play just takes me to the avatar page." The world you were in last stands large with its
+picture, who goes in and one button, Continue (Start for somebody new). Beside it up to three lines of what waits for you
+in that world, only what is true for you there. Under it the other places as cards with pictures: your own worlds, the one you
+can still make, your servers with how many people are in each, and a friend's server by its address. The gear on a place
+shows its rules, and on the server you are on where you live. Avatar holds only you, and the character picker asks only
+who. The corner named Game opens it, and Avatar is the first icon above that corner. On the website `/game` shows its own server so. Pictures and sizes: `data/gui/game_page.ron`. Code:
+`src/gui/pages/game.rs`, `web/pages/game.html`. Design: docs/design/top-menu-and-game-pages.md section 12.
+
 ### The Workshop: one place to make things (2026-12-24)
 The operator, 2026-12-24: "For play, let's change the market to the laboratory. That'll make it less confusing.
 Or even the workshop that's in ever player home. We could have a communal lab for bigger projects too." A page of
@@ -5267,18 +5440,17 @@ the project" on the Bugs page). Design: `docs/design/contributions.md`; legal fi
 
 ### Donate Page
 Donation page. As of v0.659 native fetches the CONNECTED server's real funding info
-(GET /api/server-info `funding.addresses` + `goal_usd`/`goal_label`) on connect --
+(GET /api/server-info `funding.addresses`) on connect --
 previously only the web client did this and native's list stayed empty unless a
 self-hosting operator hand-typed addresses into Settings. Server-fetched funding
 lives in `donate_addresses_server` (never persisted, so it can't clobber the
 operator's local Settings list), is cleared/discarded whenever the connected server
 changes (money-routing data: server A's addresses must never display as server B's
--- `GuiState::apply_server_funding` + tests), and the old hardcoded fake
-"$350 / $1000" progress bar is replaced by a card showing the server's REAL goal
-only when one exists. Preference order on the page: server list > local Settings
+-- `GuiState::apply_server_funding` + tests). The card with one goal went on 2027-01-01, for monthly steps and a
+wishlist ("What giving goes to", above). Preference order on the page: server list > local Settings
 list (the two single-address Settings fields for Solana and Bitcoin that stood
 beside it were removed on 2026-12-15; the list takes any network). Since 2026-10-04 the page
-leads with the giving routes (`data/donate/routes.json`, see "Donation Page"
+leads with the ways to give (see "Donation Page"
 above), and the old fallback that offered an address derived from the VIEWER'S
 OWN key as the place to send money is gone.
 - Native: `src/gui/pages/donate.rs` (`build_tip_sources`), `src/gui/mod.rs` (`ServerInfo.funding`, `DonateAddress::from_funding_json`, `GuiState::apply_server_funding`), `src/lib.rs` (connect-time fetch in the `peer_list` handler + per-frame drain)
@@ -5742,12 +5914,14 @@ Colored glass hangs over the town avenues (2026-12-26): water lilies, bells, moo
 
 Chalk drawings and sprayed paint on the ship's streets (2026-12-24): suns, houses, a rocket, a hopscotch and a greeting as children draw them, the chalk caught on the grains of the road; fat painted words ("GROW", "BE KIND", 一起成长) and a great flower. Feet wear them, chalk for a week and paint for four, and then others are drawn; some glow after dark. Everybody aboard sees the same ones and nothing is sent. Drawings are strokes in `data/art/drawings.ron`; where they lie and how long is `art` in `data/marks/paths.ron`.
 
+Papers hang on the notice boards along the towns' avenues (2027-01-01, not seen in the game yet): a lost cat with slips to tear off, a concert, seeds to swap, a child's drawing of home, a bicycle workshop, a pie, a game on the green, little notes, all as pictures, so that everybody can read them, and a map of the streets round the board with a red dot where you stand. Six different boards full, another on each side, and never the same on two in a row; everybody aboard sees the same ones and nothing is sent. The papers are strokes in `data/art/papers.ron`, and which hang where is `data/art/boards.ron`; both reload live, so anybody can draw their own. Code: `crates/humanity-art/src/boards.rs`, `src/engine/board_papers.rs`. And the paving round the benches, bins, taps and boards shows that people use them: stone polished by shoes, crumbs, a spilled coffee, drops (`data/marks/used.ron`, `src/engine/signs_of_use.rs`).
+
 Glowing grass stands beside every street of the ship (2026-12-24): real blades of five kinds whose edges and ribs glow green, violet, turquoise, orange or pink, in uneven patches, and swell brighter for a few seconds where anybody's foot comes down. Settings > Graphics > Glowing plants turns it down, off or up; the strength is a row in `data/plants_visual.ron`, and the plants and where they stand are in `data/marks/paths.ron`, both read again when saved.
 
 Leaves and flowers glow after dark near the middle of each town (2026-12-26): thirty-three kinds of leaf and petal, on flowers, crops and trees, shine along their outline and their veins, fading inward as a cloud, as cells, freckles, frost or ripples, the flowers in their own colors and deeper toward the heart. A crop that wilts glows less and in patches. The rest of the ring stays dark enough to sleep. The same setting turns them up, down or off; which kinds glow and how is `leaf_lights` in `data/plants_visual.ron`, read again when saved.
 - Native: `src/renderer/surface_marks.rs`, `src/engine/path_stones.rs` and `src/engine/path_art.rs` (glowing sidewalks), `src/engine/way_lines.rs` and `src/engine/street_ways.rs` (the lines), `src/engine/living_lines.rs`, `src/engine/living_strips.rs`, `src/engine/way_tracks.rs` and `src/engine/miniatures.rs` (what lives on them), `src/engine/street_art.rs`, `src/renderer/surface_art.rs` and `crates/humanity-art/` (chalk and paint), `src/engine/leaf_lights.rs` and `crates/humanity-terrain/src/leaf_light.rs` (leaves that glow), `src/engine/marks.rs`, `src/engine/tread.rs` (grass)
 - Shaders: `assets/shaders/pbr/87-marks.wgsl`, `87-path-stones.wgsl`, `87-way-lines.wgsl`, `87-art.wgsl`, `88-leaf-light.wgsl` (leaves and petals that glow)
-- Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron`, `paths.ron`, `living.ron` reload live; `levels.ron`), `data/effects/little_steam.ron`, `data/art/` (`drawings.ron`, `letters.ron`, reload live)
+- Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron`, `used.ron`, `paths.ron`, `living.ron` reload live; `levels.ron`), `data/effects/little_steam.ron`, `data/art/` (`drawings.ron`, `letters.ron`, `papers.ron`, `boards.ron`, reload live)
 - Design: docs/design/surface-marks.md
 
 ### Snow Caps and White Winters (2026-12-27)
@@ -5887,7 +6061,7 @@ they play, voices levelled per person, a slider per kind, an opt-in mic level) a
   own volume)
 - Data: `data/audio/loudness.toml`, `data/audio/measured_loudness.toml` (generated), `category` in
   `data/sounds.toml`
-- Web: `web/shared/video-volume.js`, Settings > Audio & Video > Videos (`web/pages/settings.html`)
+- Web: `web/shared/video-volume.js`, Settings > Sound > Videos (`web/pages/settings.html`)
 
 ### Live music and the ship's hum (2026-11-06)
 The music on the pages, from the app's start (2026-11-11, the operator: "we should have the music start playing when HumanityOS starts", then "Play on the app pages as well."): ONE switch, Settings > Music > "Music on the app's pages" (on by default), plays the score on the title screen and the app's pages from the moment HumanityOS opens and all session, a trip into the world and back included; its hint says it plays alongside your own music player, each at its own volume in Windows. (A second switch, "Play the music when HumanityOS opens", which stopped at the first world entry, was folded into it the same day.) It follows Music on and the Master and Music volumes; an instance a script started in the background has no sound device until a person clicks into it, so rigs stay silent (`engine/music.rs` `gains`; test `the_music_starts_with_the_app_and_a_script_launch_stays_silent`).
@@ -6168,7 +6342,7 @@ the Music page and in data/credits.ron.
   `src/gui/pages/music/tests.rs` (`the_music_page_credits_each_written_piece_and_draws_the_one_playing`)
 
 ### Sound levels: each shipped sound's own level (2026-11-06)
-Settings > Audio > "Sound levels": every sound the game ships (each `data/sounds.toml` entry whose
+Settings > Sound > "Sound levels": every sound the game ships (each `data/sounds.toml` entry whose
 file exists), grouped by kind, each with its name by key (`sound_names.<id>`), a level slider from
 -24 to +12 dB (0 = as the app plays it, on top of "Even out loudness"), Play (heard at that level
 through the game's own one-shot path) and Reset; a search box and Reset all. The levels are the
@@ -6178,14 +6352,14 @@ browser, `hos_sound_levels`; a level past the `<audio>` element's volume goes th
 - Native: `crates/humanity-core/src/audio/sound_levels.rs` (the held levels), `audio/mod.rs`
   (`one_shot` and `preview` apply them; `AudioManager::without_device` for tests on kira's mock
   backend), `src/gui/pages/settings/sound_levels.rs` (the section and `play_preview`), `src/config.rs`
-- Web: `web/shared/sound-levels.js`, Settings > Audio & Video > Sound levels (`web/pages/settings.html`),
+- Web: `web/shared/sound-levels.js`, Settings > Sound > Sound levels (`web/pages/settings.html`),
   `web/chat/chat-notify.js` (`playSound` plays at the level)
 - Buses (2026-11-07, BUG-265): the game plays every catalogued sound on its catalogue bus, as Play
-  does (`src/engine/sfx.rs`); a NOTIFICATIONS volume (Settings > Audio > Volumes, `AppConfig::
+  does (`src/engine/sfx.rs`); a NOTIFICATIONS volume (Settings > Sound, `AppConfig::
   notifications_volume`) carries every notice's chime, so turning the clicks down never silences
   one; the "ambient" bus follows the ambience volume.
 
-### Free instrument library: the core set, downloadable packs, Settings > Audio > Instruments (2026-11-06)
+### Free instrument library: the core set, downloadable packs, Settings > Sound > Instruments (2026-11-06)
 Real recorded instruments for the live score (`docs/design/music.md` rung 6, section 23), all public
 domain (CC0): FreePats' Upright Piano KW, VCSL, VSCO 2 Community Edition and Karoryfer's Black And
 Green Guitars, and since 2026-11-07 Jeff Learman's steel pan, FreePats' Hang and Karoryfer's Big
@@ -6551,7 +6725,7 @@ open into it and the home behind stands open to you. It is not built over someth
 grow, made once a minute, never who. When no home is free: a bunk in the barracks (`data/ship/barracks.ron`), and when no bunk is
 either, a number on the emergency transport list for the next mothership.
 - Relay: `src/relay/handlers/home_plots.rs` (`get_ship_homes`, `wait_aboard`), `src/relay/storage/plots.rs` (`count_homes`, `wait_for`); app: `src/engine/home_address.rs` (`ask_for_a_place`)
-**Press once instead of holding (2026-12-23):** Settings > Basics (the website: Settings > Accessibility)
+**Press once instead of holding (2026-12-23):** Settings > Look and language (the website: Settings > Accessibility)
 turns every press-and-hold control in the app into one press that runs by itself and a second that stops it.
 - Native: `src/gui/widgets/mod.rs` (`held_on`, `set_press_once`); web: `web/shared/hold-confirm.js`; tests `hold_tests.rs`, `scripts/tests/hold-confirm.test.js`
 **Characters relaid out (2026-11-02, docs/design/top-menu-and-game-pages.md section 5):** the
@@ -6602,13 +6776,40 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Native: `crates/humanity-ship/src/home_variety.rs` (`Finishes`, `Finishing`, `plot_finish`, `note_edit`), `crates/humanity-ship/src/home_exterior.rs` (`bake_roof`, `outside_frames`), `crates/humanity-ship/src/home_structure.rs` (`ShellPart`, `ShellGroup`), `crates/humanity-ship/src/neighbours.rs` (`bake`), `crates/humanity-ship/src/ship_looks.rs` (`painted`, `as_group`), `crates/humanity-ship/src/gardens.rs` (`GardenPlan::for_plot`), `src/engine/plot_gardens.rs` (`plot_plans`), `src/engine/home_reload.rs` (`poll`)
 - Tests: `neighbours::tests::every_neighbours_home_wears_its_own_plots_finish`, `home_variety::tests::homes_side_by_side_seldom_share_walls_and_roof`, `home_variety::tests::what_never_goes_together_is_swapped_and_every_option_keeps_its_share`, `home_exterior::tests::every_roof_covers_its_house_and_stays_under_the_glass`, `gardens::tests::every_greenhouse_is_planted_and_its_doors_are_clear`
 
+**Ground and grass wherever you walk on the ring (2027-01-01, docs/design/home-grid.md 13.8).** Where no home stands as itself the floor was one flat green underfoot: the towns to come, the homes nobody can have yet, the pasture, the rows kept free behind the glass front. Now every cell within 92 m of you has its ground, as its own garden plan or its town's square lays it, and short grass with daisies and clover on whatever is bare.
+- Data: the `pasture` rows of `data/ship/lawns.ron` and `data/ship/looks.ron`
+- Native: `crates/humanity-ship/src/near_ground.rs` (`NearGround::round`), `src/engine/near_ground.rs` (`covers`, `lay`), `src/engine/surroundings.rs` (asked again as you walk), `src/engine/plot_gardens.rs` (`work_out`)
+- Tests: `near_ground_covers_every_cell_nothing_stands_on`, `near_ground_lays_a_town_to_come_in_both_its_rows`, `near_ground_has_the_colours_of_the_rings_floor`
+
+**A name over every door of the town, the mall and the Commons (2027-01-01).** One had to walk into six like doors to find the tool shop. Now a small board over each says which room is behind it, with a picture on a colour of its own, in the language the app is in. Nothing is said on the way out into a hall or the square, a door between two rooms says both, and doors side by side into one room share one sign.
+- Data: `data/ship/door_signs.ron` (size, colours, each room's picture, the rooms one passes through), read live; the names are the rooms' own (`ship_rooms` in `data/i18n/en.json`)
+- Native: `crates/humanity-ship/src/door_signs.rs` (which door has one), `src/engine/door_signs.rs` (at most 32 near you, one picture, a draw each)
+- Tests: `door_signs_name_the_rooms_somebody_looks_for`, `door_signs_say_nothing_on_the_way_out`, `door_signs_hang_on_their_walls_and_look_out_of_the_room_they_name`, `door_signs_have_a_picture_for_every_room`
+
+**Benches, tables and things to play on in the parks (2027-01-01).** The ring's parks were a lawn with trees at its edges. Now a path leads from the street to a paved place with a picnic table, there are four benches, and a climbing frame, a beam to balance along and posts to hop over stand on the grass. Each is a few planks in a text file, and a garden's plan says which stand in it, so any garden can have them; they are in the one mesh of a garden's boards and cost no draw of their own. They are to look at so far: one walks through them, and a seat is not sat on yet.
+- Data: `data/homes/woodwork.ron` (the pieces, plank by plank), `woodwork` in `data/homes/gardens/*.ron`
+- Native: `crates/humanity-ship/src/woodwork.rs`, `src/engine/plot_gardens.rs` (`row_boxes`)
+
+**Clothes in the clothing shop (2027-01-01).** It had eight shut wardrobes. Now coats, jumpers, shirts, trousers and dresses hang on rails with shoes below, folded ones lie on a table, and three dressed tailor's dummies look out of its windows at Main Street.
+- Data: `data/machines/ship.ron` (`shop-clothing`), four rows in `data/machines/catalog.ron`; the models: `scripts/blender/models/{clothes_rail,clothes_table,dress_form,dress_form_coat}.py`, cut from `scripts/blender/tailoring.py`
+
+**Every shop of the mall has its own goods (2027-01-01).** The garden shop, the apothecary, the repair shop and the tool shop had ten empty shelves each. Now two kinds stand in turn in each: pots and young plants, seeds and hand tools; remedies, towels and first-aid bags; parts and wire, mended radios and lamps; tools, paint.
+- Data: `data/machines/ship.ron` (`garden_shelf_a`, `_b` and the like); the models: `scripts/blender/models/shelf_*.py`, built from `scripts/blender/shelving.py`
+
+**Something to go to the tram's two ends for, and something alive in the town hall (2027-01-01).** The Fore Green and the Hub Green have picnic tables, a round of benches to talk in, a climbing frame, a beam and posts to hop over, and benches along the walk from the tram. Twenty-four figs in pots stand in the corners of the town hall, General Services and the medbay.
+- Data: `woodwork` in `data/homes/gardens/fore_green.ron` and `hub_green.ron`; `potted_fig` in `data/machines/ship.ron`
+
+**The market's shelves are full (2027-01-01).** All 140 stood empty. Three kinds of our own (fresh food, flour and bread, jars and tins) fill its five aisles, the board over each showing its kind in a picture, no word and no price: nothing aboard is sold. Each has 16,000 to 23,000 triangles where the empty shelf had 31,000. `market_shelf_*` in `data/machines/catalog.ron`, `scripts/blender/models/market_shelf_*.py`.
+
+**No room aboard is grey boxes for want of a download (2027-01-01).** The medbay's beds, medicine cabinets, screens and stools, the barracks' bunks, the shops' counters and the loom have models of our own in the app, 0.5 to 1.3 MB each, built by `scripts/blender/models/`. Who downloads the Medical Bay pack sees its finer ones in their place (`MachineDef::finer_model`, `src/engine/machine_models.rs` `take_finer`).
+
 **Real grass and flowers on the ship's lawns (2026-12-24, docs/design/home-grid.md 13.7).** The lawns of the commons, the parks, the towns' greens and the homesteads were one flat sheet of colour. Near you they are now blades of grass that bend in the wind, short on a mown lawn and long in a meadow, with daisies, clover, poppies, cornflowers and more in drifts, thicker along the edges; the planters of the town square and the mall are flower beds. Farther off the ground has tufts of the same greens. What grows where, how thick and in which colours is one text file, read again when it is saved. Settings > Graphics' four grass settings are the planet's and the ship's alike, and a meadow aboard is the planet's: as high, as thick, as dry and in the same clumps (2026-12-25).
 - Data: `data/ship/lawns.ron` (the lawns and the flowers), `mown_lawn`, `meadow` and `flower_bed` in `data/ship/looks.ron`, `ground` and `floor` in `data/homes/gardens/`
 - Native: `crates/humanity-ship/src/lawns.rs` (`Lawns`, `Lawn::patch`, `Flower::mesh`), `src/engine/lawns.rs` (`growing`, `prepare`, `place`), `crates/humanity-ship/src/ship_looks.rs` (`Pattern::Lawn`), `assets/shaders/pbr/00-bindings-vertex.wgsl` (`is_lawn`, `lawn_sway`), `assets/shaders/pbr/90-fragment-main.wgsl` (`lawn_tufts`)
 - Tests: `lawns::tests::every_green_ground_has_its_grass`, `lawns::tests::a_patch_is_blades_that_stand`, `lawns::tests::a_flower_has_its_head_on_top`, `lawns::tests::a_slip_in_the_file_is_said`, `engine::lawns::tests::a_lawn_keeps_to_its_budget`, `engine::lawns::tests::a_meadow_aboard_is_the_planets`, `engine::lawns::tests::the_lawns_follow_the_planets_grass_settings`, `engine::lawns::tests::a_lawns_patches_cover_it_and_end_where_it_does`, `engine::lawns::tests::flowers_stand_where_they_stood_and_in_drifts`
 
 **The streets' strips are planted (2026-12-25, docs/design/home-grid.md 13.7).** Beside both sidewalks of every street along the ring runs a strip, 85 cm wide where there is a town center and 35 cm elsewhere, that was bare mulch. Low leaves grow in it with alliums, cornflowers, daisies, marigolds, tulips and violets in drifts of a few steps, so the colors change as you walk; it stands open at crossings, gates and doors.
-- Data: `street_strip` in `data/ship/lawns.ron` (what grows, Notepad-editable) and in `data/ship/looks.ron` (its ground); where the strips lie: `data/ship/streets.ron`
+- Data: `street_strip` in `data/ship/lawns.ron` (what grows, Notepad-editable) and in `data/ship/looks.ron` (its ground); where the strips lie: `data/ways/kinds.ron`
 - Tests: `engine::lawns::tests::the_streets_strips_are_planted`, `lawns::tests::every_green_ground_has_its_grass`
 
 **The town hall's roof is a garden (2026-12-25, docs/design/home-grid.md section 11.11).** Go up the stair or the lift behind any town hall and you are among herbs and flowers to the knee, with lavender, rosemary, sage, roses, raspberries and coffee along the paths and small lemon, fig and olive trees farther in. The paths are wide enough for a gardener's cart. On the side of the square a terrace with four benches and a rail looks down on it, and four more benches stand in the middle. The hall's flowers hang over the edge between and above its windows, and in the rooms below steel posts and beams now carry the soil.
@@ -6698,9 +6899,36 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Tests: `footing::tests::the_public_stair_is_walked_from_the_station_to_the_square_and_back`, `home_structure::tests::a_floor_less_its_holes_covers_the_rest_once`, `ring_plots::tests::ring_plots_stand_on_the_floor`
 
 **The first tram: a ride under Main Street, end to end (2026-12-23, docs/design/home-grid.md section 12.6 and its rung 7).** The operator, 2026-12-20: "We need to figure out the ramps, walls, ladders, elevators, train rails around the ship. All that stuff." One car goes there and back between three stops, the glass front, the town centre and the hub end, 2.4 km in about two and a half minutes of riding. Each end has a green of its own over its stop: lawns, 42 fruit trees and the glass head with its two lifts and stair. You wait behind a glass wall, its doors open when the car stands behind them, you walk on, stand or walk about inside while the tunnel goes by, and walk off. The card in the corner says where it goes and when, in the car and on the platform; Directions on the map ride it when that is quicker than walking, and Find lists its stops under "tram". It runs by a timetable from the shared clock, so everyone aboard sees one car in one place and it costs the server nothing.
-- Data: `trams` in `data/ship/shared_places.ron` (its stops, cars, speed, times and the car's own size and doors), `data/ship/tram_stop.ron`, `data/homes/gardens/fore_green.ron`, `data/homes/gardens/hub_green.ron`; words `tram.*`, `tram_stops.*` and `ship_zones.*` in `data/i18n/en.json`
-- Native: `crates/humanity-ship/src/tram.rs` (`TramLine`, `Track`, `WayOff`), `src/engine/trams.rs` (the clock, a rider carried, the card, the lamps, the drawing), `src/engine/tram_look.rs` (the car, its doors and the tunnel), `src/engine/doors.rs` (the platforms' doors), `src/relay/handlers/move_check.rs` (`MoveDecl::OffTheTrack`)
+- Since 2026-12-31 it hangs under the deck, 9 m down, with no tunnel (the entry after this one).
+- Since 2027-01-01 it hangs free from one hollow beam, with no bridge under it, in a car of glass from the knee up and along the floor's edges (docs/design/ship-network.md section 2.6, not seen in the game yet). Its ride follows from its weight and its motor (`weighs`, `motor` in `data/ways/kinds.ron`), and the pipes step up over the beam (`steps_over` in `data/ways/halls.ron`).
+- Data: the `tram` row of `data/ways/kinds.ron` (its cars, speed, times and the car's own size and doors), `data/ship/tram_stop.ron`, `data/homes/gardens/fore_green.ron`, `data/homes/gardens/hub_green.ron`; words `tram.*`, `tram_stops.*` and `ship_zones.*` in `data/i18n/en.json`
+- Native: `crates/humanity-ship/src/tram.rs` (`TramLine`, `Track`, `WayOff`), `src/engine/trams.rs` (the clock, a rider carried, the card, the lamps, the drawing), `src/engine/tram_look.rs` (the car, its doors and the beam), `src/engine/doors.rs` (the platforms' doors), `src/relay/handlers/move_check.rs` (`MoveDecl::OffTheTrack`)
 - Tests: `tram::tests` (the timetable, getting on, riding and getting off, the ship's own line), `engine::trams::tests` (the clock, a ride from the town, the boards, the car in its tunnel), `move_check::tests::a_tram_goes_no_faster_than_the_walk_is_allowed`, `move_check::tests::off_the_track_is_only_from_a_track_to_its_platforms`
+
+**What may go where: weight classes, and signs that say how high and how heavy (2027-01-01, docs/design/ship-network.md section 2.7, not seen in the game yet).** The operator: "We could transport a giant mech that weighs 100 tons." Five classes, from people on the tram to 150 t on the lowest floor; a class too big for its way is refused by name. White signs with a red ring hang over every door into a lane and on the boards over the hall roads.
+- Data: `data/ways/loads.ron`, `limits` in `data/ways/signs.ron`, `clear_m` in `data/ways/kinds.ron`
+- Code: `crates/humanity-ship/src/ways/loads.rs`, `crates/humanity-ship/src/ways/halls/signs.rs`
+
+**Things along the streets: benches you can sit on, drinking taps, bins and notice boards (2027-01-01, docs/design/ship-network.md section 4, not seen in the game yet).** The operator: "We need to finish fully furnishing everything with rooms, logistics, machines, piping, etc." Set out by rule like the lamps, on every avenue and every street between homes, clear of front walks, gates, berths and lamps; solid, drawn to 90 m, and the use key sits you down.
+- Data: `data/ship/street_things.ron` (which machine, which kind of street, where), `openings_m` in `data/ways/kinds.ron` (the two bays for benches)
+- Code: `crates/humanity-ship/src/street_things.rs` (what stands near a place), `src/engine/set_out.rs` (drawn, solid, sat on), `src/engine/shown_home.rs` (`make_bodies`, `seat_looked_at`)
+- Tests: `crates/humanity-ship/src/street_things_tests.rs`
+
+**One hall filled as it is really used: the town's workshop (2027-01-01, docs/design/ship-network.md section 4, not seen in the game yet).** The operator: "We need to finish fully furnishing everything with rooms, logistics, machines, piping, etc." Hall 19 under the town hall, where the town's tram stop opens: a cart being mended on a lift table, benches with tools, four runs of pallet shelves, a loader at its charging post, lockers, a kitchen counter, tables and couches to sit at, and the machines that make the benches and stalls for the streets above. Solid to walk into, its seats sat on with the use key, its name on a card when you walk in.
+- Data: `data/ways/sets.ron` (every set, row by row, and where each stands), `data/ways/things.ron` (racks, loader, pallet truck, lift table, crane on a post, cup, painted floor); words `hall_sets.*`
+- Code: `crates/humanity-ship/src/ways/sets.rs` (the rows, their shapes and what stands in the way), `src/engine/hall_sets.rs` (drawn and solid), `src/engine/set_out.rs` (its machines and seats)
+- Tests: `crates/humanity-ship/src/ways/sets_tests.rs` (the ways stay free, nothing stands in anything else, no home's berth is under it)
+
+**Goods up into the town: a lift, a mover and pallets by the clock (2027-01-01, docs/design/ship-network.md section 4, not seen in the game yet).** Every 4 minutes a low mover brings a pallet out of the store in the hall under the mall, rides up with it into the mall's service yard, sets it on a stand, and takes down one that has been unpacked since. Everybody sees the same pallet. It waits for whoever stands in its way, and a card at its doors says when the next one comes.
+- Data: `data/ways/goods.ron` (how often, where, how fast, what it brings), `data/ways/things.ron`, the set `town_goods` in `data/ways/sets.ron`; words `goods.*`
+- Code: `crates/humanity-ship/src/ways/goods.rs` (the timetable), `src/engine/goods.rs` (drawn, solid, heard, its card)
+- Tests: `crates/humanity-ship/src/ways/goods_tests.rs` (nothing leaps, doors open only where the platform is, clear in the yard and the hall)
+
+**The lowest floor, one line complete: halls, freight carts, a cargo hall, and the tram hung over them (2027-01-01, docs/design/ship-network.md section 4, rung 1).** The operator, 2026-12-31: "we need to do a massive logistics/roads/rails/etc. procedural gen overhaul." Your pod's roller door opens onto a floor as big as the ring, 18 m under the homes: halls 55 m wide with the homes' craft, roads, lanes along the ship and strips between the pods. A freight cart comes by your shelf every half hour by the ship's clock, waits if you stand in its way, and carries you if you step on. In the cargo hall under the first town a crane and a lifter put things in and out of 1,073 places all day, and you can watch. With Settings, Gameplay, Deliveries on "By cart", what you take from the ship's stores at home comes on that cart and what you give back leaves on it, and the map shows your crate wherever it is. The tram hangs 9 m down now, with the view into the halls, and each stop has a door to the lowest floor. Guide me leads over it all; every hall has its number on its walls, and boards with pictures point to the cargo hall and the tram. The carts, the crane and the tram hum softly as they go.
+- Data: `data/ways/kinds.ron`, `ring.ron`, `meets.ron` (the ways, where they lie, what gives way), `halls.ron` (what the floor looks like), `carts.ron`, `things.ron`, `cargo.ron`, `signs.ron`, `sounds.ron`; `deliveries` in `data/gameplay/levels.json`; words `carts.*`, `ways.*`, `gameplay.deliveries*`, `ship_stores.*`
+- Native: `crates/humanity-ship/src/ways/` (the arithmetic: `lowest`, `halls`, `carts`, `cargo`, `things`, `walk`, `plan`, `halls/signs`), `src/engine/ways_look.rs`, `src/engine/carts.rs`, `src/engine/cargo_hall.rs`, `src/engine/parcels.rs`, `src/engine/drive_sound.rs`, `src/gui/pages/maps/lowest_floor.rs`, `crates/humanity-systems/src/parcels.rs`, `crates/humanity-core/src/audio/electric_drive.rs`
+- Web: the map of the ship shows the lowest floor and its ways (`web/shared/ship-plan.js`, `ship-find.js`, from `data/maps/ship_plan.json` and `ship_find.json`)
+- Tests: `ways::` (walks through no wall, carts that keep clear all the way round, a crane whose work fits its beat, boards that lead there), `parcels::tests`, `drive_sound::tests`
 
 **A neighbour's glass is glass: their yards in the sun like your own (2026-11-14, BUG-307, docs/design/sun-cascades.md "a neighbour's roof is glass").** A neighbour's home used to be baked all opaque, its glass roof drawn as the concrete ceiling over its whole plot, house and yard, and the hull's top plating, open over every glass zone roof (your own home's among them), closed over every neighbour's plot; since the near sun view draws the homes and the hull near you into the sun's shadow map, the two put every neighbour's yard and upper rooms in shade at noon (82.6 of 255 against your own yard's 199.8). Now a neighbour's glass roof is drawn with the zones' glass roofs (the transparent ceiling pass), its glass slabs with the glass floors, and the hull is open over it, so the sun comes through as through your own; its walls, solid slabs, trim and an opaque roof (the cabin's steel, under shut plating) still cast, so each house's shadow across its own yard at a low sun stays. Showcase `{"neighbour_glass":"0"}` brings back the opaque bake and the shut plating (the red twin, same boot). Since 2026-12-18 the seed ship's hull plating is gone with it (ship generator goal 3, on the operator's "Yes, delete them"); the generated ship's shell is drawn by `engine/zone_view.rs`, so only the neighbour's glass half of this entry stands.
 - Native: `crates/humanity-ship/src/home_structure.rs` (`HomeStructure::bake_shell`, `ShellBake`; `bake_shell_groups` is the all-opaque bake), `crates/humanity-ship/src/neighbours.rs` (`GLASS_DRAWN`, `glass_drawn`, `set_glass_drawn`, the bake routing the glass), `crates/humanity-ship/src/hull.rs` (removed; `hull_geom` opens the plating over a neighbour's glass roof), `crates/humanity-ship/src/ship_structure.rs` (`any_glass_roof` counts a neighbour's), `src/engine/ipc.rs` (showcase `neighbour_glass`)
@@ -6902,8 +7130,9 @@ the backpack's page. Anybody who comes up to it can pick it up with E, and reads
 put it down. A tap on T within a minute takes it back. What nobody picks up is in your home storage after ten minutes, and nothing is
 lost if the line is cut or the game stops. On a server everybody sees it, and one person gets it. Data: `data/world/giving.ron`; code:
 `crates/humanity-systems/src/giving.rs`, `src/engine/giving.rs`, `src/relay/handlers/lying.rs`, `src/relay/storage/lying.rs`.
-**Hold a thing out to somebody (2026-12-23, game-modes.md 7.6):** in a shared world, face a person and press E. Their card lists what you
-carry, with Give at each thing. They read on their screen what it is, how worn and from whom, and take it with E or
+**Hold a thing out to somebody (2026-12-23, game-modes.md 7.6):** in a shared world, face a person and press E. Their card stands beside them (since
+2027-01-02; it lay over them) with who they are and four buttons: say hello, which writes a hello in the chat for you to send, give something, block
+and report. To a visitor, who can pick nothing up, there is nothing to give. Give something lists what you carry, with Give at each thing. They read on their screen what it is, how worn and from whom, and take it with E or
 tap T for no thanks. Not taken within a minute, it is back in your backpack. Only the two of you hear of it, and it follows who may
 hold something out to them (friends, until they choose otherwise). Code: `src/gui/pages/person_card.rs` and the files above.
 **Borrow what a downed player held (2026-12-23, game-modes.md 7.7):** on a Combat server, what somebody had in their hands when they went down
@@ -7029,6 +7258,17 @@ body with the look's build and ancestry.
   `crouch_speed_*_mps`
 - Settings: Gameplay > Animation (`animation` in `data/gameplay/levels.json`, Realistic by default); Controls > Crouch;
   the character page's height in metres (`my_height_m`, `src/gui/characters.rs`)
+- **"Turn round" on the look page (2026-12-31, not seen in the game yet):** the figure makes one whole turn, so one sees every side of it and how
+  its hair and loose clothes swing (`turns_s` in data/showroom/stage.ron; `src/engine/showroom_stage.rs`, `facing`).
+- **Long hair and shirts lie as cloth does (2026-12-31, not seen in the game yet):** a shirt hangs from a large chest (`falls.rs`), and long hair
+  goes up and down with the shoulders it lies on (`On` in `hair_moves.rs`).
+- **A body gathers speed, leans into it, and stops (2026-12-28 and 31; the lean and the walk on a planet not seen in the game yet):** aboard and
+  on a planet (`walk_gathers_s`, `walk_stops_s` in data/game.csv); the trunk leans into a start and a curve and against a stop, the eyes stay level
+  (`crates/humanity-animation/src/lean.rs`, `lean` in data/characters/locomotion.ron). Hair 40 cm long trails a walk by 6 to 10 cm.
+- **Sizes by number in Edit look (2026-12-31, not seen in the app yet):** the sliders that stand for a girth or a length read it in
+  centimetres, and the chest in shop sizes (28C), measured on the body as it is shaped; a size can be typed and the body goes there
+  (`crates/humanity-animation/src/sizes.rs`, `data/characters/sizes.ron`, `publish_my_sizes`). Chest sliders are for adults only.
+  Chest sizes go on to an S, for adults only ("Breast size, larger still", `scripts/lib/chest-shape.js`).
 - Dev: the Dev page's Feet on the world (Show skeletons also marks where each foot found the
   ground); showcase verbs `feet`, `animation_mode`, `crowd_crouch`, `foot_probe`, `hold` with
   `crouch`; vantages `anim-stairs`, `anim-ramp`, `anim-crouch`, `anim-slope-map` with the
@@ -7049,8 +7289,9 @@ from the person's own mesh with their shoes on (a shoe's sole lifts them). Cloth
 texture, ambient occlusion and normal map; hair, brows and lashes as alpha cards in two passes (a
 solid core and a blended fringe) with Karis's hair shading, coloured by the look's hair colour. The
 character page gains the detail sliders (folded by group, a reset per group and for all) and choosers
-for hair style, brows and lashes; the wardrobe lists the MakeHuman garments, and only pieces that have a shape. Since 2026-12-29 "Edit look" has two tabs, Appearance
-and Wardrobe, so clothes can be tried on without walking home (src/gui/pages/showroom.rs), and every slider starts with its number,
+for hair style, brows and lashes; the wardrobe lists the MakeHuman garments, and only pieces that have a shape: since 2026-12-31 (not seen in the game yet) also T-shirts, a work jacket, jeans, work trousers, khakis, sneakers, leather work boots and gloves, a cloth cap, a hard hat and a knitted wool hat (hair under them lies flat), a knitted wool sweater, a pleated skirt, a canvas backpack (its straps lie over whatever is worn), a white lab coat (any trousers go under it), with shirts and trousers chosen apart. Since 2026-12-31 "Edit look" has four corners, Face,
+Body, Hair and Clothes, each opening its panel beside the figure, with Undo (src/gui/pages/showroom/edit.rs; which corner holds what:
+data/characters/edit_look.ron; docs/design/play-characters.md), so clothes can be tried on without walking home, and every slider starts with its number,
 which can be typed (src/gui/pages/showroom/typed.rs: the height as 1.72, 172 cm or 5'8). The look reaches other
 players when Done is pressed, at most once every 10 seconds, read through one clamping reader at
 the relay and in the app (unknown sliders, garments and cosmetics dropped, values clamped, counts
@@ -7101,6 +7342,9 @@ gloves" for the hands (every finger on its own, white plates on the back of the 
 wrist) and "Suit boots" for the feet (white toe, heel and instep, a real sole, a ring above the ankle), in the helmet's paint and the
 suit's own colour; no skin is drawn in them. In the wardrobe under Whole sets, "Sealed suit" puts on helmet, gloves and boots and takes
 off top and trousers. Data: `data/characters/gloves_boots.ron`, `data/cosmetics/sets.csv`; made by `scripts/gen-gloves-boots.js`.
+An adult with everything off wears swimwear of real cloth, in any color they like (2027-01-01, `swim_color`; before, the skin itself was
+colored as a shirt and trousers). "Show the bare form" shows the body alone as a sculptor's study, smooth, in one clay color, for an adult only,
+and beside it the figure stands, walks or sits on the spot (src/gui/pages/showroom/figures.rs, `Study`; not seen in the game yet).
 
 **The space suit everybody wears (2026-12-24; `docs/design/bodies-from-bones.md`)**: a skin-tight suit of cloth, always on under
 the clothes and in the colours of the person's own, so nobody is ever drawn bare; it follows every body and slider, and spans
@@ -7136,12 +7380,14 @@ leg, the hands open, breathing: at ease, arms folded, a hand on the hip, hands b
 talking with small gestures when somebody faces them. The fighter's stance is for fights. From a text file
 (`data/characters/standing.ron`). Code: `crates/humanity-animation/src/standing.rs`, `stands` in `src/engine/animation.rs`,
 `Animator::stand_as`. They walk with open hands too (`hands` in `clips.ron`, `ease.rs`).
-- Crate: `crates/humanity-animation/src/look.rs` (`LookLibrary`, `build_person`, `look_key`,
-  `rebuild_due`), `library.rs` (`dress_for`, wearers' `dress`), `feet.rs` (`FootRig::with_soles`)
+- Crate: `crates/humanity-animation/src/look.rs` (`LookLibrary`, `build_person`, `look_key`),
+  `light.rs` (the light told to hair and head), `cores.rs` (one piece of work over several cores), `steps.rs` (the steps of a build in
+  the log), `library.rs` (`dress_for`, wearers' `dress`), `feet.rs` (`FootRig::with_soles`)
 - Core: `crates/humanity-core/src/look_data.rs` (the binary readers, `GarmentData::place`),
   `player_look.rs` (`detail`, `wear`, `eyes`, `LookIds`, `clean_detail`, `clean_wear`, `look_due`),
   `cosmetics.rs` (`model`, `covers`), `Appearance::{detail, brows, lashes}`
-- Native: `src/engine/animation.rs` (own meshes built on `look_threads` worker threads, garment
+- Native: `src/engine/person_build.rs` (a quick mesh at once, then the whole one; what is built next, given up and kept),
+  `src/engine/animation.rs` (own meshes built on `look_threads` worker threads, garment
   materials, their slots in the garment texture pools and their release after 30 s unworn, the fringe pass), `src/engine/look_textures.rs` (a garment's DDS read off the frame, its levels for the setting, decoded where there is no block compression), `src/renderer/texture_pool.rs` (`SlotPool`, `create_texture_pool`, `texture_pool_write`, `set_material_pool_slot`), `src/renderer/bc7.rs` (the DDS reader and the BC7 decoder), `src/gui/garment_textures.rs` (the levels, `plan_for`, `pool_shapes`, `effective`, `source`, the notices, the section's state and `tick`), `src/gui/garment_textures/packs.rs` (the compiled-in pack catalog, `packs_dir`), `src/gui/pages/settings/garments.rs` (the levels with their memory and downloads, Remove, the notices, the own-mesh pool's memory), `src/instrument_packs/install.rs` (the resumable download), `scripts/gen-makehuman-look.js --pack` and `--check-pack` (the 2K pack), `scripts/lib/ustar.js`, `src/renderer/mesh_pool.rs` (`MeshPool`: the own-mesh pool's books, `next_step`, `pack_step`), `src/renderer/skinning.rs`
   (`skin_create_own_pool`, `skin_own_next_step`, `skin_own_place`, `skin_own_pack`, `skin_release_body`), `src/renderer/patch_arena.rs` (`RangeAlloc`, shared with the pool), `src/renderer/materials.rs` (`add_character_material`,
   `add_material_like`, types 25 textured and 26 hair), `assets/shaders/pbr/90-fragment-main.wgsl`
@@ -7350,7 +7596,7 @@ Raycast from camera, find nearest interactable entity.
 - Native: `crates/humanity-systems/src/interaction.rs`
 
 ### Day/Night Cycle
-One game clock (2026-09-27, `docs/design/game-clock.md`, formerly decision-briefs.md Brief 6): an hour is 3,600 game seconds, a day is the Settings "Hours in a day" (default 24, 12 to 48), a year the "Days in a year" (default 365), and the "Time speed" (default 1 = real time, presets Realistic 1x, a day an hour 24x, Simplified 72x, Garden testing 720x, up to 1,000x) is the only speed-up: crops, tanks, batteries, the body's daily needs, the weather, the sun, the planet's spin and the seasons all follow it. The sun is up the middle half of any day (`GameTime::solar_hour`). Holds over the speed: the F11 freeze, sleep (7,200x, a night in 4 real seconds) and the probe rig. Offline time counts at the time speed.
+One game clock (2026-09-27, `docs/design/game-clock.md`, formerly decision-briefs.md Brief 6): an hour is 3,600 game seconds, a day is the Settings "Hours in a day" (default 24, 12 to 48), a year the "Days in a year" (default 365), and the "Time speed" (default 1 = real time, presets Realistic 1x, a day an hour 24x, Simplified 72x, Garden testing 720x, up to 1,000x) is the only speed-up: crops, tanks, batteries, the body's daily needs, the weather, the sun, the planet's spin and the seasons all follow it. The sun is up the middle half of any day (`GameTime::solar_hour`). Holds over the speed: the F11 freeze, sleep (7,200x, a night in 4 real seconds) and the probe rig. Offline time counts at the time speed. **One calendar per world (2026-12-24):** a world begins on a real date (today, or the one written beside the other choices when a home is made; `starts_on` in the save) and its sky, its seasons, its weather and its field crops all follow that one date; the clock line on the screen shows it ("December 24 15:52 Winter"), a field crop out of its season says the date it grows again, and an admin sets a server's shared world's date in Shared world clock. **Earth leans by its real 23.4 degrees (2026-12-24)**, and the ship's orbit with its equator: the noon Sun over Silverdale stands 19 degrees up at Christmas and 66 in June, days are short and long with it, the Moon and the planets stand at their real heights, and a solar panel built on the ground and the Sun's warmth outside go by it (`cosmos::earth_equator`, `solar::sun_over_ground`). Aboard the ship the day is twelve hours all year.
 - Native: `crates/humanity-systems/src/time.rs`, `src/gui/pages/settings_time.rs` (Settings > Gameplay > Time)
 
 ### Weather System
@@ -8298,8 +8544,8 @@ enter/exit arms), the buy-side order flow (gated on the wallet/currency decision
 
 > The old "Navigation" and "Logistics" support-module entries were removed 2026-07-02:
 > `crates/humanity-systems/src/navigation/` (deleted) and `crates/humanity-systems/src/logistics/` (deleted) were deleted in the v0.674.0
-> dead-code sweep (zero callers). `crates/humanity-systems/src/transportation.rs` (CargoVehicle routes)
-> still exists unregistered and is the Stage 3 raw material.
+> dead-code sweep (zero callers), and `transportation.rs` (CargoVehicle routes) with `data/transportation.ron` (removed) on 2026-12-31: the
+> ship's ways are one network now (`data/ways/`, docs/design/ship-network.md).
 
 ---
 
@@ -8420,12 +8666,10 @@ markers are small (0.10 m) beads with moderate emissive so they read as spheres,
 - Native: `src/lib.rs` (`connection_flow_paths` carries `(path, from_id, to_id)` from `rebuild_connection_objects`; the render loop animates only `from_id`/`to_id == construction_machine_selected` via the `flow_rgb_mats` rainbow), `crates/humanity-ship/src/machines.rs` (`connection_color` legend, read from the ship's marking scheme since 2026-10-04)
 
 ### Rail cars -- the rail line comes alive (M2b, v0.637)
-A small car now animates along each rail edge in build mode, so the rail graph (v0.635) reads as a living
-transit line rather than static topology. Render-only (no state, no new field): mirrors the conduit flow-
-marker pattern -- a box `RenderObject` slides from rail-node A to B by a `start_time`-driven phase, looping,
-oriented along the track, one per edge (staggered). Confirms the rail graph at a glance; full passenger/
-cargo routing + stops is later M2b.
-- Native: `src/lib.rs` (`rail_car_mesh`/`rail_car_mat` + the per-edge animated car in the render loop)
+While you build, a small car goes along each rail track drawn in the editor, round its bends, so the track
+reads as a living line. Render-only (no state, no new field): mirrors the conduit flow-marker pattern, one car
+a track (staggered). The ship's own trams are ways of `docs/design/ship-network.md`.
+- Native: `src/engine/frame_lists_home.rs` (`rail_car_mesh`, `rail_car_mat`)
 
 ### Viewport hide-per-type (declutter) (v0.636)
 A per-type HIDE toggle in the object browser, beside the existing Lock toggle, for each type group
@@ -8436,15 +8680,13 @@ pipes + conduit-node rings; Road hides the road-graph gizmo; all six disable pic
 group header shows a `[hidden]` badge. Not serialized (a pure view toggle), mirroring lock-per-type.
 - Native: `src/gui/mod.rs` (`construction_hidden_types`), `src/gui/pages/construction.rs` (Hide/Show toggle + `Act::ToggleHidden`), `src/lib.rs` (render + pick gating on the hidden set)
 
-### Mothership rail graph (M2 transit) (v0.635)
-The first transit network of superstructure M2 (`docs/design/mothership-superstructure.md`): a RAIL line as
-a NODE + EDGE graph, generalising the v0.592 paired-train-platform link into a multi-stop line. Mirrors the
-road graph exactly. `HomeStructure` gained `rail_nodes` + `rail_edges` (serde-default; `RailNode` = id +
-(x,z) like `RoadNode`, `RailEdge` = from/to) with `add_rail_node` / `remove_rail_node` (prunes touching
-edges) / `add_rail_edge` (refuses self-loop, unknown endpoint, or either-direction duplicate). A "Rail"
-editor panel drops stops + wires edges (from/to pickers); a gizmo renders each stop as a pale-gold ring
-and each edge as a straight track line. Cars + multi-stop routing are M2b.
-- Native: `crates/humanity-ship/src/home_structure.rs` (`RailNode`/`RailEdge` + the rail-graph methods + tests), `src/gui/pages/construction.rs` (`draw_rail_editor`), `src/lib.rs` (rail-graph gizmo render), `src/gui/mod.rs` (`rail_edge_from`/`rail_edge_to`)
+### Rail tracks in the home editor (v0.635; one graph with the roads since 2027-01-01)
+A rail track is a road of the class `rail`: the same points, joined the same way in the "Roads and rails"
+panel, with many stops if you like. It is drawn as it is built: two steel rails 1.435 m apart on oak ties in a
+bed of broken stone, round bends too. The numbers are in the data file. (From v0.635 to 2026 rails had a graph
+and a panel of their own, drawn only as lines.)
+- Native: `crates/humanity-ship/src/home_structure.rs` (`lay_track`), `crates/humanity-ship/src/structure.rs` (`Track`), `src/gui/pages/construction.rs` (`draw_roads_editor`)
+- Data: `data/blueprints/road_types.ron` (`rail`, its `track`)
 
 ### Zone interactivity -- click / drag / duplicate (v0.634)
 Zones (the macro districts from M1) became first-class gizmo objects, like machines/nodes. Click a zone
@@ -8805,7 +9047,7 @@ material STACK (wearing course down to subgrade). Edge centerlines curve through
 Catmull-Rom splines. Draggable road-node gizmos + per-node detail panels.
 - Native: `crates/humanity-ship/src/home_structure.rs` (`RoadNode`, `RoadEdge`, `road_edge_centerline`), `crates/humanity-ship/src/structure.rs` (`RoadType`, `road_types`)
 - Editor: `src/gui/pages/construction.rs` (`draw_roads_editor`, `draw_road_node_detail`)
-- Data: `data/blueprints/road_types.ron` (footpath, residential, highway, runway)
+- Data: `data/blueprints/road_types.ron` (footpath, residential, highway, runway, rail)
 
 ---
 
@@ -9394,7 +9636,7 @@ unregistered scaffolds (see `tests/engine_wiring_lint.rs::DEFERRED_SYSTEMS`); th
 nothing consumes them at runtime. EXCEPTIONS now LIVE: `ElectricalSystem` + `SolarSystem` (home power
 sim) and `PlumbingSystem` (home water sim, v0.608) -- see "Home Power and Electrical Sim" + "Utility
 Wiring" above. The old `plumbing.ron`/`WaterFixture` scaffold was removed when PlumbingSystem went live.**
-- Data: `data/electrical.ron`, `data/hvac.ron`, `data/transportation.ron`, `data/fire_system.ron`, `data/docking.ron`
+- Data: `data/electrical.ron`, `data/hvac.ron`, `data/fire_system.ron`, `data/docking.ron`
 
 ### Real-World Systems (v0.90.0)
 Data definitions for social and biological simulation. **⚠️ The consuming systems are scaffolds, NOT registered, they never tick (see the lint); data exists but isn't consumed at runtime.**
@@ -9857,7 +10099,7 @@ slept away there. The shared world's clock runs in real time (1x) by default, li
 That way anyone joining isn't dealing with accelerated death."; it had shipped at 72x earlier that day with the admin
 control he asked for: "let's do 72x but, make sure there's admin tools for me to adjust it from inside the app"):
 the server setting `world_time_scale` (`server_settings`, 1 to 1,000, `relay::storage::default_world_time_scale`),
-changed in Server Settings > ADMIN > Shared world clock (native
+changed in Server Settings > Rules of the game > Shared world clock (native
 `src/gui/pages/world_clock_admin.rs`, web: the chat's Game Admin window), which says in words what the picked speed
 means from the data (at 1x a day takes a real day and a lettuce its real 45 days; at 72x a day passes in 20 minutes
 and a lettuce grows in about 15 hours). The relay applies it to the running world at
@@ -9998,11 +10240,40 @@ waits for one funnel (docs/design/cheats.md, section 5). The Dev page keeps the 
   `snapshot_cheats`, `src/gui/navigation_tests.rs`, `scripts/tests/navigation-web.test.js`
 - Design: docs/design/cheats.md
 
+### Lively controls, and a setting shown before it is chosen (2027-01-01)
+
+Controls that show what they bring: two pictures with a line between them, cards to choose by looking, a slider with
+marks, a dial, colors to press, a level that moves with sound, a switch whose light glides, a ring that fills, a field to
+try the mouse speed in, and small touches for any page (light that follows the pointer, a glow when something is done, numbers that count up, a quiet
+ground behind a heading). A setting of the picture can be tried out before it is chosen: the world you stand in is drawn
+as it is and as it would be, and you drag the line between the two. Nothing moves by itself, nothing flashes, and with
+Reduce motion on, or Movement off on the Theme page, nothing moves at all. Which one for what, and how to use them in a
+page: `docs/design/ui-system.md`, "Lively controls".
+
+- Native: `src/gui/widgets/`: `lively.rs` (the rules), `before_after.rs`, `picture_cards.rs`, `marked_slider.rs`,
+  `dial.rs`, `swatches.rs`, `sound_meter.rs`, `ring.rs`, `look_field.rs`, `touches.rs`, `view_toggle.rs`, `setting_preview.rs`; all of them
+  on the Testing page, Controls (`src/gui/pages/testing/controls.rs`); the world drawn behind a page:
+  `src/engine/setting_preview.rs`
+- Web: `web/shared/lively.css`, `web/shared/lively.js`; on `/widgets` (`web/pages/widgets-lively.js`)
+- Data: `data/gui/setting_previews.ron` (how the two pictures are drawn), `data/gui/pictures/settings/` (pictures of a
+  setting for where no world is loaded); words `lively.*`
+- Tests: each widget's own, `snapshot_testing_controls`, `scripts/tests/lively-web.test.js`
+
 ### A server's books: the Money part of the Donate page, at /money (2026-12-22)
-The operator: "I want people to be able to got to a single URL and see what's what." A server's owner writes down what running the server costs, what comes in and every payment, in Server Settings > ADMIN > The server's books (both apps), sees the page as others will, and publishes it as one object signed with their own key. Everyone reads it as the Money part of the Donate page: an ordinary month with one sentence comparing income and costs, then one bar for each company or way of giving that opens in steps (what is coming up, then every payment by month). Money that came in says what kind it is (tips, ad income, commission or other; `data/donate/income_kinds.json`, another kind with no code), with a plain sentence for each when the bar is open; the owner chooses it for every line of income. `/money` opens the page there, and `/money#<company>` at that bar. Only the owner can publish; a published line stays, and a correction is marked beside it; the reader's app checks the signature and the limits before drawing. A book about a coin is kept apart: its fees, purchases, sales, paid promotions and holdings never enter the server's totals, its note stands above its figures, and words that read as a promise are pointed out while it is written. It replaced the monthly funding figures of 2026-11-22. Not built: the CSV reader; the coin checker's facts in the coin's book. Design: docs/design/money-page.md.
-- Shared: `crates/humanity-protocol/src/server_books.rs` (the shape, the limits, the sums, `refusal_after`), `server_books_edit.rs` (what each press of the editor does)
+The operator: "I want people to be able to got to a single URL and see what's what." A server's owner writes down what running the server costs, what comes in and every payment, in Server Settings > Books (both apps), sees the page as others will, and publishes it as one object signed with their own key. Everyone reads it as the Money part of the Donate page: an ordinary month with one sentence comparing income and costs, then one bar for each company or way of giving that opens in steps (what is coming up, then every payment by month). Money that came in says what kind it is (tips, ad income, commission or other; `data/donate/income_kinds.json`, another kind with no code), with a plain sentence for each when the bar is open; the owner chooses it for every line of income. `/money` opens the page there, and `/money#<company>` at that bar. Only the owner can publish; a published line stays, and a correction is marked beside it; the reader's app checks the signature and the limits before drawing. A book about a coin is kept apart: its fees, purchases, sales, paid promotions and holdings never enter the server's totals, its note stands above its figures, and words that read as a promise are pointed out while it is written. It replaced the monthly funding figures of 2026-11-22. Not built: the CSV reader; the coin checker's facts in the coin's book. Design: docs/design/money-page.md.
+Since 2027-01-01 each book's income is also a line chart month by month, a line for each way money comes in, with its figures in a table; a coin's book has its own chart under its own notice, in the currency it came in. A month with nothing is 0 only where the owner says everything is listed; otherwise the line stops.
+- Shared: `crates/humanity-protocol/src/server_books.rs` (the shape, the limits, the sums, `income_by_month`, `refusal_after`), `server_books_edit.rs` (what each press of the editor does)
 - Relay: `src/relay/storage/server_books.rs` (`put_server_books`; table `server_books`), `src/relay/server_books.rs` (`GET /api/server-books`), `POST /api/v2/objects`
-- Native: `src/gui/server_books.rs` (asked for, checked, the owner's sealed copy, publishing), `src/gui/pages/money.rs` (the page), `src/gui/pages/server_settings/books.rs` (the editor)
-- Web: `web/shared/server-books.js`, `web/shared/server-books-edit.js`, `web/shared/books-desk.js`, `web/shared/money-view.js` + `money-view.css`, `web/pages/donate.html`, `web/pages/server-settings-books.js`, `web/pages/money.html`, `docs/website/money.html`
-- Data: `data/donate/income_kinds.json`, `data/i18n/en.json` (`books.*`, `books_admin.*`), `data/admin/ops_registry.json`, `scripts/tests/fixtures/server-books-v1.json`
-- Tests: `server_books_tests.rs` (protocol and relay), `server_books_edit_tests.rs`, `src/gui/server_books_tests.rs`, `money_tests.rs`, `server_settings/books_tests.rs`, `snapshot_money`, scripts/tests/server-books-web.test.js, books-desk-web.test.js, money-web.test.js
+- Native: `src/gui/server_books.rs` (asked for, checked, the owner's sealed copy, publishing), `src/gui/pages/money.rs` (the page), `src/gui/pages/money_months.rs` with `src/gui/widgets/named_lines.rs` (the chart), `src/gui/pages/server_settings/books.rs` (the editor)
+- Web: `web/shared/server-books.js`, `web/shared/server-books-edit.js`, `web/shared/books-desk.js`, `web/shared/money-view.js` + `money-view.css`, `web/shared/named-lines.js` (the chart), `web/pages/donate.html`, `web/pages/server-settings-books.js`, `web/pages/money.html`, `docs/website/money.html`
+- Data: `data/donate/income_kinds.json`, `data/i18n/en.json` (`books.*`, `books_admin.*`), `data/admin/ops_registry.json`, `scripts/tests/fixtures/server-books-v1.json`, `income-by-month-v1.json`
+- Tests: `server_books_tests.rs` (protocol and relay), `server_books_month_tests.rs`, `snapshot_money_months`, scripts/tests/money-by-month.test.js, `server_books_edit_tests.rs`, `src/gui/server_books_tests.rs`, `money_tests.rs`, `server_settings/books_tests.rs`, `snapshot_money`, scripts/tests/server-books-web.test.js, books-desk-web.test.js, money-web.test.js
+
+### A price over time, as candles or as a line (2027-01-01)
+The operator: "Can we show a chart? Can we add the chart? People really seem to like the candles and stuff." One chart for every page that has a price: candles or a line, the price of one or the value of all, what was traded, closer and further, and every candle in words. Hollow and filled instead of red and green; what is not known is hatched and never drawn over. So far it stands on the Theme page (Maps and charts) with a made-up price; real prices come with the server's reading of trades.
+- Shared: `crates/humanity-protocol/src/candles.rs` (`Series`, `View`, `together`, `fitting`, `price_marks`, `time_marks`, `written_out`, `made_up`)
+- Native: `src/gui/widgets/candle_chart.rs` (`show`, `Chart`, `Look`), `src/gui/pages/theme_page/charts.rs` (`price`)
+- Web: `web/shared/candles.js`, `web/shared/candle-chart.js`, `web/shared/candle-chart.css`, `web/pages/theme-price.js`, `web/pages/theme.html`
+- Data: `data/i18n/en.json` (`chart.*`, `theme_page.charts.price*`)
+- Tests: `candles_tests.rs`, `candle_chart_tests.rs`, `snapshot_theme_page`, scripts/tests/candles.test.js, candle-chart-web.test.js (both apps' sums over scripts/tests/fixtures/candles-v1.json)
+- Design: docs/design/price-chart.md; where old prices come from: docs/reference/findings/2027-01-01-past-prices-of-a-coin.md

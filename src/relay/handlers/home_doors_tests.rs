@@ -91,6 +91,68 @@ fn a_stranger_walks_through_the_garden_and_only_a_guest_goes_into_the_house() {
     assert!(world.home_doors.now().let_in.is_empty(), "nobody is remembered once they have left the world");
 }
 
+/// The rooms at the foot of a home's lift are its house too, 18 m under the deck, where the lowest floor's yard is everybody's (2027-01-01):
+/// whoever walks in at the roller door without leave stays in the yard, and the household and its guests go in. Under a home turned half
+/// round as well.
+#[test]
+fn a_stranger_stays_in_the_yard_before_a_homes_pod() {
+    let pod = humanity_ship::ring_plots::HomePod::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("home_pod.ron");
+    for turned in [false, true] {
+        let mut world = GameWorld::new();
+        let homes = world.ship_plots.plots.iter().filter(|p| p.turned == turned && p.id != BOS && humanity_ship::ring_plots::shared_cell_plot(&p.id).is_none());
+        let home = homes.min_by_key(|p| p.id != ANNS).expect("such a home").clone();
+        // Its door is between 5.25 and 7.75 m along the wall at 7.9 m (data/ship/home_pod.ron).
+        let at = |x: f32, z: f32| {
+            let p = Vec3::new(pod.at.0 + x, 0.0, pod.at.2 + z);
+            let p = if turned { Vec3::new(home.size.0 - p.x, 0.0, home.size.2 - p.z) } else { p };
+            Vec3::from(home.origin) + Vec3::new(p.x, pod.at.1 + 1.7, p.z)
+        };
+        let (yard, into, lane) = (at(6.5, 9.2), at(6.5, 6.9), at(6.5, 14.0));
+        assert!(world.ground().home_at(yard, false).is_none() && world.ground().home_at(lane, false).is_none(), "{}: the yard is everybody's", home.id);
+        assert!(world.ground().home_at(into, false).is_some_and(|(h, in_it)| h.id == home.id && in_it), "{}: its pod is its house", home.id);
+        let bo = bo_at(&mut world, yard);
+        assert_eq!(step(&mut world, bo, into, 0).0, Verdict::Correct { reason: NOT_LET_IN }, "{}", home.id);
+        assert_eq!(stands(&world, bo), yard, "where they stood, in the yard, not on the street above");
+        world.home_doors.change().lets_in(bo, &permit(&home.id, "5e"), relay_now_s());
+        assert_eq!(step(&mut world, bo, into, 1).0, Verdict::Accept, "{}: let in", home.id);
+        // Over its walls the hall is 14 m high: nobody stands on its ceiling and looks in. And a visit that ends there ends in the yard.
+        let over = into + Vec3::Y * 3.5;
+        assert!(world.ground().home_at(over, false).is_some_and(|(h, in_it)| h.id == home.id && in_it), "{}: over its pod is its house too", home.id);
+        assert!(world.ground().home_at(yard + Vec3::Y * 3.5, false).is_none(), "{}: over the yard is the yard", home.id);
+        for from in [into, over] {
+            let out = Vec3::from(world.ground().outside_of(&home.id, from));
+            assert!(world.ground().home_at(out, false).is_none() && (out.y - yard.y).abs() < 0.1 && out.distance(into) < 5.0, "{}: out of the pod is {out}", home.id);
+        }
+    }
+}
+
+/// THE SERVER'S SHIP DECIDES WHO MAY GO IN, whatever a game shows (2027-01-02, `humanity_ship::same_ship`). Ships may differ in their walls
+/// and doors and people still meet, so a game can show a doorway where the server's ship has a wall, or no wall at all. Whoever walks
+/// through it into somebody's closed home stays outside: into its house and into the rooms under it alike.
+///
+/// Seen red 2027-01-02 with the server asking no home's list: the step was accepted.
+#[test]
+fn a_doorway_only_their_own_ship_shows_leads_into_no_closed_home() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let mut theirs = humanity_ship::ship_structure::ShipStructure::load_ship_file(&data).expect("the ship loads");
+    let pod = theirs.pod.as_mut().expect("the rooms under a home");
+    let at = pod.at;
+    pod.body.walls.clear();
+    let mut world = GameWorld::new();
+    assert_eq!(theirs.ship_hash(), world.ship_plots.ship_hash, "they come in");
+    assert!(humanity_ship::same_ship::built_otherwise(&theirs, &world.ship_plots.named()), "and are told of the walls");
+    let home = world.ship_plots.plot(ANNS).expect("Ann's home").clone();
+    let under = |x: f32, z: f32| Vec3::from(home.origin) + Vec3::new(at.0 + x, at.1 + 1.7, at.2 + z);
+    let spots = world.spots(ANNS);
+    // Far from either door: through the back of the house, and through the side wall of the rooms under it.
+    for (from, into) in [(spots.before, spots.behind), (under(9.2, 4.0), under(6.9, 4.0))] {
+        let bo = bo_at(&mut world, from);
+        assert_eq!(step(&mut world, bo, into, 0).0, Verdict::Correct { reason: NOT_LET_IN }, "from {from} to {into}");
+        assert!(world.ground().home_at(stands(&world, bo), false).is_none_or(|(_, in_it)| !in_it), "stands in it");
+        world.despawn_player("b0b0");
+    }
+}
+
 /// When a permit stops, whoever it let in walks about and out for a minute, cannot come in again, and is then
 /// stood on the street, whatever their game sends. A newer permit for the same home is not touched by it.
 #[test]

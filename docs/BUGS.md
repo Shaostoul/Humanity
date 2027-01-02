@@ -350,6 +350,55 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-948: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
+
+**Seen:** on a walk through the website as a newcomer. The front page, the Download page and the Game page said to get the app, 750 MB, and nothing of it;
+it was read after "Take a place in line".
+
+**Cause:** nothing said before signing in whether a server's shared world is open to everybody, so no page could know.
+
+**Fix:** the three pages, and the app's Game page, say what anybody can do right away and who may come into the shared world: a small group first, with the way
+to ask; everybody as a visitor; or nobody for now. `/api/server-info` says which (`world_for`), and the words follow it. Tests:
+`scripts/tests/world-line-web.test.js`, `who_may_enter_is_said_before_going_in_with_the_way_to_ask`, `the_server_says_to_anybody_who_may_enter_its_world`.
+The same look found that the words in the world sent people to the Avatar page for "Join the shared world", which has been on the Game page since
+2026-12-31. How it works: docs/design/flood-defense.md, section 15.
+
+## BUG-949: A newcomer's first message said "Not sent" in red, and nothing said when to try again (fixed 2027-01-01)
+
+**Seen:** somebody who writes in the chat within a minute of making an account read "new accounts wait a little before posting" in red. No time was
+named, nothing was sent later, and on the website a reload lost the words. The second line within five seconds of the first failed the same way.
+
+**Cause:** the wait is there on purpose (it stops floods), but the server named its seconds only in a sentence of its own, in English, and the apps sent a line again
+only when it had waited for the connection before.
+
+**Fix:** the answer to the line names the seconds (`chat_refused` with `wait_s`, `src/relay/handlers/chat_gate.rs`), and the server adds no sentence of its own. The
+desktop app keeps the line, counts down under it ("Sends by itself in 42 s") and sends it then; lines written meanwhile go after it
+(`src/gui/pages/chat/outbox.rs`). The website does the same in `web/chat/chat-outbox.js`, and keeps the line over a reload where anyone reads the room. Tests: `a_line_that_came_too_soon_is_told_when_it_will_be_taken_and_is_taken_then`,
+`a_newcomers_first_words_wait_out_the_seconds_named_and_go_by_themselves`, `chat-outbox-web.test.js`. How it works: docs/design/chat-data-saving.md.
+
+## BUG-950: The place in line for the shared world was gone before the app was there (fixed 2027-01-01)
+
+**Seen:** the website tells people to stand in line while the app downloads. With an empty line it was their turn at once, for two minutes, and after
+two such turns the place was gone, long before 750 MB are there.
+
+**Cause:** a turn is a seat in the world held empty, so it cannot be long, and the line did not know that somebody on the website has no app yet.
+
+**Fix:** who stands in line on the website holds no seat. They move up, stand at the front for an hour while the others go in past them, and are next once
+their app runs (`src/relay/world_line.rs`, `app_minutes`). Nobody is asked whether they are still there, and no connection is kept free, for
+somebody without the app. Tests: `whoever_still_gets_the_app_holds_no_seat_and_is_next_once_it_runs`,
+`nobody_can_block_the_world_by_standing_in_line_without_the_app`. How it works: docs/design/flood-defense.md section 15.
+
+## BUG-924: The tram's station under the town was yellow-green, and everything beside it looked purple (fixed 2027-01-01)
+
+**Seen:** at the look at the lowest floor, in the station hall 9 m under the town's street and on its platform.
+
+**Cause:** the room light took every open side and doorway for a way to the open air. Under the deck of a ring there is none, yet the station got
+the light of the sunlit lawn 9 m over it, which is yellow-green. The eye's white balance then turned whatever had only lamp light purple.
+
+**Fix:** what lies beyond an opening more than 3 m under the deck is the halls of the lowest floor: their lamps' light, and no Sun (`Beyond::Halls` in
+`src/renderer/room_openings.rs`, `src/engine/room_gi.rs`, `assets/shaders/room_probes_update.wgsl`). Test:
+`nothing_under_the_deck_opens_onto_the_open_air`. How it works: docs/design/room-gi.md.
+
 ## BUG-899: The tests' leftovers in the temp folder made the PC take minutes to let its person in (fixed 2026-12-31)
 
 **Seen:** the operator's PC took 274 seconds to load their profile after a start. `%LOCALAPPDATA%\Temp` held 1.25 million files of ours; with 217,000
@@ -437,6 +486,27 @@ waits 15, then dials again after 0.75 seconds. The server asks after 60 and wait
 The pings also keep routers, and services in front of a server, from dropping a line for being quiet. `src/relay/still_there.rs`, `src/net/ws_client.rs`.
 Tests: `whoever_is_gone_is_let_go_and_whoever_is_quiet_is_not`, `a_quiet_line_is_asked_and_then_gone`,
 `a_server_that_is_gone_is_noticed_and_a_quiet_one_is_kept`. Design: docs/design/flood-defense.md section 25.
+## BUG-904: On Chat the corner columns lay over the Account & Identity panel (fixed 2026-12-31, issue 223)
+
+**Symptom**: on the website's Chat, System's and the bottom right corner's columns hid the end of the fingerprint, of several sentences and
+of "Erase account".
+**Cause**: the panel, and the sounds' beside it, stand at the window's right edge (their place is the body's, whose padding keeps only what is in
+the flow clear of the columns).
+**Fix**: both stand in from the columns by their width, `--hos-side-r` (web/chat/index.html). **Test**: `corners-layout-web.test.js`, "a name
+several buttons have shows once, and none hides the rooms".
+
+## BUG-905: The question mark named neither the size of everything nor the WIP badge (fixed 2026-12-31, issue 224)
+
+**Symptom**: with every name showing, "100%" and "WIP" in the top bar had none, on the website and in the app.
+**Cause**: only the language's band was taken for one whose short word does not say what it is for.
+**Fix**: all three have their name and a picture (web/shared/every-name.js `SHORT_WORDS`; src/gui/pages/menu/word_button.rs, wip_badge.rs).
+**Tests**: `the_question_mark_shows_every_name`, `corners-layout-web.test.js`.
+
+## BUG-906: Settings showed the browser's names of keys, "Alt+KeyC" and "Shift+Slash" (fixed 2026-12-31, issue 213)
+
+**Cause**: Settings had its own, shorter rule beside the help panel's.
+**Fix**: one rule for both, `hosKeyName` (web/shared/shell.js), which also knows the signs (Comma is ","). **Test**:
+`corners-layout-web.test.js`.
 
 ## BUG-891: The little trains on the sidewalks were sunk into the paving (fixed 2026-12-29)
 
@@ -471,6 +541,7 @@ player by itself, leaves the choice open; a set's empty places are worn empty; t
 **Fix**: a wardrobe offers only what has a shape, and the space suit's colours (`offered`, crates/humanity-core/src/cosmetics.rs, test
 `the_wardrobe_offers_only_what_can_be_put_on`); a row still worn keeps its None. The rows wait in the file until their shapes are made. Not
 done: those shapes, and trousers of their own (all of them are sewn to a top, under Chest, so Legs has nothing to offer yet).
+(2026-12-31: all of them have a shape now, trousers among them.)
 
 ## BUG-887: Every step aboard clanked like metal, and every door within 25 m was as loud as your own (fixed 2026-12-29)
 
@@ -1228,8 +1299,8 @@ hand-compensated vantage pins migrated to their true local values.
 - the full chain vs the astronomical formula at 4 latitudes x 4 local
 hours; the old behavior fails the Silverdale-noon cell by ~62 degrees.
 
-**Deliberately unfixed here:** the model has no axial tilt (eternal
-equinox; Season is decorative). Obliquity is its own future increment.
+**Left out here, built 2026-12-24:** the Earth's tilt, and a season that is
+the date's (`cosmos::earth_equator`, docs/design/game-clock.md).
 
 ## BUG-073: The flown-camera starburst - a rig that teleports cannot see what a player who flies sees (fixed v0.1239.0)
 
@@ -3403,7 +3474,7 @@ after every sunset while the ground hid the disc. Glare comes from the disc, so
 the disc and the corona are now scaled by how much of the disc is clear of the
 planet (`frame_lock::sun_disc_clear`, `sun_disc_tests`, seen red).
 
-**Still not right:** the game has no axial tilt, so the sun sits on the sky's
+**What was still not right:** the game had no axial tilt until 2026-12-24, so the sun sat on the sky's
 equator (on 2026-10-04 the real sun is 4.5 degrees south of it), and the planets
 and the Moon had the problem in BUG-140 (fixed 2026-10-21).
 
@@ -3550,8 +3621,8 @@ ecliptic for much of the month, and the Maps page's eclipse scan has its
 eclipse seasons about three weeks off, drifting further each year. Its phase is
 unaffected (within 1.5 degrees for these months). The fix is two published
 rates (JPL lists the periods beside the elements) and a mean anomaly that
-advances at the anomalistic rate, not the sidereal one. The game's missing axial tilt (BUG-139) still puts a planet up to
-23.4 degrees off its real declination among the stars.
+advances at the anomalistic rate, not the sidereal one. (The missing axial tilt still put a planet up to
+23.4 degrees off its real declination among the stars until 2026-12-24.)
 
 **Follow-up, 2026-10-21: the Moon's orbit turns, and the Maps page sees every
 solar eclipse (FIXED).** Each check below was seen failing first.
@@ -4592,8 +4663,8 @@ vantage list.
 
 **Seen (by the leaving-the-ship design proposal, confirmed):** `data/docking.ron` writes
 `docking_ports: [...]` and `docking_procedures: [...]`, but `crates/humanity-systems/src/docking.rs` reads
-`ports` and `procedures`; `data/transportation.ron` writes `space: [...]`, but
-`crates/humanity-systems/src/transportation.rs` reads `space_infrastructure`. Every one of those loader
+`ports` and `procedures`; `data/transportation.ron` (removed) writes `space: [...]`, but
+`crates/humanity-systems/src/transportation.rs` (removed) reads `space_infrastructure`. Every one of those loader
 fields is `#[serde(default)]`, so each mismatched list loads as EMPTY with no error and no
 warning: the ports, procedures and space infrastructure written in the data never reach
 the game. Three module headers also name data files that do not exist (`data/vehicles.csv` (never made),
@@ -6933,7 +7004,7 @@ The planets in the evening sky, black dots before, are lit too.
   pck00011.tpc of 2022-12-27, the transcription of the 2015 report, and for the Moon the 2006
   report's Table 2, read 2026-10-21), through the obliquity of J2000 (IERS 2010) into the ecliptic
   the orbits are in. A body with none turns at its catalog period about its orbit's pole. Earth
-  keeps its game-clock spin. `planet_build::body_world_rot` is the one place a body's turn is
+  keeps its game-clock spin. `cosmos::body_world_rot` is the one place a body's turn is
   read; the celestial loop gives every body its own `rot_d` and `rotation`, and the frame lock
   rides the locked body's turn (`frame_body_rot`, `EngineState::frame_lock_last_rot`, was the
   spin angle), so walking on the Moon holds its ground. The Moon's sub-Earth point now stays
@@ -8820,7 +8891,7 @@ he noticed the "2+ hour task".
 **Found by** the arm64 server work, reading `scripts/provision-vps.sh` while making it pick the server build by machine type.
 - **Symptom**: section 5 ran `install -m 600 "$REPO/ops/vps/operator-pubkeys.txt" /root/.ssh/authorized_keys` on every machine, so a self-hoster who followed the guide gave the project operator root SSH on their server (the two keys in `ops/vps/operator-pubkeys.txt`) and lost their own root keys; it then turned root's password login off whether or not root had a key of its own. Without a `node.env`, the domain defaulted to united-humanity.us (written into the relay's `ALLOWED_ORIGINS`, `PUBLIC_HOSTS` and `TURN_PUBLIC_HOST` and the nginx names) and the certificate's mail address to the project operator's. `scripts/node.env.example` called itself "the ENTIRE surface a self-hoster changes" while the SSH keys could not be changed at all.
 - **Cause**: the script was written to rebuild united-humanity.us after the 2026-08-07 incident and became the self-hosting installer later; its defaults kept the first purpose.
-- **Fix**: no built-in identity: `HUMANITY_DOMAIN` and `HUMANITY_CERT_MAIL` are required and refused, before anything changes, when missing; root's `authorized_keys` is touched only when `HUMANITY_SSH_KEYS` names a file of keys, which are ADDED (never replacing or removing one); password login goes off only once root has a key, else the script says why and leaves it on. The project's two servers keep their settings in the repo, `ops/vps/node.env.united-humanity.us` and `ops/vps/node.env.public.guide`, copied to `node.env` on a rebuild with the certificate mail line added by hand (a personal address never goes into the repo; docs/INCIDENT-PLAYBOOK.md). docs/admin/SELF-HOSTING.md says what the script does with SSH keys and how to clean up after a run from before the fix.
+- **Fix**: no built-in identity: `HUMANITY_DOMAIN` and `HUMANITY_CERT_MAIL` are required and refused, before anything changes, when missing; root's `authorized_keys` is touched only when `HUMANITY_SSH_KEYS` names a file of keys, which are ADDED (never replacing or removing one); password login goes off only once root has a key, else the script says why and leaves it on. The project's two servers keep their settings in the repo, `ops/vps/node.env.united-humanity.us` (removed) and `ops/vps/node.env.public.guide` (removed), copied to `node.env` on a rebuild with the certificate mail line added by hand (a personal address never goes into the repo; docs/INCIDENT-PLAYBOOK.md). docs/admin/SELF-HOSTING.md says what the script does with SSH keys and how to clean up after a run from before the fix.
 - **Held by**, each seen red on the script as it was: `scripts/tests/provision-identity.test.js` (the script's opening and its section 5 run under bash in a scratch machine: root's keys untouched without the setting, keys only added with it, no lockout without a key, refused without a domain or a mail address, nothing the script runs names the project's server or its operator).
 
 ## BUG-416: the headless relay's published .sha256 named dist/HumanityOS-relay-linux-x64, so the self-hosting guide's `sha256sum -c` always failed (FIXED 2026-11-28, found 2026-11-28)
@@ -9670,9 +9741,9 @@ he noticed the "2+ hour task".
 - **The class**: a reader that decodes CBOR with the plain decoder (no check that the bytes are the canonical encoding: a repeated key, unsorted keys, a longer integer than needed, an indefinite length, a float or bytes left over all read), or reads a signed JSON's fields loosely (defaults filled in, loose base64, `1.0` read as `1` on one side and refused or zero on the other), can give the desktop, the website and the relay different answers for the same signed bytes. Where the answer decides who may do what or what a signature covers, members or servers disagree.
 - **The sharpest one** (proved by a test and fixed 2026-12-13, below): a DM's inner part, `src/net/dm_pq.rs:504` `parse_verify_inner` against `web/chat/crypto.js:1342` `pqOpenDmEnvelope`: a `ts` written `1.0` reads as 0 on the desktop and 1 on the website, so its signature checks only on the website; the website also takes loose `atob` base64.
 - **CBOR read with the plain decoder**:
-  - desktop: `crates/humanity-protocol/src/encoding.rs` `from_canonical_bytes` itself; `crates/humanity-protocol/src/recovery.rs:398`; `crates/humanity-protocol/src/market_payloads.rs:297, 394` (raw ciborium); `src/gui/pages/market_directory.rs:160, 184` (raw ciborium); `src/gui/pages/governance.rs:140`; `src/net/group_e2ee.rs:111, 239, 262, 288`; `src/net/owner.rs:335`.
+  - desktop: `crates/humanity-protocol/src/encoding.rs` `from_canonical_bytes` itself; `crates/humanity-protocol/src/recovery.rs:398`; `crates/humanity-protocol/src/market_payloads.rs:297, 394` (raw ciborium); `src/gui/pages/market_directory.rs:160, 184` (raw ciborium); `src/gui/pages/votes.rs:140`; `src/net/group_e2ee.rs:111, 239, 262, 288`; `src/net/owner.rs:335`.
   - relay: `src/relay/api_v2_objects.rs:505` and `SignedObjectSubmission::to_object` at `:154`; `src/relay/api_v2_zk.rs:144, 186`; `src/relay/governance_revotes.rs:139, 172`; `src/relay/storage/ai_status.rs:68`; `src/relay/storage/credentials.rs:63, 85`; `src/relay/storage/governance.rs:56, 73`; `src/relay/storage/groups_p2p.rs:80, 100, 119, 143`; `src/relay/storage/issuer_trust.rs:44`; `src/relay/storage/moderation.rs:80, 112, 206`; `src/relay/storage/signed_objects.rs:82` `put_signed_object` (it verifies over a re-encoded envelope and stores any payload unchecked).
-  - website: `web/shared/canonical-cbor.js` `decodeCanonicalCbor` (keeps the last repeated key, strips a leading byte-order mark); `web/shared/pq-object.js:113` `verifyObjectSubmission` (defaults, loose `atob`) and `:479, 632, 703, 716`; `web/shared/recovery.js:325`, and `:380` through `verifyObjectSubmission`; `web/pages/governance-app.js:79`; `web/pages/market-app.js:776, 798`; `web/chat/chat-groups-p2p.js:250, 549, 574` (through `verifyObjectSubmission`).
+  - website: `web/shared/canonical-cbor.js` `decodeCanonicalCbor` (keeps the last repeated key, strips a leading byte-order mark); `web/shared/pq-object.js:113` `verifyObjectSubmission` (defaults, loose `atob`) and `:479, 632, 703, 716`; `web/shared/recovery.js:325`, and `:380` through `verifyObjectSubmission`; `web/pages/votes-app.js:79`; `web/pages/market-app.js:776, 798`; `web/chat/chat-groups-p2p.js:250, 549, 574` (through `verifyObjectSubmission`).
 - **Signed JSON read loosely** (fixed 2026-12-13, below): the DM inner part (above); profile copies, `crates/humanity-protocol/src/profile_copy.rs:227`; key cards, `crates/humanity-protocol/src/key_card.rs:134` against `web/shared/key-card.js:105` (the website already has `canonicalB64`); task notes, `src/gui/mine_tasks.rs:297` against `web/shared/mine-tasks.js:147`.
 - **The fix to reuse**: `encoding::from_canonical_bytes_strict` and `decodeCanonicalCborStrict` (BUG-516; since the CBOR half below, `from_canonical_bytes` and `decodeCanonicalCbor`, the one decoder in each language), and one strict field reader per format held by a shared fixture both apps read, as `scripts/tests/fixtures/org-canonical-v1.json` does. Each reader is judged on its own: where the answer is advisory (a display), loose may be fine; where it decides a signature, a permission or a fold, it must be strict and alike.
 - **Signed JSON: fixed 2026-12-13 (the four formats above; the CBOR half stays open)**. Each reader was proved red against a shared fixture first, then made strict and alike in both apps:
@@ -9853,9 +9924,9 @@ he noticed the "2+ hour task".
 ## BUG-539: the New proposal forms offered three kinds written in their code, while the server's file has nine (FIXED 2026-12-17, found 2026-12-17)
 
 - **Found by**: GitHub issue 15 (the cloud project's documentation pass, 2026-12-17).
-- **Seen**: the Governance page's New proposal form, in the app (`src/gui/pages/governance.rs` `PROPOSAL_TYPES`, `SCOPES`) and on the website (`web/pages/governance-app.js` `PROPOSAL_TYPES`, `PROPOSAL_SCOPES`), offered the same three kinds of proposal and two scopes written in the code, while the relay tallies by `data/governance/proposal_types.ron`, nine kinds with their own scope, quorum, pass threshold and voting window. No route served the file, so a kind a server owner added or edited there (CLAUDE.md's Infinite-of-X and Moddable-with-a-text-editor rules) showed in neither form, and the separate Scope choice could pair a kind with the wrong voters. The app's feed also showed a proposal's kind as its wire id.
+- **Seen**: the Governance page's New proposal form, in the app (`src/gui/pages/votes.rs` `PROPOSAL_TYPES`, `SCOPES`) and on the website (`web/pages/votes-app.js` `PROPOSAL_TYPES`, `PROPOSAL_SCOPES`), offered the same three kinds of proposal and two scopes written in the code, while the relay tallies by `data/governance/proposal_types.ron`, nine kinds with their own scope, quorum, pass threshold and voting window. No route served the file, so a kind a server owner added or edited there (CLAUDE.md's Infinite-of-X and Moddable-with-a-text-editor rules) showed in neither form, and the separate Scope choice could pair a kind with the wrong voters. The app's feed also showed a proposal's kind as its wire id.
 - **Fix (2026-12-17)**: the relay serves the file whole, `GET /api/v2/proposal-types` (`src/relay/api_v2_governance.rs` `list_proposal_types`, read per request as the tally reads it). Both forms list what it serves, in its order, each kind by its words (`governance.type_<id>` in `data/i18n/en.json`, six added; else the server's own description, for a kind a server owner added; else the id), with its scope said beside it (the Scope choice is gone, its three words keys with it) and the voting window starting at the kind's own default, inside the forms' 1 to 30 days. Until the server has said, or when it does not, the form says so and cannot be sent. The app's feed names a proposal's kind in words too.
-- **Held by**: `the_server_serves_its_proposal_kinds` (`src/relay/api_v2_governance.rs`, through the relay's own router: every row of the shipped file, with its scope, thresholds and window), `the_form_lists_the_kinds_the_server_takes` (`src/gui/pages/governance.rs`, the app's fetch against a relay on loopback, the words and the window), and `scripts/tests/governance-kinds-web.test.js` (the real page script against a served list: what it lists and in which words, the scope and window that follow a choice, the kind and scope a sent proposal carries, and words for every shipped kind). Seen red 2026-12-17: the web test against the page as it was ("the form lists the kinds the server serves", and the two after it), its words check against the words file as it was (six of nine kinds had none); with the route removed, `the_server_serves_its_proposal_kinds` got 404 where 200 was due and `the_form_lists_the_kinds_the_server_takes` "the server's kinds arrive with the proposals (0 of 9)".
+- **Held by**: `the_server_serves_its_proposal_kinds` (`src/relay/api_v2_governance.rs`, through the relay's own router: every row of the shipped file, with its scope, thresholds and window), `the_form_lists_the_kinds_the_server_takes` (`src/gui/pages/votes.rs`, the app's fetch against a relay on loopback, the words and the window), and `scripts/tests/votes-kinds-web.test.js` (the real page script against a served list: what it lists and in which words, the scope and window that follow a choice, the kind and scope a sent proposal carries, and words for every shipped kind). Seen red 2026-12-17: the web test against the page as it was ("the form lists the kinds the server serves", and the two after it), its words check against the words file as it was (six of nine kinds had none); with the route removed, `the_server_serves_its_proposal_kinds` got 404 where 200 was due and `the_form_lists_the_kinds_the_server_takes` "the server's kinds arrive with the proposals (0 of 9)".
 
 ## BUG-540: code still named the Host Node page and Settings > Identity after their words were renamed (FIXED 2026-12-17, found 2026-12-17)
 
@@ -9867,9 +9938,9 @@ he noticed the "2+ hour task".
 ## BUG-541: the desktop Wallet's Send button recorded a payment it never sent (FIXED 2026-12-17, found 2026-12-17)
 
 - **Found by**: GitHub issue 24 (the cloud project's docs pass); `docs/design/wallet.md`'s table, checked 2026-12-11, had already described it.
-- **Seen**: on the desktop Wallet page (`src/gui/pages/wallet.rs`), pressing Send in the send form put a made-up line (`signature: "tx_<n>"`, direction "Sent") at the top of the history, took the amount off the balance shown and cleared the form. Nothing was built, signed or sent over the Solana network, and only the button's hint said so. It could not be reached yet (the desktop fetches no balance, so `wallet_balance` stays 0 and the button stayed disabled), but the first change that filled in the balance would have made the page show money as sent that was not. The website's wallet (`web/shared/wallet.js` `sendSOL`) really sends.
+- **Seen**: on the desktop Wallet page (`src/gui/pages/wallet.rs` (removed)), pressing Send in the send form put a made-up line (`signature: "tx_<n>"`, direction "Sent") at the top of the history, took the amount off the balance shown and cleared the form. Nothing was built, signed or sent over the Solana network, and only the button's hint said so. It could not be reached yet (the desktop fetches no balance, so `wallet_balance` stays 0 and the button stayed disabled), but the first change that filled in the balance would have made the page show money as sent that was not. The website's wallet (`web/shared/wallet.js` (removed) `sendSOL`) really sends.
 - **Fix (2026-12-17)**: the form is gone and the card in its place says the desktop app cannot send SOL yet and names the website's Wallet page on this app's server (the website chat's address there with `/wallet` for `/chat`, the official server's when none is set), which sends from this same wallet. The form's state (`wallet_send_to`, `wallet_send_amount` in `src/gui/areas/market.rs`) and the nine words only it used went with it; `wallet.send_to_hint` stays for the website's own form. The form's fixed-width fields were the page's four phone faults, so the Wallet page now fits a phone (`tests/fixtures/phone-path-budget.txt`, 4 to 0). Real sending on the desktop is the wallet design's phase 2, still to build (`docs/design/wallet.md`).
-- **Held by**: `src/gui/pages/wallet_tests.rs`: `the_wallet_never_shows_a_payment_as_sent_that_it_did_not_send` takes the old form's steps wherever the page draws them (an address into "Recipient address", an amount into the "0.0" field, then Send) and fails if anything was recorded as sent or taken off the balance; `the_send_card_says_where_sending_works` fails unless the card names the website's Wallet page. Seen red 2026-12-17 against the tree as the issue found it: "the page recorded a payment it never sent: 1 line(s) in the history, 4 SOL shown", and the send card drew the form's words ("To:", "Recipient address", "Amount:") where the website's page should be named.
+- **Held by**: `src/gui/pages/wallet_tests.rs` (removed): `the_wallet_never_shows_a_payment_as_sent_that_it_did_not_send` takes the old form's steps wherever the page draws them (an address into "Recipient address", an amount into the "0.0" field, then Send) and fails if anything was recorded as sent or taken off the balance; `the_send_card_says_where_sending_works` fails unless the card names the website's Wallet page. Seen red 2026-12-17 against the tree as the issue found it: "the page recorded a payment it never sent: 1 line(s) in the history, 4 SOL shown", and the send card drew the form's words ("To:", "Recipient address", "Amount:") where the website's page should be named.
 
 ## BUG-542: words on clickable things took the click: the Notes list's notes and the switches' words (FIXED 2026-12-18, found 2026-12-18)
 
@@ -10570,9 +10641,9 @@ he noticed the "2+ hour task".
 
 - **Found by**: the Chinese translation, keying the wallet's words.
 - **What showed**: Wallet > Stake SOL, after its confirm, alerted "Staking transaction submitted! It may take a few minutes to activate." Nothing was sent: no money moves, and no stake ever appears.
-- **Cause**: `web/shared/wallet.js` `stakeSOL` only prepared (its own comment: "Returning the prepared data so the UI can confirm before sending"; `status: 'prepared'`); `web/pages/wallet-app.js` `window.stakeSOL` took the answer for a sent transaction's hash.
+- **Cause**: `web/shared/wallet.js` (removed) `stakeSOL` only prepared (its own comment: "Returning the prepared data so the UI can confirm before sending"; `status: 'prepared'`); `web/pages/wallet-app.js` (removed) `window.stakeSOL` took the answer for a sent transaction's hash.
 - **Fix**: the Stake form says at its top that staking from the page is not built yet, that nothing is sent and that no SOL leaves the wallet, and the button says the same. Unstake says its own at once; before, it asked for a three-second hold first. The half-made `stakeSOL` and the words for a sent stake are gone, and the page's introduction no longer offers staking. The words come back with a transaction that is really made, signed and sent, its signature shown.
-- **Held by**: `scripts/tests/wallet-api-web.test.js`, seen red on the old page: a confirm, then `wallet.stake_submitted`, with no transaction.
+- **Held by**: `scripts/tests/wallet-api-web.test.js` (removed), seen red on the old page: a confirm, then `wallet.stake_submitted`, with no transaction.
 
 ## BUG-620: the Rules page tells a muted person to message an admin, and the server refused that message (FIXED 2026-12-22, found 2026-12-21)
 
@@ -10730,7 +10801,7 @@ he noticed the "2+ hour task".
 - **Found by**: the four-corners lane, reading the page before moving it into the app's look (web-native-parity.md rung 4). Measured from a page on the live site. The rest under "Cause" was found while fixing it.
 - **Seen**: only the address and the SOL price could appear. The desktop's send card (`wallet.send_not_built`) sends people to this page to pay.
 - **Nobody lost money by it**: nothing could be sent.
-- **Cause**, in `web/shared/wallet.js`, `web/pages/wallet-app.js` and `wallet-qrcode-loader.js`:
+- **Cause**, in `web/shared/wallet.js` (removed), `web/pages/wallet-app.js` (removed) and `wallet-qrcode-loader.js`:
   - Solana's public servers answer 403 "Access forbidden" to any request with an `Origin` header, which every browser sends. The network chosen in Settings was read by nothing, and a "custom" one could never work, since the site's own policy (CSP) refuses it.
   - A payment was tried on Solana without a place for its signature, and Solana answers "failed to deserialize transaction", so none ever got past the try.
   - Where a wallet keeps a token was worked out without the check that the address is off the curve, so it was wrong for about half of all wallets. The names of NFTs were looked for the same wrong way, and their pictures are refused by the CSP.
@@ -10739,7 +10810,7 @@ he noticed the "2+ hour task".
   - Max wrote "1,234.5" into a box that takes no commas, so the amount came out empty. Validators' stakes were divided by a billion twice. The QR script was asked for at an address that is not served.
   - The trade form asked `quote-api.jup.ag/v6`, which has closed.
 - **Fix**:
-  - The page asks its own server, and the server asks Solana (`src/relay/api_v2_solana.rs`): seven named questions, and four steps of a payment, never whatever a page sends. The old balance route, which nothing called, and its file in `crates/humanity-protocol` are gone.
+  - The page asks its own server, and the server asks Solana (`src/relay/api_v2_solana.rs` (removed)): seven named questions, and four steps of a payment, never whatever a page sends. The old balance route, which nothing called, and its file in `crates/humanity-protocol` are gone.
   - A payment is built, tried, signed on the person's device, sent, and followed until it is confirmed, refused, too late, or not known. "Nothing was sent" is said only when that is certain. The confirm box shows the whole address. An address nobody can hold the key to is refused. NFTs can be sent too.
   - **A second reader went through it before it landed** and found 13 faults, fixed in the same change. The worst: the form could be changed while the server was asked, so that the box showed one payment and Confirm sent another; a second press on Review could pay twice; "you can send it again" was said on the word of a Solana server that might be behind; closing the page lost sight of a payment; one very long question could hold the relay's processor for minutes; and USDC received was missing from the history.
   - **Then it read the fixes, and found seven more**, fixed too: an answer cut off on its way was taken for an end, so "nothing was sent" was said of a payment that was; Confirm signed with whichever wallet the browser held by then, not the one in the box; a browser out of room kept no record of a payment and could pay it twice; "you can send it again" was said of a payment older than the server's memory; the box could say nothing of an account that Confirm then opened; it did not name the network, nor an NFT's own address. And one person's slow questions could hold up another's look at their payment.
@@ -10748,10 +10819,10 @@ he noticed the "2+ hour task".
   - **Passing payments on is off until a server's owner turns it on** (`wallet_payments` in `data/server-config.json`), because in some places it may need a licence: docs/reference/findings/2026-12-22-passing-on-payments.md. Where it is off, the Send tab says so.
   - **Trading is gone**: Jupiter's terms leave out the United States and ask for every wallet to be watched (docs/reference/findings/2026-12-22-jupiter-trades.md). The Swap tab and the Wallet Guide say so.
   - Design: docs/design/wallet.md.
-- **Held by**: `scripts/tests/wallet-payments-web.test.js` and `src/relay/api_v2_solana_tests.rs`, which share their payments (`scripts/tests/fixtures/wallet-payments.json`). `scripts/tests/wallet-page-web.test.js` presses the page's own buttons. Each was seen failing with one part of the code taken out at a time: 85 parts of the page and, on GitHub, 41 of the server.
+- **Held by**: `scripts/tests/wallet-payments-web.test.js` (removed) and `src/relay/api_v2_solana_tests.rs` (removed), which share their payments (`scripts/tests/fixtures/wallet-payments.json` (removed)). `scripts/tests/wallet-page-web.test.js` (removed) presses the page's own buttons. Each was seen failing with one part of the code taken out at a time: 85 parts of the page and, on GitHub, 41 of the server.
 - **Checked against the real Solana, unsigned and unsent**: on 2026-12-22 its mainnet dry-ran a payment of SOL, of USDC, and of USDC to someone with no account for it, each built by this code, and accepted all three. Nine exchanges' published wallets had their USDC where this code says. In a browser, against a stand-in server, every way a payment can end was seen on the page.
 - **Not checked**: a payment with real money, which is the owner's to make.
-- **Once it works for people** (a server that passes payments on, and a real payment made): take the notice of what the Wallet cannot do yet out of the Wallet Guide (`data/wallet/guide.json`).
+- **Once it works for people** (a server that passes payments on, and a real payment made): take the notice of what the Wallet cannot do yet out of the Wallet Guide (`data/wallet/guide.json` (removed)).
 
 ## BUG-637: the website's Files page hung its empty middle and right panes a third of the way down the page (FIXED 2026-12-21, found 2026-12-21)
 
@@ -10771,8 +10842,8 @@ he noticed the "2+ hour task".
 
 - **Found by**: the four-corners lane, a check of the page that failed now and then on a busy machine.
 - **Cause**: opening the proposal form looks for your key. Opened again while the first look was still under way, it shared that look, and its "no key" (true when it began) stood for good: the form went on asking you to sign in, with Submit off.
-- **Fix**: a look's "no key" is never handed to a later asker, who looks again, and only the latest opening of the form writes its answer (`web/pages/governance-app.js`).
-- **Held by**: `scripts/tests/governance-look-web.test.js`, "no key: words where the vote buttons go", which lets the first look answer last; seen red before the fix.
+- **Fix**: a look's "no key" is never handed to a later asker, who looks again, and only the latest opening of the form writes its answer (`web/pages/votes-app.js`).
+- **Held by**: `scripts/tests/votes-look-web.test.js`, "no key: words where the vote buttons go", which lets the first look answer last; seen red before the fix.
 
 ## BUG-642: 21 recipes gave something else than their name, and 53 made more than went in (FIXED 2026-12-22, found 2026-12-22)
 
@@ -11032,12 +11103,12 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   what each transaction moved), each 2 to 6 seconds on Solana's public servers. One limit of 12 seconds covers them
   all (`A_TURN`), and when it ran out the rows already in hand were thrown away. The rule that rows go out without
   amounts when Solana is busy sat inside that limit, so it never came to it.
-- **Fix**: `history` in `src/relay/api_v2_solana.rs` asks for the two lists at the same time and waits for the amounts
+- **Fix**: `history` in `src/relay/api_v2_solana.rs` (removed) asks for the two lists at the same time and waits for the amounts
   until 10 of the 12 seconds are gone (`AMOUNTS_BY`). A row whose amount did not come says so ("Not loaded", where it
   said "Other"), and the page offers "Try again", as it does when nothing came.
-- **Held by**: `bug_672_a_slow_solana_leaves_the_history_its_rows` in `src/relay/api_v2_solana_tests.rs`, and "a history
+- **Held by**: `bug_672_a_slow_solana_leaves_the_history_its_rows` in `src/relay/api_v2_solana_tests.rs` (removed), and "a history
   that did not come, or came without some amounts, can be asked for again" in
-  `scripts/tests/wallet-page-web.test.js`. Each part of the change was seen red without it.
+  `scripts/tests/wallet-page-web.test.js` (removed). Each part of the change was seen red without it.
 - **Not cured**: Solana's public servers stay slow. A server with a Solana server of its own (`SOLANA_RPC_URL`) is quicker.
 
 ## BUG-673: one data file the game cannot read emptied the whole home, and nothing on the screen said why (FIXED 2026-12-22, found 2026-12-22)
@@ -11076,9 +11147,9 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: the history asked Solana for the contents of ten transactions in one question. Its public servers count
   ten of those in ten seconds for one address, and of ten asked for at once they told nine or seven and refused the
   rest ("Too many requests for a specific RPC call"). Before BUG-672 such a row said "Other", so nobody could tell.
-- **Fix**: a history is the eight newest transactions (`HISTORY_ROWS` in `src/relay/api_v2_solana.rs`). Eight came
+- **Fix**: a history is the eight newest transactions (`HISTORY_ROWS` in `src/relay/api_v2_solana.rs` (removed)). Eight came
   whole five times out of five.
-- **Held by**: `bug_674_every_row_of_a_history_comes_with_its_amount` in `src/relay/api_v2_solana_tests.rs`, seen red
+- **Held by**: `bug_674_every_row_of_a_history_comes_with_its_amount` in `src/relay/api_v2_solana_tests.rs` (removed), seen red
   with ten.
 - **Not cured**: the limit is for the whole server, so two people looking within ten seconds share it: the second one's
   rows say "Not loaded" until "Try again". A server with a Solana server of its own (`SOLANA_RPC_URL`) has no such limit.
@@ -12458,7 +12529,7 @@ outside the hull it fell back to longitude 0's, 8.2 hours ahead over Silverdale.
 but an eye judged them, and the eye that did passed them too.
 
 **Fix:** the ship has one clock, `time::ship_hour`, and its daylight and street lamps read that wherever the camera is
-(`zone_view::ring_light`); the clock on the screen is the home's outside the hull as well (`frame_lists_world::clock_longitude`).
+(`zone_view::ring_light`); the clock on the screen is the home's outside the hull as well (`frame_lists_world::clock_site`).
 Every screenshot now says what hour and light the ring had (`ring_light` in its done file), and four views, inside and outside, by day
 and by night, fail when it is not the ship's own (`ring_clock` in tests/visual/vantages.json, scripts/lib/ring-clock-check.js).
 Tests: `the_ship_keeps_its_own_hour`, `off_the_ground_the_clock_is_the_ships`, scripts/tests/ring-clock-check.test.js.
@@ -12795,7 +12866,7 @@ inside the rings: 973 patches of the 2,000 a frame may draw, each all three dish
 - **Fix**: a welcome lists the 64 nearest, and the next beat, a thirtieth of a second later, brings the others in messages that are made
   once for all who see them (`src/relay/handlers/game_interest.rs`, `movers_to_welcome`). What is sent at once is written in pieces of
   16 KB. The same crowd takes 942 MB, and joining takes a fifth of the time it did (5 ms, was 21).
-- **Held by**: `a_welcome_lists_the_nearest_and_the_next_beat_the_others`; the memory by the load test (docs/design/flood-defense.md,
+- **Held by**: `a_welcome_lists_the_nearest_and_the_next_beats_the_others`; the memory by the load test (docs/design/flood-defense.md,
   section 24).
 
 ## BUG-812: a build that ran out of memory was no longer started again by itself (FIXED 2026-12-26, found 2026-12-26)
@@ -13531,6 +13602,115 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
 
+## BUG-946: the head of the inlet at Silverdale looks like wet sand (OPEN, found 2027-01-01)
+
+## BUG-964: a Sun far out of the picture laid a grey haze over the night sky (FIXED 2027-01-01, found 2027-01-01)
+
+**Seen:** in a film still from behind the ship, 42 km off in the dark, the lower half of the sky was a grey-brown haze, the stars in it were weak and the petals had a purple
+tinge. **Cause:** the Sun's glare in the lens. The Sun stood far below the picture, and its light came in by the angle alone, still more than a third of it from 70 degrees off;
+at the exposure of a night sky that is a haze. The same still with the glare off (showcase `sun_glare` "0") was clean. **Fix:** the lens has a hood: past the picture's
+corner the glare fades, and from 15 degrees past it there is none (`glare_for_view`, src/renderer/sun_glare.rs). A Sun in the picture or just out of it does as before.
+Test: `the_glare_is_placed_where_the_sun_is`. Not seen in the game yet.
+
+## BUG-963: by night aboard, smoke on a street was black under its lamps (FIXED 2027-01-01, found 2027-01-01)
+
+**Seen:** the smoke round a ghost was nearly black at night on both rings, and only its stars showed. **Cause, by reading:** smoke, steam and dust are told the light of
+the lamps in the list and of the sky. A ring's 55,000 street lamps stand in no list; the main shader reckons them from their pattern. So on a street by night
+smoke had the dark sky's light alone. **Fix:** particles, strips of smoke and smoke with a body are told the street lamps' light where they are
+(`src/renderer/street_light.rs`, which the eye already asks). Test: `smoke_under_a_street_lamp_has_its_light`. Not seen in the game yet.
+
+## BUG-962: after a jump of the clock a glass hall stood bright green in the night (FIXED 2027-01-01, found 2027-01-01)
+
+**Seen:** before the glass hall at the square's station, at the ship's midnight, after the clock had jumped there from noon: the whole hall glowed bright green at
+once, and still did 20 seconds later. With the clock at night for two and a half minutes it was a cool white, as it should be. Going to bed, a loaded
+save and a picture tour jump the clock too.
+
+**Cause:** the rooms' light probes take over 3 % of the new light at a time. What they still held of the noon, green from the sunlit lawn, was thousands of times
+brighter than the night, and the eye had opened for the night. **Fix:** when the light outside jumps, every room forgets what it kept and begins with what its own
+lamps and windows give it in that picture (`src/renderer/room_day.rs`, docs/design/room-gi.md "When the light outside jumps"). Tests:
+`a_jump_of_the_clock_starts_the_rooms_anew_once`, `a_passing_day_never_starts_the_rooms_anew`, `a_turning_ring_is_no_jump`. Not seen in the game yet.
+
+**Still to look at:** in the same pictures the hall's left glass wall had a zigzag edge, steps about 20 cm high, where the green light met the dark. In the white
+pictures it is not to be seen. Not proved: the steps are as high as the blocks by which a room's light knows what stands in the room
+(`src/renderer/room_blocks.rs`), so beside a pane each block seems to let the light through or not, and it shows once inside and outside differ very much.
+
+## BUG-934: the glowing grass beside the streets grew through the front walk of every home (FIXED 2027-01-01, found 2027-01-01)
+
+**Symptom**: on the metre between the street and a garden, teal and mauve tufts stood on the pale paving of the way in.
+**Root cause**: `src/engine/street_grass.rs` laid its tufts all along the strip and left out only the avenues' own openings. Where the
+homes' walks cross it was known only to what lays the verges (`src/engine/plot_gardens.rs`).
+**Fix**: the walks are one list (`walks_over`), kept as the gardens are built (`front_walks`), and the tufts on them are taken away when they
+are looked up. Test: `no_grass_of_the_streets_stands_on_a_front_walk`.
+
+## BUG-935: effects on the second ring were drawn where the home's ring has that place (FIXED 2027-01-01, found 2027-01-01)
+
+**Symptom**: none seen yet; found by reading. Steam of the little trains, sparks and lights of effects on the second ring would be somewhere
+else on the circle, further off the longer the rings have turned against each other.
+**Root cause**: effects asked where a place aboard is drawn by how far round it is alone (`HomeFrame::standing_at`), which is the home's ring's
+since the rings turn (2026-12-28).
+**Fix**: `HomeFrame::standing_at` takes the place itself, never how far round it is alone. Test:
+`home_frame_a_place_on_either_ring_is_put_on_that_ring`.
+
+## BUG-939: a black line along people's jaws, like a beard's shadow (FIXED 2027-01-01)
+
+## BUG-961: aboard the ship every picture worked out the sky for nobody (FIXED 2027-01-01)
+
+**Seen:** the operator turned the clouds and the planets' detailed ground off while in the ship and the game ran far better. Measured the same day at six
+places aboard, all at its best: clouds and planets were 1.5 to 2.3 ms of the graphics card's 25 to 50 in every one of them, whether any sky was to be seen or
+not, 1.1 of it for the clouds' shade and the sunlight among them. (That alone does not explain a huge gain. What else a picture costs aboard is in
+`docs/design/concurrency-roadmap.md`.)
+
+**Cause:** three things were worked out wherever one stood. The map of the clouds' shade and the sunlight among the clouds, which only what is within
+100 km of a cloud reads, and the ship is 35,786 km up. Earth's clouds and air, marched, kept and laid over the whole picture, with Earth behind the eye.
+And one rule left them out behind the ring's deck alone, which since the ship's new heading, with Earth ahead of the bow, hardly ever holds.
+
+**Fix:** the map and the sunlight among the clouds are drawn only where something can read them (`cloud_shade::read_from`); a planet's clouds and air only while
+some of it can show in the picture (`engine/planet_seen.rs`). The picture is the same dot for dot. When a planet comes back into sight its clouds begin
+anew and do not show the last ones kept, which they could after the deck had hidden them. `{"behind_deck":"1"}` works a planet out always, as before. While a camera's
+screen or the map shows the ship's surroundings everything is made ready and only your own picture goes without: both draw the same lists from elsewhere, and
+the map's Earth could stand without clouds or air while your own eye was behind the deck. In the halls under the deck none of it is worked out. Tests, seen
+red: `cloud_shade_is_drawn_only_where_it_can_be_read`, `planet_seen_is_left_out_only_while_no_dot_shows_it`; `planet_seen_from_the_map_alone_is_not_in_your_picture`.
+
+## BUG-938: pale copies of a dark number on the wall round it (FIXED 2027-01-01)
+
+**Seen:** in a hall under the homes, beside the painted "18", at least two lighter copies of the digits, and a pale band over the dark stripe at the wall's foot. With the
+glow and the light shafts off they stood out more.
+
+**Cause:** the eye's own opening for what is in the shade (`own_share`, present.wgsl, since 2026-12-26 under lamps too) looks at twelve places round each spot and went
+by the dark ones. A lit wall counts little or nothing there, so one look that met the dark paint decided alone, and the wall was lifted where it did: a
+ring of copies, each as far from the number as one of the looks. Worked out for even walls: up to 27 steps of 255, by day and by night, on any lit thing
+beside a dark one. It is no light kept from frames before. The glow's blurred picture softened it, which is why it was stronger without.
+
+**Fix:** what is darker than the spot itself does not count, and the lift has faded out at 1.2 times where it begins, not at three. On a dark roof a rib and a plate
+stay 1.83 to 1.86 times apart where they were 1.95. Paler paint on a dark wall still leaves darker copies of up to 4 steps, as before. Test, on a graphics card:
+`a_dark_number_has_no_pale_copies_round_it`.
+
+## BUG-933: dark islands with hard edges on people's chest and neck (FIXED 2027-01-01, found 2027-01-01)
+
+**Symptom:** aboard, from close by, skin between a neckline and the throat lay in hard-edged dark islands of 1 to 2 cm, with skin far too light for its place
+between them (People and clothes; `images/people/2027-01-01_shadow-triangles-at-a-collar.png` and `2027-01-01 dark patches on the skin at
+a neckline, its own shade on and off.png`: gone with the showcase's `skin_light` 0, where the whole chest lies in the head's shade).
+
+**Cause:** two, both in the shade a head's skin is told (`crates/humanity-animation/src/skin_light.rs`).
+
+1. It ends on the chest, 29 to 38 cm from the middle of the head, and the shadow picture takes over. The share of it also moved the place the picture
+   was asked about, 30 cm times the share toward the light. From some share on that place was past the jaw: there the chest got up to 0.7
+   of the light in full shade, and a hair further on none. Within a triangle the share dips, so that edge ran round single corners.
+2. The skin is drawn on for up to 4 cm under a collar. A corner there sees nothing but cloth, and darkened the whole triangle that comes out
+   from under it. (Found in a model of one collar; not what the second picture shows.)
+
+**Fix:** where the told shade ends, both answers are worked out in full and mixed, for the ship's light and for lamps
+(`assets/shaders/pbr/80-fragment-shared.wgsl`, `face_part`). That left soft pale patches on the chest and dark teeth beside a hem (People and clothes, the same day).
+So the told shade now ends on the neck, where it is dark either way, and the chest lies in the picture's alone (`ALL_M`, `NONE_M`); and cloth within a centimetre and a
+half of a corner is left to the screen's own shade (`CLOTH_M`). Seen in the game by People and clothes, 2027-01-01: the islands and the teeth are gone.
+
+**What was left then, and its mend (the same day):** a greenish patch with a hard edge under the throat, in the town by day; gone with `skin_light` 0, still there with the
+head's own view, the near shade or the rooms' light off. Skin that is told its shade asks the shadow picture once for the whole strip of light, from 30 cm
+further up, past the face. For the pit of the neck that place is still within the crown, so none of the strip arrived, not even what comes from ahead and behind, and
+only the lawns' light was left. It is asked from past the whole head now, 36 cm up, and up to 50 cm for the lowest points, and the cone counts exactly as far (`reach`,
+`skin_reach`). Not seen in the game yet.
+Tests: `a_chest_below_a_jaw_is_shaded_evenly_where_the_told_shade_ends`, `skin_is_lit_up_to_the_cloth_over_it`, `told_skin_asks_the_shadow_pictures_past_its_own_head`.
+
 ## BUG-900: Two of the town's people stood in one spot at the top of the station's stair (fixed 2026-12-31)
 
 - **Seen**: `nobody_stands_in_a_wall_or_in_another_person` went red on GitHub with the doors plan's doors in the town ("1126 (errand 4) and 5382
@@ -13566,7 +13746,7 @@ them. The Sun on the cloud's thin edges was then many times what it is by day, a
 there is, at most a quarter brighter (`Seen::held`, `src/renderer/smoke.rs`). By day and in rooms nothing changed. Test: `the_smoke_does_not_burn_out_for_wide_open_eyes`;
 pictures: `star_smoke`, the four with `wide_eyes` in their names, two of them as it was.
 
-## BUG-NEW: Behind some gardens the open field could not be walked on (fixed 2027-01-01)
+## BUG-936: Behind some gardens the open field could not be walked on (fixed 2027-01-01)
 
 **Seen:** in the homes at the row kept free for the stream (43 of them on the first ring) a person who walked out of the garden at
 its back was stopped at its edge, with a green field before them and nothing to see that stopped them. Found by the
@@ -13580,7 +13760,7 @@ floor. While every garden had a fence, nobody came that far.
 `data/ship/gen_rules.ron`), the way a park does: tall grass with flowers and a mown way across to the next street. Tests:
 `a_body_walks_from_the_last_garden_over_the_meadow`, `something_stands_behind_every_garden` (garden_edge_tests.rs).
 
-## BUG-NEW-2: The town's people walked through the shut door of the station's glass head (fixed 2027-01-01)
+## BUG-937: The town's people walked through the shut door of the station's glass head (fixed 2027-01-01)
 
 **Seen:** on the square, a body half in the gray leaf of the sliding door beside the stair. Found by the session Server and bugs while
 watching the stair for two minutes.
@@ -13615,3 +13795,567 @@ place was tried too and left out: a tenth less work, and 4 people in a hundred f
 **Why:** a leaf that isn't metal was made of material type 0, which is the walls' kind: it draws the joints of their panels, one every metre, wherever the leaf stands.
 
 **Fixed:** such a leaf is of the kind that draws nothing but its colour (`MATERIAL_TYPE_CHARACTER`, `render_door_panels` in `src/engine/home_meshes.rs`).
+
+## BUG-918: the Characters screen showed the ship's hull in place of your character (FIXED 2026-12-31, found 2026-12-30)
+
+**Seen:** by the operator, on their own server as a guest: "The character selector isn't pointing at my character". The middle of the screen was the
+ship's hull. "The ship was rebuilt" stood on the server's card and again as a notice over it, "Choose where you live" stood big over a Choose that did
+nothing because homes there are closed, and "12 members" counted only the people in the member directory.
+
+**Cause:** the figure's stage was a place in ship metres in the home. A guest's welcome puts the home a kilometre and a half away, and the stage went with it,
+while the camera stayed. The figure's place also went through the ring's turning plates and the home's frame, which the camera's does not.
+
+**Fix:** `src/engine/showroom_stage.rs`. The stage is worked out every frame from where you stood when the screen opened, in the same space as the
+camera, and while it is open nothing else is drawn with it. What a welcome says waits until you are back in the world (`world_notice`). The server's card
+offers kinds of home only to somebody who can have one, and the count says "listed members". Tests: `the_figure_stands_where_the_camera_looks`,
+`where_you_live_in_words`, chat-home.test.js.
+
+## BUG-919: on the Maps page, planets answered the mouse through the ship's plan, and its names ran into one another (FIXED 2026-12-31, found 2026-12-28)
+
+**Seen:** on the website, Maps > Your ship (GitHub issues 208 and 209): "Jupiter - 5.203 AU" over the Council chamber, and "The square" written across
+"The town centre". The names did the same in the app.
+
+**Cause:** `web/pages/maps-app.js` looked for a planet under the mouse wherever the mouse was, also on the plan that covers the map. The plan kept
+its rooms' names apart, but the name of the place chosen in Find was written afterwards without asking.
+
+**Fix:** a planet answers only while the mouse is on its own map. The chosen place's pin and name get their room first, and the plan leaves out a name
+that would touch them (`ship-find.js` `boxes`; in the app `route_line.rs` `reserve_find`). Tests: maps-look-web.test.js, level-picker-web.test.js.
+
+## BUG-920: a visitor put back outside a shut home never saw why (FIXED 2026-12-31, found 2026-12-30)
+
+**Seen:** the operator, a guest on their own server, was put back 57 times at a home's edge, and the reason stood in a small notice nobody reads
+while walking.
+
+**Fix:** "This home is shut", "Your visit is over" and "You were shown out" stand in big words over the middle of the screen, each with what can be done,
+for as long as you walk against it and four seconds more (`src/gui/home_shut.rs`). With a page open the notice still says it. Test:
+`whoever_is_stood_outside_a_home_reads_why_in_big_words`.
+
+## BUG-907: the website's map of the stars gave a scale 300 times too large (FIXED 2026-12-31)
+
+**Seen:** "~14.8 pc/px" in the map's corner, where Alpha Centauri, 1.3 parsecs away, stood 90 pixels from Sol. Found while drawing the fleet's way.
+
+**Cause:** the scale was worked out with numbers of its own and not with those the map is drawn with. **Fix:** `getScaleText` asks the same functions as the
+drawing (`stellarScale`, `galaxyScale`), and says light years as the app does. Test: fleet-voyage-web.test.js.
+
+## BUG-908: the ship's Find knew no "cafe", and listed one thing twice (FIXED 2026-12-31, issues 131 and 118)
+
+**Seen:** on the Maps page's ship plan "cafe" found nothing where "café" found three, and "measuring rod" gave two rows that read the same and led to the same
+spot. Two lifts side by side did the same.
+
+**Fix:** the search compares letters without accents, by the rule the rest of the app uses (`humanity_core::text_find`, `web/shared/text-find.js`), and lists
+each name in each place once, the nearest. In the app (`finds.rs` `search`) and on the website (`ship-find.js`). Tests: in `finds_tests.rs` and ship-find-web.test.js.
+
+## BUG-909: a recipe's card said twice what "the rest" is (FIXED 2026-12-31, issue 117)
+
+**Seen:** under Make Glue: "The rest is water that dries or boils away." and "The rest is peel, bones and trimmings."
+
+**Fix:** each line says "Lost on the way: ...", which is true of one and of two. Test: `the_shipped_notes_read_and_their_words_are_written`.
+
+## BUG-910: the website's Galaxy view showed stars where they are not (FIXED 2026-12-31)
+
+**Seen:** the thirty stars typed into `web/pages/maps-app.js` were called galactic. Of the 26 that could be compared with the app's catalog by
+name, four (the three of Alpha Centauri and Barnard's Star) were right in another frame, the equatorial one, and the other 22 were 20 degrees or more off in
+both: Sirius stood 6.5 light years away instead of 8.6. `data/stars-nearby.json` (deleted), the app's spare list for when `data/stars-map.bin` is missing, had Sirius 2.2
+light years away.
+
+**Fix:** `scripts/build-stars-named.js` takes every star with a name from `data/stars.csv` (462 of them) with the rotation of `build-stars-map-bin.js`, and writes
+`data/stars-named.json`. The website draws its stars from that file and the app's spare list is the same file. Our own names, words and temperatures are in
+`data/maps/star_notes.json`. A star's details on the website say how far it is. Test: scripts/tests/stars-named.test.js, seen red on both old lists.
+
+## BUG-911: your character stood sideways in the picker and in Edit look (FIXED 2027-01-01)
+
+**Seen:** opened from inside the world, the Who screen and Edit look showed the person from the side.
+
+**Cause:** the camera kept the way you had been looking in the world, and the figure always stands the same way. **Fix:** the screen opens in front of the
+figure, 18 degrees to one side (`opens_round` in `data/showroom/stage.ron`), and gives you your own view back when it closes (`showroom_stage::open` and
+`close`, the one way out for all three that there were). Test: `the_screen_opens_on_the_figures_front`.
+
+## BUG-912: somebody who had never played was told "Continue, last played just now" (FIXED 2027-01-01)
+
+**Seen:** in a new install, after two minutes on any page, the Game page offered Continue instead of Start, and no longer the kind of home to start in.
+
+**Cause:** the save of every two minutes and the one on the way out were written whether or not anybody had gone into the world. **Fix:** going in makes the
+first save (`quit::made_here`). A save that keeps only the character carries no time, and its card now says no "last played" instead of "just now". Test:
+`a_world_nobody_went_into_is_not_saved`.
+
+## BUG-913: the Maps page opened on grey, or on a black piece of the ship (FIXED 2027-01-01)
+
+**Seen:** before the world was entered the page opened 50 m from nowhere, on plain grey. In the world it opened so near that only a piece of the hull showed,
+and by the ship's night that piece was black before a black Earth. On a phone the first of the buttons at the top ran off the left edge.
+
+**Fix:** before you go in it opens on the whole Solar System. Aboard it stands back by the hull's own size (`zone_view::world_hull`, not one floor's box) on the
+side the Sun lights, looking past the hull at Earth wherever it stands from the ship, and comes round when that would show the dark side (`maps/opening.rs`). The buttons take a second line, and what stands under them stands lower by
+as much. (That the map turned with your home's ring is BUG-921.) Still so: the ship's outermost petals and leaves are not on the map. The sky events at the right ran off a phone's left edge and through the level picker's buttons: they take a second line, keep to the
+lowest part of a narrow map, and leave out what comes last (`corner_text.rs`). Test: `the_sky_events_keep_to_their_corner`; and
+`the_page_opens_on_the_lit_side_of_the_whole_ship`.
+
+## BUG-914: a new home had "272 crops from an older home" (FIXED 2027-01-01)
+
+**Seen:** on the Home page, until the world was entered.
+
+**Cause:** the farm says which machine each growing place is only once the world runs. **Fix:** until then the home's own list of machines says it
+(`garden.rs` `kind_of`). Test: `a_homes_plants_are_its_own_before_the_world_is_entered`.
+
+## BUG-915: a newcomer lost the name, face and clothes they had just chosen (FIXED 2027-01-01)
+
+**Seen:** in a new install, chosen as "Wanderer" with black hair, the person went in as "Player", bald. Everybody's first character.
+
+**Cause:** the first save is made at the picker's Enter, a moment before the person chosen is put on the world, and it was made of the world's plain character, who
+then took the place of the one chosen. **Fix:** at that Enter the save takes the person from the screen (`Look::chosen`, `save_slot::follow`). The Avatar page's
+list, which still said "No character saved on this computer yet", reads the saves again. And the Start button in the corner opened the picker on the
+world's own plain "Player"; with nobody saved yet it opens on somebody new, as the Game page's Start does. Tests: `a_first_home_is_made_for_the_person_chosen`,
+`the_first_opening_is_on_somebody_new`.
+
+## BUG-916: in the picker and Edit look the ship's leaves blazed behind a dark person (FIXED 2027-01-01)
+
+**Cause:** the ship's outside is drawn by a pass of its own, which the Characters screen did not leave out, and the eye shut down for the bright leaves. **Fix:** none of it
+is drawn while the screen is open (`big_leaves::before_shadows`), nor the town's trees far off, which stood as a black row beside the figure. Seen in the game.
+
+## BUG-917: a server's owner who had just taken a home read "the server had no home free for you" (FIXED 2027-01-01)
+
+**Seen:** on the Home page after "Give me this home", until they were back in the world, where the home stood as it should.
+
+**Fix:** the line says the home is ready and how to go to it (`where_you_live::guest_lines`). Test: `a_home_taken_waits_for_you`.
+
+## BUG-921: on Maps the whole ship, the Earth and the Sun went round your home every 97 seconds (FIXED 2027-01-01)
+
+**Seen:** two pictures of the opening view 30 seconds apart: the same camera, the hull at another side of the picture and lit from another.
+
+**Cause:** the map stood in the axes of your home, and since 26 December your home goes round with its ring. The middle of the map was your home too, so the
+hull hung a radius off it.
+
+**Fix:** the engine tells the map the hull as well (`MapHull`: the middle of its axis and its attitude without the ring's turn), and from outside the map stands by
+that: the ship hangs still and its rings turn. In your rooms, and on a level shown cut open, the floors lie still as before. Tests:
+`the_ship_hangs_still_while_its_rings_turn`, `zoomed_out_of_your_rooms_the_ring_turns_in_the_view`, `the_hull_hangs_where_it_is_drawn`. Not yet seen in the game.
+
+## BUG-922: a drag on the ship's plan, or a pan near the ship, lost the ship (FIXED 2027-01-01)
+
+**Found while mending BUG-921**, by reading: a pan left the camera on a point fixed to Earth, and the ship goes on at three kilometers a second. A flight to the
+ship that was grabbed on its way, by scrolling say, did the same, and a flight away from the ship began at the point where it had been.
+
+**Fix:** let go of near the ship, the camera stays by the ship (`MapAnchor::Beside`); in your rooms and on the plan, on the same floor. A flight leaves from where
+the ship is now (`flight.rs`). "Stop following" still lets the ship go on without the camera. Tests: `a_pan_or_a_grabbed_flight_stays_by_the_ship`,
+`a_flight_leaves_from_the_ship_as_it_moves`.
+
+## BUG-923: A test's game went on beside the operator's own and held it at 3 to 6 frames a second (fixed 2027-01-01)
+
+**Seen** (operator, 2027-01-01, 09:58 to 10:01): their own game crawled at 3 to 6 frames a second. Less than three seconds after a two-player
+check had ended it ran at 23 to 28.
+
+**Cause:** every rig asks whether one of the operator's games is open before it starts its own, and nothing looked again. The check had begun eleven
+minutes before the operator opened theirs.
+
+**Fix:** while a rig's game runs, `scripts/lib/give-way.js` looks every 3 seconds, closes the rig's game at once when one of theirs opens, and the
+rig ends with the words "gave way to the operator's game" and exit code 75, neither a pass nor a failure. It is started in the one place every rig's
+game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-bg`. The rigs' own servers, which run from the scripts' scratch
+folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
+`scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
+
+## BUG-976: The drawing of one's house was wider than some graphics cards take (fixed 2027-01-01)
+
+**Seen:** the picture of Home, under Game, at a television's size stopped in run 53223264342: "Texture home_outside has size 2524x500, but the
+maximum texture side is 2048".
+
+**Cause:** "How your house looks" draws two dots a point (`src/gui/pages/home_outside.rs`) whatever its width, and on a wide screen its half of
+the card is 1,260 points. A card that takes 16,384 dots never shows it; one that takes 2,048 would have no picture there.
+
+**Fix:** where the drawing is wider than the card takes, it has fewer dots a point. Test:
+`a_wide_screens_drawing_stays_inside_what_the_graphics_card_takes`.
+
+## BUG-966: The ship's 3D model on her spec sheet was a bare gray cylinder, without leaves, armor or still rings (2027-01-01)
+
+- **Symptom**: on https://united-humanity.us/colony, and on the same sheet in the app, the ship one can turn round was the hull alone ([issue 220](https://github.com/Shaostoul/Humanity/issues/220)), while the game shows her with 39 leaves 31 km across.
+- **Cause**: `crates/humanity-ship/src/ship_model.rs` made the model from the generator's surfaces only. The leaves, the armor and the still rings are not among them: the world draws those with shaders of their own, from `leaves_and_armor/`.
+- **Fix**: the model takes the same files and draws them as sheets: film and solar cells one sees through, a keel under each leaf, the open armor, three still rings and their long posts. To stay under 105,000 triangles it leaves out the disc's rails, hatches and glowing paint, and arches the glass roof in four pieces instead of six.
+- **Held by**: `ship_model_tests.rs` `the_small_model_has_the_leaves_the_armor_and_the_still_rings`, and `src/gui/widgets/spec_sheet_tests.rs` `the_viewer_reads_the_ships_model_to_its_size` (31 km across).
+
+## BUG-958: the halls under the homes had a flat dark slab for a ceiling (FIXED 2027-01-01)
+
+**Seen** in the game on 2027-01-01, in the first build with the whole line in it: no girders, ribs or ducts over the halls and the strips, except in one
+stretch beside Main Street, which stood too low (BUG-960). It had been so since the halls were first drawn.
+
+**Cause:** the generator drew the deck as one body down to the clear height of the underside, 13.0 m over the floor. That is where the girders'
+feet are, so the deck's flat underside hid all that hangs between there and the plate, 14.2 m up. `data/ways/halls.ron` was written for the plate.
+
+**Fix:** `data/ship/gen_rules.ron`'s stack says how deep the open girders are (`girders_m`, 1.2 m, a part of `deck_m`). The deck's body ends at the
+plate; the halls' and strips' air, the fire walls and what hangs reach up to it. The clear height stays 13 m. Tests:
+`halls_the_ceiling_is_under_the_decks_plate`, and the underside's own in `ship_gen/tests.rs`.
+
+## BUG-959: nothing stopped a walker at the two ends of the ring (FIXED 2027-01-01)
+
+**Found** by reading, while every place aboard was being walked through on paper: the glass front and the steel wall at a ring's ends were drawn and
+stopped nobody, on the grass and on the lowest floor. Past them there is no floor.
+
+**Fix:** the walk asks the ship's plan where its rings end (`Lowest::close_ends`, `ends_near` in `ways/lowest.rs`) and is stopped by the same faces
+that are drawn, at both ends of every ring, on both floors. Test: `ways_the_rings_ends_stop_a_walker`.
+
+## BUG-960: past Main Street the halls stood up to 2 m in the ground, and their pipes ended in the air (FIXED 2027-01-01)
+
+**Seen** by the Orchestrator in a picture of the tram over a hall: the pipes, the air ducts and the girders broke off at the avenue, and went on lower behind
+it. Measured in the picture, the whole piece of hall behind it leaned 1.4 degrees too much and began 2 m too low: its doors were half under the floor, and
+what one saw as its floor was the hull's.
+
+**Cause:** two things. A hall is drawn in pieces of five plates, made in the frame of the one in the middle, but the frame put each mesh on the plate its
+own middle was over (`frame_floor.rs`), which is the next one for a piece counted from the other end, and for whatever stands at one end alone (an
+avenue's signs and paint). And the middle plate was worked out with a division that rounds toward zero, so the blocks below zero had another middle than the
+blocks above, though both share their shapes.
+
+**Fix:** a piece of the halls goes by the plate its place is on (`WaysLook::is_laid`), and every block's middle is as many plates in
+(`ways/halls.rs`, `middle`). Tests: `frame_floor_a_piece_of_the_halls_lies_where_it_was_made_for`, `halls_a_piece_fits_every_block_it_is_used_for`.
+
+## BUG-925: Whoever sent a burst of messages lost the next one, even the request to enter the shared world (fixed 2027-01-01)
+
+**Seen:** in the checks where two players meet (`just verify-copresence --plots`), the 129th player to join one relay got no answer: not to its
+join, nor to its pick of a home. It waited until it gave up.
+
+**Cause:** past the allowance of messages a person has (`src/relay/flood.rs`, a burst of 180 for a new account) the relay dropped every message
+until there was room again, and said so once in the chat. A test player asked for the key of everybody the server lists as it signed in; what came
+right after that, `game_join` and `game_choose_home`, was dropped. The app and the website ask only for the keys they need, so nobody is known to
+have met it, but any app that catches up after a pause could have.
+
+**Fix:** past the allowance a message waits for its turn, at most a second each, and what comes after it stays with the sender until then: a burst
+loses nothing. Only whoever keeps on too fast for ten seconds has messages dropped, and is told. The server holds one message more a connection and
+does no more work than before. The test player asks only for the keys of those it writes to. Tests: `a_burst_is_read_slower_and_loses_nothing`,
+`the_message_allowance_is_by_key_and_told_once`, `a_flood_is_dropped_after_ten_seconds` (src/relay/flood_tests.rs). Design:
+docs/design/flood-defense.md.
+
+## BUG-926: Two slow computers among six people closed the shared world to newcomers (fixed 2027-01-01)
+
+**Seen:** a relay with six people in its world said "Shared world: full for now, 2 of 6 see the others late", and a newcomer waited in line, each
+time longer, up to ten minutes.
+
+**Cause:** the shared world stops taking people when more than a part of those inside see the others' movement late
+(`src/relay/world_room.rs`). It asked that five people had ANSWERED before it believed that; two slow computers of six are a third.
+
+**Fix:** at least five have to be LATE at one time. A server that is too busy is late for everybody, so a fuller world is judged as before.
+Test: `a_few_who_are_late_say_nothing_about_the_server`.
+
+## BUG-927: Nine pink stalls stood in the medbay, over its beds, and nobody bumped into them (fixed 2027-01-01)
+
+**Seen:** in a picture of two people meeting in the town centre's medbay: plain pink boxes with posts and roofs between them, and the other person
+out of sight behind one.
+
+**Cause:** a kind of room without furniture of its own is filled with plain boxes (`data/blueprints/zone_filler.ron`). The medbay got its beds,
+screens, stools and cabinets on 2026-12-22 (`data/machines/ship.ron`), and its filler stayed. Filler is only drawn: it stops nobody.
+
+**Fix:** `medical` is no longer in that list. Test: `no_placeholder_stands_on_a_shared_place_s_furniture`, over every shared place.
+
+## BUG-928: With thousands aboard, the shared world stood still half of every second (fixed 2027-01-01)
+
+**Seen:** in a load test with 3,200 people, 3,180 of them at home all round the ring (GitHub run 53190626533, the relay on two cores of an AMD
+EPYC 9V45): joining, building and trading take turns at one lock, the world's, and it was held 0.48 s of each second while people
+were still arriving, 0.44 s while everybody walked to one square. Whoever wanted in waited 20 ms in the middle, and up to half a second.
+
+**Cause:** most of what was done under it went past everybody aboard, each time. Taking the lock copied where all of them stood
+(`GameWorld::places_now`), some sixty times a second. The world's clock looked for the crew among them twenty times a second. A look at who
+had moved far enough to see other building pieces went past every player. The building check every five seconds was made for everybody in one go,
+an eighth of a second. And each half minute a save wrote everybody down, half a second in which nobody could join: for nothing, since a
+server that starts takes nobody from that list. Twice the people made each of them twice as long, and a ship has homes for ten times as many.
+
+**Fix:** the world's things and its people are two lists (`src/relay/handlers/entities.rs`), and a person is found by their key at once. Only
+who stepped since is copied, only who went 25 m is looked at again, the check goes out 64 people at a time, and nobody aboard is stored with the
+world: their progress is saved when it changes and when they leave. Which plots somebody has in view is kept by number,
+not by name. Tables of people by their key go by its last 32 letters (`src/relay/by_key.rs`), for a key has 3,904. Tests: `a_tick_looks_at_nobody`,
+`a_person_is_found_by_their_key_until_they_leave`, `whoever_takes_the_world_goes_past_only_who_stepped`,
+`world_save_restore_preserves_entities_time_and_next_id`. What it gave, measured: docs/design/flood-defense.md section 26.
+
+## BUG-929: Everybody was sent the list of who is in voice each time anybody signed out (fixed 2027-01-01)
+
+**Seen:** in a load test with 3,200 people (GitHub run 53193610830): 80 of them left, none had ever been in voice, and everybody who stayed was sent the
+list each time: 226,276 messages and 76 MB in a minute.
+
+**Cause:** when a person's last connection closes, a voice room that still lists them forgets them (BUG-765), and the list was sent
+afterwards whether or not anything had changed. Saying "leave" without being in a room did the same. So the work grew with the
+square of the people: each one's going was told to all the others.
+
+**Fix:** the list is sent when somebody was in it (`take_out_of` in `src/relay/handlers/live_conns.rs` says so). Test:
+`a_sign_out_says_nothing_of_voice_when_they_were_not_in_it`.
+
+## BUG-940: the first-run window "Choose your privacy" was cut off in a small window (FIXED 2027-01-01)
+
+**Seen** by the Play pages session in the running game, a 412 x 915 window: the three cards were cut off at the window's right edge. A phone is as wide, so its first window did it too.
+
+**Why:** each card asked for the whole width less its padding, and its border came on top, so it was two to four points wider than its room. A large window grew with it; a small screen's window cannot, and cut the right border off.
+
+**Fix:** the card takes the room inside its border, and its first line wraps where a longer one would push it out again (src/gui/pages/privacy.rs, `tier_card`). Test: `the_first_run_windows_cards_are_not_cut_off_in_a_small_window` (gui/pages/privacy_click_tests.rs), at 360, 412 and 640 points.
+
+## BUG-941: Chat in a small window showed only its two side lists (FIXED 2027-01-01)
+
+**Seen** the same way: the rooms at the left, the people at the right, and no messages between them. Only an Android phone got the layout with one column at a time; a small window on a computer, or a large size of everything, kept three.
+
+**Fix:** under 720 points Chat shows one column at a time wherever it runs (`phone::one_column`); from there up the two side lists leave the conversation at least 280 points however wide they were dragged (chat.rs, `desktop_columns`); and the message bar puts its tools under the box where the two do not fit beside each other (chat/composer.rs, as the chat box has done since 2026-12-18). Test: `a_small_window_leaves_the_messages_room` (chat/phone_tests.rs).
+
+## BUG-942: in the world, words were drawn over other words (FIXED 2027-01-01)
+
+**Seen** the same way: the quest's line and the power's over each other at the top, the chat lines over the hotbar at the bottom. The second was no matter of a tiny window: with nine slots full the two crossed in any window under 1,300 points, so on a full-size screen at 150% too.
+
+**Fix** (src/gui/pages/hud.rs): under 800 points the needs, the quest and who is here start under the clock, the weather and the power (`words_top`); the chat lines stand on top of the hotbar where they would reach it, and are never wider than the window (`chat_feed_rect`). Test: `the_worlds_words_keep_off_each_other_in_a_small_window` (hud_corner_tests.rs), from 412 points to 2,560.
+
+## BUG-943: the guide's words were written across the chat box (FIXED 2027-01-01)
+
+**Seen** by the Play pages session in the running game, the People page on a 2560 x 1387 screen with the guide and the chat corner's box open: the two texts crossed. On Colony and Server Settings the box covered the guide as it should.
+
+**Why:** beside a page with one column the guide is an egui Area of its own, and egui puts an Area on top the frame it first shows. The box is an Area of the same order, so a page opened after the box lay over it; only the order of opening decided. (On the other two pages the guide is a side panel, always under every Area.)
+
+**Fix:** once a frame `layers::arrange` keeps the chat box and the menus' Areas over the page's own (src/gui/layers.rs). Test: `the_chat_box_lies_over_the_guide` (widgets/page_guide_tests.rs).
+
+## BUG-944: Edit look's words on turning the figure were a column of single words over it (FIXED 2027-01-01)
+
+**Seen** the same way, a 412 x 915 window with a panel open: "Drag to turn. Use the wheel..." ran down the figure, one or two words a line.
+
+**Why:** the words take the room between the panels less the two corners' width, with no least but one corner's width.
+
+**Fix:** they are written only where there are 200 points for them, and wait until the panel is shut (src/gui/pages/showroom/edit.rs, `say_how_to_turn`). The words speak of a mouse because only a computer shows the figure: the phone's app opens no 3D world. Test: `the_words_on_turning_have_room_or_wait` (edit_tests.rs).
+
+## BUG-945: the Chat corner's own hint lay over the line to write in (FIXED 2027-01-01)
+
+**Seen** in a picture of the running game (Server Settings, 2560 x 1387): a press on the Chat corner opens its box and leaves the pointer on the corner, so the corner's hint came up across the box's bottom, over the message line and Send.
+
+**Fix:** while the box is open the corner's hint stands above it (src/gui/pages/menu/corners.rs, `hint_above`). Test: `the_chat_corners_hint_keeps_off_its_open_box` (corners_tests.rs).
+
+## BUG-930: every autumn crop grew out of season in autumn (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** none that anyone reported. A field crop that `data/plants.csv` says grows in autumn (90 rows: kale, garlic, spinach and
+others) grew at a quarter of its pace through the game's autumn, as it does out of season.
+
+**Cause:** the file named the season "fall" and the game's own season is `Autumn`. The farm compared the two words, and a word that is no
+season was never said anywhere.
+
+**Fix:** one word everywhere, "autumn" (the file, and the two places the words of the app name it). The seasons are read into the
+game's own `Season` when the file is loaded, and a word that is none is said in the log. Test:
+`every_season_in_the_shipped_plants_is_one`.
+
+## BUG-931: from afar the Sun's glint on the sea ended in steps well before the coast (FIXED 2026-12-25, found 2026-12-23)
+
+**Symptom:** from high over the Bay of Bengal the glint and the sea's own blue stopped along a stepped line in open water, and the shallow sea from
+there to the coast showed its floor with no shine. Seen in the operator's flight of 2026-12-23.
+
+**Cause:** a patch of sea with wide cells was painted only where the water is deeper than a twentieth of a cell and a metre, so that it would not lay blue
+over islands it cannot resolve. With cells of 3 to 25 km that is 150 to 1,250 m of water, and a shelf has less than 200.
+
+**Fix:** each point of such a patch carries how much of the cell round it is sea (`sea_share` in `crates/humanity-terrain/src/water_patches.rs`), and the
+paint goes by that: none where half of it is land, all from nine tenths on. Fine patches, at the beach, go by the depth as before.
+Test: `a_shallow_sea_is_painted_to_its_coast_from_afar`.
+
+## BUG-932: at night a room further round the ring lost the light of its far lamps (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** none reported; found by reading the code after BUG-785, not seen in the game. A lit room two or more plates of the ring's floor away
+is dimmer than when you stand beside it, and the ends of a deep hall's floor and ceiling take no light of the room from 66 m on.
+
+**Cause:** the ring's floor is flat plates, each turned a little to the next. What stands on another plate is drawn turned, but the room light only
+moved its boxes. A lamp under the ceiling at the far end was then outside its own room, and a lamp counts only for the room it hangs in.
+
+**Fix:** each room says how it is turned, its lamps are asked and sent as they hang in its own box, and a deep far room's box is taller by what its ends
+rise (`src/renderer/room_turn.rs`). Test: `a_room_on_another_plate_keeps_its_lamps_and_its_corners`.
+
+
+
+## BUG-947: The Windows download's text files were not the release's own, so the first update took them for your edits (fixed 2027-01-01)
+
+**Found while measuring the download:** in v0.1601.0's Windows zip 6,534 of 8,373 files have another size than in the release's own list of files.
+Every one is a text file with Windows' line ends.
+
+**Cause:** the list is made on Linux. The Windows package is packed on a Windows machine, whose git turns every line end into two characters when it
+checks the repository out. To an update, a file that differs from the list of the version it came with is one the person changed: it keeps a copy
+of each and says so, for thousands of files nobody touched.
+
+**Fix:** `.github/workflows/build-desktop.yml` keeps the line ends as they are in the repository on every machine, so the packages of all four
+computers hold the same bytes. The app's own reading of the game's world out of the whole package (`src/updater/world_files.rs`) checks each
+file against that list, so a difference would show at once.
+
+## BUG-951: the 24 words did not bring anybody back on the website
+
+**Status:** fixed 2027-01-01 (branch claude/keep-your-account). **Found by:** the first-hour walk (docs/design/first-hour-2027-01.md, points 1 and 13).
+
+**Symptom:** on the welcome step, "Restore from recovery phrase" ended on the reading page with "There is no channel #restore on this server." In a browser that held no account there was no other way to type the 24 words, so nobody could come back on a new device through the website. The box behind it also wanted the account's name, and said "That cannot be a name" without one.
+
+**Cause:** the link goes to `/chat#restore`, which chat-ui.js turns into the restore box. But `web/chat/index-preflight.js` runs before it and sent whoever has no key in this browser to `/chat/read`, carrying the hash along as a channel's name; and who wants to restore never has a key. Each half was tested by itself. The name was asked for since before the server told each app its name (2026-12-21).
+
+**Fix:** the preflight lets `#restore` through, and the box asks for the words alone: the server says the name. An account it has no name for is asked for one on the welcome step. `scripts/tests/newcomer-way-back-web.test.js` walks the whole way, from the welcome step into the account under its name.
+
+## BUG-952: whoever first picked a name that was taken never saw their 24 words
+
+**Status:** fixed 2027-01-01 (branch claude/keep-your-account). **Found by:** the same walk (point 2).
+
+**Symptom:** somebody who chose a name that was taken, then another, got into the Chat without the guide and without their 24 words, and nothing told them later. The same after a reload at the wrong moment, or after opening Settings before the Chat. The account was gone with the browser's data. The reason for the no stood small and grey on an older screen that asks for link and invite codes.
+
+**Cause:** "new" was a mark on the page that the first connect used up (`HosKey.isNew`), whether or not anything had been shown; and who holds a name was learnt only at the sign-in, with the account already made.
+
+**Fix:** the welcome step asks the server about the name first (`GET /api/names/<name>`), says the answer beside the box and keeps nothing until the name is theirs to take; the app's first run does the same under its name box (`src/gui/pages/own_name/first_run.rs`). A line over the message box offers the 24 words until they are saved (`web/chat/chat-save-words.js`), and `HosKey.isNew()` says until the first sign-in that an account was made here. A name that goes between the question and the sign-in leads back to the welcome step. Tests: `newcomer-way-back-web.test.js` 3 and 4, `a_name_can_be_asked_about_before_signing_up`, `a_taken_name_is_said_under_the_box`.
+
+## BUG-953: the app did not sign in after coming back with the 24 words and no name
+
+**Status:** fixed 2027-01-01 (branch claude/keep-your-account). **Found by:** checking the two bugs above in the app.
+
+**Symptom:** the app's first run brings an account back with its 24 words and does not ask for its name. Left empty, the app never connected by itself, at no start, so the name never came either.
+
+**Cause:** `GuiState::may_auto_connect` wanted a name on this device, from the time when the app offered the name and the server only took it.
+
+**Fix:** a name is no longer needed to sign in; the server says it (`my_name`). `the_auto_connect_never_dials_an_erased_server` holds it.
+## BUG-954: signing in through the website preview was refused
+
+**Status:** fixed 2027-01-01 (branch claude/first-word).
+
+**Symptom:** `node scripts/preview-server.js 8099 --api <relay>` served the pages, but every sign-in and every signed read was refused: "it was not made for this server as you reached it".
+
+**Cause:** the preview passed on the relay's own Host, and an X-Real-IP. Since the relay checks which address a signature was made for (src/relay/audience.rs), the first never matches, and a request with a forwarding header may not use 127.0.0.1 or localhost.
+
+**Fix:** it passes on the Host the browser asked for and no X-Real-IP; the relay has to know the address (`PUBLIC_HOSTS=127.0.0.1:8099,localhost:8099`), which `just run-relay` sets and docs/contributor/first-build-and-run.md says. `/chat/read` is served too.
+
+## BUG-955: visitors of the chat read the addresses of files where the pictures are
+
+**Status:** fixed 2027-01-01 (branch claude/first-word). **Found by:** the first-hour walk (docs/design/first-hour-2027-01.md, points 9, 12 and 20).
+
+**Symptom:** on `/chat/read` a post with a picture was the line "/uploads/1798674003859_e9d9..._pasted-image.png", so the newest posts in #global, which explain with pictures how to get into the game, explained nothing. The page had no way in for somebody who already has an account. In the chat itself the line after choosing who sees you read "Settings &amp;gt; Privacy".
+
+**Cause:** the page wrote every post as plain words. The line was escaped, then written as text.
+
+**Fix:** a file shows by its name; a picture is a button that puts it there, as the chat loads none before it is pressed. "I already have an account" leads to the box for the 24 words. Test: `scripts/tests/chat-read-files-web.test.js`.
+
+## BUG-965: A vote sent after a proposal's last day was counted (fixed 2027-01-01)
+
+**Seen** (reading the code for votes with choices): the server wrote down every vote that reached it, whether the proposal was open or not. One
+sent a week after the last day changed the result, and one sent before the first day counted too. Its sender was told "recorded" either way, and so
+was somebody whose vote was not counted at all. Nobody is known to have done it: both apps hide the buttons once voting is over, so it took a
+program of one's own.
+
+**Fix:** `index_vote` (src/relay/storage/governance.rs) counts a vote only while voting is open. What comes here directly is judged by when it
+arrived, since the date in a vote is its voter's own claim; what a linked server passes on, by that date, since it may come late through no fault of
+the voter's. And the place where signed things are handed in (src/relay/api_v2_objects.rs, `vote_refusal` in storage/open_votes.rs) now says no in
+words instead of storing a vote that does not count. Tests: `a_late_vote_does_not_count`, `a_vote_that_would_not_count_is_turned_away_in_words`
+(src/relay/storage/open_votes_tests.rs).
+
+## BUG-956: A search result for the Donate page said nothing of giving time, or of what the money is for (fixed 2027-01-01)
+
+**Seen:** by Grok on the live page (issue 282). The page opens with "with money, with your time, or with something you made", and shows the monthly costs
+and a wishlist; the description that search engines and shared links show still named money and things made only.
+
+**Cause:** the page's first line was rewritten with the costs and the wishlist, and `page_meta.donate` is a line of its own that nobody thought of.
+
+**Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.
+
+## BUG-977: most of the ring is one flat green underfoot
+
+**Status:** fixed 2027-01-01 (branch claude/bare-places).
+
+**Symptom:** in the second town, in the pasture, on the rows behind the glass front and between the homes nobody can have yet, the ground near you is one flat colour: no grass, no paths, no beds, however long you wait.
+
+**Cause:** a garden's ground and its grass are laid for the two dozen homes that stand as themselves, and for no others. The picture of every other home shows from 15 m off, so nearer than that only the ring's own floor is there. The free rows behind the glass front hold no home, so no plot is made of them at all.
+
+**Fix:** the ground of every cell within 92 m of you that does not stand is laid with the gardens' (crates/humanity-ship/src/near_ground.rs), and again each dozen metres you walk. `near_ground_covers_every_cell_nothing_stands_on` holds it.
+
+## BUG-978: the medbay, the barracks and the shops' counters are grey boxes
+
+**Status:** fixed 2027-01-01 (branch claude/bare-places).
+
+**Symptom:** for who has not downloaded the Medical Bay pack, the medbay's beds, cabinets, screens and stools are plain boxes; the barracks' ten bunks, the counters of the shops and the looms are boxes for everybody.
+
+**Cause:** the first four rows of data/machines/catalog.ron named the download's models and nothing else; the other three had none.
+
+**Fix:** seven models of our own in the app. The download's stand in their place once it is installed (`MachineDef::finer_model`, src/engine/machine_models.rs `take_finer`).
+
+## BUG-967: A visitor in the shared world was offered a home, and told "You knocked." (fixed 2027-01-01)
+
+**Seen:** in the first look at the newest game as a visitor beside a verified person. The map in the square said "Hold F at a free one to live there", though homes
+are for people the server has verified; at a closed home "You knocked." stood over "That is for people this server has verified"; and after
+a line that was lost for ten seconds the welcome for visitors was read out again.
+
+**Cause:** the server refuses a visitor rightly, but the map's words, the words at a gate and the welcome never asked whether one is a visitor.
+
+**Fix:** on the map a visitor reads that homes are for people this server has verified, and no key chooses one (`engine/floor_map.rs`); at a closed home
+they read that visitors can't knock (`engine/home_door.rs` `at_the_gate`); the welcome is read once for each arrival (`engine/world_line.rs`). Tests: in
+`floor_map_tests.rs` beside the other reasons no home can be chosen, and `a_visitor_is_offered_no_knock`.
+## BUG-968: a website test whose browser started late never ended, and the whole run stood still without a word (fixed 2027-01-01)
+
+**Seen:** on a busy PC `chat-read-files-web` and `newcomer-way-back-web` never ended, and nothing said which files the run waited for. Four more
+(`page-guide-web`, `websites-look-web`, `maps-look-web`, `site-footer-web`) were red with nothing wrong on their pages.
+
+**Cause:** a test that gave up while its browser was still starting had nobody left to close that browser, and an open browser holds its program
+open. Node's `--test-timeout` is for each test, not for the file (tried: 60 s with a limit of 10). The four waited a fixed time, or counted some
+seconds and then went on without what they waited for.
+
+**Fix:** a browser holds the program only while somebody waits for its answer, and ends with it; one that breaks says so (`scripts/phone-web.js`).
+`just rig-tests` names and stops a file that has not ended after 20 minutes, 10 on GitHub (`scripts/lib/test-file-limit.js`). `PW.until` waits for a
+state, and every counted wait of the website's tests now has two minutes. Tests, each seen red first: three in `phone-web.test.js`, one in
+`rig-tests-turn.test.js`.
+## BUG-969: a shop's new name shut everybody out of the shared world (fixed 2027-01-02)
+
+**Seen:** the servers' ship had new names for some shops, and nobody with the released game (v0.1601.0) could come in: "this server's ship is not the one
+your version of HumanityOS has". Every lamp moved after a release did the same.
+
+**Cause:** the fingerprint by which a game and a server know they have the same ship covered the whole written ship, names, colors and lamps included.
+
+**Fix:** it covers what one stands on and rides: outlines, floors, stairs, lifts, passages, plots, trams, the ring and the lowest floor. A second one
+covers walls and doors: where only that differs, people come in and read once that others may seem to walk through a wall. Everything else may
+differ (`crates/humanity-ship/src/same_ship.rs`; docs/design/ship-homes-and-logistics.md, "The same ship"). It helps from the next release on: the
+game of v0.1601.0 still compares the old way. And the sentence for whoever stays out no longer sends them to an update that does not exist
+(`gui/areas/world_people.rs` `refusal_now`). Tests: five in `same_ship_tests.rs`, two in `crossing_tests/ship_structure.rs`, and
+`a_doorway_only_their_own_ship_shows_leads_into_no_closed_home`.
+
+## BUG-970: a visitor's card offered to hand them things, and a home refused in Characters was refused without a word (fixed 2027-01-02)
+
+**Seen:** in the first look at the newest game as a visitor beside a verified person. The visitor's card had "Give" beside everything one carries, though
+a visitor can pick nothing up. And a visitor who chose a home in Characters and then played on never read that the server had said no.
+
+**Cause:** the card never asked whether the person is a visitor before its list; the server's answer about a home went only to the page that asked.
+
+**Fix:** a visitor's card says that they are one, and offers nothing (`gui/pages/person_card.rs`); the refusal of a home asked for in Characters is also
+said in the world, once (`engine/save_slot.rs` `take_answer`). Tests: `a_moderator_finds_on_a_visitors_card_what_to_do`,
+`a_home_asked_for_and_refused_is_said_in_the_world`.
+
+
+## BUG-974: a setting changed on the website jumped back at a later sign-in (FIXED 2027-01-01, found 2027-01-01)
+
+- **What a person saw:** with two devices on one account, a theme, a color or the text size chosen on the Settings page was the old
+  one again after the chat had been opened, and the phone took the computer's text size and speaker.
+- **Why** (`web/chat/app.js`, "User Data Sync"): a change was noticed by taking over `localStorage.setItem` on the chat page only. Settings
+  and Theme are pages of their own, so what was changed there was never marked as newer, and the other device's copy was laid over
+  it by the clock. Firefox ignores such a takeover altogether. Nine of the eleven things it named no longer exist.
+- **Mended:** only the settings travel, without what belongs to one device (text size, speaker, loudness, microphone's loudness). Every
+  sign-in and every change fetches the server's copy and lays the two together setting by setting: what was changed here since the
+  last copy stands, everything else comes from there. A copy counts as carried once the server says it is kept, which it no longer
+  says when its database failed (`msg_handlers.rs`).
+- **Checked:** `scripts/tests/sync-sealed-web.test.js`, two devices, both open at once, a line that breaks; each seen red.
+
+
+## BUG-973: The website's Settings chose a microphone, a camera, a speaker and a loudness that no call used (FIXED 2027-01-01)
+
+**Seen:** while Settings > Sound got its dial: Settings on the website kept the microphone, the camera, the speaker, "Input Gain" and "Output
+Volume" among its own settings, and nothing else on the website read any of the five. A call takes the microphone and the camera kept as
+`humanity-preferred-mic` and `humanity-preferred-camera` (chat-voice-webrtc.js), which only the Studio and the camera's own list wrote.
+
+**Fix, the microphone and the camera:** Settings reads and writes those two (`saveDevice`, settings-app.js), so a call and Settings have one choice.
+Test: `the microphone and the camera chosen are the ones a call asks for` (scripts/tests/settings-front-web.test.js).
+
+**Fix, the speaker and the two loudnesses:** `web/chat/chat-voice-sound.js`. Every voice is multiplied by the dial for everything
+(`applyPeerGain`, chat-voice-modal.js; a call between two: `HosCallSound.hear`) and plays on the speaker chosen (`setSinkId`); the microphone
+goes out through a gain of its own where "How loud others hear you" is not 100 %. A change in Settings in another tab is heard at once. On the
+way: a voice room's own Volume turned a sound that was already silent (the audio elements, while the voices play through the gain graph), so
+that slider did nothing either; it goes the same way now.
+Test: `scripts/tests/call-sound-web.test.js`, measured with a steady tone in a real browser.
+
+
+## BUG-975: Nobody could get into the command center, nor open the trunk's access door (fixed 2027-01-01)
+
+**Seen:** by the operator, standing in home 1's living room: "there's the room in the screenshots in the house that I can't get into. This door I'm looking at doesn't open."
+
+**Cause:** three things. The command center's open doorway was written as a door of the kind `fixed`, which the game draws as a shut leaf that never moves: in all five shipped homes, and the two gateways of the courtyard house the same. Its seat and the home's server stood right behind that door, so nobody could have walked in past them either. And the access door of the trunk waits for a hand (`auto_open: false`) and has no panel and no lock, which are the only places the E key looked for one. The test that walks into rooms left a `fixed` door out and asked only whether a room is reached from some doorway on its storey.
+
+**Fix:** a kind `open`, a frame with no door in it (`Opening::has_leaf`; a door that says `fixed` has no leaf either), in every home; closed by its owner to visitors, such a room gets a locked door. A door that waits for a hand opens at its leaf, and "[E] open door" says so. The seat stands in the back corner with its ten screens round it, the server under them. Test: `home_walk_tests.rs` walks from the front door into every room of every home and place we ship, furnished, and names each room and each door nobody can get through.
+
+## BUG-971: The dream PC's cheaper choices used "a quarter" and "three quarters" the wrong way round (fixed 2027-01-02)
+
+**Seen:** on the live Donate page (issue 301). The cheaper memory said "A quarter of the memory" and meant what one keeps; the cheaper graphics card said the
+same and meant what one loses (72 of 96 GB), and the cheaper drives "Three quarters of the room: 8 TB in all" (8 of 32 TB).
+
+**Cause:** the lines stand under "Cheaper", in a field called `loses`, and nothing held them to one way of saying it.
+
+**Fix:** every line says the share one keeps, then what no longer works (`data/donate/parts/dream-pc.json`). A test works the share out from the sizes in the
+names: "a cheaper choice says what share of the memory or the room one keeps, and it is true" (`scripts/tests/wish-parts.test.js`).
+
+
+## BUG-972: A vote with one voter read "(1 have)" (fixed 2027-01-02)
+
+**Seen:** on the live Votes page (issue 302): "6 of 114 members must vote (1 have)". The app has the same line.
+
+**Fix:** it reads "(1 voted)", which is right for any number, so the line needs no second form in any language (`votes.quorum` in `data/i18n/en.json`).

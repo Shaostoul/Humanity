@@ -91,6 +91,7 @@ pub mod splash;
 /// Gameplay draws and the systems read through `SettingsState::level`.
 #[cfg(feature = "native")]
 pub mod gameplay_levels;
+#[cfg(feature = "native")] pub mod choice_measure;
 #[cfg(feature = "native")] pub mod graphics_presets;
 /// New packs by themselves (2026-12-23, docs/design/graphics-settings.md): with one switch on, what is
 /// published and not here yet (clothes, furniture, instruments, the sky, the maps) is fetched one at a time.
@@ -108,6 +109,7 @@ pub mod world_prep_choice;
 pub mod layers;
 pub mod kept_json; // a data file a page reads, read again when it changes (the Humanity row's pages)
 #[cfg(feature = "native")] pub mod home_door; // a knock at a home, as the two people see it (engine/home_door.rs)
+#[cfg(feature = "native")] pub mod home_shut; // "This home is shut", in big words (relay/handlers/move_check.rs stands you outside)
 pub mod home_look; // looking round a copy of a home (engine/home_look.rs)
 pub mod world_line; // waiting for a place in a server's shared world (engine/world_line.rs)
 pub mod wake_view; // the death screen's list of where to wake (game-setting-and-intro.md 5.6)
@@ -133,6 +135,14 @@ pub mod ops_registry;
 /// `crate::gui::Place` spellings they have always used. See `gui/loaders.rs`.
 mod loaders;
 pub use loaders::*;
+/// What giving goes to on the connected server: its owner's steps and wishlist, or the shipped ones.
+#[cfg(feature = "native")]
+pub mod giving;
+/// The Donate page's own files (`data/donate/`).
+#[cfg(feature = "native")]
+mod donate_data;
+#[cfg(feature = "native")]
+pub use donate_data::*;
 mod organize;
 pub use organize::*;
 /// The active relay connection: park, unpark, Disconnect, an erased account. See `gui/connections.rs`.
@@ -170,6 +180,7 @@ pub mod mine_tasks;
 pub mod orgs_store; // the organisations an identity belongs to, encrypted on this device (docs/design/organisations.md)
 pub mod private_profile; // the Profile's private sections, encrypted on this device, never sent (BUG-427)
 pub mod server_books; // a server's costs, income and history, and its owner's unpublished edits (docs/design/money-page.md)
+pub mod earnings_store; // your earnings: what you earned, paid and sold, encrypted on this device (docs/design/earnings.md)
 pub mod stuff_store; // your stuff: what you own and where it is kept, encrypted on this device (docs/design/stuff.md)
 pub mod org_mail; // rung 2: an organisation's changes as sealed DMs to its members (engine/org_mail.rs sends)
 pub mod org_door; // rung 0: the organisation door, its passes, gate and rows (engine/org_door.rs talks to the relay)
@@ -184,6 +195,8 @@ pub(crate) mod ui_snapshots;
 mod translation_fit_tests;
 #[cfg(all(test, feature = "native"))]
 mod page_flash_tests;
+#[cfg(all(test, feature = "native"))]
+mod page_walk_tests;
 /// Contexts that draw with no painter, for the tests (egui 0.36's unapplied-texture check).
 #[cfg(all(test, feature = "native"))]
 pub(crate) mod headless;
@@ -252,7 +265,7 @@ impl GuiState {
     /// sent to; a result from a server we are no longer connected to is DISCARDED
     /// (where tips go is money-routing data -- showing server A's addresses while
     /// connected to server B sends a person's tip to the wrong operator). A
-    /// matching result always REPLACES both fields, so a server whose funding is
+    /// matching result always REPLACES the list, so a server whose funding is
     /// disabled/absent clears any previously-shown list instead of inheriting it.
     pub fn apply_server_funding(&mut self, from_url: &str, funding: Option<&serde_json::Value>) {
         if from_url != self.servers.server_url.trim_end_matches('/') {
@@ -260,12 +273,6 @@ impl GuiState {
         }
         self.governance.donate_funding_server = from_url.to_string();
         self.governance.donate_addresses_server = funding.map(DonateAddress::from_funding_json).unwrap_or_default();
-        self.governance.donate_funding_goal = funding.and_then(|f| {
-            f.get("goal_usd").and_then(|v| v.as_f64()).filter(|g| *g > 0.0).map(|goal| {
-                let label = f.get("goal_label").and_then(|v| v.as_str()).unwrap_or("").to_string();
-                (goal, label)
-            })
-        });
     }
 }
 
@@ -306,13 +313,16 @@ pub enum PassphraseMode {
 }
 
 /// Which page/overlay is currently active.
-/// Server metadata fetched from a relay's GET /api/server-info, shown in the
-/// launcher's server-detail pane (v0.478). A subset of the relay's
+/// Server metadata fetched from a relay's GET /api/server-info, shown on the
+/// Game page's cards (v0.478). A subset of the relay's
 /// ServerInfoResponse; serde ignores fields we don't render.
 #[cfg(feature = "native")]
 #[derive(Debug, Clone, Default, serde::Deserialize)]
 pub struct ServerInfo {
-    #[serde(skip)] pub fetched_at: Option<std::time::Instant>, // when it arrived (showroom::server_info_kept)
+    #[serde(skip)] pub fetched_at: Option<std::time::Instant>, // when it arrived (pages/game/servers.rs `kept`)
+    /// It did not answer the last time it was asked: what stands here is from before, or nothing.
+    #[serde(skip)]
+    pub silent: bool,
     #[serde(default)]
     pub name: String,
     #[serde(default)]
@@ -335,12 +345,15 @@ pub struct ServerInfo {
     pub owner_key: String,
     /// Donation config, present only when the server has `funding.enabled: true`
     /// in its `server-config.json` (the relay omits the field entirely otherwise).
-    /// Shape: `{"enabled":true,"goal_usd":...,"addresses":[{"network","type","value","label"}]}`.
+    /// Shape: `{"enabled":true,"addresses":[{"network","type","value","label"}]}`.
     #[serde(default)]
     pub funding: Option<serde_json::Value>,
     /// The rules its shared world plays by: Peaceful or Combat, and the preset (2026-12-23).
     #[serde(default)]
     pub rules: Option<crate::relay::storage::GameplayRules>,
+    /// Who may enter its shared world (2027-01-01); none where it has none.
+    #[serde(default)]
+    pub world_for: Option<crate::relay::world_line::Who>,
 }
 
 /// The WHERE half of a Play pairing (docs/design/play-characters.md): which
@@ -354,9 +367,6 @@ pub enum LauncherWhere {
     /// An Open Net server world: you bring your own character, the server
     /// trusts what you bring. Playing one is SHARED.
     Server,
-    /// A Closed Net server world: the server holds the character so progress
-    /// cannot be forged. Arrives with multiplayer; no rows yet.
-    ClosedNet,
 }
 
 /// One local save as the picker sees it: the WHO (character) and the WHERE
@@ -395,7 +405,7 @@ pub enum GuiPage {
     Market,
     /// Profile, your own page (called `Real` in code until 2026-11-27, renamed to what people see):
     /// one page with a section_nav sidebar folding in the profile's sections (body, identity,
-    /// notes, network, interests, skills, social links, streaming) plus Wallet, Market and
+    /// notes, network, interests, skills, social links, streaming) plus Market and
     /// Organisations. pages/profile.rs.
     Profile,
     // v0.1147: GuiPage::Civilization removed (its Mission Dashboard lives in the Humanity tab; docs/PAGES.md).
@@ -404,10 +414,11 @@ pub enum GuiPage {
     Music, // explore, tune, keep, export and see the game's music (docs/design/music-page.md)
     Notes,
     Calendar,
-    Wallet,
     /// Stuff (2026-12-10, docs/design/stuff.md): the things you own in real life, how many and where
     /// each is kept, encrypted on this device; the page the Stuff category opens. pages/stuff.rs.
     Stuff,
+    /// Earnings (2027-01-01, docs/design/earnings.md): what you earned, paid and sold, encrypted on this device.
+    Earnings,
     BugReport,
     // Guilds retired into Orgs on 2026-11-15 (docs/design/organisations.md, "Decided"): a guild's member list sat in the clear on one server.
     Orgs, // organisations: members, roles, invitations, the directory, the audit log (docs/design/organisations.md)
@@ -428,17 +439,15 @@ pub enum GuiPage {
     /// Server / group administration settings page. Opened from the cog
     /// menu on the server or group row in the chat sidebar.
     ServerSettings,
-    // v0.479: GuiPage::GameAdmin removed. Game-world bans folded into a
-    // subsection of Server Settings > ADMIN (game_admin::draw_section), so the
-    // nav has one fewer button. The two ban systems stay structurally separate
-    // (disjoint tables + a distinct subsection with the free-speech disclaimer).
+    // v0.479: GuiPage::GameAdmin removed: who is banned from the shared world is a topic of Server settings
+    // (pages/server_settings/kept_out.rs `draw_game`). The two ban systems stay apart (disjoint tables, a switch each).
     /// People (2026-12-19, docs/design/navigation.md section 8, "Who"): the counts on this server,
     /// who looks after it, its member directory, Look someone up (the old Identity page's DID
     /// look-up, moved in) and who builds HumanityOS. Mirrors the web `/people` page.
     People,
-    /// Local + civilization-scope governance: proposals, votes, tally.
-    /// Mirrors the web `/governance` page.
-    Governance,
+    /// This server's and everybody's proposals, the votes on them and how they stand (Governance until 2026-12-31).
+    /// The website's is /votes.
+    Votes,
     /// Location-aware rules + rights, nested Humanity -> locality (v0.496).
     Laws,
     /// The Devlog (2026-12-17, docs/design/navigation.md section 8): every release of HumanityOS,
@@ -485,11 +494,13 @@ pub enum GuiPage {
     /// JavaScript (docs/design/readable-web.md). Opt-in off = cards open
     /// the OS browser.
     Websites,
-    /// Avatar, you in the game, the page the Play button opens (2026-12-20; it was Play's one page
-    /// from 2026-12-19, the game's hub from 2026-11-11): the world you will enter, the characters to
-    /// choose from and Enter the world, then the columns of You, Quests and the fleet, and Skills
-    /// (the home's things are Your home's since 2026-12-20). It never goes into the world by
-    /// itself. pages/avatar.rs.
+    /// The Game page (2026-12-31, top-menu-and-game-pages.md section 12): every place a person can play in, the world they
+    /// were in last large with Continue, and what waits for them there. pages/game.rs.
+    Game,
+    /// Avatar, you in the game (2026-12-20; it was Play's one page from 2026-12-19, the game's hub from
+    /// 2026-11-11): the characters to choose from, then the columns of You, Quests and the fleet, and Skills
+    /// (the home's things are Your home's since 2026-12-20; the worlds and the way in are the Game page's since
+    /// 2026-12-31). pages/avatar.rs.
     Avatar,
     /// Colony (2026-12-20, top-menu-and-game-pages.md section 10): the place your home stands in,
     /// the mothership today: its power and your home's tie to it, the way to the Map, and spaces for
@@ -583,7 +594,7 @@ pub struct GuiState {
     // The Network Profile's pronouns, location and website, saved with the profile (own_profile.rs).
     /// Building and the construction editor (src/gui/areas/build.rs; docs/design/base-service.md, prep B).
     pub build: crate::gui::areas::build::BuildArea,
-    /// Market, listings and wallet (src/gui/areas/market.rs; docs/design/base-service.md, prep B).
+    /// Market, listings and Check a coin (src/gui/areas/market.rs; docs/design/base-service.md, prep B).
     pub market: crate::gui::areas::market::MarketArea,
 
     // ── NPC walk-up talk (v0.797, operator: "I can't interact with NPCs at all") ──
@@ -609,8 +620,6 @@ pub struct GuiState {
 
 
 
-
-    // ── Wallet state ──
 
     // ── Crafting state ──
 
@@ -664,12 +673,6 @@ pub struct GuiState {
 
 
 
-    // ── Game admin: game-world bans, STRUCTURALLY SEPARATE from chat bans
-    //    (v0.474). Free speech is a right (chat is never affected); playing on
-    //    the shared MMO world is a privilege. These read the relay's
-    //    `game_banned_keys` table, never `banned_keys`. See pages/game_admin.rs
-    //    + docs/design/characters-and-servers.md.
-
     // ── The Play picker (docs/design/play-characters.md). The screen composes
     //    ONE pairing: a WHO (character) entering a WHERE (a local home world or
     //    a server world). Play repeats the last pairing, Characters always
@@ -712,8 +715,8 @@ pub struct GuiState {
 
     // ── Chat panel resize/lock state ──
 
-    // ── Identity / Governance page state (v0.115.0), and Settings' Recovery lookups ──
-    // ── Governance live data (v0.660) ──
+    // ── Identity / Votes page state (v0.115.0), and Settings' Recovery lookups ──
+    // ── Votes live data (v0.660) ──
     // ── Laws page (v0.496) ──
 
     // v0.197.0: AI Usage page form state removed (page deleted).
@@ -734,8 +737,6 @@ impl GuiState {
                 Some(id) => format!("server:{id}"),
                 None => String::new(),
             },
-            // Closed Net holds its own characters; nothing local to replay.
-            LauncherWhere::ClosedNet => String::new(),
         };
     }
 
@@ -785,8 +786,6 @@ impl GuiState {
             Some(s) => s.clone(),
             None => return,
         };
-        // The wallet's address, from its own key under its own label (src/net/identity.rs).
-        self.market.wallet_address = keys.wallet_address();
         match keys.pq_identity() {
             Ok(pq) => {
                 self.profile.profile_public_key = pq.dilithium_hex;
@@ -808,13 +807,13 @@ impl GuiState {
                 // connect-to-all pass.
                 self.chat.connections.clear();
                 self.profile.own_profile = Default::default(); // the old identity's copies never go under the new key
-                // Governance vote tracking is PER IDENTITY (adversarial review
+                // Vote tracking is PER IDENTITY (adversarial review
                 // 2026-07-01): a different seed is a different voter DID, so the
                 // previous identity's session votes must not label rows or
                 // suppress vote buttons for this one.
-                self.governance.governance_my_votes.clear();
-                self.governance.governance_vote_rx = None;
-                self.governance.governance_vote_status.clear();
+                self.governance.my_votes.clear();
+                self.governance.vote_rx = None;
+                self.governance.vote_status.clear();
                 let kp = humanity_core::text::prefix(&self.profile.profile_public_key, 16);
                 log::info!("PQ identity applied (Dilithium {kp}…); reconnecting to send its key card");
             }
@@ -842,7 +841,7 @@ impl GuiState {
     /// One toast onto the stack. THE SAME WORDS ARE NEVER STACKED TWICE (BUG-316, 2026-11-15): a
     /// brand-new identity entering the world was told each flowering bed twice within a second
     /// (the home's world, then the server's), eight four-line notices piled up the middle of the
-    /// screen over the first-run privacy window. A toast already showing with these words is
+    /// screen over the window that asked them something. A toast already showing with these words is
     /// brought to the top of the stack with a fresh life instead. The stack is capped so a
     /// rapid-fire loop can't grow it unbounded.
     fn push_toast(&mut self, toast: Toast) {
@@ -873,8 +872,7 @@ impl GuiState {
 
     /// True while an in-world PANEL with buttons is open that is not a modal
     /// (2026-10-04, the first-hour audit's F2): the ship's stores'
-    /// window, the first-connect "Choose your privacy" window, or a pinned
-    /// machine card (E opened it; its Fill, Take and Stores buttons sit under
+    /// window, or a pinned machine card (E opened it; its Fill, Take and Stores buttons sit under
     /// it). They needed Alt held, which nothing on screen says. Now the cursor
     /// is free and mouse-look stops while one is open, as for a page
     /// (`engine::input::cursor_free_for` and `mouse_look_allowed`). Unlike
@@ -883,7 +881,6 @@ impl GuiState {
     /// past the labels, which is how the HUD decides) does not count.
     pub fn in_world_panel_open(&self) -> bool {
         self.acting.stores_open
-            || self.profile.privacy_tier_prompt_open
             || self.build.selected_machine.is_some_and(|i| i < self.build.machine_labels.len())
             || self.world_dev.effects_row.is_open()
             || self.world_people.line.asks()

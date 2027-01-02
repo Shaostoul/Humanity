@@ -259,7 +259,7 @@ Every person who joins and every contribution moves the needle.
 - Get oriented: https://united-humanity.us/tasks
 - Download the app: https://united-humanity.us/download
 - Fund the work: https://united-humanity.us/donate
-- Shape the rules: https://united-humanity.us/governance
+- Shape the rules: https://united-humanity.us/votes
 - How it helps you, specifically: see the "How It Helps" section of
   this Library, with briefs for individuals, families, public leaders,
   funders, and partners.

@@ -256,6 +256,7 @@ pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
         }
         Some("reports") => {
             gs.chat.reports.list = report::parse_reports(frame);
+            gs.chat.reports.answered = true;
             gs.chat.reports.list_is_decided = match frame.get("state").and_then(|s| s.as_str()) {
                 Some(state) => state == "decided",
                 None => gs.chat.reports.asked_decided,
@@ -348,7 +349,7 @@ mod tests {
     fn somebody_in_the_world_is_reported_by_the_code_for_them() {
         let ((keys, me), (_, dana)) = (identity(55), identity(56));
         let nameless = Person { who: "0c".repeat(16), ..Default::default() };
-        let known = Person { who: "0d".repeat(16), name: Some("Dana".into()), key: Some(dana.clone()) };
+        let known = Person { who: "0d".repeat(16), name: Some("Dana".into()), key: Some(dana.clone()), ..Default::default() };
         for (person, called) in [(&nameless, "Somebody"), (&known, "Dana")] {
             let mut gs = app(&me, &keys, "report-world");
             let (client, sent) = crate::net::ws_client::WsClient::recording();

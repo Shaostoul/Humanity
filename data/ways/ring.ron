@@ -1,0 +1,49 @@
+// HumanityOS WHERE THE WAYS LIE ROUND A RING (2026-12-31; docs/design/ship-network.md section 2.3). A ring is one pattern
+// repeated: blocks of four homes round it, pairs of rows along it. So a dozen rows say where every street, road and tram
+// of it lies, however large the ring is; no list of ways is stored anywhere. Read by crates/humanity-ship/src/ways. Save this
+// file and the ship follows a few seconds later.
+//
+//   kind        a row of data/ways/kinds.ron
+//   at          where it lies:
+//                 EveryPairOfRows  round the ring, between two pairs of rows
+//                 EveryTown        along the ring, before each town centre
+//                 EveryBlock       along the ring, between two blocks of homes: every `nth` of them, Main Street's first.
+//                                  On a ring whose blocks `nth` does not divide, the largest number under it that does, so
+//                                  they stay evenly round
+//                 OtherBlocks      along the ring, between the blocks that the trams' row leaves
+//                 EveryHall        round the ring, along the aft edge of every hall on the lowest floor
+//                 MiddleHall       round the ring, in the hall under the towns' street
+//   from_radius_m  only on rings this wide and wider: a walker takes 3.6 minutes along a 300 m ring but 111 along a 9.3 km one
+//   stop_every_pairs  a line stops under the ring's middle pair of rows and the next aft, and every this many pairs outward
+//                  from those two: 4 is every 296 m, so nobody walks over 148 m along the ring to one. The public stairs
+//                  stand over the stops
+//   cars        how many go to and fro on a line. One track holds one; the second track comes with the rest of the ring
+(
+    lay: [
+        (kind: "street", at: EveryPairOfRows),
+        (kind: "town_avenue", at: EveryTown),
+        (kind: "avenue", at: EveryBlock(nth: 1)),
+        // Every 912 m round the first ship, 16 lines, every second one under a town centre: at most 456 m on foot to one.
+        (kind: "tram", at: EveryBlock(nth: 4), from_radius_m: 1000.0, stop_every_pairs: 4, cars: 1),
+        (kind: "round_tram", at: MiddleHall, from_radius_m: 1000.0),
+        (kind: "hall_road", at: EveryHall, from_radius_m: 1000.0),
+        (kind: "lane", at: OtherBlocks, from_radius_m: 1000.0),
+    ],
+
+    // HOW FAR DOWN THE HUNG WAYS' FLOOR IS under the homes' floor, metres (ship-network.md section 2.1): a car, its way and the
+    // beam that carries it fit between it and the deck's underside, 5 m down, and 8 m stay clear under it. The stops' platforms are
+    // at the same height (data/ship/tram_stop.ron): move them together.
+    hung_m: 9.0,
+
+    // THE WALLS BETWEEN THE HALLS AND THE HOMES' PODS on the lowest floor (home-grid.md section 12.5): a wall that holds a
+    // fire for 3 hours runs round the ring along both edges of every hall, from the floor to the deck, so each hall and each
+    // strip of pods between two halls is its own room. 0.3 m is judgement: the 25 cm of concrete a 4-hour wall needs at
+    // most, and its finish.
+    //   door_m     the doors in it, wide and high: one into each home's yard, and wider ones at the lanes. They stand open
+    //              and shut by themselves on an alarm. 3.66 m is the lane's 12 feet
+    //   town_doors the plates that have one more, where no home asks for it: from the yard the town's tram stop comes down in to
+    //              the hall under the towns' street. 4 is the cargo hall (cargo.ron), whose place to watch from is beside it
+    fire_wall_m: 0.3,
+    door_m: (3.66, 3.0),
+    town_doors: [4],
+)

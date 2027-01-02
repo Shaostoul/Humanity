@@ -1,8 +1,8 @@
-//! WHAT THE BLOCKCHAIN SAYS ABOUT A COIN, DRAWN (2026-12-22, docs/design/wallet.md, "Checking a coin").
+//! WHAT THE BLOCKCHAIN SAYS ABOUT A COIN, DRAWN (2026-12-22, docs/design/coin-check.md).
 //!
 //! The server reads the coin and answers with a report (`humanity_protocol::coin_facts`): questions, their
 //! answers and what each means, every sentence by its key. This draws one, wherever a coin's facts belong:
-//! the Wallet's coin checker first, and any page that shows a coin after it.
+//! Check a coin first, and any page that shows a coin after it.
 //!
 //! The coin's short name stands over its address with a "$" before it, as people write one: the coin's own
 //! claim, which the server made fit to stand alone (`Report::ticker`).
@@ -31,8 +31,9 @@ fn words(say: &Say, time: &str) -> String {
     i18n::fill(i18n::t_dyn(&say.say), &gaps)
 }
 
-/// Draw `report`: whatever it says is there to be shown beside it first, then its answers, then its limits.
-pub fn coin_facts(ui: &mut Ui, theme: &Theme, report: &Report) {
+/// Draw `report`: whatever it says is there to be shown beside it first, its name and what `under` draws, then its answers,
+/// then its limits.
+pub fn coin_facts(ui: &mut Ui, theme: &Theme, report: &Report, under: impl FnOnce(&mut Ui)) {
     let when = crate::gui::pages::chat::format_timestamp(report.read_at);
     let line = |ui: &mut Ui, words: String| {
         ui.label(RichText::new(words).size(theme.font_size_body).color(theme.text_primary()));
@@ -45,6 +46,7 @@ pub fn coin_facts(ui: &mut Ui, theme: &Theme, report: &Report) {
         ui.label(RichText::new(ticker).size(theme.font_size_title).color(theme.text_strong()));
     }
     ui.label(RichText::new(tf("coin_check.checked", &[("address", &report.address)])).size(theme.font_size_heading).color(theme.text_primary()));
+    under(ui);
     for answer in &report.answers {
         ui.separator();
         one(ui, theme, answer, &when);

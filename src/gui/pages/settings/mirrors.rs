@@ -6,7 +6,7 @@
 //! 2026-11-10: "I want to make sure when people change graphics settings they know what they're
 //! actually changing."
 
-use super::graphics::graphics_hint;
+use super::levels::{self, Level};
 use crate::gui::theme::Theme;
 use crate::gui::GuiState;
 use egui::RichText;
@@ -18,36 +18,31 @@ fn muted(ui: &mut egui::Ui, theme: &Theme, text: impl Into<String>) {
 
 /// Draws the Mirror reflections control.
 pub(super) fn draw_mirror_reflections(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
-    use crate::gui::widgets::Hint;
     use crate::renderer::bounced_light_detail::mb_words;
     use crate::renderer::mirror as rm;
-    crate::gui::widgets::named_rows::heading(ui, theme, t("graphics.mirror_reflections"));
-    crate::gui::widgets::fitted_grid("mirror_reflection_levels", 2, ui).show(ui, |ui| {
-        for level in rm::levels() {
-            let sel = rm::level(&state.prefs.settings.mirror_reflections).id == level.id;
-            let name = t_dyn(&format!("graphics.mirror_reflections_choice.{}", level.id));
-            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.mirror_reflections_level_hint").clicked() && !sel {
-                state.prefs.settings.mirror_reflections = level.id.clone();
-                state.prefs.settings_dirty = true;
-            }
-            let words = if level.scale <= 0.0 {
-                t("graphics.mirror_reflections_level_off").to_string()
-            } else {
-                tf(
-                    "graphics.mirror_reflections_level",
-                    &[("share", &format!("{:.0}", level.scale * 100.0)), ("side", &level.max_side.to_string()), ("memory", &mb_words(level.most_bytes()))],
-                )
-            };
-            muted(ui, theme, words);
-            ui.end_row();
+    let says = |level: &rm::MirrorLevel| {
+        if level.scale <= 0.0 {
+            return t("graphics.mirror_reflections_level_off").to_string();
         }
-    });
-    graphics_hint(ui, theme, hint, "mirror_reflections");
-    // What the mirrors drew on the last frame (the engine publishes it, engine/mirrors.rs).
-    if rm::level(&state.prefs.settings.mirror_reflections).scale > 0.0 {
-        match rm::published_now() {
-            Some((w, h)) => muted(ui, theme, tf("graphics.mirror_reflections_now", &[("size", &format!("{w} x {h}")), ("memory", &mb_words(rm::reflection_bytes((w, h))))])),
-            None => muted(ui, theme, t("graphics.mirror_reflections_idle")),
+        tf(
+            "graphics.mirror_reflections_level",
+            &[("share", &format!("{:.0}", level.scale * 100.0)), ("side", &level.max_side.to_string()), ("memory", &mb_words(level.most_bytes()))],
+        )
+    };
+    let all: Vec<Level> = rm::levels().iter().map(|l| Level::new(&l.id, t_dyn(&format!("graphics.mirror_reflections_choice.{}", l.id)), says(l))).collect();
+    let now = rm::level(&state.prefs.settings.mirror_reflections);
+    let more = |ui: &mut egui::Ui| {
+        // What the mirrors drew on the last frame (the engine publishes it, engine/mirrors.rs).
+        if now.scale > 0.0 {
+            muted(ui, theme, match rm::published_now() {
+                Some((w, h)) => tf("graphics.mirror_reflections_now", &[("size", &format!("{w} x {h}")), ("memory", &mb_words(rm::reflection_bytes((w, h))))]),
+                None => t("graphics.mirror_reflections_idle").to_string(),
+            });
         }
+    };
+    let (name, tip) = (t("graphics.mirror_reflections"), "graphics.mirror_reflections_level_hint");
+    if let Some(v) = levels::row(ui, theme, hint, "mirror_reflections", name, tip, &all, &now.id, more) {
+        state.prefs.settings.mirror_reflections = v;
+        state.prefs.settings_dirty = true;
     }
 }

@@ -4,6 +4,7 @@
 //! sync. Also `reload_planet_defs` (world load and planet hot reload) and the chat history pump.
 use std::time::{Duration, Instant};
 use crate::engine::state::EngineState;
+use crate::gui::areas::servers::StatusLine;
 use crate::renderer::mesh::Mesh;
 use humanity_terrain::planet::PlanetDef;
 
@@ -67,6 +68,8 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
         // The relay sends this every 5 s to EVERY socket, chat-only ones
         // included, so it counts only while this player is in the shared world.
         Some("game_time_sync") => {
+            // Its date, for the admin's Shared world clock, whether or not we stand in that world.
+            state.gui_state.servers.shared_world_date = v.get("date").and_then(|d| d.as_str()).map(str::to_string);
             if let Some(word) = host_clock_from(&v, state.gui_state.world_people.copresence_active && !state.gui_state.world_people.copresence_solo) {
                 humanity_systems::time::hear_host_clock(&state.data_store, word);
                 crate::engine::trams::hear(state, &v);
@@ -191,18 +194,14 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
             }
             let msg = v.get("message").and_then(|x| x.as_str())
                 .unwrap_or_else(|| humanity_core::i18n::t("shared_world.banned"));
-            state.gui_state.servers.game_admin_status = if reason.is_empty() {
-                msg.to_string()
-            } else {
-                format!("{msg} ({reason})")
-            };
+            state.gui_state.servers.server_settings_status = StatusLine::problem(if reason.is_empty() { msg.to_string() } else { format!("{msg} ({reason})") });
             log::warn!("Game-join denied: {msg} (reason: {reason})");
         }
         // A refusal, or (game_admin_notice) a done-and-said, from a game-admin action such as
-        // releasing a player's plot: both are shown under the admin controls.
-        Some("game_admin_error") | Some("game_admin_notice") => {
+        // releasing a player's plot: both are shown under the Server settings topic.
+        Some(kind @ ("game_admin_error" | "game_admin_notice")) => {
             if let Some(m) = v.get("message").and_then(|x| x.as_str()) {
-                state.gui_state.servers.game_admin_status = m.to_string();
+                state.gui_state.servers.server_settings_status = if kind == "game_admin_error" { StatusLine::problem(m) } else { StatusLine::done(m) };
             }
         }
         _ => {}
@@ -374,7 +373,8 @@ pub(crate) fn snapshot_entry_messages(e: &serde_json::Value, own_id: Option<u32>
 /// no clock. The speed is the server's Shared world clock setting (real time,
 /// 1x, by default, 2026-10-04); a word without one is a host that runs at 1x
 /// (`HOST_TIME_SPEED`), and a speed out of range is held to the Time
-/// setting's (`clamp_time_speed`).
+/// setting's (`clamp_time_speed`). `starts_on` is the date the shared world
+/// began: everyone in it reads one calendar.
 pub(crate) fn host_clock_from(v: &serde_json::Value, joined: bool) -> Option<humanity_systems::time::HostClock> {
     use humanity_systems::time;
     if !joined {
@@ -382,7 +382,8 @@ pub(crate) fn host_clock_from(v: &serde_json::Value, joined: bool) -> Option<hum
     }
     let game_time = v.get("game_time").and_then(|x| x.as_f64()).filter(|t| t.is_finite() && *t >= 0.0)?;
     let time_scale = v.get("time_scale").and_then(|x| x.as_f64()).map_or(time::HOST_TIME_SPEED, |s| time::clamp_time_speed(s as f32));
-    Some(time::HostClock { game_time, time_scale })
+    let starts_on = v.get("starts_on").and_then(|x| x.as_str()).and_then(humanity_core::civil_date::day_of_text);
+    Some(time::HostClock { game_time, time_scale, starts_on })
 }
 
 /// The movement of everyone around us, as it came this frame, for the next tick of `net_sync`. After the frame's words:
@@ -421,10 +422,8 @@ pub(crate) fn moves_from(reader: &mut humanity_core::move_row::Reader, message: 
     if !joined {
         return Vec::new();
     }
-    reader
-        .read(message, me)
-        .into_iter()
-        .map(|(r, next_in_s)| crate::net::protocol::NetMessage::PositionUpdate {
+    let out = humanity_core::move_row::crowded_out(message).into_iter().map(|id| crate::net::protocol::NetMessage::CrowdedOut { player_id: id as u32 });
+    out.chain(reader.read(message, me).into_iter().map(|(r, next_in_s)| crate::net::protocol::NetMessage::PositionUpdate {
             player_id: r.player_id as u32,
             position: r.position,
             rotation: r.rotation,
@@ -433,7 +432,7 @@ pub(crate) fn moves_from(reader: &mut humanity_core::move_row::Reader, message: 
             stance: r.stance,
             doing: r.doing,
             next_in_s,
-        })
+        }))
         .collect()
 }
 
@@ -476,7 +475,7 @@ pub(crate) fn nameplate_labels(world: &hecs::World, home: crate::engine::state::
                 t.position.z,
             )),
             name,
-            activity: String::new(),
+            activity: if player.person.visitor { humanity_core::i18n::t("visitors.label").to_string() } else { String::new() },
             working: false,
         });
     }
@@ -1489,7 +1488,9 @@ mod tests {
     fn the_host_clock_counts_only_when_joined() {
         use humanity_systems::time::{HostClock, HOST_TIME_SPEED};
         let v = serde_json::json!({"type": "game_time_sync", "game_time": 259200.0, "server_time": 1.0});
-        assert_eq!(host_clock_from(&v, true), Some(HostClock { game_time: 259200.0, time_scale: HOST_TIME_SPEED }));
+        assert_eq!(host_clock_from(&v, true), Some(HostClock { game_time: 259200.0, time_scale: HOST_TIME_SPEED, starts_on: None }));
+        let dated = serde_json::json!({"type": "game_time_sync", "game_time": 259200.0, "starts_on": "2026-12-24"});
+        assert_eq!(host_clock_from(&dated, true).and_then(|c| c.starts_on), Some(20_811), "the shared world's calendar comes with its clock");
         assert_eq!(host_clock_from(&v, false), None, "chat only: not in the shared world");
         assert_eq!(host_clock_from(&serde_json::json!({"type": "game_time_sync"}), true), None);
     }

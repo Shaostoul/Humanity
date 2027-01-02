@@ -69,6 +69,8 @@ entries() { for p in "$1"/* "$1"/.[!.]* "$1"/..?*; do if [ -e "$p" ] || [ -L "$p
 while IFS= read -r p; do
   name="${p##*/}"
   if [ "$name" = release ] && [ -d "$p" ] && [ ! -L "$p" ]; then continue; fi
+  # The pages' word lists this deploy just brought (scripts/sync-web-root.sh unpacks them after this).
+  if [ "$name" = page-words.tar.gz ]; then continue; fi
   if rm -rf -- "$p"; then removed+=("$name"); else failed+=("$name"); fi
 done < <(entries "$TARGET")
 

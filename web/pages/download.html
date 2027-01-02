@@ -29,6 +29,7 @@
     #page-app a:not(.hos-button) { color: var(--accent); }
     #page-app .dl-lead { max-width: 80ch; margin-bottom: var(--space-md); color: var(--text-secondary); }
     #page-app [hidden] { display: none !important; } /* over the touch rule at the end */
+    .dl-lead a { display: inline-block; }
     .dl-links { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); }
     #page-app #dl-this + .dl-links { margin-top: var(--space-md); }
     #page-app .dl-runs, #page-app .dl-size, #page-app .dl-note, .dl-card > p:not(.dl-step) { font-size: var(--text-sm); color: var(--text-muted); }
@@ -60,7 +61,7 @@
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
-<script src="/shared/i18n-en.js"></script>
+<script src="/shared/words/en/download.js"></script>
 <script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="download"></script>
@@ -69,7 +70,9 @@
 <script src="/shared/settings.js"></script>
 <main class="hos-page column" id="page-app">
   <h1 data-i18n="download.title">Download HumanityOS</h1>
-  <p class="dl-lead" data-i18n="download.lead">One free program for Windows, Mac and Linux. It holds the everyday tools, the 3D game and the server, with no sign-up. You can play the game now; it is still being built. On an Android phone, the app has the everyday tools but not the game.</p>
+  <p class="dl-lead" data-i18n="download.lead">One free program for Windows, Mac and Linux. It holds the everyday tools, the 3D game and the server, with no sign-up, and it is still being built. On an Android phone, the app has the everyday tools but not the game.</p>
+  <!-- What anybody can do right after installing, and what not yet, in the same words on the front page, here and on the Game page (/shared/world-for.js). -->
+  <p class="dl-lead" id="dl-first"><span data-i18n="line.right_away">With the desktop app you can chat and use every tool right away, and play in your own world as soon as the game's files are there.</span> <span data-world-for="verified"><span data-i18n="line.small_group">The shared world, where you meet other players, opens with a small group first.</span> <a href="/game#world-line-card" data-i18n="line.how_to_ask" data-i18n-tip="line.how_to_ask_hint" data-tip-desc="Goes to the place on the Game page where anybody can ask to be let into the shared world.">How to ask to be let in</a></span> <span data-world-for="visitors" data-i18n="line.as_a_visitor" hidden>Anybody can come into the shared world, where you meet other players, and look round as a visitor. Everybody there can see that you are one. To have a home and build, ask to be verified once you are in.</span> <span data-world-for="nobody" data-i18n="line.world_shut" hidden>The shared world, where you meet other players, is closed for now.</span></p>
 
   <!-- The card of the device this is read on, drawn from its own card below (download-app.js). Without the
        script the cards below still download. -->
@@ -84,7 +87,7 @@
     <div class="hos-card dl-card" id="card-windows" data-file="HumanityOS-windows-x64.zip">
       <div class="dl-head"><svg class="dl-icon" aria-hidden="true" viewBox="0 0 48 48" fill="currentColor" stroke="none"><path d="M6,10 L22,7.5 V23 H6 Z M25,7 L42,4.5 V23 H25 Z M6,25.5 H22 V40.5 L6,38 Z M25,25.5 H42 V43.5 L25,41 Z"/></svg><div><h3 data-i18n="download.windows">Windows</h3><p class="dl-runs" data-i18n="download.windows_runs">Windows 10 or newer</p></div></div>
       <a class="hos-button secondary dl-get" href="https://github.com/Shaostoul/Humanity/releases/latest/download/HumanityOS-windows-x64.zip" data-i18n="download.get" data-i18n-tip="download.get_hint" data-tip-desc="Downloads the newest HumanityOS as one zip file from GitHub, where the code is kept. Nothing starts until you open it.">Download</a>
-      <p class="dl-size" data-i18n="download.from_github">The whole program and game in one zip file, from GitHub</p>
+      <p class="dl-size" data-i18n="download.from_github">One zip file, from GitHub</p>
       <details class="hos-fold dl-steps">
         <summary data-i18n-tip="download.steps_hint" data-tip-desc="Shows or hides the steps from the downloaded file to the running program."><span data-i18n="download.steps_title">How to start it</span></summary>
         <div>
@@ -99,7 +102,7 @@
     <div class="hos-card dl-card" id="card-macos-arm" data-file="HumanityOS-macos-arm64.zip">
       <div class="dl-head"><svg class="dl-icon" aria-hidden="true" viewBox="0 0 48 48" fill="currentColor" stroke="none"><path d="M33.7,6c-2.8,0.2-6.1,2-8,4.3c-1.7,2.1-3.2,5.2-2.6,8.2c3,0.1,6.2-1.7,8-4C32.8,12.4,34.1,9.3,33.7,6z M39.5,17.5c-2.3,1.3-3.8,3.8-3.8,6.5c0,4,3,7.4,6.8,7.4c-0.5,1.7-1.2,3.3-2.2,4.8c-1.5,2.2-3.1,4.4-5.5,4.4c-2.4,0-3.1-1.4-5.8-1.4c-2.7,0-3.5,1.4-5.8,1.5c-2.3,0.1-4.1-2.4-5.6-4.6c-3.1-4.5-5.4-12.6-2.3-18.1c1.6-2.7,4.3-4.5,7.3-4.5c2.3,0,4.4,1.5,5.8,1.5c1.4,0,4-1.9,6.7-1.6C36.5,13.5,38.5,15,39.5,17.5z"/></svg><div><h3 data-i18n="download.mac_apple">Mac with an Apple chip</h3><p class="dl-runs" data-i18n="download.mac_apple_runs">macOS 12 or newer, on an M1 chip or later</p></div></div>
       <a class="hos-button secondary dl-get" href="https://github.com/Shaostoul/Humanity/releases/latest/download/HumanityOS-macos-arm64.zip" data-i18n="download.get" data-i18n-tip="download.get_hint" data-tip-desc="Downloads the newest HumanityOS as one zip file from GitHub, where the code is kept. Nothing starts until you open it.">Download</a>
-      <p class="dl-size" data-i18n="download.from_github">The whole program and game in one zip file, from GitHub</p>
+      <p class="dl-size" data-i18n="download.from_github">One zip file, from GitHub</p>
       <details class="hos-fold dl-steps">
         <summary data-i18n-tip="download.steps_hint" data-tip-desc="Shows or hides the steps from the downloaded file to the running program."><span data-i18n="download.steps_title">How to start it</span></summary>
         <div>
@@ -114,7 +117,7 @@
     <div class="hos-card dl-card" id="card-macos-intel" data-file="HumanityOS-macos-x64.zip">
       <div class="dl-head"><svg class="dl-icon" aria-hidden="true" viewBox="0 0 48 48" fill="currentColor" stroke="none"><path d="M33.7,6c-2.8,0.2-6.1,2-8,4.3c-1.7,2.1-3.2,5.2-2.6,8.2c3,0.1,6.2-1.7,8-4C32.8,12.4,34.1,9.3,33.7,6z M39.5,17.5c-2.3,1.3-3.8,3.8-3.8,6.5c0,4,3,7.4,6.8,7.4c-0.5,1.7-1.2,3.3-2.2,4.8c-1.5,2.2-3.1,4.4-5.5,4.4c-2.4,0-3.1-1.4-5.8-1.4c-2.7,0-3.5,1.4-5.8,1.5c-2.3,0.1-4.1-2.4-5.6-4.6c-3.1-4.5-5.4-12.6-2.3-18.1c1.6-2.7,4.3-4.5,7.3-4.5c2.3,0,4.4,1.5,5.8,1.5c1.4,0,4-1.9,6.7-1.6C36.5,13.5,38.5,15,39.5,17.5z"/></svg><div><h3 data-i18n="download.mac_intel">Mac with an Intel chip</h3><p class="dl-runs" data-i18n="download.mac_intel_runs">macOS 12 or newer</p></div></div>
       <a class="hos-button secondary dl-get" href="https://github.com/Shaostoul/Humanity/releases/latest/download/HumanityOS-macos-x64.zip" data-i18n="download.get" data-i18n-tip="download.get_hint" data-tip-desc="Downloads the newest HumanityOS as one zip file from GitHub, where the code is kept. Nothing starts until you open it.">Download</a>
-      <p class="dl-size" data-i18n="download.from_github">The whole program and game in one zip file, from GitHub</p>
+      <p class="dl-size" data-i18n="download.from_github">One zip file, from GitHub</p>
       <details class="hos-fold dl-steps">
         <summary data-i18n-tip="download.steps_hint" data-tip-desc="Shows or hides the steps from the downloaded file to the running program."><span data-i18n="download.steps_title">How to start it</span></summary>
         <div>
@@ -129,7 +132,7 @@
     <div class="hos-card dl-card" id="card-linux" data-file="HumanityOS-linux-x64.zip">
       <div class="dl-head"><svg class="dl-icon" aria-hidden="true" viewBox="0 0 48 48" fill="currentColor" stroke="none"><path d="M24,4c-4.4,0-8,4.5-8,10c0,3,1,5.6,2.5,7.5C16,23.5,12,28,12,33c0,2,0.5,4,2,5.5c-1.5,0.8-2,2-2,3.5c0,1.1,2,2,5,2h14c3,0,5-0.9,5-2c0-1.5-0.5-2.7-2-3.5C35.5,37,36,35,36,33c0-5-4-9.5-6.5-11.5C31,19.6,32,17,32,14C32,8.5,28.4,4,24,4z M21,13a2,2 0 1,1 0,0.1 M27,13a2,2 0 1,1 0,0.1"/></svg><div><h3 data-i18n="download.linux">Linux</h3><p class="dl-runs" data-i18n="download.linux_runs">Ubuntu 22.04, Debian 12, Fedora 36 or anything newer, on a 64-bit Intel or AMD processor</p></div></div>
       <a class="hos-button secondary dl-get" href="https://github.com/Shaostoul/Humanity/releases/latest/download/HumanityOS-linux-x64.zip" data-i18n="download.get" data-i18n-tip="download.get_hint" data-tip-desc="Downloads the newest HumanityOS as one zip file from GitHub, where the code is kept. Nothing starts until you open it.">Download</a>
-      <p class="dl-size" data-i18n="download.from_github">The whole program and game in one zip file, from GitHub</p>
+      <p class="dl-size" data-i18n="download.from_github">One zip file, from GitHub</p>
       <details class="hos-fold dl-steps">
         <summary data-i18n-tip="download.steps_hint" data-tip-desc="Shows or hides the steps from the downloaded file to the running program."><span data-i18n="download.steps_title">How to start it</span></summary>
         <div>
@@ -239,6 +242,7 @@ cargo build --release</pre>
     <a class="listing-badge" href="https://alternativeto.net/software/humanityos/about/" target="_blank" rel="noopener" data-i18n-tip="download.alternativeto_badge_tip" data-tip-desc="Opens the HumanityOS page on AlternativeTo, a site where people look for apps to use instead of the ones they have. You can like it or leave a review there."><img src="/shared/badges/alternativeto.svg" alt="HumanityOS on AlternativeTo" data-i18n-alt="download.alternativeto_badge" width="244" height="79" loading="lazy"></a>
   </footer>
 </main>
+<script src="/shared/world-for.js?v=2027010124" data-ask></script>
 <script src="/pages/download-app.js"></script>
 </body>
 </html>

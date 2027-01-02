@@ -81,6 +81,12 @@ pub const UPDATER_MIRRORS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_
 /// src/updater/choices.rs).
 #[cfg(feature = "native")]
 pub const UPDATER_LARGE_DOWNLOAD_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/updater/large_download.json"));
+/// What giving goes to, as the Donate page and the server ship it (src/relay/storage/giving.rs).
+pub const DONATE_STEPS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/donate/steps.json"));
+pub const DONATE_WISHLIST_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/donate/wishlist.json"));
+pub const DONATE_PARTS_DREAM_PC_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/donate/parts/dream-pc.json"));
+/// The votes that are ready to be opened (src/gui/pages/votes_open.rs).
+pub const FIRST_VOTES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/governance/first_votes.json"));
 /// 20,000 real minor-planet orbits from the Minor Planet Center's MPCORB
 /// (scripts/build-belts.js; its terms: docs/reference/findings/2026-10-21-mpc-orbit-data.md).
 #[cfg(feature = "native")]
@@ -94,7 +100,7 @@ pub const COASTLINES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 pub const CONSTELLATIONS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/constellations.json"));
 pub const MILKY_WAY_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/milky-way.json"));
 pub const STARS_CATALOG_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/stars-catalog.json"));
-pub const STARS_NEARBY_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/stars-nearby.json"));
+pub const STARS_NAMED_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/stars-named.json"));
 
 // ── TOML config ─────────────────────────────────────────────────────
 pub const CONFIG_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/config.toml"));
@@ -164,13 +170,15 @@ pub const WORLD_LINE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT")
 pub const TRAFFIC_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/server/traffic.ron"));
 /// How long a home on the ship is kept for somebody who stays away (2026-12-24; src/relay/handlers/homes_away.rs).
 pub const HOMES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/server/homes.ron"));
-/// The Wallet's coin checker (humanity-protocol, coin_facts.rs): the launch sites and trading pools it
+/// Check a coin (humanity-protocol, coin_facts.rs): the launch sites and trading pools it
 /// knows by name, who here earns from a coin, and the coin it opens on.
 pub const COINS_KNOWN_PROGRAMS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/coins/known_programs.json"));
 /// How much of a message the DM list can show (src/gui/pages/chat/dm_rows.rs), so a data folder
 /// without the file still offers the choice. Ungated though only the desktop app reads it, as
 /// NAVIGATION_JSON is.
 pub const DM_PREVIEW_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/dm_preview.json"));
+/// Which sections stand under which picture on the front of Settings (src/gui/pages/settings/groups.rs).
+pub const SETTINGS_GROUPS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/settings_groups.json"));
 
 /// The Calendar event form's choices (src/gui/pages/calendar.rs): the reminder choices and the colour
 /// a new event starts with. Ungated though only the desktop app reads it, as DM_PREVIEW_JSON is.
@@ -324,8 +332,14 @@ pub const SHIP_REFUGE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 pub const SHIP_BARRACKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/barracks.ron"));
 pub const SHIP_SPACE_PROGRAM_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/space_program.toml"));
 pub const SHIP_SHARED_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/shared_places.ron"));
+/// The ship's streets, roads, lanes and tram lines: their kinds, where they lie and where they meet (humanity_ship::ways, 2026-12-31).
+pub const WAYS_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ways/kinds.ron"));
+pub const WAYS_RING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ways/ring.ron"));
+pub const WAYS_MEETS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ways/meets.ron"));
 /// What every tram stop is built from (tram.rs `TramStop`, 2026-12-23).
 pub const SHIP_TRAM_STOP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/tram_stop.ron"));
+/// The names over the doors of the shared places (src/engine/door_signs.rs, 2027-01-01).
+pub const SHIP_DOOR_SIGNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/door_signs.ron"));
 /// The folding board at the gate of an open house (src/engine/home_sign.rs, 2026-12-25).
 pub const SHIP_OPEN_HOUSE_SIGN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/open_house_sign.ron"));
 /// The home pod the ship builds under every plot (ring_plots.rs `HomePod`, 2026-12-18).
@@ -346,6 +360,8 @@ pub const AIR_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"),
 pub const AIR_LEVELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/air/levels.ron"));
 /// Photo mode's leash, lenses and folder (engine/photo_mode.rs, 2026-12-23).
 pub const GUI_PHOTO_MODE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/photo_mode.ron"));
+/// How a setting is tried out behind a page (engine/setting_preview.rs, 2027-01-01).
+pub const GUI_SETTING_PREVIEWS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/setting_previews.ron"));
 /// How a ghost flies out of its body and home again (engine/astral.rs, 2026-12-26).
 pub const GUI_ASTRAL_PROJECTION_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/astral_projection.ron"));
 /// The looks of the picture (renderer/picture_look.rs, 2026-12-23).
@@ -380,6 +396,7 @@ pub const MATERIALS_SURFACE_FINISHES_RON: &str = include_str!(concat!(env!("HUMA
 pub const MARKS_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/kinds.ron"));
 pub const MARKS_FEET_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/feet.ron"));
 pub const MARKS_PLACED_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/placed.ron"));
+pub const MARKS_USED_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/used.ron"));
 pub const MARKS_PATHS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/paths.ron"));
 /// The little railroad on the way to the tram (engine/living_lines.rs).
 pub const MARKS_LIVING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/living.ron"));
@@ -387,6 +404,8 @@ pub const MARKS_LEVELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 /// What chalk draws on the streets, and the letters it writes with (crates/humanity-art, 2026-12-24).
 pub const ART_DRAWINGS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/art/drawings.ron"));
 pub const ART_MURALS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/art/murals.ron"));
+pub const ART_PAPERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/art/papers.ron"));
+pub const ART_BOARDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/art/boards.ron"));
 pub const ART_LETTERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/art/letters.ron"));
 /// The lights a person can carry (engine/held_light.rs, 2026-12-23).
 pub const LIGHTING_HELD_LIGHTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/held_lights.ron"));
@@ -414,6 +433,8 @@ pub const HOMES_FINISHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_RO
 pub const HOMES_STONES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/stones.ron"));
 pub const HOMES_CLEAR_VESSELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/clear_vessels.ron"));
 pub const HOMES_JOINED_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/joined.ron"));
+/// What is built of timber in parks and gardens (crates/humanity-ship/src/woodwork.rs).
+pub const HOMES_WOODWORK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/woodwork.ron"));
 pub const SHIP_LAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/lawns.ron"));
 /// Where newcomers arrive in a shared world (crates/humanity-ship/src/arrivals.rs).
 pub const SHIP_NEWCOMERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/newcomers.ron"));
@@ -473,6 +494,16 @@ pub const SHIP_YARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"),
 pub const MINING_HAULER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/mining/hauler.ron"));
 pub const AEROPONIC_CONFIGS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/towers/aeroponic_configs.ron"));
 pub const PLACES_SEED_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/places/seed.json"));
+pub const PRODUCTS_MAKERS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/products/makers.json"));
+pub const PRODUCTS_COOLER_MASTER_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/products/cooler_master.json"));
+pub const PRODUCTS_CORSAIR_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/products/corsair.json"));
+pub const PRODUCTS_FRACTAL_DESIGN_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/products/fractal_design.json"));
+pub const PRODUCTS_FRAMEWORK_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/products/framework.json"));
+pub const PRODUCTS_LIAN_LI_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/products/lian_li.json"));
+pub const PRODUCTS_PHANTEKS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/products/phanteks.json"));
+pub const EMPTY_PAGES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/empty_pages.json"));
+pub const HOMES_PLANS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/plans.json"));
+pub const HOMES_FIGURES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/figures.json"));
 pub const HOME_OUTLINE_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/home_outline.json"));
 pub const FIBONACCI_HOMESTEAD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/fibonacci_homestead.ron"));
 pub const EQUIPMENT_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/equipment.csv"));
@@ -502,6 +533,16 @@ pub const HIT_FEEL_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), 
 pub const PEOPLE_BLOWS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/people.ron"));
 /// Where guns fire and a person may be hurt (combat-on-two-rings.md P1, 2027-01-01).
 pub const COMBAT_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/places.ron"));
+/// How each gun behaves (combat-on-two-rings.md R1, 2027-01-01).
+pub const COMBAT_SHOTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/shots.ron"));
+/// Range targets: plates, paper and a rail (combat-on-two-rings.md R2, 2027-01-01).
+pub const COMBAT_TARGETS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/targets.ron"));
+/// A round at the range: lanes, distances, shots (combat-on-two-rings.md R3, 2027-01-01).
+pub const COMBAT_RANGE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/range.ron"));
+/// Who holds a street and a town (combat-on-two-rings.md B2, 2027-01-01).
+pub const COMBAT_HOLD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/hold.ron"));
+/// Ways in of every street of the back ring (combat-on-two-rings.md B3, 2027-01-02).
+pub const COMBAT_WAYS_IN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/ways_in.ron"));
 /// What a person can do about one without fighting (rung 3a, 2026-12-22).
 pub const ATTACK_JOBS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/jobs.ron"));
 /// The ship's guard guns (rung 4a, 2026-12-23).
@@ -666,6 +707,11 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "combat/hit_feel.ron" => Some(HIT_FEEL_RON),
         "combat/people.ron" => Some(PEOPLE_BLOWS_RON),
         "combat/places.ron" => Some(COMBAT_PLACES_RON),
+        "combat/shots.ron" => Some(COMBAT_SHOTS_RON),
+        "combat/targets.ron" => Some(COMBAT_TARGETS_RON),
+        "combat/range.ron" => Some(COMBAT_RANGE_RON),
+        "combat/hold.ron" => Some(COMBAT_HOLD_RON),
+        "combat/ways_in.ron" => Some(COMBAT_WAYS_IN_RON),
         "entities/wild_spawns.ron" => Some(WILD_SPAWNS_RON),
         "weather/events.ron" => Some(WEATHER_EVENTS_RON),
         "weather/seasons.ron" => Some(WEATHER_SEASONS_RON),
@@ -690,6 +736,10 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "updater/mirrors.json" => Some(UPDATER_MIRRORS_JSON),
         #[cfg(feature = "native")]
         "updater/large_download.json" => Some(UPDATER_LARGE_DOWNLOAD_JSON),
+        "donate/steps.json" => Some(DONATE_STEPS_JSON),
+        "donate/wishlist.json" => Some(DONATE_WISHLIST_JSON),
+        "donate/parts/dream-pc.json" => Some(DONATE_PARTS_DREAM_PC_JSON),
+        "governance/first_votes.json" => Some(FIRST_VOTES_JSON),
         #[cfg(feature = "native")]
         "maps/layers.ron" => Some(MAPS_LAYERS_RON),
         #[cfg(feature = "native")]
@@ -714,6 +764,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "server/homes.ron" => Some(HOMES_RON),
         "coins/known_programs.json" => Some(COINS_KNOWN_PROGRAMS_JSON),
         "gui/dm_preview.json" => Some(DM_PREVIEW_JSON),
+        "gui/settings_groups.json" => Some(SETTINGS_GROUPS_JSON),
         "calendar/event_form.json" => Some(CALENDAR_EVENT_FORM_JSON),
         "external/catalog.json" => Some(EXTERNAL_CATALOG_JSON),
         "external/start_menu.json" => Some(START_MENU_LEFT_OUT_JSON),
@@ -723,7 +774,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "constellations.json" => Some(CONSTELLATIONS_JSON),
         "milky-way.json" => Some(MILKY_WAY_JSON),
         "stars-catalog.json" => Some(STARS_CATALOG_JSON),
-        "stars-nearby.json" => Some(STARS_NEARBY_JSON),
+        "stars-named.json" => Some(STARS_NAMED_JSON),
 
         // TOML
         "config.toml" => Some(CONFIG_TOML),
@@ -845,8 +896,12 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/space_program.toml" => Some(SHIP_SPACE_PROGRAM_TOML),
         "ship/shared_places.ron" => Some(SHIP_SHARED_PLACES_RON),
         "ship/tram_stop.ron" => Some(SHIP_TRAM_STOP_RON),
+        "ways/kinds.ron" => Some(WAYS_KINDS_RON),
+        "ways/ring.ron" => Some(WAYS_RING_RON),
+        "ways/meets.ron" => Some(WAYS_MEETS_RON),
         "ship/home_pod.ron" => Some(SHIP_HOME_POD_RON),
         "ship/open_house_sign.ron" => Some(SHIP_OPEN_HOUSE_SIGN_RON),
+        "ship/door_signs.ron" => Some(SHIP_DOOR_SIGNS_RON),
         "ship/homes.ron" => Some(SHIP_HOMES_RON),
         "ship/stores.ron" => Some(SHIP_SHELVES_RON),
         "lighting/bloom.ron" => Some(LIGHTING_BLOOM_RON),
@@ -870,14 +925,18 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "lighting/picture_looks.ron" => Some(LIGHTING_PICTURE_LOOKS_RON),
         "gui/astral_projection.ron" => Some(GUI_ASTRAL_PROJECTION_RON),
         "gui/photo_mode.ron" => Some(GUI_PHOTO_MODE_RON),
+        "gui/setting_previews.ron" => Some(GUI_SETTING_PREVIEWS_RON),
         "marks/kinds.ron" => Some(MARKS_KINDS_RON),
         "marks/feet.ron" => Some(MARKS_FEET_RON),
         "marks/placed.ron" => Some(MARKS_PLACED_RON),
+        "marks/used.ron" => Some(MARKS_USED_RON),
         "marks/paths.ron" => Some(MARKS_PATHS_RON),
         "marks/living.ron" => Some(MARKS_LIVING_RON),
         "marks/levels.ron" => Some(MARKS_LEVELS_RON),
         "art/drawings.ron" => Some(ART_DRAWINGS_RON),
         "art/murals.ron" => Some(ART_MURALS_RON),
+        "art/papers.ron" => Some(ART_PAPERS_RON),
+        "art/boards.ron" => Some(ART_BOARDS_RON),
         "art/letters.ron" => Some(ART_LETTERS_RON),
         "lighting/near_shade.ron" => Some(LIGHTING_NEAR_SHADE_RON),
         "weather/ground_cover.ron" => Some(WEATHER_GROUND_COVER_RON),
@@ -897,6 +956,16 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "towers/aeroponic_configs.ron" => Some(AEROPONIC_CONFIGS_RON),
         "places/seed.json" => Some(PLACES_SEED_JSON),
         "home_outline.json" => Some(HOME_OUTLINE_JSON),
+        "gui/empty_pages.json" => Some(EMPTY_PAGES_JSON),
+        "products/makers.json" => Some(PRODUCTS_MAKERS_JSON),
+        "products/cooler_master.json" => Some(PRODUCTS_COOLER_MASTER_JSON),
+        "products/corsair.json" => Some(PRODUCTS_CORSAIR_JSON),
+        "products/fractal_design.json" => Some(PRODUCTS_FRACTAL_DESIGN_JSON),
+        "products/framework.json" => Some(PRODUCTS_FRAMEWORK_JSON),
+        "products/lian_li.json" => Some(PRODUCTS_LIAN_LI_JSON),
+        "products/phanteks.json" => Some(PRODUCTS_PHANTEKS_JSON),
+        "homes/plans.json" => Some(HOMES_PLANS_JSON),
+        "homes/figures.json" => Some(HOMES_FIGURES_JSON),
         "blueprints/fibonacci_homestead.ron" => Some(FIBONACCI_HOMESTEAD_RON),
         "equipment.csv" => Some(EQUIPMENT_CSV),
         "things/categories.csv" => Some(THINGS_CATEGORIES_CSV),
@@ -913,6 +982,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "homes/example.ron" => Some(HOMES_EXAMPLE_RON),
         "homes/finishes.ron" => Some(HOMES_FINISHES_RON),
         "homes/stones.ron" => Some(HOMES_STONES_RON),
+        "homes/woodwork.ron" => Some(HOMES_WOODWORK_RON),
         "homes/clear_vessels.ron" => Some(HOMES_CLEAR_VESSELS_RON),
         "homes/joined.ron" => Some(HOMES_JOINED_RON),
         "ship/lawns.ron" => Some(SHIP_LAWNS_RON),
@@ -1477,7 +1547,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "constellations.json",
     "milky-way.json",
     "stars-catalog.json",
-    "stars-nearby.json",
+    "stars-named.json",
     // The safety lists (2026-10-17): read from the data folder first, so each ships into it like
     // the rest. Until then they were never extracted, so every installed app served the built-in
     // copy and logged that it had, the first time a report dialog, the warnings or a file card
@@ -1577,7 +1647,11 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/homes.ron",
     "ship/stores.ron",
     "ship/tram_stop.ron",
+    "ways/kinds.ron",
+    "ways/ring.ron",
+    "ways/meets.ron",
     "ship/open_house_sign.ron",
+    "ship/door_signs.ron",
     "lighting/near_shade.ron",
     "weather/ground_cover.ron",
     "weather/snow.ron",
@@ -1597,6 +1671,16 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "towers/aeroponic_configs.ron",
     "places/seed.json",
     "home_outline.json",
+    "gui/empty_pages.json",
+    "products/makers.json",
+    "products/cooler_master.json",
+    "products/corsair.json",
+    "products/fractal_design.json",
+    "products/framework.json",
+    "products/lian_li.json",
+    "products/phanteks.json",
+    "homes/plans.json",
+    "homes/figures.json",
     "blueprints/fibonacci_homestead.ron",
     "equipment.csv",
     "creatures.csv",
@@ -1622,6 +1706,11 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "combat/hit_feel.ron",
     "combat/people.ron",
     "combat/places.ron",
+    "combat/shots.ron",
+    "combat/targets.ron",
+    "combat/range.ron",
+    "combat/hold.ron",
+    "combat/ways_in.ron",
     "entities/wild_spawns.ron",
     "weather/events.ron",
     "weather/seasons.ron",
@@ -1637,6 +1726,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "homes/stones.ron",
     "homes/clear_vessels.ron",
     "homes/joined.ron",
+    "homes/woodwork.ron",
     "ship/lawns.ron",
     "ship/newcomers.ron",
     "homes/gardens/commons_court.ron",
@@ -1691,6 +1781,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "gui/avatar.ron",
     "social/sites.json",
     "gui/dm_preview.json",
+    "gui/settings_groups.json",
     "calendar/event_form.json",
     "gameplay/levels.json",
     "coins/known_programs.json",

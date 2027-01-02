@@ -32,7 +32,7 @@ fn shipped() -> Shipped {
 }
 
 fn list(s: &Shipped) -> Vec<Find> {
-    finds(&FindInputs { ship: &s.ship, rooms: &s.rooms, things: &s.things, hangars: &s.hangars })
+    finds(&FindInputs { ship: &s.ship, rooms: &s.rooms, things: &s.things, hangars: &s.hangars, cargo_hall: s.ship.lowest.as_ref().and_then(|l| crate::ways::cargo::entrance(&data(), l)) })
 }
 
 fn find<'a>(l: &'a [Find], id: &str) -> &'a Find {
@@ -233,7 +233,7 @@ fn your_own_things_are_found_where_they_stand() {
     let theirs: Vec<&str> = l.iter().filter(|f| f.kind == FindKind::Lift && f.id.starts_with("lift:pod-") && !f.id.starts_with("lift:pod-r0-32-0/")).map(|f| f.id.as_str()).collect();
     assert!(theirs.is_empty(), "a neighbour's lift is theirs: {theirs:?}");
     let away = s.ship.put_home_away().expect("your home put away");
-    let guest = finds(&FindInputs { ship: &away, rooms: &[], things: &s.things, hangars: &[] });
+    let guest = finds(&FindInputs { ship: &away, rooms: &[], things: &s.things, hangars: &[], cargo_hall: None });
     let theirs: Vec<&str> = guest.iter().filter(|f| matches!(f.kind, FindKind::Thing | FindKind::Store) && !f.goal.as_ref().is_some_and(|g| g.0.starts_with("zone:"))).map(|f| f.name.as_str()).collect();
     assert!(theirs.is_empty(), "a guest's own things are not aboard: {theirs:?}");
     assert!(guest.iter().any(|f| f.kind == FindKind::Thing), "the ship's still are");
@@ -268,6 +268,14 @@ fn the_search_finds_by_name_kind_and_place_best_first() {
     assert!(shown.iter().any(|f| f.kind == FindKind::Store) && shown.iter().any(|f| f.kind == FindKind::Thing), "the hatches and the stores both show");
     assert!(search(&l, "mushroom commons", None, MOST_RESULTS).iter().all(|f| f.name.to_lowercase().contains("mushroom")), "both words are needed");
     assert!(search(&l, "  ", None, MOST_RESULTS).is_empty());
+    // Accents aside, and no two rows that read the same (GitHub 131 and 118, 2026-12-31).
+    let ids = |q: &str| search(&l, q, None, 50).into_iter().map(|f| f.id.clone()).collect::<Vec<_>>();
+    assert!(!ids("cafe").is_empty() && ids("cafe") == ids("Café"), "{:?} and {:?}", ids("cafe"), ids("Café"));
+    for q in ["measuring rod", "lift"] {
+        let rows: Vec<_> = search(&l, q, None, 50).into_iter().map(|f| (f.name.as_str(), f.place.as_str())).collect();
+        let different: std::collections::HashSet<_> = rows.iter().collect();
+        assert!(!rows.is_empty() && different.len() == rows.len(), "'{q}': {rows:?}");
+    }
     assert!(search(&l, "e", None, 3).len() <= 3);
 }
 

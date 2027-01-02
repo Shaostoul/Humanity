@@ -418,7 +418,6 @@ accord_url = ""
 - **Voice/Video** (`voice_video_streaming.md`): WebRTC signaling goes through the current server. Cross-server calls are not built: the server's call forwarder joins only allocations of one room on that server (`src/relay/call_forwarder.rs`).
 - **File Sharing** ([file-transfer-at-scale.md](../design/file-transfer-at-scale.md)): device-to-device big files (`src/net/file_link.rs`) go through one server's call forwarder under a file pass that names that server, so both people use the same server.
 - **Realtime Protocol**: each server runs the same WebSocket protocol independently (`RelayMessage` in `src/relay/relay.rs`); the old `realtime_relay_protocol.md` was removed 2026-06-30.
-- **Wallet** (`design/wallet.md`): Identity key (Dilithium3) is decoupled from the optional Solana wallet (Ed25519, its key derived from the recovery phrase's seed under its own label, `hum/ed25519-wallet/v1`, since 2026-11-19; `docs/reference/cryptography.md`, "Solana wallet").
 
 ## When a peer's key changes (2026-10-11)
 
@@ -426,7 +425,7 @@ A server's key is its identity, pinned by its peers at first contact. If it chan
 server's did on 2026-09-06, when server identity moved from Ed25519 to Dilithium3), its peers
 refuse its hello until they pin the new key, and the link drops within a second of each try. The
 log then says, once, that the peer may not trust this server's current key. To fix it, on EACH
-server, re-check the other's key: Server Settings > Federation > Re-check key (desktop), the Re-check
+server, re-check the other's key: Server Settings > Linked servers > Re-check key (desktop), the Re-check
 key button in the Server settings page's federation list (web), `/server-recheck <server_id>` in chat, or
 the admin API's `recheck` action. It re-reads the key from the peer's own /api/server-info over
 HTTPS and pins it; the next connection uses it. Both servers must run a version from after

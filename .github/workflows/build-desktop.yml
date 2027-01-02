@@ -40,6 +40,15 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
+      # Windows' git turns every line end into CRLF at checkout, so the Windows download carried 6,534 of
+      # its 8,373 files with other bytes than the release's own list names (made on Linux), and the
+      # first update took them all for the person's own edits. The same bytes on every platform (2027-01-01).
+      - name: Keep the files' line ends as they are in the repository
+        shell: bash
+        run: |
+          git config --global core.autocrlf input
+          git config --global core.eol lf
+
       - uses: actions/checkout@v4
 
       # The version is the one rust-toolchain.toml pins (one place to change it). rustup installs
@@ -177,19 +186,35 @@ jobs:
           # app never reads, each rule with its reason in that file: the audio placeholders, and
           # the garments' full-resolution source PNGs (about 154 MiB: the app reads each garment's
           # .dds the converter made from them, and its .thumb.png).
-          node scripts/lib/release-files.js --copy dist/HumanityOS
+          #
+          # TWO PACKAGES (2027-01-01, docs/design/downloadable-packs.md section 7; the operator: "Can we
+          # separate what is absolutely necessary from what can be loaded after?"). The FIRST one, about
+          # 141 MB, holds the program, the pages, the words and what the tools read, with the release's
+          # list of files and a note of what is not in it (updates/data-left-out.json); the app brings the
+          # game's world by itself after that (src/updater/world_files.rs). The WHOLE one, about 750 MB,
+          # holds everything, for a stick or a computer without a good line, and is the packed source the
+          # app reads the world out of, a stretch at a time.
+          node scripts/lib/release-files.js --copy-first dist/HumanityOS
+          pack() {
+            if command -v 7z >/dev/null 2>&1; then
+              (cd dist && 7z a -tzip "$1" HumanityOS/ >/dev/null)
+            else
+              (cd dist && zip -qr "$1" HumanityOS/)
+            fi
+          }
           # Create the bundle archives (binary + data + assets) for fresh installs.
           # BOTH formats: .zip opens natively on every OS (Windows Explorer, macOS
           # Finder, Linux file managers -- the no-friction choice for regular
           # people); .tar.gz stays for scripts/servers and existing tooling.
           # (.rar was considered and rejected: creating RAR requires proprietary
           # software our open CI can't use, and Windows 10 can't open it natively.)
-          cd dist && tar czf HumanityOS-${{ matrix.label }}.tar.gz HumanityOS/
-          if command -v 7z >/dev/null 2>&1; then
-            7z a -tzip HumanityOS-${{ matrix.label }}.zip HumanityOS/ >/dev/null
-          else
-            zip -qr HumanityOS-${{ matrix.label }}.zip HumanityOS/
-          fi
+          (cd dist && tar czf HumanityOS-${{ matrix.label }}.tar.gz HumanityOS/)
+          pack HumanityOS-${{ matrix.label }}.zip
+          # The whole one: everything on top, and no note, since nothing is missing.
+          node scripts/lib/release-files.js --copy dist/HumanityOS
+          rm dist/HumanityOS/updates/data-left-out.json
+          pack HumanityOS-${{ matrix.label }}-whole.zip
+          ls -l dist/*.zip dist/*.tar.gz
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -198,6 +223,7 @@ jobs:
           path: |
             dist/HumanityOS-${{ matrix.label }}.tar.gz
             dist/HumanityOS-${{ matrix.label }}.zip
+            dist/HumanityOS-${{ matrix.label }}-whole.zip
             dist/${{ matrix.asset_name }}
 
       # `draft: true` on EVERY upload step (2026-12-04, BUG-460): the release stays a draft until the
@@ -216,6 +242,7 @@ jobs:
           files: |
             dist/HumanityOS-${{ matrix.label }}.tar.gz
             dist/HumanityOS-${{ matrix.label }}.zip
+            dist/HumanityOS-${{ matrix.label }}-whole.zip
             dist/${{ matrix.asset_name }}
 
   # THE SELF-HOSTER'S BINARY (2026-08-12). Everything above builds the DESKTOP
@@ -332,6 +359,28 @@ jobs:
             dist/HumanityOS-relay-${{ matrix.label }}
             dist/HumanityOS-relay-${{ matrix.label }}.sha256
 
+  # Which of our servers hold a copy of each release, and which one posts it (data/admin/servers.json).
+  our-servers:
+    name: Which servers
+    runs-on: ubuntu-latest
+    outputs:
+      keep: ${{ steps.which.outputs.keep }}
+      announce: ${{ steps.which.outputs.announce }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            data/admin
+      - id: which
+        run: |
+          set -euo pipefail
+          keep=$(node scripts/servers.js with keeps_releases | jq -Rnc '[inputs | select(. != "")]')
+          announce=$(node scripts/servers.js with announces)
+          echo "keep: $keep; announce: $announce"
+          echo "keep=$keep" >> "$GITHUB_OUTPUT"
+          echo "announce=$announce" >> "$GITHUB_OUTPUT"
+
   # Copy the release onto the VPS's release mirror (united-humanity.us/releases/<tag>/) and
   # rebuild its manifest. THE SERVER PULLS the files from this GitHub release (BUG-288,
   # 2026-11-09): /usr/local/bin/humanity-mirror-release (scripts/vps/humanity-mirror-release,
@@ -351,9 +400,13 @@ jobs:
   # each release"); a rerun resumes and never re-fetches a verified file. Since 2026-12-04 it runs
   # after `publish`: the script reads the release through GitHub's public API, which shows no draft.
   mirror-to-vps:
-    name: Mirror binaries to VPS + regen manifest
-    needs: publish
-    if: startsWith(github.ref, 'refs/tags/')
+    name: Mirror binaries to ${{ matrix.server }} + regen manifest
+    needs: [publish, our-servers]
+    if: startsWith(github.ref, 'refs/tags/') && needs.our-servers.outputs.keep != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        server: ${{ fromJSON(needs.our-servers.outputs.keep) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -364,7 +417,7 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         with:
-          host: ${{ secrets.VPS_HOST }}
+          host: ${{ matrix.server }}
           username: root
           key: ${{ secrets.VPS_SSH_KEY }}
           timeout: 60s
@@ -407,6 +460,25 @@ jobs:
         run: node scripts/gen-data-manifest.js ${{ github.ref_name }}
         # Writes data-manifest-${tag}.json in repo root: exactly the archive's files (the same
         # list, scripts/lib/release-files.js).
+
+      # Each page's own words, for the servers that follow the releases: they have no node to make them
+      # (scripts/sync-web-root.sh fetches this file there). Both steps may fail, and nothing waits for the
+      # file (scripts/publish-release.js, WITHOUT_WAITING): the pages work without it. Before the files
+      # below, since the release may be published as soon as those are on it.
+      - name: Pack each page's word list
+        id: words
+        continue-on-error: true
+        timeout-minutes: 5
+        run: bash scripts/pack-page-words.sh page-words.tar.gz
+      - name: Upload the word lists to the GitHub release
+        if: steps.words.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: |
+            page-words.tar.gz
 
       # THIRD-PARTY-NOTICES.txt (2026-11-20, scripts/gen-third-party-notices.js) as its own asset,
       # for the headless relays: each is a bare binary with no archive around it, and the licences
@@ -472,8 +544,8 @@ jobs:
   # the release is published (the publish job), so its link opens a release with every file on it.
   notify:
     name: Notify chat
-    needs: publish
-    if: startsWith(github.ref, 'refs/tags/') && needs.publish.result == 'success'
+    needs: [publish, our-servers]
+    if: startsWith(github.ref, 'refs/tags/') && needs.publish.result == 'success' && needs.our-servers.outputs.announce != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -499,7 +571,7 @@ jobs:
         env:
           PAYLOAD_B64: ${{ steps.post.outputs.b64 }}
         with:
-          host: ${{ secrets.VPS_HOST }}
+          host: ${{ needs.our-servers.outputs.announce }}
           username: root
           key: ${{ secrets.VPS_SSH_KEY }}
           envs: PAYLOAD_B64

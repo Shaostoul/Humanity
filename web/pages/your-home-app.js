@@ -1,4 +1,4 @@
-// THE WEBSITE'S YOUR HOME PAGE: an example of the desktop app's Your home page (2026-12-20, the second
+// THE WEBSITE'S HOME PAGE: an example of the desktop app's Home page (2026-12-20, the second
 // of Play's pages, docs/design/top-menu-and-game-pages.md section 10). The operator that day: "Home is
 // where you wake and keep your things."
 //
@@ -24,6 +24,7 @@
   function sectionsOf(id, lay) {
     if (id === 'status') return ['home'];
     if (id === 'things') return lay.things;
+    // The rest need a home of your own in the game: its map, a copy to show, its looks, who may come in.
     return [];
   }
 
@@ -36,7 +37,6 @@
 
   G.load()
     .then(function (data) {
-      document.getElementById('game-lead').textContent = i18n.t('your_home.example_lead', { start: data.start.name });
       var lay = data.your_home_layout;
       cardsEl.style.setProperty('--card-least', lay.card_width + 'px');
       lay.widgets.forEach(function (id) {

@@ -74,7 +74,7 @@ everything looks stunning."
 - **Three widths of street**, as the ship lays them ([home-grid.md](home-grid.md), 12.2): a town's own Main Street with a
   sidewalk of 2 m on both sides (`Main`), the other 56 streets along the ring with 1.5 m (`Avenue`), and the streets round
   the ring, one lane that walkers and carts share, with stones along both its edges (`Round`). A test reads the ship's own
-  `data/ship/streets.ron` and refuses a stone, a line or a drawing that lies on anything it is not meant for.
+  `data/ways/kinds.ron` and refuses a stone, a line or a drawing that lies on anything it is not meant for.
 - **Towns differ, and run into each other.** Each ring has eight towns, and each is dealt a pattern by its number,
   never its neighbor's. The colors belong to the streets.
 - **The town centres shine** (`shines`): from high up the streets glow unevenly, as a city does. All of the light is round the
@@ -192,6 +192,8 @@ down they swell brighter and fade again over a few seconds.
   place comes from its own square of ground, so everybody sees the same ones and nothing is sent
   (`src/engine/street_grass.rs`). The blades are the planet's (one shared tuft drawn many times,
   `src/renderer/grass_draw.rs`) and follow the same settings for grass: cover, detail and distance.
+  No tuft stands on the front walk of a home: the gardens keep one list of them (`plot_gardens::front_walks`), and the tufts on them are taken
+  away when they are looked up (`Walks`, 2027-01-01).
 - **Up to five plants** (`plants`, 2026-12-26), each with a leaf, a height and a glow of its own by the name of a color: green,
   violet, turquoise, orange and pink. They grow in patches a few steps long, the same for everybody, and never change color.
 - **How they glow**: a row of `glows` in `data/plants_visual.ron`: brightness, how much brighter a step makes them, how far from the
@@ -355,6 +357,33 @@ the dark chalk and graffiti."
   drawings may be.
 - **Kind words only**, and no names or marks of real companies.
 
+### Papers on the notice boards
+
+Along the towns' avenues stand notice boards (ship-network.md section 4), and since 2027-01-01 something hangs on them: a lost
+cat with slips to tear off, a concert, seeds to swap, a child's drawing of home, bicycles mended, a pie, a game on the green,
+somebody's key, a note with an answer under it, and a map of the streets round the board.
+
+- **Pictures, not words,** so that everybody can read them and nothing waits for a translation. What looks like writing is a
+  scribble (`Scribble`). No brands, no real people, nothing to buy.
+- **A paper is strokes too.** `data/art/papers.ron` is a file like `drawings.ron`, with a `sheet` to draw on and a `pen` beside
+  the chalk and the can: even, with a sharp edge, for what is printed. The child's drawing is chalk strokes, which pass for crayon.
+- **Which hang where** is `data/art/boards.ron`: six sets of eleven to thirteen papers, each with its place, its turn, its size
+  and its pin. One that hangs over another lies over it, and the foot of a sheet comes a centimeter off the cork. A board's
+  place deals its sets, another on each side, and two boards in a row never have the same (a test walks the avenues).
+- **The map** is drawn from the ship's own, for the board nearest to you: homes, parks, the town's places, and a red dot where you
+  stand. What lies before you is up. It is drawn again when another board is the nearest.
+- **What it costs:** one picture of all papers (16 MB with its smaller copies) and the map's 1 MB, 1,400 triangles in 2 draws for a
+  board in view, to 40 m. `humanity-art::boards` makes the picture and the sheets, `src/engine/board_papers.rs` hangs them. With
+  Surface marks off the cork is empty.
+
+### Signs of use
+
+Where people sit, drink, read and throw things away, the paving shows it (2027-01-01): the stone is polished where shoes rest before
+a bench, a few crumbs and now and then a spilled coffee lie there, drops lie round a tap, and before a notice board two worn places say
+where one stands to read. `data/marks/used.ron` has it by machine, each row a kind of mark, where it lies, how many and how likely; where
+a thing stands deals its own, so everybody aboard sees the same. Only on paving: a bench in the grass of a street has none
+(`src/engine/signs_of_use.rs`). They are marks like the others and come out of the same number of them.
+
 ## Settings and modes
 
 Settings > Graphics > Surface marks: Full (512 marks to 60 m, and all eight layers of the mosaic), Detailed (256 to 40 m, six layers), both with
@@ -379,6 +408,12 @@ the roads' paint were 4.7 ms before, so the layers and the lines are 2 to 4 toge
 The living lines' budget, stated before they were built: 0.5 ms of processor time and 1.0 ms of graphics time with all five in view,
 5 MB of shapes. They are in the street's measured sum above, not measured alone. Everything has a second, simpler shape for more than `fine_m` (4.5 m) away: fewer sides, a third of
 the pebbles, no veins. That took a street with all five lines from 8.9 million triangles to under 2 million, which a test holds.
+
+In a crowd on the town square they took about 3 ms of the main thread (profile of 2027-01-01, build c7fdf26758), six times the
+budget. Two thirds of it was asking where on the ring's floor each point stands, for every point of every street near, one every
+5 cm, before most of them were left out as too far off. Since then only the part of a street within reach of the eye is looked at
+(`Tracks::near_part`), and the turn of the floor's plate is worked out once for what lies on it (`NearStreet::on_plate`). Nothing is
+kept from one picture to the next. Not measured again yet.
 
 The drawings take 8 MB of video memory for good (`ART_BYTES`), written once. A pixel on a drawing reads four to sixteen dots of it.
 

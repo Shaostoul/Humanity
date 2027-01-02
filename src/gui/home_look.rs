@@ -1,5 +1,5 @@
 //! Looking round a copy of a home, as the person sees it (the home showcase, docs/design/home-showcase.md): the card on the
-//! Your home page that opens one or posts it, Walk through on a home somebody posted ([`walk_through`]), and what the game
+//! Home page that opens one or posts it, Walk through on a home somebody posted ([`walk_through`]), and what the game
 //! keeps of it (`GuiState.homes.look`). What a button asks for is done by engine/home_look.rs.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -26,12 +26,14 @@ use crate::gui::widgets::{self, Hint as _};
 use crate::gui::GuiState;
 
 /// What a button or the key asks of engine/home_look.rs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Ask {
     /// Look round a copy of your own home, made now.
     Mine,
     /// Look round the example home.
     Example,
+    /// Look round a home of the Home plans page, by its house (data/homes/plans.json).
+    Plan(String),
     /// Go back to where you were.
     Back,
     /// Put the copy looked round on the Files page's form, with a picture of it taken from where you stand.
@@ -111,7 +113,7 @@ impl HomeLook {
     }
 }
 
-/// The card on the Your home page (pages/your_home.rs, the widget "show"): a copy of your own home to walk through, or the example's.
+/// The card on the Home page (pages/your_home.rs, the widget "show"): a copy of your own home to walk through, or the example's.
 pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut ask = None;
     // A home is walked through from inside the world, once it is there.
@@ -250,6 +252,17 @@ pub fn walk_through(state: &mut GuiState, item: &Item) {
     // A thread that does not start drops its end, and the wait says so.
     let _ = std::thread::Builder::new().name("home_copy_fetch".into()).spawn(fetch);
     state.homes.look.coming = Some(Coming { from, here: None });
+    into_the_world(state);
+}
+
+/// Walk through a home of the Home plans page, by its house (data/homes/plans.json): it stands as soon as the world does.
+pub fn walk_plan(state: &mut GuiState, design: &str) {
+    state.homes.look.ask = Some(Ask::Plan(design.to_string()));
+    into_the_world(state);
+}
+
+/// Into the world, from any page: back into it, or in for the first time.
+fn into_the_world(state: &mut GuiState) {
     if state.world.world_entered {
         state.enter_world();
     } else {
@@ -295,8 +308,8 @@ mod tests {
     use crate::gui::pages::test_clicks::Kit;
     use crate::gui::ChatUser;
 
-    /// THE CARD IS WHERE THE WORDS SAY: on Your home, under Play, as the shipped layout has it, and on no second page. (It stood on
-    /// Life's Home plans until a try in the game on 2026-12-25 looked for it on Your home and found none.)
+    /// THE CARD IS WHERE THE WORDS SAY: on the Home page, under Game, as the shipped layout has it, and on no second page. (It stood on
+    /// Life's Home plans until a try in the game on 2026-12-25 looked for it on the Home page and found none.)
     #[test]
     fn the_card_stands_on_your_home_and_nowhere_else() {
         let mut state = GuiState::default();

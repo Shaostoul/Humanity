@@ -16,7 +16,8 @@ game's hub and never goes into the world by itself. **Section 9 (2026-12-19)**: 
 of Play, and the Characters, Quests, Inventory and Crafting pages folded into it. **Section 10
 (2026-12-20)** is the newest: Play names the realm and its button, and its pages are Avatar (the page
 section 9 built, renamed), Your home and Colony. **Section 11 (2026-12-24)** adds the Workshop, and
-says why the game has no market.
+says why the game has no market. **Section 12 (2026-12-31)** adds the Game page, every place to play in, and
+Avatar is only you.
 
 Checked against the code 2026-12-20 (src/gui/pages/avatar.rs, avatar/layout.rs, data/gui/avatar.ron).
 
@@ -288,9 +289,8 @@ start playing. The new pages deepen it; they never become steps.
 ## 5. The Characters page relayout (decided; built 2026-11-02)
 
 **What it fixes:** the operator's "The left and right bar areas are small so a lot of text is
-crammed vertically." Snapshots before and after, at the app's own restored window, his size, and
-4K: `tests/snapshots/picker_small.png` (1280 x 720), `picker_operator.png` (2000 x 1125),
-`picker_4k.png` (3840 x 2160); the before pictures are in the commit that added those tests.
+crammed vertically." The picture is
+`tests/snapshots/picker_operator.png`. (The worlds column went on 2026-12-31: section 12.)
 
 **The layout, and why.** A person new to tech choosing who they are and where they go needs to see
 all their choices at once and read each in sentences, not columns of three words.
@@ -517,8 +517,8 @@ deep. If the dashboard comes down to what a column holds, it folds in too.
 and `GuiPage::Quests`, the Characters, Quests and Inventory items of Play's row and realm (the realm's
 Doing group with them), `data/gui/inventory.ron` (renamed: now `data/gui/avatar.ron`, with the sections
 `home` and `quests` added), the hub's cards (`play::cards`, each page's `hub_summary`), and the
-help topic `inventory` (its words are the `play` topic's). Worlds and Servers stay in Play's row,
-planned (section 4d).
+help topic `inventory` (its words are the `play` topic's). Worlds and Servers stayed in Play's row,
+planned (section 4d), until the Game page took their place on 2026-12-31 (section 12).
 
 **The website** mirrors it as far as a browser can: `/inventory` became `/play` (`/avatar` since section 10; `avatar.html`,
 `avatar-app.js`), and the website's Play tab opens it (it opened /download before; /download is now an
@@ -532,7 +532,12 @@ really play through the web." Until then it showed the website's own editable li
 equipment, kept in the browser (`hos_inventory_v1`, `hos_equipment_v1`), mostly empty. Those are
 gone, with their Clear button and export and sync entries on Settings and chat's device sync (the
 names rule and the no-duplicate-pages rule): the things a person really owns are the Stuff page's
-job, and the banner says so with a link to it.
+job.
+
+**The top of these pages since 2027-01-01** ([page-walk-2027-01.md](page-walk-2027-01.md)): the title with its Example badge, one line that
+says what the page is and what it is in the desktop app, and Get the desktop app; on Your home a picture of a home first. The
+line beside a light bulb, the tinted banner and the sentence on Stuff, which said the same three times, are gone, and a card
+that could only say "in the desktop app this card shows..." is not drawn.
 
 - **The page** shows what a new character of the default start sees on the desktop's Play, read
   only: an Example badge by the title, Collapse all and Expand all; the magenta banner, where Enter
@@ -582,8 +587,8 @@ The operator, 2026-12-20 (relayed by the orchestrator, verbatim, in order):
 - On the Market: "I feel like we should incorporate the market already. That way we can start testing
   trading between players."
 
-The shape: **Play** (the corner's word, a button like Life's, opening Avatar, Play's own page, since
-2026-12-21: navigation-redesign.md 13.22), **Avatar**,
+The shape: **Play** (the corner's word, Game since 2026-12-29, a button like Life's, opening its own page since
+2026-12-21: Avatar until 2026-12-31, the Game page of section 12 since; navigation-redesign.md 13.22 and 13.42), **Avatar**,
 **Home**, **Colony**, **Market**, then the door into the world. The corner and its buttons are the four
 corners' ([navigation-redesign.md](navigation-redesign.md)); the pages are this section's, each a page
 of its own, built in that order, one working before the next.
@@ -684,7 +689,8 @@ with its picture and hint:
 - **Find your way**: a button to the Map, whose Find and Directions (Maps increment 4, 8101f7c70) find
   the colony's places, streets, homes, rooms, lifts and hangars; nothing of the map is drawn here.
 - **The captain**, **The crew** and **The hangars**: spaces the crew-with-lives and logistics lanes
-  fill, each saying what will be there and that nothing is yet.
+  fill. Hidden since 2027-01-01 (`"show": false` in the file), because a card that says nothing is there yet
+  teaches nobody anything ([page-walk-2027-01.md](page-walk-2027-01.md)): whoever fills one shows it.
 
 The page has no Arrange control yet: the file is how its widgets are shown, hidden and moved, a gap
 logged in [in-app-ops.md](in-app-ops.md) (the plan: Your home's Arrange lifted into a widget both
@@ -750,3 +756,67 @@ doing when it works by itself. What a machine keeps in stock is still set on You
    is worth making when a second player can stand beside the first; its plan is written then, from what the yard's
    gifts (`data/ship/yard.ron`) already do.
 5. **In the world**: E at a bench opens the Workshop at that bench, and the Workshop's own screen on its wall.
+
+## 12. The Game page (built 2026-12-31)
+
+The operator, 2026-12-29: "Yeah, Play just takes me to the avatar page." Which world a person goes into was asked in
+two places, a banner on Avatar and half of the character picker, and neither was called what it is. Agreed with the
+operator the same day: the corner is named Game, its page holds every place a person can play in, and Avatar holds only
+you. The corner and the band beside it ("Start", "Continue") are the menu's ([navigation.md](navigation.md)); this is
+the page.
+
+**What stands on it**, one screen without a scroll at 1280 by 720 and at the operator's own size of words:
+
+1. **The world you were in last, large**: its picture, its name, who goes in, and one button, Continue. Start, for
+   somebody who has not played yet. Beside it "Who plays" opens the character picker. While the 3D world is still being
+   built after the press, how far along it is stands in the button's place (`src/engine/world_prep.rs`).
+2. **Waiting for you**, at most three lines: what needs a hand in that home, a home that is a server owner's for the
+   asking, and the quest under way. The operator, 2026-12-29: "No one is going to have a home on the mmo to have
+   plants. Are they still going to get prompts?" So a line is only ever about that world and only what is true for
+   this person in it, and with nothing waiting the whole part is gone.
+3. **The other places**, a card with a picture each: your own worlds, the one you can still make, and your servers with
+   how many people are in each world; then a friend's server, added by its address.
+4. **The gear on a place** opens its rules in plain sentences (Peaceful or Combat first), a server's own words, and on
+   the server you are connected to where you live (`where_you_live.rs`, as the picker had it). On the world you have
+   not made yet it opens the kinds of home.
+
+**The character picker asks only who.** Its second column went; the bar along the bottom still says where the chosen
+character goes, and whoever is made from "Make it" gets the home picked behind that card's gear.
+
+**What is data**: `data/gui/game_page.ron` holds the pictures (one for each kind of place, and one for a server by its
+address), the sizes and how many lines may wait. It is read again when it is saved.
+
+**A phone** shows the places, and says what the 3D world needs where the large button would be.
+
+**The website** (`/game`) shows the server it belongs to, large, as that server describes itself (`/api/server-info`),
+with the download where the app has Continue.
+
+**On a server whose shared world is not open to everybody** (2027-01-01), both say under their first words what anybody can do right away and who may
+come into the shared world: a small group first, with the way to ask; visitors too; or nobody for now (flood-defense.md section 15, `draw_who_may_enter`).
+
+**Still to come**: a picture of your own last view, taken as you leave a world, in place of the shipped one; and what
+waits in a world that is not running, kept in its save.
+
+Checked against the code 2026-12-31 (`src/gui/pages/game.rs` and `game/`, `src/gui/pages/showroom.rs`,
+`web/pages/game.html`).
+
+## 13. Armed and armored: the foot of Avatar's Equipment (built 2026-12-31)
+
+The operator, 2026-12-29: "I guess armory is part of avatar". So there is no Armory page: under the slots, Avatar's
+Equipment says (`src/gui/pages/avatar/gear.rs`):
+
+1. **What your clothes and armor keep off**, each kind of harm with its share, from everything worn together (the number
+   the combat uses, `EquipmentRegistry::armor_from_worn`).
+2. **The weapons in your backpack**, each with what a hit does and how far it reaches, and Hold.
+3. **Ammunition**, how much of each kind is carried. No weapon uses it up yet.
+4. **Saved sets**: what you wear and hold, kept under a name and put on again with one press
+   (`crates/humanity-systems/src/saved_sets.rs`). A set names things and holds none: it is put on out of the backpack, each
+   thing by the same rule as one thing is, what was on goes back into the backpack, and what is missing is named. What was
+   borrowed is never in one. They are the app's, in config.json (`saved_sets`), so every character can use them.
+
+A part with nothing to show is not there. The sets are the first and simplest loadouts of [loadouts.md](loadouts.md), whose
+designer (section 9) will keep each one as a file of its own.
+
+**Still to come**: the racks of an armory in the world opening Avatar here; a set put on at home out of the home's storage.
+
+Checked against the code 2026-12-31 (`src/gui/pages/avatar/gear.rs`, `src/engine/frame_settles.rs`).

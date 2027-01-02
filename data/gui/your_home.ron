@@ -1,16 +1,18 @@
 // YOUR HOME'S DASHBOARD (docs/design/companion-play.md, "The dashboard", rung D2, 2026-12-18).
 //
-// What the Your home page (under Play) shows and in what order. Edit it in any text editor and save:
+// What the Home page (above the Game corner) shows and in what order. Edit it in any text editor and save:
 // the running app reads it again on the next frame. A copy it cannot read is refused, the log says
 // why, and the page keeps what it had. The page's Arrange control
 // (top right of the page) shows, hides and moves the widgets and writes this file the same way.
 //
 // widgets: the page's widgets, top to bottom (the status band and Needs you across the top, the
 //   crops the full width, the rest in a grid that fills the width in this order).
-//   id    which widget: where, show, status, needs, crops, water, power, air, animals, storage, machines,
-//         drone, loops, things. What each one draws is the app's; which show and where is yours.
+//   id    which widget: where, show, house, household, status, needs, crops, water, power, air, animals,
+//         storage, machines, drone, loops, things. What each one draws is the app's; which show and where is yours.
 //         "where" is the map of the ship's homes, the whole width, where you pick which is yours.
 //         "show" is Show your home: a copy of it to walk through and to put in #showcase.
+//         "house" is How your house looks: its roof, walls, fence, paint and flowers.
+//         "household" is who lives here and who may come in: permits for friends, and whom the gate lets in.
 //         "things" is Your things, the whole width: what the home keeps, the sections the list
 //         `things` names side by side (they were the Avatar page's until 2026-12-20).
 //         A widget the home has nothing for (no animals, no drone) is left out by itself.
@@ -45,7 +47,6 @@
 (
     widgets: [
         (id: "where", show: true, icon: ""),
-        (id: "show", show: true, icon: ""),
         (id: "status", show: true, icon: ""),
         (id: "needs", show: true, icon: "✋"),
         (id: "crops", show: true, icon: "🌱"),
@@ -57,6 +58,9 @@
         (id: "machines", show: true, icon: "⚙️"),
         (id: "drone", show: true, icon: "⛏️"),
         (id: "loops", show: true, icon: "🔁"),
+        (id: "show", show: true, icon: ""),
+        (id: "house", show: true, icon: ""),
+        (id: "household", show: true, icon: ""),
         (id: "things", show: true, icon: "🧺"),
     ],
     things: ["storage", "garden", "mining", "vehicles"],

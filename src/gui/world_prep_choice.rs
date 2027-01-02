@@ -21,6 +21,18 @@ pub(crate) enum Choice {
     AtStart,
 }
 
+/// The world getting ready while somebody waits to go in, as a page shows it (the Game page, in the place of its Continue button).
+/// The engine writes it every frame (src/engine/world_prep.rs).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct GettingReady {
+    /// "Step 3 of 9: ..."
+    pub line: String,
+    /// How far along, 0 to 1.
+    pub done: f32,
+    /// The person pressed "Stay on the pages" there.
+    pub stay: bool,
+}
+
 impl Choice {
     /// Every choice, in the order Settings shows them (the default first).
     pub(crate) const ALL: [Choice; 3] = [Choice::OnPlay, Choice::Background, Choice::AtStart];
@@ -63,7 +75,12 @@ static CHOICE: std::sync::OnceLock<Choice> = std::sync::OnceLock::new();
 pub(crate) fn init(setting: &str) -> Choice {
     *CHOICE.get_or_init(|| {
         let env = |k: &str| std::env::var(k).ok();
-        let c = effective(setting, humanity_core::platform::device::phone(), env("HUMANITY_WORLD_PREP").as_deref(), env("HUMANITY_PAGES_FIRST").as_deref());
+        let mut c = effective(setting, humanity_core::platform::device::phone(), env("HUMANITY_WORLD_PREP").as_deref(), env("HUMANITY_PAGES_FIRST").as_deref());
+        // Nothing is built at the start from half the files (src/updater/world_files.rs): beside the pages,
+        // once they are here.
+        if c == Choice::AtStart && crate::updater::desktop_updates_folder().is_some_and(|dir| crate::updater::desktop::left_out_of(&dir).is_some()) {
+            c = Choice::Background;
+        }
         log::info!("[WorldPrep] the 3D world is prepared: {} (setting {:?})", c.id(), setting);
         c
     })

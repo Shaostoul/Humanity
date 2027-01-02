@@ -46,6 +46,90 @@ first start, not only when Stay connected is turned on; calls over TLS on port 4
 united-humanity.us; the update line's button says Restart to apply; and the current sizes (the APK is
 125 MB, the update APK 53 MB in v0.1595.0).
 
+## One page: every device and every store (2027-01-01)
+
+The operator, 1 January 2027: "I guess we should also look into making HOS playable on web and on all devices. I think we're
+missing iOS and what?" and "What apps stores should we get on and what do we have to do to actually get on then? Google, Apple,
+Steam? GoG? Something else?" **A plan; nothing here is built yet, and no store gets anything before the operator says so (the looks
+come first).** What the stores ask, with sources: [the finding of 1 January 2027](../reference/findings/2027-01-01-app-and-game-stores.md).
+
+**What works where today**
+
+| Device | Chat, pages and tools | The 3D world |
+|---|---|---|
+| Windows, Mac, Linux (Intel or AMD) | yes, the app | yes |
+| Android phone or tablet | yes, the app | no (A5) |
+| iPhone, iPad | yes, as the web app | no, and no app |
+| Any browser | yes, the web app | no: the engine builds for it, but does not start yet |
+| Linux on Arm (Raspberry Pi) | the server and the web app; no app (L3) | no |
+| Steam Deck | not tried; it runs Linux programs for Intel and AMD | not tried; the game reads no game controller yet |
+| VR headset | its browser only | no |
+| PlayStation, Xbox, Switch | no | no: each maker wants a contract first, not looked into |
+
+**What is missing, in the order that reaches most people for the least work**
+
+1. **The store edition** (below): one setting of the build, and the same program fits every store read.
+2. **itch.io and winget.** No cost, no waiting, nothing to build: our own download, listed where people look.
+3. **Steam and the Microsoft Store,** with that edition and the one set of pictures.
+4. **The 3D world on Android** (A5). Most people have a phone and no gaming PC. Needs the phone's own kind of packed pictures, lighter
+   settings, and the world's files fetched the way the desktop now does it.
+5. **The 3D world in a browser.** Nothing to install, and the only way to an iPhone without Apple's yearly fee. **Tried on 1 January
+   2027:** with two lines added to `Cargo.toml` (naga with `glsl-out`; `wgpu/naga-ir` and `wgpu/fragile-send-sync-non-atomic-wasm` in the
+   `wasm` feature) the engine builds for a browser, 18 MB, 5 MB packed, and loads in a second on this PC.
+   It stops at once, where it first asks for the time: a browser has no clock of the kind we use, in about 200 of our files. Behind that
+   stands only a small scene of boxes (`src/wasm_entry.rs`), not the ship. So what is left: another clock, everything that starts the
+   game, the app's pages drawn there, and the world's files fetched as they are needed, all in the 4 GB a browser gives one page.
+6. **A game controller and the Steam Deck.** Steam can turn its buttons into keys, so it may be playable before we read one.
+7. **The app for Linux on Arm** (L3): our server is already built there, on GitHub's free machines.
+8. **iPhone and iPad as an app** (I1, I2): a build that starts costs nothing, reaching anybody costs 99 dollars a year.
+9. **VR**, when the game on a flat screen is right. Then consoles, if ever: each maker wants a contract first.
+
+**One store edition, not a second app.** A setting of the build (`store-edition`, off for our own downloads) that leaves out:
+
+- "Check a coin" and the money page's coin part (`src/gui/pages/coin_check.rs`, `money.rs`);
+- tips and any link to paying elsewhere (Donate says "see our website" in words, without a link, where a store allows even that);
+- our own updater and the AI programs the app can fetch: the store updates the app. The updater already has one place that says "never
+  by itself" (`src/updater/desktop.rs`);
+- the Install buttons for other people's programs on the Apps page.
+
+It gets the whole package, so it has no note of missing files and fetches nothing: the small first download already works that way.
+There is no wallet to leave out any more: it left the app itself the same day ([wallet.md](wallet.md)). The 24 words stay: they are
+who somebody is. What an AI made is one text, `docs/reference/ai-made.md` (planned), used for every
+store's form. A page that is left out says so in a line, with whose rule it is.
+
+**Store by store**
+
+| Store | Cost | Ready | Missing | Only the operator can | From yes to live |
+|---|---|---|---|---|---|
+| itch.io | free | the download, tips allowed | page, pictures, AI tag | account; ask for a larger size limit | days |
+| winget | free | a download at a fixed address, its checksum | a small text file for each release, which a script can write | agree to Microsoft's form on GitHub | days |
+| Steam | 100 US dollars, once | a game, block, report, rules | store edition, pictures, a film, the AI form, handing over builds | legal name, ID, bank, tax form, paying | about 2 months: up to 30 days for tax, 21 days after paying, 2 weeks "coming soon" in them |
+| Microsoft Store | free | block, report, rules, privacy page | store edition, a package of their kind (MSIX), pictures, their yes on the 24 words | ID and a selfie; the name is shown | weeks |
+| Google Play | 25 US dollars, once | the phone app, block, report, deleting one's account | store edition, terms accepted before the first message, the reason for staying connected | ID, 12 testers for 14 days; name and country are shown | about 1 month |
+| Apple | 99 US dollars a year | the web app | the app itself, a filter for what people post | joining; the name is shown | not before the app exists |
+| Epic | 100 US dollars | | store edition; play together across stores; its rules could not be read | account, tax, paying | after Steam |
+| GOG | not found | | a nearly finished game; they choose | writing to them | when the game is nearly finished |
+| Flathub | free | the source is open | a build wholly from source; a packaging file and a request no AI wrote; the languages a machine translated | writing and answering that request by hand | when somebody wants to do it by hand |
+| F-Droid | free | | a person reads its rules first (A6) | reading them | |
+| Meta Quest | not found | | VR | | not now |
+
+**One set for all stores.** Made once, at the largest size any store asks, and cut down from there by a script: a main picture with the
+name and one without, eight screenshots of the real game and pages at 1920 by 1080 or more, one film of 30 to 60 seconds, one
+text of 80 characters, one of 300 and one long, in our own words file so that they can be translated. They show only what the
+newest release really looks like, so they come after the looks.
+
+**What was built for the phone and the desktop should have** (the operator, the same day: "I guess the lesson here is we need to
+consider things on mobile that might benefit our desktop application. We want to maximize performance and quality.")
+
+| Built for the phone | On the desktop today | Worth doing? |
+|---|---|---|
+| Files fetched one by one, a small first download | yes, since 1 January 2027 | done |
+| Pages drawn only when something changes (`src/engine/redraw.rs`) | no: every frame, also while somebody only reads | **yes, first:** a quiet and cool PC while on the pages, and more of it free for other programs |
+| Asking first on a connection paid by the amount | on Windows, for the game's world and the new packs; not for updates | yes, small |
+| Updates of only what changed in the program itself (S6) | not built on either | yes, for both at once |
+| Weak graphics chips get the pages and a plain reason | yes | done |
+| Codes read with the camera | no | later: a laptop has a camera too |
+
 ## Origin
 
 The operator, 2026-11-14, verbatim:
@@ -195,7 +279,7 @@ world follows with its own lighter settings.
 1. **W1, the Microsoft Store (free, no warning).** An MSIX package of the same build, submitted under
    a free individual account. A Store install updates through the Store, so the Store build turns
    off the desktop updater and says so in Settings. Before listing: the California age-signal law
-   (below) and the Store's policies for the wallet and the relay, which the finding did not read.
+   (below); the Store's policies are in the stores' finding of 1 January 2027.
 2. **W2, free signing for direct downloads.** Nothing is waiting on the licence any more (the code is
    AGPL-3.0-or-later, OSI-approved, since 2026-11-14): apply to SignPath Foundation, add the signing
    step to the release workflow (it signs builds made in CI from the repository), publish the "Code
@@ -906,16 +990,17 @@ says, and every choice is kept with the settings (config.json) and drawn from da
     `scripts/tests/rig-boot.test.js`) never updates by itself. A data or assets folder a person moved to
     another drive behind a link is no developer's build: its program updates by itself, its files are left as
     they are, and Settings and the update line say so (`app_update.files_left_alone`).
-  - **A large first download asks first** (the operator, 2026-11-29: "Sure, Let's go with 2."). A bare
-    program holds only what it unpacks itself, so its first update would otherwise fetch the whole world by
-    itself (about 557 MB in v0.1576.0). Files the install's own release listed that the folder never had are
-    counted apart (desktop.rs `plan` `never_had`); when together they come to more than
-    `data/updater/large_download.json`'s `ask_above_bytes` (100 MiB), an update leaves them out
-    (`updates/data-left-out.json`) and the update line asks once, on its own row with their size: "Download
-    the world's files, 557 MB?", Download and Not now. The program and every other file update by themselves
-    whatever is answered. Download keeps a yes (config.json `update_world_files`), and every later update
-    brings such files like any other; Not now is kept too, the line asks again only when a newer release
-    comes, and Settings, Updates always offers them with their size and count.
+  - **The game's world comes by itself, beside the updates** (2027-01-01, `src/updater/world_files.rs`;
+    [downloadable-packs.md](downloadable-packs.md) section 7). The first download holds the program, the
+    pages and the tools, and a note of what is not in it (`updates/data-left-out.json`). From the first
+    start the app reads the missing files, packed, out of the release's whole package a stretch at a time,
+    puts each in place once its checksum is right, and says on a quiet line how much is left and about how
+    long, with Pause. A connection that is paid by the amount is asked about first; Play waits for the last
+    file, says so, and then opens the world by itself. An update does the same with files the folder never
+    had, when together they come to more than `data/updater/large_download.json`'s `with_an_update_bytes`
+    (100 MiB): a program on its own, without its data, lacks all of them. (Until then an update asked
+    "Download the world's files, 557 MB?" once: the operator, 2026-11-29.) The choice is kept
+    (config.json `update_world_files`: `by_itself`, `paused`, `any_line`).
   - **Only while charging stops the desktop's download too** when the charger comes out (its part kept),
     asked at least every second and every megabyte, whichever host or archive is serving.
   - **Testing this kind of code:** a fault sweep proves only the states its fixture can reach. List the
@@ -1008,8 +1093,7 @@ optional" puts that runtime in its own download).
 1. **I1, an iOS build and a Simulator run in CI** on GitHub's free macOS runners: proves the code
    compiles and starts on iOS. Free.
 2. **Needs money: everything that reaches a device beyond the developer's own for 7 days** (99 USD a
-   year). An individual's iOS build must leave out the virtual currency wallet (guideline 3.1.5(i):
-   "developers enrolled as an organization" only), may not download code that changes what the app
+   year). An individual's iOS build may not download code that changes what the app
    does (2.5.2, so no downloaded AI runtime), and push notifications need the paid membership. A
    nonprofit legal entity that sells nothing could get the fee waived; an individual cannot.
 
@@ -1058,7 +1142,6 @@ and on the screen where a person meets it (the download page, and the app's own 
 | Notarization costs 99 USD a year; unnotarized apps need Privacy & Security | Platform holder's rule | Apple |
 | No install on other people's iPhones without the paid program | Platform holder's rule | Apple |
 | The EU-only alternative routes exist | Law (the EU's Digital Markets Act), as Apple implements it | EU, Apple |
-| iOS: a currency wallet only from an organization account | Platform holder's rule | Apple |
 | iOS: no downloaded code that changes the app | Platform holder's rule | Apple |
 | iOS: push notifications need the paid program | Platform holder's rule | Apple |
 | Android: from 2027, unregistered developers' apps need the advanced flow | Platform holder's rule | Google |

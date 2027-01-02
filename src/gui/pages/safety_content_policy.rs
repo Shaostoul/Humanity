@@ -27,10 +27,9 @@ pub(crate) const CONTENT_POLICY_SLUG: &str = "content-policy";
 
 /// The section, drawn at the end of Settings > Safety, online or not (the policy is the
 /// project's, not a server's).
-pub(crate) fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: egui::Color32) {
-    widgets::subsection_header(ui, theme, accent, t("content_policy.heading"), "");
-    widgets::card(ui, theme, |ui| {
-        ui.set_min_width(ui.available_width());
+pub(crate) fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    // Its words stay in sight, without a ?: they say what to do when somebody is in danger.
+    widgets::card_titled(ui, theme, state.prefs.settings.hint_display, t("content_policy.heading"), "", |ui| {
         widgets::glossary_words(ui, theme, t_marked("content_policy.body"), theme.font_size_small, theme.text_muted());
         ui.add_space(theme.spacing_sm);
         let pressed = ui.scope(|ui| {

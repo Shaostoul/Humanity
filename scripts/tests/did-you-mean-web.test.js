@@ -51,7 +51,7 @@ test('the same page written another way opens at once, with its ?part and #part'
 
 test('a typing mistake finds the page that was meant, in the reader\'s language too', () => {
   for (const [asked, page] of [['/donat', '/donate'], ['/libary', '/library'], ['/setings', '/settings'], ['/coloney', '/colony'], ['/lwas', '/laws'],
-    ['/calandar', '/calendar'], ['/roadmpa', '/roadmap'], ['/howto', '/how-to'], ['/how_to', '/how-to'], ['/goverance', '/governance'], ['/musicc', '/music'],
+    ['/calandar', '/calendar'], ['/roadmpa', '/roadmap'], ['/howto', '/how-to'], ['/how_to', '/how-to'], ['/vtoes', '/votes'], ['/musicc', '/music'],
     ['/chta', '/chat'], ['/donwload', '/download'], ['/libary/soap', '/library'], ['/Setings.html', '/settings'], ['/home-plan', '/home']]) {
     assert.strictEqual(near(asked)[0], page, page + ' from ' + asked + ': ' + near(asked));
   }
@@ -100,7 +100,7 @@ test('the page in a browser: the guess on top, a hostile address as text, and th
       // The reader's language.
       await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.wantedLanguage = '${lang}'; localStorage.setItem('humanity_language', '${lang}');` }, sessionId);
       await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${address}` }, sessionId);
-      for (let i = 0; i < 100; i++) {
+      for (let i = 0; i < 1200; i++) {
         try { if (await PW.run(browser.cdp, sessionId, ready)) break; } catch (e) { /* on its way */ }
         await new Promise((r) => setTimeout(r, 100));
       }

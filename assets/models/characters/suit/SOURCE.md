@@ -10,14 +10,14 @@ cut from: MakeHuman's base mesh, CC0 (`../makehuman/SOURCE.md` has the record an
 
 ## What was made
 
-4133 bound vertices (398 of them spanning the body where cloth would), 4820 drawn ones and 8028
+4127 bound vertices (391 of them spanning the body where cloth would), 4817 drawn ones and 8014
 triangles; a picture of 2048 texels a half, every level down to 4, BC7 (sRGB) by our own encoder. Level 0 against
-its source, peak signal-to-noise ratio in dB (about 40 and over is hard to tell apart): colour 51.04, relief 41.79.
+its source, peak signal-to-noise ratio in dB (about 40 and over is hard to tell apart): colour 50.88, relief 41.8.
 
 ## Output hashes (SHA-256)
 
 `node scripts/gen-suit.js --check` compares the files with these when the sources are not on the machine.
 
-- `assets/models/characters/suit/skinsuit.bin` `b7a5ecd6f27871c98890ca8a56b7922c945440d69af2469dc76a4ff0700d0b9e`
-- `assets/models/characters/suit/skinsuit.dds` `9e11a6d86de6332bb033698ca85c3d0f7a4fbdc1795cc8db96f97c70198fcc53`
-- `data/characters/suit.ron` `55b37b822dd628a1b93dd96a113c60977db00bdfabd72b5d46341d9fd7ab8fb9`
+- `assets/models/characters/suit/skinsuit.bin` `30537930a99243fa436fcd5f17932e76da14837adb37a54e49c05733b441da04`
+- `assets/models/characters/suit/skinsuit.dds` `465f57da13fe798a3d0b25020ccf6bd5178917f32ed5eada1f8e66a686ba025e`
+- `data/characters/suit.ron` `67614ac4f78087bddbae706be33d8e49a6fd53721996e794c06a0c33a885d76d`

@@ -16,8 +16,8 @@
 //! where says who knows whom. A game asks about each permit and each friend's pass it holds after every welcome, so
 //! nothing is lost with a restart. Homes are the plots that somebody can live on; the parks among them are everyone's.
 //!
-//! NOT WATCHED YET: a home's rooms under the deck, farther down than a plot's box reaches
-//! (`build_frames::box_holds`). Only its own lift goes there.
+//! A home's rooms 18 m under the deck, its pod and the refuge beside it, are its house too (2027-01-01): the lowest floor's yard, which is
+//! everybody's, lies before their doors.
 
 use super::game_state::GameWorld;
 use super::move_check::relay_now_s;
@@ -329,7 +329,8 @@ impl HomeDoors {
 
 impl Ground {
     /// The home whose plot holds `p`, more than [`EDGE_M`] in from its edge, and whether `p` is in its house, as far in from the outside of
-    /// that; `any_height`: over or under them too. Of a home whose house is not known the whole plot is the house.
+    /// that; `any_height`: over or under them too. Of a home whose house is not known the whole plot is the house. The rooms under a home
+    /// (`in_pod`) are in its house.
     fn home_at(&self, p: Vec3, any_height: bool) -> Option<(&PlotArrival, bool)> {
         let holds = |h: &PlotArrival, q: Vec3| {
             let (origin, size, edge) = (Vec3::from(h.origin), Vec3::from(h.size), Vec3::new(EDGE_M, 0.0, EDGE_M));
@@ -338,11 +339,20 @@ impl Ground {
         };
         counted_both_ways(p, HOME_LONG_M, self.round_m).find_map(|q| {
             let homes = self.home_doors.now().near.around([q.x, q.z, q.x, q.z]).into_iter().filter_map(|i| Some((i, self.ship_plots.plots.get(i)?)));
-            let (i, h) = homes.filter(|(_, h)| humanity_ship::ring_plots::shared_cell_plot(&h.id).is_none()).find(|(_, h)| holds(h, q))?;
+            let below = |h: &PlotArrival| !any_height && self.in_pod(h, q);
+            let (i, h) = homes.filter(|(_, h)| humanity_ship::ring_plots::shared_cell_plot(&h.id).is_none()).find(|(_, h)| holds(h, q) || below(h))?;
+            if below(h) {
+                return Some((h, true));
+            }
             let said = self.home_doors.now().houses.get(&h.id).map(|(_, house)| house.clone());
             let house = said.as_deref().or_else(|| self.ship_plots.indoors(i));
             Some((h, house.is_none_or(|house| house.holds_well(q.x - h.origin.0, q.z - h.origin.2, EDGE_M))))
         })
+    }
+
+    /// Whether `p`, counted on `home`'s side of the ring, is in the rooms 18 m under it.
+    fn in_pod(&self, home: &PlotArrival, p: Vec3) -> bool {
+        self.ship_plots.pod.as_ref().is_some_and(|pod| pod.holds_well(home, p, EDGE_M))
     }
 
     /// Whether whoever has `key` was shown out of the home on `plot`.
@@ -389,9 +399,15 @@ impl Ground {
         known && !self.shut_to(who, home, false, relay_now_s())
     }
 
-    /// Whether both places are in one house, `from` anywhere over or under it; and of one home when `to` is in its garden.
+    /// Whether both places are in one house, `from` anywhere over or under it; and of one home when `to` is in its garden. Of the rooms under a
+    /// home only what is straight over them is so: the yard before their door is no more in them than a street is in a house.
     pub(crate) fn at_home_of(&self, from: Vec3, to: Vec3) -> bool {
-        let (Some((h, in_it)), Some((f, over_it))) = (self.home_at(to, false), self.home_at(from, true)) else { return false };
+        let Some((h, in_it)) = self.home_at(to, false) else { return false };
+        let middle = Vec3::from(h.origin) + Vec3::from(h.size) * 0.5;
+        if self.in_pod(h, counted_near(to, middle, self.round_m)) {
+            return self.in_pod(h, counted_near(Vec3::new(from.x, to.y, from.z), middle, self.round_m));
+        }
+        let Some((f, over_it)) = self.home_at(from, true) else { return false };
         f.id == h.id && (over_it || !in_it)
     }
 
@@ -402,9 +418,15 @@ impl Ground {
         counted_both_ways(p, HOME_LONG_M, self.round_m).any(|q| humanity_ship::build_frames::box_holds(Vec3::from(h.origin) - off, Vec3::from(h.size) + 2.0 * off, q))
     }
 
-    /// On the street outside home `plot`, as near to `from` as it gets, at eye height. With no such street (a
-    /// ship made by hand) where a guest arrives.
+    /// On the street outside home `plot`, as near to `from` as it gets, at eye height; from the rooms under it, in the yard before their
+    /// door. With no such street (a ship made by hand) where a guest arrives.
     pub(crate) fn outside_of(&self, plot: &str, from: Vec3) -> [f32; 3] {
+        if let Some((home, pod)) = self.ship_plots.plot(plot).zip(self.ship_plots.pod.as_ref()) {
+            let middle = Vec3::from(home.origin) + Vec3::from(home.size) * 0.5;
+            if self.in_pod(home, counted_near(from, middle, self.round_m)) {
+                return (pod.yard(home) + Vec3::Y * humanity_core::ecs::components::EYE_HEIGHT_M as f32).to_array();
+            }
+        }
         let street = self.ship_plots.door_zones.iter().find(|(p, _)| p == plot).and_then(|(_, zone)| self.room_finder.room(&self.rooms, zone));
         let Some(r) = street else { return self.default_spawn_position() };
         let on = |v: f32, k: usize| {

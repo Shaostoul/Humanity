@@ -63,10 +63,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // shared-world clocks run on it (net::sync, 2026-10-03).
     let clock_dt = movie_dt.unwrap_or(raw_dt);
     state.last_frame = now;
-    // The real clock every body but Earth is placed and turned by (a rig may hold it at a date,
-    // `sky_date_pin`), and the frame's clock advanced (the one clock the sim reads,
-    // `frame_sim::FrameClock`; the soak advances its own).
-    let sim_epoch_s = state.sky_date_pin.unwrap_or_else(humanity_core::cosmos::real_sky_seconds);
+    // The world's own date and time, which every body is placed and turned by (one calendar for the
+    // sky, the seasons and the crops, 2026-12-24; a rig may hold it, `time::hold_sky`), and the
+    // frame's clock advanced (the one clock the sim reads, `frame_sim::FrameClock`; the soak
+    // advances its own).
+    let sim_epoch_s = humanity_systems::time::sky_seconds(&state.data_store);
     state.clock.advance(dt, clock_dt, raw_dt, sim_epoch_s);
     f.now = now;
 }

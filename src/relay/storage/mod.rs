@@ -619,7 +619,7 @@ impl Storage {
 
             -- Full-PQ cutover (v0.262.33): `public_key` is the
             -- Dilithium3 public-key hex (THE identity; DID derives from
-            -- it). Ed25519 is Solana-wallet-only, never reaches the
+            -- it). Ed25519 never reaches the
             -- relay. `kyber_public` = recipient ML-KEM-768 encapsulation
             -- key (base64) for E2EE DMs. No ecdh/dilithium_public cols
             -- (dual-stack scaffolding trimmed).
@@ -882,8 +882,8 @@ impl Storage {
         // storage/world_pieces.rs): one row per piece, in a FRAME (`plot:r0-38-0`, `zone:commons`),
         // its pose measured from the frame's corner, and its builder's `did:hum:`, which is
         // never sent anywhere. Its own batch; `packed_for` comes with the ALTER below. AUTOINCREMENT, so a piece's number is never given to another piece,
-        // even after it is taken down or the relay restarts. No index: a ship holds at most
-        // 4,096 pieces, read whole when the relay starts.
+        // even after it is taken down or the relay restarts. Its indexes come with the
+        // ALTER below too.
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS world_pieces (
                 piece_id     INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -919,6 +919,8 @@ impl Storage {
         conn.execute_batch(
             "CREATE INDEX IF NOT EXISTS idx_game_plots_owner ON game_plots(owner_did);
              CREATE INDEX IF NOT EXISTS idx_world_pieces_packed ON world_pieces(packed_for) WHERE packed_for IS NOT NULL;
+             CREATE INDEX IF NOT EXISTS idx_world_pieces_frame ON world_pieces(world_id, frame);
+             CREATE INDEX IF NOT EXISTS idx_world_pieces_owner ON world_pieces(owner_did);
              CREATE TABLE IF NOT EXISTS homes_let_go (
                 world_id  TEXT NOT NULL,
                 owner_did TEXT NOT NULL,
@@ -1607,6 +1609,9 @@ impl Storage {
         // Admin section. WS protocol: server_settings_request /
         // server_settings_update broadcast a fresh server_settings_state
         // to all clients on change.
+        // (A database from before 2026-12-25 also has `allowed_file_extensions`, which nothing reads or writes any
+        // more: which files are taken is src/relay/upload_rules.rs. It has a default, so it stays there unused, and
+        // the program from before still starts on that database.)
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS server_settings (
                 id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -1619,7 +1624,6 @@ impl Storage {
                 max_upload_mb             INTEGER NOT NULL DEFAULT 25,
                 voice_channels_enabled    INTEGER NOT NULL DEFAULT 1,
                 video_streaming_enabled   INTEGER NOT NULL DEFAULT 1,
-                allowed_file_extensions   TEXT    NOT NULL DEFAULT 'png,jpg,jpeg,gif,webp,pdf,txt,md',
                 max_uploads_per_user      INTEGER NOT NULL DEFAULT 4,
                 max_total_upload_mb       INTEGER NOT NULL DEFAULT 500,
                 max_uploads_per_user_unverified INTEGER NOT NULL DEFAULT 4,
@@ -1792,7 +1796,7 @@ impl Storage {
 
         // Guarded ALTER (the fleet's supply, 2026-10-04): "unlimited" (the operator: "the fleet
         // has unlimited of everything" during early development) until an admin picks
-        // "stocked", the stores that can run empty, in Server Settings > ADMIN > Fleet supply.
+        // "stocked", the stores that can run empty, in Server Settings > Rules of the game > Fleet supply.
         if conn.prepare("SELECT fleet_supply_mode FROM server_settings LIMIT 0").is_err() {
             conn.execute_batch(
                 "ALTER TABLE server_settings ADD COLUMN fleet_supply_mode TEXT NOT NULL DEFAULT 'unlimited';"
@@ -1812,12 +1816,15 @@ impl Storage {
             ("media_budget_mb", "ALTER TABLE server_settings ADD COLUMN media_budget_mb INTEGER NOT NULL DEFAULT 2048;"),
             ("media_per_person_mb", "ALTER TABLE server_settings ADD COLUMN media_per_person_mb INTEGER NOT NULL DEFAULT 512;"),
             // A server's gameplay rules (2026-11-21, storage/gameplay_rules.rs): Forgiving until an
-            // admin picks another in Server Settings > ADMIN > Gameplay rules.
+            // admin picks another in Server Settings > Rules of the game.
             ("gameplay_preset", "ALTER TABLE server_settings ADD COLUMN gameplay_preset TEXT NOT NULL DEFAULT 'forgiving';"),
             ("gameplay_levels", "ALTER TABLE server_settings ADD COLUMN gameplay_levels TEXT NOT NULL DEFAULT '{}';"),
             // Who runs this server (2026-11-30, storage/server_operator.rs): nothing said until its
             // owner fills it in under Server Settings > Who runs this server.
             ("operator", "ALTER TABLE server_settings ADD COLUMN operator TEXT NOT NULL DEFAULT '';"),
+            // What giving goes to (2027-01-01, storage/giving.rs): the shipped steps and wishlist until
+            // its owner changes them under Server Settings > Goal and wishlist.
+            ("giving", "ALTER TABLE server_settings ADD COLUMN giving TEXT NOT NULL DEFAULT '';"),
             // The organisation door (rung 0, 2026-12-09, handlers/door.rs): days a door note waits in a
             // mailbox (a note carrying a pass waits dm_mailbox_ttl_days instead), and the MiB of door
             // notes one sender may put in a day. Server Settings, beside the DM lifetime.
@@ -1960,6 +1967,9 @@ impl Storage {
                 object       TEXT    NOT NULL
             ) WITHOUT ROWID;"
         )?;
+
+        // What coins traded for (2027-01-01, storage/coin_prices.rs): six new tables in a batch of their own.
+        conn.execute_batch(coin_prices::TABLES)?;
 
         // "Who can reach me" (2026-10-09, storage/reach.rs; blocking-and-safe-mode.md 10c): the
         // audience a person chose for each kind of contact. No row means the safe default for that
@@ -3151,6 +3161,20 @@ impl Storage {
             CREATE INDEX IF NOT EXISTS idx_votes_proposal ON votes(proposal_object_id);
             CREATE INDEX IF NOT EXISTS idx_votes_voter    ON votes(voter_did);
 
+            -- Open questions (2027-01-01, storage/open_votes.rs, docs/design/votes-with-choices.md): the ids of
+            -- their answers in order, who leads and since when, what is decided, and what one waits for.
+            CREATE TABLE IF NOT EXISTS open_questions (
+                proposal_object_id  TEXT PRIMARY KEY,
+                answers             TEXT NOT NULL,
+                leader              TEXT,
+                led_since           INTEGER NOT NULL DEFAULT 0,
+                decided             TEXT,
+                decided_at          INTEGER NOT NULL DEFAULT 0,
+                opens_after         TEXT NOT NULL DEFAULT '',
+                opens_on            TEXT NOT NULL DEFAULT ''
+            );
+            CREATE INDEX IF NOT EXISTS idx_open_questions_after ON open_questions(opens_after);
+
             -- Phase 8 PR 1: AI-as-citizen status. Tracks subject_class declarations
             -- and controlled_by_v1 operator bindings per DID. AI agents must have
             -- a non-NULL operator_did to interact (enforced in put_signed_object).
@@ -3516,7 +3540,7 @@ impl Storage {
         // And everybody may enter the shared world, as on a server somebody hosts for friends: a test's people have fresh keys.
         // The lock's own tests (features.rs) set data/server/world_line.ron's rule back.
         if self.get_state("world_line").expect("the test db reads").is_none() {
-            self.set_state("world_line", r#"{"verified_only":false}"#).expect("the test db writes");
+            self.set_state("world_line", r#"{"who":"everybody"}"#).expect("the test db writes");
         }
         self
     }
@@ -3593,6 +3617,9 @@ pub mod gameplay_rules;
 pub use gameplay_rules::GameplayRules;
 /// A server's books, signed by its owner (2026-12-22, docs/design/money-page.md).
 pub mod server_books;
+pub mod coin_prices;
+/// The monthly steps and the wishlist as this server's owner changed them (2027-01-01).
+pub mod giving;
 /// Who runs this server, said by its owner for the privacy page (2026-11-30).
 pub mod server_operator;
 pub use server_operator::ServerOperator;
@@ -3611,6 +3638,7 @@ mod ai_status;
 mod credentials;
 mod dids;
 mod governance;
+mod open_votes;
 mod issuer_trust;
 mod recovery;
 mod signed_objects;

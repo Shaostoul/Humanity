@@ -1,0 +1,52 @@
+// THE NAMES OVER THE DOORS of the town centre, the mall and the Commons: a small board over each door that says which room is behind
+// it, with a picture on a colour of its own, so that one finds the medbay or the tool shop without trying every door.
+// The names are the rooms' own (`ship_rooms` in data/i18n/en.json), in the language the app is in.
+//
+// Save this file while the game runs and every sign changes; a file that does not read is refused, and they stay as they were.
+// All in metres; a colour is red, green and blue, 0 to 255, as in any paint program.
+//
+// Used by: src/engine/door_signs.rs; which door has one: crates/humanity-ship/src/door_signs.rs
+(
+    // The signs within this distance of you are drawn, the nearest first, and never more than "at_most" (up to 32).
+    show_within_m: 60.0,
+    at_most: 32,
+
+    // A sign's size, how thick it is, how far over the door it hangs and how far off the wall (past a shutter's box).
+    wide_m: 1.28,
+    tall_m: 0.24,
+    thick_m: 0.03,
+    over_door_m: 0.1,
+    off_wall_m: 0.05,
+
+    board: (38, 52, 46),
+    words: (246, 240, 222),
+
+    // The rooms one passes through, by id or kind: their names are not hung inside the rooms along them, only at a way in from
+    // outside or from a larger one of them.
+    ways_through: ["civic_mall", "square", "town-foyer"],
+
+    // The board over the way down to the trams, on every stop's glass head: its foot's middle and the way it faces, measured as the head
+    // is in data/ship/tram_stop.ron, from the corner of the place the stop is under. Over the middle one of its three doors.
+    trams: (at: (39.72, 2.2, 13.925), faces: (-1.0, 0.0), icon: "steps", colour: (52, 104, 168)),
+
+    // Which picture on which colour: the first row that has the room's id, else the first that has its kind. An icon is a file of
+    // data/gui/icons, by its name. A room in no row has its name alone.
+    pictures: [
+        (rooms: ["gs-medbay", "medbay"], icon: "heart-filled", colour: (196, 72, 66)),
+        (rooms: ["gs-barracks", "quarters"], icon: "moon", colour: (72, 88, 156)),
+        (rooms: ["library"], icon: "book", colour: (150, 98, 52)),
+        (rooms: ["quiet_room"], icon: "leaf", colour: (92, 132, 96)),
+        (rooms: ["town_hall"], icon: "building", colour: (184, 134, 52)),
+        (rooms: ["food_hall", "mess_hall"], icon: "flame", colour: (206, 112, 48)),
+        (rooms: ["shop-clothing"], icon: "shirt", colour: (168, 78, 132)),
+        (rooms: ["shop-garden", "hydroponics"], icon: "seed", colour: (78, 138, 70)),
+        (rooms: ["shop-home"], icon: "home", colour: (150, 98, 52)),
+        (rooms: ["shop-apothecary"], icon: "droplet", colour: (52, 132, 148)),
+        (rooms: ["shop-electronics"], icon: "bolt", colour: (196, 148, 40)),
+        (rooms: ["shop-tools", "workshop"], icon: "wrench", colour: (96, 108, 122)),
+        (rooms: ["market", "shop"], icon: "storefront", colour: (184, 92, 52)),
+        (rooms: ["recreation"], icon: "star", colour: (128, 84, 164)),
+        (rooms: ["entry", "service_yard"], icon: "box", colour: (110, 104, 92)),
+        (rooms: ["commons", "square"], icon: "users", colour: (64, 122, 128)),
+    ],
+)

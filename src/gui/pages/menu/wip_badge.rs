@@ -39,7 +39,7 @@ use crate::gui::widgets::{self, hint::Hint};
 use crate::gui::{GuiState, VERSION};
 
 /// The badge's click area, by egui id.
-const BADGE_ID: &str = "nav_wip_badge";
+pub(crate) const BADGE_ID: &str = "nav_wip_badge";
 /// The warning open under it, by egui id.
 const POPUP_ID: &str = "nav_wip_popup";
 /// Whether the warning is open, kept in the context's memory between frames.
@@ -77,7 +77,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2
     // Its hint is the warning's sentence itself; while the warning is open under it, the hint would
     // only say it again over it.
     let (at, pivot) = corners::hint_spot(&ctx, theme, rect);
-    let resp = if was_open { resp } else { resp.called(t("wip.label")).hint_at(at, pivot, "wip.badge_hint") };
+    let resp = if was_open { resp } else { resp.called(t("wip.label")).pictured("warning").hint_at(at, pivot, "wip.badge_hint") };
     // Yellow, its letters in the ink that stands out on it (dark: white cannot be read on yellow).
     let fill = theme.warning();
     let ink = corners::ink_on(fill, theme.text_strong(), theme.text_on_accent());

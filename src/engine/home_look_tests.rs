@@ -53,6 +53,27 @@ fn the_example_home_stands_whole_and_the_visitor_brings_only_their_look() {
     ship.assemble(home.design.clone(), &plot).expect("the example goes on a plot");
 }
 
+/// EVERY HOME OF THE HOME PLANS PAGE CAN BE WALKED THROUGH (data/homes/plans.json): its own house, the garden its picture
+/// shows, and all the things and all the crops of the first one.
+#[test]
+fn every_home_of_the_plans_page_can_be_walked_through() {
+    let plans = crate::gui::pages::home_plans::load(&data()).plans;
+    let first = example(&data()).expect("the example");
+    let things = |c: &HomeCopy| c.machines.instances.len() + c.machines.arrays.iter().map(|a| (a.rows * a.cols) as usize).sum::<usize>();
+    let ship = ShipStructure::load_ship_file(&data()).expect("the ship");
+    for p in &plans {
+        let copy = plan(&data(), &p.design).unwrap_or_else(|e| panic!("{}: {e}", p.design));
+        assert_eq!(copy.name, i18n::t_dyn(&p.name));
+        assert_eq!((things(&copy), copy.crops.len()), (things(&first), first.crops.len()), "{}: all of it came along", p.design);
+        assert_eq!(copy.design.body.finishes.get(GARDEN_CHOICE), Some(&p.garden), "{}", p.design);
+        let plot = ship.default_plot_of_kind(&copy.design.kind).expect("a plot for it");
+        let stands = ship.clone().assemble(copy.design, &plot).unwrap_or_else(|e| panic!("{}: {e}", p.design));
+        let gardens = crate::engine::plot_gardens::plot_plans(&stands, &data());
+        assert!(gardens.get(&plot).is_some_and(|g| g.iter().any(|(id, _)| *id == p.garden)), "{}: its garden is {:?}", p.design, gardens.get(&plot));
+    }
+    assert!(plan(&data(), "no_such_house").is_err());
+}
+
 /// NOTHING DONE IN A COPY IS WRITTEN: with a copy live, a save writes no file.
 ///
 /// The same call with your own home live does write one, so the check can fail.

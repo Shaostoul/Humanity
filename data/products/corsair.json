@@ -1,0 +1,23 @@
+{
+  "_comment": "Real products of one maker, for the Market's shelf (docs/design/real-products.md). Facts written down by us from the maker's own page (link) on the day in read; no price, no photo and no logo of theirs. mm: depth, width, height.",
+  "maker": "Corsair",
+  "site": "https://www.corsair.com/",
+  "products": [
+    {
+      "id": "9000d",
+      "name": "Corsair 9000D RGB AIRFLOW",
+      "line": "A tall computer case with room for the largest radiators, and with lights.",
+      "category": "tools",
+      "picture": { "file": "pc_case_corsair", "by": "HumanityOS", "license": "CC0" },
+      "mm": [698, 307, 698],
+      "facts": [
+        { "id": "card_room", "name": "Room for a graphics card", "mm": 400 },
+        { "id": "cooler_room", "name": "Room for a cooler", "mm": 180 },
+        { "id": "drawing", "name": "In the drawing", "is": "parts that show how much room there is. The case is sold without them." }
+      ],
+      "models": ["CC-9011273-WW"],
+      "link": "https://www.corsair.com/us/en/p/pc-cases/cc-9011273-ww/9000d-rgb-airflow-super-full-tower-pc-case-cc-9011273-ww",
+      "read": "2027-01-01"
+    }
+  ]
+}

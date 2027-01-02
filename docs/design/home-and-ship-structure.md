@@ -10,12 +10,13 @@
 deletion of the draft homes and Row Street on 2026-12-11 until the homestead's `open_shell` round
 its whole edge, 2026-12-18). Dormant: `crates/humanity-ship/src/assembly.rs` (a wall
 expanded from `data/assemblies/*.ron` into members and fasteners; only its own tests call it) and the
-road and rail graphs' cars. Planned work is in section 7.
+road graph with the cars on its rail tracks. Planned work is in section 7.
 **Code:** `crates/humanity-ship/src/ship_structure.rs`, `home_structure.rs`, `wall_collision.rs`,
 `sight.rs`, `standing.rs`, `door_panels.rs`, `ship_space.rs`, `levels.rs`, `neighbours.rs`,
 `room_types.rs`, `starts.rs`, `storey_edits.rs`, `hull.rs`; the engine's `src/engine/home_meshes.rs`,
 `world_sim.rs`, `home_plot.rs`, `save_slot.rs`, `own_home.rs`, `frame_save_editor.rs`.
 
+**Checked against the code 2027-01-01:** roads and rail tracks are one graph (`road_nodes`, `road_edges`); `rail_nodes` and `rail_edges` are gone.
 **Checked against the code 2026-12-21:** the design's fields, the parks and commons on the ring (section 2.1: `ship_structure.rs`, `ring_plots.rs`, `data/homes/shipped/`) and what moves with a home (section 2.2: `src/engine/home_plot.rs`).
 **Checked against the code 2026-12-20:** section 2.1's shipped kinds (`data/homes/shipped/homestead.ron`, `data/homes/starts.ron`, `ring_plots.rs`); section 2.5's character-select avatar (`src/engine/world_load.rs`, `data/rooms.ron`).
 **Checked against the code 2026-12-19:** the world ship is the steel ship on the 34 x 55 m plot.
@@ -147,7 +148,7 @@ convention; aboard, real north is worked out by `station::compass_north_yaw`).
 | `spawn` | (x, z) where a person arrives | none: the largest room |
 | `structures` | `PlacedStructure { id, type_id, pos, rot_deg, pair }`, types from `structure_types.ron`; ids are stable strings, never list positions | none |
 | `zones` | `Zone { id, type_id, origin, size, label, room_type, finish }`: labelled volumes; `room_type` is a `data/rooms.ron` key | none |
-| `road_nodes`/`road_edges`, `rail_nodes`/`rail_edges` | road and rail graphs | none |
+| `road_nodes`/`road_edges` | the graph of roads and rail tracks: a track is a road of the class `rail` in `data/blueprints/road_types.ron` | none |
 
 Corners are snapped to a 5 cm grid (`CORNER_GRID` = 20 per metre, `quantize_corner`) on every
 rebuild, so two corners meant to meet are byte-identical.
@@ -268,11 +269,16 @@ The live-reload picture across the whole game is in [hot-reload.md](hot-reload.m
   gently, with the sound of the latch. A room's door is `room`: it stays as you leave it until somebody looks at it and presses E
   (`src/engine/room_doors.rs`). A shop, a cafe, a hall and a workshop have a `shutter`: up from 6 to 22, silent, and at night it
   rises for whoever comes near. A washroom, a clinic and a quiet room `slide`, and so does a greenhouse's door, which is of its glass, in the
-  house's wall too (`HomeStructure::greenhouse_beside`). What a leaf is made of is in the same rows (`leaf`: colour, sunk fields, slats, handle;
-  `humanity_systems::door_leaf`), drawn of its boxes within 20 m and as one slab farther off. Pressure doors between big sections and airlocks are Ship design's. Each
+  house's wall too (`HomeStructure::greenhouse_beside`). A doorway that stands `open` has its frame and no door in it: the command center, a court's
+  gateways (`Opening::has_leaf`); `fixed` is a window's pane, never a door. A door that waits for a hand (`auto_open: false`) and has no panel and
+  no lock is opened at its leaf with E (`PanelPlacement::opened_at`): the trunk's access door. What a leaf is made of is in the same rows (`leaf`: colour, sunk fields, slats, handle;
+  `humanity_systems::door_leaf`), drawn of its boxes within 20 m and as one slab farther off. A room that has to hold
+  its air has a `pressure` door, steel with a wheel on both sides ([ship-life-support.md](ship-life-support.md) 13.9): so far the refuge at the foot of
+  the lift. Airlocks are still to come. Each
   computer moves the doors it sees, so a door you shut may still stand open for somebody else in the room.
 - **Add or move a door or window:** an `Opening` on the wall; `at` is from corner `a`. The style must be
-  an id in `opening_styles.ron` (swing, slide, iris, rotate, fold, energy, nanowall, fixed); a new kind of
+  an id in `opening_styles.ron`; `home_walk_tests.rs` walks into every room of every shipped home from its front door, so a room nobody can get into, or a
+  door nobody can open, is named there; a new kind of
   motion needs a new arm in `door_anim::panel_motion`.
 - **Make a room do something:** close it with walls, then add a `Zone` covering it with
   `room_type: Some("<rooms.ron key>")`. Without one it is a nameless `room_N`.
@@ -282,9 +288,10 @@ The live-reload picture across the whole game is in [hot-reload.md](hot-reload.m
   (`design_fits_plot`), or assembly refuses and the game falls back to another design with a log line.
 - **Move the front door:** `door` must sit on the shell, and every plot of that kind must have a door
   `lat` that meets it; the plots are in the ship file.
-- **The ship:** add a zone, corridor or plot in `ship_structure.ron`. Any change to the ship file changes
-  its hash (`ship_hash`, FNV-1a over the parsed file), so a game and a relay with different files refuse
-  each other as "a different ship". Never author a wall flush with a corridor mouth (two coplanar walls
+- **The ship:** add a zone, corridor or plot in `ship_structure.ron`. Any change to what one stands on or
+  rides changes its hash (`ship_hash`, `same_ship.rs`), so a game and a relay that differ there refuse
+  each other as "a different ship". Where only walls and doors differ (`built_hash`) people come in and are
+  told; names, looks and lamps may differ without a word (ship-homes-and-logistics.md, "The same ship"). Never author a wall flush with a corridor mouth (two coplanar walls
   z-fight and one has no collision).
 
 Safe practice: after an edit run `just validate-data` and `just test-lib --crate humanity-ship`. An

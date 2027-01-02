@@ -105,7 +105,7 @@ function all(el, pred, out = []) {
   return out;
 }
 
-const IDS = ["sec-privacy", "privacy-tier-cards", "privacy-apply", "privacy-current", "privacy-presence", "privacy-directory", "privacy-status"];
+const IDS = ["sec-privacy", "privacy-tier-cards", "privacy-level-says", "privacy-presence", "privacy-directory", "privacy-status"];
 
 function fakeWebSocketClass(sockets) {
   return class FakeWS {
@@ -129,7 +129,7 @@ const ME = "ab".repeat(32);
 async function settingsPage(opts = {}) {
   const storage = fakeStorage(Object.assign({ humanity_name: "Ann" }, opts.stored || {}));
   const els = {};
-  for (const id of IDS) els[id] = fakeEl(id === "privacy-apply" ? "button" : id.startsWith("privacy-p") || id === "privacy-directory" ? "input" : "div", id);
+  for (const id of IDS) els[id] = fakeEl(id.startsWith("privacy-p") || id === "privacy-directory" ? "input" : "div", id);
   const sockets = [];
   const storageListeners = [];
   const ctx = {
@@ -178,11 +178,12 @@ async function settingsPage(opts = {}) {
     await settle();
     return ws;
   }
-  const cards = () => all(els["privacy-tier-cards"], (e) => e.tagName === "LABEL");
-  const radios = () => all(els["privacy-tier-cards"], (e) => e.tagName === "INPUT");
+  const levels = () => all(els["privacy-tier-cards"], (e) => e.tagName === "BUTTON");
+  const lit = () => levels().filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.getAttribute("data-tier"));
+  const press = async (id) => { levels().find((b) => b.getAttribute("data-tier") === id).fire("click"); await settle(); };
   const stored = () => JSON.parse(storage.getItem("humanity_profile") || "{}");
   const privacyFrames = (ws) => ws.sent.filter((m) => m.type === "privacy_update");
-  return { ctx, els, storage, sockets, signIn, cards, radios, stored, privacyFrames, storageListeners };
+  return { ctx, els, storage, sockets, signIn, levels, lit, press, stored, privacyFrames, storageListeners };
 }
 
 // ── 1. Back to Private in one page ───────────────────────────────────────
@@ -197,25 +198,23 @@ test("1. Settings > Privacy draws the levels in en.json's words, and takes a per
       humanity_profile: JSON.stringify({ bio: "Gardener", location: "Lisbon", privacy: { directory: "listed", location: "private" } }),
     },
   });
-  // One card per level in the file, in its order and en.json's words, and its hint by key.
-  const cards = page.cards();
-  assert.deepEqual(cards.map((c) => c.getAttribute("data-tier")), TIERS.tiers.map((t) => t.id), "one card per level");
-  assert.deepEqual(
-    cards.map((c) => c.textContent),
-    TIERS.tiers.map((t) => plain(en(t.name)) + plain(en(t.tagline)) + plain(en(t.description))),
-    "each card's words are en.json's, by the keys the file names",
-  );
-  for (const r of page.radios()) assert.equal(r.getAttribute("data-i18n-tip"), "privacy.tier_card_hint", "each card has its hint by key");
-  // Spotlight is not a level any more: the default is picked, nothing is applied, no "last used".
-  assert.deepEqual(page.radios().map((r) => r.checked), TIERS.tiers.map((t) => t.id === TIERS.default_tier), "the default is picked");
-  assert.equal(page.els["privacy-current"].textContent, "", "no level last used that the file still has");
+  // One choice per level in the file, in its order and en.json's words, with its hint by key; what
+  // each one does stands behind the ? of the line.
+  const levels = page.levels();
+  assert.deepEqual(levels.map((c) => c.getAttribute("data-tier")), TIERS.tiers.map((t) => t.id), "one choice per level");
+  assert.deepEqual(levels.map((c) => c.textContent), TIERS.tiers.map((t) => plain(en(t.name))), "by its name");
+  for (const r of levels) assert.equal(r.getAttribute("data-i18n-tip"), "privacy.level_hint", "each has its hint by key");
+  const says = page.els["privacy-level-says"].textContent;
+  for (const t of TIERS.tiers) for (const k of [t.tagline, t.description]) assert.ok(says.includes(plain(en(k))), "the ? says " + k);
+  // Spotlight is not a level any more: lit is the level its switches say, and nothing is applied.
+  assert.deepEqual(page.lit(), ["open"], "the level the switches say now");
   assert.equal(page.els["privacy-presence"].checked, true, "seen online, as Spotlight left them");
   assert.equal(page.els["privacy-directory"].checked, true, "listed, as Spotlight left them");
   assert.equal(page.sockets.length, 0, "opening Settings signs nobody in");
 
   // One press: Private.
-  page.els["privacy-apply"].fire("click");
-  await settle();
+  await page.press("private");
+  assert.deepEqual(page.lit(), ["private"], "lit at once");
   assert.equal(page.storage.getItem("humanity_privacy_tier"), "private", "kept as the level last used");
   assert.equal(page.storage.getItem("humanity_hide_presence"), "1", "presence hidden");
   const profile = page.stored();
@@ -231,7 +230,6 @@ test("1. Settings > Privacy draws the levels in en.json's words, and takes a per
   // The page shows what is now true.
   assert.equal(page.els["privacy-presence"].checked, false, "the presence switch shows hidden");
   assert.equal(page.els["privacy-directory"].checked, false, "the directory switch shows unlisted");
-  assert.equal(page.els["privacy-current"].textContent, fill("privacy.current_tier", { tier: plain(en("privacy.tier_private_name")) }), "the level last used, in its words");
 });
 
 // The server answers only a CHANGE (handlers/presence.rs, 2026-11-22), so a choice it already had
@@ -345,14 +343,14 @@ function chatPage(stored) {
   return { ctx, storage, sent, storageListeners, lines };
 }
 
-test("5. The chat tells its server the presence choice on connect and at once when Settings changes it; its chooser sets both switches", async () => {
+test("5. The chat tells its server the presence choice on connect and at once when Settings changes it", async () => {
   // Never chosen: nothing is said (the server keeps a new account hidden).
   const fresh = chatPage({});
-  await fresh.ctx.reassertPrivacyTier();
+  fresh.ctx.sendPresenceChoice();
   assert.deepEqual(fresh.sent, [], "never chosen: nothing sent");
   // The switch alone, set in Settings, with no level ever picked.
   const page = chatPage({ humanity_hide_presence: "0" });
-  await page.ctx.reassertPrivacyTier();
+  page.ctx.sendPresenceChoice();
   assert.deepEqual(page.sent, [{ type: "privacy_update", hide_presence: false }], "the switch alone, with no level");
   // Settings changes it in another tab: the chat's server hears it at once.
   page.storage.setItem("humanity_hide_presence", "1");
@@ -360,20 +358,11 @@ test("5. The chat tells its server the presence choice on connect and at once wh
   assert.deepEqual(page.sent.slice(1), [{ type: "privacy_update", hide_presence: true }], "a change in Settings reaches the chat's server at once");
   for (const f of page.storageListeners) f({ key: "humanity_unrelated" });
   assert.equal(page.sent.length, 2, "another key changing sends nothing");
-  // The chooser's level: both switches, as Settings sets them, and its words by key.
+  // app.js calls this at every sign-in: each server is told again.
   page.sent.length = 0;
-  await page.ctx.applyPrivacyTier("balanced");
-  assert.deepEqual(page.sent, [{ type: "privacy_update", hide_presence: false }], "Balanced: seen online");
-  assert.equal(page.storage.getItem("humanity_hide_presence"), "0");
-  assert.equal(JSON.parse(page.storage.getItem("humanity_profile")).privacy.directory, "unlisted", "Balanced: not in the directory");
-  assert.equal(page.storage.getItem("humanity_privacy_tier"), "balanced");
-  assert.deepEqual(page.lines, [fill("privacy.web_level_set", { level: plain(en("privacy.tier_balanced_name")) })], "the level named in its words");
-  // app.js calls the chooser on every sign-in: with a level chosen it asks nothing, and each
-  // connect tells the server again.
-  page.sent.length = 0;
-  await page.ctx.maybeShowPrivacyTierModal();
-  await page.ctx.maybeShowPrivacyTierModal();
-  assert.deepEqual(page.sent, [{ type: "privacy_update", hide_presence: false }, { type: "privacy_update", hide_presence: false }], "every connect tells the server");
+  page.ctx.sendPresenceChoice();
+  page.ctx.sendPresenceChoice();
+  assert.deepEqual(page.sent, Array(2).fill({ type: "privacy_update", hide_presence: true }), "every connect tells the server");
 });
 
 // ── 6. The relay's words and frame ───────────────────────────────────────
@@ -407,8 +396,8 @@ test("7. Settings > Privacy has the levels and both switches, each with its word
   const html = read("pages/settings.html");
   const section = html.slice(html.indexOf('id="sec-privacy"'), html.indexOf("<!-- Chat -->"));
   assert.ok(section.length > 100, "the Privacy section");
-  assert.match(section, /id="privacy-tier-cards"[^>]*role="radiogroup"/, "the level cards' place, a radio group");
-  assert.match(section, /<button[^>]*id="privacy-apply"[^>]*data-i18n="privacy\.apply_tier"[^>]*data-i18n-tip="privacy\.apply_tier_hint"/, "the button, by key, with its hint");
+  assert.match(section, /class="view-toggle" id="privacy-tier-cards" role="group" aria-labelledby="privacy-levels-title"/, "the levels side by side, named by their line");
+  assert.match(section, /<span id="privacy-level-says"><\/span>/, "what each does, behind the ? of their line");
   // A Settings row's description is its control's hint (shell.js copies it onto the row's
   // controls, as the desktop's Settings page shows it), and the switch is described by it for a
   // screen reader. (privacy.directory_does marks a glossary term, which a tooltip attribute would
@@ -428,8 +417,8 @@ test("7. Settings > Privacy has the levels and both switches, each with its word
   // cards with i18n.t as it mounts, and the copies shell.js adds to the page run only after the
   // page's own scripts, so without these two the cards showed their keys ("privacy.tier_private_
   // name"). The tests above hand the section its i18n directly, which is why they could not see it.
-  // Red before the two tags were added to settings.html: "settings.html loads /shared/i18n-en.js".
-  assert.ok(at("/shared/i18n-en.js") < at("/shared/i18n.js"), "English first, then i18n.js (web/shared/i18n.js says why)");
+  // Red before the two tags were added to settings.html: "settings.html loads /shared/i18n-en.js" (the whole list then).
+  assert.ok(at("/shared/words/en/settings.js") < at("/shared/i18n.js"), "English first, then i18n.js (web/shared/i18n.js says why)");
   assert.ok(at("/shared/i18n.js") < at("/shared/privacy-tiers.js"), "the words before the privacy scripts");
   const order = ["/chat/pq.js", "/shared/pq-relay-auth.js", "/shared/profile-changes.js", "/shared/relay-session.js", "/shared/privacy-tiers.js", "/pages/settings-privacy.js"];
   for (let i = 1; i < order.length; i++) assert.ok(at(order[i - 1]) < at(order[i]), order[i - 1] + " before " + order[i]);
@@ -585,7 +574,7 @@ test("9. Off until chosen: the Profile page and the levels write \"listed\" or \
   // The levels write the word too: Open lists, Balanced and Private write "unlisted".
   for (const [tier, w] of [["open", "listed"], ["balanced", "unlisted"], ["private", "unlisted"]]) {
     const chat = chatPage({});
-    await chat.ctx.applyPrivacyTier(tier);
+    P.applyTier(chat.storage, TIERS.tiers.find((t) => t.id === tier), chat.ctx.HosProfileChanges);
     assert.equal(JSON.parse(chat.storage.getItem("humanity_profile")).privacy.directory, w, tier + " writes \"" + w + "\"");
     assert.equal(P.directoryListed(chat.storage), w === "listed", tier + ": the box reads it back");
   }

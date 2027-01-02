@@ -1,14 +1,14 @@
 # The Money page: one address where people see what comes in, what goes out, and what the coin is
 
-**Status (checked against the code 2026-12-23):** step 2, the books, is built: the shape and its rules
+**Status (checked against the code 2026-12-23; the chart of income by month added 2027-01-01):** step 2, the books, is built: the shape and its rules
 (`crates/humanity-protocol/src/server_books.rs`, `server_books_edit.rs`), the server
 (`src/relay/storage/server_books.rs`, `src/relay/server_books.rs`), the app (`src/gui/server_books.rs`,
 `src/gui/pages/money.rs`, `src/gui/pages/server_settings/books.rs`), the website
 (`web/shared/server-books.js`, `server-books-edit.js`, `books-desk.js`, `money-view.js`,
 `web/pages/server-settings-books.js`) and `/money` (`web/pages/money.html`). Not built: the CSV reader,
 and the place in the coin's book where the coin checker's facts will be drawn is there but empty. Step 4, the coin
-checker, is built, a piece of its own whose details are in [wallet.md](wallet.md), "Checking a coin"
-(`src/relay/api_v2_solana.rs`, `web/pages/wallet-app.js`, `src/gui/pages/wallet.rs`). The finding behind the coin's part:
+checker, is built: a bar of its own under the Money part since 2027-01-01 ([coin-check.md](coin-check.md);
+`src/relay/coin_check.rs`, `src/gui/pages/coin_check.rs`, `web/shared/coin-check.js`). The finding behind the coin's part:
 [`2026-12-22-publishing-coin-income-and-a-coin-checker.md`](../reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md);
 what it changed here is marked "finding".
 
@@ -35,10 +35,11 @@ From the top, a visitor sees:
 
 1. **Now.** What comes in and what goes out in an ordinary month, and one sentence comparing them.
 2. **Each book**, those that count for the server first: its note, its **costs**, then its **income**, one
-   bar for each company or way of giving (next section), then what is held.
-3. **A coin's book**, last of all. Its notice first, then the coin checker's facts about it, then what its
-   owner gets from it, buys, sells, pays to have posted about it, and holds. Its own part, with its own
-   totals: never between the ways to give and the goal, and with nothing from the roadmap in it (finding).
+   bar for each company or way of giving (next section), then what is held. Above the bars of its income stands
+   what came in month by month ("Month by month", below).
+3. **A coin's book**, last of all. Its notice first, then the coin checker's facts about it, then its own chart
+   month by month, then what its owner gets from it, buys, sells, pays to have posted about it, and holds. Its own part, with its own
+   totals: never between the ways to give and what giving goes to (the monthly steps and the wishlist, [funding.md](funding.md)), and with nothing from the roadmap in it (finding).
 4. **Whose words these are**: the owner typed and signed them, on this day, with this key; the app checked the
    signature, and HumanityOS has not checked the figures.
 
@@ -67,6 +68,44 @@ nothing: one for each way money came in, one for what was bought, one for what w
 promotions** (closed: what they came to and how many; opened: each one), and one for each other payment.
 They are added up in the currency they were paid in, never turned into dollars.
 
+### Month by month: a line for each way money comes in
+
+> The operator, 2027-01-01: "I have to record Pumpfun as income. It has to be taxed. I guess I should list it
+> as a source of income inside HumanityOS. We could have like a line chart or whatever that should the monthly
+> income?"
+
+In each book, above the bars of its income, a line chart: a month to a step, a line for each name money came in
+under, in dollars. A button under it, "Show the numbers", opens the same figures as a table, the newest month
+first, with what each month came to together beside its name (there, a phone shows it before the table is moved
+sideways). Pointing at a month, or touching it, says every line's figure.
+
+- **Nothing is guessed: 0 or a gap.** A month with no payment is `0` only when the owner says everything is listed
+  since before it (`complete_since`, which every book may have since 2027-01-01, not only a coin's) and the month
+  was over when the books were written. Otherwise nobody knows, the line stops there, the table shows a dash, and
+  one sentence under the chart says what that means. A day inside a month counts from the next month on.
+- **The month the books were written in** says "so far".
+- **Told apart by more than color.** Each line has a mark of its own shape (a circle, a square, a triangle, a
+  diamond, and so on) and its name at its right end. Names that would stand on each other move apart, and a thin
+  line leads to them.
+- **A line keeps its color** when another way of giving is added: they stand in the order they first paid, and
+  take the theme's eight chart colors in turn. The sets for color-blind eyes on the Theme page change them, now
+  on the website too (`--chart-1` to `--chart-8`). With more than eight names, the seven that came to most keep a
+  line and the rest share the last one.
+- **The coin keeps its own chart**, under its own notice, in the currency it came in, one for each currency, under
+  the word for what it is ("Commission each month, in SOL"). None of it is added to anything of another book, nothing
+  is turned into dollars, and no share of a cost is "covered" by it (the finding of 2026-12-22, "What the page must
+  do", 1 and 3). What it was sold for is a trade, not income, and is not in it.
+- A book with a single month of income has no chart: its bars say it.
+
+The sums are `income_by_month` (`server_books.rs`, `server-books.js`), held to examples worked out by hand
+(`scripts/tests/fixtures/income-by-month-v1.json`). The drawing is `widgets::named_lines` in the app, placed by
+`src/gui/pages/money_months.rs`, and `web/shared/named-lines.js` on the website, placed by `money-view.js`.
+
+**Next: a private record for the tax return**, seen only by its owner on their own device: each payment with its day
+and hour, amount, currency, worth in dollars at that moment, fee and where it came from, saved as CSV. What a coin paid
+can be read from the public chain by the wallet's address. Where the dollar price of that hour comes from, and
+whether we may read it, waits for its own dated finding.
+
 ## The data
 
 A server's **books**, entered by its owner. Nothing in code names a company, a way of giving or a coin. All of
@@ -83,8 +122,9 @@ as floating point.
 - **A coin's book** is a book with a `coin` (its short name). The rules are held by the server and the reader,
   not only by the editor: it can never count for the server, it must have a note, and it must say in
   `covers` which wallets its figures count (the finding asks this of every figure, so it is written once, for the
-  whole book). `complete_since` is the owner's word that every line since that day is there. It holds no
-  regular items: what a coin brings in is never "expected".
+  whole book). It holds no regular items: what a coin brings in is never "expected".
+- **`complete_since`**, in any book: the owner's word that every line since that day is there, said on the page. It is
+  what makes a month with nothing a 0 on the chart.
 - **Regular item**: `{ id, book, name, paid_to_or_by, in_or_out, kind, amount, currency, usd_about, every:
   month | year, next_due, link, ended, replaced_by }`.
 - **Entry** (one line of history): `{ id, book, date, name, paid_to_or_by, in_or_out, kind, amount, currency,
@@ -153,7 +193,7 @@ which column is which.
 
 ## The coin checker
 
-In the Wallet, "Check a coin": paste a coin's address and see facts from the blockchain, in plain
+Under the Money part, "Check a coin": paste a coin's address and see facts from the blockchain, in plain
 words. The coin part of the Money page draws the same facts for the address its owner entered.
 
 | Question | Where the answer is |
@@ -173,7 +213,7 @@ words. The coin part of the Money page draws the same facts for the address its 
 - **A price since 2026-12-23**, against the first plan. The operator: "Why not show the current price of the coin?" No
   source forbids it: rule 14's "or price" in the finding is marked as a judgement. It is one plain row, the same for every
   coin, and never stands alone: beside it are the money really in the pool, the time, the pool's own address, and that
-  it can fall to nothing. No change over a day, no market value, no chart yet (wallet.md, "Checking a coin").
+  it can fall to nothing. No change over a day. Since 2027-01-01 a chart stands there too ([price-chart.md](price-chart.md)).
 - **It opens on an example, HOS** (2026-12-23). The operator: "I figure we default to me and explaining what people are
   looking at. Then they can click to search a new CA and the data for the CA comes up." The finding's rules still hold:
   the answers are worked out as for any other coin (14), the line above the box says who earns from the example and
@@ -184,7 +224,7 @@ words. The coin part of the Money page draws the same facts for the address its 
   HOS is checked, its full notice is shown. Both come from the data that holds the notice, not from code.
 - **The coin's name is its own claim**: anybody can make a coin with any name, and the page says so.
 - **Our server asks Solana, never the reader's browser**, through a new kind of `Read` in
-  `api_v2_solana.rs`. The answer is worked out on the server from fixed account layouts.
+  `coin_check.rs`. The answer is worked out on the server from fixed account layouts.
 - **The largest accounts need a Solana server of the owner's own** (`SOLANA_RPC_URL`). Solana's free public
   servers have that question switched off and say they are not meant for public sites (finding, read
   2026-12-22). Without one, the row says "not available on this server". No provider's terms have been
@@ -194,7 +234,7 @@ words. The coin part of the Money page draws the same facts for the address its 
 - Launch sites are rows of data where the layout allows it.
 
 **Built 2026-12-22** as the table says. The coin part of the Money page draws a report with the same two pieces as
-the Wallet (`src/gui/widgets/coin_facts.rs`, `web/shared/coin-facts.js`). HOS is named in words and in one row of data
+"Check a coin" (`src/gui/widgets/coin_facts.rs`, `web/shared/coin-facts.js`). HOS is named in words and in one row of data
 (`disclosures`, `data/coins/known_programs.json`), never in a rule: the line above the box says that the maker of this
 app earns from it, and checking it shows the coin's full notice first. The example, the coin's short name over its address,
 the price and the reading again each minute came on 2026-12-23.
@@ -232,8 +272,8 @@ paragraphs; no code holds them. The Donate page's question about HOS (`data/dona
 >
 > Holding HOS doesn't give you a share of HumanityOS, or any claim on its money. You don't need it to have a say,
 > either: Shaostoul listens to everyone, coin or no coin. Nothing is promised about the coin, or about how he will
-> use the money. He may buy or sell HOS at any time without saying so first. He doesn't control its price, which
-> can fall to nothing.
+> use the money. He may buy or sell HOS at any time without saying so first. Its price is set by the people who buy
+> and sell it, and he is one of them. A few big holders can move it a lot, and it can fall to nothing.
 
 In Chinese, for the same book's note in that language (the sentences of the Chinese Donate page):
 
@@ -276,4 +316,5 @@ app's copy in `src/gui/server_books_tests.rs` and its pages in `src/gui/pages/mo
 `server_settings/books_tests.rs`; the website's in `scripts/tests/money-web.test.js` and
 `books-desk-web.test.js`, in a real browser. Each rule was switched off once in a throwaway copy, and
 a test turned red (2026-12-23). Pictures of the app's two pages: the `snapshot_money` test of
-`ui_snapshots.rs`; of the website's, `money-page-harness.js`.
+`ui_snapshots.rs`; of the website's, `money-page-harness.js`. What came in month by month:
+`server_books_month_tests.rs`, `money-by-month.test.js` and the `snapshot_money_months` pictures.

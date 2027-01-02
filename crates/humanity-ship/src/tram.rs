@@ -24,9 +24,10 @@ use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 
 use crate::home_structure::{FloorSlab, HomeStructure, InteriorWall, PlacedLight, ShellCut};
-use crate::ring_plots::centre_of;
+use crate::ring_plots::{centre_of, SharedPlace};
 use crate::ship_structure::{ShipStructure, ShipZone};
 use crate::wall_collision::{SegmentKind, WallSegment};
+use crate::ways::{Ways, TRAM};
 
 /// What every stop is built from, relative to the data dir.
 pub const TRAM_STOP_FILE: &str = "ship/tram_stop.ron";
@@ -41,6 +42,9 @@ pub const GAP_M: f32 = 0.06;
 pub const WALK_THROUGH: f32 = 0.5;
 /// How high a body on a car's seats stops at, metres: their backs.
 const BENCH_M: f32 = 0.9;
+/// How long a bench of three seats is, metres, and how much room is left at the glass between two, at the least.
+const BENCH_LONG_M: f32 = 1.56;
+const AT_THE_GLASS_M: f32 = 1.2;
 /// How far in from a platform's edge its glass wall reaches, metres (data/ship/tram_stop.ron).
 const PLATFORM_GLASS_M: f32 = 0.1;
 /// How far past its last stops the line's tunnel goes, metres: the car's half and room to stop short.
@@ -58,6 +62,17 @@ pub fn station_id(stop: &str) -> String {
     format!("{stop}-station{centre}")
 }
 
+/// The id of the zone stop `stop`'s lifts and stair stand in, on the lowest floor.
+pub fn foot_id(stop: &str) -> String {
+    let (stop, centre) = centre_of(stop);
+    format!("{stop}-foot{centre}")
+}
+
+/// Whether zone `id` is the foot of a stop.
+pub fn is_foot(id: &str) -> bool {
+    centre_of(id).0.ends_with("-foot")
+}
+
 /// data/ship/tram_stop.ron: one stop, stood under every shared place that names one
 /// (`SharedPlace::tram_stop`), so a change to it changes every stop.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -65,7 +80,9 @@ pub fn station_id(stop: &str) -> String {
 pub struct TramStop {
     /// The heads of its lifts and stair, on the place's own ground.
     pub head: StopHead,
-    /// The hall with the lifts and the stair, on the lower deck.
+    /// The foot of its lifts and its stair, on the lowest floor, with the way out to the halls there.
+    pub foot: StopRoom,
+    /// The hall between the lifts, the stair and the platform, hung under the deck with the line.
     pub hall: StopRoom,
     /// Where the cars stand beside, its z = 0 edge the track's side.
     pub platform: StopRoom,
@@ -80,11 +97,11 @@ pub struct StopHead {
     pub lights: Vec<PlacedLight>,
 }
 
-/// One of a stop's rooms on the lower deck.
+/// One of a stop's rooms under the deck.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StopRoom {
-    /// Where its corner stands from the corner of the place over it, metres (y: 18 m down).
+    /// Where its corner stands from the corner of the place over it, metres (y: how far down).
     pub at: (f32, f32, f32),
     pub body: HomeStructure,
 }
@@ -103,11 +120,11 @@ impl TramStop {
         body.lights.extend(self.head.lights.iter().cloned());
     }
 
-    /// The hall and the platform of stop `stop` under the place labelled `place`, each `at` its corner from
-    /// the place's. The words a person reads are the keys `ship_zones.<stop>_station` and `_platform`
+    /// The hall, the platform and the foot of stop `stop` under the place labelled `place`, each `at` its corner from
+    /// the place's. The words a person reads are the keys `ship_zones.<stop>_station`, `_platform` and `_foot`
     /// (`room_types::zone_words`); a stop with none reads by its place, "The Fore Green's station".
-    pub fn rooms(&self, stop: &str, place: &str) -> [ShipZone; 2] {
-        [(station_id(stop), "station", &self.hall), (platform_id(stop), "platform", &self.platform)].map(|(id, what, room)| ShipZone {
+    pub fn rooms(&self, stop: &str, place: &str) -> [ShipZone; 3] {
+        [(station_id(stop), "station", &self.hall), (platform_id(stop), "platform", &self.platform), (foot_id(stop), "lower station hall", &self.foot)].map(|(id, what, room)| ShipZone {
             id,
             label: format!("{place}'s {what}"),
             purpose: STOP_PURPOSE.to_string(),
@@ -117,8 +134,8 @@ impl TramStop {
     }
 }
 
-/// One tram line (`SharedPlaces::trams`, data/ship/shared_places.ron): where it calls, how it runs and
-/// what its cars are.
+/// One tram line: where it calls (the places with a `tram_stop`, data/ship/shared_places.ron), how it runs and what its cars are
+/// (data/ways/kinds.ron).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TramLine {
@@ -154,27 +171,105 @@ pub struct Bench {
     pub hi: Vec2,
 }
 
+impl TramLine {
+    /// The line through a town's places that are stops, from the ring's fore end aft, as data/ways/ has it run. None with fewer than
+    /// two stops: it would go nowhere.
+    pub fn through(ways: &Ways, places: &[SharedPlace]) -> Option<TramLine> {
+        let (laid, kind) = ways.laid(TRAM)?;
+        let runs = kind.tram.clone()?;
+        let mut stops: Vec<&SharedPlace> = places.iter().filter(|p| p.tram_stop.is_some()).collect();
+        stops.sort_by_key(|p| p.pair);
+        let calls_at: Vec<String> = stops.into_iter().filter_map(|p| p.tram_stop.clone()).collect();
+        let running = runs.running.moved_by(&runs.motor, runs.weighs.empty_t + runs.weighs.load_t);
+        (calls_at.len() > 1).then(|| TramLine { id: "main-street".into(), calls_at, cars: laid.cars, running, car: runs.car })
+    }
+}
+
 impl Car {
-    /// Its benches, their backs to its sides: along the far side but for a clear middle, where a
-    /// wheelchair or a pram stands, and between and beyond the doors on the platform's side.
+    /// Its benches, their backs to its sides, three seats each with room to stand at the glass between them: along the far side but
+    /// for a clear middle, where a wheelchair or a pram stands, and between and beyond the doors on the platform's side.
     pub fn benches(&self) -> Vec<Bench> {
         const DEEP: f32 = 0.48;
         const CLEAR: f32 = 1.2;
         const BY_A_DOOR: f32 = 0.3;
         let (l, w) = (self.length_m * 0.5 - self.side_m - 0.1, self.width_m * 0.5 - self.side_m);
-        let far = |x0: f32, x1: f32| Bench { lo: Vec2::new(x0, -w), hi: Vec2::new(x1, -w + DEEP) };
-        let mut out = vec![far(-l, -CLEAR), far(CLEAR, l)];
+        let mut out = Vec::new();
+        let mut along = |from: f32, to: f32, far: bool| {
+            let (lo, hi) = if far { (-w, -w + DEEP) } else { (w - DEEP, w) };
+            let n = ((to - from + AT_THE_GLASS_M) / (BENCH_LONG_M + AT_THE_GLASS_M)).floor();
+            for k in 0..n.max(0.0) as u32 {
+                // The first and the last at the stretch's two ends, the others evenly between them; a single one in its middle.
+                let at = if n > 1.0 { k as f32 / (n - 1.0) } else { 0.5 };
+                let x = from + (to - from - BENCH_LONG_M) * at;
+                out.push(Bench { lo: Vec2::new(x, lo), hi: Vec2::new(x + BENCH_LONG_M, hi) });
+            }
+        };
+        along(-l, -CLEAR, true);
+        along(CLEAR, l, true);
         let mut doors = self.doors_at_m.clone();
         doors.sort_by(f32::total_cmp);
         let half = self.door_width_m * 0.5 + BY_A_DOOR;
         let mut from = -l;
         for to in doors.iter().map(|d| (d - half, d + half)).chain([(l, l)]) {
-            if to.0 - from >= 1.0 {
-                out.push(Bench { lo: Vec2::new(from, w - DEEP), hi: Vec2::new(to.0, w) });
-            }
+            along(from, to.0, false);
             from = to.1;
         }
         out
+    }
+}
+
+/// How much a car weighs, tonnes: by itself, and what it carries at most.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Weighs {
+    pub empty_t: f64,
+    pub load_t: f64,
+}
+
+/// What drives a line: the long motor in its beam.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Motor {
+    /// How hard it pushes for as long as it runs, kilonewtons, and the most power it takes, kilowatts.
+    pub thrust_kn: f64,
+    pub power_kw: f64,
+    /// How many times both it gives for a short while, and for how long at most, seconds.
+    pub boost: f64,
+    pub boost_s: f64,
+}
+
+/// A start's power is the greatest 69% of the way through it, where this share of the hardest push meets this share of the full speed:
+/// 4u(1 - u) and 3u^2 - 2u^3, their product at its most.
+const MOST_POWER: f64 = 0.66;
+
+impl Motor {
+    /// Every number above 0, and a boost that is one.
+    pub fn validate(&self) -> Result<(), String> {
+        for (name, v) in [("thrust_kn", self.thrust_kn), ("power_kw", self.power_kw)] {
+            if !(v.is_finite() && v > 0.0) {
+                return Err(format!("{name} must be a number above 0, not {v}"));
+            }
+        }
+        if !(self.boost.is_finite() && self.boost >= 1.0 && self.boost_s.is_finite() && self.boost_s >= 0.0) {
+            return Err(format!("boost ({}) must be 1 or more, and boost_s ({}) 0 or more", self.boost, self.boost_s));
+        }
+        Ok(())
+    }
+
+    /// How hard it starts `mass_t` tonnes on the level up to `speed_m_s`, metres a second squared at its most, where `most` is as hard
+    /// as anybody may be pushed: with the boost where that lasts.
+    pub fn push(&self, mass_t: f64, speed_m_s: f64, most: f64) -> f64 {
+        let without = (self.thrust_kn / mass_t).min(self.power_kw / (MOST_POWER * mass_t * speed_m_s)).min(most);
+        let with = (self.boost * without.max(0.0)).min(most);
+        // The hardest start between the two that needs more than the motor gives by itself for no longer than it can.
+        const STEPS: u32 = 100;
+        (0..=STEPS).rev().map(|k| without + (with - without) * f64::from(k) / f64::from(STEPS)).find(|a| self.boosted_s(*a, without, speed_m_s) <= self.boost_s).unwrap_or(without)
+    }
+
+    /// For how long a start at `a` at its most pushes harder than `without`.
+    fn boosted_s(&self, a: f64, without: f64, speed_m_s: f64) -> f64 {
+        let share = (1.0 - without / a).max(0.0).sqrt();
+        share * STEEPEST * speed_m_s / a
     }
 }
 
@@ -244,6 +339,11 @@ struct Hop {
 const STEEPEST: f64 = 1.5;
 
 impl Running {
+    /// The same, as gently as `motor` starts and stops `mass_t` tonnes where that is gentler than a rider's comfort.
+    pub fn moved_by(self, motor: &Motor, mass_t: f64) -> Running {
+        Running { push_m_s2: motor.push(mass_t, self.speed_m_s, self.push_m_s2), ..self }
+    }
+
     /// Every number above 0, and a stand long enough for its doors.
     pub fn validate(&self) -> Result<(), String> {
         for (name, v) in [("speed_m_s", self.speed_m_s), ("push_m_s2", self.push_m_s2), ("stand_s", self.stand_s), ("doors_s", self.doors_s)] {
@@ -264,6 +364,11 @@ impl Running {
         let ramp_s = STEEPEST * top_m_s / self.push_m_s2;
         let whole_s = if top_m_s > 0.0 { dist_m / top_m_s + ramp_s } else { 0.0 };
         Hop { dist_m, top_m_s, ramp_s, whole_s }
+    }
+
+    /// How far it has come on a way of `dist_m` metres `t` seconds after it set off, and how fast it goes.
+    pub fn along(&self, dist_m: f64, t: f64) -> (f64, f64) {
+        self.hop(dist_m).at(t)
     }
 
     /// How long a car takes from one stop to the next, `dist_m` metres on, from moving to standing.
@@ -625,9 +730,9 @@ impl ShipStructure {
         open.into_iter().map(|(from, to)| ShellCut { edge: 0, at: from, width: to - from, base: 0.0, height: z.body.height }).collect()
     }
 
-    /// Whether zone `id` is a tram stop's hall or platform.
+    /// Whether zone `id` is a tram stop's hall, platform or foot.
     pub fn is_tram_stop(&self, id: &str) -> bool {
-        self.trams.iter().flat_map(|l| &l.calls_at).any(|s| station_id(s) == id || platform_id(s) == id)
+        self.trams.iter().flat_map(|l| &l.calls_at).any(|s| [station_id(s), platform_id(s), foot_id(s)].iter().any(|i| i == id))
     }
 
     /// The places `line` runs between: the one over each stop's hall, in the line's order.

@@ -66,6 +66,11 @@ fn world_on(plot: Option<&str>, by: (f32, f32, f32)) -> World {
         p.origin = (p.origin.0 + by.0, p.origin.1 + by.1, p.origin.2 + by.2);
         p.door.lat += off;
     }
+    // And the lowest floor: a room that stands on it is open to it where its design leaves it open (`lowest_floor_cuts`).
+    if let Some(low) = &mut ship.lowest {
+        let low = Arc::make_mut(low);
+        [&mut low.y, &mut low.ceiling_y, &mut low.hung_y].into_iter().for_each(|y| *y += f64::from(by.1));
+    }
     let walls = ship_wall_segments(&ship);
     let rows = MachineHome::load_file(&data().join("machines").join("ship.ron")).expect("data/machines/ship.ron parses");
     let pieces: Vec<(String, Footprint)> = rows.placements(&HashMap::new(), Some(&ship.zone_rects())).iter().map(|p| (p.id.clone(), Footprint::of_placed(p))).collect();

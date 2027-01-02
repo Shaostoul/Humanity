@@ -36,6 +36,7 @@
 use egui::RichText;
 use humanity_core::i18n::{t, tf, tn};
 
+use crate::gui::pages::settings::levels::{self, Level};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::Hint as _;
 use crate::gui::{widgets, GuiState};
@@ -126,27 +127,21 @@ fn note_seen(state: &mut GuiState, seen_key: String, word: String) {
 pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let hint = state.prefs.settings.hint_display;
     let protected = crate::engine::protected::is_on(state);
-    ui.label(RichText::new(t("files.in_messages.title")).size(theme.font_size_title).color(theme.text_primary()));
-    widgets::setting_hint(ui, theme, hint, t("files.in_messages.about"));
-    ui.add_space(theme.spacing_sm);
-
     let current = state.prefs.settings.files_in_messages.accept_from;
-    let mut accept = current;
-    widgets::form_row(ui, theme, t("files.in_messages.accept_from"), |ui| {
-        for a in AcceptFrom::ALL {
-            // The protected setup: closing it is fine, opening it waits until the setup is off.
-            let allowed = !protected || a.openness() <= current.openness();
+    // The protected setup: closing it is fine, opening it waits until the setup is off, so what is more open is not offered.
+    let ways: Vec<(AcceptFrom, &str, &str)> = AcceptFrom::ALL
+        .into_iter()
+        .filter(|a| !protected || a.openness() <= current.openness())
+        .map(|a| {
             let hint_key = match a {
                 AcceptFrom::Nobody => "files.in_messages.accept_nobody_hint",
                 AcceptFrom::Friends => "files.in_messages.accept_friends_hint",
                 AcceptFrom::Anyone => "files.in_messages.accept_anyone_hint",
             };
-            ui.add_enabled_ui(allowed, |ui| {
-                ui.radio_value(&mut accept, a, a.label()).hint(hint_key);
-            });
-        }
-    });
-    if accept != current {
+            (a, a.label(), hint_key)
+        })
+        .collect();
+    if let Some(accept) = levels::one_of(ui, theme, hint, "files_accept", t("files.in_messages.accept_from"), &ways, current, &[t("files.in_messages.accept_about")]) {
         let prefs = &mut state.prefs.settings.files_in_messages;
         prefs.accept_from = accept;
         prefs.accept_unsent = true;
@@ -154,65 +149,60 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
         state.prefs.settings_dirty = true;
         state.profile.own_profile.accept_sent.clear(); // a new choice goes, even one made before this run
     }
-    widgets::setting_hint(ui, theme, hint, t("files.in_messages.accept_about"));
     if protected {
         ui.label(RichText::new(t("files.in_messages.protected_note")).size(theme.font_size_small).color(theme.text_muted()));
     }
 
-    let mut show = state.prefs.settings.files_in_messages.show_pictures_from;
-    widgets::form_row(ui, theme, t("files.in_messages.show_pictures_from"), |ui| {
-        if protected {
+    let pictures_from = t("files.in_messages.show_pictures_from");
+    if protected {
+        widgets::settings_row(ui, theme, pictures_from, |ui| {
             ui.label(RichText::new(t("files.in_messages.nobody_protected")).color(theme.text_secondary()));
-        } else {
-            ui.radio_value(&mut show, ShowPictures::Friends, t("files.in_messages.friends")).hint("files.in_messages.pictures_friends_hint");
-            ui.radio_value(&mut show, ShowPictures::Nobody, t("files.in_messages.nobody")).hint("files.in_messages.pictures_nobody_hint");
+        });
+    } else {
+        let ways = [
+            (ShowPictures::Friends, t("files.in_messages.friends"), "files.in_messages.pictures_friends_hint"),
+            (ShowPictures::Nobody, t("files.in_messages.nobody"), "files.in_messages.pictures_nobody_hint"),
+        ];
+        if let Some(show) = levels::one_of(ui, theme, hint, "files_pictures", pictures_from, &ways, state.prefs.settings.files_in_messages.show_pictures_from, &[]) {
+            state.prefs.settings.files_in_messages.show_pictures_from = show;
+            state.prefs.settings_dirty = true;
         }
-    });
-    if show != state.prefs.settings.files_in_messages.show_pictures_from {
-        state.prefs.settings.files_in_messages.show_pictures_from = show;
-        state.prefs.settings_dirty = true;
     }
 
     // Pictures on mobile data (2026-11-30, chat/attach_mobile_data.rs): every picture in the chat,
     // rooms' too, waits for a tap while the connection is metered, unless Load them is chosen.
     {
-        use crate::gui::widgets::hint::Hint;
         use humanity_core::i18n::t;
-        let mut on_data = state.prefs.settings.files_in_messages.pictures_on_mobile_data;
-        widgets::form_row(ui, theme, t("chat_data.mobile_data_label"), |ui| {
-            ui.radio_value(&mut on_data, MobileDataPictures::Load, t("chat_data.mobile_data_load")).hint("chat_data.mobile_data_load_hint");
-            ui.radio_value(&mut on_data, MobileDataPictures::Tap, t("chat_data.mobile_data_tap")).hint("chat_data.mobile_data_tap_hint");
-        });
-        if on_data != state.prefs.settings.files_in_messages.pictures_on_mobile_data {
+        let ways = [
+            (MobileDataPictures::Load, t("chat_data.mobile_data_load"), "chat_data.mobile_data_load_hint"),
+            (MobileDataPictures::Tap, t("chat_data.mobile_data_tap"), "chat_data.mobile_data_tap_hint"),
+        ];
+        let now = state.prefs.settings.files_in_messages.pictures_on_mobile_data;
+        if let Some(on_data) = levels::one_of(ui, theme, hint, "files_mobile_data", t("chat_data.mobile_data_label"), &ways, now, &[t("chat_data.mobile_data_about")]) {
             state.prefs.settings.files_in_messages.pictures_on_mobile_data = on_data;
             state.prefs.settings_dirty = true;
         }
-        widgets::setting_hint(ui, theme, hint, t("chat_data.mobile_data_about"));
     }
 
     // Voice messages (2026-12-08, chat/voice_note.rs): the level this device records at, each with
     // what a minute of it costs, from data/chat/voice_messages.json (the levels are data).
     {
-        use crate::gui::widgets::hint::Hint;
-        use humanity_core::i18n::{t, t_dyn, tf};
+        use humanity_core::i18n::{t, tf};
         let rules = crate::net::voice_note::rules();
         let chosen = rules.level(&state.prefs.settings.files_in_messages.voice_level).id.clone();
-        let mut pick = chosen.clone();
-        widgets::form_row(ui, theme, t("voice_note.level_title"), |ui| {
-            for level in &rules.levels {
-                ui.radio_value(&mut pick, level.id.clone(), t_dyn(&level.label_key)).hint_dyn(&level.hint_key);
-            }
-        });
-        if pick != chosen {
+        let all: Vec<Level> = rules
+            .levels
+            .iter()
+            .map(|l| {
+                let level = Level::by_key(&l.id, &l.label_key, &l.hint_key).hinted(&l.hint_key);
+                let size = tf("voice_note.kb_per_minute", &[("name", &level.name), ("kb", &l.kb_per_minute())]);
+                Level { says: size, ..level }
+            })
+            .collect();
+        if let Some(pick) = levels::plain(ui, theme, hint, "voice_level", t("voice_note.level_title"), "voice_note.level_intro", &all, &chosen, &[t("voice_note.level_intro")]) {
             state.prefs.settings.files_in_messages.voice_level = pick;
             state.prefs.settings_dirty = true;
         }
-        let sizes: Vec<String> = rules
-            .levels
-            .iter()
-            .map(|l| tf("voice_note.kb_per_minute", &[("name", &t_dyn(&l.label_key)), ("kb", &l.kb_per_minute())]))
-            .collect();
-        widgets::setting_hint(ui, theme, hint, &humanity_core::i18n::sentences(&std::iter::once(t("voice_note.level_intro")).chain(sizes.iter().map(String::as_str)).collect::<Vec<_>>()));
     }
 
     if widgets::toggle(ui, theme, t("files.in_messages.attach_button"), &mut state.prefs.settings.files_in_messages.attach_button) {
@@ -230,12 +220,9 @@ pub(crate) fn draw_files_in_messages(ui: &mut egui::Ui, theme: &Theme, state: &m
 
 /// Settings > Data, "Kept files".
 pub(crate) fn draw_kept_files(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let hint = state.prefs.settings.hint_display;
     let dir = crate::net::kept_files::kept_dir();
     let size_words = crate::gui::widgets::file_browser::human_size;
-    crate::gui::widgets::named_rows::heading(ui, theme, t("files.in_messages.kept_files"));
-    ui.add_space(theme.spacing_xs);
-    widgets::setting_hint(ui, theme, hint, t("files.in_messages.kept_about"));
+    widgets::body_hint(ui, theme, t("files.in_messages.kept_about"));
     let cap_mb = state.prefs.settings.files_in_messages.kept_cap_mb;
     let used = crate::net::kept_files::used(&dir);
     ui.label(RichText::new(tf("files.in_messages.using", &[("used", &size_words(used)), ("cap", &size_words(cap_mb.saturating_mul(1024 * 1024)))])).color(theme.text_primary()));

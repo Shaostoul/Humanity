@@ -17,7 +17,8 @@
 // HOW A BODY IS MADE
 // - Shape: base.obj plus MakeHuman's ancestry targets for the gender, a third each (MakeHuman's own
 //   default mix), at average muscle and weight (whose universal targets are empty by design), with
-//   the feet on MakeHuman's ground helper. The female stands 1.59 m, the male 1.73 m.
+//   the feet on MakeHuman's ground helper; then every point goes where the figure people have puts it
+//   (PEOPLE below, scripts/body/moves/). The female stands 1.59 m, the male 1.73 m.
 // - Skeleton: the bones the role map data/characters/role_maps/makehuman_default.ron names (56 of
 //   the 163), each bone's head joint as its position, every rest rotation the identity (our
 //   retargeter works in model space, so bone axes carry no meaning). Every other bone's weights go
@@ -50,7 +51,7 @@
 // THE BASE FILES (2026-11-09, "the look": each person's own shaped mesh, docs/design/
 // character-animation.md section 16). Beside each glTF, `makehuman_<gender>.base.bin` holds what a
 // per-person build needs that the glTF does not: every base-mesh vertex (the body AND MakeHuman's
-// helpers, which garments, hair and lashes are fitted to) at the body's own shape, unsmoothed;
+// helpers, which garments, hair and lashes are fitted to) at the body's own shape;
 // each of the 15 shape targets' movement of every one of them; and, for each glTF vertex in
 // primitive order, the base vertices it follows (one for a body vertex, three with barycentric
 // weights for the generated brows and eyes), so a face and body detail target written against the
@@ -65,6 +66,8 @@
 //   node scripts/gen-makehuman-body.js --check         exit 1 if the committed files differ
 //   node scripts/gen-makehuman-body.js --preview DIR   also render front, side and back views of
 //                                                      both bodies to PNG (a look without a boot)
+//   node scripts/gen-makehuman-body.js --body NAME --out DIR   another figure's files (scripts/body/moves/), into
+//                                                      a folder of their own, to look at beside ours
 //   --src DIR    the MakeHuman source folder (default HUMANITY_MAKEHUMAN_SRC, else
 //                E:\HumanityOS\makehuman-src\a8bc2d54, where the 2026-11-09 fetch put them)
 //
@@ -82,11 +85,16 @@ const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
 const { GltfBuilder, differing } = require('./lib/gltf-builder.js');
+const moves = require('./body/moves.js');
+const { sheet } = require('./lib/thin-sheet.js');
+const LIMBS = require('./body/limbs.json');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'assets', 'models', 'characters', 'makehuman');
 const ROLE_MAP = path.join(ROOT, 'data', 'characters', 'role_maps', 'makehuman_default.ron');
 const DEFAULT_SRC = process.env.HUMANITY_MAKEHUMAN_SRC || 'E:\\HumanityOS\\makehuman-src\\a8bc2d54';
+/** MakeHuman's detail shapes (scripts/gen-makehuman-look.js reads them all), of which our figure's limbs take a few. */
+const DETAIL_SRC = process.env.HUMANITY_MAKEHUMAN_DETAILS || path.join(DEFAULT_SRC, '..', 'detail-targets-a8bc2d54');
 const SOURCE = {
   repo: 'https://github.com/makehumancommunity/makehuman',
   commit: 'a8bc2d54ff0ac92e78ff71431b1023eda42bf482',
@@ -145,8 +153,9 @@ const BODY_VERTS = 13380; // base.obj's "body" group is vertices 0 to 13379.
 // The trousers' waistband, decimetres over the hip joints (MakeHuman's root bone) on the base mesh:
 // a little under the navel.
 const WAIST_OVER_HIP_DM = 1.0;
-// Steps of the shirt's smoothing (pairs of Taubin's shrink and grow).
-const SHIRT_SMOOTH_STEPS = 24;
+// The figure people have: one movement per base point (scripts/body/moves.js), from MakeHuman's own shape. "mhr" since 2027-01-01, the
+// operator's pick; how another takes its place: docs/design/bodies-from-bones.md, "The body people have, and how it is swapped".
+const PEOPLE = 'mhr';
 // The four smaller toes of each foot bend with the kept middle toe (see the header).
 const MERGE_INTO = {};
 for (const s of ['L', 'R']) for (const t of [1, 2, 4, 5]) MERGE_INTO[`toe${t}-1.${s}`] = `toe3-1.${s}`;
@@ -230,6 +239,13 @@ function parseObj(text) {
   return { v, vt, faces };
 }
 
+/** One of the shapes the limbs take, checked as every source is. */
+function limb(name) {
+  const p = path.join(DETAIL_SRC, 'targets', `${name}.target`), buf = fs.readFileSync(p), got = gitBlobSha1(buf);
+  if (got !== LIMBS.files[name]) throw new Error(`${p}: git blob ${got}, expected ${LIMBS.files[name]}; refusing a changed source`);
+  return parseTarget(buf.toString('utf8'));
+}
+
 function parseTarget(text) {
   const out = new Map();
   for (const raw of text.split(/\r?\n/)) {
@@ -251,7 +267,10 @@ function keptBones() {
 }
 
 // ── The build ─────────────────────────────────────────────────────────────
-function build(src) {
+/** `moved`, by body: how far each base point goes from MakeHuman's own shape (metres, x y z by x y z), for a better figure on the
+ * same points. */
+function build(src, other) {
+  const moved = other || moves.read(PEOPLE);
   const text = readSources(src);
   const obj = parseObj(text['3dobjs/base.obj']);
   const skel = JSON.parse(text['rigs/default.mhskel']);
@@ -321,6 +340,7 @@ function build(src) {
   // triangles for both bodies).
   const bodyFaces = obj.faces.filter((f) => f.group === 'body');
   const base = obj.v;
+  const sheets = Object.fromEntries(['plain', 'neck'].map((field) => [field, sheet(field, base, bodyFaces.map((f) => f.v))]));
   const quadTris = (f) => {
     const [a, b, c, d] = f.v;
     if (f.v.length === 3) return [[0, 1, 2]];
@@ -358,6 +378,14 @@ function build(src) {
     if (faceRegion[i] === 'skin' && doms.every((b) => /^(head|neck)/.test(b)) && f.v.every((vi) => hairAt(base[vi]))) faceRegion[i] = 'hair';
   });
 
+  // Hands, feet, wrists, ankles, arms and heads of the sizes measured people have: a little of MakeHuman's own shapes (scripts/body/limbs.json), on our
+  // figure alone. In decimetres, as the base is; the joints go along, as they do with any shape.
+  const limbs = (g) => {
+    const d = base.map(() => [0, 0, 0]);
+    if (!other) for (const [name, much] of Object.entries(LIMBS[g])) for (const [i, v] of limb(name)) for (let k = 0; k < 3; k++) d[i][k] += v[k] * much;
+    return d;
+  };
+
   // The targets, read once per gender.
   const bodies = {};
   for (const g of GENDERS) {
@@ -375,7 +403,7 @@ function build(src) {
       if (len(mean(d, groundVerts)) > 1e-6) throw new Error(`target ${t.name} moves the ground helper`);
       return d;
     });
-    bodies[g] = makeBody(g, { obj, skel, shape, deltas, groundY, groupVerts, joints, jointIndex, keptParent, skinOf, bodyFaces, faceRegion, quadTris });
+    bodies[g] = makeBody(g, { obj, skel, shape, deltas, groundY, groupVerts, joints, jointIndex, keptParent, skinOf, bodyFaces, faceRegion, quadTris, sheets, moved: moved[g], limbs: limbs(g) });
   }
   // What both bodies share (see THE BASE FILES in the header): the raw base mesh in metres with
   // the feet on the ground helper, and each kept joint's vertex list.
@@ -389,6 +417,7 @@ function build(src) {
   };
   const shared = {
     raw: base.map((p) => [p[0] * DM, (p[1] - groundY) * DM, p[2] * DM]),
+    sheets,
     jointVerts: joints.map((b) => skel.joints[skel.bones[b].head].slice()),
     joints: joints.slice(),
     regions: base.map((_, vi) => regionIndex(vi)),
@@ -573,39 +602,27 @@ const EYE_RINGS = [[0, 'pupil'], [8, 'pupil'], [14, 'iris'], [25, 'iris'], [32, 
 const EYE_SEGMENTS = 20;
 
 function makeBody(gender, ctx) {
-  const { obj, shape, deltas, groundY, groupVerts, joints, jointIndex, keptParent, skinOf, bodyFaces, faceRegion, quadTris, skel } = ctx;
+  const { obj, shape, deltas, groundY, groupVerts, joints, jointIndex, keptParent, skinOf, bodyFaces, faceRegion, quadTris, skel, moved, limbs, sheets } = ctx;
   const toM = (p) => [p[0] * DM, (p[1] - groundY) * DM, p[2] * DM];
-  const P = shape.map(toM);
-  const D = deltas.map((d) => d.map((v) => mul(v, DM)));
-  // Every base vertex at the body's own shape, before the shirt is smoothed (the base file).
+  // Plain at the chest's tips and between the legs, as made and with any shape on it; the way there even at the neck (scripts/lib/thin-sheet.js).
+  const way = sheets.neck(shape.map((_, i) => [moved[i * 3], moved[i * 3 + 1], moved[i * 3 + 2]]));
+  const P = sheets.plain(shape.map(toM).map((p, i) => add(add(p, way[i]), mul(limbs[i], DM))));
+  const D = deltas.map((d) => sheets.plain(d.map((v) => mul(v, DM))));
+  // Every base vertex at the body's own shape (the base file).
   const P0 = P.map((p) => p.slice());
 
   // Joint positions (metres) and their movement under each target.
   const jointPos = joints.map((b) => mean(P, skel.joints[skel.bones[b].head]));
   const jointDeltas = D.map((d) => joints.map((b) => mean(d, skel.joints[skel.bones[b].head])));
 
-  // The shirt reads as cloth over the body, not paint on it: the inside of the shirt region (every
-  // face round a vertex the shirt's, so the hems stay put and nothing cracks) smoothed by Taubin's
-  // two-step filter, which takes out small detail without shrinking the torso.
+  // Each vertex's neighbours along the faces.
   const near = new Array(BODY_VERTS).fill(null).map(() => new Set());
-  const allShirt = new Array(BODY_VERTS).fill(true);
-  bodyFaces.forEach((f, fi) => {
-    for (let k = 0; k < f.v.length; k++) {
-      near[f.v[k]].add(f.v[(k + 1) % f.v.length]);
-      near[f.v[(k + 1) % f.v.length]].add(f.v[k]);
-      if (faceRegion[fi] !== 'shirt') allShirt[f.v[k]] = false;
-    }
-  });
-  for (let step = 0; step < SHIRT_SMOOTH_STEPS; step++) {
-    const factor = step % 2 === 0 ? 0.5 : -0.53;
-    const next = P.slice(0, BODY_VERTS).map((p, i) => {
-      if (!allShirt[i] || near[i].size === 0) return p;
-      let avg = [0, 0, 0];
-      for (const j of [...near[i]].sort((a, b) => a - b)) avg = add(avg, P[j]);
-      avg = mul(avg, 1 / near[i].size);
-      return add(p, mul(sub(avg, p), factor));
+  for (const f of bodyFaces) {
+    f.v.forEach((v, k) => {
+      const next = f.v[(k + 1) % f.v.length];
+      near[v].add(next);
+      near[next].add(v);
     });
-    for (let i = 0; i < BODY_VERTS; i++) P[i] = next[i];
   }
 
   // Normals of the body's surface, at its own shape and at each target (for the NORMAL deltas).
@@ -753,7 +770,7 @@ function makeBody(gender, ctx) {
   }));
   let top = -Infinity;
   for (let i = 0; i < BODY_VERTS; i++) top = Math.max(top, P[i][1]);
-  return { gender, prims: MATERIALS.map((m) => prims[m]).filter((p) => p.idx.length), rig, jointDeltas, height: top, triangles: allTris.length, base: { P0, D } };
+  return { gender, prims: MATERIALS.map((m) => prims[m]).filter((p) => p.idx.length), rig, jointDeltas, height: top, triangles: allTris.length, base: { P0, made: shape.map(toM), D, tris: allTris } };
 }
 
 function newPrim(material) {
@@ -773,7 +790,7 @@ class Bin {
 /**
  * `makehuman_<gender>.base.bin`:
  *   "HOSMHB01"; u32 base vertices Nb; u32 targets T; u32 glTF vertices Ng;
- *   f32 x 3 x Nb: every base vertex at the body's own shape (metres, unsmoothed);
+ *   f32 x 3 x Nb: every base vertex at the body's own shape (metres);
  *   T times: u32 n, then n x (u32 base vertex, f32 dx, dy, dz): that target's movement (sparse,
  *     in the glTF's target order);
  *   Ng times (the glTF's vertices, primitive after primitive): 3 x (u32 base vertex, f32 weight),
@@ -888,7 +905,7 @@ function writeBody(body) {
     asset: {
       version: '2.0',
       generator: 'HumanityOS scripts/gen-makehuman-body.js',
-      copyright: `MakeHuman assets, CC0 1.0 Universal (${SOURCE.repo}, commit ${SOURCE.commit.slice(0, 8)}); converted by HumanityOS`,
+      copyright: moves.SHAPE[PEOPLE].copyright,
     },
     scene: 0,
     scenes: [{ name, nodes: [jointNodes[0], meshNode] }],
@@ -942,6 +959,7 @@ function sourceNote(files, bodies) {
     'reads the data files\' formats itself. Finding:',
     '`docs/reference/findings/2026-11-08-character-assets.md` (with its 2026-11-09 addendum).',
     '',
+    ...figureNote(),
     '## Source',
     '',
     `- Repository: ${SOURCE.repo}`,
@@ -950,6 +968,18 @@ function sourceNote(files, bodies) {
     '- Files read (under `makehuman/data/`), each checked against its git blob SHA-1 before reading:',
     '',
     ...INPUTS.map(([rel, s]) => `  - \`${rel}\` \`${s}\``),
+    '',
+    '## The figure',
+    '',
+    `Every point then goes where the figure "${PEOPLE}" puts it: one movement a point, HumanityOS's own lists, made by`,
+    'fitting MakeHuman\'s points to a better figure\'s surface (`scripts/body/README.md`, with that figure\'s source and licence).',
+    '',
+    ...moves.GENDERS.map((g) => `- \`scripts/body/moves/${PEOPLE}-${g}.bin\` \`${sha(fs.readFileSync(moves.fileOf(PEOPLE, g)))}\``),
+    '',
+    'Hands, feet, wrists, ankles, arms, the head and her chest then take a little of these shapes of MakeHuman\'s (CC0 as well), as much as',
+    '`scripts/body/limbs.json` says, so they have the sizes measured people have:',
+    '',
+    ...Object.entries(LIMBS.files).map(([name, s]) => `- \`targets/${name}.target\` \`${s}\``),
     '',
     '## What was made',
     '',
@@ -1045,11 +1075,30 @@ function argValue(flag) {
   return i >= 0 ? process.argv[i + 1] : null;
 }
 
+/** The licence of the figure people have, where it is not MakeHuman's own, as lines of a source note. */
+const figureNote = () => (moves.SHAPE[PEOPLE].note.length ? [...moves.SHAPE[PEOPLE].note, ''] : []);
+
+/** A body's three files: [name, bytes]. */
+function bodyFiles(b) {
+  const made = writeBody(b), name = `makehuman_${b.gender}`;
+  return [[`${name}.gltf`, Buffer.from(made.json)], [`${name}.bin`, made.bin], [`${name}.base.bin`, writeBase(b)]];
+}
+
 function main() {
   const check = process.argv.includes('--check');
   const src = argValue('--src') || DEFAULT_SRC;
   const previewDir = argValue('--preview');
   const note = path.join(OUT, 'SOURCE.md');
+  // Another figure, to look at beside ours: its files alone, into a folder of their own.
+  const other = argValue('--body');
+  if (other) {
+    const dir = argValue('--out');
+    if (!dir || path.resolve(dir) === OUT) { console.error(`--body ${other} needs --out DIR, a folder of its own`); process.exit(1); }
+    fs.mkdirSync(dir, { recursive: true });
+    for (const b of Object.values(build(src, moves.read(other)).bodies)) for (const [name, bytes] of bodyFiles(b)) fs.writeFileSync(path.join(dir, name), bytes);
+    console.log(`the body "${other}" is in ${dir}`);
+    return;
+  }
   if (!fs.existsSync(path.join(src, '3dobjs', 'base.obj'))) {
     if (!check) {
       console.error(`the MakeHuman sources are not at ${src} (--src DIR or HUMANITY_MAKEHUMAN_SRC)`);
@@ -1062,7 +1111,8 @@ function main() {
     if (want.length === 0) { console.error(`${path.relative(ROOT, note)} records no output hashes`); process.exit(1); }
     let bad = 0;
     for (const [, file, hash] of want) {
-      const p = path.join(OUT, file);
+      // (The figure's movements are named by their place in the repository, our own files by their name.)
+      const p = path.join(file.includes('/') ? ROOT : OUT, file);
       let bytes = fs.existsSync(p) ? fs.readFileSync(p) : null;
       if (bytes && file.endsWith('.gltf')) bytes = Buffer.from(bytes.toString().replace(/\r\n/g, '\n'));
       const got = bytes ? crypto.createHash('sha256').update(bytes).digest('hex') : 'missing';
@@ -1075,12 +1125,7 @@ function main() {
   const built = build(src);
   const bodies = Object.values(built.bodies);
   const files = [];
-  for (const b of bodies) {
-    const made = writeBody(b);
-    files.push([path.join(OUT, `makehuman_${b.gender}.gltf`), Buffer.from(made.json)]);
-    files.push([path.join(OUT, `makehuman_${b.gender}.bin`), made.bin]);
-    files.push([path.join(OUT, `makehuman_${b.gender}.base.bin`), writeBase(b)]);
-  }
+  for (const b of bodies) for (const [name, bytes] of bodyFiles(b)) files.push([path.join(OUT, name), bytes]);
   files.push([path.join(OUT, 'makehuman_base.bin'), writeShared(built.shared)]);
   files.push([note, Buffer.from(sourceNote(files, bodies))]);
   if (previewDir) preview(bodies, previewDir);
@@ -1100,4 +1145,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { build, TARGETS, MATERIALS, regionOfBone, unorm16, COVER_REGIONS, DEFAULT_SRC, readSourcesChecked: readSources, gitBlobSha1, Bin };
+module.exports = { PEOPLE, figureNote, build, writeBody, writeBase, TARGETS, MATERIALS, regionOfBone, unorm16, COVER_REGIONS, DEFAULT_SRC, readSourcesChecked: readSources, gitBlobSha1, Bin };

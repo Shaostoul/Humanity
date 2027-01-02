@@ -147,7 +147,7 @@ fn room_fill(theme: &Theme, r: &RoomBounds) -> Color32 {
 
 /// The four corners of a ship-frame rectangle at height `y`, on the canvas, or None when any is
 /// behind the camera.
-fn floor_quad(proj: &MapProjector, me: &MapSelf, min: (f64, f64), max: (f64, f64), y: f64) -> Option<[Pos2; 4]> {
+pub(super) fn floor_quad(proj: &MapProjector, me: &MapSelf, min: (f64, f64), max: (f64, f64), y: f64) -> Option<[Pos2; 4]> {
     let at = |x: f64, z: f64| proj.project(me.place_to_world(DVec3::new(x, y, z))).map(|(p, _)| p);
     Some([at(min.0, min.1)?, at(max.0, min.1)?, at(max.0, max.1)?, at(min.0, max.1)?])
 }
@@ -159,7 +159,7 @@ fn ship_levels(state: &GuiState) -> Vec<ShipLevel> {
 
 /// Where the canvas's four corners meet the floor at height `floor` (ship frame), or None when a
 /// corner looks above it.
-fn floor_hits(proj: &MapProjector, me: &MapSelf, floor: f64) -> Option<[DVec3; 4]> {
+pub(super) fn floor_hits(proj: &MapProjector, me: &MapSelf, floor: f64) -> Option<[DVec3; 4]> {
     let (r, p) = (proj.rect, proj.pose);
     let per_px = (p.fov_y * 0.5).tan() / (r.height() as f64 * 0.5);
     let inv = me.ship_rot.inverse();
@@ -267,6 +267,9 @@ pub(super) fn draw_inside(paint: &egui::Painter, theme: &Theme, proj: &MapProjec
             draw_walls(paint, theme, proj, &me, ship, &level, floor);
         }
     }
+    if let Some(low) = state.build.ship_structure.as_ref().and_then(|s| s.lowest.as_ref()) {
+        super::lowest_floor::draw(paint, theme, proj, &me, low, &level, floor);
+    }
     let rooms = rooms_on_level(&state.world.room_bounds, &levels, index);
     let mut offers: Vec<(&RoomBounds, Pos2, f32)> = Vec::new();
     for r in &rooms {
@@ -307,6 +310,10 @@ pub(super) fn draw_inside(paint: &egui::Painter, theme: &Theme, proj: &MapProjec
             drawn.rooms_named.push(r.display_name.clone());
         }
     }
+    if let Some(low) = state.build.ship_structure.as_ref().and_then(|s| s.lowest.as_ref()) {
+        super::lowest_floor::draw_names(paint, theme, proj, state, &me, low, &level, floor, placer);
+    }
+    super::lowest_floor::draw_crates(paint, theme, proj, state, &me, placer);
     if let Some((at, ahead)) = you_at {
         draw_you_here(paint, theme, at, ahead);
         drawn.you_drawn = true;

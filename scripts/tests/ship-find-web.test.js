@@ -65,16 +65,17 @@ test('every way the app worked out is the way the website finds, leg by leg, in 
 });
 
 test('the way down to your pod rides your lift, and each level shows its own part of it full', () => {
-  const bench = sf.checks.routes.find((c) => c.from === sf.home && /^Lift down/.test(c.legs[1] || ''));
+  // The one that ends in the pod: farther ways go down by your lift too, and on along the lowest floor or by tram.
+  const bench = sf.checks.routes.find((c) => c.from === sf.home && /^Lift down/.test(c.legs[1] || '') && c.legs.length === 3);
   assert.ok(bench, 'the app wrote a way down in your lift');
   const way = F.directions(sf, byId(sf.home), byId(bench.to));
   assert.deepStrictEqual(way.rides, [F.BY.lift], 'it rides');
-  assert.deepStrictEqual([way.line[0][2], way.line[way.line.length - 1][2]], [0, -1], 'from the ground to the level below');
-  const ground = F.runs(way.line, 0), below = F.runs(way.line, -1);
+  assert.deepStrictEqual([way.line[0][2], way.line[way.line.length - 1][2]], [0, -2], 'from the ground to the lowest level');
+  const ground = F.runs(way.line, 0), below = F.runs(way.line, -2);
   assert.deepStrictEqual([ground.map((r) => r[0]), below.map((r) => r[0])], [[true, false], [false, true]], 'full on the level shown, faint on the other');
   const [full, faint] = ground;
   assert.deepStrictEqual(faint[1][0], full[1][full[1].length - 1], 'no gap where the lift goes down');
-  assert.strictEqual(below[1][1].length, way.line.filter((p) => p[2] === -1).length, 'the ride itself is on neither level, so it stays faint');
+  assert.strictEqual(below[1][1].length, way.line.filter((p) => p[2] === -2).length, 'the ride itself is on neither level, so it stays faint');
 });
 
 // Grok, issue 111 (BUG-740): station to station read "by lift and tram" with no lift among its legs.
@@ -101,6 +102,13 @@ test('every search lists what the app listed, in its order', () => {
     assert.deepStrictEqual(got, c.ids, `"${c.query}"`);
   }
   assert.deepStrictEqual(F.search(sf.finds, '   ', null, 8), [], 'an empty query lists nothing');
+});
+
+test('accents aside, and no two rows that read the same (GitHub 131 and 118)', () => {
+  const rows = (q) => F.search(sf.finds, q, null, 50).map((f) => f.name + ', ' + f.place);
+  assert.ok(rows('cafe').length > 0);
+  assert.deepStrictEqual(rows('cafe'), rows('Café'));
+  for (const q of ['measuring rod', 'lift']) assert.ok(rows(q).length > 0 && new Set(rows(q)).size === rows(q).length, q + ': ' + rows(q).join('; '));
 });
 
 test('where no walk reaches, the website says why as the app does', () => {

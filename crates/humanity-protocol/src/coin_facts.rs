@@ -1,5 +1,5 @@
 //! What the Solana blockchain says about who can change a coin (2026-12-22, step 4 of
-//! docs/design/money-page.md; docs/design/wallet.md, "Checking a coin").
+//! docs/design/money-page.md; docs/design/coin-check.md).
 //!
 //! **Facts, never a verdict.** Each fact is a question, its answer, and what the answer means and does
 //! not rule out. Nothing here scores a coin or calls one safe. What could not be read
@@ -7,7 +7,7 @@
 //! and why: docs/reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md.
 //!
 //! **Bytes in, words out, no network.** [`Check`] says which accounts it needs, whoever asks Solana
-//! (the server, `src/relay/api_v2_solana.rs`) hands them over, and [`Check::report`] tells what they
+//! (the server, `src/relay/coin_check.rs`) hands them over, and [`Check::report`] tells what they
 //! say. The report names its sentences by key, so both apps draw the same words in the reader's own
 //! language from one place, and neither decodes anything.
 //!
@@ -24,6 +24,7 @@
 mod accounts;
 mod answers;
 mod price;
+pub use price::Trading;
 #[cfg(test)]
 mod tests;
 
@@ -84,6 +85,35 @@ pub struct KnownPrograms {
     example: Option<String>,
     #[serde(default)]
     price: Pricing,
+    /// How much a server asks Solana about old prices. Without it none are read.
+    #[serde(default)]
+    pub trades: Option<TradesRead>,
+}
+
+/// How much a server asks Solana about the trades of the coins people look at (docs/design/price-chart.md).
+#[derive(Clone, Debug, Deserialize)]
+pub struct TradesRead {
+    /// Questions a second, and in a day.
+    pub a_second: f64,
+    pub a_day: u32,
+    /// Trades of one coin read at a time. Where there were more, one price is kept instead.
+    pub a_round: usize,
+    /// Coins followed at once, and for how many days after somebody last looked at one.
+    pub coins: usize,
+    pub days: i64,
+    /// The time before; without it none is looked up.
+    #[serde(default)]
+    pub past: PastRead,
+}
+
+/// How far back single prices are looked up, from before a coin's trades were read.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct PastRead {
+    /// One price for each of so many hours, and before that for each of so many days, both counted from today.
+    pub hours: i64,
+    pub days: i64,
+    /// Moments looked up at a time, for all coins together.
+    pub a_round: usize,
 }
 
 /// How a coin's price is worked out from the place it trades.

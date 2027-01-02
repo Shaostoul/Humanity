@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * vote-object-kat.mjs — cross-language known-answer test for the WEB governance
- * voting path (web/pages/governance.html): canonical CBOR + signed-object
+ * voting path (web/pages/votes.html): canonical CBOR + signed-object
  * encoding + Dilithium3 signing for a fixed vote_v1 input.
  *
  * Asserts, against the Rust goldens in
@@ -61,7 +61,7 @@ try {
   if (!noble.ml_dsa65 || !noble.blake3) fail('vendored bundle missing ml_dsa65/blake3 — run `just pq-vendor`');
   const blake3 = (d) => noble.blake3.create({ dkLen: 32 }).update(d).digest();
 
-  // Derive the KAT identity exactly as the chat/governance pages do
+  // Derive the KAT identity exactly as the chat/Votes pages do
   // (pq.js pqDeriveIdentity): BLAKE3 derive_key("hum/dilithium3/v1") → keygen.
   const ctx = new TextEncoder().encode('hum/dilithium3/v1');
   const dilSeed = noble.blake3.create({ context: ctx, dkLen: 32 }).update(KAT_MASTER).digest();

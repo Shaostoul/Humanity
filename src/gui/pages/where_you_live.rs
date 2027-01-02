@@ -6,7 +6,7 @@
 //!   Homestead (a family of three).", the household sub-choice for the live save, and where to go
 //!   to live somewhere else. It replaced "Home Design" (Family or Solo, one setting per install),
 //!   which stopped doing anything when Wave 0 made the household file follow the save.
-//! - The Home page (`draw_home_line`): the same line, read only.
+//! - Home, under Game (`draw_home_line`): the same line, read only.
 //! - Characters (Play), for lane 2B: the new-home row's choice (`draw_choice`, with `draft_choice`
 //!   for its Enter bar) and a server's card (`draw_server`), drawn from the server's `game_home`
 //!   answer.
@@ -42,7 +42,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use egui::{Color32, RichText};
-use humanity_core::i18n::{add_sentence, t, tf, tn};
+use humanity_core::i18n::{add_sentence, t, t_dyn, tf, tn};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, Button, Hint};
@@ -150,6 +150,7 @@ pub(crate) fn refused_words(why: HomeRefusal, wait_s: Option<u32>) -> String {
         HomeRefusal::BunkFree => "where_you_live.refused_bunk_free",
         HomeRefusal::NoBunk => "where_you_live.refused_no_bunk",
         HomeRefusal::NotOpen => "where_you_live.refused_not_open",
+        HomeRefusal::Visitor => "where_you_live.refused_visitor",
     })
     .to_string()
 }
@@ -274,13 +275,28 @@ pub fn free_text(n: u32) -> String {
 pub struct Choice {
     pub start: String,
     pub household: String,
+    /// The date the world begins on, a day number, when one was written on the new-home row; None:
+    /// today, and on a server's card, whose shared world has a calendar of its own.
+    pub starts_on: Option<i64>,
 }
 
-/// The start picked on the new-home row (None: the default) and the household picked per start.
+/// What a person asks of a server on its card: a home of a kind, or, as its owner, the one they are offered, or to give theirs back.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Pick {
+    Home(Choice),
+    Own,
+    GiveBack,
+}
+
+/// The start picked on the new-home row (None: the default), the household picked per start, and whether the owner of a server is being asked
+/// if they mean to give their home back.
 #[derive(Default)]
 struct Draft {
     start: Option<String>,
     households: BTreeMap<String, String>,
+    /// The date typed for the world's beginning, as typed; empty: today.
+    begins: String,
+    giving_back: bool,
 }
 
 thread_local! {
@@ -294,7 +310,11 @@ pub fn draft_choice(starts: &Starts) -> Choice {
         let d = d.borrow();
         let start = starts.resolve(d.start.as_deref());
         let household = d.households.get(&start.id).map(String::as_str).unwrap_or("");
-        Choice { start: start.id.clone(), household: starts.household(&start.id, household).id.clone() }
+        Choice {
+            start: start.id.clone(),
+            household: starts.household(&start.id, household).id.clone(),
+            starts_on: humanity_systems::time::world_date_of(&d.begins),
+        }
     })
 }
 
@@ -379,6 +399,18 @@ pub fn choose_on_server(gui: &GuiState, start: &str) -> Result<(), String> {
     let household = draft_household(starts, &row.id);
     ASKED.with(|a| *a.borrow_mut() = Some((row.id.clone(), household)));
     log::info!("Where you live: asked this server for a {}", row.id);
+    Ok(())
+}
+
+/// Ask the server the game talks to, as its owner, for the home it offers them (`take`) or to have the one they live in back. Err with the
+/// sentence to show when it cannot be asked.
+pub fn ask_own_home(gui: &GuiState, take: bool) -> Result<(), String> {
+    use humanity_ship::starts::{GIVE_HOME_BACK, OWN_HOME};
+    let Some(ws) = gui.chat.ws_client.as_ref().filter(|w| w.is_connected() && gui.chat.ws_identified) else {
+        return Err(t("where_you_live.connect_first").to_string());
+    };
+    // With the ring (the only one with homes to live in), so that the answer brings its map as it is now.
+    ws.send(&serde_json::json!({ "type": if take { OWN_HOME } else { GIVE_HOME_BACK }, "ring": 0 }).to_string());
     Ok(())
 }
 
@@ -544,7 +576,39 @@ pub fn draw_choice(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, dev: bool)
         }
         card_fold(ui, theme, Place::Choice, kind)
     });
+    begins_row(ui, theme);
     draft_choice(starts)
+}
+
+/// The date the new world begins on (one calendar per world, docs/design/game-clock.md): a field to
+/// write one in, and beneath it, in words, the date and the season it will be, or what is wrong.
+fn begins_row(ui: &mut egui::Ui, theme: &Theme) {
+    use humanity_systems::time;
+    ui.add_space(theme.spacing_sm);
+    let mut typed = DRAFT.with(|d| d.borrow().begins.clone());
+    crate::gui::widgets::form_row(ui, theme, t("where_you_live.begins"), |ui| {
+        ui.add(egui::TextEdit::singleline(&mut typed).desired_width(110.0).char_limit(10).hint_text(t("where_you_live.begins_example"))).hint("where_you_live.begins_hint");
+    });
+    let today = super::calendar::today_day();
+    let chosen = time::world_date_of(&typed);
+    let day = chosen.unwrap_or(today);
+    let bad = chosen.is_none() && !typed.trim().is_empty();
+    let line = if bad {
+        let years = time::WORLD_YEARS;
+        tf("where_you_live.begins_bad", &[("example", &humanity_core::civil_date::day_text(today)), ("first", years.start()), ("last", years.end())])
+    } else {
+        let season = time::GameTime { starts_on: day, ..Default::default() }.season_now();
+        let said = [("date", &dated(day) as &dyn std::fmt::Display), ("season", &t_dyn(&format!("where_you_live.in_season.{}", season.id())))];
+        tf(if chosen.is_some() { "where_you_live.begins_other" } else { "where_you_live.begins_today" }, &said)
+    };
+    ui.label(RichText::new(line).size(theme.font_size_small).color(if bad { theme.warning() } else { theme.text_secondary() }));
+    DRAFT.with(|d| d.borrow_mut().begins = typed);
+}
+
+/// A day in words with its year, "24 December 2026".
+pub(crate) fn dated(day: i64) -> String {
+    let (y, m, d) = humanity_core::civil_date::epoch_days_to_ymd(day);
+    tf("settings.recovery.day", &[("day", &d), ("month", &t_dyn(&format!("calendar.month_{m}"))), ("year", &y)])
 }
 
 /// A server's card (Characters, lane 2B), from that server's last `game_home` answer: where the
@@ -558,7 +622,7 @@ pub fn draw_choice(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, dev: bool)
 /// The starts' names and sentences, and why one is not offered, are the server's own; this game's
 /// starts file only adds, for a start of the same id, what it shares aboard and the food and
 /// water line, which the answer does not carry.
-pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Option<&HomeAnswer>, asking: bool) -> Option<Choice> {
+pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Option<&HomeAnswer>, asking: bool) -> Option<Pick> {
     let mut chosen = None;
     let answer = answer.map(in_this_language);
     match &answer {
@@ -575,10 +639,13 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
                 if let Some(sentence) = sentence.filter(|s| !s.is_empty()) {
                     say(ui, theme, &sentence, theme.text_secondary());
                 }
+                chosen = draw_own_home(ui, theme, a, asking);
             } else {
                 ui.label(RichText::new(t("where_you_live.no_home_here")).strong().color(theme.text_primary()));
                 ui.add_space(theme.spacing_xs);
-                if let Some(held) = &a.held_for_you {
+                if a.own_home.is_some() {
+                    chosen = draw_own_home(ui, theme, a, asking);
+                } else if let Some(held) = &a.held_for_you {
                     say(ui, theme, &tf("home_map.held_for_you", &[("held", &humanity_ship::home_cells::home_words(held, None))]), theme.success());
                     ui.add_space(theme.spacing_xs);
                 } else if a.open == Some(false) {
@@ -588,15 +655,19 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
                 // Read before one is picked (data/server/homes.ron `may_reset`): the short words, on the end of the hint, since the picker's column
                 // has no room for a line of its own (showroom_tests.rs `the_picker_reads_evenly_at_the_operators_size`). All of it stands on
                 // Your home (home_map.rs).
-                let reset = a.may_reset && (a.open != Some(false) || a.held_for_you.is_some());
-                heading(ui, theme, reset.then(|| t("home_map.may_reset_short")));
-                if a.starts.is_empty() && a.refused.is_none() {
-                    say(ui, theme, t("where_you_live.none_offered"), theme.text_secondary());
+                // While homes are not open and none is held for them there is nothing to choose, so no heading, hint or kinds either.
+                let can_pick = a.own_home.is_none() && (a.open != Some(false) || a.held_for_you.is_some());
+                if can_pick {
+                    heading(ui, theme, a.may_reset.then(|| t("home_map.may_reset_short")));
+                    if a.starts.is_empty() && a.refused.is_none() {
+                        say(ui, theme, t("where_you_live.none_offered"), theme.text_secondary());
+                    }
+                    ui.add_space(theme.spacing_sm);
                 }
-                ui.add_space(theme.spacing_sm);
                 let kinds: Vec<Kind> = a
                     .starts
                     .iter()
+                    .filter(|_| can_pick)
                     .map(|o| Kind {
                         id: &o.id,
                         name: row_name(starts, &o.id, &o.name),
@@ -632,7 +703,7 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
                             .show(ui, theme)
                         {
                             let household = kind.local.map(|_| draft_household(starts, kind.id)).unwrap_or_default();
-                            chosen = Some(Choice { start: kind.id.to_string(), household });
+                            chosen = Some(Pick::Home(Choice { start: kind.id.to_string(), household, starts_on: None }));
                         }
                     }
                     card_fold(ui, theme, Place::Server, kind)
@@ -649,6 +720,9 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
                     add_sentence(&mut line, t("home_map.may_reset_short"));
                 }
                 say(ui, theme, &line, theme.success());
+            } else if a.gave_back && a.plot.is_none() {
+                ui.add_space(theme.spacing_xs);
+                say(ui, theme, t("where_you_live.own_gave_back"), theme.success());
             }
             if asking {
                 say(ui, theme, t("where_you_live.asking"), theme.text_secondary());
@@ -663,6 +737,53 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
         say(ui, theme, &tf("where_you_live.away_rule", &[("days", &days)]), theme.text_muted());
     }
     chosen
+}
+
+/// THE SERVER OWNER'S OWN HOME (the operator, 2026-12-31: "I don't technically have a home in the MMO so I can't visit my home."; on the server
+/// src/relay/handlers/owner_home.rs). While homes are not open, what one press does and the button that does it; and a home they have can be given
+/// back, asked once more first. Nothing for anybody else.
+pub fn draw_own_home(ui: &mut egui::Ui, theme: &Theme, a: &HomeAnswer, asking: bool) -> Option<Pick> {
+    let named = |home: &humanity_ship::starts::HeldHome| humanity_ship::home_cells::home_words(&home.id, home.number);
+    if let Some(home) = &a.own_home {
+        say(ui, theme, &tf("where_you_live.own_home", &[("home", &named(home))]), theme.text_primary());
+        ui.add_space(theme.spacing_xs);
+        return Button::primary(t("where_you_live.own_take")).disabled(asking).hint("where_you_live.own_take_hint").show(ui, theme).then_some(Pick::Own);
+    }
+    let home = a.plot.as_ref().filter(|_| a.owner)?;
+    let mut sure = DRAFT.with(|d| d.borrow().giving_back);
+    let mut pick = None;
+    ui.add_space(theme.spacing_xs);
+    if sure {
+        say(ui, theme, &tf("where_you_live.own_give_back_question", &[("home", &named(home))]), theme.text_primary());
+        ui.horizontal_wrapped(|ui| {
+            if Button::primary(t("where_you_live.own_give_back_yes")).size(widgets::ButtonSize::Small).hint("where_you_live.own_give_back_yes_hint").show(ui, theme) {
+                (sure, pick) = (false, Some(Pick::GiveBack));
+            }
+            if Button::secondary(t("common.cancel")).size(widgets::ButtonSize::Small).hint("where_you_live.own_keep_hint").show(ui, theme) {
+                sure = false;
+            }
+        });
+    } else {
+        sure = Button::secondary(t("where_you_live.own_give_back"))
+            .size(widgets::ButtonSize::Small)
+            .disabled(asking)
+            .hint("where_you_live.own_give_back_hint")
+            .show(ui, theme);
+    }
+    DRAFT.with(|d| d.borrow_mut().giving_back = sure);
+    pick
+}
+
+/// [`draw_own_home`] on the page Your home, for the server whose world this is. Its answer is said as one about moving house is
+/// (engine/home_address.rs `hear`).
+pub fn own_home_here(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    let here = server_slot(state).is_some_and(|s| s == state.player.save_slot);
+    let asking = state.homes.move_house_asked.is_some();
+    let Some(pick) = state.homes.home_answer.as_ref().filter(|_| here).and_then(|a| draw_own_home(ui, theme, a, asking)) else { return };
+    match ask_own_home(state, pick == Pick::Own) {
+        Ok(()) => state.homes.move_house_asked = Some(std::time::Instant::now()),
+        Err(why) => state.shell.pending_notices.push(why),
+    }
 }
 
 /// Settings > Gameplay, "Where you live" (drawn inside the section's card, in place of the old
@@ -680,29 +801,31 @@ pub fn draw_settings_section(ui: &mut egui::Ui, theme: &Theme, state: &GuiState)
 
 /// [`draw_settings_section`] over a given starts file and hint mode.
 pub(crate) fn draw_settings_section_with(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, starts: &Starts) {
-    ui.label(RichText::new(t("where_you_live.heading")).color(theme.text_secondary()).strong());
-    ui.add_space(theme.spacing_xs);
     let active = humanity_systems::persistence::live_save::active_home();
     ui.label(RichText::new(live_in_line(starts, &active.start, &active.household)).color(theme.text_primary()));
     let start = start_of(starts, &active.start);
     if start.households.len() > 1 {
+        use crate::gui::pages::settings::levels::{self, Level};
         let current = starts.household(&start.id, &active.household).id.clone();
-        if let Some(h) = household_radios(ui, theme, start, &current) {
+        let all: Vec<Level> = start.households.iter().map(|h| Level::new(h.id.as_str(), h.name.as_str(), "")).collect();
+        let says = [t("where_you_live.takes_effect")];
+        if let Some(h) = levels::plain(ui, theme, hint, "household", t("where_you_live.who_lives_here"), "where_you_live.household_hint", &all, &current, &says) {
             set_household(&h);
         }
-        widgets::setting_hint(ui, theme, hint, t("where_you_live.takes_effect"));
     }
-    widgets::setting_hint(ui, theme, hint, t("where_you_live.elsewhere"));
+    ui.add_space(theme.spacing_sm);
 }
 
 /// Where a guest lives in the shared world they are in: nowhere yet, and why.
 pub(crate) fn guest_lines(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
-    let why = if state.homes.household.not_open { "where_you_live.guest_not_open" } else { "where_you_live.guest" };
+    // A home asked for with a page open stands once you are back in the world: the server gives it as you come in.
+    let waits = state.homes.home_answer.as_ref().is_some_and(|a| a.plot.is_some());
+    let why = if waits { "where_you_live.guest_home_waits" } else if state.homes.household.not_open { "where_you_live.guest_not_open" } else { "where_you_live.guest" };
     say(ui, theme, t(why), theme.text_primary());
     say(ui, theme, t("where_you_live.guest_own_home"), theme.text_muted());
 }
 
-/// The Home page's "Where you live" card: the same line as Settings, read only. To a guest, whose home is put away: that
+/// The "Where you live" card of Home, under Game (your_home.rs), beside Household: the same line as Settings, read only. To a guest, whose home is put away: that
 /// they are one, and why (2026-12-27: newcomers on a server whose homes are closed read "In this world you live in a Homestead").
 pub fn draw_home_line(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     draw_home_line_with(ui, theme, starts(), state);

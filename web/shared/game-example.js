@@ -117,6 +117,11 @@ var GameExample = (function () {
         i18n.hint(tile(tiles, s.label, t('inventory.slot_empty'), 'empty'), 'inventory.slot_empty_hint');
       });
       b.appendChild(tiles);
+      // What a new character has of avatar/gear.rs: no armor and no weapon yet, and no saved set.
+      var sets = el('div', 'game-sub', t('avatar.gear.sets'));
+      i18n.hint(sets, 'avatar.gear.sets_hint');
+      b.appendChild(sets);
+      b.appendChild(el('p', 'game-note', t('avatar.gear.sets_none')));
     }],
     pack: ['inventory.backpack', 'green', function (b, data) {
       var tiles = el('div', 'game-tiles');
@@ -216,8 +221,12 @@ var GameExample = (function () {
     // The skill sheet (the desktop's pages/avatar/skills.rs): a new character's, every skill
     // Untrained, each family a fold with its skills in it, sorted by name.
     skills: ['skills_page.title', 'magenta', function (b, data) {
-      b.appendChild(el('p', 'game-note', t('skills_page.intro')));
-      b.appendChild(el('p', 'game-note', t('avatar.example_skills')));
+      // How skills grow, behind one press, as the desktop's: the skills themselves come first.
+      var how = el('details', 'game-place');
+      how.appendChild(i18n.hint(el('summary', null, t('skills_page.how_title')), 'skills_page.how_hint'));
+      how.appendChild(el('p', 'game-note', t('skills_page.intro')));
+      how.appendChild(el('p', 'game-note', t('avatar.example_skills')));
+      b.appendChild(how);
       var untrained = t('skill_stages.untrained.name');
       data.skills.forEach(function (f) {
         var d = el('details', 'game-place');

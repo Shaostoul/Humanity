@@ -62,8 +62,8 @@ pub(crate) static DRAFTS: &[Draft] = &[
     Draft { name: "new task", files: &["src/gui/pages/tasks.rs"], unsent: |gs| words(&gs.tools.task_new_title) || words(&gs.tools.task_new_description) },
     Draft {
         name: "new proposal",
-        files: &["src/gui/pages/governance.rs"],
-        unsent: |gs| words(&gs.governance.governance_new_title) || words(&gs.governance.governance_new_body),
+        files: &["src/gui/pages/votes.rs"],
+        unsent: |gs| words(&gs.governance.votes_new_title) || words(&gs.governance.votes_new_body),
     },
     Draft {
         name: "new Market listing or review",
@@ -98,8 +98,8 @@ pub(crate) static DRAFTS: &[Draft] = &[
         },
     },
     Draft {
-        name: "server settings or a new channel",
-        files: &["src/gui/pages/server_settings.rs"],
+        name: "server settings, a channel's boxes or a new channel",
+        files: &["src/gui/pages/server_settings.rs", "src/gui/pages/server_settings/channels.rs"],
         unsent: |gs| {
             let new_channel = words(&gs.servers.server_settings_new_channel.name) || words(&gs.servers.server_settings_new_channel.description);
             // A copy being edited whose saved settings are not known counts (fail safe).
@@ -108,7 +108,7 @@ pub(crate) static DRAFTS: &[Draft] = &[
                 (Some(_), None) => true,
                 (None, _) => false,
             };
-            new_channel || edited
+            new_channel || edited || !gs.servers.server_settings_channel_drafts.is_empty()
         },
     },
     Draft {
@@ -123,6 +123,7 @@ pub(crate) static DRAFTS: &[Draft] = &[
     },
     Draft { name: "test notes", files: &["src/gui/pages/testing.rs"], unsent: |gs| gs.tools.qa_test_note.values().any(|n| words(n)) },
     Draft { name: "Stuff page's add box, or a list not yet written", files: &["src/gui/pages/stuff.rs"], unsent: |gs| crate::gui::pages::stuff::unsent(gs) },
+    Draft { name: "earnings not yet written", files: &["src/gui/pages/earnings.rs"], unsent: |gs| crate::gui::pages::earnings::unsent(gs) },
 ];
 
 /// Whether the person holds words not yet sent or saved anywhere in the app ([`DRAFTS`]).
@@ -238,6 +239,9 @@ mod tests {
         state.tools.stuff.failed = Some(("{}".into(), "the disk is full".into()));
         assert!(unsent_words(&state), "a Stuff list whose write failed is not words left behind");
         state.tools.stuff.failed = None;
+        state.tools.earnings.failed = Some(("{}".into(), "the disk is full".into()));
+        assert!(unsent_words(&state), "earnings whose write failed are not words left behind");
+        state.tools.earnings.failed = None;
         crate::gui::pages::bugs::set_draft_for_test("It crashed when", "");
         assert!(unsent_words(&state), "a bug report being written is not words left behind");
         crate::gui::pages::bugs::set_draft_for_test("", "");

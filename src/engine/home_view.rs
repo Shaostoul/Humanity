@@ -1,9 +1,9 @@
 //! THE HOME'S VIEW, BUILT FOR THE PAGES (companion play rung 1, 2026-11-28;
-//! docs/design/companion-play.md section 11): `GuiState.homes.home_view`, which the Your home page draws
+//! docs/design/companion-play.md section 11): `GuiState.homes.home_view`, which the Home page draws
 //! and the Play hub's Your home card summarises, built from the world running on this computer by
 //! `humanity_systems::home_view::build`, the same builder a server runs for a phone in rung 6.
 //!
-//! WHEN. Only on a frame that draws one of its readers: the Your home page or the Play hub, on the
+//! WHEN. Only on a frame that draws one of its readers: the Home page or the Play hub, on the
 //! main screen or on a wall screen framed last tick (`screens::page_drawn`, as the skill rows and
 //! the Garden data are built, engine/skills_mirror.rs and engine/garden_mirror.rs). And then at most
 //! once a second ([`REBUILD_S`]): the home's numbers that move by themselves (the sun on the panels,
@@ -50,11 +50,11 @@ thread_local! {
     static KEPT: RefCell<Kept> = RefCell::new(Kept::default());
 }
 
-/// The page that reads the view, Your home, is drawn this frame, on the main screen (`main`) or on
+/// A page that reads the view, Your home or the Game page (what waits for you at home), is drawn this frame, on the main screen (`main`) or on
 /// a wall screen framed last tick (`framed`). (Avatar read it too, for its home section, until
 /// 2026-12-20, when that section went: top-menu-and-game-pages.md section 10.)
 pub(crate) fn read_this_frame(main: GuiPage, framed: &[GuiPage]) -> bool {
-    crate::engine::screens::page_drawn(main, framed, GuiPage::YourHome)
+    [GuiPage::YourHome, GuiPage::Game].into_iter().any(|p| crate::engine::screens::page_drawn(main, framed, p))
 }
 
 /// Is the view built this frame? Only while a reader shows, and then with reuse on once

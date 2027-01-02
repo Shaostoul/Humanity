@@ -328,7 +328,7 @@ fn a_guests_screen_and_home_page_do_not_speak_of_a_home() {
         }
         on
     };
-    for (words, on) in [("Power: gen 500W", "the HUD"), ("Battery: 50%", "the HUD"), ("you live in", "Home")] {
+    for (words, on) in [("Power: gen 500W", "the HUD"), ("Battery: 50%", "the HUD"), ("you live in", "Your home")] {
         assert_eq!(see(&mut gui, words), [on], "at home {words:?} is shown");
     }
 
@@ -339,5 +339,5 @@ fn a_guests_screen_and_home_page_do_not_speak_of_a_home() {
     for words in ["Power: gen", "Battery: 50%", "you live in", "none free"] {
         assert_eq!(see(&mut gui, words), Vec::<&str>::new(), "a guest is shown {words:?}");
     }
-    assert_eq!(see(&mut gui, "homes on this server are not open yet"), ["Home", "Your home"], "both say why a guest has none");
+    assert_eq!(see(&mut gui, "homes on this server are not open yet"), ["Your home"], "says why a guest has none");
 }

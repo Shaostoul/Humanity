@@ -53,7 +53,7 @@ mod right_panel;
 // conversation taking a short screen while typed in (the phone layout, 2026-11-27).
 mod phone;
 mod phone_header;
-pub(crate) use phone::{clear_room_tapped, close_rooms_list, take_room_tapped, typing_on_short_screen};
+pub(crate) use phone::{clear_room_tapped, close_rooms_list, keyboard_up, take_room_tapped, typing_on_short_screen};
 // Finding and adding people (2026-11-30): the phone's People list, My code, Add and Invite on a card.
 pub(crate) mod people;
 // The page's tools around the box: beside it on a desktop, in a row under it on a phone.
@@ -62,13 +62,13 @@ use right_panel::draw_right_panel;
 pub(crate) use right_panel::end_of_list; // the members of Server Settings end with it too
 
 /// The overlays drawn on top of the panels: pins, search, the user profile,
-/// add-server, edit-channel, create/join group, the Commons explainer, the
+/// add-server, create/join group, the Commons explainer, the
 /// slash-command help, and the voice call. See `chat/modals.rs`.
 mod modals;
-pub(crate) use modals::{card_name, create_p2p_group, draw_call_bar, draw_incoming_call_modal, draw_user_modal, hang_up_call, open_profile};
+pub(crate) use modals::{card_name, draw_add_server_modal, create_p2p_group, draw_call_bar, draw_incoming_call_modal, draw_user_modal, hang_up_call, open_profile};
 use modals::{
-    draw_add_server_modal, draw_commons_info_modal, draw_create_group_modal,
-    draw_edit_channel_modal, draw_help_modal, draw_join_group_modal, draw_pins_modal,
+    draw_commons_info_modal, draw_create_group_modal,
+    draw_help_modal, draw_join_group_modal, draw_pins_modal,
 };
 /// Finding words in messages (C12): on this device (`local_search`), a room on its server, the dialog.
 pub(crate) mod local_search;
@@ -141,7 +141,7 @@ pub(crate) use video_dock::draw_video_dock;
 pub(crate) mod video_poster;
 
 /// A chat video's "Volume settings" link was pressed (inline_video.rs, `ChatVideos::open_volume_settings`):
-/// open Settings > Audio, where the choice of what volume a new video starts at is (2026-11-06). The
+/// open Settings > Sound, where the choice of what volume a new video starts at is (2026-11-06). The
 /// main loop asks after the video window each frame, and the page asks as it starts, which is what
 /// catches a press on a wall screen showing the chat (it draws with its own `ChatVideos` swapped in).
 pub(crate) fn follow_volume_settings_link(state: &mut GuiState) {
@@ -200,7 +200,7 @@ pub(crate) mod notices;
 // phone and the chat box (gui/chat_box.rs, 2026-12-18).
 mod conversation;
 mod pinned_text; // the text pinned at the top of a room (2026-12-24)
-mod headings; // the headings rooms stand under in the list (2026-12-24)
+pub(crate) mod headings; // the headings rooms stand under in the list (2026-12-24)
 pub(crate) mod keep_time; // how long a room keeps its messages, and lines whose time is up (2026-12-24)
 pub(crate) use conversation::draw_open;
 #[cfg(test)]
@@ -233,8 +233,8 @@ const MAX_PANEL_WIDTH: f32 = 400.0;
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     before(ctx, theme, state, true);
     // The rooms, the open room and the people: three columns on a desktop, one at a time on a
-    // phone (Android rung A1, chat/phone.rs).
-    if humanity_core::platform::device::phone() {
+    // phone (Android rung A1, chat/phone.rs) and in a window too narrow for three.
+    if phone::one_column(ctx) {
         phone::columns(ctx, theme, state);
     } else {
         desktop_columns(ctx, theme, state);
@@ -332,11 +332,6 @@ pub(crate) fn windows(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
         draw_add_server_modal(ctx, theme, state);
     }
 
-    // ── EDIT CHANNEL MODAL ──
-    if state.chat.show_channel_edit_modal {
-        draw_edit_channel_modal(ctx, theme, state);
-    }
-
     // ── CREATE GROUP MODAL ──
     if state.chat.show_create_group_modal {
         draw_create_group_modal(ctx, theme, state);
@@ -394,16 +389,22 @@ pub(crate) fn windows(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
 // ─────────────────────────────── CENTER PANEL ─────────────────────────────
 
 /// Chat's three columns on a desktop: the rooms, the people and the open room between them, and
-/// the lock buttons on the open room's top corners. A phone draws `phone::columns` instead.
+/// the lock buttons on the open room's top corners. A phone and a narrow window draw
+/// `phone::columns` instead.
 fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    // The side lists are never so wide that the conversation is squeezed out (BUG-941): two lists
+    // dragged wide on a large window still leave it its room in a small one. (The first size too:
+    // egui widens a panel's range to hold the first size it is given.)
+    let most = ((ctx.content_rect().width() - phone::CONVERSATION_LEAST) / 2.0).clamp(MIN_PANEL_WIDTH, MAX_PANEL_WIDTH);
+
     // ── LEFT PANEL ──
     let left_panel = egui::Panel::left("chat_left_panel")
         .frame(Frame::NONE.fill(theme.bg_sidebar_dark()).inner_margin(0.0))
-        .size_range(MIN_PANEL_WIDTH..=MAX_PANEL_WIDTH);
+        .size_range(MIN_PANEL_WIDTH..=most);
     let left_panel = if state.chat.chat_left_panel_locked {
-        left_panel.exact_size(state.chat.chat_left_panel_width).resizable(false)
+        left_panel.exact_size(state.chat.chat_left_panel_width.min(most)).resizable(false)
     } else {
-        left_panel.default_size(state.chat.chat_left_panel_width).resizable(true)
+        left_panel.default_size(state.chat.chat_left_panel_width.min(most)).resizable(true)
     };
     // Panel lock buttons MOVED to center panel header in v0.188.0.
     // The sidebar panels just render their content; the lock toggle is a
@@ -420,11 +421,11 @@ fn desktop_columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // ── RIGHT PANEL ──
     let right_panel = egui::Panel::right("chat_right_panel")
         .frame(Frame::NONE.fill(theme.bg_sidebar_dark()).inner_margin(0.0))
-        .size_range(MIN_PANEL_WIDTH..=MAX_PANEL_WIDTH);
+        .size_range(MIN_PANEL_WIDTH..=most);
     let right_panel = if state.chat.chat_right_panel_locked {
-        right_panel.exact_size(state.chat.chat_right_panel_width).resizable(false)
+        right_panel.exact_size(state.chat.chat_right_panel_width.min(most)).resizable(false)
     } else {
-        right_panel.default_size(state.chat.chat_right_panel_width).resizable(true)
+        right_panel.default_size(state.chat.chat_right_panel_width.min(most)).resizable(true)
     };
     let right_response = ctx.root_ui(|root| right_panel.show(root, |ui| {
         draw_right_panel(ui, theme, state);
@@ -1025,26 +1026,15 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             // DMs need the seed for the post-quantum key. The
                             // unlock button routes to the SAME passphrase/PIN
                             // modal (it draws over everything, world included).
-                            let identity_locked = state.identity.identity_keys.is_none()
-                                && !state.identity.encrypted_private_key.is_empty();
-                            if identity_locked {
+                            if state.identity.locked() {
                                 ui.add_space(theme.spacing_xs);
                                 ui.label(
                                     RichText::new(t("chat.page.panel_locked"))
                                     .color(theme.warning())
                                     .size(theme.font_size_small),
                                 );
-                                let (btn_label, target_mode) = match state.identity.auto_unlock_mode {
-                                    humanity_core::auto_unlock::AutoUnlockMode::KeychainPin
-                                        if !state.identity.pin_encrypted_seed.is_empty() =>
-                                    {
-                                        (t("chat.page.unlock_pin"), crate::gui::PassphraseMode::PinUnlock)
-                                    }
-                                    _ => (t("chat.page.unlock_passphrase"), crate::gui::PassphraseMode::Unlock),
-                                };
-                                if ui.button(btn_label).hint("chat.page.unlock_hint").clicked() {
-                                    state.identity.passphrase_needed = true;
-                                    state.identity.passphrase_mode = target_mode;
+                                if ui.button(widgets::passphrase_modal::open_label(state)).hint("chat.page.unlock_hint").clicked() {
+                                    widgets::passphrase_modal::ask_to_open(state);
                                 }
                             } else if state.identity.identity_keys.is_none() {
                                 ui.add_space(theme.spacing_xs);
@@ -1274,17 +1264,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
         && !state.identity.passphrase_needed;
 
     if let Some(id) = switch_to {
-        state.chat.chat_active_channel = id.clone();
-        state.chat.chat_reply_to = None; // a reply belongs to the conversation it was started in
-        // Full switch, mirroring the Chat page (v0.779): CLEAR the shared
-        // message vec so the re-fetched history doesn't append older messages
-        // after newer live ones (nothing re-sorts on this path), and clear the
-        // channel's unread dot like opening it on the Chat page does.
-        state.chat.chat_messages.clear();
-        state.chat.history_fetched = false;
-        if let Some(c) = state.chat.chat_channels.iter_mut().find(|c| c.id == id) {
-            c.unread = false;
-        }
+        switch_channel(state, id);
     }
     if let Some(key) = open_dm {
         // SAME open path as the Chat page's DM row click (draw_dm_section):
@@ -1477,20 +1457,19 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
             };
             // Before sign-in, behind lines that wait, or inside the relay's pace, it waits too.
             let now = std::time::Instant::now();
-            match (json_str_opt, state.chat.ws_client.as_ref().filter(|_| outbox::line_may_go_now(state, now))) {
-                (Some(json_str), Some(client)) => {
+            match json_str_opt {
+                Some(json_str) if outbox::line_may_go_now(state, now) => {
                     humanity_core::debug::push_debug(format!("WS >>> {}", json_str));
-                    client.send(&json_str);
                     room_line_sent = line_limit::measured(&channel);
                     state.chat.chat_sent_timestamps.push(ts);
-                    outbox::line_went_now(state, now);
+                    outbox::send_line(state, &wire_channel, ts, json_str, now);
                 }
                 // Not connected: a room line waits while the app runs (chat/outbox.rs).
-                (Some(json_str), None) => {
+                Some(json_str) => {
                     outbox::keep_line(state, &wire_channel, ts, json_str);
                     waiting = true;
                 }
-                (None, _) => send_aborted = true,
+                None => send_aborted = true,
             }
             if state.chat.chat_sent_timestamps.len() > 20 {
                 state.chat.chat_sent_timestamps.remove(0);
@@ -1606,7 +1585,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
         channel: wire_channel,
         reply_to: local_reply_to,
         server: norm_server_url(&state.servers.server_url),
-        send_state: if waiting { line_limit::LineSend::Waiting } else if room_line_sent { line_limit::LineSend::Sending } else { line_limit::LineSend::Posted },
+        send_state: if waiting { outbox::waits(state, ts, std::time::Instant::now()) } else if room_line_sent { line_limit::LineSend::Sending } else { line_limit::LineSend::Posted },
         ..Default::default()
     });
     state.chat.chat_reply_to = None;
@@ -1804,8 +1783,39 @@ fn draw_click_to_load(ui: &mut egui::Ui, theme: &Theme, row_bg: Color32, indent:
     attach_view::draw_ask_box(ui, theme, row_bg, indent, &first, &tf("chat.page.picture_ask_why", &[("host", &host)]))
 }
 
+/// The panel in the world goes to the public channel `id`.
+fn switch_channel(state: &mut GuiState, id: String) {
+    state.chat.chat_reply_to = None; // a reply belongs to the conversation it was started in
+    // Full switch, mirroring the Chat page (v0.779): CLEAR the shared
+    // message vec so the re-fetched history doesn't append older messages
+    // after newer live ones (nothing re-sorts on this path), and clear the
+    // channel's unread dot like opening it on the Chat page does.
+    state.chat.chat_messages.clear();
+    state.chat.history_fetched = false;
+    if let Some(c) = state.chat.chat_channels.iter_mut().find(|c| c.id == id) {
+        c.unread = false;
+    }
+    state.chat.chat_active_channel = id;
+}
+
+/// The panel in the world opens with `words` in its box, for the person to send or to change: in a public channel, never in a private
+/// conversation left open. Something already typed there stays as it is, where it is.
+pub(crate) fn open_in_world_with(state: &mut GuiState, words: String) {
+    state.chat.chat_input_active = true;
+    state.chat.chat_input_focus_pending = true;
+    if !state.chat.chat_input.trim().is_empty() {
+        return;
+    }
+    let at = &state.chat.chat_active_channel;
+    if ["dm:", "p2pgroup:", "group:"].iter().any(|private| at.starts_with(private)) {
+        switch_channel(state, humanity_protocol::chat_access::MAIN_CHANNEL.to_string());
+    }
+    state.shell.ingame_chat_mode = crate::gui::IngameChatMode::Channels;
+    state.chat.chat_input = words;
+}
+
 /// Get the viewer's own role by matching their public key in the user list.
-fn viewer_role(state: &GuiState) -> String {
+pub(crate) fn viewer_role(state: &GuiState) -> String {
     if state.profile.profile_public_key.is_empty() {
         return String::new();
     }

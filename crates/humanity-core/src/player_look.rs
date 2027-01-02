@@ -17,6 +17,18 @@ use serde_json::{json, Value};
 pub const HEIGHT_MIN: f32 = 0.8;
 pub const HEIGHT_MAX: f32 = 1.25;
 
+/// The ages of skin (`data/characters/skins.ron`) that are an adult's. An age this does not name is no adult's.
+pub const ADULT_AGES: [&str; 3] = ["young", "middle", "old"];
+
+/// DOES SOMEBODY LOOK LIKE AN ADULT (operator, 2026-12-28: no bare bodies, and children in ordinary clothes only)? Only then may the
+/// space suit be off and swimwear be worn (`CharacterLibrary::dress_for`); everybody else keeps the suit on, whatever they chose. A
+/// body, an age or a height nothing knows is no adult's, so whatever is added later is safe until it is named here. A head made much
+/// younger is none, nor a younger one on somebody under 1.45 m; short people with the head as made are.
+pub fn grown_up(body: &str, skin_age: &str, height: f32, detail: &BTreeMap<String, f32>) -> bool {
+    let younger = -detail.get("head_age").copied().unwrap_or(0.0);
+    ["", "female", "male"].contains(&body) && (["", "none"].contains(&skin_age) || ADULT_AGES.contains(&skin_age)) && height >= HEIGHT_MIN && younger < 0.5 && (height >= 0.85 || younger <= 0.0)
+}
+
 /// The most shape slider values a look carries (2026-11-09: the MakeHuman bodies
 /// have six, muscle, weight, proportions and three ancestry shares; room to grow,
 /// and a stranger's look never carries a wall of them).
@@ -88,6 +100,22 @@ pub const MUSCLES: &str = "muscles";
 pub const SUIT: &str = "suit";
 /// The group of the hair recipe's sliders (`hair_recipe::SLIDERS`), for the styles grown from it.
 pub const HAIR: &str = "hair";
+/// The group of the figures of other makers (`scripts/body/moves/`): one slider each, at whose far end a body has that figure. Nobody moves
+/// them by hand: Edit look has a button for each.
+pub const FIGURE: &str = "figure";
+/// What the ids of that group begin with.
+const FIGURE_ID: &str = "figure_";
+
+/// Whose figure these details give a body: that slider's id, "" for the figure people have.
+pub fn figure_of(detail: &BTreeMap<String, f32>) -> &str {
+    detail.iter().find(|(id, v)| id.starts_with(FIGURE_ID) && **v > 0.5).map_or("", |(id, _)| id)
+}
+
+/// These details with the figure `figure` (`figure_of`) in place of their own.
+pub fn with_figure(detail: &BTreeMap<String, f32>, figure: &str) -> BTreeMap<String, f32> {
+    let of = detail.iter().filter(|(id, _)| !id.starts_with(FIGURE_ID)).map(|(id, v)| (id.clone(), *v));
+    of.chain((!figure.is_empty()).then(|| (figure.to_string(), 1.0))).collect()
+}
 
 /// One detail slider as the page draws it: its id (its words `characters.detail_<id>` and its value
 /// in the look), its ends' word ids (`characters.detail_end_<end>`), and whether it has one end
@@ -146,11 +174,13 @@ pub struct LookWear {
     /// The age of their photographed skin, one of `data/characters/skins.ron`'s (2026-12-24).
     pub skin: String,
     pub outfit: BTreeMap<String, String>,
+    /// The colour of their swimwear, linear RGB 0 to 1; None: as it is for whoever has not chosen.
+    pub swim: Option<[f32; 3]>,
 }
 
 impl LookWear {
     fn is_empty(&self) -> bool {
-        self.hair.is_empty() && self.brows.is_empty() && self.lashes.is_empty() && self.skin.is_empty() && self.outfit.is_empty()
+        self.hair.is_empty() && self.brows.is_empty() && self.lashes.is_empty() && self.skin.is_empty() && self.outfit.is_empty() && self.swim.is_none()
     }
 }
 
@@ -273,7 +303,7 @@ pub fn clean_wear(hair: &str, brows: &str, lashes: &str, skin: &str, outfit: imp
         .take(OUTFIT_MAX)
         .collect();
     let skin = if skin == "none" || ids.skins.contains(skin) { skin.to_string() } else { String::new() };
-    LookWear { hair: garment(hair), brows: garment(brows), lashes: garment(lashes), skin, outfit }
+    LookWear { hair: garment(hair), brows: garment(brows), lashes: garment(lashes), skin, outfit, swim: None }
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -374,7 +404,7 @@ impl PlayerLook {
                 .and_then(|o| o.as_object())
                 .map(|o| o.iter().take(OUTFIT_MAX * 4).filter_map(|(slot, id)| Some((slot.clone(), id.as_str()?.to_string()))).collect::<Vec<_>>())
                 .unwrap_or_default();
-            clean_wear(s("hair"), s("brows"), s("lashes"), s("skin"), outfit, ids)
+            LookWear { swim: colour(w.get("swim")), ..clean_wear(s("hair"), s("brows"), s("lashes"), s("skin"), outfit, ids) }
         });
         Some(Self { skin, hair, height: h.clamp(HEIGHT_MIN, HEIGHT_MAX), body, shape, eyes, detail, wear })
     }
@@ -405,6 +435,9 @@ impl PlayerLook {
             if !self.wear.outfit.is_empty() {
                 w.insert("outfit".to_string(), json!(self.wear.outfit));
             }
+            if let Some(c) = self.wear.swim {
+                w.insert("swim".to_string(), json!(c));
+            }
             v["wear"] = Value::Object(w);
         }
         v
@@ -427,7 +460,10 @@ impl PlayerLook {
             shape: clean_shape(a.shape.iter().map(|(k, v)| (k.as_str(), *v))),
             eyes: Some(a.eye_color.map(|c| c.clamp(0.0, 1.0))),
             detail: clean_detail(a.detail.iter().map(|(k, v)| (k.as_str(), *v)), ids),
-            wear: clean_wear(&a.hair_style, &a.brows, &a.lashes, &a.skin_age, outfit.iter().map(|(k, v)| (k.clone(), v.clone())), ids),
+            wear: LookWear {
+                swim: (a.swim_color != crate::ecs::components::swim_color()).then(|| a.swim_color.map(|c| c.clamp(0.0, 1.0))),
+                ..clean_wear(&a.hair_style, &a.brows, &a.lashes, &a.skin_age, outfit.iter().map(|(k, v)| (k.clone(), v.clone())), ids)
+            },
         }
     }
 }
@@ -564,7 +600,7 @@ mod tests {
             body: "female".into(),
             eyes: Some([0.2, 0.3, 0.4]),
             detail,
-            wear: LookWear { hair: "bob01".into(), brows: "none".into(), lashes: String::new(), skin: "old".into(), outfit: [("feet".to_string(), "mh_shoes01".to_string())].into_iter().collect() },
+            wear: LookWear { swim: Some([0.5, 0.25, 0.125]), hair: "bob01".into(), brows: "none".into(), lashes: String::new(), skin: "old".into(), outfit: [("feet".to_string(), "mh_shoes01".to_string())].into_iter().collect() },
             ..Default::default()
         };
         assert_eq!(PlayerLook::from_json(&good.to_json()), Some(good.clone()), "a good look round-trips");
@@ -603,6 +639,16 @@ mod tests {
 
     /// THE LOOK'S RATE: once every LOOK_EVERY_S seconds, the first at once; a clock that went back
     /// (a restarted relay's) never blocks one.
+    /// ONE FIGURE AT A TIME, and the rest of the look stays (Edit look's three buttons, 2027-01-01).
+    #[test]
+    fn a_look_has_one_figure_at_a_time() {
+        let own: BTreeMap<String, f32> = [("nose_hump".to_string(), 0.33), ("figure_a".to_string(), 1.0)].into();
+        assert_eq!((figure_of(&own), figure_of(&BTreeMap::new())), ("figure_a", ""));
+        let other = with_figure(&own, "figure_b");
+        assert_eq!((figure_of(&other), other.len(), other["nose_hump"]), ("figure_b", 2, 0.33));
+        assert_eq!(with_figure(&other, ""), [("nose_hump".to_string(), 0.33)].into());
+    }
+
     #[test]
     fn a_look_goes_out_at_most_once_every_ten_seconds() {
         assert!(look_due(None, 5.0));

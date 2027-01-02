@@ -73,6 +73,8 @@ pub mod homes;
 // The Home page's loops as cards (2026-10-30): the home's own, the ideal outline's, and what one
 // home cannot close.
 pub mod home_loops;
+/// Home plans opens with the houses themselves, as pictures (2027-01-01).
+pub mod home_plans;
 /// Home > How your house looks: the roof, walls, fence and paint of the person's own home (2026-12-22).
 pub mod home_outside;
 /// Whose machines the Home page's and the Construction page's figures count: the household's own,
@@ -83,7 +85,7 @@ pub mod household;
 /// Choose where you live: the start and household of the live save, in Settings > Gameplay, on
 /// the Home page and in Characters (ship homes increment 6, 2026-10-12).
 pub mod where_you_live;
-/// The map of the ship's homes on Your home, where a person picks theirs (2026-12-23).
+/// The map of the ship's homes on the Home page, where a person picks theirs (2026-12-23).
 pub mod home_map;
 /// Home > Animals: each farm animal, how it is and what it needs (2026-10-12, first-hour audit S6).
 pub mod herd;
@@ -91,21 +93,26 @@ pub mod market;
 #[cfg(test)]
 mod large_text_tests;
 pub mod market_directory;
+pub mod real_products;
 pub mod market_publish;
 /// The card of another person in the world: hold something out to them.
 pub mod person_card;
 pub mod calculator;
 pub mod calendar;
 pub mod notes;
+pub mod earnings; // your earnings: what you earned, paid and sold, by year (docs/design/earnings.md)
+pub mod earnings_save; // a year of them as one file for a tax adviser
 pub mod stuff; // your stuff: what you own and where it is kept (docs/design/stuff.md)
-pub mod wallet;
-#[cfg(test)]
-mod wallet_tests;
-/// The Wallet's coin checker: what the blockchain says about any coin (2026-12-22).
+pub mod stuff_recalls; // was one of your things recalled, by the number on its label (docs/design/real-products.md)
+/// What a coin traded for, in the report of Check a coin (2027-01-01, docs/design/price-chart.md).
+pub mod coin_prices;
+/// Check a coin, on the Donate page: what the blockchain says about any coin (2026-12-22).
 pub mod coin_check;
 #[cfg(test)]
 mod coin_check_tests;
 pub mod crafting;
+/// The Game page (2026-12-31): the places you can play in, and the way into each.
+pub mod game;
 /// The Workshop (2026-12-24): your home's benches and the colony's laboratory, one place to make things.
 pub mod workshop;
 /// The cooking card on the Workshop page: heat, time and doneness (cooking rung 1, 2026-11-21).
@@ -127,6 +134,10 @@ pub mod send_log;
 pub mod give_made;
 // v0.415.0: resources module removed (retired into the Library, v0.374-375).
 pub mod donate;
+/// What giving goes to, on the Donate page: the monthly steps, the wishlist, a server near you (2027-01-01).
+pub mod giving;
+/// A wish that opens into its parts, with prices and a cheaper choice for each (2027-01-01).
+pub mod wish_parts;
 pub mod studio;
 pub mod studio_live;
 pub mod watch;
@@ -146,20 +157,22 @@ pub mod relay_control;
 // (rendered as a section of relay_control). GUI-first rule, CLAUDE.md.
 pub mod host_node;
 pub mod game_admin;
-// Server Settings > ADMIN > Shared world clock (2026-10-04), drawn by game_admin.
+// Server Settings > Rules of the game > Shared world clock (2026-10-04), drawn by game_admin.
 pub mod world_clock_admin;
-// Server Settings > ADMIN > Gameplay rules (2026-11-21), drawn by game_admin.
+// Server Settings > Rules of the game (2026-11-21), drawn by game_admin.
 pub mod gameplay_rules_admin;
 // The Donate page's Money part (2026-12-22); its editor is server_settings/books.rs.
 pub mod money;
-// The fleet ledger (2026-10-04): Avatar > The fleet, and Server Settings > ADMIN > Fleet supply.
+// The fleet ledger (2026-10-04): Avatar > The fleet, and Server Settings > Rules of the game > Fleet supply.
 pub mod fleet_ledger;
 /// People (2026-12-19, docs/design/navigation.md section 8, "Who"): the counts on this server, who looks
 /// after it, its member directory, Look someone up and who builds HumanityOS. Took in the Identity page.
 pub mod people;
 /// The People page's Look someone up asks the server through this (BUG-435).
 pub(crate) mod identity_lookup;
-pub mod governance;
+pub mod votes;
+/// Open questions: votes with answers of their own and no last day (docs/design/votes-with-choices.md).
+pub mod votes_open;
 pub mod laws;
 /// The Devlog (2026-12-17, docs/design/navigation.md section 8): every release, one update card each.
 pub mod devlog;

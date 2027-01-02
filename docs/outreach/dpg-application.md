@@ -287,8 +287,7 @@ dependency; if so, the open alternatives and how little has to change to use the
 - The Windows DLLs are optional: the app loads `dxcompiler.dll` and `dxil.dll` only when both sit
   beside it and otherwise compiles its shaders with the compiler Windows already has, more slowly
   (`src/renderer/mod.rs`, `dxc_beside_exe`). Linux and macOS builds never use them.
-- Optional outside services, none needed to run: a Solana server and CoinGecko for the optional
-  wallet; the browser makers' push services for optional notifications; an S3-compatible bucket as
+- Optional outside services, none needed to run: a Solana server for "Check a coin"; the browser makers' push services for optional notifications; an S3-compatible bucket as
   one of three backup destinations (a folder, or another HumanityOS server, are the others;
   `docs/admin/continuous-backup.md`). No AI model ships in the app.
 
@@ -304,7 +303,7 @@ dependency; if so, the open alternatives and how little has to change to use the
 > page or the releases page) uses Android's own system interfaces, with no Google Play services and
 > no Google push service. The Windows download's shader compiler is built by the project from Microsoft's
 > open-source DXC (NCSA licence) for faster start-up, and is optional: the app runs without it. Outside services are optional (a
-> Solana node for the optional wallet, browser push services for optional notifications), and no AI
+> Solana node for "Check a coin", browser push services for optional notifications), and no AI
 > model is bundled.
 
 **Verdict: ready.** The DLLs are our own build of DXC's open source since v0.1566.0 (2026-11-20).
@@ -840,6 +839,8 @@ effective, accountable and transparent institutions at all levels".
 - For 16.7: proposals and votes on both apps, each vote a signed record checked by the server and
   weighted by a published trust score capped at 0.95 (`docs/FEATURES.md`, "Governance" and "Native
   Governance page"; `data/identity/trust_weights.ron`; https://united-humanity.us/governance).
+  (2026-12-31, not part of what was submitted: the page is called Votes now, at https://united-humanity.us/votes. The address above
+  leads there until the review ends.)
 - For 16.6: organisations with members, roles and a signed audit log (`docs/FEATURES.md`,
   "Organisations"); member moderation (kick, mute, ban) as signed admin actions recorded in an admin
   log; a public takedown log for copyright reports; all of the project's development in a public

@@ -2,7 +2,7 @@
 // Every page of the site that is open to everybody: its address, and its name, icon and description (words by key).
 (function (root) {
   const pages = [
-    {"path":"/","about":"page_meta.hi"},
+    {"path":"/","name":"nav.front_page","icon":"humanity","about":"page_meta.hi"},
     {"path":"/start","about":"front_door.description"},
     {"path":"/privacy","name":"footer.privacy","icon":"shield","about":"privacy_page.meta_description"},
     {"path":"/accord","name":"humanity.card_accord","icon":"journal","about":"page_meta.accord"},
@@ -14,7 +14,7 @@
     {"path":"/donate","name":"nav.donate","icon":"heart","about":"page_meta.donate"},
     {"path":"/download","name":"nav.download","icon":"download","about":"page_meta.download"},
     {"path":"/files","name":"nav.files","icon":"image","about":"page_meta.files"},
-    {"path":"/governance","name":"nav.governance","icon":"check","about":"governance.meta_description"},
+    {"path":"/votes","name":"nav.votes","icon":"check","about":"votes.meta_description"},
     {"path":"/join","about":"join_page.meta_description"},
     {"path":"/add","about":"page_meta.add"},
     {"path":"/home","name":"realm.home_plans","icon":"home","about":"page_meta.home"},
@@ -23,6 +23,7 @@
     {"path":"/money","about":"page_meta.money"},
     {"path":"/music","name":"nav.music","icon":"music","about":"page_meta.music"},
     {"path":"/orgs","name":"nav.orgs","icon":"building","about":"page_meta.orgs"},
+    {"path":"/game","name":"nav.game","icon":"games","about":"page_meta.game"},
     {"path":"/avatar","name":"nav.avatar","icon":"games","about":"page_meta.avatar"},
     {"path":"/workshop","name":"nav.workshop","icon":"crafting","about":"page_meta.workshop"},
     {"path":"/your-home","name":"nav.your_home","icon":"home","about":"page_meta.your_home"},
@@ -41,10 +42,9 @@
     {"path":"/rules","name":"nav.rules","icon":"info","about":"page_meta.rules"},
     {"path":"/settings","name":"nav.settings","icon":"settings","about":"page_meta.settings"},
     {"path":"/theme","name":"nav.theme","icon":"palette","about":"page_meta.theme"},
+    {"path":"/earnings","name":"nav.earnings","icon":"wallet","about":"page_meta.earnings"},
     {"path":"/stuff","name":"nav.stuff","icon":"box","about":"page_meta.stuff"},
     {"path":"/tasks","name":"nav.tasks","icon":"tasklist","about":"page_meta.tasks"},
-    {"path":"/wallet","name":"nav.wallet","icon":"coin","about":"page_meta.wallet"},
-    {"path":"/wallet-guide","about":"page_meta.wallet_guide"},
     {"path":"/watch","name":"nav.watch","icon":"video","about":"page_meta.watch"},
     {"path":"/websites","name":"nav.websites","icon":"website","about":"page_meta.websites"},
     {"path":"/chat","name":"nav.chat","icon":"chat","about":"page_meta.chat"},

@@ -1,22 +1,18 @@
 {
   "words": {
     "entries/0/question": "¿A dónde va mi dinero?",
-    "entries/0/answer": "A Shaostoul, quien mantiene el proyecto, de forma personal, ya sea que lo des por Patreon, GitHub Sponsors, PayPal o Cash App. Los ingresos y los costos mensuales reales del proyecto están detallados en la guía For Funders and Sponsors (para quienes financian y patrocinan), en la Biblioteca.",
+    "entries/0/answer": "A Shaostoul, que construye HumanityOS. La guía For Funders and Sponsors (para quienes financian y patrocinan), en la Biblioteca, detalla cuánto cuesta el proyecto y cuánto entra cada mes.",
     "entries/1/question": "¿Mi propina es deducible de impuestos?",
     "entries/1/answer": "No. HumanityOS no tiene detrás ninguna empresa ni organización sin fines de lucro, así que lo que das por Patreon, GitHub Sponsors, PayPal o Cash App es una propina personal para quien mantiene el proyecto, y no es deducible de impuestos.",
     "entries/2/question": "¿Qué es la moneda HOS en Pump.fun?",
-    "entries/2/answer": "HOS, en la dirección AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump, es una moneda meme que otra persona creó y a la que le puso ese nombre por HumanityOS. Una moneda que use el nombre en cualquier otra dirección es una moneda distinta. Algunas personas la compran para mostrar su apoyo, así que esta es la diferencia. Una propina en esta página va a Shaostoul, que hace HumanityOS. Cuando compras HOS, casi todo el dinero va a quien vende la moneda, y Shaostoul recibe una pequeña comisión por esa compra: entre 5 y 95 centavos de cada $100, fijada por Pump.fun, que la llama tarifa de creador (creator fee). Shaostoul también tiene algo de HOS, así que gana cuando la gente compra y vende esa moneda. Ese dinero es suyo y se mantiene separado de lo que HumanityOS cuesta y recibe. Tener HOS no te da una parte de HumanityOS ni ningún derecho sobre su dinero. Tampoco la necesitas para que tu voz cuente: Shaostoul escucha a todo el mundo, con moneda o sin ella. No se promete nada sobre la moneda ni sobre cómo usará él el dinero. Él puede comprar o vender HOS en cualquier momento sin decirlo antes. No controla su precio, que puede caer hasta cero. HumanityOS no vende ninguna moneda ni ningún token propios, y sigue siendo gratis y de código abierto en cualquier caso.",
-    "entries/3/question": "¿Puedo contribuir sin dinero?",
-    "entries/3/answer": "¡Claro que sí! Las contribuciones de código, los reportes de errores, las traducciones, la documentación y el trabajo de crear comunidad son todos increíblemente valiosos."
+    "entries/2/answer": "HOS, en la dirección AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump, es una moneda meme que otra persona creó y a la que le puso ese nombre por HumanityOS. Una moneda que use el nombre en cualquier otra dirección es una moneda distinta. HumanityOS no vende ninguna moneda ni ningún token propios, y sigue siendo gratis y de código abierto en cualquier caso.\n\nAlgunas personas la compran para mostrar su apoyo, así que esta es la diferencia. Una propina en esta página va a Shaostoul, que hace HumanityOS. Cuando compras HOS, casi todo el dinero va a quien vende la moneda, y Shaostoul recibe una pequeña comisión por esa operación: entre 5 y 95 centavos de cada $100, fijada por Pump.fun, que la llama tarifa de creador (creator fee). Se paga en SOL, no en HOS, y funciona más o menos como un enlace de afiliado. Ese dinero es de Shaostoul, y se mantiene separado de lo que HumanityOS cuesta y recibe.\n\nTener HOS no te da una parte de HumanityOS ni ningún derecho sobre su dinero. Tampoco la necesitas para que tu voz cuente: Shaostoul escucha a todo el mundo, con moneda o sin ella. No se promete nada sobre la moneda ni sobre cómo se usará la comisión.\n\nSu precio lo fijan las personas que la compran y la venden, y Shaostoul es una de ellas: Shaostoul tiene algo de HOS, gana cuando la gente la compra y la vende, y puede comprarla o venderla en cualquier momento sin decirlo antes. Unas pocas personas que tienen mucha pueden mover mucho el precio, y este puede caer hasta cero."
   },
   "made_from": {
     "entries/0/question": "090ca7",
-    "entries/0/answer": "8fb3b5",
+    "entries/0/answer": "003518",
     "entries/1/question": "928cba",
     "entries/1/answer": "62d4c3",
     "entries/2/question": "7e82d8",
-    "entries/2/answer": "e33929",
-    "entries/3/question": "b44871",
-    "entries/3/answer": "6904f6"
+    "entries/2/answer": "8093fc"
   }
 }

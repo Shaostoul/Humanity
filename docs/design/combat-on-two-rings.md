@@ -1,16 +1,20 @@
 # Combat on two rings: a range on the front ring, a fight on the back ring
 
-<!-- planned files: data/combat/shots.ron data/combat/targets.ron -->
+<!-- planned files: (none: shots.ron, targets.ron, range.ron, many.ron, hold.ron and ways_in.ron are built) -->
 
 The plan for shooting, blasts and fighting aboard the mothership, as the operator decided it in December
 2026, cut into pieces that each fit one pull request. What is built is in
 [creatures-and-combat.md](creatures-and-combat.md), [alien-invasions.md](alien-invasions.md) and
 [game-modes.md](game-modes.md) section 7; this document does not repeat it.
 
-Written 2027-01-01. **Checked against the code 2027-01-01:** nobody can fire a gun from the hand yet, no range exists,
-Peaceful or Combat is one choice for a whole server, and nothing flies through the air by physics.
+Written 2027-01-01. **Checked against the code 2027-01-01:** nobody can fire a gun from the hand yet, the range is not
+drawn in Town 5, a whole round can be fired without a screen, Peaceful or Combat is asked by place, a shot is a line,
+a test times a fight with 6, 50, 100 and 200 attackers, with one person and with twenty,
+who holds a street and a town is asked of how many stand there, hour by hour,
+and every street of the back ring has several ways in, and none is ever without one.
 Code it builds on: `crates/humanity-systems/src/combat/`, `crates/humanity-systems/src/attack_guns.rs`,
 `crates/humanity-systems/src/ai/hunt.rs` (`CreatureGround`), `src/engine/attack_guns.rs`, `data/equipment.csv`, `data/combat/`.
+R3 also made the yard gun call `combat::shot`, stopped a shot leaving its own ring, and scored paper by each target's facing.
 
 ## 1. What was decided
 
@@ -69,14 +73,14 @@ back ring. Do them in this order; say on the pull request which one it is.
 | Piece | What it does | Done when |
 |---|---|---|
 | **P1 Harm by place** | **Built 2027-01-01 (pull request 263).** One function says, for a spot on the ship, whether guns fire there and whether a person may be hurt; the rows are in `data/combat/places.ron`. The server's rule of [game-modes.md](game-modes.md) 7.5 asks it. | Tests: each row of section 2, both sides of each line, and a home stays safe |
-| **P2 A shot is a line** | From the muzzle, a direction and a seed: the first thing it meets among bodies, walls, shut doors and targets, with its spread. New file `combat/shot.rs`; walls and doors from `CreatureGround::between`, as the yard gun does. | Tests: it hits, misses, stops at a wall, goes over a low fence, and gives the same answer for the same seed |
-| **P3 The wall between the sides** | A shot that crosses from the guns side to the quiet side ends at the line. People and trams pass. | Tests: both directions, along the line, and a shot that starts on it |
-| **R1 How each gun behaves** | `data/combat/shots.ron`: rounds a minute, magazine, time to reload, spread, kick, for the 18 rows of `data/equipment.csv` whose skill is marksmanship. Each number with its source. | A test fails for a gun without a row and for a number outside the range real guns have |
-| **R2 Targets** | Plates that fall and stand up again, paper that counts rings, one that moves on a rail; `data/combat/targets.ron`. | Tests: a hit counts once, the ring is right, the plate stands again |
-| **R3 A round at the range** | Pick a gun off the rack, a lane, a distance; shots, hits and the time; the best try is kept on your own computer only. | Tests of a whole round without a screen |
-| **B1 Many attackers** | A measured answer to how many attackers one server step can bear. Six an attack is the most measured so far. | A test that prints the time for 6, 50, 100 and 200, and what costs the most |
-| **B2 A place held or lost** | Who holds a street and a town, by how many stand there and for how long; it goes back slowly when nobody does, and never so far that few people have nothing to do. | Tests with made-up crowds, hour by hour |
-| **B3 Ways in** | Every street of the back ring has several ways in (street, tram tunnel, below, lifts); the other side closes and opens them. | A test: no street is ever without a way in |
+| **P2 A shot is a line** | **Built 2027-01-01 (pull request 265).** From the muzzle, a direction and a seed: the first thing it meets among bodies, walls, shut doors and targets, with its spread. New file `combat/shot.rs`; walls and doors from `CreatureGround::between`, as the yard gun does. | Tests: it hits, misses, stops at a wall, goes over a low fence, and gives the same answer for the same seed |
+| **P3 The wall between the sides** | **Built 2027-01-01 (pull request 267).** A shot that crosses from the guns side to the quiet side ends at the line. People and trams pass. | Tests: both directions, along the line, and a shot that starts on it |
+| **R1 How each gun behaves** | **Built 2027-01-01.** `data/combat/shots.ron`: rounds a minute, magazine, time to reload, spread, kick, for the 18 rows of `data/equipment.csv` whose skill is marksmanship. Each number with its source. | A test fails for a gun without a row and for a number outside the range real guns have |
+| **R2 Targets** | **Built 2027-01-01.** Plates that fall and stand up again, paper that counts rings, one that moves on a rail; `data/combat/targets.ron`. | Tests: a hit counts once, the ring is right, the plate stands again |
+| **R3 A round at the range** | **Built 2027-01-01.** Pick a gun off the rack, a lane, a distance; shots, hits and the time; the best try is kept on your own computer only. `data/combat/range.ron`. | Tests of a whole round without a screen |
+| **B1 Many attackers** | **Built 2027-01-01.** A measured answer to how many attackers one server step can bear. Six an attack is the most measured so far. `data/combat/many.ron` (tests only). Release, Linux VM, Intel Xeon, 4 cores: later step at the people, one person, 6 / 50 / 100 / 200 attackers: 0.076 / 0.236 / 0.500 / 1.268 ms; with twenty people: 0.121 / 0.289 / 0.522 / 0.760 ms. AI costs the most at every count. Hits landed at every count. | A test that prints the time for 6, 50, 100 and 200, and what costs the most |
+| **B2 A place held or lost** | **Built 2027-01-01.** Who holds a street and a town, by how many stand there and for how long; it goes back slowly when nobody does, and never so far that few people have nothing to do. `data/combat/hold.ron`, `combat/hold.rs`. Not wired into a live attack yet. Later, a piece of its own: time `ShipAttacks::step` with the picture packing. | Tests with made-up crowds, hour by hour |
+| **B3 Ways in** | **Built 2027-01-02.** Every street of the back ring has several ways in (street, tram tunnel, below, lifts); the other side closes and opens them. A passage to the neighbour is not a way in from outside, and the passage between two streets is one thing with two ends. `data/combat/ways_in.ron`, `combat/ways_in.rs`. Not wired into a live attack yet. | A test: no street is ever without a way in |
 
 After these, and by the people who can look at the game: firing from the hand and how it feels, the armory and range in
 Town 5, the wall as a sight (smoke and sparks stop flat against it), things thrown by a blast, the town's first battle.

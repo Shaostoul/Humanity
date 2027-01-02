@@ -30,13 +30,13 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     if fp.is_empty() {
         return;
     }
-    widgets::form_row(ui, theme, t("owner.my_fp_label"), |ui| {
-        ui.vertical(|ui| {
-            ui.label(RichText::new(tf("owner.my_fp", &[("fp", &fp)])).monospace().color(theme.text_primary())).hint("owner.my_fp_hint");
-            widgets::body_hint(ui, theme, t("owner.my_fp_explain"));
-            ui.label(RichText::new(t("owner.my_fp_only_here")).color(theme.warning()).strong());
-        });
+    widgets::settings_row(ui, theme, t("owner.my_fp_label"), |ui| {
+        ui.label(RichText::new(tf("owner.my_fp", &[("fp", &fp)])).monospace().color(theme.text_primary())).hint("owner.my_fp_hint");
     });
+    let hint = state.prefs.settings.hint_display;
+    widgets::setting_hint(ui, theme, hint, t("owner.my_fp_explain"));
+    ui.label(RichText::new(t("owner.my_fp_only_here")).size(theme.font_size_small).color(theme.warning()).strong());
+    ui.add_space(theme.spacing_sm);
 }
 
 /// The groups of the fingerprint `fp` a person reads out, parsed back from the words

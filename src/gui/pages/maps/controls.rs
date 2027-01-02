@@ -23,7 +23,7 @@ const TURN_PER_PT: f64 = 0.005;
 pub(super) const ZOOM_PER_PT: f64 = 1.0015;
 
 /// Mouse and keys: drag turns around the anchor (keeps following), shift or
-/// middle drag pans (ends following), scroll zooms toward the anchor, Home
+/// middle drag pans (ends following; near your ship the view stays by it), scroll zooms toward the anchor, Home
 /// flies back to you. Any of them takes hold of a flight in progress.
 pub(super) fn handle_input(ui: &egui::Ui, response: &egui::Response, rect: Rect, state: &mut GuiState) {
     let me = state.tools.maps.me.clone();
@@ -55,6 +55,7 @@ pub(super) fn advance(state: &mut GuiState) {
     let now = std::time::Instant::now();
     let dt = state.tools.maps.last_real_instant.map(|t| now.duration_since(t).as_secs_f64()).unwrap_or(0.0);
     state.tools.maps.last_real_instant = Some(now);
+    state.tools.maps.camera.level_shown = super::ship_view::shown_level(&state.tools.maps).is_some();
     state.tools.maps.camera.tick(dt);
     if state.tools.maps.turn_dps != 0.0 {
         // The rig's dev turn (`MapVerb::turn_dps`): a steady drag round the anchor.

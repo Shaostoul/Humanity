@@ -14,6 +14,7 @@ pub mod dm_answer;
 pub mod dm_rate;
 /// The organisation door (rung 0, 2026-12-09): org passes on dm_put, door marks, org rows.
 pub mod door;
+pub(crate) mod entities;
 pub mod federation;
 /// How fast each linked server may send; slowed, then paused, never dropped (2026-10-22).
 pub mod federation_flow;
@@ -56,6 +57,8 @@ pub mod homes_away;
 pub mod map_suns;
 /// The server's owner (2026-11-20): the claim code, the handover, and the owner's protection.
 pub mod owner;
+/// The server owner's own home, in one button while homes are not open (2026-12-31).
+pub mod owner_home;
 /// An admin's role and name commands and the role picker, each refused for the owner (2026-11-20).
 pub mod role_commands;
 /// Key cards (2026-10-22): kept at sign-in, served on request, passed on to linked servers.
@@ -81,7 +84,9 @@ pub mod profile_gate;
 pub mod reach;
 pub mod reports;
 pub mod server_settings_update;
+pub mod room_pace;
 pub mod shared_build;
+mod standing_pieces;
 /// What has failed in the ship's air, kept and told to every game (2026-12-22).
 pub mod ship_air_events;
 pub mod ship_stores;

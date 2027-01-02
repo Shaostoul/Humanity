@@ -351,7 +351,33 @@ fn mouth_pair(m: &crate::ship_structure::CorridorMouth, others_only: bool) -> Ve
     out
 }
 
-/// Compute a PanelPlacement for every opening in the home (world space).
+/// How near somebody stands to a door they open at its leaf, and how squarely they look at it: metres, and the cosine of about 35
+/// degrees. Nearer and straighter than at a panel or a lock, which are small things to be looked for.
+pub const AT_LEAF: (f32, f32) = (1.6, 0.82);
+/// And at its panel or its first lock.
+pub const AT_PANEL: (f32, f32) = (2.5, 0.55);
+
+impl PanelPlacement {
+    /// Where somebody looks to open or shut this door with E, whether it is `locked` now and their eye at `eye`: at its panel, at
+    /// its first lock, or, for a door that waits for a hand and has neither, at the leaf itself; with how near and how squarely.
+    /// None for a door that opens by itself and for one that is not theirs to open.
+    pub fn opened_at(&self, locked: bool, eye: Vec3) -> Option<(Vec3, (f32, f32))> {
+        if self.is_window || self.others_only {
+            return None;
+        }
+        if self.control_panel && !self.auto_open {
+            return Some((self.control_panel_pos, AT_PANEL));
+        }
+        if let Some(lock) = self.locks.first() {
+            return (locked || !self.auto_open).then_some((lock.pos, AT_PANEL));
+        }
+        let low = 0.3_f32.min(self.size.y * 0.5);
+        let height = (eye.y - self.center.y).clamp(low, self.size.y - low);
+        (!self.auto_open && !locked).then_some((self.center + Vec3::Y * height, AT_LEAF))
+    }
+}
+
+/// Compute a PanelPlacement for every opening in the home that has something hung in it (world space).
 pub fn panel_placements(home: &HomeStructure) -> Vec<PanelPlacement> {
     let mut out = Vec::new();
     let builds = home.greenhouse_builds();
@@ -368,7 +394,7 @@ pub fn panel_placements(home: &HomeStructure) -> Vec<PanelPlacement> {
         // Pure yaw that maps panel-local +X (1,0,0) onto the wall direction (dir.x, 0, dir.y).
         let rotation = Quat::from_rotation_y(crate::det_math::atan2(-dir.y, dir.x));
         for op in &wall.openings {
-            if op.width <= 0.01 {
+            if op.width <= 0.01 || !op.has_leaf() {
                 continue;
             }
             let s_center = (op.at + op.width * 0.5).clamp(0.0, len);
@@ -515,7 +541,7 @@ mod tests {
                 thickness: None,
                 layers: Vec::new(),
             }],
-            shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
+            shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), shell_finish: Default::default(), water: Default::default(),
         }
     }
 
@@ -537,6 +563,26 @@ mod tests {
         assert!((p[0].hinge.x - 4.0).abs() < 1e-4);
         assert_eq!(p[0].size, Vec3::new(2.0, 2.1, PANEL_THICKNESS));
         assert!(!p[0].is_window);
+    }
+
+    /// A DOORWAY THAT STANDS OPEN has nothing hung in it, and no door is ever a wall somebody called fixed; a window so called keeps
+    /// its pane. A door that waits for a hand, with no panel and no lock, is opened at its leaf: not through a locked one.
+    #[test]
+    fn an_open_doorway_has_no_leaf_and_a_waiting_door_is_opened_at_its_own() {
+        let door = |style: &str, auto_open: bool| Opening {
+            kind: OpeningKind::Door, at: 4.0, width: 1.0, sill: 0.0, height: 2.1,
+            style: style.into(), open_dist: 2.6, locked: false, auto_open, control_panel: false, locks: Vec::new(),
+        };
+        let window = Opening { kind: OpeningKind::Window, ..door("fixed", true) };
+        let hung = panel_placements(&home_with(vec![door("open", true), door("fixed", true), window]));
+        assert_eq!(hung.iter().map(|p| p.is_window).collect::<Vec<_>>(), [true]);
+
+        let waits = &panel_placements(&home_with(vec![door("swing", false)]))[0];
+        let eye = waits.center + Vec3::new(0.0, 1.6, 1.0);
+        assert_eq!(waits.opened_at(false, eye), Some((waits.center + Vec3::Y * 1.6, AT_LEAF)), "level with their eye");
+        assert_eq!(waits.opened_at(true, eye), None, "locked, with no lock to open");
+        let by_itself = &panel_placements(&home_with(vec![door("swing", true)]))[0];
+        assert_eq!(by_itself.opened_at(false, eye), None);
     }
 
     #[test]
@@ -672,7 +718,7 @@ mod tests {
 
     #[test]
     fn no_walls_no_panels() {
-        let home = HomeStructure { width: 10.0, depth: 10.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(), walls: vec![], shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default() };
+        let home = HomeStructure { width: 10.0, depth: 10.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(), walls: vec![], shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), shell_finish: Default::default(), water: Default::default() };
         assert!(panel_placements(&home).is_empty());
     }
 

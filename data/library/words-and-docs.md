@@ -52,10 +52,12 @@ To put a new label, button or message on a page:
    for one, run `just i18n` (it rewrites every `data-i18n` element from `en.json`). The test fails while
    the two differ.
 
-   A web page whose own script asks for words (`i18n.t`, `i18n.tn` and the like) loads the words first:
-   `/shared/i18n-en.js`, then `/shared/i18n.js`, as plain scripts (no `async`, no `defer`) before its
+   A web page whose own script asks for words (`i18n.t`, `i18n.tn` and the like) loads its words first:
+   `/shared/words/en/<page>.js`, then `/shared/i18n.js`, as plain scripts (no `async`, no `defer`) before its
    own. Loaded later, whatever the page has already drawn shows the bare key and keeps it.
-   `scripts/tests/i18n-before-page-web.test.js` fails for a page that gets the order wrong.
+   `scripts/tests/i18n-before-page-web.test.js` fails for a page that gets the order wrong. The list is
+   made from what the page's scripts name (`scripts/page-words.js`), so nothing has to be added to it by
+   hand; write a key, or its beginning, in one piece where you ask for it (`'books.kind_' + id`).
 
 4. **Give every control a hint.** Every button, box, list, slider, link and clickable row says what it
    does in one or two short sentences a person new to computers understands ("Starts a new, empty

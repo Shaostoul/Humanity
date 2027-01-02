@@ -7,7 +7,7 @@
 // people can't really play through the web."
 //
 // No game runs in a browser, so this page shows what the desktop's Avatar page (src/gui/pages/avatar.rs)
-// shows a new character: the banner (its Enter the world button is the download here), then the
+// shows a new character: what it is, across the top (and the download here), then the
 // columns of data/gui/avatar.ron with their sections, filled from data/game_example.json, which
 // scripts/gen-game-example.js writes from the game's own data (the default start, its kit, the
 // opening quest, the fleet's ledger). Each section is drawn by /shared/game-example.js, which the
@@ -109,13 +109,11 @@
   }
 
   function lead() {
-    document.getElementById('game-lead').textContent = t('avatar.example_lead', { start: data.start.name });
   }
 
   document.getElementById('game-collapse').addEventListener('click', function () { G.setAll(colsEl, false); });
   document.getElementById('game-expand').addEventListener('click', function () { G.setAll(colsEl, true); });
 
-  window.HosWorldLine.start(document.getElementById('world-line'));
 
   G.load()
     .then(function (d) {

@@ -208,6 +208,9 @@ function buildCss(tokens) {
   v('inspect-box');
   v('inspect-collision');
   lines.push('');
+  lines.push('  /* The lines of a chart, in their order (web/shared/named-lines.js). */');
+  for (let n = 1; n <= 8; n++) v('chart-' + n);
+  lines.push('');
   lines.push('  /* Emoji pictures (docs/design/emoji.md): the faint light outline round each one, so');
   lines.push('     OpenMoji\'s black lines still show on a dark ground; its colour and its width in px');
   lines.push('     (0 is off). web/shared/emoji.js builds the outline\'s SVG filter from these two;');
@@ -344,6 +347,9 @@ function buildCss(tokens) {
   v('server-bg');
   v('server-row-bg');
   v('server-row-hover');
+  // The two grounds a list's rows take in turn (native widgets/contents_list.rs).
+  v('list-row-bg');
+  v('list-row-alt-bg');
   // The ink a conversation's header names it in: native's dm_accent ("DM: Ada") and group_accent
   // (a P2P group's name), src/gui/pages/chat.rs, the channel header.
   v('dm-accent');

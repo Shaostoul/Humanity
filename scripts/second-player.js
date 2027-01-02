@@ -290,8 +290,7 @@ second-player: a scripted second player that walks around the shared world.
                     X-Forwarded-For header nginx writes in front of a live
                     relay. A relay signs up at most five NEW accounts an hour
                     from one address, and every local connection without the
-                    header shares one; a rig filling a ship with households
-                    (verify-copresence --plots --order guest) gives each its
+                    header shares one; a rig with many players gives each its
                     own. Local relays only, like everything here.
   --allow-remote    allow a relay that is not on this computer. Do not point
                     this at united-humanity.us without the operator's say-so.
@@ -637,14 +636,17 @@ function keyCardOf(identity, at = Date.now()) {
 /** Each member's DM key (base64 ML-KEM-768), by identity key, ONLY from their key card checked
  *  here (signed by their own identity and naming them; key cards, 2026-10-22), never a key a
  *  server merely says. The member list has a name, an id and the time of the card (`card`) for each
- *  member, and no key: the walker opens it as it signs in (`members_list`), asks for each member's
+ *  member, and no key: the walker opens it (`members_list`), asks for each member's
  *  whole key by the id (`member_key`), takes it only when it has that id, and then asks for the card
  *  (`key_card_request`, 16 keys a frame); each `key_cards` answer is checked card by card with the
- *  vendored noble bundle. The desktop app does the same (src/engine/key_cards.rs). A key once kept
+ *  vendored noble bundle. Only a walker that writes to somebody does (`meet`): the apps ask for the one key they need, and
+ *  200 walkers who each asked for everybody's were past their message allowance before they had asked to come in. A key once kept
  *  is kept (the walker never sees a key change in a rig). Returns a promise that settles when the
  *  message's cards are checked. */
 async function noteKeyCards(client, msg) {
   if (!msg || typeof msg !== "object") return;
+  if (msg.type === "peer_list") client.here = msg;
+  if (!client.meets) return;
   const listed = [];
   const note = (who, at) => {
     if (typeof who === "string" && KEY_CARD.isKeyText(who) && typeof at === "number" && !client.kyber.has(who) && !client.asked.has(who)) listed.push(who);
@@ -693,11 +695,23 @@ async function noteKeyCards(client, msg) {
   }
 }
 
+/** The identity key of somebody this walker writes to, by `key` or `name`, once their DM key is known too; what is known of them when it is not
+ *  within `timeoutMs`. The first time it opens the member list (`noteKeyCards`). */
+async function meet(client, { key = null, name = "" }, { timeoutMs = 10000 } = {}) {
+  if (!client.meets) {
+    client.meets = true;
+    client.cardsChecked = client.cardsChecked.then(() => noteKeyCards(client, client.here)).catch(() => {});
+  }
+  const who = () => key || client.named.get(name.toLowerCase());
+  for (const t0 = Date.now(); !client.kyber.has(who()) && Date.now() - t0 < timeoutMs; ) await new Promise((r) => setTimeout(r, 50));
+  return who();
+}
+
 /** Wrap a WebSocket: JSON in and out, and game messages unwrapped. The relay
  *  delivers game messages as {"type":"system","message":"__game__:{...}"}
  *  (a private one is turned into the same shape before it is sent). The
  *  client's `kyber` map is every member's DM key from a key card checked here
- *  (`noteKeyCards`), asked for from the message that ends the sign-in on. */
+ *  (`noteKeyCards`), once it writes to somebody (`meet`). */
 function wrapSocket(ws) {
   const listeners = new Set();
   const moves = new MOVE_ROW.Reader();
@@ -707,6 +721,10 @@ function wrapSocket(ws) {
     ws,
     /** Each member's DM key, by identity key, from their checked key card (`noteKeyCards`). */
     kyber: new Map(),
+    /** Whether it writes to anybody, and so asks for the members' keys (`meet`). */
+    meets: false,
+    /** The list of who is here that ended the sign-in. */
+    here: null,
     /** Members whose key card was asked for. */
     asked: new Set(),
     /** Each member of the server's list by their id: their name, their card's time, and their whole key once the
@@ -744,7 +762,7 @@ function wrapSocket(ws) {
       // The movement of the players around us comes in bytes; an attack's pictures too, which no scripted player sees.
       const bytes = Buffer.from(ev.data);
       if (!MOVE_ROW.isMoves(bytes)) return;
-      const game = { type: "game_moves", moves: moves.read(bytes, at) };
+      const game = { type: "game_moves", moves: moves.read(bytes, at), crowdedOut: MOVE_ROW.crowdedOut(bytes) };
       for (const fn of [...listeners]) fn({ type: "game_moves" }, game);
       return;
     }
@@ -926,7 +944,11 @@ function logOthers(client, me, log, { minMoveM = 0.25, everyS = 2 } = {}) {
     } else if (g.type === "game_out_of_view" && g.entity_id !== me) {
       last.delete(g.entity_id);
       log(`out of view: entity ${g.entity_id}`);
-    } else for (const m of movesIn(g)) {
+    } else for (const id of g.crowdedOut || []) {
+      last.delete(id);
+      log(`out of view: entity ${id}`);
+    }
+    for (const m of movesIn(g)) {
       if (m.player_id === me) continue;
       const prev = last.get(m.player_id);
       const now = Date.now();
@@ -2425,7 +2447,7 @@ async function main() {
   // a rig can match the relay's answer to it; a command that cannot be sent says why in a
   // "command refused" line and sends nothing.
   let blueprints = null;
-  const onCommand = (line) => {
+  const onCommand = async (line) => {
     let cmd;
     try {
       cmd = parseCommand(line);
@@ -2449,11 +2471,11 @@ async function main() {
         const expiry = Math.floor(Date.now() / 1000) + Math.round(cmd.days * 86400);
         log(`permit: ${JSON.stringify(mintPermit(identity, { aud: audienceFor(opts), plot: cmd.plot, grantee: cmd.grantee, may: cmd.may, expiry }))}`);
       } else if (cmd.kind === "befriend") {
-        const key = cmd.key || client.named.get(cmd.name.toLowerCase());
+        const key = await meet(client, cmd);
         if (!key) throw new Error(`no member named ${cmd.name} in the member list this walker was sent`);
         dms.befriend(key);
       } else if (cmd.kind === "give-permit") {
-        dms.givePermit(cmd.key, cmd.plot, cmd.days, cmd.may);
+        dms.givePermit(await meet(client, cmd), cmd.plot, cmd.days, cmd.may);
       } else if (cmd.kind === "home") {
         client.send(homeRequestMessage());
       } else if (cmd.kind === "choose-home") {
@@ -2541,6 +2563,7 @@ module.exports = {
   buildChatMessage,
   signIn,
   joinWorld,
+  startWalking,
   pathPoint,
   facingQuat,
   chooseCenter,
@@ -2583,6 +2606,7 @@ module.exports = {
   parsePermitJson,
   wrapSocket,
   noteKeyCards,
+  meet,
   keyCardOf,
   MEMBER_KEY_RULE,
   permitNoteText,

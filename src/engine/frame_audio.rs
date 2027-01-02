@@ -11,6 +11,7 @@ pub(crate) fn run(state: &mut EngineState, full_output: &egui::FullOutput) {
     crate::engine::music::frame(state);
     // A fountain within hearing (2026-12-24, engine/water_sound.rs).
     crate::engine::water_sound::frame(state);
+    crate::engine::drive_sound::frame(state);
     if let Some(audio) = state.audio.as_mut() {
         // The Media page's video (and its window over the chat) and a video posted
         // in chat play their sound here.
@@ -18,7 +19,7 @@ pub(crate) fn run(state: &mut EngineState, full_output: &egui::FullOutput) {
         crate::gui::pages::chat::sync_video_sound(&mut state.gui_state.chat.chat_video, audio);
         // A voice message played in a conversation (chat/voice_note.rs, 2026-12-08).
         crate::gui::pages::chat::voice_note::sync_sound(&mut state.gui_state.calls.voice_notes, audio);
-        // Settings > Audio > Even out loudness (2026-11-06): read as each
+        // Settings > Sound > Even out loudness (2026-11-06): read as each
         // sound starts (humanity_core::audio::levels).
         audio.set_even_loudness(state.gui_state.prefs.settings.even_loudness);
     }
@@ -27,7 +28,7 @@ pub(crate) fn run(state: &mut EngineState, full_output: &egui::FullOutput) {
     // notifications, ambience).
     crate::engine::sfx::sync_volumes(state);
     if let Some(audio) = state.audio.as_mut() {
-        // Settings > Audio > Sound levels' Play (2026-11-06): the sound at
+        // Settings > Sound > Sound levels' Play (2026-11-06): the sound at
         // the person's level for it now, after the volumes above.
         crate::gui::pages::settings::sound_levels::play_preview(&state.egui_ctx, audio, &state.sound_catalog);
         // ── Footsteps (v0.968, audio increment 2):

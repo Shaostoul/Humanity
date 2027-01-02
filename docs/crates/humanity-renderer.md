@@ -15,13 +15,13 @@ static check cannot see.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - no gate (every build): `renderer/`, `assets/`
-- **Size:** 128,186 lines in 243 files, 20,997 of them in 72 test files.
-- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `renderer/materials.rs` 500 of 500, `renderer/tree_cards.rs` 450 of 450, `renderer/tree_allometry.rs` 559 of 560, `renderer/tree_species.rs` 747 of 750, `renderer/tree_mesh.rs` 6,017 of 6,400, `renderer/mod.rs` 2,622 of 2,800, `renderer/surface.rs` 377 of 500, `renderer/celestial.rs` 1,414 of 1,950, `renderer/scene_draw.rs` 529 of 750, `renderer/material_bind_groups.rs` 235 of 350, `renderer/capture.rs` 201 of 300, `renderer/view_depth.rs` 155 of 250, `renderer/overlay_draw.rs` 291 of 550, `renderer/shadow_cutout.rs` 102 of 250.
-- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 105, `wasm` 10.
-- **May use** (the plan): core, terrain, art. **Uses today** (references in non-test code): core 214, terrain 49, art 1.
-- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** engine 716, gui 175, base 2.
+- **Size:** 129,514 lines in 251 files, 21,237 of them in 74 test files.
+- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `renderer/materials.rs` 500 of 500, `renderer/tree_cards.rs` 450 of 450, `renderer/tree_allometry.rs` 559 of 560, `renderer/tree_species.rs` 747 of 750, `renderer/mod.rs` 2,636 of 2,800, `renderer/tree_mesh.rs` 6,017 of 6,400, `renderer/surface.rs` 377 of 500, `renderer/celestial.rs` 1,414 of 1,950, `renderer/scene_draw.rs` 529 of 750, `renderer/material_bind_groups.rs` 235 of 350, `renderer/capture.rs` 201 of 300, `renderer/view_depth.rs` 155 of 250, `renderer/overlay_draw.rs` 296 of 550, `renderer/shadow_cutout.rs` 102 of 250.
+- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 107, `wasm` 10.
+- **May use** (the plan): core, terrain, art. **Uses today** (references in non-test code): core 220, terrain 49, art 1.
+- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** engine 740, gui 177, base 2.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 1,132 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **Its lib tests:** 1,154 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
 just test-lib --crate humanity-engine renderer:: assets:: --skip gui::crossing_tests::assets:: --skip relay::storage::assets::
@@ -31,23 +31,23 @@ just test-lib --crate humanity-engine renderer:: assets:: --skip gui::crossing_t
 
 | Item | References | From |
 |---|---:|---|
-| `renderer::mesh::Mesh` | 52 | engine 52 |
-| `renderer::Renderer` | 47 | engine 45, base 1, gui 1 |
-| `renderer::RenderObject` | 39 | engine 39 |
-| `renderer::camera::CameraMode` | 34 | engine 34 |
-| `renderer::line::push_polyline` | 33 | engine 33 |
+| `renderer::mesh::Mesh` | 55 | engine 55 |
+| `renderer::Renderer` | 49 | engine 47, base 1, gui 1 |
+| `renderer::RenderObject` | 45 | engine 45 |
+| `renderer::camera::CameraMode` | 32 | engine 32 |
+| `renderer::line::push_polyline` | 32 | engine 32 |
 | `renderer::light::mark` | 24 | engine 24 |
-| `renderer::light::RoomLight` | 19 | engine 19 |
+| `renderer::light::RoomLight` | 20 | engine 20 |
 | `renderer::camera::Camera` | 14 | engine 13, gui 1 |
-| `renderer::line::push_circle` | 13 | engine 13 |
+| `renderer` | 13 | engine 12, gui 1 |
 | `renderer::line::LineVertex` | 12 | engine 12 |
-| `renderer` | 11 | engine 10, gui 1 |
-| `renderer::light` | 10 | engine 10 |
+| `renderer::line::push_circle` | 12 | engine 12 |
+| `renderer::light` | 11 | engine 11 |
 | `renderer::bounced_light_detail::mb_words` | 9 | gui 9 |
+| `renderer::camera` | 9 | engine 9 |
 | `renderer::light::light_type` | 9 | engine 6, gui 3 |
-| `renderer::stars::StarCatalogTier` | 9 | gui 6, engine 3 |
 
-And 316 more items, 558 references (`node scripts/crate-cards.js --interface humanity-renderer` lists them all).
+And 320 more items, 573 references (`node scripts/crate-cards.js --interface humanity-renderer` lists them all).
 <!-- end generated -->
 
 ## Rules

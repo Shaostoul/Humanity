@@ -84,6 +84,11 @@
 //      stop go through lib/platform.js (the process list from /proc or ps, a tree kill by SIGKILL
 //      down the parent links), and since the window cannot be hidden there (rig_window.rs cloaks it
 //      on Windows only) spawnGame says so before the boot, once per rig process.
+//
+//  10. The operator opened a game of their own while the rig's was running (2027-01-01: 3 to 6 frames
+//      a second in theirs, for three minutes). lib/give-way.js looks for that as long as the rig's
+//      game runs, closes it at once, and the rig ends with GAVE_WAY_EXIT (75) and the words "gave
+//      way to the operator's game": neither a pass nor a failure.
 
 const fs = require("fs");
 const path = require("path");
@@ -95,6 +100,7 @@ const RG = require("./rig-gameplay.js");
 const DXC = require("./dxc-dlls.js");
 const BL = require("./boot-ledger.js");
 const P = require("./platform.js");
+const GW = require("./give-way.js");
 
 /** The checkout these scripts belong to (where a missing DXC pair is to go, or its main checkout). */
 const REPO = path.resolve(__dirname, "..", "..");
@@ -306,6 +312,29 @@ function spawnGame(exe, args, opts = {}) {
   if (child.pid) MG.signalPhase("booted", { rig: rigName, game_pid: child.pid, shader_compiler: compiler, low_impact: opts.lowImpact || null });
   const pattern = opts.handoffPattern || /HumanityOS/i;
   let expected = false;
+  // THE OPERATOR'S GAME COMES FIRST (point 10), for every game in the world. Not inside `node --test`: its stand-ins draw nothing, and
+  // a test must not end because somebody plays (the test of this runs its rig without that variable, give-way.test.js).
+  const rigDir = path.dirname(path.resolve(exe));
+  const makesWay = !!child.pid && MG.isGameName(path.basename(exe)) && (opts.plainLaunch || (args || []).includes("--play")) && !process.env.NODE_TEST_CONTEXT;
+  if (makesWay) {
+    const known = opts.lowImpact ? GW.open().map((p) => p.pid) : [];
+    GW.start({ pid: child.pid, exe, dir: rigDir, known, owner: opts.plainLaunch ? process.pid : 0 });
+  }
+  /** Has the game been closed for the operator's? Then say so, and end the rig with a result of its own. */
+  const makeWay = (ending = false) => {
+    const m = makesWay ? GW.gaveWay(rigDir, child.pid) : null;
+    if (!m || process.exitCode === GW.GAVE_WAY_EXIT) return;
+    expected = true;
+    writeLedger("gave way to the operator's game");
+    process.exitCode = GW.GAVE_WAY_EXIT;
+    console.error(`\n${GW.words(m, rigName)}`);
+    if (!ending) process.exit(GW.GAVE_WAY_EXIT);
+  };
+  if (makesWay) {
+    setInterval(makeWay, 500).unref();
+    // A rig that saw its game gone first, and ends with a failure of its own.
+    process.on("exit", () => makeWay(true));
+  }
   const w = {
     child,
     pid: child.pid,
@@ -375,6 +404,7 @@ function spawnGame(exe, args, opts = {}) {
     })
   );
   child.on("exit", (code, signal) => {
+    makeWay();
     w.exit = signal ? `was ended by ${signal}` : `exited with code ${code}`;
     w.code = code;
     writeLedger(expected ? `stopped by the rig (${w.exit})` : w.exit);

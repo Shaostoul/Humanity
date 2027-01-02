@@ -148,6 +148,25 @@ fn a_settings_section_is_a_step() {
     assert!(s.back() && s.shell.active_page == GuiPage::Chat);
 }
 
+/// Settings opens on its front, its nine pictures; a part of it is a step from there, and Back shows them again.
+///
+/// Seen red 2027-01-01 with the history not telling Settings' front from its sections: "Back shows the
+/// front".
+#[test]
+fn settings_opens_on_its_front() {
+    let mut s = on(&[GuiPage::Chat]);
+    s.go(GuiPage::Settings, How::Beside);
+    assert!(s.prefs.settings.front);
+    s.go_to(Place::settings(SettingsCategory::Audio), How::Beside);
+    s.note_place();
+    assert!(!s.prefs.settings.front, "the part asked for");
+    assert!(s.back() && s.shell.active_page == GuiPage::Settings && s.prefs.settings.front, "Back shows the front");
+    assert!(s.forward() && !s.prefs.settings.front, "Forward the part");
+    s.go(GuiPage::Chat, How::Beside);
+    s.go(GuiPage::Settings, How::Beside);
+    assert!(s.prefs.settings.front, "opened from a menu it is the front again");
+}
+
 /// A channel clicked on the Chat page is a step, seen by the history; Back opens the channel
 /// before the way its row does (the room's messages asked for again).
 #[test]
@@ -317,14 +336,14 @@ fn the_world_is_never_a_step() {
 /// picker is not asked for either. A desktop enters as before. Seen red 2026-11-14 with
 /// enter_world_if ignoring its argument: "a phone stays on the pages" failed, left: None.
 #[test]
-fn on_a_phone_entering_the_world_opens_play_and_a_desktop_enters() {
+fn on_a_phone_entering_the_world_opens_the_game_page_and_a_desktop_enters() {
     let mut s = on(&[GuiPage::Chat]);
     s.player.launcher_open_select = true;
     s.enter_world_if(false);
-    assert_eq!(s.shell.active_page, GuiPage::Avatar, "a phone stays on the pages");
+    assert_eq!(s.shell.active_page, GuiPage::Game, "a phone stays on the pages");
     assert!(!s.player.launcher_open_select, "and no character picker is asked for");
     s.enter_world_if(false);
-    assert_eq!(s.shell.active_page, GuiPage::Avatar, "asking again on Play stays there");
+    assert_eq!(s.shell.active_page, GuiPage::Game, "asking again there stays there");
     let mut d = on(&[GuiPage::Chat]);
     d.enter_world_if(true);
     assert_eq!(d.shell.active_page, GuiPage::None, "a desktop enters the world");

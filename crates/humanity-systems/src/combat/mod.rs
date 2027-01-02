@@ -15,6 +15,23 @@ pub mod damage;
 pub mod effects;
 /// Harm by place: whether guns fire here and whether a person may be hurt (combat-on-two-rings.md P1).
 pub mod places;
+/// A shot is a line: the first thing it meets (combat-on-two-rings.md P2).
+pub mod shot;
+/// The wall between the sides: a shot from the guns side ends at the line (combat-on-two-rings.md P3).
+pub mod wall;
+/// How each gun behaves: rounds a minute, magazine, reload, spread and kick (combat-on-two-rings.md R1).
+pub mod shots;
+/// Targets: plates that fall and stand again, paper that counts rings, one on a rail (combat-on-two-rings.md R2).
+pub mod targets;
+/// A round at the range: pick a gun, a lane, a distance; shots, hits and the time (combat-on-two-rings.md R3).
+pub mod range;
+/// Many attackers: how many one server step can bear (combat-on-two-rings.md B1). Test-only.
+#[cfg(test)]
+pub mod many;
+/// A place held or lost: who holds a street and a town (combat-on-two-rings.md B2).
+pub mod hold;
+/// Ways in: every street of the back ring has several, and the other side closes and opens them (combat-on-two-rings.md B3).
+pub mod ways_in;
 
 use rand::RngExt;
 

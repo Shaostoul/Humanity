@@ -1,0 +1,80 @@
+// HumanityOS THE CARGO HALL UNDER THE TOWN (2027-01-01; docs/design/ship-network.md section 4, step 1d). A crane with a rack of the
+// homes' crates, a lifter with a rack of the ship's stores on pallets, a packing machine between them and the lift up to the town. By
+// the clock: everybody sees the crane with the same crate, and nothing is sent for it. Read by crates/humanity-ship/src/ways/cargo.rs.
+// Save this file and the hall follows a few seconds later.
+//
+// Every place is metres from the hall's corner: x across from its fore wall, y over the floor, z round the ring from the edge of the
+// floor's plate `plate` (the avenue's lane begins at z 55). Keep z 50 to 55 free: people and carts cross there.
+//
+//   enter         where people come in and see it all (x, z): where "Guide me" leads
+//   dock          where a cart stands to be unloaded, the middle of its tug (x, z), its back to the lane; `dock_store` has the machine
+//   stands        what only stands there, one thing of data/ways/things.ron told from the same corner
+//   stops         what is in your way besides the racks, each a box from (x, y, z) to (x, y, z)
+//   stores        each an aisle with a machine in it:
+//     aisle_x     the middle of the aisle
+//     racks       the middle of each rack beside it; deep_m, how deep they are
+//     columns     the middle of the first place, from one to the next, how many; levels, the same upward
+//     full        what share of the places has something in it, 0 to 1
+//     every_s     how often it takes one thing in and gives one out. Its work has to fit in (a test drives a whole week of it)
+//     things      what stands there, drawn by lot; stored, which of them looks simpler in a rack, for there are hundreds
+//     machine     its things in things.ron: frame runs along, carriage goes up and down on it, forks reach out. How fast each is and
+//                 how hard it starts and stops, m/s and m/s²: a small-parts crane does 3 and more, a lifter with a pallet 2.5
+//     hands       Belts: one brings a thing from from_x to takes, one carries it from gives to to_x. Stands: places where a thing stands
+//                 a while and is taken back in, each used in its turn
+(
+    plate: 4,
+    enter: (2.0, 48.6),
+    dock: (12.35, 35.0),
+    dock_store: "crates",
+    stands: "cargo_hall",
+    stops: [
+        // The fence between the carts and the crane, with its opening where a cart is unloaded.
+        ((12.96, 0.0, 12.6), (13.04, 2.0, 46.4)),
+        ((12.96, 0.0, 46.32), (15.3, 2.0, 46.4)),
+        // The rail of the place to watch from.
+        ((3.59, 0.0, 23.0), (3.66, 1.12, 47.05)),
+        // The belt to the lift, and its shaft.
+        ((9.4, 0.0, 13.8), (13.0, 1.1, 14.6)),
+        ((7.6, 0.0, 13.2), (9.4, 14.0, 15.2)),
+        ((12.96, 0.0, 12.52), (18.6, 2.0, 12.6)),
+        // The packing machine, and the fence of the lifter's aisle.
+        ((18.6, 0.0, 12.0), (24.4, 3.6, 21.2)),
+        ((18.56, 0.0, 21.2), (18.64, 2.0, 46.4)),
+        ((15.3, 0.0, 46.32), (18.6, 2.0, 46.4)),
+    ],
+    stores: [
+        (
+            id: "crates",
+            aisle_x: 13.8,
+            racks: [15.0],
+            deep_m: 0.66,
+            columns: (16.5, 0.5, 58),
+            levels: (0.4, 0.5, 16),
+            full: 0.82,
+            every_s: 72.0,
+            things: ["crate"],
+            stored: {"crate": "crate_stored"},
+            machine: (frame: "crane", carriage: "crane_carriage", forks: "crane_forks", runs: (3.2, 1.4), lifts: (1.3, 1.0), reaches: (0.8, 1.2)),
+            hands: Belts(takes: (15.0, 0.8, 15.2), from_x: 19.4, gives: (12.6, 0.8, 14.2), to_x: 8.6, speed_m_s: 0.35),
+            posts: "steel",
+            boards: "zinc",
+            post_every: 4,
+        ),
+        (
+            id: "pallets",
+            aisle_x: 17.7,
+            racks: [16.02],
+            deep_m: 1.1,
+            columns: (18.0, 0.95, 29),
+            levels: (0.15, 1.75, 5),
+            full: 0.72,
+            every_s: 160.0,
+            things: ["pallet_cartons", "pallet_sacks", "pallet_drums", "pallet_crates", "pallet_cartons", "pallet_planks"],
+            machine: (frame: "lifter", carriage: "lifter_carriage", forks: "lifter_forks", runs: (2.5, 0.5), lifts: (0.5, 0.4), reaches: (0.4, 0.4)),
+            hands: Stands([(19.4, 0.15, 17.4), (19.4, 0.15, 19.2)]),
+            posts: "blue",
+            boards: "zinc",
+            post_every: 3,
+        ),
+    ],
+)

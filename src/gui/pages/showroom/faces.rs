@@ -13,8 +13,10 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, thumbnails, Hint};
 use crate::gui::GuiState;
 
-/// How high the wall is before it scrolls, in lines of text, and the least width of a face on it (points).
+/// How high the wall is before it scrolls, in lines of text and as a share of the panel it is in (the sliders under it stay
+/// in sight in a low window), and the least width of a face on it (points).
 const WALL_LINES: f32 = 24.0;
+const WALL_SHARE: f32 = 0.5;
 const TILE_MIN: f32 = 76.0;
 /// A picture's height beside its width.
 const TALL: f32 = 1.25;
@@ -55,7 +57,7 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     let mut clicked = None;
     let reduce = state.prefs.settings.reduce_motion;
-    let area = ScrollArea::vertical().max_height(theme.font_size_body * WALL_LINES).auto_shrink([false, true]);
+    let area = ScrollArea::vertical().max_height((theme.font_size_body * WALL_LINES).min(ui.clip_rect().height() * WALL_SHARE)).auto_shrink([false, true]);
     let list = widgets::fling::vertical(ui, "faces_wall", reduce, area, |ui| {
         let gap = theme.spacing_xs;
         ui.spacing_mut().item_spacing = Vec2::splat(gap);

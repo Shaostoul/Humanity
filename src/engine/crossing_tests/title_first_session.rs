@@ -9,7 +9,7 @@
 //! on a 72x clock and possibly as a guest with no home. Only the WORLD join changes here;
 //! chat still connects as it always has.
 
-use crate::gui::pages::title::{finish_onboarding, skip_server_step, skip_setup};
+use crate::gui::pages::title::{begin::First, finish_onboarding, leave_server_step};
 use crate::config::AppConfig;
 use crate::engine::home_plot::{join_step, JoinGate, JoinStep};
 use crate::gui::{GuiPage, GuiState, LauncherWhere};
@@ -49,7 +49,7 @@ fn relaunch(state: &GuiState) -> GuiState {
 fn entering_from_onboarding_starts_alone_in_your_own_home() {
     let mut state = GuiState::default();
     assert!(!state.servers.server_connected, "the setup: no server chosen on the server step");
-    finish_onboarding(&mut state);
+    finish_onboarding(&mut state, First::Walk);
     assert!(state.shell.onboarding_complete);
     assert_eq!(state.shell.active_page, GuiPage::None, "Enter goes into the world");
     assert!(state.world_people.copresence_solo, "a new player is joined to the shared world without being asked: copresence_solo is false");
@@ -61,7 +61,7 @@ fn entering_from_onboarding_starts_alone_in_your_own_home() {
     assert!(back.world_people.copresence_solo, "after a relaunch the game joins the shared world");
 }
 
-/// The welcome step's "Skip setup (offline mode)" goes into the world with no identity;
+/// "Only look around, without an account" and then the walk goes into the world with no identity;
 /// one made later in Settings must not quietly join the shared world either.
 ///
 /// Seen red 2026-10-04 on 8e400d7ed: "skipping setup leaves the shared world one identity
@@ -69,7 +69,7 @@ fn entering_from_onboarding_starts_alone_in_your_own_home() {
 #[test]
 fn skipping_setup_starts_alone_in_your_own_home() {
     let mut state = GuiState::default();
-    skip_setup(&mut state);
+    finish_onboarding(&mut state, First::Walk);
     assert!(state.shell.onboarding_complete);
     assert_eq!(state.shell.active_page, GuiPage::None);
     assert!(state.world_people.copresence_solo, "skipping setup leaves the shared world one identity away: copresence_solo is false");
@@ -81,15 +81,15 @@ fn skipping_setup_starts_alone_in_your_own_home() {
 ///
 /// Seen red 2026-10-04 on 8e400d7ed: "Skip then Enter lands on Chat, not in the world".
 #[test]
-fn skip_stay_offline_after_connecting_still_starts_alone() {
+fn going_back_from_the_server_step_after_connecting_still_starts_alone() {
     let mut state = GuiState::default();
     state.shell.onboarding_step = 1;
     state.servers.server_connected = true; // Connect reached the server
-    skip_server_step(&mut state);
-    assert_eq!(state.shell.onboarding_step, 2, "Skip moves on to the identity step");
-    finish_onboarding(&mut state);
-    assert_eq!(state.shell.active_page, GuiPage::None, "Skip then Enter lands on {:?}, not in the world", state.shell.active_page);
-    assert!(state.world_people.copresence_solo, "Skip (stay offline) after a Connect joins the shared world: copresence_solo is false");
+    leave_server_step(&mut state);
+    assert_eq!(state.shell.onboarding_step, crate::gui::pages::title::language::STEP, "Back goes to the first window");
+    finish_onboarding(&mut state, First::Walk);
+    assert_eq!(state.shell.active_page, GuiPage::None, "Back and then a walk lands on {:?}, not in the world", state.shell.active_page);
+    assert!(state.world_people.copresence_solo, "Back after a Connect joins the shared world: copresence_solo is false");
     assert_eq!(state.player.launcher_last_world, "home:");
 }
 
@@ -106,15 +106,16 @@ fn finishing_the_first_run_starts_the_first_minutes_tour() {
     for connected in [false, true] {
         let mut state = GuiState::default();
         state.servers.server_connected = connected;
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         assert!(!state.shell.first_minutes.showing());
-        finish_onboarding(&mut state);
+        finish_onboarding(&mut state, First::Walk);
         assert!(state.shell.first_minutes.showing(), "connected={connected}: the tour starts");
         assert_eq!(state.shell.first_minutes.step, 0);
     }
     let mut state = GuiState::default();
     state.shell.first_minutes.start();
     state.shell.first_minutes.done = true;
-    finish_onboarding(&mut state);
+    finish_onboarding(&mut state, First::Walk);
     assert!(!state.shell.first_minutes.showing(), "a finished tour stays finished");
 }
 
@@ -122,7 +123,7 @@ fn finishing_the_first_run_starts_the_first_minutes_tour() {
 fn connecting_and_continuing_keeps_the_servers_shared_world() {
     let mut state = GuiState::default();
     state.servers.server_connected = true;
-    finish_onboarding(&mut state);
+    finish_onboarding(&mut state, First::Talk);
     assert_eq!(state.shell.active_page, GuiPage::Chat);
     assert!(!state.world_people.copresence_solo, "a player who chose a server is kept out of its world");
     assert_eq!(join_step(&in_world_gate(state.world_people.copresence_solo)), JoinStep::Join);
@@ -165,9 +166,10 @@ fn a_relaunch_after_a_server_or_no_pairing_keeps_the_shared_world() {
     state.player.launcher_where_kind = LauncherWhere::Server;
     state.player.launcher_selected_server = Some("__connected__".to_string());
     state.record_pairing();
-    // The Avatar page then says who plays and where, never that nobody was chosen: it said so to a check that entered the world
-    // past the picker, which alone records nothing (2026-12-28).
-    assert_ne!(crate::gui::pages::avatar::next_pairing(&state), humanity_core::i18n::t("avatar.none"));
+    // That world then stands large on the Game page, for a check that entered it past the picker too, which alone records
+    // nothing (2026-12-28).
+    use crate::gui::pages::game::places;
+    assert_eq!(places::large(&state), places::Place::Server("__connected__".into()));
     let back = relaunch(&state);
     assert_eq!(back.player.launcher_last_world, "server:__connected__");
     assert!(!back.world_people.copresence_solo, "a server pairing comes back solo");

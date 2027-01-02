@@ -168,6 +168,10 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
     gpu!(state).renderer.ring_light = ring.zip(own).map_or_else(Default::default, |(r, own)| {
         crate::renderer::ring_shade::RingLights::new(&r.place, own, (hull_light.0.to_array(), hull_light.1, lit(hull_light.2)))
     });
+    // What Earth sends back to the outside of the ship, which rides in the shade of its disc.
+    let to_earth = humanity_ship::station::to_hull(state.station_ride, state.station_world_rot, -state.ship_world_pos);
+    let earth = humanity_core::cosmos::find_body("earth").filter(|_| !at_a_stop);
+    gpu!(state).renderer.planet_light = earth.filter(|_| gi && ring.is_some()).and_then(|e| crate::renderer::planet_light::PlanetLight::of(e, to_earth, sun_dir));
     // Its bars too far off to be drawn, from inside a ring or out (rung 3h).
     let lines = crate::engine::zone_view::ship_lines(state);
     gpu!(state).renderer.ship_lines = lines;

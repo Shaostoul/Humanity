@@ -10,8 +10,8 @@
 //   the 5 cm grid every ship wall's corner is snapped to (home_structure.rs CORNER_GRID), so the
 //   game's rebuild leaves the ship, and the hash a rejoin is checked by, as they are;
 // - the trunk's shaft: 1.0 x 0.7 m with a full-height access door, straight below the house's trunk;
-// - the roller door onto the freight lane, where rock, feed and parts arrive. It stays shut until the
-//   underside's lanes can be walked (home-grid.md section 15, rung 2);
+// - the roller door onto the yard, where rock, feed and parts arrive and you walk out to the halls. Shut until somebody opens it at
+//   its panel (ship-network.md section 4, 2026-12-31: until then it never opened, and nothing could be walked out there);
 // - the refuge (2026-12-22, docs/design/ship-life-support.md sections 13.4 and 13.5): a steel room of
 //   25 m3 against the pod's aft wall, in the yard beside the roller door, for a solar storm or for the
 //   day the ring loses its air. Its walls are 0.2 m: a plate on its stiffeners, a ship's bulkhead.
@@ -43,14 +43,15 @@
             // The fore wall, along the axis.
             (a: (7.9, 0.0), b: (7.9, 8.0), height: 3.0, material: 2, openings: [], thickness: Some(0.2), layers: []),
             // The aft wall, round the floor, on both sides of the refuge: the roller door onto the
-            // freight lane, 2.5 m wide and 2.6 m high (a pallet on its truck with room beside it), shut.
+            // freight way, 2.5 m wide and 2.6 m high (a pallet on its truck with room beside it), shut until
+            // somebody opens it at its panel.
             (
                 a: (8.0, 7.9),
                 b: (5.05, 7.9),
                 height: 3.0,
                 material: 2,
                 openings: [
-                    (kind: Door, at: 0.25, width: 2.5, sill: 0.0, height: 2.6, style: "slide", open_dist: 0.0, locked: true, auto_open: false, control_panel: false, locks: []),
+                    (kind: Door, at: 0.25, width: 2.5, sill: 0.0, height: 2.6, style: "roll", open_dist: 2.6, locked: false, auto_open: false, control_panel: true, locks: []),
                 ],
                 thickness: Some(0.2),
                 layers: [],
@@ -70,7 +71,7 @@
                 height: 3.0,
                 material: 1,
                 openings: [
-                    (kind: Door, at: 0.15, width: 0.9, sill: 0.0, height: 2.0, style: "swing", open_dist: 2.6, locked: false, auto_open: false, control_panel: true, locks: []),
+                    (kind: Door, at: 0.15, width: 0.9, sill: 0.0, height: 2.0, style: "pressure", open_dist: 2.6, locked: false, auto_open: false, control_panel: true, locks: []),
                     (kind: Window, at: 1.5, width: 0.4, sill: 1.45, height: 0.4, style: "fixed", open_dist: 2.6, locked: false, auto_open: false, control_panel: false, locks: []),
                 ],
                 thickness: Some(0.2),

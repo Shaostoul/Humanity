@@ -123,6 +123,11 @@ listed here for a kindness they did not ask credit for.
   detail targets and its system asset pack's clothes, shoes, hats, hair, brows and lashes
   with their textures, CC0 too, converted by `scripts/gen-makehuman-look.js` (the sources and
   hashes in `assets/models/characters/makehuman/LOOK-SOURCE.md`).
+- **MHR, Momentum Human Rig** (https://github.com/facebookresearch/MHR) - the shape of the female and
+  male bodies, Copyright (c) Meta Platforms, Inc. and affiliates, Apache License 2.0. Changed by
+  HumanityOS: our own body's points were moved onto its surface (release v1.2.2; the changes in
+  `assets/models/characters/makehuman/MHR-SOURCE.md`, the licence text beside it). Not public domain. Meta does
+  not endorse HumanityOS. Thank you for publishing it openly.
 - **Quaternius** (https://quaternius.com) - the Universal Animation Library's CC0
   clips people walk, jog, sprint, stand, crouch, jump and sit with (downloaded
   2026-11-09, zip SHA-256 `cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724`),
@@ -176,7 +181,8 @@ The letters you are reading right now, in the app and on this site.
 - **Noto Sans CJK** - © 2014-2021 Adobe, SIL Open Font License 1.1 (Noto is a trademark of Google
   Inc.). Chinese, Japanese and Korean, each in its own design (simplified and traditional Chinese,
   Hong Kong, Japanese, Korean), from one collection in `data/fonts/noto-cjk/` with the licence
-  beside it as `data/fonts/noto-cjk/OFL.txt`. Read only when such a character first appears.
+  beside it as `data/fonts/noto-cjk/OFL.txt`. Read only when such a character first appears. A small
+  file of 4,827 of its letters, `data/fonts/noto-cjk-first/`, is there until the collection has come.
   https://github.com/googlefonts/noto-cjk
 - **ICU's word lists for Thai, Lao, Khmer and Burmese** - Unicode, Inc. (ICU4X, Unicode License
   v3); the Lao list from Brian Eugene Wilson and Robert Martin Campbell's, the Burmese list from

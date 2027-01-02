@@ -10,7 +10,10 @@ design. Every question in section 12 is decided.
 
 **Gathering speed (2026-12-28).** Aboard, a body no longer goes at full speed in the frame the key goes down: it gathers it
 over `walk_gathers_s` and stops over `walk_stops_s` (data/game.csv; `gathered` in src/renderer/camera.rs), and the gaits
-follow the speed. Not yet: clips for starting and stopping, a lean into them, and the walk on a planet.
+follow the speed. The walk on a planet does the same since 2026-12-31 (`on_foot`, src/engine/frame_planet_walk.rs). Not yet: clips for starting and stopping.
+And a body leans into it (2026-12-31, not seen in the game yet): the trunk 6 degrees forward in a start to a walk and back in a stop, 9 at
+most in a run, and into the curve it walks, with the eyes level (`crates/humanity-animation/src/lean.rs`; `lean` in
+data/characters/locomotion.ron). Everybody does, the crew and the other players too; nobody's own view moves.
 
 **Code:** the pure part (skeletons, poses, clips, the state machine, the feet, the interactions, a
 person's own mesh) is the crate `crates/humanity-animation/`; its card,
@@ -827,12 +830,20 @@ fitted to that shape (decisions 10 and 13).
   from the shaped mesh, and measures the feet from it. The result is drawn with no morph targets.
 - **Tagged with a version** made from everything it is built from (`look_key`: the body, the shape
   weights, the detail values, the garments and the two check switches), built again exactly when that
-  changes, and EVERY frame with the reuse switch off (`rebuild_due`).
-- **Off the frame**: each build runs on a worker thread, at most `characters.ron`'s `look_threads` (2: the
-  operator keeps a core of his own) at once, the player first. Anyone waiting for their first build is
-  drawn with the shared body; while a rebuild runs, the last mesh built for that person on that body is
-  drawn. With the reuse switch off every build is on the frame, so nothing drawn is older than the
-  frame's look.
+  changes, and EVERY frame with the reuse switch off (`engine::person_build::next`).
+- **Off the frame** (`src/engine/person_build.rs`): each build runs on a worker thread, at most
+  `characters.ron`'s `look_threads` (2: the operator keeps a core of their own) at once. Anyone waiting for
+  their first build is drawn with the shared body; while a rebuild runs, the last mesh built for that person
+  on that body is drawn. With the reuse switch off every build is on the frame, so nothing drawn is older
+  than the frame's look.
+- **Seen at once, finished after** (2027-01-02; the operator: "I click, wait, then it updates"). You and the
+  figure on a page wait for nobody, and get two builds for one click: a QUICK one (`finer::Asked::quick`: the
+  body's own points without the finer skin, and the light the last mesh had wherever it has the same points,
+  the rest from fewer ways), then the WHOLE one. The next click ends a whole build that is running, between two
+  of its steps; a quick one is waited for, so a slider that is held moves the body all the while. The last six whole meshes are kept (`Kept`), so going back to a look is there at once. What a
+  build costs is mostly the light told to the hair and the head (`light.rs`): that is shared among up to half
+  the computer's cores, six at most (`cores.rs`), and every one that is built writes its steps in
+  milliseconds into the log ("Characters: the steps of that build", `steps.rs`).
 - **Sliders that would fold the face are smoothed** (`unfold_details`, 2026-11-11): detail targets add up,
   and several on the same part of the face at full value turned triangles over. Wherever the shaped surface
   folds, the detail movement there is smoothed toward its neighbours'.
@@ -1123,18 +1134,19 @@ than any face. Now everybody stands at ease, each in a way of their own, and the
   blended like a walk, so a crowd that stands costs a frame what one that walks does. Nothing of it crosses the network.
 - **Who stands how** (`stands` in `src/engine/animation.rs`, `Standing::way_at`) is worked out anew every frame from the
   person's own number (`figure_seed`) and the clock, with nothing remembered:
-  - the crew and the people of a town each take another way every 25 to 70 seconds, and half of them stand the other way
-    round, on the other leg, for good;
+  - the crew and the people of a town each take another way every 25 to 70 seconds;
+  - each time, and for you and other players as often, the weight goes over to the other leg, the arms and the back as in a mirror
+    (`Standing::sides_at`, 2027-01-01); half of them have the other foot in front, for good;
   - they talk with their hands only when somebody is within 1.8 m and the two face each other, and look around only when
     nobody has their eye;
   - you, another player, and whoever holds something, stand at ease;
   - whoever plays an attacker (`on_guard` in `characters.ron`), and anybody for 8 seconds after a blow given or taken,
     stands on guard: the clip `guard`.
-- **The change** from one way to another takes 0.9 seconds and moves no foot, because the feet and the hips are the same
-  in all of them (`Animator::stand_as`). Up to guard it is a quarter of a second, and the feet do move.
+- **The change** from one way to another takes 0.9 seconds and moves no foot: the feet are in the same place in all of them, and while
+  the hips go over to the other leg the ankles stay within 15 mm of it, which the planted feet hold (`Animator::stand_as`). Up to guard it is a quarter of a second, and the feet do move.
 - **The hands:** the grip `relaxed` lays the fingers side by side and the thumb beside the palm (`together`,
   `thumb_in_deg` in `grips.ron`). A hand can lie on a part of the body (`on`), in a photo pose too.
-- **Not built:** leaning on a wall or a rail, sitting down on what is near, shifting the weight from one leg to the other,
+- **Not built:** leaning on a wall or a rail, sitting down on what is near,
   and gestures that go with what is said. A hand on the hip is put there from the joints, so on somebody much heavier than
   the body as made it can go into them.
 

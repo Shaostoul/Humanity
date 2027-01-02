@@ -200,6 +200,16 @@
   --inspect-box: #f5bd1f;
   --inspect-collision: rgba(56, 219, 219, 0.85);
 
+  /* The lines of a chart, in their order (web/shared/named-lines.js). */
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #0aac23;
+  --chart-7: #9887ef;
+  --chart-8: #eb6263;
+
   /* Emoji pictures (docs/design/emoji.md): the faint light outline round each one, so
      OpenMoji's black lines still show on a dark ground; its colour and its width in px
      (0 is off). web/shared/emoji.js builds the outline's SVG filter from these two;
@@ -306,6 +316,8 @@
   --server-bg: #0f0f2d;
   --server-row-bg: #141437;
   --server-row-hover: #191946;
+  --list-row-bg: #0a2032;
+  --list-row-alt-bg: #113552;
   --dm-accent: #dc7878;
   --group-accent: #78dc78;
   --scratchpad-accent: #a08cc8;
@@ -491,6 +503,14 @@
   --inspect-bounds: rgba(40, 40, 52, 0.8);
   --inspect-box: #8a6100;
   --inspect-collision: rgba(0, 120, 128, 0.902);
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+  --chart-6: #008a17;
+  --chart-7: #6a4ce2;
+  --chart-8: #ec4647;
   --dm-bg: #f6e6e6;
   --dm-row-bg: #f0dada;
   --dm-row-hover: #e8cccc;
@@ -500,6 +520,8 @@
   --server-bg: #e6e6f6;
   --server-row-bg: #dadaf0;
   --server-row-hover: #ccccea;
+  --list-row-bg: #e4eef8;
+  --list-row-alt-bg: #cfe1f2;
   --dm-accent: #a33a3a;
   --group-accent: #2a6e2a;
   --section-cyan-bg: #e2f3f5;
@@ -956,6 +978,24 @@ svg { paint-order: normal; }
 .hos-card.clickable:hover { border-color: var(--accent); }
 .hos-card-title { margin: 0 0 var(--space-sm); font-size: var(--text-xl); font-weight: var(--text-weight); color: var(--text); }
 .hos-card > p { margin: 0; }
+
+/* A page with nothing in it yet: one picture, two sentences and one thing to do (/shared/empty-page.js; the app's
+   widgets::empty_page). */
+.hos-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-md); width: 100%; max-width: 60rem; margin: var(--space-lg) auto; text-align: center; font-size: var(--text-base); color: var(--text); }
+.hos-empty > img { width: 100%; max-width: 30rem; height: auto; aspect-ratio: 640 / 300; }
+.hos-empty > p { max-width: 30rem; }
+.hos-empty > h2 { align-self: stretch; margin: var(--space-md) 0 0; font-size: var(--text-lg); text-align: left; }
+.hos-empty-could { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(min(10rem, 100%), (100% - 3 * var(--space-md)) / 4), 1fr)); gap: var(--space-md); width: 100%; }
+.hos-empty-thing { display: flex; gap: var(--space-sm); text-align: left; }
+.hos-empty-thing > div { display: flex; flex-direction: column; min-width: 0; }
+.hos-empty-thing strong { font-weight: inherit; }
+.hos-empty-thing span { font-size: var(--text-sm); color: var(--text-secondary); }
+.hos-empty-thing small { font-size: var(--text-sm); color: var(--text-muted); }
+.hos-empty-thing > .hos-icon { flex: none; color: var(--accent); }
+/* A broken line: nobody put this up. */
+.hos-empty-example { box-sizing: border-box; width: 100%; max-width: 30rem; padding: var(--card-padding); border: var(--line-edge) dashed var(--text-muted); border-radius: var(--radius); text-align: left; }
+.hos-empty-example > .hos-empty-thing { margin-top: var(--space-xs); }
+.hos-empty p, main .hos-empty .hos-button { margin: 0; }
 
 /* .hos-page: a page's frame as the app draws one, the whole width with the page margin round it and
    the title at its top left (a page's h1, the title size). The app paints the panel colour (black)

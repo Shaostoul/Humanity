@@ -1,17 +1,18 @@
-//! Settings > "Find a setting" (2026-12-24): a box over the sections; a word typed there lists the
+//! Settings > "Find a setting" (2026-12-24): a box at the top of the page; a word typed there lists the
 //! settings it means, and a press goes to one and marks it. Asked for by the operator's own search:
 //! "Where's the GUI scale slider? I want to see if the menu feels better if I increase my scale."
 //! It was there, called "Font Size".
 //!
 //! WHAT IT FINDS is read off the page (widgets/named_rows.rs): every row the page drew in the frame
-//! before, by the name it shows, so a new setting is found the day it is drawn. What people CALL
+//! before, by the name it shows, so a new setting is found the day it is drawn; while something is typed
+//! every section is drawn for that, out of sight (settings.rs `hear_all`). What people CALL
 //! those things is data, data/gui/settings_find.json (the website's Settings reads the same file):
 //! for a setting or a section, the key of its other words in data/i18n ("scale, GUI scale, zoom"),
 //! so each language adds its own. How the app looks is on the Theme page, so words for that lead there.
 
 use std::collections::BTreeMap;
 
-use egui::{RichText, ScrollArea, Sense, Stroke, Vec2};
+use egui::{RichText, ScrollArea};
 use humanity_core::i18n::{t, t_dyn};
 use serde::Deserialize;
 
@@ -19,13 +20,11 @@ use super::{section_accent, section_name, SECTIONS};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::named_rows::NamedRow;
 use crate::gui::widgets::touch::TouchField;
-use crate::gui::widgets::{self, Hint};
+use crate::gui::widgets::{self, finder, Hint};
 use crate::gui::{GuiPage, GuiState, SettingsCategory};
 
 /// The data file, under the data folder.
 const FILE: &str = "gui/settings_find.json";
-/// How long a setting gone to stays marked, in seconds.
-const MARKED_FOR: f64 = 5.0;
 /// How far under the top of the page a setting gone to stands, so its section's title shows over it.
 const ROOM_OVER: f32 = 110.0;
 
@@ -87,6 +86,11 @@ impl Finder {
         !self.typed.trim().is_empty()
     }
 
+    /// Nothing is looked for any more.
+    pub(crate) fn stop(&mut self) {
+        self.typed.clear();
+    }
+
     /// For a picture: the box with `words` typed.
     #[cfg(test)]
     pub(crate) fn looking_for(words: &str) -> Self {
@@ -97,27 +101,7 @@ impl Finder {
     /// call exactly that ("scale" is Size of everything before it is Render scale), a name that has them
     /// all, then other words for it. A section stands before a setting as good.
     pub(crate) fn found(&self) -> Vec<Found> {
-        let typed = self.typed.trim().to_lowercase();
-        let words: Vec<&str> = typed.split_whitespace().collect();
-        if words.is_empty() {
-            return Vec::new();
-        }
-        // 0, 1 or 2 for how well `name` or its other words are meant; none when they are not. The
-        // section's name may give some of the words ("graphics shadows"), never all of them.
-        let rank = |name: &str, other: &str, section: &str| {
-            let (name, other, section) = (name.to_lowercase(), other.to_lowercase(), section.to_lowercase());
-            let here = |w: &str| name.contains(w) || other.contains(w);
-            let called = !section.is_empty() && other.split(',').any(|w| w.trim() == typed);
-            if called || name.starts_with(&typed) {
-                Some(0)
-            } else if words.iter().all(|w| name.contains(*w)) {
-                Some(1)
-            } else if words.iter().any(|w| here(w)) && words.iter().all(|w| here(w) || section.contains(*w)) {
-                Some(2)
-            } else {
-                None
-            }
-        };
+        let rank = |name: &str, other: &str, section: &str| finder::rank(&self.typed, name, other, section);
         let words_at = |key: Option<&String>| key.filter(|k| !k.is_empty()).map(|k| t_dyn(k)).unwrap_or_default();
         let mut out: Vec<(u8, Found)> = Vec::new();
         for (id, cat) in SECTIONS {
@@ -145,7 +129,7 @@ impl Finder {
         if cat != section {
             return None;
         }
-        self.marked = Some(Marked { section, name: name.clone(), until: now + MARKED_FOR });
+        self.marked = Some(Marked { section, name: name.clone(), until: now + finder::MARKED_FOR });
         Some(name)
     }
 
@@ -162,10 +146,8 @@ pub(crate) fn box_id() -> egui::Id {
     egui::Id::unique("settings_find_box")
 }
 
-/// The box, and under it, while something is typed, what it means. True while it does: the sections
-/// give way to it. `tallest`: how tall the list of results may be.
-pub(super) fn show(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tallest: f32) -> bool {
-    let still = state.prefs.settings.reduce_motion;
+/// The box, `width` wide. Enter goes to the first thing found.
+pub(super) fn field(ui: &mut egui::Ui, state: &mut GuiState, width: f32) {
     let finder = &mut state.prefs.settings.find;
     let was = finder.searching();
     let field = ui.add(
@@ -173,30 +155,37 @@ pub(super) fn show(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, talle
             .id(box_id())
             .touch(ui)
             .hint_text(t("settings.find.box"))
-            .desired_width(ui.available_width()),
+            .desired_width(width),
     );
     crate::gui::visible_area::keep_in_view(ui, &field);
     let field = field.called(t("settings.find.box")).hint("settings.find.box_hint");
     let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-    if !finder.searching() {
-        return false;
-    }
-    if !was {
+    if finder.searching() && !was {
         // Read as the first letter is typed, so an edit to the file is found without a restart.
         finder.other = read();
     }
+    if entered && finder.searching() {
+        if let Some(first) = finder.found().into_iter().next() {
+            open(state, first);
+        }
+    }
+}
+
+/// What the typed words mean, in place of the page while something is typed.
+pub(super) fn results(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    let still = state.prefs.settings.reduce_motion;
+    let finder = &mut state.prefs.settings.find;
     let found = finder.found();
-    let mut go = if entered { found.first().cloned() } else { None };
-    ui.add_space(theme.spacing_sm);
-    if widgets::Button::secondary(t("settings.find.all")).hint("settings.find.all_hint").full_width().show(ui, theme) {
-        finder.typed.clear();
+    if widgets::Button::secondary(t("settings.find.all")).hint("settings.find.all_hint").show(ui, theme) {
+        finder.stop();
     }
     ui.add_space(theme.spacing_sm);
     if found.is_empty() {
         ui.label(RichText::new(t("settings.find.none")).size(theme.font_size_body).color(theme.text_secondary()));
-        return true;
+        return;
     }
-    let area = ScrollArea::vertical().max_height(tallest).auto_shrink([false, true]);
+    let mut go = None;
+    let area = ScrollArea::vertical().auto_shrink([false, true]);
     let list = widgets::fling::vertical(ui, "settings_find_results", still, area, |ui| {
         for f in &found {
             if result(ui, theme, f).clicked() {
@@ -208,7 +197,6 @@ pub(super) fn show(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, talle
     if let Some(f) = go {
         open(state, f);
     }
-    true
 }
 
 /// One result: its name, and under a setting's the section it is in, in that section's colour.
@@ -223,32 +211,7 @@ fn result(ui: &mut egui::Ui, theme: &Theme, found: &Found) -> egui::Response {
         Found::Setting(cat, _) => section_name(*cat),
         _ => "",
     };
-    let pad = Vec2::new(theme.spacing_sm, theme.spacing_xs);
-    let width = ui.available_width();
-    let room = width - pad.x * 2.0;
-    let lay = |words: String, size: f32, color| ui.painter().layout(words, egui::FontId::proportional(size), color, room);
-    let ink = if under.is_empty() { accent } else { theme.text_primary() };
-    let name_words = lay(name.clone(), theme.font_size_body, ink);
-    let under_words = (!under.is_empty()).then(|| lay(under.to_string(), theme.font_size_small, accent));
-    let tall = name_words.size().y + under_words.as_ref().map_or(0.0, |w| w.size().y) + pad.y * 2.0;
-    let size = Vec2::new(width, tall.max(ui.spacing().interact_size.y)).max(widgets::touch::min(ui));
-    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, if under.is_empty() { name.clone() } else { format!("{name}, {under}") }));
-    if ui.is_rect_visible(rect) {
-        let corners = egui::CornerRadius::same(theme.border_radius as u8);
-        if resp.hovered() || resp.is_pointer_button_down_on() {
-            ui.painter().rect_filled(rect, corners, crate::gui::theme::translucent(accent, 34));
-        }
-        let mut at = egui::pos2(rect.left() + pad.x, rect.center().y - (tall - pad.y * 2.0) / 2.0);
-        let step = name_words.size().y;
-        ui.painter().galley(at, name_words, ink);
-        if let Some(w) = under_words {
-            at.y += step;
-            ui.painter().galley(at, w, accent);
-        }
-        widgets::focus_ring(ui, theme, &resp);
-    }
-    resp.hint("settings.find.result_hint")
+    finder::result(ui, theme, &name, under, accent, "settings.find.result_hint")
 }
 
 /// For a picture: go to the first thing found, as Enter does.
@@ -263,9 +226,16 @@ fn open(state: &mut GuiState, found: Found) {
     use crate::gui::{history::Place, How};
     let finder = &mut state.prefs.settings.find;
     finder.wanted = None;
+    finder.stop();
     match found {
         Found::Section(cat) => state.go_to(Place::settings(cat), How::Beside),
         Found::Setting(cat, name) => {
+            // The group it stands in opens, where it stands in one.
+            let fold = finder.rows.iter().find(|(c, row)| *c == cat && row.name == name).map_or("", |(_, row)| row.fold);
+            if !fold.is_empty() {
+                state.prefs.settings.folds.insert(fold);
+            }
+            let finder = &mut state.prefs.settings.find;
             finder.wanted = Some((cat, name));
             state.go_to(Place::settings(cat), How::Beside);
         }
@@ -284,12 +254,7 @@ pub(super) fn mark(ui: &egui::Ui, theme: &Theme, state: &mut GuiState) {
         return;
     }
     let Some((_, row)) = finder.rows.iter().find(|(c, row)| *c == m.section && row.name == m.name) else { return };
-    let accent = section_accent(m.section, theme);
-    let rect = row.rect.expand(theme.spacing_xs);
-    let corners = egui::CornerRadius::same(theme.border_radius as u8);
-    ui.painter().rect_filled(rect, corners, crate::gui::theme::translucent(accent, 34));
-    ui.painter().rect_stroke(rect, corners, Stroke::new(theme.nav_active_border_width, accent), egui::StrokeKind::Outside);
-    ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(left));
+    finder::ring(ui, theme, row.rect, section_accent(m.section, theme), left);
 }
 
 #[cfg(test)]

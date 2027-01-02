@@ -75,7 +75,7 @@ so: docs/user/skills/floating_and_boats.md:536-539, navigating_without_instrumen
 
 | Piece | Where | What it gives a trip |
 |---|---|---|
-| The ship's orbit | data/stations/home.ron:33-45 (Synchronous, over longitude -122.3, nadir-pointing); crates/humanity-ship/src/station/orbit.rs:175-209 (closed-form Kepler), driven by the game clock through `sim_seconds` (:67) | where every trip starts; a propagator that already handles ellipses (eccentricity clamped to 0.95 at :183; a transfer ellipse from this orbit is about 0.73, computed) |
+| The ship's orbit | data/stations/home.ron:33-45 (Synchronous, over longitude -122.3; since 2026-12-25 with its disc at the Sun, so Earth is outside a given floor hatch only once in a while); crates/humanity-ship/src/station/orbit.rs:175-209 (closed-form Kepler), driven by the game clock through `sim_seconds` (:67) | where every trip starts; a propagator that already handles ellipses (eccentricity clamped to 0.95 at :183; a transfer ellipse from this orbit is about 0.73, computed) |
 | A descent with no loading screen | src/engine/frame_lock.rs:10 (surface mode below 10 km), :32 (co-rotation below 100 km), :40 (eased to the inertial frame up to 1,000 km); the chunked-LOD Earth; leaving and boarding the ship by its bounds (src/lib.rs:3379-3445) | a camera that already goes from the ship to the grass, flown today by Dev travel and the rigs |
 | Silverdale | data/locales/silverdale_wa/locale.json:16-26 (centre and bounds); the home map packs in data/maps/packs (real coast, ground, roads and buildings from OpenStreetMap, GEDTM30 and ETOPO; streets built within 15 km of the camera, src/engine/map_meshes.rs; until 2026-11-09 the region files data/maps/regions/silverdale.bin and silverdale.dem.bin) | the place to land |
 | Life on the ground | src/engine/survival_env.rs:217-256 (outside: the weather's air at the player, wind, rain or snow, shelters), :145-153 (breathable only where the body's air allows it) | rain, cold, wind and shelter, all live once fly mode is off |
@@ -562,7 +562,7 @@ What changes:
   refused there and "Sign off: your seat holds" is offered instead; a traveller leaves the ship's view
   delivery at departure and joins the field's place on arrival (the ship's, on the way back).
 - On the ground each player is still alone in this increment, and the field says so.
-- GUI first (CLAUDE.md): Server Settings > ADMIN > Trips (a route on or off, seats per departure, how
+- GUI first (CLAUDE.md): Server Settings > Trips (a route on or off, seats per departure, how
   often, the server's trip mode), listed in data/admin/ops_registry.json.
 - The web shows your own booking read-only, as it shows your fleet ledger.
 

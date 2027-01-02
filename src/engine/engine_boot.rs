@@ -178,6 +178,7 @@ impl EngineState {
         // The starter vehicles of a brand-new home (engine/sim_boot.rs).
         crate::engine::sim_boot::starter_vehicles(&mut game_world, &data_store);
         gui_state.prefs.market_categories = crate::gui::load_market_categories(&data_dir);
+        gui_state.market.shelf = crate::gui::pages::real_products::load(&data_dir);
         gui_state.world_dev.studio_scene_presets = crate::gui::load_studio_scenes(&data_dir);
         gui_state.world_dev.studio_source_presets = crate::gui::load_studio_sources(&data_dir);
         gui_state.profile.profile_skills = crate::gui::load_default_player_skills(&data_dir);
@@ -185,7 +186,8 @@ impl EngineState {
         gui_state.governance.donate_faq = crate::gui::load_donate_faq(&data_dir);
         gui_state.governance.donate_methods = crate::gui::load_donate_methods(&data_dir);
         gui_state.governance.donate_charities = crate::gui::load_donate_charities(&data_dir);
-        gui_state.governance.donate_routes = crate::gui::load_donate_routes(&data_dir);
+        gui_state.governance.donate_page = crate::gui::load_donate_page(&data_dir);
+        gui_state.governance.donate_giving = crate::gui::load_donate_giving(&data_dir);
         gui_state.tools.qa_test_tasks = crate::gui::load_qa_test_tasks(&data_dir);
         gui_state.tools.web_sites = crate::gui::load_web_sites(&data_dir); // data/web/sites.json, both clients
         gui_state.tools.web_view.rules = crate::gui::load_web_read_rules(&data_dir);
@@ -490,6 +492,7 @@ impl EngineState {
             door_glass_mat: None,
             door_pane_mats: Default::default(),
             door_leaf_mats: Default::default(),
+            door_wheel_meshes: Default::default(),
             door_energy_open_mat: None,
             door_energy_locked_mat: None,
             door_nanowall_mat: None,
@@ -508,6 +511,7 @@ impl EngineState {
             clear_vessels: Default::default(),
             big_leaves: Default::default(),
             water_sound: Default::default(),
+            drive_sound: Default::default(),
             home_waters: Default::default(),
             water_tools: Default::default(),
             klaxon_s: 0.0,
@@ -516,7 +520,6 @@ impl EngineState {
             swung: false,
             swings_a_thing: false,
             door_anim_time: 0.0,
-            avatar_base: Vec3::ZERO,
             fps_spawn: Vec3::new(0.0, 1.7, 0.0),
             showroom_backdrops: Vec::new(),
             showroom_stage: None,
@@ -525,6 +528,7 @@ impl EngineState {
             showroom_last_backdrop: usize::MAX,
             cosmetics: Vec::new(),
             showroom_return_pos: Vec3::new(0.0, 1.7, 0.0),
+            showroom_return_look: (0.0, 0.0),
             cursor_free: false,
             ui_ipc: None,
             homestead_layout: None,
@@ -538,8 +542,13 @@ impl EngineState {
             teleport_cooldown: 0.0,
             elevator_state: std::collections::HashMap::new(),
             trams: Default::default(),
+            ways: Default::default(),
+            carts: Default::default(),
+            hall_sets: Default::default(),
+            goods: Default::default(),
             town_life: Default::default(),
             floor_map: Default::default(),
+            home_pillar: Default::default(),
             closed_rooms_off: false,
             elevator_car_mesh: None,
             elevator_car_mat: None,
@@ -606,11 +615,14 @@ impl EngineState {
             snow: Default::default(),
             moves: Default::default(),
             map_view: Default::default(),
+            setting_preview: Default::default(),
             shared_build: Default::default(),
             death_packs: Default::default(),
             giving: Default::default(),
             home_signs: Default::default(),
+            door_signs: Default::default(),
             shown_homes: Default::default(),
+            set_out: Default::default(),
             screenshot_counter: 0,
             ship_world_pos: glam::DVec3::ZERO,
             cheat_travel_home: None,
@@ -631,7 +643,6 @@ impl EngineState {
             foliage_wind_override: None,
             fov_pin: None,
             anim_clock_pin: None,
-            sky_date_pin: None,
             ocean_event_pin_request: None,
             ocean_event_pin: None,
             cloud_cover_override: None,

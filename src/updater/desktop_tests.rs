@@ -184,8 +184,7 @@ fn setup(tag: &str, held: &[(&str, &[u8])], own: &[(&str, &[u8])], new: &[(&str,
         root: root.path().to_path_buf(),
         updates: root.path().join("updates"),
         sources: vec![server.base.clone()],
-        fetch_never_had: false,
-        ask_above: u64::MAX,
+        never_had_up_to: u64::MAX,
     };
     let signed = serde_json::from_slice(&release_manifest("0.1600.9", &[("data-manifest-v0.1600.9.json", &new_dm)])).unwrap();
     Setup { job, signed, server, root }
@@ -1193,8 +1192,7 @@ fn a_skipped_sync_is_caught_up_at_the_next_update() {
         root: root.path().to_path_buf(),
         updates: updates.clone(),
         sources: vec![server.base.clone()],
-        fetch_never_had: false,
-        ask_above: u64::MAX,
+        never_had_up_to: u64::MAX,
     };
     let dm = data_manifest("0.1600.9", &[listed("data/f.json", &x)]);
     let signed = serde_json::from_slice(&release_manifest("0.1600.9", &[("data-manifest-v0.1600.9.json", &dm)])).unwrap();
@@ -1256,8 +1254,7 @@ fn files_that_could_not_come_are_tried_again_by_a_download_by_itself() {
                 root: dir.path().to_path_buf(),
                 updates: dir.path().join("updates"),
                 sources: vec![server.base.clone()],
-                fetch_never_had: false,
-                ask_above: u64::MAX,
+                never_had_up_to: u64::MAX,
             }),
         };
         let (r, rx) = reply();
@@ -1430,39 +1427,36 @@ fn a_linked_folder_inside_leaves_the_files_alone() {
     assert_eq!(u.note_shown().map(|(k, _)| k), Some("app_update.ready_desktop_files_left_alone"), "the line does not say the files are left alone");
 }
 
-/// A LARGE SET OF FILES THE INSTALL NEVER HAD WAITS FOR THE PERSON'S YES, AND NOTHING ELSE DOES (the
-/// operator, 2026-11-29: "Sure, Let's go with 2."): the install's own release listed big.bin, the folder
-/// never had it, and with the limit under its size the sync stages the release's other change and
-/// notes big.bin as left out, with its size; once the person said yes, or under a limit above its size,
-/// it comes like any other file and nothing is noted left out.
+/// A LARGE SET OF FILES THE INSTALL NEVER HAD STAYS OUT OF THE UPDATE, AND NOTHING ELSE DOES (the operator,
+/// 2026-11-29; since 2027-01-01 it comes by itself beside the updates, world_files.rs): the install's own
+/// release listed big.bin, the folder never had it, and with the limit under its size the sync stages the
+/// release's other change and notes big.bin with its size; under a limit above its size it comes like any
+/// other file and nothing is noted.
 ///
 /// Seen red 2026-11-29 with the limit not asked: "the files the install never had came without a yes:
 /// Staged { files: 2, kept: 0 }".
 #[test]
-fn a_large_set_the_install_never_had_waits_for_a_yes() {
+fn a_large_set_the_install_never_had_stays_out_of_the_update() {
     let big = crate::updater::test_server::sample(64);
     let files = vec![(leak("/v0.1600.9/data/a.json".into()), b"new words".to_vec()), (leak("/v0.1600.9/data/big.bin".into()), big.clone())];
     let mut s = setup("desktop_left_out", &[("data/a.json", b"old words")], &[("data/a.json", b"old words"), ("data/big.bin", &big)], &[("data/a.json", b"new words"), ("data/big.bin", &big)], files, true);
-    s.job.ask_above = 10;
+    s.job.never_had_up_to = 10;
     let got = sync(&s.job, &s.signed, &mut |_| true);
-    assert_eq!(got, Synced::Staged { files: 1, kept: 0 }, "the files the install never had came without a yes: {got:?}");
+    assert_eq!(got, Synced::Staged { files: 1, kept: 0 }, "the files the install never had came with the update: {got:?}");
     assert_eq!(left_out_of(&s.job.updates), Some(LeftOut { version: "0.1600.9".into(), files: 1, bytes: 64 }), "what was left out is not noted with its size");
-    for (fetch, above) in [(true, 10), (false, 1000)] {
-        s.job.fetch_never_had = fetch;
-        s.job.ask_above = above;
-        let got = sync(&s.job, &s.signed, &mut |_| true);
-        assert_eq!(got, Synced::Staged { files: 2, kept: 0 }, "with a yes ({fetch}) or a limit above their size ({above}) the files did not come: {got:?}");
-        assert_eq!(left_out_of(&s.job.updates), None, "a set no longer left out is still noted");
-    }
+    s.job.never_had_up_to = 1000;
+    let got = sync(&s.job, &s.signed, &mut |_| true);
+    assert_eq!(got, Synced::Staged { files: 2, kept: 0 }, "under a limit above their size the files did not come: {got:?}");
+    assert_eq!(left_out_of(&s.job.updates), None, "a set no longer left out is still noted");
 }
 
-/// THE PROGRAM IS NEVER HELD BEHIND THE QUESTION (the operator, 2026-11-29): a download whose release would
-/// bring a large set the install never had puts the program in place all the same, and tells the line
-/// what it left out.
+/// THE PROGRAM IS NEVER HELD BEHIND THE GAME'S WORLD (the operator, 2026-11-29): a download whose release would
+/// bring a large set the install never had puts the program in place all the same, and tells the app what
+/// it left out.
 ///
 /// Seen red 2026-11-29 with the line not told: "the line was not told what was left out".
 #[test]
-fn the_program_is_never_held_behind_the_question() {
+fn the_program_is_never_held_behind_the_games_world() {
     let (pubs, sign) = keys();
     let p = program(5);
     let big = crate::updater::test_server::sample(64);
@@ -1508,111 +1502,14 @@ fn the_program_is_never_held_behind_the_question() {
             root: dir.path().to_path_buf(),
             updates: dir.path().join("updates"),
             sources: vec![server.base.clone()],
-            fetch_never_had: false,
-            ask_above: 10,
+            never_had_up_to: 10,
         }),
     };
     let (r, rx) = reply();
     let got = download_and_apply(&job, &r);
-    assert!(got.is_ok(), "the program was held behind the question: {got:?}");
+    assert!(got.is_ok(), "the program was held behind the game's world: {got:?}");
     assert_eq!(std::fs::read(&exe).unwrap(), p, "the program did not go in");
     assert!(rx.try_iter().any(|m| matches!(m, UpdateMsg::LeftOut(ref lo) if lo.bytes == 64)), "the line was not told what was left out");
-}
-
-/// THE FILES LEFT OUT COME WHEN THE PERSON SAYS YES (the operator, 2026-11-29): the download of them reads
-/// the release's signed record, checks it, and stages the files the install never had for the release's
-/// program, and the note of what was left out goes.
-///
-/// Seen red 2026-11-29 with the yes not passed on: "the files left out were not staged".
-#[test]
-fn the_files_left_out_come_when_the_person_says_yes() {
-    let (pubs, sign) = keys();
-    let big = crate::updater::test_server::sample(64);
-    let dm = data_manifest("0.1600.9", &[listed("data/big.bin", &big)]);
-    let base = data_manifest("0.1600.8", &[listed("data/big.bin", &big)]);
-    let manifest = release_manifest("0.1600.9", &[("data-manifest-v0.1600.9.json", &dm)]);
-    let server = serve(
-        vec![
-            (leak("/v0.1600.9/release-manifest.json".into()), manifest.clone()),
-            (leak("/v0.1600.9/release-manifest.json.sig.json".into()), sign(&manifest)),
-            (leak("/v0.1600.9/data-manifest-v0.1600.9.json".into()), dm),
-            (leak("/v0.1600.8/data-manifest-v0.1600.8.json".into()), base),
-            (leak("/v0.1600.9/data/big.bin".into()), big.clone()),
-        ],
-        Mode::Ranges,
-    );
-    let dir = humanity_core::test_temp::dir("left_out_yes");
-    let updates = dir.path().join("updates");
-    std::fs::create_dir_all(&updates).unwrap();
-    std::fs::write(updates.join(LEFT_OUT_NAME), br#"{"version":"0.1600.9","files":1,"bytes":64}"#).unwrap();
-    let job = Job {
-        tag: "v0.1600.9".into(),
-        running: "0.1600.8".into(),
-        data_manifest_url: Some(format!("{}/v0.1600.9/data-manifest-v0.1600.9.json", server.base)),
-        releases: server.base.clone(),
-        archive_urls: Vec::new(),
-        archive_size: 0,
-        root: dir.path().to_path_buf(),
-        updates: updates.clone(),
-        sources: vec![server.base.clone()],
-        fetch_never_had: true,
-        ask_above: 10,
-    };
-    let (r, _rx) = reply();
-    let got = left_out_download(&job, &format!("{}/v0.1600.9/release-manifest.json", server.base), &format!("{}/v0.1600.9/release-manifest.json.sig.json", server.base), &pubs, &r);
-    assert_eq!(got, Ok(()));
-    let staged = data_sync::staging_dir(&updates, "v0.1600.9").join(data_sync::FILES_DIR).join("data/big.bin");
-    assert_eq!(std::fs::read(&staged).ok(), Some(big), "the files left out were not staged");
-    assert_eq!(left_out_of(&updates), None, "the note of what was left out stayed");
-}
-
-/// THE LINE ASKS ONCE, NOT NOW IS KEPT, A NEWER RELEASE ASKS AGAIN, SETTINGS ALWAYS OFFERS (the operator,
-/// 2026-11-29): told what an update left out, the line offers it; Not now is kept with the settings and
-/// the line stops asking; a newer release's set asks again; Settings still has it after Not now; Download
-/// keeps a yes, so every later update fetches such files like any other.
-///
-/// Seen red 2026-11-29 with Not now not kept: "the line still asked after Not now".
-#[test]
-fn the_line_asks_once_for_the_files_left_out() {
-    let mut u = Updater::new("0.1600.9");
-    u.target = UpdateTarget::Desktop;
-    let lo = |v: &str| LeftOut { version: v.into(), files: 4120, bytes: 557 * 1024 * 1024 };
-    u.tx.send(UpdateMsg::LeftOut(lo("0.1600.9"))).unwrap();
-    u.poll();
-    assert!(u.left_out_on_line(), "the line does not offer what was left out");
-    u.not_now_left_out();
-    assert_eq!(u.world_files, "not_now:0.1600.9");
-    assert!(u.take_unsaved(), "Not now is not kept with the settings");
-    assert!(!u.left_out_on_line(), "the line still asked after Not now");
-    assert!(u.left_out.is_some(), "Settings no longer has the offer after Not now");
-    u.tx.send(UpdateMsg::LeftOut(lo("0.1601.0"))).unwrap();
-    u.poll();
-    assert!(u.left_out_on_line(), "a newer release's set did not ask again");
-    u.download_left_out();
-    assert_eq!(u.world_files, "yes", "Download did not keep a yes");
-    assert!(u.left_out_step != LeftOutStep::Idle, "Download did nothing");
-}
-
-/// THE FILES LEFT OUT GO TO THE RELEASE THAT LEFT THEM OUT (the critic's eighth look, finding 1: during an
-/// update's download, Download on the files it left out took the RUNNING version, whose staging then
-/// discarded the update's own files, and the update ran on the older files): the target is the release
-/// that left them out, or the version that runs next when that is newer, never an older one.
-///
-/// Seen red 2026-11-30 with 87266c05c's choice (the waiting version, else the running one): "while v0.1600.9
-/// downloads, its files left out went to v0.1600.8".
-#[test]
-fn the_files_left_out_go_to_the_release_that_left_them_out() {
-    let mut u = Updater::new("0.1600.8");
-    u.target = UpdateTarget::Desktop;
-    let lo = |v: &str| LeftOut { version: v.into(), files: 3, bytes: 300 };
-    u.state = UpdateState::Downloading { version: "v0.1600.9".into(), progress: 0.4 };
-    assert_eq!(u.left_out_target(&lo("0.1600.9")), "0.1600.9", "while v0.1600.9 downloads, its files left out went to v0.1600.8");
-    assert_eq!(u.left_out_target(&lo("0.1600.7")), "0.1600.9", "an older release's files left out went to an older version than the one downloading");
-    u.state = UpdateState::Ready { version: "v0.1600.9".into() };
-    assert_eq!(u.left_out_target(&lo("0.1600.9")), "0.1600.9");
-    u.state = UpdateState::Idle;
-    assert_eq!(u.left_out_target(&lo("0.1601.0")), "0.1601.0", "a newer release's files left out (staged, its program not in yet) went to the running version");
-    assert_eq!(u.left_out_target(&lo("0.1600.7")), "0.1600.8", "files left out went to a version older than the running one");
 }
 
 /// A SYNC FOR AN OLDER RELEASE NEVER TOUCHES A NEWER ONE'S FILES (finding 1, end to end): with v0.1601.0's
@@ -1632,7 +1529,7 @@ fn a_sync_for_an_older_release_never_touches_a_newer_ones_files() {
     let note = br#"{"version":"0.1601.0","files":2,"bytes":900}"#;
     std::fs::write(s.job.updates.join(LEFT_OUT_NAME), note).unwrap();
     let mut job = s.job.clone();
-    job.fetch_never_had = true;
+    job.never_had_up_to = u64::MAX;
     let got = sync(&job, &s.signed, &mut |_| true);
     assert!(matches!(got, Synced::Skipped { .. }), "a sync of an older release staged beside a newer one's files: {got:?}");
     assert_eq!(data_sync::ready_of(&newer), Some(ready), "a sync of an older release discarded a newer one's waiting files");
@@ -1777,4 +1674,91 @@ fn in_two_parts_a_version_that_is_one_file_becomes_the_exe() {
     assert!(std::fs::read(old_exe(&d.job.place.exe)).unwrap() == small, "the exe before it was not kept");
     assert!(d.job.place.found().is_none() && !part_of(&d).exists(), "a big part or the download stayed");
     assert!(way_back::can_go_back(&Place::whole(&d.job.place.exe), "0.1600.9"), "the way back from it was not written down");
+}
+
+/// WHOEVER HAS THE WHOLE PACKAGE KEEPS IT WHEN ITS NAME HOLDS THE SMALL ONE (2027-01-01: from the next release on
+/// HumanityOS-windows-x64.zip is the small first download, and everything is in ...-whole.zip): an update takes
+/// the program by its own name and the files that changed one by one, never a package, so the world's files stay
+/// as they are, and so does one the next release no longer carries.
+///
+/// The same test ran on v0.1601.0's own code on 2027-01-01, whose updater is the one that meets the small
+/// package first: it passed there too.
+#[test]
+fn whoever_has_the_whole_package_keeps_it_when_its_name_holds_the_small_one() {
+    let (pubs, sign) = keys();
+    let p = program(5);
+    let sample = crate::updater::test_server::sample;
+    let (pine, rock, unused) = (sample(40_000), sample(30_000), sample(20_000));
+    let world: [(&str, &Vec<u8>); 3] = [("assets/models/pine.glb", &pine), ("assets/textures/rock.png", &rock), ("assets/models/unused.glb", &unused)];
+    let tool = ("data/tool.json", b"old words".to_vec());
+    let of = |p: &str, b: &[u8]| DataFile { world: p.starts_with("assets/"), ..listed(p, b) };
+    let mut before: Vec<DataFile> = world.iter().map(|(p, b)| of(p, b)).collect();
+    before.push(of(tool.0, &tool.1));
+    let mut after: Vec<DataFile> = world.iter().take(2).map(|(p, b)| of(p, b)).collect();
+    after.push(of(tool.0, b"new words"));
+    let (dm, base) = (data_manifest("0.1600.9", &after), data_manifest("0.1600.8", &before));
+    let small = sample(5_000);
+    let manifest = release_manifest("0.1600.9", &[(ASSET, &p), ("HumanityOS-windows-x64.zip", &small), ("data-manifest-v0.1600.9.json", &dm)]);
+    let server = serve(
+        vec![
+            (leak(format!("/v0.1600.9/{ASSET}")), p.clone()),
+            (leak("/v0.1600.9/HumanityOS-windows-x64.zip".into()), small),
+            (leak("/v0.1600.9/release-manifest.json".into()), manifest.clone()),
+            (leak("/v0.1600.9/release-manifest.json.sig.json".into()), sign(&manifest)),
+            (leak("/v0.1600.9/data-manifest-v0.1600.9.json".into()), dm),
+            (leak("/v0.1600.8/data-manifest-v0.1600.8.json".into()), base),
+            (leak("/v0.1600.9/data/tool.json".into()), b"new words".to_vec()),
+        ],
+        Mode::Ranges,
+    );
+    let dir = humanity_core::test_temp::dir("whole_package_kept");
+    for (path, bytes) in world.iter().map(|(p, b)| (*p, *b)).chain([(tool.0, &tool.1)]) {
+        let at = dir.path().join(path);
+        std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+        std::fs::write(at, bytes).unwrap();
+    }
+    let exe = dir.path().join("HumanityOS.exe");
+    std::fs::write(&exe, b"v0.1600.8").unwrap();
+    let job = DesktopDownload {
+        version: "v0.1600.9".into(),
+        asset_name: ASSET.into(),
+        urls: vec![format!("{}/v0.1600.9/{ASSET}", server.base)],
+        size: p.len() as u64,
+        manifest_url: Some(format!("{}/v0.1600.9/release-manifest.json", server.base)),
+        sig_url: Some(format!("{}/v0.1600.9/release-manifest.json.sig.json", server.base)),
+        keys: pubs,
+        place: Place::whole(&exe),
+        in_place: InPlace::default(),
+        charging: None,
+        files_must_come: true,
+        gate: |_| hold::Read::NoHold,
+        trial: None,
+        current: "0.1600.8".into(),
+        notes: NotesJob::default(),
+        files: Some(Job {
+            tag: "v0.1600.9".into(),
+            running: "0.1600.8".into(),
+            data_manifest_url: Some(format!("{}/v0.1600.9/data-manifest-v0.1600.9.json", server.base)),
+            releases: server.base.clone(),
+            archive_urls: Vec::new(),
+            archive_size: 0,
+            root: dir.path().to_path_buf(),
+            updates: dir.path().join("updates"),
+            sources: vec![server.base.clone()],
+            never_had_up_to: 100 * 1024 * 1024,
+        }),
+    };
+    let (r, _rx) = reply();
+    let got = download_and_apply(&job, &r);
+    assert!(got.is_ok(), "{got:?}");
+    assert_eq!(std::fs::read(&exe).unwrap(), p, "the program did not go in");
+    let updates = dir.path().join("updates");
+    let moved = data_sync::commit(&updates, dir.path(), "0.1600.9", &data_sync::AtStart { held: &nothing_held, now: data_sync::now_secs(), desktop: true });
+    println!("WHOLE PACKAGE: {moved:?}; asked for {:?}", server.seen.lock().unwrap().iter().map(|(p, _)| p.clone()).collect::<Vec<_>>());
+    assert_eq!(std::fs::read(dir.path().join(tool.0)).unwrap(), b"new words", "the changed file did not come");
+    for (path, bytes) in world {
+        assert!(std::fs::read(dir.path().join(path)).is_ok_and(|now| now == *bytes), "{path} is gone or another");
+    }
+    assert!(!server.seen.lock().unwrap().iter().any(|(p, _)| p.ends_with(".zip")), "a package was asked for");
+    assert_eq!(left_out_of(&updates), None, "something is said to be missing");
 }

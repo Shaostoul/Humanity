@@ -150,7 +150,7 @@ function offer(s, free) {
   o.free = free;
   return o;
 }
-function answer({ plot = null, starts = [], map = null, room = null, new_7_days = null, chose = false, moved = false, wait_s = null, refused = null, message = "", open = null, may_reset = false, held_for_you = null, away_days = 0, went = null, guests = null } = {}) {
+function answer({ plot = null, starts = [], map = null, room = null, new_7_days = null, chose = false, moved = false, wait_s = null, refused = null, message = "", open = null, may_reset = false, held_for_you = null, owner = false, own_home = null, gave_back = false, away_days = 0, went = null, guests = null } = {}) {
   const a = { type: HOME_ANSWER, plot, starts };
   if (map) a.map = map;
   if (room) a.room = room;
@@ -163,6 +163,9 @@ function answer({ plot = null, starts = [], map = null, room = null, new_7_days 
   if (open !== null) a.open = open;
   if (may_reset) a.may_reset = true;
   if (held_for_you) a.held_for_you = held_for_you;
+  if (owner) a.owner = true;
+  if (own_home) a.own_home = own_home;
+  if (gave_back) a.gave_back = true;
   if (away_days) a.away_days = away_days;
   if (went) a.went = went;
   if (guests) a.guests = guests;
@@ -278,7 +281,7 @@ function rowLines(page, row) { return page.dom.all(row).map((n) => n._text).filt
 // read and shown" (no "Where you live here" line; every test that reads an answer failed with it).
 test("the wire is starts.rs's: ask, choose and read the answer by its own names", () => {
   // The answers here carry exactly the Rust fields, the optional ones only when they say something.
-  const a = answer({ plot: { ...held("c2", "cabin"), number: 7 }, starts: offersOf({ cabin: 15 }), map: { ring: 0 }, room: { bunks: 0 }, new_7_days: { homes: 1 }, chose: true, moved: true, wait_s: 60, refused: "full", message: "x", open: true, may_reset: true, held_for_you: "r0-33-0", away_days: 30, went: { days: 30, kept: 2 }, guests: "nobody" });
+  const a = answer({ plot: { ...held("c2", "cabin"), number: 7 }, starts: offersOf({ cabin: 15 }), map: { ring: 0 }, room: { bunks: 0 }, new_7_days: { homes: 1 }, chose: true, moved: true, wait_s: 60, refused: "full", message: "x", open: true, may_reset: true, held_for_you: "r0-33-0", owner: true, own_home: held("r0-33-0", "cabin"), gave_back: true, away_days: 30, went: { days: 30, kept: 2 }, guests: "nobody" });
   assert.deepEqual(Object.keys(a).filter((k) => k !== "type").sort(), Object.keys(FIELDS.HomeAnswer).sort(), "the answer's fields are HomeAnswer's");
   assert.deepEqual(Object.keys(a.went).sort(), Object.keys(rustFields("HomeWent")).sort(), "what became of a home is HomeWent's");
   assert.deepEqual(Object.keys(a.plot).sort(), Object.keys(FIELDS.HeldHome).sort(), "the held home's are HeldHome's");
@@ -286,7 +289,7 @@ test("the wire is starts.rs's: ask, choose and read the answer by its own names"
   assert.deepEqual(Object.keys(notOffered).sort(), Object.keys(FIELDS.StartOffer).sort(), "a start's are StartOffer's");
   for (const [k, f] of Object.entries(FIELDS.HomeAnswer)) assert.equal(f.optional, !["plot", "starts"].includes(k), `${k} is left out when empty: ${f.optional}`);
   assert.deepEqual(MADE_UP.map((s) => [s.id, s.offered]), [["cabin", true], ["apartment", false], ["homestead", true]], "the made-up server's starts read by the reader that reads data/homes/starts.ron");
-  assert.deepEqual(rustRefusals(), ["holds_one", "full", "not_offered", "no_ship", "again", ...MOVES_ONLY, "not_open"]);
+  assert.deepEqual(rustRefusals(), ["holds_one", "full", "not_offered", "no_ship", "again", ...MOVES_ONLY, "not_open", "visitor"]);
 
   const page = loadPage();
   assert.deepEqual(page.sock.sent, [{ type: HOME_REQUEST }], "opening the window asks with HOME_REQUEST, nothing else");
@@ -331,7 +334,8 @@ test("while homes are not open it says so, counts none as taken, and nothing can
   page.answer(answer({ starts: offersOf({}), open: false }));
   assert.ok(page.text().includes("Homes on this server are not open yet."));
   assert.ok(!page.text().includes("none free"));
-  assert.ok(page.chooseButtons().length > 0 && page.chooseButtons().every((b) => b.disabled));
+  // Red: chat-home.js with a dead Choose for each kind, as it was until 2026-12-31.
+  assert.equal(page.chooseButtons().length, 0, "nothing to choose, so no Choose");
   // One held for this person is theirs all the same.
   page.answer(answer({ starts: offersOf({ cabin: 1 }), open: false, held_for_you: "r0-33-0" }));
   assert.ok(page.text().includes("A home is held for you: 2 Street 18.") && !page.text().includes("not open yet"), page.text());
@@ -340,6 +344,43 @@ test("while homes are not open it says so, counts none as taken, and nothing can
   assert.ok(page.text().includes("2 Street 18, home 1"), page.text());
   page.answer(answer({ starts: offersOf({ cabin: 1 }), open: true }));
   assert.ok(!page.text().includes("not open yet"));
+});
+
+// The operator, 2026-12-31: "I don't technically have a home in the MMO so I can't visit my home." The desktop's are
+// where_you_live_tests.rs `the_servers_owner_takes_a_home_and_gives_it_back`, the server's owner_home_tests.rs.
+// Seen red with `shown.owner` left out of the give-back part ("somebody else with a home is not asked about it").
+test("this server's owner takes a home with one press and can give it back, and nobody else is offered either", () => {
+  const page = loadPage();
+  const button = (id) => page.dom.getElementById(id);
+  const mine = { ...held("r0-33-0", "cabin"), number: 2 };
+  page.answer(answer({ starts: offersOf({}), open: false, owner: true, own_home: mine }));
+  assert.match(page.text(), /This server is yours, .*: 2 Street 18, home 2\. You can give it back at any time\. For everybody else, homes stay closed\./);
+  assert.ok(!page.text().includes("not open yet") && page.chooseButtons().length === 0, page.text());
+  page.sock.sent.length = 0;
+  button("where-own-take").click();
+  assert.deepEqual(page.sock.sent, [{ type: rustConst("OWN_HOME") }]);
+  button("where-own-take").click();
+  assert.equal(page.sock.sent.length, 1, "asked once");
+
+  page.answer(answer({ plot: mine, starts: offersOf({}), open: false, owner: true, chose: true }));
+  assert.equal(page.status(), "Chosen: this is your home on this server now.");
+  page.sock.sent.length = 0;
+  button("where-own-give").click();
+  assert.deepEqual(page.sock.sent, [], "asked once more first");
+  assert.match(page.text(), /Give 2 Street 18, home 2 back\?/);
+  button("where-own-keep").click();
+  assert.ok(button("where-own-give") && !page.text().includes("Give 2 Street 18"));
+  button("where-own-give").click();
+  button("where-own-yes").click();
+  assert.deepEqual(page.sock.sent, [{ type: rustConst("GIVE_HOME_BACK") }]);
+  page.answer(answer({ starts: offersOf({}), open: false, owner: true, own_home: mine, gave_back: true }));
+  assert.match(page.status(), /^You gave your home back\./);
+  assert.ok(button("where-own-take"), "and it can be taken again");
+
+  page.answer(answer({ plot: mine, starts: offersOf({}), open: false }));
+  assert.ok(!button("where-own"), "somebody else with a home is not asked about it");
+  page.answer(answer({ starts: offersOf({}), open: false }));
+  assert.ok(!button("where-own") && page.text().includes("not open yet"), "nor is anybody else offered one");
 });
 
 // Red: chat-home.js without its may_reset line: "said before one is picked".
@@ -573,6 +614,7 @@ test("each refusal shows the server's own sentence, word for word", () => {
     no_ship: {},
     again: {},
     not_open: { starts: offers },
+    visitor: { starts: offers },
   };
   assert.deepEqual(Object.keys(shapes), REFUSALS, "every refusal in starts.rs is tried");
   for (const refused of REFUSALS) {
@@ -621,7 +663,9 @@ test("in Chinese the window says the refusals and this ship's own starts in Chin
   starts.push({ id: "own", name: "Our own hall", sentence: "The operator wrote this.", offered: true, why_not: "", free: 1 });
   for (const refused of REFUSALS) {
     page.answer(answer({ starts, refused, message: "The server's English." }));
-    assert.equal(page.status(), zh("zh.json").where_you_live["refused_" + refused], refused + " in Chinese");
+    // A sentence nobody has translated yet stands in English, and never as the key.
+    const words = zh("zh.json").where_you_live["refused_" + refused] || (refused === "visitor" && zh("en.json").where_you_live.refused_visitor);
+    assert.equal(page.status(), words, refused + " in Chinese");
   }
   await new Promise((r) => setTimeout(r, 0));
   const words = zh("zh/homes/starts.ron.json").words;

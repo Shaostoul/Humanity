@@ -121,7 +121,8 @@
         } catch (_) { /* offline: fall through to the empty state */ }
 
         const list = $('w-list'), rows = streams.map((s) => row(s));
-        if (!rows.length) rows.push(el('p', 'watch-small', t('nobody')));
+        $('w-get-app').hidden = !rows.length; // the button under the picture says it then
+        if (!rows.length) rows.push(hosEmptyPage({ picture: 'page_watch', words: 'watch.empty_words', button: { words: 'watch.get_app', hint: 'watch.get_app_hint', href: '/download' } }));
         list.replaceChildren(...rows);
       }
 

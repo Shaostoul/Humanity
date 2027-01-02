@@ -75,7 +75,7 @@ fn refresh_list(state: &mut GuiState) {
         log::warn!("Find aboard: no hangars ({e})");
         Vec::new()
     });
-    find.list = finds::finds(&FindInputs { ship, rooms: &state.world.room_bounds, things: &now.things, hangars: &hangars });
+    find.list = finds::finds(&FindInputs { ship, rooms: &state.world.room_bounds, things: &now.things, hangars: &hangars, cargo_hall: ship.lowest.as_ref().and_then(|l| humanity_ship::ways::cargo::entrance(&humanity_core::storage::data_dir(), l)) });
     find.list_of = Some(now);
 }
 
@@ -216,6 +216,13 @@ fn draw_directions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, find:
             clear(&mut state.tools.maps);
         }
     });
+}
+
+/// YOUR OWN HOME, as Find names it; None for a guest, whose home stands on no plot of the ship they are on.
+pub(crate) fn own_home(state: &mut GuiState) -> Option<Find> {
+    let id = format!("home:{}", state.build.ship_structure.as_ref()?.home_plot()?.id);
+    refresh_list(state);
+    state.tools.maps.find.list.iter().find(|f| f.id == id).cloned()
 }
 
 /// GUIDE ME: into the world, led to `find` (engine/guide.rs), in place of whatever led you before.

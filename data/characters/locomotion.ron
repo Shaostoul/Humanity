@@ -31,6 +31,13 @@
     smoothing_s: 0.18,
     // Faster than this (m/s) is a teleport, not a stride: a sprint is about 9 m/s.
     teleport_mps: 14.0,
+    // A BODY LEANS INTO IT: forward while it gathers speed, back while it stops, into the curve it walks; the eyes stay level.
+    // (Nobody's own view moves: in first person they do not lean.)
+    //   per_mps2   degrees for each metre a second gained in a second (a start to a walk gains 3)
+    //   most       never more than this, degrees
+    //   follows_s  how softly it comes and goes, seconds
+    //   shares     how much of it each joint takes; the neck turns back
+    lean: (per_mps2: 2.2, most: 9.0, follows_s: 0.12, shares: [("spine", 0.4), ("chest", 0.35), ("upperChest", 0.25), ("neck", -0.7)]),
     states: [
         (
             id: "idle",

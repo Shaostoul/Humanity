@@ -424,7 +424,7 @@ pub(crate) fn frame(state: &mut EngineState, data: &ClearVessels, dt: f32) -> Ve
                     let mut before = 0.0;
                     for (p, turn, long) in legs(&run.path) {
                         if off_line(eye, p, p + turn * Vec3::Y * long) < REACH_M {
-                            let (plate, off) = home.standing_at(p.z);
+                            let (plate, off) = home.standing_at(p);
                             tubes.push(Tube {
                                 foot: plate * p + off,
                                 turn: plate * turn,
@@ -454,7 +454,7 @@ pub(crate) fn frame(state: &mut EngineState, data: &ClearVessels, dt: f32) -> Ve
                         let Some((p, turn)) = at(&run.path, along).filter(|(p, _)| p.distance(eye) < REACH_M) else { continue };
                         let (around, out) = (chance(n, 2) * std::f32::consts::TAU, chance(n, 3).sqrt() * room);
                         let p = p + turn * Vec3::new(around.cos() * out, 0.0, around.sin() * out);
-                        let (plate, off) = home.standing_at(p.z);
+                        let (plate, off) = home.standing_at(p);
                         pipes.grains.push(CopyInstance::new(plate * p + off, plate, run.stream.color, 0.0));
                     }
                 }

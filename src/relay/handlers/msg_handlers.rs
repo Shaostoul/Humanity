@@ -54,6 +54,7 @@ pub async fn handle_sync_save(
         } else {
             if let Err(e) = state.db.save_user_data(my_key, data) {
                 tracing::error!("Failed to save user data: {e}");
+                return; // no "sync_ack": the browser counts a copy as carried only once it is kept
             }
             let private = RelayMessage::Private {
                 to: my_key.to_string(),
@@ -2411,7 +2412,8 @@ pub async fn handle_game_join(
     from: (&str, crate::relay::flood::Tier),
 ) {
     let character = raw.get("player_name").and_then(|v| v.as_str()).unwrap_or("");
-    let player_name = crate::relay::handlers::names::in_the_game(state, my_key, character).await;
+    let visitor = crate::relay::visitors::is_one(state, my_key);
+    let player_name = if visitor { crate::relay::visitors::name_of(state, my_key).await } else { crate::relay::handlers::names::in_the_game(state, my_key, character).await };
 
     // ── Game-world ban gate (v0.474) ──
     // Playing on the shared world is a PRIVILEGE; a game ban blocks the spawn
@@ -2536,6 +2538,7 @@ pub async fn handle_game_join(
             obj.insert("name".to_string(), serde_json::json!(player_name));
             // Their short id, for whoever may know their name (names_shown.rs).
             obj.insert("is".to_string(), serde_json::json!(humanity_protocol::did::WhoIs::of(my_key)));
+            crate::relay::visitors::mark(obj, visitor);
             if let Some(l) = &look {
                 obj.insert("appearance".to_string(), l.to_json());
             }
@@ -2563,7 +2566,7 @@ pub async fn handle_game_join(
     let movers = world.movers_to_welcome(player_id);
     let snapshot = world.snapshot_for(player_id, &movers);
     let game_time = world.game_time;
-    let ship = serde_json::json!({ "id": world.ship_plots.ship_id, "hash": world.ship_plots.ship_hash });
+    let ship = world.ship_plots.named();
     // Surface the starter quest in the welcome payload so AI agents
     // (and humans) know what to do without parsing world_snapshot.
     let current_quest = world
@@ -2619,6 +2622,7 @@ pub async fn handle_game_join(
         "ranks": super::shared_build::ranks_of(state, my_key), // what they may build or take down beyond their own plot (increment 5)
         "rules": super::gameplay_rules::welcome_field(state), // the gameplay rules everyone here plays by (2026-11-21)
         "ship_air": super::ship_air_events::welcome_field(&world), // what has failed in the ship's air, and where it is holed (2026-12-22)
+        "visitor": crate::relay::visitors::welcome_field(state, my_key), // they are a visitor here, and who runs this server (2027-01-01)
         "friends_ahead": crate::relay::world_line::friends_ahead(state), // whether they may bring a friend ahead of the line (2026-12-24)
         "loans": super::lending::welcome_field(state, &world, my_key), // what they have borrowed or lent there, before what lies there (2026-12-23)
         "lying": super::lying::welcome_field(state, &world, my_key), // what people put down there, for whoever wants it (2026-12-23)
@@ -2670,6 +2674,38 @@ pub(crate) fn is_game_admin(state: &Arc<RelayState>, my_key: &str) -> bool {
     is_admin_role(&state.db.get_role(my_key).unwrap_or_default())
 }
 
+/// Why the admin `caller` can't keep `target` out of the game; None when they can. Said to the admin as it is.
+pub(crate) fn game_ban_refusal(state: &Arc<RelayState>, caller: &str, target: &str) -> Option<&'static str> {
+    if target == caller {
+        return Some("You can't game-ban yourself.");
+    }
+    // Don't let an admin game-ban another admin/owner.
+    let role = state.db.get_role(target).unwrap_or_default();
+    is_admin_role(&role).then_some("That account is protected (admin/owner) and can't be game-banned.")
+}
+
+/// Keep `target` out of the shared world, for `caller`, and put them out of it now; their chat goes on. The one
+/// way in for the socket's `game_ban` and the registry's `members.game_ban` (admin/members.rs), once
+/// [`game_ban_refusal`] has nothing against it.
+pub(crate) async fn keep_out_of_game(state: &Arc<RelayState>, caller: &str, target: &str, reason: &str) -> Result<(), &'static str> {
+    // v1: account-wide game ban (character_id = None).
+    if let Err(e) = state.db.game_ban(target, None, reason, caller) {
+        tracing::error!("game_ban({}) failed: {}", target, e);
+        return Err("Failed to record the game ban.");
+    }
+    // Who banned whom is the banned list's (it goes with the account), never the log's: the
+    // admin log's rule (storage/admin_log.rs).
+    tracing::info!("Game-ban issued (reason: {})", reason);
+    // Evict from the live world only: despawn now and broadcast
+    // game_player_left, and do NOT close the chat socket. Not
+    // handle_game_disconnect (2026-10-03): with a reconnect grace above zero
+    // (90 s by default) that only marks the player link-dead and keeps their
+    // seat, so a banned figure stood in the world, still moving, for the
+    // whole grace, and a socket closing in that window started it over.
+    despawn_player_now(state, target).await;
+    Ok(())
+}
+
 /// Admin issues a game-world ban. Refuses non-admins, self-targets, and
 /// protected (admin/owner) targets. Records `banned_by = my_key` for audit,
 /// evicts the target from the live WORLD only (chat untouched), then pushes the
@@ -2691,41 +2727,14 @@ pub async fn handle_game_ban(state: &Arc<RelayState>, my_key: &str, raw: &serde_
         })).await;
         return;
     }
-    if target == my_key {
-        send_game_private(state, my_key, &serde_json::json!({
-            "type": "game_admin_error",
-            "message": "You can't game-ban yourself.",
-        })).await;
+    let refused = match game_ban_refusal(state, my_key, &target) {
+        Some(why) => Some(why),
+        None => keep_out_of_game(state, my_key, &target, &reason).await.err(),
+    };
+    if let Some(why) = refused {
+        send_game_private(state, my_key, &serde_json::json!({ "type": "game_admin_error", "message": why })).await;
         return;
     }
-    // Don't let an admin game-ban another admin/owner.
-    let target_role = state.db.get_role(&target).unwrap_or_default();
-    if is_admin_role(&target_role) {
-        send_game_private(state, my_key, &serde_json::json!({
-            "type": "game_admin_error",
-            "message": "That account is protected (admin/owner) and can't be game-banned.",
-        })).await;
-        return;
-    }
-    // v1: account-wide game ban (character_id = None).
-    if let Err(e) = state.db.game_ban(&target, None, &reason, my_key) {
-        tracing::error!("game_ban({}) failed: {}", target, e);
-        send_game_private(state, my_key, &serde_json::json!({
-            "type": "game_admin_error",
-            "message": "Failed to record the game ban.",
-        })).await;
-        return;
-    }
-    // Who banned whom is the banned list's (it goes with the account), never the log's: the
-    // admin log's rule (storage/admin_log.rs).
-    tracing::info!("Game-ban issued (reason: {})", reason);
-    // Evict from the live world only: despawn now and broadcast
-    // game_player_left, and do NOT close the chat socket. Not
-    // handle_game_disconnect (2026-10-03): with a reconnect grace above zero
-    // (90 s by default) that only marks the player link-dead and keeps their
-    // seat, so a banned figure stood in the world, still moving, for the
-    // whole grace, and a socket closing in that window started it over.
-    despawn_player_now(state, &target).await;
     // Push the refreshed list back to the issuing admin.
     handle_game_banned_list(state, my_key).await;
 }
@@ -3175,6 +3184,7 @@ pub async fn handle_game_perceive(
         "environment": {
             "game_time": world.game_time,
             "time_scale": world.time_scale,
+            "date": humanity_core::civil_date::day_text(world.date()),
             "ship": world.ship_name,
         },
         "player": {

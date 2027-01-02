@@ -141,7 +141,7 @@ a different answer, and `credits.ron` recorded the licence as the placeholder
 **CC BY-SA is share-alike, not merely attribution, and that has two
 consequences this project has to state rather than assume.**
 
-1. `data/stars.csv` and `data/stars.bin` are adapted material. They are tracked
+1. `data/stars.csv`, `data/stars.bin`, `data/stars-map.bin` and `data/stars-named.json` are adapted material. They are tracked
    in git and copied into every release archive by the wholesale `cp -r data/`
    in `.github/workflows/build-desktop.yml`. Distributing them means offering
    them under CC BY-SA 4.0, which is hereby done. If you redistribute a release
@@ -201,7 +201,8 @@ CC BY 4.0 a failure to credit ends the licence until it is put right (section 6)
 2026-11-09), which are dedicated to the public domain under **CC0 1.0**: MakeHuman's
 `LICENSE.md`, section C, "These assets have been released under CC0 1.0 Universal."
 MakeHuman's source code is AGPL and none of it is used. `SOURCE.md` in that folder
-lists every input with its git blob hash.
+lists every input with its git blob hash. Not CC0: the files named in
+`MHR-SOURCE.md` (the next section).
 
 Beside them (2026-11-09, "the look"), `makehuman_details.bin` and `garments/` (clothes,
 shoes, hats, hair, brows and lashes, each with its MakeHuman textures copied unchanged) are
@@ -225,6 +226,22 @@ research, quoted and dated: `docs/reference/findings/2026-11-08-character-assets
 and its 2026-11-09 addendum.
 
 Neither asks for anything in return; both are credited in Settings > Credits.
+
+## The bodies' shape (MHR, Apache License 2.0)
+
+The bodies and their sliders in `assets/models/characters/makehuman/` (`MHR-SOURCE.md` there names each
+file) are derived from **MHR (Momentum Human Rig)**
+(<https://github.com/facebookresearch/MHR>, release v1.2.2), "Copyright (c) Meta Platforms, Inc. and
+affiliates.", licensed under the **Apache License 2.0** (<https://www.apache.org/licenses/LICENSE-2.0>).
+HumanityOS changed it: our own body's points (MakeHuman, CC0) were moved onto MHR's surface, and none of
+MHR's own files is shipped. As section 4 of the licence asks, its text travels beside the files
+(`MHR-LICENSE.txt`) and the changes are stated in `MHR-SOURCE.md`. MHR publishes no NOTICE file.
+
+These files are NOT public domain, unlike the MakeHuman files beside them. In a fork, a mod, a release
+archive or a website, keep `MHR-LICENSE.txt` and `MHR-SOURCE.md` with them and say what you changed. The licence
+grants no trademark rights: Meta's name appears only to say where the shape came from, and Meta does not
+endorse HumanityOS. The research, quoted and dated:
+`docs/reference/findings/2027-01-01-mhr-body-licence.md`.
 
 ## The AI downloads (llama.cpp, Granite 4.0 1B and Ministral 3 3B) - never inside the app
 
@@ -410,7 +427,9 @@ Chinese, Japanese or Korean character appears, and draws each in the design of t
   `Sans/LICENSE`, unchanged), and the same words in each face's licence field. The same conditions
   as the other Noto fonts above: keep `OFL.txt` beside the font, never sell the font by itself,
   and it stays under the OFL.
-- **No Reserved Font Name** is declared, and the file is not modified.
+- **No Reserved Font Name** is declared, and the collection is not modified. A small part of it,
+  `data/fonts/noto-cjk-first/NotoSansCJK-First.otf` (4,827 letters, made by `scripts/first-letters.js`),
+  ships beside it under the same licence, with its own copy of `OFL.txt`.
 - **The research, quoted and dated:** `docs/reference/findings/2026-12-13-noto-sans-cjk.md`.
 
 ## The word lists that wrap Thai, Lao, Khmer and Burmese (Unicode-3.0, and two BSD-style notices)

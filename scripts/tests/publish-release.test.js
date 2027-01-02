@@ -17,7 +17,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
-const { publishRelease, expectedAssets } = require(path.join(ROOT, 'scripts', 'publish-release.js'));
+const { publishRelease, expectedAssets, WITHOUT_WAITING } = require(path.join(ROOT, 'scripts', 'publish-release.js'));
 const TAG = 'v1.2.3';
 
 /** A fake `gh`: each `release view` answers the next of `views` (the last one repeats). */
@@ -84,6 +84,10 @@ test('a release without a map pack its catalog names stays a draft, the pack nam
 
 test('an asset still uploading counts as missing', () => {
   const names = expectedAssets(TAG);
+  // Each computer's first download and everything in one file (2027-01-01).
+  for (const label of ['windows-x64', 'linux-x64', 'macos-arm64', 'macos-x64']) {
+    for (const end of ['.zip', '-whole.zip', '.tar.gz']) assert.ok(names.includes(`HumanityOS-${label}${end}`), `HumanityOS-${label}${end} is not waited for`);
+  }
   const res = attempt([], [draft(names.slice(1), [asset(names[0], 'starter')])]);
   assert.strictEqual(res.code, 1, 'an asset still uploading counted as there');
   assert.ok(!res.calls.includes(PUBLISH));
@@ -191,7 +195,7 @@ test('the expected files are exactly the ones the tag workflows upload', () => {
   const expected = new Set(expectedAssets(TAG));
   const notExpected = [...uploaded].filter((n) => !expected.has(n));
   const notUploaded = [...expected].filter((n) => !uploaded.has(n));
-  assert.deepStrictEqual(notExpected, [], 'a workflow uploads a file scripts/publish-release.js does not wait for');
+  assert.deepStrictEqual(notExpected, WITHOUT_WAITING, 'a workflow uploads a file scripts/publish-release.js does not wait for');
   assert.deepStrictEqual(notUploaded, [], 'scripts/publish-release.js waits for a file no workflow uploads (the release would never be published)');
 });
 

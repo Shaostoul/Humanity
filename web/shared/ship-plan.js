@@ -107,13 +107,31 @@
 
   /** Draw the plan on `ctx`: `view` = {cx, cz, scale (px a metre), w, h}, `ordinal` the level
    *  shown (null: every body's outline only), `colours` = {edge, fill, alpha, label, halo, accent,
-   *  space}; the body with id "home" (the assembled home's zone) is outlined as yours. Returns
-   *  how many rooms it named. */
-  function draw(ctx, plan, view, ordinal, colours) {
+   *  space}; the body with id "home" (the assembled home's zone) is outlined as yours.
+   *  `keep`: boxes [x0, y0, x1, y1] no room's name is written over (ship-find.js `boxes`). Returns how many rooms it named. */
+  function draw(ctx, plan, view, ordinal, colours, keep) {
     const sx = (x) => view.w / 2 + (x - view.cx) * view.scale;
     const sz = (z) => view.h / 2 + (z - view.cz) * view.scale;
     ctx.fillStyle = colours.space;
     ctx.fillRect(0, 0, view.w, view.h);
+    // The lowest floor's halls, yards and roads, and its fire walls between their doors (the app's lowest_floor.rs).
+    const low = plan.lowest && plan.lowest.level === ordinal ? plan.lowest : null;
+    if (low) {
+      for (const [what, x0, z0, x1, z1] of low.grounds) {
+        ctx.globalAlpha = what === 'yard' ? colours.alpha * 0.5 : what === 'road' ? 0.25 : colours.alpha;
+        ctx.fillStyle = what === 'road' ? colours.edge : colours.fill;
+        ctx.fillRect(sx(x0), sz(z0), (x1 - x0) * view.scale, (z1 - z0) * view.scale);
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = colours.edge;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      if (view.scale > 1.6) for (const [x, z0, z1] of low.walls) {
+        ctx.moveTo(sx(x), sz(z0));
+        ctx.lineTo(sx(x), sz(z1));
+      }
+      ctx.stroke();
+    }
     // Rooms first, under the walls.
     const rooms = ordinal === null ? [] : roomsOn(plan, ordinal);
     for (const r of rooms) {
@@ -145,7 +163,15 @@
       ctx.font = '12px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const taken = [];
+      const taken = (keep || []).slice();
+      const write = (words, x, y) => {
+        ctx.fillStyle = colours.halo;
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(words, x + dx, y + dy);
+        ctx.fillStyle = colours.label;
+        ctx.fillText(words, x, y);
+      };
+      // The halls' numbers on the lowest floor, as their walls say them.
+      for (const [words, x, z] of (low && low.names) || []) write(words, sx(x), sz(z));
       const namedZones = new Set();
       const sorted = rooms.slice().sort((a, b) => (b.max[0] - b.min[0]) * (b.max[1] - b.min[1]) - (a.max[0] - a.min[0]) * (a.max[1] - a.min[1]));
       for (const r of sorted) {
@@ -159,10 +185,7 @@
         const box = [x - w / 2, y - 8, x + w / 2, y + 8];
         if (taken.some((t) => t[0] < box[2] && box[0] < t[2] && t[1] < box[3] && box[1] < t[3])) continue;
         taken.push(box);
-        ctx.fillStyle = colours.halo;
-        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(r.name, x + dx, y + dy);
-        ctx.fillStyle = colours.label;
-        ctx.fillText(r.name, x, y);
+        write(r.name, x, y);
         if (zoneFloor(r)) namedZones.add(r.name);
         named++;
       }

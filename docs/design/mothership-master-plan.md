@@ -101,7 +101,7 @@ the entire homestead and start fresh to make sure we get all the weird artifacts
 - **The fleet as a train** (2026-12-18, Proposal, 3.22). Since 1.14 the standard ring is the widest
   steel ring, 2,286 m in radius and 2,670 m long, 16,577 homes on the 34 x 55 m plot (1.12) and a pasture belt, and the
   steel ship (two of them between two discs) is built first; ring D is removed, and there is no
-  homes target (1.13). The rings ride a still spine like train
+  homes target (1.13). *(The spine was dropped on 2027-01-01: still rings hold the rings at their rims and the middle is open, 1.32.)* The rings ride a still spine like train
   cars between two still discs, and the discs are the spaceships: they build the rings, pull the
   train, and hold the docks, the still homes, the main hub and the jump. Nothing on the train
   carries a water shield, rings, discs or collars (decided 2026-12-19, 1.11 and 1.16): every roof is
@@ -872,9 +872,9 @@ to 16, answering his words of the same day:
   Decided.
 - **The observatory on the mast's tip:** "That could be cool too! Places to visit around the ship
   where people can hang out. There's a chance people could have weddings in-game and other cool
-  events, so we want to have cool places to take shots." Decided. His wider words are a
-  direction for the whole ship: places worth visiting, for gatherings, events such as weddings,
-  and pictures. The promenade and the observatory are the first two.
+  events, so we want to have cool places to take shots." Decided, and **withdrawn 2027-01-01** (1.32):
+  no observatory. His wider words stay a direction for the whole ship: places worth visiting, for
+  gatherings, events such as weddings, and pictures. The promenade is the first.
 
 The proposal as put to him follows.
 
@@ -920,11 +920,7 @@ percentage is the share of the view that comes through.
      1,335 m). About 0.38 to 0.76 Mt of glass, 0.05 to 0.1% of the ship. (Those figures are for a
      wall 66 m tall. Built 2026-12-22 it is 30 m tall, spans 17 degrees up from 100 m back and
      weighs 0.34 Mt: the last bullet of this section.)
-  4. **An observatory on the mast's tip** (its sizes: 1.26), ahead of its turning mirror: a glass dome (25 m in
-     radius, a judgement) showing the whole sky ahead, every line through its glass straight on
-     (81% coated). The mast is still, so the dome is weightless; it is reached by the spine's
-     rail, and storm-shuttered as the ISS's Cupola is. At most about 5 kt and 9 GWh. Not on the
-     spine's end, where the mast and the mirror's annulus would stand in front of it.
+  4. *An observatory on the mast's tip: withdrawn 2027-01-01 (1.32).*
 - **What fails, and why:**
   - **A sawtooth roof facing the bow** works near the angle it is cut for (81% at 15 degrees for
     faces at 75 and 15) and loses on either side (52% at 30). It costs 22 to 37% more glass and
@@ -944,8 +940,8 @@ percentage is the share of the view that comes through.
   dome and mirrors are all made today.
 - **What follows:** the coatings and the laminate are the glass's data (with ship-gen). Turning the
   vaults is the generator's roof rule, a data field so both ways can be seen, and moves columns
-  into the homestead lane's streets if it stays. The front wall and the observatory wait for the
-  discs' and the mast's pass. Question 40, decided.
+  into the homestead lane's streets if it stays. The front wall waits for the
+  discs' pass. Question 40, decided.
 - **Built 2026-12-22: the front wall and its promenade** (ship-generator.md rung 4). With the vaults
   turned, the wall reaches the gutters, 30 m up, not the crown at 66 m, so its figures are smaller
   than item 3's: it bows out 4.5 m on 15 cm bars, and its glass and bars weigh 0.34 Mt (derived).
@@ -1238,10 +1234,12 @@ about 40% more power): [ship-lamps.md](ship-lamps.md) is their plan, with what t
 **Built 2026-12-23:** the reactor in `data/ship_power.ron` and on the Colony page, still one for every 500 homes. **Not
 built:** the lamps at a stop, the heat, the panels as things that can be hit. The ship stands by a star today.
 
-### 1.26 Worked out 2026-12-23: the bow mast, its mirror and the observatory
+### 1.26 Worked out 2026-12-23: the bow mast and its mirror
 
-The mast (1.18), its turning mirror (1.19) and the observatory on its tip (1.21) were decided on 2026-12-20. The
-mirror's beam and the dome had a radius, and nothing else had a size. The ship generator's lane asked for the
+*Dropped 2027-01-01 with the spine the mast stood on (1.32), and with it the glass observatory on its tip. What was worked out for that one stays in the fleet-train research, sections 21 and 22.*
+
+The mast (1.18) and its turning mirror (1.19) were decided on 2026-12-20. The
+mirror's beam had a radius, and nothing else had a size. The ship generator's lane asked for the
 rest, to build them. Derived by the fleet-train research's `bow-mast.js` (its section 21) unless marked (J), a
 judgement. An independent check the same day agreed with the sizes and corrected several of the reasons.
 
@@ -1254,7 +1252,6 @@ judgement. An independent check the same day agreed with the sizes and corrected
 | 60 to 785 | **The mast:** a plain steel tube, its wall 25 mm, the spine's rail inside it | 40 m across |
 | 100 to 700 | **The turning mirror,** at 45 degrees, its middle at 400 | an ellipse 600 x 849 m, with a hole 300 x 424 m in it |
 | 700 to 720 | The jump field's second pole (J): a plain dark drum round the mast | 60 m across |
-| 785 to 825 | **The observatory:** a ball of glass, its middle at 800 | 50 m across, 40 m of it glass |
 
 - **The mast goes through the middle of the mirror,** and holds it by four struts across the hole (J) from a
   collar that can turn. The middle is dark anyway, since the spine stands there, so the mast shades only 2.8% of
@@ -1270,84 +1267,10 @@ judgement. An independent check the same day agreed with the sizes and corrected
   would sway in 20 s and make those pushes 5% and 23% stronger. One 20 m across would sway in 55 s and make the
   second one nearly three times as strong. The spine's own bending is not in this yet.
   *With the look of 1.31* one thing here changes: the armor's open petals stand where the light came in square, so it comes from 36 degrees ahead of square, and the mirror stands 400 m ahead of the bow and is 1,325 m long. The big leaves are not in its way.
-- **It weighs next to nothing:** the mast 20,000 t, the mirror 7,500 (J: 25 kg a m2), the observatory 5,100,
-  together 0.004% of the ship.
-- **The jump takes the observatory along.** 3.22.7 says the field fills the cylinder between its two poles,
-  which would leave the glass ball behind, and the docks on the disc's far face too. So the field reaches past
-  each pole, at least 150 m past the mast's (J; the jump is made up, so this is a rule and not a sum).
-
-**The observatory is four fifths of a ball,** cut where it is as wide as the mast, so it sits on the mast's end
-with nothing between. Half a ball would show only the sky ahead. This one also looks back, and that may be its
-best view: the bow ring's glass front wall, 4.6 km across and 2.4 km away, turning once every 95 s, and through
-the ring's open end the streets and gardens of its first 900 m or so, seen from steeply above. The mirror hides
-7 to 30% of that, on the film's side. For the weddings and pictures he spoke of (1.21), both views are there at
-once.
-
-- **Its glass is the roof's:** the same stack, 27 cm thick with 1.21's coatings, in its own pattern of
-  triangles. A ball of squares crowds its bars together dead ahead, where people look most. Triangles come out
-  nearly even: each edge of a twenty-sided solid cut in 10 gives about 1,590 panes 2.4 to 3.3 m a side, with one
-  whole pane dead ahead. The roof's glass is strong enough for triangles up to 4.1 m.
-- **Its bars are round and 10 cm across,** against the roof's 38 and the front wall's 15, because a small ball
-  needs far less to hold its air. Each follows the ball, bowing 5 cm over its length, so the air only pulls on
-  it; a straight bar would bend under its panes and need about 18. They hide about 12% of the view.
-- **The steel fifth** of the ball closes it inside the mast's end, with two wide openings to the mast and its
-  rail. Their doors stand open (below). Shut, they hold the ball's air whatever happens to the mast.
-- **Storm shutters:** steel, in hinged leaves that fold back to the mast (J). They also shut by themselves if
-  the film's light ever strays: a stray ray would pass 58 m behind the glass, as bright as 368 suns and as hot
-  as 135, since only the light plants use is sent.
-
-**It holds 300 people at once, and 500 for an event** (asked by the operator, worked out 2026-12-24 by the fleet-train
-research's `observatory.js`, its section 22). Nobody weighs anything there, so people fill the room and not a floor. The
-air and the room would allow more. Building codes ask for two ways out above 49 people and a third above 500, and this
-place has room for two, so 500 is the most. 300 is a judgement (J): everyone gets a place at the glass, and two rail cars take
-them all home in 20 minutes.
-
-| | 300 people | 500 people |
-|---|---|---|
-| Room | 195 m3 each | 117 m3 each |
-| A place 2 m from the glass | 18 m2 each, 4% of the sky hidden from the middle | 11 m2 each, 6% hidden |
-| Carbon dioxide, if no fresh air came in | up 108 ppm an hour, 27 hours from 1,000 ppm to NASA's limit | up 179 ppm an hour, 16 hours |
-| Fresh air wanted | 2.4 m3 a second | 4 m3 a second |
-| Everyone out of the ball | about 3 minutes, 5 by one opening | about 4 minutes, 7 by one opening |
-| Everyone back at the hub, both cars waiting | 20 minutes | 36 minutes |
-
-At 300 an hour for 12 hours a day, everybody on a full ship has been once in about five weeks.
-
-- **Two wide openings, not one small door.** The plan had one door. Through a door 0.9 x 2 m, 300 people take 20
-  minutes, and a lost pane takes the ball's air down to 37.6 kPa, where people stop thinking clearly, in 1 to 2. So the steel
-  fifth gets two round openings 9 m across, 26 m between their middles (J). The code asks for half the room's width, 25 m.
-- **They stand open, so the mast feeds the ball,** as the ring feeds a holed hangar hall (ship-life-support.md
-  13.3). The mast is full of air, 904,000 m3 of it (J: the plan had not said). With one whole pane gone and nobody
-  closing anything, the air reaches 70 kPa, like 3,000 m up, after 6 to 11 minutes, and 37.6 after 16 to 29. By then everyone has been
-  out for a long time. If one opening is blocked, 500 people are out in 7 minutes, with the air at 65 kPa or better: short of breath,
-  cold and in fog, but able to think. They pull themselves along the rails against a wind of 4 to 12 m a second.
-- **The refuge is the mast itself.** Once nobody is left in the ball, the crew let the lids close from the mast's side. Each
-  opening has a lid on both faces of the steel fifth, and each lid closes the way the wind blows, so the air presses it home against buffers. No
-  lid moves by itself, so nobody is shut in with a hole. The mast then holds 500 people for months, as far as the air goes. If the mast is the part that is
-  holed, the lids on the ball's side close, and the ball is the refuge for 8 days. Both sides keep water, toilets, and lights that work without the ship's power. The mast's foot, where it meets the
-  spine, has airtight doors of its own.
-- **A light wall makes the mast two tunnels** (J), each with its own opening and track, so smoke in one leaves
-  the other clear. It holds back smoke and not pressure: 25 m2 of flaps in it open at a small push, so both tunnels feed the ball, or lose
-  their air, together. A fence keeps people clear of the cars.
-- **The rail: two cars of 50,** one on each track. The hub is 3.5 km away, 2 minutes at 0.1 g, and with 2 minutes to
-  board at each end a car is back in 8. If one track is out, 300 people take 44 minutes and 500 take 76, and they wait in good air. With
-  no cars at all, it is 26 minutes hand over hand to the spine.
-- **Rails to hold, inside the glass.** The bars stand outside the glass, where nobody can reach them. So a slim rail follows every
-  bar on the inside, about 7 km in all. Seen from the middle it hides behind its bar, and no part of the glass is
-  more than 1 m from one. The same rails run over the steel fifth, round both openings and down both tunnels.
-- **A belt with a short strap for everyone.** It clips to a rail. Someone who lets go in the middle can touch nothing, and the
-  fans might take 3 to 24 minutes to carry them to the glass. The strap also holds people near a lost pane, where
-  the wind pulls hard: like 20 to 40 kg at 2 m from its middle, 4 to 8 kg at 3 m, and next to nothing at 10. 300 belts hang beside the openings, and when they are all out, the ball is
-  full. For an event the crew bring 200 more. Floating free in the middle is for a few people at a time, each on a long line.
-- **The fans run while anyone is inside.** Warm breath does not rise without weight. With still air, an hour's
-  breath stays round your own head as a ball of 3% carbon dioxide about 1 m across, however good the average is. NASA asks for enough
-  moving air to stop that, and finds 0.08 to 0.61 m a second does it. If the fans fail, or must stop so as not to spread smoke, everyone leaves.
-- **What it cannot survive** is a craft flying through it. Ten panes lost at once leave less than a minute. So it empties and its storm
-  shutters close at the first alarm, before anything is near.
-
-All of this adds about 2,500 t: the mast's air, its light wall and a stronger steel fifth, 43 mm thick, because the mast's air would push on it from
-its outside. The lids and cars come on top. None of it is in the game yet; the generator draws the steel fifth closed. How fast people move, 0.5 m a second hand over
-hand, is a judgement (J), since no measured figure for visitors was found.
+- **It weighs next to nothing:** the mast 20,000 t and the mirror 7,500 (J: 25 kg a m2),
+  together 0.003% of the ship.
+- **The jump field reaches past each pole** (J; the jump is made up, so this is a rule and not a sum), or the docks
+  on the disc's far face would stay behind.
 
 **What it looks like.** The mirror stands still while the floor turns under it. So from the middle of the bow
 ring it opens and closes once every 95 s, always 12 degrees wide, from 17 degrees the other way down to 2,
@@ -1467,7 +1390,7 @@ our spine stays thin;** the rest is a proposal ([the drawings, sums and sources]
 - **One way to hold every ring** ("Couldn't we also like standardized the distances between rings. Use giant magnetic gears/docking clamps to keep everything perfectly separated and stable during maneuvers."). A still hoop stands in the 80 m gap between the
   two rims. Each ring's plate runs in a slot of it on permanent magnets and superconductors, 30 cm clear; copper loops and then rollers catch it if they fail; clamps close only on a ring that stands still; 16 magnetic wheels tie the
   two rings' speeds. The same slot, gap and turn do for every size.
-  - **No spokes, no cables** ("is there some way of getting rid of the cables connecting things?"): each ring's 113 spokes and 37 lift shafts go, and eight still towers with lifts take their place. The daylight at the gap loses 6% where bare spokes would take 48%. **In the game since 2026-12-29:** the spokes and shafts are no longer drawn (`data/ship/drums.ron`, `members`), after the operator met them in the released game: "They're between the two rings going to the center. No ships could fly through that with the nested colony spaceships". The plan (`ship_gen/parts.rs`) still counts them until the towers are built, and what may stand in the middle of a ship that smaller ships fly through (the towers, the spine) is open.
+  - **No spokes, no cables** ("is there some way of getting rid of the cables connecting things?"): each ring's 113 spokes and 37 lift shafts go, and eight still towers with lifts take their place. The daylight at the gap loses 6% where bare spokes would take 48%. **In the game since 2026-12-29:** the spokes and shafts are no longer drawn (`data/ship/drums.ron`, `members`), after the operator met them in the released game: "They're between the two rings going to the center. No ships could fly through that with the nested colony spaceships". **Since 2027-01-01** the plan (`ship_gen/parts.rs`) lays neither them nor a hub, and what may stand in the middle of a ship that smaller ships fly through is decided: nothing, no towers and no spine (1.32). **Worked out 2026-12-31:** without towers or spine a ship of 48 blocks fits in with 495 m of room all round; the still ring holds the drums, and the daylight hangs on a film that draws back into the disc ([the study](../reference/research/2026-12-23-mothership-family/README.md), "The open middle").
   - **The ship gets a standard turn, once a day,** by leaning its two rings 2.7 m at the rim, opposite ways, with no fuel. Floors sway by 0.22% of your weight. Half a turn in an hour would sway them by 2.7% and is past the magnets.
   - **Sizes stay whole pieces of eight** (24, 40 and 64 blocks). A gear of 5 to 4 would want 26.2, 41.0 and 64.
   - **What it would change above:** the spokes, hubs and bearings of 1.19 (its 436,000 t-force a bearing is this same daily turn, held at the hub) and about 18 million t of the spine's steel, for about 17 million t of hoop, plates and magnets; the light's way
@@ -1524,7 +1447,7 @@ The operator's idea: "the smaller lotus panels in the back could be moved to the
 - **A second scene:** the residents' craft fly to a very large asteroid. The rings throw them, 33,498 within an hour, and the rock is 44 seconds away. In the game the way from rock to finished part works ([ore-to-parts.md](ore-to-parts.md)), but nobody can see the craft fly yet.
 - **In the game's data** (written 2026-12-26 and read by `crates/humanity-ship/src/leaves_and_armor/`, which gives the place of every point of a leaf or a petal in any position and of every lamp; the leaves are drawn since 2026-12-26, the rest not yet; each file for a text editor): `data/ship/flower.ron` (the leaves and their positions), `armor_lotus.ron`, `still_ring.ron` (the one part, the four sizes, our ship as a list), `outside_look.ron` (colors by day and night, glow, stripes, numbers) and `outside_lamps.ron` (four kinds, and which edges get which). They are drawn, never simulated, and nothing about them goes over the network but which position the leaves and the armor are in.
 
-### 1.32 Worked out 2026-12-25, none of it decided: spiral roads, an even nest, and two halls where the cargo moves
+### 1.32 Worked out 2026-12-25: spiral roads, an even nest, and two halls where the cargo moves. Decided 2027-01-01: the spine goes
 
 The sums and pictures are in [the study](../reference/research/2026-12-23-mothership-family/README.md). Nothing of it is in the generator or the game.
 
@@ -1534,6 +1457,43 @@ The sums and pictures are in [the study](../reference/research/2026-12-23-mother
   lamps, so it is a sister ship; ours keeps its size and its open sky.
 - **Two halls where the cargo moves** ("I feel like this industrial place would be perfect for livestreaming"): one inside the disc behind the docks, without weight, where a box passes every 19 seconds because the next ring is being built; and one under each town center, with weight, where the crates of the homes arrive. Recommended: the first for the stream, the second when homes get deliveries.
   Goods are never moved to keep a ring in balance; water does that.
+
+**Decided 2027-01-01: the spine goes, and with it the folding towers.** The operator, asked "Should we remove the spine?": "Yeah, might as well. Or we design a ship that's specifically designed to function as a spine. A role only the spine could fulfill? I don't know."
+It is out of the generator, the game, the map and the spec sheet, and with it what stood on it: the bow mast, its mirror, the glass observatory and the jump field's far pole (1.26), the hub between the rings, the spokes and the lifts to the axis. The middle is empty from the glass front to the disc. The disc is held
+by the still ring at the stern ring's end. A ship that serves as the spine while it visits is thought through in [the study](../reference/research/2026-12-23-mothership-family/README.md) ("A ship that is the spine while it is there").
+
+**No observatory either** (the operator, 2027-01-01): "We could just have other areas. I'm not sold on the glass observatory. We have cool places on the rings and other ships we could have as wedding/event venues." Weddings and other events happen in places that exist anyway: on the rings (town squares, gardens, the stream, the arrival hall) and aboard other ships.
+A venue is then a mark on a place, a data row with its name, the place, how many people fit and what it is good for, and not a building of its own. Nothing is built for that now.
+
+**Later, not decided:**
+
+- **A glass dome in the middle of the disc's inner face,** the whole open middle before you and the stars at its far end. The operator, the same day: "I'm open the idea. We need to finish fully furnishing everything with rooms, logistics, machines, piping, etc." So the ship's inside comes first, and nothing is built for the dome.
+- **Something that shines in the middle,** for the eye (the light itself is answered below): a ship that is our Sun, a tube of woven glass film as wide as the spine was, lit from the disc, that flies out at the bow when a big guest comes in; or the tube alone, 510 t, drawn back into the disc.
+
+**Two things the mast did, and who does them now** (worked out 2027-01-01, `node spine-ship.js` in the study). Neither needs a mast.
+
+- **The daylight: the lamps under the roof, as decided on 2026-12-23** ([ship-lamps.md](ship-lamps.md)). Both rings' lamps take 16.2 GW: 27 of each ring's 34 reactors. The mast's mirror only saved reactors near a star, for the crops. The big leaves do that now: at the Earth's distance from the Sun they give 17.9 GW cupped and 16.9 straight out, more than all
+  the lamps take, and 12.2 folded back, three quarters of it. Farther out the reactors add the rest. *What one sees:* nothing shines in the middle. Look straight up and the bars of your own roof shine; behind them is the far side of the ring. That shine is not built yet (ship-lamps.md, rung 1): today the game lights the floor from straight above and shows no lamp.
+- **The jump field's far pole: a ring, inside the bow's still ring.** On the mast it was to be a drum 60 m across and 20 m long (1.26). The same amount laid round the still ring is a tube 2.2 m thick and 14.6 km round, a thousandth of what the still ring is thick, and at most 0.44 million t. The field then runs from the disc to a ring as wide as the ship.
+  It must reach 2,350 m past that ring to take the open petals along, 1,170 with the petals shut. That is about the ring's own radius, and a coil's field still has a third of its strength that far out. The jump is made up, so this is a rule and not a sum. Two things get better: the middle stays open during a jump, and a guest inside comes along, for a charge that grows with its weight (44% for a ship of 48 blocks).
+  *Weighed and dropped:* the far pole on a ship that serves as the spine. Every jump would need that ship home and every guest out, and if it were lost, the disc could still jump alone but 32,000 homes could not.
+
+**Gone over again 2027-01-01, the spiral roads: not decided. One pair, at the disc.**
+
+- **Towers that fold like an umbrella** were the idea of 2026-12-29 to keep both the towers and the way in. They have nothing left to do:
+
+| If | Then |
+|---|---|
+| the spine goes (so it was decided) | a tower would lead to nothing, for no still place is left in the middle |
+| the spine stays | another colony ship cannot come in, folded towers or not, and small craft need no folding: between two towers that stand fast they have 1,140 m |
+
+  The towers' three jobs are done elsewhere. The still ring holds both drums with 2.7 times to spare. The rim car takes people and goods from ring to ring in five minutes. And there is a second way off every ring, for each has a still ring at both ends, and every home its own craft.
+- **The spiral roads, up and down, only at the stern ring's end, before the disc.** They lie in the last 33 m of that ring, so nothing of them stands in the way of a ship that comes in at the bow: one of 48 blocks is 1,335 m shorter than our middle. Without the spine their hoop runs on a rail on the disc's inner face.
+  A carriage takes the car from the turning hoop onto the still disc in 23 seconds, right behind the docks. So the road goes from your home to the ships, 12 miles in 17 minutes, at your full weight all the way. The rim car is quicker. This one is for the drive, and for your own car.
+- **What they cost:** 0.96 million t; the first 60 m of homes at that end lose 7 to 49% of the light that leans least, and from 150 m on nobody notices. And a ship can no longer fly right through ours, for the roads' ribs close the stern. It would have had to send the disc away first.
+- **Two things that were open have an answer.** *If your car stops:* the 16 ribs cross each road 39 times, 150 to 900 m apart, and in each rib runs a small lift to the homes, so nobody walks more than 450 m. *If the tube is holed:* at every crossing stands a pair of doors, open until the air falls. The longest piece holds 40,000 cubic meters, and a hole of one square meter takes three and a half minutes to let two thirds of it out.
+- **For the bow ring** there are no roads of its own. Whoever lives there takes the rim car to the stern ring, and whether that carries a car is still to be worked out with Ships in the game.
+- **The rungs, when it is decided:** (a) the two roads, ribs and hoop stand in the game and are seen from the town under them and from the open bow; (b) you walk onto the first piece, and your weight is right at every height; (c) you drive up, after your own car runs on the ring's streets (the last rung but one of the network's plan); (d) the carriage and the disc's inner face. In the network's one file the road is one more kind of way.
 
 ### 1.33 Asked for 2026-12-25: the arrival, a film first and then the way every player comes in
 
@@ -1786,8 +1746,54 @@ The distances are the sea's rule with no air in between: the square root of the 
 
 1. **Found and read from every side:** the backs glow; port, starboard and stern lights; the flashes. Two new things in the lamps' data: an arc a lamp shines into, counted from the ship's middle axis (the two side lights hang 31 km apart, and counted from each lamp nobody right ahead would see either), with a soft edge of 5 degrees, and a beat (`every_s`, `lasts_s`, `starts_s`). At most one flash a second over the whole ship, held by a test. With "reduce motion" on, the flashes burn steadily. A far lamp is drawn as a point already, its light by candela and distance, so it never falls under a pixel. This adds some 45 lamps to 6,400; the cost of a frame is read before and after and written here.
 2. **The whole ship as one star**, past the distance where she is drawn: one point with the sum of her lights toward the watcher, in their color, and with the sun's light on her by day.
-3. **Soft floodlights** on the hull, the drums' outer walls and the disc's back.
+3. **Soft floodlights** on the hull, the drums' outer walls and the disc's back: planned in full below.
 4. **Docking lights.** The berths' green rows and the engines' red ones came with the paint below.
+
+**THE FLOODLIGHTS, worked out 2027-01-01, nothing of it built.** Asked for so that whoever flies in at nine sees the ship as well as whoever films her at twenty, and so that "it looks like a ship at night and not like a stage". Sums: `node floodlights.js` in [the study](../reference/research/2026-12-23-mothership-family/README.md), with the steel as the game's own shader draws it.
+
+*First, what lights the hull today,* with the disc kept to the star:
+
+| When | What falls on the hull | Is a lamp needed? |
+|---|---|---|
+| The leaves are open and the star shines on them, at any hour | 2,100 lux at the disc to 5,300 at the bow, amber, through the film (an overcast day). The Earth adds its own around twenty | No. If the ship looks black then, the fault is in the leaves' light or in how the picture is exposed, and is mended there |
+| The ship is in the Earth's shadow: at most 72 minutes a day, on 94 days a year, about three weeks before and after each equinox (from the end of February to mid April, from the end of August to mid October), round the ship's midnight | nothing but her own lamps | **Yes** |
+| The leaves are put away while the star shines: at a jump, and the first 12 seconds of the flight `flower` | nothing, for the disc's shade lies on all of her | **Yes** |
+
+*The lamps.* All of them hang on still rings and shine toward the bow, low along the steel:
+
+| | Lights | Where | Warmth | On the steel | Each lamp |
+|---|---|---|---|---|---|
+| 1 | the rear drum | 13, one on each post of a large leaf on the still ring before the disc, 228 m off the hull | 3,000 K | 0.6 lux at the foot of a pool, 0.2 at its end, 0.18 on average | 0.9 million lumens, 7 kW, a face of 2 square meters |
+| 2 | the bow drum | 13, each on a new mast of 150 m on the middle still ring, set between those of the rear drum, so that the pools do not stand in rows | 3,000 K | the same | the same light, a narrower beam: a face of 12 square meters |
+| 3 | the disc's back | 8, on an arm at the inner edge of each cooling blade, 430 m up, shining in toward the hub and down over the docks. The star lights this side whenever the ship is not in shadow, so it comes last | 4,000 K, the color of work, in which numbers and stripes keep theirs | to be worked out with its rung | |
+
+- **Why from behind toward the bow.** Rolled steel is half a mirror. Light that runs low along it toward whoever arrives comes back as long flames on the steel, and every seam and frame shows. Lamps out on the petals would light it evenly, like a wall on a stage, and would shine elsewhere whenever a leaf turns.
+- **The turning is seen.** The lamps stand still and the hull goes past under them at 152 m a second, so plates and frames run through the pools. Between two pools it stays nearly dark.
+- **Darker than her own windows.** A lit window is 25 candela a square meter. Of the steel, seen from ahead, half lies under 0.04, a tenth over 0.16, a hundredth over 0.5. A row of windows mixed by the distance still has 1.1 there. So the order is always windows, then the pools, then the hull. One number (`lx`) makes it lighter or darker, and a test holds the brightest steel under the windows.
+- **Warmth.** The windows and work lamps are a little whiter (about 4,500 K), so the eye takes them for the people aboard and the amber steel for what lies round them.
+- **Nobody is dazzled.** Each lamp has a hood that ends its light at the far end of its own drum. From ahead one sees the pools and not the lamps.
+- **No blinking and no waves.** They come up as the star goes, over the minutes the shadow takes, and go down as it comes. At "lights out" they are out with the rest.
+- **With the leaves put away and the star shining,** the whole glow burns 300 times as bright (`glow.day_cd_m2`), or it would look black beside sunlit film. The pools go with it, or they would be lost beside the windows. Open: a lamp for that would need a face 20 to 60 m square. Whether it is wanted is seen in the game first.
+
+*One list as data:* a second list, `floods`, in `data/ship/outside_lamps.ron`, where the ship's other outside lamps are. A new ring of lamps is a new row, and it holds for a ship of any size:
+
+```
+floods: [
+    (on: LeafPosts,                  lights: Hull, lx: 0.6, far_end: 0.35, half_deg: 8.0, kelvin: 3000),
+    (on: Masts(ring: 1, high_m: 150.0, turned: 0.5), lights: Hull, lx: 0.6, far_end: 0.35, half_deg: 8.0, kelvin: 3000),
+],
+```
+
+*What it costs,* an estimate until it is measured:
+
+| | |
+|---|---|
+| Graphics time | The shader works the lamps out by rule: for each point of the hull the three nearest, about 250 steps of arithmetic, no lamp list, no shadow maps. With the hull filling a picture of 2560 x 1440 about 0.1 ms on an RTX 4070, in the films' views 0.02. **The limit is 0.1 ms,** of 10 to 12 in all. Over it, two lamps a point instead of three |
+| Simplified setting | the same pools without the flames: a third of it |
+| Processor, memory, network | 64 bytes a ship; nothing is sent |
+| Aboard | 180 kW for both drums, a thousandth of the ship's ordinary power |
+
+*The rungs, each looked at in the game before the next:* (a) the rear drum from the leaves' posts, without one new part: in the Earth's shadow, in the bud, and from near by with the flashes counted, for plates of different tone run through a pool there; `gpu.ship_outside` before and after; (b) the masts and the bow drum; (c) the disc's back. Code: `leaves_and_armor/lamps.rs` and `outside.rs`, `src/engine/ship_outside_fill.rs`, `assets/shaders/ship_metal.wgsl`; the disc is drawn by the game's ordinary shader, so (c) uses its ordinary lamps.
 
 **Paint that glows, asked for the same day:** "Okay, now I want to see this backside at night time with the highviz stuff. Like glow in the dark and lights?" On the disc's back (`data/ship/gen_rules.ron` `discs.back`, roles `disc_glow` and `disc_edge`; the looks `glow_paint`, `hazard_stripes` and `marking_dark` in `data/ship/looks.ron`):
 
@@ -2673,6 +2679,8 @@ This answers question 1b the way it recommended (short rings turning in pairs), 
 ring.
 
 #### 3.17.3 What stands still, and how big it is
+
+*For rings that are open at both ends the hub, the bearings and the spokes are gone: a still ring holds them at their rims (1.29), and since 2027-01-01 nothing stands on the axis (1.32).*
 
 Two designs have been studied in detail, and they differ in where the shield goes:
 
@@ -3863,6 +3871,8 @@ at 2.49 times the energy a home: ring D 40,420 homes and 172 GWh a home.
 
 #### 3.22.4 The train and the spine
 
+*The spine was dropped on 2027-01-01 and nothing stands on the axis any more (1.32). What follows is how it was meant.*
+
 - **Order:** [yard disc] ring ring ... ring [yard disc]. Between rings, 80 m: a 60 m hub station and
   two 10 m bearing gaps, as 3.19's module. A still collar of 10 t/m2 water, 120 m wide, covers each
   gap from 25 m outside the bare hull, reaching 20 m over each ring. (The first version made them
@@ -4029,8 +4039,8 @@ His "the main teleportation module for the fleet jumping through space". The jum
 jump, the rings cannot, and a crossing is several hops with stops between the stars.
 
 - **Where the hardware sits:** a jump core in the disc's solid centre, and nowhere else. The field's
-  other pole is a fitting on the bow's mast, with no core (1.18), so **the field fills the cylinder
-  between them** and reaches some way past each (1.26: the observatory and the disc's docks stand
+  other pole has no core (1.18); since 2027-01-01 it is a ring in the bow's still ring (1.32), until then a fitting on the mast. So **the field fills the cylinder
+  between them** and reaches some way past each (the bow's petals and the disc's docks stand
   beyond the poles). (Until 1.18 the poles were two yard discs, each with a core.)
 - **What it carries:** everything inside the field, which is the rings, the spine, craft docked on
   the disc, and craft parked in the bore. The bore is the vacuum inside the
@@ -5128,7 +5138,7 @@ settled, one marked OPEN keeps its recommendation until he answers.
 40. **A clearer view toward the open end** (new, 2026-12-20, after his "Is there any way we could
     increase visibility in a scientifically accurate way?"). **DECIDED 2026-12-20** (1.21): the
     coatings and bonded panes ("I like the sound of this."), the front wall and promenade ("I
-    definitely want to keep this. Great idea.") and the observatory ("That could be cool too!"),
+    definitely want to keep this. Great idea.") and the observatory ("That could be cool too!"; withdrawn 2027-01-01, 1.32),
     with his direction of places to visit for events and pictures; the turned vaults to be built
     and judged by eye ("I guess we can see how it looks this way."). *As recommended:*
     wide-angle coatings on every glass surface and the panes bonded into one block, the debris

@@ -58,7 +58,9 @@ Nothing is adopted by this finding.
   a quarter of an hour at one every few seconds. Half of them came in the coin's first three hours.
 - A transaction from the first day came back whole, with the pool's holdings after it, so one price an hour could be picked from
   the list: about 150 more questions for six days.
-- **It does not scale to every coin.** The list can only be walked from today backwards, so a coin with a hundred times
+- **It does not scale to every coin.** (Corrected 2027-01-01: the list can be asked from any transaction on, so an hour of the
+  past is about five questions away: [where past prices can come from](2027-01-01-past-prices-of-a-coin.md).) The list
+  can only be walked from today backwards, so a coin with a hundred times
   the trades takes a hundred times the questions before its first day is reached.
 - What the pool only counts as there ("virtual quote reserves", in PumpSwap) is not among the holdings. It is written in each
   trade's own log, and would have to be read there.

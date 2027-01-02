@@ -45,7 +45,7 @@
       bg_panel: ['bg-panel'], bg_sidebar: ['bg-sidebar'], bg_sidebar_dark: ['bg-sidebar-dark'],
       dm_bg: ['dm-bg'], dm_row_bg: ['dm-row-bg'], dm_row_hover: ['dm-row-hover'], group_bg: ['group-bg'], group_row_bg: ['group-row-bg'],
       dm_accent: ['dm-accent'], group_row_hover: ['group-row-hover'], server_bg: ['server-bg'], server_row_bg: ['server-row-bg'],
-      server_row_hover: ['server-row-hover'], group_accent: ['group-accent'], scratchpad_accent: ['scratchpad-accent'],
+      server_row_hover: ['server-row-hover'], list_row_bg: ['list-row-bg'], list_row_alt_bg: ['list-row-alt-bg'], group_accent: ['group-accent'], scratchpad_accent: ['scratchpad-accent'],
       slider_track: ['slider-track'], badge_donor: ['badge-donor'], badge_live: ['badge-live'],
     },
     // The older names of the app's red, green and blue groups are the ones the website wears.
@@ -62,8 +62,8 @@
     music: {
       music_role_pad: [], music_role_bass: [], music_role_drone: [], music_role_choir: [], music_role_bells: [], music_role_melody: [], music_role_percussion: [], music_role_texture: [],
     },
-    // Maps and charts (charts.rs). The website has no graph of several lines.
-    charts: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => ['chart_' + n, []])),
+    // Maps and charts (charts.rs): the lines of web/shared/named-lines.js. The first is a price over time too (candle-chart.css).
+    charts: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => ['chart_' + n, ['chart-' + n]])),
     maps: {
       map_space: ['map-space'], map_orbit_planet: ['map-orbit-planet'], map_orbit_moon: ['map-orbit-moon'], map_orbit_minor: ['map-orbit-minor'],
       map_reference: ['map-reference'], map_label: ['map-label'], map_label_minor: ['map-label-minor'], map_label_halo: ['map-label-halo'],
@@ -103,7 +103,7 @@
   };
   /** These have their variables, and no page asks for them yet: a row for one would change nothing a person
    *  sees (scripts/tests/theme-share-web.test.js keeps the list true). */
-  const unseen = ['map_orbit_moon', 'group_row_hover', 'row_height', 'header_height', 'button_height', 'input_height', 'map_orbit_width', 'sidebar_width', 'modal_width', 'realm_corner_size'];
+  const unseen = ['map_orbit_moon', 'group_row_hover', 'list_row_bg', 'list_row_alt_bg', 'row_height', 'header_height', 'button_height', 'input_height', 'map_orbit_width', 'sidebar_width', 'modal_width', 'realm_corner_size'];
   /** How many times the value a variable is. */
   const TIMES = { 'space-2xl': 1.5, 'space-3xl': 2 };
 

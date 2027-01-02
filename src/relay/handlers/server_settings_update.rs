@@ -36,6 +36,26 @@ pub async fn set_world_clock(state: &Arc<RelayState>, scale: f64) {
     }
 }
 
+/// Put the shared world on the date `day` from now on (everyone in it reads one calendar: the sky, the
+/// seasons, the weather and the crops), keep it at once, and tell every connected game.
+pub async fn set_world_date(state: &Arc<RelayState>, day: i64) {
+    let sync = {
+        let mut world = state.game_world.write().await;
+        if world.date() == day {
+            return;
+        }
+        world.set_date(day);
+        if let Err(e) = world.save_to_db(&state.db) {
+            tracing::error!("The shared world's new date could not be kept yet: {e}");
+        }
+        world.time_sync_json()
+    };
+    tracing::info!("The shared world is on {} now", humanity_core::civil_date::day_text(day));
+    if state.features.enabled(crate::relay::features::Feature::Game) {
+        let _ = state.broadcast_tx.send(RelayMessage::System { message: format!("__game__:{sync}") });
+    }
+}
+
 /// Apply one `server_settings_update` from `my_key` (the relay checks the role here).
 pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
     let state_clone = state;
@@ -45,7 +65,7 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
         image_sharing_enabled, file_sharing_enabled, max_upload_mb,
         max_upload_mb_unverified, max_upload_mb_verified,
         max_upload_mb_mod, max_upload_mb_admin,
-        voice_channels_enabled, video_streaming_enabled, allowed_file_extensions,
+        voice_channels_enabled, video_streaming_enabled,
         max_uploads_per_user, max_total_upload_mb,
         max_uploads_per_user_unverified, max_uploads_per_user_verified,
         max_uploads_per_user_mod, max_uploads_per_user_admin,
@@ -59,6 +79,7 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
         message_keep_minutes,
         erased_accounts_ttl_days, erased_accounts_cap,
         world_time_scale,
+        world_date,
         fleet_supply_mode,
         media_visibility, media_budget_mb, media_per_person_mb,
         gameplay_rules,
@@ -102,14 +123,6 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
         if let Some(v) = max_upload_mb_admin      { current.max_upload_mb_admin      = clamp_mb(v); }
         if let Some(v) = voice_channels_enabled  { current.voice_channels_enabled  = v; }
         if let Some(v) = video_streaming_enabled { current.video_streaming_enabled = v; }
-        if let Some(v) = allowed_file_extensions {
-            // Light hygiene — lowercase, strip whitespace, drop empties.
-            let cleaned: Vec<String> = v.split(',')
-                .map(|s| s.trim().to_lowercase())
-                .filter(|s| !s.is_empty())
-                .collect();
-            current.allowed_file_extensions = cleaned.join(",");
-        }
         // v0.237 upload-storage limits. Per-user
         // FIFO clamped 1..=1000; total disk cap
         // clamped 1..=1_000_000 MB (1 TB ceiling).
@@ -207,6 +220,10 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
                 super::keep_time::sweep_all(state).await;
                 // Saved first, then the running world: a restart keeps it.
                 set_world_clock(state, current.world_time_scale).await;
+                // A word that is no date of the years the sky is right for changes nothing.
+                if let Some(day) = world_date.as_deref().and_then(humanity_systems::time::world_date_of) {
+                    set_world_date(state, day).await;
+                }
                 super::fleet_ledger::set_fleet_supply(state, &current.fleet_supply_mode).await;
                 super::gameplay_rules::announce(state, &rules_before, &current.gameplay_rules);
                 super::gameplay_rules::close_holes(state, &current.gameplay_rules).await;

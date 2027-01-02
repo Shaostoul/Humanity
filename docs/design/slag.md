@@ -360,7 +360,7 @@ vote absorb it (a deep armour, heavy ship).
 - **On the ship's page:** the hull as panels over each sector, tinted by armour depth; the dose
   this year; meteoroid strikes caught by the slag and compartments drained; the ship's mass, turn
   time and propellant per manoeuvre.
-- **On the Governance page:** the armour vote with its numbers (4.3).
+- **On the Votes page:** the armour vote with its numbers (4.3).
 - **Around the home:** pavers, block walls, the soil's top-up, a sculpture cast in a park.
 
 ### 4.3 The vote per ship
@@ -390,8 +390,8 @@ one-line reason ("heavier ships turn slower: about 4% slower here"), the way gra
 what they cost (CLAUDE.md).
 
 **The rules (Proposal):**
-- A ship-scoped signed proposal on the Governance page (proposals already carry a scope;
-  docs/FEATURES.md, "Native Governance page"); only residents of that ship vote; a simple majority
+- A ship-scoped signed proposal on the Votes page (proposals already carry a scope;
+  docs/FEATURES.md, "Native Votes page"); only residents of that ship vote; a simple majority
   of votes cast.
 - Re-voted at most once a game month, so the hull is not rebuilt weekly.
 - **Under unlimited fleet supply** (today's `fleet_supply_mode`, decided 2026-10-04): the voted depth

@@ -1,4 +1,4 @@
-//! The Garden data the Your home page shows (in its Your things since 2026-12-20; on the Avatar
+//! The Garden data the Home page shows (in its Your things since 2026-12-20; on the Avatar
 //! page before that): every crop with its card (N-P-K, light, pH, pollination, picking, the air,
 //! weeds, the outlook), the pests and row covers per area, weeds, pollination
 //! and the rooms' air (docs/design/sim-frame-cost.md, S1, 2026-10-30).
@@ -163,19 +163,22 @@ struct Area {
     /// The basket's words for each species (what the player's harvest basket keeps toward the
     /// next whole item of its produce), and the key they were made under.
     kept: Option<(u64, Vec<String>)>,
+    /// The season's words for each species (a field crop out of its season, and when it grows again),
+    /// and the key they were made under.
+    season: Option<(u64, Vec<String>)>,
 }
 
 thread_local! {
     static ROWS: RefCell<Rows> = RefCell::new(Rows::default());
 }
 
-/// Build the Garden data for the main screen's Your home page, unless it was built already this
+/// Build the Garden data for the main screen's Home page, unless it was built already this
 /// frame.
 pub(crate) fn build_for_this_frame(state: &mut EngineState) {
     build_once(state, false);
 }
 
-/// Build the Garden data for a wall screen showing the Your home page (engine/screens.rs), unless it
+/// Build the Garden data for a wall screen showing the Home page (engine/screens.rs), unless it
 /// was built already this frame; at most an eighth of the crops' rows are built again (`SLICES`).
 pub(crate) fn build_for_wall_screen(state: &mut EngineState) {
     build_once(state, true);
@@ -449,6 +452,7 @@ pub(crate) fn build(
             a.light = None;
             a.air = None;
             a.kept = None;
+            a.season = None;
             for (k, &entity) in a.crops.iter().enumerate() {
                 let mut q = world.query_one::<(&CropInstance, Option<&CropSoil>)>(entity);
                 let Ok((crop, soil)) = q.get() else { continue };
@@ -507,8 +511,9 @@ pub(crate) fn build(
                     plants,
                     temp_min: def.map(|d| d.temp_min_c).unwrap_or(0.0),
                     temp_max: def.map(|d| d.temp_max_c).unwrap_or(0.0),
-                    // The light's and the air's words come below, from the area's own readings.
+                    // The light's, the season's and the air's words come below, from the area's own readings.
                     light: String::new(),
+                    season: String::new(),
                     light_need: light_data.map(|d| lighting::light_need_word(def, d)).unwrap_or_default(),
                     soil: [store.n as f32, store.p2o5 as f32, store.k2o as f32],
                     need: [need.n as f32, need.p2o5 as f32, need.k2o as f32],
@@ -599,6 +604,11 @@ pub(crate) fn build(
             &[("toward", &farming::basket::amount_words(part, kg)), ("whole", &farming::basket::amount_words(1.0, kg)), ("name", &name)],
         )
     };
+    // The date at home, for a field crop out of its season: read once, and its words made again when
+    // the date or the season turns.
+    let clock = humanity_systems::time::now(data);
+    let home_lon = humanity_systems::time::home_longitude_deg(data);
+    let today = clock.date_at(home_lon);
     for (i, a) in rows.areas.iter_mut().enumerate() {
         if a.crops.is_empty() {
             continue;
@@ -624,6 +634,25 @@ pub(crate) fn build(
                 }
             }
             a.light = Some((light_key, words));
+        }
+        // The season: nothing to say indoors, where crops grow the year round.
+        let season_key = {
+            let mut h = KeyHasher::default();
+            h.write_u8(outdoors as u8);
+            h.write_i64(if outdoors { today } else { 0 });
+            h.write_u8(if outdoors { clock.season as u8 } else { 0 });
+            h.write_u64(global);
+            h.finish()
+        };
+        if fresh || !reuse || a.season.as_ref().map_or(true, |(k, _)| *k != season_key) {
+            let words: Vec<String> = a.species.iter().map(|s| farming::season_word(plant_reg.and_then(|r| r.get(s)), outdoors, &clock, home_lon)).collect();
+            for (row, (species, _)) in rows_here.iter_mut().zip(&a.kinds) {
+                let w = &words[*species];
+                if row.season != *w {
+                    row.season = w.clone();
+                }
+            }
+            a.season = Some((season_key, words));
         }
         // The air: this area's humidity and CO2 as its room's air stands.
         let air_key = {

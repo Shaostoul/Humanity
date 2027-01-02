@@ -42,7 +42,7 @@ use crate::engine::death_pack::BodyAt;
 use crate::engine::fleet::{home_id, player, player_with_gifts};
 use crate::engine::state::EngineState;
 use crate::engine::stock_piles;
-use crate::gui::areas::world::{PersonCard, PutDownAsk, Source};
+use crate::gui::areas::world::{PersonCard, PutDownAsk, Source, Stands};
 use crate::gui::{GuiState, ToastKind};
 use crate::net::sync::RemotePlayer;
 use crate::renderer::RenderObject;
@@ -251,10 +251,14 @@ pub(crate) fn frame(state: &mut EngineState) {
     let eye = eye(state);
     let gone = |c: &PersonCard| !is_near(&state.game_world.world, &c.person, eye) || crate::engine::block::is_blocked_person(&state.gui_state, &c.person);
     let closes = state.gui_state.world.giving.person.as_ref().is_some_and(gone);
+    let unplaced = state.gui_state.world.giving.person.as_ref().filter(|c| c.stands.is_none()).and_then(|c| stands(state, &c.person));
     let view = &mut state.gui_state.world.giving;
     (view.prompt, view.offer) = (prompt, offer);
     if closes {
         view.person = None;
+    }
+    if let (Some(card), Some(place)) = (view.person.as_mut(), unplaced) {
+        card.stands = Some(place);
     }
     key(state, now);
     if let Some(ask) = state.gui_state.world.giving.ask.take() {
@@ -276,6 +280,25 @@ fn beside(eye: Vec3, at: Vec3, most: f32) -> bool {
 /// Is `who` here, near `eye`?
 fn is_near(world: &hecs::World, who: &Person, eye: Vec3) -> bool {
     world.query::<(&Transform, &RemotePlayer)>().iter().any(|(t, p)| p.person.who == who.who && beside(eye, t.position, CARD_M))
+}
+
+/// Half of how wide a person is taken to be, arms and all, metres.
+const HALF_WIDE_M: f32 = 0.4;
+
+/// Where `who` stands in the window, so that their card stands beside them (gui/pages/person_card.rs). None while they are not in view.
+fn stands(state: &EngineState, who: &Person) -> Option<Stands> {
+    let (at, top) = state
+        .game_world
+        .world
+        .query::<(&Transform, &RemotePlayer)>()
+        .iter()
+        .find(|(_, p)| p.person.who == who.who)
+        .map(|(t, p)| (t.position, crate::engine::net_route::remote_figure_top(t.position, p.look.as_ref())))?;
+    let head = state.home_frame().to_render(Vec3::new(at.x, top, at.z));
+    let (view, aside) = (state.camera.view_projection_matrix(), state.camera.right() * HALF_WIDE_M);
+    let window = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::Vec2::splat(1.0));
+    let [left, mid, right] = [-aside, Vec3::ZERO, aside].map(|by| crate::gui::pages::hud::world_to_screen(head + by, view, window));
+    Some(Stands { left: left?.x, right: right?.x, top: mid?.y })
 }
 
 /// Whoever this person faces, near enough for their card.
@@ -305,7 +328,8 @@ fn person_prompt(state: &EngineState, p: &Person) -> String {
     let (use_key, name) = (key_name(state, GameAction::Interact), p.called());
     match state.giving.offers.iter().find(|(l, _)| l.by.who == p.who) {
         Some((l, _)) => i18n::tf("giving.take", &[("key", &use_key), ("items", &described(state, &l.goods)), ("name", &name)]),
-        None => i18n::tf("giving.with", &[("key", &use_key), ("name", &name)]),
+        // A visitor can pick nothing up (relay: visitors.rs).
+        None => i18n::tf(if p.visitor { "giving.with_visitor" } else { "giving.with" }, &[("key", &use_key), ("name", &name)]),
     }
 }
 
@@ -627,7 +651,7 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
         let r = mine(state).takes(&person.who);
         reached(state, r);
     } else {
-        state.gui_state.world.giving.person = Some(PersonCard { person, amounts: Default::default() });
+        state.gui_state.world.giving.person = Some(PersonCard { person, ..Default::default() });
         // As for any card in the world: nobody walks on while the keys are the card's.
         state.controller.stop_movement();
         state.data_store.insert("input_state", humanity_core::input::InputState::default());
@@ -960,6 +984,7 @@ fn says(state: &mut EngineState, s: Says) {
                 "too_far" => i18n::t("giving.why_too_far"),
                 "shut" => i18n::t("giving.why_shut"),
                 "too_many" => i18n::t("giving.why_too_many"),
+                "visitor" => i18n::t("giving.why_visitor"),
                 "not_from_you" => &i18n::tf("giving.why_not_from_you", &[("name", &to), ("key", &key_name(state, GameAction::DropThing))]),
                 "hands_full" => i18n::t("giving.why_hands_full"),
                 _ => i18n::t("giving.why_not_kept"),
