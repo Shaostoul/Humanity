@@ -485,6 +485,7 @@ impl EngineState {
             door_manual_open: Vec::new(),
             door_locks: Vec::new(),
             door_swing: Vec::new(),
+            near_doors: None,
             door_panel_mesh: None,
             door_slab_mat: None,
             door_glass_mat: None,

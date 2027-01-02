@@ -1926,6 +1926,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: tent_door -> {t} ({:?})", state.garden_draw.door_pin);
     }
+    // {"near_doors":"0.5"} holds every door within 8 m of the camera so far open, 0 shut and 1 open (engine/doors.rs); "auto" lets
+    // go: how a script takes a picture of a door that only a hand at its valve opens, the refuge's (2027-01-01).
+    if let Some(t) = grab("near_doors") {
+        state.near_doors = t.parse::<f32>().ok().filter(|v| v.is_finite()).map(|v| v.clamp(0.0, 1.0));
+        log::info!("Showcase: near_doors -> {t} ({:?})", state.near_doors);
+    }
     // {"room_gi":"0"} switches room GI off (2026-09-27, docs/design/room-gi.md):
     // the room table says "off", every interior fragment keeps the old 0.005
     // ambient floor, and the probe update is not dispatched. "1" turns it back
