@@ -434,7 +434,7 @@ impl Renderer {
     }
 
     /// MEASURING ONLY: the scene as one pass for each kind, each with a time of its own (after the solid things' depth, where that goes first).
-    fn hand_over_by_kind<const N: usize>(&self, targets: &Targets<'_, N>, shared: &Shared<'_>, solid: &[Thing<'_>], things: &[Thing<'_>], copies: Option<(usize, usize)>, grass: Option<usize>, strands: &[strands::Shown]) {
+    fn hand_over_by_kind<const N: usize>(&self, targets: &Targets<'_, N>, shared: &Shared<'_>, solid: &[Thing<'_>], things: &[Thing<'_>], copies: Option<(usize, usize)>, grass: Option<usize>, strands: &[strands::Shown], seen: &super::in_view::InView) {
         let mut encoder = new_encoder(&self.device);
         self.encode_skinning(&mut encoder);
         if !solid.is_empty() {
@@ -456,7 +456,7 @@ impl Renderer {
         if self.has_skinned_middle() || grass.is_some() || !strands.is_empty() {
             let mut pass = targets.begin(&mut encoder, Some(false), false, self.pass_timer("gpu.kind_bodies"));
             shared.begin(&mut pass);
-            self.draw_skinned_middle(&mut pass);
+            self.draw_skinned_middle(&mut pass, seen);
             grass.into_iter().for_each(|slot| self.draw_grass(&mut pass, slot));
             self.draw_strands(&mut pass, strands);
         }
@@ -477,7 +477,7 @@ impl Renderer {
 
     /// Draw the scene's solid things onto `view`: `things`, with the copies (object slot `copies.1`) after the first `copies.0`
     /// of them, and after all the bodies in the middle distance, the grass beside the streets (object slot `grass`) and the single hairs of whoever stands close (`strands`).
-    pub(super) fn hand_over_scene(&self, view: &wgpu::TextureView, things: &[Thing<'_>], copies: Option<(usize, usize)>, grass: Option<usize>, strands: &[strands::Shown], gpu_id: &'static str) {
+    pub(super) fn hand_over_scene(&self, view: &wgpu::TextureView, things: &[Thing<'_>], copies: Option<(usize, usize)>, grass: Option<usize>, strands: &[strands::Shown], seen: &super::in_view::InView, gpu_id: &'static str) {
         let colour = || {
             Some(wgpu::RenderPassColorAttachment {
                 view,
@@ -496,7 +496,7 @@ impl Renderer {
             self.say_triangles(things, solid.len());
         }
         if BY_KIND.load(Ordering::Relaxed) && gpu_id == "gpu.scene" {
-            return self.hand_over_by_kind(&targets, &shared, &solid, things, copies, grass, strands);
+            return self.hand_over_by_kind(&targets, &shared, &solid, things, copies, grass, strands, seen);
         }
         let (copies_slot, hair) = (copies.map_or(0, |c| c.1), hair_of(things));
         // The copies, the bodies and the single hairs read the renderer's own books, which are one thread's.
@@ -505,7 +505,7 @@ impl Renderer {
             Part::Things(which) => shared.draw(pass, &things[which.clone()]),
             Part::Copies => self.draw_copies(pass, copies_slot, false),
             Part::Bodies => {
-                self.draw_skinned_middle(pass);
+                self.draw_skinned_middle(pass, seen);
                 grass.into_iter().for_each(|slot| self.draw_grass(pass, slot));
             }
             Part::Hair => shared.draw_with(pass, &hair, Some(&self.pipeline.hair_depth_pipeline)),

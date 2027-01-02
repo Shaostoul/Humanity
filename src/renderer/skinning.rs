@@ -896,7 +896,7 @@ impl Renderer {
 
     /// Draw the queued middle bodies into a scene pass whose group 0 is already bound. Called by
     /// `render_scene_onto` after the opaque list.
-    pub(super) fn draw_skinned_middle(&self, pass: &mut wgpu::RenderPass<'_>) {
+    pub(super) fn draw_skinned_middle(&self, pass: &mut wgpu::RenderPass<'_>, seen: &super::in_view::InView) {
         // A room's picture leaves the people out (renderer/room_capture.rs).
         if self.reflect.rooms.drawing {
             return;
@@ -915,6 +915,10 @@ impl Renderer {
         let mut bound_material = usize::MAX;
         let mut bound_body = usize::MAX;
         for d in sk.middle.iter().chain(twins.iter()) {
+            // Not whoever is out of this view, by the ball their shadow is asked with.
+            if !shadow_sphere(&sk.staging, d.model_index).is_none_or(|(centre, radius)| seen.has_ball(centre, radius)) {
+                continue;
+            }
             let Some(body) = sk.bodies.get(d.body) else { continue };
             let Some(r) = body.drawn(d.region) else { continue };
             let Some(material) = self.materials.get(d.material) else { continue };
