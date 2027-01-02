@@ -41,6 +41,8 @@ impl SortOrder {
 enum MarketTab {
     Directory,
     Classifieds,
+    /// Real makers' goods (real_products.rs).
+    Real,
 }
 
 /// Page-local state for the marketplace.
@@ -188,6 +190,11 @@ fn listing_card(ui: &mut egui::Ui, theme: &Theme, cats: &[crate::gui::MarketCate
     widgets::Button::secondary(t("market.view")).hint("market.view_hint").show(ui, theme)
 }
 
+/// For a picture: the page with the real products open, or as it opens.
+pub fn open_for_snapshot(real: bool) {
+    with_state(|ps| ps.tab = if real { MarketTab::Real } else { MarketTab::Directory });
+}
+
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // Live sync with the connected relay (v0.752, ladder rung 5): first view
     // after connect pulls the live list via listing_browse; the lib.rs WS
@@ -280,12 +287,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 }
             });
             ui.separator();
-            // Tab strip: Directory (signed catalog) | Classifieds (free-form).
+            // Tab strip: Directory (signed catalog) | Classifieds (free-form) | Real products. On a phone it takes a second
+            // line: a row wider than the page made everything under it as wide.
             let mut tab = with_state(|ps| ps.tab);
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 for (which, label, hint) in [
                     (MarketTab::Directory, t("market.tab_directory"), "market.tab_directory_hint"),
                     (MarketTab::Classifieds, t("market.tab_classifieds"), "market.tab_classifieds_hint"),
+                    (MarketTab::Real, t("market.real.title"), "market.real.tab_hint"),
                 ] {
                     if ui
                         .selectable_label(
@@ -304,6 +313,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.spacing_xs);
             if tab == MarketTab::Directory {
                 super::market_directory::draw(ui, theme, state);
+            } else if tab == MarketTab::Real {
+                super::real_products::draw(ui, theme, state);
             } else if showing_detail {
                 // ── Detail view ──
                 let sel_id = state.market.listing_selected.clone().unwrap_or_default();
@@ -767,15 +778,21 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     }
                 }
 
-                if filtered.is_empty() {
+                let none_listed = !state.market.listings.iter().any(|l| l.status == "active");
+                if filtered.is_empty() && connected && none_listed {
+                    // Nothing is up at all: what the Market is good for, and a button for the first one.
+                    let first = (!state.market.listing_show_new_form).then(|| (t("market.create_listing_button"), "market.create_listing_hint"));
+                    let pressed = widgets::fling::vertical(ui, "market_empty", state.prefs.settings.reduce_motion, ScrollArea::vertical().auto_shrink([false; 2]), |ui| {
+                        widgets::empty_page::show(ui, theme, "page_market", t("market.empty_words"), first)
+                    });
+                    if pressed.inner {
+                        state.market.listing_show_new_form = true;
+                    }
+                } else if filtered.is_empty() {
                     ui.add_space(theme.spacing_xl);
                     ui.vertical_centered(|ui| {
                         ui.label(RichText::new(t("market.no_listings")).size(theme.font_size_heading).color(theme.text_muted()));
-                        let hint = if connected {
-                            t("market.no_listings_connected")
-                        } else {
-                            t("market.no_listings_offline")
-                        };
+                        let hint = if connected { t("market.none_match") } else { t("market.no_listings_offline") };
                         ui.label(RichText::new(hint).color(theme.text_secondary()));
                     });
                 } else {

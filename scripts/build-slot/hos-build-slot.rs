@@ -42,6 +42,21 @@
 //!     HUMANITY_BUILD_SLOT=off counts for nothing while a game is open. A list that is missing or
 //!     broken changes nothing for any build.
 //!
+//! WHILE SOMEBODY MEASURES THE GAME NOTHING STARTS (2027-01-01). That day two `cargo check`s of other
+//! sessions spoiled ten minutes of measuring: a picture took 94 to 126 ms of processor instead of 73. A
+//! message to every session is forgotten, this program is not. `just measuring 10` leaves a mark
+//! (measuring.txt: who, until when, which game), and while it stands no compile begins, also with
+//! HUMANITY_BUILD_SLOT=off. It ends at its time, with that game, or by `just measuring off`, and no mark
+//! counts for longer than 30 minutes, whatever it says: a measurer that crashed holds nobody up. A compile
+//! that already runs goes on. The limits below do not count the time. The dependency crates are not held,
+//! because cargo does not run them through this program.
+//!
+//! NOR WHILE THE OPERATOR PLAYS HUMANITYOS ITSELF (2027-01-01). Their own copy is <main checkout>/HumanityOS.exe;
+//! a rig's game and a build's stand elsewhere, and the small base service beside it holds too little memory
+//! to be the game (`own_game`). That evening compiles of three sessions took their game down to 10 pictures a
+//! second, each begun by somebody who had looked a minute earlier. While it is open no compile begins, by the
+//! same gate as above; it begins by itself when the game is closed.
+//!
 //! WHAT IT DOES. Cargo runs this in front of rustc for the workspace's own units only
 //! (`[build] rustc-workspace-wrapper` in C:\Humanity\.cargo\config.toml, installed by
 //! `just build-slot`), so the 500 dependency crates are never gated. For each compile:
@@ -81,6 +96,9 @@
 //!   hos-build-slot --status   who holds room, who waits, the memory and the budget
 //!   hos-build-slot --mem      the memory figures, key=value (scripts read these)
 //!   hos-build-slot --games    the operator's games it makes way for, and which are open now
+//!   hos-build-slot --measuring <minutes> <who> [<the game's process id>]
+//!                             no compile begins meanwhile; `--measuring off` ends it, and alone it says who
+//!                             measures (exit 0) or that nobody does (exit 1)
 //!   hos-build-slot --source   the SHA-256 of the source this exe was built from
 //!   hos-build-slot --measure <program> <args...>
 //!                             run a whole command (a cargo build) and print its wall time,
@@ -876,6 +894,7 @@ mod sys {
         pub fn GlobalMemoryStatusEx(buffer: *mut MemoryStatusEx) -> i32;
         pub fn OpenProcess(access: u32, inherit: i32, pid: u32) -> Handle;
         pub fn CloseHandle(h: Handle) -> i32;
+        pub fn QueryFullProcessImageNameW(h: Handle, flags: u32, name: *mut u16, len: *mut u32) -> i32;
         pub fn GetExitCodeProcess(h: Handle, code: *mut u32) -> i32;
         pub fn GetProcessTimes(h: Handle, creation: *mut u64, exit: *mut u64, kernel: *mut u64, user: *mut u64) -> i32;
         pub fn K32GetProcessMemoryInfo(h: Handle, counters: *mut ProcessMemoryCounters, cb: u32) -> i32;
@@ -1315,6 +1334,19 @@ fn clock() -> String {
     let mut t = sys::SystemTime { year: 0, month: 0, day_of_week: 0, day: 0, hour: 0, minute: 0, second: 0, milliseconds: 0 };
     unsafe { sys::GetLocalTime(&mut t) };
     format!("{:02}:{:02}:{:02}", t.hour, t.minute, t.second)
+}
+/// What `clock()` will say in `ms` from now.
+#[cfg(windows)]
+fn clock_in(ms: u64) -> String {
+    let mut t = sys::SystemTime { year: 0, month: 0, day_of_week: 0, day: 0, hour: 0, minute: 0, second: 0, milliseconds: 0 };
+    unsafe { sys::GetLocalTime(&mut t) };
+    let s = u64::from(t.hour) * 3600 + u64::from(t.minute) * 60 + u64::from(t.second) + ms.div_ceil(1000);
+    format!("{:02}:{:02}:{:02}", (s / 3600) % 24, (s / 60) % 60, s % 60)
+}
+#[cfg(not(windows))]
+fn clock_in(ms: u64) -> String {
+    let s = (now_ms() + ms) / 1000;
+    format!("{:02}:{:02}:{:02} UTC", (s / 3600) % 24, (s / 60) % 60, s % 60)
 }
 #[cfg(not(windows))]
 fn clock() -> String {
@@ -1887,6 +1919,52 @@ fn running_programs() -> Vec<(u32, String)> {
     Vec::new()
 }
 
+/// The whole path of a running program; None when it cannot be read.
+#[cfg(windows)]
+fn program_path(pid: u32) -> Option<PathBuf> {
+    unsafe {
+        let h = sys::OpenProcess(sys::PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if h.is_null() {
+            return None;
+        }
+        let (mut name, mut len) = ([0u16; 1024], 1024u32);
+        let ok = sys::QueryFullProcessImageNameW(h, 0, name.as_mut_ptr(), &mut len);
+        sys::CloseHandle(h);
+        (ok != 0).then(|| PathBuf::from(String::from_utf16_lossy(&name[..len as usize])))
+    }
+}
+#[cfg(not(windows))]
+fn program_path(pid: u32) -> Option<PathBuf> {
+    fs::read_link(format!("/proc/{pid}/exe")).ok()
+}
+
+/// What HumanityOS holds at least once its game runs, MB. Its base service, the same program, holds about 30.
+const GAME_HOLDS_MB: u64 = 300;
+
+/// Does the operator play HumanityOS? One of `running` is the copy in the main checkout (`own`), and holds what a game holds.
+fn own_game(running: &[(u32, String)], own: &std::path::Path, path_of: impl Fn(u32) -> Option<PathBuf>, holds_mb: impl Fn(u32) -> u64) -> bool {
+    let same = |p: PathBuf| p.to_string_lossy().to_lowercase() == own.to_string_lossy().to_lowercase();
+    let name = own.file_name().map(|n| n.to_string_lossy().to_lowercase());
+    running.iter().filter(|(_, n)| Some(n) == name.as_ref()).any(|&(pid, _)| path_of(pid).is_some_and(same) && holds_mb(pid) >= GAME_HOLDS_MB)
+}
+
+/// The operator's own copy of the game, beside the .cargo folder this exe stands in (HOS_BUILD_SLOT_OWN_GAME names another: tests).
+fn own_copy() -> Option<PathBuf> {
+    if let Some(f) = env::var_os("HOS_BUILD_SLOT_OWN_GAME") {
+        return Some(PathBuf::from(f));
+    }
+    Some(env::current_exe().ok()?.parent()?.parent()?.join(if cfg!(windows) { "HumanityOS.exe" } else { "HumanityOS" }))
+}
+
+/// Why no compile may begin now, whatever room there is; None when one may.
+fn held_by(dir: &std::path::Path) -> Option<String> {
+    if let Some(m) = Measuring::standing(dir) {
+        return Some(m.text());
+    }
+    let own = own_copy()?;
+    own_game(&running_programs(), &own, program_path, |pid| usage_mb(pid).phys_mb).then(|| "HumanityOS is open, and its player comes first".to_string())
+}
+
 /// Does a window fill its screen the way a game does? It covers the whole monitor, the taskbar's
 /// strip too, and has no title bar: an ordinary window made as large as the screen keeps the
 /// title bar's style even when it draws none (an editor, a chat app).
@@ -1989,6 +2067,119 @@ impl Playing {
             self.games.reserve_mb.div_ceil(1024)
         )
     }
+}
+
+// ── somebody measures the game: nothing starts (the header says why) ───────────────────
+
+/// The longest anybody may hold compiles up, minutes: what is asked for, and what a mark is believed.
+const MEASURING_MAX_MIN: u64 = 30;
+const MEASURING_FILE: &str = "measuring.txt";
+
+/// The mark of somebody who measures.
+#[derive(Debug, Clone, PartialEq)]
+struct Measuring {
+    since_ms: u64,
+    until_ms: u64,
+    /// the game that is measured, and when it started; 0: none was open, and the time alone ends it
+    game: u32,
+    game_start: u64,
+    who: String,
+}
+
+impl Measuring {
+    fn to_text(&self) -> String {
+        format!("{} {} {} {} {}\n", self.since_ms, self.until_ms, self.game, self.game_start, self.who)
+    }
+    fn parse(text: &str) -> Option<Measuring> {
+        let mut parts = text.trim_end().splitn(5, ' ');
+        Some(Measuring {
+            since_ms: parts.next()?.parse().ok()?,
+            until_ms: parts.next()?.parse().ok()?,
+            game: parts.next()?.parse().ok()?,
+            game_start: parts.next()?.parse().ok()?,
+            who: parts.next()?.to_string(),
+        })
+    }
+    /// When it ends at the latest.
+    fn ends_ms(&self) -> u64 {
+        self.until_ms.min(self.since_ms.saturating_add(MEASURING_MAX_MIN * 60_000))
+    }
+    /// Does it hold compiles up at `now_ms`? Not one from a time to come: the clock was set back.
+    fn stands(&self, now_ms: u64, game_is_open: impl Fn(u32, u64) -> bool) -> bool {
+        self.since_ms <= now_ms && now_ms < self.ends_ms() && (self.game == 0 || game_is_open(self.game, self.game_start))
+    }
+    /// The mark that stands in this slot's folder now. One nobody can read holds nobody up.
+    fn standing(dir: &std::path::Path) -> Option<Measuring> {
+        Measuring::parse(&fs::read_to_string(dir.join(MEASURING_FILE)).ok()?).filter(|m| m.stands(now_ms(), alive))
+    }
+    /// "light-next is measuring the game until 16:52:10"
+    fn text(&self) -> String {
+        format!("{} is measuring the game until {}", self.who, clock_in(self.ends_ms().saturating_sub(now_ms())))
+    }
+}
+
+/// `--measuring`: put the mark up, take it down, or say whether one stands.
+fn measuring(args: &[String]) -> i32 {
+    let slot = match Slot::open() {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("cannot open {}: {e}", slot_dir().display());
+            return 2;
+        }
+    };
+    // Under the lock a compile decides under, so that none begins between the mark and the list of those that run.
+    let _lock = slot.lock();
+    let standing = Measuring::standing(&slot.dir);
+    match (args.first().map(String::as_str), standing) {
+        (None, Some(m)) => println!("{}; no new compile begins meanwhile", m.text()),
+        (None, None) => {
+            println!("nobody is measuring");
+            return 1;
+        }
+        (Some("off"), m) => {
+            slot.remove(MEASURING_FILE);
+            slot.log("measuring: off");
+            println!("{}", m.map_or("nobody was measuring".into(), |m| format!("ended: {} was measuring; compiles begin again", m.who)));
+            return 0;
+        }
+        (Some(minutes), m) => {
+            let who = args.get(1).map_or("somebody".to_string(), |w| w.split_whitespace().collect::<Vec<_>>().join(" "));
+            // Whoever measures may go on for as long again, from now.
+            if let Some(other) = m.filter(|m| m.who != who) {
+                eprintln!("{} already; `just measuring off` ends that", other.text());
+                return 1;
+            }
+            let Some(min) = minutes.parse::<u64>().ok().filter(|m| (1..=MEASURING_MAX_MIN).contains(m)) else {
+                eprintln!("measuring takes whole minutes, 1 to {MEASURING_MAX_MIN}, or \"off\", not \"{minutes}\"");
+                return 2;
+            };
+            let game = args.get(2).and_then(|p| p.parse().ok()).unwrap_or(0);
+            let now = now_ms();
+            let m = Measuring { since_ms: now, until_ms: now + min * 60_000, game, game_start: if game == 0 { 0 } else { start_time(game).unwrap_or(0) }, who };
+            if !m.stands(now, alive) {
+                eprintln!("the game to measure (process {game}) is not running");
+                return 1;
+            }
+            let tmp = slot.dir.join(format!(".tmp-{}-measuring", slot.me));
+            if let Err(e) = fs::write(&tmp, m.to_text()).and_then(|()| fs::rename(&tmp, slot.dir.join(MEASURING_FILE))) {
+                eprintln!("cannot write the mark into {}: {e}", slot.dir.display());
+                return 2;
+            }
+            slot.log(&format!("measuring: {} (game {game})", m.text()));
+            let end = if game == 0 { "no game is open, so only its time or `just measuring off` ends it" } else { "it ends sooner when the game closes, or with `just measuring off`" };
+            println!("{}: no new compile begins; {end}", m.text());
+        }
+    }
+    // What runs already is left alone, so the measurer has to know of it.
+    let held = slot.live("held-");
+    for h in &held {
+        println!("STILL COMPILING, wait for it: {} ({}) for {} s, in {}", h.crate_name, h.kind, now_ms().saturating_sub(h.since_ms) / 1000, h.cwd);
+    }
+    let others = running_programs().iter().filter(|(pid, name)| name.trim_end_matches(".exe") == "rustc" && held.iter().all(|h| h.child_pid != *pid)).count();
+    if others > 0 {
+        println!("STILL COMPILING, wait for it: {others} other rustc (dependency crates, which the slot does not hold)");
+    }
+    0
 }
 
 /// How long a compile beside a game sleeps between two looks.
@@ -2452,7 +2643,7 @@ fn need_text(n: Need) -> String {
 }
 
 /// Wait until this compile fits, then hold its room. Never fails: past the ceiling it
-/// proceeds anyway, saying so. While a game is open (looked for before every decision) the game's
+/// proceeds anyway, saying so. While somebody measures the game it does not start at all. While a game is open (looked for before every decision) the game's
 /// room is the margin and there is no ceiling (decide_beside); `game` is the time one was open since
 /// the compile arrived, and neither limit counts it.
 fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, game: &mut Duration, policy: &Policy) -> Held<'a> {
@@ -2475,13 +2666,16 @@ fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, game: &mu
     let mut t0 = Instant::now();
     let mut beside: Option<Playing> = None;
     let mut looked = t0;
+    // Who measures the game or plays it, as of the last look, and since when it has waited for them.
+    let mut held: Option<String> = None;
+    let mut held_off: Option<Instant> = None;
     // Since when it waits for a game's room, and when it last said so.
     let mut making_way: Option<(Instant, Instant)> = None;
     let mut announced = false;
     let mut last_note = Instant::now();
     loop {
-        if beside.is_some() {
-            // The last look saw a game: the time since then was the game's.
+        if beside.is_some() || held.is_some() {
+            // The last look saw a game, or somebody measuring: the time since then was theirs.
             t0 += looked.elapsed();
             *game += looked.elapsed();
             mine.game_ms = game.as_millis() as u64;
@@ -2493,8 +2687,13 @@ fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, game: &mu
             None => *policy,
         };
         let policy = &rule;
-        let decision = {
+        let decision = 'look: {
             let _lock = slot.lock();
+            held = held_by(&slot.dir);
+            if held.is_some() {
+                let _ = slot.write_record(&wait_name, &mine);
+                break 'look None;
+            }
             let mem = memory();
             let mem = beside.as_ref().map_or(mem, |p| p.mem(mem));
             let holders: Vec<Record> = slot.live("held-").into_iter().filter(|h| h.pid != slot.me).collect();
@@ -2515,15 +2714,27 @@ fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, game: &mu
                 let held = Record { since_ms: now_ms(), ..mine.clone() };
                 let _ = slot.write_record(&format!("held-{}.txt", slot.me), &held);
                 slot.remove(&wait_name);
-                Ok((held, mem, growth, verdict, over_ceiling, holders.len()))
+                Some(Ok((held, mem, growth, verdict, over_ceiling, holders.len())))
             } else {
                 // Beside a game it is written at every look: the others read its `game_ms`.
                 if !announced || beside.is_some() {
                     let _ = slot.write_record(&wait_name, &mine);
                 }
-                Err((mem, growth, holders, line))
+                Some(Err((mem, growth, holders, line)))
             }
         };
+        if let Some(why) = &held {
+            if held_off.is_none() {
+                let msg = format!("waiting: {why}; this compile begins by itself after that");
+                say(&msg);
+                slot.log(&format!("{} ({}): {msg}", unit.crate_name, unit.kind));
+                held_off = Some(Instant::now());
+            }
+            std::thread::sleep(poll);
+        } else if let Some(since) = held_off.take() {
+            say(&format!("nobody measures or plays HumanityOS any more after {} s; going on", since.elapsed().as_secs()));
+        }
+        let Some(decision) = decision else { continue };
         match decision {
             Ok((rec, mem, growth, verdict, over_ceiling, n_holders)) => {
                 let waited = t0.elapsed().as_secs();
@@ -2898,6 +3109,7 @@ fn print_status() -> i32 {
         (None, Some(g)) if !g.make_way => println!("game            builds make way for none (the operator's switch, builds.make_way in operator-apps.json)"),
         (None, Some(g)) => println!("game            none open ({} listed)", g.apps.len()),
     }
+    println!("held            {}", held_by(&slot.dir).map_or("no".into(), |why| format!("{why}: no compile begins until that is over")));
     let holders = slot.live("held-");
     let mut waiters = slot.live("wait-");
     waiters.sort_by_key(|w| (w.since_ms, w.pid));
@@ -3001,6 +3213,7 @@ fn main() {
             return;
         }
         "--games" => std::process::exit(print_games()),
+        "--measuring" => std::process::exit(measuring(&text_args(&args[1..]))),
         "--source" => {
             println!("{SRC_SHA256}");
             return;
@@ -3015,7 +3228,8 @@ fn main() {
         (false, Some(unit)) => gated(rustc, rest, unit),
         // The switch for games is the operator's own (operator-apps.json): agents have switched the
         // slot off to get past a wait before (2026-12-08).
-        (true, Some(unit)) if playing(&slot_dir(), memory().avail_phys_mb).is_some() => gated(rustc, rest, unit),
+        // And nobody compiles beside somebody who measures HumanityOS, or plays it.
+        (true, Some(unit)) if playing(&slot_dir(), memory().avail_phys_mb).is_some() || held_by(&slot_dir()).is_some() => gated(rustc, rest, unit),
         _ => passthrough(rustc, rest),
     };
     std::process::exit(code);
@@ -3035,6 +3249,32 @@ mod tests {
     /// A ledger line's commit peak for `kind`.
     fn ledger_peak(line: &str, kind: &str) -> Option<u64> {
         ledger_peaks(line, kind).map(|(commit, _)| commit)
+    }
+
+    #[test]
+    fn a_measurers_mark_ends_at_its_time_with_its_game_and_after_30_minutes_at_most() {
+        let m = Measuring { since_ms: 1_000_000, until_ms: 1_600_000, game: 77, game_start: 5, who: "light next".into() };
+        assert_eq!(Measuring::parse(&m.to_text()), Some(m.clone()));
+        let open = |pid: u32, start: u64| (pid, start) == (77, 5);
+        assert_eq!([999_999, 1_000_000, 1_599_999, 1_600_000].map(|t| m.stands(t, open)), [false, true, true, false]);
+        assert!(!m.stands(1_100_000, |_, _| false), "its game closed");
+        assert!(Measuring { game: 0, ..m.clone() }.stands(1_100_000, |_, _| false), "no game was open: the time alone ends it");
+        // A mark that asks for a day is believed for 30 minutes.
+        let greedy = Measuring { until_ms: 90_000_000, ..m };
+        assert_eq!([2_799_999, 2_800_000].map(|t| greedy.stands(t, open)), [true, false]);
+        assert_eq!(["", "7", "1 2 3 4", "a b c d e"].map(Measuring::parse), [None, None, None, None]);
+    }
+
+    /// The operator's own copy and nothing else: not a rig's, not the base service beside it, and not one whose path nobody can read.
+    #[test]
+    fn only_the_operators_own_game_holds_compiles_up() {
+        let own = std::path::Path::new("C:/Humanity/HumanityOS.exe");
+        let run = [(7, "humanityos.exe".to_string()), (8, "chrome.exe".to_string())];
+        let plays = |path: Option<&str>, mb: u64| own_game(&run, own, |pid| (pid == 7).then(|| path.map(PathBuf::from)).flatten(), |_| mb);
+        assert!(plays(Some("c:/humanity/HUMANITYOS.exe"), 4000), "Windows minds no capitals");
+        assert!(!plays(Some("C:/Humanity/HumanityOS.exe"), 32), "the base service");
+        assert!(!plays(Some("C:/Humanity/.probe-rig/verify/HumanityOS.exe"), 4000), "a rig's");
+        assert!(!plays(None, 4000), "nobody knows which");
     }
 
     #[test]

@@ -95,6 +95,28 @@ pub fn my_name(key: &str, name: Option<&str>) -> RelayMessage {
     }
 }
 
+/// `GET /api/names/{name}`: whether somebody new may go by `name` here, asked before anything is kept:
+/// by the website's welcome step and the app's first run, for the line beside the box (2027-01-01;
+/// until then a taken name was learnt once the account was made). `refused` is the word a `my_name`
+/// carries, or null; `close_to` the name somebody has that it is too close to. It tells no more than a
+/// sign-in offering the name does, and the edge's limit per address holds for it as for every route.
+pub async fn api_may_take(
+    axum::extract::State(state): axum::extract::State<Arc<RelayState>>,
+    axum::extract::Path(asked): axum::extract::Path<String>,
+) -> Result<axum::Json<serde_json::Value>, axum::http::StatusCode> {
+    let name = names::tidy(&asked);
+    let (refused, close_to) = match allowed(&name) {
+        Err(why) => (Some(why.word()), None),
+        Ok(()) => match state.db.somebody_called(&name).map_err(|_| axum::http::StatusCode::INTERNAL_SERVER_ERROR)? {
+            Some(theirs) if names::same(&theirs, &name) => (Some("taken"), None),
+            Some(theirs) => (Some("alike"), Some(theirs)),
+            None if *state.lockdown.read().await => (Some("locked"), None),
+            None => (None, None),
+        },
+    };
+    Ok(axum::Json(serde_json::json!({ "name": name, "refused": refused, "close_to": close_to })))
+}
+
 /// Someone asked to go by `asked` (the `name_change` frame, or `/nick`): the change with everyone
 /// told, or the reason it was refused, which changes nothing. Answered on every socket of theirs.
 pub async fn change(state: &Arc<RelayState>, key: &str, asked: &str) {

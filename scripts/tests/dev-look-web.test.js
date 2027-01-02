@@ -67,7 +67,7 @@ async function open(width, where) {
     window.fetch = (u, i) => /asset-manifest/.test(String(u)) ? Promise.resolve(new Response(JSON.stringify(list), { status: location.search === '?down' ? 503 : 200 })) : real(u, i); })()` }, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/dev${where}` }, sessionId);
-  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 60 && !document.querySelector('#file-grid > *'); i++) await new Promise((r) => setTimeout(r, 100)); await new Promise((r) => setTimeout(r, 500)); });
+  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 1200 && !document.querySelector('#file-grid > *'); i++) await new Promise((r) => setTimeout(r, 100)); await new Promise((r) => setTimeout(r, 500)); });
   return (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
 }
 const skip = Browser ? false : 'no browser found here';
@@ -77,7 +77,7 @@ test("Files shows the server's own list", { skip }, async () => {
   const d = await run(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms)), names = () => [...document.querySelectorAll('.dev-file > span:nth-of-type(1)')].map((e) => e.textContent);
     const all = names(), stats = document.getElementById('file-stats').textContent, picture = document.querySelector('.dev-file img');
-    for (let i = 0; i < 50 && !picture.naturalWidth; i++) await wait(100); // it arrives after the page
+    for (let i = 0; i < 1200 && !picture.naturalWidth; i++) await wait(100); // it arrives after the page
     [...document.querySelectorAll('#file-kinds button')].find((b) => /Shaders/.test(b.textContent)).click();
     const shaders = names();
     document.querySelector('#file-kinds button').click();

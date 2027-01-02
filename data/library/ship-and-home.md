@@ -10,10 +10,10 @@ the world's ship is now the steel ship (`data/ship/orders/steel_ship.ron`), a ho
 along and 55 m round, a ship's rings are as long as their whole row pairs, and an order's shield can
 be `Bare`. **Checked against the code 2026-12-22:** the homesteads' five gardens and the parks across
 Main Street, the files behind the ship's air and its yard, and the bead pipe. **2026-12-23:** what to do if
-the ship loses its air. **2026-12-26:** the homes on both sides of Main Street, the spine and the bow mast,
+the ship loses its air. **2026-12-26:** the homes on both sides of Main Street,
 `homes.ron`, `street_lamps.ron`, `lamps.ron` and `sunline.ron`, a lamp's `lumens`, and the settings
-quoted from `gen_rules.ron`, `drums.ron`, `looks.ron` and `homestead.ron`. **2027-01-01:** the benches along the streets,
-`street_things.ron`.
+quoted from `gen_rules.ron`, `drums.ron`, `looks.ron` and `homestead.ron`. **2027-01-01:** the ship's open
+middle, which has no spine and no mast any more; and the benches along the streets, `street_things.ron`.
 
 This guide shows you how to change your own home in HumanityOS (move a wall, add a door or a window,
 name a room) and explains how the ship around it works. You do not need any programming experience.
@@ -354,15 +354,14 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   1)`, along the ring one block wide, and whose `front` says what the wall at the ship's open front is:
   `Glazed`, glass with a promenade along it, which the steel ship has, or `Steel`), `gravity_g`, `shield` (the water riding each ring, a still shell, or
   `Bare`: no water on the rings, which the steel ship has),
-  `hull_material`, `head` (`Mast`: a still mast ahead of the glass front, with a mirror and an
-  observatory on it, which the steel ship has; a locomotive; or `None`: nothing ahead of the front)
+  `hull_material`, `head` (a locomotive, or `None`: nothing ahead of the front, as on the steel ship)
   and `tail` (`Disc`: a still disc past the last ring, which the steel ship has, or
   `None`). A train has one disc, at its back, so its front is always open to the stars, a planet or
   the Sun (decided 2026-12-20). `sector_car.ron` explains every
   field. A new file is a new size: it joins Compare ships and the row in the world by itself.
 - **`data/ship/gen_rules.ron`**: the rules every order is built by: the cell grid of the floor and
   its path widths (`grid`), the `shared_cells`, the `hull_materials`, the ribs and stringers and
-  the glass roof's ribs, gutters and columns (`structure`), the hubs, the spine and the bow mast, the
+  the glass roof's ribs, gutters and columns (`structure`), the hubs, the
   loads, power and air. A change here changes every ship that uses the rule.
 - **`data/ship/homes.ron`**: which homes people can live in, and how many stand whole. `columns` is how
   many columns of plots are open, the nearest to Main Street first: 48, as shipped, is 24 on each side of
@@ -413,7 +412,8 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   size, the seam width, roughness and metallic. The roof's steel is `dark_bronze_steel`, and its
   bars are `roof_bar_steel`. The running game reads it again when you save.
 - **`data/ways/`**: the streets, roads, lanes and tram lines of the ship, as one network (`docs/design/ship-network.md`), in three
-  files that say at their heads what every field means. `kinds.ron` has a row for each kind of way: what lies across it, band by
+  files that say at their heads what every field means. `loads.ron` says what may go where, from people to a mech of
+  100 t, and the signs at the ways follow it. `kinds.ron` has a row for each kind of way: what lies across it, band by
   band from one edge to the other (`to_m` is where a band ends, in metres, `look` its row of `looks.ron`; leave it out and what
   lies under it shows), who may use each band, how fast they go, and for the tram how it runs and how big its car is.
   `town_avenue` are the eight streets along the ring that have a town centre, Main Street among them, `avenue` the other 56
@@ -683,14 +683,7 @@ on the Maps page's **Compare ships** view. Its sections:
   `hull_materials`); `skirt_m` (120 m) is how far the disc's skirt of water reaches back over the
   last ring; `collar_m` (120 m) is how wide the collar of water over each gap between two rings is;
   `collar_past_floor_m` (45 m) is how far out from the floor the skirts and collars sit.
-- `spine`: the still tube down the middle of a ship whose rings are 1 km in radius or wider
-  (`from_radius_m`) and whose order says `tail: Disc`: how far its skin is from the middle (`radius_m`, 150:
-  the bright tube 300 m across that you see overhead from every street), how thick its wall is (`wall_m`)
-  and what it is made of (`material`).
-- `mast`: the still mast ahead of the glass front, for an order that says `head: Mast`: how long it is
-  (`tip_m`, 785 m) and how thick, its leaning `mirror`, the `pole` round it and the `dome` at its tip, the glass
-  ball of the observatory. The mirror sends no light yet, and nobody can go to the observatory yet.
-- `hubs`, `loads`, `power`, `air` and `locomotive`: the still hub at the middle, the weights
+- `hubs`, `loads`, `power`, `air` and `locomotive`: the still hub in the middle of a drum with closed ends, the weights
   the hull carries, the power and heat, the air, and the engine
   car at the front. Their comments say what each number is.
 
@@ -740,7 +733,7 @@ The roof's weight in the ship's sums comes from these: the glass, the ribs and t
 What you will see: from your plot, look up. Through the glass the dark ribs run along the ship
 every 2 metres, with clear glass between them, a gutter rings the ship over every third street, the
 columns stand in those streets under it, and a deep arch runs along the roof over each column. Beyond them the
-spine runs down the middle of the ship, with the dark spokes and lifts that reach it. Turn
+middle of the ship is empty, and the far side's homes hang overhead. Turn
 the vaults to run along the ring (on the Maps page, or `runs` in the order) and the ribs cross the
 roof instead, the gutters run along the ship over the cross paths and the columns stand on those. Make
 `roof_rib_diameter_m` 0.76 and the ribs are twice as thick; make `roof_column_every_m` 42 and the
@@ -776,8 +769,8 @@ dark lines in the glass no longer sit under the ribs.
   to show `from_m` (15) metres from your eye and show fully from `full_m` (45): bring them closer and
   the picture on the ground nearby starts to look like a carpet.
 - `members`: the parts drawn as steel members at their real sizes, one line each, by their role: the roof's
-  ribs, deep arches, gutters and columns, the glass front's bars, the spokes, the lifts to the axis and the
-  observatory's bars. Take a line out and that part is not drawn
+  ribs, deep arches, gutters and columns, and the glass front's bars. A drum's `spokes` and
+  `spoke_lifts` can be added. Take a line out and that part is not drawn
   at all. `from_px` is how many pixels wide a member must be on your screen to be drawn: 1.5 draws a 0.38 m rib
   within about 270 m of you. Farther off, the glass's own dark lines stand in for the ribs. A smaller number
   draws a part from farther off. You can add another part the ship lays out as bars or posts; rings of

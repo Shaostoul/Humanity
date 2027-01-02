@@ -727,6 +727,18 @@ fn mark_gap(gs: &mut GuiState, channel: &str, server: &str, first_sender: &str, 
     gs.chat.chat_messages.insert(at, crate::gui::app_row(voice, channel.to_string(), server.to_string(), first_ts));
 }
 
+/// So many lines were written in the open room beside those that came, faster than anybody reads (the relay's `room_more`): said in the
+/// app's own voice below what is shown. The server keeps them, and opening the room again reads them.
+pub(crate) fn mark_more(gs: &mut GuiState, channel: &str, count: u64) {
+    if count == 0 || history_channel(gs).as_deref() != Some(channel) {
+        return;
+    }
+    let voice = crate::gui::AppVoice::say(crate::voice_key!("chat.room_more"), &[("count", crate::gui::Arg::Count(count))]);
+    let now = crate::gui::pages::chat::line_limit::now_ms();
+    let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
+    gs.chat.chat_messages.push(crate::gui::app_row(voice, channel.to_string(), server, now));
+}
+
 /// The room's reactions as the server holds them (`reactions`: who reacted to which line with what,
 /// newest first). When the answer holds them all (fewer than [`REACTIONS`]), each member's line of
 /// the room shows exactly these, so a reaction taken back while this socket was behind is gone too;

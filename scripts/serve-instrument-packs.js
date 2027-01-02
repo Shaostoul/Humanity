@@ -2,7 +2,7 @@
 'use strict';
 /**
  * serve-instrument-packs.js (2026-11-06, docs/ai/release.md "Instrument packs"): serve the built
- * instrument packs from this computer, so Settings > Audio > Instruments can install them before
+ * instrument packs from this computer, so Settings > Sound > Instruments can install them before
  * they are uploaded. Binds 127.0.0.1 only (no firewall prompt, nothing reachable from outside).
  *
  *   node scripts/serve-instrument-packs.js [folder] [port]

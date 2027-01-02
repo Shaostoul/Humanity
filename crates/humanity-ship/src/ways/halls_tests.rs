@@ -37,7 +37,7 @@ fn halls_the_shipped_file_fits() {
     assert!((75.0..150.0).contains(&lux), "{lux} lux in the halls");
 }
 
-/// THE DECK DOES NOT HIDE THE HALLS' CEILING (BUG-NEW): its plate lies over the ceiling, and the walls reach up to it. The deck was drawn
+/// THE DECK DOES NOT HIDE THE HALLS' CEILING (BUG-958): its plate lies over the ceiling, and the walls reach up to it. The deck was drawn
 /// down to the girders' feet, so the halls had a flat dark slab over them in place of their girders, ribs and ducts.
 #[test]
 fn halls_the_ceiling_is_under_the_decks_plate() {
@@ -154,7 +154,7 @@ fn halls_floors_meet_at_the_joints() {
     }
 }
 
-/// BLOCKS THAT LOOK ALIKE SHARE THEIR SHAPES (BUG-NEW-3), so the shapes made for one have to fit the other: on both sides of Main Street,
+/// BLOCKS THAT LOOK ALIKE SHARE THEIR SHAPES (BUG-960), so the shapes made for one have to fit the other: on both sides of Main Street,
 /// whose blocks are counted from below zero.
 #[test]
 fn halls_a_piece_fits_every_block_it_is_used_for() {
@@ -246,4 +246,27 @@ fn halls_are_walked_into_from_a_pod_and_from_a_tram_stop() {
     assert!((out.x - foot.x - 13.0).abs() < 0.05, "from the stop's foot they come to {out:?}, {} m out", out.x - foot.x);
     let held = walk(&[(foot.x + 7.0, foot.z + 7.0), (foot.x + 13.0, foot.z + 7.0)]);
     assert!(held.x < foot.x + 8.6, "beside the stop's door they walk through its wall, to {held:?}");
+}
+
+/// A HALL'S ROAD IS AS HIGH AS ITS SIGNS SAY: nothing of the hall stands on the two lanes or hangs over them lower than that, and nor do the
+/// boards with the signs themselves.
+#[test]
+fn halls_nothing_hangs_over_the_road_lower_than_its_signs_say() {
+    let (low, halls) = shipped();
+    let signs = signs::Signs::load(&data_dir(), &halls).unwrap_or_else(|e| panic!("{e}"));
+    let clear = low.road.clear_m as f32;
+    assert!(signs.boards.up_m >= clear, "the boards hang {} m over the road, and say {clear}", signs.boards.up_m);
+    let [a, b] = low.halls[low.middle_hall];
+    let (wide, long) = ((b - a) as f32, low.cell_m().1 as f32);
+    let from = wide - low.road.wide_m() as f32;
+    // (The rail between the road and the carts' track stands a hand's breadth into the lane beside it.)
+    let lanes = [from, from - 0.15 + low.road.across.iter().filter(|b| b.runs.is_some()).map(|b| b.to_m as f32).fold(0.0, f32::max)];
+    let mut looked = 0;
+    for p in halls.parts.iter().filter(|p| p.on.iter().any(|on| matches!(on, On::Hall | On::HallLane | On::HallTram))) {
+        for (lo, hi) in boxes(p, wide, long).into_iter().filter(|(lo, hi)| lo.x < lanes[1] && hi.x > lanes[0]) {
+            assert!(hi.y < 0.02 || lo.y >= clear, "{} from {lo} to {hi} is in the way of what is {clear} m high", p.of);
+            looked += 1;
+        }
+    }
+    assert!(looked > 20, "{looked} looked at");
 }

@@ -335,8 +335,8 @@ impl Storage {
             // Auto-index VCs.
             let _ = self.index_credential(object);
             // Auto-index governance proposals + votes.
-            let _ = self.index_proposal(object);
-            let _ = self.index_vote(object);
+            let _ = self.index_proposal(object, source_server.is_some());
+            let _ = self.index_vote(object, source_server.is_some());
             // Signed moderation (rung 2): verify the signer against the space's
             // declared authority and APPLY the effect. The signature is already
             // verified above, so what happens here is the authority check and the

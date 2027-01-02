@@ -130,8 +130,8 @@
     {
       "id": "no_descriptions",
       "sign": "There is no line under Walking pace.",
-      "why": "Descriptions are hidden: Hints in Settings, Basics is set to Hover or Off.",
-      "fix": "Set Hints to Full, or with Hover, point at the small (?) beside Walking pace.",
+      "why": "A setting keeps its words behind the small ? at the end of its line.",
+      "fix": "Press the small ? at the end of Walking pace. If there is none, set Explanations to When I ask: it is in Settings, Look and language.",
       "cites": ["settings", "words"]
     },
     {
@@ -155,11 +155,11 @@
     {
       "key": "settings",
       "in_project": "src/gui/pages/settings.rs",
-      "title": "Settings, Data: Storage; Settings, Basics: Hints",
+      "title": "Settings, Data: Storage; Settings, Look and language: Explanations",
       "dated": "undated",
       "read": "2026-12-11",
       "quote": "Game data (modding)",
-      "note": "draw_data_content's Storage block: the storage mode, then a line per folder with an Open button that shows only when the folder exists (storage_path_row); the data folder's line is drawn only when the app has a writable data folder. draw_appearance_content's Hints choice, Full, Hover or Off. As the code stood on 2026-12-11."
+      "note": "draw_data_content's Storage block: the storage mode, then a line per folder with an Open button that shows only when the folder exists (storage_path_row); the data folder's line is drawn only when the app has a writable data folder. draw_appearance_content's Explanations choice: When I ask, Always or Never. As the code stood on 2027-01-01."
     },
     {
       "key": "gameplay",
@@ -168,16 +168,16 @@
       "dated": "undated",
       "read": "2026-12-11",
       "quote": "A level's sentence with its numbers filled in: the walking pace's speeds come from",
-      "note": "The sentence under the chosen level is a description (widgets::setting_hint), so Hints decides whether it shows. For Walking pace its numbers are the speeds read from data/game.csv. As the code stood on 2026-12-11."
+      "note": "The sentence under the chosen level is a description (widgets::setting_hint), so Explanations decides whether it shows. For Walking pace its numbers are the speeds read from data/game.csv. As the code stood on 2027-01-01."
     },
     {
       "key": "words",
       "in_project": "data/i18n/en.json",
-      "title": "The words of Walking pace and of Hints",
+      "title": "The words of Walking pace and of Explanations",
       "dated": "undated",
       "read": "2026-12-11",
       "quote": "How fast you walk and run (hold Shift to run, C to crouch).",
-      "note": "settings.walking_pace is Walking pace; gameplay.walk_pace_simplified reads Simplified: {{walk}} metres a second walking and {{run}} sprinting; settings.hints_desc says what Full, Hover and Off show. As the data stood on 2026-12-11."
+      "note": "settings.walking_pace is Walking pace; gameplay.walk_pace_simplified reads Simplified: {{walk}} metres a second walking and {{run}} sprinting; settings.hints_desc says what When I ask, Always and Never show. As the data stood on 2027-01-01."
     },
     {
       "key": "game_csv",

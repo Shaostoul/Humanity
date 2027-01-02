@@ -1089,6 +1089,7 @@ mod native_app {
                     crate::engine::frame_step::run(state, &mut f);
                     // The step ends here (tests/frame_split_lint.rs): every stage above is the simulation's,
                     // run once; everything below draws it or brings input for the next step.
+                    crate::engine::setting_preview::begin(state); // a setting tried out behind a page
                     crate::engine::frame_particles::run(state);
                     crate::engine::frame_copresence::run(state);
                     crate::engine::frame_save_editor::run(state);
@@ -1113,6 +1114,7 @@ mod native_app {
                     // anything after the picture asks where they are.
                     crate::engine::attack_guns::look_through(state);
                     let scene_result = crate::engine::frame_world_passes::run(state, &mut f);
+                    crate::engine::setting_preview::after_world(state, scene_result.as_ref().ok());
                     if scene_result.is_err() {
                         crate::engine::attack_guns::look_back(state);
                     }
@@ -1181,6 +1183,8 @@ mod native_app {
                     if (delta.0.abs() + delta.1.abs()) > 0.5 && state.probe_hold.is_some() {
                         state.probe_hold = None;
                     }
+                } else {
+                    crate::gui::widgets::look_field::moved(&state.egui_ctx, delta); // Settings > Controls
                 }
             }
         }

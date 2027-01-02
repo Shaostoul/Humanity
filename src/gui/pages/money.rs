@@ -379,9 +379,8 @@ fn coin_bar(ui: &mut egui::Ui, theme: &Theme, b: &Books, book: &Book, x: &CoinBa
 }
 
 /// WHERE A COIN'S FACTS GO (money-page.md, the coin checker): under the book's note and above its first
-/// figure. Nothing is drawn yet: the checker is built beside this (src/relay/api_v2_solana.rs,
-/// src/gui/pages/wallet.rs), and a book has no field for the coin's address until the two meet. Then this
-/// draws the same answers the Wallet's "Check a coin" gives, for the address the owner entered.
+/// figure. Nothing is drawn yet: a book has no field for the coin's address. Then this draws the same
+/// answers Check a coin gives (coin_check.rs), for the address the owner entered.
 fn coin_facts(_ui: &mut egui::Ui, _theme: &Theme, _book: &Book) {}
 
 /// The costs, or the income, of one book: its sums, then its bars.
@@ -465,11 +464,11 @@ fn opened(ui: &mut egui::Ui, theme: &Theme, draw: impl FnOnce(&mut egui::Ui)) {
     });
 }
 
-/// A bar: its name, the kinds of income it is (`kinds`, empty for a cost), what it comes to, and (for a side
+/// A bar (the Money part's, and Check a coin's under it): its name, the kinds of income it is (`kinds`, empty for a cost), what it comes to, and (for a side
 /// of a book) its share in words, as a filled length and in a colour. The whole of it is one button. True
 /// when it was pressed.
 #[allow(clippy::too_many_arguments)]
-fn row(ui: &mut egui::Ui, theme: &Theme, key: &str, open: bool, name: &str, kinds: &str, sums: &str, share: Option<(&str, f32, egui::Color32)>, hint: &'static str) -> bool {
+pub(super) fn row(ui: &mut egui::Ui, theme: &Theme, key: &str, open: bool, name: &str, kinds: &str, sums: &str, share: Option<(&str, f32, egui::Color32)>, hint: &'static str) -> bool {
     let (track, fill) = (ui.painter().add(egui::Shape::Noop), ui.painter().add(egui::Shape::Noop));
     let inner = egui::Frame::NONE.inner_margin(theme.card_padding).show(ui, |ui| {
         ui.set_width(ui.available_width());

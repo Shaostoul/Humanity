@@ -727,7 +727,7 @@ fn files_stamp(data_dir: &std::path::Path) -> u64 {
             }
         }
     };
-    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::home_cells::HOMES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE, STREET_THINGS_FILE, humanity_ship::ways::KINDS_FILE, humanity_ship::ways::RING_FILE, humanity_ship::ways::MEETS_FILE, humanity_ship::ways::halls::HALLS_FILE, humanity_ship::ways::carts::CARTS_FILE, humanity_ship::ways::carts::SOUNDS_FILE, humanity_ship::ways::cargo::CARGO_FILE, humanity_ship::ways::halls::signs::SIGNS_FILE, humanity_ship::ways::things::THINGS_FILE, humanity_ship::ways::sets::SETS_FILE, humanity_ship::ways::goods::GOODS_FILE, humanity_ship::ship_lamps::SHIP_LAMPS_FILE, ship_gen::SECTIONS_FILE, humanity_ship::pasture_fence::PASTURE_FENCE_FILE, HOUSE_SIGN_FILE] {
+    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::home_cells::HOMES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE, STREET_THINGS_FILE, humanity_ship::ways::KINDS_FILE, humanity_ship::ways::RING_FILE, humanity_ship::ways::MEETS_FILE, humanity_ship::ways::halls::HALLS_FILE, humanity_ship::ways::carts::CARTS_FILE, humanity_ship::ways::carts::SOUNDS_FILE, humanity_ship::ways::cargo::CARGO_FILE, humanity_ship::ways::halls::signs::SIGNS_FILE, humanity_ship::ways::things::THINGS_FILE, humanity_ship::ways::sets::SETS_FILE, humanity_ship::ways::goods::GOODS_FILE, humanity_ship::ways::loads::LOADS_FILE, humanity_ship::ship_lamps::SHIP_LAMPS_FILE, ship_gen::SECTIONS_FILE, humanity_ship::pasture_fence::PASTURE_FENCE_FILE, HOUSE_SIGN_FILE] {
         note(&data_dir.join(rel));
     }
     if let Ok(entries) = std::fs::read_dir(data_dir.join(ship_gen::ORDERS_DIR)) {
@@ -912,8 +912,7 @@ impl ZoneViewState {
         world.turns.round_s()?;
         let r = world.rings.first()?;
         let drums = world.rings.iter().map(|r| (r.x0, r.x1)).collect();
-        // The generator builds no spine yet, so no lamp hangs on one.
-        Some(ShipEdges { blocks: r.grid.blocks as u32, floor_r: r.floor_radius_m, hull_r: r.hull_radius_m, drums, spine: None, disc: world.disc })
+        Some(ShipEdges { blocks: r.grid.blocks as u32, floor_r: r.floor_radius_m, hull_r: r.hull_radius_m, drums, disc: world.disc })
     }
 
     /// What stands in the halls under the homes, and the looks it is made in; None while there is no ship or its file did not read.

@@ -104,6 +104,7 @@ fn frag_setup(in: VertexOutput) -> FragSetup {
     // zero for classic draws, the batched patch's translation + fade for
     // terrain-batch draws).
     g_inst_data = in.inst_data;
+    row_told(in.inst_data.x);
     // Whose light falls here: the ship's own or the Sun's.
     stand_at(in.world_position);
     // Screen-space derivatives of the world position, taken FIRST - before
@@ -803,7 +804,9 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>, every: u32) -
     if (v == 0u) {
         return unmeasured;
     }
-    let rect = shadow_table[v + 4u];
+    var rect = shadow_table[v + 4u];
+    let layer = shadow_layer(rect);
+    rect.x = rect.x - f32(layer);
     let at = shadow_table[v].xyz * p.x + shadow_table[v + 1u].xyz * p.y + shadow_table[v + 2u].xyz * p.z + shadow_table[v + 3u].xyz;
     let past = smoothstep(0.87, 0.97, max(abs(at.x), abs(at.y)));
     if (rect.z <= 0.0 || past >= 1.0) {
@@ -852,7 +855,7 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>, every: u32) -
             let q = o + up * lift;
             let c = at + shadow_table[v].xyz * q.x + shadow_table[v + 1u].xyz * q.y + shadow_table[v + 2u].xyz * q.z;
             let uv = rect.xy + vec2<f32>(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5) * rect.z;
-            open = open + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv, lo, hi), 0, c.z);
+            open = open + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv, lo, hi), layer, c.z);
             spots = spots + 1.0;
         }
         seen[side] = open / max(spots, 1.0);
@@ -979,7 +982,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // (Past the face where all of its shade is told; where that ends, on the chest, from here too, and the two are mixed below.)
     let face_part = select(0.0, g_cone.w, on_face);
     let soft_at = in.world_position + normalize(in.world_normal) * g_soft_out;
-    let past_face = soft_at + normalize(key_dir) * max(g_through_out, SKIN_SELF);
+    let past_face = soft_at + normalize(key_dir) * max(g_through_out, skin_reach());
     let shade_at = select(soft_at + normalize(key_dir) * g_through_out, past_face, face_part >= 1.0);
     // A body in the sky takes its own sun (body_sun above), never the
     // camera's, which is shut at night.
@@ -1007,7 +1010,10 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     if (on_face) {
         let untold = lo;
         if (face_part < 1.0 && sun_lit > 0.0) {
+            // (Each of the two has the colour of what it came through.)
+            let tint = g_shadow_tint;
             sun_seen = sun_shadow_offset(past_face, sun_lit, normal);
+            g_shadow_tint = mix(tint, g_shadow_tint, face_part);
         }
         lo = mix(untold, skin_strip(in.world_position, bsun.rgb * bsun.w, normal, view_dir, albedo, roughness, f0) * sun_seen, face_part);
     }
@@ -1235,7 +1241,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 }
                 if (told > 0.0) {
                     // Skin told its own shade asks past its face, and where that ends both ways (as for the key light above).
-                    let past = local_light_visibility(u32(i), soft_at + light_dir * min(max(g_through_out, SKIN_SELF), dist * 0.5), from_side, asks);
+                    let past = local_light_visibility(u32(i), soft_at + light_dir * min(max(g_through_out, skin_reach()), dist * 0.5), from_side, asks);
                     shadowed_color = mix(shadowed_color * open, light_color * g_shadow_tint * past * skin_cone(light_dir), told);
                 } else {
                     attenuation = attenuation * open;

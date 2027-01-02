@@ -116,6 +116,24 @@
   }
 
   /**
+   * A key something is kept under in this browser: AES-256-GCM from HKDF-SHA-256 of the seed with an empty salt and
+   * `info`, its own for each thing, so that no two are ever the same. Non-extractable; null without a readable seed.
+   */
+  async function keptKey(info, uses = ['encrypt', 'decrypt']) {
+    const seed = await _loadSeed();
+    if (!seed) return null;
+    try {
+      const base = await crypto.subtle.importKey('raw', seed, 'HKDF', false, ['deriveKey']);
+      return await crypto.subtle.deriveKey(
+        { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: new TextEncoder().encode(info) },
+        base, { name: 'AES-GCM', length: 256 }, false, uses);
+    } catch (e) {
+      console.warn(`pq-relay-auth: could not derive the key ${info}`, e);
+      return null;
+    }
+  }
+
+  /**
    * The key Chat's local store (/chat/chat-dm-store.js) is encrypted under,
    * for a standalone page that only READS that store: the Recovery
    * page (pages/recovery-app.js). Derived from the same seed exactly as Chat derives it
@@ -127,20 +145,7 @@
    *
    * @returns {Promise<CryptoKey|null>} null without a readable seed.
    */
-  async function getPqDmStoreKey() {
-    const seed = await _loadSeed();
-    if (!seed) return null;
-    try {
-      const base = await crypto.subtle.importKey('raw', seed, 'HKDF', false, ['deriveKey']);
-      return await crypto.subtle.deriveKey(
-        { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0),
-          info: new TextEncoder().encode('hum/dm-store-web/v1') },
-        base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    } catch (e) {
-      console.warn('pq-relay-auth: could not derive the local store key', e);
-      return null;
-    }
-  }
+  const getPqDmStoreKey = () => keptKey('hum/dm-store-web/v1', ['decrypt']);
 
   /**
    * The key my own tasks are kept under in this browser (/shared/mine-tasks.js,
@@ -151,100 +156,38 @@
    *
    * @returns {Promise<CryptoKey|null>} null without a readable seed.
    */
-  async function getPqTasksKey() {
-    const seed = await _loadSeed();
-    if (!seed) return null;
-    try {
-      const base = await crypto.subtle.importKey('raw', seed, 'HKDF', false, ['deriveKey']);
-      return await crypto.subtle.deriveKey(
-        { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0),
-          info: new TextEncoder().encode('hum/tasks-mine-web/v1') },
-        base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-    } catch (e) {
-      console.warn('pq-relay-auth: could not derive the tasks key', e);
-      return null;
-    }
-  }
+  const getPqTasksKey = () => keptKey('hum/tasks-mine-web/v1');
 
   /**
    * The key the Stuff page keeps your list under in this browser (2026-12-10, docs/design/stuff.md):
    * AES-256-GCM from HKDF-SHA-256 of the seed, empty salt, info `hum/stuff-web/v1`, non-extractable,
    * the way getPqTasksKey makes the tasks key.
    */
-  async function getPqStuffKey() {
-    const seed = await _loadSeed();
-    if (!seed) return null;
-    try {
-      const base = await crypto.subtle.importKey('raw', seed, 'HKDF', false, ['deriveKey']);
-      return await crypto.subtle.deriveKey(
-        { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0),
-          info: new TextEncoder().encode('hum/stuff-web/v1') },
-        base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-    } catch (e) {
-      console.warn('pq-relay-auth: could not derive the stuff key', e);
-      return null;
-    }
-  }
+  const getPqStuffKey = () => keptKey('hum/stuff-web/v1');
+
+  /** The key the Earnings page keeps your earnings under (2027-01-01, docs/design/earnings.md), info `hum/earnings-web/v1`. */
+  const getPqEarningsKey = () => keptKey('hum/earnings-web/v1');
 
   /**
    * The key the Notes page keeps your notes and log under in this browser (2026-12-17, BUG-534):
    * AES-256-GCM from HKDF-SHA-256 of the seed, empty salt, info `hum/notes-web/v1`, non-extractable,
    * the way getPqStuffKey makes the stuff key.
    */
-  async function getPqNotesKey() {
-    const seed = await _loadSeed();
-    if (!seed) return null;
-    try {
-      const base = await crypto.subtle.importKey('raw', seed, 'HKDF', false, ['deriveKey']);
-      return await crypto.subtle.deriveKey(
-        { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0),
-          info: new TextEncoder().encode('hum/notes-web/v1') },
-        base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-    } catch (e) {
-      console.warn('pq-relay-auth: could not derive the notes key', e);
-      return null;
-    }
-  }
+  const getPqNotesKey = () => keptKey('hum/notes-web/v1');
 
   /**
    * The key a server's owner's books are kept under in this browser until they are published
    * (2026-12-22, /shared/books-desk.js): AES-256-GCM from HKDF-SHA-256 of the seed, empty salt, info
    * `hum/server-books-web/v1`, non-extractable, the way getPqStuffKey makes the stuff key.
    */
-  async function getPqBooksKey() {
-    const seed = await _loadSeed();
-    if (!seed) return null;
-    try {
-      const base = await crypto.subtle.importKey('raw', seed, 'HKDF', false, ['deriveKey']);
-      return await crypto.subtle.deriveKey(
-        { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0),
-          info: new TextEncoder().encode('hum/server-books-web/v1') },
-        base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-    } catch (e) {
-      console.warn('pq-relay-auth: could not derive the books key', e);
-      return null;
-    }
-  }
+  const getPqBooksKey = () => keptKey('hum/server-books-web/v1');
 
   /**
    * The key the Organisations page keeps its logs under in this browser (2026-11-14,
    * docs/design/organisations.md section 3): AES-256-GCM from HKDF-SHA-256 of the seed, empty salt,
    * info `hum/orgs-web/v1`, non-extractable, the way getPqTasksKey makes the tasks key.
    */
-  async function getPqOrgsKey() {
-    const seed = await _loadSeed();
-    if (!seed) return null;
-    try {
-      const base = await crypto.subtle.importKey('raw', seed, 'HKDF', false, ['deriveKey']);
-      return await crypto.subtle.deriveKey(
-        { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0),
-          info: new TextEncoder().encode('hum/orgs-web/v1') },
-        base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-    } catch (e) {
-      console.warn('pq-relay-auth: could not derive the organisations key', e);
-      return null;
-    }
-  }
+  const getPqOrgsKey = () => keptKey('hum/orgs-web/v1');
 
   /**
    * My own DM keys, from the seed: the Kyber768 (ML-KEM-768) pair every device of
@@ -311,9 +254,7 @@
 
   /**
    * The 32 bytes the recovery phrase writes down, for the Recovery page (/recovery, 2026-10-21),
-   * which splits them into pieces for trusted people and opens the pieces it keeps for others,
-   * and for the Wallet and Settings pages, which derive the wallet's own key from them
-   * (web/shared/wallet.js walletKeyFromSeed, 2026-11-19).
+   * which splits them into pieces for trusted people and opens the pieces it keeps for others.
    * Null without a readable key (the same cases as getPqIdentity). Kept only as long as the page
    * needs it; never sent anywhere.
    * @returns {Promise<Uint8Array|null>}
@@ -333,6 +274,7 @@
   window.getPqTasksKey = getPqTasksKey;
   window.getPqOrgsKey = getPqOrgsKey;
   window.getPqStuffKey = getPqStuffKey;
+  window.getPqEarningsKey = getPqEarningsKey;
   window.getPqNotesKey = getPqNotesKey;
   window.getPqBooksKey = getPqBooksKey;
   window.getPqDmKeys = getPqDmKeys;

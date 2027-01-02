@@ -34,18 +34,116 @@ streets round the board with a red dot where you stand. Anybody can draw their o
 `data/art/boards.ron` with a text editor; the boards change as the file is saved. To write: a modder's guide to drawing a paper (one for
 the chalk drawings in `data/art/drawings.ron` is the same guide), and the boards' map wherever a guide says how to find one's way in the ship.
 
-### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
+### 2027-01-02, two ships are the same when one stands on and rides the same (docs/design/ship-homes-and-logistics.md, "The same ship")
+- From the next release on, a server's ship may have other names, colors and lamps than your game's: you come in all the same. Where a wall or a door stands
+  elsewhere you come in too and read once, on arriving, that others may seem to walk through a wall. Only other floors, plots, lifts or trams keep you out,
+  and the game then says whether there is a newer version to get.
+- The website's Game page asks the server at once when somebody comes back to its tab.
 
+### 2027-01-01, a server says when the released game can't come in (branch claude/ship-line, docs/ai/release.md, "Our servers: one list")
+- Server Settings, Waiting line, in the app and on the website, says "The ship here is not the released game's: whoever downloads the game can't come in
+  until the next release" when that is so; `just servers` and the deploy's summary say it too. `just tag` writes `data/server/released_ship.json`.
+- In the shared world a visitor's map says who homes are for, and a closed home has nothing to press (docs/design/flood-defense.md section 15).
+- A visitor eats at the food hall for free, like everybody (docs/design/flood-defense.md section 15).
+- No compile begins on the operator's PC while they play HumanityOS (docs/ai/builds.md).
+- Out of date: a list of what `just servers` shows, if one is kept anywhere but in docs/ai/release.md.
+
+### 2027-01-01, bodies measured against people, and bones under the skin (branch claude/people-joined)
+What a person sees: women and men have faces of their own, hands, feet, wrists and arms as large as people's, shoulder blades, ribs, knees and
+shins, and on bare skin near them collarbones and the two cords of the neck. "Show the bare form" in Edit look shows an adult's body alone, smooth,
+in one clay color; with everything off an adult wears swimwear of real cloth in any color. Out of date: any picture of a person in the guides,
+`docs/user/creating/characters.md` where it speaks of painted clothes. Right already: `docs/FEATURES.md`, `docs/design/bodies-from-bones.md`.
+
+### 2027-01-01, hair as a mass (branch claude/hair-mass)
+What a person sees: full hair one cannot look through, finer hairs, shade within a lock, a hairline that begins thin. Nothing is out of date; right
+already: `docs/design/bodies-from-bones.md`.
+
+### 2027-01-01, real colors, brows and lashes (branch claude/person-look)
+What a person sees: in Edit look a row of real tones to click beside the free picker of skin, hair and eyes. Brows are dense and a shade darker than the hair, lashes darker and closer; before, close up, a few bright scratches. Nothing is out
+of date; right already: `docs/design/bodies-from-bones.md`.
+
+### 2027-01-01, three bodies to compare in Edit look (branch claude/three-figures)
+What a person sees: under Body in Edit look a row "Figure" with three buttons, MakeHuman's, MHR (now) and Blender's. A press shows their own figure with
+that body, N goes back and forth between the last two, and "Keep this body" makes it theirs. Only for bodies that look like an adult's. Out of date:
+`docs/FEATURES.md`, the lines on Edit look. Right already: `docs/design/bodies-from-bones.md`, `docs/user/creating/key-bindings.md`.
+
+### 2027-01-01, a summer dress, and skirts and coats that follow the legs (branch claude/a-dress)
+What a person sees: a new piece in the wardrobe, Summer Dress, a cotton dress to the knee with short sleeves and small flowers. And the front of every
+skirt, dress and long coat now lies on the leg that steps forward and its back on the other one, so knees no longer come through the cloth in a walk or
+a jog. Out of date: `docs/FEATURES.md`, the lists of clothes and the lines on clothes that move. Right already: `docs/design/bodies-from-bones.md`,
+`docs/user/creating/characters.md`.
+
+### 2027-01-01, livelier controls, and a setting shown before it is chosen (docs/design/ui-system.md, "Lively controls")
+
+What a person sees: new kinds of controls that other pages now use: two pictures with a line between them, cards to choose by looking, a slider with marks, a
+dial, colors to press, a sound level, a ring that fills, a switch whose light glides, a field to try the mouse speed in. A picture setting can be
+tried before it is chosen: the world you stand in, as it is and as it would be. All of them on the app's Testing page, Controls, and on the website's
+/widgets. The plain slider answers to Home and End everywhere, and stands still with Reduce motion on.
+
+- Done in the same change: ui-system.md, FEATURES.md, builds.md (pictures of website pages made on GitHub).
+- Out of date: nothing yet. The guides to Settings change with the new Settings page, which has its own entry when it lands; the words
+  `lively.*` in the other languages.
+
+### 2027-01-01, a walk through every page, and the first mends (branch claude/page-walk)
+
+Every page of the app and the website was drawn, marked and described: docs/design/page-walk-2027-01.md. The website's Avatar, Your home,
+Colony and Workshop now say in one line what they are; Colony's cards for the captain, the crew and the hangars are hidden until there is
+something to show; Your home's tiles come before "Show your home". Maps: the time's buttons wait behind "Change the time", the sky events
+behind their own switch, and the details' column is there once a body is chosen. To translate: `maps.time.change`, `maps.time.change_hint`,
+`maps.body.title`, `maps.bodies.title`, `workshop.lead_home`, `game.running`, the sky_events row of data/maps/layers.ron, `avatar.example_lead`, `your_home.example_lead`,
+`your_home.lead`, `colony.example_lead`, `colony.lead`, `workshop.example_lead` (their old translations were taken out), and the
+changed Colony topic in data/help/topics.json. Look through the user guides for the words "An example of" and for the captain's card.
+
+### 2027-01-01, the crypto wallet is gone; "Check a coin" is on the Donate page (branch claude/no-wallet, docs/design/wallet.md)
+- There is no Wallet page, no Wallet guide and no Wallet part in Settings, in the app or on the website. "Check a coin" is a bar under the Money part of
+  the Donate page. Whoever has coins in an old wallet gets its key with `node scripts/wallet-key-out.js`.
+- Done in the same change: the help topics, the dictionary, the how-to on the recovery phrase, FEATURES, PAGES, STATUS, OVERVIEW, the README, SELF-HOSTING,
+  the privacy page, the getting-started guide.
+- Out of date: older plans that list Wallet in a menu (`docs/design/navigation.md`, `navigation-redesign.md`), and pictures that show it beside Profile.
+
+### 2027-01-01, the app asks a new person nothing about being visible (docs/design/first-hour-2027-01.md, point 4)
+
+The "How visible do you want to be?" window at the first connection is gone, as on the website. Nobody is seen online until they
+choose it in Settings > Privacy, where the three levels are. Stale: any guide or help that says a privacy window opens first.
+
+### 2027-01-01, what anybody can do right away, said before the download (branch claude/before-you-download)
+- The front page, the Download page and the Game page, on the website and in the app, say that with the desktop app you can play in your own world, chat and
+  use every tool right away, and that the shared world opens with a small group first, with a link "How to ask to be let in". On the website's Game page
+  the card "The shared world" now starts with how to ask; in the app the link opens the question on the Game page itself.
+- The second sentence follows the owner's choice in Server Settings, Waiting line, "Who may enter": verified people only (as above), visitors too ("look round as a
+  visitor... ask to be verified once you are in"), nobody ("closed for now"), everybody (no second sentence).
+- Docs: `docs/user/` on getting started and on the Game page, `docs/user/every-page.md`, the help topics of Download and Game, `docs/admin/` on the waiting line.
+
+### 2027-01-01, one list of all our servers (branch claude/our-servers)
+- Every server we run is one line in `data/admin/servers.json`: the deploy, the mirror, the daily check and the operator's commands read it. `just servers` shows them all
+  in one table, `just add-server <name>` sets a new one up.
+- Server Settings has a new topic for the operator of such a server, "All our servers", in the app and on the website.
+- Docs: `docs/admin/` on Server Settings (one more topic). The commands themselves are in `docs/ai/release.md`, already true.
+
+### 2027-01-01, visitors in the shared world (branch claude/visitors)
+- The owner of a server chooses who may enter the shared world: verified people only (as it stays until they change it), visitors too, everybody, or nobody.
+- A visitor walks, looks round and rides. They can't have a home, build, or put down or take things. "Visitor" stands under their name, and they ask to be verified on
+  the Game page while they are inside.
+- Settings, Safety has a new switch, "See and hear visitors". Moderators find Mute, Send out and Keep out on a visitor's card in the world.
+- Docs: `docs/user/` on the shared world and on Safety, `docs/admin/` on Server Settings, Waiting line, and on moderating.
+
+### 2027-01-01, a newcomer's first hour (branch claude/newcomer-waits)
+- A message written too soon after joining, or right after another, is no longer "Not sent": under it stands "Sends by itself in 42 s", and it goes then.
+- Who stands in line for the shared world on the website keeps the place for an hour while the app downloads. Nobody has to be there within two minutes any more.
+- Docs: `docs/user/` on the chat's first minute and the line for the shared world, `docs/admin/` on Server Settings, Waiting line (one more number).
+- **A full ship's crowd** (2027-01-01, flood-defense.md section 27): with over 120 people near, those further off are sent less often, and only the nearest 1,000 are
+  drawn; a chat room busier than one can read says how many more lines there were; a ship holds as many built pieces as its server's memory has room for (it was 4,096).
+  Pages that say who sees whom, how many pieces a ship holds, or how the chat works in a crowd.
+
+### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
 What a person sees: the great disc at the ship's stern faces the Sun always, the rings ride in its shade, and Earth goes round the ship once a
 day in place of lying under the floor. Earth lights the hull from outside, brightest at the ship's noon. Aboard, the compass names BOW and STERN. F11's
 card chooses which way the ship points: the disc at the Sun, the bow at the Sun, the floor at the planet, or the same way always.
-
 - Done in the same change: world-frames-and-coordinates.md, ship-generator.md, FEATURES.md.
 - Out of date: any guide or picture that has Earth under the ship's floor, sunlight that crosses the deck once a day, or N, E, S and W aboard;
   the F11 card's new words in the other languages.
 
 ### 2027-01-01, every world has one calendar (docs/design/game-clock.md, "One calendar per world")
-
 A new home begins on today's date, or on the one written beside the other choices on Characters > A new home. The sky, the season, the
 weather and the outdoor crops follow that date; the clock line on the screen shows it instead of "Day 12"; a field crop out of its season
 says on its card when it grows again; the days the game is closed count on it; an admin can set a server's date (Shared world clock, app
@@ -200,6 +298,7 @@ page. What can't be undone asks first and says what is lost. The website's page 
   table and its "Server master" row, of typing somebody's name into a box to mute or ban them, of Restore drill in the app
   (now "Try whether it works"), of "Change where the copies go" (now "Where the second copy is kept") or of Services
   (now Helper programs, for experts, under Health).
+
 ### 2027-01-01, people stand on a better body, and adults can wear swimwear (branch claude/better-body)
 What a person sees: woman and man have smoother, truer shapes at every slider (Meta's MHR, Apache 2.0, carried onto MakeHuman's points,
 so sliders, clothes and hair fit as before). The space suit lies smooth. Adults can wear a swimsuit or swim shorts in place of the suit.
@@ -409,6 +508,31 @@ smallest first, keeps each reviewable.
 
 ## Coming (still on a branch: leave these docs alone)
 
+### 2027-01-01, Settings opens on pictures (docs/design/settings-page.md, 2.1 and 7; branch claude/settings-new-look)
+
+What a person sees, in the app and on the website: Settings opens on nine pictures (Graphics, Sound, Look and language, Controls,
+The game, Notifications, Privacy and safety, Account, This computer; the website has Chat and This browser in place of the two it
+cannot have). Each setting is one line, with its words behind a small ? at its end; Explanations under Look and language chooses
+When I ask, Always or Never (they were Full, Hover and Off). Graphics opens on Smooth, Balanced, Beautiful and My own, with the
+everyday settings beside a picture and every other one in ten groups that open. The website's settings save by themselves as
+they did; its "Save Settings" button is gone. Sound opens on a dial for everything with a level that moves beside it, and each kind
+of sound has a Play; the size of everything is a slider with marks that shows a line in the new size while it is held; Controls has a field
+to try the mouse speed in; Notifications shows an example notice. In the app, "Measure here" under Smooth, Balanced and Beautiful tries each for a few seconds
+in the person's world and writes the frames a second on the cards; a graphics setting opened in the world shows the place both ways,
+and says under it whether the two look the same from there and how fast each runs, where that can be told;
+and four small bars at the end of its line say what it costs. On the website the microphone and the camera chosen in Settings are
+now the ones a call uses. In every part, what few people need stands behind a line that opens (linking a device, restoring, replacing
+your identity, tip addresses, map packs, the data folder, each group of keys, each AI feature, what everyone on a server can always
+see). The privacy level is one line, and pressing Private, Balanced or Open sets both switches at once: the button "Use this privacy
+level" is gone from Settings (the app's first window still has it). Safety, in the app, reads the same way: one line for each way people
+can reach you, "People I choose" behind a line that opens, and what each choice means behind its ?.
+
+- Done in the same change: settings-page.md, ui-system.md (the hint modes), adding-a-setting.md, how-to-procedure.md, one how-to.
+- Out of date: every guide or help card that says "Settings, then <section>" still leads there by the Find box, but the section now
+  stands under a picture (Audio under Sound, Basics under Look and language, Data, Updates, AI and Credits under This computer);
+  guides that name Hints with Full and Hover, or Ultra and Extreme as buttons at the top of Graphics (they stand under
+  "For building and testing" now); pictures of Settings.
+
 ### 2026-12-25, people as real as the ship (docs/design/bodies-from-bones.md, character-animation.md, surface-finishes.md)
 
 What a person sees, up close: hair shines by every lamp and in the shade, waves and ringlets are round, an afro and short
@@ -489,6 +613,8 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2027-01-01, camera flights round the ship (branch claude/film-5; docs/FEATURES.md, "Camera flights round the ship"): the Dev page has a card "Films of the ship" that plays a flight or films it into the pictures folder, and each flight is a text file in `data/cinema/`. The modders' guides in `docs/user/creating/` do not name that folder yet, nor the guide to the Dev page.
 - 2027-01-01, for the Claude Duet: Server Settings in Spanish tells the owner to press a button under another name than the button has, calls the page itself by a second name in two hints, and says somebody "left" the chat who was put out of it ([issue 271](https://github.com/Shaostoul/Humanity/issues/271), with the words to use).
 - 2027-01-01, the Governance page is called Votes and lives at https://united-humanity.us/votes: `docs/outreach/dpg-application.md` still links the old address, and so do lines of `data/i18n/de.json`, `fr.json`, `ja.json` and `ru.json` (for the Duet). Dated findings stay as they are.
+- 2027-01-01, the refuge at the foot of the home's lift has a real pressure door (branch claude/ship-details; docs/design/ship-life-support.md 13.9): steel, with an orange handwheel on both sides that turns before the door swings. Guides that describe the refuge can say so. One new line to translate, for the building editor's list of doors: `construction.door_style.pressure`. The 3D model of the ship on https://united-humanity.us/colony and on the app's spec sheet now shows the leaves, the armor and the still rings.
+- 2027-01-01, the ship has no spine any more (branch claude/no-spine; docs/design/mothership-master-plan.md 1.32): nothing stands in her middle from the glass front to the disc, so the bow mast, its mirror, the glass observatory, the hub between the rings, the spokes and the lifts to the axis are gone too, and she is 6.0 km long and 919 million tonnes. Texts for everybody that still tell of a spine, a mast or an observatory need it taken out.
 - 2027-01-01, for the Claude Duet and Grok: the Donate page was rewritten, in the app and on the website (docs/design/funding.md, its top): 27 new or changed
   lines under `donate` in `data/i18n/en.json`, the four short lines in `data/donate/methods.json`, and two answers in `data/donate/faq.json`. The coin's answer
   comes first: Spanish and Chinese show the English until theirs is made again. It no longer says that Shaostoul doesn't control the price, and it says that the
@@ -498,4 +624,30 @@ Single hairs (Off, Some, Full; Full as it ships).
   "What giving goes to"). New to translate: `donate_goal` (52 lines) and `giving_admin` (80 lines) in `data/i18n/en.json`, `server_settings.topics.giving`, and the
   texts of `data/donate/steps.json` and `data/donate/wishlist.json`. **Never translate `cite` in steps.json**: it is the line MIT asks for, word for word. Guides
   that speak of a goal of $100,000 a year, or of a "funding goal", can say "what it costs each month" instead.
+- 2027-01-01, for the Claude Duet and Grok: a wish on the Donate page can open into its parts (docs/design/funding.md, "A wish that opens into its parts").
+  New to translate: `wish_parts` (28 lines) in `data/i18n/en.json`, one wish in `data/donate/wishlist.json`, and the texts of `data/donate/parts/dream-pc.json`
+  (names of products stay as they are).
 - 2027-01-01, the lowest floor is a place you can walk, ride and drive through (docs/FEATURES.md, "The lowest floor, one line complete"; docs/design/ship-network.md): your pod has a roller door into a yard, a hall road and a lane lead to the cargo hall and to the foot of the town's tram stop, and the tram hangs 9 m under the deck with a view into the halls. `docs/user/getting-started.md` says "ride the tram" and nothing about the floor under the homes; `docs/outreach/since-last-update.md` names the pod and the first tram only.
+- 2027-01-01, the first download is small now, from the next release on (docs/design/downloadable-packs.md section 7): about 127 MB on Windows (135 on a Mac, 145 on Linux) with the program, the pages and the tools, and the Asian letters and then the game's world, about 550 MB, come by themselves once the app runs, on a quiet line with Pause. Play waits for it and says how long. Everything in one file stays a second choice on the Download page. **Only once a release after v0.1601.0 is out** (until then the download is the whole game, about 750 MB): texts that still say the download holds the whole game, or name its size, are to be changed (`docs/user/`, the guides, the welcome pages). New lines to translate: `world_files.*`, `download.world_after`, `download.whole`, `download.whole_hint` and `download.from_github`; eight lines `app_update.left_out_*` are gone.
+- 2027-01-01, nobody loses their account on the website (branch claude/keep-your-account; docs/FEATURES.md, "Coming back with the 24 words alone"): coming back asks for the 24 words and no longer for a name, on the website and in the app, and a taken name is said under the box before an account is made. Guides that tell a person to type their name beside the 24 words are out of date. For the Claude Duet, new words in every language: `names.new_taken`, `names.new_alike`, `front_door.welcome_unnamed`.
+- 2027-01-01, locking your account in the browser (branch claude/first-word; docs/design/first-hour-2027-01.md, point 5): "Protect Key" in Chat's account menu is now "Lock my account", its window "Lock your account in this browser", and its words say in two plain sentences what it is for. Guides that say "Protect Key" or "Key Protection" are out of date. For the Claude Duet, in every language: `identity.protect.title`, `off`, `off_state`, `lock_it`, `not_now`, `remove`, `remove_hint`, `removed`, `revert_hint`, `confirm_remove`, `chat.identity_menu.protect_key` and its hint, `passphrase.set_new_intro`, and new `chat_read.back`, `back_hint`, `picture`, `picture_hint`.
+- 2027-01-01, one window before the first word on the website (branch claude/first-word; docs/design/first-hour-2027-01.md, point 4): the guide no longer opens by itself (Help opens it), the question how visible to be no longer comes up at the first sign-in (Settings > Privacy has it), and a line over the message box stays until the 24 words are saved. Guides that walk a newcomer through the six steps on the website are out of date. For the Claude Duet: new `save_words.*`, new `names.will_be`; changed `front_door.welcome_name_note`, `onboarding.wizard.welcome` and `what` (the place is called HumanityOS everywhere); gone `privacy.web_modal_intro`, `web_modal_scope`, `web_level_set`, `identity.backup.missing_notice`.
+- 2027-01-01, one window before the first page in the app (branch claude/app-one-window; docs/design/first-hour-2027-01.md, rows 28, 30, 33 to 35 and 40): the six steps are one window (the language, the name, "Join the community") and then "Where first?" with three pictures; a new account is kept by the computer itself, so no passphrase is asked for (docs/design/unlock-and-recovery-phrase-ui.md); a join link during the first start chooses the server at once; where the files go is a box at the foot of the first window. Guides and pictures that show Get Started, Your Identity, Finish Setup, "You are Ready!" or the window asking where to keep the files are out of date. For the Claude Duet: new `onboarding.begin.*`, `title.back_online` and `back_offline`, `unlock.key_gone`, `store_closed`, `password_first`, `bring_back`, `ask_again_hint`, `passphrase.not_now`, `settings.account.key_by_computer`; changed `passphrase.set_new_title`, `passphrase.encrypt_key`, `settings.account.set_passphrase_hint`, `settings.account.unlock_note`; gone 34 words of the old steps (`onboarding.files.*`, `ready.*` but `welcome`, most of `identity.*`).
+- 2027-01-01, every room of every home is open (branch claude/open-doorways; docs/design/home-and-ship-structure.md, docs/user pages about building a home): the home editor has a new kind of door, "Open doorway", a frame with no door in it; a door that waits for a hand opens with E when you look at it, panel or not ("[E] open door"), the trunk's access door first; the command center's seat and server stand in its back corner; a room its owner closes to visitors gets a locked door in such a doorway. A home somebody saved before keeps its seat and server where they stood.
+- 2027-01-01, for the Claude Duet and Grok: pages with nothing in them yet, and Home plans (docs/FEATURES.md, "Pages with nothing in them yet"). New to
+  translate: `home_plans` (14 lines), `market.empty_words`, `market.empty_offer`, `market.empty_app`, `market.empty_app_hint`, `votes.empty_words`,
+  `watch.empty_words`, `watch.start`, `watch.start_hint`, `music_page.web_empty_words`, `music_page.web_listen_app`, `music_page.web_listen_app_hint`. Guides
+  (the help topics `home-plans` and `music` changed a sentence each) that say the Home plans page opens with its loops, or that the website's Music page shows greyed buttons, are out of date.
+- 2027-01-01, for the Claude Duet and Grok: votes with answers of their own (docs/FEATURES.md, "Votes with answers of their own"; docs/design/votes-with-choices.md).
+  New to translate: `open_votes` (27 lines) and the texts of `data/governance/first_votes.json` (listed in data/i18n/translating/texts.json). Guides that say every
+  proposal is yes, no or abstain, always has a last day, or that every vote is final, are out of date: that is true of the other nine kinds.
+- 2027-01-01, for the Claude Duet and Grok: what an empty page is for, and one example on it (docs/FEATURES.md, "Pages with nothing in them yet"). New to translate:
+  `empty_page` (47 lines) in `data/i18n/en.json`. No guide is out of date by it.
+- 2027-01-01, for the Claude Duet and Grok: a shelf of real products in the Market (docs/FEATURES.md, "Real products"; docs/design/real-products.md). New to translate:
+  `market.real` (15 lines), `stuff.recall` (13 lines) and `stuff.model`, `stuff.model_hint`, `stuff.model_placeholder` in `data/i18n/en.json`; `stuff.search_hint` changed;
+  and the texts of `data/products/*.json` (listed in data/i18n/translating/texts.json; makers' and products' names stay as they are).
+  A guide that says the Market has two parts, the Directory and the Classifieds, is out of date: there are three. One about the Stuff page
+  lacks the model number and what it is for: recalls, looked up on the device itself.
+- 2027-01-01, for the Claude Duet and Grok: a page for what you earned, paid and sold (docs/FEATURES.md, "Your earnings"; docs/design/earnings.md). New to translate:
+  `earnings` (170 lines), `nav.earnings`, `nav.earnings_hint`, `page_titles.earnings`, `page_meta.earnings`, and two kinds of income, `books.kind_memberships` and
+  `books.kind_work` with their `_what` lines; the help topic `earnings` and a sentence on model numbers in the topic `stuff` (data/help/topics.json).

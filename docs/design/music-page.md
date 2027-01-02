@@ -462,8 +462,8 @@ The website cannot run the Rust engine yet, so it mirrors what it can, from the 
 words (`web/pages/music.html`, `music-app.js`):
 
 - the same four tabs by the same keys, and the shortcuts 1 to 4 and /;
-- Now playing says plainly that the desktop app plays the music and why, with the bar's controls drawn
-  as our own icons, named and greyed (section 28.11);
+- Now playing says in one picture and two sentences what the music is and that it plays in the app, with a
+  button that gets the app (section 28.11);
 - the genre, mood and style cards with the same sentences;
 - the Written music list with the same search, sort, filters and details, and each piece's MEI file to
   download;
@@ -836,11 +836,10 @@ list does today.
 ### 28.11 The website
 
 The website plays no music yet (section 19), so it shows what it can of the page: the same tabs by
-the same keys (Now playing first), the same words, and on Now playing the transport bar's controls as
-our own inline SVG icons with their `aria-label`s and hints, greyed, with the sentence that the desktop
-app plays the music and the browser cannot yet (the order we are building in, not a law, a patent or a
-platform rule). When the music crate runs in the browser (WebAssembly, carried from version 1) the bar
-works there too.
+the same keys (Now playing first) and the same words. Now playing is a picture, two sentences and "Listen in
+the app" (docs/design/ui-system.md, "A page with nothing in it yet"). Until 2027-01-01 it drew the transport
+bar's eight controls, greyed, over four paragraphs: buttons that do nothing when pressed, so they went. When
+the music crate runs in the browser (WebAssembly, carried from version 1) the bar comes with it.
 
 ### 28.12 The rungs of version 3
 
@@ -881,8 +880,8 @@ As built on the recommendation; none has been answered otherwise.
 Sections 28.2, 28.3, 28.5, 28.6 and the Now playing half of 28.7 are built as written there. In the code:
 `Item` and `Queue` in `queue.rs`; `danger_now` and `danger_choice` in `src/engine/music.rs` (danger is the
 lowest intensity band that names a mood, held with the bands' hysteresis); `TransportIcon` and
-`IconButton` in `src/gui/widgets/transport_icons.rs`; the website's buttons take the same files
-through `hosIcon` (`web/shared/icons.js`). The seek bar's arrow keys move five seconds while it has the keyboard, and
+`IconButton` in `src/gui/widgets/transport_icons.rs` (the website has had no such buttons since 2027-01-01,
+section 28.11). The seek bar's arrow keys move five seconds while it has the keyboard, and
 the speaker silences the Music Volume and brings it back to where it was.
 
 **Known limits, for rung 2:** Like on a written piece waits for playlists (the heart is greyed with the

@@ -265,9 +265,9 @@ fn body_after(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: 
     })
 }
 
-/// One frame of the Home page as the app draws it, with `events`.
+/// One frame of the Home page as the app draws it, with `events`, tall enough to show what is under the house plans.
 fn home_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
-    ctx.run_pass(screen(1000.0, 1100.0, events), |ctx| crate::gui::pages::homes::draw(ctx, theme, state))
+    ctx.run_pass(screen(1000.0, 2600.0, events), |ctx| crate::gui::pages::homes::draw(ctx, theme, state))
 }
 
 /// Every text drawn, whole (a wrapped label is one text).
@@ -635,7 +635,7 @@ fn no_security_words_on_the_card() {
     with_draft(|d| d.confirm = None);
     gs.homes.wake.usual = Some("r0-52-0".into());
     all.extend(texts(&body_frame(&ctx, &theme, &mut gs)));
-    let called = |who: &str, name: &str| Person { who: who.into(), name: Some(name.into()), key: None };
+    let called = |who: &str, name: &str| Person { who: who.into(), name: Some(name.into()), ..Default::default() };
     gs.homes.door.inside = vec![called("k-zoe", "Zoe")];
     gs.homes.door.shown_out = vec![called("k-ned", "Ned")];
     gs.homes.door.visited = ["k-zoe".into(), "k-ned".into()].into();
@@ -876,8 +876,9 @@ fn the_lengths_come_from_the_data_file() {
     tidy(&gs);
 }
 
-/// THE CARD HEADS THE HOME PAGE, WITH OR WITHOUT A DESIGN LOADED (plan 3.9): the Household card is
-/// drawn above the page's title both when no homestead blueprint is loaded and when one is.
+/// THE CARD STANDS OVER ONE'S OWN HOME, WITH OR WITHOUT A DESIGN LOADED (plan 3.9): the Household card is
+/// drawn above "Your Home" both when no homestead blueprint is loaded and when one is (the houses there
+/// are to choose from stand above it since 2027-01-01).
 /// Seen red 2026-10-12 with the call moved below homes.rs's no-design return: "with no design
 /// loaded the card is drawn: [\"Home\", \"No homestead blueprint loaded (expected
 /// data/blueprints/fibonacci_homestead.ron).\"]" failed.
@@ -888,7 +889,7 @@ fn the_card_heads_the_home_page_with_or_without_a_design() {
     let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
     let card = find_text_in_shapes(&out.shapes, "Household");
     assert!(card.is_some(), "with no design loaded the card is drawn: {:?}", texts(&out));
-    let title = find_text_in_shapes(&out.shapes, "Home").expect("the page's title");
+    let title = find_text_in_shapes(&out.shapes, "Your Home").expect("the title of one's own home");
     assert!(card.unwrap().rect.top() < title.rect.top(), "above the title");
     assert!(texts(&out).iter().any(|t| t == "Unlock your identity to see your household permits."), "and says what it needs");
 

@@ -54,6 +54,7 @@ pub async fn handle_sync_save(
         } else {
             if let Err(e) = state.db.save_user_data(my_key, data) {
                 tracing::error!("Failed to save user data: {e}");
+                return; // no "sync_ack": the browser counts a copy as carried only once it is kept
             }
             let private = RelayMessage::Private {
                 to: my_key.to_string(),
@@ -2411,7 +2412,8 @@ pub async fn handle_game_join(
     from: (&str, crate::relay::flood::Tier),
 ) {
     let character = raw.get("player_name").and_then(|v| v.as_str()).unwrap_or("");
-    let player_name = crate::relay::handlers::names::in_the_game(state, my_key, character).await;
+    let visitor = crate::relay::visitors::is_one(state, my_key);
+    let player_name = if visitor { crate::relay::visitors::name_of(state, my_key).await } else { crate::relay::handlers::names::in_the_game(state, my_key, character).await };
 
     // ── Game-world ban gate (v0.474) ──
     // Playing on the shared world is a PRIVILEGE; a game ban blocks the spawn
@@ -2536,6 +2538,7 @@ pub async fn handle_game_join(
             obj.insert("name".to_string(), serde_json::json!(player_name));
             // Their short id, for whoever may know their name (names_shown.rs).
             obj.insert("is".to_string(), serde_json::json!(humanity_protocol::did::WhoIs::of(my_key)));
+            crate::relay::visitors::mark(obj, visitor);
             if let Some(l) = &look {
                 obj.insert("appearance".to_string(), l.to_json());
             }
@@ -2563,7 +2566,7 @@ pub async fn handle_game_join(
     let movers = world.movers_to_welcome(player_id);
     let snapshot = world.snapshot_for(player_id, &movers);
     let game_time = world.game_time;
-    let ship = serde_json::json!({ "id": world.ship_plots.ship_id, "hash": world.ship_plots.ship_hash });
+    let ship = world.ship_plots.named();
     // Surface the starter quest in the welcome payload so AI agents
     // (and humans) know what to do without parsing world_snapshot.
     let current_quest = world
@@ -2619,6 +2622,7 @@ pub async fn handle_game_join(
         "ranks": super::shared_build::ranks_of(state, my_key), // what they may build or take down beyond their own plot (increment 5)
         "rules": super::gameplay_rules::welcome_field(state), // the gameplay rules everyone here plays by (2026-11-21)
         "ship_air": super::ship_air_events::welcome_field(&world), // what has failed in the ship's air, and where it is holed (2026-12-22)
+        "visitor": crate::relay::visitors::welcome_field(state, my_key), // they are a visitor here, and who runs this server (2027-01-01)
         "friends_ahead": crate::relay::world_line::friends_ahead(state), // whether they may bring a friend ahead of the line (2026-12-24)
         "loans": super::lending::welcome_field(state, &world, my_key), // what they have borrowed or lent there, before what lies there (2026-12-23)
         "lying": super::lying::welcome_field(state, &world, my_key), // what people put down there, for whoever wants it (2026-12-23)

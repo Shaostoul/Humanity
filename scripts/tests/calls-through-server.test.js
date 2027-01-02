@@ -334,6 +334,7 @@ function loadChat(opts = {}) {
     if (typeof ctx[name] !== "function") ctx[name] = () => "";
   }
   run("chat/chat-groups-p2p.js");
+  run("chat/chat-voice-sound.js");
   run("chat/chat-voice-rooms.js");
   run("chat/chat-voice-calls.js");
   run("chat/chat-voice-webrtc.js");

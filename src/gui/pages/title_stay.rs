@@ -23,16 +23,17 @@ use crate::gui::GuiState;
 
 /// This step's number in `GuiState.shell.onboarding_step`.
 pub(crate) const STEP: u8 = 4;
-/// The ready step's.
-const READY: u8 = 3;
+/// The window after Join's (title_begin.rs): where to go first.
+const READY: u8 = super::begin::WHERE;
 
 /// Whether the first run offers staying connected: on a phone (it does nothing elsewhere), and
-/// only once a server was chosen on the server step (with none, nothing could arrive).
+/// only with a server to be told by (with none, nothing could arrive): the one the chat dials by itself
+/// once the setup is done, or one chosen on the server step.
 pub(crate) fn offered(state: &GuiState) -> bool {
-    humanity_core::platform::device::phone() && state.servers.server_connected
+    humanity_core::platform::device::phone() && (state.servers.server_connected || state.dial_address().is_some())
 }
 
-/// The step after the identity step's Finish Setup: this one when it is offered, else ready.
+/// The step after the account is there, made or brought: this one when it is offered, else where to go first.
 pub(crate) fn after_identity(state: &GuiState) -> u8 {
     if offered(state) {
         STEP
@@ -41,7 +42,7 @@ pub(crate) fn after_identity(state: &GuiState) -> u8 {
     }
 }
 
-/// The person's answer: on or off, then the ready step. Off leaves the setting as it was (off,
+/// The person's answer: on or off, then where to go first. Off leaves the setting as it was (off,
 /// unless they turned it on in Settings before, which a first run cannot have). Either answer asks
 /// Android to allow notifications (2026-12-01): without that, Android 13 and later show none at
 /// all, with the app open in the background as much as closed, and the step's words

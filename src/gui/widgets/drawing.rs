@@ -154,9 +154,15 @@ mod tests {
     /// Every picture of the folder is one the app can draw, and holds no words: those are in en.json, by key.
     #[test]
     fn every_picture_of_the_folder_draws() {
-        let folder = humanity_core::storage::data_dir().join(FOLDER);
+        let mut folders = vec![humanity_core::storage::data_dir().join(FOLDER)];
+        let mut files = Vec::new();
+        while let Some(folder) = folders.pop() {
+            for file in std::fs::read_dir(&folder).unwrap().flatten() {
+                if file.path().is_dir() { folders.push(file.path()) } else { files.push(file) }
+            }
+        }
         let mut seen = 0;
-        for file in std::fs::read_dir(&folder).unwrap().flatten() {
+        for file in files {
             let bytes = std::fs::read(file.path()).unwrap();
             assert!(!String::from_utf8_lossy(&bytes).contains("<text"), "{file:?} holds words");
             let pixels = file.path().extension().is_none_or(|e| e != "svg");

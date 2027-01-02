@@ -13,6 +13,7 @@ pub mod goods;
 pub mod halls;
 pub mod kinds;
 pub mod lay;
+pub mod loads;
 pub mod lowest;
 pub mod meets;
 pub mod plan;

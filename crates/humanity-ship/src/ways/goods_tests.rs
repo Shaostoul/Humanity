@@ -1,7 +1,6 @@
 //! The checks on the goods lift (goods.rs), on the shipped files and the shipped ship.
 
 use super::*;
-use crate::crowd_nav::Footprint;
 use crate::machines::MachineHome;
 use crate::ways::sets::Sets;
 
@@ -85,10 +84,7 @@ type Fills = (String, Vec3, Vec3);
 fn of_the_lift(things: &Things, g: &Goods, deep: Option<f32>) -> Vec<Fills> {
     let mut out: Vec<Fills> = Vec::new();
     for (id, at) in g.stays(deep) {
-        let all = things.of(id).expect("a thing").bounds();
-        // (What lies on the floor and what is over a head is in nobody's way.)
-        let boxes = all.into_iter().filter(|(lo, hi)| lo.y < 1.9 && hi.y > 0.05);
-        let (lo, hi) = boxes.reduce(|a, b| (a.0.min(b.0), a.1.max(b.1))).expect("something solid");
+        let (lo, hi) = things.of(id).expect("a thing").stops().expect("something solid");
         out.push((id.to_string(), lo + at, hi + at));
     }
     for i in 0..(g.stands_at.len() as f64 * g.every_s / 0.2) as i64 {

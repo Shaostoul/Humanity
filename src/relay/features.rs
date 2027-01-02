@@ -7,8 +7,7 @@
 //! a backup" (operator, 2026-08-12).
 //!
 //! The switches live in `data/server-config.json` under a `features` block. A
-//! feature it does not name is ON, except those [`Feature::on_unless_said`] keeps off
-//! until the owner says yes.
+//! feature it does not name is ON.
 //!
 //! **This module is the decision layer, not the hiding layer.** A disabled feature
 //! must REFUSE at the API, not merely disappear from a client's menu — a hidden tab
@@ -61,16 +60,13 @@ pub enum Feature {
     Federation,
     /// Web push notifications.
     Push,
-    /// Asking Solana about a wallet for the website's Wallet page (api_v2_solana.rs), and about any coin
-    /// for the Wallet's coin checker in both apps (coin_check.rs).
-    Wallet,
-    /// Passing on to Solana the payments people sign on their own devices.
-    WalletPayments,
+    /// Asking Solana who can change a coin, any coin (coin_check.rs; Check a coin on the Money page).
+    CoinCheck,
 }
 
 impl Feature {
     /// How many features exist — the width of [`Features`].
-    pub const COUNT: usize = 12;
+    pub const COUNT: usize = 11;
 
     /// Every feature, in the order they appear in `server-config.json` and in
     /// `/api/server-info`.
@@ -85,16 +81,8 @@ impl Feature {
         Feature::LiveVideo,
         Feature::Federation,
         Feature::Push,
-        Feature::Wallet,
-        Feature::WalletPayments,
+        Feature::CoinCheck,
     ];
-
-    /// Whether a server offers this when its settings do not name it. Payments wait for the owner's
-    /// yes: whether passing them on needs a licence depends on the law where that owner lives
-    /// (docs/reference/findings/2026-12-22-passing-on-payments.md).
-    pub fn on_unless_said(self) -> bool {
-        self != Feature::WalletPayments
-    }
 
     /// The JSON key in the `features` block (and in `/api/server-info`).
     pub fn key(self) -> &'static str {
@@ -109,8 +97,7 @@ impl Feature {
             Feature::LiveVideo => "live_video",
             Feature::Federation => "federation",
             Feature::Push => "push",
-            Feature::Wallet => "wallet",
-            Feature::WalletPayments => "wallet_payments",
+            Feature::CoinCheck => "coin_check",
         }
     }
 
@@ -128,8 +115,7 @@ impl Feature {
             Feature::LiveVideo => "live video",
             Feature::Federation => "connecting to peer servers",
             Feature::Push => "web push notifications",
-            Feature::Wallet => "asking Solana about a wallet or a coin",
-            Feature::WalletPayments => "passing payments on to Solana",
+            Feature::CoinCheck => "asking Solana about a coin",
         }
     }
 
@@ -148,8 +134,7 @@ impl Feature {
             Feature::LiveVideo => 7,
             Feature::Federation => 8,
             Feature::Push => 9,
-            Feature::Wallet => 10,
-            Feature::WalletPayments => 11,
+            Feature::CoinCheck => 10,
         }
     }
 }
@@ -164,7 +149,7 @@ pub struct Features {
 impl Default for Features {
     /// What a server with no `features` block offers.
     fn default() -> Self {
-        Features { on: Feature::ALL.map(Feature::on_unless_said) }
+        Features { on: Feature::ALL.map(|_| true) }
     }
 }
 
@@ -277,9 +262,8 @@ const ROUTE_FEATURES: &[(&str, Feature)] = &[
     // ── Web push.
     ("/api/push", Feature::Push),
     ("/api/vapid-public-key", Feature::Push),
-    // ── The Wallet: asking Solana, and (off until the owner says yes) paying.
-    ("/api/v2/solana/read", Feature::Wallet),
-    ("/api/v2/solana/pay", Feature::WalletPayments),
+    // ── Check a coin: asking Solana.
+    ("/api/v2/coin/check", Feature::CoinCheck),
 ];
 
 /// True when `path` is `prefix` itself or something below it, on a path-segment
@@ -527,7 +511,7 @@ pub const WS_ALWAYS_ON: &[&str] = &[
     // public and signed: handing one out discloses nothing a person has not published.
     "key_card_request", "key_cards",
     // Outbound notifications (server -> client echoes of state changes).
-    "message_deleted", "messages_expired", "pin_added", "pin_removed", "pins_sync", "reactions_sync",
+    "message_deleted", "messages_expired", "room_more", "pin_added", "pin_removed", "pins_sync", "reactions_sync",
     "channel_list", "channel_update", "profile_data", "announcements",
 ];
 
@@ -536,12 +520,14 @@ mod tests {
     use super::*;
     use humanity_ship::home_cells::plain_address;
 
+    mod visitors;
+
     #[test]
-    fn a_feature_the_settings_do_not_name_is_on_but_for_payments() {
+    fn a_feature_the_settings_do_not_name_is_on() {
         // No config file at all.
         let none = Features::from_config(&serde_json::json!({}));
         for f in Feature::ALL {
-            assert_eq!(none.enabled(f), f != Feature::WalletPayments, "{} with no features block", f.key());
+            assert!(none.enabled(f), "{} with no features block", f.key());
         }
         // A config that predates this block entirely (the shape shipped before).
         let legacy = serde_json::json!({
@@ -551,7 +537,7 @@ mod tests {
         });
         let legacy = Features::from_config(&legacy);
         for f in Feature::ALL {
-            assert_eq!(legacy.enabled(f), f != Feature::WalletPayments, "{} for a pre-manifest config", f.key());
+            assert!(legacy.enabled(f), "{} for a pre-manifest config", f.key());
         }
         // A partial block: unmentioned features stay ON.
         let partial = Features::from_config(&serde_json::json!({
@@ -597,7 +583,7 @@ mod tests {
         }
         let parsed = Features::from_config(&cfg);
         for f in Feature::ALL {
-            assert_eq!(parsed.enabled(f), f.on_unless_said(), "the shipped config ships each feature's default: {}", f.key());
+            assert!(parsed.enabled(f), "the shipped config ships each feature's default: {}", f.key());
         }
     }
 
@@ -634,8 +620,7 @@ mod tests {
         assert_eq!(route_feature("/api/federation/servers"), Some(Feature::Federation));
         assert_eq!(route_feature("/api/push/subscribe"), Some(Feature::Push));
         assert_eq!(route_feature("/api/vapid-public-key"), Some(Feature::Push));
-        assert_eq!(route_feature("/api/v2/solana/read"), Some(Feature::Wallet));
-        assert_eq!(route_feature("/api/v2/solana/pay"), Some(Feature::WalletPayments));
+        assert_eq!(route_feature("/api/v2/coin/check"), Some(Feature::CoinCheck));
     }
 
     #[test]
@@ -647,6 +632,7 @@ mod tests {
             "/api/peers",
             "/api/members",
             "/api/members/count",
+            "/api/names/Ada",
             "/api/server-info",
             "/api/profile/deadbeef",
             "/api/key-card/deadbeef",
@@ -715,7 +701,7 @@ mod tests {
         assert_eq!(obj["game"], serde_json::json!(false));
         assert_eq!(obj["chat"], serde_json::json!(true));
         let disabled: Vec<&str> = f.disabled().into_iter().map(|f| f.key()).collect();
-        assert_eq!(disabled, vec!["game", "vault_backup", "wallet_payments"]);
+        assert_eq!(disabled, vec!["game", "vault_backup"]);
     }
 
     /// END TO END over a real socket: build the REAL router the relay serves,
@@ -1348,8 +1334,13 @@ mod tests {
 
     /// The rule for who may enter the shared world, as an owner sets it in Server Settings.
     fn verified_only(state: &crate::relay::relay::RelayState, on: bool) {
+        open_to(state, if on { "verified" } else { "everybody" });
+    }
+
+    /// Who may enter the shared world, as the owner sets it (world_line.rs `Who`).
+    fn open_to(state: &crate::relay::relay::RelayState, who: &str) {
         use crate::relay::owner_rules::OwnerRules;
-        let rule = [("verified_only".to_string(), serde_json::json!(on))].into_iter().collect();
+        let rule = [("who".to_string(), serde_json::json!(who))].into_iter().collect();
         state.line().rules = crate::relay::world_line::Rules::change(&state.db, &rule).unwrap();
     }
 
@@ -1368,7 +1359,7 @@ mod tests {
     #[test]
     fn a_new_servers_shared_world_is_for_verified_people() {
         use crate::relay::owner_rules::OwnerRules;
-        assert!(crate::relay::world_line::Rules::from_file().verified_only);
+        assert_eq!(crate::relay::world_line::Rules::from_file().who, crate::relay::world_line::Who::Verified);
     }
 
     /// ONLY VERIFIED PEOPLE COME IN: whoever sends the join straight away is refused all the same, is told whom to write to, and is
@@ -1399,7 +1390,7 @@ mod tests {
 
         // A restart reads the rule and the badges from the database again.
         let after = crate::relay::world_line::WorldLine::load(&state.db, std::time::Instant::now());
-        assert!(after.rules.verified_only);
+        assert_eq!(after.rules.who, crate::relay::world_line::Who::Verified);
         *state.line() = after;
         let mia = people.iter_mut().find(|(_, _, name)| *name == "Mia").unwrap();
         assert_eq!(enters(&mut mia.0, "Mia").await, Err("Olive".to_string()), "after a restart");
@@ -6027,7 +6018,7 @@ mod tests {
         let checks = |v: &Value| game_payload(v).filter(|g| g["type"] == "game_pieces_check");
         let none = serde_json::json!({ "can_edit_ship": false, "take_down_any": false });
 
-        crate::relay::handlers::shared_build::send_checks(&state).await;
+        crate::relay::handlers::shared_build::send_checks(&state, None).await;
         let c = next_frame_with(&mut ann, checks).await.expect("Ann's check");
         let near = frames_within(where_stands(&state, &ann_key).await, 250.0);
         assert!(near.contains("zone:commons") && near.contains(&second_frame), "the Commons and {second} are in view of r0-33-0's door: {near:?}");
@@ -6039,7 +6030,7 @@ mod tests {
         assert_eq!(b["ranks"], none);
 
         state.db.set_role(&ann_key, "shipwright").expect("the rank given");
-        crate::relay::handlers::shared_build::send_checks(&state).await;
+        crate::relay::handlers::shared_build::send_checks(&state, None).await;
         let c = next_frame_with(&mut ann, checks).await.expect("Ann's next check");
         let given = serde_json::json!({ "can_edit_ship": true, "take_down_any": false });
         assert_eq!(c["ranks"], given, "a rank given mid-session reaches the next check / left: {} / right: {given}", c["ranks"]);
@@ -6048,7 +6039,7 @@ mod tests {
         assert_eq!(answer(&mut ann, 2).await["type"], "game_built", "her wall in the Commons is kept");
 
         state.db.set_role(&ann_key, "verified").expect("the rank taken away");
-        crate::relay::handlers::shared_build::send_checks(&state).await;
+        crate::relay::handlers::shared_build::send_checks(&state, None).await;
         let c = next_frame_with(&mut ann, checks).await.expect("the check after");
         assert_eq!(c["ranks"], none, "taken away: {c}");
         assert_eq!(c["frames"]["zone:commons"], 1, "the Commons at its one change: {c}");

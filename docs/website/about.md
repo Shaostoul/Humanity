@@ -86,7 +86,7 @@ The **Humanity Accord** is a living framework for how humans can cooperate at sc
 
 Communication comes first. If people can't talk to each other freely and privately, nothing else gets built.
 
-The **Humanity Network** is a federated communication protocol built on post-quantum Dilithium3 / ML-DSA-65 cryptographic identity (derived from your 24-word recovery phrase, which also backs your Solana wallet). No sign-up. No analytics or tracking pixels, and the relay's database has no IP column: the web server in front keeps access logs for about 3 days so it can ban abusers, and the relay writes an IP into its own log only when a rate limit trips (for no IP at all, use the Tor onion service). You own your keys, they live in your browser or on your computer, never on our server.
+The **Humanity Network** is a federated communication protocol built on post-quantum Dilithium3 / ML-DSA-65 cryptographic identity (derived from your 24-word recovery phrase). No sign-up. No analytics or tracking pixels, and the relay's database has no IP column: the web server in front keeps access logs for about 3 days so it can ban abusers, and the relay writes an IP into its own log only when a rate limit trips (for no IP at all, use the Tor onion service). You own your keys, they live in your browser or on your computer, never on our server.
 
 Anyone can host a server. Servers are meeting places, not gatekeepers. Your identity is portable across all of them. A tiered trust system (verified + Accord adoption) helps users find reliable communities.
 

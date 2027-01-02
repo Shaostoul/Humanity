@@ -3,6 +3,7 @@
     "label/Footpath / sidewalk": "Sendero / acera",
     "label/Residential road": "Calle residencial",
     "label/Highway": "Autopista",
-    "label/Airport runway": "Pista de aeropuerto"
+    "label/Airport runway": "Pista de aeropuerto",
+    "label/Rail track": "Vía de tren"
   }
 }

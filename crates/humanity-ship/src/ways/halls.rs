@@ -128,6 +128,20 @@ pub struct Part {
     pub lumens: f32,
     #[serde(default)]
     pub stops: bool,
+    #[serde(default)]
+    pub steps_over: bool,
+}
+
+/// How what runs round the ring under the ceiling steps over a tram line's beam, metres.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OverTrams {
+    /// How far the middle of the beam hangs from the far edge of the plate it goes along.
+    pub line_m: f32,
+    /// How far to each side of that it goes up, how high over the floor its underside is then, and how high it may be there.
+    pub half_m: f32,
+    pub under_m: f32,
+    pub high_m: f32,
 }
 
 /// What the fire walls are made of.
@@ -186,6 +200,7 @@ pub struct Halls {
     pub near: f32,
     /// The lamps' colour, sRGB.
     pub light: (u8, u8, u8),
+    pub over_trams: OverTrams,
     pub parts: Vec<Part>,
 }
 
@@ -247,6 +262,10 @@ impl Halls {
         let named = [&w.face, &w.jamb, &w.casing, &w.lamp, &self.pod.room, &self.pod.refuge, &self.pod.shaft, &self.pod.door, &self.pod.edge, &self.pod.apron, &self.pod.lamp, &self.road.line, &self.road.middle];
         for id in named.into_iter().chain(self.parts.iter().map(|p| &p.of)) {
             self.made(id).ok_or_else(|| format!("nothing is made of '{id}': `made_of` has no such row"))?;
+        }
+        let o = &self.over_trams;
+        if !(o.line_m > o.half_m && o.half_m > 0.0 && o.under_m > 0.0 && o.high_m > 0.0) {
+            return Err(format!("over_trams must go over something, and not past the plate's edge: {o:?}"));
         }
         for p in &self.parts {
             if p.y.1 < p.y.0 {
@@ -697,10 +716,16 @@ impl<'a> Builder<'a> {
 
     /// A pipe round the ring, as thick as its box is high.
     fn pipe(&mut self, of: &str, lo: Vec3, hi: Vec3) {
-        const SIDES: u32 = 10;
         let (mut lo, mut hi) = (lo, hi);
         self.to_the_joint(&mut lo, &mut hi);
         let (mid, r) = ((lo + hi) * 0.5, (hi.y - lo.y) * 0.5);
+        self.tube(of, Vec3::new(mid.x, mid.y, lo.z), Vec3::new(mid.x, mid.y, hi.z), r);
+    }
+
+    /// A tube from `a` to `b`, round the ring or upright, `r` from its middle to its skin.
+    fn tube(&mut self, of: &str, a: Vec3, b: Vec3, r: f32) {
+        const SIDES: u32 = 10;
+        let upright = b.y - a.y > b.z - a.z;
         let (slot, colour) = self.halls.goes_in(of);
         let at = DVec3::new(self.origin.x, self.low.y, self.z0);
         let (pose, from) = (self.pose, self.origin);
@@ -708,15 +733,48 @@ impl<'a> Builder<'a> {
         let base = v.len() as u32;
         for k in 0..=SIDES {
             let (s, c) = crate::det_math::sin_cos(k as f32 / SIDES as f32 * std::f32::consts::TAU);
-            let normal = (pose.turn * DVec3::new(c.into(), s.into(), 0.0)).as_vec3().to_array();
-            for z in [lo.z, hi.z] {
-                let p = Vec3::new(mid.x + c * r, mid.y + s * r, z);
-                v.push(Vertex { position: (pose.point(at + p.as_dvec3()) - from).as_vec3().to_array(), normal, uv: colour.unwrap_or([z, k as f32 * r * 0.6]) });
+            let out = if upright { Vec3::new(c, 0.0, -s) } else { Vec3::new(c, s, 0.0) };
+            let normal = (pose.turn * out.as_dvec3()).as_vec3().to_array();
+            for end in [a, b] {
+                let along = if upright { end.y } else { end.z };
+                let p = end + out * r;
+                v.push(Vertex { position: (pose.point(at + p.as_dvec3()) - from).as_vec3().to_array(), normal, uv: colour.unwrap_or([along, k as f32 * r * 0.6]) });
             }
         }
         for k in 0..SIDES {
             let (a, b, c, d) = (base + 2 * k, base + 2 * k + 1, base + 2 * k + 2, base + 2 * k + 3);
             ix.extend([a, c, d, a, d, b]);
+        }
+    }
+
+    /// What runs round the ring past a tram line: up beside its beam, over it, and down again.
+    fn over_the_tram(&mut self, part: &Part, lo: Vec3, hi: Vec3) {
+        /// How long the upright pieces of an air duct are.
+        const RISER_M: f32 = 0.35;
+        let o = self.halls.over_trams;
+        let (from, to) = (self.long - o.line_m - o.half_m, self.long - o.line_m + o.half_m);
+        let of = part.of.as_str();
+        if part.form == Form::Pipe {
+            let r = (hi.y - lo.y) * 0.5;
+            let (x, low, high) = ((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5, o.under_m + r);
+            self.pipe(of, lo, Vec3::new(hi.x, hi.y, from));
+            self.pipe(of, Vec3::new(lo.x, lo.y, to), hi);
+            self.tube(of, Vec3::new(x, high, from), Vec3::new(x, high, to), r);
+            for z in [from, to] {
+                self.tube(of, Vec3::new(x, low, z), Vec3::new(x, high, z), r);
+                // A fitting round each bend.
+                for y in [low, high] {
+                    self.block(of, Vec3::new(x, y, z) - r * 1.2, Vec3::new(x, y, z) + r * 1.2);
+                }
+            }
+        } else {
+            let top = (o.under_m, o.under_m + (hi.y - lo.y).min(o.high_m));
+            self.block(of, lo, Vec3::new(hi.x, hi.y, from - RISER_M));
+            self.block(of, Vec3::new(lo.x, lo.y, to + RISER_M), hi);
+            self.block(of, Vec3::new(lo.x, top.0, from), Vec3::new(hi.x, top.1, to));
+            for z in [from - RISER_M, to] {
+                self.block(of, Vec3::new(lo.x, lo.y, z), Vec3::new(hi.x, top.1, z + RISER_M));
+            }
         }
     }
 
@@ -728,6 +786,10 @@ impl<'a> Builder<'a> {
         for part in halls.parts.iter().filter(|p| p.on.contains(&here) && stands(p, key.turned, home, door)) {
             for (lo, hi) in boxes(part, self.wide, self.long) {
                 let (lo, hi) = self.across(lo, hi);
+                if part.steps_over && matches!(here, On::HallTram | On::StripTram) {
+                    self.over_the_tram(part, lo, hi);
+                    continue;
+                }
                 match part.form {
                     Form::Box => {
                         for (a, b) in self.beside_doors(key, k, lo, hi) {

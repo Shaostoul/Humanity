@@ -132,6 +132,8 @@
     .hi-translate { --logo: url(/data/gui/icons/translate.svg); }
     .hi-search { --logo: url(/data/gui/icons/search.svg); width: 1.1em; height: 1.1em; background: var(--accent); }
     .hi-donate { --logo: url(/data/gui/icons/heart.svg); }
+    .hi .half p a { color: var(--accent); display: inline-block; } /* whole on the next line, never cut in two */
+    @media (pointer: coarse) { .hi .half p a { display: inline-flex; align-items: center; min-height: var(--touch-target); } }
     .hi .why a, .hi .quiet a { color: var(--accent); display: inline-flex; align-items: center; gap: var(--space-xs); min-height: var(--touch-target); }
     .hi .end { margin-top: var(--space-xl); }
     @media (max-width: 760px) {
@@ -166,6 +168,8 @@
       <h2 data-i18n="hi_page.game_title">A game in space</h2>
       <p data-i18n="hi_page.game_text">Live on a ship the size of a town. Grow a garden, and look after your own air, water and power.</p>
       <p class="sub" data-i18n="hi_page.game_where">Runs on a computer. Free to download.</p>
+      <!-- What anybody can do right after installing, and what not yet: the same words on the Download and the Game page (/shared/world-for.js). -->
+      <p class="sub"><span data-i18n="line.right_away">With the desktop app you can chat and use every tool right away, and play in your own world as soon as the game's files are there.</span> <span data-world-for="verified"><span data-i18n="line.small_group">The shared world, where you meet other players, opens with a small group first.</span> <a href="/game#world-line-card" data-i18n="line.how_to_ask" data-i18n-tip="line.how_to_ask_hint" data-tip-desc="Goes to the place on the Game page where anybody can ask to be let into the shared world.">How to ask to be let in</a></span> <span data-world-for="visitors" data-i18n="line.as_a_visitor" hidden>Anybody can come into the shared world, where you meet other players, and look round as a visitor. Everybody there can see that you are one. To have a home and build, ask to be verified once you are in.</span> <span data-world-for="nobody" data-i18n="line.world_shut" hidden>The shared world, where you meet other players, is closed for now.</span></p>
       <a class="hos-button" href="/download" data-i18n="hi_page.game_go" data-i18n-tip="hi_page.game_go_hint" data-tip-desc="Opens the Download page: the app for a computer, with the game and every tool in it.">Get the game</a>
     </div>
   </section>
@@ -221,5 +225,6 @@
 <script src="/shared/defaults.js"></script>
 <script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
+<script src="/shared/world-for.js?v=2027010124" data-ask></script>
 </body>
 </html>

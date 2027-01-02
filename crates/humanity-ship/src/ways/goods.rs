@@ -13,6 +13,7 @@ use serde::Deserialize;
 
 use super::lowest::Lowest;
 use super::things::Things;
+use crate::crowd_nav::Footprint;
 
 pub const GOODS_FILE: &str = "ways/goods.ron";
 
@@ -173,9 +174,13 @@ impl Goods {
     /// The corner it is told from, for the one nearest to `p` if that is no farther than `reach`, metres along the floor.
     pub fn near(&self, low: &Lowest, p: Vec3, reach: f32) -> Option<Vec3> {
         let shaft = Vec3::new(self.shaft_at.0, 0.0, self.shaft_at.1);
-        let corners = self.stand.iter().filter_map(|s| Some(Vec3::new(low.halls.get(s.hall - 1)?[0] as f32, 0.0, low.floor.plate(s.plate).z[0] as f32)));
         let far = |c: &Vec3| ((*c + shaft - p) * Vec3::new(1.0, 0.0, 1.0)).length();
-        corners.min_by(|a, b| far(a).total_cmp(&far(b))).filter(|c| far(c) <= reach)
+        self.corners(low).min_by(|a, b| far(a).total_cmp(&far(b))).filter(|c| far(c) <= reach)
+    }
+
+    /// The corner that each is told from.
+    fn corners<'a>(&'a self, low: &'a Lowest) -> impl Iterator<Item = Vec3> + 'a {
+        self.stand.iter().filter_map(|s| Some(Vec3::new(low.halls.get(s.hall - 1)?[0] as f32, 0.0, low.floor.plate(s.plate).z[0] as f32)))
     }
 
     fn stand(&self, turn: i64) -> Vec3 {
@@ -283,6 +288,17 @@ impl Goods {
             Some(_) => vec![(self.parts.foot.as_str(), shaft)],
             None => std::iter::once((self.parts.head.as_str(), shaft)).chain((0..self.stands_at.len() as i64).map(|k| (self.parts.stand.as_str(), self.stand(k)))).collect(),
         }
+    }
+
+    /// That as the boxes it fills, in ship metres, for the one told from `corner`.
+    pub fn stops<'a>(&'a self, things: &'a Things, corner: Vec3, deep: Option<f32>) -> impl Iterator<Item = (Vec3, Vec3)> + 'a {
+        self.stays(deep).into_iter().filter_map(move |(id, at)| things.of(id)?.stops().map(|(lo, hi)| (corner + at + lo, corner + at + hi)))
+    }
+
+    /// What stands in every yard within `reach` of `p`, for whoever a server moves there (humanity-systems, ai/ship_ground.rs).
+    pub fn in_the_yards(&self, things: &Things, low: &Lowest, p: Vec3, reach: f32) -> Vec<Footprint> {
+        let all = self.corners(low).flat_map(|c| self.stops(things, c, None)).map(Footprint::of_box);
+        all.filter(|f| f.distance(p.x, p.z) <= reach).collect()
     }
 }
 

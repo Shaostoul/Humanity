@@ -1604,6 +1604,27 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             None => log::warn!("Showcase: take_down wants the id of a piece the server keeps, not {spec:?}"),
         }
     }
+    // {"use":"1"} (2027-01-01): what E does here about other people, in the E chain's own order (engine/frame_keys.rs):
+    // something that was put down, the person looked at (their card), a room's door, the gate of a home that is not open
+    // (a knock). {"use":"up"} and {"use":"down"} are the elevator's keys. verify-visitors opens a visitor's card and rides
+    // with them. Permanent dev tooling.
+    if let Some(what) = grab("use") {
+        use humanity_core::input::bindings::GameAction;
+        let way = match what.trim() {
+            "up" => Some(GameAction::Jump),
+            "down" => Some(GameAction::Sprint),
+            _ => None,
+        };
+        let did = match way {
+            Some(key) => {
+                state.controller.apply_action(key, true);
+                state.controller.apply_action(key, false);
+                true
+            }
+            None => crate::engine::giving::activate(state) || crate::engine::room_doors::activate(state) || crate::engine::home_door::activate(state),
+        };
+        log::info!("Showcase: use -> {what} ({})", if did { "done" } else { "nothing here" });
+    }
     // {"console":"add_structure deck 32.5 2.8 62 0"} (2026-10-21, verify-falls): one line of the
     // build editor's console on the live home, for this session only (`console_this_session`:
     // never written to the data files or a save). verify-falls places the deck its walks aboard
@@ -2018,7 +2039,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         crate::renderer::scene_share::hold_first(t.trim().parse().unwrap_or(crate::renderer::scene_share::PLAYED), false);
         log::info!("Showcase: depth_first -> {}", crate::renderer::scene_share::first());
     }
-    // MEASURING ONLY: {"cores_off":"0".."7"} (humanity_core::cores::off).
+    // MEASURING ONLY: {"cores_off":"0".."15"} (humanity_core::cores::off).
     if let Some(t) = grab("cores_off") {
         humanity_core::cores::OFF.store(t.trim().parse().unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
     }
@@ -2029,6 +2050,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // MEASURING ONLY: {"by_kind":"0"|"1"} (renderer/scene_share.rs).
     if let Some(t) = grab("by_kind") {
         crate::renderer::scene_share::set_by_kind(t.trim() == "1");
+    }
+    // MEASURING ONLY: {"one_by_one":"0"|"1"} (renderer/scene_share.rs).
+    if let Some(t) = grab("one_by_one") {
+        crate::renderer::scene_share::set_one_by_one(t.trim() == "1");
     }
     // MEASURING ONLY: {"nearest":"0"|"1"|"2"} (renderer/scene_share.rs).
     if let Some(t) = grab("nearest") {
@@ -2359,6 +2384,18 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         let kept = &mut gpu!(state).renderer.local_shadows.kept;
         (kept.off, kept.in_turn) = (t == "0", t == "turn");
         log::info!("Showcase: kept_lamps -> {t}");
+    }
+    // {"lamp_least":"0"}: the lamps' sharp shadows reach as far by day as by night, as before 2027-01-01
+    // (renderer/least_light.rs, the red twin); "1" or "auto" ends them where the eye no longer sees them.
+    if let Some(t) = grab("lamp_least") {
+        gpu!(state).renderer.local_shadows.least.off = t == "0";
+        log::info!("Showcase: lamp_least -> {t}");
+    }
+    // {"wide_every":"1"}: the Sun's wide view over a ring's deck is drawn for every picture, as before 2027-01-01
+    // (renderer/wide_kept.rs, the red twin); "auto" draws it for one in four.
+    if let Some(t) = grab("wide_every") {
+        gpu!(state).renderer.local_shadows.wide.off = t == "1";
+        log::info!("Showcase: wide_every -> {t}");
     }
     // {"ring_env":"0"}: the shade on a ring's deck has the old fixed floor and the sunline's shadows end
     // 16 m away, as before 2026-12-22 (renderer/ring_shade.rs, the red twin); "flat" gives the light one
@@ -5472,14 +5509,14 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
     };
     // SAFETY GUARD (2026-07-12 incident): the autopilot is a THROWAWAY dev
     // tool that fabricates a "DevBot" identity + name. It must NEVER hijack a
-    // REAL user's install. If an encrypted vault already exists (a real
+    // REAL user's install. If an account is already kept here (a real
     // onboarded identity, loaded from %APPDATA%), refuse outright -- otherwise
     // (as happened) it activates the DevBot key + overwrites `user_name`, and
     // the next config save persists "DevBot" over the real identity, so the
     // operator's chat posted as DevBot. Dev/agent verify runs MUST use a
     // fresh/portable scratch folder (drop `portable.txt` beside the exe),
     // which has no real vault, so this guard never fires there.
-    if !state.gui_state.identity.encrypted_private_key.is_empty() {
+    if state.gui_state.identity.kept_here() {
         log::warn!(
             "Autopilot: REFUSING to run -- a real encrypted identity is present. \
              The autopilot must run in a portable/fresh scratch folder (drop \
@@ -5866,6 +5903,8 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
     let done = serde_json::json!({
         "world_loaded": state.world_loaded,
         "ws_identified": state.gui_state.chat.ws_identified,
+        // A window stands over everything and wants an answer (gui/layers.rs `deciding`): nobody new meets one.
+        "asks": state.gui_state.shell.decision_open,
         "game_joined": state.game_joined,
         "copresence_active": state.gui_state.world_people.copresence_active,
         "home_plot": home_plot,
@@ -5907,6 +5946,9 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
         // Every transit link the ship has (its teleporter pairs, crates/humanity-ship/src/transit.rs): the rig
         // walks onto the home's own west pad and judges where it lands (the increment 4 review, R1).
         "transit": crate::engine::move_check::transit_probe_json(state),
+        // Where the trams are and where a person boards, and every elevator's stops and car (verify-visitors rides both).
+        "trams": crate::engine::trams::probe_json(state),
+        "lifts": crate::engine::footing::lifts_json(state.gui_state.build.ship_structure.as_ref(), &state.elevator_state),
         // Only riding are the camera's numbers ship metres; off the ship's frame they are another
         // frame's small numbers, which a teleport parks just above the hull (2026-12-18).
         "aboard_ship": state.station_ride && state.aboard_bounds.is_some_and(|b| humanity_ship::ship_space::in_box(&b, state.camera.position)),

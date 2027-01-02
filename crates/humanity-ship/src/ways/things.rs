@@ -98,6 +98,11 @@ impl Thing {
         self.blocks.iter().flat_map(Block::boxes).collect()
     }
 
+    /// The box of all that is in the way of somebody walking, leaving out what hangs over their head and what lies flat on the floor.
+    pub fn stops(&self) -> Option<(Vec3, Vec3)> {
+        self.bounds().into_iter().filter(|(lo, hi)| lo.y < 1.9 && hi.y > 0.05).reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)))
+    }
+
     /// Its meshes, by what they are made of.
     pub fn shapes(&self, halls: &Halls) -> Shapes {
         let mut out = Shapes::new();
@@ -225,9 +230,9 @@ mod tests {
         things.check(&halls).unwrap();
         // What a machine of the cargo hall lifts hangs under its own height; as low as it ever comes, that is over the floor too.
         let cargo = crate::ways::cargo::Cargo::load(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), &halls, &things).expect("cargo.ron");
-        // The goods lift's door is told from its upper edge, and its platform stands in a pit as deep as its own frame.
+        // The goods lift's door is told from its upper edge, and so is the mover's plate; its platform stands in a pit as deep as its own frame.
         let goods = crate::ways::goods::Goods::load(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), &things).expect("goods.ron");
-        let of_the_lift = |id: &str| [(&goods.parts.door, goods.door_at.0), (&goods.parts.platform, 0.3)].into_iter().find(|p| p.0 == id).map(|p| p.1);
+        let of_the_lift = |id: &str| [(&goods.parts.door, goods.door_at.0), (&goods.parts.plate, goods.mover.plate_m.0), (&goods.parts.platform, 0.3)].into_iter().find(|p| p.0 == id).map(|p| p.1);
         let over = |id: &str| cargo.stores.iter().filter(|s| [&s.machine.carriage, &s.machine.forks].into_iter().any(|m| m == id)).map(|s| s.lowest_m()).fold(f32::MAX, f32::min);
         for t in &things.things {
             let up = Some(over(&t.id)).filter(|m| *m < f32::MAX).or(of_the_lift(&t.id)).unwrap_or(0.0);

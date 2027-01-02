@@ -76,6 +76,48 @@
     try { history.replaceState(history.state, '', location.pathname + location.search + want); } catch (e) { /* fine */ }
   }
 
+  /** A file's own name, without the time and the letters its address starts with. */
+  function fileName(address) {
+    const last = address.split('/').pop().replace(/^\d+_(?:[0-9a-f]{32}_)?/, '');
+    try { return decodeURIComponent(last); } catch (e) { return last; }
+  }
+
+  /**
+   * A post's words, with each file of this server by its name instead of its address (until 2027-01-01
+   * a visitor read "/uploads/1798674003859_e9d9..._pasted-image.png"). A picture is a button that puts
+   * it there, as the chat loads no picture before it is pressed; any other file is a link to it.
+   */
+  function fillWords(box, text) {
+    if (!text.includes('/uploads/')) { box.textContent = text; return; }
+    for (const piece of text.split(/(\/uploads\/[\w.%()+~-]+)/)) {
+      if (!piece.startsWith('/uploads/')) {
+        if (piece) box.append(piece);
+        continue;
+      }
+      const name = fileName(piece);
+      if (!/\.(png|jpe?g|gif|webp)$/i.test(piece)) {
+        const link = document.createElement('a');
+        link.href = piece;
+        link.textContent = name;
+        box.append(link);
+        continue;
+      }
+      const show = document.createElement('button');
+      show.type = 'button';
+      show.className = 'read-refresh';
+      show.textContent = t('chat_read.picture', { name });
+      if (window.i18n) window.i18n.hint(show, 'chat_read.picture_hint');
+      show.addEventListener('click', () => {
+        const img = document.createElement('img');
+        img.className = 'read-picture';
+        img.alt = name;
+        img.src = piece;
+        show.replaceWith(img);
+      });
+      box.append(show);
+    }
+  }
+
   /** One post as a list row: who, when, the words; all of it text (a named link's address beside
    *  its words, /shared/message-links.js). */
   function row(msg) {
@@ -94,7 +136,7 @@
     when.textContent = ts ? new Date(ts).toLocaleString() : '';
     const words = document.createElement('div');
     words.className = 'read-words';
-    words.textContent = HosMessageLinks.plainWords(msg.content);
+    fillWords(words, HosMessageLinks.plainWords(msg.content));
     li.append(who, when, words);
     return li;
   }

@@ -11,21 +11,22 @@
 //! moved there, and no Settings section draws a genre control
 //! (`there_is_one_genre_control_and_no_settings_page_draws_one`). What stays here is how the music
 //! sounds: on, on the app's pages, the tuning, the ship's hum and the optional tones. How loud it is
-//! (Music Volume, Even out loudness, the instrument packs) is under Settings > Audio.
+//! (Music Volume, Even out loudness, the instrument packs) is under Settings > Sound.
 //!
 //! The words about tuning, tones and the hum are exactly the design's (section 15): no health claim
 //! anywhere ("Some people find these tones calming; there is no good evidence that they heal").
 
-use egui::{Color32, RichText};
+use egui::RichText;
 use humanity_core::i18n::{t, t_dyn};
 use humanity_music::Tuning;
 
+use crate::gui::pages::settings::levels::{self, Level};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{with_hint, Hint};
 use crate::gui::{widgets, GuiPage, GuiState};
 
 /// Draw Settings > Music. Marks the settings dirty when anything changes.
-pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Color32) {
+pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let hint = state.prefs.settings.hint_display;
     let mut dirty = false;
     let tones = if state.tools.music_dev.readout.tones.is_empty() { vec![528.0] } else { state.tools.music_dev.readout.tones.clone() };
@@ -33,14 +34,12 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Colo
     // What plays: said in the Music page's own words, and the way to the one place that chooses it.
     let now = crate::gui::pages::music::now_playing_words(&state.prefs.settings.music, &state.tools.music_dev.readout);
     let mut choose = false;
-    widgets::subsection_header(ui, theme, accent, t("settings.music.what_plays"), "");
-    widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new(now).strong().color(theme.text_primary()));
-        ui.add_space(theme.spacing_xs);
-        if ui.button(t("settings.music.choose")).hint("settings.music.choose_hint").clicked() {
-            choose = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.music.choose_hint"));
+    widgets::card_titled(ui, theme, hint, t("settings.music.what_plays"), t("settings.music.choose_hint"), |ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(now).strong().color(theme.text_primary()));
+            ui.add_space(theme.spacing_sm);
+            choose = widgets::Button::secondary(t("settings.music.choose")).hint("settings.music.choose_hint").show(ui, theme);
+        });
         ui.label(RichText::new(t("settings.music.loudness_where")).size(theme.font_size_small).color(theme.text_muted()));
     });
     if choose {
@@ -48,28 +47,21 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Colo
     }
 
     let m = &mut state.prefs.settings.music;
-    widgets::subsection_header(ui, theme, accent, t("settings.music.music"), "");
-    widgets::card(ui, theme, |ui| {
+    widgets::card_titled(ui, theme, hint, t("settings.music.music"), "", |ui| {
         dirty |= with_hint(ui, "settings.music.music_on_hint", |ui| widgets::toggle(ui, theme, t("settings.music.music_on"), &mut m.music_on));
         widgets::setting_hint(ui, theme, hint, t("settings.music.music_on_hint"));
         dirty |= with_hint(ui, "settings.music.music_on_pages_hint", |ui| widgets::toggle(ui, theme, t("settings.music.music_on_pages"), &mut m.music_on_pages));
         widgets::setting_hint(ui, theme, hint, t("settings.music.music_on_pages_hint"));
-        ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(t("settings.music.tuning")).color(theme.text_secondary()));
-        ui.horizontal_wrapped(|ui| {
-            for tuning in Tuning::ALL {
-                let selected = m.tuning == tuning;
-                if ui.radio(selected, RichText::new(t_dyn(tuning.words_key())).color(theme.text_primary())).hint("settings.music.tuning_hint").clicked() && !selected {
-                    m.tuning = tuning;
-                    dirty = true;
-                }
-            }
-        });
-        widgets::setting_hint(ui, theme, hint, t("settings.music.tuning_hint"));
+        let tunings: Vec<Level> = Tuning::ALL.iter().enumerate().map(|(i, tuning)| Level::new(i.to_string(), t_dyn(tuning.words_key()), "")).collect();
+        let now = Tuning::ALL.iter().position(|tuning| *tuning == m.tuning).unwrap_or(0).to_string();
+        let to = levels::plain(ui, theme, hint, "music_tuning", t("settings.music.tuning"), "settings.music.tuning_hint", &tunings, &now, &[t("settings.music.tuning_hint")]);
+        if let Some(tuning) = to.and_then(|to| to.parse::<usize>().ok()).and_then(|i| Tuning::ALL.get(i)) {
+            m.tuning = *tuning;
+            dirty = true;
+        }
     });
 
-    widgets::subsection_header(ui, theme, accent, t("settings.music.hum"), "");
-    widgets::card(ui, theme, |ui| {
+    widgets::card_titled(ui, theme, hint, t("settings.music.hum"), "", |ui| {
         dirty |= with_hint(ui, "settings.music.ambience_volume_hint", |ui| widgets::labeled_slider(ui, theme, t("settings.music.ambience_volume"), &mut m.ambience_volume, 0.0..=1.0));
         widgets::setting_hint(ui, theme, hint, t("settings.music.ambience_volume_hint"));
         dirty |= with_hint(ui, "settings.music.ship_hum_hint", |ui| widgets::toggle(ui, theme, t("settings.music.ship_hum"), &mut m.ship_hum));
@@ -78,13 +70,11 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Colo
         widgets::setting_hint(ui, theme, hint, t("settings.music.ship_hum_level_hint"));
     });
 
-    widgets::subsection_header(ui, theme, accent, t("settings.music.tones"), "");
-    widgets::card(ui, theme, |ui| {
+    widgets::card_titled(ui, theme, hint, t("settings.music.tones"), "", |ui| {
         dirty |= with_hint(ui, "settings.music.tones_on_hint", |ui| widgets::toggle(ui, theme, t("settings.music.tones_on"), &mut m.tones_on));
         widgets::setting_hint(ui, theme, hint, t("settings.music.tones_on_hint"));
         if m.tones_on {
-            ui.label(RichText::new(t("settings.music.tone_hz")).color(theme.text_secondary()));
-            ui.horizontal_wrapped(|ui| {
+            widgets::settings_row(ui, theme, t("settings.music.tone_hz"), |ui| {
                 for &hz in &tones {
                     let selected = (m.tone_hz - hz).abs() < 0.01;
                     if ui.radio(selected, RichText::new(format!("{hz:.0}")).color(theme.text_primary())).hint("settings.music.tone_hz_hint").clicked() && !selected {

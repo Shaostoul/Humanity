@@ -784,13 +784,53 @@ the size of the files after compression. A thousand visitors who open both are a
 ## 15. The line for the shared world (planned 2026-12-23, built in rungs)
 
 **Who may enter it at all (2026-12-28).** The operator: "Only verified users get in. That's the hardlock. No spam accounts get into the
-MMO." `verified_only` in data/server/world_line.ron, on as shipped; Server Settings > Waiting line turns it off
-for a server hosted for friends. The rule is the one of a chat channel for verified people (`ReadLevel::Verified` on
+MMO." `who` in data/server/world_line.ron, `verified` as shipped; Server Settings > Waiting line changes it. Four positions: `verified` (people
+the owner checked), `visitors` (everybody, and whoever is not verified as a visitor, below), `everybody` (as people who live here: a server
+hosted for friends) and `nobody` (closed for now: staff alone). `GET /api/server-info` says which one holds as `world_for`, so a page can tell
+people before they fetch the app. The rule for verified people is the one of a chat channel for verified people (`ReadLevel::Verified` on
 `chat_access::rank_of`), so moderators, admins and the owner may enter too. The server asks it (`world_line::locked_out`) before a
 place in line is given (`POST /api/world-line`), at every `game_join` before anything of the world is touched, for every other
 `game_*` message of somebody who is not in the world (all but the few that only read or leave, `OUTSIDE_TOO`), and every ten seconds of
 everybody inside: whoever lost the badge leaves. Whoever stands in line without the badge when the world is locked hears it the next time
 their app asks for their place. Playing in one's own world, the chat and the website stay open.
+
+**Visitors (2027-01-01).** The operator: "What if we allow unverified people in? No one can claim a home at the moment but, they can all get in to
+test server load. They still have to load the app onto their device and launch the game. That's a significant step." Switched on by nobody but
+the owner. What a visitor is, all of it in `src/relay/visitors.rs`:
+
+- **One list says what they may do** (`MAY`): come and go, walk, look about, change their look, ride, and ask what only reads. Every other
+  message about the world is refused before its handler runs, so a new kind is not for visitors until it is named there, and a test reads the
+  kinds from relay.rs itself (`features/tests/visitors.rs`). So no home, no bunk, no moving house, no building, nothing put down, picked up, held out
+  or given to the ship, nobody let in, shown out or knocked for, no work at the ship's machines and guns, no blow at
+  another person. (Against an attack on the ship they may defend themselves.) Each refusal is the one their game
+  knows, so a wall or a rope comes back to the backpack. A home stays shut to them as to anybody it is not open to.
+- **They eat at the food hall, free (2027-01-02),** one of a newcomer's first steps. The meal is eaten on the spot, so nothing is carried off. It takes nothing from the stock
+  of a fleet whose stores can run out, and no line of it is written in the ledger: a limit for each visitor would not hold, because anybody may come back under a new key.
+  Once a meal time, as for everybody (`ship_stores.rs` `draw_meal`).
+- **They may go everywhere anybody may.** The operator, the same day: "Can we have people explore everywhere? I want people a chance to explore everywhere. That way we
+  make sure we design everywhere sensibly." The server's look at a step (`handlers/move_check.rs`) asks how fast it was and whether it goes into a house somebody was not let
+  into, and never whether they are a visitor. So no door, hall or lift is to ask that either. What keeps a place safe is that a visitor takes, moves and leaves nothing there.
+- **Nothing they bring can be a link or a picture.** The shared world carries neither, and no written words: their name is the one this server
+  knows them by, never one their game sent, and none with a dot, a colon or a slash in it.
+- **Everybody who sees them sees that they are one** (`visitor` beside their look, for somebody who hides their name too), and can switch
+  visitors off for themselves: Settings > Safety, "See and hear visitors". That is the app's alone; they are not told.
+- **They keep nobody out who lives here.** Together they hold at most `visitors_share_percent` of the places (80); whoever is verified stands before
+  all of them in line; and while only visitors wait for a visitor's place, only a visitor who does nothing is asked to make room. The limits for each
+  address and each key (sections 3 and 15) are the same for everybody.
+- **A moderator has three buttons on their card** (Use in front of them, then the button): mute, send out (out now, back after `sent_out_minutes`, 60,
+  kept in memory alone), keep out (a game ban, which an admin lifts). Actions `members.visitor_mute`, `members.visitor_send_out` and `members.visitor_keep_out`; none works on somebody
+  who is verified.
+- **Verified meanwhile, they live here from then on**, where they stand, within ten seconds, and whoever sees them hears of it. They ask for it on
+  the Game page, with the same form as below.
+
+**Their game offers them nothing they would be refused** where it can know: the map in the square says that homes are for people this server has verified
+instead of naming a key, and at a closed home there is nothing to press. Everything else they try is answered in words.
+
+**Looked at with the game itself (2027-01-01),** a visitor beside a verified person on a server of our own: in after two minutes from the start of the program,
+each sees the other walk, "Visitor" under the name, the chat both ways, the lift and the tram, a closed house stays closed, the three buttons, verified
+within seven seconds; five times out and in, two seconds out and five in; back twelve seconds after a lost line, on the same spot.
+
+There is no talking to those nearby in the world yet, so a visitor talks in the chat, where the rules are each channel's own.
 
 **Ask to be let in (2026-12-31).** The operator: "People can bother me directly to get verified. I mostly just want to know where they came
 from, like X, reddit, youtube, pumpfun, wherever it is they had an account." The answer is `game_line {verified_only, owner, asked, days}`: on
@@ -802,6 +842,17 @@ Whoever gets the badge by any door, or when the world is opened to everybody, is
 row also goes when they are banned, with their account (and is in its export), and after `asks_kept_days` (30). Limits, all in
 `data/server/world_line.ron`: `asks_kept` on the list and taken in a day, `asks_an_address_a_day` from one address (counted in memory, under a
 secret drawn anew each day). Only an account with a name on the server may ask, since the badge goes to a name.
+
+**Said before the download (2027-01-01).** A newcomer read only after 750 MB and "Take a place in line" that the shared world is for
+verified people. Now the front page, the Download page and the Game page say it over their way to the download, and the app's Game page before
+anybody tries to go in, in the same two sentences: what anybody can do right away (`line.right_away`), and who may come into the shared world. No
+date and no promise. The second one follows `who`, which `/api/server-info` tells anybody as `world_for`: "verified", a small group first, with
+the way to ask (`line.small_group`, `line.how_to_ask`); "visitors", anybody may look round, is seen to be a visitor, and asks to be verified once they are in
+(`line.as_a_visitor`); "nobody", closed for now (`line.world_shut`). With "everybody", and where there is no shared world (no `world_for`), there is no
+second sentence. The website has it in `web/shared/world-for.js`; the words stand in the pages, and the first of them is there without a script and
+without an answer. In the app (`draw_who_may_enter`, `src/gui/world_line.rs`) they are gone for whoever can simply go in, and the way to ask opens the question on the page, without
+a world loaded: the app asks `POST /api/world-line` and shows the answer (`Ask::HowToAsk`). The website's card on the Game page starts with how to ask
+on such a server, not with the line, and offers no line while the world is closed.
 
 The operator, 2026-12-23: "Can we add a join queue where people can sit and wait for their spot in line to
 join? So they could see like I'm spot 1,356 in line and it might take X minutes to join." Section 14 says
@@ -842,6 +893,17 @@ it (its square root). When none came free: "we can't tell yet". Never a made-up 
 **Their turn.** A sound and a notice, and two minutes to say yes; then the next one gets it. A missed turn
 keeps the place once, the second one loses it. Whoever is away (the connection dropped, the app restarted)
 is passed by and keeps the place five minutes. The line itself is kept over a restart of the server.
+
+**Standing in line while the app downloads** (2027-01-01). Somebody on the website cannot say yes before their app runs, and it
+takes minutes to an hour to get. So they are told "You are next" instead of being given a turn, and for how long
+(`app_minutes`, 60, from when it was first their turn, with the page open or closed). No seat is held for them: everybody
+with the app goes in past them. Once their app asks, they have the first free place, ahead of whoever came after them.
+
+What somebody could do with it: stand there with many accounts and no app. They hold no seat, no connection, and put nobody
+out of the world who does nothing in it; the places of one address come a round apart as always, no address ever holds
+more than its share of the world, and after the hour they are gone. What they keep is their place before those who came
+later, as anybody in any line does. Turning it round, a seat held empty until the app is there, would let a few hundred
+accounts keep the world empty.
 
 **So that places come free.** Somebody who does nothing in the world for 15 minutes while others wait is
 asked whether they are still there, and a minute later steps out of it; the game goes on in their own world.
@@ -1530,10 +1592,10 @@ everybody the list of who is in voice.
 **What still grows with everybody aboard**, and has to be looked at before a ship is full:
 
 1. **One chat channel that everybody reads.** Every line goes to everybody: with 3,200 people 21 to 27 Mbit/s, with ten times as many, writing as much each, a
-   hundred times that: more than the people's own movement. A channel for each place ([place channels](chat-channels.md)) is the answer; slow mode helps meanwhile.
+   hundred times that: more than the people's own movement. Done: section 27, with a channel for each place ([place channels](chat-channels.md)).
 2. **Everybody in one square.** Each is sent all the others, so it grows with the square of the people. 32,010 in one place is not possible on any machine:
-   each has to be sent the nearest and the rest less often, or not at all.
-3. **The pieces people build:** a ship holds 4,096 of them (`MAX_PIECES_PER_WORLD`), which is one for every eight homes.
+   each has to be sent the nearest and the rest less often, or not at all. Done: section 27.
+3. **The pieces people build:** a ship held 4,096 of them, which is one for every eight homes. Done: section 27.
 4. **Coming in.** The line lets some 16 people a second in, so a full ship takes 35 minutes to fill. Each is sent 150 KB to begin with.
 5. **The look ten times a second at who stands where, for an attack on the ship:** 1 ms with 3,200 people, so 10 with 32,010. Nobody waits for it but whoever wants
    the world alone.
@@ -1547,3 +1609,75 @@ GB of memory and a line of 5 Gbit/s, once the first three of these are dealt wit
 
 The same again: `gh workflow run load-test.yml -f steps=3200 -f rate=14 -f homes=3180 -f columns=256 -f all_round=true -f to_square=18 -f cores=2 -f crowd_threads=2 -f world_people=100000`.
 Always against a server of its own on the same computer.
+
+## 27. Room for a full ship: the nearest, a readable room, and what people build (built 2027-01-01)
+
+The first three points that section 26 named as growing with everybody aboard.
+
+**Everybody gets the nearest.** Until now each person in a square was sent everybody else in it, all equally often but for the nearest 32: with 3,200
+there 5,580 rows a second each, and that again for each of the 3,200. Now (`data/ship/shared_world.ron`, `delivery`):
+
+| Those nearer to you | Their steps come |
+|---|---|
+| the nearest 8, within 25 m | each one, some 15 a second |
+| the next 24, up to 80 m | 7 a second |
+| up to the 120th | every 0.6 s, as everybody did |
+| up to the 400th | every 1.2 s |
+| up to the 1,000th (`most_in_view`) | every 2.4 s |
+| further | not at all, and they are not drawn |
+
+So with more than a thousand in one place nobody is sent more, however many come: some 930 rows a second. With up to 120 people near, nothing is different. Whoever is at the edge
+goes only when a quarter more than the thousand are nearer, so nobody flickers in and out; the crew are not counted and stay.
+
+**Who somebody is, is said once.** In a square where everybody walks about, some 90 others a second come among each person's nearest thousand, and as many go: in
+the densest crowd the thousand reach about 20 m, and the quarter more only 2 m further, which is two steps. With a word for each (500 bytes for who they are and how they look, 90 for their going) that was
+1.4 Gbit/s for 3,200 people, 33 times their steps. So whoever the crowd takes out of view goes as a number in the message of steps (three bytes), the app
+keeps in mind who they are, and they are back with their next step (14 bytes). The server keeps in mind whom each app knows (`View::met`, four bytes each) and
+says it whole again when it changed meanwhile, when they really left the view, and when that app's connection missed something. At most 64 new people a beat
+are told of, the nearest first (`meets_a_beat`), so coming into a full square is half a second of messages and not half a megabyte at once.
+
+The app
+draws somebody as much later as their next step may take (section 21), so those far off in a crowd are drawn up to 2.4 s late. Whoever walks on moves as smoothly as anybody;
+whoever turns round at a run is up to 2.5 m from where they went if they are past the 120th nearest, and up to 10 m past the 400th, for a moment (`src/net/sync_pace_tests.rs`).
+They catch up a quarter faster than they walk as they come near (`src/net/sync.rs`).
+
+**Measured 2027-01-01** (GitHub's 4-core machine, two of them for the server; 3,200 people who arrive at their homes round the ring and then all walk to one square; runs
+53198072897 and 53212069943):
+
+| | Before | Now |
+|---|---|---|
+| All 3,180 in the one square: age of a position, half / 1 of 20 / 1 of 100 | 356 / 643 / 767 ms | 245 / 464 / 576 ms |
+| at its worst on the way there | not kept | 399 / 698 / 821 ms, with 2,762 there |
+| the line, all of them there | 1,006 Mbit/s | 216 Mbit/s (340 at its most, while they come) |
+| memory | 2,497 MB | 1,786 MB |
+| cores | 1.9 of 2 | 2.0 of 2 |
+| Everybody at home: age of a position | 69 / 217 / 339 ms | 56 / 137 / 217 ms |
+
+So a crowd is held up by the processor and no longer by the line. In the chat alone, 3,200 people and two lines a second from the room for everybody: 79 ms for a line, 24 Mbit/s.
+
+**A room as fast as one can read** (`src/relay/handlers/room_pace.rs`). Every chat line goes to everybody who is connected. With 32,010 aboard and one
+in a hundred writing, that is 25 lines a second and 2.1 Gbit/s, more than all their steps, for a room nobody could follow. Now a room has a share of the line to the
+internet, `chat_mbit` in `data/server-config.json` (20):
+
+- While its lines fit into that, everybody has every line. That is 140 lines a second with 50 people, 7 with 1,000.
+- Past it, as many go to everybody as fit, and never fewer than two a second. On a full ship that is 180 Mbit/s instead of 2.1 Gbit/s.
+- A line past that still goes at once to who wrote it, whom it names and whom it answers.
+- Everybody else reads "23 more messages came faster than anybody can read", every ten seconds while it lasts. The room keeps them all, and whoever opens it again has them.
+- "Somebody is typing" has a quarter of that share, and is not told at all past it.
+
+A room for each place ([chat-channels.md](chat-channels.md) section 10) is the other half: people who talk in their town's room leave the big one readable. The rooms of the ship,
+its two rings and its first town are there.
+
+**What people build** has as much room as the server's memory gives it: a twentieth, a kilobyte each (`memory_for_pieces_percent`), so 200,000 pieces with 4 GB and 1.6 million
+with 32. It was 4,096 on any computer. Whatever looked through all of them, at each build and each take-down, finds them at once now
+(`standing_pieces.rs`; in the database two indexes). And each person's check of what is built names the plots in their view once a minute, or at once when their
+connection missed something, instead of every five seconds: 13 KB each time where something stands on every plot.
+
+**What still grows:**
+
+- **Reactions** go to everybody too: an announcement that 10,000 people answer with a heart is 10,000 messages to each of them. They have to become counts before such a day.
+- **The steps themselves come in one by one**, 15 a second from everybody who walks: with a full ship 480,000 messages a second to read, which is most of its 36 to 45 cores. An
+  app could send several steps in one message while nobody is near enough to see each of them. Not built; the largest saving left.
+- Coming in, giving out homes, and everybody on a journey at once: section 26, points 4, 6 and 7.
+The app says the same of itself while the files of the game's world are still coming (the small first download, `src/updater/world_files.rs`).
+It asks only when the person presses for a place on the Game page; pressing Play while files are missing waits for the files, and takes no place yet.

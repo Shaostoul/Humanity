@@ -43,6 +43,7 @@
         "gpu.shadow_ship": "graphics.pass.shadow_ship",
         "gpu.shadow_ship_leaves": "graphics.pass.shadow_ship_leaves",
         "gpu.shadow_kept": "graphics.pass.shadow_kept",
+        "gpu.shadow_cull": "graphics.pass.shadow_cull",
         "gpu.open_sky": "graphics.pass.open_sky",
         "cpu.shadow_local": "graphics.pass.shadow_local_cpu",
         "cpu.shadow_near": "graphics.pass.shadow_near_cpu",
@@ -227,7 +228,7 @@
         // shading is still being rebuilt), Simplified and Full sample the atlas inside it.
         // Since 2026-11-13 also the partial casters (renderer/shadow_transmit.rs): glass and frosted
         // film drawn into the transmittance atlas (gpu.shadow_partial), whose memory is in the atlas's.
-        (id: "local_shadows", cost: [Gpu(["gpu.shadow_local", "gpu.shadow_kept", "gpu.shadow_near", "gpu.shadow_partial", "gpu.shadow_wide"]), Cpu(["cpu.shadow_local", "cpu.shadow_near"]), Memory(["vram.shadow_atlas"]), Shares(["gpu.scene"]), Computed]),
+        (id: "local_shadows", cost: [Gpu(["gpu.shadow_local", "gpu.shadow_cull", "gpu.shadow_kept", "gpu.shadow_near", "gpu.shadow_partial", "gpu.shadow_wide"]), Cpu(["cpu.shadow_local", "cpu.shadow_near"]), Memory(["vram.shadow_atlas"]), Shares(["gpu.scene"]), Computed]),
         (id: "lights_tiled", cost: [Cpu(["cpu.light_tiles"]), Shares(["gpu.scene"])]),
         (id: "bounced_light_detail", cost: [Computed, Gpu(["gpu.room_probes"])]),
         // Surface reflections (2026-12-22, renderer/reflect.rs): the pass that adds what glossy surfaces
@@ -255,6 +256,7 @@
         (id: "hdr_white_nits", cost: [Gpu(["gpu.hdr_display"])]),
         // What a camera blurs (2026-12-23, renderer/camera_blur.rs): off costs nothing. The two share their memory.
         (id: "picture_look", cost: [Gpu(["gpu.present"])]),
+        (id: "picture_look_strength", cost: [Free("graphics.free.shader_number")]),
         (id: "depth_of_field", cost: [Gpu(["gpu.depth_of_field"]), Memory(["vram.camera_blur"])]),
         (id: "motion_blur", cost: [Gpu(["gpu.motion_blur"]), Memory(["vram.camera_blur"])]),
         (id: "motion_blur_strength", cost: [Gpu(["gpu.motion_blur"])]),

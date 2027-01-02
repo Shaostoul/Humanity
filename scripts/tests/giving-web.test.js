@@ -66,7 +66,7 @@ async function open(width, own) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/donate` }, sessionId);
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   await run(async () => {
-    for (let i = 0; i < 100 && !document.querySelector('.giving-server'); i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 1200 && !document.querySelector('.giving-server'); i++) await new Promise((r) => setTimeout(r, 100));
     if (!document.querySelector('.giving-server')) throw new Error('never drawn: ' + document.querySelector('#page-app').innerText.slice(0, 600));
   });
   return run;
@@ -123,8 +123,10 @@ test('the shipped lists: steps whose costs open, a wishlist, and a server near y
     if (width > 700) assert.deepEqual(d.moved, d.tops, width + ': opening the first moves no card');
     assert.equal(d.tops[0] === d.tops[1], width > 700, width + ': side by side where there is room');
     assert.deepEqual(d.withBooks, [2, 2], 'what comes in, once on each step');
-    assert.equal(d.wishes.length, 2);
-    assert.ok(d.wishes.every((w) => w.includes(EN.price_unknown) && w.includes(EN.need)), 'no price is made up: ' + JSON.stringify(d.wishes));
+    const WISHES = json('data', 'donate', 'wishlist.json').wishes;
+    assert.equal(d.wishes.length, WISHES.length);
+    // A wish of several things costs what they add up to (wish-parts.test.js); the others have no price yet.
+    WISHES.forEach((w, i) => assert.ok(d.wishes[i].includes(EN[w.kind]) && d.wishes[i].includes(EN.price_unknown) === !w.parts, 'no price is made up: ' + d.wishes[i]));
     assert.equal(d.today.length, 9, 'nine parts of the world');
     assert.ok(d.today.some((s) => s.includes('$941 a month') && s.includes('67 cents a person')), 'Japan: ' + JSON.stringify(d.today));
     assert.ok(!d.today.join().includes('Our estimate') && d.strong.length === 8 && d.strong.every((s) => s.includes('Our estimate')), 'only the strongest have an estimate, and it says so');

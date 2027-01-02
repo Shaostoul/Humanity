@@ -378,8 +378,8 @@ The operator's "central computer and server" (the lift scan's section 4, real pr
 | A lithium battery backup, 1,000 VA | 2U | about 50 minutes of ride-through (derived, rough) |
 | A fibre patch panel | 1U | none |
 
-**Six units in a nine-unit wall cabinet, 0.6 x 0.4 x 0.49 m**, on the command center's wall beside the
-trunk: the fibre arrives through the trunk, the person can reach it, and **their own data stays in
+**Six units in a nine-unit wall cabinet, 0.6 x 0.4 x 0.49 m**, in the command center's back corner,
+under its screens (on the wall beside the trunk until 2027-01-01, where it stood in the way in): the fibre arrives through the trunk, the person can reach it, and **their own data stays in
 their own home**. It gives off at most about 0.28 kW, two people's worth of heat, which the coolant
 carries. It runs the home's machines and holds the person's files, the same way a HumanityOS node
 runs on any computer today.
@@ -1260,6 +1260,8 @@ crosses the whole 14.4 km at 7 m/s:
 
 ### 12.7 To the other ring, and off the ship
 
+*Since 2027-01-01 nothing stands on the ship's axis (mothership-master-plan.md 1.32): the lifts up the edge wall, the spoke lifts and the hub of this section are gone. The way to the other ring is the rim car in the still ring, five minutes (1.29).*
+
 The rings are 80 m apart, a 60 m hub between two 10 m bearing gaps open to space, turning opposite
 ways (master plan 3.22.4). The only way between them is through the still hub at the axis:
 
@@ -2082,7 +2084,7 @@ Each in its own lane's files, sent through the orchestrator (2026-12-20):
     strip's 19, so `underside_lane_m`'s lane cannot pass them (dropped 2026-12-22);
   - the pod's place a plot, so the hand flip of section 13 can move it with the lift;
   - a lift up each edge wall at the hub end, from the underside to the spoke lifts' station
-    (section 12.7; built 2026-12-22, one beside each spoke lift's foot, 37 a ring since the spine of 2026-12-23 gave them room);
+    (section 12.7; built 2026-12-22, one beside each spoke lift's foot; gone 2027-01-01 with the lifts to the axis they led to);
   - `plot_look` read by its far-floor bake (rung 3b, section 13.5).
 - **[mothership-master-plan.md](mothership-master-plan.md)** (the fleet-design lane): the words in
   1.12, 1.14 and 1.16 ("the deck below"); a dated note in 3.18.8's zone table that the ring's air

@@ -15,7 +15,7 @@
 // notes are held, so a recording of it made without loop points is held past its end by a
 // crossfaded loop. `not_used_yet`: no mood, genre or written piece (a staff's `part` in
 // data/music/scores/index.ron) plays this part yet; its instruments install
-// and wait, and Settings > Audio > Instruments says so (a data test fails when a part no music names
+// and wait, and Settings > Sound > Instruments says so (a data test fails when a part no music names
 // is not marked, or a marked part is named: src/instrument_packs/data_tests.rs).
 Parts(
     parts: [

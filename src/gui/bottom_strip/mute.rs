@@ -251,8 +251,7 @@ pub(crate) fn settings_row_at(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
     }
     let hint = state.prefs.settings.hint_display;
     let small = theme.font_size_small;
-    ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(t("wip.settings_label")).color(theme.text_primary()));
+    widgets::settings_row(ui, theme, t("wip.settings_label"), |ui| {
         match state.calls.wip_mute.clone().filter(|m| muted(Some(m), version, now)) {
             Some(m) => {
                 ui.label(RichText::new(muted_words(&m)).size(small).color(theme.text_secondary()));

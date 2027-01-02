@@ -71,6 +71,18 @@ test('the newest release WITH a Linux archive is the one installed', () => {
   }
 });
 
+// The size a person reads is the newest release's own (2027-01-01): a release from before carries the whole game in this
+// file, a later one a small first download, and a release with its world apart also has everything in one zip.
+test('what it says of the download is true of the release it brings, with the world in it or apart', () => {
+  const at = 'https://united-humanity.us/releases/v9.9.9/', asset = (name, size) => ({ name, size, url: at + name });
+  const list = (...assets) => JSON.stringify({ releases: [{ tag: 'v9.9.9', assets }] }, null, 1);
+  const words = (l) => { const r = spawnSync('bash', ['-c', `source "${SCRIPT_POSIX}"; download_words ${at}HumanityOS-linux-x64.tar.gz`], { encoding: 'utf8', input: l }); assert.strictEqual(r.status, 0, r.stderr); return r.stdout; };
+  const all = asset('HumanityOS-linux-x64.tar.gz', 778690385), small = asset('HumanityOS-linux-x64.tar.gz', 164898228), program = asset('HumanityOS-linux-x64', 239995544);
+  assert.strictEqual(words(list(program, all, asset('HumanityOS-linux-x64.zip', 766534480))), '779 MB');
+  assert.strictEqual(words(list(program, small, asset('HumanityOS-linux-x64-whole.zip', 783761880))), "165 MB; the game's world comes by itself once it runs");
+  assert.strictEqual(words('{}'), 'a large file', 'a list that gives no size stops nothing');
+});
+
 test('version_ge compares C library versions number by number', () => {
   const cases = [['2.39', '2.35', true], ['2.35', '2.35', true], ['2.31', '2.35', false],
     ['2.4', '2.35', false], ['3.0', '2.35', true], ['2.35.1', '2.35', true]];

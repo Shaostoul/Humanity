@@ -1,5 +1,5 @@
 // The website's video start volume (2026-11-06): web/shared/video-volume.js, the twin of the
-// desktop app's Settings > Audio > Videos (crates/humanity-core/src/audio/start_volume.rs). Pure
+// desktop app's Settings > Sound > Videos (crates/humanity-core/src/audio/start_volume.rs). Pure
 // node, no browser: a stand-in document and videos, the browser's storage a map. Runs in
 // `just rig-tests`.
 //

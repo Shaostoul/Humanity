@@ -21,6 +21,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
+const { isDeepStrictEqual } = require('node:util');
 const fs = require('fs');
 const path = require('path');
 
@@ -98,7 +99,7 @@ test("the details' sections, words and numbers are the app's", () => {
   assert.equal(P.formatKm(1.5e8), '150.00 million km');
   assert.equal(P.formatPeriod(-0.7183), '-17.24 hours', 'a backward orbit');
   // The words are the ones the app writes.
-  for (const w of ['Physical', 'Orbit', 'Atmosphere', 'Discovery', 'Radius', 'Mass', 'Surface gravity', 'Mean temperature', 'Semi-major axis', 'Orbital period', 'Year', 'Discoverer', 'Focus', 'Select a body', 'Celestial Bodies']) {
+  for (const w of ['Physical', 'Orbit', 'Atmosphere', 'Discovery', 'Radius', 'Mass', 'Surface gravity', 'Mean temperature', 'Semi-major axis', 'Orbital period', 'Year', 'Discoverer', 'Focus', 'Select a body', 'Planets and moons']) {
     assert.ok(RUST.includes('"' + w + '"'), 'the app says ' + w);
     assert.ok(Object.values(EN.body).includes(w), 'and the website ' + w);
   }
@@ -113,6 +114,7 @@ test('every control is a shared widget with a hint, in three columns that take t
     assert.match(b, /class="(hos-button |maps-layer")/, 'a shared button: ' + b.slice(0, 90));
     assert.match(b, /data-i18n-tip="maps\./, 'with a hint: ' + b.slice(0, 90));
   }
+  assert.match(CSS, /@media \(min-width: 920px\) \{ #page-app\[data-view="system"\] #maps-bodies, #page-app\[data-view="system"\]\.body-chosen #maps-details \{ display: block; \} \}/, 'the details beside the map once something is chosen');
   assert.match(CSS, /@media \(max-width: 919px\) \{\s*#page-app \{ flex-direction: column; \}/, "narrower than the app's three least widths, one at a time");
   assert.match(CSS, /\.maps-layer\[aria-pressed="true"\] \{ color: var\(--info\); border-color: var\(--info\); \}/, "a switched-on overlay in the app's blue");
   assert.doesNotMatch(CSS, /font-weight:\s*(500|600|700|800|bold)/, 'no bold');
@@ -156,45 +158,38 @@ test("the ship's plan leaves nothing of the map's words and controls, and closin
     await browser.cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
     await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/maps` }, sessionId);
     const ready = () => { const p = document.getElementById('page-app'); return !!(p && p.dataset.view && window.openShipPlan && document.querySelector('#maps-bodies button')); };
-    for (let i = 0; !(await PW.run(browser.cdp, sessionId, ready).catch(() => false)); i++) {
-      assert.ok(i < 100, 'the page never drew its map');
-      await new Promise((r) => setTimeout(r, 100));
-    }
-    const seen = await PW.run(browser.cdp, sessionId, async () => {
-      const shown = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0);
-      const now = () => ({ words: document.getElementById('maps-controls-words').textContent, lit: [...document.querySelectorAll('[data-map-view].active')].map((b) => b.dataset.mapView), foot: shown('#map-footer'), zoom: shown('#map-controls'), columns: shown('.maps-side'), plan: shown('#ship-plan') });
-      const press = async (view) => { document.querySelector('[data-map-view="' + view + '"]').click(); await new Promise((r) => setTimeout(r, 900)); return now(); };
-      const out = { fromSystem: await press('ship'), galaxy: await press('galaxy'), fromGalaxy: await press('ship') };
-      document.getElementById('ship-plan-close').click();
-      await new Promise((r) => setTimeout(r, 300));
-      return { ...out, closed: now() };
-    });
+    const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
+    assert.ok(await PW.until(() => run(ready)), 'the page never drew its map');
+    const now = () => { const shown = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0); return { words: document.getElementById('maps-controls-words').textContent, lit: [...document.querySelectorAll('[data-map-view].active')].map((b) => b.dataset.mapView), foot: shown('#map-footer'), zoom: shown('#map-controls'), columns: shown('.maps-side'), plan: shown('#ship-plan') }; };
+    const press = (view) => run((v) => document.querySelector('[data-map-view="' + v + '"]').click(), view);
+    const comesTo = (want) => PW.until(() => run(now), (n) => isDeepStrictEqual(n, want));
     const plan = { words: EN.controls_ship, lit: ['ship'], foot: false, zoom: false, columns: false, plan: true };
     const galaxy = { words: EN.controls_galaxy, lit: ['galaxy'], foot: true, zoom: true, columns: false, plan: false };
+    const seen = {};
+    await press('ship'); seen.fromSystem = await comesTo(plan);
+    await press('galaxy'); seen.galaxy = await comesTo(galaxy);
+    await press('ship'); seen.fromGalaxy = await comesTo(plan);
+    await run(() => document.getElementById('ship-plan-close').click()); seen.closed = await comesTo(galaxy);
     assert.deepEqual(seen, { fromSystem: plan, galaxy, fromGalaxy: plan, closed: galaxy });
     // The planets answer the mouse on their own map and never through the plan over it (GitHub issue 208). Seen red 2026-12-31 without the
     // check of what the mouse is on: "over the plan: Jupiter - 5.203 AU".
-    const hover = await PW.run(browser.cdp, sessionId, async () => {
-      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      const press = async (view) => { document.querySelector('[data-map-view="' + view + '"]').click(); await wait(900); };
+    const sweep = () => {
       const tip = document.getElementById('hover-tooltip');
-      const sweep = () => {
-        const r = document.getElementById('map-wrap').getBoundingClientRect(), said = new Set();
-        for (let y = r.top + 4; y < r.bottom; y += 8) for (let x = r.left + 4; x < r.right; x += 8) {
-          const on = document.elementFromPoint(x, y);
-          if (!on) continue;
-          on.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: x, clientY: y }));
-          if (tip.style.display === 'block') said.add(tip.textContent);
-        }
-        return [...said];
-      };
-      await press('system');
-      const open = sweep();
-      await press('ship');
-      return { open, plan: sweep() };
-    });
-    assert.ok(hover.open.some((w) => /AU$/.test(w)), 'a planet says what it is: ' + hover.open);
-    assert.deepEqual(hover.plan, [], 'over the plan: ' + hover.plan);
+      const r = document.getElementById('map-wrap').getBoundingClientRect(), said = new Set();
+      for (let y = r.top + 4; y < r.bottom; y += 12) for (let x = r.left + 4; x < r.right; x += 12) { // a planet answers 20 points across; finer ran out of time on a busy computer
+        const on = document.elementFromPoint(x, y);
+        if (!on) continue;
+        on.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: x, clientY: y }));
+        if (tip.style.display === 'block') said.add(tip.textContent);
+      }
+      return [...said];
+    };
+    await press('system');
+    const open = await PW.until(() => run(sweep), (said) => said.some((w) => /AU$/.test(w)));
+    assert.ok(open.some((w) => /AU$/.test(w)), 'a planet says what it is: ' + open);
+    await press('ship'); await comesTo(plan);
+    const over = await run(sweep);
+    assert.deepEqual(over, [], 'over the plan: ' + over);
   } finally {
     await browser.close();
     server.close();

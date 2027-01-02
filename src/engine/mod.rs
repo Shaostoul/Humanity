@@ -260,6 +260,8 @@ pub mod low_impact;
 /// (`MapSelf`), and renders the page's world layer (your ship from its meshes).
 pub mod map_feed;
 pub mod map_view;
+mod choice_measure;
+pub mod setting_preview;
 /// The Maps page's dev verbs and the rig's report (Maps increments 1 and 2).
 pub mod map_rig;
 /// Maps increment 3 (2026-10-22): the level verbs and the ship block of the rig's report, the
@@ -419,6 +421,8 @@ pub mod tree_card_stage;
 pub mod tram_look;
 /// Riding the tram: its clock, a rider carried, its doors, the card on the HUD, its lamps and drawing.
 pub mod trams;
+/// Whether anything of a planet can be seen: its clouds and its air are worked out only then.
+pub(crate) mod planet_seen;
 /// The carts that go round the homes' pods under the deck: waiting for people, carrying one, their shelves and crates.
 pub mod carts;
 /// What comes to your own shelf with the cart, and goes with it.

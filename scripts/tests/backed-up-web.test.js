@@ -76,24 +76,17 @@ function settingsCard(p) {
   return () => ["backup-warning", "backup-ok", "backup-ok-file", "backup-ok-phrase"].filter((id) => p.els[id].style.display === "block");
 }
 
-/** Seen red (2026-12-22) with the vault counted again in Settings ("Settings warns"), the reminder in Chat
- *  ("and so does Chat") and with the card not told of a new backup ("the card turns green at once ..."). */
+/** Seen red (2026-12-22) with the vault counted again in Settings ("Settings warns") and with the card not told of a new backup ("the card turns green at once ..."). */
 test("BUG-618: a vault in this browser, or a reminder waved away, is no backup", () => {
-  const p = page(new Map([["hos_vault_v1", "{}"], ["hos_vault_seed_nudge_dismissed", "1"], ["humanity_onboarding_done", "1"]]));
+  const p = page(new Map([["hos_vault_v1", "{}"], ["hos_vault_seed_nudge_dismissed", "1"]]));
   p.key.store(SEED);
   const shows = settingsCard(p);
   assert.deepStrictEqual(shows(), ["backup-warning"], "Settings warns");
-  p.run("var noticed = [], addNotice = (text) => noticed.push(text);");
-  p.run(part(read("chat/app.js"), "if (!sessionStorage.getItem('backup_nudge_shown')", "}, 5000);\n  }"));
-  assert.deepStrictEqual(Array.from(p.run("noticed")), ["identity.backup.missing_notice"], "and so does Chat");
-  // Seen by both the moment there is one.
+  // (Chat's line over the message box asks the same HosKey.backups: newcomer-way-back-web.test.js, 4.)
   p.key.backedUp("file");
   assert.deepStrictEqual(shows(), ["backup-ok", "backup-ok-file"], "the card turns green at once and says which kind");
   p.key.backedUp("phrase");
   assert.deepStrictEqual(shows(), ["backup-ok", "backup-ok-file", "backup-ok-phrase"], "both kinds, each said");
-  p.run("noticed.length = 0;");
-  p.run(part(read("chat/app.js"), "if (!sessionStorage.getItem('backup_nudge_shown')", "}, 5000);\n  }"));
-  assert.strictEqual(p.run("noticed.length"), 0, "Chat no longer warns");
 });
 
 /** Seen red (2026-12-22) with the note taken out of each download in turn (the test names it) and of the

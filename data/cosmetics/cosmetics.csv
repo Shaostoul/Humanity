@@ -5,6 +5,7 @@ blue_tee,Blue Tee,chest,0.20,0.32,0.65,A blue t-shirt,female_casualsuit02:top/ma
 green_tee,Green Tee,chest,0.20,0.45,0.25,A forest-green t-shirt,female_casualsuit02:top/male_casualsuit06:top,torso;upper_arms
 lab_coat,Lab Coat,chest,0.88,0.88,0.90,A clean white lab coat to the middle of the thigh with a pen in its pocket,lab_coat,torso;upper_arms;forearms
 wool_sweater,Wool Sweater,chest,0.74,0.70,0.63,A thick knitted sweater with cables down the front and ribbed cuffs,wool_sweater,torso;upper_arms;forearms
+summer_dress,Summer Dress,chest,0.13,0.33,0.35,A cotton dress to the knee with short sleeves and small cream flowers all over it,summer_dress,torso;upper_arms
 work_pants,Work Pants,legs,0.25,0.22,0.20,Durable work trousers,male_casualsuit06:legs,hips;thighs;shins
 jeans,Jeans,legs,0.22,0.30,0.45,Classic blue jeans,female_casualsuit01:legs/male_casualsuit06:legs,hips;thighs;shins
 khakis,Khakis,legs,0.62,0.55,0.40,Tan khaki trousers,male_elegantsuit01:legs,hips;thighs;shins

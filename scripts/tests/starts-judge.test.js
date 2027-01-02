@@ -148,8 +148,8 @@ function goodRun() {
     kind: "verify-copresence-starts",
     stamp: "20261012-230000",
     data: JSON.parse(JSON.stringify(DATA)),
-    // The first-run privacy window, answered (BUG-316: a brand-new identity every run).
-    steps_ok: { view: { ok: true, detail: 'clicked "Use this privacy level" at (1131.6, 900.2) px; its window is gone' } },
+    // Nothing asked of a brand-new identity.
+    steps_ok: { view: { ok: true, detail: "no window asks a new person anything" } },
     // `look`: the look right before the swap, what must cross into the server's world.
     offline: { session: session(), joined: false, ws_identified: true, before: { ...DEF.kit }, mark: { ...MARK }, look: JSON.parse(JSON.stringify(LOOK)) },
     walker: {
@@ -339,11 +339,10 @@ function doctored(fn) {
 // failing on its doctored copy (this test asserts exactly that, case by case); where a case's
 // check was also broken in the judge on purpose, the red run is quoted beside it.
 const CASES = [
-  // 1b: the first-run privacy window (BUG-316). Red 2026-11-15 with the judge's view_clear made
-  // to pass always: "the privacy window stayed after the click should fail view_clear (only);
-  // failed: nothing" and "with nothing recorded nothing may pass; passed: view_clear".
-  ["the privacy window stayed after the click", (r) => (r.steps_ok.view = { ok: false, detail: 'clicked "Use this privacy level" but it is STILL drawn' }), "view_clear"],
-  ["a brand-new identity was never asked", (r) => delete r.steps_ok.view, "view_clear"],
+  // 1b: nothing is asked of a new person. Red 2026-11-15 (then the first-run privacy window, BUG-316) with the
+  // judge's view_clear made to pass always: "... should fail view_clear (only); failed: nothing" and "with nothing recorded nothing may pass; passed: view_clear".
+  ["a window asks a new person something", (r) => (r.steps_ok.view = { ok: false, detail: "a window stands over the world and wants an answer" }), "view_clear"],
+  ["whether a window asks was never looked at", (r) => delete r.steps_ok.view, "view_clear"],
   // 2: marked offline.
   ["the game booted into the server's world", (r) => (r.offline.joined = true), "offline_marked"],
   ["its own home's save is a cabin", (r) => (r.offline.session.start = CAB.id), "offline_marked"],

@@ -178,7 +178,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     // The sky's downloads: the larger star catalogues and the sharper Milky Way glow.
     crate::engine::sky_downloads::tick(&mut state.gui_state, &state.data_dir);
 
-    // ── Instrument packs (2026-11-06, music.md rung 6): Settings > Audio >
+    // ── Instrument packs (2026-11-06, music.md rung 6): Settings > Sound >
     // Instruments' Download / Remove, the star catalog's way (a thread, a
     // checked archive, progress the section draws).
     humanity_core::frame_costs::lap("lap.instrument_packs");
@@ -195,7 +195,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     humanity_core::frame_costs::lap("lap.tail_downloads");
 
     // A video's volume bar moved: the last volume is saved with the settings
-    // (humanity_core::audio::start_volume, Settings > Audio).
+    // (humanity_core::audio::start_volume, Settings > Sound).
     if humanity_core::audio::start_volume::take_unsaved() {
         state.gui_state.prefs.settings_dirty = true;
     }

@@ -36,7 +36,7 @@ pub struct SoundEntry {
     #[serde(default = "default_falloff_max")]
     pub falloff_max: f32,
     /// Audio bus, the volume slider it follows: "ambient", "music", "sfx", "voice", "ui", or
-    /// "notifications" (a notice's chime: Settings > Audio's Notifications volume, BUG-265).
+    /// "notifications" (a notice's chime: Settings > Sound's Notifications volume, BUG-265).
     #[serde(default = "default_bus")]
     pub bus: String,
     /// The kind of sound it is for "Even out loudness" (a kind in data/audio/loudness.toml:
@@ -100,7 +100,7 @@ impl SoundCatalog {
             }
         }
 
-        // A debug line, not a print: Settings > Audio > Sound levels reads the catalogue again every
+        // A debug line, not a print: Settings > Sound > Sound levels reads the catalogue again every
         // few seconds while it is open (every frame with reuse off).
         log::debug!("[sounds] Loaded {} sound entries from sounds.toml", entries.len());
         Self { entries }
@@ -138,7 +138,7 @@ impl SoundCatalog {
 
     /// The catalogue bus of a sound ID ("sfx" when the id is unknown, the parser's default): the
     /// volume slider it follows (`AudioManager::one_shot`). The game plays every catalogued sound on
-    /// this bus, and Settings > Audio > Sound levels' Play does too, so the two always agree
+    /// this bus, and Settings > Sound > Sound levels' Play does too, so the two always agree
     /// (BUG-265: the game's queue played every one of them on "sfx").
     pub fn bus_or_default(&self, id: &str) -> &str {
         self.entries.get(id).map_or("sfx", |e| e.bus.as_str())
@@ -171,7 +171,7 @@ impl SoundCatalog {
 
     /// Each sound file the catalog names (an entry's path and its variations) with the id of the
     /// entry naming it, by `levels::sound_key`: how `AudioManager` finds the person's level
-    /// (Settings > Audio > Sound levels, kept by id) for a file it is asked to play.
+    /// (Settings > Sound > Sound levels, kept by id) for a file it is asked to play.
     pub fn ids_by_sound_key(&self) -> HashMap<String, String> {
         let mut out = HashMap::new();
         for (id, e) in &self.entries {
@@ -184,7 +184,7 @@ impl SoundCatalog {
     }
 
     /// The entries whose sound file is shipped: the file at `assets_dir`/its path exists. What
-    /// Settings > Audio > Sound levels lists (a catalogue entry with no file plays nothing, so it
+    /// Settings > Sound > Sound levels lists (a catalogue entry with no file plays nothing, so it
     /// has no level to set). By id.
     pub fn shipped(&self, assets_dir: &std::path::Path) -> Vec<(&String, &SoundEntry)> {
         let mut out: Vec<(&String, &SoundEntry)> = self.entries.iter().filter(|(_, e)| assets_dir.join(&e.path).is_file()).collect();
@@ -205,7 +205,7 @@ impl SoundCatalog {
 
 /// The path a catalogued sound is played from: its catalogue `path` (relative to the assets
 /// folder) under `assets_dir` (`storage::assets_dir()` in the app). One spelling for the game's
-/// sounds and Settings > Audio > Sound levels' Play, so both decode one shared copy.
+/// sounds and Settings > Sound > Sound levels' Play, so both decode one shared copy.
 pub fn asset_path(assets_dir: &std::path::Path, rel: &str) -> String {
     assets_dir.join(rel).to_string_lossy().into_owned()
 }

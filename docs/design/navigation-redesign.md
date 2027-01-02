@@ -1763,7 +1763,8 @@ the pages in order of use.
    colours (`prefs.rs` `realms_on`; shell.js `navRealmsOn`):
    - **The Menu page** opens on the realm of the page under it, with the four realms above its list as
      buttons in the corners' order, two by two: Life top left, System top right, Play bottom left,
-     Society bottom right (the data's corners). Each button is in its realm's colour, its icon on the
+     Society bottom right (the data's corners); one below the other where a word has no room in half
+     the width (large letters, 2027-01-02). Each button is in its realm's colour, its icon on the
      side its corner stands and its word in the corners' white ink. The realm listed is lit: full
      colour, a white outline, its word underlined. The others are dimmed, as unlit corners are. (Since
      13.26: the listed one in its bright shade, the others in their own colour.) A
@@ -2279,7 +2280,7 @@ Tests: `realm_shades_tests.rs` (`the_column_of_icons_stands_off_its_corners_word
 
 ### 13.31 Developer mode off shortens every menu (2026-12-25, BUG-764)
 
-Settings > Basics > Developer mode has said since the two rows that turning it off gives a shorter menu.
+Settings > Look and language > Developer mode has said since the two rows that turning it off gives a shorter menu.
 Only the How-to page's list still asked it: the one row, the Menu page, the four corners and the title
 screen, each drawn since, listed the Dev pages whatever it said.
 
@@ -2340,7 +2341,7 @@ So, beside System, from the left: **the bell, the language, the size, WIP**.
      number on the chat button, the two together.
 4. **The language** shows its short name, `meta.short` in its own file (EN, ES, 中文, FR, 日本語), else its code
    in capitals. Its name and hint say it whole, in the language's own word: "Language: English".
-5. **The size** shows how large everything is, "150%", the setting of Settings > Basics and the Theme page and
+5. **The size** shows how large everything is, "150%", the setting of Settings > Look and language and the Theme page and
    no second one. A press opens a small panel under it: minus, the number, plus, and the sizes of `sizes` in
    `data/gui/navigation.json` (100, 125, 150 and 200%), each shown as "Aa" at its own size.
    - **A change is seen at once, and nothing in the panel moves**: where it stands and how large it is are

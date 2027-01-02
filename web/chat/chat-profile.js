@@ -822,12 +822,6 @@ function showViewProfileCard(name, publicKey, profile) {
     html += '<div class="profile-card-key" id="profile-pk-copy" title="' + esc(i18n.t('chat.card.copy_key_hint')) + '">🔑 ' + esc(shortPk) + '</div>';
   }
 
-  // No wallet section here (removed 2026-11-19): it made a "Solana address" out of this
-  // person's identity key, but a wallet address cannot be worked out from anyone's public
-  // identity. The wallet key is derived from their private seed under its own label
-  // (web/shared/wallet.js walletKeyFromSeed), and the identity key has been Dilithium3, never an
-  // Ed25519 address, since the PQ cutover. Someone who wants to be paid shares their address.
-
   // Follow/friend status + button
   if (publicKey && publicKey !== myKey) {
     const friend = isFriend(publicKey);
@@ -1663,7 +1657,7 @@ async function doRestoreIdentity() {
 function drawKeyProtectionState() {
   document.getElementById('kp-state').innerHTML = HosKey.isProtected()
     ? wordsWithMarkup(i18n.t('identity.protect.on'), { state: `<span style="color:var(--success);font-weight:600">${hosIcon('check', 14)} ${esc(i18n.t('identity.protect.on_state'))}</span>` })
-    : wordsWithMarkup(i18n.t('identity.protect.off'), { state: `<span style="color:var(--accent);font-weight:600">⚠️ ${esc(i18n.t('identity.protect.off_state'))}</span>`, storage: '<code style="color:var(--text-muted)">localStorage</code>' });
+    : wordsWithMarkup(i18n.t('identity.protect.off'), { state: `<span style="color:var(--accent);font-weight:600">⚠️ ${esc(i18n.t('identity.protect.off_state'))}</span>` });
 }
 
 /**
@@ -1689,7 +1683,7 @@ function openKeyProtectionModal() {
       <div id="kp-msg" style="font-size:.75rem;margin-bottom:var(--space-md);min-height:1.2em"></div>
       <div style="display:flex;gap:var(--space-md);flex-wrap:wrap;justify-content:flex-end">
         <button ${hosOn.attr('click', `hosOn.byId('key-protection-overlay').remove()`)}
-          style="background:none;border:var(--line);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('common.cancel'))}</button>
+          style="background:none;border:var(--line);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t(wrapped ? 'common.cancel' : 'identity.protect.not_now'))}</button>
         ${wrapped ? `<button id="kp-lock-btn" data-i18n-tip="identity.protect.lock_now_hint" data-tip-desc="${esc(i18n.t('identity.protect.lock_now_hint'))}" ${hosOn.attr('click', `HosKey.lock()`)}
           style="background:none;border:var(--line);color:var(--text);border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;cursor:pointer">${esc(i18n.t('identity.protect.lock_now'))}</button>
         <button id="kp-remove-btn" ${hosOn.attr('click', `doRemoveKeyProtection()`)}
@@ -1697,7 +1691,7 @@ function openKeyProtectionModal() {
           title="${esc(i18n.t('identity.protect.remove_hint'))}">${esc(i18n.t('identity.protect.remove'))}</button>` : ''}
         <button id="kp-save-btn" ${hosOn.attr('click', `doEnableKeyProtection()`)}
           style="background:var(--accent);color:#000;border:none;border-radius:var(--radius);padding:var(--space-md) var(--space-xs);font-size:.82rem;font-weight:700;cursor:pointer">
-          ${wrapped ? esc(i18n.t('identity.protect.change')) : esc(i18n.t('chat.identity_menu.protect_key'))}</button>
+          ${wrapped ? esc(i18n.t('identity.protect.change')) : esc(i18n.t('identity.protect.lock_it'))}</button>
       </div>
     </div>
   `;

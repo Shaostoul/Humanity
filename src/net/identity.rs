@@ -5,12 +5,10 @@
 //! "seed" in the code, are the identity's root secret. Every key is DERIVED from them through
 //! BLAKE3 `derive_key`, each under its own label, and no key IS them:
 //! - the Dilithium3 / ML-DSA-65 chat identity (`hum/dilithium3/v1`) and the Kyber768 / ML-KEM-768
-//!   private-message key (`hum/kyber768/v1`): crates/humanity-protocol/src/pq_crypto.rs;
-//! - the Ed25519 Solana wallet key (`hum/ed25519-wallet/v1`, [`WALLET_KEY_DOMAIN`]): here.
+//!   private-message key (`hum/kyber768/v1`): crates/humanity-protocol/src/pq_crypto.rs.
 //!
-//! Until 2026-11-19 the 32 bytes themselves were the Ed25519 wallet key, so exporting the wallet
-//! key to any wallet tool handed over the root of the chat identity and of every past private
-//! message (docs/reference/research/2026-11-16-pqc-review/, "Checked in the code" item 1).
+//! A third, `hum/ed25519-wallet/v1`, made the key of the crypto wallet that left on 2027-01-01
+//! (docs/design/wallet.md). That label is never used again for anything else.
 
 use humanity_core::i18n::{t, tf};
 
@@ -53,48 +51,8 @@ pub fn seed_from_phrase(text: &str) -> Result<[u8; 32], String> {
     mnemonic.to_entropy().try_into().map_err(|_| t("identity.phrase_not_32").to_string())
 }
 
-// ── The wallet key (Ed25519, the Solana wallet) ─────────────────────────────
-
-/// The BLAKE3 `derive_key` label the wallet's Ed25519 key is made under (2026-11-19).
-///
-/// Why this label: it follows the `hum/<algorithm>/v1` pattern of the other two
-/// (`hum/dilithium3/v1`, `hum/kyber768/v1`) and also names the ROLE, because Ed25519 is the one
-/// algorithm here with a job that is not the identity: should a second Ed25519 use ever appear,
-/// it gets its own label instead of silently sharing the wallet's key. `v1` moves only with a
-/// deliberate change of the derivation, which changes every wallet address again.
-///
-/// The website uses the same string (web/shared/wallet.js `WALLET_KEY_DOMAIN`); the known-answer
-/// tests on both sides (`wallet_key_known_answer_for_the_frozen_phrase` below and
-/// scripts/tests/wallet-key-web.test.js) pin the same key for the frozen test phrase.
-pub const WALLET_KEY_DOMAIN: &str = "hum/ed25519-wallet/v1";
-
-/// The wallet's 32-byte Ed25519 private key (RFC 8032's secret seed) for an identity's 32 bytes:
-/// BLAKE3 `derive_key(WALLET_KEY_DOMAIN, seed)`. One way: the wallet key gives nothing back about
-/// the seed, so a wallet key handed to another wallet tool exposes the wallet and nothing else.
-/// None unless `seed` is 32 bytes.
-pub fn wallet_secret_from_seed(seed: &[u8]) -> Option<[u8; 32]> {
-    let seed: &[u8; 32] = seed.try_into().ok()?;
-    Some(blake3::derive_key(WALLET_KEY_DOMAIN, seed))
-}
-
-/// The wallet's Ed25519 signing key (`wallet_secret_from_seed`).
-pub fn wallet_signing_key(seed: &[u8]) -> Option<ed25519_dalek::SigningKey> {
-    wallet_secret_from_seed(seed).map(|secret| ed25519_dalek::SigningKey::from_bytes(&secret))
-}
-
-/// The wallet's Ed25519 public key, 64 lowercase hex characters.
-pub fn wallet_pubkey_hex(seed: &[u8]) -> Option<String> {
-    wallet_signing_key(seed).map(|k| hex::encode(k.verifying_key().as_bytes()))
-}
-
-/// The wallet's Solana address: its Ed25519 public key in base58, the form Solana writes
-/// addresses in (web/shared/wallet.js `publicKeyToSolanaAddress`).
-pub fn wallet_address(seed: &[u8]) -> Option<String> {
-    wallet_signing_key(seed).map(|k| bs58::encode(k.verifying_key().as_bytes()).into_string())
-}
-
 // ── Full-PQ identity (Dilithium3 id+signing, Kyber768 DM) ───────────────────
-// Both keys derive from the 32-byte seed (each under its own label, as the wallet key does),
+// Both keys derive from the 32-byte seed (each under its own label),
 // byte-identical to the web client (crypto.js attachPqIdentity) and the
 // relay — locked by pq_crypto::{dilithium,kyber}_cross_language_kat +
 // scripts/pq-kat.mjs.
@@ -212,9 +170,8 @@ pub fn pq_sign_raw(seed32: &[u8], message: &[u8]) -> Vec<u8> {
 }
 
 /// Generate a fresh 32-byte BIP39 seed (256-bit entropy) from the OS
-/// CSPRNG. This 32-byte value IS the identity: Dilithium3 (the chat identity),
-/// Kyber768 (DM) and the Ed25519 wallet key are each derived from it under their
-/// own label, and none of them is it. Persist it (encrypted) and back it up as the
+/// CSPRNG. This 32-byte value IS the identity: Dilithium3 (the chat identity)
+/// and Kyber768 (DM) are each derived from it under their own label, and neither of them is it. Persist it (encrypted) and back it up as the
 /// 24-word phrase via `mnemonic_from_seed`.
 pub fn generate_new_seed() -> Vec<u8> {
     let mut entropy = [0u8; 32];
@@ -238,10 +195,9 @@ pub fn mnemonic_from_seed(seed: &[u8]) -> Option<String> {
 /// native identity and become the same account. Returns None if the seed is not 32 bytes.
 ///
 /// No `publicKey` field (2026-11-19): it carried the Ed25519 public key of the seed itself,
-/// back when the seed was also the wallet key. The importer requires only `name` and
+/// which nothing needs. The importer requires only `name` and
 /// `privateKey`; without `publicKey` it works out its own storage key from the seed
-/// (`ed25519FromSeed`), so the desktop app no longer makes any Ed25519 key from the seed
-/// except the wallet's, under its own label.
+/// (`ed25519FromSeed`), so the desktop app makes no Ed25519 key from the seed.
 pub fn device_link_payload_json(seed: &[u8], name: &str) -> Option<String> {
     if seed.len() != 32 {
         return None;
@@ -367,8 +323,7 @@ mod tests {
         assert_eq!(privkey, hex::encode(seed));
         let phrase = mnemonic_from_seed(&seed).unwrap();
         assert_eq!(seed_from_phrase(&phrase).map(hex::encode), Ok(privkey.to_string()), "the QR carries what the phrase restores");
-        // No Ed25519 key of the seed itself rides along any more (2026-11-19): that key was the
-        // wallet's until the wallet got its own label, and the importer works out its own.
+        // No Ed25519 key of the seed rides along (2026-11-19): the importer works out its own.
         assert!(v.get("publicKey").is_none(), "no publicKey field: {json}");
         // Empty name falls back to "user" like the web export (importer rejects
         // an empty name).
@@ -430,71 +385,6 @@ mod tests {
         );
         // And it reads back to the same seed.
         assert_eq!(seed_from_phrase(&phrase), Ok(seed));
-    }
-
-    /// THE WALLET KEY, PINNED FOR THE FROZEN TEST PHRASE (2026-11-19, the PQC review's item 2).
-    /// Seed [7;32] is the phrase "alpha deal scrub asthma ... bright truly" above, the same frozen
-    /// seed every cross-language test uses (pq_crypto.rs `dilithium_cross_language_kat`). The SAME
-    /// three values are asserted on the website's side (scripts/tests/wallet-key-web.test.js),
-    /// computed there by an independent stack (the vendored noble BLAKE3 and WebCrypto's Ed25519),
-    /// so a phrase restored on either app shows the same wallet address.
-    ///
-    /// Seen red 2026-11-19 against the old relationship (`wallet_secret_from_seed` returning the 32
-    /// bytes themselves): left Some("0707...07"), right Some("d883ea7c...6e73"), and failed again
-    /// alone. (The old wallet address for this seed was GmaDrppBC7P5ARKV8g3djiwP89vz1jLK23V2GBjuAEGB.)
-    #[test]
-    fn wallet_key_known_answer_for_the_frozen_phrase() {
-        let seed = [7u8; 32];
-        assert_eq!(
-            wallet_secret_from_seed(&seed).map(hex::encode).as_deref(),
-            Some("d883ea7c52a0db010de32a89fef61181bda081710736b236c1184ff224496e73"),
-            "BLAKE3 derive_key({WALLET_KEY_DOMAIN}) drift: the website will show another address"
-        );
-        assert_eq!(
-            wallet_pubkey_hex(&seed).as_deref(),
-            Some("a697fa9ba1a4794c49a86dd87a3798b61775c9e436848e3331df855b84f56e5e")
-        );
-        assert_eq!(wallet_address(&seed).as_deref(), Some("CDK69dGcrdKp2LFhmeKGnCg3mFv6ZhpPLHvqqgQB5vGd"));
-        // The wallet key signs deterministically (RFC 8032), so the same phrase makes the same
-        // signatures: pinned on ed25519-dalek 2.2.0, held through 3.0.0 (RUSTSEC-2026-0620,
-        // 2026-11-29), and computed independently with Node's crypto (OpenSSL). Seen red on 3.0.0
-        // with its next-to-last byte changed (9e to 9f): "the wallet's Ed25519 signature drifted".
-        let signed = ed25519_dalek::Signer::sign(&wallet_signing_key(&seed).unwrap(), b"hum/ed25519-wallet/v1 known answer");
-        assert_eq!(
-            hex::encode(signed.to_bytes()),
-            "a58b47bbc970d6d4981336b035a18a71c32390023653f77da60bf31d373a35ddc63ee03a69f8eab15bbf5aff3038911a23702361a27de75e3b019e4296409e08",
-            "the wallet's Ed25519 signature drifted"
-        );
-        // The address is the public key in base58, nothing else.
-        let pk = hex::decode(wallet_pubkey_hex(&seed).unwrap()).unwrap();
-        assert_eq!(wallet_address(&seed), Some(bs58::encode(pk).into_string()));
-        // Not 32 bytes: no wallet, rather than a key from a wrong-sized input.
-        assert!(wallet_address(&[7u8; 16]).is_none());
-        assert!(wallet_secret_from_seed(&[7u8; 64]).is_none());
-    }
-
-    /// THE WALLET SECRET IS NOT THE ROOT (2026-11-19): for any seed, the wallet's private key is
-    /// neither the 32 bytes the recovery phrase writes down nor the seed of the chat identity or
-    /// the private-message key, and its public key is not the Ed25519 key of the seed itself (the
-    /// wallet address before 2026-11-19). So a wallet key exported to another wallet tool cannot
-    /// unlock the identity.
-    ///
-    /// Seen red 2026-11-19 against the old relationship: "the wallet secret is the recovery
-    /// phrase's own 32 bytes" failed for the first seed ([7;32] on both sides), and again alone.
-    #[test]
-    fn the_wallet_secret_is_not_the_recovery_phrase_entropy() {
-        for seed in [[7u8; 32], [0u8; 32], [0xffu8; 32], {
-            let mut s = [0u8; 32];
-            for (i, b) in s.iter_mut().enumerate() { *b = i as u8; }
-            s
-        }] {
-            let secret = wallet_secret_from_seed(&seed).unwrap();
-            assert_ne!(secret, seed, "the wallet secret is the recovery phrase's own 32 bytes");
-            assert_ne!(secret, humanity_protocol::pq_crypto::derive_dilithium_seed(&seed), "the wallet secret is the chat identity's seed");
-            assert_ne!(&secret[..], &humanity_protocol::pq_crypto::derive_kyber_seed(&seed)[..32], "the wallet secret is the message key's seed");
-            let old_wallet = ed25519_dalek::SigningKey::from_bytes(&seed).verifying_key();
-            assert_ne!(wallet_signing_key(&seed).unwrap().verifying_key(), old_wallet, "the wallet address is still the one made from the 32 bytes themselves");
-        }
     }
 
     /// THE STANDARD CHECK, BOTH WAYS: official BIP39 test vectors (the trezor python-mnemonic set)
@@ -636,7 +526,7 @@ mod tests {
 
     #[test]
     fn test_mnemonic_roundtrip() {
-        // A random phrase restores its own 32 bytes, and the same wallet each time.
+        // A random phrase restores its own 32 bytes.
         // bip39 0.7+ requires explicit entropy: 32 bytes = 256 bits = 24 words.
         let mut entropy = [0u8; 32];
         getrandom::fill(&mut entropy).expect("OS RNG failed");
@@ -646,9 +536,6 @@ mod tests {
 
         let seed = seed_from_phrase(&phrase).expect("Failed to read the phrase");
         assert_eq!(seed, entropy);
-        let wallet = wallet_pubkey_hex(&seed).expect("a wallet key");
-        assert_eq!(wallet.len(), 64, "Public key hex should be 64 chars");
-        assert_eq!(wallet_pubkey_hex(&seed_from_phrase(&phrase).unwrap()), Some(wallet), "Same phrase, same wallet");
     }
 
     #[test]

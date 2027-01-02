@@ -26,6 +26,11 @@
 //! only what loading your home costs (world_load.rs). The rigs enter the same way (the dev
 //! autopilot's entry answers once the world has loaded, engine/ipc.rs), so none of them sleeps.
 //!
+//! THE WORLD'S FILES FIRST ([`files_wait`], 2027-01-01; src/updater/world_files.rs): after a small first
+//! download they arrive while the pages are used. Until the last is here nothing is built, whatever the
+//! choice; Play waits for them with the same card, which says how much is left and about how long, and goes
+//! on to the building and into the world by itself.
+//!
 //! THE CHOICE is the person's: Settings > Graphics > "Prepare the 3D world" ([`Choice`]), read at
 //! the start (it applies at the next one). Dev switches: `HUMANITY_WORLD_PREP=background|on_play|
 //! at_start` overrides it; `HUMANITY_PAGES_FIRST=1` is "only when I press Play" (the rig switch of
@@ -120,6 +125,11 @@ fn world_possible() -> bool {
     humanity_core::platform::device::has(humanity_core::platform::device::Capability::World3d)
 }
 
+/// Whether files of the game's world are still to come: nothing is built from half of them.
+pub(crate) fn files_wait(state: &EngineState) -> bool {
+    state.gui_state.updates.updater.world.waiting()
+}
+
 /// After the first page frame (engine/redraw.rs): a background start begins preparing the world.
 pub(crate) fn after_first_frame(state: &mut EngineState) {
     crate::gui::world_prep_choice::note_pages(state.boot_timer.boot_start.elapsed().as_millis() as u64);
@@ -190,8 +200,13 @@ pub(crate) fn ready_to_enter(state: &mut EngineState, page_before: GuiPage) -> b
 /// Play before the world is ready: finish it flat out, keep the page with the progress card, and
 /// open the world when it is ready (the module docs).
 fn hold_entry(state: &mut EngineState, page_before: GuiPage) {
-    start(state, false, "entering the world");
-    crate::renderer::world_build::set_polite(false);
+    if !files_wait(state) {
+        start(state, false, "entering the world");
+        crate::renderer::world_build::set_polite(false);
+    } else if !state.world_prep.pending_enter {
+        // Play asks for the world: one that was paused, or broke off, goes on at once.
+        state.gui_state.updates.updater.world.go_on(false);
+    }
     let wp = &mut state.world_prep;
     if !wp.pending_enter {
         wp.pending_enter = true;
@@ -217,8 +232,12 @@ pub(crate) fn frame(state: &mut EngineState, frame_t0: Instant) {
     }
     let now = Instant::now();
     note_spacing(state, now, frame_t0);
-    if state.world_prep.ready {
+    if state.world_prep.ready || files_wait(state) {
         return;
+    }
+    // Play waited for the world's files, and the last one is here.
+    if state.world_prep.pending_enter && state.world_prep.started.is_none() {
+        start(state, false, "entering the world, whose files are here now");
     }
     if state.world_prep.background_due.is_some_and(|due| now >= due) {
         state.world_prep.background_due = None;
@@ -474,9 +493,12 @@ fn start_prebuilds(state: &mut EngineState) {
 
 /// What the progress card shows: the step under way, how many of how many, and whether Play waits.
 pub(crate) struct View {
-    pub(crate) step_key: String,
-    pub(crate) number: usize,
-    pub(crate) total: usize,
+    /// What is under way, in words.
+    pub(crate) line: String,
+    /// How far along, 0 to 1.
+    pub(crate) done: f32,
+    /// Every line it may come to show, so the band's room is the widest one's (prep_band.rs).
+    lines: Vec<String>,
 }
 
 /// The card's contents this frame, when Play is waiting for the world (else None).
@@ -484,6 +506,11 @@ pub(crate) fn view(state: &EngineState) -> Option<View> {
     let wp = &state.world_prep;
     if !wp.pending_enter || wp.ready {
         return None;
+    }
+    if files_wait(state) {
+        use crate::gui::bottom_strip::world_files;
+        let (line, done) = world_files::play_line(&state.gui_state.updates.updater.world)?;
+        return Some(View { line, done, lines: world_files::widest_play_lines() });
     }
     let step = state.gpu.as_ref().and_then(|g| g.renderer.build_step()).unwrap_or(if state.gpu.as_ref().is_some_and(|g| g.renderer.world_built()) { Step::Done } else { Step::Waiting });
     // After the renderer: the star sky and the planet surfaces, which run beside it.
@@ -493,7 +520,7 @@ pub(crate) fn view(state: &EngineState) -> Option<View> {
         Step::Done => ("planets", Step::WORK + 2),
         s => (s.key(), s.number().max(1)),
     };
-    Some(View { step_key: format!("world_prep.step.{key}"), number, total })
+    Some(View { line: line(&format!("world_prep.step.{key}"), number, total), done: number.saturating_sub(1) as f32 / total.max(1) as f32, lines: lines(total) })
 }
 
 /// The line of one step, as the band and the card show it.
@@ -504,15 +531,10 @@ fn line(step_key: &str, number: usize, total: usize) -> String {
 
 /// The same for the page that shows it in its own place (the Game page).
 pub(crate) fn for_pages(view: &View) -> crate::gui::world_prep_choice::GettingReady {
-    crate::gui::world_prep_choice::GettingReady { line: line(&view.step_key, view.number, view.total), done: done(view), stay: false }
+    crate::gui::world_prep_choice::GettingReady { line: view.line.clone(), done: view.done, stay: false }
 }
 
-/// How far along, 0 to 1: the steps behind the one under way.
-fn done(view: &View) -> f32 {
-    view.number.saturating_sub(1) as f32 / view.total.max(1) as f32
-}
-
-/// Every line the band may show, so its room is the widest one's (prep_band.rs).
+/// Every line of the building.
 fn lines(total: usize) -> Vec<String> {
     Step::ALL.iter().map(|s| s.key()).chain(["stars", "planets"]).map(|k| line(&format!("world_prep.step.{k}"), total, total)).collect()
 }
@@ -523,11 +545,9 @@ fn lines(total: usize) -> Vec<String> {
 /// itself shows it (the Game page), with whether its own button was pressed, so no card lies over it.
 pub(crate) fn draw(ctx: &egui::Context, theme: &crate::gui::theme::Theme, view: &View, state: &mut WorldPrep, on_page: Option<bool>) {
     use crate::gui::pages::menu::prep_band;
-    let words = line(&view.step_key, view.number, view.total);
-    let done = done(view);
-    let mut stay = prep_band::draw(ctx, theme, &prep_band::Preparing { line: &words, lines: &lines(view.total), done });
+    let mut stay = prep_band::draw(ctx, theme, &prep_band::Preparing { line: &view.line, lines: &view.lines, done: view.done });
     if stay.is_none() && on_page.is_none() {
-        stay = Some(card(ctx, theme, &words, done));
+        stay = Some(card(ctx, theme, &view.line, view.done));
     }
     if stay == Some(true) || on_page == Some(true) {
         state.pending_enter = false;
