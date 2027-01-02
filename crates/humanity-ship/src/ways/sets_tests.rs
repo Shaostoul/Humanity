@@ -67,7 +67,11 @@ fn hall_sets_stand_clear_of_one_another() {
         }
         // And every pallet that is up stands on a shelf.
         for (id, at, _) in set.things().into_iter().filter(|(id, at, _)| id.starts_with("pallet_") && *id != "pallet_racks" && at.y > 1.0) {
-            let held = set.things().into_iter().filter(|t| t.0 == "pallet_racks").any(|(_, r, _)| (at.x - r.x).abs() < 8.0 && (at.z - r.z).abs() < 0.01);
+            // (Shelves turned a quarter run round the ring.)
+            let held = set.things().into_iter().filter(|t| t.0 == "pallet_racks").any(|(_, r, turned)| {
+                let (along, across) = if turned % 2 == 0 { (at.x - r.x, at.z - r.z) } else { (at.z - r.z, at.x - r.x) };
+                along.abs() < 8.0 && across.abs() < 0.01
+            });
             assert!(held && [1.75, 3.5].iter().any(|y| (at.y - y).abs() < 0.001), "the {id} at {at} hangs in the air");
         }
     }
@@ -93,7 +97,8 @@ fn hall_sets_stand_under_no_home() {
         let hall = low.halls[s.hall - 1];
         let mid = Vec3::new((hall[0] + hall[1]) as f32 * 0.5, low.y as f32, low.floor.plate(s.plate).middle() as f32);
         assert_eq!(sets.near(&low, mid, 10.0).count(), 1);
-        assert_eq!(sets.near(&low, mid + Vec3::X * 90.0, 40.0).count(), 0);
+        // (Between its hall and the next one, and the next may be filled too.)
+        assert_eq!(sets.near(&low, mid + Vec3::X * 37.0, 5.0).count(), 0);
     }
 }
 
