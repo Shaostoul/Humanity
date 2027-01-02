@@ -8,7 +8,7 @@
 //   icon    a file in data/gui/icons/, without its ending.
 //   parts   what its panel shows, from the top down:
 //     faces             the wall of people to start from
-//     color(skin)       a color to choose: skin, hair or eyes
+//     color(skin)       a color to choose: skin, hair, eyes or swim (the swimwear's)
 //     body_type         which body the character starts from
 //     height            how tall, in metres
 //     shape             build, proportions and ancestry (the body's own `shape` sliders)
@@ -47,7 +47,7 @@
         ),
         (
             id: "clothes", corner: bottom_right, colour: "realm_society", icon: "shirt",
-            parts: [wardrobe, details(["suit"])],
+            parts: [wardrobe, color(swim), details(["suit"])],
         ),
     ],
 )

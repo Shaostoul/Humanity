@@ -134,7 +134,10 @@ cloud material through `clouds::quality_param` (`clouds.rs:247`); an unknown str
 4. Keep the slab regime and the map anchor (section 2.4), and compute the reprojection inputs in f64:
    the camera's planet-local delta and the spin-aware motion split (`CloudResolveMotion`), cast to
    f32 only as small deltas (the v0.1238 lesson: never subtract planet-scale positions in f32).
-5. Feed the sun-shadow cache's planner when it is armed (`cloud_light_plan`).
+5. Feed the sun-shadow cache's planner when it is armed (`cloud_light_plan`), unless the camera is 100 km or more over the
+   highest cloud: there nothing reads the atlas or the shade map, and steps 1 to 3 of the renderer are left out
+   (`cloud_shade::read_from`, 2027-01-01). None of this section runs for a planet of which nothing can show
+   (`engine/planet_seen.rs`).
 6. Stash the composite's frame and push the shell objects into the transparent celestial list (dome
    then deck from inside the atmosphere, deck then dome from outside).
 

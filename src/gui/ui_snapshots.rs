@@ -3084,7 +3084,7 @@ pub(crate) fn shipped_garment_arts() -> (Vec<crate::gui::garment_textures::Garme
         }
     };
     add(12, "Clothes", 1024, 2048);
-    add(4, "Clothes", 1024, 1024);
+    add(5, "Clothes", 1024, 1024);
     add(2, "Hat", 1024, 2048);
     add(10, "Hair", 1024, 2048);
     add(6, "Shoes", 1024, 1024);
@@ -3117,7 +3117,7 @@ pub(crate) fn shipped_garment_plan(compressed: bool) -> crate::gui::garment_text
 /// `the_snapshot_shows_the_shipped_own_pool_plan` holds these equal to the plan the engine works out
 /// from the library (`engine::animation::own_pool_plan`), so the picture cannot drift from it (the
 /// GUI's tests may not reach the engine to work it out here: scripts/crate-layers.json).
-pub(crate) const SHIPPED_OWN_POOL: (u64, u32) = (167_185_040, 17);
+pub(crate) const SHIPPED_OWN_POOL: (u64, u32) = (167_195_648, 17);
 
 fn shipped_mesh_plan() -> crate::gui::garment_textures::MeshPlan {
     crate::gui::garment_textures::MeshPlan { bytes: SHIPPED_OWN_POOL.0, people: SHIPPED_OWN_POOL.1 }
@@ -10069,7 +10069,7 @@ fn corners_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, r
 }
 
 /// [`corners_frame`] over `page` (reached from Apps, so the breadcrumb has a parent).
-fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, page: crate::gui::GuiPage, realm: Option<&str>) {
+pub(crate) fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, page: crate::gui::GuiPage, realm: Option<&str>) {
     // The clock (13.14) held to one time, so every run draws the same figures: 2026-12-15 14:03:09
     // UTC. The snapshot's thread ends with it.
     crate::gui::pages::menu::clock::pin(Some(1_797_343_389));

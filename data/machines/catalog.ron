@@ -3445,6 +3445,27 @@
             container_type: Some("wardrobe_cabinet"),
             model: Some("assets/models/simready/storage_locker_double_bench_b01/storage_locker_double_bench_b01.glb"),
         ),
+        "bicycle_stand": (
+            shape: "box",
+            // SIX PLACES FOR BICYCLES beside a street, four of them taken (ship-inside.md section 6): six low iron hoops 0.58 m
+            // apart on two rails. SIZE, ours: one end of a bicycle each way, so that the handlebars pass. Nobody rides them yet.
+            size: (3.48, 1.04, 1.76),
+            color: (0.16, 0.16, 0.17),
+            label: "Bicycle stand",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "six bicycles",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/bicycle_stand/bicycle_stand.glb"), // scripts/blender/models/bicycle_stand.py
+        ),
         "book_box": (
             shape: "box",
             // A LITTLE LIBRARY ON A POST, out of doors: take a book, leave a book (home-grid.md 13.7). SIZE, ours: its
@@ -3640,6 +3661,28 @@
             container_type: None,
             model: Some("assets/models/machines/dining_table/dining_table.glb"), // scripts/blender/models/dining_table.py
         ),
+        "drinking_tap": (
+            shape: "box",
+            // A TAP IN THE STREET (ship-inside.md section 6): drink from its mouthpiece, fill a bottle under its swan's neck, a low basin
+            // for a child or from a wheelchair, a bowl for a dog at its foot. SIZE, ours: the basins' rims 0.87 and 0.71 m up. Its front
+            // is toward +Z. A thing to look at so far: nobody can drink from a tap in the game yet.
+            size: (0.45, 1.10, 0.45),
+            color: (0.16, 0.16, 0.17),
+            label: "Drinking tap",
+            stats: [
+                (
+                    kind: "water",
+                    value: "a drink, a full bottle",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/drinking_tap/drinking_tap.glb"), // scripts/blender/models/drinking_tap.py
+        ),
         "market_stall": (
             shape: "box",
             // A STALL for what the gardens grew, under a striped cloth: nothing has a price, people bring what they have
@@ -3716,6 +3759,28 @@
             auto_recipe: None,
             container_type: Some("furniture_drawer"),
             model: Some("assets/models/machines/nightstand/nightstand.glb"), // scripts/blender/models/nightstand.py
+        ),
+        "notice_board": (
+            shape: "box",
+            // A NOTICE BOARD for a street's corner (ship-inside.md section 6), read from both sides. SIZE, ours: its middle 1.35 m up, for
+            // somebody standing and somebody sitting. Its two faces are a surface of their own in the model, "pin_board", 1.37 x 0.92 m,
+            // flat and empty, each with a whole picture's room on it.
+            size: (1.80, 2.20, 0.35),
+            color: (0.58, 0.42, 0.26),
+            label: "Notice board",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "papers, both sides",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/notice_board/notice_board.glb"), // scripts/blender/models/notice_board.py
         ),
         "pantry_cabinet": (
             shape: "box",
@@ -3954,6 +4019,27 @@
             auto_recipe: None,
             container_type: None,
             model: Some("assets/models/machines/street_bench/street_bench.glb"), // scripts/blender/models/street_bench.py
+        ),
+        "street_bins": (
+            shape: "box",
+            // TWO BINS in one frame beside a street (ship-inside.md section 6): green with a leaf for what rots, blue with two arrows for
+            // what is made into new things, each with a mouth before and behind. SIZE, ours. Its front is toward +Z.
+            size: (0.90, 1.10, 0.40),
+            color: (0.58, 0.42, 0.26),
+            label: "Street bins",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "for compost, for new things",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/street_bins/street_bins.glb"), // scripts/blender/models/street_bins.py
         ),
         "tool_rack": (
             shape: "box",

@@ -2108,8 +2108,10 @@ fn fs_people(in: VertexOutput) -> FragOut {
             roughness = 0.95;
             out_alpha = 1.0;
             if (in.edges.x > 0.25) {
-                hair_told(in.edges - 2.0);
-                ao = ao * hair_open() * (0.85 + 0.15 * in.pack.y);
+                // (What the head's hair lets through is the mean of 6 mm: within a lock the uppermost hairs have more of it, lamps' and
+                // sky's, and those beneath lie in their shade. All alike, each hair shone by itself, seen 2027-01-01.)
+                hair_told((in.edges - 2.0) * (1.0 + 0.4 * in.pack.y));
+                ao = ao * hair_open();
             } else if (in.pack.x > 15.5) {
                 ao = ao * (0.65 + 0.35 * in.pack.y) * (1.0 - 0.8 * (1.0 - smoothstep(0.0, 0.9, in.uv.y)));
             } else {
@@ -3496,6 +3498,7 @@ fn fs_shadow(in: VertexOutput) {
     // discard or type branch - so the textureSampleGrad calls below are legal
     // where they sit.
     g_inst_data = in.inst_data;
+    row_told(in.inst_data.x);
     let uv_dx = dpdx(in.uv);
     let uv_dy = dpdy(in.uv);
 

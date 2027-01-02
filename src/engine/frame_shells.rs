@@ -659,18 +659,20 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
                     sun_w.z as f64,
                 );
             let ground_m = p_l.normalize_or_zero() * d.radius as f64;
-            state.renderer.cloud_light_plan(
-                crate::renderer::cloud_temporal::CloudLightFrame {
-                    ground_local_m: ground_m,
-                    sun_local: sun_l.normalize_or_zero(),
-                    radius_m: d.radius as f64,
-                    shell_ratio: shell_ratio as f64,
-                    // The same slab base the
-                    // shader gets in params2.x,
-                    // so z0 agrees per planet.
-                    slab_rb: slab_rb as f64,
-                },
-            );
+            let plan = crate::renderer::cloud_temporal::CloudLightFrame {
+                ground_local_m: ground_m,
+                sun_local: sun_l.normalize_or_zero(),
+                radius_m: d.radius as f64,
+                shell_ratio: shell_ratio as f64,
+                // The same slab base the
+                // shader gets in params2.x,
+                // so z0 agrees per planet.
+                slab_rb: slab_rb as f64,
+            };
+            // From far over the clouds nothing reads them (renderer/cloud_shade.rs).
+            if crate::renderer::cloud_shade::read_from(f64::from(cam_r_ratio) * d.radius, &plan) {
+                state.renderer.cloud_light_plan(plan);
+            }
         }
     }
     // Fullscreen composite frame (Wave D

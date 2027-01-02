@@ -94,6 +94,8 @@ pub struct CharactersGui {
     pub wearables: std::collections::BTreeMap<String, Vec<String>>,
     /// The outfit slots a player who chose nothing is dressed in (data/characters/characters.ron, `dress`).
     pub dressed_slots: std::collections::BTreeSet<String>,
+    /// Colors that living people have, to click beside the free picker: of "skin", "hair" and "eyes" (characters.ron `real_colors`).
+    pub real_colors: std::collections::BTreeMap<String, Vec<[f32; 3]>>,
     /// Those of the hair styles that are grown from the recipe (data/characters/hair.ron): the page shows
     /// their sliders while one of them is worn.
     pub grown_hair: Vec<String>,
@@ -124,6 +126,7 @@ impl Default for CharactersGui {
             sides_apart: false,
             wearables: Default::default(),
             dressed_slots: Default::default(),
+            real_colors: Default::default(),
             grown_hair: Vec::new(),
             faces: None,
             wall: Default::default(),
