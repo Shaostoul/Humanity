@@ -17,7 +17,7 @@ use crate::gui::theme::Theme;
 use crate::gui::GuiState;
 use std::path::PathBuf;
 
-/// The rig's window (2560x1387 at 100% scaling), as gui/pages/privacy_click_tests.rs uses.
+/// The rig's window (2560x1387 at 100% scaling), the size the first-run window was tested at.
 const W: f32 = 2560.0;
 const H: f32 = 1387.0;
 

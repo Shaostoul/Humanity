@@ -889,7 +889,7 @@ window.HOS_I18N_EN = {
       "import_backup": "Import Identity Backup",
       "invite_code_placeholder": "Invite code (optional)",
       "key_after": ".",
-      "key_lead": "Your identity is a cryptographic key stored in your browser,",
+      "key_lead": "Your account is a secret key kept in your browser,",
       "key_link": "learn more",
       "link_code_placeholder": "Link code (optional)",
       "locked": "Your key is locked. Press Enter to type its passphrase, or restore your account from its recovery phrase.",
@@ -12638,7 +12638,7 @@ window.HOS_I18N_EN = {
       "write_words_why": "Anyone who has them can be you, and if you lose them nobody can reset or recover your account -- not even us. Paper beats a screenshot: photos get synced, hacked, and lost.",
       "wrote_them": "I wrote them down"
     },
-    "identity_is": "Your identity is a post-quantum cryptographic key.\nNo sign-up, no passwords stored on any server, no tracking. You own your data.",
+    "identity_is": "Your account is a secret key made on this computer.\nNo sign-up, no passwords stored on any server, no tracking. You own your data.",
     "language_continue": "Continue",
     "language_continue_hint": "Keeps this language and goes on to the welcome. You can change it any time in Settings.",
     "language_option_hint": "Shows the app's words in this language. Any word not translated yet shows in English.",
