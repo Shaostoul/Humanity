@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, patterns on swimwear, and a body of one's own (branch claude/changed-body)
+What a person sees: in Edit look the row Swimwear shows patterns to choose from beside the color: plain, the fleet's sports kit in three cuts, stripes,
+waves, scales, leaves, star chart, brush strokes and tiles, each with its colors, Size and Turn, and a button "Surprise me". Body also lists bodies
+somebody added by files at home. Out of date: any guide that lists what Edit look holds. Right already: `docs/FEATURES.md`,
+`docs/user/creating/patterns.md`, `docs/user/creating/characters.md`, `docs/design/bodies-from-bones.md`.
+
 ### 2027-01-01, bodies measured against people, and bones under the skin (branch claude/people-joined)
 What a person sees: women and men have faces of their own, hands, feet, wrists and arms as large as people's, shoulder blades, ribs, knees and
 shins, and on bare skin near them collarbones and the two cords of the neck. "Show the bare form" in Edit look shows an adult's body alone, smooth,
