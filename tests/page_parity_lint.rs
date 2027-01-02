@@ -179,6 +179,16 @@ const PARITY_PAIRS: &[ParityPair] = &[
         ],
     },
     ParityPair {
+        page: "Market, Votes, Watch and Music with nothing in them (what each is for, one example)",
+        native: &["src/gui/widgets/empty_page.rs"],
+        web: &["web/shared/empty-page.js"],
+        data_file: "gui/empty_pages.json",
+        reads: &[
+            ("src/gui/widgets/empty_page.rs", "(data_dir, \"gui/empty_pages.json\""),
+            ("web/shared/empty-page.js", "fetch('/data/gui/empty_pages.json')"),
+        ],
+    },
+    ParityPair {
         page: "Votes (the votes that are ready to be opened)",
         native: &["src/gui/pages/votes_open.rs"],
         web: &["web/pages/votes-open.js"],

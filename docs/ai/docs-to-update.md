@@ -460,3 +460,5 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2027-01-01, for the Claude Duet and Grok: votes with answers of their own (docs/FEATURES.md, "Votes with answers of their own"; docs/design/votes-with-choices.md).
   New to translate: `open_votes` (27 lines) and the texts of `data/governance/first_votes.json` (listed in data/i18n/translating/texts.json). Guides that say every
   proposal is yes, no or abstain, always has a last day, or that every vote is final, are out of date: that is true of the other nine kinds.
+- 2027-01-01, for the Claude Duet and Grok: what an empty page is for, and one example on it (docs/FEATURES.md, "Pages with nothing in them yet"). New to translate:
+  `empty_page` (47 lines) in `data/i18n/en.json`. No guide is out of date by it.

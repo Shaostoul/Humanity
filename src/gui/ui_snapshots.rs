@@ -7455,6 +7455,22 @@ fn snapshot_tasks_board() {
     });
     set_for_snapshot(Kind::Mine, None, &[]);
 }
+/// The Market and Watch before anybody has put anything there (widgets/empty_page.rs): what each is for, one example.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_market_empty() {
+    let nothing = |_: &mut GuiState| crate::gui::pages::market_directory::empty_for_snapshot();
+    render_page_png("market_empty", 1280, 1000, |ctx, theme, state| {
+        nothing(state);
+        crate::gui::pages::market::draw(ctx, theme, state);
+    });
+    phone_snapshot_of("market_empty_phone", crate::gui::GuiPage::Market, nothing);
+    render_page_png("market_empty_watch", 1280, 1000, |ctx, theme, state| {
+        state.tools.watch_streams.clear();
+        crate::gui::pages::watch::draw(ctx, theme, state);
+    });
+}
+
 /// Life's Market: the line saying that nothing in the game is bought, then the real listings.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]

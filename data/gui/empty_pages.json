@@ -1,0 +1,42 @@
+{
+  "_comment": "What a page with nothing in it yet says under its picture, in both apps (src/gui/widgets/empty_page.rs, web/shared/empty-page.js, docs/design/ui-system.md): could, the things it is for, each an icon and two keys of data/i18n/en.json; and ONE example, drawn with a broken line round it and the word Example on it. A page is named by its picture, data/gui/pictures/<name>.svg. An example is a thing and never a person: no name, no face, nothing that could be taken for somebody's real entry. A page not listed here shows its picture, its words and its button alone.",
+  "pages": {
+    "page_market": {
+      "title": "empty_page.market_title",
+      "could": [
+        { "icon": "clock", "name": "empty_page.time", "line": "empty_page.time_line" },
+        { "icon": "book", "name": "empty_page.lessons", "line": "empty_page.lessons_line" },
+        { "icon": "tool", "name": "empty_page.tools", "line": "empty_page.tools_line" },
+        { "icon": "leaf", "name": "empty_page.seeds", "line": "empty_page.seeds_line" },
+        { "icon": "wrench", "name": "empty_page.repairs", "line": "empty_page.repairs_line" },
+        { "icon": "home", "name": "empty_page.made", "line": "empty_page.made_line" },
+        { "icon": "cube", "name": "empty_page.plans", "line": "empty_page.plans_line" },
+        { "icon": "heart", "name": "empty_page.free", "line": "empty_page.free_line" }
+      ],
+      "example": { "icon": "leaf", "name": "empty_page.market_example", "line": "empty_page.market_example_line", "foot": "empty_page.market_example_foot" }
+    },
+    "page_votes": {
+      "title": "empty_page.votes_title",
+      "could": [
+        { "icon": "server", "name": "empty_page.rules", "line": "empty_page.rules_line" },
+        { "icon": "hammer", "name": "empty_page.next", "line": "empty_page.next_line" },
+        { "icon": "shield", "name": "empty_page.standards", "line": "empty_page.standards_line" },
+        { "icon": "globe", "name": "empty_page.accord", "line": "empty_page.accord_line" }
+      ],
+      "example": { "icon": "check", "name": "empty_page.votes_example", "line": "empty_page.votes_example_line", "foot": "empty_page.votes_example_foot" }
+    },
+    "page_watch": {
+      "title": "empty_page.watch_title",
+      "could": [
+        { "icon": "wrench", "name": "empty_page.mend", "line": "empty_page.mend_line" },
+        { "icon": "leaf", "name": "empty_page.garden", "line": "empty_page.garden_line" },
+        { "icon": "games", "name": "empty_page.game", "line": "empty_page.game_line" },
+        { "icon": "palette", "name": "empty_page.art", "line": "empty_page.art_line" }
+      ],
+      "example": { "icon": "video", "name": "empty_page.watch_example", "line": "empty_page.watch_example_line", "foot": "empty_page.watch_example_foot" }
+    },
+    "page_music": {
+      "example": { "icon": "music", "name": "music.score.fur_elise", "line": "empty_page.music_example_line", "foot": "empty_page.music_example_foot" }
+    }
+  }
+}

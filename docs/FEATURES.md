@@ -5075,10 +5075,11 @@ A newcomer meets Market, Votes and Watch before anybody has put anything there. 
 propose a vote, stream. The website's Music page does the same for Now playing, whose eight buttons did nothing there:
 it says that the music plays in the app and gets you the app. Home plans opens with the five houses of the game seen
 from above, drawn from the files they are built from, and the sums ("How a home makes what it needs, in numbers") are
-behind a press.
+behind a press. Under the button stand the things the page is for (the Market: time and help, lessons, tools to lend, seeds,
+repairs, things made at home, 3D-print plans, free things) and one example, in a broken line and marked as one.
 - **Web**: `web/shared/empty-page.js` (`.hos-empty` in `web/shared/theme.css`), `web/pages/home-app.js`.
 - **Native**: `src/gui/widgets/empty_page.rs`, `src/gui/pages/home_plans.rs`.
-- **Data**: `data/gui/pictures/page_market.svg`, `page_votes.svg`, `page_watch.svg`, `page_music.svg`;
+- **Data**: `data/gui/empty_pages.json` (what each page is for, its example); `data/gui/pictures/page_market.svg`, `page_votes.svg`, `page_watch.svg`, `page_music.svg`;
   `data/homes/plans.json` (which houses, their words) and `data/gui/pictures/home_homestead.svg` and its four
   neighbours, written by `scripts/gen-home-pictures.js` from `data/homes/shipped/` and `data/homes/gardens/`.
 - **Tests**: `scripts/tests/empty-page-web.test.js`, `scripts/tests/home-pictures.test.js` (an old picture is refused).

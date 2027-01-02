@@ -963,8 +963,20 @@ svg { paint-order: normal; }
 
 /* A page with nothing in it yet: one picture, two sentences and one thing to do (/shared/empty-page.js; the app's
    widgets::empty_page). */
-.hos-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-md); max-width: 30rem; margin: var(--space-lg) auto; text-align: center; font-size: var(--text-base); color: var(--text); }
-.hos-empty img { width: 100%; height: auto; aspect-ratio: 640 / 300; }
+.hos-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-md); width: 100%; max-width: 60rem; margin: var(--space-lg) auto; text-align: center; font-size: var(--text-base); color: var(--text); }
+.hos-empty > img { width: 100%; max-width: 30rem; height: auto; aspect-ratio: 640 / 300; }
+.hos-empty > p { max-width: 30rem; }
+.hos-empty > h2 { align-self: stretch; margin: var(--space-md) 0 0; font-size: var(--text-lg); text-align: left; }
+.hos-empty-could { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(min(10rem, 100%), (100% - 3 * var(--space-md)) / 4), 1fr)); gap: var(--space-md); width: 100%; }
+.hos-empty-thing { display: flex; gap: var(--space-sm); text-align: left; }
+.hos-empty-thing > div { display: flex; flex-direction: column; min-width: 0; }
+.hos-empty-thing strong { font-weight: inherit; }
+.hos-empty-thing span { font-size: var(--text-sm); color: var(--text-secondary); }
+.hos-empty-thing small { font-size: var(--text-sm); color: var(--text-muted); }
+.hos-empty-thing > .hos-icon { flex: none; color: var(--accent); }
+/* A broken line: nobody put this up. */
+.hos-empty-example { box-sizing: border-box; width: 100%; max-width: 30rem; padding: var(--card-padding); border: 1px dashed var(--text-muted); border-radius: var(--radius); text-align: left; }
+.hos-empty-example > .hos-empty-thing { margin-top: var(--space-xs); }
 .hos-empty p, main .hos-empty .hos-button { margin: 0; }
 
 /* .hos-page: a page's frame as the app draws one, the whole width with the page margin round it and

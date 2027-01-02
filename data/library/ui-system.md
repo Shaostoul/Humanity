@@ -651,7 +651,9 @@ offer something, propose a vote, stream, listen in the app.
 
 - `widgets::empty_page::show` in the app, `hosEmptyPage` (`web/shared/empty-page.js`, `.hos-empty` in `theme.css`) on
   the website; the pictures are `data/gui/pictures/page_<name>.svg`, the same ones in both.
-- Never a made-up entry that looks like a real person's.
+- Under the button: what the page is for, as up to eight icons with a few words each, and ONE EXAMPLE, in a broken line and
+  marked "Example". Both come from `data/gui/empty_pages.json`, by the picture's name; the words are keys of `en.json`.
+- Never a made-up entry that looks like a real person's: an example is a thing, with no name, no face and no account.
 - It stands only where there is truly nothing. A search that finds nothing, or no connection, says so in a line instead.
 - **A button that cannot work on the website is not on the website**, or it says where it works ("Offer something in the
   app").

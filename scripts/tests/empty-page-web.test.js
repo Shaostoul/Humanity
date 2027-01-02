@@ -8,9 +8,12 @@
 //     a phone's width; and no control of Music's first page does nothing.
 //  2. Pressing it does the thing: Votes opens the form, the others lead to the app.
 //  3. It goes when there is something to show: an open proposal takes its place, a closed one does not.
+//  4. Under the button stand the things the page is for and one example, in a broken line and marked as one
+//     (data/gui/empty_pages.json); every icon is drawn and every word is there, in both apps the same.
 //
 // Seen red 2027-01-01: with the picture's file name misspelled ("market: its picture is drawn"), with the old gray
-// line back on Votes ("votes: one picture"), with a closed proposal counted as something to vote on ("nothing open").
+// line back on Votes ("votes: one picture"), with a closed proposal counted as something to vote on ("nothing open"), with the
+// word Example left off, and with an icon's name misspelled (4).
 //
 // In a headless browser; skips, saying so, where there is none. CI has one.
 
@@ -25,6 +28,8 @@ const PW = require(path.join(ROOT, 'scripts', 'phone-web.js'));
 const EN = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'en.json'), 'utf8'));
 const skip = require(path.join(ROOT, 'scripts', 'browser-webrtc.js')).findBrowser() ? false : 'no browser found here';
 const word = (key) => key.split('.').reduce((o, k) => o[k], EN);
+
+const MORE = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'gui', 'empty_pages.json'), 'utf8')).pages;
 
 const PAGES = [
   { page: 'market', words: 'market.empty_words', button: 'market.empty_app', href: '/download' },
@@ -49,7 +54,7 @@ async function open(page, width, proposals = []) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${page}` }, sessionId);
   const run = (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
   await run(async () => {
-    const shown = () => [...document.querySelectorAll('.hos-empty img, .hos-fold[data-pid]')].some((e) => e.offsetParent && (e.tagName !== 'IMG' || e.complete));
+    const shown = () => [...document.querySelectorAll('.hos-empty img, .hos-fold[data-pid]')].some((e) => e.offsetParent && (e.tagName !== 'IMG' || (e.complete && e.parentElement.querySelector('.hos-empty-example'))));
     // By the clock: a tab behind another counts its tenths of a second as whole ones.
     for (const end = Date.now() + 20000; Date.now() < end && !shown();) await new Promise((r) => setTimeout(r, 100));
   });
@@ -60,8 +65,11 @@ const look = () => {
   const seen = [...document.querySelectorAll('.hos-empty')].filter((e) => e.offsetParent);
   const box = seen[0], img = box && box.querySelector('img'), b = box && box.querySelector('.hos-button');
   const r = box && box.getBoundingClientRect();
+  const said = (e) => [!!e.querySelector(':scope > svg, :scope > .hos-icon'), ...[...e.querySelectorAll('strong, span, small')].filter((x) => !x.closest('.hos-icon')).map((x) => x.textContent)];
   return { boxes: seen.length, pictures: box ? box.querySelectorAll('img').length : 0, drawn: !!img && img.naturalWidth > 0 && img.getBoundingClientRect().width > 200,
     words: box && box.querySelector('p').textContent, button: b && b.textContent, href: b && b.getAttribute('href'), hint: !!(b && b.dataset.tipDesc),
+    title: box && (box.querySelector('h2') || {}).textContent, could: box ? [...box.querySelectorAll('.hos-empty-could .hos-empty-thing')].map(said) : [], example: box && box.querySelector('.hos-empty-example') ? [...box.querySelectorAll('.hos-empty-example')].map((e) => [getComputedStyle(e).borderTopStyle, e.querySelector('.status-badge').textContent, ...said(e.querySelector('.hos-empty-thing'))]) : [],
+    wide: box ? [...box.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).length : 0,
     left: r && r.left, right: r && r.right, dead: [...document.querySelectorAll('main button:disabled, main button[disabled]')].filter((e) => e.offsetParent).length };
 };
 
@@ -78,6 +86,10 @@ test('each page says what it will be good for, in a picture, two sentences and a
     assert.equal(d.words.split(/[.!?](?:\s|$)/).filter(Boolean).length, 2, at + ': two sentences');
     assert.deepEqual([d.button, d.href, d.hint], [word(p.button), p.href, true], at);
     assert.ok(d.left >= 0 && d.right <= width, at + ': inside the window: ' + d.left + ' to ' + d.right);
+    const more = MORE['page_' + p.page], says = (x) => [true, ...[x.name, x.line, x.foot].filter(Boolean).map(word)];
+    assert.deepEqual([d.title, d.could], [more.title && word(more.title), (more.could || []).map(says)], at + ': what it is for');
+    assert.deepEqual(d.example, [['dashed', word('empty_page.example'), ...says(more.example)]], at + ': one example, marked as one');
+    assert.equal(d.wide, 0, at + ': nothing past the edge');
     if (p.page === 'music') assert.equal(d.dead, 0, 'no control that does nothing');
   }
 });

@@ -771,7 +771,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 if filtered.is_empty() && connected && none_listed {
                     // Nothing is up at all: what the Market is good for, and a button for the first one.
                     let first = (!state.market.listing_show_new_form).then(|| (t("market.create_listing_button"), "market.create_listing_hint"));
-                    if widgets::empty_page::show(ui, theme, "page_market", t("market.empty_words"), first) {
+                    let pressed = widgets::fling::vertical(ui, "market_empty", state.prefs.settings.reduce_motion, ScrollArea::vertical().auto_shrink([false; 2]), |ui| {
+                        widgets::empty_page::show(ui, theme, "page_market", t("market.empty_words"), first)
+                    });
+                    if pressed.inner {
                         state.market.listing_show_new_form = true;
                     }
                 } else if filtered.is_empty() {

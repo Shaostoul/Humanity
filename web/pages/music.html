@@ -20,6 +20,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/list-views.css">
   <style>
     /* The Music page's web mirror, version 2 (docs/design/music-page.md section 19): the desktop
        page's tabs, Explore's cards, the Written music list and its details, and the favourites kept
@@ -91,7 +92,7 @@
     <button type="button" role="tab" class="hos-button ghost" id="mp-tab-yours" aria-controls="mp-panel-yours" data-i18n="music_page.tab_yours" data-i18n-tip="music_page.tab_yours_hint" data-tip-desc="Your favourites, the music for each mood, share codes and audio files.">Your music</button>
   </div>
   <section id="mp-panel-now-playing" role="tabpanel" aria-labelledby="mp-tab-now-playing">
-    <div class="hos-empty">
+    <div class="hos-empty" data-page="page_music">
       <img src="/data/gui/pictures/page_music.svg" alt="">
       <p data-i18n="music_page.web_empty_words">HumanityOS writes its own music while you play: one tune for a garden in the morning, another for a night watch. It plays in the app, not on this website yet.</p>
       <a class="hos-button primary" href="/download" data-i18n="music_page.web_listen_app" data-i18n-tip="music_page.web_listen_app_hint" data-tip-desc="Opens the Download page, where you get the app. Its Music page plays everything you see here.">Listen in the app</a>
@@ -146,6 +147,7 @@
     <ul id="mp-list" class="mp-list"></ul>
   </section>
 </main>
+<script src="/shared/empty-page.js"></script>
 <script src="/pages/music-app.js?v=2027010103"></script>
 </body>
 </html>
