@@ -91,6 +91,7 @@ fn library() -> CharacterLibrary {
 
 /// ONE CORE OR ALL OF THEM, THE SAME MOVEMENTS: after every one of forty frames each joint of everybody is bit for bit where it is when one
 /// core moves them one after the other, and so are the steps that are heard.
+/// Seen red on 2027-01-02: with one person left out between eight.
 #[test]
 fn everybody_moves_the_same_between_many_cores_as_on_one() {
     let lib = library();
@@ -114,6 +115,7 @@ fn everybody_moves_the_same_between_many_cores_as_on_one() {
 /// FAR OFF OR OUT OF THE PICTURE, LESS OFTEN: who is near and in the picture is moved in every frame; who is behind the eye, or a few dots tall,
 /// in about one of four to eight, but their place goes on in every one, and in the end they have gone through the same walk. With the reuse
 /// switch off everybody is moved in every frame.
+/// Seen red on 2027-01-02: with nobody waiting: all 48 moved in every picture.
 #[test]
 fn who_is_far_off_or_behind_the_eye_moves_less_often() {
     let lib = library();
@@ -145,6 +147,7 @@ fn who_is_far_off_or_behind_the_eye_moves_less_often() {
 
 /// WHO IS FAR OFF COSTS LESS: every shared body's first simpler figure has under two thirds of its triangles and the second under a third,
 /// all of them over points the whole body has. (That the surface stays where it was: humanity_core::thin.)
+/// Seen red on 2027-01-02: with a thousandth of the allowed way: 27,568 of 27,860 triangles were left.
 #[test]
 fn the_shared_bodies_have_far_fewer_triangles_far_off() {
     use crate::renderer::simpler_figures::{points_of, thinner, LEVELS};

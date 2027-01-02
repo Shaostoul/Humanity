@@ -210,6 +210,7 @@ fn under_the_strip_a_shadow_softens_with_the_height_of_what_casts_it() {
 /// light throws against the underside comes down again. A market's roof 10 m wide and 3 m up hides six sevenths of the overhead from the middle
 /// under it, and its underside sees a seventh of the ground in the light; a parasol hides a third and sees most of it. Under a roof over
 /// everything there is none, and under the open roof nothing is added.
+/// Seen red on 2027-01-02: without the light from the ground beside the roof.
 #[test]
 fn under_a_roof_the_ground_beside_it_gives_light() {
     let half = [40.0f32];

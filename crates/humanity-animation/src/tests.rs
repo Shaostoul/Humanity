@@ -419,6 +419,7 @@ fn the_nearest_bodies_take_the_near_places_up_to_the_cap() {
 
 /// Somebody close by and seen never waits; the smaller in the picture the longer, and out of it at least a little. And a simpler figure is
 /// drawn only from where what it is off by is too small to see.
+/// Seen red on 2027-01-02: with whoever nobody sees waiting no longer than the others.
 #[test]
 fn the_smaller_somebody_is_in_the_picture_the_longer_they_wait_and_the_simpler_they_are() {
     let tiers = Tiers { near_m: 15.0, middle_m: 40.0, near_cap: 16, seldom: [(0.045, 0.06), (0.018, 0.12)], unseen_wait_s: 0.06, simpler_m: [0.003, 0.012], nobody_sees: 0.0005 };

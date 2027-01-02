@@ -1097,6 +1097,7 @@ mod tests {
     /// A HALL OF GLASS HAS THE DAY IN IT (2027-01-01): the glass head of the station on the square is glass on every side, and only
     /// its three doors let light in, a twentieth of it. Inside it was black at noon. Each of its rooms is now open to the light
     /// over all its sides that face the square, and no door in the glass counts beside its wall.
+    /// Seen red on 2027-01-02: with walls of glass that let nothing in.
     #[test]
     fn a_hall_of_glass_has_the_day_in_it() {
         let ship = shipped_ship();

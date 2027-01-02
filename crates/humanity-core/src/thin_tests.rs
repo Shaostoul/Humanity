@@ -50,6 +50,7 @@ fn off(points: &[Vec3], of: &[u32], p: Vec3) -> f32 {
 
 /// FEWER TRIANGLES IN THE SAME SHAPE: a sleeve of 3,080 triangles keeps less than a third of them, and no point of it is further from
 /// what is left than was allowed.
+/// Seen red on 2027-01-02: with three times the allowed way, and the ends and seams free: 131 mm off.
 #[test]
 fn a_sleeve_keeps_its_shape_with_far_fewer_triangles() {
     let (points, of) = sleeve(56, 28);
@@ -60,6 +61,7 @@ fn a_sleeve_keeps_its_shape_with_far_fewer_triangles() {
 }
 
 /// IT STAYS WHOLE: no hole opens and no triangle hangs by an edge of its own; the open ends keep every point they had.
+/// Seen red on 2027-01-02: with the points of an open end free to go.
 #[test]
 fn a_thinned_sleeve_has_no_hole_and_keeps_its_ends() {
     let (points, of) = sleeve(56, 28);
@@ -75,6 +77,7 @@ fn a_thinned_sleeve_has_no_hole_and_keeps_its_ends() {
 
 /// A SEAM OF THE PICTURE HOLDS: where two points share one place the place stays, and each side keeps its own point, so no picture is
 /// stretched across.
+/// Seen red on 2027-01-02: with the points of a seam free to go.
 #[test]
 fn a_seam_of_the_picture_keeps_both_its_sides() {
     let (mut points, mut of) = sleeve(30, 24);
@@ -99,6 +102,7 @@ fn a_seam_of_the_picture_keeps_both_its_sides() {
 }
 
 /// WHAT IS DEAR STAYS LONGER: with the points of the elbow ten times as dear, more of them are left than before.
+/// Seen red on 2027-01-02: with a dear point no dearer than another.
 #[test]
 fn points_told_dear_are_kept_longer() {
     let (points, of) = sleeve(56, 28);

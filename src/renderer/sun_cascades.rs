@@ -29,6 +29,7 @@ mod tests {
     use super::*;
 
     /// UNDER THE DECK NO SHADOWS OF THE SUN'S ARE DRAWN, whatever the setting, and up in the open they are as set.
+    /// Seen red on 2027-01-02: with the shadows on although nobody sees them.
     #[test]
     fn sun_shadows_are_not_drawn_where_nobody_sees_them() {
         let with = |shadows_pin, unseen| SunCascades { shadows_pin, unseen };

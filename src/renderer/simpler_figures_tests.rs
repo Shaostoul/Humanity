@@ -5,6 +5,7 @@ use super::*;
 
 /// A region without a list of its own for a figure is drawn as the one before it, and whole where there is none; a cleared wardrobe leaves the
 /// body's own, and what was asked for before it was cleared comes too late.
+/// Seen red on 2027-01-02: with nothing put in the place of a list that is not there yet.
 #[test]
 fn a_region_is_drawn_whole_until_its_simpler_lists_are_there() {
     let mut s = Simpler::new(100, 200, 1);
