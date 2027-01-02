@@ -25351,6 +25351,7 @@ window.HOS_I18N_EN = {
       "back_hint": "Fly back to you and follow you again (the Home key does this too).",
       "on": "Following you",
       "open_where_left": "Open where I left it",
+      "open_where_left_hint": "On: this map opens at the place and size you last looked at. Off: it opens on where you are.",
       "stop": "Stop following",
       "stop_hint": "Leave the camera where it is while your ship moves on."
     },

@@ -350,7 +350,7 @@ const TEXT_CALLS: &[&str] = &[
     "single_section", "append", "from_label_and_url",
     // the project's widgets (src/gui/widgets/)
     "tooltip", "tooltip_above", "section_header", "subsection_label", "subsection_header", "body_hint",
-    "setting_hint", "settings_row", "toggle", "labeled_slider", "labeled_slider_entry", "detail_row",
+    "setting_hint", "settings_row", "toggle", "toggle_beside", "labeled_slider", "labeled_slider_entry", "detail_row",
     "detail_row_bold", "card_with_header", "badge", "badge_sm", "stat_card", "stat_row", "search_bar",
     "primary_button", "secondary_button", "danger_button", "btn_primary", "btn_secondary", "btn_danger",
     "compact_button", "tab_bar", "sidebar_nav", "category_filter", "progress_bar",
@@ -1085,7 +1085,7 @@ const QUALIFIED_CONTROLS: &[(&str, &str)] = &[
 ];
 const FN_CONTROLS: &[&str] = &[
     "primary_button", "secondary_button", "danger_button", "btn_primary", "btn_secondary", "btn_danger",
-    "compact_button", "toggle", "custom_checkbox", "labeled_slider", "labeled_slider_entry", "custom_slider",
+    "compact_button", "toggle", "toggle_beside", "custom_checkbox", "labeled_slider", "labeled_slider_entry", "custom_slider",
     "custom_slider_capped", "search_bar", "stepper_button", "hold_to_confirm", "hold_to_confirm_at", "card_clickable",
 ];
 const HINT_CALLS: &[&str] = &[

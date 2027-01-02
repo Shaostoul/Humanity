@@ -41,7 +41,8 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
             super::ship_view::back_to_me(&mut state.tools.maps);
         }
     }
-    if widgets::toggle(&mut ui, theme, t("maps.follow.open_where_left"), &mut state.prefs.settings.maps_open_where_left) {
+    let left = &mut state.prefs.settings.maps_open_where_left;
+    if widgets::with_hint(&mut ui, "maps.follow.open_where_left_hint", |ui| widgets::toggle_beside(ui, theme, t("maps.follow.open_where_left"), left)) {
         state.prefs.settings_dirty = true;
     }
     let taller = (ui.min_rect().bottom() - row.bottom() - ROW_OVER).max(0.0);

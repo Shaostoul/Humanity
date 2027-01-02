@@ -804,7 +804,7 @@ Two rules this discipline surfaced, worth following for any new clickable widget
    since egui 0.29, so a press on the words never reaches it: the desktop Donate page's questions
    would not open, nor a note in the Notes list. Set `ui.style_mut().interaction.selectable_labels
    = false` inside the clickable part (or use the shared widget that does). Words beside a control
-   that are not on it belong to it: a switch's words flip it (`widgets::toggle`; until 2026-12-18
+   that are not on it belong to it: a switch's words flip it (`widgets::toggle`, and `widgets::toggle_beside` in a row of other controls, its box right after its words; until 2026-12-18
    they were selectable, and over the Maps page's map a press on them reached nothing). The other
    way round is a trap too: a clickable card drawn OVER a button inside it leaves the button
    dead. Held for every page by `src/gui/click_trap_tests.rs`, which draws every scene of the

@@ -168,7 +168,7 @@ fn title_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> inventor
         // it on but keep the switch live, so using things up can be tested without leaving the mode.
         if state.prefs.settings.play_mode.allows(crate::config::Capability::FreeResources) {
             widgets::row_gap(ui, theme.spacing_md);
-            widgets::with_hint(ui, "avatar.creative_hint", |ui| widgets::toggle(ui, theme, t("avatar.creative"), &mut state.player.creative_mode));
+            widgets::with_hint(ui, "avatar.creative_hint", |ui| widgets::toggle_beside(ui, theme, t("avatar.creative"), &mut state.player.creative_mode));
         }
     });
     let words = if !state.prefs.settings.play_mode.allows(crate::config::Capability::FreeResources) {

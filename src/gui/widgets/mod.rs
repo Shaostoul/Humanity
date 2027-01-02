@@ -1328,6 +1328,28 @@ pub fn toggle(ui: &mut Ui, theme: &Theme, label: &str, value: &mut bool) -> bool
     changed
 }
 
+/// A switch in a row of other controls (a page's heading row, a map's top row): its box right after its words. [`toggle`]
+/// is for rows one under another, whose boxes line up in a column: in a row of buttons its box stood 200 points from its
+/// words, nearer to the next button. Where the two do not fit on one line, [`toggle`]'s own narrow row. True when changed.
+pub fn toggle_beside(ui: &mut Ui, theme: &Theme, label: &str, value: &mut bool) -> bool {
+    let words_w = ui.painter().layout_no_wrap(label.to_string(), egui::TextStyle::Body.resolve(ui.style()), theme.text_secondary()).size().x;
+    let wide = words_w + ui.spacing().item_spacing.x + checkbox_place(ui, theme) + 2.0;
+    wrap_before(ui, wide);
+    if ui.available_width() < wide {
+        return toggle(ui, theme, label, value); // hint-exempt: carries the caller's with_hint (as toggle itself does)
+    }
+    let mut changed = false;
+    let row = ui.horizontal(|ui| {
+        if row_words(ui, theme, label, true).clicked() {
+            *value = !*value;
+            changed = true;
+        }
+        hint::with_name(ui, label, |ui| changed |= custom_checkbox(ui, theme, value)); // hint-exempt: carries the caller's with_hint
+    });
+    named_rows::note(ui, label, row.response.rect);
+    changed
+}
+
 /// Progress bar (0.0 to 1.0).
 pub fn progress_bar(ui: &mut Ui, theme: &Theme, progress: f32, label: Option<&str>) {
     let bar = egui::ProgressBar::new(progress.clamp(0.0, 1.0))

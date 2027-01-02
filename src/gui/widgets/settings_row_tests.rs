@@ -94,3 +94,53 @@ fn pressing_a_switchs_words_flips_it() {
         assert!(on, "in {row}, pressing the switch's words flips it");
     }
 }
+
+/// A SWITCH IN A ROW OF BUTTONS HAS ITS BOX BESIDE ITS WORDS (the page walk of 2026-12-31: Maps' "Open where I left it" and
+/// Avatar's "Creative mode" had theirs 200 points off, nearer the next button), its words flip it, and in a narrow row it
+/// takes a line of its own, whole.
+#[test]
+fn a_switch_among_buttons_has_its_box_beside_its_words() {
+    let (ctx, theme) = crate::gui::pages::apps::tests::ctx_and_theme();
+    let mut on = true;
+    let pass = |width: f32, on: &mut bool, events: Vec<egui::Event>| {
+        let time = Some(ctx.input(|i| i.time) + 0.5);
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(width, 300.0))), time, events, ..Default::default() };
+        let mut button = egui::Rect::NOTHING;
+        let out = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| {
+                egui::CentralPanel::default().show(root, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        button = ui.button("Arrange").rect;
+                        toggle_beside(ui, &theme, "Creative mode", on);
+                    });
+                });
+            });
+        });
+        (out, button)
+    };
+    // A ticked box is the one square of the accent color.
+    let ticked = |out: &egui::FullOutput| {
+        let found = out.shapes.iter().find_map(|s| match &s.shape {
+            egui::Shape::Rect(r) if r.fill == theme.accent() && (r.rect.width() - theme.checkbox_size).abs() < 0.5 => Some(r.rect),
+            _ => None,
+        });
+        found.expect("the ticked box is drawn")
+    };
+    for width in [900.0, 170.0] {
+        pass(width, &mut on, Vec::new());
+        let (out, button) = pass(width, &mut on, Vec::new());
+        let (words, square) = (find_text_in_shapes(&out.shapes, "Creative mode").expect("the words").rect, ticked(&out));
+        let apart = square.left() - words.right();
+        assert!((0.0..=16.0).contains(&apart), "at {width}: the box stands {apart} points from its words: {words:?}, {square:?}");
+        assert!((square.center().y - words.center().y).abs() < 4.0, "at {width}: on one line: {words:?}, {square:?}");
+        assert!(square.right() <= width, "at {width}: whole on the screen: {square:?}");
+        assert_eq!(words.top() > button.bottom(), width < 300.0, "at {width}: a line of its own only where it has to: {button:?}, {words:?}");
+    }
+    let (out, _) = pass(900.0, &mut on, Vec::new());
+    let at = find_text_in_shapes(&out.shapes, "Creative mode").expect("the words").rect.center();
+    pass(900.0, &mut on, vec![egui::Event::PointerMoved(at)]);
+    for pressed in [true, false] {
+        pass(900.0, &mut on, vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() }]);
+    }
+    assert!(!on, "a click on the words flips it");
+}

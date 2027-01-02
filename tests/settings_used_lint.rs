@@ -125,7 +125,7 @@ const APPLIED_WHERE_SET: &[(&str, &str, &str)] = &[
 /// it is drawn. Matched as the name of the innermost call around the `&mut` (`Slider::new` and
 /// `DragValue::new` as their type's name before `::new`).
 const WIDGET_CALLS: &[&str] = &[
-    "toggle",
+    "toggle", "toggle_beside",
     "labeled_slider",
     "labeled_slider_entry",
     "checkbox",
