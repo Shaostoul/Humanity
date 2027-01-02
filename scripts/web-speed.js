@@ -56,9 +56,9 @@ function packed(inner) {
  *  just joined. */
 const ADDRESS = { front: '/', chat: '/chat#joined', chat_read: '/chat/read' };
 
-/** In the page, before anything of it: writes down when it works. */
-const WATCH = `(() => { const t = setInterval(() => {
-  if (document.readyState === 'loading' || !window.i18n || !window.hosNavItems && !document.querySelector('nav, header')) return;
+/** In the page, before anything of it: writes down when it works: every script of its own has run, those marked `defer` too. */
+const WATCH = `(() => { let all = false; document.addEventListener('DOMContentLoaded', () => { all = true; }); const t = setInterval(() => {
+  if (!all || !window.i18n || !window.hosNavItems && !document.querySelector('nav, header')) return;
   if (i18n.t('common.close') === 'common.close' || i18n.getLanguage() !== (localStorage.getItem('humanity_language') || 'en')) return;
   window.__works = performance.now(); clearInterval(t);
 }, 10); })();`;
