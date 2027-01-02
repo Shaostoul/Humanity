@@ -620,6 +620,15 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
+[profile.dev.package.humanity-animation]
+opt-level = 3
+
+[profile.dev.package.humanity-core]
+opt-level = 3
+
+[profile.dev.package.glam]
+opt-level = 3
+
 [profile.dev.package.rav1d]
 opt-level = 3
 

@@ -3270,3 +3270,41 @@ fn an_outfit_is_drawn_as_top_and_legs() {
     }
     assert!(split >= 9, "{split} outfits of two colours");
 }
+
+/// TRIAL: what each step of a build costs, with the operator's numbers.
+#[test]
+fn trial_what_a_click_waits_for() {
+    use humanity_animation::steps;
+    let mut lib = read_library(&repo_data()).unwrap();
+    let f = &mut lib.look.as_mut().unwrap().finer;
+    (f.passes, f.longest_mm, f.most_points) = (1, 3.0, 50000);
+    let clothes = ["skinsuit", "eyebrow005", "eyelashes02", "female_casualsuit02", "shoes03"];
+    for hair in ["braid01", "hair_wavy", "hair_long_straight", "hair_afro", "hair_bob"] {
+        let bi = body_index(&lib, "female");
+        let b = &lib.bodies[bi];
+        let (base, look) = (b.base.as_ref().unwrap(), lib.look.as_ref().unwrap());
+        let ids: Vec<&str> = clothes.iter().copied().chain([hair]).filter(|id| look.garment(id).is_some()).collect();
+        let worn = garments(&lib, &ids);
+        let detail = std::collections::BTreeMap::new();
+        for quick in [true, false] {
+            let finer = humanity_animation::finer::Asked::default();
+            let finer = if quick { finer.quick() } else { finer };
+            let inputs = PersonInputs { shape: &[], detail: &detail, garments: &worn, plates: &[], covers: true, soles: true, finer };
+            for round in 0..2 {
+                let t = std::time::Instant::now();
+                steps::start();
+                let m = build_person(b, base, look, &lib.humanoid, &inputs, 1);
+                let hair_told = humanity_animation::hair_light::of(&m, look);
+                steps::done("light in the hair");
+                let head = m.skeleton.joint_by_role(&lib.humanoid, "head").map(|j| m.skeleton.rest_position(j)).unwrap();
+                let skin = humanity_animation::skin_light::of(&m, look, b, head);
+                steps::done("light on the head");
+                let took: Vec<String> = steps::taken().iter().map(|(s, ms)| format!("{s} {ms:.0}")).collect();
+                if round == 1 {
+                    eprintln!("PT {hair} {}: {:.0} ms; {}; {} points, hair {}, head {}, {} cores", if quick { "quick" } else { "whole" }, t.elapsed().as_secs_f32() * 1000.0, took.join(", "), m.model.vertex_count(), hair_told.iter().map(|h| h.1.len()).sum::<usize>(), skin.iter().map(|h| h.1.len()).sum::<usize>(), std::thread::available_parallelism().unwrap());
+                }
+            }
+        }
+    }
+    panic!("a trial");
+}
