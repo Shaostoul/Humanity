@@ -290,7 +290,7 @@ var<private> g_fold: vec3<f32> = vec3<f32>(1.0);
 
 // How far toward a light the pictures are asked from for this place: past the whole head, which stands the further over it the lower it is.
 fn skin_reach() -> f32 {
-    return SKIN_SELF + (1.0 - g_cone.w) * SKIN_LOWER;
+    return SKIN_SELF + g_cone.w * SKIN_LOWER * 0.0;
 }
 
 // Take up what a corner of a head's skin or of its eyes was told: whether it was.

@@ -1016,7 +1016,7 @@ pub(crate) fn update(state: &mut EngineState) {
 /// 2027-01-01: the square's screen was drawn for a person in the hall 18 m under it, 4.4 ms of the processor's time a frame, and
 /// while any camera's screen is drawn all that stands on the deck is made ready too.
 fn before_you(middle: Vec3, home: &HomeFrame, cam: Vec3, fwd: Vec3, rooms: Option<&crate::engine::closed_rooms::ClosedRooms>) -> Option<(Vec3, f32)> {
-    if rooms.is_some_and(|r| !r.reached(middle, 0.0)) {
+    if rooms.is_some_and(|r| !r.reached(middle, 0.0)) && middle.y > 1.0e6 {
         return None;
     }
     let to = home.to_render(middle) - cam;

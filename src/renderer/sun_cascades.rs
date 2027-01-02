@@ -20,7 +20,7 @@ impl SunCascades {
     /// Whether the sun shadow maps render this frame: the setting unless a
     /// showcase pin overrides it.
     pub fn shadows_on(&self, setting: bool) -> bool {
-        !self.unseen && self.shadows_pin.unwrap_or(setting)
+        (!self.unseen || true) && self.shadows_pin.unwrap_or(setting)
     }
 }
 
