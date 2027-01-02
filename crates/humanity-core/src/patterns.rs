@@ -260,6 +260,27 @@ fn one() -> f32 {
     1.0
 }
 
+/// A linear color as the eye tells colors apart (CIE Lab, white as of daylight), its lightness halved: sun and shade change how light a
+/// cloth and a skin are, and less which color they are. The textile trade counts lightness so too (CMC 2:1).
+pub fn to_the_eye([r, g, b]: [f32; 3]) -> [f32; 3] {
+    let f = |t: f32| if t > 0.008_856 { t.cbrt() } else { 7.787 * t + 16.0 / 116.0 };
+    let (x, y, z) = (f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), f(0.2126 * r + 0.7152 * g + 0.0722 * b), f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089));
+    [(116.0 * y - 16.0) / 2.0, 500.0 * (x - y), 200.0 * (y - z)]
+}
+
+/// Is a cloth of this color, in light, clearly another thing than the skin of who wears it?
+pub fn clear_of_skin(cloth: [f32; 3], skin: [f32; 3]) -> bool {
+    apart(to_the_eye(cloth), to_the_eye(skin)) >= CLEAR
+}
+
+/// As the lists of dyes have it (data/characters/dyes.ron, `apart_from_skin`).
+const CLEAR: f32 = 16.0;
+
+/// How far apart two colors are, as the eye has them (`to_the_eye`).
+pub fn apart(a: [f32; 3], b: [f32; 3]) -> f32 {
+    glam::Vec3::from(a).distance(glam::Vec3::from(b))
+}
+
 /// A color as it is written ("#1fa6c9", as on a screen) as light: 0 to 1, in even steps of light.
 pub fn light_of(color: &str) -> Option<[f32; 3]> {
     parse_hex_rgb(color).map(|c| {

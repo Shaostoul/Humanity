@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3159 Rust files (1,319,325 lines) under `src/` and `crates/*/src/`; 281 JavaScript files (156,183 lines) under `web/`.
+3159 Rust files (1,319,326 lines) under `src/` and `crates/*/src/`; 281 JavaScript files (156,183 lines) under `web/`.
 
 ## Folders
 
@@ -178,7 +178,7 @@
 - `cloth_moves.rs` (636): CLOTHES THAT MOVE (docs/design/bodies-from-bones.md, "Clothes that move"). Main items: ClothMoves, Legs, Limb, ClothRig, ClothState.
 - `cores.rs` (81): Work on many points shared over some of the computer's cores (operator, 2027-01-01, in the look editor: "I click, wait, then it updates. Main items: each, few, both.
 - `cuts.rs` (318): Shirts down to the waistband (docs/design/bodies-from-bones.md; the numbers: data/characters/cuts.ron). Main items: Cuts, AsMade, leg_pieces, down_to_the_waistband.
-- `dyes.rs` (378): WHAT COLOURS CLOTHES COME IN (`data/characters/dyes.ron`, docs/design/bodies-from-bones.md). Main items: Dye, Dyes, clear_of_skin.
+- `dyes.rs` (359): WHAT COLOURS CLOTHES COME IN (`data/characters/dyes.ron`, docs/design/bodies-from-bones.md). Main items: Dye, Dyes.
 - `ease.rs` (34): A CLIP MADE EASIER, at load (2026-12-24, docs/design/character-animation.md section 9): the CC0 library our clips come from is made for a fighter, who walks with closed fists. Main items: HandsDef, ease_hands.
 - `eyes.rs` (216): THE OPENING BETWEEN THE LIDS (2026-12-25, docs/design/surface-finishes.md): where it lies on a person's own eyeball, measured on their shaped face, so the shader can draw what goes with it: the upp... Main items: Lids, Opening, Ball.
 - `face.rs` (725): A FACE THAT LIVES (2026-12-25, docs/design/character-animation.md, "A face that lives"): people near you blink, look about, now and then meet your eye, look content and now and then smile. Main items: FaceDef, Warms, Mood, About, Met, Feeling, Moves, Eye (+4 more).
@@ -266,7 +266,7 @@
 - `memory.rs` (81): How much memory this computer has, and how much of it is free right now, asked of the operating system on each call: Settings > AI's notices (ai/hardware.rs) and the server's room for connections (... Main items: Memory, now, now, now, own_mb, own_mb, own_mb.
 - `merge_patch.rs` (138): JSON Merge Patch, RFC 7396 (https://www.rfc-editor.org/rfc/rfc7396): how one program tells another what changed in a JSON document without sending the whole of it. Main items: apply, diff.
 - `move_row.rs` (305): ONE PERSON'S MOVEMENT AS THE SERVER PASSES IT ON (2026-12-23, docs/design/flood-defense.md sections 14 and 16). Main items: MoveRow, Reader, put_varint, crowded_out, same_but_time, message, KIND, MOST_AWAY_M (+1 more).
-- `patterns.rs` (634): PATTERNS, `data/patterns/<name>.ron`: one form for what the whole ship is painted in (docs/design/ship-looks.md) and for what clothes are made of. Main items: Suits, Pattern, Ground, LayerKind, From, Over, Way, Finish (+11 more).
+- `patterns.rs` (655): PATTERNS, `data/patterns/<name>.ron`: one form for what the whole ship is painted in (docs/design/ship-looks.md) and for what clothes are made of. Main items: Suits, Pattern, Ground, LayerKind, From, Over, Way, Finish (+14 more).
 - `person.rs` (29): SOMEBODY ELSE IN A SERVER'S SHARED WORLD, as far as this person may know them (2026-12-25; docs/design/names-in-the-world.md). Main items: Person.
 - `plain_words.rs` (494): Searching in plain words (docs/design/front-door.md, section 7.4; 2026-12-22): a person types what is wrong in their own words ("my basil is dying"), and the guides are written in one spelling. Main items: PlainWords, Groups, Doc, plain, holds, found, rank, best_passage.
 - `platform.rs` (92): What differs by platform: the Windows registry, the phone's device facts, key file and Java calls (the submodules below), and two WASM-only helpers. Main items: current_time_secs, load_asset_bytes_async.
@@ -2070,7 +2070,7 @@
 - `faces.rs` (271): THE WALL OF FACES ON THE AVATAR PAGE (2026-12-25, docs/design/bodies-from-bones.md, "A wall of faces"): made-up people from everywhere to start from (`data/characters/faces.ron`, `humanity_core::fa...
 - `figures.rs` (150): WHOSE FIGURE (operator, 2027-01-01: "Is there some way we could switch bodies on the fly to see how they look compared to each other in-game?"). Main items: Looked, Study, Stance.
 - `rows.rs` (128): THE LOOK EDITOR'S SECTION NAMES AND SLIDERS (2026-12-29).
-- `swimwear.rs` (200): WHAT SWIMWEAR IS MADE OF, in Edit look (2027-01-01, docs/design/bodies-from-bones.md, "Patterns on cloth"; the operator: "That way it's not all just simple colors.
+- `swimwear.rs` (199): WHAT SWIMWEAR IS MADE OF, in Edit look (2027-01-01, docs/design/bodies-from-bones.md, "Patterns on cloth"; the operator: "That way it's not all just simple colors.
 - `typed.rs` (91): A NUMBER TO TYPE BESIDE EVERY SLIDER OF THE LOOK (2026-12-29).
 - tests: `edit_tests.rs`
 

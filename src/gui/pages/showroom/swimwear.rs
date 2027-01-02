@@ -3,9 +3,8 @@
 //! a button that picks for you, and under them its colors, how large and how far turned it is. The pictures are painted by the engine (engine/worn_patterns.rs).
 
 use egui::{Color32, RichText, Sense, Stroke, Vec2};
-use humanity_animation::dyes;
 use humanity_core::i18n::{t, t_in};
-use humanity_core::patterns::{light_of, written, Worn, AT_FIRST, PLAIN};
+use humanity_core::patterns::{clear_of_skin, light_of, written, Worn, AT_FIRST, PLAIN};
 
 use super::rows;
 use crate::gui::characters::PatternChoice;
@@ -131,7 +130,7 @@ fn surprise(from: &[PatternChoice], skin: [f32; 3], dice: &mut dyn FnMut() -> f3
         // Dark ground or light, in any hue, the light ones paler.
         let (hue, dark) = (dice(), dice() < 0.6);
         ground = (if dark { color(hue, 0.55 + 0.3 * dice(), 0.28 + 0.12 * dice()) } else { color(hue, 0.08 + 0.12 * dice(), 0.90 + 0.06 * dice()) }, hue, dark);
-        if dyes::clear_of_skin(ground.0, skin) {
+        if clear_of_skin(ground.0, skin) {
             break;
         }
     }
@@ -186,7 +185,7 @@ mod tests {
             let kept = it.clean(|_| true).expect("it is known");
             assert_eq!((&kept.colors, kept.number), (&it.colors, it.number));
             assert!((kept.size - it.size).abs() < 0.006 && (kept.turn - it.turn).abs() < 0.6, "{it:?}");
-            assert!(dyes::clear_of_skin(light_of(&it.colors[0]).unwrap(), skin), "{it:?} on {skin:?}");
+            assert!(clear_of_skin(light_of(&it.colors[0]).unwrap(), skin), "{it:?} on {skin:?}");
             seen.insert(it.colors[0].clone());
         }
         assert!(seen.len() > 300, "{} colors", seen.len());
