@@ -46,6 +46,84 @@ first start, not only when Stay connected is turned on; calls over TLS on port 4
 united-humanity.us; the update line's button says Restart to apply; and the current sizes (the APK is
 125 MB, the update APK 53 MB in v0.1595.0).
 
+## One page: every device and every store (2027-01-01)
+
+The operator, 1 January 2027: "I guess we should also look into making HOS playable on web and on all devices. I think we're
+missing iOS and what?" and "What apps stores should we get on and what do we have to do to actually get on then? Google, Apple,
+Steam? GoG? Something else?" **A plan; nothing here is built yet, and no store gets anything before the operator says so (the looks
+come first).** What the stores ask, with sources: [the finding of 1 January 2027](../reference/findings/2027-01-01-app-and-game-stores.md).
+
+**What works where today**
+
+| Device | Chat, pages and tools | The 3D world |
+|---|---|---|
+| Windows, Mac, Linux (Intel or AMD) | yes, the app | yes |
+| Android phone or tablet | yes, the app | no (A5) |
+| iPhone, iPad | yes, as the web app | no, and no app |
+| Any browser | yes, the web app | no: @@WASM@@ |
+| Linux on Arm (Raspberry Pi) | the server and the web app; no app (L3) | no |
+| Steam Deck | not tried; it runs Linux programs for Intel and AMD | not tried; the game reads no game controller yet |
+| VR headset | its browser only | no |
+| PlayStation, Xbox, Switch | no | no: each maker wants a contract first, not looked into |
+
+**What is missing, in the order that reaches most people for the least work**
+
+1. **The store edition** (below): one setting of the build, and the same program fits every store read.
+2. **itch.io and winget.** No cost, no waiting, nothing to build: our own download, listed where people look.
+3. **Steam and the Microsoft Store,** with that edition and the one set of pictures.
+4. **The 3D world on Android** (A5). Most people have a phone and no gaming PC. Needs the phone's own kind of packed pictures, lighter
+   settings, and the world's files fetched the way the desktop now does it.
+5. **The 3D world in a browser.** Nothing to install, and the only way to an iPhone without Apple's yearly fee. @@WASMNEED@@
+6. **A game controller and the Steam Deck.** Steam can turn its buttons into keys, so it may be playable before we read one.
+7. **The app for Linux on Arm** (L3): our server is already built there, on GitHub's free machines.
+8. **iPhone and iPad as an app** (I1, I2): a build that starts costs nothing, reaching anybody costs 99 dollars a year.
+9. **VR**, when the game on a flat screen is right. Then consoles, if ever: each maker wants a contract first.
+
+**One store edition, not a second app.** A setting of the build (`store-edition`, off for our own downloads) that leaves out:
+
+- the wallet, the coin pages and everything that asks Solana (`src/gui/pages/wallet.rs`, `coin_check.rs`, the money page's coin part);
+- tips and any link to paying elsewhere (Donate says "see our website" in words, without a link, where a store allows even that);
+- our own updater and the AI programs the app can fetch: the store updates the app. The updater already has one place that says "never
+  by itself" (`src/updater/desktop.rs`);
+- the Install buttons for other people's programs on the Apps page.
+
+It gets the whole package, so it has no note of missing files and fetches nothing: the small first download already works that way.
+The 24 words stay: they are who somebody is. What an AI made is one text, `docs/reference/ai-made.md` (planned), used for every
+store's form. A page that is left out says so in a line, with whose rule it is.
+
+**Store by store**
+
+| Store | Cost | Ready | Missing | Only the operator can | From yes to live |
+|---|---|---|---|---|---|
+| itch.io | free | the download, tips allowed | page, pictures, AI tag | account; ask for a larger size limit | days |
+| winget | free | a download at a fixed address, its checksum | a small text file for each release, which a script can write | agree to Microsoft's form on GitHub | days |
+| Steam | 100 US dollars, once | a game, block, report, rules | store edition, pictures, a film, the AI form, handing over builds | legal name, ID, bank, tax form, paying | about 2 months: up to 30 days for tax, 21 days after paying, 2 weeks "coming soon" in them |
+| Microsoft Store | free | block, report, rules, privacy page | store edition, a package of their kind (MSIX), pictures, their yes on the 24 words | ID and a selfie; the name is shown | weeks |
+| Google Play | 25 US dollars, once | the phone app, block, report, deleting one's account | store edition, terms accepted before the first message, the reason for staying connected | ID, 12 testers for 14 days; name and country are shown | about 1 month |
+| Apple | 99 US dollars a year | the web app | the app itself, a filter for what people post | joining; the name is shown | not before the app exists |
+| Epic | 100 US dollars | | store edition; play together across stores; its rules could not be read | account, tax, paying | after Steam |
+| GOG | not found | | a nearly finished game; they choose | writing to them | when the game is nearly finished |
+| Flathub | free | the source is open | a build wholly from source; a packaging file and a request no AI wrote; the languages a machine translated | writing and answering that request by hand | when somebody wants to do it by hand |
+| F-Droid | free | | a person reads its rules first (A6) | reading them | |
+| Meta Quest | not found | | VR | | not now |
+
+**One set for all stores.** Made once, at the largest size any store asks, and cut down from there by a script: a main picture with the
+name and one without, eight screenshots of the real game and pages at 1920 by 1080 or more, one film of 30 to 60 seconds, one
+text of 80 characters, one of 300 and one long, in our own words file so that they can be translated. They show only what the
+newest release really looks like, so they come after the looks.
+
+**What was built for the phone and the desktop should have** (the operator, the same day: "I guess the lesson here is we need to
+consider things on mobile that might benefit our desktop application. We want to maximize performance and quality.")
+
+| Built for the phone | On the desktop today | Worth doing? |
+|---|---|---|
+| Files fetched one by one, a small first download | yes, since 1 January 2027 | done |
+| Pages drawn only when something changes (`src/engine/redraw.rs`) | no: every frame, also while somebody only reads | **yes, first:** a quiet and cool PC while on the pages, and more of it free for other programs |
+| Asking first on a connection paid by the amount | on Windows, for the game's world and the new packs; not for updates | yes, small |
+| Updates of only what changed in the program itself (S6) | not built on either | yes, for both at once |
+| Weak graphics chips get the pages and a plain reason | yes | done |
+| Codes read with the camera | no | later: a laptop has a camera too |
+
 ## Origin
 
 The operator, 2026-11-14, verbatim:

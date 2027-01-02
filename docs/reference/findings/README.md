@@ -1251,3 +1251,8 @@ what we will say about it.
   figure needs no check, and an "over 18" click adds nothing: a plain notice, off by default, is better. Locked content counts for
   a game's rating, and Apple may refuse a full figure, so a lesson would be a download of its own. Never a figure under 18.
   Nothing in the app changed. Not legal advice.
+- [`2027-01-01-app-and-game-stores.md`](2027-01-01-app-and-game-stores.md),
+  what does each app and game store ask before HumanityOS can be in it? Steam, Microsoft, Google Play, Apple, itch.io, Flathub,
+  Meta Quest, winget and more: cost, time, the name shown, coins, tips, AI, reporting and blocking, updates, pictures. One store
+  edition without wallet, coin, tips and updater fits every store read; itch.io is the easiest. Epic's and GOG's own pages could
+  not be read. An addition to the finding of 14 November 2026. Not legal advice.
