@@ -90,11 +90,6 @@ impl LayerKind {
     pub fn on_cloth(self) -> bool {
         self != Self::LightNet
     }
-
-    /// Can a ship be painted with it (assets/shaders/ship_paint.wgsl)?
-    pub fn on_a_ship(self) -> bool {
-        matches!(self, Self::Wash | Self::Cells | Self::LightNet | Self::Points)
-    }
 }
 
 /// Cloth: where a layer is measured from.

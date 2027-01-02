@@ -102,7 +102,7 @@ fn the_page_is_given_every_pattern() {
         let there_are = get(&Default::default()).expect("they are painted within a minute");
         assert_eq!(there_are[0].name, PLAIN);
         assert!(there_are[1].name.starts_with("fleet") && there_are.len() > 9, "{:?}", there_are.iter().map(|c| &c.name).collect::<Vec<_>>());
-        assert!(there_are.iter().all(|c| !c.colors.is_empty() && c.picture.size() == [TILE_PX; 2]));
+        assert!(there_are.iter().all(|c| !c.colors.is_empty() && c.picture.resolution() == [TILE_PX; 2]));
         let red = Worn { pattern: "waves".into(), colors: vec!["#c01818".into()], ..Worn::default() };
         let as_worn: std::collections::BTreeMap<String, Worn> = [("waves".to_string(), red.clone())].into();
         let after = get(&as_worn).expect("painted again");
