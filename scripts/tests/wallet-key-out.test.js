@@ -8,7 +8,6 @@ const test = require('node:test');
 const assert = require('node:assert');
 const crypto = require('crypto');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
@@ -54,7 +53,7 @@ test('a wrong phrase is refused without repeating any of it', () => {
 
 test('the script writes the key only on a yes, and shows neither words nor key', () => {
   for (const [answer, files] of [['no', 0], ['yes', 1]]) {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wallet-key-out-'));
+    const dir = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'wallet-key-out-'));
     try {
       const r = spawnSync(process.execPath, [SCRIPT], { cwd: dir, input: `${wordsOf(SEED)}\n${answer}\n`, encoding: 'utf8' });
       const wrote = fs.readdirSync(dir);
