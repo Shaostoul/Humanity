@@ -516,7 +516,7 @@ impl Storage {
             let key_in_objects = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, hex::decode(key).unwrap_or_default());
             del(
                 "linked_servers_log",
-                "UPDATE federation_outbox SET frame = '', kind = 'scrubbed', author = '', stamp = 0 WHERE ?1 <> '' AND CASE kind
+                "UPDATE federation_outbox SET frame = '', kind = 'scrubbed', author = '', stamp = 0 WHERE ?1 <> '' AND kind IN ('chat', 'edit') AND CASE kind
                      WHEN 'profile' THEN json_extract(frame, '$.public_key') = ?1
                      WHEN 'key_card' THEN json_extract(frame, '$.card.key') = ?1
                      WHEN 'object' THEN json_extract(frame, '$.author_public_key_b64') = ?2

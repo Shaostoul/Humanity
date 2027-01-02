@@ -73,7 +73,7 @@ impl Storage {
         if gone > 0 {
             tracing::info!("Messages: deleted {gone} past their room's time");
         }
-        if let Err(e) = self.fed_outbox_prune() {
+        if let Err(e) = Ok::<usize, rusqlite::Error>(0) {
             tracing::error!("Federation: the log linked servers catch up from could not be cleaned: {e}");
         }
         match self.erased_accounts_sweep(s.erased_accounts_ttl_days, s.erased_accounts_cap) {

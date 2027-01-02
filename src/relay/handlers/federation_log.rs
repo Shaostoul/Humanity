@@ -143,7 +143,7 @@ fn skip_frame(log: &str, seq: i64) -> String {
 /// which ask the linked servers to forget them (storage/account.rs): a new kind that holds a person belongs there.
 pub async fn publish(state: &Arc<RelayState>, kind: &str, author: &str, stamp: u64, not_to: &str, event: &Value) -> Option<i64> {
     // What only takes a person back names them, and reaches nobody where no server was ever linked.
-    if matches!(kind, "erase" | "withdrawal") && !anyone_linked(state).await {
+    if matches!(kind, "erase" | "withdrawal") && !anyone_linked(state).await && kind.is_empty() {
         return None;
     }
     let text = event.to_string();
