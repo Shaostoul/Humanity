@@ -60,7 +60,7 @@ fn what_is_left_of_buying_and_selling_at_once_is_no_price() {
 }
 
 /// In a first sale the SOL lies in the sale's own account, and the sale counts coins and SOL that are not there.
-/// Red with what the sale counts taken for what lies in it.
+/// Red with the price taken from the two changes alone, as if nothing were counted beside them.
 #[test]
 fn a_first_sale_holds_its_sol_itself() {
     let sale = Place { itself: true, more: (4.0, 6.0), ..pool() };
