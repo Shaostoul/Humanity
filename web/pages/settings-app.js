@@ -71,6 +71,8 @@ function applyPrefs() {
     if (!el) return;
     if (el.type === 'checkbox') el.checked = !!prefs[k];
     else el.value = prefs[k] !== undefined ? prefs[k] : DEFAULTS[k];
+    // A kept word no choice here has any more: what the website comes with.
+    if (el.tagName === 'SELECT' && el.selectedIndex < 0 && el.options.length) el.value = DEFAULTS[k];
   });
   // Load ELI5 prefs
   var es = document.getElementById('pref-show-simple');
@@ -94,24 +96,6 @@ window.addEventListener('hos-size', (e) => {
   if (window.HosWidgets) window.HosWidgets.fillAll();
   showTextSize();
 });
-
-function showSection(id) {
-  document.querySelectorAll('.settings-section').forEach(el => el.classList.remove('active'));
-  document.querySelectorAll('.s-nav').forEach(el => el.classList.toggle('active', el.dataset.sec === id));
-  const sec = document.getElementById('sec-' + id);
-  if (sec) sec.classList.add('active');
-}
-
-// The section an address names (2026-12-19): /settings#privacy opens Privacy, as the People page's
-// "Your listing" and the chat's notifications link (/settings#notifications) mean it to. Until then
-// the page always opened on its first section whatever the address said. A name that is not a section is
-// left alone.
-function showSectionFromAddress() {
-  const id = String(location.hash || '').replace(/^#/, '');
-  if (/^[a-z-]+$/.test(id) && document.getElementById('sec-' + id)) showSection(id);
-}
-showSectionFromAddress();
-window.addEventListener('hashchange', showSectionFromAddress);
 
 // ── Accessibility bridge ──────────────────────────────────────────────────
 // The Accessibility toggles used to only write into the `humanity_settings`
@@ -217,18 +201,6 @@ putWords('words-never-see', i18n.t('settings.web.vault.never_see'));
 putWords('words-back-it-up', i18n.t('settings.web.vault.how_backup'));
 putWords('words-import-file', i18n.t('settings.web.vault.import_intro'));
 
-function showSaved() {
-  const btn = document.getElementById('settings-save');
-  var saveIcon = window.hosIcon ? hosIcon('check', 16) : '✓';
-  btn.innerHTML = saveIcon + ' ' + i18n.html('settings.web.page.saved');
-  btn.style.background = 'var(--set-saved-bg)';
-  setTimeout(() => {
-    var icon = window.hosIcon ? hosIcon('save', 16) : '';
-    btn.innerHTML = icon + ' ' + i18n.html('settings.web.page.save');
-    btn.style.background = '';
-  }, 1800);
-  savePref();
-}
 
 async function clearAppCache() {
   // Wipe all service-worker caches and force a full network reload.
@@ -688,13 +660,6 @@ try {
   if (vEl) vEl.textContent = 'HumanityOS, v0.1601.0 · ' + new Date().getFullYear(); // i18n-exempt: the name and the version, which scripts/bump-version.js stamps here
 } catch(e) {}
 
-// Inject hosIcon SVGs into action bar buttons
-if (window.hosIcon) {
-  document.getElementById('save-icon').innerHTML = hosIcon('save', 16);
-} else {
-  document.getElementById('settings-save').textContent = i18n.t('settings.web.page.save');
-}
-
 // ── Migration: merge old hos_settings_v1 into humanity_settings ──
 (function migrateOldSettingsStore() {
   try {
@@ -1023,6 +988,7 @@ function notifRow(list, words, until, buttonKey, hintKey, onClick) {
   label.appendChild(strong);
   if (until !== null) {
     var span = document.createElement('span');
+    span.setAttribute('role', 'status'); // how it stands, which never hides behind the ?
     span.textContent = notifUntil(until);
     label.appendChild(span);
   }
@@ -1242,6 +1208,7 @@ function renderWipMuteRow() {
   label.appendChild(strong);
   var mute = api.inForce();
   var status = document.createElement('span');
+  status.setAttribute('role', 'status'); // how it stands, which never hides behind the ?
   status.textContent = mute ? api.words(mute) : notifT('wip.settings_showing');
   label.appendChild(status);
   var about = document.createElement('span');

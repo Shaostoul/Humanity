@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3083 Rust files (1,299,046 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (155,202 lines) under `web/`.
+3083 Rust files (1,299,047 lines) under `src/` and `crates/*/src/`; 271 JavaScript files (155,456 lines) under `web/`.
 
 ## Folders
 
@@ -140,7 +140,7 @@
 - `web/` (1 files)
 - `web/chat/` (48 files)
 - `web/chat/view/` (4 files)
-- `web/pages/` (83 files)
+- `web/pages/` (84 files)
 - `web/shared/` (134 files)
 
 ## Files
@@ -3022,8 +3022,9 @@
 - `server-settings-books.js` (594): server-settings-books.js: Server settings > The server's books (docs/design/money-page.md, 2026-12-22): Main items: el, watched, names, incomeKinds, start.
 - `server-settings-console.js` (983): The Server settings page's console on the server's action registry (2026-10-22; Main items: el, btn, box, askFirst, small, status, run, kindWords (+34 more).
 - `settings-account.js` (228): settings-account.js: Settings > Account on the website (2026-12-21, GitHub #87, #88 and #90; Main items: answerWords, createAccountSection, pageIdentity, pageSession, forgetOldAccount, replaceAccount.
-- `settings-app.js` (2542): The web Settings page's script (pages/settings.html): preferences, accessibility, keybinds, devices, notifications, wallet, Vault and backup. Main items: settingsIdentity, loadPrefs, saveEli5Pref, savePref, applyPrefs, showTextSize, saveTextSize, showSection (+123 more).
-- `settings-find.js` (121): Settings > "Find a setting" (2026-12-24), as the app's (src/gui/pages/settings/find.rs): a word typed over Main items: read, rank, found, mark, draw.
+- `settings-app.js` (2509): The web Settings page's script (pages/settings.html): preferences, accessibility, keybinds, devices, notifications, wallet, Vault and backup. Main items: settingsIdentity, loadPrefs, saveEli5Pref, savePref, applyPrefs, showTextSize, saveTextSize, applyA11yPrefs (+120 more).
+- `settings-find.js` (130): Settings > "Find a setting" (2026-12-24), as the app's (src/gui/pages/settings/find.rs): a word typed in Main items: read, rank, found, mark, go, draw.
+- `settings-front.js` (231): Settings as it opens (2027-01-01, docs/design/settings-page.md, section 7), as the app's (src/gui/pages/settings/front.rs, Main items: facts, standing, draw, arc, drawFront, show, toTop, showFromAddress (+1 more).
 - `settings-privacy.js` (262): ── settings-privacy.js ─────────────────────────────────────────────────── Main items: createPrivacySection, mountInBrowser.
 - `shared-files-upload.js` (455): ── shared-files-upload.js ──────────────────────────────────────────────── Main items: word, mbOf, overLimitWords, tooLargeWords, uploadingWords, uploadedWords, failedWords, refusalWords (+2 more).
 - `start-app.js` (459): The start page, /start (web/pages/start.html, docs/design/front-door.md, adopted by the operator on Main items: createFrontDoor, bootInBrowser.
@@ -3090,7 +3091,7 @@
 - `home-needle.js` (32): THE NEEDLE THAT POINTS HOME, on the website's Maps page (docs/design/home-needle.md, rung 1): while Earth, or Sol among the stars, Main items: place, words.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (29373): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (29364): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (301): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.
@@ -3157,7 +3158,7 @@
 - `server-operator.js` (241): Who runs this server (2026-11-30), for the website's privacy page and rules page. Main items: t, el, load, operatorOf, isEmpty, isSaid, longLines, contactNode (+8 more).
 - `server-strip.js` (447): ── server-strip.js ─────────────────────────────────────────────────────── Main items: say, stripLabel, linkedOrigin, samePagePath, switchLinks, protectedHidesServers, mountServerStrip.
 - `settings.js` (328): How the website looks, as the person chose it on the Theme page (/theme; the text size also in Settings > Main items: load, save, hexToRgb, aFile, lookOf, applyText, comfortable, applyLines (+12 more).
-- `shell.js` (5230): HumanityOS Shared Shell, Nav + Footer Main items: toStartPage, errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl (+116 more).
+- `shell.js` (5286): HumanityOS Shared Shell, Nav + Footer Main items: toStartPage, errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl (+120 more).
 - `ship-find.js` (308): FIND AND DIRECTIONS ABOARD for the web Maps page's ship plan (Maps increment 4, rungs 1 and 2, Main items: dist3, search, quickest, directions, distanceWords, walkWords, legWords, legsWords (+7 more).
 - `ship-plan.js` (210): The ship's PLAN for the web Maps page (Maps increment 3, "into the ship, deck by deck", Main items: storeyIndex, wallInStorey, bodyOnLevel, levelAt, resolve, wallsAt, roomsOn, roomIsNamed (+4 more).
 - `site-pages.js` (57): Written by scripts/gen-page-meta.js from data/site/page_meta.json and data/gui/navigation.json; edit those, not this file.

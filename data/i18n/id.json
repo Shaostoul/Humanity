@@ -1781,13 +1781,6 @@
         "tasks": "Pembaruan tugas",
         "tasks_hint": "Memberi tahu saat tugas yang diberikan kepada Anda diperbarui"
       },
-      "page": {
-        "eli5_expert": "Semua yang bisa diatur di satu tempat: ukuran teks, bahasa, notifikasi, privasi, perilaku chat, pintasan tombol, aksesibilitas, audio/video, pengelolaan penyimpanan. Termasuk panel Info server (statistik langsung dari /api/stats). Bagian Brankas menyediakan penyimpanan kredensial terenkripsi AES-256-GCM dengan penurunan kunci PBKDF2 (600 ribu iterasi), sinkronisasi cloud lewat /api/vault/sync, dan penghitung waktu kunci otomatis.",
-        "eli5_simple": "Mengubah suara dan cara kerja aplikasi, ditambah brankas keamanan Anda. Tampilannya diatur di halaman Tema.",
-        "intro": "Pengaturan Anda. Ubah cara kerja aplikasi: ukuran semua yang tampil, suara, notifikasi, privasi, dan lainnya. Tampilan punya halaman sendiri, yaitu Tema.",
-        "save": "Simpan pengaturan",
-        "saved": "Disimpan"
-      },
       "security": {
         "auto_lock": "Waktu kunci otomatis",
         "auto_lock_15": "15 menit",

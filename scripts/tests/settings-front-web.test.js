@@ -1,0 +1,160 @@
+// The website's Settings page as it opens (2027-01-01, docs/design/settings-page.md, section 7): a few pictures instead of a
+// list of sixteen sections (web/pages/settings-front.js), and one line a setting with its words behind a small ?
+// (web/shared/shell.js, `.s-more`), as the app's (src/gui/pages/settings/front.rs, src/gui/widgets/setting_more.rs).
+//
+// Run: node --test scripts/tests/settings-front-web.test.js   (HOS_WEB_DIR points it at another copy of web/)
+//
+//  1. Every section of the page stands under exactly one picture, and the data file names real sections and real words.
+//  2. The page opens on the pictures; each opens its part, with its sections in a row and no other section in sight; every
+//     section is reached by two presses. The browser's Back goes back to the pictures, and "All settings" too.
+//  3. An address opens its section, or a group's first one; a word that is neither, the pictures.
+//  4. The pictures say how things are set now.
+//  5. Without the data file every section is still in the row at the top.
+//  6. A setting's words are behind its ?: pressed, they open under it and close again; with "Always" they are there from
+//     the start, with "Off" nowhere. The ? is a button that says what it is for. What says how something stands never hides.
+// 2 to 6 run the page in a headless browser and skip, saying so, where there is none. CI has one.
+
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..', '..');
+const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
+const PW = require(path.join(ROOT, 'scripts', 'phone-web.js'));
+const FILE = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'gui', 'settings_groups.json'), 'utf8'));
+const EN = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'en.json'), 'utf8'));
+const words = (key) => key.split('.').reduce((o, k) => o && o[k], EN);
+const PAGE = fs.readFileSync(path.join(WEB, 'pages', 'settings.html'), 'utf8');
+const SECTIONS = [...PAGE.matchAll(/<section class="settings-section[^"]*" id="sec-([a-z-]+)"/g)].map((m) => m[1]);
+const GROUPS = FILE.groups.filter((g) => g.web.length);
+
+let server = null, browser = null;
+const skip = require(path.join(ROOT, 'scripts', 'browser-webrtc.js')).findBrowser() ? false : 'no browser found here';
+test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
+
+/** The page at `at`, with `kept` in this browser's storage; returns what runs code in it, once the groups are read. */
+async function open(at = '/settings', { kept = {}, width = 1280, noFile = false } = {}) {
+  if (!server) server = await PW.serve();
+  if (!browser) browser = await PW.openBrowser();
+  const { browserContextId } = await browser.cdp('Target.createBrowserContext', {});
+  const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank', browserContextId });
+  const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+  const cdp = (m, p) => browser.cdp(m, p, sessionId);
+  await cdp('Page.enable', {});
+  await cdp('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: width < 768 });
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `for (const [k, v] of Object.entries(${JSON.stringify(kept)})) localStorage.setItem(k, v);
+    window.__errors = []; addEventListener('error', (e) => __errors.push(e.message));` +
+    (noFile ? `const read = window.fetch; window.fetch = (u, o) => (String(u).includes('settings_groups') ? Promise.resolve(new Response('', { status: 404 })) : read(u, o));` : '') });
+  await cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${at}` });
+  const run = (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
+  await run(async () => {
+    const ready = () => document.readyState === 'complete' && (!document.getElementById('settings-front').hidden || !document.getElementById('settings-back').hidden || !document.getElementById('settings-sections').hidden);
+    for (let i = 0; i < 200 && !ready(); i++) await new Promise((r) => setTimeout(r, 50));
+    window.now = () => ({
+      title: document.getElementById('settings-title').textContent,
+      cards: [...document.querySelectorAll('#settings-front > button')].filter((b) => b.offsetHeight).map((b) => b.dataset.group),
+      row: [...document.querySelectorAll('#settings-sections > .s-nav')].filter((b) => b.offsetHeight).map((b) => b.dataset.sec),
+      lit: [...document.querySelectorAll('#settings-sections > .active')].map((b) => b.dataset.sec),
+      open: [...document.querySelectorAll('.settings-section')].filter((s) => s.offsetHeight).map((s) => s.id.slice(4)),
+      at: location.hash, errors: window.__errors,
+    });
+  });
+  return run;
+}
+
+test('1. every section stands under one picture, and the file names what there is', () => {
+  const under = GROUPS.flatMap((g) => g.web);
+  assert.ok(SECTIONS.length > 10, `the sections: ${SECTIONS}`);
+  assert.deepEqual([...under].sort(), [...SECTIONS].sort(), 'each once, and no other');
+  for (const g of FILE.groups) assert.ok(words(g.name), g.name);
+  const listed = [...PAGE.matchAll(/<button type="button" class="s-nav" data-sec="([a-z-]+)"/g)].map((m) => m[1]);
+  assert.deepEqual([...listed].sort(), [...SECTIONS].sort(), 'each has its button in the row');
+});
+
+// Seen red 2027-01-01, each break made in a copy of web/ (HOS_WEB_DIR): see the end of the file.
+test('2. the pictures, and a press on one', { skip }, async () => {
+  const run = await open();
+  const d = await run(async () => {
+    const out = { first: window.now(), parts: {} };
+    for (const id of out.first.cards) {
+      document.querySelector('#settings-front > [data-group="' + id + '"]').click();
+      const part = window.now();
+      part.all = part.open.slice();
+      for (const sec of part.row) { document.querySelector('#settings-sections > [data-sec="' + sec + '"]').click(); part.all.push(...window.now().open); }
+      out.parts[id] = part;
+      document.getElementById('settings-back').click();
+      if (!window.now().cards.length) out.stuck = id;
+    }
+    document.querySelector('#settings-front > [data-group="privacy"]').click();
+    history.back();
+    await new Promise((r) => setTimeout(r, 300));
+    out.back = window.now();
+    return out;
+  });
+  assert.deepEqual(d.first, { title: words('nav.settings'), cards: GROUPS.map((g) => g.id), row: [], lit: [], open: [], at: '', errors: [] });
+  for (const g of GROUPS) {
+    const p = d.parts[g.id];
+    assert.deepEqual([p.title, p.cards, p.open, p.lit, p.at], [words(g.name), [], [g.web[0]], [g.web[0]], '#' + g.web[0]], g.id);
+    assert.deepEqual(p.row, g.web.length > 1 ? g.web : [], `${g.id}: its sections in a row`);
+    assert.deepEqual([...new Set(p.all)], g.web, `${g.id}: each opens, one at a time`);
+  }
+  assert.equal(d.stuck, undefined, '"All settings" goes back to the pictures');
+  assert.equal(d.back.cards.length, GROUPS.length, "the browser's Back does too");
+});
+
+test('3. an address opens what it names', { skip }, async () => {
+  for (const [at, section] of [['#storage', 'storage'], ['#sound', GROUPS.find((g) => g.id === 'sound').web[0]], ['#nothing-here', null]]) {
+    const d = await (await open('/settings' + at))(() => window.now());
+    assert.deepEqual([d.open, d.cards.length > 0], [section ? [section] : [], !section], at);
+  }
+});
+
+test('4. the pictures say how things are set', { skip }, async () => {
+  const kept = { humanity_settings: JSON.stringify({ 'speaker-vol': '40', sizePercent: 130 }), humanity_name: 'Maria-9', hos_dnd_start: '22:00', hos_dnd_end: '07:00' };
+  const notes = (run) => run(() => Object.fromEntries([...document.querySelectorAll('#settings-front > button')].map((b) => [b.dataset.group, b.querySelector('small').textContent])));
+  const d = await notes(await open('/settings', { kept }));
+  assert.equal(d.sound, words('settings.front.loud').replace('{{percent}}', 40));
+  assert.equal(d.look, words('settings.front.size').replace('{{percent}}', 130).replace('{{language}}', 'English'));
+  assert.equal(d.notifications, words('settings.front.quiet').replace('{{from}}', '22:00').replace('{{to}}', '07:00'));
+  assert.equal(d.account, 'Maria-9');
+  const none = await notes(await open());
+  assert.deepEqual([none.account, none.notifications], [words('settings.front.no_name'), words('settings.front.never_quiet')]);
+});
+
+test('5. without the data file every section is in the row', { skip }, async () => {
+  const d = await (await open('/settings', { noFile: true }))(() => window.now());
+  assert.deepEqual([d.row.slice().sort(), d.open.length, d.errors], [SECTIONS.slice().sort(), 1, []]);
+});
+
+test("6. a setting is one line, and its ? opens its words", { skip }, async () => {
+  const look = async () => {
+    const row = document.getElementById('pref-sizePercent').closest('.setting-row'), says = row.querySelector('.setting-label > span'), more = row.querySelector(':scope > .s-more');
+    const words = () => (says.offsetHeight > 0);
+    const out = { start: words(), mark: more.offsetHeight > 0, tag: more.tagName, state: [more.getAttribute('aria-expanded')] };
+    const named = (id) => document.getElementById(id).getAttribute('aria-label') || document.getElementById(id).textContent;
+    out.said = more.getAttribute('aria-labelledby').split(' ').map(named).join(' ');
+    more.click(); out.pressed = words(); out.state.push(more.getAttribute('aria-expanded'));
+    more.click(); out.again = words(); out.state.push(more.getAttribute('aria-expanded'));
+    // Every setting with words of its own has one.
+    out.without = [...document.querySelectorAll('#settings-main .setting-row')].filter((r) => r.querySelector('.setting-label > :is(strong, label) ~ span:not([role="status"])') && !r.querySelector(':scope > .s-more')).length;
+    const line = document.getElementById('account-name-said');
+    window.showSection('account'); line.textContent = 'said'; out.status = line.offsetHeight > 0;
+    return out;
+  };
+  const at = (mode) => open('/settings#basics', { kept: mode ? { humanity_settings: JSON.stringify({ hint_display: mode }) } : {} });
+  const asked = await (await at())(look);
+  assert.deepEqual(asked, { start: false, mark: true, tag: 'BUTTON', state: ['false', 'true', 'false'], said: words('settings.more.about_this') + ' ' + words('settings.font_size'), pressed: true, again: false, without: 0, status: true });
+  const always = await (await at('always'))(look);
+  assert.deepEqual([always.start, always.mark, always.status], [true, false, true], 'Always');
+  const off = await (await at('off'))(look);
+  assert.deepEqual([off.start, off.mark, off.status], [false, false, true], 'Off');
+});
+
+// Seen red 2027-01-01, each break alone in a copy of web/:
+//  2: the pictures left standing beside an open part; a press that replaced the step of the browser's history.
+//  3: a group's name not read from the address.
+//  4: the loudness always 100.
+//  5: nothing done without the data file.
+//  6: the words never hidden; a status line hidden with them; no ? on the rows a script writes later.

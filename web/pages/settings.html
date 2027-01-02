@@ -18,7 +18,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
-  <link rel="stylesheet" href="/shared/sections.css?v=1">
+  <link rel="stylesheet" href="/shared/sections.css?v=2027010131">
+  <link rel="stylesheet" href="/shared/lively.css?v=1">
   <style>
 
     /* ── Colours this page uses that have no theme token. The dark values are
@@ -116,8 +117,45 @@
     /* ── As the app draws Settings (src/gui/pages/settings.rs and widgets/mod.rs, matched
        2026-12-20 in rung 4 of "The website looks like the app", web-native-parity.md) ── */
 
-    /* Each section's colour (settings.rs section_accent): its name in the list, its band's tint and
-       edge, its title and its groups' titles. The app's colour where the app has the same section
+    /* THE PAGE (2027-01-01, docs/design/settings-page.md): one column, as the app's: the way back, its name and
+       "Find a setting" at the top; under them the pictures, or the part that is open with its sections in a row. */
+    #settings-app { flex: none; flex-direction: column; height: calc(100vh - var(--hos-nav-h, 42px) - var(--hos-bottom-h, 0px)); }
+    #settings-app > * { box-sizing: border-box; width: 100%; padding-inline: max(var(--space-xl), (100% - 980px) / 2); }
+    #settings-head {
+      flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md);
+      padding-block: var(--space-lg) var(--space-md);
+    }
+    #settings-head [hidden], #settings-app > [hidden], #settings-body > [hidden], #settings-sections > [hidden] { display: none; }
+    #settings-title { margin: 0; font-size: var(--text-3xl); font-weight: var(--text-weight); color: var(--text-strong, var(--text)); }
+    #settings-title:focus { outline: none; }
+    /* The title stays while the page under it scrolls; on a phone all of it scrolls. */
+    #settings-body, #settings-found { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: calc(var(--space-3xl) * 2); }
+    #settings-find { flex: 0 1 300px; min-width: 0; margin-left: auto; box-sizing: border-box; }
+    #settings-front { max-width: none; grid-template-columns: repeat(auto-fit, minmax(min(210px, 46%), 1fr)); }
+    /* One picture and its words, a button. Its colour is its first section's. */
+    #settings-front > .hos-picture-card { padding: 0; font: inherit; }
+    #settings-front .pic { border-bottom: 2px solid var(--section); background: radial-gradient(circle farthest-side at 50% 100%, color-mix(in srgb, var(--section) 45%, transparent), transparent) var(--bg-tertiary); }
+    #settings-front svg { display: block; width: 100%; height: 100%; transition: transform .3s cubic-bezier(.2, .8, .3, 1); }
+    #settings-front > :is(:hover, :focus-visible) svg { transform: scale(1.06); }
+    [data-reduced-motion] #settings-front svg { transition: none; transform: none; }
+    #settings-front svg text { font-family: inherit; }
+    .p-ink { fill: var(--section); } .p-strong { fill: var(--text-strong, var(--text)); } .p-quiet { fill: var(--text-muted); } .p-on { fill: var(--text-on-accent); } .p-under { fill: var(--border); }
+    .p-card { fill: var(--bg-card); stroke: var(--text-muted); stroke-width: 1; } .p-thick { stroke-width: 2; } .p-bubble { fill: var(--bg-card); stroke: var(--border); stroke-width: 1; }
+    .p-line { fill: none; stroke-linecap: round; stroke-linejoin: round; } .p-border { stroke: var(--border); } .p-ink-line { stroke: var(--section); } .p-strong-line { stroke: var(--text-strong, var(--text)); } .p-quiet-line { stroke: var(--text-muted); } .p-on-line { stroke: var(--text-on-accent); }
+    .p-shield { fill: color-mix(in srgb, var(--section) 22%, transparent); stroke: var(--section); stroke-linejoin: round; }
+    /* The sections of the part that is open, side by side (the app's view_toggle). */
+    #settings-sections { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; margin: 0 0 var(--space-md); border: 1px solid var(--border); border-radius: var(--pill-radius); background: var(--bg-secondary); overflow: hidden; }
+    #settings-sections > .s-nav { width: auto; margin: 0; padding: 0 14px; border-radius: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+    #settings-sections > .s-nav.active { background: var(--accent); box-shadow: none; color: var(--text-on-accent); animation: none; }
+    /* Each section: its name is the page's already, or lit in the row; what it is for, when somebody asks. */
+    #settings-main { padding: 0; overflow: visible; max-width: none; }
+    #settings-main > .settings-section.active { padding: 0; border: 0; background: none; }
+    .settings-section > h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    :root:not([data-hints="always"]) #settings-app:not(.s-says) .settings-section > h1 + .section-desc { display: none; }
+    :root:not([data-hints="asked"]) #settings-about { display: none; }
+    @media (max-width: 767px) { #settings-app { height: auto; overflow: visible; } #settings-app > * { flex: none; overflow: visible; padding-inline: var(--space-md); } #settings-find { flex: 1 0 100%; } }
+
+    /* Each section's colour (settings.rs section_accent): on its picture, its edge, its title and its groups' titles. The app's colour where the app has the same section
        (Controls for Shortcuts, Data for Storage); the website's own sections take one of the same
        colours, so neighbours in the list differ. */
     #sec-basics, .s-nav[data-sec="basics"] { --section: var(--nav-sim); }
@@ -153,28 +191,6 @@
 
     /* A choice from a list (the app's ComboBox): the control colour, a 1 px muted outline, egui's
        control corner, egui's own body size. */
-    /* Fixed bottom action bar */
-    #settings-action-bar {
-      position: fixed;
-      bottom: var(--hos-bottom-h, 0px);
-      left: var(--hos-side-l, 0px);
-      right: var(--hos-side-r, 0px);
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      padding: var(--space-md) var(--space-xl);
-      background: var(--bg-secondary);
-      border-top: var(--line);
-      z-index: var(--z-page-float);
-      box-shadow: 0 -4px 16px rgba(0,0,0,0.3);
-    }
-    /* On a touch screen the footer's tab is a finger's size: the bar stands above it wherever the tab reaches
-       up over the page (--hos-tab-over, shell.js), so neither button lies under the tab (2026-11-27,
-       docs/design/phone-tester-path.md). The list's rows are a finger tall there too (2026-12-20: the
-       app's 28 px row, kept on a mouse, left the AI row, a button, 28 tall). */
-    @media (pointer: coarse) {
-      #settings-action-bar { bottom: calc(var(--hos-bottom-h, 0px) + var(--hos-tab-over, var(--touch-target))); }
-    }
     /* Danger zone: the row's words in the danger colour (its buttons are the shared danger button). */
     .danger-row .setting-label > strong { color: var(--danger); }
 
@@ -507,48 +523,43 @@
 <script src="/shared/shell.js" data-active="settings"></script>
 <!-- No video flashes more than about once in a second (2026-12-23): here, the camera's own picture. -->
 <script src="/shared/flash-limit.js?v=2026122601"></script>
-<script src="/shared/eli5.js"></script>
-<div class="eli5-block">
-  <div class="eli5-simple" data-i18n="settings.web.page.eli5_simple">Change how the app sounds and works, plus your security vault. How it looks is on the Theme page.</div>
-  <div class="eli5-expert" data-i18n="settings.web.page.eli5_expert">Everything you can set in one place: text size, language, notifications, privacy, chat behavior, keybinds, accessibility, audio/video, storage management. Includes Server Info panel (live stats from /api/stats). Vault section provides AES-256-GCM encrypted credential storage with PBKDF2 key derivation (600k iterations), cloud sync via /api/vault/sync, and auto-lock timer.</div>
-</div>
-<p class="page-hint" data-i18n="settings.web.page.intro">Your settings. Change how things work: the size of everything, sounds, notifications, privacy and more. How everything looks has a page of its own, Theme.</p>
 <div id="settings-app" class="s-page">
-
-  <!-- Sidebar nav -->
-  <nav id="settings-sidebar" class="s-list">
-    <h2 data-i18n="nav.settings">Settings</h2>
-    <!-- "Find a setting" (2026-12-24, settings-find.js): what it finds takes the sections' place while something is typed. -->
+  <header id="settings-head">
+    <button type="button" class="hos-button secondary" id="settings-back" hidden data-i18n="settings.front.back" data-i18n-tip="settings.front.back_hint" data-tip-desc="Goes back to the pictures Settings opens on.">All settings</button>
+    <h1 id="settings-title" tabindex="-1" data-i18n="nav.settings">Settings</h1>
+    <button type="button" class="s-more" id="settings-about" hidden aria-expanded="false" data-i18n-aria-label="settings.more.about_part" aria-label="What this part is for" data-i18n-tip="settings.more.about_part_hint" data-tip-desc="Says in one line what you can set here."><i>?</i></button>
+    <!-- "Find a setting" (2026-12-24, settings-find.js): what it finds takes the page's place while something is typed. -->
     <input type="search" class="hos-text" id="settings-find" autocomplete="off" placeholder="Find a setting" aria-label="Find a setting" data-i18n-placeholder="settings.find.box" data-i18n-aria-label="settings.find.box" data-i18n-tip="settings.find.box_hint" data-tip-desc="Type a word for what you want to change, like size, sound or mouse, then press the setting to go to it.">
-    <div id="settings-found" aria-live="polite" hidden></div>
-    <div id="settings-sections">
-    <div class="s-nav active" data-sec="basics" data-on-click="showSection('basics')" data-i18n="settings.basics">Basics</div>
-    <div class="s-nav" data-sec="notifications" data-on-click="showSection('notifications')" data-i18n="settings.notifications">Notifications</div>
-    <div class="s-nav" data-sec="privacy" data-on-click="showSection('privacy')" data-i18n="settings.privacy">Privacy</div>
-    <div class="s-nav" data-sec="chat" data-on-click="showSection('chat')" data-i18n="nav.chat">Chat</div>
-    <div class="s-nav" data-sec="app" data-on-click="showSection('app')" data-i18n="settings.web.app.title">App</div>
-    <div class="s-nav" data-sec="account" data-on-click="showSection('account')" data-i18n="settings.sections.account">Account</div>
-    <div class="s-nav" data-sec="advanced" data-on-click="showSection('advanced')" data-i18n="settings.web.advanced.title">Advanced</div>
-    <h2 style="margin-top:var(--space-md)" data-i18n="nav.more">More</h2>
-    <div class="s-nav" data-sec="keybinds" data-on-click="showSection('keybinds')" data-i18n="settings.web.shortcuts.nav">Shortcuts</div>
-    <div class="s-nav" data-sec="accessibility" data-on-click="showSection('accessibility')" data-i18n="settings.web.access.title">Accessibility</div>
-    <div class="s-nav" data-sec="audiovideo" data-on-click="showSection('audiovideo')" data-i18n="settings.web.av.title">Audio &amp; Video</div>
-    <div class="s-nav" data-sec="security" data-on-click="showSection('security')" data-i18n="settings.account.security">Security</div>
-    <div class="s-nav" data-sec="storage" data-on-click="showSection('storage')" data-i18n="settings.data.storage">Storage</div>
-    <div class="s-nav" data-sec="ai" role="button" tabindex="0" data-on-click="showSection('ai')" data-on-keydown="hosOn.onKeyPrevent(event, ['Enter', ' '], showSection, 'ai')" data-i18n-tip="ai.web.nav_hint" data-tip-desc="Whether HumanityOS uses AI, and why the website offers none."><span data-i18n="ai.title">AI</span></div>
-    <div class="s-nav" data-sec="wallet" data-on-click="showSection('wallet')" data-i18n="nav.wallet">Wallet</div>
-    <div class="s-nav" data-sec="vault" data-on-click="showSection('vault')" data-i18n="settings.web.vault.title">Vault</div>
-    <div class="s-nav" data-sec="server-info" data-on-click="showSection('server-info')" data-i18n="settings.web.server.title">Server Info</div>
-    </div>
-  </nav>
+  </header>
+  <div id="settings-found" aria-live="polite" hidden></div>
 
-  <!-- Settings panels -->
+  <div id="settings-body">
+    <!-- The pictures the page opens on (settings-front.js), and the sections of the part that is open. -->
+    <div id="settings-front" class="hos-picture-cards"></div>
+    <nav id="settings-sections" data-i18n-aria-label="settings.sections_title" aria-label="Settings" hidden>
+      <button type="button" class="s-nav" data-sec="basics" data-on-click="showSection('basics')" data-i18n="settings.basics" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Basics</button>
+      <button type="button" class="s-nav" data-sec="notifications" data-on-click="showSection('notifications')" data-i18n="settings.notifications" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Notifications</button>
+      <button type="button" class="s-nav" data-sec="privacy" data-on-click="showSection('privacy')" data-i18n="settings.privacy" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Privacy</button>
+      <button type="button" class="s-nav" data-sec="chat" data-on-click="showSection('chat')" data-i18n="nav.chat" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Chat</button>
+      <button type="button" class="s-nav" data-sec="app" data-on-click="showSection('app')" data-i18n="settings.web.app.title" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">App</button>
+      <button type="button" class="s-nav" data-sec="account" data-on-click="showSection('account')" data-i18n="settings.sections.account" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Account</button>
+      <button type="button" class="s-nav" data-sec="advanced" data-on-click="showSection('advanced')" data-i18n="settings.web.advanced.title" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Advanced</button>
+      <button type="button" class="s-nav" data-sec="keybinds" data-on-click="showSection('keybinds')" data-i18n="settings.web.shortcuts.nav" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Shortcuts</button>
+      <button type="button" class="s-nav" data-sec="accessibility" data-on-click="showSection('accessibility')" data-i18n="settings.web.access.title" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Accessibility</button>
+      <button type="button" class="s-nav" data-sec="audiovideo" data-on-click="showSection('audiovideo')" data-i18n="settings.web.av.title" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Audio &amp; Video</button>
+      <button type="button" class="s-nav" data-sec="security" data-on-click="showSection('security')" data-i18n="settings.account.security" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Security</button>
+      <button type="button" class="s-nav" data-sec="storage" data-on-click="showSection('storage')" data-i18n="settings.data.storage" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Storage</button>
+      <button type="button" class="s-nav" data-sec="ai" data-on-click="showSection('ai')" data-i18n="ai.title" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">AI</button>
+      <button type="button" class="s-nav" data-sec="wallet" data-on-click="showSection('wallet')" data-i18n="nav.wallet" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Wallet</button>
+      <button type="button" class="s-nav" data-sec="vault" data-on-click="showSection('vault')" data-i18n="settings.web.vault.title" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Vault</button>
+      <button type="button" class="s-nav" data-sec="server-info" data-on-click="showSection('server-info')" data-i18n="settings.web.server.title" data-i18n-tip="settings.section_option_hint" data-tip-desc="Shows this part of Settings.">Server Info</button>
+    </nav>
   <div id="settings-main" class="s-main">
 
     <!-- The everyday choices (2026-12-23), as the app's Settings > Basics. How it all looks is the Theme page's
          (pages/theme.html, docs/design/theme-page.md): this section leads to it and keeps the size of everything, and
          Accessibility keeps Reduce Motion, for the people who look for them here first. -->
-    <section class="settings-section active" id="sec-basics">
+    <section class="settings-section" id="sec-basics">
       <h1 data-i18n="settings.basics">Basics</h1>
       <p class="section-desc" data-i18n="settings.web.basics.desc">The size of everything, the language, and how much help each page shows.</p>
       <p class="settings-to-theme"><a class="hos-button secondary" href="/theme" data-i18n="settings.open_theme" data-i18n-tip="nav.theme_hint" data-tip-desc="How the whole app looks: its colors, icons, sizes, the four corners and what moves.">Open the Theme page</a>
@@ -590,13 +601,13 @@
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong id="lbl-hint-display" data-i18n="settings.hints">Hints</strong>
-            <span data-i18n="settings.hints_desc">How help is shown. Full: each setting's description under it, and a hint when you rest the pointer on a button or box. Hover: the descriptions hide behind a small (?) you point at, and the hints still show. Off: no descriptions and no hints, only the name of a button that is just a picture, for when you know your way around.</span>
+            <strong id="lbl-hint-display" data-i18n="settings.hints">Explanations</strong>
+            <span data-i18n="settings.hints_desc">How a setting explains itself. When I ask: one line a setting, and a small ? at its end that opens the words. Always: the words stand under every setting. Never: no words, and no hints over buttons.</span>
           </div>
           <select class="hos-select" id="pref-hint_display" aria-labelledby="lbl-hint-display" data-on-change="savePref(); hosOn.maybe('hosApplyA11yToggles')">
-            <option value="full" data-i18n="settings.hints_full">Full</option>
-            <option value="hover" data-i18n="settings.hints_hover">Hover</option>
-            <option value="off" data-i18n="settings.hints_off">Off</option>
+            <option value="asked" data-i18n="settings.hints_asked">When I ask</option>
+            <option value="always" data-i18n="settings.hints_always">Always</option>
+            <option value="off" data-i18n="settings.hints_off">Never</option>
           </select>
         </div>
         <div class="setting-row">
@@ -1854,6 +1865,7 @@
     </section>
 
   </div><!-- /settings-main -->
+  </div><!-- /settings-body -->
 </div><!-- /settings-app -->
 
 <!-- Vault blur overlay -->
@@ -1933,10 +1945,6 @@
   </div>
 </div>
 
-<div id="settings-action-bar">
-  <button class="hos-button primary" id="settings-save" data-on-click="showSaved()"><span id="save-icon"></span> <span data-i18n="settings.web.page.save">Save Settings</span></button>
-</div>
-
 <script src="/shared/phrase-cover.js?v=10"></script>
 <script src="/chat/bip39-english.js?v=1"></script>
 <!-- strict-json.js: the strict readers of signed JSON both apps share (BUG-517). -->
@@ -1981,7 +1989,9 @@
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=2"></script>
 <script src="/shared/widgets.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2026123101"></script>
-<script src="/pages/settings-find.js?v=3"></script>
+<script src="/pages/settings-app.js?v=2027010131"></script>
+<script src="/shared/lively.js?v=1"></script>
+<script src="/pages/settings-front.js?v=2027010131"></script>
+<script src="/pages/settings-find.js?v=2027010131"></script>
 </body>
 </html>

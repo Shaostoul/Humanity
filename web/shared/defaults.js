@@ -30,9 +30,9 @@
     timestamp_zone: 'local',
     // Layout
     compact: false,
-    // The hint mode (2026-10-22): 'full' | 'hover' | 'off', as the desktop app's
-    // Settings > Basics; shell.js applies it as <html data-hints>.
-    hint_display: 'full',
+    // A setting's words (2027-01-01): 'asked' (behind its ?) | 'always' | 'off', as the desktop app's
+    // Settings > Look and language; shell.js applies it as <html data-hints>.
+    hint_display: 'asked',
     // Notifications
     'notif-dm': true,
     'notif-group': true,

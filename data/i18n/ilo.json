@@ -1781,13 +1781,6 @@
         "tasks": "Update iti Aramid",
         "tasks_hint": "Mangted iti pakaammo no mapabaro dagiti aramid a naited kenka"
       },
-      "page": {
-        "eli5_expert": "Amin a mabalinmo nga ikeddeng iti maymaysa a lugar: kadakkel ti teksto, pagsasao, pakaammo, kinapribado, panagandar ti chat, keybind, accessibility, audio/video, panangimaton iti storage. Adda met ti panel a Server Info (live stats manipud iti /api/stats). Ti paset a Kaha (vault) ket mangidulin kadagiti kredensial a naenkripto babaen ti AES-256-GCM, nga addaan iti PBKDF2 key derivation (600k iterations), sync iti cloud babaen ti /api/vault/sync, ken oras ti automatiko a panagkandado.",
-        "eli5_simple": "Baliwan no kasano ti uni ken panagandar ti app, agraman ti kaha ti seguridadmo. Adda iti panid a Tema ti langana.",
-        "intro": "Dagiti setting-mo. Baliwam no kasano ti panagandar dagiti banag: ti kadakkel ti amin, uni, pakaammo, kinapribado ken dadduma pay. Adda bukod a panid ti langa ti amin: Tema.",
-        "save": "Idulin ti Settings",
-        "saved": "Naidulinen"
-      },
       "security": {
         "auto_lock": "Oras ti Automatiko a Panagkandado",
         "auto_lock_15": "15 a minuto",

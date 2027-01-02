@@ -4103,8 +4103,6 @@
     },
     "hints": "Explicaciones",
     "hints_desc": "Cómo se muestra la ayuda. Completas: la descripción de cada ajuste debajo de él, y una explicación cuando dejas el puntero sobre un botón o un cuadro. Al señalar: las descripciones se esconden detrás de un pequeño (?) que puedes señalar, y las explicaciones siguen apareciendo. Desactivadas: sin descripciones ni explicaciones, solo el nombre de los botones que son una simple imagen, para cuando ya conoces la app.",
-    "hints_full": "Completas",
-    "hints_hover": "Al señalar",
     "hints_off": "Desactivadas",
     "show_simple": "Mostrar explicaciones sencillas",
     "show_simple_desc": "Descripciones en palabras sencillas en todas las páginas",
@@ -4282,8 +4280,6 @@
     },
     "timestamp_format": "Formato de la hora",
     "timestamp_format_hint": "Cómo se escribe la hora junto a cada mensaje del chat. El cambio se ve al instante, también en los mensajes que ya están ahí.",
-    "hints_full_hint": "Muestra la descripción de cada ajuste debajo de él, y una explicación cuando dejas el puntero sobre cualquier botón o cuadro.",
-    "hints_hover_hint": "Guarda las descripciones detrás de un pequeño (?) que puedes señalar. Las explicaciones siguen apareciendo cuando dejas el puntero sobre un control.",
     "hints_off_hint": "Oculta las descripciones y las explicaciones, para cuando ya conoces la app. Un botón que es solo una imagen sigue diciendo su nombre.",
     "timestamp_zone": "Zona horaria",
     "timestamp_zone_hint": "Si las horas junto a los mensajes y los archivos son las de esta computadora o UTC: la hora única que se usa en todo el mundo, útil cuando personas de lugares distintos comparan horas. El cambio se ve al instante.",
@@ -4689,13 +4685,6 @@
         "push_on": "Notificaciones push activadas.",
         "tasks": "Cambios en tareas",
         "tasks_hint": "Avisa cuando cambian las tareas que tienes asignadas"
-      },
-      "page": {
-        "eli5_expert": "Todo lo que puedes ajustar en un solo lugar: tamaño del texto, idioma, notificaciones, privacidad, comportamiento del chat, teclas, accesibilidad, audio y video, administración del almacenamiento. Incluye el panel Datos del servidor (estadísticas en vivo de /api/stats). La sección Bóveda guarda credenciales cifradas con AES-256-GCM, con derivación de llave PBKDF2 (600 mil iteraciones), sincronización en la nube por /api/vault/sync y temporizador de bloqueo automático.",
-        "eli5_simple": "Cambia cómo suena y funciona la app, y también tu bóveda de seguridad. Cómo se ve está en la página Tema.",
-        "intro": "Tu configuración. Cambia cómo funcionan las cosas: el tamaño de todo, sonidos, notificaciones, privacidad y más. El aspecto de todo tiene su propia página, Tema.",
-        "save": "Guardar la configuración",
-        "saved": "¡Se guardó!"
       },
       "security": {
         "auto_lock": "Bloqueo automático",

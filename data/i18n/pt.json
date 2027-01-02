@@ -1782,13 +1782,6 @@
         "tasks": "Atualizações de tarefas",
         "tasks_hint": "Notificar quando mudarem tarefas atribuídas a você"
       },
-      "page": {
-        "eli5_expert": "Tudo o que você pode configurar em um só lugar: tamanho do texto, idioma, notificações, privacidade, comportamento do chat, atalhos de teclas, acessibilidade, áudio e vídeo, e gestão do armazenamento. Inclui o painel de informações do servidor (números ao vivo de /api/stats). A seção Cofre guarda credenciais criptografadas com AES-256-GCM, com derivação de chave PBKDF2 (600 mil iterações), sincronização na nuvem por /api/vault/sync e bloqueio automático por tempo.",
-        "eli5_simple": "Mude os sons e o funcionamento do app, e também seu cofre de segurança. A aparência fica na página Tema.",
-        "intro": "Suas configurações. Mude como as coisas funcionam: o tamanho de tudo, os sons, as notificações, a privacidade e mais. A aparência de tudo tem uma página própria, Tema.",
-        "save": "Salvar configurações",
-        "saved": "Salvo"
-      },
       "security": {
         "auto_lock": "Bloqueio automático",
         "auto_lock_15": "15 minutos",

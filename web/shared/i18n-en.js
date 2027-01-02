@@ -4126,12 +4126,10 @@ window.HOS_I18N_EN = {
     "hints_asked": "When I ask",
     "hints_asked_hint": "One line a setting: press the small ? at its end to read what it does.",
     "hints_desc": "How a setting explains itself. When I ask: one line a setting, and a small ? at its end that opens the words. Always: the words stand under every setting. Never: no words, and no hints over buttons.",
-    "hints_full": "Full",
-    "hints_hover": "Hover",
     "hints_off": "Never",
     "show_simple": "Show Simple Explanations",
     "show_simple_desc": "Plain-language descriptions on every page",
-    "section_option_hint": "Shows this part of Settings: the page scrolls to it.",
+    "section_option_hint": "Shows this part of Settings.",
     "sections": {
       "account": "Account",
       "ai": "AI",
@@ -4305,8 +4303,6 @@ window.HOS_I18N_EN = {
     },
     "timestamp_format": "Timestamp format",
     "timestamp_format_hint": "How the time next to each chat message is written. The change shows at once, on messages already there too.",
-    "hints_full_hint": "Show every setting's description under it, and a hint when you rest the pointer on any button or box.",
-    "hints_hover_hint": "Tuck the descriptions behind a small (?) you point at. Hints still show when you rest the pointer on a control.",
     "hints_off_hint": "Hide the descriptions and the hints, for when you already know your way around. A button that is just a picture still says its name.",
     "timestamp_zone": "Time zone",
     "timestamp_zone_hint": "Whether the times beside messages and files are this computer's own time, or UTC: the one time used everywhere in the world, handy when people in different places compare times. The change shows at once.",
@@ -4471,6 +4467,8 @@ window.HOS_I18N_EN = {
     "video_start_volume_hint": "The volume every new video starts at, from 0% (silent) to 100% (full). Some videos are recorded much louder than others, so a low start like 5% keeps a loud one from blasting.",
     "more": {
       "about": "What {{setting}} does",
+      "about_part": "What this part is for",
+      "about_part_hint": "Says in one line what you can set here.",
       "about_this": "What this does"
     },
     "music": {
@@ -4731,13 +4729,6 @@ window.HOS_I18N_EN = {
         "push_on": "Push notifications enabled.",
         "tasks": "Task Updates",
         "tasks_hint": "Notify when tasks assigned to you are updated"
-      },
-      "page": {
-        "eli5_expert": "Everything you can set in one place: text size, language, notifications, privacy, chat behavior, keybinds, accessibility, audio/video, storage management. Includes Server Info panel (live stats from /api/stats). Vault section provides AES-256-GCM encrypted credential storage with PBKDF2 key derivation (600k iterations), cloud sync via /api/vault/sync, and auto-lock timer.",
-        "eli5_simple": "Change how the app sounds and works, plus your security vault. How it looks is on the Theme page.",
-        "intro": "Your settings. Change how things work: the size of everything, sounds, notifications, privacy and more. How everything looks has a page of its own, Theme.",
-        "save": "Save Settings",
-        "saved": "Saved!"
       },
       "security": {
         "auto_lock": "Auto-Lock Timer",

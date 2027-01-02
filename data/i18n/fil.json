@@ -1781,13 +1781,6 @@
         "tasks": "Mga update sa gawain",
         "tasks_hint": "Mag-notify kapag na-update ang mga gawaing nakatalaga sa iyo"
       },
-      "page": {
-        "eli5_expert": "Lahat ng puwede mong itakda sa iisang lugar: laki ng text, wika, mga notification, privacy, kilos ng chat, mga keybind, accessibility, audio/video, pamamahala ng storage. Kasama ang panel na Server Info (live na stats mula sa /api/stats). Nagbibigay ang seksyong Vault ng imbakan ng kredensyal na naka-encrypt sa AES-256-GCM na may PBKDF2 key derivation (600k iterations), cloud sync sa pamamagitan ng /api/vault/sync, at timer ng auto-lock.",
-        "eli5_simple": "Baguhin ang tunog at takbo ng app, pati ang security vault mo. Nasa page na Tema ang itsura nito.",
-        "intro": "Ang mga setting mo. Baguhin ang takbo ng mga bagay: ang laki ng lahat, mga tunog, notification, privacy at iba pa. May sariling page ang itsura ng lahat, ang Tema.",
-        "save": "I-save ang mga setting",
-        "saved": "Na-save na"
-      },
       "security": {
         "auto_lock": "Timer ng auto-lock",
         "auto_lock_15": "15 minuto",

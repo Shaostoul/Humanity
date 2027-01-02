@@ -52,7 +52,7 @@ const APP = read(path.join(WEB, 'pages', 'settings-app.js'));
 const THEME = strip(read(path.join(WEB, 'shared', 'theme.css')));
 
 test('every section in the list has its colour, on its name and its band, mixed as the app mixes it', () => {
-  const secs = [...PAGE.matchAll(/<div class="s-nav[^"]*" data-sec="([a-z-]+)"/g)].map((m) => m[1]);
+  const secs = [...PAGE.matchAll(/<button type="button" class="s-nav[^"]*" data-sec="([a-z-]+)"/g)].map((m) => m[1]);
   assert.ok(secs.length >= 10, 'the list of sections');
   for (const id of secs) {
     const body = rule(CSS, '#sec-' + id + ', .s-nav[data-sec="' + id + '"]');

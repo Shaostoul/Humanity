@@ -286,11 +286,12 @@ rest. **Every name at once** (13.33): the question mark at the end of System's c
 control that shows no words takes part by saying its name (`.called(name)` before its hint in the app, an
 `aria-label` or `data-tip` on the website), and one in a bar its picture too (`.pictured(icon)`).
 
-**The hint modes** are the person's (Settings > Basics in the desktop app, Settings > Basics >
-Page Hints on the website, the same three): **Full** shows each setting's description under it
-and every control's hint on hover; **Hover** tucks the descriptions behind a small (?) and keeps
-the hover hints; **Off** hides both, for someone who knows the app, and
-keeps an icon's name. A Settings row's description is
+**The hint modes** are the person's (Settings > Look and language > Explanations, the same three in the
+desktop app and on the website; 2027-01-01): **When I ask**, which the app comes with, keeps each setting on one
+line with a small ? at its end that opens its words under it (`src/gui/widgets/setting_more.rs`; `.s-more` in
+`web/shared/shell.js`); **Always** shows the words under every setting; both show every control's hint on
+hover. **Never** hides both, for someone who knows the app, and keeps an icon's name. What says how something
+stands now ("muted until 18:00") is no description and never hides. A Settings row's description is
 also its control's hover hint.
 
 **The ratchets:** `native_hint_coverage_only_grows` in `tests/i18n_lint.rs`

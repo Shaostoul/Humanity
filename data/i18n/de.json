@@ -1788,13 +1788,6 @@
         "tasks": "Neues bei Aufgaben",
         "tasks_hint": "Benachrichtigt dich, wenn sich Aufgaben ändern, die dir zugeteilt sind"
       },
-      "page": {
-        "eli5_expert": "Alles, was du einstellen kannst, an einem Ort: Textgröße, Sprache, Benachrichtigungen, Datenschutz, Verhalten des Chats, Tastenbelegung, Barrierefreiheit, Audio/Video, Speicherverwaltung. Dazu der Bereich Serverinfo (Live-Werte aus /api/stats). Der Abschnitt Tresor speichert Zugangsdaten verschlüsselt mit AES-256-GCM, mit Schlüsselableitung über PBKDF2 (600k Iterationen), Cloud-Abgleich über /api/vault/sync und einer Zeit für die automatische Sperre.",
-        "eli5_simple": "Hier änderst du, wie die App klingt und funktioniert. Auch dein Tresor ist hier. Wie sie aussieht, steht auf der Seite Design.",
-        "intro": "Deine Einstellungen. Hier änderst du, wie alles funktioniert: die Größe von allem, Töne, Benachrichtigungen, Datenschutz und mehr. Für das Aussehen gibt es eine eigene Seite: Design.",
-        "save": "Speichern",
-        "saved": "Gespeichert"
-      },
       "security": {
         "auto_lock": "Automatisch sperren",
         "auto_lock_15": "15 Minuten",

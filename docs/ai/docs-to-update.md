@@ -402,6 +402,21 @@ smallest first, keeps each reviewable.
 
 ## Coming (still on a branch: leave these docs alone)
 
+### 2027-01-01, Settings opens on pictures (docs/design/settings-page.md, 2.1 and 7; branch claude/settings-new-look)
+
+What a person sees, in the app and on the website: Settings opens on nine pictures (Graphics, Sound, Look and language, Controls,
+The game, Notifications, Privacy and safety, Account, This computer; the website has Chat and This browser in place of the two it
+cannot have). Each setting is one line, with its words behind a small ? at its end; Explanations under Look and language chooses
+When I ask, Always or Never (they were Full, Hover and Off). Graphics opens on Smooth, Balanced, Beautiful and My own, with the
+everyday settings beside a picture and every other one in ten groups that open. The website's settings save by themselves as
+they did; its "Save Settings" button is gone.
+
+- Done in the same change: settings-page.md, ui-system.md (the hint modes), adding-a-setting.md, how-to-procedure.md, one how-to.
+- Out of date: every guide or help card that says "Settings, then <section>" still leads there by the Find box, but the section now
+  stands under a picture (Audio under Sound, Basics under Look and language, Data, Updates, AI and Credits under This computer);
+  guides that name Hints with Full and Hover, or Ultra and Extreme as buttons at the top of Graphics (they stand under
+  "For building and testing" now); pictures of Settings.
+
 ### 2026-12-25, people as real as the ship (docs/design/bodies-from-bones.md, character-animation.md, surface-finishes.md)
 
 What a person sees, up close: hair shines by every lamp and in the shade, waves and ringlets are round, an afro and short

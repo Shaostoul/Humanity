@@ -1788,13 +1788,6 @@
         "tasks": "Changements des tâches",
         "tasks_hint": "Prévient quand une tâche qui vous est confiée change"
       },
-      "page": {
-        "eli5_expert": "Tout ce que vous pouvez régler, au même endroit : taille du texte, langue, notifications, confidentialité, comportement des discussions, raccourcis clavier, accessibilité, audio et vidéo, gestion du stockage. Comprend le panneau Infos du serveur (statistiques en direct de /api/stats). La section Coffre offre un stockage d’identifiants chiffré en AES-256-GCM, avec dérivation de clé PBKDF2 (600k itérations), une synchronisation dans le cloud par /api/vault/sync et un délai de verrouillage automatique.",
-        "eli5_simple": "Changez les sons et le fonctionnement de l’application, et votre coffre-fort de sécurité. Son apparence se règle sur la page Thème.",
-        "intro": "Vos paramètres. Changez la façon dont les choses fonctionnent : la taille de tout, les sons, les notifications, la confidentialité et plus encore. L’apparence a sa propre page, Thème.",
-        "save": "Enregistrer les paramètres",
-        "saved": "Enregistré"
-      },
       "security": {
         "auto_lock": "Verrouillage automatique",
         "auto_lock_15": "15 minutes",
