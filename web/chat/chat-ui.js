@@ -572,6 +572,8 @@ async function updateStats() {
   try {
     const resp = await fetch('/api/stats');
     const data = await resp.json();
+    // A server with too much to do answers without them: the last numbers stay, or nothing stands there yet.
+    if (!resp.ok || !Number.isFinite(data.total_messages) || !Number.isFinite(data.connected_peers)) return;
     document.getElementById('stats').textContent =
       i18n.t('chat.header_stats', { messages: data.total_messages, online: data.connected_peers });
   } catch (e) { /* ignore, stats are cosmetic */ }

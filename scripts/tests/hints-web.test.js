@@ -1,7 +1,7 @@
 // A plain-language hint on every control of the website (the ELI5 mandate, docs/PRIORITIES.md
 // TIER 3, 2026-10-22): what each button, box and link does, in words a person new to computers
 // understands, shown by web/shared/shell.js on hover and on keyboard focus through the person's
-// hint mode (Settings > Basics > Page Hints). The native twin is native_hint_coverage_only_grows
+// hint mode (Settings > Look and language > Page Hints). The native twin is native_hint_coverage_only_grows
 // in tests/i18n_lint.rs.
 //
 // Run: node --test scripts/tests/hints-web.test.js
@@ -160,7 +160,7 @@ function tipFor(mode, attrs, text, tagName = 'SPAN', viaChild = false) {
 
 test('shell.js shows the plain-language hint in Full and Hover, and none in Off', () => {
   const attrs = { 'aria-label': 'Clear', 'data-tip-desc': 'Empties the display so you can start again.' };
-  for (const mode of ['full', 'hover']) {
+  for (const mode of ['always', 'asked']) {
     const t = tipFor(mode, attrs, 'C');
     assert.ok(t.shown && t.html.includes('Empties the display'), mode + ': ' + t.html);
   }
@@ -171,7 +171,7 @@ test('shell.js shows the plain-language hint in Full and Hover, and none in Off'
 // The operator, 2026-12-22 (the head of this file). Red then: shell.js passed over the top bar, for
 // tooltips of its own in CSS that had shown nothing since v0.859.
 test('shell.js opens an icon\'s hint with its name in bold, in the top bar as anywhere', () => {
-  const t = tipFor('full', { 'aria-label': 'Back', 'data-tip-desc': 'Goes back to the page before.' }, '');
+  const t = tipFor('always', { 'aria-label': 'Back', 'data-tip-desc': 'Goes back to the page before.' }, '');
   assert.match(t.html, /font-weight:600[^>]*>Back<[\s\S]*Goes back to the page before\./);
   assert.ok(t.shown);
   const off = tipFor('off', { 'aria-label': 'Back', 'data-tip-desc': 'Goes back to the page before.' }, '');
@@ -181,11 +181,11 @@ test('shell.js opens an icon\'s hint with its name in bold, in the top bar as an
 // Found 2026-10-23 by the Tasks conversion: a text box or a clickable card carrying only its hint
 // (no title, no aria-label, no words of its own) showed nothing. Red before the fix.
 test('shell.js shows the hint of a text box and of a clickable card that carry only their hint', () => {
-  const box = tipFor('full', { 'data-tip-desc': 'Type a few words to find a task.', placeholder: 'Search tasks...' }, '', 'INPUT');
+  const box = tipFor('always', { 'data-tip-desc': 'Type a few words to find a task.', placeholder: 'Search tasks...' }, '', 'INPUT');
   assert.ok(box.shown && box.html.includes('Type a few words') && box.html.includes('Search tasks...'), box.html);
-  const card = tipFor('full', { 'data-tip-desc': 'Opens this task.', role: 'button' }, '', 'DIV');
+  const card = tipFor('always', { 'data-tip-desc': 'Opens this task.', role: 'button' }, '', 'DIV');
   assert.ok(card.shown && card.html.includes('Opens this task.'), card.html);
-  const bare = tipFor('full', { 'data-tip-desc': 'Opens this task.' }, '', 'DIV');
+  const bare = tipFor('always', { 'data-tip-desc': 'Opens this task.' }, '', 'DIV');
   assert.ok(bare.shown, 'an element with only data-tip-desc shows it: ' + bare.html);
 });
 
@@ -193,10 +193,10 @@ test('shell.js shows the hint of a text box and of a clickable card that carry o
 // the pointer was on empty space INSIDE the dialog, because the dialog sits inside the backdrop.
 test('shell.js shows the hint of a backdrop on the backdrop only, not over the dialog it holds', () => {
   const attrs = { id: 'create-modal', class: 'modal-overlay', onclick: 'x', 'data-tip-desc': 'Pressing outside the box closes it.' };
-  assert.ok(tipFor('full', attrs, 'Form text', 'DIV').shown, 'on the backdrop itself the hint shows');
-  assert.ok(!tipFor('full', attrs, 'Form text', 'DIV', true).shown, 'inside the dialog it does not');
+  assert.ok(tipFor('always', attrs, 'Form text', 'DIV').shown, 'on the backdrop itself the hint shows');
+  assert.ok(!tipFor('always', attrs, 'Form text', 'DIV', true).shown, 'inside the dialog it does not');
   const card = { class: 'task-card', role: 'button', 'data-tip-desc': 'Opens this task.' };
-  assert.ok(tipFor('full', card, 'A task', 'DIV', true).shown, 'a clickable card still shows its hint over its own words');
+  assert.ok(tipFor('always', card, 'A task', 'DIV', true).shown, 'a clickable card still shows its hint over its own words');
 });
 
 /** shell.js's hint code on one stand-in control, its listeners kept so a run of events can be
@@ -223,7 +223,7 @@ function tipEvents(attrs, tagName = 'BUTTON') {
     getBoundingClientRect() { return { left: 10, top: 10, right: 50, bottom: 30, width: 40, height: 20 }; },
   };
   const document = {
-    documentElement: { getAttribute: (k) => (k === 'data-hints' ? 'full' : null), dataset: { hints: 'full' } },
+    documentElement: { getAttribute: (k) => (k === 'data-hints' ? 'asked' : null), dataset: { hints: 'asked' } },
     createElement() {
       tipEl = { style: {}, id: '', innerHTML: '', offsetWidth: 200, offsetHeight: 40, setAttribute() {}, removeAttribute() {}, getAttribute() { return null; } };
       return tipEl;
@@ -288,7 +288,7 @@ test('a box the page itself puts the cursor in opens no hint until a key is pres
 });
 
 test('shell.js never makes up a sentence for a control with no hint', () => {
-  const t = tipFor('full', { 'aria-label': 'Frobnicate' }, '');
+  const t = tipFor('always', { 'aria-label': 'Frobnicate' }, '');
   assert.ok(!/Tap or click to use this control/.test(t.html), t.html);
 });
 

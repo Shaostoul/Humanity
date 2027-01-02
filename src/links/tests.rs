@@ -118,39 +118,45 @@ fn a_join_link_never_connects_without_the_persons_yes() {
     assert_eq!(state.shell.active_page, crate::gui::GuiPage::Chat, "and opens Chat");
 }
 
-/// During the first run a join link's yes fills the server step instead (its Connect is the next
-/// tap), and dials nothing. Seen red 2026-11-30 with the first-run branch leaving the step where it
-/// was: "the server step, with the address in it".
+/// During the first run a join link's yes chooses the server, and dials nothing yet: the chat connects to
+/// it by itself once the person has joined. (Until 2027-01-01 it filled the server step, whose Connect was
+/// the next tap.)
+///
+/// Seen red 2027-01-01 with the yes not setting the server.
 #[test]
-fn a_join_link_during_the_first_run_fills_the_server_step() {
+fn a_join_link_during_the_first_run_chooses_the_server() {
     let mut state = GuiState::default();
     state.shell.onboarding_complete = false;
-    state.shell.onboarding_step = 0;
+    state.shell.onboarding_step = crate::gui::pages::title::begin::WHERE;
     arrive(&mut state, Arrival::Link(format!("humanityos://join?server={VILLAGE}")));
     let ask = state.tools.links.join_ask.clone().expect("the question is up during the first run too");
     assert_eq!(ask.name, "village.example", "with no name in the link, the address's host");
     assert!(!ask.named_by_link);
     answer(&mut state, Answer::Join);
     assert_eq!(state.servers.server_url, VILLAGE);
-    assert_eq!(state.shell.onboarding_step, 1, "the server step, with the address in it");
+    assert_eq!(state.shell.onboarding_step, crate::gui::pages::title::begin::WHERE, "the window that was open stays open");
     assert!(!state.servers.server_connected && state.chat.ws_client.is_none(), "the first run's yes must not dial");
+    assert!(state.chat.chat_servers.iter().any(|s| s.url == VILLAGE), "the yes saves the server");
+    state.shell.onboarding_complete = true;
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    assert!(state.may_auto_connect() && state.dial_address() == Some(VILLAGE), "once in, the chat must dial the village by itself: {:?}", state.dial_address());
 }
 
 /// A join link that opens the app for the first time (the village's way in, mobile-pilot.md C10)
-/// meets the language step, which stays first (2026-12-08): the yes fills the server step's address
-/// and leaves the person choosing their language; the welcome and then the server step follow, the
-/// address already in it. Seen red 2026-12-08 with the yes jumping to the server step: "the
+/// meets the first window, which stays (2026-12-08, when it held the languages alone): the yes chooses the
+/// server and leaves the person choosing their language and their name. Seen red 2026-12-08 with the yes jumping to the server step: "the
 /// language step stays first" (left: 1, right: 5).
+/// Seen red again 2027-01-01 with the yes not setting the server: "the server is the village's".
 #[test]
-fn a_join_link_on_the_language_step_leaves_the_language_first() {
+fn a_join_link_on_the_first_window_leaves_it_open() {
     let mut state = GuiState::default();
     state.shell.onboarding_complete = false;
     let language = crate::gui::pages::title::language::STEP;
-    assert_eq!(state.shell.onboarding_step, language, "a new first run opens on the language step");
+    assert_eq!(state.shell.onboarding_step, language, "a new first run opens on the first window");
     arrive(&mut state, Arrival::Link(format!("humanityos://join?server={VILLAGE}")));
     answer(&mut state, Answer::Join);
-    assert_eq!(state.shell.onboarding_step, language, "the language step stays first");
-    assert_eq!(state.servers.server_url, VILLAGE, "the server step's address waits filled in");
+    assert_eq!(state.shell.onboarding_step, language, "the first window stays open");
+    assert_eq!(state.servers.server_url, VILLAGE, "the server is the village's");
     assert!(!state.servers.server_connected && state.chat.ws_client.is_none(), "the first run's yes must not dial");
 }
 

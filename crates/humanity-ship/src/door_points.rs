@@ -402,14 +402,17 @@ mod tests {
     /// from home number 1, r0-33-0 (scripts/tests/fixtures/door-points-r0-33-0.json) before it boots anything, and its tests
     /// plan every stage on it (scripts/tests/copresence-stage.test.js); it must be what the
     /// game really reports of the homes nearest Main Street, or they prove stages on a ship that does not exist. Everything but
-    /// the hash, which the routes never read. When the ship changes this fails: rewrite the fixture
-    /// with `write_the_rigs_fixture` (below), then run that test file, which says whether the changed
+    /// the hash, which the routes never read. When the ship changes this fails: let this test
+    /// write it (`HUMANITY_WRITE_RIG_FIXTURE=1`, or `-f write=true` on GitHub, docs/ai/builds.md), then run that test file, which says whether the changed
     /// ship still has a stage. Seen red 2026-10-04 with the steps taken a metre outward
     /// (the red check above): "the report differs from the rig's fixture".
     /// (Parked from 2026-12-18 to 2026-12-23, while the fixture was the deleted seed ship's; that
     /// report is kept as door-points-seed-ship.json, for the judge's own routing tests.)
     #[test]
     fn the_rigs_fixture_is_what_the_game_reports() {
+        if std::env::var("HUMANITY_WRITE_RIG_FIXTURE").as_deref() == Ok("1") {
+            write_the_rigs_fixture();
+        }
         let ours = serde_json::to_value(door_points(&on_nearest("r0-33-0"))).unwrap();
         // Through text, so f32 values compare as the decimals they print as.
         let mut ours: serde_json::Value = serde_json::from_str(&ours.to_string()).unwrap();
@@ -419,15 +422,11 @@ mod tests {
         fixture.as_object_mut().unwrap().remove("ship_hash");
         let ours_f32 = |v: &serde_json::Value| -> String { serde_json::to_string(&round_floats(v)).unwrap() };
         // (Never the report itself: its 32,000 lines hid every other test's words in the log, 2026-12-31.)
-        assert!(ours_f32(&ours) == ours_f32(&fixture), "the report differs from the rig's fixture: write it again with `node scripts/lib-tests.js write_the_rigs_fixture --ignored`");
+        assert!(ours_f32(&ours) == ours_f32(&fixture), "the report differs from the rig's fixture: write it again with HUMANITY_WRITE_RIG_FIXTURE=1");
     }
 
-    /// Rewrite the rig's fixture from what the game reports (dev tooling: run with `--ignored`
-    /// after a ship file change, when `the_rigs_fixture_is_what_the_game_reports` fails). One
-    /// place, door or wall per line, numbers to 4 decimals, the hash a placeholder. Run it with
-    /// `node scripts/lib-tests.js write_the_rigs_fixture --ignored`.
-    #[test]
-    #[ignore]
+    /// Rewrite the rig's fixture from what the game reports, after a ship file change. One place,
+    /// door or wall per line, numbers to 4 decimals, the hash a placeholder.
     fn write_the_rigs_fixture() {
         let v = round_floats(&serde_json::from_str(&serde_json::to_value(door_points(&on_nearest("r0-33-0"))).unwrap().to_string()).unwrap());
         let line = |x: &serde_json::Value, indent: &str| format!("{indent}{}", serde_json::to_string(x).unwrap());

@@ -10,7 +10,7 @@ soprano, the website, an editor. Section 20 has the list.
 [humanity-music.md](../crates/humanity-music.md), lists the rules and the tests). In the app:
 `src/engine/music.rs` (each frame), `src/instrument_packs/` (the recorded instruments),
 `src/gui/pages/settings_music.rs` (Settings > Music), `src/gui/pages/settings/instruments.rs`
-(Settings > Audio > Instruments), `src/gui/pages/dev_music.rs` (the Dev page's card).
+(Settings > Sound > Instruments), `src/gui/pages/dev_music.rs` (the Dev page's card).
 **Data:** `data/music/` (moods, genres, arcs, instruments, parts, packs, places, intensity, pieces,
 streaming, tones), `data/audio/hum_sources.ron`, `data/audio/loudness.toml`.
 
@@ -1002,12 +1002,12 @@ sounds. The words are `settings.music.*` in `data/i18n/en.json`:
 | Tuning | `settings.music.tuning` | A = 432 Hz | "The pitch every note is tuned to. 432 sounds very slightly lower than the usual 440. A matter of taste: no health effect is claimed." |
 | Ambience Volume | `settings.music.ambience_volume` | 0.6 | "Background sounds of places, like the ship's hum. Separate from the music." |
 | Ship hum (switch) | `settings.music.ship_hum` | on | "The soft sound of the ship's engines and structure while you are aboard. Louder near the engines, quieter in small rooms." |
-| Ship hum level | `settings.music.ship_hum_level` | 0.35 | "How loud the ship's hum is among the background sounds. It follows Ambience Volume and Master Volume, not the music's volume, so the hum stays when the music is off." |
+| Ship hum level | `settings.music.ship_hum_level` | 0.35 | "How loud the ship's hum is among the background sounds. It follows Ambience Volume and the dial for everything, not the music's volume, so the hum stays when the music is off." |
 | Tones (switch) | `settings.music.tones_on` | off | "Steady tones some people like to listen to. Some people find these tones calming; there is no good evidence that they heal. They play only when no music is playing." (Today they play only while it is off.) |
 | Tone | `settings.music.tone_hz` | 528 | the named frequencies of `data/music/tones.ron` and a number field: "The tone's pitch in hertz." |
 | Tone volume | `settings.music.tone_volume` | 0.3 | "How loud the tone is." |
 
-Music Volume and Even out loudness are in Settings > Audio.
+Music Volume and Even out loudness are in Settings > Sound.
 
 Every word a person reads about tuning, tones and the hum is in this table; nothing anywhere else in
 the app may say more (no "healing", no "432 Hz is natural", no "brown noise helps you focus").
@@ -1173,7 +1173,7 @@ its `data/credits.ron` rows. No CC0 recording of a real taiko was found
 ([2026-11-06-steel-pan-and-deep-drums.md](../reference/findings/2026-11-06-steel-pan-and-deep-drums.md)),
 so the danger moods' taiko is synthesised.
 
-**Settings > Audio > Instruments** (`src/gui/pages/settings/instruments.rs`): the core set (always
+**Settings > Sound > Instruments** (`src/gui/pages/settings/instruments.rs`): the core set (always
 installed), then each pack with what it holds, its size, its licence in plain words, Download or
 Remove with progress, and for each instrument the part it plays and what plays that part now. A set
 of more than 12 instruments folds its list under a count. A download is checked against its SHA-256
@@ -1216,7 +1216,7 @@ disk-streaming samplers do (sfizz, the open SFZ player, was the reference).
   switch exactly as whole recordings did.
 - **What it saves:** the full Steinway holds 14.6 MiB in place of 452, and lo-fi's build that decodes
   its recordings takes 1.5 s in place of 21 (measured 2026-11-14; the record has the rest).
-- **Shown:** Settings > Audio > Instruments says, for the core set and each installed pack, the
+- **Shown:** Settings > Sound > Instruments says, for the core set and each installed pack, the
   memory its parts take while they play (the instruments the music would choose, each recording's
   length read from its file's header, nothing decoded) and what it would take held whole; the Dev
   page's music card says the playing score's memory, its recordings and its rings, and how many notes

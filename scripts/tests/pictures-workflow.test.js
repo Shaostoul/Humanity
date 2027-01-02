@@ -22,6 +22,14 @@ const part = (name) => {
   return m[1].split('\n').filter((l) => l.trim() && !l.trim().startsWith('#'));
 };
 
+// Two runs were lost on 2027-01-02 to a full memory, one with its log (53235297015). Seen red that day on the file as it was.
+test('the build has the memory it needs, and a run without says so', () => {
+  const draws = YML.slice(YML.indexOf('mesa-vulkan-drivers'));
+  assert.ok(draws.indexOf('swapon') > 0 && draws.indexOf('swapon') < draws.indexOf('lib-tests.js'), 'swap before the build');
+  assert.match(YML, /CARGO_PROFILE_DEV_DEBUG: line-tables-only/, 'no more debug data than a crash needs');
+  assert.match(YML, /OUT OF MEMORY/, 'the program that filled it is named');
+});
+
 test('it is started by hand, and may only read', () => {
   assert.deepStrictEqual(part('on').filter((l) => /^ {2}\S/.test(l)).map((l) => l.trim()), ['workflow_dispatch:'], 'started by hand only');
   assert.deepStrictEqual(part('permissions').map((l) => l.trim()), ['contents: read'], 'it may only read');

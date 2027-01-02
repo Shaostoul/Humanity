@@ -103,6 +103,9 @@ jobs:
     if: ${{ !inputs.web }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # Which line a crash was on and no more: the whole of it is what the compiler holds in memory (as verify.yml's tests by name).
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
       - uses: actions/checkout@v4
 
@@ -126,6 +129,14 @@ jobs:
         with:
           node-version-file: .node-version
 
+      # The compiler alone held 14.2 GB when it was stopped (2027-01-02, run 53241426431); verify.yml's tests have the same.
+      - name: Swap for the build, which at its peak needs more than the machine's 16 GB
+        run: |
+          sudo fallocate -l 16G /swap-build
+          sudo chmod 600 /swap-build
+          sudo mkswap /swap-build
+          sudo swapon /swap-build
+
       # Last `ls`: a name no snapshot has passes, so no picture at all fails the step.
       # The tests come first, and what they find stops nothing: the pictures are drawn either way.
       - name: Test and draw
@@ -142,6 +153,18 @@ jobs:
             echo "Give names, tests or both, with only letters, digits, underscores and spaces."
             exit 1
           fi
+          # A machine whose memory is full is lost to GitHub, with its log and every picture (2027-01-02, run 53235297015):
+          # before that the largest program is stopped and named, and what was drawn is kept.
+          ( while sleep 2; do
+              left=$(awk '/MemAvailable|SwapFree/ { kb += $2 } END { print int(kb / 1024) }' /proc/meminfo)
+              if [ "$left" -lt 1000 ]; then
+                echo "OUT OF MEMORY: $left MB left, swap with it, so the first of these was stopped:"
+                ps -eo pid,rss,etimes,args --sort=-rss | head -4 | cut -c1-200
+                kill -9 "$(ps -eo pid= --sort=-rss | head -1)"
+                sleep 10
+              fi
+            done ) &
+          trap "kill $!" EXIT
           failed=0
           read -ra asked <<< "$TESTS"
           if [ ${#asked[@]} -gt 0 ]; then

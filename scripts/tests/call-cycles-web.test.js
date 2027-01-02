@@ -159,6 +159,7 @@ function loadCalls(me = ME) {
   );
   ctx.ws = sock;
   vm.runInContext("ws = window.ws", ctx);
+  vm.runInContext(fs.readFileSync(path.join(WEB, "chat", "chat-voice-sound.js"), "utf8"), ctx, { filename: "chat-voice-sound.js" });
   vm.runInContext(fs.readFileSync(path.join(WEB, "chat", "chat-voice-calls.js"), "utf8"), ctx, { filename: "chat-voice-calls.js" });
   const get = (expr) => vm.runInContext(expr, ctx);
   const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };

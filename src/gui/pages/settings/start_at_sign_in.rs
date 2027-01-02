@@ -15,7 +15,7 @@
 //! docs/ai/linux-dev-box.md).
 
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Hint};
+use crate::gui::widgets;
 use crate::gui::GuiState;
 use egui::RichText;
 use humanity_core::i18n::{t, tf};
@@ -74,24 +74,26 @@ pub(super) fn row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     let small = |ui: &mut egui::Ui, text: &str, colour: egui::Color32| {
         ui.label(RichText::new(text).color(colour).size(theme.font_size_small));
     };
-    ui.add_space(theme.spacing_sm);
-    crate::gui::widgets::named_rows::heading(ui, theme, t("settings.start_at_sign_in"));
+    let name = t("settings.start_at_sign_in");
     if !autostart::supported() {
+        widgets::settings_row(ui, theme, name, |ui| {
+            ui.label(RichText::new(t("settings.start_at_sign_in_nothing")).color(theme.text_muted()));
+        });
         widgets::setting_hint(ui, theme, hint, t("settings.start_at_sign_in_unsupported"));
         return;
     }
-    widgets::setting_hint(ui, theme, hint, t("settings.start_at_sign_in_desc"));
 
     let launches = autostart::launches();
     let now = Choice::of(launches.as_ref());
-    let mut chosen = now;
     let this_copy = std::env::current_exe().ok();
     let mut result: Option<Result<(), String>> = None;
 
-    ui.radio_value(&mut chosen, Choice::Nothing, t("settings.start_at_sign_in_nothing")).hint("settings.start_at_sign_in_nothing_hint");
-    ui.radio_value(&mut chosen, Choice::Background, t("settings.start_at_sign_in_background")).hint("settings.start_at_sign_in_background_hint");
-    ui.radio_value(&mut chosen, Choice::Open, t("settings.start_at_sign_in_open")).hint("settings.start_at_sign_in_open_hint");
-    if chosen != now {
+    let ways = [
+        (Choice::Nothing, t("settings.start_at_sign_in_nothing"), "settings.start_at_sign_in_nothing_hint"),
+        (Choice::Background, t("settings.start_at_sign_in_background"), "settings.start_at_sign_in_background_hint"),
+        (Choice::Open, t("settings.start_at_sign_in_open"), "settings.start_at_sign_in_open_hint"),
+    ];
+    if let Some(chosen) = super::levels::one_of(ui, theme, hint, "start_at_sign_in", name, &ways, now, &[t("settings.start_at_sign_in_desc")]) {
         result = Some(match (chosen, &this_copy) {
             (Choice::Nothing, _) => autostart::turn_off(),
             (c, Some(exe)) => autostart::turn_on(exe, c.args()),

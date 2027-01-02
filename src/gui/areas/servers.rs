@@ -35,6 +35,9 @@ pub struct ServersArea {
     /// it never goes with a parked connection and never holds a connection's reconnect after a
     /// drop (BUG-160's follow-up). See gui/connections.rs, `dial_address`.
     pub server_field_draft: bool,
+    /// The first run's server as it was when its server step was opened, which that step's Back returns to
+    /// (gui/pages/title.rs `leave_server_step`). Empty: the official one.
+    pub server_before_step: String,
     /// Whether currently connected to a server.
     pub server_connected: bool,
     /// Onboarding step 1's "Connect" button (v0.643) used to just set
@@ -172,6 +175,7 @@ impl Default for ServersArea {
         Self {
             server_url: OFFICIAL_SERVER.to_string(),
             server_field_draft: false,
+            server_before_step: String::new(),
             server_connected: false,
             server_check_rx: None,
             server_check_error: String::new(),

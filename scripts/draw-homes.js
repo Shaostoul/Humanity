@@ -271,6 +271,7 @@ function wallStyle(w) {
 
 function doorStyle(o, w) {
   if (o.kind === 'Window') return null;
+  if (o.style === 'open') return ['#8a8a8a', 'Open doorway'];
   if (o.style === 'fold') return ['#e07b00', 'Folding vehicle door'];
   if (isGlass(w) || o.style === 'slide' && w.height >= 2.5) return ['#2f78c4', 'Sliding or glass door'];
   if (w.height < 2.5) return ['#3c8d2f', 'Gate'];
