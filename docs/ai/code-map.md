@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3119 Rust files (1,309,742 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,262 lines) under `web/`.
+3119 Rust files (1,309,748 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,262 lines) under `web/`.
 
 ## Folders
 
@@ -1474,7 +1474,7 @@
 - `text_input.rs` (568): THE PHONE'S KEYBOARD, TYPED THROUGH A REAL TEXT CONNECTION (2026-12-04, BUG-461; docs/design/platforms.md rung A1 "The keyboard", android/README.md "The Java in the APK"). Main items: KeyboardText, Report, Ask, Bridge, utf16_to_char, char_to_utf16, events_between, key_events (+5 more).
 - `texts.rs` (131): The longer texts the pages keep in memory, read again when the person chooses another language (2026-12-21, docs/design/words-i18n.md section 10): the help topics, the Library's documents and the c... Main items: follow_language.
 - `theme.rs` (1694): Theme system loaded from data/gui/theme.ron. Main items: Theme, translucent, unmultiplied, default_theme, LINE.
-- `ui_snapshots.rs` (10527): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+8 more).
+- `ui_snapshots.rs` (10532): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+8 more).
 - `unread_files.rs` (214): A FILE OF THE DATA FOLDER THE GAME CANNOT READ, SAID ON THE SCREEN (BUG-673, 2026-12-22; docs/design/data-folder-updates.md section 6). Main items: Mark, Unread, mark, tell, fault, is_ron_position, names_something_unknown.
 - `visible_area.rs` (327): The part of the window a person can see (2026-11-22, the phone; android/README.md, "What the code does differently on a phone"). Main items: CoveredPx, Covered, covered_px, in_points, before_frame, apply, covered, keep_in_view (+8 more).
 - `wake_view.rs` (44): What the death screen shows of where you can wake, and what it asked for (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21). Main items: WakeEntry, WakeView.
@@ -2727,7 +2727,7 @@
 - `cloud_shade.rs` (179): The clouds' shade on everything under them (2026-12-22, renderer-roadmap.md 0a, O1): a map of the land round the camera that says how much of the Sun the clouds stop there, how much of the sky they... Main items: read_from, rows, target, MAP, FAR_ALONE_M.
 - `cloud_temporal.rs` (1121): What the clouds keep from one picture to the next: the screen's own buffers (`CloudScreen`: a quarter-size march, and what `cloud_resolve` gathers of it at half size) and the clouds' own shadows (`... Main items: CloudScreen, CloudLightFrame, CloudLightPlan, CloudLightState, CloudLightCache, cloud_lc_z0_m, cloud_lc_frame, cloud_lc_lattice_point (+16 more).
 - `clouds.rs` (2397): Procedural cloud layer: the Rust mirror of the WGSL math (increment 1). Main items: CloudRegime, cloud_sky_hue, air_rows, cloud_place_ang, cloud_seed, quality_param, advance_cloud_advect, cloud_rot_y (+92 more).
-- `copies.rs` (254): ONE MESH DRAWN MANY TIMES (2026-12-22, the ship generator's rung 3c, docs/design/ship-generator.md section 9): the homes that stand on the ship's far plots, a few thousand of a handful of designs. Main items: CopyInstance, CopyDraw, Copies.
+- `copies.rs` (255): ONE MESH DRAWN MANY TIMES (2026-12-22, the ship generator's rung 3c, docs/design/ship-generator.md section 9): the homes that stand on the ship's far plots, a few thousand of a handful of designs. Main items: CopyInstance, CopyDraw, Copies.
 - `deferred_build.rs` (211): A thing the renderer builds on a background thread and installs when it is ready (startup speed, 2026-10-18). Main items: Deferred, Polled.
 - `edges_only.rs` (175): EDGES ONLY (2026-12-23, rung 1c of docs/design/renderer-roadmap.md, section 3.5): the simpler anti-aliasing. Main items: EdgesOnly, MODE.
 - `effect_bend.rs` (297): What bends the picture behind it (2026-12-22, docs/design/visual-effects.md, block 5): shockwaves, hot air over a fire, a heavy thing's pull on the light. Main items: BendKind, Bend, Bent, BendPass.
