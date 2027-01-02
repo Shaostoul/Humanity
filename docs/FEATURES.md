@@ -5064,6 +5064,36 @@ amounts decimal text (`dirDecimal`), never floats; encoder untouched, byte-lock 
 `scripts/group-object-kat.mjs`.
 - Web: `web/pages/market-app.js`, `web/pages/market.html`, `web/shared/canonical-cbor.js`
 
+### Home plans: a home to look at, to walk through and to build (2027-01-01)
+One page, the same in the app and on the website. One of the game's five houses stands large, seen from above, with four
+tanks beside it: how much of its food, water, power and air it makes by itself in a day, for how many people. A press on a
+small picture shows another house. **Walk through it** starts the game inside that very house, planted, in the garden the
+picture shows; your own home waits and nothing done there is kept. **Build it for real** lists the Library's books about
+building a house, in the order one needs them. The sums and the old spiral house are behind a press each, under them.
+Who may come in, and how your house looks, moved to Home, under Game.
+- **Native**: `src/gui/pages/home_plans.rs`, `src/gui/pages/homes.rs`; the walk: `src/gui/home_look.rs` (`walk_plan`),
+  `src/engine/home_look.rs` (`plan`, `moved`). A rig asks for one with `{"home_look":"plan:homestead_barn"}`.
+- **Web**: `web/pages/home.html`, `web/pages/home-app.js`.
+- **Data**: `data/homes/plans.json` (houses, gardens, people, words, books), `data/homes/figures.json` (the tanks),
+  `data/gui/pictures/home_homestead.svg` and its four neighbours, written by `scripts/gen-home-pictures.js` from
+  `data/homes/shipped/` and `data/homes/gardens/` (an old picture is refused). The
+  figures are never typed: `the_home_plans_page_shows_what_the_game_measures`
+  (`src/engine/crossing_tests/farming_life_support.rs`) runs each home for a day as the game does, compares, and with
+  `HUMANITY_WRITE_HOME_FIGURES=1` writes the file.
+- **Tests**: `src/gui/pages/home_plans_tests.rs`, `scripts/tests/home-pictures.test.js`, and
+  `every_home_of_the_plans_page_can_be_walked_through` in `src/engine/home_look_tests.rs`.
+
+### Pages with nothing in them yet (2027-01-01)
+A newcomer meets Market, Votes and Watch before anybody has put anything there. Each shows one picture, two sentences
+(what the page is good for; that nothing is there yet) and one button for what a person can do now: offer something,
+propose a vote, stream. The website's Music page does the same for Now playing, whose eight buttons did nothing there:
+it says that the music plays in the app and gets you the app.
+- **Web**: `web/shared/empty-page.js` (`.hos-empty` in `web/shared/theme.css`).
+- **Native**: `src/gui/widgets/empty_page.rs`.
+- **Data**: `data/gui/pictures/page_market.svg`, `page_votes.svg`, `page_watch.svg`, `page_music.svg`.
+- **Tests**: `scripts/tests/empty-page-web.test.js`.
+- Design: `docs/design/ui-system.md`, "A page with nothing in it yet".
+
 ### The Game page: every place you can play in (2026-12-31)
 The operator, 2026-12-29: "Yeah, Play just takes me to the avatar page." The world you were in last stands large with its
 picture, who goes in and one button, Continue (Start for somebody new). Beside it up to three lines of what waits for you

@@ -123,7 +123,7 @@ until offline is solid.
    toward whoever is authoritative; promotion (offline -> real) is natural.
 3. **The blueprint carries its bill of materials from day one** (not a later step).
    Systems -> components -> {3D-print / buy / trade}. The sim spawns from it; the
-   real build list comes from the same tree. **Realized v0.379** (the Home page
+   real build list comes from the same tree. **Realized v0.379** (the Home plans page
    aggregates the BOM).
 4. **Closure / self-sufficiency score** -- turn "100% self-sustaining" into a number
    per loop (water in >= out, energy made >= used, food grown >= eaten). Same metric
@@ -152,7 +152,7 @@ designed as a real buildable system with a parts list). Multiplayer/server/Real 
    (progressive disclosure). Remaining: persist health/position/game_time/vitals/
    crops/quests; multi-home select comes with multiplayer.
 3. **Offline Fibonacci design**, **browsable Design view DONE v0.379**: the existing
-   `data/blueprints/fibonacci_homestead.ron` is surfaced on the Home page
+   `data/blueprints/fibonacci_homestead.ron` is surfaced on the Home plans page (behind a press since 2027-01-01, when the real homes of `data/homes/plans.json` came first)
    (`pages/homes.rs`) with its bill of materials, power/water demand, and a
    self-sufficiency summary, by build scale (Solo/Family/Community/Colony).
    Remaining: spawn the world from the design (playable) + the closure-score layer.

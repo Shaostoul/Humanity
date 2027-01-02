@@ -14248,3 +14248,14 @@ blades (`Blotches`, crates/humanity-ship/src/lawns.rs), which come to nothing ov
 that any two meet without a line.
 
 **Check:** `wide_patches_show_no_squares`. Not yet looked at in the game.
+
+## BUG-NEW: The drawing of one's house was wider than some graphics cards take (fixed 2027-01-01)
+
+**Seen:** the picture of Home, under Game, at a television's size stopped in run 53223264342: "Texture home_outside has size 2524x500, but the
+maximum texture side is 2048".
+
+**Cause:** "How your house looks" draws two dots a point (`src/gui/pages/home_outside.rs`) whatever its width, and on a wide screen its half of
+the card is 1,260 points. A card that takes 16,384 dots never shows it; one that takes 2,048 would have no picture there.
+
+**Fix:** where the drawing is wider than the card takes, it has fewer dots a point. Test:
+`a_wide_screens_drawing_stays_inside_what_the_graphics_card_takes`.

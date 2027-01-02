@@ -152,9 +152,11 @@
     /** The proposals the two tab rows choose, each a row that opens; those open stay open. */
     function showProposals() {
       if (!proposals) return;
-      if (!proposals.length) { listEl.replaceChildren(el('div', 'hos-card', i18n.t('votes.no_proposals'))); return; }
       const opened = new Set([...listEl.querySelectorAll('.hos-fold[open]')].map(function (d) { return d.dataset.pid; }));
       const now = Date.now(), rows = [];
+      // Nothing to vote on, whichever server's: what the page is good for, and the first thing to do.
+      const nothingOpen = !proposals.some(function (p) { return windowWords(Number(p.row.opens_at) || 0, Number(p.row.closes_at), now)[0]; });
+      if (nothingOpen) rows.push(hosEmptyPage({ picture: 'page_votes', words: 'votes.empty_words', button: { words: 'votes.new_proposal', hint: 'votes.toggle_form_hint', press: function () { proposeToggle.click(); } } }));
       proposals.forEach(function (p) {
         const w = windowWords(Number(p.row.opens_at) || 0, Number(p.row.closes_at), now);
         if (activeScope && p.row.scope !== activeScope) return;

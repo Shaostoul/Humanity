@@ -33,7 +33,6 @@
     "card_width": 540,
     "widgets": [
       "where",
-      "show",
       "status",
       "needs",
       "crops",
@@ -45,6 +44,9 @@
       "machines",
       "drone",
       "loops",
+      "show",
+      "house",
+      "household",
       "things"
     ],
     "icons": {

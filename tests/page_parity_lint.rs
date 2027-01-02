@@ -212,6 +212,16 @@ const PARITY_PAIRS: &[ParityPair] = &[
         ],
     },
     ParityPair {
+        page: "Home plans (the houses)",
+        native: &["src/gui/pages/home_plans.rs"],
+        web: &["web/pages/home-app.js"],
+        data_file: "homes/plans.json",
+        reads: &[
+            ("src/gui/pages/home_plans.rs", "(data_dir, \"homes/plans.json\""),
+            ("web/pages/home-app.js", "fetch('/data/homes/plans.json')"),
+        ],
+    },
+    ParityPair {
         page: "Donate (wishlist)",
         native: &["src/gui/donate_data.rs", "src/gui/mod.rs", "src/gui/pages/giving.rs"],
         web: &["web/pages/donate-giving.js"],

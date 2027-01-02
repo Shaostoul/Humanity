@@ -575,3 +575,13 @@ Single hairs (Off, Some, Full; Full as it ships).
   "Ground and grass wherever you walk on the ring" and "No room aboard is grey boxes"): a guide that says the Medical Bay pack is needed to see its furniture can
   say that the pack has finer ones.
 - 2027-01-01, many people at once cost less (branch claude/many-people; docs/design/character-animation.md, section 21): who is far off or out of the picture is moved less often and drawn with fewer triangles, and the numbers are in data/characters/characters.ron, "tiers" (seldom, unseen_wait_s, simpler_m, nobody_sees). Left out of date: docs/FEATURES.md, the row about people aboard.
+- 2027-01-01, for the Claude Duet and Grok: pages with nothing in them yet (docs/FEATURES.md, "Pages with nothing in them yet"). New to
+  translate: `market.empty_words`, `market.empty_offer`, `market.empty_app`, `market.empty_app_hint`, `votes.empty_words`,
+  `watch.empty_words`, `watch.start`, `watch.start_hint`, `music_page.web_empty_words`, `music_page.web_listen_app`, `music_page.web_listen_app_hint`. Guides
+  (the help topic `music` changed a sentence) that say the website's Music page shows greyed buttons are out of date.
+- 2027-01-01, for the Claude Duet and Grok: Home plans is one page in the app and on the website (docs/FEATURES.md, "Home plans: a home to look at, to
+  walk through and to build"): one house large, four tanks for what it makes and needs, "Walk through it" and "Build it for real". Guides that send people to
+  Home plans for permits, for how their house looks or for their animals must say Home, under Game. New to translate: `home_plans` (all of it) and the help
+  topic `home-plans`. Gone from `data/i18n/en.json`, so they may go from the other languages too: 32 keys of `home` (`your_home`, `no_blueprint`, `live_*`,
+  `generation`, `consumption`, `balance`, `surplus`, `deficit`, `battery*`, `off_reactor`, `ship_reactor*`, `ship_metered*`, `production`, `filling`,
+  `draining`, `cistern*`, `litres_per_minute`, `oxygen`, `co2`, `pressure`, `not_breathable`, `animals`, `animals_need_care`).
