@@ -66,7 +66,7 @@ fn along(body: &HomeStructure, wall: &InteriorWall, hang: Hang) -> Vec<DoorSign>
 /// The signs over one opening, each with the side of the wall it hangs on.
 fn over(body: &HomeStructure, wall: &InteriorWall, door: &Opening, hang: Hang) -> Vec<(DoorSign, bool)> {
     let (dx, dz) = (wall.b.0 - wall.a.0, wall.b.1 - wall.a.1);
-    let long = dx.hypot(dz);
+    let long = crate::det_math::hypot(dx, dz);
     if door.kind != OpeningKind::Door || door.width < DOOR_M.0 || door.height < DOOR_M.1 || long < hang.wide + 2.0 * EDGE_M {
         return Vec::new();
     }
