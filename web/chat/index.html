@@ -43,7 +43,7 @@
   <link rel="stylesheet" href="/shared/upload-window.css?v=1">
   <link rel="stylesheet" href="/chat/modals.css?v=10">
   <link rel="stylesheet" href="/chat/voice.css?v=5">
-  <link rel="stylesheet" href="/chat/inputs.css?v=2026120802">
+  <link rel="stylesheet" href="/chat/inputs.css?v=2027010141">
   <link rel="stylesheet" href="/chat/phone.css?v=2026121801">
   <link rel="stylesheet" href="/chat/people.css?v=2">
   <link rel="stylesheet" href="/shared/over-limit.css?v=2">
@@ -82,19 +82,19 @@
        visitor it sends on to /chat/read does not fetch every word first. -->
   <script src="/shared/i18n-en.js"></script>
   <script src="/shared/i18n.js"></script>
-  <script src="/shared/icons.js?v=2027010101"></script>
+  <script src="/shared/icons.js?v=2027010141"></script>
   <script src="/shared/notices.js?v=3"></script>
   <script src="/shared/events.js?v=1"></script>
   <script src="/shared/hold-confirm.js?v=2026122451"></script>
-  <script src="/shared/shell.js?v=2027010170" data-active="chat"></script>
+  <script src="/shared/shell.js?v=2027010201" data-active="chat"></script>
   <!-- Which server this page is on, held under the nav (media-round-5-plan.md 3.11). Needs nothing
        from the chat scripts; asks Chat's protectedHidesRooms only when Switch opens, long after load. -->
   <script src="/shared/server-strip.js?v=2026122306"></script>
   <script src="/shared/defaults.js"></script>
   <script src="/shared/theme-values.js?v=2026123110"></script>
-  <script src="/shared/settings.js?v=26"></script>
-  <!-- What volume a video posted in chat starts at (Settings > Audio & Video > Videos, 2026-11-06). -->
-  <script src="/shared/video-volume.js?v=1"></script>
+  <script src="/shared/settings.js?v=2027010146"></script>
+  <!-- What volume a video posted in chat starts at (Settings > Sound > Videos, 2026-11-06). -->
+  <script src="/shared/video-volume.js?v=2027010133"></script>
   <!-- No video or moving picture flashes more than about once in a second (2026-12-23). -->
   <script src="/shared/flash-limit.js?v=2026122601"></script>
 
@@ -121,7 +121,7 @@
     <p class="subtitle" id="crypto-status"><span data-i18n="chat.login.checking">Checking this browser…</span></p>
     <p class="subtitle" style="margin-top: 1rem; font-size: 0.68rem; max-width: 380px; line-height: 1.5;">
       <span data-i18n="chat.login.age_lead">By entering, you confirm you are</span> <strong style="color:var(--text);" data-i18n="chat.login.age_strong">18 years or older</strong> <span data-i18n="chat.login.age_after">and agree to be respectful.</span><br>
-      <span data-i18n="chat.login.key_lead">Your identity is a cryptographic key stored in your browser,</span> <a href="https://shaostoul.com/Humanity/" target="_blank" rel="noopener" style="color:var(--accent);" data-i18n="chat.login.key_link">learn more</a><span data-i18n="chat.login.key_after">.</span>
+      <span data-i18n="chat.login.key_lead">Your account is a secret key kept in your browser,</span> <a href="https://shaostoul.com/Humanity/" target="_blank" rel="noopener" style="color:var(--accent);" data-i18n="chat.login.key_link">learn more</a><span data-i18n="chat.login.key_after">.</span>
     </p>
   </div>
 
@@ -733,7 +733,7 @@
        them, kept by identity in this browser. Before chat-dms.js, notify-rules.js, chat-notify.js,
        chat-profile.js and chat-file-transfer.js, which use it. -->
   <script src="/shared/person-controls.js?v=1"></script>
-  <script src="/shared/kept-files.js?v=2"></script>
+  <script src="/shared/kept-files.js?v=2027010148"></script>
   <!-- file-risk.js: what kind of file a file is, said on its card before it is opened (2026-10-17,
        from a suggestion in the project's Discord): a program, a script, an archive, a file named like
        a picture over a program's bytes. Reads /data/safety/file_risks.json, the list the desktop app's
@@ -781,7 +781,7 @@
   <script src="/shared/key-card.js?v=2026122251"></script>
   <!-- own-fingerprint.js: my own key's fingerprint in words (2026-11-21), for the Account and
        Identity menu and the owner change's check prompt. -->
-  <script src="/shared/own-fingerprint.js?v=2"></script>
+  <script src="/shared/own-fingerprint.js?v=2027010148"></script>
   <!-- drop-overlay.js: files dragged from the computer onto the page (2026-10-17), the desktop's
        words while they are over it ("Drop to upload to Files and post in #global" over a channel,
        "Drop to send in Ben" in a private conversation) and its drop. upload-window.js: the window a
@@ -796,7 +796,7 @@
   <!-- chat-storage-card.js: says when the browser will not promise to keep this site's data (the
        key and the messages), with what to do. Before crypto.js, whose requestPersistentStorage
        shows it. -->
-  <script src="/chat/chat-storage-card.js?v=2027010123"></script>
+  <script src="/chat/chat-storage-card.js?v=2027010141"></script>
   <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
   <script src="/shared/key-store.js?v=2027010123"></script>
   <script src="/shared/sign-in.js?v=1"></script>
@@ -854,7 +854,7 @@
        phone size and on mobile data, the outbox and the sent mark. Before app.js, chat-messages.js,
        chat-dms.js, chat-ui.js and chat-privacy.js, which call them. -->
   <script src="/chat/chat-data-saving.js?v=2026122201"></script>
-  <script src="/chat/chat-outbox.js?v=2027010126"></script>
+  <script src="/chat/chat-outbox.js?v=2027010141"></script>
   <!-- Voice messages (2026-12-08, docs/design/voice-messages.md): the one format's reader, writer
        and the browser recording's rewrap, then the Voice button, the recording bar and the player
        row. Before app.js, chat-messages.js, chat-dms.js and chat-privacy.js, which call them. -->
@@ -867,15 +867,15 @@
   <script src="/shared/person-color.js?v=2"></script>
   <script src="/shared/keys-once.js?v=2026122701"></script>
   <script src="/chat/chat-members.js?v=2026122506"></script>
-  <script src="/chat/app.js?v=2027010170"></script>
+  <script src="/chat/app.js?v=2027010203"></script>
   <!-- Who I am here, and what a typed command does (2026-12-21), sharing app.js's name and socket. -->
-  <script src="/chat/chat-my-name.js?v=2027010121"></script>
+  <script src="/chat/chat-my-name.js?v=2027010141"></script>
   <!-- The text pinned at a room's top; chat-messages.js draws it with the room's pins. -->
   <script src="/chat/pinned-text.js?v=2026122402"></script>
   <script src="/chat/chat-messages.js?v=2026122508"></script>
   <!-- The open room read again when the relay says this socket fell behind, or on a new socket
        (BUG-466, 2026-12-08). After app.js and chat-messages.js, whose functions it calls. -->
-  <script src="/chat/chat-room-history.js?v=2027010126"></script>
+  <script src="/chat/chat-room-history.js?v=2027010141"></script>
   <!-- chat-keep-time.js: lines past their room's keep time leave the screen (2026-12-24). -->
   <script src="/chat/chat-keep-time.js?v=2026122401"></script>
   <script src="/chat/chat-dms.js?v=2026122507"></script>
@@ -896,11 +896,11 @@
        notifyNewMessage and renderServerList ask them. -->
   <script src="/shared/notify-rules.js?v=2026122501"></script>
   <!-- sound-levels.js (2026-11-06): each notification sound at the person's level for it, set in
-       Settings > Audio & Video > Sound levels; chat-notify.js plays through it. -->
+       Settings > Sound > Sound levels; chat-notify.js plays through it. -->
   <!-- widgets.js (2026-12-20): the shared sliders' filled part (the sound levels' sliders). -->
   <script src="/shared/widgets.js?v=1"></script>
-  <script src="/shared/sound-levels.js?v=2"></script>
-  <script src="/chat/chat-notify.js?v=2026122507"></script>
+  <script src="/shared/sound-levels.js?v=2027010133"></script>
+  <script src="/chat/chat-notify.js?v=2027010133"></script>
   <!-- The Calendar's reminders (organisations rung 3f, 2026-12-14): this tab rings them, one Chat tab
        at a time (chat-reminders.js). My events' sealed record (calendar-event.js, calendar-remind.js,
        calendar-mine.js); the identity's keys as the Calendar page reads them (pq-relay-auth.js) and the
@@ -915,22 +915,24 @@
        calls them. -->
   <script src="/shared/text-find.js?v=1"></script>
   <script src="/chat/chat-local-search.js?v=1"></script>
-  <script src="/chat/chat-ui.js?v=2027010123"></script>
-  <script src="/chat/chat-voice-rooms.js?v=2026122501"></script>
-  <script src="/chat/chat-voice-calls.js?v=2026122250"></script>
-  <script src="/chat/chat-voice-webrtc.js?v=3"></script>
+  <script src="/chat/chat-ui.js?v=2027010145"></script>
+  <!-- chat-voice-sound.js: how loud a call is, on which speaker, and how loud others hear you: before the rooms and calls. -->
+  <script src="/chat/chat-voice-sound.js?v=2027010142"></script>
+  <script src="/chat/chat-voice-rooms.js?v=2027010141"></script>
+  <script src="/chat/chat-voice-calls.js?v=2027010141"></script>
+  <script src="/chat/chat-voice-webrtc.js?v=2027010141"></script>
   <script src="/chat/chat-voice-streaming.js?v=11"></script>
   <!-- (The live-now list, chat-live.js, left the chat page 2026-11-23 with the native live strip:
        live streams are listed on /watch, and Go Live is the desktop Studio page's.) -->
   <!-- Per-user voice control modal: volume/mute/squelch + role-tiered actions -->
-  <script src="/chat/chat-voice-modal.js?v=6"></script>
+  <script src="/chat/chat-voice-modal.js?v=2027010141"></script>
   <!-- What this device is, for the System Info window: before chat-profile.js. -->
   <script src="/shared/this-device.js?v=2"></script>
   <script src="/chat/chat-profile.js?v=2027010160"></script>
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->
-  <script src="/chat/chat-privacy.js?v=2027010123"></script>
+  <script src="/chat/chat-privacy.js?v=2027010171"></script>
   <!-- Game Admin: game-world bans (separate from chat moderation), admin-only -->
   <script src="/chat/chat-game-admin.js?v=2027010104"></script>
   <!-- Reports (step D, 2026-10-09): the Report dialog and the Reports view for admins
@@ -965,8 +967,8 @@
        server's own (command palette). Like chat-fleet.js, it builds its window when first opened. -->
   <script src="/chat/chat-home.js?v=14"></script>
   <!-- Onboarding wizard: first-time user guide (ELI5 identity + recovery phrase) -->
-  <script src="/chat/chat-save-words.js?v=2027010123"></script>
-  <script src="/chat/chat-onboarding.js?v=2027010123"></script>
+  <script src="/chat/chat-save-words.js?v=2027010141"></script>
+  <script src="/chat/chat-onboarding.js?v=2027010141"></script>
   <!-- qrcode-generator (public domain, ~18 KB), used by chat-p2p.js (the device link) and chat-people.js (My code) -->
   <script src="/shared/qrcode.js?v=4"></script>
   <script src="/chat/chat-p2p.js?v=2026122506"></script>

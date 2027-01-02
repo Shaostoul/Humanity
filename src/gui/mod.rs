@@ -91,6 +91,7 @@ pub mod splash;
 /// Gameplay draws and the systems read through `SettingsState::level`.
 #[cfg(feature = "native")]
 pub mod gameplay_levels;
+#[cfg(feature = "native")] pub mod choice_measure;
 #[cfg(feature = "native")] pub mod graphics_presets;
 /// New packs by themselves (2026-12-23, docs/design/graphics-settings.md): with one switch on, what is
 /// published and not here yet (clothes, furniture, instruments, the sky, the maps) is fetched one at a time.
@@ -841,7 +842,7 @@ impl GuiState {
     /// One toast onto the stack. THE SAME WORDS ARE NEVER STACKED TWICE (BUG-316, 2026-11-15): a
     /// brand-new identity entering the world was told each flowering bed twice within a second
     /// (the home's world, then the server's), eight four-line notices piled up the middle of the
-    /// screen over the first-run privacy window. A toast already showing with these words is
+    /// screen over the window that asked them something. A toast already showing with these words is
     /// brought to the top of the stack with a fresh life instead. The stack is capped so a
     /// rapid-fire loop can't grow it unbounded.
     fn push_toast(&mut self, toast: Toast) {
@@ -872,8 +873,7 @@ impl GuiState {
 
     /// True while an in-world PANEL with buttons is open that is not a modal
     /// (2026-10-04, the first-hour audit's F2): the ship's stores'
-    /// window, the first-connect "Choose your privacy" window, or a pinned
-    /// machine card (E opened it; its Fill, Take and Stores buttons sit under
+    /// window, or a pinned machine card (E opened it; its Fill, Take and Stores buttons sit under
     /// it). They needed Alt held, which nothing on screen says. Now the cursor
     /// is free and mouse-look stops while one is open, as for a page
     /// (`engine::input::cursor_free_for` and `mouse_look_allowed`). Unlike
@@ -882,7 +882,6 @@ impl GuiState {
     /// past the labels, which is how the HUD decides) does not count.
     pub fn in_world_panel_open(&self) -> bool {
         self.acting.stores_open
-            || self.profile.privacy_tier_prompt_open
             || self.build.selected_machine.is_some_and(|i| i < self.build.machine_labels.len())
             || self.world_dev.effects_row.is_open()
             || self.world_people.line.asks()

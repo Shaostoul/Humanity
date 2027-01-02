@@ -151,7 +151,7 @@ fn sample(ui: &mut egui::Ui, theme: &Theme) {
 }
 
 /// How large each kind of words is; first the whole app's size, 100% to 200% (gui/font_size.rs), the row
-/// Settings > Basics has too.
+/// Settings > Look and language has too.
 fn sizes(ui: &mut egui::Ui, look: &Look, theme: &mut Theme, state: &mut GuiState) -> bool {
     if crate::gui::font_size::setting_row(ui, theme, &mut state.prefs.settings.font_size) {
         state.prefs.settings_dirty = true;

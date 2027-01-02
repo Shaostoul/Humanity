@@ -150,6 +150,7 @@ function loadChat() {
     if (typeof ctx[name] !== "function") ctx[name] = () => "";
   }
   run("chat/chat-groups-p2p.js");
+  run("chat/chat-voice-sound.js");
   run("chat/chat-voice-rooms.js");
   run("chat/chat-voice-calls.js");
   // Device-to-device big files (2026-10-11) answer a dc_offer only for a transfer of theirs: loaded

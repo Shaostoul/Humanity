@@ -14,6 +14,8 @@
 //  2. Every chapter heading is the heading size over a 3 px line in its colour, and every category
 //     of the website's nav tree carries its colour (navigation.json's nav_cat_*, defined in
 //     theme.css), which menu-app.js sets on its chapter.
+//  4. The four realms on a phone stand one below the other where a word has no room in half the width (2027-01-02: at 200 %
+//     they said "G..." and "S..."; seen red that day on the page as it was).
 //  3. The shared choice rows (theme.css .hos-option, the Menu and Theme > Menu and corners) are the
 //     app's big radio rows: a drawn ring, the words at the heading size in the regular weight.
 //
@@ -54,6 +56,13 @@ test("the Menu's rows are the app's: no card round them, the name at the heading
   const here = rule(PAGE_CSS, '.menu-row[aria-current]') || '';
   assert.match(here, /color-mix\(in srgb-linear, var\(--accent\) 16%/, 'the page you came from: the accent tint, mixed in linear light as the app mixes it');
   assert.match(here, /inset 4px 0 0 var\(--accent\)/, 'and its 4 px bar at the left');
+});
+
+test('the four realms on a phone are never more than two abreast, and one below the other where the letters are large', () => {
+  const grid = rule(PAGE_CSS, '.menu-realm-grid') || '';
+  assert.match(grid, /repeat\(auto-fit, minmax\(min\(100%, max\(7em, 50% - var\(--space-sm\)\)\), 1fr\)\)/, 'as wide as a word needs, or the whole row');
+  assert.match(grid, /font-size:\s*var\(--text-xl\)/, 'measured in the size of its words');
+  assert.match(rule(PAGE_CSS, '.menu-realm-word') || '', /line-height:\s*1\.5/, 'the whole height of the word, the tail of a "y" too');
 });
 
 test('every chapter heading is the heading size over a 3 px line in its colour, and every category carries one', () => {

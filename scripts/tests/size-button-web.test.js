@@ -100,7 +100,7 @@ test('it shows the size and changes the one setting at once, wherever it stands'
     if (where === '/theme') assert.equal(d.slider, '120', bar + ': the Theme page\'s own control goes along');
     assert.equal(d.kept, 120, bar + ': one setting');
     await goTo('/settings');
-    assert.deepEqual(await run(() => [P.root(), document.getElementById('pref-sizePercent').value, document.getElementById('font-size-val').textContent]), ['19.2px', '120', '120%'], bar + ': on the next page, and in Settings');
+    assert.deepEqual(await run(() => [P.root(), document.getElementById('pref-sizePercent').value, document.getElementById('pref-sizePercent').getAttribute('aria-valuetext').replace(/\s/g, '')]), ['19.2px', '120', '120%'], bar + ': on the next page, and in Settings');
     if (!phone) assert.equal(await run(() => { const b = P.shown(), s = document.getElementById('pref-sizePercent'); s.value = 170; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); return b.textContent.trim(); }), '170%', bar + ': changed in Settings, the button says so');
   }
 });
@@ -179,5 +179,6 @@ test('the sizes offered are in what the website offers, the least and the larges
   const says = (name) => { const m = new RegExp('const ' + name + ': \\w+ = ([\\d.]+);').exec(app); assert.ok(m, name + ' is in font_size.rs'); return Number(m[1]); };
   assert.deepEqual([least, most, step], [says('MIN_PERCENT'), says('MAX_PERCENT'), says('KEY_STEP_PERCENT')]);
   assert.ok(OFFERED.every((n) => n >= least && n <= most));
-  for (const page of ['settings', 'theme']) assert.match(fs.readFileSync(path.join(ROOT, 'web', 'pages', page + '.html'), 'utf8'), new RegExp(`-sizePercent"[^>]*min="${least}" max="${most}" step="${step}"`), page + ' offers the same');
+  for (const page of ['settings', 'theme']) assert.match(fs.readFileSync(path.join(ROOT, 'web', 'pages', page + '.html'), 'utf8'), new RegExp(`-sizePercent"[^>]*min="${least}" max="${most}" step="5"`), page + ' offers the same, by steps its marks (125, 175) and the keys\' both stand on');
+  assert.equal(step % 5, 0);
 });

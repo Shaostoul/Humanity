@@ -29,7 +29,7 @@ fn a_sound_from_somewhere_is_quieter_the_farther_it_is() {
 /// THE GAME'S CHIME AND SETTINGS' PLAY AGREE, AND THE CLICKS NEVER SILENCE IT (BUG-265): with the
 /// UI Volume at 0, the sound-effects volume at 0.3 and the Notifications volume at 0.8, each chime
 /// (the notification, the chat message, the bright "success") plays from the game's queue at
-/// exactly the amplitude Settings > Audio > Sound levels' Play gives it, both through the
+/// exactly the amplitude Settings > Sound > Sound levels' Play gives it, both through the
 /// notifications volume (moving it moves both), and audible; a notice whose chosen sound is an
 /// interface file (the "soft" menu-open sound) still plays, on the notifications bus; the item
 /// pickup, an action's sound catalogued on the interface bus, follows the UI Volume to silence.

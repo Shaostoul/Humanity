@@ -6,7 +6,7 @@
 //! - **The button shows the size itself**, "150%", between the language and the WIP badge (corners.rs
 //!   `TopRightBands`), and stands beside the language in the other bars too (word_button.rs).
 //! - **A press opens a small panel**: smaller, the size, larger, and a few sizes to press, each shown at its
-//!   own size. It is the SAME setting as Settings > Basics (gui/font_size.rs), taken at once, saved as any
+//!   own size. It is the SAME setting as Settings > Look and language (gui/font_size.rs), taken at once, saved as any
 //!   setting is.
 //! - **Nothing in the panel moves while it is open.** Changing the size changes how many pixels a point is,
 //!   which would pull the panel out from under the pointer; so its places are worked out once, in pixels,

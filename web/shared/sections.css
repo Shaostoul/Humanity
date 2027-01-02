@@ -100,6 +100,9 @@
   background: var(--section, var(--accent));
 }
 .settings-group { margin: 0 0 var(--space-md); container-type: inline-size; }
+/* A title with a ? beside it (shell.js initGroupNotes). */
+.s-titled { display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-lg) 0 var(--space-sm); }
+.s-titled > .settings-group-title { margin: 0; }
 
 /* A row (widgets::labelled_row): its words at egui's own body size in the secondary colour, in a
    column the settings label width across; its controls after them; its description under both
@@ -130,6 +133,8 @@
 .setting-label > span { order: 2; flex: 1 0 100%; font-size: var(--text-sm); color: var(--text-muted); }
 @container (max-width: 460px) {
   .setting-label > strong, .setting-label > label { flex-basis: 100%; }
+  /* A switch still fits on its name's line. */
+  .setting-row:has(> .hos-check) > .setting-label > label { flex: 1 1 0; }
 }
 
 /* A colour (the app's colour button): the same outline and corner. */

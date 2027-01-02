@@ -751,98 +751,79 @@ async function decryptSyncData(data) {
   }
 }
 
-const SYNC_KEYS = [
-  'humanity_settings', 'humanity_notes', 'humanity_todos', 'humanity_garden', 'humanity_garden_v2',
-  'humanity_pins', 'humanity_default_tab',
-  'humanity_browse', 'humanity_dashboard',
-  'footer_collapsed', 'sidebar_tab'
-];
+// What goes to a person's other devices: what they chose in Settings and on the Theme page. Notes, tasks and the garden
+// keep themselves elsewhere, each with its own way across.
+const SYNC_KEY = 'humanity_settings';
+// What belongs to the device in front of them stays there: how big everything is, which speaker, how loud.
+const SYNC_STAYS = ['sizePercent', 'speaker-device', 'speaker-vol', 'mic-gain'];
 let syncDebounceTimer = null;
-let syncInitialized = false;
+let syncOnItsWay = null; // the copy sent and not yet confirmed
 let syncNotSealedSaid = false; // the notice below, once a page load
 
+function syncObject(text) {
+  try { const o = JSON.parse(text); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+}
+
+/** The settings that travel, in a fixed order, so two copies can be compared as text. */
 function getSyncBlob() {
-  const blob = {};
-  for (const key of SYNC_KEYS) {
-    const val = localStorage.getItem(key);
-    if (val !== null) blob[key] = val;
-  }
-  return JSON.stringify(blob);
+  const kept = syncObject(localStorage.getItem(SYNC_KEY)), goes = {};
+  for (const k of Object.keys(kept).sort()) if (!SYNC_STAYS.includes(k)) goes[k] = kept[k];
+  return JSON.stringify({ [SYNC_KEY]: JSON.stringify(goes) });
 }
 
+/** The server's copy, laid under what was changed on this device since the last one (sync_last): somebody's latest choice on
+ *  the device in their hand is never put back by an older copy. The Settings page is a page of its own and tells nobody
+ *  when something changes, so the two are compared, not watched (2027-01-01). */
 function applySyncBlob(jsonStr) {
-  try {
-    const blob = JSON.parse(jsonStr);
-    for (const key of SYNC_KEYS) {
-      if (key in blob) {
-        localStorage.setItem(key, blob[key]);
-      }
-    }
-    // Re-apply settings if they changed.
-    if (blob.humanity_settings && window.humanitySettings) {
-      try {
-        const s = JSON.parse(blob.humanity_settings);
-        if (typeof applySettings === 'function') applySettings(s);
-      } catch (e) {}
-    }
-  } catch (e) {
-    console.warn('Failed to apply sync blob:', e);
+  const theirs = syncObject(syncObject(jsonStr)[SYNC_KEY]), kept = syncObject(localStorage.getItem(SYNC_KEY));
+  const last = localStorage.getItem('sync_last'), base = syncObject(syncObject(last)[SYNC_KEY]);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), now = {};
+  for (const k of new Set([...Object.keys(theirs), ...Object.keys(kept)])) {
+    const mine = last === null ? !(k in theirs) : !same(kept[k], base[k]);
+    const value = mine ? kept[k] : theirs[k];
+    if (value !== undefined) now[k] = value;
   }
+  localStorage.setItem(SYNC_KEY, JSON.stringify(now));
+  localStorage.setItem('sync_last', jsonStr);
+  if (window.hosApplySettings) window.hosApplySettings();
 }
 
-function scheduleSyncSave() {
-  if (!syncInitialized) return;
+/** Something was changed: a few seconds later the server's copy is fetched, as at a sign-in, and the two are laid together. */
+function scheduleSync() {
   clearTimeout(syncDebounceTimer);
-  syncDebounceTimer = setTimeout(async () => {
-    if (!ws || ws.readyState !== WebSocket.OPEN) return;
-    const data = getSyncBlob();
-    const now = Date.now();
-    localStorage.setItem('sync_updated_at', String(now));
-    const encrypted = await encryptSyncData(data);
-    if (encrypted === null) {
-      // Never unsealed (BUG-283): say plainly why nothing was copied, once.
-      if (!syncNotSealedSaid && typeof addNotice === 'function') {
-        syncNotSealedSaid = true;
-        addNotice(window.i18n ? i18n.t('chat.sync_not_sealed') : '', 'yellow', 20);
-      }
-      return;
-    }
-    ws.send(JSON.stringify({ type: 'sync_save', data: encrypted }));
-  }, 5000);
+  syncDebounceTimer = setTimeout(requestSyncLoad, 5000);
 }
 
+/** The server's copy came ('null': it has none). One way for everything: lay the two together, and send what the server
+ *  does not have. Never by the clock: two devices' clocks differ, and the older one would always lose. */
 async function handleSyncData(payload) {
-  if (payload === 'null') {
-    // No server data, push local data to server.
-    syncInitialized = true;
-    scheduleSyncSave();
+  let theirs = null;
+  if (payload !== 'null') {
+    try { theirs = await decryptSyncData(JSON.parse(payload).data); }
+    catch (e) { console.warn('Sync data parse error:', e); }
+    // One that does not open with this key: this device's own goes out in its place.
+  }
+  if (theirs) applySyncBlob(theirs);
+  const data = getSyncBlob();
+  if (data === theirs) return;
+  const encrypted = await encryptSyncData(data);
+  if (encrypted === null) {
+    // Never unsealed (BUG-283): say plainly why nothing was copied, once.
+    if (!syncNotSealedSaid && typeof addNotice === 'function') {
+      syncNotSealedSaid = true;
+      addNotice(window.i18n ? i18n.t('chat.sync_not_sealed') : '', 'yellow', 20);
+    }
     return;
   }
-  try {
-    const resp = JSON.parse(payload);
-    const serverData = resp.data;
-    const serverUpdatedAt = resp.updated_at || 0;
-    const localUpdatedAt = parseInt(localStorage.getItem('sync_updated_at') || '0', 10);
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  syncOnItsWay = data;
+  ws.send(JSON.stringify({ type: 'sync_save', data: encrypted }));
+}
 
-    if (!localUpdatedAt || localUpdatedAt < serverUpdatedAt) {
-      // Server is newer, decrypt and apply server data.
-      const decrypted = await decryptSyncData(serverData);
-      if (decrypted) {
-        applySyncBlob(decrypted);
-        localStorage.setItem('sync_updated_at', String(serverUpdatedAt));
-      } else {
-        // Can't decrypt (different device key), keep local, re-encrypt on next save.
-        console.warn('Could not decrypt sync data from server, keeping local data.');
-        setTimeout(() => scheduleSyncSave(), 1000);
-      }
-    } else {
-      // Local is newer or equal, push to server.
-      setTimeout(() => scheduleSyncSave(), 1000);
-    }
-  } catch (e) {
-    console.warn('Sync data parse error:', e);
-  }
-  syncInitialized = true;
+/** The server has it. Only now it counts as carried: lost on the way, it goes again at the next sign-in. */
+function syncKept() {
+  if (syncOnItsWay !== null) localStorage.setItem('sync_last', syncOnItsWay);
+  syncOnItsWay = null;
 }
 
 function requestSyncLoad() {
@@ -850,16 +831,9 @@ function requestSyncLoad() {
   ws.send(JSON.stringify({ type: 'sync_load' }));
 }
 
-// Watch localStorage changes, intercept setItem to detect changes.
-(function() {
-  const origSetItem = localStorage.setItem.bind(localStorage);
-  localStorage.setItem = function(key, value) {
-    origSetItem(key, value);
-    if (SYNC_KEYS.includes(key)) {
-      scheduleSyncSave();
-    }
-  };
-})();
+// A setting changed on this page (shared/settings.js) or on another one open beside it goes out a few seconds later.
+window.addEventListener('hos-settings', scheduleSync);
+window.addEventListener('storage', (e) => { if (e.key === SYNC_KEY) scheduleSync(); });
 
 // Called once the server accepts our identity (sends peer_list).
 function onIdentityConfirmed() {
@@ -2051,7 +2025,7 @@ async function handleMessage(msg) {
         handleSyncData(payload);
         break;
       }
-      if (msg.message === 'sync_ack') break; // Silent ack
+      if (msg.message === 'sync_ack') { syncKept(); break; }
       // Game-engine traffic (ambient NPC chatter, quest events, world ticks)
       // is broadcast as system-prefixed messages so AI agents subscribed to
       // game state can listen. They must NOT pollute regular chat channels.

@@ -282,6 +282,8 @@ struct Store {
     worst_since: Option<Instant>,
     /// The last `SPIKES_KEPT` slow frames, oldest first (`note_spike`).
     spikes: std::collections::VecDeque<Spike>,
+    /// The work of the last world frame alone (`last_work_ms`): the graphics card's passes together, and the processor's frame.
+    last_work: [f32; 2],
     /// Every id's last values, for what a picture usually costs (frame_costs/usual.rs).
     recent: usual::Recent,
     /// Processor time so far when the last frame began (frame_costs/held_up.rs).
@@ -503,6 +505,7 @@ pub fn publish_gpu_frame(samples: &[(&'static str, f32)]) {
         }
     }
     if let Ok(mut s) = store().lock() {
+        s.last_work[0] = totals.iter().map(|(_, v)| v).sum();
         let ids: Vec<&'static str> = s.gpu.iter().map(|e| e.id).collect();
         for id in ids {
             let v = totals
@@ -719,6 +722,7 @@ pub fn begin_frame() {
         s.last_frame_start = Some(now);
         s.has_frames = true;
         let accum = std::mem::take(&mut s.cpu_accum);
+        s.last_work[1] = accum.iter().find(|e| e.id == "cpu.frame_total").map_or(0.0, |e| e.value as f32);
         note_worst(&mut s, now, frame_ms, &accum);
         if let Some(ms) = frame_ms {
             s.recent.picture(ms);
@@ -778,6 +782,14 @@ pub fn discard_frame() {
         s.last_frame_start = None;
         s.cores_then = None;
     }
+}
+
+/// How long the last world frame's work took, in ms: the graphics card's part or the processor's, whichever is longer, of that
+/// one frame (`snapshot`'s are running means). Waiting for the screen is not in it. None where the card does not say.
+pub fn last_work_ms() -> Option<f32> {
+    let s = store().lock().ok()?;
+    let [card, cpu] = s.last_work;
+    (s.timestamps && card > 0.0).then_some(card.max(cpu))
 }
 
 /// A copy of the current measurements for the UI.
@@ -1492,6 +1504,21 @@ mod tests {
         let snap = snapshot();
         assert_eq!(snap.value("gpu.scene"), 5.0, "two scene passes must add up");
         assert_eq!(snap.value("gpu.near_shade"), 1.0);
+        reset_for_test();
+    }
+
+    /// One frame's own work, every pass of it, and no mean: the frame before it leaves nothing in it.
+    ///
+    /// Seen red 2027-01-01 with each frame added to the one before: "left: Some(47.0), right: Some(7.0)".
+    #[test]
+    fn the_last_frames_work_is_that_frames_alone() {
+        let _g = serial();
+        reset_for_test();
+        publish_gpu_frame(&[("gpu.scene", 40.0)]);
+        assert_eq!(last_work_ms(), None, "a card that does not say");
+        set_gpu_timing(true);
+        publish_gpu_frame(&[("gpu.scene", 4.0), ("gpu.scene", 1.0), ("gpu.godrays", 2.0)]);
+        assert_eq!(last_work_ms(), Some(7.0));
         reset_for_test();
     }
 

@@ -195,8 +195,8 @@ fn the_device_link_code_is_covered_until_shown() {
     assert!(!drawn.get(), "and switching windows covers it");
 }
 
-/// FIRST RUN COVERS THE WORDS (the case the operator named): the identity step right after
-/// Generate New Identity shows its backup card with the 24 words covered, and they show only on
+/// FIRST RUN COVERS THE WORDS (the case the operator named): the window right after
+/// Join shows, when asked, its backup card with the 24 words covered, and they show only on
 /// Show the words.
 ///
 /// Seen red 2026-10-16 with the first-run card's own word grid put back: "nothing of the phrase
@@ -208,7 +208,7 @@ fn first_run_shows_the_backup_card_with_the_words_covered() {
     theme.apply_to_egui(&ctx);
     let mut state = crate::gui::GuiState::default();
     state.shell.onboarding_complete = false;
-    state.shell.onboarding_step = 2;
+    state.shell.onboarding_step = 3;
     state.profile.user_name = "Explorer".to_string();
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     state.prefs.settings.seed_phrase_visible = true;

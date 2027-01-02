@@ -476,7 +476,7 @@ the plan above:
   2026-11-15): egui gives every Area a widget rect the size of what it holds, `interactable(false)`
   included, and its hit test stops at the topmost layer with a widget over the pointer, so an Area
   on layer 1 takes the click of whatever is under it. The toasts were Areas, and a pile of them
-  stood on the first-run privacy window's button; they are painted since (`layers::painter`, as
+  stood on the button of the first-run privacy window (gone since 2027-01-01); they are painted since (`layers::painter`, as
   the HUD since BUG-076). The follow-up the same day painted the rest (`widgets::painted_card`):
   the planet card, the F2/F3/F4 readouts, the drop overlay's card and the drop note, the pill's full
   time and the tip above a bar, each keeping what it shows and where; `tests/layer_lint.rs` now

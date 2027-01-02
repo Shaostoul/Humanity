@@ -257,7 +257,7 @@ fn save(gs: &mut GuiState) {
 
 /// Settings > Account: the name box with Save, what it is for, and each server's word on it.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, gs: &mut GuiState) {
-    widgets::form_row(ui, theme, t("settings.account.display_name"), |ui| {
+    widgets::settings_row(ui, theme, t("settings.account.display_name"), |ui| {
         let mut typed = gs.profile.own_profile.name.typed.clone().unwrap_or_else(|| gs.profile.user_name.clone());
         let field = crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut typed).desired_width(200.0)).hint("settings.account.display_name_hint");
         if field.changed() {
@@ -268,7 +268,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, gs: &mut GuiState) {
             save(gs);
         }
     });
-    widgets::body_hint(ui, theme, t("names.settings_note"));
+    let hint = gs.prefs.settings.hint_display;
+    widgets::setting_hint(ui, theme, hint, t("names.settings_note"));
     let lines = words_by_server(gs);
     let several = lines.len() > 1;
     for (server, words, no) in lines {

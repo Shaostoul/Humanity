@@ -45,10 +45,11 @@ their user profile.
 | **Installed** | the OS folder holds `config.json`, `data/` or `saves/` | the OS folder's `data/` | the OS folder |
 | **Undecided** | none of the above | nothing written yet | nothing written yet |
 
-**Undecided** shows the "where should HumanityOS keep your files?" chooser on the title screen before
-an identity is made (`src/gui/pages/title.rs:113` and `:126`: "My user folder (recommended)" calls
-`choose_installed`, "Next to the app (portable)" calls `choose_portable`, which writes the marker).
-Nothing is written before that choice. A phone app and a test build are always Installed.
+**Undecided** shows one box to tick at the foot of the first window, "Keep my files beside the app, for a
+USB stick" (`src/gui/pages/title_begin.rs`, 2027-01-01; a window of its own before that). Leaving the
+window by Join, by bringing an account back or to look round decides (`keep_files`): without the tick
+`choose_installed`, with it `choose_portable`, which writes the marker.
+Nothing is written before that. A phone app and a test build are always Installed.
 
 Note the order: the platform download (`HumanityOS-<platform>.zip`) puts `data/` beside the exe
 (`.github/workflows/build-desktop.yml`, "Bundle binary with data"; `scripts/lib/release-files.js`

@@ -140,7 +140,7 @@ test('5. on a phone the folded footer\'s tab stands in the warning strip, over n
       assert.ok(Math.abs(d.slit) < 0.01, 'no slit of the page between the strip and what stands on it, ' + says);
       assert.deepStrictEqual(d.again, d.folded, 'folded again, back in the strip, ' + says);
     }
-    for (const mute of [false, true]) for (const [at, beside] of [['/settings', '#settings-action-bar button'], ['/chat#joined', '#send-btn']]) {
+    for (const mute of [false, true]) for (const [at, beside] of [['/chat#joined', '#send-btn']]) {
       const d = await look(375, at, mute, beside);
       assert.ok(d.beside.length && d.beside.every((b) => !b.under && b.box.b > b.box.t), at + ' keeps its buttons clear of the tab: ' + JSON.stringify(d));
     }

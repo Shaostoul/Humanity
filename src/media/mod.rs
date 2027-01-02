@@ -235,7 +235,7 @@ pub const MIX_TWEEN_MS: u64 = 60;
 /// The amplitude a screen's sound plays at: the master slider, the sfx bus
 /// slider (a film on the wall is a world sound, on the same bus as
 /// footsteps and machines, so the Settings sliders govern it), the sound's
-/// own volume (a clip's strip bar, starting at Settings > Audio's start volume,
+/// own volume (a clip's strip bar, starting at Settings > Sound's start volume,
 /// 2026-11-06; a wall screen's chat video row's volume bar, BUG-258) and the
 /// distance falloff from `engine::screens::video::audio_placement`, multiplied.
 /// All four are 0..1. Pure, so the composition is a unit test and not an ear
