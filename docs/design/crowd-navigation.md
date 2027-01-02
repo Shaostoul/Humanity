@@ -172,6 +172,12 @@ than the shortest on average and 45% at worst; 451 of 18,686 repeat askings gave
 9.8 m longer, and one walker never arrived. With Polyanya, on 4,781 ways: every one the shortest, no leg through a wall, and
 none of 380,309 repeat askings longer. It opens about twice as many rectangles for a way (41 against 18).
 
+Checked against the code 2027-01-01: on the town square, 1,488 rectangles round planters, benches and the station, one way takes
+2,200 looks through an opening and near a millisecond. Where many set out from one place or go to it, `Ways::from` finds its ways
+to everywhere in one such search that goes on to the end (25,000 looks, 8 ms), and each way after that is read out of it. A
+test holds them to be as long as the ways asked for one by one. The town's people use it for the doors they come in by; whoever
+walks with a goal of their own still asks `find_path`.
+
 ### 4.2 Following a path
 
 A walker steers for its path's next corner at its own speed and slows into the destination over

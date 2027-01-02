@@ -9,6 +9,7 @@ use super::ground::{sites, Ground, Parts, MORE_M, SHOULDER_HIGH_M, SHOULDER_M};
 use super::people::{person, residents, within, Folk};
 use super::plan::{block_of, people_at, Block, Here, Rhythm, Town, BLOCK_S};
 use super::{seed_of, TownDay, DEFAULT_LEVEL, FILE, FOLK_FILE};
+use crate::crowd_nav::path::steps;
 use crate::crowd_nav::{Footprint, BODY_RADIUS_M};
 use crate::door_panels::{feet_reach_door, ship_panel_placements, PanelPlacement};
 use crate::machines::MachineHome;
@@ -314,6 +315,43 @@ fn only_here(here: &[WallSegment], there: &[WallSegment]) -> Vec<String> {
     let same = |s: &WallSegment, o: &WallSegment| s.kind == o.kind && numbers(s).iter().zip(numbers(o)).all(|(p, q)| (p - q).abs() < 2e-3);
     let say = |s: &WallSegment| format!("{:.3?} to {:.3?}, {:.3} thick, {:.3} to {:.3}, {:?}", s.a, s.b, s.half_thickness, s.y0, s.y1, s.kind);
     here.iter().filter(|s| !there.iter().any(|o| same(s, o))).map(say).collect()
+}
+
+/// SOMEBODY IS THERE SOON AFTER A PERSON ARRIVES (until 2027-01-01 the square a newcomer first sees stayed empty for 20 to 45
+/// seconds): the first people of a half hour are worked out in so many steps of work (`crowd_nav::path::steps`). Counted and not
+/// timed, so a slow machine cannot turn it red, nor a quick one hide that it got slower.
+#[test]
+fn the_first_people_are_there_after_a_few_steps_of_work() {
+    const MOST: u64 = 2_000_000;
+    let w = world();
+    let mut told = Vec::new();
+    // By night and by day, in even half hours and odd ones.
+    for hour in [2.6, 8.1, 12.6, 18.1, 18.6] {
+        let (began, first) = (steps(), std::cell::Cell::new(None));
+        let mut town = town_on(&w.ground, 1.0);
+        let rest = town.in_turn(busy(), at_hour(hour), &|| first.get().is_none(), &mut |_, people| {
+            first.set(Some((steps() - began, people_at(people, at_hour(hour)).len())));
+        });
+        let (took, about) = first.get().expect("the first group is told of");
+        assert!(rest.is_none() && about > 0, "somebody is about at {hour}");
+        told.push((took, format!("{took} steps to the first {about} at {hour}")));
+    }
+    assert!(told.iter().all(|t| t.0 <= MOST), "{:#?}", told);
+}
+
+/// A plan told to stop does so before the next visit, and what is asked afterwards is what it would have been.
+#[test]
+fn a_plan_told_to_stop_works_out_nobody_more() {
+    let (w, t) = (world(), at_hour(12.25));
+    let mut town = town_on(&w.ground, 1.0);
+    let asked = std::cell::Cell::new(0);
+    let a_few = || {
+        asked.set(asked.get() + 1);
+        asked.get() <= 25
+    };
+    assert!(town.in_turn(1, t, &a_few, &mut |_, _| ()).is_none());
+    assert_eq!(asked.get(), 26, "asked before each visit, and not once after the no");
+    assert_eq!(town.around(1, t), town_on(&w.ground, 1.0).around(1, t), "nobody is half worked out");
 }
 
 /// THE ONE RULE EVERYTHING RESTS ON: a computer whose player has another home, whose ship stands somewhere
