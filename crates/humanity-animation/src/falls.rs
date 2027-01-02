@@ -134,4 +134,20 @@ mod tests {
         fall(&mut behind, &sewn, &back, &share, 0.8);
         assert_eq!(behind, now);
     }
+
+    /// AN OUTFIT'S TROUSERS STAY WHERE THEY ARE (2027-01-02): points that are none of the cloth that falls, below its hem, were moved half as
+    /// far forward as the hem had gone, and under a very large chest the backs of a man's ankles stood 3 cm out of his trousers.
+    #[test]
+    fn what_is_below_the_hem_does_not_fall() {
+        let chest = |x: f32, y: f32| (0.15f32.powi(2) - x.powi(2) - (y - 0.95).powi(2)).max(0.0).sqrt();
+        let ((mut sewn, tris), (mut now, _)) = (sheet(|_, _| 0.0), sheet(chest));
+        let ankle = Vec3::new(0.02, 0.16, -0.02);
+        sewn.push(ankle);
+        now.push(ankle);
+        let hem = now[25].z;
+        fall(&mut now, &sewn, &tris, &vec![1.0; sewn.len()], 0.8);
+        eprintln!("the hem goes {:.3} m forward, the ankle {:.3}", now[25].z - hem, now[now.len() - 1].z - ankle.z);
+        assert!(now[25].z > 0.02);
+        assert_eq!(now[now.len() - 1], ankle);
+    }
 }

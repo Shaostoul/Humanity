@@ -1035,7 +1035,7 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
                 if front.is_infinite() && behind.is_finite() && behind > 0.002 {
                     count += 1;
                     worst = if behind > worst[0] { [behind, worst[0]] } else { [worst[0], worst[1].max(behind)] };
-                    if count <= 4 {
+                    if count <= 40 {
                         named.push(format!("{} of {} through {} at {:.3?}, facing {:.2?}: {:.4} m", look.shared.region_names[look.shared.regions[bv as usize] as usize], region_prim.material, gar.def.id, made[vi].to_array(), faced.to_array(), behind));
                     }
                 }
@@ -3340,4 +3340,53 @@ fn an_outfit_is_drawn_as_top_and_legs() {
         assert!(!top.is_empty() && middle(&top) > middle(&legs) + 0.2, "{}: the top's middle at {:.2} m, the legs' at {:.2}", gar.def.id, middle(&top), middle(&legs));
     }
     assert!(split >= 9, "{split} outfits of two colours");
+}
+
+#[test]
+fn trial_what_stands_through_his_clothes() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let bi = body_index(&lib, "male");
+    let b = &lib.bodies[bi];
+    let base = b.base.as_ref().unwrap();
+    let large: std::collections::BTreeMap<String, f32> = humanity_animation::look::values_for_size(b, base, look, &lib.humanoid, &[], &Default::default(), 1.0, "breast_size", "34S").unwrap().into_iter().collect();
+    for (what, detail) in [("made", Default::default()), ("large", large)] {
+        for (g, d) in look.garments.iter().enumerate().filter(|(_, g)| g.def.kind == GarmentKind::Clothes && g.def.id.starts_with("male_") && !g.def.id.contains(':')) {
+            let worn = [garments(&lib, &["skinsuit"])[0], g];
+            for (under, worn) in [("suit", &worn[..]), ("alone", &worn[1..])] {
+                let m = build(&lib, bi, &detail, worn, true, true);
+                for (clip, t) in [("stand", 0.5), ("walk", 0.3), ("sit_idle", 1.0)] {
+                    let (w, n, named) = poke_through(&lib, b, &m, clip, t);
+                    println!("TRY {what} {} {under} {clip}: {n} points, worst but one {:.1} mm", d.def.id, w * 1000.0);
+                    for one in named {
+                        println!("TRY    {one}");
+                    }
+                }
+            }
+        }
+    }
+    panic!("the end of the trial");
+}
+
+#[test]
+fn trial_how_far_the_cloth_goes() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let bi = body_index(&lib, "male");
+    let b = &lib.bodies[bi];
+    let base = b.base.as_ref().unwrap();
+    let large: std::collections::BTreeMap<String, f32> = humanity_animation::look::values_for_size(b, base, look, &lib.humanoid, &[], &Default::default(), 1.0, "breast_size", "34S").unwrap().into_iter().collect();
+    for id in ["male_casualsuit04", "male_casualsuit05", "male_casualsuit06"] {
+        let worn = [garments(&lib, &["skinsuit"])[0], garments(&lib, &[id])[0]];
+        println!("TRY {id} legs from {}", look.garments[worn[1]].data.legs_from);
+        let (made, now) = (build(&lib, bi, &Default::default(), &worn, true, true), build(&lib, bi, &large, &worn, true, true));
+        let of = |m: &PersonMesh| -> std::collections::HashMap<[u32; 2], Vec3> { m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| matches!(p, Part::Garment(g) | Part::Legs(g) if *g == worn[1])).flat_map(|(_, p)| p.vertices.iter().map(|v| (v.uv.map(f32::to_bits), Vec3::from(v.position)))).collect() };
+        let (was, is) = (of(&made), of(&now));
+        for (place, at, reach) in [("ankles", Vec3::new(0.19, 0.13, -0.01), 0.08), ("knees", Vec3::new(0.14, 0.50, 0.03), 0.10), ("armpit", Vec3::new(0.22, 1.28, -0.03), 0.04)] {
+            let goes: Vec<Vec3> = was.iter().filter(|(_, p)| Vec3::new(p.x.abs(), p.y, p.z).distance(at) < reach).filter_map(|(uv, p)| is.get(uv).map(|q| *q - *p)).collect();
+            let far = goes.iter().fold(Vec3::ZERO, |m, d| m.max(d.abs()));
+            println!("TRY {id} {place}: {} points go {:.1?} mm on average, {:.1?} at most", goes.len(), goes.iter().sum::<Vec3>() * (1000.0 / goes.len().max(1) as f32), far * 1000.0);
+        }
+    }
+    panic!("the end of the trial");
 }
