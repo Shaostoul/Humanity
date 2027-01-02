@@ -12,6 +12,7 @@
  *   'books.kind_' + id    the beginning of keys: every word that begins so, and the list says that it has all of them (`all`)
  *   'tour.steps.food'     a group of two names or more: every word in it
  *   key + '_hint'         an ending: with every key the page names, where there is such a word
+ *   /^coin_facts\./       a pattern a key from the server has to fit: every word that begins so
  *
  * A WORD THAT IS MISSING HERE IS NOT MISSING ON THE PAGE: i18n.js then reads the whole list once (web/shared/i18n-en.js) and the word is
  * there, a moment later. scripts/tests/page-words-web.test.js opens every page and fails when that happens, and so does every other test
@@ -86,6 +87,7 @@ class Words {
       else if (this.beginning(name + '_').length) out.begins.add(name + '_');
     }
     for (const m of text.matchAll(/["'`}]([._][a-z][a-z0-9_]*)["'`]/g)) out.ends.add(m[1]);
+    for (const m of text.matchAll(/\/\^((?:[a-z]\w*\\\.)+)/g)) { const so = m[1].replace(/\\/g, ''); if (this.beginning(so).length) out.begins.add(so); }
     if (!file.endsWith('.json')) {
       // A script or a data file by its address, quoted or not (src=/shared/shell.js); a neighbour ('./x.js'); a data file by its place in
       // data/ ('gui/workshop.json', or "data/game_example.json" in the line that says what fills the page).
@@ -97,6 +99,11 @@ class Words {
         else if (m[1].endsWith('.json')) add(path.join(ROOT, 'data', m[1]));
       }
       for (const m of text.matchAll(/\bdata\/([\w./-]+\.json)\b/g)) add(path.join(ROOT, 'data', m[1]));
+      // A folder of the website's own, one file of it opened by its name ('/shared/sheets/' + id + '.json').
+      for (const m of text.matchAll(/["'`](\/shared\/[\w/-]+\/)["'`$]/g)) {
+        const dir = path.join(this.web, m[1]);
+        if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.json'))) add(path.join(dir, f));
+      }
     }
     return out;
   }
@@ -133,7 +140,7 @@ class Words {
   }
 }
 /** The words themselves, and the long texts that no page shows whole. */
-const NEVER = /\/shared\/i18n(-en)?\.js$|\/data\/i18n\/|\/data\/library\/|\/data\/glossary\.json$/;
+const NEVER = /\/shared\/i18n-en\.js$|\/data\/i18n\/|\/data\/library\/|\/data\/glossary\.json$/;
 
 /** A page's English, as the script its tag loads. */
 function english(words, page, file) {

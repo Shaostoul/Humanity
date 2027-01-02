@@ -655,11 +655,12 @@ when something is opened, and in the data files those read or name (a menu's row
 
 - a key (`'donate.title'`), with its `.one` and `.other`;
 - the beginning of keys (`'books.kind_' + id`): all that begin so;
-- an ending (`key + '_hint'`): with every key the page names, where there is such a word.
+- an ending (`key + '_hint'`): with every key the page names, where there is such a word;
+- a pattern that a key from the server has to fit (`/^coin_facts\./`): all that fit.
 
 `/shared/words/en/<page>.js` is the page's `<script>`, `/shared/words/<code>/<page>.json` the same words in
 another language, with what no longer says what the English says left out (section 9). On average a
-page's list is 23 KB on the wire, the chat's, the largest, 76.
+page's list is 24 KB on the wire, the chat's, the largest, 77.
 
 **A word that a list lacks is still there.** `web/shared/i18n.js` then reads the whole list, once, in step
 with the page, and the word comes a moment later; a key is never shown in its place. The address it asks
@@ -676,5 +677,15 @@ from the commit it lays out, and makes them itself on a server that has node. Th
 neither serves no lists, and its pages read the whole one, as all did before.
 
 `scripts/web-speed.js` measures what a slow phone waits, on two copies of the website in turn
-(`--against <folder>`).
+(`--against <folder>`); `gh workflow run pictures.yml --ref <branch> -f web="front donate" -f speed=true`
+does it on a machine that does nothing else. Measured there on 2027-01-02 at 400 KB a second, 150 ms to
+the server and back and a processor four times slower, the middle of five first visits, until the
+page's words and buttons work (the same commit's website before and after, run 53279944482):
+
+| Page | English, before | now | Spanish, before | now |
+|---|---|---|---|---|
+| Front page | 3.7 s | 1.4 s | 6.4 s | 1.4 s |
+| Chat, as somebody new meets it (reading) | 2.6 s | 1.1 s | 5.2 s | 1.2 s |
+| Game | 4.1 s | 1.5 s | 6.7 s | 1.5 s |
+| Donate | 2.7 s | 1.2 s | 5.3 s | 1.3 s |
 

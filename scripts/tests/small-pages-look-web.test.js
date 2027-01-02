@@ -59,7 +59,7 @@ test('the front page has every place to follow HumanityOS, and its pictures are 
 test('the front page shows its words before any script, keeps the pictures\' places, and has its two quiet links', () => {
   const html = read('pages', 'index.html').replace(/<!--[\s\S]*?-->/g, ''), body = html.slice(html.indexOf('<body>'));
   assert.ok(body.indexOf('</main>') < body.indexOf('<script'), 'the words come before the scripts');
-  assert.doesNotMatch(html, /src="\/shared\/i18n/, 'the menu brings the word lists, after the words');
+  assert.ok(html.indexOf('</main>') < html.indexOf('src="/shared/words/en/index.js"'), 'the list of words (for the menu, and for another language) comes after the words');
   const pictures = [...html.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
   for (const p of pictures) assert.match(p, /width="\d+" height="\d+"/, p.slice(0, 60));
   assert.match(pictures[1], /loading="lazy"/, 'the second picture comes late');
