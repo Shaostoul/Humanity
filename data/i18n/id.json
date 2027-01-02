@@ -410,9 +410,6 @@
     "loading_image": "Memuat gambar... {{file}}",
     "loading_profile": "Memuat profil...",
     "login": {
-      "age_after": "dan setuju untuk saling menghormati.",
-      "age_lead": "Dengan masuk, Anda menyatakan bahwa Anda",
-      "age_strong": "berusia 18 tahun atau lebih",
       "checking": "Memeriksa browser ini...",
       "enter": "Masuk",
       "erase_unfinished_note": "Penghapusan akun Anda di server ini belum selesai, jadi tekan Masuk dan pakai Hapus akun sekali lagi.",

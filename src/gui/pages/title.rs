@@ -695,6 +695,9 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if word == first_run::Word::Asking {
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
     }
+    // How old one must be, as at every way in (data/rules/page.json; GitHub #285).
+    ui.add_space(4.0);
+    indented_note(ui, RichText::new(t("rules.age_line")).size(12.0).color(theme.text_secondary()));
 
     ui.add_space(12.0);
 

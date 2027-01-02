@@ -11,6 +11,8 @@
     { "note": ["rules.published", "rules.checked_line"] },
 
     { "h2": "rules.rules_title" },
+    { "p": [{ "b": "rules.age_line" }],
+      "why": "The one sentence on how old one must be (2027-01-01, GitHub #285): the same key stands at every way in (web/pages/start.html, web/chat/index.html, src/gui/pages/title.rs), and docs/outreach/privacy_policy.md and for_families.md name the same number (scripts/tests/age-line-web.test.js)." },
     { "rule": ["rules.rule_1_title", "rules.rule_1"] },
     { "rule": ["rules.rule_2_title", "rules.rule_2"] },
     { "rule": ["rules.rule_3_title", "rules.rule_3"] },

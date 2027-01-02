@@ -417,9 +417,6 @@
     "loading_image": "Bild wird geladen... {{file}}",
     "loading_profile": "Profil wird geladen...",
     "login": {
-      "age_after": "und versprichst, respektvoll zu sein.",
-      "age_lead": "Mit dem Eintreten bestätigst du: Du bist",
-      "age_strong": "18 Jahre oder älter",
       "checking": "Dieser Browser wird geprüft...",
       "enter": "Eintreten",
       "erase_unfinished_note": "Dein Konto wurde auf diesem Server noch nicht vollständig gelöscht. Drücke auf Eintreten und benutze noch einmal Konto löschen.",

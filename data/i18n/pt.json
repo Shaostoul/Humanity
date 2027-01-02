@@ -411,9 +411,6 @@
     "loading_image": "Carregando imagem… {{file}}",
     "loading_profile": "Carregando perfil…",
     "login": {
-      "age_after": "e concorda em tratar as pessoas com respeito.",
-      "age_lead": "Ao entrar, você confirma que tem",
-      "age_strong": "18 anos ou mais",
       "checking": "Verificando este navegador…",
       "enter": "Entrar",
       "erase_unfinished_note": "A sua conta neste servidor não terminou de ser apagada, por isso pressione Entrar e use “Apagar a conta” outra vez.",

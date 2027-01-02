@@ -417,9 +417,6 @@
     "loading_image": "Chargement de l’image… {{file}}",
     "loading_profile": "Chargement du profil…",
     "login": {
-      "age_after": "et accepter de respecter les autres.",
-      "age_lead": "En entrant, vous confirmez avoir",
-      "age_strong": "18 ans ou plus",
       "checking": "Vérification de ce navigateur…",
       "enter": "Entrer",
       "erase_unfinished_note": "L’effacement de votre compte sur ce serveur n’est pas allé jusqu’au bout : appuyez sur Entrer et utilisez à nouveau Effacer le compte.",

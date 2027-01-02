@@ -870,9 +870,6 @@
     "loading_image": "正在加载图片……{{file}}",
     "loading_profile": "正在加载个人资料……",
     "login": {
-      "age_after": "并同意尊重他人。",
-      "age_lead": "进入即表示你确认自己",
-      "age_strong": "已年满 18 周岁",
       "checking": "正在检查这个浏览器……",
       "enter": "进入",
       "erase_unfinished_note": "你在这个服务器上清除账号的操作没有完成，所以请点“进入”，再用一次“清除账号”。",

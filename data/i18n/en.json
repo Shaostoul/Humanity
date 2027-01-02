@@ -875,9 +875,6 @@
     "loading_image": "Loading image… {{file}}",
     "loading_profile": "Loading profile…",
     "login": {
-      "age_after": "and agree to be respectful.",
-      "age_lead": "By entering, you confirm you are",
-      "age_strong": "18 years or older",
       "checking": "Checking this browser…",
       "enter": "Enter",
       "erase_unfinished_note": "The erase of your account on this server did not finish, so press Enter and use Erase account again.",
@@ -19496,6 +19493,7 @@
     }
   },
   "rules": {
+    "age_line": "You must be 18 or older to join.",
     "appeal_after": "There is no fixed deadline and no limit on asking twice. If a moderator cannot explain a decision in terms of a rule on this page, the decision is wrong.",
     "appeal_banned": "you cannot connect at all, so no in-app route can work. Open an issue on GitHub instead. It is public, which cuts both ways: it means an appeal cannot be quietly ignored, and it means you should not put private details in it:",
     "appeal_banned_lead": "If you are banned",
