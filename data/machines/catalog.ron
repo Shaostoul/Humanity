@@ -1509,7 +1509,8 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("models/packs/simready-medical/bed_hospital_standard_a01/bed_hospital_standard_a01.glb"),
+            model: Some("assets/models/machines/hospital_bed/hospital_bed.glb"), // scripts/blender/models/hospital_bed.py
+            finer_model: Some("models/packs/simready-medical/bed_hospital_standard_a01/bed_hospital_standard_a01.glb"),
         ),
         "humidifier": (
             shape: "box",
@@ -1738,7 +1739,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/loom/loom.glb"), // scripts/blender/models/loom.py
         ),
         "medicine_cabinet": (
             shape: "box",
@@ -1752,7 +1753,8 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("models/packs/simready-medical/cabinet_for_drugs_a01/cabinet_for_drugs_a01.glb"),
+            model: Some("assets/models/machines/medicine_cabinet/medicine_cabinet.glb"), // scripts/blender/models/medicine_cabinet.py
+            finer_model: Some("models/packs/simready-medical/cabinet_for_drugs_a01/cabinet_for_drugs_a01.glb"),
         ),
         "mixer_tap": (
             shape: "box",
@@ -1956,7 +1958,8 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("models/packs/simready-medical/screen_hospital_a01/screen_hospital_a01.glb"),
+            model: Some("assets/models/machines/privacy_screen/privacy_screen.glb"), // scripts/blender/models/privacy_screen.py
+            finer_model: Some("models/packs/simready-medical/screen_hospital_a01/screen_hospital_a01.glb"),
         ),
         "rain_tote": (
             shape: "box",
@@ -2004,7 +2007,8 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("models/packs/simready-medical/stool_mobile_padded_vinyl_a01/stool_mobile_padded_vinyl_a01.glb"),
+            model: Some("assets/models/machines/rolling_stool/rolling_stool.glb"), // scripts/blender/models/rolling_stool.py
+            finer_model: Some("models/packs/simready-medical/stool_mobile_padded_vinyl_a01/stool_mobile_padded_vinyl_a01.glb"),
         ),
         "room_co2_fan": (
             shape: "box",
@@ -2492,7 +2496,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/stores_hatch/stores_hatch.glb"), // scripts/blender/models/stores_hatch.py
         ),
         "stove": (
             shape: "box",
@@ -3504,7 +3508,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/bunk/bunk.glb"), // scripts/blender/models/bunk.py
         ),
         "cafe_chair": (
             shape: "box",

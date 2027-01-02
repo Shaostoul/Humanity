@@ -28,6 +28,7 @@ use humanity_ship::gardens::GardenPlan;
 use humanity_ship::home_fence::FenceShape;
 use humanity_ship::home_structure::{glass_roof_glazing, HomeStructure, ShellBake, ShellGroup, ShellPart, GLASS_ROOF_RGBA};
 use humanity_ship::home_variety::{design_of, models, Finishing, PlotFinish, Recipe, RoofShape, FINISHES_FILE, GARDEN_CHOICE};
+use humanity_ship::near_ground::NearGround;
 use humanity_ship::plot_bake::{bake, srgb_to_linear, Ground, Lamp, Level, Paint, Sheet};
 use humanity_ship::plot_floor::{Deal, Picture, PlotFloor};
 use humanity_ship::streets::Streets;
@@ -41,6 +42,7 @@ use humanity_systems::grow_machines::GrowMedium;
 use humanity_terrain::plant_mesh::PlantVisualRegistry;
 
 use crate::assets::GltfCpuMesh;
+use crate::engine::near_ground;
 use crate::engine::plot_copies::{self, PlotCopies};
 use crate::engine::plot_gardens::{self, Bed};
 use crate::engine::state::EngineState;
@@ -81,6 +83,8 @@ struct Baked {
     names: Vec<Picture>,
     /// The homes that stand on those pictures (engine/plot_copies.rs).
     copies: plot_copies::Made,
+    /// What the first ring's cells are laid in, for the ground round you (engine/near_ground.rs).
+    near: Option<NearGround>,
     ms: f64,
 }
 
@@ -108,6 +112,8 @@ pub(crate) struct FarPlots {
     bare: bool,
     /// The homes that stand on them near the eye (rung 3c), of the same bake.
     pub copies: PlotCopies,
+    /// What the first ring's cells are laid in, of the same bake: the ground round you where no home stands.
+    pub near: Option<Arc<NearGround>>,
     /// For the probe report: how many pictures, their memory, how long the bake took, and why it
     /// failed.
     pub report: FarReport,
@@ -212,6 +218,7 @@ pub(crate) fn step(state: &mut EngineState, ship_stamp: u64) {
             log::info!("the far homes: {} pictures from above in {:.0} ms beside the frame ({})", b.pictures.len(), b.ms, names.join(", "));
             far.report = FarReport { pictures: b.pictures.len(), bytes: uploaded.as_ref().map_or(0, |p| p.bytes), bake_ms: b.ms, error: None };
             far.grounds = b.grounds;
+            far.near = b.near.map(Arc::new);
             far.made += 1;
             far.ready = uploaded.map(|p| (b.floors, p));
             far.bound.clear();
@@ -336,7 +343,8 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
             }
         })
         .collect();
-    Ok(Baked { floors, grounds, pictures, names, copies, ms: start.elapsed().as_secs_f64() * 1000.0 })
+    let near = plan.rings.first().zip(floors.first()).map(|(ring, floor)| NearGround::new(ring, &data.rules, floor, near_ground::covers(&names, finishing.as_ref(), &shared, dir)));
+    Ok(Baked { floors, grounds, pictures, names, copies, near, ms: start.elapsed().as_secs_f64() * 1000.0 })
 }
 
 /// The places that stand as themselves (halls, the square) as the light in the shade sees them

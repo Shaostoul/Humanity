@@ -14101,3 +14101,13 @@ and a wishlist; the description that search engines and shared links show still 
 **Cause:** the page's first line was rewritten with the costs and the wishlist, and `page_meta.donate` is a line of its own that nobody thought of.
 
 **Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.
+
+## BUG-NEW: most of the ring is one flat green underfoot
+
+**Status:** fixed 2027-01-01 (branch claude/bare-places).
+
+**Symptom:** in the second town, in the pasture, on the rows behind the glass front and between the homes nobody can have yet, the ground near you is one flat colour: no grass, no paths, no beds, however long you wait.
+
+**Cause:** a garden's ground and its grass are laid for the two dozen homes that stand as themselves, and for no others. The picture of every other home shows from 15 m off, so nearer than that only the ring's own floor is there. The free rows behind the glass front hold no home, so no plot is made of them at all.
+
+**Fix:** the ground of every cell within 92 m of you that does not stand is laid with the gardens' (crates/humanity-ship/src/near_ground.rs), and again each dozen metres you walk. `near_ground_covers_every_cell_nothing_stands_on` holds it.

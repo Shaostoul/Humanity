@@ -41,6 +41,7 @@ fn box_def() -> MachineDef {
         works_as: Vec::new(),
         anchors: Vec::new(),
         model: None,
+        finer_model: None,
         model_yaw: 0.0,
         clears_skirting: false,
         screen: None,

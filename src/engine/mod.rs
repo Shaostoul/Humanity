@@ -549,6 +549,8 @@ pub mod neighbour_rooms;
 /// Neighbours' gardens drawn in your game (2026-11-14): each design's planted yard baked once at
 /// two levels and drawn at every neighbour plot near the eye.
 pub mod plot_gardens;
+/// The ground round you where no home stands, laid with the gardens' (2027-01-01).
+mod near_ground;
 /// The hedges' leaves, laid round the eye.
 pub mod hedges;
 /// The dry-stone walls' stones, drawn one by one round the eye.

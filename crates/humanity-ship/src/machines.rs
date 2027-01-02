@@ -341,6 +341,10 @@ pub struct MachineDef {
     /// a bad model never blanks the machine.
     #[serde(default)]
     pub model: Option<String>,
+    /// A finer model of the same size out of a download (data/models/packs.ron), drawn instead of `model` for who has
+    /// installed it: the app's own is there for everybody, so a room is never grey boxes for want of a download (2027-01-01).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finer_model: Option<String>,
     /// The turn the MODEL gets inside its box, degrees about up, glam's sense like the instance's
     /// `rotation` (model inspector rung 2, 2026-11-15; docs/design/model-inspector.md section 4): a
     /// model authored lying across the way its box runs (the double bed's long axis is the file's
@@ -3879,6 +3883,7 @@ mod tests {
             works_as: Vec::new(),
             anchors: Vec::new(),
             model: None,
+            finer_model: None,
             model_yaw: 0.0,
             clears_skirting: false,
             screen: None,

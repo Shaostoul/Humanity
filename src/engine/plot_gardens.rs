@@ -83,6 +83,7 @@ use humanity_core::vertex::Vertex;
 use humanity_ship::gardens::{GardenPlan, GroundArea, COPY_PLANTS_M, FADE_SHARE, FAR_M, FAR_SHARE, NEAR_M, PICTURE_M};
 use humanity_ship::home_structure::{rect_without, Zone, SLAB_DRAW_LIFT_M};
 use humanity_ship::home_variety::{design_of, looks_of_plots, models, Recipe, GARDEN_CHOICE};
+use humanity_ship::near_ground::NearGround;
 use humanity_ship::neighbours::NeighbourView;
 use humanity_ship::ring_plots::{centre_of, STREET_PURPOSE};
 use humanity_ship::ship_looks::ShipLooks;
@@ -960,17 +961,7 @@ pub(crate) fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)]
         let zones: Zones = ship.into();
         let holes = site.id.strip_prefix(PLACE).and_then(|p| zones.index_of(p)).map_or_else(Vec::new, |zi| humanity_ship::lifts::floor_openings(zones, zi));
         for (g, floor) in plans_of(site.id).flat_map(|plan| plan.ground_on(&rooms)) {
-            if let Some(mound) = g.mound() {
-                heaps.push(Heap { look: g.look.clone(), at: site.at(Vec3::new(mound.at.0, floor + SLAB_DRAW_LIFT_M, mound.at.1)), mound });
-            }
-            if !g.shape.whole() {
-                lay_area(out.entry(g.look.clone()).or_default(), &g, |(x, z)| site.at(Vec3::new(x, floor, z)));
-                continue;
-            }
-            for (x0, z0, x1, z1) in rect_without(g.rect(), if g.height == 0.0 { &holes } else { &[] }) {
-                let corners = g.back.from_the_front([(x0, z0), (x1, z0), (x1, z1), (x0, z1)]);
-                lay_face(out.entry(g.look.clone()).or_default(), corners.map(|(x, z)| site.at(Vec3::new(x, floor, z))));
-            }
+            lay_area_of(&mut out, &mut heaps, &g, if g.height == 0.0 { &holes } else { &[] }, |(x, z)| site.at(Vec3::new(x, floor, z)));
         }
     }
     // The streets, the front walks and the paths of the shared places, which no plan lays (BUG-783).
@@ -984,6 +975,22 @@ pub(crate) fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)]
         lay_ground(out.entry(VERGE_LOOK.to_string()).or_default(), lo, hi);
     }
     (out, heaps)
+}
+
+/// One area of a plan's ground, where `at` puts each spot of it: into its look's mesh, without the `holes` in a whole one, and a round
+/// bed's heap besides.
+pub(crate) fn lay_area_of(out: &mut BTreeMap<String, (Vec<Vertex>, Vec<u32>)>, heaps: &mut Vec<Heap>, g: &GroundArea, holes: &[Rect], at: impl Fn((f32, f32)) -> Vec3) {
+    if let Some(mound) = g.mound() {
+        heaps.push(Heap { look: g.look.clone(), at: at(mound.at) + Vec3::Y * SLAB_DRAW_LIFT_M, mound });
+    }
+    let mut mesh = || out.entry(g.look.clone()).or_default();
+    if !g.shape.whole() {
+        lay_area(mesh(), g, at);
+        return;
+    }
+    for (x0, z0, x1, z1) in rect_without(g.rect(), holes) {
+        lay_face(mesh(), g.back.from_the_front([(x0, z0), (x1, z0), (x1, z1), (x0, z1)]).map(&at));
+    }
 }
 
 /// What the ground between a street or a cross path and what stands along it is laid in: a row of data/ship/looks.ron, and what grows there, of
@@ -1168,8 +1175,8 @@ pub(crate) struct WorkedOut {
 }
 
 /// Work out the plots' plans (`plot_plans`) and their ground for the homes that stand on `ship`, the recipes, the plans and
-/// the looks read from disk.
-pub(crate) fn work_out(device: &wgpu::Device, ship: &ShipStructure, data_dir: &std::path::Path) -> WorkedOut {
+/// the looks read from disk. `near`: the cells round you where nothing stands, once the far homes' worker has told of them.
+pub(crate) fn work_out(device: &wgpu::Device, ship: &ShipStructure, near: Option<&NearGround>, data_dir: &std::path::Path) -> WorkedOut {
     let view = humanity_ship::neighbours::neighbour_view(ship);
     let all = GardenPlan::load_all(data_dir);
     let plans = plot_plans(ship, data_dir);
@@ -1181,7 +1188,10 @@ pub(crate) fn work_out(device: &wgpu::Device, ship: &ShipStructure, data_dir: &s
         let (v, i) = crate::renderer::soft_edges::mark(&v, &i);
         (look, Mesh::from_vertices(device, &v, &i), PlateParts::cut(device, ship.floor.as_ref(), &v, &i))
     };
-    let ((ground, heaps), looks) = (ground_meshes(ship, &all, &plans, streets.as_ref()), ShipLooks::load(data_dir));
+    let ((mut ground, mut heaps), looks) = (ground_meshes(ship, &all, &plans, streets.as_ref()), ShipLooks::load(data_dir));
+    if let Some(near) = near {
+        crate::engine::near_ground::lay(near, ship, &mut ground, &mut heaps);
+    }
     WorkedOut {
         walks: walks_over(ship, &view),
         built_from: (view, rooms_key(ship, &plans)),
@@ -1217,7 +1227,8 @@ fn prepare_planted(state: &mut EngineState) {
     if same && humanity_core::reuse::enabled() {
         return;
     }
-    let made = work_out(&gpu!(state).renderer.device, ship.ship, &humanity_core::storage::data_dir());
+    let near = state.zone_view.far.near.clone();
+    let made = work_out(&gpu!(state).renderer.device, ship.ship, near.as_deref(), &humanity_core::storage::data_dir());
     plant(state, made, true);
 }
 

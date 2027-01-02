@@ -300,6 +300,11 @@ impl MadeView {
     }
 }
 
+/// `view`, another thread's, is what this one sees round `ship` too, so that nothing is made again.
+pub fn seen_here(ship: &ShipStructure, view: Arc<NeighbourView>) {
+    MadeView { key: NeighbourKey::of(ship), view }.keep();
+}
+
 /// Make the view: each neighbour plot with the shipped design it is dealt, its door corridor from
 /// that design's box, the hole its corridor makes in the shared zone it runs to, and the meshes,
 /// one shell baked per (design, door, storey cut) and moved to each plot that uses it. A plot
