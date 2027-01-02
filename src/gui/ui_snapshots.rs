@@ -1472,7 +1472,7 @@ fn snapshot_settings_find() {
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_safety_settings() {
-    render_page_png("safety_settings", 960, 1480, |ctx, theme, state| {
+    render_page_png("safety_settings", 960, 2000, |ctx, theme, state| {
         if state.chat.dm_store.is_none() {
             use crate::net::dm_store::SentPass;
             use crate::net::reach::{intended_may_wire, Audience, ContactRequest, FriendTicks, ReachSettings};
