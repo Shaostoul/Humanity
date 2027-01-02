@@ -216,8 +216,7 @@ fn draw_leaves(parts: &LeavesAndArmor, name: &str, (wide, tall): (u32, u32), onl
             (b.levels, b.keels, b.far_first) = ([first..first + 1, 0..0, 0..0], first..first + 1, vec![(0, first)]);
         }
         b.send(device, queue, &shades.layout);
-        let mut enc = device.create_command_encoder(&Default::default());
-        {
+        let draw = |enc: &mut wgpu::CommandEncoder| {
             let clear = |view| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store } });
             let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                 color_attachments: &[clear(&seen[0]), clear(&seen[1]), clear(&seen[2]), clear(&seen[3])],
@@ -229,7 +228,9 @@ fn draw_leaves(parts: &LeavesAndArmor, name: &str, (wide, tall): (u32, u32), onl
                 ..Default::default()
             });
             b.paint(&mut pass, &group);
-        }
+        };
+        let mut enc = device.create_command_encoder(&Default::default());
+        draw(&mut enc);
         let rows = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(wide * 8), rows_per_image: Some(tall) };
         let back = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("picture"),
@@ -251,7 +252,15 @@ fn draw_leaves(parts: &LeavesAndArmor, name: &str, (wide, tall): (u32, u32), onl
             out.put_pixel(x0 + k as u32 % wide, y0 + k as u32 / wide, image::Rgb(dot));
         }
         eyes.push(camera.view_projection_matrix());
-        println!("big leaves, picture {}: {:?} leaves and triangles, drawn by {}", n + 1, b.drawn(), gpu.describe());
+        // The same once more, now that everything is ready: how long it takes, to lay beside another paint or an older shader on the same machine.
+        let mut enc = device.create_command_encoder(&Default::default());
+        draw(&mut enc);
+        enc.copy_texture_to_buffer(targets[0].as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &back, layout: rows }, size);
+        let start = std::time::Instant::now();
+        queue.submit([enc.finish()]);
+        read(&gpu, &back);
+        let took = start.elapsed().as_secs_f64() * 1000.0;
+        println!("big leaves, {name}, picture {}: {:?} leaves and triangles, {took:.0} ms, drawn by {}", n + 1, b.drawn(), gpu.describe());
     }
     std::fs::create_dir_all("tests/snapshots").unwrap();
     out.save(format!("tests/snapshots/{name}.png")).unwrap();
