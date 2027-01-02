@@ -1269,6 +1269,27 @@ fn outward(points: &[Vec3], tris: &[[u32; 3]]) -> Vec<Vec3> {
     n
 }
 
+/// Which way the skin faces at each base vertex, of length 1; nothing at the points clothes hang on.
+pub(crate) fn facing(body: &LoadedBody, base: &BodyBase) -> Vec<Vec3> {
+    let at: Vec<Vec3> = base.positions.iter().map(|&p| Vec3::from(p)).collect();
+    outward(&at, &skin_triangles(body, base)).into_iter().map(Vec3::normalize_or_zero).collect()
+}
+
+/// Each place's outward direction from the drawn faces round it, by their area (not of length 1).
+fn faced(pieces: &[crate::finer::Piece], places: usize) -> Vec<Vec3> {
+    let mut n = vec![Vec3::ZERO; places];
+    for piece in pieces {
+        for tri in piece.tris.iter().filter(|t| t.drawn) {
+            let [a, b, c] = tri.at.map(|k| Vec3::from(piece.verts[k as usize].position));
+            let f = (b - a).cross(c - a);
+            for k in tri.at {
+                n[piece.weld[k as usize] as usize] += f;
+            }
+        }
+    }
+    n
+}
+
 /// Lay the points of a surface that `near` names (each with its share of `OPENING_M`) under the cloth over them.
 /// `tris` is the surface and `out` its `outward`.
 fn lay_under(points: &mut [Vec3], tris: &[[u32; 3]], out: &[Vec3], near: &std::collections::BTreeMap<u32, f32>, cloths: &[Cloth]) {
@@ -1968,7 +1989,11 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         }
     }
     let of_skin = |vi: u32| raw(vi).extend(cut_off.get(vi as usize).copied().unwrap_or(-1.0));
-    let mut was_at: Vec<Vec4> = (0..(nb + blends.len()) as u32).map(of_skin).collect();
+    // What is known of every place: that, then for each bone that shows through bare skin where the place lies beside it (`near_skin`).
+    // (A body as made has its points too far apart for a bone.)
+    let bones: Vec<&crate::near_skin::Line> = body.bones.iter().filter(|l| finer.passes > 1 && l.bare(&finer_here)).collect();
+    let mut told: Vec<Vec<Vec4>> = vec![(0..(nb + blends.len()) as u32).map(of_skin).collect()];
+    told.extend(bones.iter().map(|l| (0..nb + blends.len()).map(|vi| l.field.get(vi).copied().unwrap_or(Vec4::ZERO)).collect()));
     let mut has: std::collections::HashMap<usize, std::collections::BTreeSet<u32>> = Default::default();
     g0 = 0;
     for (piece, region) in pieces.iter().zip(&regions_of) {
@@ -1976,7 +2001,10 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             if (w as usize) < nb {
                 has.entry(*region).or_default().insert(w);
             } else if let Some(f) = base.follow.get(g0 + i) {
-                was_at[w as usize] = f.iter().map(|&(vi, share)| of_skin(vi) * share).sum();
+                told[0][w as usize] = f.iter().map(|&(vi, share)| of_skin(vi) * share).sum();
+                for (l, t) in bones.iter().zip(&mut told[1..]) {
+                    t[w as usize] = f.iter().filter_map(|&(vi, share)| Some(*l.field.get(vi as usize)? * share)).sum();
+                }
             }
         }
         g0 += piece.verts.len();
@@ -1995,21 +2023,28 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             crate::seams::Seam::new(a, b, on.into_iter().map(raw))
         })
         .collect();
-    let places = crate::finer::finer(&mut pieces, nb + blends.len(), &finer, &mut was_at);
+    let near = |told: &[Vec<Vec4>], w: usize| bones.iter().zip(&told[1..]).any(|(l, t)| t.get(w).is_some_and(|&f| l.near(f)));
+    let places = crate::finer::finer(&mut pieces, nb + blends.len(), &finer, &mut told, &near);
+    let was_at = told.remove(0);
+    // THE BONES CLOSE UNDER THE SKIN lift it, now that it is fine enough for them. (What is left in `told` is theirs.)
+    if !bones.is_empty() {
+        let (out, names) = (faced(&pieces, places), &body.model.morph_names);
+        let shows: Vec<f32> = bones.iter().map(|l| l.shows(names, inputs.shape)).collect();
+        for piece in &mut pieces {
+            for (v, &w) in piece.verts.iter_mut().zip(&piece.weld) {
+                let w = w as usize;
+                let lift: f32 = bones.iter().zip(&told).zip(&shows).filter_map(|((l, t), s)| Some(l.lift(*t.get(w)?) * s)).sum();
+                if lift != 0.0 {
+                    v.position = (Vec3::from(v.position) + out[w].normalize_or_zero() * lift * crate::near_skin::past_the_hem(was_at[w].w)).to_array();
+                }
+            }
+        }
+    }
     // What the skin left of the room is the clothes'.
     let mut cloth_finer = crate::finer::ClothDef { most_points: finer.cloth.most_points.min(inputs.finer.room.saturating_add(as_made).saturating_sub(pieces.iter().map(|p| p.verts.len()).sum())), ..finer.cloth };
     let mut as_drawn: Vec<AsDrawn> = vec![None; inputs.garments.len()];
     // The welded normal: each drawn face's area-weighted normal onto its corners' places.
-    let mut normal_acc = vec![Vec3::ZERO; places];
-    for piece in &pieces {
-        for tri in piece.tris.iter().filter(|t| t.drawn) {
-            let [a, b, c] = tri.at.map(|k| Vec3::from(piece.verts[k as usize].position));
-            let fnrm = (b - a).cross(c - a);
-            for k in tri.at {
-                normal_acc[piece.weld[k as usize] as usize] += fnrm;
-            }
-        }
-    }
+    let normal_acc = faced(&pieces, places);
     let mut prims: Vec<(usize, Vec<SkinnedVertex>, Vec<u32>)> = Vec::with_capacity(pieces.len());
     let mut were_at: Vec<Vec<Vec4>> = Vec::with_capacity(pieces.len());
     for (region, mut piece) in regions_of.into_iter().zip(pieces) {

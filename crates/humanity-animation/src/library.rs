@@ -496,6 +496,8 @@ pub struct LoadedBody {
     pub base: Option<humanity_core::look_data::BodyBase>,
     /// How its skin moves with each muscle value of the look's recipe; empty without a look.
     pub muscles: Vec<crate::muscles::MuscleMoves>,
+    /// The bones that show through its bare skin.
+    pub bones: Vec<crate::near_skin::Line>,
     /// Its arms, hands and head (rung 2b: arm IK, grips, look-at), None for a body without arms.
     pub hands: Option<crate::interact::HandRig>,
     /// The vertices (primitive, vertex) the interaction probe and the seat's contact read: those
@@ -818,6 +820,7 @@ impl CharacterLibrary {
                 foot_vertices,
                 base,
                 muscles: Vec::new(),
+                bones: Vec::new(),
                 hands,
                 seat_vertices,
                 hand_vertices,
@@ -864,6 +867,11 @@ impl CharacterLibrary {
                 match crate::muscles::muscle_moves(&l.recipe, &l.details, &l.shared, &b.model, base, &b.skeleton, &humanoid) {
                     Ok(m) => b.muscles = m,
                     Err(e) => warnings.push(format!("data/characters/recipes/person.ron: {e}, so the muscle sliders change nothing on body {}", b.choice)),
+                }
+                let lines = crate::muscles::Placer::new(&l.recipe, &b.skeleton, &humanoid).and_then(|p| crate::near_skin::of(&l.recipe, &p, &*b, base, &l.shared.regions));
+                match lines {
+                    Ok(m) => b.bones = m,
+                    Err(e) => warnings.push(format!("data/characters/recipes/person.ron: {e}, so no bone shows through the skin of body {}", b.choice)),
                 }
             }
         }

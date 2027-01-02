@@ -60,6 +60,39 @@ fn a_bare_body_is_finer_and_opens_nowhere() {
     assert_eq!(finer.1, made.1, "no side opened");
 }
 
+/// A COLLARBONE SHOWS THROUGH BARE SKIN, ON BOTH SIDES ALIKE, AND UNDER A SHIRT NOTHING DOES: beside the recipe without its bones the skin
+/// stands out by 2 to 5 mm along it, moves nowhere below the chest's upper end or on the head, and no side opens.
+#[test]
+fn collarbones_show_through_bare_skin() {
+    let lib = read_library(&repo_data()).unwrap();
+    assert!(lib.bodies.iter().filter(|b| b.base.is_some()).all(|b| b.bones.len() == lib.look.as_ref().unwrap().recipe.bones.len()), "{:?}", lib.warnings);
+    let mut without = read_library(&repo_data()).unwrap();
+    for b in &mut without.bodies {
+        b.bones.clear();
+    }
+    for body in ["female", "male"] {
+        let bi = body_index(&lib, body);
+        let none = std::collections::BTreeMap::new();
+        let (with, plain) = (build(&lib, bi, &none, &[], true, true), build(&without, bi, &none, &[], true, true));
+        let at = |m: &PersonMesh| -> Vec<(Vec3, Vec3)> { m.model.primitives.iter().flat_map(|p| &p.vertices).map(|v| (Vec3::from(v.position), Vec3::from(v.normal))).collect() };
+        // (The skin round the bone has more points than without it, so each place is measured to the nearest of the plain skin.)
+        let (with_at, plain_at) = (at(&with), at(&plain));
+        let head = lib.bodies[bi].skeleton.joint_by_role(&lib.humanoid, "head").map(|j| lib.bodies[bi].skeleton.rest_position(j)).unwrap();
+        let mut stands = [0.0_f32; 2];
+        let chest: Vec<(Vec3, Vec3)> = plain_at.iter().filter(|(p, _)| (head.y - 0.37..head.y - 0.03).contains(&p.y)).copied().collect();
+        for &(p, _) in with_at.iter().filter(|(p, _)| (head.y - 0.35..head.y - 0.05).contains(&p.y)) {
+            let (q, n) = chest.iter().min_by(|a, b| a.0.distance_squared(p).total_cmp(&b.0.distance_squared(p))).copied().unwrap();
+            let side = usize::from(p.x < 0.0);
+            stands[side] = stands[side].max((p - q).dot(n));
+        }
+        assert!(stands.iter().all(|s| (0.002..0.005).contains(s)), "{body}: the skin stands out by {stands:?} m");
+        assert!((stands[0] - stands[1]).abs() < 0.0003, "{body}: one side more than the other, {stands:?} m");
+        let far = |v: &[(Vec3, Vec3)]| -> Vec<[u32; 3]> { v.iter().filter(|(p, _)| p.y < head.y - 0.45).map(|(p, _)| p.to_array().map(f32::to_bits)).collect() };
+        assert!(far(&with_at) == far(&plain_at), "{body}: skin moved far from the bone");
+        assert_eq!(chest_turns(&with, |_| true).1, chest_turns(&plain, |_| true).1, "{body}: a side opened");
+    }
+}
+
 /// How sharply neighbouring triangles turn over the front of a woman's chest (degrees; 95 of 100 turn less), and the sides one
 /// triangle has alone, over the parts `of` picks.
 fn chest_turns(m: &PersonMesh, of: impl Fn(Part) -> bool) -> (f32, usize) {

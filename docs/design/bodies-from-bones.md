@@ -689,6 +689,21 @@ The operator: "I think we need to increase the polygon count, especially around 
   a metre, downward and to the sides (`falls` in data/characters/cuts.ron). Only what a slider adds counts, so on the body as made it lies as
   sewn; sport tops, swimwear and the space suit cling, as they do.
 
+### Bones close under the skin (written 2027-01-01, not yet seen in the game)
+
+A collarbone is 12 to 15 mm wide and the body's points lie up to 19 mm apart, so no shape of the body can hold one. The finer skin can: it is a line
+in the recipe (`bones` in `data/characters/recipes/person.ron`), and `crates/humanity-animation/src/near_skin.rs` lifts the skin over it.
+
+- **Worked out once for a body** (`LoadedBody::bones`): for each of its points how far beside the line it lies, how far along, and whether the line
+  runs behind the skin there within `deep`. A new point of the finer skin takes the middle of its two, so the bone stays on its place whatever the
+  sliders do, and it goes with the skin in every movement.
+- **The skin there is made twice as fine** as elsewhere (sides of 5 mm instead of 10; about 900 points more for a person).
+- **The ridge is `out` high**, with a hollow above its inner half and a shallow one below. The thinnest person shows half as much again, the heaviest
+  a fifth (`thin`, `heavy`).
+- **Only where all of it is bare**: under a shirt nothing is lifted, and within 6 mm of a swimsuit's hem the skin stays as it is, whole from 20 mm on.
+  A body drawn as made (`finer.ron` with fewer than 2 passes) shows none.
+- Test: `collarbones_show_through_bare_skin` (2 to 5 mm on both sides alike, nothing moved elsewhere, no side open).
+
 ## Faces toward a photograph (written 2026-12-28; not seen in the game yet)
 
 The operator, 2026-12-28: "We need to get people closer to photorealistic looking." What each step is, and where it lives:
