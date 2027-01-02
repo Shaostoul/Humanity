@@ -66,7 +66,7 @@ NODE_MAJOR=26
 # The Linux build is made on Ubuntu 22.04 (.github/workflows/build-desktop.yml), so it needs the C
 # library of 22.04 or newer; the download page says the same.
 GLIBC_MIN="2.35"
-# Free space each choice needs, in GB. The game: its first download (about 165 MB), then its world,
+# Free space each choice needs, in GB. The game: its download, then its world,
 # which the app brings by itself (about 1 GB in place). Developing: the code with its history (about 2.5 GB), one build
 # folder (8 to 10 GB, docs/contributor/setup-linux.md) and the toolchains.
 PLAY_GB=3
@@ -129,6 +129,17 @@ version_ge() {
 # (scripts/vps/regen-releases-manifest writes it, newest tag first, one "url" per file).
 latest_linux_url() {
   grep -o '"url": *"[^"]*/HumanityOS-linux-x64\.tar\.gz"' | head -n 1 | sed 's/.*"\(https[^"]*\)"$/\1/' || true
+}
+# What to say of a download before it starts: its size as the list on stdin gives it and, when that release
+# also has everything in one file (since 2027-01-01 the game's world is no longer in this one), what comes later.
+download_words() {
+  local url="$1" list mb whole
+  list="$(tr -d '\n\r' | grep -o '{[^{}]*}' || true)"
+  mb="$(grep -F "\"$url\"" <<< "$list" | grep -o '"size": *[0-9]*' | awk 'NR == 1 {printf "%.0f", $2 / 1000000}' || true)"
+  whole="$(grep -F "\"${url%.tar.gz}-whole.zip\"" <<< "$list" || true)"
+  [ -n "$mb" ] && printf '%s MB' "$mb" || printf 'a large file'
+  [ -n "$whole" ] && printf "; the game's world comes by itself once it runs"
+  return 0
 }
 # The release a download belongs to: .../releases/v0.1589.10/HumanityOS-linux-x64.tar.gz -> v0.1589.10
 release_tag_of() {
@@ -396,7 +407,7 @@ install_game() {
     # What an interrupted run left behind.
     rm -rf "$parent"/.HumanityOS-*.tar.gz.part "$parent"/.HumanityOS-new.*
     local archive="$parent/.HumanityOS-$tag.tar.gz.part" tmp
-    note "Downloading HumanityOS $tag (about 165 MB; the game's world comes by itself once it runs) from $SITE:"
+    note "Downloading HumanityOS $tag ($(download_words "$url" <<< "$list")) from $SITE:"
     download "$url" "$archive" || { rm -f "$archive"; fail "The download stopped. Check the internet connection, then run this again."; }
     note "Checking the download, then unpacking it..."
     gzip -t "$archive" 2>/dev/null || { rm -f "$archive"; fail "The download arrived damaged. Run this again to download it once more."; }

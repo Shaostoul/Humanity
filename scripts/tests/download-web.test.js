@@ -118,6 +118,7 @@ async function shown(device, list) {
       said: [...box.querySelectorAll('.dl-size')].filter(seen).map((p) => p.textContent.trim()), whole: (box.querySelector('.dl-whole') || {}).href || null,
       steps: [...box.querySelectorAll('li')].filter(seen).length, phone: [...document.querySelectorAll('[data-when="there"]')].filter(seen).length, none: [...document.querySelectorAll('[data-when="none"]')].filter(seen).length,
       apk: document.querySelector('#card-android .dl-get[data-when="there"]').href, intel: document.querySelector('#card-macos-intel .dl-get').href, asked: window.asked.filter((a) => !a.startsWith(location.host)),
+      first: ((w, g) => w.top >= box.getBoundingClientRect().bottom && w.bottom <= g.top)(document.getElementById('dl-first').getBoundingClientRect(), document.getElementById('dl-cards').getBoundingClientRect()),
       bold: [...document.querySelectorAll('#page-app *')].filter((e) => seen(e) && Number(getComputedStyle(e).fontWeight) > 400).length, bottom: r.bottom, tall: r.height, hit: !!hit && first.contains(hit), wide: document.documentElement.scrollWidth,
     };
   });
@@ -165,4 +166,5 @@ test('on an Android phone the big button is the phone app, in reach without scro
   assert.equal(d.apk, FILE + 'HumanityOS-android-arm64.apk');
   assert.ok(d.phone >= 5 && d.none === 0, 'its card and its install steps show: ' + d.phone + ', ' + d.none);
   assert.ok(d.hit && d.bottom < 667 && d.tall >= 44 && d.wide <= 375, JSON.stringify(d));
+  assert.ok(d.first, "what the desktop app does, and what not yet, stands over the computers' cards");
 });

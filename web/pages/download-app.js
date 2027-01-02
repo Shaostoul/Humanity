@@ -95,6 +95,8 @@
     }
     const device = deviceOf(navigator.userAgent || '', seen, navigator.maxTouchPoints || 0);
     showThis(device);
+    // What the desktop app does stands over the desktop's download. On a phone that is the cards of the computers: the phone app has no 3D world.
+    if (!/windows|macos|linux/.test(device.card)) document.querySelector('.dl-links').after($('dl-first'));
     fillCards(await newestRelease());
     showThis(device);
   })();

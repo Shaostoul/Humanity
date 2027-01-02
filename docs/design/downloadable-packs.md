@@ -240,10 +240,17 @@ Written plans:
   the same files unpacked, about 960 MB), and a file that was never there takes its place as soon as it is
   checked, without a restart. Whoever has the whole package has no such note and loads nothing.
 
+  **Tried on the real thing, 2027-01-01** (GitHub runs 53213525867, 53209972554, 53212771777): the app's own
+  code brought the whole world of v0.1601.0 from GitHub, 875 files, 588 MB packed and 954 MB in place, in
+  24 seconds on GitHub's line, every checksum right; at the pace it keeps while somebody plays, a file of
+  1 MB took 4.4 seconds. The updater of v0.1601.0, which people have now, keeps every file of the world when
+  `HumanityOS-windows-x64.zip` holds the small package, and never asks for a zip. Not tried: a v0.1601.0
+  program bringing itself up to the next release, which does not exist yet.
+
   | Rung | What a person gets | First download | Before Play opens |
   |---|---|---|---|
   | today | | 750 MB, 10 min at 10 Mbit/s | the same |
-  | 1. Two parts | Chat and the tools from the small download. The world comes by itself from the first start: a quiet line with what is left and how long, Pause, and a question first on a metered line. Play pressed early says the same and opens by itself when all is there | 141 MB, 2 min | 750 MB, behind the pages |
+  | 1. Two parts | Chat and the tools from the small download. The world comes by itself from the first start: a quiet line with what is left and how long, Pause, and a question first on a metered line. Play pressed early says the same and opens by itself when all is there | planned 141 MB, 2 min; built on GitHub 2027-01-01: Windows 146, Mac (Apple chip) 154, Linux 164 | planned 750 MB, behind the pages; built: Windows 766, Mac 774, Linux 784 |
   | 2. Only what is used | Files nothing reads leave the download and stay in the repository (the list below) | 141 MB | about 670 MB |
   | 3. In the order of a newcomer's way | The title screen and one's look, then Town 1, then the rest while playing. The order is a data file; each step opens only when a game run has shown that it reads nothing missing | 141 MB | measured in this rung; about half is the aim |
   | 4. Letters when they are wanted | Chinese, Japanese and Korean letters come when that language is chosen, is the computer's own, or such a text is on the screen; the names in the language list are drawn from a few kilobytes | 125 MB | |
@@ -255,7 +262,7 @@ Written plans:
   | `*_merged` copies of plants, which nothing reads | 28 | no |
   | `shrub_01`, `potted_plant_01`, `fern_02` without their merged copies: no data file places them | 23 | no |
   | 21 of the 40 scanned workshop things: no catalogue names them | 18 | no |
-  | `data/stars.csv`: read only when `stars.bin` is missing | 12 | no |
+  | `data/stars.csv`: the program reads it only when `stars.bin` is missing. **It stays for now** (checked 2027-01-01): two guides (`the_sky_as_an_instrument.md`, `knowing_which_way_is_north.md`) and three lessons of the curriculum send people to this file, and the credits name it | 12 | no |
   | The ground's eight pictures as the graphics card's own format, like the clothes | 84 to about 45 | perhaps: shown first |
   | The Milky Way's picture, the planets' colours | 70 | perhaps: shown first |
   | Stronger packing of the rest | 7 in 100 less | no, and it costs Windows' own unpacking: not worth it |

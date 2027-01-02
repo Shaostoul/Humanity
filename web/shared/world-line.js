@@ -51,10 +51,11 @@
     return i18n.t('files.item_view.day', { day: p[2], month: i18n.t('calendar.month_' + p[1]), year: p[0] });
   }
 
-  /** The card, in `box`. */
+  /** The card, in `box`. Its `group(small)` is told whether this server's shared world is for verified people only: then the card
+   *  starts with how to ask to be let in, not with the line. */
   function start(box) {
     const i18n = window.i18n, t = function (k, v) { return i18n.t(k, v); };
-    let ticket = '', now = null, until = 0, timer = 0, said = '', found = '';
+    let ticket = '', now = null, until = 0, timer = 0, said = '', found = '', small = false;
 
     function el(tag, cls, words) {
       const n = document.createElement(tag);
@@ -91,12 +92,21 @@
         if (said) parts.push(el('p', '', said));
         parts.push(button('line.try_again', stand));
       } else {
-        parts.push(el('p', '', t(kind === 'let_in' ? 'line.let_in' : kind === 'in' ? 'line.web_in' : 'line.web_intro')));
+        const ask = small && !kind;
+        parts.push(el('p', '', t(kind === 'let_in' ? 'line.let_in' : kind === 'in' ? 'line.web_in' : ask ? 'line.ask_begin_body' : 'line.web_intro')));
         if (said) parts.push(el('p', '', said));
-        if (kind !== 'in') parts.push(button('line.stand', stand));
+        if (kind !== 'in') parts.push(button(ask ? 'line.ask_begin' : 'line.stand', stand));
+        if (ask) parts.push(toChat());
       }
       box.replaceChildren.apply(box, parts);
       box.setAttribute('aria-live', kind === 'turn' ? 'assertive' : 'polite');
+    }
+    /** The way to Chat, where a name is chosen. */
+    function toChat() {
+      const a = el('a', 'game-btn', t('nav.chat'));
+      a.href = '/chat';
+      a.dataset.tipDesc = t('nav.chat_hint');
+      return a;
     }
     /** "Where did you find us?", who will see it, and the button that sends it. What is written outlives a card drawn anew. */
     function askForm() {
@@ -173,7 +183,7 @@
       const auth = window.getPqSignedAuth ? await window.getPqSignedAuth('world_line') : null;
       if (!auth) { said = t('line.web_no_account'); draw(); return; }
       // Asked for here, on a click, and only from somebody who wants to be told.
-      if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
+      if (!small && window.Notification && Notification.permission === 'default') Notification.requestPermission();
       try {
         const r = await fetch('/api/world-line', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(auth) });
         if (r.ok) { hear(await r.json()); return; }
@@ -195,6 +205,7 @@
     if (/^[0-9a-f]{32}$/.test(ticket)) ask(); else ticket = '';
     // The seconds left of a turn.
     setInterval(function () { if (now && now.kind === 'turn') draw(); }, 1000);
+    return { group: function (is) { if (is !== small) { small = is; draw(); } } };
   }
 
   window.HosWorldLine = { read: read, placeWords: placeWords, timeWords: timeWords, whoSeesWords: whoSeesWords, dateWords: dateWords, start: start };
