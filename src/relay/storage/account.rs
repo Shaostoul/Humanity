@@ -383,6 +383,7 @@ impl Storage {
             del("dm_mailbox", "DELETE FROM dm_mailbox WHERE to_key = ?1", &[&key]);
             del("push_subscriptions", "DELETE FROM push_subscriptions WHERE public_key = ?1", &[&key]);
             del("signed_profiles", "DELETE FROM signed_profiles WHERE public_key = ?1", &[&key]);
+            del("profile_copy_senders", "DELETE FROM fed_people WHERE person = ?1", &[&super::federation_copies::named(key)]);
             // Their key card here (2026-10-22). The copies linked servers keep stay there: a card
             // holds only public keys, and lets people reach them where they still have an account
             // (docs/design/key-cards.md).
@@ -1184,8 +1185,9 @@ mod tests {
     fn the_left_rows_check_reads_every_table_the_erase_answers_for() {
         // Not read, with the reason: mail other people send keeps arriving after an erase; a
         // gossiped profile is written back by other servers where the key still has an account.
-        // So do signed objects: a linked server gossips its copies back (BUG-279).
-        const NOT_READ: [&str; 3] = ["dm_mailbox", "signed_profiles", "signed_objects"];
+        // So do signed objects: a linked server gossips its copies back (BUG-279). And with a profile
+        // comes the note of which server sent it (`fed_people`, BUG-NEW-2).
+        const NOT_READ: [&str; 4] = ["dm_mailbox", "signed_profiles", "signed_objects", "fed_people"];
         let src = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("src/relay/storage/account.rs")).unwrap();
         let src = src.replace("\r\n", "\n"); // a Windows checkout
         let erase = &src[src.find("pub fn delete_account").unwrap()..src.find("pub fn erase_left_rows").unwrap()];

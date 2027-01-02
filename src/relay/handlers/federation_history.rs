@@ -95,7 +95,7 @@ fn send(tx: &UnboundedSender<String>, v: Value) {
 pub fn start(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<String>) {
     let rooms: VecDeque<String> = state.db.get_federated_channels().unwrap_or_default().into();
     if rooms.is_empty() {
-        return;
+        return super::federation_still::start(state, peer, tx);
     }
     if let Ok(mut f) = state.fed.filling.lock() {
         f.insert(peer.to_string(), Filling { rooms, ..Default::default() });
@@ -103,15 +103,26 @@ pub fn start(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<String>) 
     next(state, peer, tx);
 }
 
+/// The log skipped numbers that this server missed (`fed_gap`) on a link that stayed up: what they said is found out by
+/// filling in and asking anew. Not while that is under way, as it is when a link has just come up.
+pub fn after_a_gap(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<String>) {
+    let filling = state.fed.filling.lock().is_ok_and(|f| f.contains_key(peer));
+    if !filling && !super::federation_still::under_way(state, peer) {
+        start(state, peer, tx);
+    }
+}
+
 /// A link went down: what was under way is dropped (the next link-up starts again).
 pub fn stop(state: &RelayState, peer: &str) {
+    super::federation_still::stop(state, peer);
     if let Ok(mut f) = state.fed.filling.lock() {
         f.remove(peer);
     }
 }
 
 /// Send `peer` the next request of its filling in: the next posts wanted in the room under way, else
-/// its next index page, else the next room's first; or end it when every room is done.
+/// its next index page, else the next room's first; or end it when every room is done, and ask which of the copies held
+/// here the peer no longer has (federation_still.rs).
 fn next(state: &RelayState, peer: &str, tx: &UnboundedSender<String>) {
     let Ok(mut all) = state.fed.filling.lock() else { return };
     let Some(f) = all.get_mut(peer) else { return };
@@ -137,6 +148,8 @@ fn next(state: &RelayState, peer: &str, tx: &UnboundedSender<String>) {
         }
         None => {
             all.remove(peer);
+            drop(all);
+            super::federation_still::start(state, peer, tx);
         }
     }
 }
@@ -153,7 +166,7 @@ fn next_later(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<String>)
 
 /// The oldest time this server keeps the messages of `channel` from (storage/keep_time.rs), or 0 when
 /// it keeps them all.
-fn kept_from(state: &RelayState, channel: &str) -> u64 {
+pub(super) fn kept_from(state: &RelayState, channel: &str) -> u64 {
     match state.db.room_kept(channel) {
         minutes if minutes > 0 => crate::relay::storage::now_millis().saturating_sub(minutes as u64 * 60_000),
         _ => 0,
@@ -164,7 +177,7 @@ fn kept_from(state: &RelayState, channel: &str) -> u64 {
 
 /// From when `channel`'s posts may go to a linked server: when it is federated here and open to
 /// Anyone, the time it opened (chat_access.rs); otherwise None, and nothing of it goes.
-fn shared_since(state: &RelayState, channel: &str) -> Option<i64> {
+pub(super) fn shared_since(state: &RelayState, channel: &str) -> Option<i64> {
     if !state.db.is_channel_federated(channel).unwrap_or(false) || !crate::relay::chat_access::travels(&state.db, channel) {
         return None;
     }

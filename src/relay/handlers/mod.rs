@@ -25,6 +25,10 @@ pub mod federation_log;
 mod erase_log_tests;
 /// Filling in a shared room's earlier history from a linked server (BUG-580, 2026-12-20).
 pub mod federation_history;
+/// Asking a linked server which of the copies held here it no longer has (2027-01-02, BUG-NEW-2).
+pub mod federation_still;
+#[cfg(test)]
+mod federation_still_tests;
 #[cfg(test)]
 mod federation_history_tests;
 /// Phase 3's load-bearing test: two relays on loopback, end to end (2026-10-22).

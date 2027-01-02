@@ -109,9 +109,11 @@ pub struct FedState {
     appended: AtomicUsize,
     /// Each link's filling in of the shared rooms' earlier history (federation_history.rs).
     pub(crate) filling: Mutex<HashMap<String, crate::relay::handlers::federation_history::Filling>>,
+    /// What each linked server is being asked that it no longer has (federation_still.rs).
+    pub(crate) asking: Mutex<HashMap<String, crate::relay::handlers::federation_still::Asking>>,
 }
 
-fn now_ms() -> u64 {
+pub(super) fn now_ms() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as u64
 }
 
@@ -349,7 +351,7 @@ fn kind_of(v: &Value) -> (Kind, bool) {
         "fed_resume" => (Kind::Resume, false),
         // A request to fill in a room's history costs this server a database read and, for the
         // posts, a signature each (federation_history.rs): counted as a catch-up request is.
-        "fed_history_index" | "fed_history_get" => (Kind::Resume, false),
+        "fed_history_index" | "fed_history_get" | "fed_still" => (Kind::Resume, false),
         "fed_bans" => (Kind::Moderation, false),
         other => (inner(other), false),
     }
@@ -466,6 +468,9 @@ pub async fn ingest(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<St
         }
         "fed_history_index_page" => crate::relay::handlers::federation_history::take_index(state, peer, tx, &v),
         "fed_history_posts" => crate::relay::handlers::federation_history::take_posts(state, peer, tx, &v),
+        // What one of the two holds of the other's that the other no longer has (federation_still.rs).
+        "fed_still" => crate::relay::handlers::federation_still::serve(state, tx, &v),
+        "fed_gone" => crate::relay::handlers::federation_still::take(state, peer, tx, &v),
         // Un-numbered: the catch-up's profile copies, key cards and, as a signed object, the server's
         // books (federation.rs `send_own_copies`).
         "profile_gossip" | "key_card_gossip" | "signed_object_gossip" | "federation_welcome" => {
@@ -486,6 +491,7 @@ async fn numbered(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<Stri
         Apply(i64),
         Repeat,
         Gap,
+        Missed,
     }
     let next = {
         let Ok(mut ins) = state.fed.ins.lock() else { return };
@@ -495,19 +501,23 @@ async fn numbered(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<Stri
             pin.log = log.clone();
             pin.last = 0;
         }
+        let seq = v["seq"].as_i64().unwrap_or(0);
         if ty == "fed_gap" {
             let upto = v["upto"].as_i64().unwrap_or(0);
-            if upto > pin.last {
+            let missed = upto > pin.last;
+            if missed {
                 pin.flow.missed += (upto - pin.last) as u64;
                 tracing::warn!("Federation: {} no longer had {} frames this server missed (older than its outbox keeps)", key_in_log(peer), upto - pin.last);
                 pin.last = upto;
                 let _ = state.db.set_fed_cursor(peer, &log, upto);
             }
             pin.flow.not_applied(kind);
-            return;
-        }
-        let seq = v["seq"].as_i64().unwrap_or(0);
-        if seq <= pin.last {
+            if missed {
+                Next::Missed
+            } else {
+                Next::Repeat
+            }
+        } else if seq <= pin.last {
             pin.flow.not_applied(kind);
             Next::Repeat
         } else if seq > pin.last + 1 {
@@ -527,6 +537,7 @@ async fn numbered(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<Stri
     match next {
         Next::Repeat => {}
         Next::Gap => ask(state, peer, tx).await,
+        Next::Missed => crate::relay::handlers::federation_history::after_a_gap(state, peer, tx),
         Next::Apply(seq) => {
             if ty == "fed_event" {
                 apply(state, peer, &v["event"]).await;
@@ -549,7 +560,7 @@ fn linked_key(state: &RelayState, peer: &str) -> Option<String> {
 }
 
 /// Whether `sig` is `peer`'s signature over `words` at `ts` (its pinned key, linked at tier 2).
-fn signed_by(state: &RelayState, peer: &str, words: &str, ts: u64, sig: &str) -> bool {
+pub(super) fn signed_by(state: &RelayState, peer: &str, words: &str, ts: u64, sig: &str) -> bool {
     linked_key(state, peer).is_some_and(|key| crate::relay::handlers::broadcast::verify_dilithium_signature(&key, words, ts, sig))
 }
 
@@ -593,6 +604,7 @@ async fn apply(state: &Arc<RelayState>, peer: &str, event: &Value) {
             for stamp in state.db.fed_messages_erase(peer, &author).unwrap_or_default() {
                 let _ = state.broadcast_tx.send(RelayMessage::Delete { from: peer.to_string(), timestamp: stamp });
             }
+            let _ = state.db.fed_person_gone(peer, &crate::relay::storage::federation_copies::named(&author));
         }
         "fed_mod" => {
             let (action, target, name) = (s("action"), s("target"), s("name"));
@@ -761,15 +773,16 @@ pub(crate) async fn after_delete(state: &Arc<RelayState>, author: &str, stamp: u
     }
 }
 
-/// Whether `key` posted in a shared room here (asked before an erase removes the rows).
-pub fn posted_in_shared_rooms(state: &RelayState, key: &str) -> bool {
-    state.db.posted_in_federated_rooms(key).unwrap_or(false)
+/// Whether linked servers may hold posts or a profile copy of `key`'s from here (asked before an erase removes the rows).
+pub fn linked_servers_may_hold(state: &RelayState, key: &str) -> bool {
+    state.db.linked_servers_may_hold(key).unwrap_or(false)
 }
 
-/// `key`'s account here was erased (its rows in the outbox with it, `delete_account_in`): when it had
-/// posted in a shared room, remove its messages from the linked servers' copies.
-pub async fn after_erase(state: &Arc<RelayState>, key: &str, posted_shared: bool) {
-    if posted_shared {
+/// `key`'s account here was erased (its rows in the outbox with it, `delete_account_in`): when they
+/// may hold anything of it, the linked servers are asked to take its messages and its profile copy off. One that is away
+/// for longer than the log keeps this finds out by asking (federation_still.rs).
+pub async fn after_erase(state: &Arc<RelayState>, key: &str, held_elsewhere: bool) {
+    if held_elsewhere {
         send_signed(state, "erase", "", 0, &format!("fed_erase\n{key}"), json!({ "type": "fed_erase", "author": key })).await;
     }
 }

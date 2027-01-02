@@ -960,6 +960,13 @@ impl Storage {
             );
             CREATE INDEX IF NOT EXISTS idx_federation_outbox_author ON federation_outbox(author, stamp);
             CREATE INDEX IF NOT EXISTS idx_federation_outbox_created ON federation_outbox(created_at);
+            -- Which linked servers sent the profile copy held here of a person, both in short
+            -- (federation_copies.rs, 2027-01-02): it goes when none of them has the person any more.
+            CREATE TABLE IF NOT EXISTS fed_people (
+                source TEXT NOT NULL,
+                person TEXT NOT NULL,
+                PRIMARY KEY (source, person)
+            ) WITHOUT ROWID;
             CREATE TABLE IF NOT EXISTS federation_cursors (
                 peer_key TEXT PRIMARY KEY,
                 log_id TEXT NOT NULL,
@@ -3585,6 +3592,8 @@ mod keep_time;
 pub use keep_time::Expired;
 /// Federation's numbered outbox, places in linked servers' outboxes, and their bans (2026-10-22).
 pub mod federation_log;
+/// The copies held here of linked servers' posts and people, and what of them is gone there (2027-01-02, BUG-NEW-2).
+pub mod federation_copies;
 /// Each person's block list, sealed by their own app (2026-12-24, BUG-437).
 mod block_lists;
 mod board;

@@ -391,14 +391,16 @@ impl Storage {
 
     /// Whether `key` has a message here in a federated room, or had one in the outbox's days: a row with
     /// an author is a message's, its edit or its delete, and there is one only for a room that was shared
-    /// then, whatever it is now (asked before an erase, so the linked servers are told to remove their
-    /// copies only when there are any: the erase says it for the deletes too, whose rows it takes).
-    pub fn posted_in_federated_rooms(&self, key: &str) -> Result<bool, rusqlite::Error> {
+    /// then, whatever it is now. Or a signed copy of its profile, or its withdrawal, which every linked
+    /// server is sent. (Asked before an erase, so the linked servers are told to remove their copies
+    /// only when there are any: the erase says it for the deletes too, whose rows it takes.)
+    pub fn linked_servers_may_hold(&self, key: &str) -> Result<bool, rusqlite::Error> {
         self.with_conn(|conn| {
             conn.query_row(
                 "SELECT EXISTS(SELECT 1 FROM messages m JOIN channels c ON c.id = COALESCE(m.channel_id, 'global')
                  WHERE m.from_key = ?1 AND m.msg_type = 'chat' AND c.federated = 1)
-                 OR EXISTS(SELECT 1 FROM federation_outbox WHERE author = ?1)",
+                 OR EXISTS(SELECT 1 FROM federation_outbox WHERE author = ?1)
+                 OR EXISTS(SELECT 1 FROM signed_profiles WHERE public_key = ?1)",
                 params![key],
                 |r| r.get::<_, bool>(0),
             )

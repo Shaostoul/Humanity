@@ -716,6 +716,10 @@ pub async fn handle_peer_message(
                     return;
                 }
             };
+            // That server has this person: whether their copy may go one day is asked of it (federation_still.rs).
+            if kept || matches!(state.db.get_signed_profile(&public_key), Ok(Some(_))) {
+                let _ = state.db.fed_person_from(source_server_id, &public_key);
+            }
             if !kept {
                 tracing::debug!(
                     "Federation: a profile copy from {}: not newer than the one held, or a withdrawal of nothing held",
