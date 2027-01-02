@@ -43,15 +43,16 @@ const SELDOM: i64 = 900;
 const SETTLED: i64 = 10;
 /// How long a transaction that is listed may take to be there. After that its moment is not known, and the reading goes on.
 const COMES_BY: i64 = 600;
-/// Solana's own limit for one list.
-const A_PAGE: usize = 1000;
+/// Solana's own limit for one list, and how long one may become before it is given up.
+const A_PAGE: usize = 1_000;
+const MOST_LISTED: usize = 10 * A_PAGE;
 /// Single prices no further apart than this are joined by a line.
 const APART: i64 = 2 * 3_600;
 const DAY: i64 = 86_400;
 
 /// Read the trades of the coins people look at, for as long as the server runs.
 pub async fn run(state: Arc<RelayState>) {
-    let Some(rules) = coin_check::known_programs().trades.clone().filter(|_| state.solana.owners()) else { return };
+    let Some(rules) = coin_check::known_programs().trades.clone().filter(|_| state.solana.owners_own().is_some()) else { return };
     let mut reader = Reader { rules, day: 0, asked: 0 };
     let mut every = tokio::time::interval(ROUND);
     every.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
@@ -84,6 +85,9 @@ impl Reader {
         if self.day != now.div_euclid(DAY) {
             (self.day, self.asked) = (now.div_euclid(DAY), 0);
         }
+        if self.asked >= self.rules.a_day {
+            return;
+        }
         let coins = db.followed_coins().unwrap_or_else(|e| {
             tracing::error!("The coins followed could not be read: {e}");
             Vec::new()
@@ -102,12 +106,10 @@ impl Reader {
 
     /// One question to Solana, in its turn.
     async fn ask(&mut self, node: &Solana, method: &str, params: Value) -> Result<Value, Trouble> {
-        if self.asked >= self.rules.a_day {
-            return Err(Trouble::Unreachable("as much as the data file allows was asked today".into()));
-        }
+        let url = node.owners_own().filter(|_| self.asked < self.rules.a_day).ok_or_else(|| Trouble::Unreachable("as much as the data file allows was asked today".into()))?;
         self.asked += 1;
         tokio::time::sleep(Duration::from_secs_f64(1.0 / self.rules.a_second.max(0.1))).await;
-        coin_check::rpc(node.url(), method, params).await
+        coin_check::rpc(url, method, params).await
     }
 
     /// The transactions at an address, the newest first, from `with` on.
@@ -131,8 +133,10 @@ impl Reader {
             None => json!({ "limit": A_PAGE }),
         }).await?;
         // A full page: there are more, back to where the last reading ended.
+        let mut whole = true;
         while let (Some(newest), true) = (&coin.newest, !list.is_empty() && list.len() % A_PAGE == 0) {
-            if list.iter().filter(|t| t.good).count() > most {
+            if list.len() >= MOST_LISTED || list.iter().filter(|t| t.good).count() > most {
+                whole = false;
                 break;
             }
             let more = self.list(node, &trading.at, json!({ "limit": A_PAGE, "until": newest, "before": list[list.len() - 1].signature })).await?;
@@ -146,7 +150,12 @@ impl Reader {
             list = list.into_iter().filter(|t| t.good).take(most).collect();
         }
         let trades = match reading(&list, most) {
-            Reading::Every(trades) => trades,
+            Reading::Every(trades) if whole => trades,
+            // Thousands of transactions, and hardly one that went through: of this stretch nothing is told.
+            Reading::Every(_) => {
+                (added.newest, added.read_to) = (last, Some(now - SETTLED));
+                return Ok(());
+            }
             Reading::Newest(one) => {
                 if let (Said::Trade(trade), Some(worth)) = (self.transaction(node, &one.signature, &trading.place).await?, self.sol(node, db, &trading, &one).await?) {
                     added.prices.push((one.at, trade.price * worth));
@@ -225,17 +234,17 @@ pub struct Asked {
 /// as this server can) and `reading` (the first trades are being read).
 pub async fn answer(State(state): State<Arc<RelayState>>, Json(asked): Json<Asked>) -> Response {
     let told = |result: Value| Json(json!({ "result": result })).into_response();
-    let Some(rules) = coin_check::known_programs().trades.as_ref().filter(|_| state.solana.owners()) else {
+    let Some(rules) = coin_check::known_programs().trades.as_ref().filter(|_| state.solana.owners_own().is_some()) else {
         return told(json!({ "why": "no_server" }));
     };
     if !candles::RANGES.contains(&asked.range) || !candles::STEPS.contains(&asked.step) {
         return Trouble::Question("This server has no such stretch or step of time.").into_response();
     }
-    let trading = match coin_check::trading(&state.solana, &asked.address).await {
-        Ok(Some(trading)) => trading,
-        Ok(None) => return told(json!({ "why": "no_price" })),
+    let trading = match coin_check::told(&state.solana, &asked.address).await {
+        Ok(read) => read.trading,
         Err(trouble) => return trouble.into_response(),
     };
+    let Some(trading) = trading else { return told(json!({ "why": "no_price" })) };
     match prices(&state.db, rules, &asked, &trading, now()) {
         Ok(result) => told(result),
         Err(e) => {
@@ -258,3 +267,7 @@ fn prices(db: &Storage, rules: &TradesRead, asked: &Asked, trading: &Trading, no
     let series = db.coin_series(coin, from.div_euclid(step) * step, APART)?.gathered(step);
     Ok(json!({ "series": series, "age": age, "coins": trading.coins }))
 }
+
+#[cfg(test)]
+#[path = "coin_trades_tests.rs"]
+mod tests;

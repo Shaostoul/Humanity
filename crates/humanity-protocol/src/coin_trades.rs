@@ -8,7 +8,7 @@
 //! Where somebody bought and sold at once, the two changes are what was left over and say nothing about the price: then the
 //! price is the one the place itself had afterwards, what it counts as SOL for what it counts as coins.
 //!
-//! Nothing here asks anybody: the server hands the answers in (`src/relay/coin_trades.rs` (planned)). Who traded is never read.
+//! Nothing here asks anybody: the server hands the answers in (`src/relay/coin_trades.rs`). Who traded is never read.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

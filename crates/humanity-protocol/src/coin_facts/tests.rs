@@ -993,7 +993,7 @@ fn the_trades_are_read_where_the_price_is_told_from() {
     // A real coin's pool keeps its coins where the rule for a first sale's says, so the rule is the right one.
     let real = checked(&Chain::saved("pump-fee-to-github.json"));
     let at = real.trading().expect("a place");
-    assert_eq!(at.place.coins, written(&real.coins_of(&key(&at.at).expect("its address"))));
+    assert_eq!(at.place.coins, written(&real.coins_of(&key(&at.at).expect("its address")).expect("read")));
 }
 
 /// Empty, tiny, made up or impossible: there is no price then, never a zero and never a guess.

@@ -771,12 +771,14 @@ and restart the relay.
 | `live_video` | Live video fanout | `/api/live` and `/ws/live/*` |
 | `federation` | Talking to peer servers | `/api/federation/*`, and no outbound connections to peers are made at startup |
 | `push` | Web push notifications | `/api/push/*`, `/api/vapid-public-key` |
-| `coin_check` | Asking Solana what can be read about a coin ("Check a coin" on the Donate page) | `/api/v2/coin/check`; the page then says that this server does not offer it |
+| `coin_check` | Asking Solana what can be read about a coin ("Check a coin" on the Donate page) | `/api/v2/coin/check`, `/api/v2/coin/prices`; the page then says that this server does not offer it |
 
 "Check a coin" asks Solana's public servers. Those let one address ask only so much, and all your people share
 your server's address, so on a busy server it will at times say that Solana did not answer. `SOLANA_RPC_URL` in `.env` names another Solana server,
 one of your own or a provider's. Only with one does it list which accounts hold the most of a coin:
-Solana's public servers refuse that question.
+Solana's public servers refuse that question. And only with one does it draw a coin's past prices: once a minute it reads the
+new trades of the coins people looked at in the last 30 days. How much it may ask is the row `trades` of
+`data/coins/known_programs.json`, made for a provider's free plan.
 
 Three things worth knowing:
 

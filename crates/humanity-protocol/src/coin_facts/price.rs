@@ -108,7 +108,7 @@ impl Check<'_> {
         for (site, at) in self.sites() {
             match self.curve(site, at) {
                 Read::Is(sale) if !sale.over && sale.paid_with.is_none_or(|with| with == *program::SOL) => {
-                    let holds = self.coins_of(&at.curve);
+                    let holds = self.coins_of(&at.curve).unwrap_or_default();
                     // What lies there, which is not what it counts with. Not read yet, or not at all: the ratio of a trade alone is told.
                     let there = match self.holding(&holds) {
                         Read::Is((_, _, there)) => there,
@@ -160,9 +160,10 @@ impl Check<'_> {
     }
 
     /// Where the coins of `holder` lie. Every coin program has the one address for it that its name and the coin's give.
-    pub(super) fn coins_of(&self, holder: &Key) -> Key {
-        let Some(Seen::There(coin)) = self.seen.get(&self.address) else { return Key::default() };
-        derived(&[holder, &coin.owner, &self.address], &program::HOLDINGS).unwrap_or_default()
+    /// None before the coin itself was read.
+    pub(super) fn coins_of(&self, holder: &Key) -> Option<Key> {
+        let Some(Seen::There(coin)) = self.seen.get(&self.address) else { return None };
+        derived(&[holder, &coin.owner, &self.address], &program::HOLDINGS)
     }
 
     /// Where the coin's trades can be read. None for a coin whose price is not told either.

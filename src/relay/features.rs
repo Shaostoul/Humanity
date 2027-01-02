@@ -262,8 +262,8 @@ const ROUTE_FEATURES: &[(&str, Feature)] = &[
     // ── Web push.
     ("/api/push", Feature::Push),
     ("/api/vapid-public-key", Feature::Push),
-    // ── Check a coin: asking Solana.
-    ("/api/v2/coin/check", Feature::CoinCheck),
+    // ── Check a coin: asking Solana, what it is and what it traded for.
+    ("/api/v2/coin", Feature::CoinCheck),
 ];
 
 /// True when `path` is `prefix` itself or something below it, on a path-segment
@@ -619,6 +619,7 @@ mod tests {
         assert_eq!(route_feature("/api/push/subscribe"), Some(Feature::Push));
         assert_eq!(route_feature("/api/vapid-public-key"), Some(Feature::Push));
         assert_eq!(route_feature("/api/v2/coin/check"), Some(Feature::CoinCheck));
+        assert_eq!(route_feature("/api/v2/coin/prices"), Some(Feature::CoinCheck));
     }
 
     #[test]

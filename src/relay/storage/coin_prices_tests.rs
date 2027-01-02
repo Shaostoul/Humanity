@@ -23,12 +23,12 @@ fn a_coin_nobody_looks_at_goes_with_all_that_is_kept_of_it() {
     let names = || db.followed_coins().unwrap().into_iter().map(|f| f.coin).collect::<Vec<_>>();
     assert_eq!(names(), ["First", "Second"], "the one looked at last first");
 
-    assert!(look("Third", THEN + 32 * DAY), "both old ones were due");
+    assert!(look("Third", THEN + 33 * DAY), "both old ones were due");
     assert_eq!(names(), ["Third"]);
     let left = db.coin_series("First", 0, 1).unwrap();
     assert!(left.candles.is_empty() && left.known.is_empty() && left.prices.is_empty(), "{left:?}");
     // What was being read while it went is not put back.
-    db.keep_coin_reading("First", THEN + 32 * DAY, &added).unwrap();
+    db.keep_coin_reading("First", THEN + 33 * DAY, &added).unwrap();
     assert_eq!(db.coin_known_since("First").unwrap(), None);
 }
 
