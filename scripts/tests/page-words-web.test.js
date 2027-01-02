@@ -55,9 +55,13 @@ function LOOK() {
   return { asked: [...window.__asked], keys: [...seen], at: location.pathname };
 }
 
-/** In the page: presses everything there is to press, once, for at most `ms`; true when nothing is left. Links stay unpressed: another page has
- *  its own list. */
+/** In the page: presses everything there is to press, once, for at most `ms`; true when nothing is left. The page stays where it is: links are
+ *  not followed (another page has its own list), and a press that leads to another page or loads this one anew is heard and then held back.
+ *  Until 2027-01-02 it was let go and the page opened again. On Files, whose buttons lead to the chat, the two crossed: the browser dropped
+ *  the walk's own request without an answer, and at GitHub the walk waited until it was stopped after ten minutes. */
 async function PRESS(ms) {
+  if (!window.__held) navigation.addEventListener('navigate', (e) => { if (!e.destination.sameDocument && e.cancelable) e.preventDefault(); });
+  window.__held = true;
   document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (a && !/^#/.test(a.getAttribute('href'))) e.preventDefault(); }, true);
   document.addEventListener('submit', (e) => e.preventDefault(), true);
   const until = performance.now() + ms, done = new Set(JSON.parse(sessionStorage.__pressed || '[]'));
@@ -80,6 +84,9 @@ async function PRESS(ms) {
   return false;
 }
 
+/** One page takes ten seconds, a minute on a busy machine. */
+const PAGE_LIMIT = 3 * 60000;
+
 const canBrowse = !!require('../browser-webrtc.js').findBrowser();
 
 test('every page has all the words it asks for, also after everything on it was pressed', { skip: canBrowse ? false : 'no browser on this computer' }, async () => {
@@ -87,15 +94,17 @@ test('every page has all the words it asks for, also after everything on it was 
   const whole = [];
   server.on('request', (req) => { if (req.url.startsWith('/shared/i18n-en.js')) whole.push(decodeURIComponent(req.url.split('for=')[1] || 'all of it') + ' on ' + (req.headers.referer || '').replace(origin, '')); });
   const browser = await PW.openBrowser(), wrong = [], ahead = PAGES.slice();
+  const took = [];
   let pressed = 0;
   const walker = async () => {
     for (let next = ahead.shift(); next; next = ahead.shift()) {
-      const [name, file] = next, list = words.of(file).keys;
+      const [name, file] = next, list = words.of(file).keys, began = Date.now();
+      let step = 'opening its tab', stop;
       for (const k of words.beginning('meta.')) list.add(k);
       const { browserContextId } = await browser.cdp('Target.createBrowserContext', {});
-      const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank', browserContextId });
-      const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
-      try {
+      const walk = async () => {
+        const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank', browserContextId });
+        const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
         await PW.emulate(browser.cdp, sessionId, 1366, 900);
         await browser.cdp('Page.enable', {}, sessionId);
         // Somebody with a name, so that the chat is the chat and not the door to it.
@@ -104,6 +113,9 @@ test('every page has all the words it asks for, also after everything on it was 
         await PW.run(browser.cdp, sessionId, () => localStorage.setItem('humanity_name', 'Walker'));
         await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: LISTEN }, sessionId);
         const open = async (rest) => {
+          step = 'loading it';
+          // Never while the page is on its way somewhere by itself (PRESS, above).
+          await PW.until(() => PW.run(browser.cdp, sessionId, () => document.readyState === 'complete'));
           await browser.cdp('Page.navigate', { url: 'about:blank' }, sessionId);
           await browser.cdp('Page.navigate', { url: origin + address(name) }, sessionId);
           await PW.until(() => PW.run(browser.cdp, sessionId, () => location.protocol !== 'about:' && document.readyState === 'complete' && !!window.i18n));
@@ -112,6 +124,7 @@ test('every page has all the words it asks for, also after everything on it was 
         await open(1200);
         const look = async (when) => {
           // A page that is just going somewhere else has nothing to read for a moment.
+          step = 'reading it' + when;
           const got = await PW.until(() => PW.run(browser.cdp, sessionId, LOOK));
           if (!got) throw new Error('nothing to read' + when);
           if (name === 'chat' && got.at !== '/chat') throw new Error('this is ' + got.at + ', not the chat');
@@ -125,20 +138,26 @@ test('every page has all the words it asks for, also after everything on it was 
           const until = Date.now() + 6000;
           let all = false;
           while (!all && Date.now() < until) {
+            step = 'pressing what is on it';
             all = await PW.run(browser.cdp, sessionId, PRESS, until - Date.now()).catch(() => null);
             if (all === null) await open(300); // that press led away from the page
           }
           pressed += await PW.run(browser.cdp, sessionId, () => JSON.parse(sessionStorage.__pressed || '[]').length);
           await look(', after the presses');
         }
-      } catch (e) { wrong.push(`${name}: ${e.message}`); }
+      };
+      // A page that stops answering would keep the whole walk waiting for ever: it is named, its tab goes, and the walk goes on.
+      const late = new Promise((_, no) => { stop = setTimeout(() => no(new Error(`it did not answer any more within ${PAGE_LIMIT / 60000} minutes, while ${step}`)), PAGE_LIMIT); });
+      try { await Promise.race([walk(), late]); } catch (e) { wrong.push(`${name}: ${e.message}`); }
+      clearTimeout(stop);
+      took.push([name, Date.now() - began]);
       await browser.cdp('Target.disposeBrowserContext', { browserContextId }).catch(() => {});
     }
   };
   await Promise.all([1, 2, 3].map(walker));
   await browser.close();
   server.close();
-  console.log(`# ${PAGES.length} pages, ${pressed} things pressed`);
+  console.log(`# ${PAGES.length} pages, ${pressed} things pressed; the longest: ${took.sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name, ms]) => `${name} ${Math.round(ms / 1000)} s`).join(', ')}`);
   assert.deepStrictEqual(wrong.concat(whole.map((w) => 'the whole list was read for ' + w)), []);
   assert.ok(ONLY.length || pressed > 500, `only ${pressed} things were pressed: the walk no longer reaches the pages`);
 });

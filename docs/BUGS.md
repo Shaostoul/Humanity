@@ -13927,7 +13927,7 @@ game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-
 folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
 `scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
 
-## BUG-NEW: The drawing of one's house was wider than some graphics cards take (fixed 2027-01-01)
+## BUG-976: The drawing of one's house was wider than some graphics cards take (fixed 2027-01-01)
 
 **Seen:** the picture of Home, under Game, at a television's size stopped in run 53223264342: "Texture home_outside has size 2524x500, but the
 maximum texture side is 2048".
@@ -14210,7 +14210,7 @@ and a wishlist; the description that search engines and shared links show still 
 
 **Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.
 
-## BUG-NEW: most of the ring is one flat green underfoot
+## BUG-977: most of the ring is one flat green underfoot
 
 **Status:** fixed 2027-01-01 (branch claude/bare-places).
 
@@ -14220,7 +14220,7 @@ and a wishlist; the description that search engines and shared links show still 
 
 **Fix:** the ground of every cell within 92 m of you that does not stand is laid with the gardens' (crates/humanity-ship/src/near_ground.rs), and again each dozen metres you walk. `near_ground_covers_every_cell_nothing_stands_on` holds it.
 
-## BUG-NEW-2: the medbay, the barracks and the shops' counters are grey boxes
+## BUG-978: the medbay, the barracks and the shops' counters are grey boxes
 
 **Status:** fixed 2027-01-01 (branch claude/bare-places).
 
