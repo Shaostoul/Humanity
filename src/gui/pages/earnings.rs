@@ -521,16 +521,23 @@ fn draw_list(ui: &mut egui::Ui, theme: &Theme, items: &[Entry], year: &str, now_
                     Ok(c) => format!("{} ({})", dollars(c), amount_words(&e.amount, &e.unit)),
                     Err(_) => String::new(),
                 };
-                ui.label(RichText::new(amount).color(theme.text_primary()));
-                ui.label(RichText::new(t_dyn(tag)).size(theme.font_size_small).color(color));
+                // An empty label in a wrapping row sends what follows back to its start, over the name.
+                if !amount.is_empty() {
+                    ui.label(RichText::new(amount).color(theme.text_primary()));
+                }
+                // In one piece each: a day is not cut in two at the edge of a phone.
+                let whole = |ui: &mut egui::Ui, words: &str, color: Color32| {
+                    ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(color)).extend());
+                };
+                whole(ui, t_dyn(tag), color);
                 if let Some(gain) = origin.and_then(|o| o.gain) {
-                    ui.label(RichText::new(gain_words(gain)).size(theme.font_size_small).color(gain_color(theme, gain)));
+                    whole(ui, &gain_words(gain), gain_color(theme, gain));
                 }
                 if e.kind == Kind::In && !e.what.is_empty() {
-                    small(ui, theme, kind_words(&e.what).0);
+                    whole(ui, kind_words(&e.what).0, theme.text_muted());
                 }
                 if !e.year().is_empty() {
-                    small(ui, theme, &day_words(&e.day));
+                    whole(ui, &day_words(&e.day), theme.text_muted());
                 }
             });
             if let Some(words) = lacks(e) {

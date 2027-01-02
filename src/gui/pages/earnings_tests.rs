@@ -90,6 +90,20 @@ fn a_year_shows_its_sums_and_its_entries_on_a_computer_and_a_phone() {
     }
 }
 
+/// In a row nothing lies on top of anything, also where no amount is known yet (seen in the app's pictures, 2027-01-01).
+#[test]
+fn an_entry_without_an_amount_has_its_words_beside_each_other() {
+    for width in [1280.0, 390.0] {
+        let mut page = Page::saved(width);
+        open_for_test(None, Some("2027"));
+        page.frame(vec![]);
+        let shapes = page.frame(vec![]);
+        let at = |words: &str| find_text_in_shapes(&shapes, words).unwrap_or_else(|| panic!("no {words:?}")).rect;
+        let (name, day) = (at("Worth what?"), at("1 April 2027"));
+        assert!(!name.intersects(day), "{width}: {name:?} {day:?}");
+    }
+}
+
 /// The entries nobody named stand as "No name yet", so the sales are told by what they brought.
 #[test]
 fn coins_sold_tell_their_gain_and_the_open_one_where_they_came_from() {
