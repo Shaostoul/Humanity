@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from hos_model import Model
 from tailoring import hung, pair_of_shoes
 
-m = Model("clothes_rail", size=(1.50, 1.64, 0.56))
+m = Model("clothes_rail", size=(1.50, 1.64, 0.64))
 TOP = 1.600
 
 for s in (-1, 1):
