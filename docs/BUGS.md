@@ -13617,6 +13617,10 @@ builds and a PC with other work on it, so they show the direction and not a meas
 **Cause:** not worked out yet. What is known: each pipeline of the big shader is compiled from the start at every boot (`src/renderer/pipeline.rs`,
 "Parallel PBR pipeline compile"), the source is 1.4 MB, and the same pipelines made a second time in one running game take 0.3 s.
 
+**First mend (2027-01-02, written, not measured in the game):** four of the 25 pipelines use the very same shader as another and differ only in how they
+blend, yet all were started at once. wgpu looks for a compiled shader before it compiles and stores it after, so each of the four compiled it again: 179 of the 626 s
+added up at one start of 2027-01-01. Now they wait for the first and find its shader (`SAME_SHADER` in `src/renderer/pipeline.rs`).
+
 **To find out first:** how the time splits between our translation, the shader compiler and the graphics driver; which pipeline is dearest (the paved ground's, 66 s
 here); which pipelines the first picture needs at all. Nothing may be kept across runs before launch (the no-caches rule), so the first start itself has to get
 quick.
