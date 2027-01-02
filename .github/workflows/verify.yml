@@ -44,7 +44,7 @@ on:
       #   gh workflow run verify.yml --ref <branch> -f tests="the_web_ship_plan" -f write=true
       #   gh run download <run> -n written -D .     then commit them: the run is red for as long as they are not
       write:
-        description: 'With tests named: let them write their files anew (the web ship plan, spec sheets, loudness, lookalike names) and hand those over as "written".'
+        description: 'With tests named: let them write their files anew (the web ship plan, the door points of the rigs, spec sheets, loudness, lookalike names) and hand those over as "written".'
         required: false
         type: boolean
         default: false
@@ -298,6 +298,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libasound2-dev libudev-dev
 
+      # A graphics card in software: without one every test that draws opened nothing and passed (2027-01-01). Below, such a test fails.
+      - name: Install a software graphics card (Mesa's Vulkan driver, as pictures.yml does)
+        run: sudo apt-get install -y mesa-vulkan-drivers
+
       # Its own key: a test build's dependencies differ from native-linux's (the dev-dependencies
       # join the feature unification). As there, only third-party builds are kept between runs.
       - uses: Swatinem/rust-cache@v2
@@ -325,8 +329,10 @@ jobs:
       - name: Every workspace member's lib tests, native features (just test-lib), or the ones asked for
         env:
           TESTS: ${{ inputs.tests }}
+          HUMANITY_TEST_GPU_REQUIRED: '1'
           # Not the garden's golden state: that one is written only by somebody who trusts the code it is run on.
           HUMANITY_WRITE_SHIP_PLAN: ${{ inputs.write && '1' || '0' }}
+          HUMANITY_WRITE_RIG_FIXTURE: ${{ inputs.write && '1' || '0' }}
           HUMANITY_WRITE_SPEC_SHEETS: ${{ inputs.write && '1' || '0' }}
           HUMANITY_WRITE_LOUDNESS: ${{ inputs.write && '1' || '0' }}
           HUMANITY_WRITE_NAME_LOOKS: ${{ inputs.write && '1' || '0' }}
@@ -352,7 +358,7 @@ jobs:
         if: ${{ !cancelled() && inputs.write }}
         run: |
           mkdir -p written
-          git diff --name-only -- data web | tee written.txt
+          git diff --name-only -- data web scripts/tests/fixtures | tee written.txt
           while read -r f; do cp --parents "$f" written/; done < written.txt
           if [ -s written.txt ]; then echo "Commit these: gh run download ${GITHUB_RUN_ID} -n written -D ."; exit 1; fi
       - uses: actions/upload-artifact@v4
@@ -360,6 +366,15 @@ jobs:
         with:
           name: written
           path: written
+          if-no-files-found: ignore
+      # When the ship changed and the website still shows the old one, its test writes both files as they should be: take
+      # them from the run, with no build on a PC (gh run download <run> -n website-sheets -D web/shared/sheets).
+      - name: Keep the website's ship as it should be (when its test found the old one)
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-sheets
+          path: target/website-sheets/
           if-no-files-found: ignore
 
       # Tests alone do not show that the app compiles: code that only the tests have (#[cfg(test)]) is there for

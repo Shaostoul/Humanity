@@ -35,7 +35,7 @@ Then the thunder comes, three seconds later for every kilometre: a crack from ne
 6. **The thunder** is made from the same channel. Every thirty metres of it send out one sharp wave, and each arrives
    when its own distance lets it: a near channel's all at once, a long one's for as long as sound takes from end to end
    (Few 1969; Ribner and Roy 1982). The air takes the high tones on the way (ISO 9613-1). It is heard at the volume of
-   the sound `sfx.thunder` (Settings > Audio > Sound levels).
+   the sound `sfx.thunder` (Settings > Sound > Sound levels).
 
 ## It never flashes too often
 

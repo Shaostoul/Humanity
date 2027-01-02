@@ -44,10 +44,10 @@
     {
       "id": "05-command",
       "room": "Command center and stair down",
-      "note": "From the stair's well, looking west at the command seat, the home server and the trunk's door",
-      "pos": [30.2, 1.7, 40.6],
-      "yaw": 0,
-      "pitch": -0.15
+      "note": "From the way in, looking at the command seat, its screens round it and the home server",
+      "pos": [29.7, 1.7, 39.45],
+      "yaw": 3.142,
+      "pitch": -0.2
     },
     {
       "id": "06-lift",

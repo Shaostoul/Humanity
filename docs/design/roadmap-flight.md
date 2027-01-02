@@ -53,7 +53,7 @@ Reduce motion (Settings) the path is at its new place at once. The path asks for
 
 ## 4. The shape it takes
 
-`Path::new` works in the size of the words, so with Size of everything (Settings > Basics) turned up, the page has fewer, equally clear worlds:
+`Path::new` works in the size of the words, so with Size of everything (Settings > Look and language) turned up, the page has fewer, equally clear worlds:
 
 - a world needs 13.5 letters' heights across and 9 down: one to five a row, one to three rows;
 - narrower than two worlds, the path swings from side to side down the page, one world a row, and the name

@@ -141,7 +141,7 @@ pub(crate) use video_dock::draw_video_dock;
 pub(crate) mod video_poster;
 
 /// A chat video's "Volume settings" link was pressed (inline_video.rs, `ChatVideos::open_volume_settings`):
-/// open Settings > Audio, where the choice of what volume a new video starts at is (2026-11-06). The
+/// open Settings > Sound, where the choice of what volume a new video starts at is (2026-11-06). The
 /// main loop asks after the video window each frame, and the page asks as it starts, which is what
 /// catches a press on a wall screen showing the chat (it draws with its own `ChatVideos` swapped in).
 pub(crate) fn follow_volume_settings_link(state: &mut GuiState) {
@@ -1026,26 +1026,15 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             // DMs need the seed for the post-quantum key. The
                             // unlock button routes to the SAME passphrase/PIN
                             // modal (it draws over everything, world included).
-                            let identity_locked = state.identity.identity_keys.is_none()
-                                && !state.identity.encrypted_private_key.is_empty();
-                            if identity_locked {
+                            if state.identity.locked() {
                                 ui.add_space(theme.spacing_xs);
                                 ui.label(
                                     RichText::new(t("chat.page.panel_locked"))
                                     .color(theme.warning())
                                     .size(theme.font_size_small),
                                 );
-                                let (btn_label, target_mode) = match state.identity.auto_unlock_mode {
-                                    humanity_core::auto_unlock::AutoUnlockMode::KeychainPin
-                                        if !state.identity.pin_encrypted_seed.is_empty() =>
-                                    {
-                                        (t("chat.page.unlock_pin"), crate::gui::PassphraseMode::PinUnlock)
-                                    }
-                                    _ => (t("chat.page.unlock_passphrase"), crate::gui::PassphraseMode::Unlock),
-                                };
-                                if ui.button(btn_label).hint("chat.page.unlock_hint").clicked() {
-                                    state.identity.passphrase_needed = true;
-                                    state.identity.passphrase_mode = target_mode;
+                                if ui.button(widgets::passphrase_modal::open_label(state)).hint("chat.page.unlock_hint").clicked() {
+                                    widgets::passphrase_modal::ask_to_open(state);
                                 }
                             } else if state.identity.identity_keys.is_none() {
                                 ui.add_space(theme.spacing_xs);
@@ -1805,7 +1794,7 @@ fn draw_click_to_load(ui: &mut egui::Ui, theme: &Theme, row_bg: Color32, indent:
 }
 
 /// Get the viewer's own role by matching their public key in the user list.
-fn viewer_role(state: &GuiState) -> String {
+pub(crate) fn viewer_role(state: &GuiState) -> String {
     if state.profile.profile_public_key.is_empty() {
         return String::new();
     }

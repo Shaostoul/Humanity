@@ -408,6 +408,10 @@ pub async fn scheduled_revote_loop(state: std::sync::Arc<crate::relay::relay::Re
         interval.tick().await;
         let now = crate::relay::storage::now_millis() as i64;
         let sweep = open_due_revotes(&state.db, now);
+        // The open questions beside them: a lead that has lasted long enough is a decision.
+        if let Err(e) = state.db.settle_open_questions(now) {
+            tracing::error!("open questions: could not bring them up to date: {e}");
+        }
         if !sweep.opened.is_empty() || !sweep.failed.is_empty() {
             tracing::info!(
                 "scheduled re-votes: {} opened, {} failed, {} on cooldown",

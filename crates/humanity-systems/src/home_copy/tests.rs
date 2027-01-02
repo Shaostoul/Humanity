@@ -239,6 +239,21 @@ fn a_bathroom_and_a_bedroom_are_closed_until_their_owner_opens_them() {
     assert_eq!(closed(&home, &[("room-wet", false)]), ["room-command"], "a bedroom built since");
 }
 
+/// THE COMMAND CENTER, whose doorway stands open, closed by its owner: a room's door hangs in it, locked, so no visitor walks in.
+/// Left open, nothing hangs there.
+#[test]
+fn an_open_doorway_gets_a_door_when_its_room_is_closed() {
+    let (home, crops) = homestead();
+    let hung = |shut: &[&str]| {
+        let shut = shut.iter().map(|r| r.to_string()).collect();
+        let copy = HomeCopy::but_for(&shut, "A home", "homestead", &home, &crops).expect("it can be copied");
+        let panels = humanity_ship::door_panels::panel_placements(&copy.design.body);
+        panels.into_iter().filter(|p| !p.is_window && (p.center.z - 39.0).abs() < 0.01 && p.center.x < 30.3).map(|p| (p.style, p.locked, p.auto_open)).collect::<Vec<_>>()
+    };
+    assert_eq!(hung(&[]), []);
+    assert_eq!(hung(&["room-command"]), [("room".to_string(), true, false)]);
+}
+
 /// A ROOM SHARED WITH THE HOME BEHIND (humanity_ship::joined) is never one of the rooms to close, not even by a choice kept from
 /// before. Left out all the same, it goes whole: its far half lies past the line between the two plots, where no zone of this
 /// home reaches, and what its owner put down there goes with the rest of it.

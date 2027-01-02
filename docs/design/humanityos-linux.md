@@ -218,7 +218,7 @@ So Settings gains one section, **This computer**, whose contents depend on the s
   the system's own settings at that spot (Windows has a published address for each settings page),
   because the system already does it well and duplicating it is superfluous (CLAUDE.md, KISS).
   The rows HumanityOS really owns stay HumanityOS's (which microphone a call uses, already in
-  Settings > Audio).
+  Settings > Sound).
 - **On the HumanityOS session (steps 1 to 3), where there is no other desktop:** the controls
   themselves, talking to the system's own services through their published interfaces: Wi-Fi through
   NetworkManager, sound devices through the system's sound server (PipeWire or PulseAudio, whichever it runs), displays through the

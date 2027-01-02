@@ -181,10 +181,11 @@ pub(crate) fn tick(state: &mut EngineState) {
     state.prev_stride_cam += moved;
 }
 
-/// THE CARD where the room's would be (hud.rs): on a cart, where it goes; at a shelf, when the cart comes by; in the cargo hall, what it is.
+/// THE CARD where the room's would be (hud.rs): on a cart, where it goes; at a shelf, when the cart comes by; in the cargo hall, what it is;
+/// in a hall that a set fills (data/ways/sets.ron), its name.
 fn card(state: &EngineState, moving: &Moving, low: &Lowest, feet: Vec3, now: f64) -> Option<humanity_ship::room_types::RoomBounds> {
     use crate::gui::pages::music::transport::time_words;
-    use humanity_core::i18n::{t, tf};
+    use humanity_core::i18n::{t, t_dyn, tf};
     let made = |id: &str, name: &str, purpose: String, lines: Vec<String>| {
         Some(humanity_ship::room_types::RoomBounds {
             id: id.to_string(),
@@ -224,7 +225,9 @@ fn card(state: &EngineState, moving: &Moving, low: &Lowest, feet: Vec3, now: f64
         let lines = hall.map(|r| tf("carts.hall_cart", &[("time", &time_words(r.docks_in(now).ceil()))]));
         return made("cargo-hall", t("carts.hall"), tf("carts.hall_about", &[("n", &crane.holds())]), lines.into_iter().collect());
     }
-    None
+    // And what fills another hall: its name and what it is for.
+    let (set, _) = moving.sets.near(low, feet, 0.0).next().filter(|_| low.holds(feet))?;
+    made(&set.id, t_dyn(&format!("hall_sets.{}", set.id)), t_dyn(&format!("hall_sets.{}_about", set.id)).to_string(), Vec::new())
 }
 
 fn middle((lo, hi): (Vec3, Vec3)) -> Vec3 {

@@ -149,7 +149,7 @@
     "home-plans": {
       "title": "Home plans",
       "body": [
-        "This page shows a homestead designed to keep food, water, power and air going, and what it takes. Pick a size (just you, a family, a community or a colony) to see what that home needs: the power and water it uses, the full parts list, the systems that make, collect and recycle what it needs, and its rooms.",
+        "This page opens with the homes you can live in, seen from above. Under them is a homestead designed to keep food, water, power and air going, and what it takes. Pick a size (just you, a family, a community or a colony) to see what that home needs: the power and water it uses, the full parts list, the systems that make, collect and recycle what it needs, and its rooms.",
         "It is a plan to read and learn from: nothing here is built or bought for you, and it does not change yet. Your home in the game has a page of its own, Home, above the Game corner."
       ]
     },
@@ -181,11 +181,23 @@
         "<strong>Coloured lines on the ship's sidewalks</strong> show the way without the map: a green vine to the nearest park, turquoise arrows to the town hall, pink rails to the tram, orange lightning to the reactors, and red little houses to your own home. Only you see the line to your home. They glow after dark. With Surface marks in Settings > Graphics on Off, there are none."
       ]
     },
+    "earnings": {
+      "title": "Earnings",
+      "body": [
+        "Earnings is for everybody who earns with what they make. Write down what came in, what you paid and the coins you sold, on the day it happens, and a year later you can still say what it came to.",
+        "Press one of the three buttons and fill in what you know. An entry tells you what it still lacks, and it counts in the sums as soon as it is whole. Every change is kept as you make it.",
+        "For coins, or money other than US dollars, write what it was worth that day and where you read that: the page never looks up a price. If somebody gave without getting anything for it, tick Perhaps a gift, and it is summed apart.",
+        "Coins you sell find the entries they came from and show what you gained or lost. Give each of your wallets a name of your own, and write down when you move coins from one into another, which is no sale.",
+        "Open an entry and press Add a file to keep its statement or receipt with it. Save for my tax adviser puts the year you look at into one file: the sums, every entry, what your coins gained, and those files. That file is not locked, so give it only to somebody you trust.",
+        "The list itself is encrypted with your key and kept on this device only. No server ever sees it, and there is no copy of it anywhere else, so keep your statements and bills too. It is a record, not tax advice."
+      ]
+    },
     "stuff": {
       "title": "Stuff",
       "body": [
         "Stuff is a list of the things you own in real life: what each one is, how many you have and where it is kept. Type a name in the box at the top and press Add; then fill in the rest.",
         "Your things are grouped by where they are kept. The filters show what lasts, what runs out, and what you have lent out. Tap a thing to change it; every change is kept as you make it.",
+        "Write the model number from a thing's label, and this device looks for it in the list of products recalled in the United States. No match does not prove that a thing is safe.",
         "The list is encrypted with your key and kept on this device only. No server ever sees it. Your character's backpack in the game is a different list, on the Avatar page."
       ]
     },
@@ -290,7 +302,7 @@
       "title": "Music",
       "body": [
         "HumanityOS composes its own music. Explore the genres: each piece comes from a number called its seed, so there are endless pieces and the same seed always plays the same piece.",
-        "The bar along the bottom plays, pauses and skips, and shows what is up next. Like the pieces you love to keep them, tune them, share one as a short code, or save it as an audio file."
+        "In the app, the bar along the bottom plays, pauses and skips, and shows what is up next. Like the pieces you love to keep them, tune them, share one as a short code, or save it as an audio file."
       ]
     },
     "websites": {
@@ -379,7 +391,7 @@
       "body": [
         "Found something wrong? Report it here: say what you did, what you expected and what happened instead. The report goes to the server you are on, where the people building HumanityOS read it.",
         "The page also lists the problems already reported. Look there first: if yours is listed, add your vote to it (on the website) so the worst problems get fixed first.",
-        "If the website says <strong>Something went wrong</strong>, turn on Show Expert Details in Settings, under Page Hints, and do the same thing again: the note then names what failed. Put that line in your report."
+        "If the website says <strong>Something went wrong</strong>, turn on Show Expert Details in Settings > Look and language and do the same thing again: the note then names what failed. Put that line in your report."
       ]
     },
     "menu": {
@@ -450,7 +462,7 @@
         "Every effect has three stands, side by side across the street: <strong>calm</strong>, <strong>as it is</strong> (the strength the game uses) and <strong>strong</strong>. The sign on each says its name, about how many particles it has in the air, and what it costs the graphics card each frame. An effect too big for a stand is shown smaller there than in the game, and one that is soon over, such as an explosion, goes off on one stand at a time.",
         "Walk up to a stand and press the Use key (E) to open its panel. What you change there shows at once, wherever that effect plays. <strong>Save</strong> writes it into the effect's file, so the whole game uses it from then on. <strong>Put back</strong> throws away what you have not saved. <strong>Try it on me</strong> plays the effect at its full size where you stand, so you see it from inside. <strong>Change these particles</strong> opens one part of it, such as the flames of the campfire, with its own colours, sizes and picture. Close shuts the panel; what you did not save lasts until you leave the game.",
         "Two portals stand on the same street, one by your gate and one where the street meets Main Street. Each shows what is at the other, and walking into one brings you out of the other. In a shared world they only show the view.",
-        "In the desktop app, <strong>Developer mode</strong> in Settings > Basics decides whether the menus list these pages. It is on until you turn it off. Bugs stays in the menus either way, so you can always report a problem.",
+        "In the desktop app, <strong>Developer mode</strong> in Settings > Look and language decides whether the menus list these pages. It is on until you turn it off. Bugs stays in the menus either way, so you can always report a problem.",
         "The <strong>flood hall</strong>, a room of glass, stands at the far end of the effects row. Its water is worked out while you look: without weight it hangs in lumps, and as the ring begins to turn it falls and climbs a wall. Press the Use key (E) at it to spin it, burst a pipe or open the drain. <strong>Go to the flood hall</strong>, on the Effects row card, puts you in front of it."
       ]
     },
@@ -551,7 +563,7 @@
         "<strong>The colony's power</strong> shows its power plant, whether your home is tied to it, what your home draws from it and gives back now, and the totals of its meter. The mothership's plant is a row of reactors, one for every 500 homes. Your home's own power (what it makes, uses and stores) is on the Home page.",
         "<strong>The ship's air</strong> (with the mothership chosen) shows how the air of the ring your home is on stands: its carbon dioxide, oxygen, humidity and methane, what comes next if something has failed, and what takes carbon dioxide out of the air and puts it back. If a hangar hall or a strip between two halls has a hole, it says which one, how much air goes out an hour, and how much spare air is left.",
         "<strong>The yard</strong> shows how far the ship's next ring of homes has come, built out of asteroids, and what sets its pace. Your home can give it iron, steel or nickel from its storage, one tonne or ten at a press. What you give does not come back.",
-        "<strong>Find your way</strong> opens the Map, which finds anything in the colony (places, streets, homes, rooms, lifts and hangars) and shows the way there, on foot and by lift. <strong>The captain</strong>, <strong>The crew</strong> and <strong>The hangars</strong> will show who leads the colony, who lives and works in it, and what comes and goes; nothing is there yet.",
+        "<strong>Find your way</strong> opens the Map, which finds anything in the colony (places, streets, homes, rooms, lifts and hangars) and shows the way there, on foot and by lift.",
         "Each colony is a file in data/colonies/, and which widgets show, and in what order, is the file data/gui/colony.json: edit them in any text editor and the page follows when they are saved. On the website this page is an example of it."
       ]
     }
@@ -688,6 +700,9 @@
       "studio-stream-settings",
       "studio-chat-overlay",
       "studio-program-preview"
+    ],
+    "/earnings": [
+      "earnings"
     ],
     "/stuff": [
       "stuff"

@@ -15,7 +15,7 @@
 //!   comes through it from, a rectangle the doorway's full width and `CLEAR_M` deep from the wall's
 //!   face (deeper for a swinging door whose leaf is wider: its leaf sweeps a quarter circle as
 //!   deep as it is wide) holds no piece's box at the heights the doorway stands across. The
-//!   doorways are every interior wall's door that opens (style other than "fixed") and every cut the
+//!   doorways are every interior wall's door, one that stands open too, and every cut the
 //!   shipped ship makes through the home's shell (the front door's corridor), except a cut along
 //!   an open span (a yard open to a green, as the row houses had: a line, not a doorway). An
 //!   interior door is gone through from both sides, and a swinging one swings away from whoever opens it
@@ -66,7 +66,7 @@ const TOL_M: f32 = 0.005;
 /// Where a body stands to come through a doorway: this far past the wall's face, beyond its radius.
 const STEP_IN_M: f32 = 0.1;
 
-fn repo() -> std::path::PathBuf {
+pub(crate) fn repo() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT"))
 }
 
@@ -136,7 +136,7 @@ fn shipped_homes() -> Vec<Home> {
 
 /// The household's pieces in the home's own zone as the game draws them (furniture_fit_tests.rs
 /// `placed`: the home's zone at the design's origin, so the 0.3 m clamp applies as in the game).
-fn placed(design: &HomeDesign, home: &MachineHome) -> Vec<PlacedMachine> {
+pub(crate) fn placed(design: &HomeDesign, home: &MachineHome) -> Vec<PlacedMachine> {
     let b = &design.body;
     let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height), frame: design.machine_frame(), half_turn: false }];
     let in_home: BTreeSet<String> = home.all_instances().into_iter().filter(|i| i.zone == "home").map(|i| i.id).collect();
@@ -195,7 +195,7 @@ fn doorways(body: &HomeStructure, cuts: &[ShellCut]) -> Vec<Doorway> {
             continue;
         }
         let u = (b - a) / len;
-        for o in w.openings.iter().filter(|o| o.kind == OpeningKind::Door && o.style != "fixed") {
+        for o in w.openings.iter().filter(|o| o.kind == OpeningKind::Door) {
             let centre = a + u * (o.at + o.width * 0.5);
             let n = Vec2::new(-u.y, u.x);
             // A side whose room is a shaft, under 1.5 m across (the trunk's riser shaft, 2026-12-18:
@@ -216,7 +216,7 @@ fn doorways(body: &HomeStructure, cuts: &[ShellCut]) -> Vec<Doorway> {
                 half_thickness: w.resolved_thickness() * 0.5,
                 foot: w.base + o.sill,
                 top: w.base + o.sill + o.height,
-                swings: matches!(o.style.as_str(), "swing" | "room" | "gate"),
+                swings: matches!(o.style.as_str(), "swing" | "room" | "gate" | "pressure"),
                 sides: [1.0, -1.0].into_iter().filter(|&s| !shaft(s)).collect(),
             });
         }
@@ -299,7 +299,7 @@ fn zone_problems(h: &Home, home: &MachineHome) -> Vec<String> {
 }
 
 /// The walk's floor on storey `k`: the ground storey's whole box, an upper storey's slabs.
-fn floor_of(body: &HomeStructure, k: usize) -> Vec<FloorRect> {
+pub(crate) fn floor_of(body: &HomeStructure, k: usize) -> Vec<FloorRect> {
     if k == 0 {
         return vec![FloorRect { min: (0.0, 0.0), max: (body.width, body.depth) }];
     }

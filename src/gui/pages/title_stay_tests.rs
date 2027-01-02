@@ -53,8 +53,8 @@ fn at_the_offer() -> GuiState {
     state
 }
 
-/// The offer comes after the identity step only on a phone with a server chosen: never on a
-/// desktop, and never after "Skip (stay offline)", where nothing could arrive. Seen red 2026-11-30
+/// The offer comes after Join only on a phone with a server to be told by: never on a
+/// desktop, and never with no server, where nothing could arrive. Seen red 2026-11-30
 /// with `offered` answering `server_connected` alone: "a desktop is never offered staying
 /// connected".
 #[test]
@@ -66,6 +66,8 @@ fn the_offer_comes_only_on_a_phone_after_a_server_was_chosen() {
     humanity_core::platform::device::set_phone_preview_here(Some(true));
     assert_eq!(after_identity(&state), STEP, "a phone with a server chosen is offered staying connected");
     state.servers.server_connected = false;
+    assert_eq!(after_identity(&state), STEP, "the server the chat dials by itself is a server too");
+    state.servers.server_url.clear();
     assert_eq!(after_identity(&state), READY, "with no server chosen nothing could arrive: no offer");
     humanity_core::platform::device::set_phone_preview_here(None);
 }

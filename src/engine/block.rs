@@ -110,12 +110,18 @@ pub(crate) fn is_blocked_person(gs: &GuiState, p: &Person) -> bool {
 /// game (section 4.5, "Game figure and name"). They still stand there: this only stops us seeing
 /// them. While this app has not got their whole key yet, whoever's begins like a blocked one is not drawn either: it asks for it
 /// (engine/whose_key.rs) and knows a moment later. Somebody the relay has not told of yet, or not whom, is drawn.
+/// A visitor is not drawn either where this person switched visitors off (Settings > Safety).
 pub(crate) fn hides_player(gs: &GuiState, player: &crate::net::sync::RemotePlayer) -> bool {
     hides(gs, &player.person, player.is.as_ref())
 }
 
 /// The same of somebody the relay has just told of.
 pub(crate) fn hides(gs: &GuiState, person: &Person, is: Option<&humanity_protocol::did::WhoIs>) -> bool {
+    (person.visitor && !gs.prefs.settings.see_visitors) || looks_blocked(gs, person, is)
+}
+
+/// Blocked, or perhaps: until their whole key says it.
+pub(crate) fn looks_blocked(gs: &GuiState, person: &Person, is: Option<&humanity_protocol::did::WhoIs>) -> bool {
     is_blocked_person(gs, person) || person.key.is_none() && is.is_some_and(|is| may_be_blocked(gs, is))
 }
 

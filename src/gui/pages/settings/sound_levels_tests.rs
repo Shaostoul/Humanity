@@ -1,4 +1,4 @@
-// Child of pages/settings/sound_levels.rs (#[path]): Settings > Audio > Sound levels, drawn
+// Child of pages/settings/sound_levels.rs (#[path]): Settings > Sound > Sound levels, drawn
 // headlessly the way the page draws it, against the repo's own data and sound files. Each test on
 // its own thread's levels (`sound_levels::use_on_this_thread`). Every test was seen failing on
 // purpose once; the break and what it said are at the test.
@@ -33,7 +33,7 @@ fn frame(ctx: &egui::Context, theme: &Theme, s: &mut SoundLevelsUi, events: Vec<
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1400.0, 2600.0))), events, ..Default::default() };
     let mut dirty = false;
     let out = ctx.run_pass(input, |ctx| {
-        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| dirty |= draw_kept(ui, theme, HintDisplay::Full, theme.accent())));
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| dirty |= draw_kept(ui, theme, HintDisplay::Always)));
     });
     *s = ctx.data(|d| d.get_temp::<SoundLevelsUi>(id)).expect("the section keeps its state in egui's memory");
     (out, dirty)

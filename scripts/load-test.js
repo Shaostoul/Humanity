@@ -501,6 +501,11 @@ async function crowdThread({ index, threads }) {
         k[0]++;
         k[1] += end - start;
         if (kind !== "movement") return;
+        // Whoever a crowd took out of their view, and is back in it with a row.
+        if (p.drawn) {
+          MOVE_ROW.crowdedOut(buf, start, end).forEach((id) => p.drawn.delete(id));
+          MOVE_ROW.read(buf, p.at, start, end).forEach((row) => p.drawn.add(row.player_id));
+        }
         // Back after a stop: how long until they are told of the present, and not of what was while it lasted.
         if (p.back && agesIn(buf, start, end, clockS()).some((age) => age < 500)) {
           p.stalls.push({ s: p.back.s, presentMs: performance.now() - p.back.at });

@@ -1124,6 +1124,8 @@ pub struct RelayAdminStats {
     pub disk_used_pct: Option<u32>,
     pub disk_total_bytes: Option<u64>,
     pub disk_avail_bytes: Option<u64>,
+    /// How much of its memory is taken.
+    pub memory_used_pct: Option<u32>,
     /// Newest DB backup age in seconds + total backup count, when present.
     pub backup_age_secs: Option<u64>,
     pub backup_count: Option<u64>,
@@ -1706,29 +1708,26 @@ impl NavDisplayMode {
 #[cfg(feature = "native")]
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub enum HintDisplay {
-    /// Descriptions always visible, tightened to the control above them, with a
-    /// larger gap below so each control + description reads as one unit. Default.
+    /// One line a setting, its words behind a small ? at its end (widgets/setting_more.rs). What the app
+    /// comes with since 2027-01-01; until then `Always` was, and Settings was a wall of text.
     #[default]
-    Full,
-    /// Descriptions not shown inline; a small muted "(?)" marker sits under the
-    /// control and reveals the full text as a tooltip on hover.
-    Hover,
-    /// Descriptions hidden entirely; only the between-unit gap remains, so the
-    /// controls keep the same airy rhythm without any help text.
+    Asked,
+    /// Every setting's words under it.
+    Always,
+    /// No words and no ?.
     Off,
 }
 
 #[cfg(feature = "native")]
 impl HintDisplay {
     /// The three modes, in picker order.
-    pub const ALL: [HintDisplay; 3] = [HintDisplay::Full, HintDisplay::Hover, HintDisplay::Off];
-    /// Short label for the Settings picker button.
-    pub fn label(self) -> &'static str {
-        match self {
-            HintDisplay::Full => "Full",
-            HintDisplay::Hover => "Hover",
-            HintDisplay::Off => "Off",
-        }
+    pub const ALL: [HintDisplay; 3] = [HintDisplay::Asked, HintDisplay::Always, HintDisplay::Off];
+
+    /// The saved choice; the one the app comes with where the file has a word for none of them ("Full" and
+    /// "Hover" until 2027-01-01), so one old word never costs somebody the rest of their settings.
+    pub fn read_kept<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let kept = <serde_json::Value as serde::Deserialize>::deserialize(d)?;
+        Ok(serde_json::from_value(kept).unwrap_or_default())
     }
 }
 

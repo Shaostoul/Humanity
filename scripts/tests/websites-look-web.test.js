@@ -60,8 +60,9 @@ async function open(width) {
   await browser.cdp('Page.enable', {}, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/websites` }, sessionId);
-  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 80 && !document.querySelector('.site-card'); i++) await new Promise((r) => setTimeout(r, 100)); });
-  return (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
+  const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
+  assert.ok(await PW.until(() => run(() => !!document.querySelector('.site-card') && document.querySelectorAll('#topics button').length > 1)), 'the page never drew its websites');
+  return run;
 }
 
 // Seen red 2026-12-22 with every topic in the accent: "each topic in the file's order, in its colour".

@@ -2,7 +2,8 @@
   "what": "One message of movement (crates/humanity-core/src/move_row.rs says what each byte is), and what it says to somebody at `me`, on a ring `round_m` right round: the first row's place is 7,060 there, the others are past the line half way round (7,182), where the server counts them from the other side. The app's reader and writer and the scripts' are both held to it: move_row_tests.rs, scripts/tests/move-row.test.js.",
   "round_m": 14364,
   "me": [-250, 100, 7100],
-  "hex": "0200706046002a00a4e461ea6ad063f86c00808032764c1d1e804f030302e0fac059e70e7b227374616e6365223a3132397d19270000008497220000000840004b00bc187b22616374223a5b2263686169725f73656174222c315d7d",
+  "hex": "0200706046002a00a4e461ea6ad063f86c00808032764c1d1e804f030302e0fac059e70e7b227374616e6365223a3132397d19270000008497220000000840004b00bc187b22616374223a5b2263686169725f73656174222c315d7dff03000cac02",
+  "crowded_out": [12, 300],
   "paces": [
     {
       "every_s": 0,

@@ -54,7 +54,7 @@ test('the tests typed never become the shell\'s own text, and only plain ones pa
 // Seen red 2027-01-01 in a copy whose step no longer fails: "red while a file of the branch is another".
 test('asked to, the tests write their files anew and hand them over, and the run is red until they are in the branch', () => {
   const job = YML.slice(YML.indexOf('\n  native-tests-linux:\n'));
-  for (const what of ['SHIP_PLAN', 'SPEC_SHEETS', 'LOUDNESS', 'NAME_LOOKS']) {
+  for (const what of ['SHIP_PLAN', 'RIG_FIXTURE', 'SPEC_SHEETS', 'LOUDNESS', 'NAME_LOOKS']) {
     assert.ok(job.includes(`HUMANITY_WRITE_${what}: \${{ inputs.write && '1' || '0' }}`), `written only when asked for: ${what}`);
   }
   assert.ok(!/HUMANITY_WRITE_GOLDEN:/.test(YML), "the garden's golden state is never written here");
@@ -79,4 +79,14 @@ test('a run of a few tests also compiles the app: code only the tests have is go
   const at = YML.indexOf('cargo check --features native --locked');
   assert.ok(at > YML.indexOf('node scripts/lib-tests.js'), 'the app is compiled in the test job, after the tests');
   assert.ok(YML.slice(at - 120, at).includes('if: ${{ !cancelled() && inputs.tests }}'), 'and only then: a whole run has its two build jobs');
+});
+
+// For two months every test that draws passed on GitHub without a graphics card, so without testing anything (2027-01-01).
+test('the tests that draw have a card on GitHub, and one that finds none fails', () => {
+  const pictures = fs.readFileSync(path.join(__dirname, '..', '..', '.github', 'workflows', 'pictures.yml'), 'utf8');
+  for (const [name, yml] of [['verify', YML], ['pictures', pictures]]) {
+    const run = yml.lastIndexOf('node scripts/lib-tests.js');
+    const card = yml.lastIndexOf('mesa-vulkan-drivers', run);
+    assert.ok(card > 0 && yml.slice(card, run).includes("HUMANITY_TEST_GPU_REQUIRED: '1'"), `${name}.yml installs the card, then asks for one`);
+  }
 });

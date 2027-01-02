@@ -1,6 +1,7 @@
 // A rig's game is a BRAND-NEW IDENTITY on every run (BUG-316, 2026-11-15): scripts/lib/rig-identity.js
 // forgets the sandbox's config.json and the autopilot's seed, and verify-copresence does it at
-// every run's setup, before the boot, and then REQUIRES the first-run privacy window to be asked.
+// every run's setup, before the boot, and then requires that this new person is asked nothing over the world
+// (until 2027-01-01: that the first-run privacy window was asked and answered).
 //
 // Red first, 2026-11-15, each against the code before the fix:
 // - "a sandbox that played before boots as a first launch": with identityFiles leaving config.json
@@ -9,8 +10,7 @@
 // - "verify-copresence forgets the identity at every run's setup, before the boot": against the rig
 //   as it was that morning (no forgetSandboxIdentity call in setupRig), "setupRig forgets the
 //   sandbox's identity" failed.
-// - "the default run requires the first-run window": against the morning's step 5b
-//   (clearFirstRunWindows() with no mustAsk), "step 5b must require the window" failed.
+// Red 2027-01-01, with the probe's `asks` read as true for fine: "a window that asks is no clear view".
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -84,13 +84,16 @@ test("verify-copresence forgets the identity at every run's setup, before the bo
   }
 });
 
-test("the default run requires the first-run window, asked and closed", () => {
+test("the default run requires that a new person is asked nothing", async () => {
   const src = fs.readFileSync(path.join(REPO, "scripts", "verify-copresence.js"), "utf8");
   // The default run's own body (the --starts run asks the same, so the whole file would match it).
   const main = bodyOf(src, "async function main() {");
   assert.ok(main.length > 1000 && !main.includes("runStartsOnce"), "the default run's main() is found, and only it");
-  assert.match(main, /manifest\.steps_ok\.view = await clearFirstRunWindows\(\{ mustAsk: true, out: OUT \}\);\s*\n\s*step\("view"/, "step 5b must require the window");
-  // A brand-new identity not asked fails, as a click that leaves the window does.
-  assert.match(src, /if \(mustAsk\) ok = false;/);
-  assert.match(src, /ok = ok && gone;/);
+  assert.match(main, /manifest\.steps_ok\.view = await nothingAsks\(\);\s*\n\s*step\("view"/, "step 5b must look");
+  // Run as it stands, with the game's answer put in its place: silence, an old build and a window that asks all fail.
+  const judge = (p) => new Function("probe", `${src.match(/async function nothingAsks\(\) \{[\s\S]*?\n\}/)[0]}; return nothingAsks();`)(async () => p);
+  assert.equal((await judge({ ok: true, asks: false })).ok, true);
+  for (const p of [null, { ok: true }, { ok: false, asks: false }, { ok: true, asks: true }]) {
+    assert.equal((await judge(p)).ok, false, `a window that asks is no clear view: ${JSON.stringify(p)}`);
+  }
 });

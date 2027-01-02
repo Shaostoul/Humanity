@@ -187,7 +187,12 @@ and a higher level added later reached nobody who had chosen them.
 
 ### The choice: kept as a choice, never as numbers
 
-A third button in the same row, **Everything at its best**. config.json keeps `graphics_best: true` and
+Checked against the code 2027-01-01: the choice is the picture **Beautiful** at the top of Graphics, beside Smooth, Balanced
+(what the app comes with) and My own, which lights up by itself when one setting is changed and brings a person's own mix
+back (`settings/choice.rs`, `graphics_own` in config.json). Ultra and Extreme, which measure, stand under "For building and
+testing". A preset with a `picture` in the file is one of the pictures; the others are listed there.
+
+It began as a third button in the same row, **Everything at its best**. config.json keeps `graphics_best: true` and
 the rows the person holds back (`graphics_held`); what "best" means is worked out again at every start
 (`src/gui/graphics_presets.rs`), so a level added by an update is taken at the next start.
 

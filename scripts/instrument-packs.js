@@ -23,7 +23,7 @@
  *
  * The CORE instruments land in the repository's data/music (they ship inside the app). Every other
  * pack becomes ONE tar archive under --packs-out with its SHA-256, and data/music/packs.ron (the
- * catalog Settings > Audio > Instruments reads) is rewritten with each pack's size and checksum.
+ * catalog Settings > Sound > Instruments reads) is rewritten with each pack's size and checksum.
  * Uploading the archives is the operator's step: docs/ai/release.md, "Instrument packs".
  *
  * Usage:

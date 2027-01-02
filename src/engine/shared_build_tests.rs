@@ -760,7 +760,8 @@ fn a_lost_message_is_put_right_by_the_next_check() {
     g.hear(&list("plot:r0-32-0", 4, vec![wall(7, 20.0), wall(8, 24.0)]));
     g.hear(&list("plot:r0-30-0", 0, Vec::new()));
     g.hear(&list("zone:commons", 2, vec![wall(3, 11.0)]));
-    // The three messages are lost, and five seconds pass: nothing tells the game.
+    // The three messages are lost, and five seconds pass: nothing tells the game, nor does a check that names no frames.
+    g.hear_json(serde_json::json!({ "type": "game_pieces_check", "ranks": {} }));
     for _ in 0..5 {
         g.frame(1.0);
     }

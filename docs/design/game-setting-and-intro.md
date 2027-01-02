@@ -720,9 +720,9 @@ What the desk does, in order. Every card has its default, so pressing on through
    children the desk suggests Simplified.
 5. **Where you wake:** your home's respawner (the default) or general services; more places later
    (5.6).
-6. **What others see of you.** The privacy choice that today opens mid-screen in the world, with the
-   mouse still captured (first-hour audit, step 7; `privacy_tier_prompt_open` in
-   src/engine/input.rs), belongs at this desk. It is a real choice and this is the natural moment.
+6. **What others see of you.** The privacy choice, a real one, and this is the natural moment. (Until
+   2027-01-01 it opened as a window mid-screen in the world; now nobody is asked before they are here,
+   nobody is seen online until they choose it, and Settings > Privacy has the choice.)
 7. **The way home:** the opening quest, its first step "Go home".
 
 **GUI-first.** Every choice made at the desk also lives in the app outside the world (Settings >
@@ -786,7 +786,7 @@ changes the same settings. The receptionist's lines and the desk's cards are dat
     pairing; the pilot's lines now also name where you are arriving.
   - Friction 1, no guidance in the world: the desk teaches E and shows I, F1 and the help button.
   - Becoming a guest said nothing: general services and the desk say it.
-  - The privacy window mid-screen with the mouse captured: moves to the desk (5.4, item 6).
+  - The privacy window mid-screen with the mouse captured: gone 2027-01-01; the desk may ask it (5.4, item 6).
   - Death was free: Simplified stays free by his decision; the lore gives every death a meaning and
     the wake place is a real choice.
   - The spawn just inside the front door (and data/world/spawn.ron saying "bedroom", read by
@@ -926,7 +926,7 @@ Each rung is playable and is a rung of the real thing, not a throwaway (the real
    bubbles, the death screen's line. Gate: lib tests of the union of spheres in light-years, with
    points just inside and just outside the edge, and one that fails on f32 positions; a snapshot of
    the Maps page.
-6. **The mothership from outside, at true scale.** A data-driven exterior of the drums, the spine
+6. **The mothership from outside, at true scale.** A data-driven exterior of the drums, the disc
    and the drive at the size the lore states, with its levels of detail, for the ride and every
    outside view. Gate: the fidelity-expert's reference technique before the rung is fenced; visual
    sweep vantages from the transport and from a home looking up; `just verify-runtime`; frame costs.

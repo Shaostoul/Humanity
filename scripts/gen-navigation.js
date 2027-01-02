@@ -152,6 +152,8 @@ const BAR_KEYS = [
   'nav.breadcrumb_name', 'nav.breadcrumb_home', 'nav.breadcrumb_home_hint', 'nav.breadcrumb_parent_hint',
   'nav.breadcrumb_more', 'nav.breadcrumb_more_hint', 'nav.breadcrumb_current',
   'nav.in_desktop_app', 'nav.in_desktop_app_hint',
+  // The ? at the end of a setting's line (shell.js addMore).
+  'settings.more.about_this',
   // The language button (shell.js navLanguageButton, 13.24, 2026-12-22).
   'nav.language', 'nav.language_hint', 'common.label_value', 'common.clause_separator',
   // Download, beside Play, and the question mark at the end of System's column (13.33, 2026-12-28).

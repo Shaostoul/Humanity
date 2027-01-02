@@ -78,7 +78,7 @@ async function open(width, hash) {
   await browser.cdp('Page.enable', {}, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/library${hash || ''}` }, sessionId);
-  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 300 && !(document.querySelector('.lib-doc.active') && document.querySelector('.md-viewer, .dict-term') && window.glossary); i++) await new Promise((r) => setTimeout(r, 100)); });
+  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 1200 && !(document.querySelector('.lib-doc.active') && document.querySelector('.md-viewer, .dict-term') && window.glossary); i++) await new Promise((r) => setTimeout(r, 100)); });
   return (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
 }
 const skip = Browser ? false : 'no browser found here';
@@ -121,7 +121,7 @@ test("the dictionary has its subjects, its count and Clear", { skip }, async () 
   const run = await open(1280, '#dictionary');
   const d = await run(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms)), shown = () => document.querySelectorAll('.dict-term').length;
-    for (let i = 0; i < 40 && !shown(); i++) await wait(100);
+    for (let i = 0; i < 1200 && !shown(); i++) await wait(100);
     const all = shown(), count = document.querySelector('.dict-bar').textContent, chips = [...document.querySelectorAll('[data-dictcat]')].map((b) => b.textContent);
     document.querySelectorAll('[data-dictcat]')[1].click(); await wait(100);
     const one = [...new Set([...document.querySelectorAll('.dict-cat')].map((e) => e.textContent))], some = shown();

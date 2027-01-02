@@ -162,6 +162,7 @@ pub(crate) fn fetch_admin_stats(state: &GuiState, base: &str) -> std::sync::mpsc
                 disk_used_pct: sys["disk"]["used_pct"].as_u64().map(|x| x as u32),
                 disk_total_bytes: sys["disk"]["total_bytes"].as_u64(),
                 disk_avail_bytes: sys["disk"]["avail_bytes"].as_u64(),
+                memory_used_pct: super::server_settings::all_servers::memory_percent(&sys["memory"]),
                 backup_age_secs: sys["backup"]["newest_age_secs"].as_u64(),
                 backup_count: sys["backup"]["count"].as_u64(),
                 queue: (|| Some([v["queue"]["behind"].as_u64()?, v["queue"]["size"].as_u64()?, v["queue"]["skips"].as_u64()?]))(),

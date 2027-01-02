@@ -69,7 +69,7 @@ Later rungs add to a row, when the first of them needs it: whether it can be cha
 matters (in the game, planned, an idea, real, made up).
 
 **What the ship's sheet does not say.** How many people it feeds (about 125,000 by the master plan's 1.27) is a planner's estimate and
-not a sum of the game's, so it has no row until the game works it out. The weight leaves out the mast, as the generator does, and says so.
+not a sum of the game's, so it has no row until the game works it out.
 
 ## 5. The picture
 
@@ -78,7 +78,10 @@ not a sum of the game's, so it has no row until the game works it out. The weigh
 - **A ship is one small model made from its plan** (`ship_model.rs`): the surfaces the world draws it from, a circle in 96 pieces, each in
   its material's own colour as seen from far off (a glass roof's bars are their share of the glass). What the hull hides is left out. The
   floor is one picture from above of what the ring's grid deals each cell: homes with their gardens, parks, streets, the herds'
-  grass. `data/ship/drums.ron`'s `small_model` holds the numbers.
+  grass. `data/ship/drums.ron`'s `small_model` holds the numbers. Round the hull stand, since 2027-01-01 (GitHub issue 220), the 39 leaves
+  of film with their solar cells and keels, the open lotus of armor, the still rings and their posts, from the same files as in the world
+  (`leaves_and_armor`), so the whole picture is 31 km across and the hull a sixth of that. Not on it: the leaves' numbers and ribs, the
+  armor's girders and rams, any lamp, and on the disc's back what is finer than a pixel (rails, hatches, glowing paint).
 - **It is a `.glb` file in memory**, so the app's viewer and the website's read the same bytes, and the website's copy is checked against it.
 - **Cost:** made on a worker, once, when the sheet opens. The picture is drawn again only when it is turned. Budget: 2 ms of GPU a frame at
   most, nothing while hidden or still, one view at a time; a rebuild (rung 2) never blocks a frame.
@@ -117,6 +120,7 @@ not a sum of the game's, so it has no row until the game works it out. The weigh
 
 **The website mirrors each rung.** The generator does not run in a browser, so the app writes the sheet for it: the rows with their
 answers and the model, in `web/shared/sheets/`. After a change to the ship, `the_websites_sheet_is_the_apps` fails until they are written
-again (`HUMANITY_WRITE_SPEC_SHEETS=1 node scripts/lib-tests.js --crate humanity-systems the_websites_sheet`).
+again (`HUMANITY_WRITE_SPEC_SHEETS=1 node scripts/lib-tests.js --crate humanity-systems the_websites_sheet`); without a build on your
+own computer: the GitHub run that turned red over it keeps both files, `gh run download <run> -n website-sheets -D web/shared/sheets`).
 
 Out of scope: people's own uploaded models (custom uploads are off on our server), and prices.

@@ -4,7 +4,7 @@ The sound files themselves live under `assets/audio/` (CC0 sounds from Kenney.nl
 since 2026-07-25; `assets/audio/LICENSE.md`), named by the catalog in `data/sounds.toml`. A sound
 the catalog names that is not there yet plays as silence.
 
-This folder holds the loudness data "Even out loudness" (Settings > Audio) plays them by
+This folder holds the loudness data "Even out loudness" (Settings > Sound) plays them by
 (docs/design/loudness.md):
 
 - `loudness.toml`, written by hand: each kind of sound (speech, video, music, sound effects,
