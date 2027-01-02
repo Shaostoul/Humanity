@@ -919,12 +919,13 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
             // The character page's body chooser lists the bodies a look can choose, and draws the
             // chosen body's shape sliders.
             state.gui_state.player.characters.body_choices = lib.characters.bodies.keys().cloned().collect();
+            state.gui_state.player.characters.known_as = crate::gui::characters::KnownAs(lib.bodies.iter().map(|b| (b.choice.clone(), (b.like.clone(), b.adult))).collect());
             state.gui_state.player.characters.body_sliders = lib.bodies.iter().filter(|b| lib.characters.bodies.contains_key(&b.choice)).map(|b| (b.choice.clone(), b.slider_blocks.clone())).collect();
             // The look (2026-11-09): each body's detail sliders in the page's groups, and the hair
             // styles, brows and lashes a character can wear.
             state.gui_state.player.characters.adults_only = lib.look.as_ref().map(|l| l.sizes.grown_ups.clone()).unwrap_or_default();
             state.gui_state.player.characters.detail_sliders = match lib.look.as_ref() {
-                Some(look) => lib.characters.bodies.keys().map(|choice| (choice.clone(), detail_blocks(look, choice))).collect(),
+                Some(look) => lib.bodies.iter().filter(|b| lib.characters.bodies.contains_key(&b.choice)).map(|b| (b.choice.clone(), detail_blocks(look, &b.like))).collect(),
                 None => Default::default(),
             };
             state.gui_state.player.characters.dressed_slots = lib.characters.wearers.get("player").map(|w| w.dress.values().flat_map(|d| d.outfit.keys().cloned()).collect()).unwrap_or_default();
@@ -1177,7 +1178,7 @@ pub(crate) fn parse_lineup(spec: &str, faces: Option<&humanity_core::faces::Face
                         "face" => {
                             let f = faces?;
                             let a = f.mix(&[f.index(v)?], 0)?;
-                            dress = my_dress(&a, &Default::default());
+                            dress = my_dress(&a, &Default::default(), &Default::default());
                             colours = Some(CrowdColours::Own([a.skin_tone, a.hair_color, a.eye_color]));
                             (body, shape, detail) = (a.body_type, a.shape, a.detail);
                         }
@@ -1444,8 +1445,12 @@ fn garment_texture(
                 // The shipped file, or above its size the level's pack (`garment_read`).
                 let Some(art) = art else { return GarmentTex::Failed };
                 let (path, file_px, max_px) = garment_read(data_dir, def, art, size);
+                let over = def.over.as_ref().map(|f| resolve_model(data_dir, f));
                 thread.spawn(move || {
-                    let _ = tx.send(crate::engine::look_textures::read(&path, file_px, max_px, size.compressed));
+                    let _ = tx.send(match &over {
+                        Some(over) => crate::engine::look_textures::read_own(&path, over, file_px, max_px, size.compressed),
+                        None => crate::engine::look_textures::read(&path, file_px, max_px, size.compressed),
+                    });
                 })
             }
         };
@@ -1941,7 +1946,7 @@ pub(crate) fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
             crouch,
             airborne,
             detail: looked_at.map_or_else(|| app.detail.clone(), |f| humanity_core::player_look::with_figure(&app.detail, f)),
-            dress: humanity_animation::DressChoice { clay: on_page && state.gui_state.build.edit_look.study.clay, ..my_dress(app, &state.gui_state.player.outfit) },
+            dress: humanity_animation::DressChoice { clay: on_page && state.gui_state.build.edit_look.study.clay, ..my_dress(app, &state.gui_state.player.outfit, &state.gui_state.player.characters.known_as) },
             act: None,
             look: None,
             first_person: false, mirror_only: false,
@@ -2318,13 +2323,13 @@ fn face_anchor(lib: &CharacterLibrary, placed: &crate::engine::interact::Placed,
 pub(crate) fn dress_of_look(l: &humanity_core::player_look::PlayerLook) -> humanity_animation::DressChoice {
     let w = &l.wear;
     let id = |s: &str| (!s.is_empty()).then(|| s.to_string());
-    humanity_animation::DressChoice { hair: id(&w.hair), brows: id(&w.brows), lashes: id(&w.lashes), skin: id(&w.skin), outfit: w.outfit.clone(), swim: w.swim.clone(), swim_afar: Default::default(), clay: false, grown_up: humanity_core::player_look::grown_up(&l.body, &w.skin, l.height, &l.detail) }
+    humanity_animation::DressChoice { hair: id(&w.hair), brows: id(&w.brows), lashes: id(&w.lashes), skin: id(&w.skin), outfit: w.outfit.clone(), swim: w.swim.clone(), swim_afar: Default::default(), clay: false, own: false, grown_up: humanity_core::player_look::grown_up(&l.body, &w.skin, l.height, &l.detail) }
 }
 
 /// What the player's look says they wear: the hair, brows and lashes chosen on the character page
 /// (an id nothing knows, as the old default "short", reads as the wearer kind's default), and the
 /// wardrobe's cosmetics by slot.
-pub(crate) fn my_dress(app: &humanity_core::ecs::components::Appearance, outfit: &humanity_core::ecs::components::Outfit) -> humanity_animation::DressChoice {
+pub(crate) fn my_dress(app: &humanity_core::ecs::components::Appearance, outfit: &humanity_core::ecs::components::Outfit, known_as: &crate::gui::characters::KnownAs) -> humanity_animation::DressChoice {
     let id = |s: &str| (!s.is_empty()).then(|| s.to_string());
     humanity_animation::DressChoice {
         hair: id(&app.hair_style),
@@ -2335,7 +2340,8 @@ pub(crate) fn my_dress(app: &humanity_core::ecs::components::Appearance, outfit:
         swim: Some(app.swim.clone()),
         swim_afar: Default::default(),
         clay: false,
-        grown_up: humanity_core::player_look::grown_up(&app.body_type, &app.skin_age, app.height_scale, &app.detail),
+        own: true,
+        grown_up: known_as.grown_up(app),
     }
 }
 
@@ -2803,7 +2809,8 @@ pub(crate) fn draw_people(
     if let Some(look) = lib.look.as_ref() {
         let gui = &mut state.gui_state.player;
         if std::mem::take(&mut gui.characters.patterns_asked) {
-            if let Some(there_are) = rt.worn_patterns.choices(&data_dir, look, &gui.appearance.body_type) {
+            let body = lib.bodies.iter().find(|b| b.choice == gui.appearance.body_type).map_or("", |b| b.like.as_str());
+            if let Some(there_are) = rt.worn_patterns.choices(&data_dir, look, body) {
                 gui.characters.patterns = std::sync::Arc::new(there_are);
             }
         }
@@ -3686,6 +3693,8 @@ pub(crate) fn draw_people(
             // at its edges), then each garment, textured once its texture has loaded (its mean
             // colour until then, and with the textures' A/B off).
             (Some(o), Some(look)) => {
+                let wears: Vec<usize> = o.mesh.parts.iter().filter_map(|part| if let humanity_animation::Part::Garment(g) = part { Some(*g) } else { None }).collect();
+                let all_skin = lib.all_skin(bi, &p.dress, &wears);
                 let worn: Vec<humanity_animation::GarmentKind> = o.mesh.parts.iter().filter_map(|part| match part {
                     humanity_animation::Part::Garment(g) => look.garments.get(*g).map(|x| x.def.kind),
                     _ => None,
@@ -3710,7 +3719,7 @@ pub(crate) fn draw_people(
                         }
                         humanity_animation::Part::Region(r) => {
                             let region = &body.def.regions[r];
-                            let under = matches!(&region.tint, Tint::Slot(s) if worn.iter().any(|kind| garment_slots(*kind).contains(&s.as_str())));
+                            let under = all_skin || matches!(&region.tint, Tint::Slot(s) if worn.iter().any(|kind| garment_slots(*kind).contains(&s.as_str())));
                             let c = if under { region_colour(lib, &Tint::Skin, p) } else { region_colour(lib, &region.tint, p) };
                             let painted = matches!(&region.tint, Tint::Slot(s) if s == "head") && c == region_colour(lib, &Tint::Hair, p);
                             let scalp = shaved && painted;
@@ -4111,7 +4120,7 @@ fn publish_my_sizes(state: &mut EngineState) {
     let app = &state.gui_state.player.appearance;
     let bi = lib.body_for(Some(&app.body_type), "player", stagger(FigureKey::Me));
     let h = app.height_scale.clamp(0.5, 2.0);
-    let grown_up = humanity_core::player_look::grown_up(&app.body_type, &app.skin_age, app.height_scale, &app.detail);
+    let grown_up = state.gui_state.player.characters.known_as.grown_up(app);
     if humanity_core::reuse::enabled() && asked.is_none() && state.animation.my_sizes.as_ref().is_some_and(|(b, hh, [s, d], g)| *b == bi && *hh == h && *s == app.shape && *d == app.detail && *g == grown_up) {
         return;
     }
@@ -4159,6 +4168,10 @@ mod interact_tests;
 #[cfg(test)]
 #[path = "animation_wardrobe_tests.rs"]
 mod wardrobe_tests;
+
+#[cfg(test)]
+#[path = "own_body_tests.rs"]
+mod own_body_tests;
 
 #[cfg(test)]
 #[path = "animation_standing_tests.rs"]

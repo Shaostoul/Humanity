@@ -7,7 +7,7 @@
 use egui::{Context, RichText};
 use humanity_core::i18n::{t, t_dyn, tf};
 use humanity_core::input::bindings::GameAction;
-use humanity_core::player_look::{figure_of, grown_up, with_figure, FIGURE};
+use humanity_core::player_look::{figure_of, with_figure, FIGURE};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
@@ -74,7 +74,7 @@ fn figures(state: &GuiState) -> Vec<String> {
     let c = &state.player.characters;
     let blocks = c.detail_sliders.get(&app.body_type).or_else(|| c.detail_sliders.values().next());
     let mut ids: Vec<String> = blocks.into_iter().flatten().filter(|b| b.group == FIGURE).flat_map(|b| &b.sliders).map(|s| s.id.clone()).collect();
-    if ids.is_empty() || !grown_up(&app.body_type, &app.skin_age, app.height_scale, &app.detail) {
+    if ids.is_empty() || !c.known_as.grown_up(app) {
         return Vec::new();
     }
     ids.insert(1, String::new());

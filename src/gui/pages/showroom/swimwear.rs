@@ -19,7 +19,7 @@ const TILE: f32 = 48.0;
 pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let look = &state.player.appearance;
     // (Nobody who looks younger than an adult wears it.)
-    if !humanity_core::player_look::grown_up(&look.body_type, &look.skin_age, look.height_scale, &look.detail) {
+    if !state.player.characters.known_as.grown_up(look) {
         return;
     }
     let mut worn = look.swim.clone();

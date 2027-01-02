@@ -14398,6 +14398,7 @@ window.HOS_I18N_EN = {
     "who_hint": "Your name and look travel with you. Each server you visit keeps its own home and things for you, starting fresh; your own home keeps yours.",
     "default_name": "Wanderer",
     "lives_in": "Lives in {{home}}",
+    "body_own_hint": "A body of your own, from data/characters/bodies. Only you see it: others see the shipped one it is like.",
     "character_hint": "Shows this character on the stage, ready to play.",
     "new_character": "+ New character",
     "new_character_hint": "Start fresh: a new name and look, in a new home.",
