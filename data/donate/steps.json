@@ -1,0 +1,35 @@
+{
+  "_comment": "What HumanityOS costs a month, in steps, for the Donate page of both apps (docs/design/funding.md, 2027-01-01). A step's amount is never typed: it is the sum of its lines, and each step holds the ones before it. Each line: what is paid, usd (US dollars), every (month or year), as_of (the month the figure is from), and where a change is known, later_usd from the day later_from. icon: a picture of data/gui/icons. note, cite and link: what the figures are and whose, where they are somebody else's; cite is the wording the source asks for. A server's owner changes the steps in Server Settings, Goal and wishlist, and the server then shows theirs.",
+  "steps": [
+    {
+      "id": "bills",
+      "icon": "server",
+      "name": "The bills",
+      "brings": "The website, the server and the AI that helps write the code all keep running.",
+      "lines": [
+        { "id": "claude", "what": "Claude, the AI that helps build it", "usd": "200", "every": "month", "as_of": "2027-01" },
+        { "id": "grok", "what": "Grok, a second AI", "usd": "160", "every": "month", "as_of": "2027-01", "later_usd": "200", "later_from": "2027-04-01" },
+        { "id": "server", "what": "The server, the web addresses and email", "usd": "41", "every": "month", "as_of": "2026-08" }
+      ]
+    },
+    {
+      "id": "one-person",
+      "icon": "house",
+      "name": "One person, full time",
+      "brings": "The one who builds HumanityOS can live on it, and keep building it all day.",
+      "lines": [
+        { "id": "housing", "what": "A place to live", "usd": "19057", "every": "year", "as_of": "2026-02" },
+        { "id": "getting-around", "what": "Getting around", "usd": "9108", "every": "year", "as_of": "2026-02" },
+        { "id": "taxes", "what": "Taxes", "usd": "8437", "every": "year", "as_of": "2026-02" },
+        { "id": "other", "what": "Clothes, soap and household things", "usd": "4992", "every": "year", "as_of": "2026-02" },
+        { "id": "food", "what": "Food", "usd": "4786", "every": "year", "as_of": "2026-02" },
+        { "id": "civic", "what": "School, reading, pets and hobbies", "usd": "3876", "every": "year", "as_of": "2026-02" },
+        { "id": "medical", "what": "Doctors and health insurance", "usd": "3054", "every": "year", "as_of": "2026-02" },
+        { "id": "internet", "what": "Internet and a phone", "usd": "2005", "every": "year", "as_of": "2026-02" }
+      ],
+      "note": "What one adult living alone in Washington State needs, as estimated by MIT, a university. It is not what Shaostoul spends today.",
+      "cite": "Living wage data sourced from the Living Wage Institute via https://livingwage.mit.edu/states/53. Accessed on January 1, 2027.",
+      "link": "https://livingwage.mit.edu/states/53"
+    }
+  ]
+}

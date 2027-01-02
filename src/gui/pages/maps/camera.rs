@@ -19,9 +19,10 @@
 //! recomputed here ("Two truths", section 8 of the design).
 //!
 //! Which way is up (decision 3, accepted 2026-10-20): at ship scale the
-//! camera turns with the ship's own frame, so Earth stays below the ship the
-//! way the residents see it from the deck; by near space it has blended to
-//! the fixed stars (`ship_frame_weight`).
+//! camera turns with the ship's own frame, so the ship lies the same way on the
+//! map at any hour and what is round it is where the residents see it from the deck
+//! (since 2026-12-25 Earth, once round the ship a day); by near space it has blended
+//! to the fixed stars (`ship_frame_weight`).
 //!
 //! The ship's own frame is the HULL's (2027-01-01), which hangs still round its
 //! turning rings. In the rooms of your home, and on a level shown cut open, it
@@ -59,12 +60,6 @@ pub const STARS_FRAME_FULL_M: f64 = 2_000_000.0;
 /// from the anchor: the "Ship" band of the design's table (10 m to ~60 km).
 /// Beyond it the ship is an icon on its orbit line.
 pub const WORLD_LAYER_MAX_M: f64 = 60_000.0;
-/// The opening view: this many ship lengths from the ship's centre.
-pub const OPEN_SHIP_LENGTHS: f64 = 1.5;
-/// The opening view's yaw from the Sun's side, and its pitch in the ship's frame: looking down past the hull at
-/// Earth (a pitch below about -60 degrees keeps Earth's disc, straight below the ship, inside the 60 degree view).
-pub const OPEN_YAW_RAD: f64 = 20.0 * std::f64::consts::PI / 180.0;
-pub const OPEN_PITCH_RAD: f64 = -68.0 * std::f64::consts::PI / 180.0;
 /// Nearer than this to you, or to a place aboard, the view turns with the ring you are on; from farther the ring turns in it.
 pub const INSIDE_MAX_M: f64 = 1_000.0;
 /// How long the view takes to go over from the one to the other, seconds.
@@ -145,15 +140,6 @@ impl Default for MapCamera {
     }
 }
 
-/// The opening view aboard, yaw and pitch in the hull's axes: a little to one side of where the Sun stands, looking
-/// down past the hull at Earth while the Sun is over the ship. By the ship's night the hull and Earth are both black from
-/// above, so the camera comes down as far as the Sun is below, and the lit side is what you see (2027-01-01).
-fn opening_view(me: &MapSelf) -> (f64, f64) {
-    let sun = (me.hull_rot().inverse() * (me.sun_pos_m - me.ship_centre_m())).normalize_or_zero();
-    let round = if sun.x.hypot(sun.z) > 1e-6 { (-sun.x).atan2(sun.z) } else { 0.0 };
-    (round + OPEN_YAW_RAD, OPEN_PITCH_RAD - sun.y.clamp(-1.0, 0.0).asin())
-}
-
 /// Where everything is for one draw now lives in `scene.rs`.
 pub use super::scene::MapScene;
 
@@ -168,7 +154,7 @@ pub fn ship_frame_weight(distance: f64) -> f64 {
 }
 
 /// The axes a view is turned in on `anchor` from `distance`, in the world. Round your ship they are the hull's, which hangs
-/// still with Earth below it while its rings turn; with `inside` 1, in the rooms of your home, they are the home's, which turn
+/// still while its rings turn; with `inside` 1, in the rooms of your home, they are the home's, which turn
 /// with its ring; far out (`ship_frame_weight`), and on anything else, the stars'.
 pub(super) fn axes(anchor: &MapAnchor, distance: f64, inside: f64, scene: &MapScene) -> DQuat {
     let Some(me) = scene.me.filter(|m| m.aboard) else { return DQuat::IDENTITY };
@@ -267,15 +253,14 @@ impl MapCamera {
     // ── What the person does ──
 
     /// Open on you, following, framing the whole hull with Earth behind it
-    /// (decision 2), from the side the Sun lights (`opening_view`): what opening
+    /// (decision 2), from the side the Sun lights (`opening.rs`): what opening
     /// the page from the game does. With no feed, or before you have gone into the
     /// world, the overview: nobody stands anywhere yet, and the page opened on a
     /// grey nothing 50 m across (2027-01-01).
     pub fn open_on_me(&mut self, me: Option<&MapSelf>) {
         match me.filter(|m| m.world_loaded) {
             Some(me) => {
-                let d = if me.aboard { me.ship_length_m() * OPEN_SHIP_LENGTHS } else { 50.0 };
-                let (yaw, pitch) = if me.aboard { opening_view(me) } else { (OPEN_YAW_RAD, OPEN_PITCH_RAD) };
+                let (d, yaw, pitch) = super::opening::view(me);
                 *self = Self {
                     anchor: MapAnchor::Me,
                     log_distance: d.clamp(MIN_DISTANCE_M, MAX_DISTANCE_M).ln(),

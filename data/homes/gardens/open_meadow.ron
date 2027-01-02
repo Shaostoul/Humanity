@@ -1,0 +1,16 @@
+// HumanityOS GARDEN PLAN: the meadow on every cell of the ring with nothing built on it yet
+// (data/homes/shipped/meadow.ron). Nothing is planted here: the plan only says what the ground is laid in. Read by
+// crates/humanity-ship/src/gardens.rs, which a plan's other settings are explained in.
+//
+// Edit it in Notepad: `floor` is a row of data/ship/looks.ron, and a part laid in another look is an area under `ground`,
+// metres from the cell's own corner. What grows in each look is in data/ship/lawns.ron.
+(
+    name: "Open meadow",
+    default_for: ["meadow", "meadow_street"],
+    zone: "meadow-green",
+    floor: Some("meadow"),
+    ground: [
+        // The way across, mown, on from the one through the garden behind it (kitchen_garden.ron) to the next street.
+        (look: "mown_lawn", from: (0.0, 26.7), to: (34.0, 28.3)),
+    ],
+)
