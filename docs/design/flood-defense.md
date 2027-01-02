@@ -853,6 +853,17 @@ it (its square root). When none came free: "we can't tell yet". Never a made-up 
 keeps the place once, the second one loses it. Whoever is away (the connection dropped, the app restarted)
 is passed by and keeps the place five minutes. The line itself is kept over a restart of the server.
 
+**Standing in line while the app downloads** (2027-01-01). Somebody on the website cannot say yes before their app runs, and it
+takes minutes to an hour to get. So they are told "You are next" instead of being given a turn, and for how long
+(`app_minutes`, 60, from when it was first their turn, with the page open or closed). No seat is held for them: everybody
+with the app goes in past them. Once their app asks, they have the first free place, ahead of whoever came after them.
+
+What somebody could do with it: stand there with many accounts and no app. They hold no seat, no connection, and put nobody
+out of the world who does nothing in it; the places of one address come a round apart as always, no address ever holds
+more than its share of the world, and after the hour they are gone. What they keep is their place before those who came
+later, as anybody in any line does. Turning it round, a seat held empty until the app is there, would let a few hundred
+accounts keep the world empty.
+
 **So that places come free.** Somebody who does nothing in the world for 15 minutes while others wait is
 asked whether they are still there, and a minute later steps out of it; the game goes on in their own world.
 With nobody waiting nobody is asked (a second setting asks always, off as shipped). Staff are not asked.

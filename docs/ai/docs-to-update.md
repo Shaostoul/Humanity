@@ -33,6 +33,11 @@ make sure you inform the duet to update docs as you develop them."
   the card "The shared world" now starts with how to ask; in the app the link opens the question on the Game page itself.
 - It goes by itself once the server's owner lets everybody in (Server Settings, Waiting line, "Only verified people may enter").
 - Docs: `docs/user/` on getting started and on the Game page, `docs/user/every-page.md`, the help topics of Download and Game, `docs/admin/` on the waiting line.
+### 2027-01-01, a newcomer's first hour (branch claude/newcomer-waits)
+- A message written too soon after joining, or right after another, is no longer "Not sent": under it stands "Sends by itself in 42 s", and it goes then.
+- Who stands in line for the shared world on the website keeps the place for an hour while the app downloads. Nobody has to be there within two minutes any more.
+- Docs: `docs/user/` on the chat's first minute and the line for the shared world, `docs/admin/` on Server Settings, Waiting line (one more number).
+
 ### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
 What a person sees: the great disc at the ship's stern faces the Sun always, the rings ride in its shade, and Earth goes round the ship once a
 day in place of lying under the floor. Earth lights the hull from outside, brightest at the ship's noon. Aboard, the compass names BOW and STERN. F11's

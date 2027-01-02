@@ -363,6 +363,31 @@ to ask. `/api/server-info` has `world_verified_only`, which takes the words away
 The same look found that the words in the world sent people to the Avatar page for "Join the shared world", which has been on the Game page since
 2026-12-31. How it works: docs/design/flood-defense.md, section 15.
 
+## BUG-949: A newcomer's first message said "Not sent" in red, and nothing said when to try again (fixed 2027-01-01)
+
+**Seen:** somebody who writes in the chat within a minute of making an account read "new accounts wait a little before posting" in red. No time was
+named, nothing was sent later, and on the website a reload lost the words. The second line within five seconds of the first failed the same way.
+
+**Cause:** the wait is there on purpose (it stops floods), but the server named its seconds only in a sentence of its own, in English, and the apps sent a line again
+only when it had waited for the connection before.
+
+**Fix:** the answer to the line names the seconds (`chat_refused` with `wait_s`, `src/relay/handlers/chat_gate.rs`), and the server adds no sentence of its own. The
+desktop app keeps the line, counts down under it ("Sends by itself in 42 s") and sends it then; lines written meanwhile go after it
+(`src/gui/pages/chat/outbox.rs`). The website does the same in `web/chat/chat-outbox.js`, and keeps the line over a reload where anyone reads the room. Tests: `a_line_that_came_too_soon_is_told_when_it_will_be_taken_and_is_taken_then`,
+`a_newcomers_first_words_wait_out_the_seconds_named_and_go_by_themselves`, `chat-outbox-web.test.js`. How it works: docs/design/chat-data-saving.md.
+
+## BUG-950: The place in line for the shared world was gone before the app was there (fixed 2027-01-01)
+
+**Seen:** the website tells people to stand in line while the app downloads. With an empty line it was their turn at once, for two minutes, and after
+two such turns the place was gone, long before 750 MB are there.
+
+**Cause:** a turn is a seat in the world held empty, so it cannot be long, and the line did not know that somebody on the website has no app yet.
+
+**Fix:** who stands in line on the website holds no seat. They move up, stand at the front for an hour while the others go in past them, and are next once
+their app runs (`src/relay/world_line.rs`, `app_minutes`). Nobody is asked whether they are still there, and no connection is kept free, for
+somebody without the app. Tests: `whoever_still_gets_the_app_holds_no_seat_and_is_next_once_it_runs`,
+`nobody_can_block_the_world_by_standing_in_line_without_the_app`. How it works: docs/design/flood-defense.md section 15.
+
 ## BUG-924: The tram's station under the town was yellow-green, and everything beside it looked purple (fixed 2027-01-01)
 
 **Seen:** at the look at the lowest floor, in the station hall 9 m under the town's street and on its platform.

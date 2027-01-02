@@ -152,6 +152,7 @@ pub fn post_refused(state: &Arc<RelayState>, key: &str, channel: &str, content: 
     let words = refusal_words(why, channel);
     let _ = state.broadcast_tx.send(RelayMessage::Private { to: key.to_string(), message: words });
     let _ = state.broadcast_tx.send(RelayMessage::ChatRefused {
+        wait_s: None,
         to: key.to_string(),
         timestamp,
         reason: why.reason().to_string(),
