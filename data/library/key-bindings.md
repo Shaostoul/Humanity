@@ -24,6 +24,7 @@ December 2026, so an older list may lack them or have them wrong:
 |---|---|---|
 | L | turns on the best light you carry (a headlamp, a flashlight, a lantern), or a small flashlight if you have none | `held_light` |
 | P | photo mode: a camera of its own beside you | `photo_mode` |
+| N | in Edit look: your figure with the body you looked at before, and back | `compare_bodies` |
 | F12 | saves a picture of the screen, on every page and in the game | `screenshot` |
 | F7 | the debug console, which was on F12 before | `debug_console` |
 | ? (Shift and /) | the name of every button on the screen at once; again, Escape or a press anywhere takes them away | `show_names` |

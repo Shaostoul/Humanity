@@ -225,7 +225,9 @@ impl Emitter {
         // No way at all is every way alike.
         let (way, spread) = if way == Vec3::ZERO { (Vec3::Y, std::f32::consts::PI) } else { (way, def.spread_angle_deg.to_radians()) };
         let (page, pages) = pictures.find(&def.picture);
-        let light = if def.emissive >= 1.0 { [1.0; 3] } else { light_at(at, scene.lamps, scene.sky).map(|c| c * scene.exposure) };
+        // The lamps along a ring's streets stand in no list (street_light.rs).
+        let street = || scene.street.as_ref().map_or(Vec3::ZERO, |s| s.at(at));
+        let light = if def.emissive >= 1.0 { [1.0; 3] } else { ((Vec3::from(light_at(at, scene.lamps, scene.sky)) + street()) * scene.exposure).to_array() };
         let mut colors = eight(&def.color);
         let mut sizes = eight(&def.size.iter().map(|s| [*s]).collect::<Vec<_>>()).map(|s| s[0]);
         if def.burst > 0 || self.brief {
@@ -307,6 +309,8 @@ pub struct Scene<'a> {
     pub eye: Vec3,
     pub look: Vec3,
     pub lamps: &'a [RoomLight],
+    /// The lamps along a ring's streets, by night.
+    pub(super) street: Option<super::street_light::StreetLight>,
     /// The Sun's light and a ring's, over pi (`Renderer::open_light`).
     pub sky: [f32; 3],
     /// What light is multiplied by this frame (renderer/exposure.rs).

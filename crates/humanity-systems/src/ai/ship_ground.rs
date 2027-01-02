@@ -9,13 +9,17 @@
 //! which an attacker can gain by: a door that a hand pushes opens as an automatic one does; a lift's
 //! doors stay shut, since attackers ride none; and what somebody has built since is not known here.
 
+use std::path::Path;
+
 use glam::Vec3;
 use humanity_ship::crowd_nav::{floor::floor_rects, CrowdParams, FloorRect, Footprint};
 use humanity_ship::door_panels::{door_actor_distance, ship_panel_placements, PanelPlacement};
 use humanity_ship::lifts::{lifts, LANDING_DOOR_REACH_M};
 use humanity_ship::machines::MachineHome;
 use humanity_ship::ship_structure::ShipStructure;
+use humanity_ship::street_things::{self, StreetThings};
 use humanity_ship::wall_collision::{door_panel_segment, ship_wall_segments, WallSegment};
+use humanity_ship::ways::{goods::Goods, things::Things};
 
 use super::hunt::{near, CreatureGround};
 use crate::attacks::{self, DoorHold};
@@ -26,6 +30,9 @@ use crate::time::{local_hour, HOST_HOURS_PER_DAY, SECONDS_PER_HOUR};
 pub fn walk_from_ron(bytes: &[u8]) -> Result<CrowdParams, String> {
     ron::from_str(std::str::from_utf8(bytes).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
 }
+
+/// So far from a place they attack, metres, they know what stands in the open. They come from nearer than that, and run after nobody so far.
+const OPEN_M: f32 = 120.0;
 
 /// A door is a wall until it is this far open (as `built_uses::shut_door_segments` has it).
 const PASSABLE_AT: f32 = 0.5;
@@ -79,6 +86,30 @@ impl ShipGround {
             lon,
             run_mps: None,
         }
+    }
+
+    /// That, and what stands in the open round each of `places`, which the ship's rules set out and no home's file names: the goods lift in a
+    /// yard with its stands for pallets (data/ways/goods.ron), and the benches, taps, bins and boards along the streets
+    /// (data/ship/street_things.ron). In a game its own creatures go round the same things (engine/crowd_walk.rs).
+    pub fn and_in_the_open(mut self, data_dir: &Path, ship: &ShipStructure, machines: Option<&MachineHome>, places: impl Iterator<Item = Vec3>) -> ShipGround {
+        let goods = Things::load(data_dir).and_then(|t| Goods::load(data_dir, &t).map(|g| (g, t)));
+        let street = StreetThings::load(data_dir);
+        for why in [goods.as_ref().err(), street.as_ref().err()].into_iter().flatten() {
+            log::warn!("Attackers go through what stands in the open: {why}");
+        }
+        for at in places {
+            let mut stands = Vec::new();
+            if let (Ok((goods, things)), Some(low)) = (&goods, &ship.lowest) {
+                stands.extend(goods.in_the_yards(things, low, at, OPEN_M));
+            }
+            if let (Ok(street), Some(home), Some(floor), Some(map)) = (&street, machines, &ship.floor, ship.rings.first()) {
+                street.near(floor, map, at, OPEN_M, |s| stands.extend(street_things::placed(home, &street.rows[s.row].machine, &s).map(|t| Footprint::of_placed(&t.placed))));
+            }
+            // (Two ways into one place have much of it in common.)
+            stands.retain(|f| !self.furniture.contains(f));
+            self.furniture.extend(stands);
+        }
+        self
     }
 
     /// The shared world's clock stands at `world_s` seconds (`GameWorld::game_time`).
@@ -168,5 +199,35 @@ mod tests {
         let at = ground.doors[first].panel.center;
         ground.step(&[at], &[], 5.0);
         assert!(ground.doors[first].open > PASSABLE_AT, "and up for whoever stands before it");
+    }
+
+    /// NOTHING A SERVER MOVES GOES THROUGH THE GOODS LIFT OR A BENCH, and none of them stands in the way they come in by: as wide as the widest
+    /// attacker is, its line from where it comes out to the door is free.
+    #[test]
+    fn they_know_what_stands_in_the_open_and_come_in_past_it() {
+        let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = ShipStructure::load_and_assemble_shipped(&dir, None).expect("the shipped ship");
+        let machines = MachineHome::load_ship(&dir);
+        let ways: attacks::Ways = ron::from_str(&std::fs::read_to_string(dir.join(attacks::WAYS_FILE)).expect(attacks::WAYS_FILE)).expect("it reads");
+        let places = crate::attack_told::places(&ways, |id| ship.zones.iter().find(|z| z.id == id).map(|z| z.origin_vec()));
+        assert!(!places.is_empty(), "they get in nowhere");
+        let ground = ShipGround::of(&ship, None, std::iter::empty(), CrowdParams::default(), -122.5).and_in_the_open(&dir, &ship, machines.as_ref(), places.values().copied());
+
+        let goods = Goods::load(&dir, &Things::load(&dir).expect("things.ron")).expect("goods.ron");
+        let high = ground.furniture.iter().filter(|f| f.y1 - f.y0 > 2.0).count();
+        assert!(high >= 1, "no goods lift among {} things", ground.furniture.len());
+        assert!(ground.furniture.len() > goods.stands_at.len() + 8, "only {} things stand round the yard, with the street's", ground.furniture.len());
+
+        let widest = crate::ai::RADIUS_M.1;
+        for way in &ways.ways {
+            let corner = places[&way.zone];
+            let at = |p: (f32, f32)| corner + Vec3::new(p.0, 0.0, p.1);
+            let (from, to) = (at(way.from), at(way.outside));
+            for k in 0..=200 {
+                let p = from.lerp(to, k as f32 / 200.0);
+                let hit = ground.furniture.iter().find(|f| f.distance(p.x, p.z) < widest);
+                assert!(hit.is_none(), "{}: at {p} something stands in their way: {hit:?}", way.id);
+            }
+        }
     }
 }
