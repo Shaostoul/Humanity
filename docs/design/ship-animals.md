@@ -209,11 +209,13 @@ a loss, a gate left open.
   what bends when they graze are rows of `data/livestock/bodies.ron`, which the game reads again when you save it. Their feet
   stay where they are set down, a hen holds her head still and thrusts it on, and all of them stop, peck or graze, lift
   their heads and look round. An animal without a row is still plain boxes. The hens at home have them too.
+- **A hen scratches and sleeps.** Before some of her pecks she scrapes the ground two to four times with one foot, and from 21:00 to
+  5:30 she sits down with her head drawn in (`scratch` and `rests` in the same file). The grazing kinds have no rest of their own yet.
 - **The flock stands where the days have it.** `ship_herds` says on which block; `ship_flock` says where in it each animal is, by
   its number and the clock alone. So nothing is sent, and two people at one fence see the same ewe lift her head. Each
   has a patch of its own a few metres wide, and the patches drift up and down the block in some two hours, 1.6 m from the fences.
 - **The budget:** the nearest 40 within 45 m are bent on the graphics card, as people are. Farther ones, to 220 m, stand still, head up or
-  down, in a model of a thousand triangles, all of a kind in two draws.
+  down, in a model of a thousand triangles (a hen 690), all of a kind in two draws. Past 12 m none is bent or drawn behind your back.
 - **They let you through:** one you come within a step of walks aside, never through its fence, and goes back to its grass when you have gone.
 - **Not yet:** they make no sound, and there are no lambs, kids or calves among them.
 
