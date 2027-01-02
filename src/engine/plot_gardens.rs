@@ -990,13 +990,13 @@ pub(crate) fn lay_area_of(out: &mut BTreeMap<String, (Vec<Vertex>, Vec<u32>)>, h
     if let Some(mound) = g.mound() {
         heaps.push(Heap { look: g.look.clone(), at: at(mound.at) + Vec3::Y * SLAB_DRAW_LIFT_M, mound });
     }
-    let mut mesh = || out.entry(g.look.clone()).or_default();
     if !g.shape.whole() {
-        lay_area(mesh(), g, at);
+        lay_area(out.entry(g.look.clone()).or_default(), g, at);
         return;
     }
+    // The look's mesh is asked for a face at a time, so that one with no face gets no empty mesh.
     for (x0, z0, x1, z1) in rect_without(g.rect(), holes) {
-        lay_face(mesh(), g.back.from_the_front([(x0, z0), (x1, z0), (x1, z1), (x0, z1)]).map(&at));
+        lay_face(out.entry(g.look.clone()).or_default(), g.back.from_the_front([(x0, z0), (x1, z0), (x1, z1), (x0, z1)]).map(&at));
     }
 }
 

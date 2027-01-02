@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3082 Rust files (1,300,166 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (153,508 lines) under `web/`.
+3082 Rust files (1,300,167 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (153,508 lines) under `web/`.
 
 ## Folders
 
@@ -1216,7 +1216,7 @@
 - `music_tests_back.rs` (166): BACK TO COMPOSED MUSIC (BUG-343, the operator on v0.1568.0: "I can't seem to play the procedural music any more.
 - `music_tests_v3.rs` (258): THE MUSIC PAGE, VERSION 3 RUNG 1, HEARD IN THE RUNTIME (docs/design/music-page.md sections 28 and 29).
 - `music.rs` (1348): The game's live music and the ship's hum, wired into the frame (docs/design/music.md, rungs 1 to 4 and section 7b; the engine is crates/humanity-music). Main items: Hearing, Inputs, Gains, Here, Built, ScorePlay, BedPlay, Mixer (+22 more).
-- `near_ground.rs` (40): THE GROUND ROUND YOU WHERE NOTHING STANDS, in the gardens' own meshes, and so with the grass on it (2027-01-01; crates/humanity-ship/src/near_ground.rs says what it is and why). Main items: covers, lay.
+- `near_ground.rs` (41): THE GROUND ROUND YOU WHERE NOTHING STANDS, in the gardens' own meshes, and so with the grass on it (2027-01-01; crates/humanity-ship/src/near_ground.rs says what it is and why). Main items: covers, lay.
 - `near_tree_models.rs` (482): Near-tree MODEL CACHE: the one-time build/parse of every tree mesh the near field can draw, plus the sprite-atlas bake that gives the far cards the same trees (extracted from lib.rs, v0.1108). Main items: ensure_near_tree_models, failed_model_retry_due, FAILED_MODEL_RETRY_S.
 - `neighbour_rooms.rs` (369): NEIGHBOURS' ROOMS LIT IN YOUR GAME (2026-11-14, the Row Street follow-up, docs/design/home-grid.md section 17.6; Row Street and its draft homes were deleted on 2026-12-11, and this lights the neigh... Main items: NeighbourLight, Entered, neighbour_light, entered, rooms_you_are_in, before_scene, LIT_RANGE_M, LIT_SLACK_M (+1 more).
 - `net_route.rs` (1682): Multiplayer glue between the relay socket and the world: routing `__game__:` messages, the figures and nameplates of other players and crew, and our own position updates. Main items: FigurePart, FigurePiece, PlanetDefBake, route_game_message, after_a_skip, view_change_messages, crew_messages, snapshot_entry_messages (+22 more).

@@ -15,7 +15,8 @@ use humanity_ship::ring_plots::SharedPlaces;
 use humanity_ship::ship_structure::ShipStructure;
 
 use crate::engine::far_plots::{garden, house};
-use crate::engine::plot_gardens::{lay_area_of, Heap};
+use crate::engine::lawns::Heap;
+use crate::engine::plot_gardens::lay_area_of;
 
 /// What the cells of each of the pictures `names` are laid in, as the pictures themselves have it (`far_plots::picture`).
 pub(crate) fn covers(names: &[Picture], finishing: Option<&Finishing>, shared: &SharedPlaces, data_dir: &Path) -> Vec<Cover> {
