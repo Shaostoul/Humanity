@@ -52,8 +52,8 @@ struct Bench {
     eye: Vec3,
 }
 
-/// What of the surface shader the near shade asks, and no more: the eye, the lamps, the way to the Sun, and the
-/// real way of writing a direction in two numbers.
+/// What of the surface shader the near shade asks, and no more: the eye, the lamps, the way to the Sun, no head close by with a shadow
+/// picture of its own, and the real way of writing a direction in two numbers.
 fn stub() -> String {
     let gi = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/85-room-gi.wgsl")).replace('\r', "");
     let from = |name: &str| {
@@ -65,7 +65,9 @@ fn stub() -> String {
         "struct Eye {{ view_pos: vec4<f32> }}\n@group(0) @binding(0) var<uniform> camera: Eye;\n\
          struct Lamp {{ pos_intensity: vec4<f32>, color_range: vec4<f32>, spot: vec4<f32>, cone_inner: vec4<f32> }}\n\
          @group(0) @binding(1) var<storage, read> scene_lights: array<Lamp>;\n\
-         fn key_light_dir(p: vec3<f32>) -> vec3<f32> {{ return vec3<f32>(0.0, 1.0, 0.0); }}\n{}\n{}\n{}\n{WGSL}",
+         fn key_light_dir(p: vec3<f32>) -> vec3<f32> {{ return vec3<f32>(0.0, 1.0, 0.0); }}\n\
+         const HAS_SHADOW_ATLAS: bool = true;\nvar<private> shadow_table: array<vec4<f32>, 1>;\n\
+         fn head_view_at(p: vec3<f32>) -> vec3<f32> {{ return vec3<f32>(1.0, 0.0, 0.0); }}\n{}\n{}\n{}\n{WGSL}",
         from("gi_sign_not_zero"),
         from("gi_oct_encode"),
         from("gi_oct_decode")
