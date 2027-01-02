@@ -73,8 +73,8 @@ fn chain(into: &mut [usize; DEEP]) -> usize {
 
 impl Notes {
     fn add(&mut self, grown: bool, bytes: usize, chain: &[usize]) {
-        // FNV-1a over the addresses; 0 stands for an empty place.
-        let hash = chain.iter().fold(0xcbf2_9ce4_8422_2325 ^ u64::from(grown), |h, a| (h ^ *a as u64).wrapping_mul(0x100_0000_01b3)) | 1;
+        // FNV-1a over the addresses; 0 stands for an empty place, so the lowest bit is always set and tells nothing.
+        let hash = chain.iter().fold(0xcbf2_9ce4_8422_2325 ^ (u64::from(grown) << 1), |h, a| (h ^ *a as u64).wrapping_mul(0x100_0000_01b3)) | 1;
         for step in 0..64 {
             let site = &mut self.sites[(hash as usize >> 1).wrapping_add(step) % ROOM];
             if site.hash == 0 {

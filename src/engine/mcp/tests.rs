@@ -594,6 +594,7 @@ fn the_live_link_goes_through_the_ipc_funnel_and_waits_a_frame() {
 #[test]
 fn the_tools_name_the_requests_the_game_polls() {
     let ipc = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/engine/ipc.rs"));
+    let who_asks = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/engine/who_asks.rs"));
     let map_rig = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/engine/map_rig.rs"));
     let mut names = vec![
         "screenshot_request.json",
@@ -609,7 +610,8 @@ fn the_tools_name_the_requests_the_game_polls() {
         names.push(done);
     }
     for n in names {
-        assert!(ipc.contains(&format!("\"debug/{n}\"")), "engine/ipc.rs no longer names debug/{n}");
+        let named = format!("\"debug/{n}\"");
+        assert!(ipc.contains(&named) || who_asks.contains(&named), "neither engine/ipc.rs nor engine/who_asks.rs names debug/{n}");
     }
     assert!(map_rig.contains("\"debug/map_done.json\""), "engine/map_rig.rs no longer names debug/map_done.json");
     // The console verb's line, "Showcase: console <line> -> <answer>", written by the verb table
