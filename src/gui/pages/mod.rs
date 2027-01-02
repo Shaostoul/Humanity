@@ -55,6 +55,7 @@ pub mod safety_what_is_protected;
 pub mod profile;
 /// The Profile page itself (`GuiPage::Profile`; `real.rs` until 2026-11-27): the section_nav over
 /// the profile's sections (`profile`) and the pages it folds in.
+pub mod profile_card; // your profile as others see it
 pub mod profile_links;
 pub mod profile_page;
 /// Play's own page (navigation rung 2, 2026-11-03): who and where you played last, and Enter the

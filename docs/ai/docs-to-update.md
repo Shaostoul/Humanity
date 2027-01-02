@@ -43,6 +43,26 @@ make sure you inform the duet to update docs as you develop them."
   before it becomes an icon.
 - Docs: the same as the entry below.
 
+### 2027-01-01, the Workshop's benches as pictures (branch claude/workshop-benches)
+
+- Each bench of the Workshop is a card with a drawing, in the app and on the website, and a phone opens on the benches and not on the recipes.
+- Docs: `docs/user/` wherever it says how to find a recipe on a phone, `docs/user/every-page.md`. Nothing to translate.
+
+### 2027-01-01, Notes, Stuff, Organisations, Profile, the Library and Laws (branch claude/five-pages)
+
+- Website: Notes, Stuff, Organisations and Earnings show two large choices to somebody who is not signed in, "I am new here" and "I have an account",
+  and Chat then has a bar that leads back. App: a locked page has its own Unlock button, and with no account on that computer a
+  button "Make or restore an account" that opens Settings there.
+- Organisations opens on "Start an organisation" and "I was invited". Profile opens on **You**: a card of yourself as everyone or your friends see it.
+  The parts Identity and Network Profile are gone (both are You); Market and Organisations are no longer in Profile's list.
+- The Library opens on pictures of its shelves, over the page it always opened on; its filters are behind one button, Filter, which names the one
+  that is on. Laws asks "Where do you live?" first; its warning is one line with the whole text one press under it, and its kinds and
+  categories are behind Filter, beside the search.
+- The app's pages lie on our own galaxy, as the website's do; the Theme page, Panels and backgrounds, still has None.
+- Docs: `docs/user/` wherever it says Network Profile, Identity (the Profile page's part) or "Unlock your key first", `docs/user/every-page.md`, the help topics
+  of the Library and Laws, and `docs/FEATURES.md`'s Profile entry. To translate: `sign_in.*`, and what is new or changed in `library.*`, `laws.*`, `orgs.*`, `profile.*`,
+  `profile_form.bio_placeholder`, `notes.*`, `stuff.*`, `earnings.locked` and `earnings.signed_out` (the old translations of changed words were taken out, so a missing key is one to write).
+
 ### 2027-01-02, two ships are the same when one stands on and rides the same (docs/design/ship-homes-and-logistics.md, "The same ship")
 - From the next release on, a server's ship may have other names, colors and lamps than your game's: you come in all the same. Where a wall or a door stands
   elsewhere you come in too and read once, on arriving, that others may seem to walk through a wall. Only other floors, plots, lifts or trams keep you out,

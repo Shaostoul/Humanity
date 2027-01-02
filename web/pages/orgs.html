@@ -20,6 +20,8 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/lively.css">
+  <link rel="stylesheet" href="/shared/sign-in.css">
   <style>
     /* Organisations, the website's mirror of the desktop page (src/gui/pages/orgs.rs;
        docs/design/organisations.md). The rules are web/shared/org-log.js, the twin of
@@ -79,25 +81,26 @@
 <main class="hos-page column" id="page-app">
   <div class="og-head">
     <h1 data-i18n="orgs.title">Organisations</h1>
-    <div class="og-row">
+    <div class="og-row" id="og-actions" hidden>
       <button type="button" id="og-found" class="hos-button primary" data-i18n="orgs.found_button" data-i18n-tip="orgs.found_button_hint" data-tip-desc="Make a new organisation with you as its owner.">Start an organisation</button>
-      <button type="button" id="og-open" class="hos-button secondary" data-i18n="orgs.open_button" data-i18n-tip="orgs.open_button_hint" data-tip-desc="Paste an invitation, an acceptance or an update someone sent you.">Open a text</button>
-      <button type="button" id="og-mykey" class="hos-button secondary" data-i18n="orgs.web_your_key" data-i18n-tip="orgs.web_your_key_hint" data-tip-desc="Copies your public key so an organiser can invite you.">Your key, for someone who wants to invite you</button>
+      <button type="button" id="og-open" class="hos-button secondary" data-i18n="orgs.open_button" data-i18n-tip="orgs.open_button_hint" data-tip-desc="Paste an invitation, an acceptance or an update someone sent you.">Open what I was sent</button>
     </div>
   </div>
-  <p class="og-muted" data-i18n="orgs.intro">A group that runs itself: members, roles, invitations, a member list and a record of every change. Kept on your members' devices, never on a server; every change reaches the members as a sealed message.</p>
-  <p class="og-muted" data-i18n="orgs.store.web">On the website your organisations are kept in this browser only.</p>
+  <p class="og-muted" id="og-intro" data-i18n="orgs.intro">A group that runs itself. Its members keep it on their own devices, and no server holds it.</p>
   <p class="og-msg" id="og-msg" role="status"></p>
+  <section class="hos-sign-in" id="og-signed-out" hidden></section>
   <div id="og-view"></div>
 </main>
 <!-- The organisation engine (rung 3w, docs/design/organisations.md 8c.8): the kept copy, the writer
      lock, delivery and the door, shared with the Calendar and Chat pages; orgs-app.js draws the page on it. -->
 <!-- strict-json.js: the strict readers of signed JSON both apps share (BUG-517). -->
 <script src="/shared/strict-json.js?v=2026121301"></script>
+<script src="/shared/sign-in.js?v=1"></script>
+<script src="/shared/lively.js"></script>
 <script src="/shared/org-engine.js?v=2026122245"></script>
 <!-- An organisation's Coming up card (rung 3d): the Calendar's event rules and its link. -->
 <script src="/shared/calendar-event.js?v=2026121001"></script>
 <script src="/shared/calendar-orgs.js?v=2026121002"></script>
-<script src="/pages/orgs-app.js?v=2026122230"></script>
+<script src="/pages/orgs-app.js?v=2027010101"></script>
 </body>
 </html>

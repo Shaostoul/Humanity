@@ -61,9 +61,9 @@ impl Themes {
                 return false;
             }
         };
-        // Their picture 1 is not this person's picture 1.
-        let theirs = file.values.get_mut("ground").and_then(|g| g.get_mut("file")).filter(|f| f.as_str().is_some_and(ground::is_mine));
-        let picture = theirs.map(|file| *file = Value::from(""));
+        // Their picture 1 is not this person's picture 1: what the app comes with stays, as strong as it is there.
+        let theirs = file.values.get_mut("ground").and_then(Value::as_object_mut).filter(|g| g.get("file").and_then(Value::as_str).is_some_and(ground::is_mine));
+        let picture = theirs.map(|ground| ground.retain(|name, _| name != "file" && name != "strength"));
         let mut left = theme.wear(&file.values);
         left.extend(picture.map(|()| "ground.file".to_string()));
         let name = if file.name.is_empty() { t("theme_page.themes.unnamed") } else { file.name.as_str() };

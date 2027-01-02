@@ -463,7 +463,7 @@ pub(crate) fn privacy_with_directory(server_privacy: &str, listed: bool) -> Stri
     map.to_string()
 }
 
-/// The fields of the profile this device edits (the Profile page's Network Profile section), and
+/// The fields of the profile this device edits (the Profile page's You), and
 /// who sees pronouns, location and website.
 pub(crate) struct Mine<'a> {
     pub bio: &'a str,

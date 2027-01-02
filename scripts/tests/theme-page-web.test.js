@@ -276,6 +276,8 @@ test('a line of the site is the theme\'s one line, and the looks are the app\'s'
     const hex = (v) => hex8(v.slice(1, -1)).replace(/ff$/, '');
     const ours = {};
     for (const [, name, v] of new RegExp('^    ' + block + ': \\(\\n([\\s\\S]*?)^    \\),', 'm').exec(theme)[1].matchAll(/(\w+): (\([^)]*\)|"[^"]*"|[\w.]+),/g)) ours[name] = v[0] === '(' ? hex(v) : v[0] === '"' ? v.slice(1, -1) : isNaN(v) ? v : Number(v);
+    // The app names our galaxy by its file; here it is the website's own sky, there without being chosen (shell.js), so no file is named.
+    if (kind === 'ground') { assert.equal(ours.file, 'galaxy.jpg', "the app's own sky"); Object.assign(ours, { file: '', strength: starts.strength }); }
     assert.deepEqual(kept.LOOKS[kind].standard, ours, kind + ': what it starts as');
     const ranges = {};
     for (const [, name, low, high] of read(ROOT, 'src', 'gui', 'theme', file + '.rs').matchAll(/pub const (\w+): RangeInclusive<f32> = ([-\d.]+)\.\.=([\d.]+);/g)) for (const v of RANGE[name]) ranges[v] = [Number(low), Number(high)];

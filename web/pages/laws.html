@@ -27,13 +27,22 @@
     #page-app { flex: 1; font-size: var(--text-base); }
     #page-app h1 { font-size: var(--text-xl); }
     .laws-intro { margin: 0 0 var(--space-sm); font-size: var(--text-sm); color: var(--text-muted); }
-    .laws-disclaimer { margin-bottom: var(--space-xs); font-size: var(--text-sm); color: var(--text-muted); }
-    .laws-where { width: fit-content; max-width: min(100%, 620px); box-sizing: border-box; margin-bottom: var(--space-md); }
+    .laws-more { margin: var(--space-xs) 0 0; font-size: var(--text-sm); }
+    .laws-more[hidden], .laws-where:is(.chosen, .loading) :is(img, h2) { display: none; }
+    .laws-more > summary, #laws-disclaimer { color: var(--text-secondary); }
+    #laws-disclaimer { margin: var(--space-xs) 0 0; }
+    /* Where they live, asked first and large; once answered, one quiet line (laws.rs where_you_live). */
+    .laws-where { display: flex; align-items: flex-start; gap: var(--space-md); width: fit-content; max-width: 100%; box-sizing: border-box; margin: var(--space-md) 0; }
+    .laws-where.chosen { max-width: min(100%, 620px); }
+    .laws-where > img { flex: none; border-radius: var(--radius); }
+    #page-app .laws-where h2 { margin: 0 0 var(--space-xs); font-size: var(--text-3xl); }
+    @media (max-width: 700px) { .laws-where > img { display: none; } }
     .where-breadcrumb { margin: var(--space-xs) 0 0; font-size: var(--text-sm); color: var(--text-secondary); }
+    #laws-filters { margin-bottom: var(--space-sm); }
+    #laws-filters[hidden] { display: none; }
     #laws-categories { margin-top: var(--space-xs); }
     #laws-categories[hidden] { display: none; }
-    .laws-search { display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-xs) 0 var(--space-sm); }
-    .laws-search label { font-size: var(--text-sm); color: var(--text-secondary); }
+    .laws-search { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin: var(--space-xs) 0 var(--space-sm); }
     .laws-search .hos-text { flex: 0 1 280px; min-width: 0; }
     #page-app .jur-header { margin: var(--space-sm) 0 0; font-size: var(--text-base); }
     .laws-real { margin-bottom: var(--space-md); }
@@ -78,19 +87,32 @@
 
   <main id="page-app" class="hos-page dense column">
     <h1 data-i18n="laws.title">Laws and rights</h1>
-    <p class="laws-intro" data-i18n="laws.intro">The rules that apply where you live, in folders: the whole Earth, then your country, down to your town. Each is a short summary in plain words, with a source to check. Apart from them stands the HumanityOS base set, the rules we want to reach (our framework, from the <span data-term="humanity_accord">Humanity Accord</span>).</p>
+    <p class="laws-intro" data-i18n="laws.intro">What the law says where you live, in plain words, each with a source to check.</p>
 
-    <!-- Deliberately NOT hidden and NOT empty. This element used to be blank
-         until the JSON fetch resolved, so a slow or failed load could show law
-         with no caveat attached. The text below is the fallback that exists
-         before any script runs; the fetch replaces it with the file's own. -->
-    <div class="hos-card laws-disclaimer" id="laws-disclaimer" data-i18n="laws.disclaimer_fallback">This is a worked example, not the law. Entries may be incomplete, out of date, or wrong, and most have never been checked by a person. Not legal advice. Always read the cited source.</div>
+    <!-- Deliberately NOT hidden and NOT empty, and written here, not fetched: a slow or failed load never shows law
+         with no caveat. The whole of it, the data file's own words, is behind the line under it. -->
+    <div class="hos-alert warning" id="laws-warning" data-i18n="laws.warning">Summaries, not the law itself, and not legal advice. Most have never been checked by a person: read the source before you rely on one.</div>
+    <details class="hos-fold laws-more" id="laws-more" hidden>
+      <summary data-i18n="laws.warning_more" data-i18n-tip="laws.warning_more_hint" data-tip-desc="Opens the whole warning. Press again to close it.">What to know before you use this page</summary>
+      <p id="laws-disclaimer"></p>
+    </details>
 
-    <section class="hos-card laws-where">
-      <div id="laws-place"></div>
-      <p class="where-breadcrumb" id="laws-breadcrumb"></p>
+    <section class="hos-card laws-where loading" id="laws-where">
+      <img src="/data/gui/pictures/shelf_where_you_are.svg" alt="" width="208" height="117">
+      <div>
+        <h2 data-i18n="laws.where">Where do you live?</h2>
+        <div id="laws-place"></div>
+        <p class="where-breadcrumb" id="laws-breadcrumb"></p>
+      </div>
     </section>
 
+    <div class="laws-search">
+      <input type="search" class="hos-text" id="laws-search" data-i18n-placeholder="laws.search_placeholder" placeholder="Title, summary, category, or tag" data-i18n-aria-label="laws.search" aria-label="Search" autocomplete="off" data-i18n-tip="laws.search_hint" data-tip-desc="Type a word to show only the rules that mention it.">
+      <button type="button" class="hos-button secondary" id="laws-filter" aria-expanded="false" aria-controls="laws-filters" data-i18n="laws.filter" data-i18n-tip="laws.filter_hint" data-tip-desc="Shows the kinds of rules and their subjects to choose from, and then only the rules of the one you choose.">Filter</button>
+      <button type="button" class="hos-button ghost" id="laws-show-all" data-i18n="laws.show_all" data-i18n-tip="laws.show_all_hint" data-tip-desc="Takes the filter off, and every rule is here again." hidden>Show all</button>
+    </div>
+
+    <div id="laws-filters" hidden>
     <div class="hos-tabs" id="laws-kind-tabs" role="tablist" data-i18n-aria-label="laws.kind_label" aria-label="Rule kind">
       <button class="hos-button ghost" type="button" role="tab" aria-selected="true" data-kind="0" data-i18n="laws.kind_all" data-i18n-tip="laws.kind_all_hint" data-tip-desc="Shows every rule: the HumanityOS base set and real laws together.">All</button>
       <button class="hos-button ghost" type="button" role="tab" aria-selected="false" data-kind="1" data-i18n="laws.kind_base" data-i18n-tip="laws.kind_base_hint" data-tip-desc="Shows only the HumanityOS base set, the rules of our own framework from the Humanity Accord.">HumanityOS base</button>
@@ -98,10 +120,6 @@
     </div>
 
     <div class="hos-tabs" id="laws-categories" role="tablist" data-i18n-aria-label="laws.category_label" aria-label="Category" hidden></div>
-
-    <div class="laws-search">
-      <label for="laws-search" data-i18n="laws.search">Search</label>
-      <input type="search" class="hos-text" id="laws-search" data-i18n-placeholder="laws.search_placeholder" placeholder="Title, summary, category, or tag" autocomplete="off" data-i18n-tip="laws.search_hint" data-tip-desc="Type a word to show only the rules that mention it.">
     </div>
 
     <div id="laws-list" aria-live="polite">

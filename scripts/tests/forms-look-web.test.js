@@ -155,7 +155,8 @@ const signedIn = async () => {
   window.getPqOrgsKey = async () => kept;
   // Open the form to start an organisation.
   window.startOne = async () => {
-    press('Start an organisation'); press('Start an organisation'); // two draws at once leave one page (was two forms)
+    const start = document.getElementById('og-found'); // it stands by the title once you are in an organisation; what it does is the same before
+    start.click(); start.click(); // two draws at once leave one page (was two forms)
     await until(() => document.querySelector('#og-view .hos-form-row'), 'the form');
     await new Promise((r) => setTimeout(r, 300));
   };
@@ -176,6 +177,7 @@ test("Organisations has its buttons by the title, and the app's rows and round c
   await run(signedIn);
   const o = await run(async () => {
     await startOne();
+    document.getElementById('og-actions').hidden = false; // the two buttons by the title are there once you are in an organisation
     const rows = [...document.querySelectorAll('#og-view .hos-form-row')], words = rows.map((r) => look(r.firstElementChild)), radio = [...document.querySelectorAll('#og-view .hos-radio')];
     const send = [...document.querySelectorAll('#og-view .hos-button.primary')].pop();
     const d = { ...theme(), title: look('h1'), buttons: [...document.querySelectorAll('.og-head .hos-button')].map((e) => look(e)), head: look('#og-view h2'), words, boxes: rows.map((r) => look(r.children[1]).left), radio: look(radio[0]), names: new Set(radio.map((r) => r.name)).size, chosen: radio.map((r) => r.checked), ready: send.disabled, bold: bold(), unhinted: [...document.querySelectorAll('#page-app button, #page-app input, #page-app textarea')].filter((e) => !e.dataset.tipDesc).map((e) => e.outerHTML.slice(0, 80)) };

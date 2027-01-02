@@ -27,6 +27,8 @@ use crate::gui::widgets::Hint as _;
 // THINGS (2026-12-08, docs/design/library-catalog.md): the catalog of every thing the data holds,
 // read generically through data/things/categories.csv. The model, the list's three views and an
 // entry each have a file of their own beside this one.
+mod front;
+mod reader_head;
 pub(crate) mod search;
 mod things;
 mod things_entry;
@@ -84,6 +86,8 @@ struct LibState {
     /// None shows everything. Narrows the rail without changing what is open,
     /// so filtering never yanks the document you are reading out from under you.
     tag_filter: Option<String>,
+    /// Whether the rows of filters are open (front.rs).
+    filters_open: bool,
     /// The selection the rail last scrolled into view. When `sel` changes from
     /// outside the rail (a cross-reference, Back, a search hit), the rail
     /// scrolls the new entry into view once, then leaves the reader alone.
@@ -288,6 +292,7 @@ fn lib_state<R>(f: impl FnOnce(&mut LibState) -> R) -> R {
             cur_filter: String::new(),
             toc_open: false,
             tag_filter: None,
+            filters_open: false,
             revealed: None,
             fold_secs: std::collections::HashMap::new(),
             fold_cats: std::collections::HashMap::new(),
@@ -318,7 +323,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
         .show(root, |ui| {
-            ui.label(RichText::new(humanity_core::i18n::t("nav.library")).size(theme.font_size_title).color(theme.text_primary()));
+            // On a phone the filters are the shelves' (front.rs), so they show with that pane.
+            front::title(ui, theme, &state.tools, !state.tools.library_tags.is_empty() && pane != Some(1));
             ui.label(
                 RichText::new(humanity_core::i18n::t("library.about"))
                     .size(theme.font_size_small)
@@ -337,44 +343,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // One-time selection default, when nothing asked for a place: the catalog's default document.
             choose_default(state);
 
-            // ── Tag filter: one wrapping row of chips per axis ──
-            // Full width, above both panes, because the 250px rail cannot hold
-            // four groups of chips. Tags cross-cut the categories: a doc sits in
-            // exactly one category but carries as many tags as apply, so this is
-            // the only way to ask "show me everything safety-critical".
-            // On a phone they filter the shelves, so they show with the Shelves pane, not above the
-            // reading (four rows of chips took half of an upright phone's screen, 2026-12-08).
-            if !state.tools.library_tags.is_empty() && pane != Some(1) {
-                let active = lib_state(|s| s.tag_filter.clone());
-                let mut picked: Option<Option<String>> = None;
-                for group in state.tools.library_tags.iter() {
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(
-                            RichText::new(group.label.as_str())
-                                .size(theme.font_size_small)
-                                .color(theme.text_muted()),
-                        );
-                        for t in group.tags.iter() {
-                            let is_on = active.as_deref() == Some(t.id.as_str());
-                            if tag_chip(ui, theme, t.label.as_str(), is_on) {
-                                // Clicking the active chip clears the filter.
-                                picked = Some(if is_on { None } else { Some(t.id.clone()) });
-                            }
-                        }
-                    });
-                }
-                if active.is_some() {
-                    ui.horizontal(|ui| {
-                        if crate::gui::widgets::Button::secondary(humanity_core::i18n::t("library.clear_filter")).show(ui, theme) {
-                            picked = Some(None);
-                        }
-                    });
-                }
-                if let Some(next) = picked {
-                    lib_state(|s| s.tag_filter = next);
-                }
-                ui.add_space(theme.spacing_xs);
-                ui.separator();
+            if pane != Some(1) {
+                front::filters(ui, theme, &state.tools);
             }
 
             // One pane at a time on a phone: the one shown takes the whole width.
@@ -426,6 +396,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         }
                     });
                     ui.add_space(theme.spacing_xs);
+
+                    front::filter_note(ui, theme, &state.tools);
 
                     // ── Order: A to Z, or the suggested reading order ──
                     // A to Z by default (operator, 2026-10-10: "it's hard to
@@ -666,176 +638,25 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 .and_then(|c| c.entries.get(ei));
                             let body = entry.map(|e| e.body.as_str());
 
-                            // The open document's own tags, clickable so a reader
-                            // who likes this doc can find its siblings in one tap.
-                            if let Some(e) = entry {
-                                if !e.tags.is_empty() && !state.tools.library_tags.is_empty() {
-                                    let mut jump: Option<String> = None;
-                                    ui.horizontal_wrapped(|ui| {
-                                        for id in e.tags.iter() {
-                                            // Show the human label, fall back to the
-                                            // raw id so an unregistered tag is visible
-                                            // rather than silently dropped.
-                                            let label = state
-                                                .tools.library_tags
-                                                .iter()
-                                                .flat_map(|g| g.tags.iter())
-                                                .find(|t| t.id == *id)
-                                                .map(|t| t.label.as_str())
-                                                .unwrap_or(id.as_str());
-                                            let is_on = s.tag_filter.as_deref() == Some(id.as_str());
-                                            if tag_chip(ui, theme, label, is_on) {
-                                                jump = Some(id.clone());
-                                            }
-                                        }
-                                    });
-                                    if let Some(id) = jump {
-                                        s.tag_filter =
-                                            if s.tag_filter.as_deref() == Some(id.as_str()) { None } else { Some(id) };
-                                    }
-                                    ui.add_space(theme.spacing_xs);
-                                }
-                            }
-                            // What this document is FOR. A guide sitting on a
-                            // shelf does not tell you which real-life question
-                            // it answers or what you should already know; the
-                            // syllabus does, and this is where the two meet.
-                            if let Some(e) = entry {
-                                let taught = state.tools.curriculum.topics_for_slug(&e.slug);
-                                if !taught.is_empty() {
-                                    ui.horizontal_wrapped(|ui| {
-                                        ui.label(
-                                            RichText::new(humanity_core::i18n::t("library.teaches"))
-                                                .size(theme.font_size_small)
-                                                .color(theme.text_muted()),
-                                        );
-                                        for t in taught.iter() {
-                                            let subject = state
-                                                .tools.curriculum
-                                                .subjects
-                                                .iter()
-                                                .find(|x| x.id == t.subject)
-                                                .map(|x| x.title.as_str())
-                                                .unwrap_or(t.subject.as_str());
-                                            ui.label(
-                                                RichText::new(humanity_core::i18n::aside(&t.title, subject))
-                                                    .size(theme.font_size_small)
-                                                    .color(theme.text_secondary()),
-                                            );
-                                            if t.hazard == "lethal" {
-                                                ui.label(
-                                                    RichText::new(format!("\u{26a0} {}", humanity_core::i18n::t("library.hazard_lethal")))
-                                                        .size(theme.font_size_small)
-                                                        .color(theme.danger()),
-                                                );
-                                            }
-                                        }
-                                    });
-                                    ui.add_space(theme.spacing_xs);
-                                }
-                            }
-                            // Define-words toggle (v0.989): on = click any word
-                            // in the document for its definition; dictionary
-                            // hits show underlined. Plain fast rendering when off.
-                            ui.horizontal(|ui| {
-                                // Back first, so following a cross-reference is
-                                // visibly reversible. Only shown when there is
-                                // somewhere to go in the Library, rather than a dead
-                                // control; it is the app's Back (gui/history.rs).
-                                if behind > 0 {
-                                    let label = if behind == 1 {
-                                        humanity_core::i18n::t("nav.back").to_string()
-                                    } else {
-                                        humanity_core::i18n::tf("library.back_count", &[("count", &behind.to_string())])
-                                    };
-                                    if crate::gui::widgets::Button::secondary(&label).hint("library.back_hint").show(ui, theme) {
-                                        want_back = true;
-                                    }
-                                }
-                                let label = if s.define_mode {
-                                    humanity_core::i18n::t("library.define_on")
-                                } else {
-                                    humanity_core::i18n::t("library.define_off")
-                                };
-                                if crate::gui::widgets::Button::secondary(label).show(ui, theme) {
-                                    s.define_mode = !s.define_mode;
-                                    if !s.define_mode {
-                                        s.define_popup = None;
-                                    }
-                                }
-                                if s.define_mode {
-                                    ui.label(
-                                        RichText::new(humanity_core::i18n::t("library.define_note"))
-                                            .size(theme.font_size_small)
-                                            .color(theme.text_muted()),
-                                    );
-                                }
-                            });
-                            ui.add_space(theme.spacing_xs);
-
-                            // ── Contents ──
-                            // A document the length of the Constitution or
-                            // SELF-HOSTING had exactly one way in: scroll. The
-                            // outline is collapsed by default so it costs a
-                            // reader who does not want it a single line, and the
-                            // open/closed choice carries to the next document.
-                            if let Some(body) = body {
-                                let heads = markdown::headings(body);
-                                // One or two headings is not an outline, it is
-                                // the title. Below three this is noise.
-                                if heads.len() >= 3 {
-                                    let mut jump: Option<String> = None;
-                                    let label = humanity_core::i18n::tf("library.contents_sections", &[("n", &heads.len())]);
-                                    let resp = egui::CollapsingHeader::new(
-                                        RichText::new(label)
-                                            .size(theme.font_size_small)
-                                            .color(theme.text_muted()),
-                                    )
-                                    .id_salt("library_toc")
-                                    .open(Some(s.toc_open))
-                                    .show(ui, |ui| {
-                                        for h in heads.iter() {
-                                            // Indent by level so the shape of the
-                                            // document is visible, not just its
-                                            // section names.
-                                            ui.horizontal(|ui| {
-                                                ui.add_space(theme.spacing_sm * (h.level.saturating_sub(1)) as f32);
-                                                let color = if h.level == 1 {
-                                                    theme.text_primary()
-                                                } else {
-                                                    theme.text_secondary()
-                                                };
-                                                if ui
-                                                    .add(
-                                                        Label::new(
-                                                            RichText::new(&h.text)
-                                                                .size(theme.font_size_small)
-                                                                .color(color),
-                                                        )
-                                                        .sense(Sense::click()),
-                                                    )
-                                                    .on_hover_cursor(CursorIcon::PointingHand)
-                                                    .clicked()
-                                                {
-                                                    jump = Some(h.slug.clone());
-                                                }
-                                            });
-                                        }
-                                    });
-                                    if resp.header_response.clicked() {
-                                        s.toc_open = !s.toc_open;
-                                    }
-                                    if jump.is_some() {
-                                        s.scroll_to = jump;
-                                    }
-                                    ui.add_space(theme.spacing_xs);
-                                }
+                            // The Library's front: the shelves as pictures over the document it opens on, and what stands
+                            // over a document elsewhere comes under them, in the same scroll (front.rs).
+                            let front = entry.is_some_and(|e| state.tools.library_default.as_deref() == Some(e.slug.as_str()));
+                            if !front {
+                                want_back |= reader_head::draw(ui, theme, &state.tools, s, entry, behind);
                             }
 
                             // One frame only. Holding the target would re-scroll
                             // every frame and the reader could never scroll away.
                             let scroll_to = s.scroll_to.take();
                             crate::gui::widgets::fling::vertical(ui, "library_doc", reduce, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
+                                if front {
+                                    if let Some(sel) = front::shelves(ui, theme, &state.tools) {
+                                        s.sel = sel;
+                                        // A phone shows the shelf itself, unfolded; the reader is one press away.
+                                        crate::gui::widgets::one_pane::show_pane(ui.ctx(), "library", if matches!(s.sel, Sel::Doc(..)) { 0 } else { 1 });
+                                    }
+                                    want_back |= reader_head::draw(ui, theme, &state.tools, s, entry, behind);
+                                }
                                 if let Some(body) = body {
                                     if s.define_mode {
                                         let mut clicked: Option<String> = None;
@@ -1453,6 +1274,7 @@ mod tests {
             categories: cats
                 .iter()
                 .map(|(n, docs)| LibraryCategory {
+                    picture: String::new(),
                     name: n.to_string(),
                     entries: docs
                         .iter()

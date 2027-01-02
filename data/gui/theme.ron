@@ -120,10 +120,10 @@
         words_edge_color: (0.0, 0.0, 0.0, 0.784),
     ),
     ground: (
-        file: "",
+        file: "galaxy.jpg",
         color: (1.0, 1.0, 1.0, 1.0),
         size: 1.0,
-        strength: 0.15,
+        strength: 0.34,
         tint: (0.0, 0.0, 0.0, 0.0),
         boxes: 0.5,
     ),

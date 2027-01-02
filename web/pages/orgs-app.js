@@ -198,7 +198,10 @@
   }
   async function draw(view) {
     const m = await me();
-    if (!m) { view.append(el('p', 'og-muted', t('orgs.web_identity'))); return; }
+    $('og-signed-out').hidden = true;
+    $('og-intro').hidden = !m;
+    $('og-actions').hidden = true;
+    if (!m) { window.HosSignIn.show($('og-signed-out'), { words: t('orgs.signed_out'), picture: 'choice_org_start', page: 'nav.orgs', open: render }); return; }
     await deps();
     if (!(await E.keepsHere(m.did))) {
       const c = el('div', 'hos-card');
@@ -218,7 +221,8 @@
     if (ui.pending) await renderPending(view, m, logs);
     outCard(view);
     const ids = Object.keys(logs);
-    if (!ids.length) { view.append(el('p', 'og-muted', t('orgs.none_yet'))); return; }
+    if (!ids.length) { view.append(firstChoices()); return; }
+    $('og-actions').hidden = false;
     for (const id of ids) {
       const st = await stateOf(logs, id);
       if (!st) continue;
@@ -227,6 +231,18 @@
       const b = btn(null, 'orgs.list_hint', () => { ui.view = 'org'; ui.selected = id; ui.tab = 'members'; ui.out = null; render(); }, '', st.name + '  (' + tn('orgs.members_count', st.members.size) + ', ' + role + ')');
       view.append(b);
     }
+  }
+
+  const goTo = (v) => { ui.view = v; ui.out = null; say(''); render(); };
+
+  /** In no organisation yet: two large choices (desktop: picture_cards::press). */
+  function firstChoices() {
+    const two = el('div', 'hos-picture-cards large');
+    two.append(
+      window.HosSignIn.choice('choice_org_start', t('orgs.found_button'), t('orgs.found_note'), 'orgs.found_button_hint', () => goTo('found')),
+      window.HosSignIn.choice('choice_org_invited', t('orgs.invited_button'), t('orgs.invited_note'), 'orgs.open_button_hint', () => goTo('open')),
+    );
+    return two;
   }
 
   function backButton() {
@@ -256,6 +272,7 @@
 
   function renderFound(view) {
     view.append(backButton(), el('h2', '', t('orgs.found_title')));
+    view.append(el('p', 'og-muted', t('orgs.store.web')));
     const name = textInput('', 80);
     name.placeholder = t('orgs.name_placeholder');
     const about = el('textarea', 'hos-text');
@@ -280,6 +297,10 @@
 
   function renderOpen(view, m, logs) {
     view.append(backButton(), el('h2', '', t('orgs.open_title')));
+    // Whoever invites somebody needs their key first: the step people could not find.
+    view.append(el('p', '', t('orgs.your_key_step')), btn('orgs.your_key', 'orgs.your_key_hint', async () => {
+      try { await navigator.clipboard.writeText(m.hex); say(t('orgs.copied')); } catch (_e) { say(m.hex); }
+    }), el('p', '', t('orgs.paste_step')));
     const ta = el('textarea', 'hos-text og-paste');
     ta.setAttribute('data-i18n-tip', 'orgs.paste_hint');
     ta.setAttribute('data-tip-desc', t('orgs.paste_hint'));
@@ -598,13 +619,8 @@
   }
 
   function start() {
-    $('og-found').addEventListener('click', () => { ui.view = 'found'; ui.out = null; say(''); render(); });
-    $('og-open').addEventListener('click', () => { ui.view = 'open'; ui.out = null; say(''); render(); });
-    $('og-mykey').addEventListener('click', async () => {
-      const m = await me();
-      if (!m) { say(t('orgs.web_identity')); return; }
-      try { await navigator.clipboard.writeText(m.hex); say(t('orgs.copied')); } catch (_e) { say(m.hex); }
-    });
+    $('og-found').addEventListener('click', () => goTo('found'));
+    $('og-open').addEventListener('click', () => goTo('open'));
     E.subscribe(onEngine);
     render();
     // The engine signs in on a relay session of its own (this page has no other socket), and keeps

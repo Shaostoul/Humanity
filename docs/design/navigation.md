@@ -289,7 +289,7 @@ Playground), and Directory under Humanity until People takes it in;
 - *Hidden in side lists or tiles today:* the Humanity page's Mission Dashboard (now **Mission**),
   Governance, Laws, Directory (now part of **People**, "Look someone up") and Donate; the Profile
   page's Wallet, Market, Trade and Guilds (out of Profile, into the Home and Chat rows; Profile
-  keeps its own sections: Body and Measurements, Identity, Private Notes, Network Profile,
+  keeps its own sections: You, Body and Measurements, Private Notes,
   Interests, Skills, Social Links, Streaming); the Apps page's Notes, Calendar, Calculator and
   Websites tiles (still tiles too: the Apps page lists every tool); the Dev page's sections (each a
   page in the Dev row); Server Settings (from the chat's cog today; a Settings item now, the cog

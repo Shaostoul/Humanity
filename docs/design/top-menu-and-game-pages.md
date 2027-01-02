@@ -67,7 +67,7 @@ group's theme token; a dot separates groups. Snapshot of the whole row at the op
 | 4 | Humanity | reality red | Humanity | the mission landing, Governance, Laws, Directory, Donate (its own side list) |
 | 5 | Chat | legacy red | Chat | messages, groups, servers |
 | 6-8 | Studio, Watch, Files | legacy red | their pages | stream, watch streams, the files people share |
-| 9 | Profile | legacy green | Profile (`GuiPage::Profile`) | your body and measurements, identity, notes, network profile, skills, links; Wallet; Market (its trades too, the Trade page until 2026-11-27), Organisations (Guilds until 2026-11-15) |
+| 9 | Profile | legacy green | Profile (`GuiPage::Profile`) | you as others see you, links, streaming, interests, notes, body and measurements (Market and Organisations have buttons of their own since 2027-01-01) |
 | 10 | Home | legacy green | Home | your homestead's design and loops, the household, the animals, where you live |
 | 11 | Quests | sim purple | Quests | the game's quests |
 | 12 | Tasks | sim purple | Tasks | real to-dos (kanban), with the learn-by-doing chains suggested |
@@ -738,11 +738,13 @@ Play's pages are then Avatar, Your home, Workshop, Colony.
 
 Wide, a part stands in three columns: the benches, the recipes, the recipe chosen over what is under way.
 Pressing a bench shows its recipes alone. Where only two fit (a phone held sideways) the bench is picked from a list
-over the recipes, and where one fits there is a button for each. `data/gui/workshop.json` holds the columns, their
+over the recipes, and where one fits there is a button for each, and it opens on the benches (2027-01-01: a phone
+opened on over a thousand recipes). Each bench is a card with a drawing, `data/gui/pictures/bench_<name>.svg`, its
+name the one the recipes use without the `_0`; one without a drawing shows its name alone. `data/gui/workshop.json` holds the columns, their
 words and the least width of each; a machine is in one part or the other by its own `shared`, so no layout file
 lists them (checked against the code 2026-12-24: `src/gui/pages/workshop.rs`).
 
-A bench's line says whether your home has it, whether it has power, how many things it makes, and what it is
+A bench's card says whether your home has it, whether it has power, how many things it makes, and what it is
 doing when it works by itself. What a machine keeps in stock is still set on Your home, where the home's loops are.
 
 **The rungs.**
