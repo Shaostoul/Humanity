@@ -10,7 +10,7 @@
 //! its facts in columns. `widgets::view_toggle` switches them and keeps the choice while the app
 //! runs; the cards are `widgets::cards::Grid`, the table `widgets::data_table`.
 
-use egui::{Align, Layout, Pos2, RichText, Sense, Ui, Vec2};
+use egui::{Align, Layout, RichText, Ui};
 
 use humanity_core::i18n::{t, tf, tn};
 use crate::gui::theme::Theme;
@@ -69,24 +69,13 @@ fn summary(ui: &mut Ui, theme: &Theme, rows: &[HerdRow]) -> bool {
     true
 }
 
-/// A tile in the kind's own colour with its first letter: chickens look alike, goats alike.
-fn kind_tile(ui: &mut Ui, theme: &Theme, kind: &str, size: f32) {
-    let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
-    let fill = theme.bg_tertiary().lerp_to_gamma(widgets::swatch_color(kind), 0.45);
-    let corners = egui::CornerRadius::same(theme.border_radius_lg.round().clamp(0.0, 255.0) as u8);
-    ui.painter().rect_filled(rect, corners, fill);
-    let letter: String = kind.chars().next().map(|c| c.to_uppercase().collect()).unwrap_or_default();
-    let galley = ui.painter().layout_no_wrap(letter, egui::FontId::proportional(size * 0.5), theme.text_strong());
-    let at = Pos2::new(rect.center().x - galley.size().x / 2.0, rect.center().y - galley.size().y / 2.0);
-    ui.painter().galley(at, galley, theme.text_strong());
-}
-
 /// One animal's card: its tile, name and kind, a pill for how it is, then what it makes and what
 /// it eats and drinks a day.
 fn animal_card(ui: &mut Ui, theme: &Theme, row: &HerdRow) {
     let tile = theme.font_size_title + theme.spacing_md;
     ui.horizontal(|ui| {
-        kind_tile(ui, theme, &row.kind, tile);
+        let pictures = crate::gui::item_pictures::Pictures::now(ui.ctx());
+        widgets::thing_tile::thing_tile(ui, theme, tile, &row.species, &row.kind, pictures.animal(&row.species));
         ui.vertical(|ui| {
             ui.label(RichText::new(&row.title).size(theme.font_size_body).strong().color(theme.text_primary()));
             ui.label(RichText::new(&row.kind).size(theme.font_size_small).color(theme.text_muted()));

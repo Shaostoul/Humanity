@@ -921,6 +921,8 @@ pub struct HerdRow {
     pub alert: bool,
     /// The kind of animal: "Chicken".
     pub kind: String,
+    /// Its id in data/creatures.csv, for its picture: "chicken".
+    pub species: String,
     /// How it is, alone: "Fed and watered", "Hungry (no feed in home storage)", "Starved to death".
     pub condition: String,
     /// What it makes and when: "Egg in 18 h", "Egg ready to collect"; empty when it makes nothing.
@@ -990,6 +992,7 @@ pub fn herd_rows(world: &hecs::World, data: &DataStore) -> Vec<HerdRow> {
                 needs: needs_line(sp, cd, items, stock.as_ref()),
                 alert,
                 kind: species_name(&c.def_id),
+                species: c.def_id.clone(),
                 condition,
                 product,
                 ready,
@@ -1013,6 +1016,7 @@ pub fn herd_rows(world: &hecs::World, data: &DataStore) -> Vec<HerdRow> {
                 status: words::tf("animals.status_one", &[("how", &how)]),
                 alert: true,
                 kind: species_name(species),
+                species: species.to_string(),
                 condition: how.to_string(),
                 dead: true,
                 ..HerdRow::default()

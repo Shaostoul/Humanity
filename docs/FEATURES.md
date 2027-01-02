@@ -475,6 +475,14 @@ Emoji reactions on messages.
 - Web: `web/chat/chat-ui.js` (reaction picker)
 - Server: `src/relay/storage/reactions.rs`
 
+### Pictures of things, in place of letters (2027-01-02)
+
+Every thing in the backpack, in storage and in the Workshop, every place in the garden and every animal shows a picture,
+where a colored square with a letter stood: 1,594 items, 189 plants and 46 kinds of animal.
+- Data: `data/inventory/item_pictures.json` and `data/garden/plant_icons.json`, any emoji of the pack, read again when saved. A new item finds one by the last words of its id or by its kind.
+- Code: `src/gui/item_pictures.rs`, `src/gui/widgets/thing_tile.rs`; the website's example `scripts/lib/item-pictures.js`, `web/shared/game-example.js`.
+- Design and what comes later: docs/design/emoji.md, "Pictures of things".
+
 ### Emoji pictures, hosted ourselves (2026-11-20)
 Every emoji in the website's chat (messages, reactions, names) is drawn as a picture from our own
 copy of OpenMoji's 4,495 colour SVGs (CC BY-SA 4.0, the operator's choice), so no visitor's browser

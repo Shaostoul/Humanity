@@ -24,6 +24,12 @@ pub(crate) fn item_name(state: &GuiState, id: &str) -> String {
     names::item(&state.prefs.item_registry, id)
 }
 
+/// An item's picture before its name (`gui/item_pictures.rs`), as tall as a line of text.
+fn item_picture(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, id: &str) {
+    let pictures = crate::gui::item_pictures::Pictures::now(ui.ctx());
+    widgets::thing_tile::in_line(ui, theme, theme.font_size_body * 1.3, pictures.item(&state.prefs.item_registry, id));
+}
+
 /// Fixed-width column cell for the recipe-list table, so columns line up row to
 /// row. Content is left-aligned + vertically centered within the cell, which keeps its whole
 /// width however short its words (a cell as wide as its words put no column under its heading).
@@ -35,7 +41,7 @@ fn col(ui: &mut egui::Ui, w: f32, content: impl FnOnce(&mut egui::Ui)) {
 }
 
 // Recipe-table column widths (shared by the header + every row so they align).
-const CRAFT_NAME_W: f32 = 220.0;
+const CRAFT_NAME_W: f32 = 246.0;
 const CRAFT_TIME_W: f32 = 46.0;
 const CRAFT_STATION_W: f32 = 118.0;
 /// "Smelting and metallurgy 1" whole: cut short, it lost the level, the part a person looks for.
@@ -513,8 +519,12 @@ pub(crate) fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
                 // narrow column, two lines instead (draw_recipes' notes).
                 let inner = frame.show(ui, |ui| {
                     ui.set_width(ui.available_width());
+                    let made = recipe.makes().first().map(|(id, _)| id.clone()).unwrap_or_default();
                     if !wide {
-                        ui.add(egui::Label::new(RichText::new(&recipe.name).size(theme.font_size_body).color(theme.text_primary())).truncate());
+                        ui.horizontal(|ui| {
+                            item_picture(ui, theme, state, &made);
+                            ui.add(egui::Label::new(RichText::new(&recipe.name).size(theme.font_size_body).color(theme.text_primary())).truncate());
+                        });
                         let (station, skill) = station_and_skill(state, recipe);
                         let mut facts = vec![time_words(recipe.craft_time_sec)];
                         facts.extend([station, skill].into_iter().filter(|w| w != "-"));
@@ -524,6 +534,7 @@ pub(crate) fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
                     }
                     ui.horizontal(|ui| {
                         col(ui, CRAFT_NAME_W, |ui| {
+                            item_picture(ui, theme, state, &made);
                             ui.add(egui::Label::new(
                                 RichText::new(&recipe.name).size(theme.font_size_body).color(theme.text_primary()),
                             ).truncate());
@@ -692,6 +703,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
         for (item_id, qty, d) in &draws {
             let ok = d.short == 0;
             ui.horizontal_wrapped(|ui| {
+                item_picture(ui, theme, state, item_id);
                 ui.label(RichText::new(item_name(state, item_id)).size(theme.font_size_body).color(theme.text_primary()));
                 if machine {
                     ui.add(whole(tf("crafting.stored_count", &[("n", &humanity_core::amount::amount(item_id, stored(state, item_id)))]), theme.text_secondary()));
@@ -750,6 +762,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
             for tool in &recipe.tools {
                 let (have, words) = tool_place(state, recipe, tool);
                 ui.horizontal_wrapped(|ui| {
+                    item_picture(ui, theme, state, tool);
                     ui.label(RichText::new(item_name(state, tool)).size(theme.font_size_body).color(theme.text_primary()));
                     ui.label(RichText::new(t(words)).size(theme.font_size_small).color(if have { theme.success() } else { theme.danger() }));
                 });
@@ -783,6 +796,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
     widgets::card_with_header(ui, theme, t("crafting.produces"), |ui| {
         for (item_id, qty) in &recipe.makes() {
             ui.horizontal_wrapped(|ui| {
+                item_picture(ui, theme, state, item_id);
                 ui.label(
                     RichText::new(tf("crafting.item_count", &[("item", &item_name(state, item_id)), ("n", &humanity_core::amount::badge_part(item_id, *qty))]))
                         .size(theme.font_size_body)

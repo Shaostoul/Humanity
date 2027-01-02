@@ -518,12 +518,12 @@ enum InvDragPayload {
 fn item_tile(
     ui: &mut egui::Ui,
     theme: &Theme,
+    items: &humanity_systems::inventory::ItemRegistry,
     name: &str,
     item_id: &str,
     qty: u32,
     selected: bool,
 ) -> egui::Response {
-    let glyph = name.chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_default();
     let stroke = if selected {
         Stroke::new(2.0_f32, theme.accent())
     } else {
@@ -537,7 +537,7 @@ fn item_tile(
         .show(ui, |ui| {
             ui.set_width(ITEM_TILE_W - 4.0);
             ui.vertical_centered(|ui| {
-                widgets::placeholder_tile(ui, theme, widgets::swatch_color(item_id), 40.0, &glyph);
+                item_picture(ui, theme, items, item_id, name, 40.0);
                 ui.add_space(1.0);
                 // Three lines before "...": in one, six kinds of seeds all read "Semillas de..." in Spanish,
                 // where the word that tells them apart comes last (2026-12-25).
@@ -559,6 +559,20 @@ fn item_tile(
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
     resp
+}
+
+/// An item's picture on its tile, the ground in its category's color (`gui/item_pictures.rs`).
+fn item_picture(ui: &mut egui::Ui, theme: &Theme, items: &humanity_systems::inventory::ItemRegistry, item_id: &str, name: &str, size: f32) {
+    let pictures = crate::gui::item_pictures::Pictures::now(ui.ctx());
+    let kind = items.items.get(item_id).map_or(item_id, |d| d.category.as_str());
+    widgets::thing_tile::thing_tile(ui, theme, size, kind, name, pictures.item(items, item_id));
+}
+
+/// A plant's picture on its tile, by its id, else by its name.
+fn plant_picture(ui: &mut egui::Ui, theme: &Theme, plant_id: &str, name: &str, size: f32) {
+    let pictures = crate::gui::item_pictures::Pictures::now(ui.ctx());
+    let plant = if plant_id.is_empty() { name } else { plant_id };
+    widgets::thing_tile::thing_tile(ui, theme, size, plant, name, pictures.plant(plant));
 }
 
 /// Floating "Moving Nx Name" label at the pointer while a tile drag is in flight,
@@ -600,6 +614,7 @@ struct PlacesOut {
 fn draw_container(
     ui: &mut egui::Ui,
     theme: &Theme,
+    items: &humanity_systems::inventory::ItemRegistry,
     place: &crate::gui::Place,
     inv: &[Option<crate::gui::GuiItemSlot>],
     placed: &[humanity_systems::inventory::placed::PlacedItem],
@@ -764,7 +779,7 @@ fn draw_container(
                         ui.horizontal_top(|ui| {
                             for &i in row {
                                 if let Some(it) = &inv[i] {
-                                    let resp = item_tile(ui, theme, &it.name, &it.item_id, it.quantity, sel_slot == Some(i));
+                                    let resp = item_tile(ui, theme, items, &it.name, &it.item_id, it.quantity, sel_slot == Some(i));
                                     if resp.clicked() {
                                         out.clicked_slot = Some(i);
                                     }
@@ -803,7 +818,7 @@ fn draw_container(
                             for &idx in row {
                                 let pi = &placed[idx];
                                 let sel = sel_placed == Some(idx);
-                                let resp = item_tile(ui, theme, &pi.name, &pi.key, pi.qty, sel);
+                                let resp = item_tile(ui, theme, items, &pi.name, &pi.key, pi.qty, sel);
                                 if resp.clicked() {
                                     out.clicked_placed = Some(idx);
                                 }
@@ -850,7 +865,7 @@ fn draw_container(
                     continue;
                 }
                 ui.add_space(theme.spacing_xs);
-                draw_container(ui, theme, child, inv, placed, &format!("{path}/{i}"), sel_slot, sel_placed, containers, your_place, out);
+                draw_container(ui, theme, items, child, inv, placed, &format!("{path}/{i}"), sel_slot, sel_placed, containers, your_place, out);
             }
         }
     });
@@ -877,8 +892,7 @@ struct ItemCardActions {
 /// The EXPAND-IN-PLACE card for one inventory item (operator 2026-06-08: "click an
 /// item row to expand in place — picture/3d + full details over rows — instead of a
 /// popup/top detail"). Rendered under the selected row by the places/backpack tree's
-/// inline renderer: a colored placeholder image tile (the universal widget, swatch by
-/// item id) + category badge + description + quick actions + a details grid. Records
+/// inline renderer: its picture (`item_picture`) + category badge + description + quick actions + a details grid. Records
 /// the chosen action into `acts`; the caller bridges it into GuiState.
 fn draw_item_card(
     ui: &mut egui::Ui,
@@ -892,14 +906,7 @@ fn draw_item_card(
     ui.add_space(theme.spacing_xs);
     let start = ui.cursor().min;
     ui.horizontal_top(|ui| {
-        // Colored placeholder image / 3D-model stand-in (stable colour per item id).
-        let glyph = item
-            .name
-            .chars()
-            .next()
-            .map(|c| c.to_uppercase().to_string())
-            .unwrap_or_default();
-        widgets::placeholder_tile(ui, theme, widgets::swatch_color(&item.item_id), 64.0, &glyph);
+        item_picture(ui, theme, items, &item.item_id, &item.name, 64.0);
         ui.add_space(theme.spacing_sm);
         ui.vertical(|ui| {
             ui.label(
@@ -2222,16 +2229,6 @@ pub(crate) fn draw_garden_section(
                                 } else {
                                     Stroke::new(1.0_f32, theme.border())
                                 };
-                                let swatch = widgets::swatch_color(if plant_id.is_empty() {
-                                    &name
-                                } else {
-                                    &plant_id
-                                });
-                                let glyph = name
-                                    .chars()
-                                    .next()
-                                    .map(|c| c.to_uppercase().to_string())
-                                    .unwrap_or_default();
                                 let inner = Frame::NONE
                                     .fill(theme.bg_card())
                                     .corner_radius(CornerRadius::same(theme.border_radius_lg as u8))
@@ -2240,7 +2237,7 @@ pub(crate) fn draw_garden_section(
                                     .show(ui, |ui| {
                                         ui.set_width(SLOT_TILE_W - 10.0);
                                         ui.vertical_centered(|ui| {
-                                            widgets::placeholder_tile(ui, theme, swatch, 34.0, &glyph);
+                                            plant_picture(ui, theme, &plant_id, &name, 34.0);
                                             ui.label(
                                                 RichText::new(status)
                                                     .size(theme.font_size_small)
@@ -2293,19 +2290,9 @@ pub(crate) fn draw_garden_section(
                         let (spec, crop, plant_id, name) = slot_data(s);
                         let role = spec.map(|sp| sp.1.to_string()).unwrap_or_default();
                         let note = spec.map(|sp| sp.2.to_string()).unwrap_or_default();
-                        let swatch = widgets::swatch_color(if plant_id.is_empty() {
-                            &name
-                        } else {
-                            &plant_id
-                        });
-                        let glyph = name
-                            .chars()
-                            .next()
-                            .map(|c| c.to_uppercase().to_string())
-                            .unwrap_or_default();
                         ui.add_space(theme.spacing_xs);
                         ui.horizontal_top(|ui| {
-                            widgets::placeholder_tile(ui, theme, swatch, 72.0, &glyph);
+                            plant_picture(ui, theme, &plant_id, &name, 72.0);
                             ui.add_space(theme.spacing_sm);
                             ui.vertical(|ui| {
                                 ui.label(
@@ -3412,6 +3399,7 @@ fn places_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
             draw_container(
                 ui,
                 theme,
+                &state.prefs.item_registry,
                 place,
                 &state.world.inventory_items,
                 &state.build.placed_items,
@@ -3443,7 +3431,7 @@ fn places_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
             ui.horizontal_top(|ui| {
                 for &i in row {
                     if let Some(it) = &state.world.inventory_items[i] {
-                        if item_tile(ui, theme, &it.name, &it.item_id, it.quantity, state.acting.selected_slot == Some(i)).clicked() {
+                        if item_tile(ui, theme, &state.prefs.item_registry, &it.name, &it.item_id, it.quantity, state.acting.selected_slot == Some(i)).clicked() {
                             places_out.clicked_slot = Some(i);
                         }
                     }

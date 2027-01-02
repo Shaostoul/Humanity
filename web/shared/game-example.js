@@ -67,6 +67,22 @@ var GameExample = (function () {
     return tl;
   }
 
+  /** An item's tile, its picture first (widgets/thing_tile.rs): the emoji pack's, and its kind's small one in the corner. */
+  function itemTile(parent, it) {
+    var tl = tile(parent, it.name, itemMeta(it));
+    if (!it.pic) return;
+    var box = el('div', 'game-tile-pic');
+    [[it.pic, 'pic'], [it.mark, 'mark']].forEach(function (p) {
+      if (!p[0]) return;
+      var img = el('img', p[1]);
+      img.src = '/assets/emoji/' + p[0] + '.svg';
+      img.alt = ''; // The name beside it says what it is.
+      box.appendChild(img);
+    });
+    tl.insertBefore(box, tl.firstChild);
+    tl.classList.add('pictured');
+  }
+
   function itemMeta(it) {
     if (Amount.inGrams(it.id)) return Amount.amount(it.id, it.qty);
     return it.kg != null ? t('game_example.qty_kg', { n: it.qty, kg: kg(it.kg) }) : t('game_example.qty', { n: it.qty });
@@ -91,7 +107,7 @@ var GameExample = (function () {
     d.appendChild(s);
     if (p.items && p.items.length) {
       var tiles = el('div', 'game-tiles');
-      p.items.forEach(function (it) { tile(tiles, it.name, itemMeta(it)); });
+      p.items.forEach(function (it) { itemTile(tiles, it); });
       d.appendChild(tiles);
     }
     (p.children || []).forEach(function (c) { d.appendChild(placeCard(c)); });
@@ -125,7 +141,7 @@ var GameExample = (function () {
     }],
     pack: ['inventory.backpack', 'green', function (b, data) {
       var tiles = el('div', 'game-tiles');
-      data.pack.forEach(function (it) { tile(tiles, it.name, itemMeta(it)); });
+      data.pack.forEach(function (it) { itemTile(tiles, it); });
       b.appendChild(tiles);
     }],
     // Your home's top, as far as an example can show it: the start, who lives there and what the

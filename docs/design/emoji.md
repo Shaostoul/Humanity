@@ -349,6 +349,30 @@ the whole name; marks draw nothing, with and without the pictures; and, a measur
 rail: a picture for each of 50 names, and the frame's cost), and the GPU snapshot `just snapshot
 chat_emoji`, whose member list now holds a member named with a sunflower.
 
+## Pictures of things (built 2027-01-02)
+
+A newcomer's backpack was a wall of colored squares, each with the first letter of a name in it (the walk through the
+first hour, `first-hour-2027-01.md`, row 39). Every thing now has a picture on its tiles: the backpack and the home's
+storage, a thing's card, the garden's places, the animals, and in the Workshop what a recipe makes, needs and uses. The
+Home page's garden tiles had their plants' pictures since 2026-12-18.
+
+- **Which picture is data.** `data/inventory/item_pictures.json` for the 1,594 items of `data/items.csv`, the animals and
+  the things that have only a name; `data/garden/plant_icons.json` for whatever is a plant, so a tomato looks the same
+  everywhere. The first file's `_comment` says how a thing finds its picture: its whole id, its plant, the last words of
+  its id, its kind. So a mod's new "copper_hammer" shows a hammer with nothing written for it, and a new kind of food a
+  bowl. Seeds show their plant with a small seed in the corner (`marks`).
+- **The code.** `src/gui/item_pictures.rs` finds it, `src/gui/widgets/thing_tile.rs` draws it, the ground in a little of
+  the thing's category's color. A thing that nothing names keeps its letter. The website's example asks the same two files
+  (`scripts/lib/item-pictures.js`); `item_pictures_tests.rs` holds both to the same answers, and every item to a picture
+  that the pack has.
+- **A sign that is text by default** (the shield, the sword, the gear) needs U+FE0F after it in the file, or it is drawn
+  as text: the test says which.
+- **What comes later.** A picture drawn from the thing's own model in the game, one file's picture at a time, as
+  `setting_preview` and `portrait` already do for a setting and for you. Until then 40 parts of guns and bows share a
+  bolt, and all the swords one sword. The Market's own goods and the equipment slots have no pictures yet.
+
+Checked against the code 2027-01-02.
+
 ## The outline on a dark theme (built 2026-11-20)
 
 OpenMoji draws every picture with black lines, which vanish on a dark ground: in the GPU snapshot

@@ -66,6 +66,10 @@
 .game-tile { background: var(--bg-card); border: var(--line); border-radius: var(--radius-sm); padding: var(--space-xs) var(--space-sm); min-width: 0; }
 .game-tile-name { font-size: var(--text-sm); color: var(--text); overflow-wrap: anywhere; }
 .game-tile-meta { font-size: var(--text-xs); color: var(--text-muted); margin-top: 2px; }
+.game-tile.pictured { text-align: center; }
+.game-tile-pic { position: relative; width: 56px; height: 56px; margin: 2px auto var(--space-xs); background: color-mix(in srgb, var(--bg-tertiary) 84%, var(--text)); border: var(--line); border-radius: var(--radius); }
+.game-tile-pic .pic { position: absolute; inset: 4px; width: 46px; height: 46px; }
+.game-tile-pic .mark { position: absolute; right: -4px; bottom: -4px; width: 24px; height: 24px; background: color-mix(in srgb, var(--bg-tertiary) 84%, var(--text)); border: var(--line); border-radius: 50%; }
 .game-tile.empty { border-style: dashed; }
 .game-tile.empty .game-tile-meta { font-style: italic; }
 

@@ -30,7 +30,6 @@
 use std::collections::HashMap;
 
 use egui::{RichText, Ui};
-use serde::Deserialize;
 
 use humanity_core::i18n::{t, tf, tn};
 use humanity_systems::home_view::tiles::{AreaTiles, Cell};
@@ -38,27 +37,12 @@ use humanity_systems::home_view::{GrowArea, HomeView};
 
 use super::layout::Layout;
 use super::{colour, Domain};
-use crate::gui::kept_json::KeptJson;
+use crate::gui::item_pictures::{self, PlantIcons};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::stacked_bar::{self, Part};
 use crate::gui::widgets::tile_grid::{self, Tile};
 use crate::gui::widgets::{self, cards};
 use crate::gui::GuiState;
-
-/// The plants' pictures (data/garden/plant_icons.json).
-#[derive(Debug, Default, Deserialize)]
-struct PlantIcons {
-    #[serde(default)]
-    fallback: String,
-    #[serde(default)]
-    dead: String,
-    #[serde(default)]
-    plants: HashMap<String, String>,
-}
-
-// reuse: site: kept only while the file's modified time matches (gui/kept_json.rs); with all reuse
-// off, read every frame.
-static ICONS: KeptJson<PlantIcons> = KeptJson::new("garden/plant_icons.json");
 
 /// What sort of grow area an area is, for its group.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -235,7 +219,7 @@ pub(super) fn draw(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView
         return;
     }
     // With the file unreadable (the log says why) the tiles show no pictures, their states still drawn.
-    let kept = ICONS.get();
+    let kept = item_pictures::plants();
     let none = PlantIcons::default();
     let icons: &PlantIcons = kept.as_deref().unwrap_or(&none);
     let by_area: HashMap<&str, &AreaTiles> = state.homes.home_tiles.iter().map(|t| (t.area.as_str(), t)).collect();

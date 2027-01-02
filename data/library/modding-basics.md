@@ -241,7 +241,8 @@ changed since it last read them. With nothing changed, it reads nothing.
 | `gui/workshop.json` | the Workshop page: its columns' order, and how narrow each may get | |
 | `gui/colony.json` | the Colony page: which widgets show, their order and pictures, and the card size | |
 | `gui/your_home.ron` | the Home page: which widgets show, their order and pictures, which sections Your things holds, the tile and card sizes, each air reading's good range (with its source), and how far back the power, water and air graphs can go | [tuning-numbers.md](/library#tuning-numbers) |
-| `garden/plant_icons.json` | the picture each plant's tile shows on the Home page | |
+| `garden/plant_icons.json` | the picture each plant shows on its tiles, in the garden, the backpack and the Workshop | |
+| `inventory/item_pictures.json` | the picture each thing and animal shows on its tiles; the file says how a new thing finds one | |
 | `ship/gen_rules.ron`, `ship/drums.ron`, `ship/looks.ron` and the orders in `ship/orders/` | the generated ship's shape and look, drawn again about a second after you save (where the plots and homes stand waits for the next time the world is built) | [ship-and-home.md](/library#ship-and-home) |
 | `ship/street_things.ron` | the benches along the ship's streets, and the taps, bins and notice boards: which one stands where | [ship-and-home.md](/library#ship-and-home) |
 | `ways/goods.ron` | the goods lift that brings pallets up into the town | [ship-and-home.md](/library#ship-and-home) |

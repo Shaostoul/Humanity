@@ -209,139 +209,168 @@
       "id": "seed_lettuce_0",
       "name": "Lettuce Seeds",
       "qty": 5,
-      "kg": 0.25
+      "kg": 0.25,
+      "pic": "openmoji/1F96C",
+      "mark": "openmoji/1F330"
     },
     {
       "id": "seed_tomato_0",
       "name": "Tomato Seeds",
       "qty": 5,
-      "kg": 0.25
+      "kg": 0.25,
+      "pic": "openmoji/1F345",
+      "mark": "openmoji/1F330"
     },
     {
       "id": "seed_potato_0",
       "name": "Seed Potatoes",
       "qty": 5,
-      "kg": 1
+      "kg": 1,
+      "pic": "openmoji/1F954",
+      "mark": "openmoji/1F330"
     },
     {
       "id": "seed_bean_0",
       "name": "Bean Seeds",
       "qty": 5,
-      "kg": 0.5
+      "kg": 0.5,
+      "pic": "openmoji/1FAD8",
+      "mark": "openmoji/1F330"
     },
     {
       "id": "seed_carrot_0",
       "name": "Carrot Seeds",
       "qty": 5,
-      "kg": 0.25
+      "kg": 0.25,
+      "pic": "openmoji/1F955",
+      "mark": "openmoji/1F330"
     },
     {
       "id": "seed_wheat_0",
       "name": "Wheat Seeds",
       "qty": 10,
-      "kg": 1
+      "kg": 1,
+      "pic": "openmoji/1F33E",
+      "mark": "openmoji/1F330"
     },
     {
       "id": "water_purified_0",
       "name": "Purified Water",
       "qty": 4,
-      "kg": 4
+      "kg": 4,
+      "pic": "openmoji/1F4A7"
     },
     {
       "id": "water_bottle_empty_0",
       "name": "Water Bottle (empty)",
       "qty": 2,
-      "kg": 0.06
+      "kg": 0.06,
+      "pic": "openmoji/1FAD9"
     },
     {
       "id": "ration_basic_0",
       "name": "Basic Ration",
       "qty": 3,
-      "kg": 1.2
+      "kg": 1.2,
+      "pic": "openmoji/1F35E"
     },
     {
       "id": "ors_sachet_0",
       "name": "Oral Rehydration Salts",
       "qty": 4,
-      "kg": 0.09
+      "kg": 0.09,
+      "pic": "openmoji/1F48A"
     },
     {
       "id": "food_thermometer_0",
       "name": "Food Thermometer",
       "qty": 1,
-      "kg": 0.05
+      "kg": 0.05,
+      "pic": "openmoji/1F321"
     },
     {
       "id": "egg_0",
       "name": "Egg",
       "qty": 6,
-      "kg": 0.36
+      "kg": 0.36,
+      "pic": "openmoji/1F95A"
     },
     {
       "id": "canning_jar_0",
       "name": "Canning Jar (pint)",
       "qty": 2,
-      "kg": 0.7
+      "kg": 0.7,
+      "pic": "openmoji/1FAD9"
     },
     {
       "id": "fruit_apple_0",
       "name": "Apple",
       "qty": 8,
-      "kg": 1.6
+      "kg": 1.6,
+      "pic": "openmoji/1F34E"
     },
     {
       "id": "vegetable_carrot_0",
       "name": "Carrot",
       "qty": 4,
-      "kg": 0.6
+      "kg": 0.6,
+      "pic": "openmoji/1F955"
     },
     {
       "id": "trowel_0",
       "name": "Trowel",
       "qty": 1,
-      "kg": 0.5
+      "kg": 0.5,
+      "pic": "openmoji/1FA8F"
     },
     {
       "id": "hoe_0",
       "name": "Hoe",
       "qty": 1,
-      "kg": 1.2
+      "kg": 1.2,
+      "pic": "openmoji/1FA8F"
     },
     {
       "id": "knife_utility_0",
       "name": "Utility Knife",
       "qty": 1,
-      "kg": 0.2
+      "kg": 0.2,
+      "pic": "openmoji/1F52A"
     },
     {
       "id": "hammer_0",
       "name": "Hammer",
       "qty": 1,
-      "kg": 0.8
+      "kg": 0.8,
+      "pic": "openmoji/1F528"
     },
     {
       "id": "saw_hand_0",
       "name": "Hand Saw",
       "qty": 1,
-      "kg": 0.6
+      "kg": 0.6,
+      "pic": "openmoji/1FA9A"
     },
     {
       "id": "screwdriver_flat_0",
       "name": "Flat Screwdriver",
       "qty": 1,
-      "kg": 0.2
+      "kg": 0.2,
+      "pic": "openmoji/1FA9B"
     },
     {
       "id": "wrench_adjustable_0",
       "name": "Adjustable Wrench",
       "qty": 1,
-      "kg": 0.5
+      "kg": 0.5,
+      "pic": "openmoji/1F527"
     },
     {
       "id": "pliers_0",
       "name": "Pliers",
       "qty": 1,
-      "kg": 0.3
+      "kg": 0.3,
+      "pic": "openmoji/1F5DC"
     }
   ],
   "home": [
@@ -739,47 +768,58 @@
             "items": [
               {
                 "name": "Mountaineering boots (insulated, crampon-compatible)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F97E"
               },
               {
                 "name": "Crampons (steel, 12-point)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9CA"
               },
               {
                 "name": "Ice axe (65 cm)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1FA93"
               },
               {
                 "name": "Climbing harness",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1FAA2"
               },
               {
                 "name": "Climbing helmet",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1FA96"
               },
               {
                 "name": "Glacier rope (30 m, 8.5 mm)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1FAA2"
               },
               {
                 "name": "Crevasse rescue kit (prusiks, pulley, 4 lockers)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9F0"
               },
               {
                 "name": "Belay/rappel device + locking carabiner",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1FA9D"
               },
               {
                 "name": "Trekking poles (pair, adjustable)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F3BF"
               },
               {
                 "name": "Glacier glasses (full UV, side shields)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F576"
               },
               {
                 "name": "Ski goggles (storm/summit)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F97D"
               }
             ]
           },
@@ -789,63 +829,78 @@
             "items": [
               {
                 "name": "4-season tent (2-person)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/26FA"
               },
               {
                 "name": "Sleeping bag (rated 0°F / -18°C)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F6CF"
               },
               {
                 "name": "Insulated sleeping pad (R-5)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F6CF"
               },
               {
                 "name": "Closed-cell foam pad",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F6CF"
               },
               {
                 "name": "Canister stove",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F525"
               },
               {
                 "name": "Fuel canisters ×3",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/26FD"
               },
               {
                 "name": "Titanium pot (1 L) + lid",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F372"
               },
               {
                 "name": "Lighter + waterproof matches",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F525"
               },
               {
                 "name": "Insulated water bottle (1 L) ×2",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F4A7"
               },
               {
                 "name": "Insulated thermos (0.5 L)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/2615"
               },
               {
                 "name": "3-day food (~12,000 kcal)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F371"
               },
               {
                 "name": "Electrolyte drink mix",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F964"
               },
               {
                 "name": "Snow pickets / deadman anchors ×3",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1FA9D"
               },
               {
                 "name": "Snow shovel",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1FA8F"
               },
               {
                 "name": "WAG bags (pack-out waste) ×4",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F6CD"
               }
             ]
           },
@@ -855,67 +910,83 @@
             "items": [
               {
                 "name": "Merino base layer, top",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F455"
               },
               {
                 "name": "Merino base layer, bottom",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F455"
               },
               {
                 "name": "Fleece mid-layer",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9E5"
               },
               {
                 "name": "Synthetic insulated parka (belay jacket)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9E5"
               },
               {
                 "name": "Softshell pants",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F456"
               },
               {
                 "name": "Hardshell jacket (Gore-Tex)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9E5"
               },
               {
                 "name": "Hardshell bib pants",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F456"
               },
               {
                 "name": "Warm beanie",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9F6"
               },
               {
                 "name": "Sun cap",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9E2"
               },
               {
                 "name": "Buff / neck gaiter",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9E3"
               },
               {
                 "name": "Balaclava",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9E3"
               },
               {
                 "name": "Liner gloves",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9E4"
               },
               {
                 "name": "Insulated gloves",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9E4"
               },
               {
                 "name": "Expedition mittens",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9E4"
               },
               {
                 "name": "Wool socks ×3",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9E6"
               },
               {
                 "name": "Gaiters",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9E6"
               }
             ]
           },
@@ -925,51 +996,63 @@
             "items": [
               {
                 "name": "Headlamp + spare batteries",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F526"
               },
               {
                 "name": "Map (Mt. Rainier) + compass",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F5FA"
               },
               {
                 "name": "Garmin inReach (satellite communicator)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F4E1"
               },
               {
                 "name": "Sunscreen (SPF 50)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9F4"
               },
               {
                 "name": "SPF lip balm",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9F4"
               },
               {
                 "name": "First-aid kit",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9F0"
               },
               {
                 "name": "Repair kit (duct tape, multi-tool)",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F9F0"
               },
               {
                 "name": "Emergency bivy sack",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/26FA"
               },
               {
                 "name": "Whistle",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F4E3"
               },
               {
                 "name": "Hand & toe warmers ×6",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F525"
               },
               {
                 "name": "Phone + power bank",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F4F1"
               },
               {
                 "name": "Climbing permit + Cascade Volcano Pass",
-                "qty": 1
+                "qty": 1,
+                "pic": "openmoji/1F4C4"
               }
             ]
           }
@@ -982,102 +1065,120 @@
           {
             "name": "Wheat Grain",
             "qty": 400,
+            "pic": "openmoji/1F33E",
             "id": "grain_wheat_0",
             "kg": 200
           },
           {
             "name": "Whole Oats",
             "qty": 200,
+            "pic": "openmoji/1F33E",
             "id": "grain_oat_0",
             "kg": 100
           },
           {
             "name": "Corn Grain",
             "qty": 200,
+            "pic": "openmoji/1F33D",
             "id": "grain_corn_0",
             "kg": 100
           },
           {
             "name": "Rice",
             "qty": 100,
+            "pic": "openmoji/1F35A",
             "id": "rice_0",
             "kg": 50
           },
           {
             "name": "Flour",
             "qty": 100,
+            "pic": "openmoji/1F33E",
             "id": "flour_0",
             "kg": 50
           },
           {
             "name": "Sugar",
             "qty": 40,
+            "pic": "openmoji/1F9C2",
             "id": "sugar_0",
             "kg": 20
           },
           {
             "name": "Salt",
             "qty": 20,
+            "pic": "openmoji/1F9C2",
             "id": "salt_food_0",
             "kg": 10
           },
           {
             "name": "Seed Potatoes",
             "qty": 100,
+            "pic": "openmoji/1F954",
+            "mark": "openmoji/1F330",
             "id": "seed_potato_0",
             "kg": 20
           },
           {
             "name": "Fertilizer",
             "qty": 40,
+            "pic": "openmoji/1FAB4",
             "id": "fertilizer_0",
             "kg": 80
           },
           {
             "name": "Wood Plank",
             "qty": 60,
+            "pic": "openmoji/1FAB5",
             "id": "wood_plank_0",
             "kg": 150
           },
           {
             "name": "Rope",
             "qty": 10,
+            "pic": "openmoji/1FAA2",
             "id": "rope_0",
             "kg": 5
           },
           {
             "name": "Copper Wire",
             "qty": 9000,
+            "pic": "openmoji/1F50C",
             "id": "copper_wire_g",
             "kg": 9
           },
           {
             "name": "Coal",
             "qty": 5,
+            "pic": "openmoji/1FAA8",
             "id": "coal_0",
             "kg": 6.5
           },
           {
             "name": "Salt Block",
             "qty": 4,
+            "pic": "openmoji/1F9C2",
             "id": "salt_block_0",
             "kg": 8
           },
           {
             "name": "Hay",
             "qty": 30,
+            "pic": "openmoji/1F33E",
             "id": "hay_0",
             "kg": 600
           },
           {
             "name": "Boiling-Water Canner",
             "qty": 1,
+            "pic": "openmoji/1F372",
             "id": "water_bath_canner_0",
             "kg": 3
           },
           {
             "name": "Pressure Canner (weighted gauge)",
             "qty": 1,
+            "pic": "openmoji/1F372",
             "id": "pressure_canner_0",
             "kg": 6
           }
@@ -1094,48 +1195,56 @@
               {
                 "name": "Dinner Plate",
                 "qty": 4,
+                "pic": "openmoji/1F37D",
                 "id": "dinner_plate_0",
                 "kg": 3.6
               },
               {
                 "name": "Side Plate",
                 "qty": 4,
+                "pic": "openmoji/1F37D",
                 "id": "side_plate_0",
                 "kg": 2
               },
               {
                 "name": "Bowl",
                 "qty": 4,
+                "pic": "openmoji/1F963",
                 "id": "bowl_0",
                 "kg": 1.8
               },
               {
                 "name": "Enamel Camp Mug",
                 "qty": 2,
+                "pic": "openmoji/2615",
                 "id": "enamel_camp_mug_0",
                 "kg": 0.22
               },
               {
                 "name": "Drinking Glass",
                 "qty": 4,
+                "pic": "openmoji/1FAD7",
                 "id": "drinking_glass_0",
                 "kg": 1.2
               },
               {
                 "name": "Serving Bowl",
                 "qty": 1,
+                "pic": "openmoji/1F963",
                 "id": "serving_bowl_0",
                 "kg": 1.2
               },
               {
                 "name": "Pitcher",
                 "qty": 1,
+                "pic": "openmoji/1FAD7",
                 "id": "pitcher_0",
                 "kg": 0.9
               },
               {
                 "name": "Teapot",
                 "qty": 1,
+                "pic": "openmoji/1FAD6",
                 "id": "teapot_0",
                 "kg": 0.7
               }
@@ -1148,90 +1257,105 @@
               {
                 "name": "Dinner Fork",
                 "qty": 4,
+                "pic": "openmoji/1F374",
                 "id": "dinner_fork_0",
                 "kg": 0.18
               },
               {
                 "name": "Table Knife",
                 "qty": 4,
+                "pic": "openmoji/1F52A",
                 "id": "table_knife_0",
                 "kg": 0.28
               },
               {
                 "name": "Soup Spoon",
                 "qty": 4,
+                "pic": "openmoji/1F944",
                 "id": "soup_spoon_0",
                 "kg": 0.2
               },
               {
                 "name": "Teaspoon",
                 "qty": 4,
+                "pic": "openmoji/1F944",
                 "id": "spoon_0",
                 "kg": 0.08
               },
               {
                 "name": "Chef's Knife",
                 "qty": 1,
+                "pic": "openmoji/1F52A",
                 "id": "chef_knife_0",
                 "kg": 0.18
               },
               {
                 "name": "Paring Knife",
                 "qty": 1,
+                "pic": "openmoji/1F52A",
                 "id": "paring_knife_0",
                 "kg": 0.05
               },
               {
                 "name": "Bread Knife",
                 "qty": 1,
+                "pic": "openmoji/1F52A",
                 "id": "bread_knife_0",
                 "kg": 0.13
               },
               {
                 "name": "Ladle",
                 "qty": 1,
+                "pic": "openmoji/1F944",
                 "id": "ladle_0",
                 "kg": 0.15
               },
               {
                 "name": "Wooden Spoon",
                 "qty": 1,
+                "pic": "openmoji/1F944",
                 "id": "wooden_spoon_0",
                 "kg": 0.04
               },
               {
                 "name": "Turner",
                 "qty": 1,
+                "pic": "openmoji/1F374",
                 "id": "turner_0",
                 "kg": 0.1
               },
               {
                 "name": "Kitchen Tongs",
                 "qty": 1,
+                "pic": "openmoji/1F374",
                 "id": "tongs_0",
                 "kg": 0.17
               },
               {
                 "name": "Vegetable Peeler",
                 "qty": 1,
+                "pic": "openmoji/1F52A",
                 "id": "vegetable_peeler_0",
                 "kg": 0.04
               },
               {
                 "name": "Can Opener",
                 "qty": 1,
+                "pic": "openmoji/1F374",
                 "id": "can_opener_0",
                 "kg": 0.16
               },
               {
                 "name": "Measuring Cups",
                 "qty": 1,
+                "pic": "openmoji/1F964",
                 "id": "measuring_cups_0",
                 "kg": 0.3
               },
               {
                 "name": "Measuring Spoons",
                 "qty": 1,
+                "pic": "openmoji/1F944",
                 "id": "measuring_spoons_0",
                 "kg": 0.08
               }
@@ -1244,24 +1368,28 @@
               {
                 "name": "Medkit",
                 "qty": 1,
+                "pic": "openmoji/1F9F0",
                 "id": "medkit_0",
                 "kg": 1
               },
               {
                 "name": "Fire Extinguisher",
                 "qty": 1,
+                "pic": "openmoji/1F9EF",
                 "id": "fire_extinguisher_0",
                 "kg": 5
               },
               {
                 "name": "Recipe Book",
                 "qty": 1,
+                "pic": "openmoji/1F4D6",
                 "id": "book_recipes_0",
                 "kg": 0.5
               },
               {
                 "name": "Medical Manual",
                 "qty": 1,
+                "pic": "openmoji/1F4D6",
                 "id": "book_medical_0",
                 "kg": 0.6
               }
@@ -1274,66 +1402,77 @@
               {
                 "name": "Stovetop Kettle",
                 "qty": 1,
+                "pic": "openmoji/1FAD6",
                 "id": "stovetop_kettle_0",
                 "kg": 1.1
               },
               {
                 "name": "Stainless Frying Pan",
                 "qty": 1,
+                "pic": "openmoji/1F373",
                 "id": "frying_pan_0",
                 "kg": 1
               },
               {
                 "name": "Cast-Iron Skillet",
                 "qty": 1,
+                "pic": "openmoji/1F373",
                 "id": "skillet_cast_iron_0",
                 "kg": 3.5
               },
               {
                 "name": "Saucepan",
                 "qty": 1,
+                "pic": "openmoji/1F373",
                 "id": "saucepan_0",
                 "kg": 1.2
               },
               {
                 "name": "Stockpot",
                 "qty": 1,
+                "pic": "openmoji/1F372",
                 "id": "stockpot_0",
                 "kg": 2.4
               },
               {
                 "name": "Colander",
                 "qty": 1,
+                "pic": "openmoji/1F963",
                 "id": "colander_0",
                 "kg": 0.45
               },
               {
                 "name": "Mixing Bowl",
                 "qty": 1,
+                "pic": "openmoji/1F963",
                 "id": "mixing_bowl_0",
                 "kg": 0.35
               },
               {
                 "name": "Half Sheet Pan",
                 "qty": 1,
+                "pic": "openmoji/1F373",
                 "id": "sheet_pan_0",
                 "kg": 0.73
               },
               {
                 "name": "Glass Baking Dish",
                 "qty": 1,
+                "pic": "openmoji/1F37D",
                 "id": "baking_dish_0",
                 "kg": 1.9
               },
               {
                 "name": "Toaster",
                 "qty": 1,
+                "pic": "openmoji/1F35E",
                 "id": "toaster_0",
                 "kg": 1.5
               },
               {
                 "name": "Maple Cutting Board",
                 "qty": 1,
+                "pic": "openmoji/1FAB5",
                 "id": "cutting_board_wood_0",
                 "kg": 3.7
               }
@@ -1346,18 +1485,21 @@
               {
                 "name": "Dish Towel",
                 "qty": 4,
+                "pic": "openmoji/1F9FA",
                 "id": "dish_towel_0",
                 "kg": 0.24
               },
               {
                 "name": "Oven Mitt",
                 "qty": 2,
+                "pic": "openmoji/1F9E4",
                 "id": "oven_mitt_0",
                 "kg": 0.24
               },
               {
                 "name": "Apron",
                 "qty": 1,
+                "pic": "openmoji/1F97C",
                 "id": "apron_0",
                 "kg": 0.4
               }
@@ -1370,18 +1512,21 @@
               {
                 "name": "Dish Soap",
                 "qty": 1,
+                "pic": "openmoji/1F9F4",
                 "id": "dish_soap_0",
                 "kg": 0.55
               },
               {
                 "name": "Dish Brush",
                 "qty": 1,
+                "pic": "openmoji/1F9FD",
                 "id": "dish_brush_0",
                 "kg": 0.05
               },
               {
                 "name": "Bucket",
                 "qty": 1,
+                "pic": "openmoji/1FAA3",
                 "id": "bucket_0",
                 "kg": 0.45
               }
@@ -1394,42 +1539,49 @@
               {
                 "name": "Canned Food",
                 "qty": 12,
+                "pic": "openmoji/1F96B",
                 "id": "canned_food_0",
                 "kg": 9.6
               },
               {
                 "name": "Cooking Oil",
                 "qty": 2,
+                "pic": "openmoji/1FAD2",
                 "id": "cooking_oil_0",
                 "kg": 1
               },
               {
                 "name": "Honey",
                 "qty": 2,
+                "pic": "openmoji/1F36F",
                 "id": "honey_0",
                 "kg": 1
               },
               {
                 "name": "Coffee",
                 "qty": 2,
+                "pic": "openmoji/2615",
                 "id": "coffee_0",
                 "kg": 0.5
               },
               {
                 "name": "Tea",
                 "qty": 2,
+                "pic": "openmoji/1F375",
                 "id": "tea_0",
                 "kg": 0.2
               },
               {
                 "name": "Spice Mix",
                 "qty": 4,
+                "pic": "openmoji/1F9C2",
                 "id": "spice_mix_0",
                 "kg": 0.2
               },
               {
                 "name": "Dried Fruit",
                 "qty": 6,
+                "pic": "openmoji/1F347",
                 "id": "dried_fruit_0",
                 "kg": 0.9
               }
@@ -1444,12 +1596,14 @@
           {
             "name": "Desk Lamp",
             "qty": 1,
+            "pic": "openmoji/1F4A1",
             "id": "lamp_desk_0",
             "kg": 1.5
           },
           {
             "name": "Ladder",
             "qty": 1,
+            "pic": "openmoji/1FA9C",
             "id": "ladder_0",
             "kg": 8
           }
@@ -1462,60 +1616,70 @@
               {
                 "name": "Hammer",
                 "qty": 1,
+                "pic": "openmoji/1F528",
                 "id": "hammer_0",
                 "kg": 0.8
               },
               {
                 "name": "Adjustable Wrench",
                 "qty": 1,
+                "pic": "openmoji/1F527",
                 "id": "wrench_adjustable_0",
                 "kg": 0.5
               },
               {
                 "name": "Flat Screwdriver",
                 "qty": 1,
+                "pic": "openmoji/1FA9B",
                 "id": "screwdriver_flat_0",
                 "kg": 0.2
               },
               {
                 "name": "Phillips Screwdriver",
                 "qty": 1,
+                "pic": "openmoji/1FA9B",
                 "id": "screwdriver_phillips_0",
                 "kg": 0.2
               },
               {
                 "name": "Pliers",
                 "qty": 1,
+                "pic": "openmoji/1F5DC",
                 "id": "pliers_0",
                 "kg": 0.3
               },
               {
                 "name": "Utility Knife",
                 "qty": 1,
+                "pic": "openmoji/1F52A",
                 "id": "knife_utility_0",
                 "kg": 0.2
               },
               {
                 "name": "Safety Goggles",
                 "qty": 1,
+                "pic": "openmoji/1F97D",
                 "id": "goggles_safety_0",
                 "kg": 0.15
               },
               {
                 "name": "Multimeter",
                 "qty": 1,
+                "pic": "openmoji/1F50C",
                 "id": "multimeter_0",
                 "kg": 0.5
               },
               {
                 "name": "Tape Measure",
                 "qty": 1,
+                "pic": "openmoji/1F4CF",
                 "id": "tape_measure_0",
                 "kg": 0.3
               },
               {
                 "name": "Hand Drill",
                 "qty": 1,
+                "pic": "openmoji/1FA9B",
                 "id": "drill_manual_0",
                 "kg": 0.8
               }
@@ -1528,30 +1692,35 @@
               {
                 "name": "Shovel",
                 "qty": 1,
+                "pic": "openmoji/1FA8F",
                 "id": "shovel_0",
                 "kg": 2
               },
               {
                 "name": "Rake",
                 "qty": 1,
+                "pic": "openmoji/1F9F9",
                 "id": "rake_0",
                 "kg": 1
               },
               {
                 "name": "Pruning Shears",
                 "qty": 1,
+                "pic": "openmoji/2702",
                 "id": "pruning_shears_0",
                 "kg": 0.3
               },
               {
                 "name": "Watering Can",
                 "qty": 1,
+                "pic": "openmoji/1F6BF",
                 "id": "watering_can_0",
                 "kg": 1.5
               },
               {
                 "name": "Wheelbarrow",
                 "qty": 1,
+                "pic": "openmoji/1F6DE",
                 "id": "wheelbarrow_0",
                 "kg": 15
               }
@@ -1564,12 +1733,14 @@
               {
                 "name": "Broom",
                 "qty": 1,
+                "pic": "openmoji/1F9F9",
                 "id": "broom_0",
                 "kg": 0.9
               },
               {
                 "name": "Mop",
                 "qty": 1,
+                "pic": "openmoji/1F9F9",
                 "id": "mop_0",
                 "kg": 1.2
               }
@@ -1588,48 +1759,56 @@
               {
                 "name": "Towel",
                 "qty": 2,
+                "pic": "openmoji/1F9FA",
                 "id": "towel_0",
                 "kg": 0.8
               },
               {
                 "name": "Hand Towel",
                 "qty": 2,
+                "pic": "openmoji/1F9FA",
                 "id": "hand_towel_0",
                 "kg": 0.3
               },
               {
                 "name": "Washcloth",
                 "qty": 4,
+                "pic": "openmoji/1F9FA",
                 "id": "washcloth_0",
                 "kg": 0.24
               },
               {
                 "name": "Soap Bar",
                 "qty": 2,
+                "pic": "openmoji/1F9FC",
                 "id": "soap_bar_0",
                 "kg": 0.2
               },
               {
                 "name": "Shampoo",
                 "qty": 1,
+                "pic": "openmoji/1F9F4",
                 "id": "shampoo_bottle_0",
                 "kg": 0.4
               },
               {
                 "name": "Toothbrush",
                 "qty": 2,
+                "pic": "openmoji/1FAA5",
                 "id": "toothbrush_0",
                 "kg": 0.04
               },
               {
                 "name": "Toothpaste",
                 "qty": 1,
+                "pic": "openmoji/1F9F4",
                 "id": "toothpaste_0",
                 "kg": 0.14
               },
               {
                 "name": "Toilet Paper",
                 "qty": 12,
+                "pic": "openmoji/1F9FB",
                 "id": "toilet_paper_0",
                 "kg": 1.56
               }
@@ -1642,6 +1821,7 @@
               {
                 "name": "Laundry Detergent",
                 "qty": 1,
+                "pic": "openmoji/1F9F4",
                 "id": "laundry_detergent_0",
                 "kg": 1.6
               }
@@ -1660,18 +1840,21 @@
               {
                 "name": "Twin Sheet Set",
                 "qty": 1,
+                "pic": "openmoji/1F6CF",
                 "id": "bed_sheet_set_0",
                 "kg": 1.5
               },
               {
                 "name": "Bed Pillow",
                 "qty": 1,
+                "pic": "openmoji/1F6CF",
                 "id": "pillow_0",
                 "kg": 0.7
               },
               {
                 "name": "Wool Blanket",
                 "qty": 1,
+                "pic": "openmoji/1F6CF",
                 "id": "wool_blanket_0",
                 "kg": 1.76
               }
@@ -1684,12 +1867,14 @@
               {
                 "name": "Twin Sheet Set",
                 "qty": 1,
+                "pic": "openmoji/1F6CF",
                 "id": "bed_sheet_set_0",
                 "kg": 1.5
               },
               {
                 "name": "Wool Blanket",
                 "qty": 1,
+                "pic": "openmoji/1F6CF",
                 "id": "wool_blanket_0",
                 "kg": 1.76
               }
@@ -1702,90 +1887,105 @@
               {
                 "name": "T-Shirt",
                 "qty": 4,
+                "pic": "openmoji/1F455",
                 "id": "t_shirt_0",
                 "kg": 0.8
               },
               {
                 "name": "Long Sleeve Shirt",
                 "qty": 3,
+                "pic": "openmoji/1F455",
                 "id": "long_sleeve_0",
                 "kg": 0.9
               },
               {
                 "name": "Hoodie",
                 "qty": 1,
+                "pic": "openmoji/1F9E5",
                 "id": "hoodie_0",
                 "kg": 0.6
               },
               {
                 "name": "Pants",
                 "qty": 3,
+                "pic": "openmoji/1F456",
                 "id": "pants_0",
                 "kg": 1.5
               },
               {
                 "name": "Shorts",
                 "qty": 2,
+                "pic": "openmoji/1FA73",
                 "id": "shorts_0",
                 "kg": 0.6
               },
               {
                 "name": "Underwear",
                 "qty": 7,
+                "pic": "openmoji/1FA73",
                 "id": "underwear_0",
                 "kg": 0.7
               },
               {
                 "name": "Socks",
                 "qty": 7,
+                "pic": "openmoji/1F9E6",
                 "id": "socks_0",
                 "kg": 0.56
               },
               {
                 "name": "Light Jacket",
                 "qty": 1,
+                "pic": "openmoji/1F9E5",
                 "id": "jacket_light_0",
                 "kg": 0.8
               },
               {
                 "name": "Winter Coat",
                 "qty": 1,
+                "pic": "openmoji/1F9E5",
                 "id": "coat_winter_0",
                 "kg": 2.2
               },
               {
                 "name": "Work Boots",
                 "qty": 1,
+                "pic": "openmoji/1F97E",
                 "id": "boots_work_0",
                 "kg": 1.5
               },
               {
                 "name": "Casual Shoes",
                 "qty": 1,
+                "pic": "openmoji/1F45F",
                 "id": "shoes_casual_0",
                 "kg": 0.6
               },
               {
                 "name": "Work Gloves",
                 "qty": 1,
+                "pic": "openmoji/1F9E4",
                 "id": "gloves_work_0",
                 "kg": 0.3
               },
               {
                 "name": "Winter Gloves",
                 "qty": 1,
+                "pic": "openmoji/1F9E4",
                 "id": "gloves_winter_0",
                 "kg": 0.2
               },
               {
                 "name": "Beanie",
                 "qty": 1,
+                "pic": "openmoji/1F9F6",
                 "id": "hat_beanie_0",
                 "kg": 0.1
               },
               {
                 "name": "Baseball Cap",
                 "qty": 1,
+                "pic": "openmoji/1F9E2",
                 "id": "hat_baseball_0",
                 "kg": 0.15
               }
@@ -1798,24 +1998,28 @@
               {
                 "name": "Flashlight",
                 "qty": 1,
+                "pic": "openmoji/1F526",
                 "id": "flashlight_0",
                 "kg": 0.3
               },
               {
                 "name": "Notebook",
                 "qty": 1,
+                "pic": "openmoji/1F4D3",
                 "id": "notebook_0",
                 "kg": 0.3
               },
               {
                 "name": "Pencil",
                 "qty": 2,
+                "pic": "openmoji/270F",
                 "id": "pencil_0",
                 "kg": 0.02
               },
               {
                 "name": "Field Guide",
                 "qty": 1,
+                "pic": "openmoji/1F4D6",
                 "id": "book_field_guide_0",
                 "kg": 0.5
               }
@@ -2095,19 +2299,23 @@
           "items": [
             {
               "name": "Tire chains",
-              "qty": 1
+              "qty": 1,
+              "pic": "openmoji/26D3"
             },
             {
               "name": "Jumper cables",
-              "qty": 1
+              "qty": 1,
+              "pic": "openmoji/1F50C"
             },
             {
               "name": "Ice scraper",
-              "qty": 1
+              "qty": 1,
+              "pic": "openmoji/1F9CA"
             },
             {
               "name": "Road flares ×3",
-              "qty": 1
+              "qty": 1,
+              "pic": "openmoji/1F9E8"
             }
           ]
         }

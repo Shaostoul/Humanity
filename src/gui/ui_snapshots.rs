@@ -46,6 +46,8 @@ pub(crate) fn snapshot_ctx() -> egui::Context {
 fn painting_ctx() -> egui::Context {
     let ctx = egui::Context::default();
     crate::gui::fonts::install_font_fallbacks(&ctx);
+    // As every context of the app has it (`gui::install_fonts`): the pictures of things, plants and animals, and emoji in words.
+    crate::gui::widgets::emoji::install_pack(&ctx);
     ctx
 }
 
@@ -181,6 +183,7 @@ pub(crate) fn demo_state() -> GuiState {
         backpack.add_item(id, *qty, humanity_core::amount::slot_limit(id));
     }
     let (mut carried_kg, mut volume_l) = (0.0_f32, 0.0_f32);
+    s.prefs.item_registry = registry.clone();
     s.world.inventory_items = backpack
         .slots
         .iter()
@@ -7142,6 +7145,7 @@ fn sample_herd() -> Vec<humanity_systems::animal_care::HerdRow> {
         needs: format!("Eats about {feed} and drinks about {water} of water a day."),
         alert,
         kind: kind.into(),
+        species: kind.to_lowercase(),
         condition: condition.into(),
         product: product.into(),
         ready,
@@ -7159,6 +7163,7 @@ fn sample_herd() -> Vec<humanity_systems::animal_care::HerdRow> {
             status: "Starved to death.".into(),
             alert: true,
             kind: "Chicken".into(),
+            species: "chicken".into(),
             condition: "Starved to death".into(),
             dead: true,
             ..HerdRow::default()

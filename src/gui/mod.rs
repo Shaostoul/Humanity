@@ -107,6 +107,7 @@ pub mod world_prep_choice;
 #[cfg(feature = "native")] pub mod effects_row; // the effects row's panel and Dev page card (engine/effects_row.rs)
 #[cfg(feature = "native")] pub mod flood_hall; // the flood hall's panel (engine/flood_hall.rs)
 pub mod layers;
+pub mod item_pictures; // the picture a thing, a plant or an animal has on its tiles
 pub mod kept_json; // a data file a page reads, read again when it changes (the Humanity row's pages)
 #[cfg(feature = "native")] pub mod home_door; // a knock at a home, as the two people see it (engine/home_door.rs)
 #[cfg(feature = "native")] pub mod home_shut; // "This home is shut", in big words (relay/handlers/move_check.rs stands you outside)

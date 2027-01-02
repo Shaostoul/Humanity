@@ -31,7 +31,8 @@
 //   carry      the start's kit weighed in data/items.csv against the backpack's 50 kg and 65 L
 //              (crates/humanity-systems/src/inventory/mod.rs, the same way)
 //   slots      data/inventory/equipment_slots.json
-//   pack       the start's kit, each item named and weighed from data/items.csv
+//   pack       the start's kit, each item named and weighed from data/items.csv, with its picture (`pic`, and `mark` for the
+//              small one in the corner: file names under assets/emoji/, lib/item-pictures.js), as in storage
 //   home       the start's household (data/machines/<file>, home_cell.ron for the homestead) over
 //              the one catalog (data/machines/catalog.ron): every placed piece of furniture and
 //              every machine, counted by the room it stands in (room names from the design,
@@ -57,6 +58,7 @@ const path = require('path');
 const { parseRon } = require('./lib/ron-read.js');
 const HF = require('./lib/home-furniture.js');
 const { rockBook, makes } = require('./lib/rock.js');
+const { pictures: itemPictures } = require('./lib/item-pictures.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join('data', 'game_example.json');
@@ -109,7 +111,7 @@ function roomsOf(text) {
 }
 
 /** One storage place as the page shows it: its label, its items (named and weighed), its places. */
-function place(node, items) {
+function place(node, items, pictures) {
   const out = { label: node.label, kind: node.kind };
   if (node.where_you_live) out.where_you_live = true;
   else if (node.location) out.location = node.location;
@@ -120,14 +122,14 @@ function place(node, items) {
       const def = c.item ? items[c.item] : null;
       if (c.item && !def) throw new Error(`the storage holds '${c.item}', which data/items.csv does not define`);
       const qty = c.qty || 1;
-      const t = { name: def ? def.name : c.label, qty };
+      const t = { name: def ? def.name : c.label, qty, ...pictures.of(c.item || c.label, def) };
       if (def) {
         t.id = c.item;
         t.kg = round(def.kg * qty);
       }
       things.push(t);
     } else {
-      kids.push(place(c, items));
+      kids.push(place(c, items, pictures));
     }
   }
   if (things.length) out.items = things;
@@ -137,6 +139,7 @@ function place(node, items) {
 
 function build() {
   const items = readItems(read('data', 'items.csv'));
+  const pictures = itemPictures();
 
   // The desktop's Avatar columns, and Your home's widgets (the ones shown, in the file's order).
   const lay = parseRon(read('data', 'gui', 'avatar.ron'));
@@ -187,7 +190,7 @@ function build() {
   const pack = start.kit.map(([id, qty]) => {
     const def = items[id];
     if (!def) throw new Error(`the ${start.id} start's kit holds '${id}', which data/items.csv does not define`);
-    return { id, name: def.name, qty, kg: round(def.kg * qty) };
+    return { id, name: def.name, qty, kg: round(def.kg * qty), ...pictures.of(id, def) };
   });
   const carry = {
     kg: round(start.kit.reduce((a, [id, q]) => a + items[id].kg * q, 0), 1),
@@ -230,8 +233,8 @@ function build() {
   const seed = JSON.parse(read('data', start.storage));
   const homeEntity = seed.entities.find((e) => e.kind === 'building');
   if (!homeEntity) throw new Error(`${start.storage} has no building (the home) among its entities`);
-  const storage = place(homeEntity, items);
-  const vehicles = seed.entities.filter((e) => e.kind === 'vehicle').map((v) => place(v, items));
+  const storage = place(homeEntity, items, pictures);
+  const vehicles = seed.entities.filter((e) => e.kind === 'vehicle').map((v) => place(v, items, pictures));
 
   // What a new world starts with to mine: the rock, and what one trip of the drone brings home as.
   const book = rockBook();

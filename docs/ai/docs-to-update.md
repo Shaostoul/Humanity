@@ -27,6 +27,11 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-02, pictures of things in place of letters (branch claude/thing-pictures; docs/design/emoji.md, "Pictures of things")
+
+- Nothing new to translate. A guide that shows or describes the backpack, the storage or the Workshop as letters in colored squares is out of date once this is on main.
+- A guide for modders that adds an item can say: it has a picture at once, by the last words of its id or by its kind, and one of its own through `data/inventory/item_pictures.json`.
+
 ### 2027-01-01, the Workshop's benches as pictures (branch claude/workshop-benches)
 
 - Each bench of the Workshop is a card with a drawing, in the app and on the website, and a phone opens on the benches and not on the recipes.
