@@ -2,7 +2,7 @@
 
 Code: `crates/humanity-protocol/src/earnings.rs` (the entries and a year's sums), `src/gui/earnings_store.rs`,
 `src/gui/pages/earnings.rs`, `src/gui/pages/earnings_save.rs`; `crates/humanity-protocol/src/earnings_tables.rs` (the tables for a tax adviser); `web/shared/earnings-tables.js`, `web/pages/earnings.html`, `web/pages/earnings-app.js`, `web/shared/earnings.js`, `web/shared/sealed-list.js`.
-Data: `data/donate/income_kinds.json` (the kinds of income, shared with a server's books). Status: **rungs 1 to 3 built, 2027-01-01**. What the
+Data: `data/donate/income_kinds.json` (the kinds of income, shared with a server's books). Status: **rungs 1 to 4 built, 2027-01-01**. What the
 record holds comes from the dated finding `docs/reference/findings/2027-01-01-us-tax-records-for-a-free-software-maker.md`, Findings 1, 5 and 7.
 
 ## What it is
@@ -37,6 +37,7 @@ right yet counts in no sum, and the page says what it lacks.
 | `worth`, `read_at` | What it was worth that day in US dollars (for coins bought what was paid, fees included), and where that was read and when. Empty where the amount is dollars already |
 | `cut` | What the service kept, in US dollars. Of a payment it counts as paid; of a sale it makes the gain smaller |
 | `proof` | The number of the statement, the bill or the transfer |
+| `files` | The files kept with it, at most 20 of at most 25 MB each: an id and a name. What is in them lies beside the list |
 | `gift`, `why` | "Perhaps a gift", and why: what decides it is why the giver gave. For a cost, `why` is what it was for |
 
 Amounts of coins are kept as they are written, never as broken numbers, so that nothing is lost by rounding; the price used is the worth
@@ -74,7 +75,12 @@ or made by rounding.
    what they had cost, the gain, and whether they were held for more than a year). Both apps write the same bytes. The tables are
    plain text that any spreadsheet opens; what a person typed can never run as a formula there. **The file is not encrypted**, since
    somebody else has to read it, and the page says so. It is no copy to restore from: that comes with rung 7.
-4. **Proofs.** A statement or a receipt kept with its entry, sealed like the rest, and put into the same file for the tax adviser.
+4. **Proofs. Built 2027-01-01**, both apps. A statement, a receipt or a photo of one is kept with its entry: a copy, sealed with the
+   list's own key, on this device only. The original stays where it is. "Save a copy" puts an open copy into the downloads folder,
+   "Remove" deletes the kept one after a question, and deleting an entry says that its files go too. The app deletes a kept file only
+   once the list was written without it, so a write that failed loses nothing. The file for the tax adviser holds them in a folder
+   "Proofs", each with its day in front of its name, and the table of everything names them; one that does not open is told on the
+   page and never left out in silence. Its id is sealed in with it, so no kept file can be put in another's place.
 5. **The price of an hour, looked up.** The question names a coin and an hour, never an address or an amount. CoinGecko is closest to
    what the US tax office accepts, but an app for others has to show its line and needs a user agreement that names it: that is settled first.
 6. **Other countries.** Each a line in a data file (its name, its money, the day its year begins) after its own dated finding. With the

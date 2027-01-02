@@ -10,8 +10,8 @@ use crate::server_books::dollars;
 pub type Say<'a> = &'a dyn Fn(&str, &[(&str, &str)]) -> String;
 
 /// The columns of the table of everything, and of the one of coins that left: words under `earnings.table`.
-const ALL: [&str; 17] =
-    ["day", "time", "utc", "kind", "who", "what", "amount", "unit", "wallet", "into", "worth", "read_at", "cut", "proof", "gift", "why", "lacks"];
+const ALL: [&str; 18] =
+    ["day", "time", "utc", "kind", "who", "what", "amount", "unit", "wallet", "into", "worth", "read_at", "cut", "proof", "files", "gift", "why", "lacks"];
 const COINS: [&str; 12] = ["unit", "amount", "came", "left", "from", "to", "wallet", "brought", "cost", "gain", "long", "note"];
 
 /// What a person typed. A spreadsheet takes a cell that begins with one of these signs for a formula to work out, so it
@@ -42,9 +42,32 @@ fn utc(e: &Entry) -> String {
     format!("{} {:02}:{:02}", date_string(at.div_euclid(1440)), of_day / 60, of_day % 60)
 }
 
+/// The files kept with the entries of `year`, the oldest first: which entry, which of its files, and the name it gets in
+/// the folder for a tax adviser. Its day stands in front, no sign a folder cannot hold is in it, and no two are the same.
+pub fn proofs(entries: &[Entry], year: &str) -> Vec<(usize, usize, String)> {
+    let mut out: Vec<(usize, usize, String)> = Vec::new();
+    let mut taken = std::collections::BTreeSet::new();
+    for i in of_year(entries, year).into_iter().rev() {
+        for (k, file) in entries[i].files.iter().enumerate() {
+            let whole = format!("{} {}", entries[i].day, file.name).replace(['\\', '/', ':', '*', '?', '"', '<', '>', '|'], "_");
+            let whole = whole.trim().trim_end_matches('.');
+            let (stem, end) = whole.rfind('.').map_or((whole, ""), |at| whole.split_at(at));
+            let mut name = whole.to_string();
+            let mut n = 1;
+            while !taken.insert(name.to_lowercase()) {
+                n += 1;
+                name = format!("{stem} ({n}){end}");
+            }
+            out.push((i, k, name));
+        }
+    }
+    out
+}
+
 /// Every entry of `year`, the oldest first. One that is not finished is told too, with what it lacks.
 fn everything(entries: &[Entry], year: &str, money: &str, say: Say) -> String {
     let word = |key: &str| say(key, &[]);
+    let kept = proofs(entries, year);
     let mut rows = vec![ALL.iter().map(|c| word(&format!("earnings.table.{c}"))).collect::<Vec<_>>()];
     for i in of_year(entries, year).into_iter().rev() {
         let e = &entries[i];
@@ -69,6 +92,7 @@ fn everything(entries: &[Entry], year: &str, money: &str, say: Say) -> String {
             typed(&e.read_at),
             typed(&e.cut),
             typed(&e.proof),
+            typed(&kept.iter().filter(|(of, ..)| *of == i).map(|(.., name)| name.as_str()).collect::<Vec<_>>().join("; ")),
             if e.gift { word("earnings.table.yes") } else { String::new() },
             typed(&e.why),
             e.lacks(money).map_or_else(String::new, |l| word(&format!("earnings.lacks_{l}"))),

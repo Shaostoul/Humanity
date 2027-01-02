@@ -21,6 +21,9 @@ pub const MONEY: &str = "USD";
 pub const WHO_MAX: usize = 120;
 pub const SHORT_MAX: usize = 32;
 pub const LONG_MAX: usize = 500;
+/// How many files one entry keeps, and how many bytes one of them may have.
+pub const FILES_MAX: usize = 20;
+pub const FILE_BYTES_MAX: u64 = 25 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -105,6 +108,9 @@ pub struct Entry {
     /// The number of the statement or of the transfer.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub proof: String,
+    /// The files kept with it. What is in them lies beside the list, sealed like it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub files: Vec<Proof>,
     /// Perhaps a gift.
     #[serde(default, skip_serializing_if = "is_false")]
     pub gift: bool,
@@ -115,6 +121,14 @@ pub struct Entry {
     pub created_at: u64,
     #[serde(default)]
     pub updated_at: u64,
+}
+
+/// A file kept with an entry: a statement, a receipt, a photo of one.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Proof {
+    /// 32 lowercase hex, made on the device that added it.
+    pub id: String,
+    pub name: String,
 }
 
 /// What an entry lacks before it can count.
@@ -149,7 +163,8 @@ fn clean(text: &str, max: usize, lines: bool) -> String {
 impl Entry {
     /// The entry as it may be kept; none when its id is not one.
     pub fn clamped(self) -> Option<Entry> {
-        if self.id.len() != 32 || !self.id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+        let is_id = |id: &str| id.len() == 32 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+        if !is_id(&self.id) {
             return None;
         }
         let short = |t: &str| clean(t, SHORT_MAX, false);
@@ -167,6 +182,7 @@ impl Entry {
             read_at: clean(&self.read_at, WHO_MAX, false),
             cut: short(&self.cut),
             proof: clean(&self.proof, WHO_MAX, false),
+            files: self.files.iter().filter(|f| is_id(&f.id)).take(FILES_MAX).map(|f| Proof { id: f.id.clone(), name: clean(&f.name, WHO_MAX, false) }).collect(),
             why: clean(&self.why, LONG_MAX, true),
             ..self
         })

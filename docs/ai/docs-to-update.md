@@ -519,5 +519,5 @@ Single hairs (Off, Some, Full; Full as it ships).
   A guide that says the Market has two parts, the Directory and the Classifieds, is out of date: there are three. One about the Stuff page
   lacks the model number and what it is for: recalls, looked up on the device itself.
 - 2027-01-01, for the Claude Duet and Grok: a page for what you earned, paid and sold (docs/FEATURES.md, "Your earnings"; docs/design/earnings.md). New to translate:
-  `earnings` (150 lines), `nav.earnings`, `nav.earnings_hint`, `page_titles.earnings`, `page_meta.earnings`, and two kinds of income, `books.kind_memberships` and
+  `earnings` (170 lines), `nav.earnings`, `nav.earnings_hint`, `page_titles.earnings`, `page_meta.earnings`, and two kinds of income, `books.kind_memberships` and
   `books.kind_work` with their `_what` lines; the help topic `earnings` and a sentence on model numbers in the topic `stuff` (data/help/topics.json).

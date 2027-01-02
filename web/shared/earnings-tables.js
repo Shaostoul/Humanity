@@ -10,7 +10,7 @@ import { lacking, net, ofYear, origins, sums, value, when, order, yearOf } from 
 import { dateString, dollars, parseDate } from './server-books.js';
 
 /** The columns of the table of everything, and of the one of coins that left: words under `earnings.table`. */
-const ALL = ['day', 'time', 'utc', 'kind', 'who', 'what', 'amount', 'unit', 'wallet', 'into', 'worth', 'read_at', 'cut', 'proof', 'gift', 'why', 'lacks'];
+const ALL = ['day', 'time', 'utc', 'kind', 'who', 'what', 'amount', 'unit', 'wallet', 'into', 'worth', 'read_at', 'cut', 'proof', 'files', 'gift', 'why', 'lacks'];
 const COINS = ['unit', 'amount', 'came', 'left', 'from', 'to', 'wallet', 'brought', 'cost', 'gain', 'long', 'note'];
 
 /** What a person typed. A spreadsheet takes a cell that begins with one of these signs for a formula to work out, so it gets an apostrophe in front. */
@@ -31,8 +31,26 @@ function utc(e) {
   return `${dateString(Math.floor(at / 1440))} ${two(Math.floor(ofDay / 60))}:${two(ofDay % 60)}`;
 }
 
+/**
+ * The files kept with the entries of `year`, the oldest first, `{ entry, file, name }` each. `name` is what it is called in
+ * the folder for a tax adviser: its day in front, no sign a folder cannot hold, and no two the same.
+ */
+export function proofs(entries, year) {
+  const taken = new Set();
+  return ofYear(entries, year).reverse().flatMap((entry) => entry.files.map((file) => {
+    const whole = `${entry.day} ${file.name}`.replace(/[\\/:*?"<>|]/g, '_').trim().replace(/\.+$/, '');
+    const at = whole.lastIndexOf('.');
+    const [stem, end] = at < 0 ? [whole, ''] : [whole.slice(0, at), whole.slice(at)];
+    let name = whole;
+    for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${stem} (${n})${end}`;
+    taken.add(name.toLowerCase());
+    return { entry, file, name };
+  }));
+}
+
 /** Every entry of `year`, the oldest first. One that is not finished is told too, with what it lacks. */
 function everything(entries, year, money, say) {
+  const kept = proofs(entries, year);
   const rows = [ALL.map((c) => say(`earnings.table.${c}`))];
   for (const e of ofYear(entries, year).reverse()) {
     const v = value(e, money);
@@ -41,6 +59,7 @@ function everything(entries, year, money, say) {
       typed(e.day), typed(e.time), utc(e), say(`earnings.tag_${e.kind === 'in' && e.gift ? 'gift' : e.kind}`), typed(e.who),
       e.what ? say(`books.kind_${e.what}`) : '', typed(e.amount), typed(e.unit), typed(e.wallet), typed(e.into),
       v.lacks ? typed(e.worth) : e.kind === 'moved' ? '' : plain(v.cents), typed(e.read_at), typed(e.cut), typed(e.proof),
+      typed(kept.filter((k) => k.entry === e).map((k) => k.name).join('; ')),
       e.gift ? say('earnings.table.yes') : '', typed(e.why), lack ? say(`earnings.lacks_${lack}`) : '',
     ]);
   }

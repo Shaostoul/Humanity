@@ -82,7 +82,7 @@
 
   /**
    * The encrypted list `name` of identity `me` in the database `db`: { items, load(), refresh(), save(),
-   * problem(), failed() }. `key` is the AES-GCM CryptoKey (pq-relay-auth.js has one for each list); `body`
+   * problem(), failed(), keepFile(), openFile(), dropFiles() }. `key` is the AES-GCM CryptoKey (pq-relay-auth.js has one for each list); `body`
    * makes what is sealed of the items, and `itemsOf` reads it back, null when it is no such record. Each item
    * has an `id` and an `updated_at`. `items` is the list the page changes. save() reads the record again and merges (merged above) before it writes, so two open
    * pages lose nothing, and resolves true when the write committed; refresh() takes in what other
@@ -144,8 +144,33 @@
       return true;
     };
 
+    // A file kept with an item, sealed like the list and beside it, under `<scope>:file-<id>`. The id is bound into
+    // the seal, so that no kept file can be put in another's place.
+    const fileScope = (id) => `${scope}:file-${id}`;
+    const fileSeal = (id, iv) => ({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(id) });
+
     const store = {
       items: [],
+      /** Keep `bytes` as the file `id`; rejects when the browser refused. */
+      async keepFile(id, bytes) {
+        const iv = root.crypto.getRandomValues(new Uint8Array(12));
+        const ct = new Uint8Array(await root.crypto.subtle.encrypt(fileSeal(id, iv), key, bytes));
+        const tx = db.transaction('parts', 'readwrite');
+        const done = txDone(tx);
+        tx.objectStore('parts').put({ scope: fileScope(id), v: 1, iv, ct });
+        await done;
+      },
+      /** What is in the kept file `id`; null when it is not here or does not open. */
+      async openFile(id) {
+        try {
+          const row = await idbReq(parts('readonly').get(fileScope(id)));
+          return new Uint8Array(await root.crypto.subtle.decrypt(fileSeal(id, new Uint8Array(row.iv)), key, new Uint8Array(row.ct)));
+        } catch { return null; }
+      },
+      /** Delete kept files. Call it only once the list was saved without them. */
+      async dropFiles(ids) {
+        for (const id of ids) await idbReq(parts('readwrite').delete(fileScope(id)));
+      },
       problem: () => problem,
       failed: () => failed,
       async load() { await take(await read()); },

@@ -1,11 +1,11 @@
-// Earnings: what you earned, paid and sold, kept encrypted in this browser (docs/design/earnings.md, rungs 1 to 3). The twin of
+// Earnings: what you earned, paid and sold, kept encrypted in this browser (docs/design/earnings.md, rungs 1 to 4). The twin of
 // src/gui/pages/earnings.rs: the same words by key, in the same order. The entries and the sums are /shared/earnings.js,
 // the encrypted list is /shared/sealed-list.js, and nothing here is ever sent.
 //
 // The entry being written stands above the list and not in it, so that changing its day never moves it from under the cursor.
 
 import * as E from '/shared/earnings.js';
-import { files } from '/shared/earnings-tables.js';
+import { files, proofs } from '/shared/earnings-tables.js';
 import { zipStored } from '/shared/held-seal.js';
 import { amountWords, dateString, dollars } from '/shared/server-books.js';
 import { dayWords, kindKey, today } from '/shared/money-view.js';
@@ -20,6 +20,8 @@ let year = null; // the one shown; this year until another is pressed
 let openId = null;
 let asking = false; // Delete was pressed
 let savedYear = null; // the year last saved for a tax adviser
+let removing = null; // the kept file whose Remove was pressed
+let told = null; // what the last press on a kept file came to, { kind, words }
 
 /** An element with a class, its words, and a hint by key (every control says what it does). */
 function el(tag, cls, words, hint) {
@@ -49,8 +51,13 @@ function zoneOn(day, time) {
   return Number.isNaN(at.getTime()) ? 0 : 0 - at.getTimezoneOffset();
 }
 
-function save() {
-  store.save().then(showProblem);
+/** Write the list, and once it is written delete the kept files that left it. */
+function save(gone = []) {
+  store.save().then((done) => {
+    showProblem();
+    if (done) return store.dropFiles(gone.map((f) => f.id));
+    return undefined;
+  }).catch((e) => console.warn('[earnings] a kept file stayed behind, sealed', e));
 }
 
 function showProblem() {
@@ -123,26 +130,40 @@ function paintSums() {
   $('ea-unfinished').hidden = !s.unfinished;
   $('ea-save-row').hidden = !store.items.some((e) => E.yearOf(e) === shown);
   $('ea-save').onclick = () => saveYear(shown);
-  $('ea-saved').hidden = savedYear !== shown;
+  for (const id of ['ea-saved', 'ea-without']) $(id).hidden = savedYear !== shown || !$(id).textContent;
   paintYearEnd();
   return shown;
 }
 
 /** The year as one file for a tax adviser, by the browser's own download. It is not locked, and the line under it says so. */
-function saveYear(shown) {
+async function saveYear(shown) {
   // Only a kind of income can be one that nobody here knows.
   const say = (key, vars) => t(window.i18n.has(key) ? key : 'books.kind_unknown', vars);
-  const zip = zipStored(files(store.items, shown, E.MONEY, say).map(([name, text]) => ({ name, data: new TextEncoder().encode(text) })));
+  const parts = files(store.items, shown, E.MONEY, say).map(([name, text]) => ({ name, data: new TextEncoder().encode(text) }));
+  const without = [];
+  for (const { file, name } of proofs(store.items, shown)) {
+    const data = await store.openFile(file.id);
+    if (data) parts.push({ name: `${t('earnings.save_proofs')}/${name}`, data });
+    else without.push(name);
+  }
+  const name = `earnings-${shown}.zip`;
+  download(name, zipStored(parts));
+  savedYear = shown;
+  $('ea-saved').textContent = t('earnings.saved', { path: name });
+  $('ea-without').textContent = without.length ? t('earnings.save_without', { names: without.join('; ') }) : '';
+  $('ea-saved').hidden = false;
+  $('ea-without').hidden = !without.length;
+}
+
+/** Hand `data` to the browser's own download. */
+function download(name, data) {
   const a = document.createElement('a'); // hint-exempt: never shown, it only starts the browser's own download
-  a.href = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
-  a.download = `earnings-${shown}.zip`;
+  a.href = URL.createObjectURL(new Blob([data]));
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  savedYear = shown;
-  $('ea-saved').textContent = t('earnings.saved', { path: a.download });
-  $('ea-saved').hidden = false;
 }
 
 /** After a year that brought fees in coins: what was left unclaimed on its last day? Asked until an entry says so. */
@@ -195,15 +216,17 @@ function paint() {
 function open(id) {
   openId = id;
   asking = false;
+  removing = null;
+  told = null;
   drawForm();
   paint();
   if (id) $('ea-form').scrollIntoView({ block: 'start' });
 }
 
-/** Keep a change of the open entry as it is typed; only what shows it is painted again, never the field typed in. */
-function changed(e) {
+/** Keep a change of the open entry as it is typed; only what shows it is painted again, never the field typed in. `gone`: the kept files it lost. */
+function changed(e, gone = []) {
   e.updated_at = Math.max(now(), e.updated_at + 1);
-  save();
+  save(gone);
   paint();
   const words = lacks(e);
   $('ea-lacks').textContent = words;
@@ -283,6 +306,66 @@ function giftField(e) {
   return words;
 }
 
+/** The files kept with the entry: each with a copy to save and a way to delete it, asked about first, and one to add. */
+function drawFiles(e) {
+  const box = $('ea-files');
+  box.replaceChildren();
+  if (e.files.length) box.append(el('p', 'small', t('earnings.files')));
+  for (const file of e.files) {
+    const line = el('div', 'row');
+    if (removing === file.id) {
+      line.append(
+        button(t('earnings.delete_yes'), 'danger', 'earnings.file_remove_yes_hint', () => {
+          e.files = e.files.filter((f) => f.id !== file.id);
+          removing = null;
+          drawFiles(e);
+          changed(e, [file]);
+        }),
+        button(t('earnings.keep'), 'secondary', 'earnings.file_keep_hint', () => { removing = null; drawFiles(e); }),
+      );
+      box.append(el('p', '', t('earnings.file_ask', { name: file.name })), line);
+      continue;
+    }
+    line.append(
+      button(t('earnings.file_save'), 'secondary', 'earnings.file_save_hint', async () => {
+        const data = await store.openFile(file.id);
+        if (data) download(file.name, data);
+        told = data ? { kind: 'info', words: t('earnings.file_saved', { path: file.name }) } : { kind: 'danger', words: t('earnings.file_missing', { name: file.name }) };
+        drawFiles(e);
+      }),
+      button(t('earnings.file_remove'), 'secondary', 'earnings.file_remove_hint', () => { removing = file.id; told = null; drawFiles(e); }),
+    );
+    box.append(el('p', 'file', file.name), line);
+  }
+  if (told) box.append(el('p', `hos-alert ${told.kind}`, told.words));
+  if (e.files.length >= E.FILES_MAX) { box.append(el('p', 'small', t('earnings.files_full', { max: E.FILES_MAX }))); return; }
+  const pick = el('input', '', null, 'earnings.file_add_hint');
+  pick.type = 'file';
+  pick.multiple = true;
+  pick.hidden = true;
+  pick.addEventListener('change', () => keepFiles(e, [...pick.files]));
+  box.append(button(t('earnings.file_add'), 'secondary', 'earnings.file_add_hint', () => pick.click()), pick);
+}
+
+/** Keep a copy of each of `chosen` with the entry, as many as it can hold, and say which was not kept. */
+async function keepFiles(e, chosen) {
+  const not = [];
+  for (const file of chosen) {
+    if (e.files.length >= E.FILES_MAX) break;
+    if (file.size > E.FILE_BYTES_MAX) { not.push(t('earnings.file_too_big', { name: file.name, max: E.FILE_BYTES_MAX / 1024 / 1024 })); continue; }
+    const id = window.HosSealedList.newId();
+    try {
+      await store.keepFile(id, new Uint8Array(await file.arrayBuffer()));
+      e.files.push({ id, name: E.clean(file.name, E.WHO_MAX) });
+    } catch (err) {
+      not.push(t('earnings.file_failed', { name: file.name, why: String((err && err.message) || err) }));
+    }
+  }
+  told = not.length ? { kind: 'danger', words: not.join('\n') } : null;
+  changed(e);
+  if (openId === e.id) drawFiles(e);
+}
+
 function drawEnd() {
   const line = $('ea-end');
   if (!asking) {
@@ -293,11 +376,13 @@ function drawEnd() {
     return;
   }
   const gone = button(t('earnings.delete_yes'), 'danger', 'earnings.delete_yes_hint', () => {
+    const { files: kept } = opened();
     store.items = store.items.filter((e) => e.id !== openId);
-    save();
+    save(kept);
     open(null);
   });
-  line.replaceChildren(el('p', '', t('earnings.confirm_delete')), gone, button(t('earnings.keep'), 'secondary', 'earnings.keep_hint', () => { asking = false; drawEnd(); }));
+  const ask = opened().files.length ? `${t('earnings.confirm_delete')} ${t('earnings.files_go_too')}` : t('earnings.confirm_delete');
+  line.replaceChildren(el('p', '', ask), gone, button(t('earnings.keep'), 'secondary', 'earnings.keep_hint', () => { asking = false; drawEnd(); }));
 }
 
 function drawForm() {
@@ -312,6 +397,8 @@ function drawForm() {
   end.id = 'ea-end';
   const from = el('div');
   from.id = 'ea-from';
+  const kept = el('div');
+  kept.id = 'ea-files';
   const coins = E.OF_COINS.includes(e.kind);
   const moved = e.kind === 'moved';
   form.append(el('p', '', t(coins ? 'earnings.add_coins' : `earnings.add_${e.kind}`)));
@@ -330,10 +417,12 @@ function drawForm() {
   if (e.kind === 'in') form.append(kindField(e), giftField(e));
   form.append(
     field(e, 'proof', 'earnings.proof', 'earnings.proof_hint', 'text', E.WHO_MAX),
+    kept,
     field(e, 'why', coins ? 'earnings.why_sold' : `earnings.why_${e.kind}`, 'earnings.why_hint', 'lines', E.LONG_MAX),
     from,
     end,
   );
+  drawFiles(e);
   drawEnd();
   const words = lacks(e);
   missing.textContent = words;

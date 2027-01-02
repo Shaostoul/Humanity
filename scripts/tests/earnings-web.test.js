@@ -180,6 +180,7 @@ test('coins sold find the entry they came from, and the end of a year asks what 
       URL.createObjectURL = (b) => { blob = b; return own.call(URL, b); };
       HTMLAnchorElement.prototype.click = function click() { window.pressed = this.download; };
       document.getElementById('ea-save').click();
+      while (document.getElementById('ea-saved').hidden) await new Promise((r) => setTimeout(r, 20));
       return { name: window.pressed, text: await blob.text(), says: document.getElementById('ea-saved').textContent, shown: !document.getElementById('ea-saved').hidden };
     });
     assert.deepEqual([saved.name, saved.shown, saved.says], [`earnings-${last}.zip`, true, SAYS.saved.replace('{{path}}', `earnings-${last}.zip`)]);
@@ -189,6 +190,73 @@ test('coins sold find the entry they came from, and the end of a year asks what 
     const named = await page(DO, [['ea-into', 'Exchange']]);
     assert.deepEqual([named.lacks, named.wide, named.unhinted], ['', 0, 0]);
   }
+});
+
+// Red with the id not bound into the seal, with the kept file left behind after a yes, with Remove deleting at once, with
+// the limit gone, and with the kept files left out of the year's file.
+test('a file is kept sealed with its entry, goes into the year\'s file, and is deleted only after a yes', { skip }, async () => {
+  const page = await open(6, 412);
+  const last = Number((await page(DO, [])).years[0]) - 1;
+  await page(DO, [['ea-add-cost'], ['ea-day', `${last}-02-03`], ['ea-who', 'Example Hosting'], ['ea-amount', '24.99'], [`=${last}`]]);
+  const got = await page(async () => {
+    const $ = (id) => document.getElementById(id);
+    const until = async (ok) => { for (let n = 0; n < 250; n++) { const v = await ok(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error(`waited in vain: ${ok}`); };
+    const press = (words) => [...document.querySelectorAll('#ea-files button')].find((b) => b.textContent === words).click();
+    const SAYS = window.i18n.t.bind(window.i18n);
+    const db = await new Promise((resolve, reject) => { const r = indexedDB.open('humanity_earnings', 1); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+    const rows = () => new Promise((resolve) => { const r = db.transaction('parts').objectStore('parts').getAll(); r.onsuccess = () => resolve(r.result.filter((x) => x.scope.includes(':file-'))); });
+    let blob = null;
+    const own = URL.createObjectURL;
+    URL.createObjectURL = (b) => { blob = b; return own.call(URL, b); };
+    HTMLAnchorElement.prototype.click = function click() { window.pressed = this.download; };
+    const choose = (...files) => {
+      const t = new DataTransfer();
+      for (const f of files) t.items.add(f);
+      const pick = document.querySelector('#ea-files input[type=file]');
+      pick.files = t.files;
+      pick.dispatchEvent(new Event('change'));
+    };
+    const out = {};
+    choose(new File(['a bill of 24.99'], 'bill.pdf'), new File([new Uint8Array(25 * 1024 * 1024 + 1)], 'film.mp4'));
+    await until(() => document.querySelector('#ea-files .hos-alert'));
+    out.files = [...document.querySelectorAll('#ea-files .file')].map((p) => p.textContent);
+    out.told = document.querySelector('#ea-files .hos-alert').textContent;
+    const kept = await rows();
+    out.sealed = [kept.length, new TextDecoder().decode(kept[0].ct).includes('bill')];
+    press(SAYS('earnings.file_save'));
+    await until(() => blob);
+    out.copy = [window.pressed, await blob.text()];
+    blob = null;
+    $('ea-save').click();
+    await until(() => !$('ea-saved').hidden);
+    out.zip = await blob.text();
+    out.without = $('ea-without').hidden;
+    // The same bytes under another id do not open: no kept file can stand in another's place.
+    const write = (row) => new Promise((resolve) => { const x = db.transaction('parts', 'readwrite'); x.objectStore('parts').put(row); x.oncomplete = resolve; });
+    choose(new File(['another'], 'receipt.jpg'));
+    const two = await until(async () => { const r = await rows(); return r.length === 2 && r; });
+    await until(() => document.querySelectorAll('#ea-files .file').length === 2);
+    await write({ ...kept[0], scope: two.find((r) => r.scope !== kept[0].scope).scope });
+    $('ea-save').click();
+    await until(() => !$('ea-without').hidden);
+    out.missing = $('ea-without').textContent;
+    press(SAYS('earnings.file_remove'));
+    out.asked = [document.querySelectorAll('#ea-files .row').length, (await rows()).length, $('ea-files').textContent.includes(SAYS('earnings.file_ask', { name: 'bill.pdf' }))];
+    press(SAYS('earnings.delete_yes'));
+    await until(async () => (await rows()).length === 1);
+    out.left = [...document.querySelectorAll('#ea-files .file')].map((p) => p.textContent);
+    out.unhinted = [...document.querySelectorAll('#ea-files button, #ea-files input')].filter((b) => !b.dataset.tipDesc).length;
+    out.wide = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    return out;
+  });
+  assert.deepEqual([got.files, got.told], [['bill.pdf'], SAYS.file_too_big.replace('{{name}}', 'film.mp4').replace('{{max}}', '25')]);
+  assert.deepEqual([got.sealed, got.copy], [[1, false], ['bill.pdf', 'a bill of 24.99']]);
+  assert.ok(got.zip.includes(`${SAYS.save_proofs}/${last}-02-03 bill.pdf`) && got.zip.includes('a bill of 24.99') && got.without);
+  assert.equal(got.missing, SAYS.save_without.replace('{{names}}', `${last}-02-03 receipt.jpg`));
+  assert.deepEqual([got.asked, got.left, got.unhinted, got.wide], [[2, 2, true], ['receipt.jpg'], 0, 0]);
+  await page(DO, [['=' + SAYS.delete]]);
+  const end = await page(() => document.getElementById('ea-end').textContent);
+  assert.ok(end.includes(SAYS.files_go_too), end);
 });
 
 test('without an identity it says it is locked and shows nothing else', { skip }, async () => {

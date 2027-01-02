@@ -145,6 +145,7 @@ fn a_year_is_saved_as_one_file_for_a_tax_adviser() {
     page.press(t("earnings.save"));
     let (first, second) = (dir.join("earnings-2027.zip"), dir.join("earnings-2027-2.zip"));
     assert!(page.says("earnings-2027-2.zip"));
+    assert!(page.says("2027-02-01 transfer"), "the list names files that are not on this device");
     let raw = std::fs::read(&first).unwrap();
     assert_eq!(raw, std::fs::read(&second).unwrap());
     // Every file in it is stored as it is, so its words can be read in the raw bytes.
@@ -155,6 +156,42 @@ fn a_year_is_saved_as_one_file_for_a_tax_adviser() {
     open_for_test(None, None);
     page.state.tools.earnings.items.clear();
     assert!(!page.says(t("earnings.save")), "nothing to save in an empty year");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A file chosen is kept with the open entry, a copy of it can be saved, it goes into the year's file, and it leaves the
+/// entry only after a yes. One that cannot be read is told.
+#[test]
+fn a_file_is_kept_with_its_entry_and_leaves_it_only_after_a_yes() {
+    let dir = super::super::earnings_save::folder();
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("bill.pdf"), b"a bill of 24.99").unwrap();
+    let bill = Entry { who: "Example Hosting".into(), amount: "24.99".into(), ..new_entry(Kind::Cost, "2027-02-03".into(), 0, 1) };
+    let id = bill.id.clone();
+    let mut page = Page::with(vec![bill], 1280.0);
+    open_for_test(Some(&id), Some("2027"));
+    assert!(page.says(t("earnings.file_add")) && !page.says(t("earnings.files")));
+    keep_files(&mut page.state, &[dir.join("bill.pdf"), dir.join("not there.pdf")]);
+    assert!(page.says(t("earnings.files")) && page.says("bill.pdf") && page.says("not there.pdf was not kept"));
+    page.press(t("earnings.file_save"));
+    assert_eq!(std::fs::read(dir.join("bill-2.pdf")).unwrap(), b"a bill of 24.99", "nothing is written over");
+    page.press(t("earnings.save"));
+    let raw = std::fs::read(dir.join("earnings-2027.zip")).unwrap();
+    let holds = |words: &str| raw.windows(words.len()).any(|w| w == words.as_bytes());
+    assert!(holds("Proofs/2027-02-03 bill.pdf") && holds("a bill of 24.99") && !page.says("2027-02-03 bill.pdf"));
+    let files = |page: &Page| page.state.tools.earnings.items[0].files.len();
+    for (answer, left) in [("earnings.keep", 1), ("earnings.delete_yes", 0)] {
+        page.press(t("earnings.file_remove"));
+        assert_eq!(files(&page), 1, "asked first");
+        assert!(page.says(&tf("earnings.file_ask", &[("name", &"bill.pdf")])));
+        page.press(t_dyn(answer));
+        assert_eq!(files(&page), left, "{answer}");
+    }
+    page.state.tools.earnings.items[0].files = (0..FILES_MAX).map(|n| humanity_protocol::earnings::Proof { id: format!("{n:032}"), name: format!("{n}.pdf") }).collect();
+    assert!(page.says(&tf("earnings.files_full", &[("max", &FILES_MAX)])) && !page.says(t("earnings.file_add")));
+    page.press(t("earnings.delete"));
+    assert!(page.says(t("earnings.files_go_too")));
     let _ = std::fs::remove_dir_all(&dir);
 }
 

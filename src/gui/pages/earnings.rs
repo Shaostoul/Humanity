@@ -1,4 +1,4 @@
-//! Earnings: what you earned, paid and sold, kept encrypted on this device (2027-01-01, docs/design/earnings.md, rungs 1 to 3).
+//! Earnings: what you earned, paid and sold, kept encrypted on this device (2027-01-01, docs/design/earnings.md, rungs 1 to 4).
 //! The entries and the sums are `humanity_protocol::earnings`, the file is src/gui/earnings_store.rs, and the website's
 //! twin is web/pages/earnings-app.js: the same words by key, in the same order.
 //!
@@ -8,14 +8,15 @@
 use egui::{Color32, Frame, RichText, Stroke};
 use humanity_core::sealed_file::Problem;
 use humanity_protocol::calendar::{date_string, parse_date};
-use humanity_protocol::earnings::{of_year, origins, sums, year_end_open, years, Entry, Kind, Origin, LONG_MAX, MONEY, SHORT_MAX, WHO_MAX};
+use humanity_protocol::earnings::{of_year, origins, sums, year_end_open, years, Entry, Kind, Origin, FILES_MAX, FILE_BYTES_MAX, LONG_MAX, MONEY, SHORT_MAX, WHO_MAX};
 use humanity_protocol::server_books::{amount_words, dollars};
 use std::cell::RefCell;
 
 use super::calendar::today_day;
 use super::money::{day_words, kind_words};
-use crate::gui::earnings_store::{self, new_entry};
+use crate::gui::earnings_store::{self, new_entry, NotKept, Proofs};
 use crate::gui::theme::Theme;
+use crate::gui::widgets::file_browser::{file_picker_modal, FilePickerResult, FilePickerState};
 use crate::gui::widgets::{self, AlertKind, Button, Hint, TouchField};
 use crate::gui::GuiState;
 use humanity_core::i18n::{t, t_dyn, tf, tn};
@@ -31,7 +32,12 @@ struct PageState {
     /// Delete was pressed: waiting for Delete it or Keep it.
     confirm: bool,
     /// The year saved for a tax adviser, and where that file is or why there is none.
-    saved: Option<(String, Result<String, String>)>,
+    saved: Option<(String, Result<(String, Vec<String>), String>)>,
+    /// The open entry's files: the picker while it is open, the one waiting for a yes before it is deleted, and what the
+    /// last press came to.
+    picker: Option<FilePickerState>,
+    remove: Option<String>,
+    told: Option<(AlertKind, String)>,
 }
 
 thread_local! {
@@ -43,7 +49,7 @@ fn with_local<R>(f: impl FnOnce(&mut PageState) -> R) -> R {
 }
 
 fn open(id: Option<String>) {
-    with_local(|l| (l.go_to, l.open, l.confirm) = (id.is_some(), id, false));
+    with_local(|l| (l.go_to, l.open, l.confirm, l.picker, l.remove, l.told) = (id.is_some(), id, false, None, None, None));
 }
 
 fn now_secs() -> u64 {
@@ -64,7 +70,41 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             widgets::single_column::scroll(ui, theme, "earnings_page", reduce_motion, |ui| draw_body(ui, theme, state));
         })
     });
+    draw_picker(ctx, theme, state);
     earnings_store::save_if_changed(state);
+}
+
+/// The file picker of the open entry, while it is open: what is chosen is kept with that entry.
+fn draw_picker(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    let Some(mut picker) = with_local(|l| l.picker.take()) else { return };
+    match file_picker_modal(ctx, theme, &mut picker, t("earnings.file_add")) {
+        FilePickerResult::Open => with_local(|l| l.picker = Some(picker)),
+        FilePickerResult::Cancelled => {}
+        FilePickerResult::Picked(paths) => keep_files(state, &paths),
+    }
+}
+
+/// Keep a copy of each of `paths` with the open entry, as many as it can hold, and say which was not kept.
+fn keep_files(state: &mut GuiState, paths: &[std::path::PathBuf]) {
+    let Some(proofs) = earnings_store::proofs(state) else { return };
+    let id = with_local(|l| l.open.clone());
+    let Some(e) = state.tools.earnings.items.iter_mut().find(|e| id.as_ref() == Some(&e.id)) else { return };
+    let mut told = Vec::new();
+    for path in paths {
+        if e.files.len() == FILES_MAX {
+            break;
+        }
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        match proofs.keep(path) {
+            Ok(file) => {
+                e.files.push(file);
+                e.updated_at = now_secs().max(e.updated_at + 1);
+            }
+            Err(NotKept::TooBig) => told.push(tf("earnings.file_too_big", &[("name", &name), ("max", &(FILE_BYTES_MAX >> 20))])),
+            Err(NotKept::Because(why)) => told.push(tf("earnings.file_failed", &[("name", &name), ("why", &why)])),
+        }
+    }
+    with_local(|l| l.told = (!told.is_empty()).then(|| (AlertKind::Error, told.join("\n"))));
 }
 
 fn small(ui: &mut egui::Ui, theme: &Theme, words: &str) {
@@ -80,6 +120,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         widgets::alert(ui, theme, AlertKind::Info, t("earnings.locked"));
         return;
     }
+    let Some(proofs) = earnings_store::proofs(state) else { return };
     let keep = &mut state.tools.earnings;
     match &keep.problem {
         Some(Problem::KeptAside(path)) => widgets::alert(ui, theme, AlertKind::Warning, &tf("earnings.kept_aside", &[("path", &path.display())])),
@@ -90,7 +131,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         widgets::alert(ui, theme, AlertKind::Error, &tf("earnings.not_saved", &[("why", why)]));
     }
     let year = draw_sums(ui, theme, &keep.items);
-    draw_save(ui, theme, &keep.items, &year);
+    draw_save(ui, theme, &keep.items, &year, &proofs);
     draw_year_end(ui, theme, &mut keep.items);
     ui.add_space(theme.spacing_sm);
     draw_add(ui, theme, &mut keep.items);
@@ -98,7 +139,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let now_open = with_local(|l| l.open.clone());
     if let Some(i) = keep.items.iter().position(|e| now_open.as_ref() == Some(&e.id)) {
         let told = origins(&keep.items, MONEY).get(&i).map(|o| came_from(theme, &keep.items, &keep.items[i], o)).unwrap_or_default();
-        if draw_open(ui, theme, &mut keep.items[i], &told) {
+        if draw_open(ui, theme, &mut keep.items[i], &told, &proofs) {
             keep.items.remove(i);
             open(None);
         }
@@ -151,16 +192,21 @@ fn draw_sums(ui: &mut egui::Ui, theme: &Theme, items: &[Entry]) -> String {
 }
 
 /// The year as one file for a tax adviser, once it has an entry. The file is not locked, and the line under it says so.
-fn draw_save(ui: &mut egui::Ui, theme: &Theme, items: &[Entry], year: &str) {
+fn draw_save(ui: &mut egui::Ui, theme: &Theme, items: &[Entry], year: &str, proofs: &Proofs) {
     if !items.iter().any(|e| e.year() == year) {
         return;
     }
     if Button::secondary(t("earnings.save")).hint("earnings.save_hint").show(ui, theme) {
-        let saved = super::earnings_save::save(items, year, &super::earnings_save::folder()).map(|p| p.display().to_string());
+        let saved = super::earnings_save::save(items, year, proofs, &super::earnings_save::folder()).map(|(p, without)| (p.display().to_string(), without));
         with_local(|l| l.saved = Some((year.to_string(), saved)));
     }
     match with_local(|l| l.saved.clone()).filter(|(y, _)| y == year) {
-        Some((_, Ok(path))) => widgets::alert(ui, theme, AlertKind::Info, &tf("earnings.saved", &[("path", &path)])),
+        Some((_, Ok((path, without)))) => {
+            widgets::alert(ui, theme, AlertKind::Info, &tf("earnings.saved", &[("path", &path)]));
+            if !without.is_empty() {
+                widgets::alert(ui, theme, AlertKind::Warning, &tf("earnings.save_without", &[("names", &without.join("; "))]));
+            }
+        }
         Some((_, Err(why))) => widgets::alert(ui, theme, AlertKind::Error, &tf("earnings.save_failed", &[("why", &why)])),
         None => {}
     }
@@ -271,7 +317,7 @@ fn field(ui: &mut egui::Ui, theme: &Theme, id: &str, label: &'static str, value:
 }
 
 /// The entry being written, and where its coins came from. True when Delete it was pressed.
-fn draw_open(ui: &mut egui::Ui, theme: &Theme, e: &mut Entry, told: &[(String, Color32)]) -> bool {
+fn draw_open(ui: &mut egui::Ui, theme: &Theme, e: &mut Entry, told: &[(String, Color32)], proofs: &Proofs) -> bool {
     let before = e.clone();
     let mut gone = false;
     let card = Frame::NONE.fill(theme.bg_card()).stroke(Stroke::new(1.0_f32, theme.accent())).corner_radius(theme.border_radius).inner_margin(theme.card_padding);
@@ -338,6 +384,7 @@ fn draw_open(ui: &mut egui::Ui, theme: &Theme, e: &mut Entry, told: &[(String, C
             ui.add_space(theme.spacing_xs);
         }
         field(ui, theme, &id, "earnings.proof", &mut e.proof, WHO_MAX, "earnings.proof_hint");
+        draw_files(ui, theme, e, proofs);
         ui.add(egui::Label::new(RichText::new(t_dyn(why)).size(theme.font_size_small).color(theme.text_secondary())).wrap());
         let why_id = egui::Id::unique(("earnings_field", id, "why"));
         ui.add(egui::TextEdit::multiline(&mut e.why).id(why_id).desired_rows(2).desired_width(f32::INFINITY).char_limit(LONG_MAX))
@@ -347,7 +394,7 @@ fn draw_open(ui: &mut egui::Ui, theme: &Theme, e: &mut Entry, told: &[(String, C
             ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(*color)).wrap());
         }
         ui.add_space(theme.spacing_sm);
-        gone = draw_end(ui, theme);
+        gone = draw_end(ui, theme, !e.files.is_empty());
     });
     if with_local(|l| std::mem::take(&mut l.go_to)) {
         card.response.scroll_to_me(Some(egui::Align::Min));
@@ -366,11 +413,65 @@ fn draw_open(ui: &mut egui::Ui, theme: &Theme, e: &mut Entry, told: &[(String, C
     gone
 }
 
+/// The files kept with the entry: each with a copy to save and a way to delete it, asked about first, and one to add.
+fn draw_files(ui: &mut egui::Ui, theme: &Theme, e: &mut Entry, proofs: &Proofs) {
+    if !e.files.is_empty() {
+        small(ui, theme, t("earnings.files"));
+    }
+    let asked = with_local(|l| l.remove.clone());
+    let mut gone = None;
+    for file in &e.files {
+        if asked.as_ref() == Some(&file.id) {
+            ui.add(egui::Label::new(RichText::new(tf("earnings.file_ask", &[("name", &file.name)])).color(theme.text_primary())).wrap());
+            ui.horizontal_wrapped(|ui| {
+                if Button::danger(t("earnings.delete_yes")).hint("earnings.file_remove_yes_hint").show(ui, theme) {
+                    gone = Some(file.id.clone());
+                }
+                if Button::secondary(t("earnings.keep")).hint("earnings.file_keep_hint").show(ui, theme) {
+                    with_local(|l| l.remove = None);
+                }
+            });
+            continue;
+        }
+        ui.add(egui::Label::new(RichText::new(&file.name).color(theme.text_primary())).wrap());
+        ui.horizontal_wrapped(|ui| {
+            if Button::secondary(t("earnings.file_save")).hint("earnings.file_save_hint").show(ui, theme) {
+                let told = match proofs.open(&file.id).map(|bytes| super::earnings_save::copy(&file.name, &bytes, &super::earnings_save::folder())) {
+                    Some(Ok(path)) => (AlertKind::Info, tf("earnings.file_saved", &[("path", &path.display())])),
+                    Some(Err(why)) => (AlertKind::Error, tf("earnings.save_failed", &[("why", &why)])),
+                    None => (AlertKind::Error, tf("earnings.file_missing", &[("name", &file.name)])),
+                };
+                with_local(|l| l.told = Some(told));
+            }
+            if Button::secondary(t("earnings.file_remove")).hint("earnings.file_remove_hint").show(ui, theme) {
+                with_local(|l| (l.remove, l.told) = (Some(file.id.clone()), None));
+            }
+        });
+    }
+    if let Some(id) = gone {
+        e.files.retain(|f| f.id != id);
+        with_local(|l| l.remove = None);
+    }
+    if let Some((kind, words)) = with_local(|l| l.told.clone()) {
+        widgets::alert(ui, theme, kind, &words);
+    }
+    ui.add_space(theme.spacing_sm);
+    if e.files.len() == FILES_MAX {
+        small(ui, theme, &tf("earnings.files_full", &[("max", &FILES_MAX)]));
+    } else if Button::secondary(t("earnings.file_add")).hint("earnings.file_add_hint").show(ui, theme) {
+        with_local(|l| (l.picker, l.told) = (Some(FilePickerState::new(&[], FILE_BYTES_MAX).with_pick_verb(t("earnings.file_pick")).multiple()), None));
+    }
+    ui.add_space(theme.spacing_xs);
+}
+
 /// Done and Delete, or the question before a deletion. True when Delete it was pressed.
-fn draw_end(ui: &mut egui::Ui, theme: &Theme) -> bool {
+fn draw_end(ui: &mut egui::Ui, theme: &Theme, has_files: bool) -> bool {
     let mut gone = false;
     if with_local(|l| l.confirm) {
         ui.label(RichText::new(t("earnings.confirm_delete")).color(theme.text_primary()));
+        if has_files {
+            ui.label(RichText::new(t("earnings.files_go_too")).color(theme.text_primary()));
+        }
         ui.horizontal_wrapped(|ui| {
             gone = Button::danger(t("earnings.delete_yes")).hint("earnings.delete_yes_hint").show(ui, theme);
             if Button::secondary(t("earnings.keep")).hint("earnings.keep_hint").show(ui, theme) {

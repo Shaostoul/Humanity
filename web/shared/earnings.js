@@ -14,10 +14,13 @@ export const SHORT_MAX = 32;
 /** The money a year is summed in. Another country comes with its own, after its own dated finding. */
 export const MONEY = 'USD';
 export const LONG_MAX = 500;
+/** How many files one entry keeps, and how many bytes one of them may have. */
+export const FILES_MAX = 20;
+export const FILE_BYTES_MAX = 25 * 1024 * 1024;
 
 /** Every field after `id` and `kind`, in the order both apps write them, with what it is while nobody filled it in. */
 const FIELDS = [['day', ''], ['time', ''], ['zone', 0], ['who', ''], ['what', ''], ['amount', ''], ['unit', ''],
-  ['wallet', ''], ['into', ''], ['worth', ''], ['read_at', ''], ['cut', ''], ['proof', ''], ['gift', false], ['why', '']];
+  ['wallet', ''], ['into', ''], ['worth', ''], ['read_at', ''], ['cut', ''], ['proof', ''], ['files', null], ['gift', false], ['why', '']];
 const LONGEST = { who: WHO_MAX, read_at: WHO_MAX, proof: WHO_MAX, why: LONG_MAX };
 const KINDS = ['in', 'cost', 'bought', 'sold', 'moved', 'waiting'];
 /** The kinds of entry that are about coins alone. */
@@ -30,11 +33,13 @@ export function clean(text, max, lines) {
 
 /** The entry as it may be kept, or null when its id or its kind is not one. */
 export function clamped(e) {
-  if (!e || !/^[0-9a-f]{32}$/.test(e.id) || !KINDS.includes(e.kind)) return null;
+  const isId = (id) => /^[0-9a-f]{32}$/.test(id);
+  if (!e || !isId(e.id) || !KINDS.includes(e.kind)) return null;
   const out = { id: e.id, kind: e.kind };
   for (const [name, empty] of FIELDS) {
     if (name === 'zone') out.zone = Math.max(-1440, Math.min(1440, Math.trunc(Number(e.zone)) || 0));
     else if (name === 'gift') out.gift = e.gift === true;
+    else if (name === 'files') out.files = (Array.isArray(e.files) ? e.files : []).filter((f) => f && isId(f.id)).slice(0, FILES_MAX).map((f) => ({ id: f.id, name: clean(f.name, WHO_MAX) }));
     else out[name] = clean(e[name] === undefined ? empty : e[name], LONGEST[name] || SHORT_MAX, name === 'why');
   }
   out.created_at = Number(e.created_at) || 0;
@@ -45,7 +50,7 @@ export function clamped(e) {
 /** The entry as the record holds it: the fields in order, empty ones left out (the app's bytes). */
 function written(e) {
   const out = { id: e.id, kind: e.kind };
-  for (const [name, empty] of FIELDS) if (e[name] !== empty) out[name] = e[name];
+  for (const [name, empty] of FIELDS) if (name === 'files' ? e.files.length : e[name] !== empty) out[name] = e[name];
   return { ...out, created_at: e.created_at, updated_at: e.updated_at };
 }
 

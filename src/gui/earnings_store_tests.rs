@@ -39,6 +39,47 @@ fn what_is_added_comes_back_and_the_file_is_sealed() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A kept file comes back whole, lies there sealed, and opens under its own id only; one too large is not kept.
+#[test]
+fn a_kept_file_is_sealed_and_opens_under_its_own_id_only() {
+    let dir = temp_dir("proofs");
+    let a = unlocked(7, "abc123");
+    let proofs = proofs_in(&a, &dir).unwrap();
+    let from = dir.join("Statement of January.pdf");
+    std::fs::write(&from, b"Example Members paid 120").unwrap();
+    let one = proofs.keep(&from).unwrap();
+    std::fs::write(&from, b"another").unwrap();
+    let two = proofs.keep(&from).unwrap();
+    assert_eq!((one.name.as_str(), proofs.open(&one.id).as_deref()), ("Statement of January.pdf", Some(&b"Example Members paid 120"[..])));
+    assert!(!String::from_utf8_lossy(&std::fs::read(proofs.at(&one.id)).unwrap()).contains("Example"), "sealed");
+    std::fs::copy(proofs.at(&one.id), proofs.at(&two.id)).unwrap();
+    assert_eq!(proofs.open(&two.id), None, "a file put in another's place does not open");
+    assert_eq!(proofs_in(&unlocked(8, "abc123"), &dir).unwrap().open(&one.id), None, "nor under another key");
+    std::fs::File::create(&from).unwrap().set_len(FILE_BYTES_MAX + 1).unwrap();
+    assert_eq!(proofs.keep(&from), Err(NotKept::TooBig));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A kept file is deleted with its entry, but not before the list was written without it.
+#[test]
+fn a_kept_file_goes_only_once_the_list_was_written_without_it() {
+    let dir = temp_dir("gone");
+    let mut a = unlocked(7, "abc123");
+    sync_at(&mut a, &dir);
+    let proofs = proofs_in(&a, &dir).unwrap();
+    let from = dir.join("bill.pdf");
+    std::fs::write(&from, b"bill").unwrap();
+    let (stays, goes) = (proofs.keep(&from).unwrap(), proofs.keep(&from).unwrap());
+    let with = |file: &Proof| Entry { files: vec![file.clone()], ..new_entry(Kind::Cost, "2027-01-01".into(), 0, 1) };
+    a.tools.earnings.items = vec![with(&stays), with(&goes)];
+    assert!(save_if_changed_at(&mut a, &dir));
+    a.tools.earnings.items.pop();
+    assert!(proofs.open(&goes.id).is_some(), "not before the list was written");
+    assert!(save_if_changed_at(&mut a, &dir));
+    assert_eq!((proofs.open(&goes.id), proofs.open(&stays.id).as_deref()), (None, Some(&b"bill"[..])));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// Locked, nothing moves; a file another seed sealed is set aside, never written over.
 #[test]
 fn locked_nothing_moves_and_a_file_that_does_not_open_is_kept_aside() {

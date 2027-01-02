@@ -44,6 +44,10 @@
     #ea-form label, #ea-form .label { display: block; margin: var(--space-xs) 0; font-size: var(--text-sm); color: var(--text-secondary); }
     #ea-form .hos-text { box-sizing: border-box; width: 100%; }
     #ea-year-end { margin-bottom: var(--space-md); }
+    #ea-files { margin: var(--space-sm) 0; }
+    #ea-files .file { margin: var(--space-sm) 0 0; color: var(--text); overflow-wrap: anywhere; }
+    #ea-files .row { margin-top: var(--space-xs); }
+    #ea-files > button { margin-top: var(--space-sm); }
     #ea-form .tick { display: flex; align-items: center; gap: var(--space-sm); font-size: var(--text-base); }
     @media (max-width: 700px) { .sums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   </style>
@@ -63,8 +67,8 @@
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
 <script src="/shared/key-store.js?v=2027010123"></script>
 <script src="/shared/pq-relay-auth.js?v=2027010102"></script>
-<script src="/shared/sealed-list.js?v=2027010102"></script>
-<script src="/shared/sealed-list.js?v=2027010102"></script>
+<script src="/shared/sealed-list.js?v=2027010103"></script>
+<script src="/shared/sealed-list.js?v=2027010103"></script>
 <main class="hos-page dense column" id="page-app">
   <h1 data-i18n="earnings.title">Your earnings</h1>
   <p data-i18n="earnings.intro">Write down what came in, what you paid and what you sold, on the day it happens. A year later you can still say what it came to.</p>
@@ -82,6 +86,7 @@
       <button type="button" id="ea-save" class="hos-button secondary" data-i18n="earnings.save" data-i18n-tip="earnings.save_hint" data-tip-desc="Puts this year's entries, what your coins gained and the sums into one file.">Save for my tax adviser</button>
     </div>
     <p class="hos-alert" id="ea-saved" role="status" hidden></p>
+    <p class="hos-alert warning" id="ea-without" role="status" hidden></p>
     <div id="ea-year-end" hidden></div>
     <div class="row">
       <button type="button" id="ea-add-in" class="hos-button secondary" data-i18n="earnings.add_in" data-i18n-tip="earnings.add_in_hint" data-tip-desc="Starts an entry for money or coins you received.">Something came in</button>

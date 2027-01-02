@@ -1889,11 +1889,12 @@ top, with what may be a gift apart. An entry counts as it is typed and says what
 sent, never deleted by itself. A record, not tax advice. **Coins** that are sold or spent find the entries they came from, wallet by
 wallet and the first acquired first, and tell the gain or the loss; coins bought, coins moved between one's own wallets and a fee not
 claimed yet have entries of their own, and after the end of a year the page asks what was left unclaimed. **"Save for my tax adviser"**
-puts a year into one file: the sums, a table of every entry and a table of the coins that left.
+puts a year into one file: the sums, a table of every entry, a table of the coins that left, and the files kept as proof. **Proofs**: a
+statement, a receipt or a photo of one kept with its entry, sealed on the same device.
 - **Code**: `crates/humanity-protocol/src/earnings.rs` (the entries, a year's sums), `src/gui/earnings_store.rs`,
   `src/gui/pages/earnings.rs`; `web/pages/earnings.html`, `web/pages/earnings-app.js`, `web/shared/earnings.js`, and
   `web/shared/sealed-list.js`, the encrypted list it shares with the Stuff page. Kinds of income: `data/donate/income_kinds.json`.
-- **Design**: docs/design/earnings.md, rungs 1 to 3 of 7. Tests: `earnings_tests.rs` (the rules and the page), `earnings_store_tests.rs`,
+- **Design**: docs/design/earnings.md, rungs 1 to 4 of 7. Tests: `earnings_tests.rs` (the rules and the page), `earnings_store_tests.rs`,
   `scripts/tests/earnings-web.test.js`, over one made-up list in `scripts/tests/fixtures/earnings-v1.json`; snapshots `earnings`, `earnings_coins`.
 
 ### Was one of your things recalled? (2027-01-01)
