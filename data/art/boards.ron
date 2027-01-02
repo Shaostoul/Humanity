@@ -1,0 +1,127 @@
+// WHICH PAPERS HANG ON THE NOTICE BOARDS, AND WHERE (2027-01-01, docs/design/surface-marks.md, "Papers on the notice
+// boards"). Save this file and the boards change at once.
+//
+// scale     how large a paper hangs, as a part of how large data/art/papers.ron draws it: 0.25 makes its 0.84 by 1.19
+//           a sheet of office paper
+// face_m    how wide and high a board's cork is, metres
+// seen_m    how far off the papers are still drawn, metres
+// lifts_m   how far the foot of a sheet comes off the cork, metres
+// pin_m     how large the head of a pin is, metres across
+// map       the paper called "map": the streets round the board, drawn from the ship's own map where the board stands,
+//           with a dot for the board. `one_to`: so many metres of the ship lie in one of its own, before `scale`.
+//           `plots`: the letters of the ship's map (crates/humanity-ship/src/home_cells.rs) and their colors
+// sets      what hangs on one side of a board. Which set a side has is dealt by where the board stands; its other side
+//           has another. Add a set by adding a list. A paper's `at` is its middle from the cork's lower left corner,
+//           metres; `turn` degrees to the left; `size` 1.4 makes a poster of it; `pin` a color of papers.ron, `two` pins
+//           one in each upper corner. Those further down the list lie over those before them.
+(
+    scale: 0.25,
+    face_m: (1.368, 0.92),
+    seen_m: 40.0,
+    lifts_m: 0.011,
+    pin_m: 0.011,
+    map: (
+        size_m: (1.20, 0.84),
+        one_to: 300.0,
+        sheet: "paper",
+        plots: [("htxgn", "cream"), ("p", "pale_green"), ("a", "leaf"), ("m", "pale_blue"), ("c", "sun_paper"), ("srl", "grey")],
+        other: "cream",
+        house: "crust",
+        tree: "green",
+        here: ("red", 0.046),
+    ),
+    sets: [
+        // Music, the map and the lost cat.
+        [
+            (paper: "concert", at: (0.220, 0.630), size: 1.4, pin: "yellow", two: true),
+            (paper: "map", at: (0.640, 0.710), size: 1.3, pin: "red", two: true),
+            (paper: "lost_cat", at: (1.110, 0.650), size: 1.25, turn: -3.0, pin: "blue"),
+            (paper: "child", at: (0.560, 0.410), size: 1.2, turn: 4.0, pin: "green"),
+            (paper: "pie", at: (0.830, 0.395), size: 1.15, turn: -2.5, pin: "white"),
+            (paper: "heart", at: (0.170, 0.270), turn: 6.0, pin: "red"),
+            (paper: "moon", at: (0.420, 0.190), size: 1.15, turn: 1.5, pin: "yellow"),
+            (paper: "key", at: (1.060, 0.330), size: 1.15, turn: 7.0, pin: "blue"),
+            (paper: "earth", at: (1.230, 0.190), size: 1.1, turn: -4.0, pin: "red"),
+            (paper: "note", at: (0.900, 0.580), size: 1.0, turn: 5.0, pin: "red"),
+            (paper: "card", at: (0.720, 0.170), size: 1.1, turn: -3.0, pin: "green"),
+            (paper: "smile", at: (1.300, 0.420), size: 0.9, turn: -6.0, pin: "yellow"),
+        ],
+        // The game on the green, seeds and bicycles.
+        [
+            (paper: "seed_swap", at: (0.190, 0.640), size: 1.3, turn: 1.5, pin: "red"),
+            (paper: "ball", at: (1.140, 0.620), size: 1.45, pin: "white", two: true),
+            (paper: "bicycle", at: (0.540, 0.740), size: 1.25, turn: -2.0, pin: "green"),
+            (paper: "map", at: (0.700, 0.420), size: 1.25, pin: "blue", two: true),
+            (paper: "dog", at: (0.370, 0.380), size: 1.2, turn: -4.0, pin: "orange"),
+            (paper: "books", at: (0.140, 0.300), size: 1.05, turn: 3.0, pin: "yellow"),
+            (paper: "heart", at: (0.840, 0.690), size: 1.1, turn: -7.0, pin: "blue"),
+            (paper: "moon", at: (0.610, 0.160), size: 1.2, turn: -1.5, pin: "red"),
+            (paper: "pie", at: (0.920, 0.190), size: 1.0, turn: 3.0, pin: "green"),
+            (paper: "card", at: (0.370, 0.160), size: 1.15, turn: 4.0, pin: "green"),
+            (paper: "smile", at: (1.180, 0.240), size: 1.1, turn: 5.0, pin: "blue"),
+            (paper: "note", at: (0.100, 0.130), size: 1.0, turn: -6.0, pin: "blue"),
+        ],
+        // Stars, dancing and the bees.
+        [
+            (paper: "stars", at: (0.690, 0.620), size: 1.5, pin: "white", two: true),
+            (paper: "dance", at: (0.230, 0.700), size: 1.4, turn: 2.0, pin: "red"),
+            (paper: "bees", at: (1.060, 0.710), size: 1.35, turn: -3.0, pin: "green"),
+            (paper: "chess", at: (1.220, 0.450), size: 1.05, turn: 4.0, pin: "red"),
+            (paper: "map", at: (0.290, 0.350), size: 1.2, pin: "yellow", two: true),
+            (paper: "armchair", at: (0.980, 0.300), size: 1.15, turn: -2.0, pin: "orange"),
+            (paper: "earth", at: (0.560, 0.220), size: 1.2, turn: 5.0, pin: "blue"),
+            (paper: "key", at: (0.130, 0.140), size: 1.2, turn: -6.0, pin: "red"),
+            (paper: "child", at: (0.750, 0.120), size: 0.9, turn: -3.0, pin: "green"),
+            (paper: "note", at: (0.450, 0.530), size: 1.0, turn: -4.0, pin: "red"),
+            (paper: "smile", at: (0.910, 0.520), size: 1.0, turn: 6.0, pin: "red"),
+            (paper: "card", at: (1.190, 0.150), size: 1.15, turn: 3.0, pin: "blue"),
+        ],
+        // Chess, the cat again and the school's drawings.
+        [
+            (paper: "lost_cat", at: (0.200, 0.610), size: 1.35, turn: 2.0, pin: "red"),
+            (paper: "chess", at: (0.560, 0.740), size: 1.3, turn: -1.5, pin: "blue"),
+            (paper: "child", at: (0.860, 0.770), size: 1.25, turn: 3.0, pin: "yellow"),
+            (paper: "heart", at: (0.900, 0.570), size: 1.15, turn: -5.0, pin: "green"),
+            (paper: "concert", at: (1.180, 0.650), size: 1.3, pin: "orange", two: true),
+            (paper: "map", at: (0.560, 0.450), size: 1.3, pin: "red", two: true),
+            (paper: "books", at: (0.960, 0.340), size: 1.2, turn: 2.0, pin: "white"),
+            (paper: "bees", at: (0.280, 0.240), size: 1.1, turn: 5.0, pin: "red"),
+            (paper: "moon", at: (0.590, 0.170), size: 1.3, turn: -2.0, pin: "blue"),
+            (paper: "pie", at: (1.240, 0.270), size: 1.1, turn: -4.0, pin: "yellow"),
+            (paper: "smile", at: (0.080, 0.180), size: 1.0, turn: -5.0, pin: "yellow"),
+            (paper: "card", at: (0.930, 0.140), size: 1.1, turn: -3.0, pin: "red"),
+        ],
+        // Dancing in the square, and things to give away.
+        [
+            (paper: "dance", at: (0.900, 0.650), size: 1.7, pin: "yellow", two: true),
+            (paper: "armchair", at: (0.170, 0.760), size: 1.2, turn: 3.0, pin: "red"),
+            (paper: "dog", at: (0.520, 0.720), size: 1.35, turn: -2.0, pin: "blue"),
+            (paper: "seed_swap", at: (0.170, 0.420), size: 1.1, turn: -2.5, pin: "orange"),
+            (paper: "stars", at: (1.220, 0.650), size: 1.2, turn: 1.5, pin: "white"),
+            (paper: "map", at: (0.560, 0.380), size: 1.25, pin: "green", two: true),
+            (paper: "bicycle", at: (0.930, 0.310), size: 1.15, turn: -3.0, pin: "red"),
+            (paper: "key", at: (1.210, 0.370), size: 1.2, turn: 5.0, pin: "yellow"),
+            (paper: "earth", at: (0.440, 0.150), size: 1.1, turn: -3.0, pin: "blue"),
+            (paper: "heart", at: (1.220, 0.170), size: 1.2, turn: 8.0, pin: "red"),
+            (paper: "card", at: (0.160, 0.170), size: 1.15, turn: 4.0, pin: "green"),
+            (paper: "note", at: (0.680, 0.150), size: 1.1, turn: -5.0, pin: "red"),
+            (paper: "smile", at: (0.330, 0.550), size: 0.9, turn: 5.0, pin: "blue"),
+        ],
+        // The ball again, the pie and the sky.
+        [
+            (paper: "map", at: (0.260, 0.740), size: 1.4, pin: "blue", two: true),
+            (paper: "pie", at: (0.620, 0.720), size: 1.45, turn: 2.0, pin: "red"),
+            (paper: "ball", at: (0.930, 0.630), size: 1.3, turn: -2.0, pin: "yellow"),
+            (paper: "bees", at: (1.240, 0.740), size: 1.2, turn: 3.0, pin: "orange"),
+            (paper: "earth", at: (0.180, 0.460), size: 1.35, turn: -3.0, pin: "green"),
+            (paper: "chess", at: (0.460, 0.400), size: 1.15, turn: 3.0, pin: "blue"),
+            (paper: "child", at: (1.190, 0.450), size: 1.3, turn: -4.0, pin: "red"),
+            (paper: "books", at: (0.780, 0.300), size: 1.15, turn: 1.0, pin: "yellow"),
+            (paper: "armchair", at: (0.230, 0.200), size: 1.15, turn: 2.5, pin: "red"),
+            (paper: "moon", at: (1.140, 0.180), size: 1.3, turn: 2.0, pin: "white"),
+            (paper: "note", at: (0.620, 0.460), size: 1.05, turn: -4.0, pin: "green"),
+            (paper: "card", at: (0.500, 0.140), size: 1.15, turn: -3.0, pin: "blue"),
+            (paper: "smile", at: (0.770, 0.490), size: 0.95, turn: 6.0, pin: "red"),
+        ],
+    ],
+)

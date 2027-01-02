@@ -29,6 +29,9 @@ pub enum Stroke {
     Round(At, At, (f32, f32)),
     /// Words: their lower left corner, and how tall.
     Words(String, At, f32),
+    /// A line of writing too small to read, as on a note seen from across the street: its lower left corner, how long it is
+    /// and how tall.
+    Scribble(At, f32, f32),
 }
 
 /// A part of a drawing: a stroke, and how it is drawn.
@@ -45,7 +48,10 @@ pub struct Part {
     /// With a spray can instead of a stick of chalk. What it fills, it fills evenly.
     #[serde(default)]
     pub can: bool,
-    /// The can's other color: it fades from `color` at the foot of what is drawn to this one at its top.
+    /// With a pen or a printer's ink: even, and with a sharp edge. What it fills, it fills evenly.
+    #[serde(default)]
+    pub pen: bool,
+    /// The can's or the pen's other color: it fades from `color` at the foot of what is drawn to this one at its top.
     #[serde(default)]
     pub fade: Option<String>,
     /// Colored in instead of drawn round: rubbed to and fro, this many degrees from level.
@@ -82,6 +88,9 @@ pub struct Drawing {
     /// How fine its picture is, when not as fine as the file's.
     #[serde(default)]
     pub dot_m: Option<f32>,
+    /// The color of the sheet it is drawn on. None: on the ground itself.
+    #[serde(default)]
+    pub sheet: Option<String>,
     /// Whether it may be laid the other way round, left for right. Not when there are words in it.
     #[serde(default = "yes")]
     pub may_mirror: bool,
@@ -129,6 +138,7 @@ impl Stroke {
             Self::Line(p) | Self::Curve(p) => (2..=MOST).contains(&p.len()) && p.iter().all(near),
             Self::Round(at, out, (from, to)) => near(at) && near(out) && from.abs() <= 4.0 && to.abs() <= 4.0 && from != to,
             Self::Words(text, at, tall) => !text.is_empty() && text.chars().count() <= 40 && near(at) && *tall > 0.0 && *tall <= 2.0,
+            Self::Scribble(at, long, tall) => near(at) && (0.005..=0.5).contains(tall) && *long > 0.0 && *long <= 10.0,
         }
     }
 
@@ -154,6 +164,24 @@ impl Stroke {
                 }
                 out
             }
+            Self::Scribble((x, y), long, tall) => {
+                let seed = (x * 977.0 + y * 3571.0).round() as i32 * 64;
+                let mut out = Vec::new();
+                let mut on = 0.0;
+                for word in 0.. {
+                    let die = |i: i32| dice(seed + 32 * word + i, 91);
+                    // Two to nine letters, each a stroke up and one down, now and then a tall one.
+                    let n = 4 + (die(0) * 14.0) as i32;
+                    let step = 0.30 * tall;
+                    if on + n as f32 * step > *long {
+                        break;
+                    }
+                    let up = |i: i32| if i % 2 == 0 { 0.08 * die(i + 1) } else if die(i + 1) > 0.8 { 1.0 } else { 0.42 + 0.14 * die(i + 1) };
+                    out.push(((0..=n).map(|i| (x + on + i as f32 * step, y + up(i) * tall)).collect(), true));
+                    on += n as f32 * step + 0.55 * tall;
+                }
+                out
+            }
         }
     }
 }
@@ -174,11 +202,11 @@ impl Drawings {
                 return wrong("size_m goes from 0.05 to 8, and there are up to 400 parts");
             }
             for p in &d.parts {
-                if let Some(c) = [Some(&p.color), p.fade.as_ref()].into_iter().flatten().find(|c| !all.colors.contains_key(*c)) {
+                if let Some(c) = [Some(&p.color), p.fade.as_ref(), d.sheet.as_ref()].into_iter().flatten().find(|c| !all.colors.contains_key(*c)) {
                     return wrong(&format!("no color is called {c}"));
                 }
-                if p.fade.is_some() && !p.can {
-                    return wrong("only a can fades from one color into another: say can: true");
+                if p.fade.is_some() && !p.can && !p.pen {
+                    return wrong("only a can or a pen fades from one color into another: say can: true or pen: true");
                 }
                 let middle = p.around.is_none_or(|(at, n)| (1..=60).contains(&n) && at.0.abs() <= 10.0 && at.1.abs() <= 10.0);
                 if !p.draw.is_fine() || !(0.0..=1.0).contains(&p.press) || !(0.004..=0.6).contains(&p.wide_m) || !middle {
@@ -202,8 +230,12 @@ impl Drawings {
         self.drawings.iter().map(|d| self.one(d, letters)).collect()
     }
 
-    fn one(&self, d: &Drawing, letters: &Letters) -> Picture {
+    /// The picture of one drawing in these colors.
+    pub fn one(&self, d: &Drawing, letters: &Letters) -> Picture {
         let mut hand = Hand { on: Picture::empty(d.size_m, d.dot_m.unwrap_or(self.dot_m)), strokes: 0 };
+        if let Some([r, g, b]) = d.sheet.as_ref().and_then(|c| self.colors.get(c)) {
+            hand.on.dots.fill([*r, *g, *b, 1.0]);
+        }
         for p in &d.parts {
             let of = |c: &String| self.colors.get(c).copied().unwrap_or([1.0; 3]);
             let (color, top) = (of(&p.color), of(p.fade.as_ref().unwrap_or(&p.color)));
@@ -220,7 +252,7 @@ impl Drawings {
                     };
                     let these: Vec<(Vec<At>, bool)> = lines.iter().map(|(l, smooth)| (l.iter().map(at).collect(), *smooth)).collect();
                     for _ in 0..1 + usize::from(p.twice) {
-                        if p.can {
+                        if p.can || p.pen {
                             hand.sprays(&these, p, (color, top));
                         } else {
                             hand.draws(&these, p, color);
@@ -272,7 +304,7 @@ impl Hand {
         }
     }
 
-    /// Paint from a can along these lines, or over all of the shape they go round.
+    /// Paint from a can, or a pen's ink, along these lines, or over all of the shape they go round.
     fn sprays(&mut self, lines: &[(Vec<At>, bool)], p: &Part, (foot, top): ([f32; 3], [f32; 3])) {
         self.strokes += 1;
         let (k, r) = (self.strokes * 4, p.wide_m / 2.0);
@@ -280,8 +312,8 @@ impl Hand {
         let shape: Vec<At> = lines.iter().flatten().copied().collect();
         let filled = p.filled.is_some();
         // Its edge is as soft as the can is far away, and some of the mist goes wide.
-        let (soft, mist) = (0.006 + 0.05 * r, 0.02 + 0.35 * r);
-        let Some((from, wide, near)) = self.nearest(&lines, r + mist) else { return };
+        let (soft, mist) = if p.pen { (1.4 * self.on.dot_m, 1.0e-4) } else { (0.006 + 0.05 * r, 0.02 + 0.35 * r) };
+        let Some((from, wide, near)) = self.nearest(&lines, r + mist.max(soft)) else { return };
         let (lo, hi) = shape.iter().fold((f32::MAX, f32::MIN), |(lo, hi), q| (lo.min(q.1), hi.max(q.1)));
         let pic = &mut self.on;
         let mut edges = Vec::new();
@@ -297,13 +329,13 @@ impl Hand {
             lies = lies * lies * (3.0 - 2.0 * lies);
             // The mist's drops: fewer the farther out.
             let thin = (1.0 - past.max(0.0) / mist).clamp(0.0, 1.0);
-            if dice((y * pic.wide + x) as i32, k) < 0.22 * thin * thin * thin {
+            if !p.pen && dice((y * pic.wide + x) as i32, k) < 0.22 * thin * thin * thin {
                 lies = lies.max(0.55 * thin);
             }
             // The hand that holds the can goes up and down by 6 cm, so a large fade has no bands in it.
             let t = ((at.1 - lo + 0.06 * (noise(at.0 * 7.0, k + 1) - 0.5)) / (hi - lo).max(1.0e-3)).clamp(0.0, 1.0);
             let color = std::array::from_fn(|c| foot[c] + (top[c] - foot[c]) * t * t * (3.0 - 2.0 * t));
-            cover(&mut pic.dots[y * pic.wide + x], color, p.press.max(0.0) * lies * 0.98);
+            cover(&mut pic.dots[y * pic.wide + x], color, p.press.max(0.0) * lies * if p.pen { 1.0 } else { 0.98 });
         }
     }
 
