@@ -2326,6 +2326,30 @@
             id_prefix: "foot_bench",
             zone: "town-foot",
         ),
+        // The platform: two benches at the wall, facing the trams, each a door's width from where they open.
+        (
+            machine: "street_bench",
+            room: "town-platform",
+            origin: (2.6, 0.0, 2.45),
+            rows: 1,
+            cols: 2,
+            spacing: (4.6, 0.0),
+            rotation: 180.0,
+            id_prefix: "platform_bench",
+            zone: "town-platform",
+        ),
+        // And what puts a fire out, by the way through into the hall.
+        (
+            machine: "fire_extinguisher",
+            room: "town-platform",
+            origin: (14.3, 0.0, 2.66),
+            rows: 1,
+            cols: 1,
+            spacing: (0.0, 0.0),
+            rotation: 180.0,
+            id_prefix: "platform_fire",
+            zone: "town-platform",
+        ),
     ],
     connections: [
         (

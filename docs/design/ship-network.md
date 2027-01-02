@@ -518,7 +518,8 @@ ten of the computer's twelve threads, and the first three places of one run came
 first: the numbers that stood here in the morning were taken beside one that held one and a half cores.
 
 - **Nothing below is drawn from above, and nothing above from below.** The closed-room rule the tram's halls use today
-  (`src/engine/closed_rooms.rs`) took 12 of 20 ms off a frame there. The open halls are far longer, and need a limit of their own. A hall
+  (`src/engine/closed_rooms.rs`) took 12 of 20 ms off a frame there. Since 2027-01-01 it holds for the lamps too: one over the deck lights nothing below, and its
+  shadows are not drawn (they were half of the sharp ones: 35 faces and 48 million triangles a picture in the goods store). The open halls are far longer, and need a limit of their own. A hall
   curves up with the ring, so its own ceiling hides everything past about 480 m. A lane along the ring is straight, so there the
   distance in the table is the limit.
 - **Two ways to run it.** Full: carts take their time, a full shelf waits. Simplified: what you send arrives, and the carts are there to look

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3129 Rust files (1,312,753 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,249 lines) under `web/`.
+3129 Rust files (1,312,819 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,249 lines) under `web/`.
 
 ## Folders
 
@@ -663,7 +663,7 @@
 
 ## crates/humanity-ship/src/ways/halls/
 
-- `signs.rs` (332): WHERE AM I, AND WHICH WAY (2027-01-01, docs/design/ship-network.md step 1f): every hall's number on its walls, and before every avenue a board over the road with a picture of a crate, one of a tram... Main items: Numbers, Boards, Limits, Signs, Arrow, Says, Stops, Leads (+1 more).
+- `signs.rs` (346): WHERE AM I, AND WHICH WAY (2027-01-01, docs/design/ship-network.md step 1f): every hall's number on its walls, and before every avenue a board over the road with a picture of a crate, one of a tram... Main items: Numbers, Boards, Limits, Signs, Arrow, Says, Stops, Leads (+1 more).
 - tests: `signs_tests.rs`
 
 ## crates/humanity-systems/src/
@@ -1057,7 +1057,7 @@
 - `choice.rs` (166): The choice for each friend syncs as its own note (section 10n of docs/design/blocking-and-safe-mode.md, 2026-10-10): the desktop app's half that touches the app state and the socket. Main items: make, flush, screens_dm, screens_dm_parked, apply_in.
 - `clear_pipes.rs` (558): CLEAR PIPES (docs/design/clear-pipes-and-tanks.md): what is seen going through the home's pipes. Main items: Pipes, lay, frame, place.
 - `clear_vessels.rs` (234): CLEAR TANKS AND PIPES, the engine's half (docs/design/clear-pipes-and-tanks.md): how high the liquid stands in each clear tank of the home this frame and how it sways. Main items: State, clear_models, before_scene, clear_kinds, frame.
-- `closed_rooms.rs` (108): UNDER THE DECK ONLY WHAT IS UNDER IT IS DRAWN (2026-12-23 for the tram's stations and tunnel, 2026-12-31 for the whole lowest floor; docs/design/home-grid.md section 12.6, docs/design/ship-network.... Main items: ClosedRooms, around_the_eye, nobody_sees_over, take_hidden.
+- `closed_rooms.rs` (142): UNDER THE DECK ONLY WHAT IS UNDER IT IS DRAWN (2026-12-23 for the tram's stations and tunnel, 2026-12-31 for the whole lowest floor; docs/design/home-grid.md section 12.6, docs/design/ship-network.... Main items: ClosedRooms, around_the_eye, nobody_sees_over, lamps_that_arrive, take_hidden, reached_of.
 - `cloud_panel.rs` (157): THE CLOUD YOU ARE, WITH SLIDERS (2026-12-28; the operator: "Can we add like a config in-game to see how the cloud looks with variable slider properties? Main items: toggle, open, wear, deal, crowd, frame.
 - `color.rs` (37): HSV-to-RGB conversion for the build editor's rainbow colours: the selected connection's flow markers (`hsv_to_rgb`) and the grabbed gizmo's colour cycle (`hsv_rgb`). Main items: hsv_to_rgb, hsv_rgb.
 - `connection_only.rs` (228): The connection without a window (2026-12-04, BUG-462: after the phone restarted, nothing arrived until HumanityOS was opened once, even with Stay connected on). Main items: Ended, Start, Runner, reconnects_alone, RUNNER.
@@ -1137,7 +1137,7 @@
 - `frame_vars.rs` (98): The values one frame's stages hand to each other (the file-size split, step 1, 2026-11-14, docs/design/crate-split.md "The file-size split"). Main items: FrameVars.
 - `frame_walk_aboard.rs` (160): Walking aboard (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the elevators' tick, then the player's first-person movement aboard the ship and the h... Main items: run.
 - `frame_water.rs` (723): The planet's WATER SHELLS: the two quadtree layers that make a sea, built and pushed once per frame for whatever body the camera is standing on (extracted verbatim from lib.rs, v0.1320). Main items: WaterShellState, WaterView, push_water_shells, backstop_build_lift_m, backstop_shader_drop_m, patch_rebuild_due, BACKSTOP_CLEARANCE_M, WATER_REUSE_OFF_PERIOD.
-- `frame_world_passes.rs` (761): The world's render passes (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: on a frame no page covers, the swap-chain image is acquired and the star... Main items: run, PAGE_GROUND.
+- `frame_world_passes.rs` (766): The world's render passes (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: on a frame no page covers, the swap-chain image is acquired and the star... Main items: run, PAGE_GROUND.
 - `frame_ws_poll_offers.rs` (157): Child of frame_ws_poll.rs (#[path]): who this device answers a direct-connection offer from, and which voice-room offers it takes. Main items: dc_offer_reason.
 - `frame_ws_poll.rs` (1546): The relay WebSocket ROUTER: every frame the active server sends, acted on (`on_frame`, one `match` arm per `type`). Main items: Deferred, on_frame, clip.
 - `friend_code.rs` (179): Friend codes on the desktop app: making one, and what the server answers (the 2026-10-10 batch review of docs/design/blocking-and-safe-mode.md 10h). Main items: request_code, note_sent, code_line, on_frame, system_line, server_line.
