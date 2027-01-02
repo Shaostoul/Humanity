@@ -26,7 +26,7 @@
     about: "sheets.ship.about",
     groups: [
         (title: "sheets.ship.whole", rows: [
-            (label: "sheets.ship.length", hint: "sheets.ship.length_hint", from: "figures.ship_length_m", unit: Kilometres),
+            (label: "sheets.ship.length", hint: "sheets.ship.length_hint", from: "sums.length_m", unit: Kilometres),
             (label: "sheets.ship.across", hint: "sheets.ship.across_hint", from: "figures.width_m", unit: Kilometres),
             (label: "sheets.ship.homes", hint: "sheets.ship.homes_hint", from: "figures.homes", unit: Count),
             (label: "sheets.ship.homes_open", hint: "sheets.ship.homes_open_hint", from: "sums.homes_open", unit: Count),
@@ -57,12 +57,7 @@
             (label: "sheets.ship.spin_up", hint: "sheets.ship.spin_up_hint", from: "figures.spin_up_months", unit: Months, more: true),
         ]),
         (title: "sheets.ship.still", rows: [
-            (label: "sheets.ship.spine", hint: "sheets.ship.spine_hint", from: "sums.spine_across_m", unit: Metres),
-            (label: "sheets.ship.mast", hint: "sheets.ship.mast_hint", from: "sums.mast_long_m", unit: Metres),
-            (label: "sheets.ship.mirror", hint: "sheets.ship.mirror_hint", from: "sums.mirror_across_m", by: "sums.mirror_long_m", unit: Metres),
-            (label: "sheets.ship.observatory", hint: "sheets.ship.observatory_hint", from: "sums.observatory_across_m", unit: Metres),
             (label: "sheets.ship.disc", hint: "sheets.ship.disc_hint", from: "sums.disc_across_m", unit: Metres),
-            (label: "sheets.ship.mast_across", hint: "sheets.ship.mast_across_hint", from: "sums.mast_across_m", unit: Metres, more: true),
         ]),
         (title: "sheets.ship.weights", rows: [
             (label: "sheets.ship.weight_soil", hint: "sheets.ship.weight_soil_hint", from: "figures.mass.floor_and_soil_t", unit: Tonnes, more: true),
@@ -70,7 +65,6 @@
             (label: "sheets.ship.weight_roof", hint: "sheets.ship.weight_roof_hint", from: "figures.mass.roof_t", unit: Tonnes, more: true),
             (label: "sheets.ship.weight_air", hint: "sheets.ship.weight_air_hint", from: "figures.mass.air_t", unit: Tonnes, more: true),
             (label: "sheets.ship.weight_disc", hint: "sheets.ship.weight_disc_hint", from: "sums.disc_weight_t", unit: Tonnes, more: true),
-            (label: "sheets.ship.weight_spine", hint: "sheets.ship.weight_spine_hint", from: "figures.mass.spine_t", unit: Tonnes, more: true),
         ]),
     ],
 )

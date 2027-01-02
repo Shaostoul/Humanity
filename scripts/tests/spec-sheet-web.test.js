@@ -28,12 +28,20 @@ test('1. every row says its number in words, with nothing left to fill in', () =
   }
 });
 
-test('2. the website reads the model the app wrote, as long as the sheet says', () => {
+test('2. the website reads the model the app wrote: the hull as long as the sheet says, the leaves 31 km across', () => {
   const file = fs.readFileSync(path.join(ROOT, 'web', 'shared', 'sheets', 'ship.glb'));
   const model = MV.parseModel('sheet.glb', file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
-  const long = (model.bounds.max[0] - model.bounds.min[0]) / 1000;
+  // The hull is what lies within 2.4 km of the middle line; the open armor and the leaves stand out farther, and before the bow.
+  const at = model.positions;
+  let [bow, stern] = [-Infinity, Infinity];
+  for (let i = 0; i < at.length; i += 3) {
+    if (Math.hypot(at[i + 1], at[i + 2]) < 2400) [bow, stern] = [Math.max(bow, at[i]), Math.min(stern, at[i])];
+  }
+  const long = (bow - stern) / 1000;
   const said = Number(SHEET.groups[0].rows.find((r) => r.label === 'sheets.ship.length').n);
-  assert.ok(Math.abs(long - said) < 0.01, `the model is ${long} km long, the sheet says ${said}`);
+  assert.ok(Math.abs(long - said) < 0.01, `the hull is ${long} km long, the sheet says ${said}`);
+  const across = (model.bounds.max[1] - model.bounds.min[1]) / 1000;
+  assert.ok(across > 29 && across < 33, `the leaves are ${across} km across (GitHub issue 220: they were not on it)`);
 });
 
 /** Run in the page: open the sheet and use it, the way a person does. */

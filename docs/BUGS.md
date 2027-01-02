@@ -13927,6 +13927,13 @@ game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-
 folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
 `scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
 
+## BUG-966: The ship's 3D model on her spec sheet was a bare gray cylinder, without leaves, armor or still rings (2027-01-01)
+
+- **Symptom**: on https://united-humanity.us/colony, and on the same sheet in the app, the ship one can turn round was the hull alone ([issue 220](https://github.com/Shaostoul/Humanity/issues/220)), while the game shows her with 39 leaves 31 km across.
+- **Cause**: `crates/humanity-ship/src/ship_model.rs` made the model from the generator's surfaces only. The leaves, the armor and the still rings are not among them: the world draws those with shaders of their own, from `leaves_and_armor/`.
+- **Fix**: the model takes the same files and draws them as sheets: film and solar cells one sees through, a keel under each leaf, the open armor, three still rings and their long posts. To stay under 105,000 triangles it leaves out the disc's rails, hatches and glowing paint, and arches the glass roof in four pieces instead of six.
+- **Held by**: `ship_model_tests.rs` `the_small_model_has_the_leaves_the_armor_and_the_still_rings`, and `src/gui/widgets/spec_sheet_tests.rs` `the_viewer_reads_the_ships_model_to_its_size` (31 km across).
+
 ## BUG-958: the halls under the homes had a flat dark slab for a ceiling (FIXED 2027-01-01)
 
 **Seen** in the game on 2027-01-01, in the first build with the whole line in it: no girders, ribs or ducts over the halls and the strips, except in one
@@ -14192,7 +14199,7 @@ and a wishlist; the description that search engines and shared links show still 
 
 **Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.
 
-## BUG-966: A visitor in the shared world was offered a home, and told "You knocked." (fixed 2027-01-01)
+## BUG-967: A visitor in the shared world was offered a home, and told "You knocked." (fixed 2027-01-01)
 
 **Seen:** in the first look at the newest game as a visitor beside a verified person. The map in the square said "Hold F at a free one to live there", though homes
 are for people the server has verified; at a closed home "You knocked." stood over "That is for people this server has verified"; and after
@@ -14203,7 +14210,7 @@ a line that was lost for ten seconds the welcome for visitors was read out again
 **Fix:** on the map a visitor reads that homes are for people this server has verified, and no key chooses one (`engine/floor_map.rs`); at a closed home
 they read that visitors can't knock (`engine/home_door.rs` `at_the_gate`); the welcome is read once for each arrival (`engine/world_line.rs`). Tests: in
 `floor_map_tests.rs` beside the other reasons no home can be chosen, and `a_visitor_is_offered_no_knock`.
-## BUG-967: a website test whose browser started late never ended, and the whole run stood still without a word (fixed 2027-01-01)
+## BUG-968: a website test whose browser started late never ended, and the whole run stood still without a word (fixed 2027-01-01)
 
 **Seen:** on a busy PC `chat-read-files-web` and `newcomer-way-back-web` never ended, and nothing said which files the run waited for. Four more
 (`page-guide-web`, `websites-look-web`, `maps-look-web`, `site-footer-web`) were red with nothing wrong on their pages.
@@ -14216,7 +14223,7 @@ seconds and then went on without what they waited for.
 `just rig-tests` names and stops a file that has not ended after 20 minutes, 10 on GitHub (`scripts/lib/test-file-limit.js`). `PW.until` waits for a
 state, and every counted wait of the website's tests now has two minutes. Tests, each seen red first: three in `phone-web.test.js`, one in
 `rig-tests-turn.test.js`.
-## BUG-968: a shop's new name shut everybody out of the shared world (fixed 2027-01-02)
+## BUG-969: a shop's new name shut everybody out of the shared world (fixed 2027-01-02)
 
 **Seen:** the servers' ship had new names for some shops, and nobody with the released game (v0.1601.0) could come in: "this server's ship is not the one
 your version of HumanityOS has". Every lamp moved after a release did the same.
@@ -14229,7 +14236,7 @@ differ (`crates/humanity-ship/src/same_ship.rs`; docs/design/ship-homes-and-logi
 game of v0.1601.0 still compares the old way. And the sentence for whoever stays out no longer sends them to an update that does not exist
 (`gui/areas/world_people.rs` `refusal_now`). Tests: five in `same_ship_tests.rs`, two in `crossing_tests/ship_structure.rs`, and
 `a_doorway_only_their_own_ship_shows_leads_into_no_closed_home`.
-## BUG-969: a visitor's card offered to hand them things, and a home refused in Characters was refused without a word (fixed 2027-01-02)
+## BUG-970: a visitor's card offered to hand them things, and a home refused in Characters was refused without a word (fixed 2027-01-02)
 
 **Seen:** in the first look at the newest game as a visitor beside a verified person. The visitor's card had "Give" beside everything one carries, though
 a visitor can pick nothing up. And a visitor who chose a home in Characters and then played on never read that the server had said no.

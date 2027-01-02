@@ -4529,8 +4529,8 @@ sized for its 225 m end vaults.
   stair cell stands over each of their 210 stops (`gen_rules.ron`'s `trams`, `at_tram_stops`). Since
   the same day the plan also has the rest of the underside's ways (`underside_ways`, home-grid.md
   12.5 to 12.9): fire walls along both edges of every hangar hall, a tram line round the ring under
-  Street 19, a road through every hall, a one-way lane under each path without a tram, and at the
-  hub end a lift up the edge wall to each lift to the axis. They show on Maps' ship lineup; none is
+  Street 19, a road through every hall, and a one-way lane under each path without a tram.
+  They show on Maps' ship lineup; none is
   drawn in the world or can be used yet.
 - **The disc at the stern** (2026-12-19, one disc since 2026-12-20): one still disc past the last
   ring, 4,755 m across, 60 m deep and 30 m off it, the bow open (master plan 1.18: one disc a train, so one side
@@ -4560,12 +4560,10 @@ sized for its 225 m end vaults.
   184 hatches and numbers a pilot can read from 70 km. Since 2026-12-28 for the night too: paint that glows, dark numbers on it,
   striped pier edges, green lamps along every berth (master plan 1.36). A list in `gen_rules.ron` (`discs.back`), so a new thing on
   the disc is a new row (`crates/humanity-ship/src/ship_gen/fittings.rs`). Not seen in the game yet; no ships at the berths.
-- **The spine and the bow mast** (2026-12-23, master plan 1.26): a still tube 300 m across down the
-  whole axis, with the hub, the bearings, the spokes and the lifts round it; and on its bow end a mast
-  785 m long through the middle of the mirror that will turn sunlight down the ship, the jump field's
-  dark far pole, and a glass observatory 50 m across on the tip (`head: Mast` in the order; sizes in
-  `gen_rules.ron`'s `spine` and `mast`). With the mast and the disc's cooling blades the ship is 6,770 m long. Compare ships has a
-  "Head" row: none, a mast or a locomotive. The mirror sends no light yet, and nobody can walk out there.
+- **The open middle** (2027-01-01, master plan 1.32): nothing stands on the axis of the ship you live in, from its glass front to
+  its disc, so that smaller colony ships can fly in. The spine, the bow mast with its mirror and observatory, the hub, the spokes and
+  the lifts to the axis (2026-12-23) are gone from the generator, the map and the spec sheet; the still ring holds the rings at their rims. With the
+  disc's cooling blades the ship is 5,950 m long, and 6,020 with the still ring that carries the armor at her bow. Compare ships has a "Head" row: none or a locomotive.
 - **The colony orders removed** (2026-12-19): the 10,000, 100,000 and 1,000,000 colony modules'
   order files are gone; the row of every size (Z, F9) shows the sector car, Drum 1 train and the
   steel ship. The generator's tests build the three colony sizes in code, so the master plan's
