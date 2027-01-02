@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3106 Rust files (1,306,393 lines) under `src/` and `crates/*/src/`; 281 JavaScript files (157,288 lines) under `web/`.
+3106 Rust files (1,306,395 lines) under `src/` and `crates/*/src/`; 281 JavaScript files (157,288 lines) under `web/`.
 
 ## Folders
 
@@ -1613,7 +1613,7 @@
 - `library.rs` (1591): Library: the in-app home for everything you READ. Main items: Guide, show_doc, shown_doc, shown_place, show_place, show_curriculum, guides_for, draw (+1 more).
 - `market_directory.rs` (1288): Market directory: the signed provider/offering catalog (v0.1141). Main items: DirProvider, DirOffering, empty_for_snapshot, seed_for_snapshot, counts, draw.
 - `market_publish.rs` (1076): In-app Market publishing (v0.1143): create or update your shop (provider_v1) and publish offerings (offering_v1) without touching a terminal. Main items: unsent, is_open, open, take_published, draw.
-- `market.rs` (831): Life's Market: the real listings. Main items: show_classifieds, category_color, open_for_snapshot, draw.
+- `market.rs` (832): Life's Market: the real listings. Main items: show_classifieds, category_color, open_for_snapshot, draw.
 - `medbay.rs` (60): The medbay's "Get treated" (2026-11-21, the operator's call on botulism; systems::medbay). Main items: set_here, set_treatable, ask, take_asked, draw.
 - `mission.rs` (470): Mission: why HumanityOS exists, what it protects, and where the shared work stands, in the server's live numbers (its own page since 2026-12-17; docs/design/navigation.md section 8, "Mission"). Main items: draw, tiles, activity, stat_card, ESSAY, ACCORD.
 - `mod.rs` (227): GUI pages composing widgets into full screens.
