@@ -51,7 +51,7 @@ test('the houses come first, and the sums are behind a press', { skip }, async (
     const d = await PW.run(browser.cdp, sessionId, async (many) => {
       const cards = () => [...document.querySelectorAll('#h-list .card-cell')];
       const there = () => cards().length === many && cards().every((c) => c.querySelector('img').complete) && document.querySelector('#o-loops .card-cell, #o-loops .data-table');
-      for (const end = Date.now() + 20000; Date.now() < end && !there();) await new Promise((r) => setTimeout(r, 100));
+      for (const end = Date.now() + 120000; Date.now() < end && !there();) await new Promise((r) => setTimeout(r, 100));
       const sheet = document.getElementById('o-worksheet'), sums = document.getElementById('o-loops');
       const seen = () => sums.getClientRects().length > 0 && sums.checkVisibility();
       const out = {

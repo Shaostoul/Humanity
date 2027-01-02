@@ -27,6 +27,20 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-02, two ships are the same when one stands on and rides the same (docs/design/ship-homes-and-logistics.md, "The same ship")
+- From the next release on, a server's ship may have other names, colors and lamps than your game's: you come in all the same. Where a wall or a door stands
+  elsewhere you come in too and read once, on arriving, that others may seem to walk through a wall. Only other floors, plots, lifts or trams keep you out,
+  and the game then says whether there is a newer version to get.
+- The website's Game page asks the server at once when somebody comes back to its tab.
+
+### 2027-01-01, a server says when the released game can't come in (branch claude/ship-line, docs/ai/release.md, "Our servers: one list")
+- Server Settings, Waiting line, in the app and on the website, says "The ship here is not the released game's: whoever downloads the game can't come in
+  until the next release" when that is so; `just servers` and the deploy's summary say it too. `just tag` writes `data/server/released_ship.json`.
+- In the shared world a visitor's map says who homes are for, and a closed home has nothing to press (docs/design/flood-defense.md section 15).
+- A visitor eats at the food hall for free, like everybody (docs/design/flood-defense.md section 15).
+- No compile begins on the operator's PC while they play HumanityOS (docs/ai/builds.md).
+- Out of date: a list of what `just servers` shows, if one is kept anywhere but in docs/ai/release.md.
+
 ### 2027-01-01, bodies measured against people, and bones under the skin (branch claude/people-joined)
 What a person sees: women and men have faces of their own, hands, feet, wrists and arms as large as people's, shoulder blades, ribs, knees and
 shins, and on bare skin near them collarbones and the two cords of the neck. "Show the bare form" in Edit look shows an adult's body alone, smooth,
@@ -613,6 +627,7 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2027-01-01, one window before the first word on the website (branch claude/first-word; docs/design/first-hour-2027-01.md, point 4): the guide no longer opens by itself (Help opens it), the question how visible to be no longer comes up at the first sign-in (Settings > Privacy has it), and a line over the message box stays until the 24 words are saved. Guides that walk a newcomer through the six steps on the website are out of date. For the Claude Duet: new `save_words.*`, new `names.will_be`; changed `front_door.welcome_name_note`, `onboarding.wizard.welcome` and `what` (the place is called HumanityOS everywhere); gone `privacy.web_modal_intro`, `web_modal_scope`, `web_level_set`, `identity.backup.missing_notice`.
 - 2027-01-01, one window before the first page in the app (branch claude/app-one-window; docs/design/first-hour-2027-01.md, rows 28, 30, 33 to 35 and 40): the six steps are one window (the language, the name, "Join the community") and then "Where first?" with three pictures; a new account is kept by the computer itself, so no passphrase is asked for (docs/design/unlock-and-recovery-phrase-ui.md); a join link during the first start chooses the server at once; where the files go is a box at the foot of the first window. Guides and pictures that show Get Started, Your Identity, Finish Setup, "You are Ready!" or the window asking where to keep the files are out of date. For the Claude Duet: new `onboarding.begin.*`, `title.back_online` and `back_offline`, `unlock.key_gone`, `store_closed`, `password_first`, `bring_back`, `ask_again_hint`, `passphrase.not_now`, `settings.account.key_by_computer`; changed `passphrase.set_new_title`, `passphrase.encrypt_key`, `settings.account.set_passphrase_hint`, `settings.account.unlock_note`; gone 34 words of the old steps (`onboarding.files.*`, `ready.*` but `welcome`, most of `identity.*`).
 - 2027-01-02, the card of a person you meet in the world (branch claude/person-card; docs/design/names-in-the-world.md, section 3): E no longer opens a list of things to give over the person. The card stands beside them and opens with who they are and four buttons, "Say hello", "Give something", "Block" and "Report"; the things are behind "Give something". Ten new lines and one changed (`giving.card`, `giving.with`) in `data/i18n/en.json`.
+- 2027-01-01, every room of every home is open (branch claude/open-doorways; docs/design/home-and-ship-structure.md, docs/user pages about building a home): the home editor has a new kind of door, "Open doorway", a frame with no door in it; a door that waits for a hand opens with E when you look at it, panel or not ("[E] open door"), the trunk's access door first; the command center's seat and server stand in its back corner; a room its owner closes to visitors gets a locked door in such a doorway. A home somebody saved before keeps its seat and server where they stood.
 - 2027-01-01, for the Claude Duet and Grok: pages with nothing in them yet, and Home plans (docs/FEATURES.md, "Pages with nothing in them yet"). New to
   translate: `home_plans` (14 lines), `market.empty_words`, `market.empty_offer`, `market.empty_app`, `market.empty_app_hint`, `votes.empty_words`,
   `watch.empty_words`, `watch.start`, `watch.start_hint`, `music_page.web_empty_words`, `music_page.web_listen_app`, `music_page.web_listen_app_hint`. Guides

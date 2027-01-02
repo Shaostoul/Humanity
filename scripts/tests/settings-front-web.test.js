@@ -50,9 +50,8 @@ async function open(at = '/settings', { kept = {}, width = 1280, noFile = false 
     (noFile ? `const read = window.fetch; window.fetch = (u, o) => (String(u).includes('settings_groups') ? Promise.resolve(new Response('', { status: 404 })) : read(u, o));` : '') });
   await cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${at}` });
   const run = (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
-  await run(async () => {
-    const ready = () => document.readyState === 'complete' && (!document.getElementById('settings-front').hidden || !document.getElementById('settings-back').hidden || !document.getElementById('settings-sections').hidden);
-    for (let i = 0; i < 200 && !ready(); i++) await new Promise((r) => setTimeout(r, 50));
+  await PW.until(() => run(() => document.readyState === 'complete' && ['front', 'back', 'sections'].some((id) => !document.getElementById('settings-' + id).hidden)));
+  await run(() => {
     window.now = () => ({
       title: document.getElementById('settings-title').textContent,
       cards: [...document.querySelectorAll('#settings-front > button')].filter((b) => b.offsetHeight).map((b) => b.dataset.group),

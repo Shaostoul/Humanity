@@ -1604,6 +1604,27 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             None => log::warn!("Showcase: take_down wants the id of a piece the server keeps, not {spec:?}"),
         }
     }
+    // {"use":"1"} (2027-01-01): what E does here about other people, in the E chain's own order (engine/frame_keys.rs):
+    // something that was put down, the person looked at (their card), a room's door, the gate of a home that is not open
+    // (a knock). {"use":"up"} and {"use":"down"} are the elevator's keys. verify-visitors opens a visitor's card and rides
+    // with them. Permanent dev tooling.
+    if let Some(what) = grab("use") {
+        use humanity_core::input::bindings::GameAction;
+        let way = match what.trim() {
+            "up" => Some(GameAction::Jump),
+            "down" => Some(GameAction::Sprint),
+            _ => None,
+        };
+        let did = match way {
+            Some(key) => {
+                state.controller.apply_action(key, true);
+                state.controller.apply_action(key, false);
+                true
+            }
+            None => crate::engine::giving::activate(state) || crate::engine::room_doors::activate(state) || crate::engine::home_door::activate(state),
+        };
+        log::info!("Showcase: use -> {what} ({})", if did { "done" } else { "nothing here" });
+    }
     // {"console":"add_structure deck 32.5 2.8 62 0"} (2026-10-21, verify-falls): one line of the
     // build editor's console on the live home, for this session only (`console_this_session`:
     // never written to the data files or a save). verify-falls places the deck its walks aboard
@@ -5925,6 +5946,9 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
         // Every transit link the ship has (its teleporter pairs, crates/humanity-ship/src/transit.rs): the rig
         // walks onto the home's own west pad and judges where it lands (the increment 4 review, R1).
         "transit": crate::engine::move_check::transit_probe_json(state),
+        // Where the trams are and where a person boards, and every elevator's stops and car (verify-visitors rides both).
+        "trams": crate::engine::trams::probe_json(state),
+        "lifts": crate::engine::footing::lifts_json(state.gui_state.build.ship_structure.as_ref(), &state.elevator_state),
         // Only riding are the camera's numbers ship metres; off the ship's frame they are another
         // frame's small numbers, which a teleport parks just above the hull (2026-12-18).
         "aboard_ship": state.station_ride && state.aboard_bounds.is_some_and(|b| humanity_ship::ship_space::in_box(&b, state.camera.position)),

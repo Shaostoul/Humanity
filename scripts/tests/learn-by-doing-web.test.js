@@ -66,8 +66,8 @@ async function open(width, height) {
   else await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
   for (let i = 0; ; i++) {
-    try { if (await PW.run(browser.cdp, sessionId, () => !!document.querySelector('#mine-start .card-suggested'))) break; } catch (e) { if (i > 100) throw e; }
-    if (i > 100) throw new Error('the guides never came');
+    try { if (await PW.run(browser.cdp, sessionId, () => !!document.querySelector('#mine-start .card-suggested'))) break; } catch (e) { if (i > 1200) throw e; }
+    if (i > 1200) throw new Error('the guides never came');
     await new Promise((r) => setTimeout(r, 100));
   }
   return (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);

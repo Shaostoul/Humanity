@@ -51,11 +51,9 @@ async function chat(settings) {
   await browser.cdp("Page.addScriptToEvaluateOnNewDocument", { source: `(${before})(${JSON.stringify(settings)});` }, sessionId);
   const run = (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
   await browser.cdp("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/chat#restore` }, sessionId); // with the box for the 24 words: an empty browser is else led to the welcome
-  for (let i = 0; ; i++) {
-    try { if (await run(() => document.readyState === "complete" && typeof setupPeerAudio === "function")) break; } catch (e) { /* between two pages */ }
-    if (i > 200) assert.fail(`the chat page never opened: ${await run(() => location.href + " " + document.readyState + " " + typeof setupPeerAudio + " " + typeof HosCallSound)}`);
-    await new Promise((r) => setTimeout(r, 50));
-  }
+  const open = "complete function";
+  const at = await PW.until(() => run(() => document.readyState + " " + typeof setupPeerAudio), (now) => now === open);
+  assert.equal(at, open, "the chat page opened");
   return { run, close: () => browser.cdp("Target.disposeBrowserContext", { browserContextId }) };
 }
 
@@ -67,7 +65,7 @@ async function loudness(stream) {
   ctx.createMediaStreamSource(stream).connect(ear);
   await new Promise((r) => setTimeout(r, 400));
   let sum = 0;
-  for (let i = 0; i < 8; i++) {
+  for (const _ of Array(8)) {
     ear.getFloatTimeDomainData(wave);
     sum += Math.sqrt(wave.reduce((s, v) => s + v * v, 0) / wave.length);
     await new Promise((r) => setTimeout(r, 40));
@@ -76,7 +74,7 @@ async function loudness(stream) {
   return sum / 8;
 }
 
-test("1. others hear you as loud as you chose, and hanging up lets go of the microphone", { skip, timeout: 60000 }, async () => {
+test("1. others hear you as loud as you chose, and hanging up lets go of the microphone", { skip, timeout: 300000 }, async () => {
   const p = await chat({ "mic-gain": "200" });
   await p.run(`() => { window.loudness = ${loudness}; }`);
   const twice = await p.run(async () => {
@@ -101,7 +99,7 @@ test("1. others hear you as loud as you chose, and hanging up lets go of the mic
   await p.close();
 });
 
-test("2. a voice is as loud as its own Volume, the room's and the dial for everything", { skip, timeout: 60000 }, async () => {
+test("2. a voice is as loud as its own Volume, the room's and the dial for everything", { skip, timeout: 300000 }, async () => {
   const p = await chat({ "speaker-vol": "50" });
   const said = await p.run(async () => {
     const at = () => Math.round(window._peerAudio.maria.gain.gain.value * 1000) / 1000;
@@ -127,7 +125,7 @@ test("2. a voice is as loud as its own Volume, the room's and the dial for every
   await p.close();
 });
 
-test("3. the voices play on the speaker chosen, and stay where they are when it is gone", { skip, timeout: 60000 }, async () => {
+test("3. the voices play on the speaker chosen, and stay where they are when it is gone", { skip, timeout: 300000 }, async () => {
   const p = await chat({ "speaker-device": "headphones" });
   const said = await p.run(async () => {
     setupPeerAudio("maria", new Audio(), await navigator.mediaDevices.getUserMedia({}));

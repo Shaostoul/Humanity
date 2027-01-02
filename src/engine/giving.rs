@@ -328,7 +328,8 @@ fn person_prompt(state: &EngineState, p: &Person) -> String {
     let (use_key, name) = (key_name(state, GameAction::Interact), p.called());
     match state.giving.offers.iter().find(|(l, _)| l.by.who == p.who) {
         Some((l, _)) => i18n::tf("giving.take", &[("key", &use_key), ("items", &described(state, &l.goods)), ("name", &name)]),
-        None => i18n::tf("giving.with", &[("key", &use_key), ("name", &name)]),
+        // A visitor can pick nothing up (relay: visitors.rs).
+        None => i18n::tf(if p.visitor { "giving.with_visitor" } else { "giving.with" }, &[("key", &use_key), ("name", &name)]),
     }
 }
 

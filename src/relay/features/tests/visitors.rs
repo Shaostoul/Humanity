@@ -74,7 +74,6 @@ fn whole(kind: &str) -> Value {
         "game_choose_home" => json!({ "start": "homestead" }),
         "game_move_home" => json!({ "plot": "r0-30-0" }),
         "game_transport_list" => json!({ "join": true }),
-        "game_interact" => json!({ "entity_id": 1, "action": "take_meal" }),
         _ => json!({}),
     };
     m["type"] = json!(kind);
@@ -90,11 +89,11 @@ async fn a_visitor_changes_nothing_that_belongs_to_anybody() {
     let before = v.lines();
     let kinds = every_kind();
     assert!(MAY.iter().all(|k| kinds.contains(k)), "a kind that visitors may send and nobody can: {:?}", MAY.iter().filter(|k| !kinds.contains(*k)).collect::<Vec<_>>());
-    let tried: Vec<&str> = kinds.iter().copied().filter(|k| !MAY.contains(k)).chain(["game_transport_list", "game_interact"]).collect();
+    let tried: Vec<&str> = kinds.iter().copied().filter(|k| !MAY.contains(k)).chain(["game_transport_list"]).collect();
     for kind in tried {
         send_json(&mut v.mia, whole(kind)).await;
         let quiet = ["game_fleet_power", "game_fleet_give_adjust", "game_attack_aim"].contains(&kind);
-        let types = ["game_build_refused", "game_giving_refused", "game_fleet_give_result", "game_interact_result", "game_home", "game_visitor"];
+        let types = ["game_build_refused", "game_giving_refused", "game_fleet_give_result", "game_home", "game_visitor"];
         if quiet {
             // (Something else answered first would show it: the next question's answer is the next answer.)
             continue;
@@ -104,7 +103,6 @@ async fn a_visitor_changes_nothing_that_belongs_to_anybody() {
             "game_build" | "game_unbuild" => ("game_build_refused", &told["why"]),
             "game_put_down" | "game_pick_up" => ("game_giving_refused", &told["why"]),
             "game_fleet_give" => ("game_fleet_give_result", &told["error"]),
-            "game_interact" => ("game_interact_result", &told["error"]),
             "game_transport_list" | "game_choose_home" | "game_move_home" | "game_take_bunk" | "game_home_guests" | "game_own_home" | "game_give_home_back" => ("game_home", &told["refused"]),
             _ => {
                 assert_eq!((told["type"].as_str(), told["no"].as_str()), (Some("game_visitor"), Some(kind)), "{told}");
@@ -145,6 +143,38 @@ async fn a_visitor_walks_about_and_is_seen_as_one() {
     step_applied(&mut v.mia, to, 0).await;
     let row = next_move(&mut v.vera, to).await.expect("her steps are seen");
     assert!(dist_v(&row["position"], to) < 0.1, "{row}");
+}
+
+/// A VISITOR EATS AT THE FOOD HALL, FREE (2027-01-02): also where the ship's stores can run out nothing comes off the stock and no table
+/// has a line more, because anybody may come back under a new key. Once a meal time, as for everybody.
+#[tokio::test]
+async fn a_visitor_eats_for_free() {
+    let mut v = visit("eats", 132).await;
+    let (store, at) = {
+        let mut w = v.state.game_world.write().await;
+        w.fleet_supply = crate::relay::handlers::ship_stores::FleetSupply::Stocked;
+        let (id, e) = w.entities.things().iter().find(|(_, e)| e.entity_type == "food_store").expect("the ship has a food store");
+        (*id, e.position)
+    };
+    for who in [1, 2] {
+        stand_at(&v.state, &v.keys[who], [at[0] + 1.0, at[1], at[2]]).await;
+    }
+    let lines = v.lines();
+    let meal = json!({ "type": "game_interact", "entity_id": store, "action": "take_meal" });
+    send_json(&mut v.mia, meal.clone()).await;
+    let fed = next_game_of(&mut v.mia, &["game_interact_result"]).await.expect("an answer");
+    assert_eq!((fed["success"].as_bool(), fed["meal_item"].is_string(), fed["meals_left"].is_null()), (Some(true), true, true), "off no stock: {fed}");
+    assert_eq!(v.lines(), lines, "something was written down for a visitor");
+    // (Not sooner: whoever asks twice within a second is told to wait instead.)
+    tokio::time::sleep(std::time::Duration::from_millis(1100)).await;
+    send_json(&mut v.mia, meal.clone()).await;
+    assert_eq!(next_game_of(&mut v.mia, &["game_interact_result"]).await.expect("an answer")["error"], "not_yet");
+
+    // Somebody who lives here: off the stock, and a line in the ledger.
+    send_json(&mut v.vera, meal).await;
+    let fed = next_game_of(&mut v.vera, &["game_interact_result"]).await.expect("an answer");
+    assert!(fed["meals_left"].is_number(), "{fed}");
+    assert_ne!(v.lines(), lines, "her meal is in the ledger");
 }
 
 /// NO HOME STANDS OPEN TO A VISITOR that is not open to everybody: a step into one is taken back, as anybody's is.

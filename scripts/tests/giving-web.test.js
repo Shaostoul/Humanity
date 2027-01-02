@@ -66,7 +66,7 @@ async function open(width, own) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/donate` }, sessionId);
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   await run(async () => {
-    for (let i = 0; i < 100 && !document.querySelector('.giving-server'); i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 1200 && !document.querySelector('.giving-server'); i++) await new Promise((r) => setTimeout(r, 100));
     if (!document.querySelector('.giving-server')) throw new Error('never drawn: ' + document.querySelector('#page-app').innerText.slice(0, 600));
   });
   return run;

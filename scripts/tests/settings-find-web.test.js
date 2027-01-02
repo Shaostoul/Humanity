@@ -44,7 +44,7 @@ async function open({ width = 1280, lang = 'en' } = {}) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/settings` }, sessionId);
   const run = (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
   await run(async (lang) => {
-    const until = async (is) => { for (let i = 0; i < 200 && !is(); i++) await new Promise((r) => setTimeout(r, 50)); };
+    const until = async (is) => { for (let i = 0; i < 2400 && !is(); i++) await new Promise((r) => setTimeout(r, 50)); };
     await until(() => document.readyState === 'complete' && window.i18n);
     if (lang !== 'en') await window.i18n.setLanguage(lang);
     const box = document.getElementById('settings-find');

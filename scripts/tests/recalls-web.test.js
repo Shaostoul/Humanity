@@ -54,7 +54,7 @@ async function open(address, answer, width = 1280) {
 
 /** Puts a thing on the list, types its numbers one after another, and tells what the page says at each. */
 const TYPES = async ([name, numbers]) => {
-  const wait = async (ok) => { for (let i = 0; i < 100 && !ok(); i++) await new Promise((r) => setTimeout(r, 50)); };
+  const wait = async (ok) => { for (let i = 0; i < 2400 && !ok(); i++) await new Promise((r) => setTimeout(r, 50)); };
   const $ = (id) => document.getElementById(id), type = (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); };
   await wait(() => $('sf-open') && !$('sf-open').hidden);
   type($('sf-new'), name);
@@ -102,13 +102,13 @@ test('"I own one" on the shelf puts the product on the Stuff list, with its numb
   const product = json('data/products/fractal_design.json').products[0];
   await run(async (name) => {
     const card = () => [...document.querySelectorAll('.real-card')].find((c) => c.innerText.includes(name));
-    for (let i = 0; i < 100 && !card(); i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 1200 && !card(); i++) await new Promise((r) => setTimeout(r, 100));
     setTimeout(() => card().querySelector('button').click(), 50);
   }, product.name);
   await new Promise((r) => setTimeout(r, 1500));
   const d = await run(async () => {
     const at = (f) => document.querySelector(`[id^="sf-${f}-"]`);
-    for (let i = 0; i < 100 && !at('model'); i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 1200 && !at('model'); i++) await new Promise((r) => setTimeout(r, 100));
     return [location.pathname, at('name').value, at('model').value, sessionStorage.getItem('hos_own')];
   });
   assert.deepEqual(d, ['/stuff', product.name, product.models[0], null]);

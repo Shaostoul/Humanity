@@ -66,7 +66,7 @@ changed paths triggered each check, then runs it:
 | `scripts/lib-tests.js --crate <m>...` | a `data/` file changed (not `data/library/`) that a member's source names, or whose folder it reads whole: that member and its dependents, as above | a data file is code for every test that reads it (below) |
 | `scripts/lib-tests.js` (a full run) | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `vendor/`, `crates/repo_root.rs`, or anything that reaches every member | refused on a tree that already passed, recorded when it passes |
 | `just validate-data` | `data/` | the loaders and the shipped-data tests |
-| `just rig-tests` | `web/` or `scripts/`, or a `data/` file a script under `scripts/` names or whose folder it reads whole (the same search, below) | the website's checks and the scripts' own tests; GitHub's Verify runs them on every push. A new test that opens a page: run it once as `HOS_SLOW=1500 node --test <file>` (`scripts/phone-web.js`), where files come late and the page runs slowly, as on GitHub's machines |
+| `just rig-tests` | `web/` or `scripts/`, or a `data/` file a script under `scripts/` names or whose folder it reads whole (the same search, below) | the website's checks and the scripts' own tests; GitHub's Verify runs them on every push. `just rig-tests <name> <name>` runs only those. A file that has not ended after 20 minutes (10 on GitHub) is named and stopped; `--test-timeout` cannot do that, it is for each test. A new test that opens a page waits for the STATE it asks about (`PW.until` in `scripts/phone-web.js`), never for a number of milliseconds: run it once as `HOS_SLOW=1500 node --test <file>`, where files come late and the page runs slowly, as on GitHub's machines and on a busy PC |
 | `vote-kat`, `mod-kat`, `pq-kat` | a file one KAT reads | each KAT script's `join(REPO, ...)` paths and the Rust goldens its text cites, followed through relative imports, so a new input needs no edit here |
 | `check-library-fresh` | a document `data/library/catalog.json` lists, `data/library/`, or the build script | a stale shipped copy turns CI red |
 
@@ -155,6 +155,11 @@ the tests whose names hold one of those pieces, in one job instead of five (the 
 about 10 minutes); `-f tests="--crate humanity-ship recipe"` builds one member only. Break every guarded
 thing at once in ONE throwaway commit and expect every named test red: never a run a test. Use a branch
 of its own, since a newer run on a branch cancels the older one's tests. It is no landing check.
+
+**A file only the app can write, written on GitHub (2027-01-01):** the web ship plan and its finds, the rigs' door points
+(`-f tests="the_rigs_fixture"`), the spec sheets, the sounds' loudness and the lookalike names go stale when what they are made of changes. Push the branch, then `gh workflow run verify.yml
+--ref <branch> -f tests="the_web_ship_plan" -f write=true`; `gh run download <run> -n written -D .` puts the new files in their
+places. The run is red for as long as the branch does not hold them.
 
 **`just verify-changed` there, in three parts side by side (2026-12-25):** push your branch joined to main, then
 `gh workflow run changed.yml --ref <branch>`; three green parts are one green check, in about half an hour, and nothing
@@ -276,6 +281,10 @@ counts for nothing while a game is open.
   for no game, those already waiting included.
 - `just build-slot-status` says which game is open and what each compile may use;
   `hos-build-slot.exe --games` says what the slot sees now.
+
+**Nor does anything start while the operator plays HumanityOS itself (2027-01-01),** their own copy, `HumanityOS.exe` in the main checkout: that evening compiles of three sessions took
+their game down to 10 pictures a second. The slot looks for it by itself, so nobody has to remember it; the build says "HumanityOS is open, and its player comes first" and begins when the
+game is closed. Rigs' games and the base service hold nothing up, and what runs already goes on: stop your own.
 
 **Nothing starts while somebody measures the game (2027-01-01).** `just measuring 10` (minutes, 30 at most, and renewed by asking again) holds every new compile of our crates on this PC, also with `HUMANITY_BUILD_SLOT=off`, and whole lint, lib and rig test runs; each says who measures and until when, and begins by itself after that.
 What runs already goes on. The dependency crates are not held, as ever: the command names those compiling, so start measuring once it names nothing. Nobody ends another's measuring to get on with a build.

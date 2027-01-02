@@ -2,7 +2,7 @@
 //! while facing somebody. First who they are, then the four things one does with somebody: say hello, give them something, block, report.
 //! It is the one place where somebody can be blocked or reported whose name one may not know (2026-12-25,
 //! docs/design/names-in-the-world.md). Of a visitor (relay: visitors.rs) it says so, and whoever looks after the server finds under a
-//! line: mute, send out, keep out.
+//! line: mute, send out, keep out. A visitor can pick nothing up, so nothing is offered to hand them (BUG-970).
 //!
 //! "Give something" turns it over: what this person carries, what is in their hands first, each with how it is and a button that holds
 //! it out to them. engine/giving.rs does the holding out. (Until 2027-01-02 that list was the card, twenty rows over the very person.)
@@ -85,7 +85,7 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.set_width(width);
             // As tall as it needs, whatever room is under where it stood a frame ago: it moves up by that in the next.
             ui.set_max_height(window.height());
-            does = if card.choosing { choose(ui, theme, state, &mut card) } else { person(ui, theme, state, &mut card) };
+            does = if card.choosing && !card.person.visitor { choose(ui, theme, state, &mut card) } else { person(ui, theme, state, &mut card) };
         });
     });
     if (area.response.rect.height() - size.y).abs() > 0.5 {
@@ -127,18 +127,19 @@ fn person(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, card: &mut PersonC
     });
     ui.add_space(theme.spacing_sm);
     let tile = |icon: &str, ink, name, tip| press_tiles::Tile { icon: icon.into(), ink, big: None, name: t(name).into(), more: String::new(), full: None, tip: t(tip).into() };
-    let tiles = [
-        tile("chat", theme.info(), "giving.card.hello", "giving.card.hello_hint"),
-        tile("box", theme.success(), "giving.card.give_some", "giving.card.give_some_hint"),
-        tile("block", theme.text_secondary(), "chat.block", "giving.card.block_hint"),
-        tile("flag", theme.text_secondary(), "chat.report", "giving.card.report_hint"),
+    // What each does; the one without is "Give something", which turns the card over.
+    let mut all = vec![
+        (tile("chat", theme.info(), "giving.card.hello", "giving.card.hello_hint"), Some(Does::Hello)),
+        (tile("box", theme.success(), "giving.card.give_some", "giving.card.give_some_hint"), None),
+        (tile("block", theme.text_secondary(), "chat.block", "giving.card.block_hint"), Some(Does::Block)),
+        (tile("flag", theme.text_secondary(), "chat.report", "giving.card.report_hint"), Some(Does::Report)),
     ];
-    match press_tiles::grid(ui, theme, "person_card_does", theme.font_size_body * 9.5, &tiles) {
-        Some(0) => does = Some(Does::Hello),
-        Some(1) => card.choosing = true,
-        Some(2) => does = Some(Does::Block),
-        Some(_) => does = Some(Does::Report),
-        None => {}
+    // A visitor can pick nothing up, so nothing is offered to hand them.
+    all.retain(|(_, does)| does.is_some() || !card.person.visitor);
+    let (tiles, acts): (Vec<_>, Vec<_>) = all.into_iter().unzip();
+    if let Some(act) = press_tiles::grid(ui, theme, "person_card_does", theme.font_size_body * 9.5, &tiles).and_then(|i| acts.into_iter().nth(i)) {
+        card.choosing = act.is_none();
+        does = act;
     }
     if card.person.visitor && crate::net::roles::is_staff_role(&super::chat::viewer_role(state)) {
         ui.separator();

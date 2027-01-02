@@ -7694,6 +7694,7 @@ window.HOS_I18N_EN = {
       "gate": "Garden gate (boards, falls shut)",
       "iris": "Iris",
       "nanowall": "Nanowall",
+      "open": "Open (a frame, no door in it)",
       "pressure": "Pressure door (a wheel holds it shut)",
       "roll": "Roller door (shut until opened)",
       "room": "Room (stays as you leave it)",
@@ -10411,7 +10412,8 @@ window.HOS_I18N_EN = {
     "why_too_far": "you are too far from there.",
     "why_too_many": "too many things lie about there already.",
     "why_visitor": "you are a visitor here, and that is for people this server has verified.",
-    "with": "[{{key}}] Say hello to {{name}}, or give them something"
+    "with": "[{{key}}] Say hello to {{name}}, or give them something",
+    "with_visitor": "[{{key}}] Say hello to {{name}}"
   },
   "giving_admin": {
     "add_line": "Add a cost",
@@ -21250,6 +21252,7 @@ window.HOS_I18N_EN = {
   },
   "shared_world": {
     "banned": "You are banned from the game world. Chat is unaffected.",
+    "built_otherwise": "Some walls or doors on this server's ship stand elsewhere than in your version of HumanityOS. You can go everywhere, but others may seem to walk through a wall. A newer version, in Settings under Updates, puts that right.",
     "cannot_place": "Not joining the shared world: your home could not be placed on the plot this server gave you ({{plot}}), so the plot went back to the server and anything built on it in the shared world was taken down; restart the app, and if it happens again the reason is in logs/game.log.",
     "does_not_fit": "Not joining the shared world: your home does not fit the plot this server gave you ({{plot}}), so the plot went back to the server and anything built on it in the shared world was taken down; change your home's design to fit this ship's plots and reconnect, and logs/game.log says which part did not fit.",
     "editor_held_back": "You are back where you stood before building: in the shared world, shutting the editor only puts you at your build spot when it is on your own plot and within 90 m, so walk there.",
@@ -21264,6 +21267,8 @@ window.HOS_I18N_EN = {
     "moved_back": "The server put you back where it last saw you: that move was faster than anyone can go aboard.",
     "no_ship": "Not joining the shared world: this server's ship did not load, so there is nowhere aboard to stand; its operator can see why in the server's log, and reconnecting after a fix joins it.",
     "other_ship": "Not joining the shared world yet: this server's ship is not the one your version of HumanityOS has, so look for a newer version in Settings, under Updates, while your own world goes on here; if yours is the newest, it is the server that still has to be updated.",
+    "other_ship_newer": "Not joining the shared world yet: this server's ship is not the one your version of HumanityOS has. A newer version is there: get it in Settings, under Updates. Your own world goes on here meanwhile.",
+    "other_ship_wait": "Not joining the shared world yet: this server's ship is not the one your version of HumanityOS has, and there is no newer version to get yet. You can come in once both have the same ship again. Your own world goes on here meanwhile.",
     "own_ship": "Not joining the shared world: your own ship did not load, so there is nowhere aboard for you to stand; restart the app, and if it happens again the reason is in logs/game.log.",
     "plot_without_id": "Not joining the shared world: this server's welcome gave a plot with no id, as a server of another version can, so update whichever of the app and the server is older and reconnect."
   },
@@ -24174,7 +24179,6 @@ window.HOS_I18N_EN = {
     "meal_not_in_world": "No meal: you are not in the world yet.",
     "meal_refused": "No meal: {{why}}.",
     "meal_too_far": "Walk closer to the stores to take a meal.",
-    "meal_visitor": "You are a visitor here: meals from the ship's stores are for people this server has verified.",
     "meal_walk": "Walk within {{reach}} m of {{store}} to take a meal (you are {{distance}} m away).",
     "meals": {
       "one": "{{n}} meal",
@@ -24356,6 +24360,7 @@ window.HOS_I18N_EN = {
     "stairs": "Stairs down to the work level",
     "taken": "{{address}}\nSomebody lives here",
     "town": "Town {{n}}",
+    "verified_only": "Homes are for people this server has verified.",
     "wait": {
       "one": "You can move again in {{n}} second",
       "other": "You can move again in {{n}} seconds"
@@ -24729,6 +24734,7 @@ window.HOS_I18N_EN = {
     "members_go_ahead_off": "Off: whoever comes first goes in first.",
     "members_go_ahead_on": "On: newcomers wait until no member is waiting.",
     "now": "In the shared world now: {{inside}}. Waiting in line: {{waiting}}.",
+    "other_ship": "The ship here is not the released game's (v{{version}}): whoever downloads the game can't come in until the next release.",
     "people": "The most people in the shared world at once",
     "people_hint": "The server finds by itself how many it has room for, so that everybody sees the others move on time. A number here is the most it ever takes. Past it people wait in line, and play in their own world meanwhile. A smaller number puts nobody out.",
     "refresh": "Look again",
@@ -29471,6 +29477,7 @@ window.HOS_I18N_EN = {
     "sign_line": "Come in and look around",
     "sign_title": "Open house",
     "title": "At your door",
+    "visitors_cannot": "Somebody's home, and it is closed. Visitors can't knock.",
     "you_knocked": "You knocked."
   },
   "home_look": {

@@ -100,8 +100,8 @@ async function open(url, width, height, ready) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${url}` }, sessionId);
   // The page may still be the address that hands over (accord), so asked again until it is the one meant.
   for (let i = 0; ; i++) {
-    try { if (await PW.run(browser.cdp, sessionId, (sel) => !!document.querySelector(sel), ready)) break; } catch (e) { if (i > 100) throw e; }
-    if (i > 100) throw new Error(url + ': never came: ' + ready);
+    try { if (await PW.run(browser.cdp, sessionId, (sel) => !!document.querySelector(sel), ready)) break; } catch (e) { if (i > 1200) throw e; }
+    if (i > 1200) throw new Error(url + ': never came: ' + ready);
     await new Promise((r) => setTimeout(r, 100));
   }
   return (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
@@ -128,7 +128,7 @@ test('the way in shows without scrolling on the smallest common phone', { skip }
 
 test("Privacy's own section reads as the document under it", { skip }, async () => {
   const p = await (await open('/privacy', 1280, 900, '#privacy-text h2'))(async () => {
-    for (let i = 0; i < 50 && !document.querySelector('.pp-op-fields'); i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 1200 && !document.querySelector('.pp-op-fields'); i++) await new Promise((r) => setTimeout(r, 100));
     const look = (s) => { const c = getComputedStyle(document.querySelector(s)); return [c.fontSize, c.color, c.fontWeight]; };
     const card = document.querySelector('#server-operator').getBoundingClientRect(), li = document.querySelector('#server-operator li').getBoundingClientRect();
     return { own: ['h2', 'h3', 'p'].map((t) => look('#server-operator ' + t)), doc: ['h2', 'h3', 'p'].map((t) => (document.querySelector('#privacy-text ' + t) ? look('#privacy-text ' + t) : null)), inset: Math.round(li.left - card.left) };

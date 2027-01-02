@@ -137,7 +137,7 @@ fn somebody_can_be_blocked_and_reported_from_it() {
 
 /// A VISITOR (relay: visitors.rs) is said to be one, and whoever looks after the server finds there what to do about them: each button asks
 /// the server for its action, by the code this server gives them for that person. Nobody else has those buttons, and nobody is called a
-/// visitor who is none.
+/// visitor who is none. To a visitor nothing is offered: they can pick nothing up (seen red 2027-01-02: "Give" stood on the card).
 #[test]
 fn a_moderator_finds_on_a_visitors_card_what_to_do() {
     let on_card = |gs: &mut GuiState, ctx: &egui::Context, theme: &Theme, words: &str| find_text_in_shapes(&frame(ctx, theme, gs, Vec::new()).shapes, words).is_some();
@@ -148,6 +148,7 @@ fn a_moderator_finds_on_a_visitors_card_what_to_do() {
         gs.profile.profile_public_key = "me".into();
         gs.chat.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: role.into(), status: String::new() });
         assert_eq!((on_card(&mut gs, &ctx, &theme, &what), on_card(&mut gs, &ctx, &theme, t("visitors.send_out"))), (says, acts), "visitor {visitor}, role {role:?}");
+        assert_eq!(on_card(&mut gs, &ctx, &theme, t("giving.card.give_some")), !visitor, "visitor {visitor}: what one carries is offered to whoever can take it");
     }
     for (action, button) in [("members.visitor_mute", "visitors.mute"), ("members.visitor_send_out", "visitors.send_out"), ("members.visitor_keep_out", "visitors.keep_out")] {
         let (ctx, theme, mut gs) = met();
@@ -249,7 +250,7 @@ fn its_list_is_as_tall_at_the_foot_of_the_window() {
         gs.world.inventory_items = (0..40).map(|i| Some(GuiItemSlot { item_id: format!("thing_{i}"), name: format!("Thing {i}"), quantity: 1, wear: 0, quality: 0, age_s: 0.0 })).collect();
         gs.world.giving.person.as_mut().unwrap().stands = stands;
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)), ..Default::default() };
-        let mut tall = |gs: &mut GuiState| {
+        let tall = |gs: &mut GuiState| {
             for _ in 0..3 {
                 let _ = ctx.run_pass(input.clone(), |ctx| draw(ctx, &theme, gs));
             }

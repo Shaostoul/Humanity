@@ -4988,8 +4988,8 @@ fn snapshot_onboarding_words() {
 }
 
 /// The card of a person one has turned to (2027-01-02, pages/person_card.rs), beside a grey stand-in for them: a visitor's, as a
-/// moderator sees it; a friend's with what one could give them open; and on a phone, where it lies at the foot.
-fn person_card_picture(name: &str, w: u32, h: u32, choosing: bool) {
+/// moderator sees it; a friend's with what one could give them open; and a friend's on a phone, where it lies at the foot.
+fn person_card_picture(name: &str, w: u32, h: u32, visitor: bool, choosing: bool) {
     use crate::gui::areas::world::{PersonCard, Stands};
     render_page_png(name, w, h, |ctx, theme, state| {
         let screen = ctx.content_rect();
@@ -5002,7 +5002,7 @@ fn person_card_picture(name: &str, w: u32, h: u32, choosing: bool) {
         let under = crate::gui::layers::painter(ctx, egui::Id::unique("stand_in"), crate::gui::layers::Layer::Page);
         under.rect_filled(screen, 0.0, theme.bg_secondary());
         under.rect_filled(at, 60.0, theme.text_muted());
-        let person = humanity_core::person::Person { who: "c0de".into(), name: Some("Vic".into()), key: Some("vic".into()), visitor: !choosing };
+        let person = humanity_core::person::Person { who: "c0de".into(), name: Some("Vic".into()), key: Some("vic".into()), visitor };
         state.profile.profile_public_key = "me".into();
         state.chat.chat_users = vec![crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: "mod".into(), status: String::new() }];
         state.chat.chat_following_keys.insert("vic".into());
@@ -5018,19 +5018,19 @@ fn person_card_picture(name: &str, w: u32, h: u32, choosing: bool) {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_person_card() {
-    person_card_picture("person_card", 1280, 720, false);
+    person_card_picture("person_card", 1280, 720, true, false);
 }
 
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_person_card_give() {
-    person_card_picture("person_card_give", 1280, 720, true);
+    person_card_picture("person_card_give", 1280, 720, false, true);
 }
 
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_person_card_phone() {
-    person_card_picture("person_card_phone", 412, 915, false);
+    person_card_picture("person_card_phone", 412, 915, false, false);
 }
 
 /// The first window for somebody whose name is somebody else's here (2027-01-01): said under the box,

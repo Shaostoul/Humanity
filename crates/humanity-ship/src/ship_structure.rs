@@ -1029,6 +1029,8 @@ pub struct PlotArrival {
 pub struct ShipPlots {
     pub ship_id: String,
     pub ship_hash: String,
+    /// The fingerprint of its walls and doors (same_ship.rs).
+    pub built_hash: String,
     pub plots: Vec<PlotArrival>,
     pub guest_spawn: Option<Vec3>,
     /// The spots newcomers without a home aboard arrive on, each a free one (arrivals.rs). None for a ship built by
@@ -1138,6 +1140,7 @@ impl ShipPlots {
         let mut plots = ShipPlots {
             ship_id: ship.id.clone(),
             ship_hash: ship.ship_hash(),
+            built_hash: ship.built_hash(),
             plots,
             guest_spawn: ship.guest_spawn(),
             door_zones,
@@ -1255,7 +1258,7 @@ impl PlotArrival {
 
 /// FNV-1a, 64 bits: a small, fixed, platform-independent hash for "is this the same ship file?"
 /// (not a security check: a relay that lied about its ship only fools its own players).
-fn fnv1a64(bytes: &[u8]) -> u64 {
+pub(crate) fn fnv1a64(bytes: &[u8]) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in bytes {
         h ^= *b as u64;
@@ -2161,16 +2164,6 @@ impl ShipStructure {
     pub fn guest_spawn(&self) -> Option<Vec3> {
         let c = self.zones.iter().find(|z| z.purpose == "commons")?;
         Some(spawn_at(c.origin, c.body.spawn.unwrap_or_else(|| plot_middle((c.body.width, 0.0, c.body.depth)))))
-    }
-
-    /// A short fingerprint of the ship FILE (the shared ship, never anyone's home): 16 hex digits
-    /// of FNV-1a over its compact RON. The relay sends it in `game_welcome` and the game compares
-    /// its own, because positions only agree when everyone has the same ship (increment 1b). It
-    /// is taken from the parsed file, so comments and number formatting do not change it, and
-    /// from `ship_file()`, so an assembled ship and the file it came from give the same value.
-    pub fn ship_hash(&self) -> String {
-        let text = ron::ser::to_string(&self.ship_file()).unwrap_or_default();
-        format!("{:016x}", fnv1a64(text.as_bytes()))
     }
 
     /// The zone a machine row of zone `zone_id` stands in, as the placer finds it
@@ -4550,7 +4543,9 @@ mod plot_handout_tests {
         }
         // Reformatting the text (comments gone, pretty printing) is the same ship.
         let reprinted = ron::ser::to_string_pretty(&file, ron::ser::PrettyConfig::default()).unwrap();
-        let reparsed: ShipStructure = ron::from_str(&reprinted).unwrap();
+        let mut reparsed: ShipStructure = ron::from_str(&reprinted).unwrap();
+        // The floor and the lowest floor come with the ring, never from a text.
+        (reparsed.floor, reparsed.lowest) = (file.floor, file.lowest.clone());
         assert_eq!(reparsed.ship_hash(), h);
         // The game's rebuild normalises every corner (engine/home_meshes.rs rebuild_homestead),
         // and a rejoin's welcome is checked against the ship after that: the shipped corners are
@@ -4698,9 +4693,11 @@ mod storey_fields_tests {
             // dcc8a520ffd2946a and eb1c1f110b4bdbc4). Then its side door onto the greenhouse became a sliding one (the doors plan,
             // 2026-12-31; they were 0afef8b06e6b4cd1 and 7ebe6de28b862c1d). Then the hens' run had a garden gate and its fences
             // were of boards, and a home no longer wrote its two empty lists of rails, which are roads of a kind now
-            // (ship-network.md step 1a, both 2027-01-01; they were df65c352e4b5ee48 and 2d51f7a18d5e88cc).
-            "a2bbc9078055fdd4",
-            "e6f551b934c060a2",
+            // (ship-network.md step 1a, both 2027-01-01; they were df65c352e4b5ee48 and 2d51f7a18d5e88cc). Then the doorway of its
+            // command center stood open, where a door nobody could open had been (2027-01-01; they were a2bbc9078055fdd4 and
+            // e6f551b934c060a2).
+            "f5c5afd252939f6b",
+            "ba4887b2b575b0f7",
         ];
         let moved: Vec<String> = now
             .iter()
