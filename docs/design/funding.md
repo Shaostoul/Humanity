@@ -106,7 +106,7 @@ Aggregates multiple funding sources into a single donate page with live progress
 | Source | Why | Fees |
 |--------|-----|------|
 | GitHub Sponsors | Already linked, $5k matching year 1 | 0% |
-| Solana (SOL/USDC) | Ed25519 native: the app's wallet key is Ed25519, derived from the recovery phrase's seed under its own label (the identity itself is Dilithium3 / ML-DSA-65; see `docs/reference/cryptography.md`), sub-cent tx fees | ~0% |
+| Solana (SOL/USDC) | An address to copy on the Donate page (HumanityOS has no wallet of its own since 2027-01-01, `wallet.md`), sub-cent tx fees | ~0% |
 | Bitcoin | Largest network, ideological reach | network fee only |
 | Stripe (optional) | Credit card fallback for non-crypto users | ~2.9% + 30c |
 

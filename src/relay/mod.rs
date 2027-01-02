@@ -86,12 +86,8 @@ pub mod governance_revotes;
 pub mod api_v2_liveness;
 pub mod api_v2_objects;
 pub mod api_v2_recovery;
-pub mod api_v2_solana;
-#[cfg(test)]
-mod api_v2_solana_tests;
-/// The Wallet's coin checker (2026-12-22, docs/design/wallet.md, "Checking a coin"): what Solana says
-/// about who can change a coin.
-mod coin_check;
+/// Check a coin (2026-12-22, docs/design/coin-check.md): what Solana says about who can change a coin.
+pub mod coin_check;
 #[cfg(test)]
 mod coin_check_tests;
 /// Recalled products by the numbers on their labels, for the Stuff page (2027-01-01, docs/design/real-products.md).
@@ -1719,9 +1715,8 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/v2/recovery/answer", post(api_v2_recovery::answer))
         .route("/api/v2/recovery/close", post(api_v2_recovery::close))
         .route("/api/v2/recovery/not-me", post(api_v2_recovery::not_me))
-        // === API v2: the Wallet page's questions to Solana, and a signed payment (BUG-636) ===
-        .route("/api/v2/solana/read", post(api_v2_solana::read).layer(axum::extract::DefaultBodyLimit::max(api_v2_solana::LARGEST_QUESTION)))
-        .route("/api/v2/solana/pay", post(api_v2_solana::pay).layer(axum::extract::DefaultBodyLimit::max(api_v2_solana::LARGEST_QUESTION)))
+        // === API v2: Check a coin, asked of Solana (BUG-636) ===
+        .route("/api/v2/coin/check", post(coin_check::answer).layer(axum::extract::DefaultBodyLimit::max(coin_check::LARGEST_QUESTION)))
         // === API v2: Liveness / anti-deepfake schema docs (Phase 6c) ===
         .route("/api/v2/liveness/schema", get(api_v2_liveness::get_liveness_schema))
         // === API v2: zk-STARK selective disclosure (Phase 6b) ===

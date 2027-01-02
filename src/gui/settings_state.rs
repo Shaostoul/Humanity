@@ -22,7 +22,6 @@ pub enum SettingsCategory {
     /// which filled three sections here, is the Theme page's).
     Basics,
     Notifications,
-    Wallet,
     Audio,
     Music, // the live music, its genre and tuning, the ship's hum, the tones (2026-11-06)
     Graphics,
@@ -502,9 +501,6 @@ pub struct SettingsState {
     pub play_mode: crate::config::PlayMode,
     /// The row of effects along the first street, in Dev mode (gui/effects_row.rs `draw_card`).
     pub effects_row: bool,
-    // Wallet: no Settings fields - the live selector state is
-    // GuiState.market.wallet_network (shared by the Wallet page and Settings >
-    // Wallet; v0.980 removed the dead duplicates nothing read).
     // Privacy (the "Profile Visible to Others" `profile_visible` was removed 2026-11-03, BUG-235:
     // nothing read it)
     pub online_status_visible: bool,

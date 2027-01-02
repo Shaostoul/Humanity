@@ -276,8 +276,8 @@ pub struct RelayState {
     /// WS guard below — so no endpoint can be forgotten. See
     /// `src/relay/features.rs`.
     pub features: crate::relay::features::Features,
-    /// The Solana servers the Wallet page's questions go to (api_v2_solana.rs).
-    pub solana: crate::relay::api_v2_solana::Nodes,
+    /// The Solana server that Check a coin asks (coin_check.rs).
+    pub solana: crate::relay::coin_check::Solana,
     /// The US agency's list of recalled products, as it is handed on (recalls.rs).
     pub recalls: crate::relay::recalls::Kept,
     /// Server-authoritative game world state.
@@ -480,7 +480,7 @@ impl RelayState {
             vapid_key: None,
             server_config,
             features,
-            solana: crate::relay::api_v2_solana::Nodes::from_env(),
+            solana: crate::relay::coin_check::Solana::from_env(),
             recalls: Default::default(),
             game_world: crate::relay::world_lock::WorldLock::new(game_world),
             attacks: Default::default(),

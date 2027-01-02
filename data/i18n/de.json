@@ -142,7 +142,6 @@
     "top_bar_menu_hint": "Eine Reihe: Zurück, Vorwärts, der Knopf Menü und wo du bist. So sieht es auf dem Handy aus.",
     "top_bar_rows": "Zwei Reihen",
     "top_bar_rows_hint": "Oben alle Abschnitte, darunter die Seiten des Abschnitts, in dem du bist. Braucht einen breiten Bildschirm.",
-    "wallet": "Wallet",
     "notes": "Notizen",
     "calendar": "Kalender",
     "button_style_both": "Knöpfe oben: Symbol und Text",
@@ -204,7 +203,6 @@
     "profile_hint": "Du: dein Körper und deine Maße, deine Identität, deine Interessen und Fertigkeiten, und was andere sehen können.",
     "tasks_hint": "Deine eigenen Aufgaben auf einer Tafel: zu tun, in Arbeit, fertig.",
     "maps_hint": "Alle Karten an einem Ort, vom Sonnensystem bis hinunter zum Boden.",
-    "wallet_hint": "Deine Wallet: ihr Guthaben, ihre Adresse und Senden.",
     "market_hint": "Echte Dinge kaufen, verkaufen oder verschenken: Sieh dir an, was Leute inseriert haben, und schreib der Person, die verkauft.",
     "notes_hint": "Notizen, hier geschrieben und gespeichert.",
     "calendar_hint": "Ein Monat auf einen Blick, mit deinen Terminen.",
@@ -1749,8 +1747,7 @@
       "graphics": "Grafik",
       "media": "Medien",
       "safety": "Sicherheit",
-      "updates": "Updates",
-      "wallet": "Wallet"
+      "updates": "Updates"
     },
     "web": {
       "account": {
@@ -5736,7 +5733,6 @@
     "roadmap": "Roadmap, HumanityOS",
     "rules": "Regeln, HumanityOS",
     "settings": "Einstellungen, HumanityOS",
-    "wallet_guide": "Ratgeber zur Wallet, HumanityOS",
     "watch": "Ansehen, HumanityOS",
     "websites": "Websites, HumanityOS",
     "widgets": "Widgets ausprobieren, HumanityOS",
@@ -6456,7 +6452,6 @@
       "top_bar_menu_hint": "61f196",
       "top_bar_rows": "ceac4c",
       "top_bar_rows_hint": "3f6d0b",
-      "wallet": "8248cd",
       "notes": "f01b65",
       "calendar": "5265a1",
       "button_style_both": "1911c3",
@@ -6518,7 +6513,6 @@
       "profile_hint": "442935",
       "tasks_hint": "d84e53",
       "maps_hint": "47d228",
-      "wallet_hint": "14653a",
       "market_hint": "9988bc",
       "notes_hint": "9d64c3",
       "calendar_hint": "0b7d47",
@@ -8063,8 +8057,7 @@
         "graphics": "2b9f1e",
         "media": "0fca72",
         "safety": "4d1797",
-        "updates": "3075ed",
-        "wallet": "8248cd"
+        "updates": "3075ed"
       },
       "web": {
         "account": {
@@ -12050,7 +12043,6 @@
       "roadmap": "fc2c44",
       "rules": "38dfc9",
       "settings": "a15f64",
-      "wallet_guide": "81e102",
       "watch": "fa080e",
       "websites": "4aea8a",
       "widgets": "8269e0",

@@ -167,7 +167,7 @@ fn every_page_sits_in_one_realm_and_each_realm_in_its_corner() {
         assert!(menu.realm_of(page, crate::gui::pages::dev_tab::FIRST_SECTION).is_some(), "{page:?} sits in a realm (13.7)");
     }
     let realm = |page, section: &str| menu.realm_of(page, section).map(|i| menu.realms[i].id.as_str());
-    assert_eq!(realm(GuiPage::Wallet, ""), Some("life"), "Wallet is Life's (13.7)");
+    assert_eq!(realm(GuiPage::Notes, ""), Some("life"), "Notes is Life's (13.7)");
     assert_eq!(realm(GuiPage::Homes, ""), Some("life"), "Home plans are Life's");
     assert_eq!(realm(GuiPage::Settings, ""), Some("system"));
     assert_eq!(realm(GuiPage::Cheats, ""), Some("system"));
@@ -193,20 +193,20 @@ fn every_page_sits_in_one_realm_and_each_realm_in_its_corner() {
 fn a_file_that_loses_or_doubles_a_page_or_a_corner_is_refused() {
     let text = shipped_text();
     assert!(parse(&text).is_ok(), "the shipped file reads");
-    let lost = text.replacen(r#""parts": ["wallet"]"#, r#""parts": []"#, 1);
+    let lost = text.replacen(r#""parts": ["calendar", "notes"]"#, r#""parts": ["calendar"]"#, 1);
     assert_ne!(lost, text, "the test's edit applies");
     let e = parse(&lost).err().unwrap_or_else(|| panic!("a page in no group is refused: Ok(..)"));
-    assert!(e.contains("`wallet`") && e.contains("no realm"), "it names the page: {e}");
-    let twice = text.replacen(r#""items": ["chat"]"#, r#""items": ["chat", "wallet"]"#, 1);
+    assert!(e.contains("`notes`") && e.contains("no realm"), "it names the page: {e}");
+    let twice = text.replacen(r#""items": ["chat"]"#, r#""items": ["chat", "notes"]"#, 1);
     let e = parse(&twice).err().expect("a page in two groups is refused");
-    assert!(e.contains("`wallet`") && e.contains("already"), "it names the page and its first place: {e}");
+    assert!(e.contains("`notes`") && e.contains("already"), "it names the page and its first place: {e}");
     // 13.23: a page folded into another keeps the same rules, and a button's own icon has a picture.
     // Seen red 2026-12-22 with the parts left out of `check_realms`: "a page folded in twice is refused".
-    let folded_twice = text.replacen(r#""parts": ["wallet"]"#, r#""parts": ["wallet", "calendar"]"#, 1);
+    let folded_twice = text.replacen(r#""parts": ["calendar", "notes"]"#, r#""parts": ["calendar", "notes", "music"]"#, 1);
     assert_ne!(folded_twice, text, "the test's edit applies");
     let e = parse(&folded_twice).err().expect("a page folded in twice is refused");
-    assert!(e.contains("`calendar`") && e.contains("already"), "it names the page and its first place: {e}");
-    let no_part = text.replacen(r#""parts": ["wallet"]"#, r#""parts": ["wallet", "no_such_page"]"#, 1);
+    assert!(e.contains("`music`") && e.contains("already"), "it names the page and its first place: {e}");
+    let no_part = text.replacen(r#""parts": ["calendar", "notes"]"#, r#""parts": ["calendar", "notes", "no_such_page"]"#, 1);
     assert!(parse(&no_part).err().is_some_and(|e| e.contains("no_such_page")), "a part that is no entry is refused");
     let picture = text.replacen(r#""icon": "plan""#, r#""icon": "no_such_picture""#, 1);
     assert_ne!(picture, text, "the test's edit applies");
@@ -1234,7 +1234,7 @@ fn each_corners_section_ends_at_45_degrees() {
 fn the_bars_hold_sections_not_a_line_across() {
     let (ctx, mut theme, _p) = app();
     let menu = crate::gui::navigation::menu();
-    for page in [GuiPage::Notes, GuiPage::Wallet] {
+    for page in [GuiPage::Notes, GuiPage::Calculator] {
         let mut state = on(page);
         let out = settle(&ctx, &mut theme, &mut state);
         let (top, bottom) = (row_height(&ctx, &theme), row_height(&ctx, &theme));
@@ -1691,7 +1691,7 @@ fn the_clock_stands_after_life_and_opens_the_calendar() {
 fn the_top_left_fades_from_the_clock_to_the_last_tab() {
     let _pin = Pinned::at(PINNED);
     let menu = navigation::menu();
-    for (page, tabs) in [(GuiPage::Wallet, 2), (GuiPage::Notes, 3), (GuiPage::Laws, 2), (GuiPage::Maps, 0)] {
+    for (page, tabs) in [(GuiPage::Notes, 3), (GuiPage::Laws, 2), (GuiPage::Maps, 0)] {
         let (ctx, mut theme, _p) = app();
         let mut state = on(page);
         let out = settle(&ctx, &mut theme, &mut state);

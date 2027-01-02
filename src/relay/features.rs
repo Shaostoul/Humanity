@@ -7,8 +7,7 @@
 //! a backup" (operator, 2026-08-12).
 //!
 //! The switches live in `data/server-config.json` under a `features` block. A
-//! feature it does not name is ON, except those [`Feature::on_unless_said`] keeps off
-//! until the owner says yes.
+//! feature it does not name is ON.
 //!
 //! **This module is the decision layer, not the hiding layer.** A disabled feature
 //! must REFUSE at the API, not merely disappear from a client's menu — a hidden tab
@@ -61,16 +60,13 @@ pub enum Feature {
     Federation,
     /// Web push notifications.
     Push,
-    /// Asking Solana about a wallet for the website's Wallet page (api_v2_solana.rs), and about any coin
-    /// for the Wallet's coin checker in both apps (coin_check.rs).
-    Wallet,
-    /// Passing on to Solana the payments people sign on their own devices.
-    WalletPayments,
+    /// Asking Solana who can change a coin, any coin (coin_check.rs; Check a coin on the Money page).
+    CoinCheck,
 }
 
 impl Feature {
     /// How many features exist — the width of [`Features`].
-    pub const COUNT: usize = 12;
+    pub const COUNT: usize = 11;
 
     /// Every feature, in the order they appear in `server-config.json` and in
     /// `/api/server-info`.
@@ -85,16 +81,8 @@ impl Feature {
         Feature::LiveVideo,
         Feature::Federation,
         Feature::Push,
-        Feature::Wallet,
-        Feature::WalletPayments,
+        Feature::CoinCheck,
     ];
-
-    /// Whether a server offers this when its settings do not name it. Payments wait for the owner's
-    /// yes: whether passing them on needs a licence depends on the law where that owner lives
-    /// (docs/reference/findings/2026-12-22-passing-on-payments.md).
-    pub fn on_unless_said(self) -> bool {
-        self != Feature::WalletPayments
-    }
 
     /// The JSON key in the `features` block (and in `/api/server-info`).
     pub fn key(self) -> &'static str {
@@ -109,8 +97,7 @@ impl Feature {
             Feature::LiveVideo => "live_video",
             Feature::Federation => "federation",
             Feature::Push => "push",
-            Feature::Wallet => "wallet",
-            Feature::WalletPayments => "wallet_payments",
+            Feature::CoinCheck => "coin_check",
         }
     }
 
@@ -128,8 +115,7 @@ impl Feature {
             Feature::LiveVideo => "live video",
             Feature::Federation => "connecting to peer servers",
             Feature::Push => "web push notifications",
-            Feature::Wallet => "asking Solana about a wallet or a coin",
-            Feature::WalletPayments => "passing payments on to Solana",
+            Feature::CoinCheck => "asking Solana about a coin",
         }
     }
 
@@ -148,8 +134,7 @@ impl Feature {
             Feature::LiveVideo => 7,
             Feature::Federation => 8,
             Feature::Push => 9,
-            Feature::Wallet => 10,
-            Feature::WalletPayments => 11,
+            Feature::CoinCheck => 10,
         }
     }
 }
@@ -164,7 +149,7 @@ pub struct Features {
 impl Default for Features {
     /// What a server with no `features` block offers.
     fn default() -> Self {
-        Features { on: Feature::ALL.map(Feature::on_unless_said) }
+        Features { on: Feature::ALL.map(|_| true) }
     }
 }
 
@@ -277,9 +262,8 @@ const ROUTE_FEATURES: &[(&str, Feature)] = &[
     // ── Web push.
     ("/api/push", Feature::Push),
     ("/api/vapid-public-key", Feature::Push),
-    // ── The Wallet: asking Solana, and (off until the owner says yes) paying.
-    ("/api/v2/solana/read", Feature::Wallet),
-    ("/api/v2/solana/pay", Feature::WalletPayments),
+    // ── Check a coin: asking Solana.
+    ("/api/v2/coin/check", Feature::CoinCheck),
 ];
 
 /// True when `path` is `prefix` itself or something below it, on a path-segment
@@ -537,11 +521,11 @@ mod tests {
     use humanity_ship::home_cells::plain_address;
 
     #[test]
-    fn a_feature_the_settings_do_not_name_is_on_but_for_payments() {
+    fn a_feature_the_settings_do_not_name_is_on() {
         // No config file at all.
         let none = Features::from_config(&serde_json::json!({}));
         for f in Feature::ALL {
-            assert_eq!(none.enabled(f), f != Feature::WalletPayments, "{} with no features block", f.key());
+            assert!(none.enabled(f), "{} with no features block", f.key());
         }
         // A config that predates this block entirely (the shape shipped before).
         let legacy = serde_json::json!({
@@ -551,7 +535,7 @@ mod tests {
         });
         let legacy = Features::from_config(&legacy);
         for f in Feature::ALL {
-            assert_eq!(legacy.enabled(f), f != Feature::WalletPayments, "{} for a pre-manifest config", f.key());
+            assert!(legacy.enabled(f), "{} for a pre-manifest config", f.key());
         }
         // A partial block: unmentioned features stay ON.
         let partial = Features::from_config(&serde_json::json!({
@@ -597,7 +581,7 @@ mod tests {
         }
         let parsed = Features::from_config(&cfg);
         for f in Feature::ALL {
-            assert_eq!(parsed.enabled(f), f.on_unless_said(), "the shipped config ships each feature's default: {}", f.key());
+            assert!(parsed.enabled(f), "the shipped config ships each feature's default: {}", f.key());
         }
     }
 
@@ -634,8 +618,7 @@ mod tests {
         assert_eq!(route_feature("/api/federation/servers"), Some(Feature::Federation));
         assert_eq!(route_feature("/api/push/subscribe"), Some(Feature::Push));
         assert_eq!(route_feature("/api/vapid-public-key"), Some(Feature::Push));
-        assert_eq!(route_feature("/api/v2/solana/read"), Some(Feature::Wallet));
-        assert_eq!(route_feature("/api/v2/solana/pay"), Some(Feature::WalletPayments));
+        assert_eq!(route_feature("/api/v2/coin/check"), Some(Feature::CoinCheck));
     }
 
     #[test]
@@ -716,7 +699,7 @@ mod tests {
         assert_eq!(obj["game"], serde_json::json!(false));
         assert_eq!(obj["chat"], serde_json::json!(true));
         let disabled: Vec<&str> = f.disabled().into_iter().map(|f| f.key()).collect();
-        assert_eq!(disabled, vec!["game", "vault_backup", "wallet_payments"]);
+        assert_eq!(disabled, vec!["game", "vault_backup"]);
     }
 
     /// END TO END over a real socket: build the REAL router the relay serves,

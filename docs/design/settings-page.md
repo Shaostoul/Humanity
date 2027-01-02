@@ -76,7 +76,6 @@ the name in lower case (`pages/how_to.rs`). The scroll draws each section with t
 | Account | `draw_account_content` (settings.rs:683) | Your data, Identity (the key, the recovery phrase behind its gate, Restore from recovery phrase), Security (passphrase, how it unlocks), addresses for tips; `settings/recovery.rs` (Recovery through trusted people), `own_fingerprint.rs`, `start_at_sign_in.rs` |
 | Basics | `draw_basics_content` | Size of everything, Reduce motion, Soften flashes (2026-12-25), how hints are shown, language, the tour, timestamps, Developer mode. How the app looks (the colours, sizes, corners and movement that were Appearance, Animations and Widgets) is the Theme page since 2026-12-23 ([theme-page.md](theme-page.md)); a button at the top of Settings opens it |
 | Notifications | `settings/notifications.rs` | This device's choices, synced switches, quiet hours, the muted list |
-| Wallet | `draw_wallet_content` (2840) | The Solana address derived from the key |
 | Audio | `draw_audio_content` (2931) | Volumes, voice, videos; `settings/sound_levels.rs` (each shipped sound's level), `settings/instruments.rs` (instrument packs) |
 | Music | `settings_music::draw` | The Music page's choices |
 | Graphics | `settings/graphics.rs` | Every graphics control with what you will see and what it costs on this computer ([graphics-settings.md](graphics-settings.md)), with `furniture.rs`, `garments.rs`, `mirrors.rs` |
@@ -157,7 +156,7 @@ same function once the pieces rebuild the phrase.
 `web/pages/settings.html` has 16 sections, shown one at a time (`showSection`): Basics (Appearance until
 2026-12-23, when how the website looks moved to its Theme page, `web/pages/theme.html`),
 Notifications, Privacy, Chat, App, Account, Advanced, Shortcuts, Accessibility, Audio & Video,
-Security, Storage, AI, Wallet, Vault, Server Info. Preferences are kept in the browser's
+Security, Storage, AI, Vault, Server Info. Preferences are kept in the browser's
 `localStorage` under `humanity_settings` (`settings-app.js` `loadPrefs`, `shared/settings.js`), each only
 while it differs from what the website comes with; the Vault encrypts in the
 page and syncs through `/api/vault/sync`. Settings > Privacy on the website (`settings-privacy.js`,

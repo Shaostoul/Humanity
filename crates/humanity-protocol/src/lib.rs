@@ -9,8 +9,8 @@
 //! - BLAKE3 hashing (object_id, block_id)
 //! - Post-quantum signing (ML-DSA-65 / Dilithium3) and KEM (ML-KEM-768 / Kyber768)
 //! - Argon2id-based password KDF
-//! - Ed25519's check of one half of the hybrid release signature (release_signature, release_hold);
-//!   the wallet's Ed25519 key, Ed25519's only other role, is the app's (src/net/identity.rs)
+//! - Ed25519's check of one half of the hybrid release signature (release_signature, release_hold),
+//!   Ed25519's only role
 //! - The immutable signed Object model
 //!
 //! This crate has no storage code. It may use only the core (scripts/crate-layers.json), and its code
@@ -36,8 +36,8 @@ pub mod candles;
 /// each channel, the ranks, and the one-link rule below Verified. Shared by the relay and the
 /// desktop app; web/shared/chat-access.js is its twin.
 pub mod chat_access;
-/// What the Solana blockchain says about who can change a coin (2026-12-22, docs/design/wallet.md,
-/// "Checking a coin"): which accounts to read, what their bytes say, and which sentence each fact is.
+/// What the Solana blockchain says about who can change a coin (2026-12-22,
+/// docs/design/coin-check.md): which accounts to read, what their bytes say, and which sentence each fact is.
 /// Read by the server; the apps draw its sentences. No network and no verdict.
 pub mod coin_facts;
 pub mod did;

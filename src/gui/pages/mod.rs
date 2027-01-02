@@ -104,10 +104,7 @@ pub mod earnings; // your earnings: what you earned, paid and sold, by year (doc
 pub mod earnings_save; // a year of them as one file for a tax adviser
 pub mod stuff; // your stuff: what you own and where it is kept (docs/design/stuff.md)
 pub mod stuff_recalls; // was one of your things recalled, by the number on its label (docs/design/real-products.md)
-pub mod wallet;
-#[cfg(test)]
-mod wallet_tests;
-/// The Wallet's coin checker: what the blockchain says about any coin (2026-12-22).
+/// Check a coin, on the Donate page: what the blockchain says about any coin (2026-12-22).
 pub mod coin_check;
 #[cfg(test)]
 mod coin_check_tests;

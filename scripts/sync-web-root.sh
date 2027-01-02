@@ -93,10 +93,11 @@ rm -f "$DST/game-market.html" "$DST/pages/market-trades.js" "$DST/pages/trading.
 rm -f "$DST/data/resources.json" "$DST/data/resources/catalog.json" "$DST/data/tools/catalog.json"
 # Ops draws the admin map itself since 2026-12-21 (ops-app.js).
 rm -f "$DST/pages/ops-admin-map.js"
-# The Wallet page loads /shared/qrcode.js itself since 2026-12-22 (BUG-636).
-rm -f "$DST/pages/wallet-qrcode-loader.js"
 # The music page's buttons are the app's icon files since 2026-12-23 (shared/icons.js), as every icon is.
 rm -f "$DST/shared/transport-icons.js"
+# The crypto wallet left on 2027-01-01 (docs/design/wallet.md).
+rm -f "$DST/wallet.html" "$DST/wallet-guide.html" "$DST/pages/wallet-app.js" "$DST/pages/wallet-guide-app.js" "$DST/shared/wallet.js" "$DST/pages/wallet-qrcode-loader.js"
+rm -f "$DST/data/wallet/guide.json" "$DST/data/i18n/es/wallet/guide.json" "$DST/data/i18n/zh/wallet/guide.json"
 # The monthly funding figures became a server's books (2026-12-22, docs/design/money-page.md).
 rm -f "$DST/pages/donate-figures.js" "$DST/chat/chat-funding-admin.js"
 

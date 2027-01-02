@@ -3,8 +3,7 @@
  * client. PQ migration Increment 1 (v0.251).
  *
  * The chat identity's master secret is the 32-byte BIP39 seed (held in
- * an Ed25519 CryptoKey purely as storage, see crypto.js; the wallet's
- * Ed25519 key is derived from it under its own label). From that SAME seed we
+ * an Ed25519 CryptoKey purely as storage, see crypto.js). From that SAME seed we
  * deterministically derive a Dilithium3 keypair, using the exact
  * derivation the relay expects:
  *
