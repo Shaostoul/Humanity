@@ -43,7 +43,7 @@ fn draw(packs: &mut PacksUi, frames: Vec<Vec<egui::Event>>) -> Vec<(String, egui
             ..Default::default()
         };
         last = Some(ctx.run_pass(input, |ctx| {
-            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_instruments(ui, &theme, crate::gui::HintDisplay::Always, theme.info(), packs)));
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_instruments(ui, &theme, crate::gui::HintDisplay::Always, packs)));
         }));
     }
     texts(&last.expect("frames ran"))
