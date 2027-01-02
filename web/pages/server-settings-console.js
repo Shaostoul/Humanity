@@ -317,6 +317,7 @@
     const getting = view.getting_app > 0 ? [small(t('line_admin.getting_app', { people: view.getting_app }))] : [];
     const fewer = Number.isInteger(view.people_now) ? [small(t('line_admin.traffic_fewer', { people: view.people_now }))] : [];
     const asks = ['verified', 'visitors'].includes(view.rules.who) ? lineAsks(view.asks, drawn).filter(Boolean) : [];
+    const otherShip = view.other_ship ? [el('p', { cls: 'warn', text: t('line_admin.other_ship', { version: view.other_ship }) })] : [];
     const visitors = view.visitors > 0 ? [small(t('line_admin.visitors_now', { n: view.visitors }))] : [];
     const choice = hint(el('select', { cls: 'hos-select' }, LINE_WHO.map(function (who) {
       const one = el('option', { text: t('line_admin.who_' + who) });
@@ -326,7 +327,7 @@
     choice.value = view.rules.who;
     choice.addEventListener('change', function () { run('line.set', { who: choice.value }, 'line-status', drawn); });
     const who = [el('label', { cls: 'srv-row' }, [el('span', { text: t('line_admin.who') }), choice]), small(t('line_admin.who_' + view.rules.who + '_is'))];
-    box.replaceChildren(el('p', { text: t('line_admin.now', { inside: view.in_world || 0, waiting: view.waiting || 0 }) }), ...visitors, ...getting, ...room, ...fewer, ...who, ...asks, small(t('line_admin.cost')),
+    box.replaceChildren(...otherShip, el('p', { text: t('line_admin.now', { inside: view.in_world || 0, waiting: view.waiting || 0 }) }), ...visitors, ...getting, ...room, ...fewer, ...who, ...asks, small(t('line_admin.cost')),
       numbers, ...switches, small(t('line_admin.empty_keeps')), el('div', { cls: 'srv-row' }, [save]));
   }
 

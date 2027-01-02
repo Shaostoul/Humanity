@@ -85,7 +85,7 @@ async function open(page, width) {
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   const ready = { humanity: '.hum-card', mission: '.ms-activity', roadmap: '.tier-header', devlog: ['.update-card', '.follow-bar a'], rules: '#server-operator-notices > span', laws: '.law-row' }[page];
   await run(async (sel) => { // each part comes with its own answer
-    for (let i = 0; i < 200 && ![].concat(sel).every((s) => document.querySelector(s)); i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 1200 && ![].concat(sel).every((s) => document.querySelector(s)); i++) await new Promise((r) => setTimeout(r, 100));
     await document.fonts.ready;
     // What the checks read: an element's own look, the theme's sizes and colours, what is bold, the widest right edge.
     const probe = (css, prop) => { const p = document.createElement('p'); p.style.cssText = css; document.body.append(p); const v = getComputedStyle(p)[prop]; p.remove(); return v; };

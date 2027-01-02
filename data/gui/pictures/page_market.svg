@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300">
+<!-- The Market before anybody has offered something (src/gui/widgets/empty_page.rs, web/shared/empty-page.js): a stall
+     with what neighbors grow, bake, keep and mend. -->
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3ee"/><stop offset="1" stop-color="#f3f7e4"/></linearGradient>
+<clipPath id="frame"><rect width="640" height="300" rx="16"/></clipPath>
+<clipPath id="awning"><path d="M158 62H482L516 118q-19.6 20-39.2 0q-19.6 20-39.2 0q-19.6 20-39.2 0q-19.6 20-39.2 0q-19.6 20-39.2 0q-19.6 20-39.2 0q-19.6 20-39.2 0q-19.6 20-39.2 0q-19.6 20-39.2 0q-19.6 20-39.2 0z"/></clipPath>
+</defs>
+<g clip-path="url(#frame)">
+<rect width="640" height="300" fill="url(#sky)"/>
+<circle cx="560" cy="58" r="26" fill="#ffd66b"/>
+<path d="M0 190Q150 140 330 176T640 158V300H0Z" fill="#a9dca0"/>
+<path d="M0 226Q200 200 400 220T640 212V300H0Z" fill="#6fbf6b"/>
+<g fill="#3f8f52"><circle cx="58" cy="158" r="34"/><circle cx="90" cy="172" r="25"/><circle cx="592" cy="172" r="28"/></g>
+<g stroke="#7a5233" stroke-width="9" stroke-linecap="round"><path d="M62 186v44M592 192v36"/></g>
+<ellipse cx="322" cy="270" rx="206" ry="14" fill="#000" opacity=".16"/>
+<g fill="#8a5c38"><rect x="164" y="70" width="13" height="198"/><rect x="463" y="70" width="13" height="198"/></g>
+<g clip-path="url(#awning)"><rect x="120" y="56" width="410" height="84" fill="#fff6e6"/><g fill="#e2574c"><path d="M158.0 62H190.4L152.5 140H110.6zM222.8 62H255.2L236.3 140H194.4zM287.6 62H320.0L320.0 140H278.1zM352.4 62H384.8L403.7 140H361.9zM417.2 62H449.6L487.5 140H445.6z"/></g></g>
+<rect x="140" y="194" width="362" height="16" rx="4" fill="#c48a55"/>
+<rect x="152" y="210" width="338" height="58" fill="#a9713f"/>
+<path d="M152 229h338M152 249h338" stroke="#8a5c38" stroke-width="3"/>
+<g><path d="M166 172h66l-7 24h-52z" fill="#d9a866"/><g fill="#e5483b"><circle cx="180" cy="168" r="11"/><circle cx="200" cy="162" r="12"/><circle cx="219" cy="168" r="11"/></g><path d="M198 149l4 6 5-5" stroke="#3f8f52" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+<g fill="#4fae56"><path d="M252 196q-16-26 2-40 6-12 18-3 14-8 18 8 14 12-4 35z"/></g><path d="M271 194v-28M271 180l-9-9M271 176l9-9" stroke="#d6f0c8" stroke-width="3" stroke-linecap="round"/>
+<g><rect x="306" y="156" width="32" height="38" rx="6" fill="#f2b33d"/><rect x="303" y="148" width="38" height="11" rx="3" fill="#7a5233"/><rect x="311" y="168" width="22" height="15" rx="2" fill="#fff6e6"/></g>
+<g fill="#d08b45"><path d="M354 194q-4-30 32-30t34 30z"/></g><path d="M370 178l8-9M386 176l7-9M402 179l6-8" stroke="#f6d3a0" stroke-width="4" stroke-linecap="round"/>
+<g transform="translate(436 190) rotate(-38)"><rect x="-2" y="-5" width="52" height="10" rx="4" fill="#e0782f"/><path d="M50-7h26v6H62v4h14v6H50z" fill="#9aa4ad"/></g>
+<g transform="translate(86 222) scale(.3)"><path d="M-22 128v56M30 128v56" stroke="#e8962e" stroke-width="11" stroke-linecap="round"/><path d="M-118 26C-116 104-64 146 4 146 78 146 118 96 108 28 102-20 92-60 84-104 76-146 20-150 6-110-10-62-60-34-118 26Z" fill="#fffaf0" stroke="#d9ccb4" stroke-width="5"/><path d="M-70 36q32 66 88 34 8 34-30 42-46 8-58-76z" fill="#efe3cf"/><circle cx="62" cy="-102" r="9" fill="#26262c"/><path d="M88-104l34 12-34 12z" fill="#f0a030"/><path d="M14-134q0-30 18-20 8-22 20-2 18-8 14 14z" fill="#e2574c"/></g>
+</g>
+</svg>

@@ -38,14 +38,14 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, words: &str)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gui::pages::{notes, orgs, stuff, test_clicks::{Draw, Kit}};
+    use crate::gui::pages::{earnings, notes, orgs, stuff, test_clicks::{Draw, Kit}};
     use crate::gui::{GuiPage, SettingsCategory};
 
     /// A PAGE THAT NEEDS THE ACCOUNT ALWAYS HAS A BUTTON THAT LEADS TO IT: the unlock form where the key is here and locked, and Settings,
     /// Account where there is none yet (until 2027-01-01 such a page said it was locked and had nothing to press).
     #[test]
     fn a_locked_page_leads_to_the_key_or_to_an_account() {
-        let pages: [(&str, Draw); 3] = [("Notes", notes::draw), ("Stuff", stuff::draw), ("Organisations", orgs::draw)];
+        let pages: [(&str, Draw); 4] = [("Notes", notes::draw), ("Stuff", stuff::draw), ("Organisations", orgs::draw), ("Earnings", earnings::draw)];
         for (name, draw) in pages {
             let kit = Kit::new(draw);
             let mut nobody = GuiState::default();

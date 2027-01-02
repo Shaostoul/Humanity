@@ -1478,7 +1478,7 @@ pub struct ServerInfoResponse {
     /// answer 403. Source: `src/relay/features.rs`.
     pub features: serde_json::Value,
     /// The mothership this relay holds plots on (increment 1b of
-    /// docs/design/ship-homes-and-logistics.md): `{"id": ..., "hash": ...}`, the same pair
+    /// docs/design/ship-homes-and-logistics.md): `{"id": ..., "hash": ..., "built": ...}`, the same pair
     /// every `game_welcome` carries. A client that draws no ship of its own (the rigs'
     /// scripted walker, an AI agent) reads it here and names it in its `game_join`
     /// (`ship_hash`), because only a join naming this ship holds a plot; one naming none
@@ -1517,7 +1517,7 @@ pub async fn get_server_info(
     let users_online = state.peers.read().await.len();
     let (game_players, ship) = {
         let world = state.game_world.read().await;
-        let ship = serde_json::json!({ "id": world.ship_plots.ship_id, "hash": world.ship_plots.ship_hash });
+        let ship = world.ship_plots.named();
         (world.player_count(), ship)
     };
     let member_count = state.db.get_member_count(None).unwrap_or(0);

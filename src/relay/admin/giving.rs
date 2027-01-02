@@ -80,6 +80,8 @@ pub async fn wish(state: Arc<RelayState>, caller: Caller, inputs: Inputs) -> Res
         let name = text("name");
         let id = id(&inputs, "id", &name, "wish", rows.iter().map(|w| w.id.as_str()))?;
         let wish = Wish {
+            // What it is made of is the app's own list, not something the form asks for: it stays.
+            parts: rows.iter().find(|w| w.id == id).map(|w| w.parts.clone()).unwrap_or_default(),
             id,
             icon: text("icon"),
             why: text("why"),
@@ -224,6 +226,11 @@ mod tests {
             let said = act(&st, "owner_key", "giving.wish", bad).await.unwrap_err();
             assert!(said.contains(why), "{said}");
         }
+
+        // A shipped wish that opens into its parts still does after its owner changes its words.
+        let v = act(&st, "owner_key", "giving.wish", json!({ "id": "dream-pc", "name": "Our dream PC", "kind": "want" })).await.unwrap();
+        let pc = v["wishes"].as_array().unwrap().iter().find(|w| w["id"] == "dream-pc").unwrap();
+        assert_eq!((pc["name"].as_str(), pc["parts"].as_str()), (Some("Our dream PC"), Some("dream-pc")));
 
         let v = act(&st, "owner_key", "giving.remove", json!({ "list": "wish", "id": "a-second-screen" })).await.unwrap();
         assert_eq!(names(&v), shipped);

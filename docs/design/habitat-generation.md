@@ -3,7 +3,7 @@
 **Status (checked against the code 2026-12-18):** drums are built: the ship generator plans each
 colony module's drums from `data/ship/` (`crates/humanity-ship/src/drums.rs`, `ship_gen/`; see
 [ship-generator.md](ship-generator.md)), and the world is the 1,000,000 module's first ring with
-a home pod under every plot. Spines are not built. Whether step 1 of the build order (the spine)
+a home pod under every plot. Spines are not built, and the ship people live in has none since 2027-01-01 (mothership-master-plan.md 1.32). Whether step 1 of the build order (the spine)
 has started was not checked.
 
 **Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).

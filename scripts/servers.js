@@ -13,6 +13,7 @@
 
 const { spawnSync } = require('child_process');
 const look = require('./lib/servers-look.js');
+const released = require('./released-ship.js');
 const { PRIVATE, load, namesOf, nodeEnv, privateFacts, roleOf, sshTarget } = require('./lib/servers.js');
 
 const REPO = '/opt/Humanity';
@@ -21,7 +22,7 @@ const GITHUB = 'https://github.com/Shaostoul/Humanity.git';
 const say = (v, unit = '') => (v === null || v === undefined ? '?' : `${v}${unit}`);
 const age = (hours) => (hours === null || hours === undefined ? '?' : hours < 1 ? `${Math.round(hours * 60)} min` : hours < 48 ? `${Math.round(hours)} h` : `${Math.round(hours / 24)} days`);
 
-function row(s, o, i, until, kept) {
+function row(s, o, i, until, kept, ship) {
   const mine = ((kept && kept.servers) || {})[s.name] || {};
   return {
     server: s.name,
@@ -29,6 +30,7 @@ function row(s, o, i, until, kept) {
     'people in': say(o.people),
     version: i.version ? `v${i.version.replace(/\.0$/, '')} (${i.commit})` : '?',
     updates: s.updates === 'main' ? 'every push' : 'each release',
+    'released game': { true: 'can come in', false: "CAN'T come in", null: '?' }[released.comesIn(ship)],
     disk: i.disk_gb ? `${i.disk_percent}% of ${i.disk_gb} GB` : '?',
     memory: i.memory_gb ? `${i.memory_percent}% of ${Math.round(i.memory_gb)} GB` : '?',
     cores: say(i.cores),
@@ -54,15 +56,19 @@ async function show(json) {
   const servers = load();
   const kept = privateFacts();
   const seen = await Promise.all(servers.map(async (s) => {
-    const [o, i, until] = await Promise.all([look.outside(s), look.inside(s), Promise.all(s.domains.map((d) => look.paidUntil(d.domain)))]);
-    return { s, o, i, until };
+    const [o, i, until, ship] = await Promise.all([look.outside(s), look.inside(s), Promise.all(s.domains.map((d) => look.paidUntil(d.domain))), look.shipOf(s)]);
+    return { s, o, i, until, ship };
   }));
   const wrong = seen.flatMap(({ s, o, i }) => [...o.faults, ...i.faults].map((f) => `${s.name}: ${f}`));
   if (json) {
-    console.log(JSON.stringify(seen.map(({ s, o, i, until }) => ({ name: s.name, outside: o, inside: i, domain_paid_until: until })), null, 1));
+    console.log(JSON.stringify(seen.map(({ s, o, i, until, ship }) => ({ name: s.name, outside: o, inside: i, domain_paid_until: until, released_game_can_come_in: released.comesIn(ship) })), null, 1));
   } else {
-    console.log(table(seen.map(({ s, o, i, until }) => row(s, o, i, until, kept))));
+    console.log(table(seen.map(({ s, o, i, until, ship }) => row(s, o, i, until, kept, ship))));
     console.log(wrong.length ? `\nWRONG:\n  ${wrong.join('\n  ')}` : '\nNothing is wrong with any of them.');
+    // No fault of the server: a game to come, or a file to write (scripts/released-ship.js).
+    for (const { s, ship } of seen) if (released.comesIn(ship) === false) console.log(released.words(s.name));
+    const newest = spawnSync('git', ['-C', __dirname, 'describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*'], { encoding: 'utf8' }).stdout.trim();
+    if (newest && newest !== `v${released.load().version}`) console.log(`The ship of ${newest} is not written down yet: node scripts/released-ship.js, then commit data/server/released_ship.json.`);
     const silent = servers.filter((s) => !(((kept && kept.servers) || {})[s.name] || {}).costs).map((s) => s.name);
     if (silent.length) console.log(`What ${silent.join(' and ')} cost${silent.length > 1 ? '' : 's'} and when that is paid next is not written down: ${PRIVATE} (never in the repository).`);
   }

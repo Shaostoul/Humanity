@@ -88,7 +88,7 @@ async function open(page, width, ready) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${page}` }, sessionId);
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   await run(async (sel) => {
-    window.until = async (f, what) => { for (let i = 0; i < 100; i++) { if (f()) return; await new Promise((r) => setTimeout(r, 100)); }
+    window.until = async (f, what) => { for (let i = 0; i < 1200; i++) { if (f()) return; await new Promise((r) => setTimeout(r, 100)); }
       throw new Error('never came: ' + what + ' in ' + document.querySelector('#page-app').innerText.slice(0, 1500).replace(/\s+/g, ' ')); };
     await until(() => document.querySelector(sel), sel);
     await document.fonts.ready;

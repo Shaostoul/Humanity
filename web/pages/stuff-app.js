@@ -2,6 +2,7 @@
 // src/gui/pages/stuff.rs. What you own, how many, and where each thing is kept, grouped by place;
 // a search; the filters All, Lasts, Runs out and Lent out; a tap on a thing opens it to change.
 // The list is kept encrypted in this browser only (web/shared/stuff-store.js), never sent.
+// The number on a thing's label is looked up here in the US agency's list of recalls (web/shared/recalls.js).
 // Built with DOM calls and textContent, so no words a person typed are ever read as markup. It looks like
 // the app's (2026-12-22) on the shared widgets of web/shared/theme.css.
 'use strict';
@@ -15,6 +16,10 @@
   // the filter or search, until it closes, as on the desktop (typing a place never moves it).
   let openPlace = '';
   let confirmId = null;
+  let R = null; // /shared/recalls.js
+  let dayWords = String; // /shared/money-view.js
+  let recalls = null; // not asked for yet, 'looking', 'unread', or the list
+  const paints = []; // what to paint again when the list comes, or a number changes
 
   const $ = (id) => document.getElementById(id);
   const t = (key, vars) => (window.i18n ? window.i18n.t(key, vars) : key);
@@ -67,11 +72,61 @@
    *  pressed is drawn anew, or gone, and the keyboard fell out of the page with it. */
   function render(held) {
     draw();
+    lookUp();
     const next = held && $(held);
     if (next) next.focus();
   }
 
+  // ── Recalls, as in src/gui/pages/stuff_recalls.rs ──
+
+  /** The recalls that name the thing's number. */
+  const naming = (item) => (recalls && recalls.naming ? recalls.naming(item.model) : []);
+
+  /** Ask for the list once a thing has a number that can be compared, and paint what it says. */
+  function lookUp() {
+    if (!recalls && store.items.some((it) => R.key(it.model))) {
+      recalls = 'looking';
+      R.read().then((list) => { recalls = list; }, (e) => {
+        console.info('[stuff] the recalls could not be read:', e && e.message);
+        recalls = 'unread';
+      }).then(paintRecalls);
+    }
+    paintRecalls();
+  }
+
+  function paintRecalls() {
+    const named = store.items.filter((it) => naming(it).length).length;
+    $('sf-recalls').textContent = named ? tn('stuff.recall.notice', named) : '';
+    $('sf-recalls').hidden = !named;
+    for (const paint of paints) paint();
+  }
+
+  /** Under the number of the open thing: what the list says of it. */
+  function recallsOf(item) {
+    const box = el('div', 'recall');
+    const say = (words, cls) => box.appendChild(el('p', cls, words));
+    paints.push(() => {
+      box.textContent = '';
+      if (!item.model.trim()) return;
+      if (!R.key(item.model)) return say(t('stuff.recall.short'), 'quiet');
+      if (!recalls || !recalls.naming) return say(t(recalls === 'looking' ? 'stuff.recall.looking' : 'stuff.recall.unread'), 'quiet');
+      const named = naming(item);
+      if (!named.length) return say(t('stuff.recall.none', { day: dayWords(recalls.read) }), 'quiet');
+      say(t('stuff.recall.compare'), 'compare');
+      for (const r of named) {
+        say(t('stuff.recall.title', { day: dayWords(r.day), title: r.title }));
+        const a = box.appendChild(el('a', 'hos-button secondary', t('stuff.recall.open'), 'stuff.recall.open_hint'));
+        a.href = r.link;
+        a.target = '_blank';
+        a.rel = 'noopener';
+      }
+      say(t('stuff.recall.credit'), 'quiet');
+    });
+    return box;
+  }
+
   function draw() {
+    paints.length = 0;
     for (const b of document.querySelectorAll('#sf-filters [data-filter]')) {
       const on = b.getAttribute('data-filter') === filter;
       b.classList.toggle('active', on);
@@ -115,11 +170,13 @@
     const paint = () => {
       name.textContent = item.name.trim() || t('stuff.unnamed');
       for (const tag of line.querySelectorAll('.tag')) tag.remove();
+      if (naming(item).length) line.appendChild(el('span', 'tag recalled', t('stuff.recall.tag')));
       if (item.count !== 1) line.appendChild(el('span', 'tag', t('stuff.count_tag', { n: item.count })));
       if (item.runs_out) line.appendChild(el('span', 'tag runs-out', t('stuff.runs_out_tag')));
       if (item.lent_to.trim()) line.appendChild(el('span', 'tag lent', t('stuff.lent_to_tag', { who: item.lent_to.trim() })));
     };
     paint();
+    paints.push(paint);
     box.appendChild(line);
     if (isOpen) box.appendChild(fields(item, places, paint));
     return box;
@@ -153,6 +210,9 @@
   function fields(item, places, paint) {
     const wrap = el('div', 'fields');
     textField(wrap, item, 'name', 'stuff.name', 'stuff.name_hint', S.NAME_MAX, null, paint);
+
+    textField(wrap, item, 'model', 'stuff.model', 'stuff.model_hint', S.MODEL_MAX, 'stuff.model_placeholder', lookUp);
+    wrap.appendChild(recallsOf(item));
 
     // How many: fewer, the number, more.
     wrap.appendChild(el('span', 'label', t('stuff.how_many')));
@@ -257,17 +317,30 @@
     const input = $('sf-new');
     const name = input.value.trim();
     if (!name) return;
-    const item = S.newItem(name);
+    input.value = '';
+    $('sf-add').disabled = true;
+    put(S.newItem(name));
+  }
+
+  /** Put a thing on the list and open it. */
+  function put(item) {
     store.items.push(item);
     openId = item.id;
     openPlace = '';
     confirmId = null;
     filter = 'all';
     $('sf-search').value = '';
-    input.value = '';
-    $('sf-add').disabled = true;
     changed(null);
     render();
+  }
+
+  /** What the Market's shelf brings ("I own one", real-products.js). It waited in this tab while the list was locked. */
+  async function takeBrought() {
+    const name = sessionStorage.getItem('hos_own');
+    if (!name) return;
+    const p = await (await import('/pages/real-products.js')).product(name);
+    sessionStorage.removeItem('hos_own');
+    if (p) put({ ...S.newItem(p.name), model: S.clean((p.models || [])[0], S.MODEL_MAX, false) });
   }
 
   /** Open your list: the identity this browser keeps, and the key the list is kept under. */
@@ -279,6 +352,8 @@
       if (!id || !key) throw new Error('no identity this page can open');
       store = await S.openStore(id.dilithiumPublicHex, key, window.indexedDB);
       await store.load();
+      R = await import('/shared/recalls.js');
+      ({ dayWords } = await import('/shared/money-view.js'));
     } catch (e) {
       console.info('[stuff] your stuff is not open here:', e && e.message);
       window.HosSignIn.show($('sf-locked'), { words: i18n.t('stuff.signed_out'), picture: 'choice_stuff', page: 'nav.stuff', open });
@@ -295,6 +370,7 @@
       b.addEventListener('click', () => { filter = b.getAttribute('data-filter'); render(); });
     }
     render();
+    takeBrought().catch((e) => console.warn('[stuff] what the shelf brought', e));
     // Back to this tab: take in what another tab wrote meanwhile (each save merges too, so nothing
     // is lost either way; this keeps what is shown current). Not while a field is being typed in.
     document.addEventListener('visibilitychange', () => {

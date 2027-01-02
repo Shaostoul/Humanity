@@ -6,8 +6,11 @@
 //! ONE COLUMN, so the same page reads on a phone held upright and on a television: the add box at
 //! the top, a search and the filters (All, Lasts, Runs out, Lent out), then your things grouped by
 //! where they are kept, a place's things together and "No place yet" last. A tap on a thing opens
-//! it in place to change its name, how many, where it is kept, whether it lasts or runs out, who has
+//! it in place to change its name, its model number, how many, where it is kept, whether it lasts or runs out, who has
 //! it, and its notes; every change is kept as it is made.
+//!
+//! The number on a thing's label is looked up in the US agency's list of recalls, here on this device
+//! (stuff_recalls.rs, 2027-01-01).
 //!
 //! The list is kept encrypted on this device and never sent (src/gui/stuff_store.rs); locked, the
 //! page says so and shows nothing. Web mirror: web/pages/stuff.html + stuff-app.js.
@@ -16,7 +19,8 @@ use egui::{Frame, RichText, Stroke};
 use humanity_core::sealed_file::Problem;
 use std::cell::RefCell;
 
-use crate::gui::stuff_store::{self, Item, COUNT_MAX, LENT_MAX, NAME_MAX, NOTES_MAX, PLACE_MAX};
+use crate::gui::stuff_store::{self, Item, COUNT_MAX, LENT_MAX, MODEL_MAX, NAME_MAX, NOTES_MAX, PLACE_MAX};
+use super::stuff_recalls::{self, Recalls};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, with_hint, AlertKind, Button, Hint};
 use crate::gui::GuiState;
@@ -66,6 +70,8 @@ struct PageState {
     open_place: Option<String>,
     /// The thing whose Delete was pressed, waiting for Delete it or Keep it.
     confirm_delete: Option<String>,
+    /// A thing another page brings (the Market's "I own one"). It waits here while the list is locked.
+    brought: Option<Item>,
 }
 
 thread_local! {
@@ -90,6 +96,7 @@ fn now_secs() -> u64 {
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     stuff_store::sync(state);
+    stuff_recalls::look(ctx, state);
     ctx.root_ui(|root| {
         egui::CentralPanel::default()
             .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
@@ -112,6 +119,9 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         crate::gui::locked::draw(ui, theme, state, t("stuff.locked"));
         return;
     }
+    if let Some(item) = with_local(|l| l.brought.take()) {
+        put(item, state);
+    }
     match &state.tools.stuff.problem {
         Some(Problem::KeptAside(path)) => {
             widgets::alert(ui, theme, AlertKind::Warning, &tf("stuff.kept_aside", &[("path", &path.display())]));
@@ -125,6 +135,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         widgets::alert(ui, theme, AlertKind::Error, &tf("stuff.not_saved", &[("why", why)]));
     }
 
+    stuff_recalls::notice(ui, theme, state);
     draw_add(ui, theme, state);
     ui.add_space(theme.spacing_sm);
     draw_filters(ui, theme, state);
@@ -132,9 +143,28 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     draw_list(ui, theme, state);
 }
 
+/// Put `item` on the list and open it.
+fn put(item: Item, state: &mut GuiState) {
+    with_local(|l| {
+        l.open = Some(item.id.clone());
+        l.open_place = None;
+        l.confirm_delete = None;
+        l.filter = Filter::All;
+        l.search.clear();
+    });
+    state.tools.stuff.items.push(item);
+}
+
+/// Take a thing from another page along: it is on the list once the page draws unlocked. The caller opens the page.
+pub fn bring(name: &str, model: &str) {
+    let mut item = Item::new(name, now_secs());
+    item.model = model.to_string();
+    with_local(|l| l.brought = item.clamped());
+}
+
 /// The add box: a name, then Add, which puts it on the list and opens it.
 fn draw_add(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    with_local(|local| {
+    let added = with_local(|local| {
         ui.horizontal_wrapped(|ui| {
             let field = ui
                 .add(
@@ -147,18 +177,17 @@ fn draw_add(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             let empty = local.new_name.trim().is_empty();
             let pressed = Button::primary(t("stuff.add")).disabled(empty).hint("stuff.add_hint").show(ui, theme);
-            if (pressed || entered) && !empty {
+            ((pressed || entered) && !empty).then(|| {
                 let item = Item::new(local.new_name.trim(), now_secs());
-                local.open = Some(item.id.clone());
-                local.open_place = None;
-                local.confirm_delete = None;
-                local.filter = Filter::All;
-                local.search.clear();
-                state.tools.stuff.items.push(item);
                 local.new_name.clear();
-            }
-        });
+                item
+            })
+        })
+        .inner
     });
+    if let Some(item) = added {
+        put(item, state);
+    }
 }
 
 /// The search, the filter row, and how many things are shown.
@@ -221,7 +250,7 @@ fn draw_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_sm);
         ui.label(RichText::new(heading).strong().color(theme.text_primary()));
         for i in list {
-            if let Some(gone) = draw_item(ui, theme, &mut state.tools.stuff.items[i], &places) {
+            if let Some(gone) = draw_item(ui, theme, &mut state.tools.stuff.items[i], &places, &state.tools.recalls) {
                 delete = Some(gone);
             }
         }
@@ -232,7 +261,7 @@ fn draw_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 }
 
 /// One thing: its line, and when it is open, its fields. Returns its id when it is to be deleted.
-fn draw_item(ui: &mut egui::Ui, theme: &Theme, item: &mut Item, places: &[String]) -> Option<String> {
+fn draw_item(ui: &mut egui::Ui, theme: &Theme, item: &mut Item, places: &[String], recalls: &Recalls) -> Option<String> {
     let is_open = with_local(|l| l.open.as_deref() == Some(item.id.as_str()));
     let stroke = if is_open { Stroke::new(1.0_f32, theme.accent()) } else { Stroke::new(1.0_f32, theme.border()) };
     let mut gone = None;
@@ -252,6 +281,7 @@ fn draw_item(ui: &mut egui::Ui, theme: &Theme, item: &mut Item, places: &[String
                         l.confirm_delete = None;
                     });
                 }
+                stuff_recalls::tag(ui, theme, recalls, &item.model);
                 if item.count != 1 {
                     ui.label(RichText::new(tf("stuff.count_tag", &[("n", &item.count)])).color(theme.text_secondary()));
                 }
@@ -264,7 +294,7 @@ fn draw_item(ui: &mut egui::Ui, theme: &Theme, item: &mut Item, places: &[String
             });
             if is_open {
                 ui.add_space(theme.spacing_xs);
-                gone = draw_fields(ui, theme, item, places);
+                gone = draw_fields(ui, theme, item, places, recalls);
             }
         });
     ui.add_space(theme.spacing_xs);
@@ -273,7 +303,7 @@ fn draw_item(ui: &mut egui::Ui, theme: &Theme, item: &mut Item, places: &[String
 
 /// The open thing's fields. Every change stamps the thing; returns its id when Delete it was
 /// pressed.
-fn draw_fields(ui: &mut egui::Ui, theme: &Theme, item: &mut Item, places: &[String]) -> Option<String> {
+fn draw_fields(ui: &mut egui::Ui, theme: &Theme, item: &mut Item, places: &[String], recalls: &Recalls) -> Option<String> {
     let before = item.clone();
     let wide = ui.available_width().min(420.0);
     let label = |ui: &mut egui::Ui, key: &'static str| {
@@ -283,10 +313,16 @@ fn draw_fields(ui: &mut egui::Ui, theme: &Theme, item: &mut Item, places: &[Stri
     // Each field's id is the thing's own, not its place in the list, so the keyboard stays in the
     // field whatever moves around it.
     let field_id = |which: &str| egui::Id::unique(("stuff_field", item.id.clone(), which.to_string()));
+    let model_id = field_id("model");
     let (name_id, place_id, lent_id, notes_id) = (field_id("name"), field_id("place"), field_id("lent_to"), field_id("notes"));
 
     label(ui, "stuff.name");
     ui.add(egui::TextEdit::singleline(&mut item.name).id(name_id).desired_width(wide).char_limit(NAME_MAX)).hint("stuff.name_hint");
+
+    label(ui, "stuff.model");
+    ui.add(egui::TextEdit::singleline(&mut item.model).id(model_id).desired_width(wide).char_limit(MODEL_MAX).hint_text(t("stuff.model_placeholder")))
+        .hint("stuff.model_hint");
+    stuff_recalls::draw(ui, theme, recalls, &item.model);
 
     label(ui, "stuff.how_many");
     ui.horizontal(|ui| {

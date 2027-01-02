@@ -51,6 +51,12 @@
 //! that already runs goes on. The limits below do not count the time. The dependency crates are not held,
 //! because cargo does not run them through this program.
 //!
+//! NOR WHILE THE OPERATOR PLAYS HUMANITYOS ITSELF (2027-01-01). Their own copy is <main checkout>/HumanityOS.exe;
+//! a rig's game and a build's stand elsewhere, and the small base service beside it holds too little memory
+//! to be the game (`own_game`). That evening compiles of three sessions took their game down to 10 pictures a
+//! second, each begun by somebody who had looked a minute earlier. While it is open no compile begins, by the
+//! same gate as above; it begins by itself when the game is closed.
+//!
 //! WHAT IT DOES. Cargo runs this in front of rustc for the workspace's own units only
 //! (`[build] rustc-workspace-wrapper` in C:\Humanity\.cargo\config.toml, installed by
 //! `just build-slot`), so the 500 dependency crates are never gated. For each compile:
@@ -888,6 +894,7 @@ mod sys {
         pub fn GlobalMemoryStatusEx(buffer: *mut MemoryStatusEx) -> i32;
         pub fn OpenProcess(access: u32, inherit: i32, pid: u32) -> Handle;
         pub fn CloseHandle(h: Handle) -> i32;
+        pub fn QueryFullProcessImageNameW(h: Handle, flags: u32, name: *mut u16, len: *mut u32) -> i32;
         pub fn GetExitCodeProcess(h: Handle, code: *mut u32) -> i32;
         pub fn GetProcessTimes(h: Handle, creation: *mut u64, exit: *mut u64, kernel: *mut u64, user: *mut u64) -> i32;
         pub fn K32GetProcessMemoryInfo(h: Handle, counters: *mut ProcessMemoryCounters, cb: u32) -> i32;
@@ -1912,6 +1919,52 @@ fn running_programs() -> Vec<(u32, String)> {
     Vec::new()
 }
 
+/// The whole path of a running program; None when it cannot be read.
+#[cfg(windows)]
+fn program_path(pid: u32) -> Option<PathBuf> {
+    unsafe {
+        let h = sys::OpenProcess(sys::PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if h.is_null() {
+            return None;
+        }
+        let (mut name, mut len) = ([0u16; 1024], 1024u32);
+        let ok = sys::QueryFullProcessImageNameW(h, 0, name.as_mut_ptr(), &mut len);
+        sys::CloseHandle(h);
+        (ok != 0).then(|| PathBuf::from(String::from_utf16_lossy(&name[..len as usize])))
+    }
+}
+#[cfg(not(windows))]
+fn program_path(pid: u32) -> Option<PathBuf> {
+    fs::read_link(format!("/proc/{pid}/exe")).ok()
+}
+
+/// What HumanityOS holds at least once its game runs, MB. Its base service, the same program, holds about 30.
+const GAME_HOLDS_MB: u64 = 300;
+
+/// Does the operator play HumanityOS? One of `running` is the copy in the main checkout (`own`), and holds what a game holds.
+fn own_game(running: &[(u32, String)], own: &std::path::Path, path_of: impl Fn(u32) -> Option<PathBuf>, holds_mb: impl Fn(u32) -> u64) -> bool {
+    let same = |p: PathBuf| p.to_string_lossy().to_lowercase() == own.to_string_lossy().to_lowercase();
+    let name = own.file_name().map(|n| n.to_string_lossy().to_lowercase());
+    running.iter().filter(|(_, n)| Some(n) == name.as_ref()).any(|&(pid, _)| path_of(pid).is_some_and(same) && holds_mb(pid) >= GAME_HOLDS_MB)
+}
+
+/// The operator's own copy of the game, beside the .cargo folder this exe stands in (HOS_BUILD_SLOT_OWN_GAME names another: tests).
+fn own_copy() -> Option<PathBuf> {
+    if let Some(f) = env::var_os("HOS_BUILD_SLOT_OWN_GAME") {
+        return Some(PathBuf::from(f));
+    }
+    Some(env::current_exe().ok()?.parent()?.parent()?.join(if cfg!(windows) { "HumanityOS.exe" } else { "HumanityOS" }))
+}
+
+/// Why no compile may begin now, whatever room there is; None when one may.
+fn held_by(dir: &std::path::Path) -> Option<String> {
+    if let Some(m) = Measuring::standing(dir) {
+        return Some(m.text());
+    }
+    let own = own_copy()?;
+    own_game(&running_programs(), &own, program_path, |pid| usage_mb(pid).phys_mb).then(|| "HumanityOS is open, and its player comes first".to_string())
+}
+
 /// Does a window fill its screen the way a game does? It covers the whole monitor, the taskbar's
 /// strip too, and has no title bar: an ordinary window made as large as the screen keeps the
 /// title bar's style even when it draws none (an editor, a chat app).
@@ -2613,15 +2666,15 @@ fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, game: &mu
     let mut t0 = Instant::now();
     let mut beside: Option<Playing> = None;
     let mut looked = t0;
-    // Who measures the game, as of the last look, and since when it has waited for them.
-    let mut measuring: Option<Measuring> = None;
+    // Who measures the game or plays it, as of the last look, and since when it has waited for them.
+    let mut held: Option<String> = None;
     let mut held_off: Option<Instant> = None;
     // Since when it waits for a game's room, and when it last said so.
     let mut making_way: Option<(Instant, Instant)> = None;
     let mut announced = false;
     let mut last_note = Instant::now();
     loop {
-        if beside.is_some() || measuring.is_some() {
+        if beside.is_some() || held.is_some() {
             // The last look saw a game, or somebody measuring: the time since then was theirs.
             t0 += looked.elapsed();
             *game += looked.elapsed();
@@ -2636,8 +2689,8 @@ fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, game: &mu
         let policy = &rule;
         let decision = 'look: {
             let _lock = slot.lock();
-            measuring = Measuring::standing(&slot.dir);
-            if measuring.is_some() {
+            held = held_by(&slot.dir);
+            if held.is_some() {
                 let _ = slot.write_record(&wait_name, &mine);
                 break 'look None;
             }
@@ -2670,16 +2723,16 @@ fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, game: &mu
                 Some(Err((mem, growth, holders, line)))
             }
         };
-        if let Some(m) = &measuring {
+        if let Some(why) = &held {
             if held_off.is_none() {
-                let msg = format!("waiting: {}; this compile begins by itself after that", m.text());
+                let msg = format!("waiting: {why}; this compile begins by itself after that");
                 say(&msg);
                 slot.log(&format!("{} ({}): {msg}", unit.crate_name, unit.kind));
                 held_off = Some(Instant::now());
             }
             std::thread::sleep(poll);
         } else if let Some(since) = held_off.take() {
-            say(&format!("the measuring is over after {} s; going on", since.elapsed().as_secs()));
+            say(&format!("nobody measures or plays HumanityOS any more after {} s; going on", since.elapsed().as_secs()));
         }
         let Some(decision) = decision else { continue };
         match decision {
@@ -3056,7 +3109,7 @@ fn print_status() -> i32 {
         (None, Some(g)) if !g.make_way => println!("game            builds make way for none (the operator's switch, builds.make_way in operator-apps.json)"),
         (None, Some(g)) => println!("game            none open ({} listed)", g.apps.len()),
     }
-    println!("measuring       {}", Measuring::standing(&slot.dir).map_or("nobody".into(), |m| format!("{}: no compile begins until then", m.text())));
+    println!("held            {}", held_by(&slot.dir).map_or("no".into(), |why| format!("{why}: no compile begins until that is over")));
     let holders = slot.live("held-");
     let mut waiters = slot.live("wait-");
     waiters.sort_by_key(|w| (w.since_ms, w.pid));
@@ -3175,8 +3228,8 @@ fn main() {
         (false, Some(unit)) => gated(rustc, rest, unit),
         // The switch for games is the operator's own (operator-apps.json): agents have switched the
         // slot off to get past a wait before (2026-12-08).
-        // And nobody compiles beside somebody who measures the game.
-        (true, Some(unit)) if playing(&slot_dir(), memory().avail_phys_mb).is_some() || Measuring::standing(&slot_dir()).is_some() => gated(rustc, rest, unit),
+        // And nobody compiles beside somebody who measures HumanityOS, or plays it.
+        (true, Some(unit)) if playing(&slot_dir(), memory().avail_phys_mb).is_some() || held_by(&slot_dir()).is_some() => gated(rustc, rest, unit),
         _ => passthrough(rustc, rest),
     };
     std::process::exit(code);
@@ -3210,6 +3263,18 @@ mod tests {
         let greedy = Measuring { until_ms: 90_000_000, ..m };
         assert_eq!([2_799_999, 2_800_000].map(|t| greedy.stands(t, open)), [true, false]);
         assert_eq!(["", "7", "1 2 3 4", "a b c d e"].map(Measuring::parse), [None, None, None, None]);
+    }
+
+    /// The operator's own copy and nothing else: not a rig's, not the base service beside it, and not one whose path nobody can read.
+    #[test]
+    fn only_the_operators_own_game_holds_compiles_up() {
+        let own = std::path::Path::new("C:/Humanity/HumanityOS.exe");
+        let run = [(7, "humanityos.exe".to_string()), (8, "chrome.exe".to_string())];
+        let plays = |path: Option<&str>, mb: u64| own_game(&run, own, |pid| (pid == 7).then(|| path.map(PathBuf::from)).flatten(), |_| mb);
+        assert!(plays(Some("c:/humanity/HUMANITYOS.exe"), 4000), "Windows minds no capitals");
+        assert!(!plays(Some("C:/Humanity/HumanityOS.exe"), 32), "the base service");
+        assert!(!plays(Some("C:/Humanity/.probe-rig/verify/HumanityOS.exe"), 4000), "a rig's");
+        assert!(!plays(None, 4000), "nobody knows which");
     }
 
     #[test]

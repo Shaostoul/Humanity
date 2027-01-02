@@ -47,13 +47,9 @@ pub fn is_one(state: &RelayState, key: &str) -> bool {
     state.line().rules.who == Who::Visitors && !ReadLevel::Verified.admits(rank_of(&state.db, key))
 }
 
-/// What of a message in [`MAY`] is not a visitor's all the same: a place on the list for a home, and a meal from the ship's stores.
+/// What of a message in [`MAY`] is not a visitor's all the same: a place on the list for a home.
 fn takes_something(kind: &str, raw: &Value) -> bool {
-    match kind {
-        "game_transport_list" => raw["join"] == true,
-        "game_interact" => raw["action"] == "take_meal",
-        _ => false,
-    }
+    kind == "game_transport_list" && raw["join"] == true
 }
 
 /// The gate for every message about the world: true when it is not for visitors and `key` is one, who is told so.
@@ -65,7 +61,6 @@ pub async fn refuses(state: &Arc<RelayState>, key: &str, kind: &str, raw: &Value
         "game_build" | "game_unbuild" => shared_build::refuse_all(state, key, kind, raw, Why::Visitor),
         "game_put_down" | "game_pick_up" => tell(state, key, json!({ "type": "game_giving_refused", "id": raw["id"], "why": "visitor" })),
         "game_fleet_give" => tell(state, key, json!({ "type": "game_fleet_give_result", "give_id": raw["give_id"], "item_id": raw["item_id"], "success": false, "error": "visitor" })),
-        "game_interact" => tell(state, key, json!({ "type": "game_interact_result", "entity_id": raw["entity_id"], "action": raw["action"], "success": false, "error": "visitor" })),
         "game_transport_list" | "game_choose_home" | "game_move_home" | "game_take_bunk" | "game_home_guests" | "game_own_home" | "game_give_home_back" => {
             home_plots::refuse_home(state, key, HomeRefusal::Visitor).await;
         }

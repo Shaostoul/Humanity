@@ -270,7 +270,9 @@ The live-reload picture across the whole game is in [hot-reload.md](hot-reload.m
   (`src/engine/room_doors.rs`). A shop, a cafe, a hall and a workshop have a `shutter`: up from 6 to 22, silent, and at night it
   rises for whoever comes near. A washroom, a clinic and a quiet room `slide`, and so does a greenhouse's door, which is of its glass, in the
   house's wall too (`HomeStructure::greenhouse_beside`). What a leaf is made of is in the same rows (`leaf`: colour, sunk fields, slats, handle;
-  `humanity_systems::door_leaf`), drawn of its boxes within 20 m and as one slab farther off. Pressure doors between big sections and airlocks are Ship design's. Each
+  `humanity_systems::door_leaf`), drawn of its boxes within 20 m and as one slab farther off. A room that has to hold
+  its air has a `pressure` door, steel with a wheel on both sides ([ship-life-support.md](ship-life-support.md) 13.9): so far the refuge at the foot of
+  the lift. Airlocks are still to come. Each
   computer moves the doors it sees, so a door you shut may still stand open for somebody else in the room.
 - **Add or move a door or window:** an `Opening` on the wall; `at` is from corner `a`. The style must be
   an id in `opening_styles.ron` (swing, slide, iris, rotate, fold, energy, nanowall, fixed); a new kind of
@@ -283,9 +285,10 @@ The live-reload picture across the whole game is in [hot-reload.md](hot-reload.m
   (`design_fits_plot`), or assembly refuses and the game falls back to another design with a log line.
 - **Move the front door:** `door` must sit on the shell, and every plot of that kind must have a door
   `lat` that meets it; the plots are in the ship file.
-- **The ship:** add a zone, corridor or plot in `ship_structure.ron`. Any change to the ship file changes
-  its hash (`ship_hash`, FNV-1a over the parsed file), so a game and a relay with different files refuse
-  each other as "a different ship". Never author a wall flush with a corridor mouth (two coplanar walls
+- **The ship:** add a zone, corridor or plot in `ship_structure.ron`. Any change to what one stands on or
+  rides changes its hash (`ship_hash`, `same_ship.rs`), so a game and a relay that differ there refuse
+  each other as "a different ship". Where only walls and doors differ (`built_hash`) people come in and are
+  told; names, looks and lamps may differ without a word (ship-homes-and-logistics.md, "The same ship"). Never author a wall flush with a corridor mouth (two coplanar walls
   z-fight and one has no collision).
 
 Safe practice: after an edit run `just validate-data` and `just test-lib --crate humanity-ship`. An

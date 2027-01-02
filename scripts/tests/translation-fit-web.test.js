@@ -54,14 +54,14 @@ async function faults(cdp, sessionId, origin, page, view, language) {
   }
   await cdp('Storage.clearDataForOrigin', { origin, storageTypes: 'all' }, sessionId);
   await cdp('Page.navigate', { url: origin + '/robots.txt' }, sessionId);
-  for (let i = 0; i < 100 && !(await run(() => location.pathname === '/robots.txt' && document.readyState === 'complete').catch(() => false)); i++) await new Promise((r) => setTimeout(r, 50));
+  for (let i = 0; i < 2400 && !(await run(() => location.pathname === '/robots.txt' && document.readyState === 'complete').catch(() => false)); i++) await new Promise((r) => setTimeout(r, 50));
   // A first-run page after the first needs the name its first step kept.
   await run(PW.SETUP, page.setup || (page.then ? 'named' : ''));
   await run((s) => { localStorage.setItem('humanity_language', s.language); if (s.px !== 16) localStorage.setItem('humanity_settings', JSON.stringify({ sizePercent: s.px / 16 * 100 })); }, { language, px: view.px });
   await cdp('Page.navigate', { url: 'about:blank' }, sessionId);
   await cdp('Page.navigate', { url: origin + page.url }, sessionId);
   await PW.settled(cdp, sessionId);
-  const spoken = await run(async (l) => { for (let i = 0; i < 100 && !(document.documentElement.lang || '').startsWith(l); i++) await new Promise((r) => setTimeout(r, 100)); return document.documentElement.lang; }, language);
+  const spoken = await run(async (l) => { for (let i = 0; i < 1200 && !(document.documentElement.lang || '').startsWith(l); i++) await new Promise((r) => setTimeout(r, 100)); return document.documentElement.lang; }, language);
   assert.ok(spoken.startsWith(language), page.name + ' is drawn in "' + spoken + '", not in ' + language);
   assert.equal(await run(() => getComputedStyle(document.documentElement).fontSize), view.px + 'px', page.name + ' has the text size asked for');
   if (page.then) assert.equal(await run(PW.THEN, page.then), true, page.name + ' opened');

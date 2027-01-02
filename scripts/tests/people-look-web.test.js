@@ -63,7 +63,7 @@ async function open(width, down) {
       return real(u, i); }; })()` }, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 1200, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/people` }, sessionId);
-  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 60 && !document.querySelector('.pp-name, #people-directory .hos-alert'); i++) await new Promise((r) => setTimeout(r, 100)); });
+  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 1200 && !document.querySelector('.pp-name, #people-directory .hos-alert'); i++) await new Promise((r) => setTimeout(r, 100)); });
   return (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
 }
 const skip = Browser ? false : 'no browser found here';

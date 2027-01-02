@@ -14,7 +14,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
 const PW = require(path.join(ROOT, 'scripts', 'phone-web.js'));
 const EN = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'en.json'), 'utf8'));
-const PAGES = { notes: ['notes-locked', 'nav.notes'], stuff: ['sf-locked', 'nav.stuff'], orgs: ['og-signed-out', 'nav.orgs'] };
+const PAGES = { notes: ['notes-locked', 'nav.notes'], stuff: ['sf-locked', 'nav.stuff'], orgs: ['og-signed-out', 'nav.orgs'], earnings: ['ea-locked', 'nav.earnings'] };
 
 let server = null, browser = null;
 const Browser = require(path.join(ROOT, 'scripts', 'browser-webrtc.js')).findBrowser();

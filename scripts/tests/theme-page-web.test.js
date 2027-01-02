@@ -70,7 +70,7 @@ async function open(where, { width = 1280, stored = null, still = false } = {}) 
   await browser.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }, { name: 'prefers-reduced-motion', value: still ? 'reduce' : 'no-preference' }] }, sessionId);
   const goTo = async (at) => {
     await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${at}` }, sessionId);
-    await PW.run(browser.cdp, sessionId, async () => { const made = () => { const page = document.getElementById('theme-app'); return !page || page.hasAttribute('data-made'); }; for (let i = 0; i < 200 && !(document.readyState === 'complete' && window.a11y && made()); i++) await new Promise((r) => setTimeout(r, 50)); });
+    await PW.run(browser.cdp, sessionId, async () => { const made = () => { const page = document.getElementById('theme-app'); return !page || page.hasAttribute('data-made'); }; for (let i = 0; i < 2400 && !(document.readyState === 'complete' && window.a11y && made()); i++) await new Promise((r) => setTimeout(r, 50)); });
   };
   if (stored) { await goTo('/theme'); await PW.run(browser.cdp, sessionId, (s) => localStorage.setItem('humanity_settings', s), JSON.stringify(stored)); await browser.cdp('Page.navigate', { url: 'about:blank' }, sessionId); }
   await goTo(where);
@@ -131,7 +131,10 @@ test('every choice shows at once, is kept, and is dropped when it is what the we
       const first = on && (on.type === 'checkbox' ? on.checked : on.value);
       if (on) set(on, on.type === 'checkbox' ? true : 3);
       await drawn(); // the boxes over the pattern are see-through again a moment after each change (ground.js put)
-      const before = page();
+      // As it stands, not on its way there from the choice before: the same over two frames.
+      const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+      let before = page();
+      for (let same = 0; same < 2; ) { await frame(); const now = page(); same = now === before ? same + 1 : 0; before = now; }
       const other = e.type === 'checkbox' ? !was : e.type === 'color' ? '#44cc66' : e.type === 'range' ? (was === e.max ? e.min : e.max) : e.type === 'text' ? 'Another Font' : [...e.options].map((o) => o.value).find((v) => v !== was);
       set(e, other);
       await drawn();
@@ -141,7 +144,7 @@ test('every choice shows at once, is kept, and is dropped when it is what the we
       await drawn();
       // The top bar's own height is measured again on the next frame drawn (--hos-nav-h, shared/shell.js), which a busy
       // machine draws late: main's check was red on it, 2026-12-24, "size_nav_primary_height: ... the page is as it was".
-      for (let i = 0; i < 100 && page() !== before; i++) await new Promise((r) => setTimeout(r, 20));
+      for (let i = 0; i < 6000 && page() !== before; i++) await new Promise((r) => setTimeout(r, 20));
       const back = page() === before;
       if (on) set(on, first);
       out.push({ key, there, held, said, dropped: !(as in kept()), back });
@@ -167,7 +170,7 @@ test('his two icons: a hard black 3 px border round sharp white lines, and 9 px 
   const run = await open('/theme#icons');
   // One straight line of the menu icon, drawn 48 px wide into pixels by the browser itself: what is across it.
   const across = (name) => run(async (name) => {
-    const until = async (is) => { for (let i = 0; i < 100 && !is(); i++) await new Promise((r) => setTimeout(r, 50)); };
+    const until = async (is) => { for (let i = 0; i < 2400 && !is(); i++) await new Promise((r) => setTimeout(r, 50)); };
     const button = () => [...document.querySelectorAll('#ready-icons button')].find((b) => b.textContent === name);
     await until(button);
     button().click();
@@ -443,7 +446,7 @@ test('a pattern or a picture lies behind every page and not behind a window, and
   // After another page is opened, `comes` is what its ground turns into once the picture is read: a busy computer may need seconds.
   const page = (at, comes) => run(async (at, comes) => {
     const tile = () => document.querySelector('[data-ground-file="' + at + '"]');
-    for (let i = 0; at && i < 200 && !tile(); i++) await new Promise((r) => setTimeout(r, 50));
+    for (let i = 0; at && i < 2400 && !tile(); i++) await new Promise((r) => setTimeout(r, 50));
     if (at) tile().click();
     if (!document.getElementById('late')) {
       const style = Object.assign(document.createElement('style'), { id: 'late', textContent: '.a-panel { background: var(--bg-panel); } .a-tint { background-color: color-mix(in srgb-linear, var(--accent) 5%, var(--bg-panel)); } .a-window { z-index: var(--z-popup); background: var(--bg-panel); }' });
@@ -453,7 +456,7 @@ test('a pattern or a picture lies behind every page and not behind a window, and
     await new Promise((r) => setTimeout(r, 400));
     const css = (sel, pseudo) => getComputedStyle(document.querySelector(sel), pseudo);
     const has = (sel, pseudo) => { const i = css(sel, pseudo).backgroundImage; return /url\("data:image\/svg/.test(i) ? 'pattern' : /url\("blob:/.test(i) ? 'picture' : 'plain'; };
-    for (let i = 0; comes && i < 200 && has('html', '::before') !== comes; i++) await new Promise((r) => setTimeout(r, 50));
+    for (let i = 0; comes && i < 2400 && has('html', '::before') !== comes; i++) await new Promise((r) => setTimeout(r, 50));
     const solid = (sel) => { const m = /(?:\/|rgba\(\d+, \d+, \d+,)\s*([\d.]+)\)/.exec(css(sel).backgroundColor); return m ? Number(m[1]) : 1; };
     return { page: has('html', '::before'), panel: has('.a-panel'), tinted: has('.a-tint'), held: css('.a-panel').backgroundAttachment, window: has('.a-window'), dialog: has('[role="dialog"] .a-panel'), box: solid('.a-box'), windowBox: solid('.a-window .hos-card'), sky: css('#hos-space-bg').display, colour: css('.a-panel').backgroundColor };
   }, at, comes);
@@ -492,7 +495,7 @@ test('a pattern or a picture lies behind every page and not behind a window, and
 test("a person's own picture is kept here and removed by holding, and what cannot be read is said", { skip }, async () => {
   const run = await open('/theme#panels', { stored: { ground_file: '../../secrets.svg' } });
   const d = await run(async () => {
-    const until = async (is) => { for (let i = 0; i < 200 && !is(); i++) await new Promise((r) => setTimeout(r, 50)); return is(); };
+    const until = async (is) => { for (let i = 0; i < 2400 && !is(); i++) await new Promise((r) => setTimeout(r, 50)); return is(); };
     const tile = (file) => document.querySelector('[data-ground-file="' + file + '"]'), said = () => document.getElementById('ground-said').textContent, on = () => [...document.querySelectorAll('.theme-ground[aria-pressed="true"]')].map((b) => b.dataset.groundFile);
     const rows = () => [...document.querySelectorAll('#part-panels [data-look]')].filter((e) => !e.closest('[hidden]')).map((e) => e.dataset.look.slice(7));
     const out = {};

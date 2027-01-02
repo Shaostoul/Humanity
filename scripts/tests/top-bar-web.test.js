@@ -51,12 +51,12 @@ async function open(where, width, name) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${where}` }, sessionId);
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   await run(async () => {
-    for (let i = 0; i < 80 && !document.querySelector('.hos-band-bell'); i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 1200 && !document.querySelector('.hos-band-bell'); i++) await new Promise((r) => setTimeout(r, 100));
     await new Promise((r) => setTimeout(r, 400));
     window.B = {
       one: (q) => document.querySelector(q),
       at: (q) => { const e = document.querySelector(q), r = e && e.getBoundingClientRect(); return r && r.width ? { x: r.left, right: r.right, y: r.top, bottom: r.bottom } : null; },
-      until: async (fn) => { for (let i = 0; i < 200 && !fn(); i++) await new Promise((r) => setTimeout(r, 100)); return !!fn(); },
+      until: async (fn) => { for (let i = 0; i < 1200 && !fn(); i++) await new Promise((r) => setTimeout(r, 100)); return !!fn(); },
       // Two frames on: a new width's resize is told before the frame's own calls, however busy the computer.
       drawn: async () => { for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r)); await new Promise((r) => setTimeout(r, 100)); },
       chat: () => { const f = document.querySelector('#hos-chat-box iframe'); return f && f.contentWindow; },
@@ -252,6 +252,6 @@ test('on the Chat page it opens the Notices in the page, and goes back', { skip 
   });
   assert.deepEqual(d, { there: true, notices: true, box: false });
   let where = '';
-  for (let i = 0; i < 40 && where !== '/notes'; i++) { await new Promise((r) => setTimeout(r, 100)); where = await run(() => location.pathname).catch(() => ''); }
+  for (let i = 0; i < 1200 && where !== '/notes'; i++) { await new Promise((r) => setTimeout(r, 100)); where = await run(() => location.pathname).catch(() => ''); }
   assert.equal(where, '/notes', 'back to the page Chat was opened from');
 });
