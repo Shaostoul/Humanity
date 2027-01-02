@@ -53,6 +53,9 @@ pub(crate) struct Animals {
     /// This frame's far ones, by mesh and material: where each stands, its turn, how far off it is.
     far: BTreeMap<(usize, usize), Vec<(Vec3, Quat, f32)>>,
     calling: Calling,
+    /// The showcase's switch (`set_off`), and how many the last frame bent and drew as far ones.
+    off: bool,
+    drew: (usize, usize),
 }
 
 /// Whose voice is heard: the seconds gone by, and how many of them no other calls yet.
@@ -250,6 +253,12 @@ impl Animals {
     /// Whether animals of `creature` have a body of their own, and are no boxes.
     pub fn has(&self, creature: &str) -> bool {
         self.kinds.contains_key(creature)
+    }
+
+    /// None of them from now on, or all again, to tell what they cost. Says what the last frame drew.
+    pub fn set_off(&mut self, off: bool) -> String {
+        self.off = off;
+        format!("{} bent and {} far ones in the last frame", self.drew.0, self.drew.1)
     }
 
     /// The bodies on the card were cleared with the people's: they are asked for again.
@@ -477,7 +486,8 @@ fn grazing(state: &EngineState, eye: Vec3, aside: &mut HashMap<u32, Aside>, dt: 
 pub(crate) fn draw(state: &mut EngineState, out: &mut Vec<RenderObject>, dt: f32) {
     ready(state);
     state.animals.far.values_mut().for_each(Vec::clear);
-    if state.animals.kinds.is_empty() {
+    state.animals.drew = (0, 0);
+    if state.animals.kinds.is_empty() || state.animals.off {
         return;
     }
     let (eye, looks) = (state.eye_home(), state.camera.forward());
@@ -513,6 +523,7 @@ pub(crate) fn draw(state: &mut EngineState, out: &mut Vec<RenderObject>, dt: f32
             .for_each(|mesh| out.push(RenderObject { position: s.at, rotation: s.turn, scale: Vec3::ONE, mesh, material: kind.material, fade: 0.0 }));
         *slot += 1;
     }
+    state.animals.drew = (slots.values().sum(), state.animals.far.values().map(Vec::len).sum());
     if !slots.is_empty() {
         renderer.skin_submit();
     }

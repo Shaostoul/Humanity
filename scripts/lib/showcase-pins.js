@@ -48,6 +48,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   // their day on the town square, a level of data/crowd/town_day.ron.
   people: "",
   townspeople: "busy",
+  // The animals (2027-01-02, engine/animals.rs): "0" is none worked out, drawn or heard, to tell what they cost.
+  animals: "1",
   // The clouds' shade on what is under them (2026-12-22, renderer/cloud_shade.rs): "0" is none, the red
   // twin.
   cloud_shade: "1",
