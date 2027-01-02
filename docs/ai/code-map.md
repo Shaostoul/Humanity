@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3091 Rust files (1,301,952 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (153,511 lines) under `web/`.
+3091 Rust files (1,301,968 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (153,511 lines) under `web/`.
 
 ## Folders
 
@@ -740,7 +740,7 @@
 - `sealing.rs` (1062): What happens when something makes a hole: which part it is in, how fast that part loses its air, and what feeds it (2026-12-22; docs/design/ship-life-support.md section 13, rungs 1 and 2). Main items: Air, Size, Each, Kind, DoorState, OpeningRow, PartRow, HullData (+24 more).
 - `self_sufficiency.rs` (387): Self-sufficiency data layer (v0.663) -- the per-crop nutrition bridge + the editable component-output / location tables that turn the homestead design from prose into a computable score. Main items: CropNutritionEntry, CropNutrition, ComponentOutput, ComponentOutputs, Location, food_supply_kcal_per_day, crop_is_tabulated, household_energy_balance.
 - `ship_air.rs` (1377): The whole ship's air (2026-12-21): what each ring's plants, soil, people and machines do to the air everyone in it breathes. Main items: PlantCover, StartAir, AnimalRow, Condensers, Scrubbers, SpareAir, Lines, Takes (+33 more).
-- `ship_flock.rs` (206): EACH ANIMAL OF THE RING'S HERDS, near you (2027-01-01; docs/design/ship-animals.md, rung 4). Main items: Fields, Grazer, Now.
+- `ship_flock.rs` (212): EACH ANIMAL OF THE RING'S HERDS, near you (2027-01-01; docs/design/ship-animals.md, rung 4). Main items: Fields, Grazer, Now.
 - `ship_herds.rs` (366): The ring's herds, as counts (2026-12-22; docs/design/ship-animals.md sections 3 and 8, rung 2): the ground each section has, what grows on it and what they eat of it, where each flock stands on a d... Main items: Heads, Herd, Section, Sections, Ground, ShipHerds, SECTIONS_FILE.
 - `ship_meals.rs` (237): THE MESS HALL'S COUNTER ON THIS COMPUTER (ship homes increment 6, lane 1D, docs/design/ship-homes-increment-6-plan.md 3.8): a free crew meal, one a meal time, and drinking water, when no server is... Main items: MealRules, Served, Filled, serve, not_yet_sentence, litres_text, fill_vessels, STORES_FILE (+1 more).
 - `ship_power.rs` (298): The ship's reactors as the homes' baseline supply, and the ledger of what each home draws from the ship (2026-09-27, the operator's decision in docs/PRIORITIES.md Blocked 3b: "base power budget on... Main items: ShipMachine, ShipPowerData, ShipPlant, ShipFeed, SupplyTally, ShipSupplyLedger, plant, register (+16 more).
@@ -1023,7 +1023,7 @@
 - `account_erase.rs` (130): An erased account, the engine's side (BUG-135): what the app does when a server confirms it erased our account (the relay's `account_erased`, sent after the erase's receipt). Main items: on_active_server, erased_by_admin_hud, erase_refusal.
 - `air.rs` (236): WHAT IS IN THE AIR, this frame (2026-12-23, docs/design/lit-air.md): the dust of a lived-in room, the smoke over every burning fire. Main items: Air, show_smoke, run, FOLDER.
 - `anchor_probe.rs` (345): THE INTERACTION PROBE: how far the DRAWN body is from what it touches (character animation rung 2b, 2026-11-10; docs/design/character-animation.md section 17 and its proof). Main items: Measure, ProbeRow, AnchorProbe, key_name, reshaped, skinned, moved_by, skinned_drawn (+11 more).
-- `animals.rs` (388): THE ANIMALS, DRAWN (2027-01-01; docs/design/ship-animals.md, rung 4): each kind with a row in data/livestock/bodies.ron has its model, bent on the graphics card by the bones of that row (`humanity_... Main items: Animals, reload, draw, place.
+- `animals.rs` (393): THE ANIMALS, DRAWN (2027-01-01; docs/design/ship-animals.md, rung 4): each kind with a row in data/livestock/bodies.ron has its model, bent on the graphics card by the bones of that row (`humanity_... Main items: Animals, reload, draw, place.
 - `animation.rs` (4032): CHARACTERS ON SCREEN (character animation rung 1, 2026-11-08; docs/design/character-animation.md). Main items: FigureKey, Person, ActIn, ShapeValues, CrowdMotion, CrowdFigure, CrowdAct, CrowdLook (+42 more).
 - `app_lifecycle.rs` (198): The app going to the background and coming back: Android's drawing surface taken away and given back (Android rung A1, 2026-11-14, docs/design/platforms.md). Main items: suspended, resumed, activity_ended, ended, run_then_code, skip_event, hold_hidden_while_away.
 - `arriving.rs` (231): COMING ABOARD A SHARED WORLD: a plain picture until there is something to see (BUG-847, 2026-12-28). Main items: Step, Signs, Arriving, Do, before_the_first_look, step, draw, ANSWER_WITHIN (+1 more).

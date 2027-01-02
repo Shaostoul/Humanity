@@ -70,6 +70,8 @@ struct Kind {
     /// It standing and it with its head down, for those too far off to see it move, and their material.
     far: [usize; 2],
     far_material: usize,
+    /// How long it is, metres.
+    long: f32,
     /// Its body on the card, once asked for; gone when the people's are made anew.
     bent: Option<usize>,
 }
@@ -251,6 +253,8 @@ fn ready(state: &mut EngineState) {
         let own = old.as_ref().filter(|o| o.far_material != o.material).map(|o| o.far_material);
         let far_material = k.far.as_ref().map_or(material, |(_, _, look)| painted(look, own));
         let model = bound(&k.body, &k.vertices, &k.indices);
+        let ends = k.vertices.iter().map(|v| v.position[2]);
+        let long = ends.clone().fold(f32::MIN, f32::max) - ends.fold(f32::MAX, f32::min);
         let far_model = k.far.as_ref().map(|(vertices, indices, _)| bound(&k.body, vertices, indices));
         let from = far_model.as_ref().unwrap_or(&model);
         let far = [0, 1].map(|low: usize| {
@@ -267,7 +271,7 @@ fn ready(state: &mut EngineState) {
         // Bent by new bones: bound anew on the card.
         let bent = old.filter(|o| o.model == model).and_then(|o| o.bent);
         log::info!("Animals: {} has its model, {} corners, {} bones", k.body.creature, k.vertices.len(), k.body.joints());
-        state.animals.kinds.insert(k.body.creature.clone(), Kind { body: k.body, model, material, far, far_material, bent });
+        state.animals.kinds.insert(k.body.creature.clone(), Kind { body: k.body, model, material, far, far_material, long, bent });
     }
 }
 
@@ -320,7 +324,7 @@ fn grazing(state: &EngineState, eye: Vec3) -> Vec<Stands> {
     let Some((elapsed, a_day)) = time else { return Vec::new() };
     let seconds = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
     let now = Now { days: elapsed / a_day.max(1.0), seconds };
-    let near = f.fields.near(&f.herds, floor, now, (eye.x, eye.z), SEEN_M);
+    let near = f.fields.near(&f.herds, floor, now, ((eye.x, eye.z), SEEN_M), |c| state.animals.kinds.get(c).map_or(1.4, |k| k.long));
     near.into_iter()
         .filter(|g| state.animals.has(&g.creature))
         .map(|g| Stands {

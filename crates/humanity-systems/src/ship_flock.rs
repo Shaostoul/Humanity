@@ -18,8 +18,9 @@ const PACE: f32 = 0.45;
 /// Seconds it takes to turn round before it walks, and to lift or lower its head.
 const TURN_S: f32 = 1.3;
 const HEAD_S: f32 = 1.4;
-/// An animal's patch of grass is as large as this allows, metres across, and that far from a fence.
-const PATCH_M: (f32, f32) = (3.2, 7.0);
+/// An animal's patch of grass is its own length and this much more at the least, and so large at the most, metres across, and that far
+/// from a fence.
+const PATCH_M: (f32, f32) = (1.8, 7.0);
 const FENCE_M: f32 = 1.6;
 
 /// The grass cells of a ring's sections, block by block.
@@ -72,6 +73,8 @@ struct Patch {
     key: u32,
     at: (f32, f32),
     side: f32,
+    /// How long the animal is: it keeps half of that from the patch's edge, so that no two stand in one another.
+    long: f32,
     /// How far the patches of this cell may drift round the ring.
     drift: f32,
 }
@@ -80,10 +83,11 @@ impl Patch {
     /// Its spot number `k`.
     fn spot(&self, k: i64) -> (f32, f32) {
         let n = k as u64;
-        let own = self.side - 1.4;
+        let edge = self.long * 0.5;
+        let own = self.side - self.long;
         // The flock goes up and down its block in some two hours.
         let over = self.drift * (0.5 - 0.5 * det_math::cos((k as f64 * SPOT_S / 7000.0) * std::f64::consts::TAU) as f32);
-        (self.at.0 + 0.7 + own * dice(self.key, n.wrapping_mul(2)), self.at.1 + over + 0.7 + own * dice(self.key, n.wrapping_mul(2) | 1))
+        (self.at.0 + edge + own * dice(self.key, n.wrapping_mul(2)), self.at.1 + over + edge + own * dice(self.key, n.wrapping_mul(2) | 1))
     }
 
     /// The animal at `seconds`, metres from its cell's corner.
@@ -136,12 +140,13 @@ impl Fields {
         Fields { sections, cell: (rules.grid.cell_along_m as f32, rules.grid.cell_around_m as f32) }
     }
 
-    /// The animals of `herds` within `within` metres of `eye` (the ring floor's x and z).
-    pub fn near(&self, herds: &ShipHerds, floor: &Floor, now: Now, eye: (f32, f32), within: f32) -> Vec<Grazer> {
+    /// The animals of `herds` within `within` metres of `eye` (the ring floor's x and z). `long` says how long a creature is, metres.
+    pub fn near(&self, herds: &ShipHerds, floor: &Floor, now: Now, (eye, within): ((f32, f32), f32), long: impl Fn(&str) -> f32) -> Vec<Grazer> {
         let mut out = Vec::new();
         let round = floor.round_m() as f32;
         for (s, (section, blocks)) in herds.data.sections.iter().zip(&self.sections).enumerate() {
             for (h, herd) in section.herds.iter().enumerate() {
+                let longest = herd.animals.iter().map(|a| long(&a.creature)).fold(0.0, f32::max);
                 let heads = herd.animals.iter().map(|a| a.heads).sum::<f64>() / herd.flocks.max(1) as f64;
                 for (f, block) in herd.stands(blocks.len() as u64, now.days).into_iter().enumerate() {
                     let cells = &blocks[block as usize];
@@ -156,7 +161,7 @@ impl Fields {
                         }
                         let share = |n: usize| (heads * n as f64 / cells.len() as f64).round() as u32;
                         let place = [s, h, f, n].into_iter().fold(7u32, |key, v| key.wrapping_mul(1009).wrapping_add(v as u32));
-                        for (i, patch) in self.patches(place, share(n + 1) - share(n)).into_iter().enumerate() {
+                        for (i, patch) in self.patches(place, share(n + 1) - share(n), longest).into_iter().enumerate() {
                             let mut g = patch.stands(kind(&herd.animals, share(n) + i as u32, heads), now.seconds);
                             g.at = (corner.x + g.at.0, z + g.at.1);
                             out.push(g);
@@ -169,19 +174,20 @@ impl Fields {
     }
 
     /// The patches of `many` animals in one cell: side by side, and none over a fence however far they drift.
-    fn patches(&self, place: u32, many: u32) -> Vec<Patch> {
+    fn patches(&self, place: u32, many: u32, long: f32) -> Vec<Patch> {
         let (wide, deep) = (self.cell.0 - 2.0 * FENCE_M, self.cell.1 - 2.0 * FENCE_M);
-        if many == 0 || wide < PATCH_M.0 || deep < PATCH_M.0 {
+        let least = long + PATCH_M.0;
+        if many == 0 || wide < least || deep < least {
             return Vec::new();
         }
         // Over half of the cell, so that they keep together and have somewhere to go.
-        let side = (wide * deep * 0.55 / many as f32).sqrt().clamp(PATCH_M.0, PATCH_M.1);
+        let side = (wide * deep * 0.55 / many as f32).sqrt().clamp(least, PATCH_M.1.max(least));
         let across = ((wide / side) as u32).max(1);
-        let side = (wide / across as f32).min(PATCH_M.1);
+        let side = (wide / across as f32).min(PATCH_M.1.max(least));
         let rows = many.div_ceil(across);
         let drift = (deep - rows as f32 * side).max(0.0);
         (0..many)
-            .map(|i| Patch { key: place.wrapping_mul(4099).wrapping_add(i), at: (FENCE_M + (i % across) as f32 * side, FENCE_M + (i / across) as f32 * side), side, drift })
+            .map(|i| Patch { key: place.wrapping_mul(4099).wrapping_add(i), at: (FENCE_M + (i % across) as f32 * side, FENCE_M + (i / across) as f32 * side), side, long, drift })
             .filter(|p| p.at.1 + p.side <= self.cell.1)
             .collect()
     }

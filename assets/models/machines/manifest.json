@@ -45,6 +45,50 @@
       "blender": "5.3.1",
       "bytes": 718508
     },
+    "animal_cow": {
+      "script": "fbb1577052ce5d73",
+      "triangles": 23142,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.719,
+        1.531,
+        2.371
+      ],
+      "row_size_m": [
+        0.72,
+        1.56,
+        2.52
+      ],
+      "blender": "5.3.1",
+      "bytes": 2299192
+    },
+    "animal_cow_far": {
+      "script": "3e56703d9ebbf392",
+      "triangles": 1408,
+      "px": 128,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.691,
+        1.53,
+        2.362
+      ],
+      "row_size_m": [
+        0.74,
+        1.53,
+        2.38
+      ],
+      "blender": "5.3.1",
+      "bytes": 93764
+    },
     "animal_goat": {
       "script": "9417ba9cf13e37d2",
       "triangles": 15490,
