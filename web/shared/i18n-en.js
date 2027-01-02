@@ -4266,7 +4266,7 @@ window.HOS_I18N_EN = {
         "in_vault": "passwords, notes, secrets, encrypted",
         "in_wallet": "money, coins, Solana, address, tips",
         "language": "translate, translation, English, Chinese, 中文",
-        "loudness": "loud, quiet, mute, sound",
+        "loudness": "loud, quiet, mute, sound, volume, master volume",
         "microphone": "microphone, mic volume, my voice",
         "motion": "animation, movement, moving, motion sickness, dizzy, still",
         "mouse_flip": "mouse upside down, flip, inverted",
