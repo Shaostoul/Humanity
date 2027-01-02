@@ -167,6 +167,8 @@ from `/hx/`; the docs host has none, a 404).
 > All ambientCG assets are provided under the Creative Commons CC0 1.0 Universal License.
 > This applies to the downloadable asset files and the material preview renders shown for each asset on the site.
 
+(Read again on 2027-01-02, for the ground's four archives: same page date, same sentence.)
+
 (In the page the first sentence breaks across two lines, with the licence name in bold.) Under
 "License Details":
 

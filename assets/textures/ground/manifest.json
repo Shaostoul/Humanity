@@ -1,8 +1,8 @@
 {
-  "description": "CC0 PBR ground texture sets for the terrain material system. Sourced from ambientCG (https://ambientcg.com), downloaded 2026-07-19 at 2K resolution (JPG variant), converted to PNG at 2048x2048. Color and NormalGL (OpenGL-convention tangent-space normal, +Y up) maps only; Roughness/AO/Displacement remain in the source zips if needed later.",
-  "license": "CC0 1.0 Universal (verified on each asset page: 'free to use without attribution - even in commercial circumstances')",
+  "description": "CC0 PBR ground texture sets for the terrain material system, from ambientCG (https://ambientcg.com): the 2K JPG archives' own Color and NormalGL pictures (OpenGL-convention tangent-space normal, +Y up), not changed. Until 2027-01-02 they stood here as PNGs made from these JPGs, 20 MB larger for the same picture. Roughness, AO and displacement remain in the source zips if needed later.",
+  "license": "CC0 1.0 Universal. https://docs.ambientcg.com/license/, read 2027-01-02 (the page's own date: 31 October 2026): 'All ambientCG assets are provided under the Creative Commons CC0 1.0 Universal License.'",
   "source_site": "https://ambientcg.com",
-  "downloaded": "2026-07-19",
+  "downloaded": "2027-01-02",
   "resolution": [2048, 2048],
   "normal_convention": "OpenGL (NormalGL, +Y up)",
   "sets": {
@@ -12,9 +12,11 @@
       "download_url": "https://ambientcg.com/get?file=Grass001_2K-JPG.zip",
       "license": "CC0",
       "material": "Short dense fresh green lawn (procedural PBR), ~1.4 m x 1.4 m coverage",
+      "zip_bytes": 38930280,
+      "zip_sha256": "a47570077b55f260a6c54890a560087caffb9eb8b2b78a84f8247ba1966d7d1d",
       "files": {
-        "color": "grass_color.png",
-        "normal": "grass_normal.png"
+        "color": "grass_color.jpg",
+        "normal": "grass_normal.jpg"
       }
     },
     "dirt": {
@@ -23,9 +25,11 @@
       "download_url": "https://ambientcg.com/get?file=Ground048_2K-JPG.zip",
       "license": "CC0",
       "material": "Plain brown dirt/soil (surface photogrammetry)",
+      "zip_bytes": 38873290,
+      "zip_sha256": "8219d18b030f1b930002b35e719432997ac6356f7e100d9d5c3474d3a2965272",
       "files": {
-        "color": "dirt_color.png",
-        "normal": "dirt_normal.png"
+        "color": "dirt_color.jpg",
+        "normal": "dirt_normal.jpg"
       }
     },
     "rock": {
@@ -34,9 +38,11 @@
       "download_url": "https://ambientcg.com/get?file=Rock035_2K-JPG.zip",
       "license": "CC0",
       "material": "Dark grey/black stone, cave/cliff surface (procedural PBR)",
+      "zip_bytes": 32989877,
+      "zip_sha256": "92a770060e3c631fd7733b267f195a450240bd8ae6c5539b814e15e6fb6b1513",
       "files": {
-        "color": "rock_color.png",
-        "normal": "rock_normal.png"
+        "color": "rock_color.jpg",
+        "normal": "rock_normal.jpg"
       }
     },
     "sand": {
@@ -45,9 +51,11 @@
       "download_url": "https://ambientcg.com/get?file=Ground033_2K-JPG.zip",
       "license": "CC0",
       "material": "Light sandy beach ground (tags: Beach, Dirt, Ground, Sand, White)",
+      "zip_bytes": 26578704,
+      "zip_sha256": "a89f7c7940cae49435eaa582c37fd754f28096ce240d5f24001f74c6b652f023",
       "files": {
-        "color": "sand_color.png",
-        "normal": "sand_normal.png"
+        "color": "sand_color.jpg",
+        "normal": "sand_normal.jpg"
       }
     }
   }

@@ -227,7 +227,7 @@ Written plans:
   |---|---|---|
   | The program and what lies beside it | 59 | everything |
   | The pages, Chat and the tools: words, letters, icons, music, Library, emoji | 81 | the pages |
-  | The world: plants 116, people 92, ground 84, rooms and machines 84, planets and sky 128, water and clouds 21 | 525 | the 3D world |
+  | The world: plants 116, people 92, ground 64, rooms and machines 84, planets and sky 128, water and clouds 21 | 505 | the 3D world |
   | The map packs | 82 | the ground round home, the Maps page |
   | **Together**, with the zip's own list of 9,084 files | **750** | |
 
@@ -266,9 +266,9 @@ Written plans:
   | 20 of the 40 scanned workshop and kitchen things: no catalogue names them | 17 | no, but **they stay**: the operator wanted them in the app ("let's make sure it's all easy to access", 2026-11-08) |
   | The Earth's heights and the colours of Earth, the Moon, Mars and Pluto, each number told from its neighbours and then packed (`scripts/planet-grid.js`, undone by `packed_grid.rs`) | 97 to 57 | no: not one number changes. **Done 2027-01-01** |
   | The Milky Way's picture, the twelve clouds and the mist of the floor map, written again with a filter for each row (`scripts/shrink-png.js`) | 34 to 26 | no: every dot the same. **Done 2027-01-01** |
-  | The ground's eight pictures as the JPGs they were made from (`assets/textures/ground/manifest.json`), or written again like the Milky Way | 84 to 64, or to 73.5 | no; the JPGs are a download of 137 MB from ambientCG, to be asked first. Written again they need nobody's yes; that waits for the answer, so that they are not stored twice |
+  | The ground's eight pictures as the JPGs they were made from (`assets/textures/ground/manifest.json`) | 84 to 64 | no: 97 of 100 values are equal and none is more than 3 of 255 away. **Done 2027-01-02** |
   | `data/stars.csv`: the program reads it only when `stars.bin` is missing. **It stays for now** (checked 2027-01-01): two guides (`the_sky_as_an_instrument.md`, `knowing_which_way_is_north.md`) and three lessons of the curriculum send people to this file, and the credits name it | 12 | no |
-  | The same eight pictures as the graphics card's own format, like the clothes | 84 to 44 | a little: the grass looks flatter. Shown side by side at full size, for the operator to judge |
+  | The same eight pictures as the graphics card's own format, like the clothes | 64 to 44 | a little: the grass looks flatter. Shown side by side at full size, for the operator to judge |
   | The Milky Way's picture, the planets' colours, packed with loss | | not wanted while the ways above lose nothing |
   | Stronger packing of the rest | 7 in 100 less | no, and it costs Windows' own unpacking: not worth it |
 

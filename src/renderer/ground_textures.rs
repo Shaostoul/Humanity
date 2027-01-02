@@ -341,7 +341,7 @@ fn stretch_to_unit(v: &mut [f32], lo_pct: f32, hi_pct: f32) {
 
 // ── Colour layer: linear decode -> height -> energy-neutral multiplier ────
 
-/// Decode a colour PNG to LINEAR f32 RGB at SIZE x SIZE.
+/// Decode a colour picture (JPG or PNG, by its name) to LINEAR f32 RGB at SIZE x SIZE.
 fn decode_color(path: &PathBuf) -> Option<Vec<[f32; 3]>> {
     let img = image::open(path).ok()?;
     let rgba = if img.width() == SIZE && img.height() == SIZE {
@@ -357,7 +357,7 @@ fn decode_color(path: &PathBuf) -> Option<Vec<[f32; 3]>> {
     Some(raw.chunks_exact(4).map(|p| [lut[p[0] as usize], lut[p[1] as usize], lut[p[2] as usize]]).collect())
 }
 
-/// Decode a tangent-space normal PNG to unit vectors (OpenGL, +Y up).
+/// Decode a tangent-space normal picture to unit vectors (OpenGL, +Y up).
 fn decode_normal(path: &PathBuf) -> Option<Vec<[f32; 3]>> {
     let img = image::open(path).ok()?;
     let rgba = if img.width() == SIZE && img.height() == SIZE {
@@ -999,7 +999,7 @@ fn bake_material(def: &GroundMaterialDef, dir: Option<&PathBuf>, size: u32) -> B
         normals = Some(n);
         height = Some(h);
     } else if let Some(dir) = dir {
-        // Decode the two PNGs in parallel; each is an independent ~4 MB job.
+        // Decode the two pictures in parallel; each is an independent ~4 MB job.
         let (c, n) = std::thread::scope(|s| {
             let ch = (!def.color_file.is_empty())
                 .then(|| s.spawn(|| decode_color(&dir.join(&def.color_file))));
@@ -1970,6 +1970,23 @@ mod tests {
             write("roughness", n.chunks_exact(4).map(|p| p[3]).collect(), true);
         }
         println!("slowest single material: {worst:.0} ms (load() bakes them in parallel)");
+    }
+
+    /// Every picture a shipped material names is there and can be read. A missing one draws a flat ground
+    /// without a word (the neutral layer below), so a name that is wrong by one letter would go unseen.
+    #[test]
+    fn every_picture_of_the_ground_is_there() {
+        let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("assets/textures/ground");
+        let mut read = 0;
+        let table: GroundMaterialTable = ron::from_str(EMBEDDED_TABLE).expect("data/ground/materials.ron must parse");
+        for def in &table.materials {
+            for file in [&def.color_file, &def.normal_file].into_iter().filter(|f| !f.is_empty()) {
+                let size = image::open(dir.join(file)).unwrap_or_else(|e| panic!("{}: {file}: {e}", def.id)).to_rgba8().dimensions();
+                assert_eq!(size, (SIZE, SIZE), "{file} is resized at every start");
+                read += 1;
+            }
+        }
+        assert!(read >= 8, "four materials with two pictures each: {read}");
     }
 
     /// A material with no files and no generator must degrade to an exact

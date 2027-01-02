@@ -101,9 +101,10 @@ normal, a roughness and an ambient occlusion factor (v0.1104) that the lighting 
 | sand | ambientCG Ground033 (CC0) | 2 m |
 | forest_litter | procedural, `forest_litter_layer` (:670): broadleaf, needle and twig shapes over humus | 2 m |
 
-`assets/textures/ground/manifest.json` records each scan's page, download address and licence:
-downloaded 2026-07-19 at 2K, converted to 2048 x 2048 PNG, colour and OpenGL-convention normal maps
-only (roughness, AO and displacement stayed in the source archives).
+`assets/textures/ground/manifest.json` records each scan's page, download address, licence and check
+sum: the 2048 x 2048 JPGs as ambientCG gives them, colour and OpenGL-convention normal maps only
+(roughness, AO and displacement stayed in the source archives). Since 2027-01-02; before that they
+were PNGs made from the same JPGs, 84 MB instead of 64.
 
 ### 2.5 What it costs
 
@@ -129,7 +130,7 @@ fails. Fields the bake alone uses (`detail_gain`, `chroma_keep`, `base_roughness
 
 **Adding a material**:
 
-1. Put its colour and normal PNGs in `assets/textures/ground/` (or name a `procedural` generator in
+1. Put its colour and normal pictures (JPG or PNG) in `assets/textures/ground/` (or name a `procedural` generator in
    `ground_textures.rs`), and record the source and licence in `manifest.json`.
 2. Append an entry to `materials.ron` with the next free layer pair (11, 12 next; never renumber,
    never use 8). `tile_m` must divide 64 (1, 2, 4, 8, 16, 32 or 64), enforced by

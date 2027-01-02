@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3167 Rust files (1,318,742 lines) under `src/` and `crates/*/src/`; 283 JavaScript files (156,609 lines) under `web/`.
+3167 Rust files (1,318,759 lines) under `src/` and `crates/*/src/`; 283 JavaScript files (156,609 lines) under `web/`.
 
 ## Folders
 
@@ -2785,7 +2785,7 @@
 - `gpu_costs.rs` (979): The GPU's side of the frame costs (resource budgets, increment 1; see `docs/design/resource-budgets.md`): the wgpu timestamp ring that times each render and compute pass a frame late, the per-view... Main items: SceneView, GpuTimers, note_view_frame, take_view_frame, publish_cpu_frame, texture_bytes.
 - `grass_draw.rs` (38): WHERE THE BLADES OF GRASS ARE DRAWN: one shared tuft, once for each `GrassInstance` of the frame.
 - `ground_look.rs` (323): A LOOK FROM STRAIGHT ABOVE at what stands round a place, for its heights (2026-12-24, docs/design/water-effects.md, section 5): the Pool tool needs the ground's own shape, a bowl's hollow and a rim... Main items: Look, Ground, Asked, DOTS.
-- `ground_textures.rs` (1990): Ground PBR texture array: the close-range surface materials the planet terrain blends between underfoot. Main items: GroundTextures, GroundMaterialDef, GroundMaterialTable, BakedGround, material_table, bake_all, load, upload (+1 more).
+- `ground_textures.rs` (2007): Ground PBR texture array: the close-range surface materials the planet terrain blends between underfoot. Main items: GroundTextures, GroundMaterialDef, GroundMaterialTable, BakedGround, material_table, bake_all, load, upload (+1 more).
 - `half_up.rs` (98): WHAT IS SOFT AND DEAR IS DRAWN AT HALF SIZE and brought up to the picture's (2026-12-26, assets/shaders/half_up.wgsl): the star smoke (renderer/smoke.rs) and the aurora (renderer/emission_pass.rs),... Main items: HalfUp, drawn_into, FORMAT.
 - `hand_in.rs` (383): THE FRAME'S WORK, HANDED TO THE CARD IN ONE GO, FINISHED ON OTHER CORES (thought out 2026-12-23, in the frame since 2026-12-25; docs/design/concurrency-roadmap.md step 2). Main items: TakesWork, FrameQueue.
 - `hashed_alpha.rs` (275): HASHED ALPHA under temporal anti-aliasing: rung 1b of the renderer roadmap (2026-11-13; the plan of record is docs/design/renderer-roadmap.md sections 3.3 and 12). Main items: ign, threshold, foliage_kept, hair_kept, fade_kept, card_far_coverage, is_hair_fringe, IGN (+4 more).

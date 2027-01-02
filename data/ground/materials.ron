@@ -23,7 +23,7 @@
 // existing layer out from under a shader that still refers to it.
 //
 // FIELD REFERENCE
-//   color_file / normal_file  PNG under assets/textures/ground/. Both optional;
+//   color_file / normal_file  JPG or PNG under assets/textures/ground/. Both optional;
 //                             a missing file bakes a NEUTRAL layer, which is an
 //                             exact no-op in the shader (a build with no asset
 //                             pack renders as if the material were absent).
@@ -64,8 +64,8 @@
         (
             id: "grass",
             // ambientCG Grass001 (CC0) - short dense fresh lawn, ~1.4 m coverage.
-            color_file: "grass_color.png",
-            normal_file: "grass_normal.png",
+            color_file: "grass_color.jpg",
+            normal_file: "grass_normal.jpg",
             procedural: "",
             color_layer: 0,
             normal_layer: 4,
@@ -82,8 +82,8 @@
         (
             id: "dirt",
             // ambientCG Ground048 (CC0) - plain brown soil, photogrammetry.
-            color_file: "dirt_color.png",
-            normal_file: "dirt_normal.png",
+            color_file: "dirt_color.jpg",
+            normal_file: "dirt_normal.jpg",
             procedural: "",
             color_layer: 1,
             normal_layer: 5,
@@ -105,8 +105,8 @@
         (
             id: "rock",
             // ambientCG Rock035 (CC0) - dark grey/black cliff stone.
-            color_file: "rock_color.png",
-            normal_file: "rock_normal.png",
+            color_file: "rock_color.jpg",
+            normal_file: "rock_normal.jpg",
             procedural: "",
             color_layer: 2,
             normal_layer: 6,
@@ -131,8 +131,8 @@
         (
             id: "sand",
             // ambientCG Ground033 (CC0) - light sandy beach ground.
-            color_file: "sand_color.png",
-            normal_file: "sand_normal.png",
+            color_file: "sand_color.jpg",
+            normal_file: "sand_normal.jpg",
             procedural: "",
             color_layer: 3,
             normal_layer: 7,
