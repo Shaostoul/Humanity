@@ -1365,9 +1365,6 @@ shipyard's bulkhead.
 that a 1 m2 hole would empty to 37.6 kPa inside a minute (under about 7,200 m3) keeps its doors shut,
 because no door wins that race.
 
-**The glass observatory on the mast is the other way round** (2026-12-24, master plan 1.26). It holds up to 500 people and 65,000 m3, so its two
-wide doorways stand open and the mast's air feeds it, as the ring feeds a holed hall. Someone in the mast shuts them once nobody is left in the ball.
-
 ### 13.5 Rules every airtight door keeps
 
 1. **It opens toward the air it holds,** so the pressure shuts it. The price is that a rise in pressure
@@ -1563,6 +1560,13 @@ gauge hangs on each side (2), it is worked by hand from either side with E (3), 
 it (4), nothing runs through the doorway (5), and it needs no power (6). It holds two steel benches, 15 kg
 of canisters and 10 kg of oxygen, and nothing that burns. What a storm does to someone outside a refuge is
 the flare alarm's own work (master plan 1.16).
+
+**Its door looks and moves like what it is, 2027-01-01** (kind `pressure` in `data/blueprints/opening_styles.ron`, whose row says every size;
+`crates/humanity-systems/src/door_leaf.rs`, `door_anim.rs` `Wheel`). A ribbed steel leaf 6 cm thick shuts against a strip of rubber in a steel
+frame. Four clamps down each side reach into the frame, and an orange handwheel on both faces draws them back, so it opens from either side (3).
+The wheel turns for 1.3 seconds and the leaf then swings for 2.2; shutting is the same the other way round, and air counts as sealed in only
+once the clamps hold. The doorway keeps 83 cm free, a wheelchair's width, and has no sill to trip on. Any door in a home's or a building's file
+that has to hold air takes the same kind. The shutters across a hall come with the halls themselves (rung 5).
 
 **How the refuge holds its air, built 2026-12-22** (`crates/humanity-systems/src/sealing/refuge.rs`, its numbers
 in `data/ship/refuge.ron`; the door, the valve and the cards in `src/engine/refuge.rs`):

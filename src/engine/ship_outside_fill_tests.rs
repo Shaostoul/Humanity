@@ -15,7 +15,7 @@ fn parts() -> LeavesAndArmor {
 
 /// The ship as the plan has it: two drums, 80 m between them, and the disc.
 fn ship() -> ShipEdges {
-    ShipEdges { blocks: 64, floor_r: 2322.389, hull_r: 2342.389, drums: vec![(0.0, 2670.0), (2750.0, 5420.0)], spine: None, disc: Some((5500.0, 5560.0, 2377.4)) }
+    ShipEdges { blocks: 64, floor_r: 2322.389, hull_r: 2342.389, drums: vec![(0.0, 2670.0), (2750.0, 5420.0)], disc: Some((5500.0, 5560.0, 2377.4)) }
 }
 
 const NAME: &str = "UHS Kintsugi";

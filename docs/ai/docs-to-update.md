@@ -27,19 +27,6 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2027-01-01, livelier controls, and a setting shown before it is chosen (docs/design/ui-system.md, "Lively controls")
-
-What a person sees: new kinds of controls that other pages now use: two pictures with a line between them, cards to choose by looking, a slider with marks, a
-dial, colors to press, a sound level, a ring that fills, a switch whose light glides, a field to try the mouse speed in. A picture setting can be
-tried before it is chosen: the world you stand in, as it is and as it would be. All of them on the app's Testing page, Controls, and on the website's
-/widgets. The plain slider answers to Home and End everywhere, and stands still with Reduce motion on.
-
-- Done in the same change: ui-system.md, FEATURES.md, builds.md (pictures of website pages made on GitHub).
-- Out of date: nothing yet. The guides to Settings change with the new Settings page, which has its own entry when it lands; the words
-  `lively.*` in the other languages.
-
-### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
-
 ### 2027-01-01, bodies measured against people, and bones under the skin (branch claude/people-joined)
 What a person sees: women and men have faces of their own, hands, feet, wrists and arms as large as people's, shoulder blades, ribs, knees and
 shins, and on bare skin near them collarbones and the two cords of the neck. "Show the bare form" in Edit look shows an adult's body alone, smooth,
@@ -58,6 +45,23 @@ of date; right already: `docs/design/bodies-from-bones.md`.
 What a person sees: under Body in Edit look a row "Figure" with three buttons, MakeHuman's, MHR (now) and Blender's. A press shows their own figure with
 that body, N goes back and forth between the last two, and "Keep this body" makes it theirs. Only for bodies that look like an adult's. Out of date:
 `docs/FEATURES.md`, the lines on Edit look. Right already: `docs/design/bodies-from-bones.md`, `docs/user/creating/key-bindings.md`.
+
+### 2027-01-01, a summer dress, and skirts and coats that follow the legs (branch claude/a-dress)
+What a person sees: a new piece in the wardrobe, Summer Dress, a cotton dress to the knee with short sleeves and small flowers. And the front of every
+skirt, dress and long coat now lies on the leg that steps forward and its back on the other one, so knees no longer come through the cloth in a walk or
+a jog. Out of date: `docs/FEATURES.md`, the lists of clothes and the lines on clothes that move. Right already: `docs/design/bodies-from-bones.md`,
+`docs/user/creating/characters.md`.
+
+### 2027-01-01, livelier controls, and a setting shown before it is chosen (docs/design/ui-system.md, "Lively controls")
+
+What a person sees: new kinds of controls that other pages now use: two pictures with a line between them, cards to choose by looking, a slider with marks, a
+dial, colors to press, a sound level, a ring that fills, a switch whose light glides, a field to try the mouse speed in. A picture setting can be
+tried before it is chosen: the world you stand in, as it is and as it would be. All of them on the app's Testing page, Controls, and on the website's
+/widgets. The plain slider answers to Home and End everywhere, and stands still with Reduce motion on.
+
+- Done in the same change: ui-system.md, FEATURES.md, builds.md (pictures of website pages made on GitHub).
+- Out of date: nothing yet. The guides to Settings change with the new Settings page, which has its own entry when it lands; the words
+  `lively.*` in the other languages.
 
 ### 2027-01-01, a walk through every page, and the first mends (branch claude/page-walk)
 
@@ -97,8 +101,6 @@ changed Colony topic in data/help/topics.json. Look through the user guides for 
 - Settings, Safety has a new switch, "See and hear visitors". Moderators find Mute, Send out and Keep out on a visitor's card in the world.
 - Docs: `docs/user/` on the shared world and on Safety, `docs/admin/` on Server Settings, Waiting line, and on moderating.
 
-
-
 ### 2027-01-01, a newcomer's first hour (branch claude/newcomer-waits)
 - A message written too soon after joining, or right after another, is no longer "Not sent": under it stands "Sends by itself in 42 s", and it goes then.
 - Who stands in line for the shared world on the website keeps the place for an hour while the app downloads. Nobody has to be there within two minutes any more.
@@ -107,8 +109,6 @@ changed Colony topic in data/help/topics.json. Look through the user guides for 
   drawn; a chat room busier than one can read says how many more lines there were; a ship holds as many built pieces as its server's memory has room for (it was 4,096).
   Pages that say who sees whom, how many pieces a ship holds, or how the chat works in a crowd.
 
-
-
 ### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
 What a person sees: the great disc at the ship's stern faces the Sun always, the rings ride in its shade, and Earth goes round the ship once a
 day in place of lying under the floor. Earth lights the hull from outside, brightest at the ship's noon. Aboard, the compass names BOW and STERN. F11's
@@ -116,6 +116,7 @@ card chooses which way the ship points: the disc at the Sun, the bow at the Sun,
 - Done in the same change: world-frames-and-coordinates.md, ship-generator.md, FEATURES.md.
 - Out of date: any guide or picture that has Earth under the ship's floor, sunlight that crosses the deck once a day, or N, E, S and W aboard;
   the F11 card's new words in the other languages.
+
 ### 2027-01-01, every world has one calendar (docs/design/game-clock.md, "One calendar per world")
 A new home begins on today's date, or on the one written beside the other choices on Characters > A new home. The sky, the season, the
 weather and the outdoor crops follow that date; the clock line on the screen shows it instead of "Day 12"; a field crop out of its season
@@ -126,18 +127,11 @@ guides (a winter start: plant under a roof first; the season's row on a crop's c
 day: the noon Sun stands low in December and high in June, days are short and long with it, and a solar panel on the ground gives less in
 winter. A guide that calls the days equally long on a planet's ground, or a panel's yield the same all year, is out of date; aboard the
 ship the day is twelve hours all year, as it was.
+
 ### 2027-01-01, small windows (branch claude/small-windows)
 - Chat in a narrow window on a computer (under 720 points) shows one column at a time, as on a phone: the messages first, the rooms behind the arrow, the
   people behind the person sign. "Choose your privacy" is no longer cut off. In the world the needs and the quest stand under the clock and the power.
 - Docs: `docs/user/` on Chat, where it describes three columns.
-
-
-
-### 2027-01-01, a summer dress, and skirts and coats that follow the legs (branch claude/a-dress)
-What a person sees: a new piece in the wardrobe, Summer Dress, a cotton dress to the knee with short sleeves and small flowers. And the front of every
-skirt, dress and long coat now lies on the leg that steps forward and its back on the other one, so knees no longer come through the cloth in a walk or
-a jog. Out of date: `docs/FEATURES.md`, the lists of clothes and the lines on clothes that move. Right already: `docs/design/bodies-from-bones.md`,
-`docs/user/creating/characters.md`.
 
 ### 2027-01-01, people shift their weight, Edit look is lit like the place behind it, and no clothes in the colour of skin (branch claude/other-leg)
 What a person sees: everybody who stands, their own figure too, moves their weight to the other leg every 25 to 70 seconds and keeps their
@@ -278,6 +272,7 @@ page. What can't be undone asks first and says what is lost. The website's page 
   table and its "Server master" row, of typing somebody's name into a box to mute or ban them, of Restore drill in the app
   (now "Try whether it works"), of "Change where the copies go" (now "Where the second copy is kept") or of Services
   (now Helper programs, for experts, under Health).
+
 ### 2027-01-01, people stand on a better body, and adults can wear swimwear (branch claude/better-body)
 What a person sees: woman and man have smoother, truer shapes at every slider (Meta's MHR, Apache 2.0, carried onto MakeHuman's points,
 so sliders, clothes and hair fit as before). The space suit lies smooth. Adults can wear a swimsuit or swim shorts in place of the suit.
@@ -567,6 +562,8 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2027-01-01, camera flights round the ship (branch claude/film-5; docs/FEATURES.md, "Camera flights round the ship"): the Dev page has a card "Films of the ship" that plays a flight or films it into the pictures folder, and each flight is a text file in `data/cinema/`. The modders' guides in `docs/user/creating/` do not name that folder yet, nor the guide to the Dev page.
 - 2027-01-01, for the Claude Duet: Server Settings in Spanish tells the owner to press a button under another name than the button has, calls the page itself by a second name in two hints, and says somebody "left" the chat who was put out of it ([issue 271](https://github.com/Shaostoul/Humanity/issues/271), with the words to use).
 - 2027-01-01, the Governance page is called Votes and lives at https://united-humanity.us/votes: `docs/outreach/dpg-application.md` still links the old address, and so do lines of `data/i18n/de.json`, `fr.json`, `ja.json` and `ru.json` (for the Duet). Dated findings stay as they are.
+- 2027-01-01, the refuge at the foot of the home's lift has a real pressure door (branch claude/ship-details; docs/design/ship-life-support.md 13.9): steel, with an orange handwheel on both sides that turns before the door swings. Guides that describe the refuge can say so. One new line to translate, for the building editor's list of doors: `construction.door_style.pressure`. The 3D model of the ship on https://united-humanity.us/colony and on the app's spec sheet now shows the leaves, the armor and the still rings.
+- 2027-01-01, the ship has no spine any more (branch claude/no-spine; docs/design/mothership-master-plan.md 1.32): nothing stands in her middle from the glass front to the disc, so the bow mast, its mirror, the glass observatory, the hub between the rings, the spokes and the lifts to the axis are gone too, and she is 6.0 km long and 919 million tonnes. Texts for everybody that still tell of a spine, a mast or an observatory need it taken out.
 - 2027-01-01, for the Claude Duet and Grok: the Donate page was rewritten, in the app and on the website (docs/design/funding.md, its top): 27 new or changed
   lines under `donate` in `data/i18n/en.json`, the four short lines in `data/donate/methods.json`, and two answers in `data/donate/faq.json`. The coin's answer
   comes first: Spanish and Chinese show the English until theirs is made again. It no longer says that Shaostoul doesn't control the price, and it says that the

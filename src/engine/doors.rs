@@ -148,11 +148,16 @@ pub(crate) fn tick(state: &mut EngineState) {
         // to settle, no snapping (v0.540, pure + tested in door_anim since v0.795); a door a hand is
         // opening at the push's pace.
         let open_before = *open;
+        let wheel = humanity_systems::door_anim::wheel_of(&p.style);
         *open = match hand {
             Some(h) if swings[di].by_hand && target > 0.5 => humanity_systems::door_anim::ease_open_at(*open, target, dt, h.swing_rate),
             // Let go or shut, it goes to gently.
             Some(h) if target < 0.5 => humanity_systems::door_anim::ease_open_at(*open, target, dt, h.shut_rate),
-            _ => humanity_systems::door_anim::ease_open(*open, target, dt),
+            // A heavy one takes its time: its wheel first, then its leaf.
+            _ => match wheel {
+                Some(w) => w.step(*open, target, dt),
+                None => humanity_systems::door_anim::ease_open(*open, target, dt),
+            },
         };
         // And pushed ahead of anyone walking through it: never so little open that the panel passes
         // through a body near it (a door a hand opened swings at the push's pace, slower than a walk
@@ -173,7 +178,7 @@ pub(crate) fn tick(state: &mut EngineState) {
         // 2026-12-29 each one within 25 m was as loud as your own (BUG-887).
         // A door a hand opens is heard as its latch falls in, not as it starts to move.
         if humanity_systems::door_anim::is_heard(&p.style) {
-            let heard = if hand.is_some() { hand_door_sound(open_before, *open) } else { edge_sound(open_before, *open) };
+            let heard = if hand.is_some() || wheel.is_some() { hand_door_sound(open_before, *open) } else { edge_sound(open_before, *open) };
             sfx.extend(heard.zip(away));
         }
     }
