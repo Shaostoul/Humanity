@@ -24,7 +24,7 @@ happens to the code.
 | [humanity-core](humanity-core.md) | 35,389 | nothing | The bottom of the stack: the small pieces every other crate leans on. | 0 |
 | [humanity-protocol](humanity-protocol.md) | 32,304 | core | What the app and the server must agree on, byte for byte. | 0 |
 | [humanity-ship](humanity-ship.md) | 92,069 | core | The home and the ship as places a person stands in. | 0 |
-| [humanity-terrain](humanity-terrain.md) | 35,489 | core | Planets as shapes and numbers. | 0 |
+| [humanity-terrain](humanity-terrain.md) | 35,643 | core | Planets as shapes and numbers. | 0 |
 | [humanity-systems](humanity-systems.md) | 116,080 | core, ship, terrain | The simulation: what happens in the world, and why. | 0 |
 | [humanity-music](humanity-music.md) | 25,135 | core | The game's own music, composed live, and the ship's hum (docs/design/music.md). | 0 |
 | [humanity-animation](humanity-animation.md) | 18,866 | core | Character animation, as plain Rust (docs/design/character-animation.md; rungs 0 and 1 built 2026-11-08, the real bodies and clips 2026-11-09). | 0 |

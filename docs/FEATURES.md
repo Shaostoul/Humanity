@@ -3433,18 +3433,19 @@ window, and with a copy of the person's files, saves and messages made first.
 From the release after v0.1601.0 on, the download is about 127 MB on Windows, 135 on a Mac with an Apple
 chip and 145 on Linux: the program, every page and tool, the words and most of their letters. Chinese, Japanese
 and Korean and three rare scripts come right after it, before everything else; until then the computer's own
-letters are used. The Download page and
+letters are used, and on a Linux without any a small file draws them. The Download page and
 the Linux installer say the size the newest release really has. From the first start the app brings the
-game's world (about 550 MB with the letters, 879 files) by itself while the rest is used. A quiet line at the bottom and Settings > Updates say how much is left and about how
+game's world (about 520 MB with the letters, 879 files) by itself while the rest is used. A quiet line at the bottom and Settings > Updates say how much is left and about how
 long, with Pause and Go on; on a connection that is paid by the amount it asks first; on a full disk it
 says how much is missing; after a dropped connection it goes on where it stopped. Play pressed early says
 what is still to come and for how long, and opens the world by itself once the last file is here.
-"Everything in one file" (about 750 MB) stays as the second choice, for a stick or a computer without a
+"Everything in one file" (about 650 MB) stays as the second choice, for a stick or a computer without a
 good line, and whoever has it loads nothing more. Detail: docs/design/downloadable-packs.md section 7.
 - Native: src/updater/world_files.rs (what is missing, read packed out of the release's whole package by ranges, each file checked against the list that came with the program), src/gui/bottom_strip/world_files.rs (the line), src/engine/world_prep.rs (Play waits), src/updater.rs `step_world`
 - Letters: `gui::fonts::letters_came` looks at the files again once they are here; `first_to_come` in data/updater/large_download.json is the order
 - Release: scripts/lib/release-files.js (WORLD, LETTERS, `--copy-first`), .github/workflows/build-desktop.yml (two packages a computer), scripts/publish-release.js, scripts/vps/humanity-mirror-release
 - Web: web/pages/download-app.js (the small one is the button, everything in one file below it)
+- Smaller with nothing lost: the planets' heights and colours (scripts/planet-grid.js packs, crates/humanity-terrain/src/packed_grid.rs unpacks) and the sky's pictures (scripts/shrink-png.js), 48 MB less
 - Kept choice: config.json `update_world_files` (`by_itself`, `paused`, `any_line`); how much still comes with an update: data/updater/large_download.json
 - Tests: src/updater/world_files_tests.rs, scripts/tests/release-files.test.js, scripts/tests/download-web.test.js, scripts/tests/mirror-release.test.js
 

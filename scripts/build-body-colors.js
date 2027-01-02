@@ -50,7 +50,7 @@ const hex = (rgb) => "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join(
 // The area-weighted linear mean of a HOSALB1 grid (format: magic, u32 width,
 // u32 height, then width*height*3 sRGB bytes, row 0 the northernmost).
 function meanOfAlbedo(file) {
-  const buf = fs.readFileSync(file);
+  const buf = require("./planet-grid.js").read(file); // packed or plain
   if (buf.slice(0, 7).toString("latin1") !== "HOSALB1") throw new Error(`${file}: not a HOSALB1 file`);
   const w = buf.readUInt32LE(7);
   const h = buf.readUInt32LE(11);
