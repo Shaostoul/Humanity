@@ -3285,9 +3285,13 @@ fn a_quick_body_is_the_same_person() {
     let mean = apart.iter().sum::<f32>() / apart.len() as f32;
     eprintln!("{} points: the quick light is {mean:.3} off", apart.len());
     assert!(apart.len() > 500 && mean < 0.12, "{} points, {mean} off", apart.len());
-    // The finer skin's points are told the mean of the body's own round them: near what they would be told themselves.
-    let head = whole.skeleton.joint_by_role(&lib.humanoid, "head").map(|j| whole.skeleton.rest_position(j)).expect("a head");
-    let every = PersonMesh { light: humanity_animation::light::Light { skin: humanity_animation::light::of_every_point(&whole, look, b, head), ..Default::default() }, ..whole.clone() };
+    // The finer skin's points are told the mean of the body's own round them: near what they would be told themselves. (Asked of the mesh
+    // as built: in a finished one the normals carry the light.)
+    let worn = garments(&lib, &shirt);
+    let inputs = PersonInputs { shape: &[], detail: &detail, garments: &worn, plates: &[], covers: true, soles: true, finer: Default::default() };
+    let built = build_person(b, b.base.as_ref().unwrap(), look, &lib.humanoid, &inputs, 1);
+    let head = built.skeleton.joint_by_role(&lib.humanoid, "head").map(|j| built.skeleton.rest_position(j)).expect("a head");
+    let every = PersonMesh { light: humanity_animation::light::Light { skin: humanity_animation::light::of_every_point(&built, look, b, head), ..Default::default() }, ..built };
     let each = told(&every);
     let mut off: Vec<f32> = all.iter().filter_map(|(at, t)| Some((t, each.get(at)?))).filter(|(t, u)| t != u && t.way.length() > 0.5).map(|(t, u)| ways.iter().map(|l| (light(t, *l) - light(u, *l)).abs()).sum::<f32>() / 40.0).collect();
     off.sort_by(f32::total_cmp);

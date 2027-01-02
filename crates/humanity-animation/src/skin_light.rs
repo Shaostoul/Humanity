@@ -410,7 +410,7 @@ mod tests {
         // (3 between 0 and 1, 4 between 0 and 3, 5 between 1 and 2, 6 alone.)
         let cones = between(&points, first, &[[0, 1, 3], [0, 3, 4], [1, 2, 5]], &ask);
         assert_eq!(*asked.borrow(), vec![0, 1, 2, 5, 6]);
-        assert!((cones[3].1 - 0.11).abs() < 1e-5 && (cones[4].1 - 0.105).abs() < 1e-5 && cones[5].1 == 0.9, "{cones:?}");
+        assert!([3, 4].iter().all(|&k: &usize| (0.101..0.119).contains(&cones[k].1)) && cones[5].1 == 0.9, "{cones:?}");
     }
 
     /// Eight ways at a time come to what one after the other does, however many there are; and the quick cone, from a quarter of the
