@@ -254,6 +254,7 @@ pub mod world_build;
 /// v0.1319 - see the file's header for why this cluster.
 pub mod surface;
 pub mod texture_pool;
+mod tidy;
 /// Which depth texture is current, the window's or an off-screen view's.
 /// Extracted from capture.rs on 2026-09-19 - see the file's header for why.
 pub mod view_depth;
@@ -446,6 +447,8 @@ pub struct Renderer {
     pub device: wgpu::Device,
     /// The one queue, in the frame's own order (hand_in.rs): what is handed in goes to the card together.
     pub queue: hand_in::FrameQueue,
+    /// Tidies up after finished pictures, beside the game.
+    _tidy: tidy::Tidy,
     surface: Option<wgpu::Surface<'static>>, // None while a phone app is away (surface.rs)
     config: wgpu::SurfaceConfiguration,
     /// A present-mode change waiting for the start of the next frame (see
@@ -1928,6 +1931,7 @@ impl Renderer {
         let eyes = exposure::Eyes::new(&device, meter_pass);
         Self {
             queue: hand_in::FrameQueue::new(&device, queue),
+            _tidy: tidy::Tidy::new(&device),
             device,
             surface,
             config,
