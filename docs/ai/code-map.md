@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3218 Rust files (1,331,319 lines) under `src/` and `crates/*/src/`; 288 JavaScript files (158,017 lines) under `web/`.
+3220 Rust files (1,331,584 lines) under `src/` and `crates/*/src/`; 288 JavaScript files (158,017 lines) under `web/`.
 
 ## Folders
 
@@ -16,7 +16,7 @@
 - `crates/humanity-animation/src/` (53 files)
 - `crates/humanity-art/src/` (7 files)
 - `crates/humanity-big-part/src/` (1 files)
-- `crates/humanity-core/src/` (69 files)
+- `crates/humanity-core/src/` (70 files)
 - `crates/humanity-core/src/audio/` (13 files): Audio manager powered by kira.
 - `crates/humanity-core/src/ecs/` (4 files): ECS, thin wrapper around hecs::World with system scheduling.
 - `crates/humanity-core/src/frame_costs/` (2 files): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`).
@@ -64,7 +64,7 @@
 - `src/assets/` (5 files): Asset manager, loads and caches game data with hot-reload support.
 - `src/base/` (10 files): The base service: `HumanityOS --background` (docs/design/base-service.md; rung 0, the skeleton, 2026-12-15).
 - `src/config/` (8 files): Persistent configuration for the native desktop app.
-- `src/engine/` (438 files): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
+- `src/engine/` (439 files): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
 - `src/engine/crossing_tests/` (27 files): TESTS OF THE CRATES BELOW, TOGETHER WITH THE ENGINE (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and needed be...
 - `src/engine/mcp/` (6 files): The dev MCP endpoint (2026-10-22): the running game serves the Model Context Protocol on 127.0.0.1, so an AI session drives and inspects...
 - `src/engine/screens/` (10 files): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a...
@@ -259,9 +259,10 @@
 - `faces.rs` (432): THE WALL OF FACES (docs/design/bodies-from-bones.md, "A wall of faces"): `data/characters/faces.ron`, the made-up people the Avatar page offers to start from, one or a few mixed like a family. Main items: Faces, Face, Take.
 - `frame_costs.rs` (1568): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+40 more).
 - `hair_recipe.rs` (725): Hair as a recipe (docs/design/bodies-from-bones.md, "Hair"): `data/characters/hair.ron`, whose head explains every number for whoever edits it. Main items: HairRecipe, Sheet, Single, Strand, Lies, Far, HairMoves, Lashes (+15 more).
+- `heap_sites.rs` (218): Who asks for memory, and how much: for a few pictures, on request, every request the drawing thread makes, by the places in the code that made it (2027-01-02). Main items: Noting, begin, picture.
 - `i18n_texts.rs` (432): The longer texts in the person's language (2026-12-21, docs/design/words-i18n.md section 10): the dictionary, the help topics, the how-tos, the Library's documents, and any other words that live in... Main items: data, json, said, markdown, pairs.
 - `i18n.rs` (888): Every word a person reads in the app, by key, from `data/i18n/<language>.json` (the ELI5 mandate, docs/PRIORITIES.md TIER 3). Main items: fingerprint, t, on_signs, on_signs_in, t_in, t_dyn, t_marked, t_marked_dyn (+14 more).
-- `lib.rs` (181): humanity-core: the bottom of the stack, which every other crate of the workspace uses (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-core.md).
+- `lib.rs` (183): humanity-core: the bottom of the stack, which every other crate of the workspace uses (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-core.md).
 - `lod_registry.rs` (89): Per-ITEM-TYPE LOD category registry (v0.971 generalization of the vegetation rung-2a registry): every kind of thing with detail stages - vegetation, creatures, water, planet terrain - gets a row in... Main items: LodCategory, categories, category.
 - `look_data.rs` (555): THE LOOK'S DATA, read (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: BaseShared, BodyBase, DetailTargets, Binding, GarmentData, Span, DETAIL_UNIT_M.
 - `memory.rs` (81): How much memory this computer has, and how much of it is free right now, asked of the operating system on each call: Settings > AI's notices (ai/hardware.rs) and the server's room for connections (... Main items: Memory, now, now, now, own_mb, own_mb, own_mb.
@@ -988,7 +989,7 @@
 - `lib.rs` (1243): HumanityOS Game Engine Main items: drone_dock_visible, run, run_here, run_android, start_logging.
 - `log_files.rs` (240): The app's log files and where they are (2026-12-05). Main items: LogNames, log_dir, start_log, init, RUN, PREVIOUS, CRASH, APP_LOGS (+1 more).
 - `main.rs` (10): HumanityOS, One binary to rule them all.
-- `program.rs` (420): HUMANITYOS'S START: the command line, and the mode it asks for. Main items: in_two_parts, main.
+- `program.rs` (426): HUMANITYOS'S START: the command line, and the mode it asks for. Main items: in_two_parts, main.
 - `release_update.rs` (617): Signed-release verification + signing (the supply-chain root of trust). Main items: handoff_block_reason, handoff_blocked_now, verify_file_against_sidecar, gen_release_key, sign_manifest_bytes, release_key_here, set_release_key_path_here, sign_release_hold (+4 more).
 - `save_load.rs` (3673): Offline save/load lifecycle (v0.381) -- homes increment 3. Main items: WorldHold, HomeFrame, LoadedHomeBox, Resumed, hold_world, run_world, frame_for_save, record_home_frame (+36 more).
 - `start_folder.rs` (68): The folder the app works in, whoever started it (BUG-725, 2026-12-23). Main items: settle, say.
@@ -1118,7 +1119,7 @@
 - `frame_clock.rs` (74): The frame's clock (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the frame-rate cap's sleep, the frame's steps (the true step for the counters, the... Main items: run.
 - `frame_collide_drive.rs` (238): Collision and driving (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: pushing the player out of the home's walls, driving a vehicle, and the follo... Main items: run.
 - `frame_copresence.rs` (181): Multiplayer co-presence (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: joining the shared world while in it and connected to a relay, and syncing th... Main items: run.
-- `frame_dev_ipc.rs` (156): The dev control link's frame stage (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the dev autopilot's zero-click world entry, the dev IPC requests,... Main items: run.
+- `frame_dev_ipc.rs` (157): The dev control link's frame stage (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the dev autopilot's zero-click world entry, the dev IPC requests,... Main items: run.
 - `frame_ecs.rs` (53): The ECS tick (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was. Main items: run.
 - `frame_env_publish.rs` (75): Publishing the environment (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the sea's waves (engine/sea.rs) and the ocean disaster pin. Main items: run.
 - `frame_floor.rs` (351): THE DRAW LISTS LAID ON THE RING'S FLOOR (docs/design/ship-generator.md section 11, 2026-12-23). Main items: PlateParts, person, run.
@@ -1204,7 +1205,7 @@
 - `interact.rs` (848): INTERACTIONS IN THE WORLD (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3 and 17; the anchors and their poses are `humanity_animation::interact`). Main items: Placed, ObjectRef, SeatPlan, Engaged, InteractRuntime, ChairSlide, Handle, plan_seat (+17 more).
 - `ipc_gate.rs` (236): Which games answer dev request FILES (2026-12-12, a security fix: BUG-524, docs/ai/mcp.md, "Safety"). Main items: FileRequests, decide, now, now, set_for_this_thread, ENV_SWITCH.
 - `ipc_parse.rs` (307): Parsers and formatters lifted out of the dev IPC and the socket pump so they can be tested alone: screenshot request and done file, screen status, notification prefs, planet tooltip. Main items: ScreenshotSize, parse_screenshot_request, parse_screenshot_find, screenshot_output_path, screenshot_done_json, merge_provider_status, planet_tooltip_info, parse_pose5.
-- `ipc.rs` (7618): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+70 more).
+- `ipc.rs` (7618): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+71 more).
 - `key_cards.rs` (412): Key cards in the desktop app (2026-10-22, docs/design/key-cards.md): signing our own card, asking servers for other people's, checking every one, pinning, and the change notice. Main items: KeyCardsState, sign_own_card, on_identity, ensure_pins, want, people_to_seal_to, want_people, note_listed (+11 more).
 - `keybind_capture.rs` (213): Keybind CAPTURE step (Settings > Controls, 2026-08-12), extracted from lib.rs's raw winit keyboard arm per the monolith ratchet. Main items: handle_keybind_capture.
 - `lasting_snow.rs` (122): SNOW CAPS (2026-12-26, docs/design/snow.md): hands the planet's lasting snow to the shader and to the ground under your feet. Main items: Caps, rows, run.
@@ -1239,7 +1240,7 @@
 - `mine_tasks.rs` (152): Tasks of my own: the desktop's half that touches the app and the sockets (docs/design/tasks.md rung 1, 2026-11-02, fixing BUG-217). Main items: ensure, add, change, delete, flush, screens_dm.
 - `miniatures.rs` (527): SMALL THINGS MADE OF PARTS (2026-12-26, docs/design/surface-marks.md, "Living lines"): an engine, a coach or a piece of track, as boxes and turned shapes in data/marks/living.ron, and the meshes th... Main items: Axis, Part, Shape, Shapes, shapes.
 - `mirrors.rs` (496): MIRRORS: the engine's side of the planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorQuad, Active, Pane, Mirrors, Probe, start_probe, glass_box, eye_home (+13 more).
-- `mod.rs` (690): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
+- `mod.rs` (691): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
 - `move_check.rs` (741): The game's half of the relay's speed check (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"; the relay's half is src/relay/handlers/move_check.rs). Main items: Correction, ScriptedWalk, WalkPose, ClientMoves, declare, teleport_rearm, teleporter_tick, teleport_landing (+13 more).
 - `movie.rs` (919): MOVIE MODE: record the live view to a video file, frame-exact (2026-09-30, the clip maker, `scripts/make-clips.js`). Main items: Key, RecordSpec, Recorder, Incoming, ease, pose_at, descend_mps, ffmpeg_args (+13 more).
 - `moving_house.rs` (105): MOVING INTO ANOTHER HOUSE (2026-12-22, docs/design/home-grid.md section 13.6, rung 6): the Home page's "Move into this house", done. Main items: poll, stand, settle.
@@ -1360,6 +1361,7 @@
 - `way_lines.rs` (360): LINES THAT SHOW THE WAY, the graphics half (2026-12-24, docs/design/surface-marks.md, "Lines that show the way"): a bundle of thin colored lines on the sidewalks, one to each kind of place, each wi... Main items: To, Look, Line, Ways, Name, Places, Net, NAME_DOTS.
 - `way_tracks.rs` (407): A LINE ON THE SIDEWALKS AS A TRACK (2026-12-26, docs/design/surface-marks.md, "Living lines"): the stretches of one line near the eye, how many metres each has left to the door the line leads to, a... Main items: Turn, Left, Stretch, Spot, Tracks.
 - `ways_look.rs` (348): THE LOWEST FLOOR, DRAWN AND WALKED ON (2026-12-31, docs/design/ship-network.md section 4, step 1b): the halls, the strips of pods between them, their fire walls, roads and lanes, 18 m under the homes. Main items: WaysLook, Piece, lowest, even_light, lamps, floor, walls, push (+1 more).
+- `who_asks.rs` (36): "Who asks for memory?", answered by the running game: drop `debug/memory_request.json` = `{"pictures": 20}` while it runs. Main items: poll.
 - `whose_key.rs` (99): The whole keys of people in the shared world (2026-12-26, docs/design/flood-defense.md section 21). Main items: frame, look.
 - `world_hold.rs` (52): The world's systems held still and quiet until the person enters a world (BUG-253, 2026-11-06; the rule and its why are in gui/world_entry.rs). Main items: tick, take_notices.
 - `world_line.rs` (423): Waiting for a place in a server's shared world (2026-12-23, docs/design/flood-defense.md section 15; what the person sees: gui/world_line.rs). Main items: holds, done, on_welcome, on_game_message, note_input, tick.
@@ -1406,7 +1408,7 @@
 - `link.rs` (133): The dev MCP endpoint's link to the running game: the seam between the tools (tools.rs) and the dev IPC (engine/ipc.rs). Main items: GameLink, LiveLink.
 - `mod.rs` (382): The dev MCP endpoint (2026-10-22): the running game serves the Model Context Protocol on 127.0.0.1, so an AI session drives and inspects it as tools instead of dropping files into `debug/` and poll... Main items: Start, WatchStatus, switch_on, server_is_local, decide, take_injected, inject, taken_frame (+8 more).
 - `protocol.rs` (259): The Model Context Protocol subset the dev endpoint speaks: JSON-RPC 2.0 with the methods tools/list and tools/call, in both eras the specification has had (read 2026-10-22 from modelcontextprotocol... Main items: ToolHost, Headers, Reply, supported_versions, negotiate_legacy, decode_header_value, handle, text_result (+11 more).
-- `tools.rs` (766): The game tools the dev MCP endpoint serves, each a thin call into the dev IPC through a `GameLink` (link.rs): the same request a rig drops as a file, answered by the same handler, read back from th... Main items: Handler, GameTools, InlineImage, definitions, handled, watch_refusal, inline_jpeg, player_summary (+7 more).
+- `tools.rs` (767): The game tools the dev MCP endpoint serves, each a thin call into the dev IPC through a `GameLink` (link.rs): the same request a rig drops as a file, answered by the same handler, read back from th... Main items: Handler, GameTools, InlineImage, definitions, handled, watch_refusal, inline_jpeg, player_summary (+7 more).
 - tests: `tests.rs`
 
 ## src/engine/screens/

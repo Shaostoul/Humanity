@@ -219,6 +219,7 @@ pub mod guide;
 /// The talk card each frame (embeddable-ai.md rung 3, 2026-11-12): its AI box while it is open, and its
 /// dev IPC for the ai-talk rig (debug/talk_request.json).
 pub mod talk;
+pub(crate) mod who_asks;
 /// The garments' textures read off the frame and packed for the character materials (the look,
 /// 2026-11-09).
 pub mod look_textures;

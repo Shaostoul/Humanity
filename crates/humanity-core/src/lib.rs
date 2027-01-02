@@ -37,6 +37,8 @@ pub mod skin_data;
 pub mod look_data;
 /// What a frame cost: the store every system records into (its GPU half is `renderer::gpu_costs`).
 pub mod frame_costs;
+// Who asks for memory: every request of the drawing thread by the calls it came from, for a few pictures, on request.
+pub mod heap_sites;
 /// The other cores: the app's one pool of helpers, and the switch that uses one core only (2026-12-25,
 /// docs/design/concurrency-roadmap.md).
 pub mod cores;
