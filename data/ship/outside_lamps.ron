@@ -67,13 +67,14 @@
     // SOFT FLOODLIGHTS for when no star shines on her (the planet's shadow, the leaves put away for a jump): each row is a ring of warm lamps that
     // stands still behind a drum and shines low along the steel toward the bow, so that the turning hull runs through their pools.
     //   on: LeafPosts                one on the post of each large leaf: they light the rear drum
-    //   lx                           their light on the steel where a pool is brightest. 0.25 is a full Moon, 10 a street; keep the steel darker
-    //                                than the windows, or the ship looks like a stage
+    //   lx                           their light on the steel where a pool is brightest. 0.25 is a full Moon, 10 a street. Beside the petals'
+    //                                glow 0.6 was not to be seen at all (looked at in the game 2027-01-02); keep the steel darker than that glow,
+    //                                or the ship looks like a stage
     //   far_end                      the share of it left at the far end of the drum
     //   half_deg                     half a pool's width there, degrees round the ship
     //   kelvin                       how warm: 3000 is a warm white lamp, a smaller number is redder
     // By day, with the leaves put away, they burn brighter with all the rest (`glow` in outside_look.ron).
     floods: [
-        (on: LeafPosts, lx: 0.6, far_end: 0.35, half_deg: 8.0, kelvin: 3000.0),
+        (on: LeafPosts, lx: 6.0, far_end: 0.35, half_deg: 8.0, kelvin: 3000.0),
     ],
 )

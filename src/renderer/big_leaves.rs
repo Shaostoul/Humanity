@@ -351,8 +351,14 @@ impl BigLeaves {
                 }
             }
         };
-        if !clear {
-            all(pass, if self.paint.is_some() { &step.painted } else { &step.leaf });
+        if self.paint.is_some() {
+            // The nearest first: a petal behind another then costs nothing, and its paint is the dear part.
+            pass.set_pipeline(&step.painted);
+            for (level, leaf) in self.far_first.iter().rev() {
+                pass.draw(0..corners(LEVELS[*level].0), *leaf..*leaf + 1);
+            }
+        } else if !clear {
+            all(pass, &step.leaf);
         }
         if !self.keels.is_empty() {
             pass.set_pipeline(&step.keel);

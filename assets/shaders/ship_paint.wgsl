@@ -140,11 +140,15 @@ fn paint_bits(c: vec2<i32>, k: i32) -> u32 {
     return h ^ (h >> 15u);
 }
 
-// One number of a piece's own, 0 to 1, and two.
-fn paint_luck(c: vec2<i32>, k: i32) -> f32 {
-    return f32(paint_bits(c, k) >> 8u) / 16777216.0;
+// The same for four places at once: the corners of a square, or a row of cells.
+fn paint_bits4(x: vec4<i32>, y: vec4<i32>, k: i32) -> vec4<u32> {
+    var h = bitcast<vec4<u32>>(x) * 374761393u + bitcast<vec4<u32>>(y) * 668265263u + bitcast<u32>(k) * 1274126177u;
+    h = (h ^ (h >> vec4<u32>(13u))) * 1103515245u;
+    h = (h ^ (h >> vec4<u32>(16u))) * 2246822519u;
+    return h ^ (h >> vec4<u32>(15u));
 }
 
+// Two numbers of a piece's own, 0 to 1.
 fn paint_luck2(c: vec2<i32>, k: i32) -> vec2<f32> {
     let h = paint_bits(c, k);
     return vec2<f32>(f32(h & 0xffffu), f32(h >> 16u)) / 65536.0;
@@ -152,11 +156,24 @@ fn paint_luck2(c: vec2<i32>, k: i32) -> vec2<f32> {
 
 // Soft hills, 0 to 1; and `times` of them on each other, each turned a little and 2.24 times finer. The turn is of whole numbers, so
 // that it holds for the piece and for the rest alike.
+fn paint_corners(i: vec2<i32>, k: i32) -> vec4<u32> {
+    return paint_bits4(vec4<i32>(i.x) + vec4<i32>(0, 1, 0, 1), vec4<i32>(i.y) + vec4<i32>(0, 0, 1, 1), k);
+}
+
+fn paint_between(corners: vec4<f32>, u: vec2<f32>) -> f32 {
+    let two = mix(corners.xz, corners.yw, u.x);
+    return mix(two.x, two.y, u.y);
+}
+
 fn paint_noise(p: PaintPiece, k: i32) -> f32 {
-    let u = p.f * p.f * (3.0 - 2.0 * p.f);
-    let low = mix(paint_luck(p.i, k), paint_luck(p.i + vec2<i32>(1, 0), k), u.x);
-    let high = mix(paint_luck(p.i + vec2<i32>(0, 1), k), paint_luck(p.i + vec2<i32>(1, 1), k), u.x);
-    return mix(low, high, u.y);
+    return paint_between(vec4<f32>(paint_corners(p.i, k) >> vec4<u32>(8u)) / 16777216.0, p.f * p.f * (3.0 - 2.0 * p.f));
+}
+
+// The same place among hills 2.24 times finer.
+fn paint_finer(p: PaintPiece) -> PaintPiece {
+    let f = vec2<f32>(2.0 * p.f.x + p.f.y, 2.0 * p.f.y - p.f.x);
+    let more = floor(f);
+    return PaintPiece(vec2<i32>(2 * p.i.x + p.i.y, 2 * p.i.y - p.i.x) + vec2<i32>(more), f - more);
 }
 
 fn paint_hills(at: PaintPiece, k: i32, times: i32) -> f32 {
@@ -165,12 +182,22 @@ fn paint_hills(at: PaintPiece, k: i32, times: i32) -> f32 {
     var share = 0.5;
     for (var o = 0; o < times; o = o + 1) {
         sum = sum + share * paint_noise(p, k + o);
-        let f = vec2<f32>(2.0 * p.f.x + p.f.y, 2.0 * p.f.y - p.f.x);
-        let more = floor(f);
-        p = PaintPiece(vec2<i32>(2 * p.i.x + p.i.y, 2 * p.i.y - p.i.x) + vec2<i32>(more), f - more);
+        p = paint_finer(p);
         share = share * 0.5;
     }
     return sum;
+}
+
+// Two heights of hills that have nothing to do with each other, for the price of one; and three times of them on each other.
+fn paint_noise2(p: PaintPiece, k: i32) -> vec2<f32> {
+    let h = paint_corners(p.i, k);
+    let u = p.f * p.f * (3.0 - 2.0 * p.f);
+    return vec2<f32>(paint_between(vec4<f32>(h >> vec4<u32>(16u)), u), paint_between(vec4<f32>(h & vec4<u32>(0xffffu)), u)) / 65536.0;
+}
+
+fn paint_hills2(p: PaintPiece, k: i32) -> vec2<f32> {
+    let finer = paint_finer(p);
+    return 0.5 * paint_noise2(p, k) + 0.25 * paint_noise2(finer, k + 1) + 0.125 * paint_noise2(paint_finer(finer), k + 2);
 }
 
 // How much of a layer with pieces of `size` metres is still drawn; and 1 inside, 0 outside, with an edge one pixel wide.
@@ -219,47 +246,54 @@ fn paint_wash(c: ptr<function, Coat>, n: u32, p: PaintPlace) {
 }
 
 // CELLS: the nearest of scattered points, how far the border to the next is, and which way that one lies.
-struct PaintCell {
-    // How far its middle is, and which way from it this place lies.
-    d: f32,
-    from_middle: vec2<f32>,
-    edge: f32,
-    to_next: vec2<f32>,
+//
+// WHAT MAKES THEM CHEAP (2027-01-02; before, a petal that filled the picture cost 8 ms): the points are worked out in rows of four, each once;
+// and the borders, the dear half, only where a layer has a piece to draw. Of the 4 by 4 squares looked at, whatever lies farther off is more
+// than a third of a square beyond every border that counts.
+
+// A row of four points, from the place.
+struct PaintRow {
+    x: vec4<f32>,
+    y: vec4<f32>,
+};
+
+fn paint_row(first: vec2<i32>, f: vec2<f32>, row: i32, k: i32, loose: f32) -> PaintRow {
+    let h = paint_bits4(vec4<i32>(first.x) + vec4<i32>(0, 1, 2, 3), vec4<i32>(first.y + row), k);
+    let from = 0.5 - 0.5 * loose;
+    return PaintRow(vec4<f32>(0.0, 1.0, 2.0, 3.0) + (from - f.x) + vec4<f32>(h & vec4<u32>(0xffffu)) * (loose / 65536.0),
+        vec4<f32>(f32(row) + from - f.y) + vec4<f32>(h >> vec4<u32>(16u)) * (loose / 65536.0));
+}
+
+// The nearest point so far.
+struct PaintNearest {
+    square: f32,
+    to: vec2<f32>,
     i: vec2<i32>,
 };
 
-fn paint_cell(p: PaintPiece, k: i32, loose: f32, edges: bool) -> PaintCell {
-    var best = 9.0;
-    var mine = vec2<f32>(0.0);
-    var at = vec2<i32>(0);
-    for (var n = 0; n < 9; n = n + 1) {
-        let o = vec2<i32>(n % 3, n / 3) - vec2<i32>(1);
-        let to = vec2<f32>(o) + 0.5 + (paint_luck2(p.i + o, k) - 0.5) * loose - p.f;
-        let d = dot(to, to);
-        if (d < best) {
-            best = d;
-            mine = to;
-            at = o;
-        }
+fn paint_nearer(r: PaintRow, row: i32, so_far: PaintNearest) -> PaintNearest {
+    let d = r.x * r.x + r.y * r.y;
+    let least = min(min(d.x, d.y), min(d.z, d.w));
+    if (least >= so_far.square) {
+        return so_far;
     }
-    var edge = 9.0;
-    var next = vec2<f32>(1.0, 0.0);
-    if (edges) {
-        for (var n = 0; n < 25; n = n + 1) {
-            let o = at + vec2<i32>(n % 5, n / 5) - vec2<i32>(2);
-            if (n == 12) {
-                continue;
-            }
-            let to = vec2<f32>(o) + 0.5 + (paint_luck2(p.i + o, k) - 0.5) * loose - p.f;
-            let way = normalize(to - mine);
-            let e = dot(0.5 * (to + mine), way);
-            if (e < edge) {
-                edge = e;
-                next = way;
-            }
-        }
+    let it = select(vec4<f32>(0.0), vec4<f32>(1.0), d == vec4<f32>(least));
+    return PaintNearest(least, vec2<f32>(dot(r.x, it), dot(r.y, it)), vec2<i32>(i32(dot(vec4<f32>(0.0, 1.0, 2.0, 3.0), it) + 0.5), row));
+}
+
+// The nearest border so far: how far, and which way from the nearest point the one beyond it lies.
+fn paint_border(r: PaintRow, mine: vec2<f32>, so_far: vec3<f32>) -> vec3<f32> {
+    let x = r.x - mine.x;
+    let y = r.y - mine.y;
+    let square = x * x + y * y;
+    let one = inverseSqrt(max(square, vec4<f32>(1.0e-9)));
+    let d = select(0.5 * ((r.x + mine.x) * x + (r.y + mine.y) * y) * one, vec4<f32>(9.0), square < vec4<f32>(1.0e-8));
+    let least = min(min(d.x, d.y), min(d.z, d.w));
+    if (least >= so_far.x) {
+        return so_far;
     }
-    return PaintCell(sqrt(best), -mine, edge, next, p.i + at);
+    let it = select(vec4<f32>(0.0), one, d == vec4<f32>(least));
+    return vec3<f32>(least, dot(x, it), dot(y, it));
 }
 
 const PAINT_GROUNDS: vec4<u32> = vec4<u32>(1u, 2u, 3u, 4u);
@@ -306,22 +340,42 @@ fn paint_cells(c: ptr<function, Coat>, n: u32, p: PaintPlace) {
         let fine = vec2<f32>(2.0) * q.f;
         let more = floor(fine);
         let twice = PaintPiece(2 * q.i + vec2<i32>(more), fine - more);
-        let f = q.f + warp * (vec2<f32>(paint_hills(twice, seed + 51, 3), paint_hills(twice, seed + 57, 3)) - 0.44);
+        let f = q.f + warp * (paint_hills2(twice, seed + 51) - 0.44);
         let over = floor(f);
         q = PaintPiece(q.i + vec2<i32>(over), f - over);
     }
-    let cell = paint_cell(q, seed, paint.layers[n].own.y, high != 0.0 || line.w > 0.0 || roundness > 0.0);
-    let luck = paint_luck2(cell.i, seed + 13);
+    // The squares round the place, two to each side of it. The nearest point is in the three rows round its own; the fourth is for borders.
+    let first = select(vec2<i32>(-2), vec2<i32>(-1), q.f >= vec2<f32>(0.5));
+    let corner = vec2<i32>(q.i.x + first.x, q.i.y);
+    let f = vec2<f32>(q.f.x - f32(first.x), q.f.y);
+    let loose = paint.layers[n].own.y;
+    let low = paint_row(corner, f, -1, seed, loose);
+    let own = paint_row(corner, f, 0, seed, loose);
+    let high_row = paint_row(corner, f, 1, seed, loose);
+    let nearest = paint_nearer(high_row, 1, paint_nearer(low, -1, paint_nearer(own, 0, PaintNearest(1.0e9, vec2<f32>(0.0), vec2<i32>(0)))));
+    let d = sqrt(nearest.square);
+    let from_middle = -nearest.to;
+    let luck = paint_luck2(corner + nearest.i, seed + 13);
     var there = select(0.0, 1.0, luck.x < paint.layers[n].what.w);
+    (*c).turn = (*c).turn + seen * (luck.y - 0.5) * paint.layers[n].more.y;
     // A ROUND piece ends where its own half width does, if none stands nearer, and is darker toward its edge.
-    var edge = cell.edge;
-    var outward = cell.to_next;
+    let ends = select(9.0, roundness * 0.62 * (0.75 + 0.5 * luck.y) - d, roundness > 0.0);
+    if (line.w <= 0.0 && there * paint_within(-ends * size, p.foot) <= 0.0) {
+        return;
+    }
+    var border = vec3<f32>(9.0, 1.0, 0.0);
+    if (high != 0.0 || line.w > 0.0 || roundness > 0.0) {
+        let far = select(-2, 2, q.f.y >= 0.5);
+        border = paint_border(own, nearest.to, paint_border(low, nearest.to, paint_border(high_row, nearest.to, border)));
+        border = paint_border(paint_row(corner, f, far, seed, loose), nearest.to, border);
+    }
+    var edge = border.x;
+    var outward = border.yz;
     var tone = 1.0;
     if (roundness > 0.0) {
-        let ends = roundness * 0.62 * (0.75 + 0.5 * luck.y) - cell.d;
         if (ends < edge) {
             edge = ends;
-            outward = cell.from_middle / max(cell.d, 1.0e-4);
+            outward = from_middle / max(d, 1.0e-4);
         }
         there = there * paint_within(-edge * size, p.foot);
         tone = mix(paint.layers[n].colors[5].w, 1.15, sqrt(clamp(edge * 3.2, 0.0, 1.0)));
@@ -331,33 +385,48 @@ fn paint_cells(c: ptr<function, Coat>, n: u32, p: PaintPlace) {
         paint_lay(c, n, paint_ramp(n, luck.y) * tone, seen * amount * there);
     }
     (*c).color = (*c).color * (1.0 + seen * there * (fract(luck.y * 7.7) - 0.5) * paint.layers[n].more.x);
-    (*c).turn = (*c).turn + seen * (luck.y - 0.5) * paint.layers[n].more.y;
     if (high != 0.0) {
         let u = clamp(edge * 2.2, 0.0, 1.0);
         (*c).leans = (*c).leans - seen * there * high * 4.4 * (1.0 - u) * outward;
     }
     let ray = paint.layers[n].ray;
     if (ray.w > 0.5) {
-        let turn = atan2(cell.from_middle.y, cell.from_middle.x);
+        let turn = atan2(from_middle.y, from_middle.x);
         let k = 0.5 + 0.5 * cos(turn * ray.w + luck.y * 9.0);
         let end = 0.30 + 0.10 * k;
         let laid = seen * amount * there;
-        (*c).color = mix((*c).color, ray.rgb, laid * 0.8 * smoothstep(0.13, 0.17, cell.d) * (1.0 - smoothstep(end, end + 0.05, cell.d)) * (0.2 + 0.8 * k));
-        (*c).color = mix((*c).color, paint.layers[n].mouth.rgb, laid * (1.0 - smoothstep(0.09, 0.13, cell.d)));
-        let off = (cell.d - 0.27) / 0.08;
-        (*c).leans = (*c).leans - laid * 2.5 * 0.10 * k * off / 0.08 * 0.8 * exp(-off * off) * cell.from_middle / max(cell.d, 1.0e-4);
+        (*c).color = mix((*c).color, ray.rgb, laid * 0.8 * smoothstep(0.13, 0.17, d) * (1.0 - smoothstep(end, end + 0.05, d)) * (0.2 + 0.8 * k));
+        (*c).color = mix((*c).color, paint.layers[n].mouth.rgb, laid * (1.0 - smoothstep(0.09, 0.13, d)));
+        let off = (d - 0.27) / 0.08;
+        (*c).leans = (*c).leans - laid * 2.5 * 0.10 * k * off / 0.08 * 0.8 * exp(-off * off) * from_middle / max(d, 1.0e-4);
     }
     if (line.w > 0.0) {
-        let d = cell.edge * size;
-        let on = seen * paint_within(d - line.w, max(p.foot, line.w * 0.25));
+        let off = border.x * size;
+        let on = seen * paint_within(off - line.w, max(p.foot, line.w * 0.25));
         (*c).color = mix((*c).color, line.rgb, on);
-        let u = clamp(d / (2.0 * line.w), 0.0, 1.0);
-        (*c).leans = (*c).leans - seen * paint_seen(2.0 * line.w, p.foot) * 1.5 * u * (1.0 - u) * 2.0 * cell.to_next;
+        let u = clamp(off / (2.0 * line.w), 0.0, 1.0);
+        (*c).leans = (*c).leans - seen * paint_seen(2.0 * line.w, p.foot) * 1.5 * u * (1.0 - u) * 2.0 * border.yz;
     }
 }
 
 // THE NET OF LIGHT that the sun draws on the ground under waves: every wave is a lens (our own pool's sum, moving_water/40-look.wgsl).
 // The waves' ways are whole 64ths of a turn for each piece, so that they hold for the piece and for the rest alike.
+// Three waves at once: across, along, how far on each is, in turns, how high, for waves of its length. To `bends` they add how the sheet of
+// water is curved (across, along, and both), to `slope` how it leans.
+fn paint_waves(i: vec2<i32>, f: vec2<f32>, time: f32, x: vec3<f32>, y: vec3<f32>, on: vec3<f32>, tall: vec3<f32>, bends: ptr<function, vec3<f32>>, slope: ptr<function, vec2<f32>>) {
+    let kx = x * (PAINT_TAU / 64.0);
+    let ky = y * (PAINT_TAU / 64.0);
+    let square = kx * kx + ky * ky;
+    let high = tall / square;
+    let whole = (vec3<i32>(x) * i.x + vec3<i32>(y) * i.y) & vec3<i32>(63);
+    // Short waves go slower, as on deep water.
+    let g = PAINT_TAU * ((vec3<f32>(whole) + x * f.x + y * f.y) / 64.0 + on) + time * sqrt(sqrt(square));
+    let up = sin(g) * high;
+    let lean = cos(g) * high;
+    *bends = *bends - vec3<f32>(dot(kx * kx, up), dot(ky * ky, up), dot(kx * ky, up));
+    *slope = *slope + vec2<f32>(dot(kx, lean), dot(ky, lean));
+}
+
 fn paint_net(c: ptr<function, Coat>, n: u32, p: PaintPlace, now: f32) {
     let size = paint.layers[n].what.y;
     let waves = paint.layers[n].own.z;
@@ -367,48 +436,36 @@ fn paint_net(c: ptr<function, Coat>, n: u32, p: PaintPlace, now: f32) {
     if (seen <= 0.0) {
         return;
     }
-    // Across, along; how far on it is, in turns; how high, for waves of its length.
-    var all = array<vec4<f32>, 9>(
-        vec4<f32>(37.0, 15.0, 0.13, 1.20), vec4<f32>(-49.0, 18.0, 0.71, 1.02), vec4<f32>(24.0, -59.0, 0.38, 1.31),
-        vec4<f32>(20.0, 73.0, 0.92, 0.95), vec4<f32>(-71.0, -52.0, 0.24, 1.12), vec4<f32>(98.0, 16.0, 0.55, 1.26),
-        vec4<f32>(-70.0, 89.0, 0.06, 0.98), vec4<f32>(4.0, -125.0, 0.83, 1.09), vec4<f32>(100.0, 92.0, 0.47, 1.17));
+    // Of a net far larger than the picture one sees no lines, so it changes less, and in the end not at all.
+    let larger = (*c).net;
+    let wide = p.foot / size;
+    let moves = smoothstep(0.00001, 0.0001, wide);
+    let there = select(1.0, larger.w, larger.x > 0.0);
+    if (moves <= 0.0) {
+        (*c).net = vec4<f32>(size, 0.0, 0.0, mix(there, 0.3, 0.75));
+        return;
+    }
     let q = piece_of(n, p);
     // The waves of the next larger net bend this one, as every wave does to the light under it, so that no two places of it are alike.
-    let larger = (*c).net;
     let f = q.f + paint.layers[n].own.x * min(larger.x / size, 8.0) * larger.yz;
     let time = now * paint.layers[n].more.z;
-    var xx = 0.0;
-    var yy = 0.0;
-    var xy = 0.0;
+    var bends = vec3<f32>(0.0);
     var slope = vec2<f32>(0.0);
-    for (var w = 0; w < 9; w = w + 1) {
-        let wave = all[w];
-        let whole = vec2<i32>(wave.xy);
-        let turns = f32((whole.x * q.i.x + whole.y * q.i.y) & 63) / 64.0 + dot(wave.xy, f) / 64.0 + wave.z;
-        let k = wave.xy * (PAINT_TAU / 64.0);
-        let long = length(k);
-        // Short waves go slower, as on deep water.
-        let g = PAINT_TAU * turns + time * sqrt(long);
-        let high = wave.w / (long * long);
-        let up = sin(g) * high;
-        xx = xx - k.x * k.x * up;
-        yy = yy - k.y * k.y * up;
-        xy = xy - k.x * k.y * up;
-        slope = slope + cos(g) * high * k;
-    }
+    paint_waves(q.i, f, time, vec3<f32>(37.0, -49.0, 24.0), vec3<f32>(15.0, 18.0, -59.0), vec3<f32>(0.13, 0.71, 0.38), vec3<f32>(1.20, 1.02, 1.31), &bends, &slope);
+    paint_waves(q.i, f, time, vec3<f32>(20.0, -71.0, 98.0), vec3<f32>(73.0, -52.0, 16.0), vec3<f32>(0.92, 0.24, 0.55), vec3<f32>(0.95, 1.12, 1.26), &bends, &slope);
+    paint_waves(q.i, f, time, vec3<f32>(-70.0, 4.0, 100.0), vec3<f32>(89.0, -125.0, 92.0), vec3<f32>(0.06, 0.83, 0.47), vec3<f32>(0.98, 1.09, 1.17), &bends, &slope);
     let deep = paint.layers[n].own.w;
-    let bent = abs((1.0 + deep * xx) * (1.0 + deep * yy) - deep * deep * xy * xy);
+    let bent = abs((1.0 + deep * bends.x) * (1.0 + deep * bends.y) - deep * deep * bends.z * bends.z);
     // Thin lines, each with a soft end to how bright it gets. (Cut off at a height, as until 2027-01-01, they ran together into flat patches.)
     let gathers = 1.0 / max(bent, 0.05);
     let net = gathers / (1.0 + gathers / 6.0) - 0.82;
-    // Of a net far larger than the picture one sees no lines, so it changes less; and a finer one is bright where the larger gathers light.
-    let large = mix(0.3, 1.0, smoothstep(0.0002, 0.003, p.foot / size));
-    let there = select(1.0, larger.w, larger.x > 0.0);
+    // A finer one is bright where the larger gathers light.
+    let large = moves * mix(0.3, 1.0, smoothstep(0.0002, 0.003, wide));
     let amount = seen * paint.layers[n].what.z * large * mix(1.0 - min(paint.layers[n].more.x, 1.0), 1.0, there);
-    (*c).net = vec4<f32>(size, slope, mix(there, clamp((net + 0.3) / 1.4, 0.0, 1.0), 0.75 * seen));
+    (*c).net = vec4<f32>(size, moves * slope, mix(there, mix(0.3, clamp((net + 0.3) / 1.4, 0.0, 1.0), moves), 0.75 * seen));
     (*c).color = max((*c).color * (1.0 + amount * select(0.55, 0.75, net > 0.0) * net), vec3<f32>(0.0)) + amount * 0.05 * max(net, 0.0) * paint.layers[n].colors[0].rgb;
     (*c).glow = (*c).glow + amount * max(net, 0.0) * paint.layers[n].finish.w * paint.layers[n].colors[0].rgb;
-    (*c).skin = (*c).skin + seen * waves * slope;
+    (*c).skin = (*c).skin + seen * moves * waves * slope;
 }
 
 // POINTS here and there: bubbles, drops, lights.
@@ -422,12 +479,19 @@ fn paint_points(c: ptr<function, Coat>, n: u32, p: PaintPlace) {
     let seed = i32(paint.layers[n].more.w);
     let q = piece_of(n, p);
     let high = paint.layers[n].own.z;
-    for (var k = 0; k < 9; k = k + 1) {
-        let o = vec2<i32>(k % 3, k / 3) - vec2<i32>(1);
-        let luck = paint_luck2(q.i + o, seed);
-        if (luck.x > paint.layers[n].what.w) {
+    // A point stands well within its square, so only the four squares nearest to a place can show one there.
+    let first = select(vec2<i32>(-1), vec2<i32>(0), q.f >= vec2<f32>(0.5));
+    let four = paint_corners(q.i + first, seed);
+    let lucky = vec4<f32>(four & vec4<u32>(0xffffu)) / 65536.0 <= vec4<f32>(paint.layers[n].what.w);
+    if (!any(lucky)) {
+        return;
+    }
+    for (var k = 0; k < 4; k = k + 1) {
+        if (!lucky[k]) {
             continue;
         }
+        let o = first + vec2<i32>(k & 1, k >> 1u);
+        let luck = vec2<f32>(0.0, f32(four[k] >> 16u) / 65536.0);
         let r = large * (0.35 + 0.65 * luck.y);
         let to = (q.f - vec2<f32>(o) - 0.15 - 0.7 * paint_luck2(q.i + o, seed + 2)) * size;
         let d = length(to);

@@ -9,7 +9,7 @@ fn lets_through(s: Seen, share: f32) -> vec4<f32> {
     let reads = as_one_reads(s, false);
     // Over its last pixel the leaf fades into nothing, as below.
     if (leaves.wing[5].w > 1.5) {
-        let ink = share * through_paint(paint_on_leaf(s, max(f.foot, 1.0)).color, f) * leaves.lets.x;
+        let ink = share * through_paint(paint_on_leaf(s, max(f.foot, 1.0)).color, f, s.on.w) * leaves.lets.x;
         return vec4<f32>(mix(vec3<f32>(1.0), ink, clamp((s.on.z - abs(s.on.y)) / max(f.foot_across, 1.0e-4), 0.0, 1.0)), ship_metric(s.at));
     }
     if (leaves.wing[5].w > 0.5) {

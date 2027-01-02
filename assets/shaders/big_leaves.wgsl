@@ -569,9 +569,11 @@ fn paint_on_leaf(s: Seen, foot: f32) -> Coat {
     return paint_at(PaintPlace(s.base, s.off, whole, out, round, clamp(s.on.x / c.glows.w, 0.0, 1.0), clamp(abs(s.on.y) / max(s.on.z, 0.01), 0.0, 1.0), foot));
 }
 
-// What of the star's light comes through a painted leaf: the ink colors it, and where the keel stands behind it less comes.
-fn through_paint(color: vec3<f32>, f: Film) -> vec3<f32> {
-    return colored(color, 0.8 * (0.5 + 0.5 * min(f.layers, 8.0))) * (1.0 - 0.55 * f.keel) * (1.0 - f.stem) * (1.0 - 0.35 * f.cells);
+// What of the star's light comes through a painted leaf: the ink colors it, and where the keel stands behind it less comes. Of the solar cells
+// behind the ink only the share: strip by strip they drew even bands over the picture (seen in the game 2027-01-02).
+fn through_paint(color: vec3<f32>, f: Film, on_cells: f32) -> vec3<f32> {
+    let covered = on_cells * (1.0 - leaves.lets.y / max(leaves.lets.x, 1.0e-3));
+    return colored(color, 0.8 * (0.5 + 0.5 * min(f.layers, 8.0))) * (1.0 - 0.55 * f.keel) * (1.0 - f.stem) * (1.0 - 0.35 * covered);
 }
 
 @fragment
@@ -597,7 +599,7 @@ fn fs_painted(s: Seen) -> FragOut {
     let ahead = max(dot(-to_eye, star), 0.0);
     let faces = smoothstep(0.02, 0.4, abs(dot(face, to_eye)));
     let shines = max(-straight, 0.0) * (0.55 + 1.6 * pow(ahead, 14.0) + 5.0 * pow(ahead, 190.0)) * (0.35 + 0.65 * faces) * 1.6;
-    seen += light * through_paint(coat.color, f) * shines * 1.5 * leaves.lets.x;
+    seen += light * through_paint(coat.color, f, s.on.w) * shines * 1.5 * leaves.lets.x;
     // What the hull and the other leaves throw back, from the bow.
     let bow = normalize((leaves.now * vec4<f32>(-1.0, 0.0, 0.0, 0.0)).xyz);
     seen += light * coat.color * leaves.wing[5].y * (0.3 + 0.5 * max(dot(face, bow), 0.0));
