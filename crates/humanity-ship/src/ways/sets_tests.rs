@@ -32,6 +32,61 @@ fn filled(set: &Set, things: &Things, home: &MachineHome) -> Vec<Fills> {
     machines.chain(things).collect()
 }
 
+fn on_berths(sets: &Sets, set: &Set) -> bool {
+    sets.berths.deal.iter().any(|d| d.0 == set.id)
+}
+
+/// A BERTH'S THINGS STAY ON IT, and off the strip people walk along the wall; the line round every home's berth is where its set stands, in the
+/// first hall, in any, and in the last, which is the others turned half round.
+#[test]
+fn hall_sets_on_berths_keep_to_the_berth() {
+    let (things, sets) = shipped();
+    let home = MachineHome::load_ship(&data_dir()).expect("the ship's machines read");
+    let (wide, long) = sets.berths.size_m;
+    for set in sets.sets.iter().filter(|s| on_berths(&sets, s)) {
+        for (id, lo, hi) in filled(set, &things, &home) {
+            assert!(lo.x > 2.1 && hi.x < wide - 0.2 && lo.z > 0.2 && hi.z < long - 0.2, "'{}': the {id} from {lo} to {hi} stands over the line", set.id);
+        }
+    }
+    let halls = Halls::load(&data_dir()).expect("halls.ron");
+    let ship = crate::ring_plots::world_ship(&data_dir()).expect("the world ship reads");
+    let low = ship.lowest.clone().expect("its lowest floor");
+    let (yellow, paint) = halls.goes_in("yellow");
+    let (mut berths, mut dealt) = (0, std::collections::BTreeMap::new());
+    for hall in [0, 1, 17, low.halls.len() - 1] {
+        // (Plate 7 is the sixth home's from Main Street, past the first avenue.)
+        for plate in [7, 8] {
+            let Under::Cell(col) = low.under(plate) else { panic!("plate {plate} is no cell") };
+            let block = halls::block_of(&low, plate);
+            let key = halls.key(&low, halls::Space::Hall(hall), block, |_, _| false);
+            let origin = halls::origin(&low, halls::Space::Hall(hall), block).as_vec3();
+            let shape = halls.shapes(&low, halls::Space::Hall(hall), block, &key);
+            let lines: Vec<Vec3> = shape[&yellow].0.iter().filter(|v| Some(v.uv) == paint && v.position[1].abs() < 0.2).map(|v| Vec3::from(v.position) + origin).collect();
+            for row in halls::homes_beside(&low, hall).into_iter().flatten().filter(|r| low.is_home(*r, col)) {
+                let set = &sets.sets[0];
+                let here = sets.on_berth(&low, set, &low.halls[hall], plate, (row, col));
+                let (a, b) = here.of((Vec3::ZERO, Vec3::new(wide, 0.0, long)));
+                for (x, z) in [(a.x, a.z), (b.x, a.z), (a.x, b.z), (b.x, b.z)] {
+                    // (A plate beside the block's middle one leans: a hand's width.)
+                    assert!(lines.iter().any(|l| (l.x - x).abs() < 0.2 && (l.z - z).abs() < 0.3), "hall {} plate {plate}: no yellow corner at {x}, {z}", hall + 1);
+                }
+                berths += 1;
+            }
+        }
+    }
+    assert!(berths >= 8, "{berths} berths looked at");
+    for row in 0..70 {
+        for col in 0..60 {
+            *dealt.entry(sets.dealt(row, col).map_or("", |s| &s.id)).or_insert(0) += 1;
+        }
+    }
+    let all: u32 = sets.berths.deal.iter().map(|d| d.1).sum();
+    for (id, share) in &sets.berths.deal {
+        let (got, wants) = (f64::from(*dealt.get(id.as_str()).unwrap_or(&0)), 4200.0 * f64::from(*share) / f64::from(all));
+        assert!((got / wants - 1.0).abs() < 0.25, "'{id}' is dealt {got} times of 4,200 and not about {wants:.0}");
+    }
+}
+
 /// EVERY SET LEAVES ITS WAYS FREE: the walk along the fore wall, the road, the way across from the town's tram stop and the one to the
 /// yards' doors, and the loader's way through the middle; and all of it is in the hall, which is 55 m each way.
 #[test]
@@ -39,7 +94,7 @@ fn hall_sets_leave_their_ways_free() {
     let (things, sets) = shipped();
     let home = MachineHome::load_ship(&data_dir()).expect("the ship's machines read");
     let mut looked = 0;
-    for set in &sets.sets {
+    for set in sets.sets.iter().filter(|s| !on_berths(&sets, s)) {
         for (id, lo, hi) in filled(set, &things, &home).iter().filter(|f| f.2.y > IN_THE_WAY_M.0 && f.1.y < IN_THE_WAY_M.1) {
             let what = format!("'{}': the {id} from {lo} to {hi}", set.id);
             assert!(lo.x > 3.5 && hi.x < 46.6, "{what} stands on the walk along the wall or on the road");
@@ -51,13 +106,13 @@ fn hall_sets_leave_their_ways_free() {
     assert!(looked > 200, "{looked} looked at");
 }
 
-/// NO TWO OF THEM STAND IN ONE ANOTHER. What holds others is left out of it: shelves and what is on them, a table and what is mended on it.
+/// NO TWO OF THEM STAND IN ONE ANOTHER. What holds others is left out of it: shelves and what is on them, a frame and the mech in it, a table and what is mended on it.
 #[test]
 fn hall_sets_stand_clear_of_one_another() {
     let (things, sets) = shipped();
     let home = MachineHome::load_ship(&data_dir()).expect("the ship's machines read");
     for set in &sets.sets {
-        let all: Vec<Fills> = filled(set, &things, &home).into_iter().filter(|f| f.0 != "pallet_racks").collect();
+        let all: Vec<Fills> = filled(set, &things, &home).into_iter().filter(|f| f.0 != "pallet_racks" && f.0 != "mech_frame").collect();
         for (n, a) in all.iter().enumerate() {
             for b in &all[n + 1..] {
                 // A finger's width is none: what stands on a bench touches it.
@@ -96,9 +151,10 @@ fn hall_sets_stand_under_no_home() {
         }
         let hall = low.halls[s.hall - 1];
         let mid = Vec3::new((hall[0] + hall[1]) as f32 * 0.5, low.y as f32, low.floor.plate(s.plate).middle() as f32);
-        assert_eq!(sets.near(&low, mid, 10.0).count(), 1);
+        let near = |p: Vec3, reach: f32| sets.near(&low, p, reach).filter(|h| h.berth.is_none()).count();
+        assert_eq!(near(mid, 10.0), 1);
         // (Between its hall and the next one, and the next may be filled too.)
-        assert_eq!(sets.near(&low, mid + Vec3::X * 37.0, 5.0).count(), 0);
+        assert_eq!(near(mid + Vec3::X * 37.0, 5.0), 0);
     }
 }
 
@@ -106,7 +162,7 @@ fn hall_sets_stand_under_no_home() {
 #[test]
 fn hall_sets_wrong_rows_are_named() {
     let (things, _) = shipped();
-    let set = |row: &str| format!("(sets: [(id: \"a\", rows: [{row}])], stand: [(set: \"a\", hall: 1, plate: 1)])");
+    let set = |row: &str| format!("(sets: [(id: \"a\", rows: [{row}])], stand: [(set: \"a\", hall: 1, plate: 1)], berths: (fore: (0.0, 0.0), aft: (1.0, 1.0), size_m: (1.0, 1.0), deal: []))");
     Sets::from_ron(&set("(is: Thing(\"cup\"), at: [(1.0, 0.0, 1.0)], faces: 90.0)"), &things).expect("a good row");
     for (row, says) in [
         ("(is: Thing(\"no such thing\"), at: [(1.0, 0.0, 1.0)])", "no such thing"),

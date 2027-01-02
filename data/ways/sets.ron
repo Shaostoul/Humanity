@@ -13,8 +13,15 @@
 //   stand    which set stands where: the hall by the number on its walls, and the plate of the floor, counted round the ring from Main
 //            Street (0 is Main Street itself, 1 the first home's, 5 the next avenue)
 //
+//   berths   what stands on the homes' own places for their craft, 21.5 by 30 m, as the yellow line in halls.ron runs round them. Every home
+//            but your own is dealt one of these sets, always the same. fore, aft: where a berth's corner is from the hall's (x, z), for the
+//            home on the hall's fore side and for the one on its aft side, whose set is turned half round; size_m: how big one is;
+//            deal: each set with how often it is dealt, "" being an empty berth. Their rows are told from the berth's corner: x away from
+//            the home's own strip, 0 to 21.5, z round the ring, 0 to 30
+//
 // KEEP THE WAYS FREE. The tests say what stands in one (sets_tests.rs): along the fore wall to x 3.5, the road from x 46.6 on, across the
-// hall to z 8.6 and from z 50.3 on, and the loader's way between x 22.6 and 27.4.
+// hall to z 8.6 and from z 50.3 on, and the loader's way between x 22.6 and 27.4. On a berth: inside its line, and nothing below x 2.1,
+// where people walk.
 (
     sets: [
         // THE TOWN'S WORKSHOP, under the town hall and its square: the door at the foot of the town's tram stop opens into it. What a town
@@ -145,7 +152,101 @@
                 (is: Machine("plywood_crate"), at: [(15.0, 0.0, 14.0), (16.2, 0.0, 14.1), (15.1, 1.02, 14.0)]),
             ],
         ),
+
+        // ---- THE HOMES' OWN BERTHS. Somebody has a car there, a craft, something they build, or friends and a table. ----
+        (
+            id: "berth_car",
+            rows: [
+                (is: Thing("car_covered"), at: [(12.0, 0.0, 15.0)], faces: 90.0),
+                (is: Machine("workbench"), at: [(2.7, 0.0, 8.0)], faces: 90.0),
+                // (Its drawers are on its model's far side.)
+                (is: Machine("workshop_cabinet"), at: [(2.7, 0.0, 9.9)], faces: 270.0),
+                (is: Machine("steel_shelf"), at: [(2.6, 0.0, 11.3)], faces: 90.0),
+                (is: Machine("rolling_stool"), at: [(3.9, 0.0, 8.5)]),
+                (is: Thing("wheel_stack"), at: [(2.9, 0.0, 19.6), (3.7, 0.0, 19.8)]),
+                (is: Thing("cup"), at: [(2.8, 0.85, 8.6)], faces: 90.0),
+            ],
+        ),
+        (
+            id: "berth_craft",
+            rows: [
+                (is: Thing("small_craft"), at: [(10.9, 0.0, 15.0)], faces: 90.0),
+                (is: Machine("extinguisher_stand"), at: [(2.9, 0.0, 19.4)], faces: 90.0),
+                (is: Machine("workshop_cabinet"), at: [(2.7, 0.0, 9.2)], faces: 270.0),
+                (is: Machine("plywood_crate"), at: [(2.9, 0.0, 22.5), (2.9, 1.02, 22.5), (4.1, 0.0, 22.6)]),
+                (is: Thing("work_lamp"), at: [(7.2, 0.0, 10.4)]),
+            ],
+        ),
+        (
+            id: "berth_craft_covered",
+            rows: [
+                (is: Thing("craft_covered"), at: [(11.2, 0.0, 15.0)], faces: 90.0),
+                (is: Machine("steel_shelf"), at: [(2.6, 0.0, 7.0), (2.6, 0.0, 7.95), (2.6, 0.0, 8.9)], faces: 90.0),
+                (is: Machine("storage_crate"), at: [(2.6, 0.0, 10.4), (2.6, 0.17, 10.4), (2.6, 0.34, 10.4), (2.6, 0.0, 11.3), (2.6, 0.17, 11.3)], faces: 90.0),
+                (is: Thing("pallet_crates"), at: [(3.4, 0.0, 24.0)], faces: 90.0),
+            ],
+        ),
+        (
+            id: "berth_mech",
+            rows: [
+                (is: Thing("mech_frame"), at: [(12.0, 0.0, 15.0)], faces: 90.0),
+                (is: Thing("mech"), at: [(12.0, 0.0, 15.0)], faces: 90.0),
+                (is: Thing("mech_arm"), at: [(7.4, 0.0, 20.6)]),
+                (is: Machine("workbench"), at: [(2.7, 0.0, 11.0), (2.7, 0.0, 13.0)], faces: 90.0),
+                (is: Machine("workshop_cabinet"), at: [(2.7, 0.0, 14.9)], faces: 270.0),
+                (is: Machine("rolling_stool"), at: [(3.9, 0.0, 12.2)]),
+                (is: Machine("plywood_crate"), at: [(17.2, 0.0, 21.0), (18.4, 0.0, 21.1), (17.3, 1.02, 21.0)]),
+                (is: Thing("work_lamp"), at: [(7.6, 0.0, 12.4)], faces: 90.0),
+                (is: Thing("work_lamp"), at: [(7.4, 0.0, 18.4)]),
+                (is: Thing("cup"), at: [(2.85, 0.85, 12.6)], faces: 90.0),
+            ],
+        ),
+        (
+            id: "berth_boat",
+            rows: [
+                (is: Thing("boat_upturned"), at: [(11.0, 0.0, 13.0)], faces: 90.0),
+                (is: Thing("paint_tins"), at: [(10.4, 0.0, 15.2)]),
+                (is: Thing("pallet_planks"), at: [(4.4, 0.0, 21.5)]),
+                (is: Machine("workbench"), at: [(2.7, 0.0, 11.0)], faces: 90.0),
+                (is: Machine("street_bench"), at: [(12.5, 0.0, 19.0)], faces: 180.0),
+                (is: Machine("bicycle_stand"), at: [(5.2, 0.0, 26.0)]),
+                (is: Thing("cup"), at: [(2.85, 0.85, 10.5)]),
+            ],
+        ),
+        (
+            id: "berth_stores",
+            rows: [
+                (is: Thing("pallet_racks"), at: [(3.6, 0.0, 15.0), (4.9, 0.0, 15.0)], faces: 90.0),
+                (is: Lot(["pallet_cartons", "pallet_crates", "pallet_sacks", "pallet_planks", "pallet_cartons"], 0.6),
+                    at: [(3.6, 0.0, 7.15), (3.6, 0.0, 8.05), (3.6, 0.0, 8.95), (4.9, 0.0, 7.15), (4.9, 0.0, 8.05), (4.9, 0.0, 8.95)],
+                    again: [(6, 0.0, 0.0, 2.8), (3, 0.0, 1.75, 0.0)]),
+                (is: Lot(["pallet_crates", "pallet_cartons", "pallet_sacks"], 0.5), at: [(12.0, 0.0, 8.0), (13.6, 0.0, 8.0), (15.2, 0.0, 8.0)], again: [(3, 0.0, 0.0, 1.6)]),
+                (is: Thing("pallet_truck"), at: [(8.6, 0.0, 13.0)], faces: 90.0),
+                (is: Machine("extinguisher_stand"), at: [(3.0, 0.0, 25.4)], faces: 90.0),
+            ],
+        ),
+        (
+            id: "berth_friends",
+            rows: [
+                (is: Thing("table_tennis"), at: [(14.0, 0.0, 17.0)]),
+                (is: Machine("rug"), at: [(7.0, 0.0, 9.0)]),
+                (is: Machine("side_table"), at: [(7.0, 0.02, 9.0)]),
+                (is: Machine("couch"), at: [(7.0, 0.0, 10.7)], faces: 180.0),
+                (is: Machine("couch"), at: [(4.5, 0.0, 9.0)], faces: 90.0),
+                (is: Thing("cup"), at: [(6.7, 0.48, 9.1), (7.3, 0.48, 8.85)], faces: 90.0),
+                (is: Machine("bookshelf"), at: [(2.6, 0.0, 13.0), (2.6, 0.0, 13.95)], faces: 90.0),
+                (is: Machine("bicycle_stand"), at: [(5.2, 0.0, 24.0)]),
+            ],
+        ),
     ],
+    berths: (
+        fore: (1.5, 12.0),
+        aft: (46.0, 42.0),
+        size_m: (21.5, 30.0),
+        deal: [
+            ("", 7), ("berth_car", 6), ("berth_craft_covered", 4), ("berth_craft", 3), ("berth_stores", 3), ("berth_friends", 3), ("berth_boat", 2), ("berth_mech", 2),
+        ],
+    ),
     stand: [
         (set: "town_workshop", hall: 19, plate: 1),
         (set: "town_goods", hall: 20, plate: 1),

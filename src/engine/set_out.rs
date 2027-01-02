@@ -98,8 +98,8 @@ impl SetOut {
             things.near(&floor, map, now.at, reach, |s| self.near.extend(placed(home, &things.rows[s.row].machine, &s)));
         }
         if let (Some(low), Some(moving)) = (crate::engine::ways_look::lowest(state), state.zone_view.moving()) {
-            for (set, corner) in moving.sets.near(low, now.at, reach) {
-                let stands = set.machines().map(|(kind, at, faces)| (kind, Stand { row: 0, foot: corner + at, faces }));
+            for here in crate::engine::ways_look::sets_near(state, low, &moving.sets, now.at, reach) {
+                let stands = here.set.machines().map(|(kind, at, faces)| (kind, Stand { row: 0, foot: here.at(at), faces: faces + here.turned() }));
                 self.near.extend(stands.filter(|(_, s)| s.foot.distance(now.at) < reach).filter_map(|(kind, s)| placed(home, kind, &s)));
             }
         }

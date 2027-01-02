@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3132 Rust files (1,313,269 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,249 lines) under `web/`.
+3133 Rust files (1,313,680 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,251 lines) under `web/`.
 
 ## Folders
 
@@ -38,7 +38,7 @@
 - `crates/humanity-ship/src/ship_gen/` (7 files): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md).
 - `crates/humanity-ship/src/station/` (5 files): Crewed stations: the player's homestead as a real orbiting, pointed object.
 - `crates/humanity-ship/src/town_life/` (8 files): A TOWN'S PEOPLE THROUGH THE DAY (2026-12-23, docs/design/crowd-simulation.md, "One town's day"): who is on a town square at a moment, whe...
-- `crates/humanity-ship/src/ways/` (23 files): THE WAYS OF THE SHIP (2026-12-31, docs/design/ship-network.md): every street, road, lane and tram line as one network.
+- `crates/humanity-ship/src/ways/` (24 files): THE WAYS OF THE SHIP (2026-12-31, docs/design/ship-network.md): every street, road, lane and tram line as one network.
 - `crates/humanity-ship/src/ways/halls/` (2 files): WHAT STANDS ON THE LOWEST FLOOR, as shapes (2026-12-31, docs/design/ship-network.md section 4, step 1b): data/ways/halls.ron's parts, and...
 - `crates/humanity-ship/src/ways/halls/signs/` (2 files): WHERE AM I, AND WHICH WAY (2027-01-01, docs/design/ship-network.md step 1f): every hall's number on its walls, and before every avenue a...
 - `crates/humanity-systems/src/` (129 files)
@@ -649,16 +649,17 @@
 - `carts.rs` (625): THE CARTS THAT GO ROUND THE HOMES' PODS (2027-01-01, docs/design/ship-network.md section 3.2 and step 1c): where each one is at a moment. Main items: Hold, Rolls, Shelf, Waits, Carts, Moving, Which, Stop (+6 more).
 - `check.rs` (50): WHETHER THE WAYS FIT TOGETHER (docs/design/ship-network.md section 2.5): what `Ways::load` asks of the three files before a ship is made from them, so somebody who edits one hears what is wrong wit...
 - `goods.rs` (308): GOODS UP INTO THE TOWN (2027-01-01, docs/design/ship-network.md section 4): data/ways/goods.ron. Main items: Yard, Lift, Mover, Parts, Goods, Pallet, Moment, GOODS_FILE.
-- `halls.rs` (989): WHAT STANDS ON THE LOWEST FLOOR, as shapes (2026-12-31, docs/design/ship-network.md section 4, step 1b): data/ways/halls.ron's parts, and what `super::lowest` works out: the walls with their doors,... Main items: Made, MadeOf, On, Across, Round, Form, Only, Part (+18 more).
+- `halls.rs` (994): WHAT STANDS ON THE LOWEST FLOOR, as shapes (2026-12-31, docs/design/ship-network.md section 4, step 1b): data/ways/halls.ron's parts, and what `super::lowest` works out: the walls with their doors,... Main items: Made, MadeOf, On, Across, Round, Form, Only, Part (+19 more).
 - `kinds.rs` (156): THE KINDS OF WAY: data/ways/kinds.ron (its head says what every field means). Main items: Level, Traffic, Way, Band, LampsAlong, TramKind, Kind, Kinds (+1 more).
 - `lay.rs` (71): WHERE THE WAYS LIE ROUND A RING: data/ways/ring.ron (its head says what every field means). Main items: At, Laid, RingWays, RING_FILE.
 - `loads.rs` (74): WHAT MAY GO WHERE (2027-01-01, docs/design/ship-network.md section 2.7): data/ways/loads.ron. Main items: Class, Loads, LOADS_FILE.
 - `lowest.rs` (460): THE LOWEST FLOOR (2026-12-31, docs/design/ship-network.md section 4, step 1b; home-grid.md sections 12.5 to 12.9): what stands 18 m under the homes, worked out from where you are. Main items: Along, Under, Side, Opening, Through, PodBoxes, RingEnd, Lowest (+3 more).
 - `meets.rs` (53): WHAT HAPPENS WHERE TWO WAYS MEET: data/ways/meets.ron (its head says what every field means). Main items: Meet, Rule, Meets, MEETS_FILE.
-- `mod.rs` (84): THE WAYS OF THE SHIP (2026-12-31, docs/design/ship-network.md): every street, road, lane and tram line as one network. Main items: Ways, m_s, TOWN_AVENUE, AVENUE, STREET, TRAM, ROUND_TRAM, HALL_ROAD (+1 more).
+- `mod.rs` (85): THE WAYS OF THE SHIP (2026-12-31, docs/design/ship-network.md): every street, road, lane and tram line as one network. Main items: Ways, m_s, TOWN_AVENUE, AVENUE, STREET, TRAM, ROUND_TRAM, HALL_ROAD (+1 more).
 - `plan.rs` (68): THE LOWEST FLOOR AS A MAP SHOWS IT (2027-01-01, docs/design/ship-network.md step 1f): what lies on a plate of it, and its fire walls between their doors. Main items: Ground.
-- `sets.rs` (177): WHAT FILLS A HALL (2027-01-01, docs/design/ship-network.md section 4): data/ways/sets.ron. Main items: Is, Row, Set, Stands, Sets, SETS_FILE.
-- `things.rs` (252): THE SHAPES OF WHAT MOVES AND STANDS ON THE LOWEST FLOOR (2027-01-01, docs/design/ship-network.md section 4): data/ways/things.ron's blocks, as meshes in the same paints as the halls (`halls::Halls:... Main items: Form, Block, Thing, Things, turn, a_box, THINGS_FILE.
+- `sets.rs` (278): WHAT FILLS A HALL (2027-01-01, docs/design/ship-network.md section 4): data/ways/sets.ron. Main items: Is, Row, Set, Stands, Berths, Sets, Here, SETS_FILE.
+- `smooth.rs` (206): SMOOTH BODIES (2027-01-01, docs/design/ship-network.md section 4): what no box is, a boat, a small craft, a cloth over a car, told by a few cuts across it in data/ways/things.ron and made into a me... Main items: Smooth.
+- `things.rs` (271): THE SHAPES OF WHAT MOVES AND STANDS ON THE LOWEST FLOOR (2027-01-01, docs/design/ship-network.md section 4): data/ways/things.ron's blocks, as meshes in the same paints as the halls (`halls::Halls:... Main items: Form, Block, Thing, Things, quarter, turn, a_box, THINGS_FILE.
 - `walk.rs` (225): ON FOOT OVER THE LOWEST FLOOR (2027-01-01, docs/design/ship-network.md step 1f): the line a person walks between two places down there, for the directions ("Guide me", route.rs). Main items: PLACE.
 - tests: `cargo_tests.rs`, `carts_tests.rs`, `goods_tests.rs`, `halls_tests.rs`, `loads_tests.rs`, `sets_tests.rs`, `tests.rs`, `walk_tests.rs`
 
@@ -1059,7 +1060,7 @@
 - `capture_find.rs` (138): THE PICTURE'S OWN NAMEPLATE (2026-11-21, the copresence meeting's picture race). Main items: FrameAnswer, FindAnswer, ask, scan, frame_answer, done.
 - `cargo_hall.rs` (172): THE CARGO HALL IN THE GAME (2027-01-01, docs/design/ship-network.md section 4, step 1d). Main items: CargoHall, Piece, walls.
 - `carry_load.rs` (147): The player's carried load, applied once a frame (BUG-136, 2026-10-04). Main items: walk_gravity, player_carry_input, steer, apply.
-- `carts.rs` (440): THE CARTS IN THE GAME (2027-01-01, docs/design/ship-network.md section 4, step 1c). Main items: CartsAboard, tick, floors, walls, rides, runs, lamps, push.
+- `carts.rs` (441): THE CARTS IN THE GAME (2027-01-01, docs/design/ship-network.md section 4, step 1c). Main items: CartsAboard, tick, floors, walls, rides, runs, lamps, push.
 - `choice.rs` (166): The choice for each friend syncs as its own note (section 10n of docs/design/blocking-and-safe-mode.md, 2026-10-10): the desktop app's half that touches the app state and the socket. Main items: make, flush, screens_dm, screens_dm_parked, apply_in.
 - `clear_pipes.rs` (558): CLEAR PIPES (docs/design/clear-pipes-and-tanks.md): what is seen going through the home's pipes. Main items: Pipes, lay, frame, place.
 - `clear_vessels.rs` (234): CLEAR TANKS AND PIPES, the engine's half (docs/design/clear-pipes-and-tanks.md): how high the liquid stands in each clear tank of the home this frame and how it sways. Main items: State, clear_models, before_scene, clear_kinds, frame.
@@ -1161,7 +1162,7 @@
 - `group_report.rs` (418): A report about a group reaches the group's creator (section 10j of docs/design/blocking-and-safe-mode.md, 2026-10-10): the desktop app's half that touches the app state, the socket and the server. Main items: Outgoing, target_for, start_finding, creator_found, creator_put, prepare, note_sent, refused (+10 more).
 - `grow_tower.rs` (224): THE GROW TOWER'S BODY (2026-12-22): a column of stacked sections standing on its reservoir under a cap, with a net cup for every plant it holds. Main items: Helix.
 - `guide.rs` (202): GUIDE ME (Maps increment 4, rung 3, 2026-12-22; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"): the game leads you to what you chose, a find on the Map ("Guide me") o... Main items: tick, push_line, push_strip.
-- `hall_sets.rs` (78): WHAT FILLS THE HALLS UNDER THE HOMES (2027-01-01, docs/design/ship-network.md section 4): the racks, pallets, loaders and painted floors of data/ways/sets.ron (crates/humanity-ship/src/ways/sets.rs... Main items: HallSets, push, walls.
+- `hall_sets.rs` (92): WHAT FILLS THE HALLS UNDER THE HOMES (2027-01-01, docs/design/ship-network.md section 4): the racks, pallets, loaders and painted floors of data/ways/sets.ron (crates/humanity-ship/src/ways/sets.rs... Main items: HallSets, push, walls.
 - `hedges.rs` (201): THE HEDGES' LEAVES, LAID ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.1). Main items: set_off, prepare, push_draws.
 - `held_light.rs` (190): A LIGHT YOU CARRY (2026-12-23, docs/design/lighting.md "A light you carry"). Main items: HeldLight, Carried, toggle, reread, lamp, HELD_LIGHTS_PATH.
 - `held.rs` (235): Hide and keep's frames and jobs in the desktop app (2026-11-20, docs/design/hide-and-keep.md rung 5): the GUI's side of src/net/held.rs. Main items: request_list, on_frame, note_reports_frame, on_private, hide_and_keep, legal_hold, destroy, export (+3 more).
@@ -1342,7 +1343,7 @@
 - `water_tools.rs` (405): THE POOL AND THE SPOUT IN THE BUILD EDITOR (2026-12-24, docs/design/water-effects.md, section 5): what a click puts down, what a drag moves, and the lines that show both. Main items: Held, WaterTools, frame, try_place, try_pick, apply_drag, settle_fresh, draw (+2 more).
 - `way_lines.rs` (360): LINES THAT SHOW THE WAY, the graphics half (2026-12-24, docs/design/surface-marks.md, "Lines that show the way"): a bundle of thin colored lines on the sidewalks, one to each kind of place, each wi... Main items: To, Look, Line, Ways, Name, Places, Net, NAME_DOTS.
 - `way_tracks.rs` (407): A LINE ON THE SIDEWALKS AS A TRACK (2026-12-26, docs/design/surface-marks.md, "Living lines"): the stretches of one line near the eye, how many metres each has left to the door the line leads to, a... Main items: Turn, Left, Stretch, Spot, Tracks.
-- `ways_look.rs` (348): THE LOWEST FLOOR, DRAWN AND WALKED ON (2026-12-31, docs/design/ship-network.md section 4, step 1b): the halls, the strips of pods between them, their fire walls, roads and lanes, 18 m under the homes. Main items: WaysLook, Piece, lowest, even_light, lamps, floor, walls, push (+1 more).
+- `ways_look.rs` (356): THE LOWEST FLOOR, DRAWN AND WALKED ON (2026-12-31, docs/design/ship-network.md section 4, step 1b): the halls, the strips of pods between them, their fire walls, roads and lanes, 18 m under the homes. Main items: WaysLook, Piece, lowest, sets_near, even_light, lamps, floor, walls (+2 more).
 - `whose_key.rs` (99): The whole keys of people in the shared world (2026-12-26, docs/design/flood-defense.md section 21). Main items: frame, look.
 - `world_hold.rs` (52): The world's systems held still and quiet until the person enters a world (BUG-253, 2026-11-06; the rule and its why are in gui/world_entry.rs). Main items: tick, take_notices.
 - `world_line.rs` (420): Waiting for a place in a server's shared world (2026-12-23, docs/design/flood-defense.md section 15; what the person sees: gui/world_line.rs). Main items: holds, done, on_welcome, on_game_message, note_input, tick.
@@ -3139,7 +3140,7 @@
 - `home-needle.js` (32): THE NEEDLE THAT POINTS HOME, on the website's Maps page (docs/design/home-needle.md, rung 1): while Earth, or Sol among the stars, Main items: place, words.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (29419): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (29421): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (628): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (302): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

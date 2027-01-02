@@ -95,7 +95,8 @@ drawing and one test, and its rows fill every place of its kind at once. Each sa
    sink, drain, hood and cable. *Fills:* the town hall, the mall and both Commons, in all eight towns. *Who:* Homes.
 4. **A berth in use.** What stands on a home's 22 by 30 m, as six or so sets dealt by lot like the homes' plans: a car on its stand, a craft under a cover, a mech being
    built at a bench, a rack of parts, a boat, or only the rings in the floor. Nearest whole, far away as plain shapes. *Fills:* 16,005 berths.
-   *You see it* out of every window of the tram. *Who:* Ways, with one small craft from Ship.
+   *You see it* out of every window of the tram. *Who:* Ways, with one small craft from Ship. Written 2027-01-01, seven sets
+   ([ship-network.md, section 4](ship-network.md)); it lands once the lamps' shadows are cheaper.
 5. **Goods up into the town.** A goods lift from the hall below to the mall's service yard, pallets that come and go by the clock like the cart's
    crates, and the goods on the shelves. *Fills:* eight towns. *To settle first:* where the lift comes up. The cargo hall's shaft stands 125 m round the
    ring from the town's edge, the mall's yard lies over the next hall, and the plan of the barracks wants that yard for its stair. *Who:* Ways the lift and

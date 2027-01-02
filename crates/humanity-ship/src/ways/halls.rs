@@ -508,6 +508,11 @@ fn turned(low: &Lowest, space: Space) -> bool {
     matches!(space, Space::Hall(h) if h + 1 == low.halls.len())
 }
 
+/// The rows of homes whose berths are in hall `hall`: the one on its fore side and the one on its aft.
+pub fn homes_beside(low: &Lowest, hall: usize) -> [Option<usize>; 2] {
+    beside(low, Space::Hall(hall))
+}
+
 /// The rows of homes beside a space, on its fore side and its aft: a hall's are the strips' next to it, a strip's its own.
 fn beside(low: &Lowest, space: Space) -> [Option<usize>; 2] {
     match space {

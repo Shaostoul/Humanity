@@ -8,6 +8,7 @@ use humanity_core::vertex::Vertex;
 use serde::{Deserialize, Serialize};
 
 use super::halls::{Halls, Shapes};
+use super::smooth::Smooth;
 use crate::det_math;
 
 pub const THINGS_FILE: &str = "ways/things.ron";
@@ -43,7 +44,10 @@ pub struct Block {
 #[serde(deny_unknown_fields)]
 pub struct Thing {
     pub id: String,
+    #[serde(default)]
     pub blocks: Vec<Block>,
+    #[serde(default)]
+    pub smooth: Vec<Smooth>,
 }
 
 /// data/ways/things.ron.
@@ -70,6 +74,12 @@ impl Things {
                     return Err(format!("data/{THINGS_FILE}: a block of '{}' in '{}' has no size", b.of, t.id));
                 }
             }
+            for s in &t.smooth {
+                if halls.made(&s.of).is_none() {
+                    return Err(format!("data/{THINGS_FILE}: '{}' has a smooth body of '{}', which data/{} has no row for", t.id, s.of, super::halls::HALLS_FILE));
+                }
+                s.check().map_err(|e| format!("data/{THINGS_FILE}: a smooth body of '{}' in '{}': {e}", s.of, t.id))?;
+            }
         }
         Ok(())
     }
@@ -93,9 +103,9 @@ impl Block {
 }
 
 impl Thing {
-    /// Every block of it, as the box it fills.
+    /// Every block and body of it, as the box it fills.
     pub fn bounds(&self) -> Vec<(Vec3, Vec3)> {
-        self.blocks.iter().flat_map(Block::boxes).collect()
+        self.blocks.iter().flat_map(Block::boxes).chain(self.smooth.iter().flat_map(Smooth::boxes)).collect()
     }
 
     /// The box of all that is in the way of somebody walking, leaving out what hangs over their head and what lies flat on the floor.
@@ -126,18 +136,27 @@ impl Thing {
                 }
             }
         }
+        for s in &self.smooth {
+            let (slot, colour) = halls.goes_in(&s.of);
+            let (v, ix) = out.entry(slot).or_default();
+            s.stand(v, ix, colour, at, turned);
+        }
     }
 }
 
-/// A box round the foot of a thing that is turned `quarters` of a turn: one quarter takes what looked along z to x, as a yaw of 90 does.
-pub fn turn(lo: Vec3, hi: Vec3, quarters: u32) -> (Vec3, Vec3) {
-    let one = |p: Vec3| match quarters % 4 {
+/// A place round the foot of a thing that is turned `quarters` of a turn: one quarter takes what looked along z to x, as a yaw of 90 does.
+pub fn quarter(p: Vec3, quarters: u32) -> Vec3 {
+    match quarters % 4 {
         0 => p,
         1 => Vec3::new(p.z, p.y, -p.x),
         2 => Vec3::new(-p.x, p.y, -p.z),
         _ => Vec3::new(-p.z, p.y, p.x),
-    };
-    let (a, b) = (one(lo), one(hi));
+    }
+}
+
+/// A box, turned the same way.
+pub fn turn(lo: Vec3, hi: Vec3, quarters: u32) -> (Vec3, Vec3) {
+    let (a, b) = (quarter(lo, quarters), quarter(hi, quarters));
     (a.min(b), a.max(b))
 }
 

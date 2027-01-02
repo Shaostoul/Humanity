@@ -445,7 +445,24 @@ the rest when it is right. Checked against the code 2027-01-01; not yet looked a
   other end, and 4.8 m through the middle for the loader. Another says what stands in something else, or hangs in the air.
 - **What it costs.** Nothing where no set is within 140 m, and nothing above the deck. Near it about a dozen draws for the blocks and up to about 200 for the 96
   machines; none of it is sent to anybody or saved. To be measured in the first game that holds it. If the machines are dear there, the ones behind the walls go first.
-- **Next from the same file:** the berths in use (six or so sets, dealt by lot among the homes) and the other halls under the towns.
+- **Next from the same file:** the other halls under the towns.
+
+### Furnishing: the homes' berths in use
+
+Every home has a berth in the hall under it, 21.5 by 30 m with a yellow line round it, and 16,005 of them lay bare. Checked against the code
+2027-01-01; not yet looked at in the game.
+
+- **Seven ways to use one,** and one in four stands empty: a car under its cloth, a small craft on three legs, another under a cover, a mech being built in
+  a frame with its second arm on trestles, a boat keel up that somebody paints, shelves of stores, and a corner with couches and a table to play table
+  tennis at. They are sets of `data/ways/sets.ron` like the town's workshop, told from the berth's own corner.
+- **Dealt by lot** from the home's own place in the ring (`berths: deal`, each set with how often), so the same neighbour has the same thing today and
+  tomorrow on every computer, and nothing of it is sent or saved. Your own berth stays free: it is yours to fill.
+- **Smooth shapes, new.** A boat is no box. A `smooth` row in `data/ways/things.ron` is a body told by a few cuts across it, each with its width, foot and top
+  (`crates/humanity-ship/src/ways/smooth.rs`); a cloth is the same, hanging, with folds. Four to eight cuts make a boat, a cover or a craft.
+- **What it costs.** All berths with the same set share its shapes, so more homes cost no more memory. They are drawn to 110 m round the ring and 55 m
+  through the strips, where the walls hide the rest, and fade out over the last fifth. Nothing above the deck. To be measured in the first game that holds it.
+- **The walk along the homes' wall stays free,** and a test says what stands over the line or in something else.
+- **Next:** a craft of the ship's own designs in place of the plain one (Ship design and films), and the player's own things on the player's own berth.
 
 ### Furnishing: goods up into the town
 

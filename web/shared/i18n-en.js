@@ -18041,6 +18041,8 @@ window.HOS_I18N_EN = {
     "you_created": "You created this group: remove them from the group's member list."
   },
   "hall_sets": {
+    "berth": "A neighbour's own place",
+    "berth_about": "Under every home is a place for its craft, its car, or whatever its people are building. This one belongs to the home above.",
     "town_goods": "Town goods store",
     "town_goods_about": "Carts bring goods here on pallets. The goods lift takes them up to the yard behind the shops, and the empty pallets come back down.",
     "town_workshop": "Town workshop",

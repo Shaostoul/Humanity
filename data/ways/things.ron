@@ -8,6 +8,14 @@
 //   as      Box, or a round one lying across (RoundX: a wheel), standing (RoundY: a post) or along (RoundZ)
 //   mirror  the same again on its other side, left for right
 //   again   the same again, so many times in all, each so much farther (x, y, z)
+//
+// WHAT NO BOX IS, a boat, a cloth over a car, is a row of `smooth`, told by a few cuts across it, from its back to its front; between them
+// it goes over smoothly (crates/humanity-ship/src/ways/smooth.rs):
+//   cuts    each (where along z, half how wide, its foot, its top), metres
+//   square  how the cuts are rounded: 2 an oval, 4 and more a box with round corners. Left out: 2
+//   hangs   it hangs straight to its foot and is open there, as a cloth over something; folds: (how deep at the foot, how far apart)
+//   stands  its cuts go up instead: each (how high, half how wide, from where, to where along z)
+//   x       its middle, across; mirror as above
 #![enable(implicit_some)]
 (
     things: [
@@ -508,6 +516,185 @@
             (of: "steel", x: (-1.10, 1.10), y: (3.30, 4.10), z: (0.60, 2.60)),
             (of: "dark", x: (-0.95, 0.95), y: (3.42, 3.98), z: (0.58, 0.60)),
             (of: "steel", x: (-0.25, 0.25), y: (4.10, 13.00), z: (1.35, 1.85)),
+        ]),
+
+        // ---- ON THE HOMES' OWN BERTHS (sets.ron, `berths`) ----
+
+        // A CAR under its cloth, 5.1 m long.
+        (id: "car_covered", blocks: [
+            (of: "rubber", x: (-1.25, 1.25), y: (0.0, 0.012), z: (-2.9, 2.9)),
+        ], smooth: [
+            (of: "zinc", square: 3.2, hangs: true, folds: (0.05, 0.42), cuts: [
+                (-2.56, 0.84, 0.03, 0.74), (-1.95, 0.97, 0.03, 0.98), (-1.25, 0.99, 0.03, 1.05), (-0.60, 0.97, 0.03, 1.45), (0.55, 0.97, 0.03, 1.46),
+                (1.20, 0.99, 0.03, 1.03), (2.00, 0.97, 0.03, 0.94), (2.52, 0.82, 0.03, 0.70),
+            ]),
+        ]),
+
+        // FOUR WHEELS in a pile.
+        (id: "wheel_stack", blocks: [
+            (of: "rubber", x: (-0.33, 0.33), y: (0.0, 0.20), z: (-0.33, 0.33), as: RoundY, again: (4, 0.0, 0.215, 0.0)),
+            (of: "steel", x: (-0.19, 0.19), y: (0.02, 0.205), z: (-0.19, 0.19), as: RoundY, again: (4, 0.0, 0.215, 0.0)),
+        ]),
+
+        // A LAMP ON THREE LEGS, to work by.
+        (id: "work_lamp", blocks: [
+            (of: "steel", x: (-0.02, 0.02), y: (0.06, 1.70), z: (-0.02, 0.02), as: RoundY),
+            (of: "dark", x: (-0.34, 0.34), y: (0.0, 0.06), z: (-0.03, 0.03)),
+            (of: "dark", x: (-0.03, 0.03), y: (0.0, 0.06), z: (-0.34, 0.34)),
+            (of: "yellow", x: (-0.22, 0.22), y: (1.62, 1.92), z: (-0.05, 0.05)),
+            (of: "lamp", x: (-0.18, 0.18), y: (1.66, 1.88), z: (0.05, 0.055)),
+        ]),
+
+        // A SMALL CRAFT of one's own, 8 m long, on three legs: a cabin for four, a drive on either side.
+        (id: "small_craft", blocks: [
+            (of: "steel", x: (1.00, 1.70), y: (1.24, 1.42), z: (-2.40, -0.60), mirror: true),
+            (of: "blue", x: (1.90, 2.00), y: (1.70, 2.75), z: (-3.30, -2.30), mirror: true),
+            (of: "dark", x: (1.73, 2.17), y: (1.12, 1.56), z: (0.69, 0.72), as: RoundZ, mirror: true),
+            (of: "dark", x: (1.75, 2.15), y: (1.15, 1.55), z: (-3.56, -3.49), as: RoundZ, mirror: true),
+            (of: "steel", x: (0.85, 0.95), y: (0.06, 1.05), z: (-1.65, -1.55), as: RoundY, mirror: true),
+            (of: "dark", x: (0.66, 1.14), y: (0.0, 0.06), z: (-1.84, -1.36), as: RoundY, mirror: true),
+            (of: "steel", x: (-0.05, 0.05), y: (0.06, 0.95), z: (2.35, 2.45), as: RoundY),
+            (of: "dark", x: (-0.24, 0.24), y: (0.0, 0.06), z: (2.16, 2.64), as: RoundY),
+            (of: "lamp", x: (-0.07, 0.07), y: (1.24, 1.34), z: (4.02, 4.12)),
+            (of: "red", x: (2.38, 2.43), y: (1.30, 1.38), z: (-1.20, -1.02)),
+            (of: "green", x: (-2.43, -2.38), y: (1.30, 1.38), z: (-1.20, -1.02)),
+        ], smooth: [
+            (of: "blue", square: 14.0, cuts: [
+                (-2.60, 0.885, 1.50, 1.66), (-0.80, 1.272, 1.56, 1.78), (1.00, 1.312, 1.56, 1.78), (2.40, 1.024, 1.42, 1.60), (3.50, 0.580, 1.32, 1.42),
+            ]),
+            (of: "white", square: 2.6, cuts: [
+                (-3.60, 0.35, 1.35, 1.78), (-2.60, 0.86, 1.00, 2.16), (-0.80, 1.26, 0.76, 2.58), (1.00, 1.30, 0.72, 2.62), (2.40, 1.00, 0.82, 2.20),
+                (3.50, 0.55, 0.98, 1.76), (4.10, 0.04, 1.24, 1.40),
+            ]),
+            (of: "zinc", square: 2.6, cuts: [
+                (-3.00, 0.40, 1.05, 1.50), (-0.80, 0.96, 0.69, 1.50), (1.00, 1.00, 0.65, 1.50), (2.40, 0.72, 0.75, 1.40), (3.40, 0.30, 0.94, 1.30),
+            ]),
+            (of: "dark", square: 2.2, cuts: [
+                (0.30, 0.20, 2.20, 2.60), (1.00, 0.80, 1.90, 2.76), (1.90, 0.84, 1.70, 2.56), (2.90, 0.56, 1.50, 2.10), (3.45, 0.10, 1.50, 1.72),
+            ]),
+            (of: "steel", square: 2.4, x: 1.95, mirror: true, cuts: [
+                (-3.50, 0.22, 1.13, 1.57), (-2.70, 0.42, 0.92, 1.77), (-1.10, 0.46, 0.87, 1.81), (0.20, 0.36, 0.98, 1.70), (0.70, 0.27, 1.07, 1.61),
+            ]),
+        ]),
+
+        // ANOTHER UNDER ITS COVER, its three feet looking out.
+        (id: "craft_covered", blocks: [
+            (of: "steel", x: (0.85, 0.95), y: (0.06, 1.05), z: (-1.65, -1.55), as: RoundY, mirror: true),
+            (of: "dark", x: (0.66, 1.14), y: (0.0, 0.06), z: (-1.84, -1.36), as: RoundY, mirror: true),
+            (of: "steel", x: (-0.05, 0.05), y: (0.06, 0.95), z: (2.35, 2.45), as: RoundY),
+            (of: "dark", x: (-0.24, 0.24), y: (0.0, 0.06), z: (2.16, 2.64), as: RoundY),
+        ], smooth: [
+            (of: "sack", square: 2.8, hangs: true, folds: (0.09, 0.62), cuts: [
+                (-3.95, 1.95, 0.36, 1.70), (-3.20, 2.40, 0.28, 2.66), (-2.20, 2.48, 0.26, 2.60), (-0.60, 2.50, 0.26, 2.72), (1.00, 2.20, 0.28, 2.74),
+                (2.20, 1.55, 0.32, 2.44), (3.40, 0.92, 0.40, 1.96), (4.20, 0.30, 0.70, 1.50),
+            ]),
+        ]),
+
+        // A MECH THAT IS BEING BUILT, 4.7 m tall, in the frame that holds it: it has one arm, and the other lies beside it.
+        (id: "mech", blocks: [
+            // Feet: a sole, two toes, a heel; the ankle over them.
+            (of: "dark", x: (0.44, 1.06), y: (0.0, 0.12), z: (-0.50, 0.55), mirror: true),
+            (of: "yellow", x: (0.48, 1.02), y: (0.12, 0.34), z: (-0.42, 0.40), mirror: true),
+            (of: "steel", x: (0.46, 0.72), y: (0.04, 0.24), z: (0.55, 0.86), mirror: true),
+            (of: "steel", x: (0.78, 1.04), y: (0.04, 0.24), z: (0.55, 0.86), mirror: true),
+            (of: "dark", x: (0.58, 0.92), y: (0.30, 0.56), z: (-0.14, 0.14), as: RoundX, mirror: true),
+            // A plate on each shin and each thigh, and what pushes the knee, behind.
+            (of: "white", x: (0.55, 0.95), y: (0.72, 1.62), z: (0.34, 0.40), mirror: true),
+            (of: "white", x: (0.52, 0.92), y: (2.22, 2.78), z: (0.35, 0.41), mirror: true),
+            (of: "stripes", x: (0.52, 0.92), y: (2.08, 2.20), z: (0.35, 0.40), mirror: true),
+            (of: "zinc", x: (0.70, 0.78), y: (0.70, 2.30), z: (-0.44, -0.36), mirror: true),
+            (of: "dark", x: (0.48, 1.02), y: (1.68, 2.08), z: (-0.20, 0.20), as: RoundX, mirror: true),
+            (of: "steel", x: (0.44, 0.48), y: (1.76, 2.00), z: (-0.12, 0.12), as: RoundX, mirror: true),
+            // The hips and the waist.
+            (of: "dark", x: (-1.00, 1.00), y: (2.80, 3.06), z: (-0.28, 0.28)),
+            (of: "steel", x: (-0.34, 0.34), y: (3.02, 3.20), z: (-0.34, 0.34), as: RoundY),
+            // Its one arm: a shoulder with a plate over it, an elbow, a hand with three fingers.
+            (of: "dark", x: (1.02, 1.56), y: (4.02, 4.46), z: (-0.22, 0.22), as: RoundX),
+            (of: "white", x: (1.14, 1.82), y: (4.46, 4.60), z: (-0.38, 0.38)),
+            (of: "white", x: (1.74, 1.82), y: (4.06, 4.46), z: (-0.38, 0.38)),
+            (of: "dark", x: (1.26, 1.66), y: (2.90, 3.18), z: (-0.14, 0.14), as: RoundX),
+            (of: "dark", x: (1.32, 1.60), y: (1.80, 2.02), z: (-0.14, 0.18)),
+            (of: "steel", x: (1.32, 1.40), y: (1.50, 1.82), z: (0.04, 0.16)),
+            (of: "steel", x: (1.52, 1.60), y: (1.50, 1.82), z: (0.04, 0.16)),
+            (of: "steel", x: (1.42, 1.50), y: (1.56, 1.82), z: (-0.14, -0.04)),
+            // Where the other goes: a bare joint with its cables hanging out.
+            (of: "dark", x: (-1.18, -0.98), y: (4.06, 4.42), z: (-0.18, 0.18), as: RoundX),
+            (of: "zinc", x: (-1.24, -1.18), y: (4.14, 4.34), z: (-0.10, 0.10), as: RoundX),
+            (of: "red", x: (-1.27, -1.24), y: (3.62, 4.28), z: (-0.07, -0.04)),
+            (of: "blue", x: (-1.27, -1.24), y: (3.74, 4.22), z: (0.02, 0.05)),
+            // The pack on its back, and a light over the glass.
+            (of: "dark", x: (-0.60, 0.60), y: (3.50, 4.40), z: (-0.96, -0.56)),
+            (of: "steel", x: (-0.46, -0.14), y: (3.34, 3.66), z: (-1.00, -0.70), as: RoundZ, mirror: true),
+            (of: "lamp", x: (-0.30, 0.30), y: (4.50, 4.56), z: (0.66, 0.70)),
+        ], smooth: [
+            (of: "yellow", square: 7.0, stands: true, x: 0.75, mirror: true, cuts: [(0.44, 0.17, -0.18, 0.20), (0.80, 0.27, -0.34, 0.34), (1.40, 0.25, -0.28, 0.34), (1.76, 0.17, -0.18, 0.22)]),
+            (of: "yellow", square: 7.0, stands: true, x: 0.72, mirror: true, cuts: [(2.00, 0.19, -0.20, 0.24), (2.24, 0.27, -0.28, 0.35), (2.74, 0.27, -0.28, 0.35), (2.90, 0.20, -0.20, 0.24)]),
+            (of: "white", square: 6.0, stands: true, cuts: [(3.14, 0.52, -0.40, 0.46), (3.34, 0.78, -0.54, 0.66), (3.96, 1.02, -0.62, 0.78), (4.34, 1.02, -0.62, 0.74), (4.66, 0.72, -0.50, 0.50)]),
+            (of: "dark", square: 4.0, stands: true, cuts: [(3.52, 0.34, 0.40, 0.76), (3.90, 0.54, 0.40, 0.90), (4.24, 0.52, 0.40, 0.84), (4.46, 0.36, 0.30, 0.68)]),
+            (of: "yellow", square: 7.0, stands: true, x: 1.46, cuts: [(3.10, 0.14, -0.16, 0.16), (3.36, 0.21, -0.23, 0.23), (3.90, 0.21, -0.23, 0.23), (4.10, 0.16, -0.18, 0.18)]),
+            (of: "yellow", square: 7.0, stands: true, x: 1.46, cuts: [(1.98, 0.17, -0.18, 0.20), (2.34, 0.25, -0.27, 0.28), (2.76, 0.23, -0.25, 0.26), (2.96, 0.15, -0.17, 0.17)]),
+        ]),
+        (id: "mech_frame", blocks: [
+            (of: "blue", x: (2.03, 2.17), y: (0.0, 6.20), z: (-1.77, -1.63), mirror: true),
+            (of: "blue", x: (2.03, 2.17), y: (0.0, 6.20), z: (1.63, 1.77), mirror: true),
+            (of: "stripes", x: (2.02, 2.18), y: (0.0, 0.50), z: (-1.78, -1.62), mirror: true),
+            (of: "stripes", x: (2.02, 2.18), y: (0.0, 0.50), z: (1.62, 1.78), mirror: true),
+            (of: "blue", x: (2.04, 2.16), y: (6.06, 6.20), z: (-1.63, 1.63), mirror: true),
+            (of: "blue", x: (2.05, 2.15), y: (3.10, 3.20), z: (-1.63, 1.63), mirror: true),
+            (of: "yellow", x: (-2.17, 2.17), y: (6.20, 6.38), z: (-0.09, 0.09)),
+            (of: "blue", x: (-2.03, 2.03), y: (6.06, 6.20), z: (-1.76, -1.64)),
+            // The hoist that holds it by the shoulders.
+            (of: "red", x: (-0.18, 0.18), y: (5.84, 6.20), z: (-0.14, 0.14)),
+            (of: "zinc", x: (-0.60, -0.57), y: (4.60, 5.60), z: (-0.015, 0.015), mirror: true),
+            (of: "dark", x: (-0.70, 0.70), y: (5.58, 5.68), z: (-0.05, 0.05)),
+            (of: "zinc", x: (-0.02, 0.02), y: (5.68, 5.86), z: (-0.02, 0.02)),
+        ]),
+        (id: "mech_arm", blocks: [
+            (of: "wood", x: (-0.42, 0.42), y: (0.84, 0.92), z: (-0.55, -0.45)),
+            (of: "wood", x: (0.30, 0.38), y: (0.0, 0.84), z: (-0.54, -0.46), mirror: true),
+            (of: "wood", x: (-0.42, 0.42), y: (0.84, 0.92), z: (0.95, 1.05)),
+            (of: "wood", x: (0.30, 0.38), y: (0.0, 0.84), z: (0.96, 1.04), mirror: true),
+            (of: "dark", x: (-0.20, 0.20), y: (1.04, 1.32), z: (0.04, 0.32), as: RoundX),
+            (of: "dark", x: (-0.14, 0.14), y: (1.02, 1.34), z: (1.40, 1.62)),
+            (of: "steel", x: (-0.14, -0.06), y: (1.20, 1.32), z: (1.62, 1.92), mirror: true),
+            (of: "steel", x: (-0.04, 0.04), y: (1.02, 1.12), z: (1.62, 1.88)),
+            (of: "dark", x: (-0.20, 0.20), y: (0.98, 1.38), z: (-1.20, -0.88), as: RoundZ),
+        ], smooth: [
+            (of: "yellow", square: 7.0, cuts: [(-0.90, 0.16, 1.02, 1.34), (-0.66, 0.21, 0.95, 1.41), (-0.12, 0.21, 0.95, 1.41), (0.10, 0.14, 1.04, 1.32)]),
+            (of: "yellow", square: 7.0, cuts: [(0.26, 0.15, 1.03, 1.33), (0.48, 0.23, 0.92, 1.44), (0.92, 0.25, 0.92, 1.45), (1.40, 0.17, 1.00, 1.36)]),
+        ]),
+
+        // A BOAT, keel up on two trestles, with its rail of wood: somebody is painting it.
+        (id: "boat_upturned", blocks: [
+            (of: "wood", x: (-1.05, 1.05), y: (0.70, 0.78), z: (-1.55, -1.45), again: (2, 0.0, 0.0, 2.7)),
+            (of: "wood", x: (0.80, 0.88), y: (0.0, 0.70), z: (-1.54, -1.46), mirror: true, again: (2, 0.0, 0.0, 2.7)),
+            (of: "wood", x: (-0.80, 0.80), y: (0.24, 0.30), z: (-1.52, -1.48), again: (2, 0.0, 0.0, 2.7)),
+        ], smooth: [
+            (of: "blue", hangs: true, cuts: [(-2.50, 0.58, 0.80, 1.26), (-1.20, 0.86, 0.80, 1.44), (0.60, 0.86, 0.80, 1.48), (1.80, 0.50, 0.82, 1.42), (2.55, 0.03, 0.92, 1.30)]),
+            (of: "wood", hangs: true, square: 6.0, cuts: [(-2.53, 0.62, 0.78, 0.87), (-1.20, 0.90, 0.78, 0.87), (0.60, 0.90, 0.78, 0.87), (1.80, 0.54, 0.80, 0.89), (2.60, 0.05, 0.90, 0.99)]),
+        ]),
+        (id: "paint_tins", blocks: [
+            (of: "carton", x: (-0.60, 0.60), y: (0.0, 0.006), z: (-0.45, 0.45)),
+            (of: "zinc", x: (-0.42, -0.20), y: (0.006, 0.25), z: (-0.11, 0.11), as: RoundY, again: (3, 0.30, 0.0, 0.05)),
+            (of: "blue", x: (-0.40, -0.22), y: (0.25, 0.252), z: (-0.09, 0.09), as: RoundY),
+            (of: "white", x: (-0.10, 0.08), y: (0.25, 0.252), z: (-0.04, 0.14), as: RoundY),
+            (of: "wood", x: (0.02, 0.05), y: (0.006, 0.026), z: (-0.36, -0.14)),
+            (of: "dark", x: (0.0, 0.07), y: (0.006, 0.026), z: (-0.14, -0.05)),
+        ]),
+
+        // A TABLE TO PLAY TABLE TENNIS AT, as big as the rules say: 2.74 by 1.525 m, 76 cm high, its net 15 cm.
+        (id: "table_tennis", blocks: [
+            (of: "crate", x: (-0.762, 0.762), y: (0.73, 0.76), z: (-1.37, 1.37)),
+            (of: "white", x: (0.742, 0.762), y: (0.76, 0.7612), z: (-1.37, 1.37), mirror: true),
+            (of: "white", x: (-0.742, 0.742), y: (0.76, 0.7612), z: (-1.37, -1.35)),
+            (of: "white", x: (-0.742, 0.742), y: (0.76, 0.7612), z: (1.35, 1.37)),
+            (of: "white", x: (-0.0015, 0.0015), y: (0.76, 0.7612), z: (-1.35, 1.35)),
+            (of: "zinc", x: (-0.915, 0.915), y: (0.76, 0.9125), z: (-0.004, 0.004)),
+            (of: "dark", x: (0.55, 0.60), y: (0.0, 0.73), z: (-1.05, -1.00), mirror: true),
+            (of: "dark", x: (0.55, 0.60), y: (0.0, 0.73), z: (1.00, 1.05), mirror: true),
+            (of: "red", x: (0.20, 0.35), y: (0.7612, 0.772), z: (-1.10, -0.94), as: RoundY),
+            (of: "wood", x: (0.26, 0.29), y: (0.7612, 0.776), z: (-0.95, -0.85)),
+            (of: "white", x: (-0.02, 0.02), y: (0.7612, 0.8012), z: (-0.70, -0.66), as: RoundY),
         ]),
     ],
 )
