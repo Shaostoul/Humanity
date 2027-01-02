@@ -611,6 +611,7 @@ impl EngineState {
             snow: Default::default(),
             moves: Default::default(),
             map_view: Default::default(),
+            setting_preview: Default::default(),
             shared_build: Default::default(),
             death_packs: Default::default(),
             giving: Default::default(),

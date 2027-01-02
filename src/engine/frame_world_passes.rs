@@ -5,6 +5,9 @@
 
 use crate::engine::frame_prelude::*;
 
+/// What a frame is cleared to before a page is drawn over it.
+pub(crate) const PAGE_GROUND: wgpu::Color = wgpu::Color { r: 0.07, g: 0.07, b: 0.086, a: 1.0 };
+
 /// Acquires this frame's surface and records the world's passes into it (or clears it when a page
 /// covers the world).
 pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::SurfaceTexture, wgpu::TextureView), crate::renderer::surface::SurfaceError> {
@@ -16,12 +19,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
         if gpu!(state).renderer.world_built() {
             gpu!(state).renderer.eyes.shut();
         }
-        gpu!(state).renderer.acquire_surface_cleared(wgpu::Color {
-            r: 0.07,
-            g: 0.07,
-            b: 0.086,
-            a: 1.0,
-        })
+        gpu!(state).renderer.acquire_surface_cleared(PAGE_GROUND)
     } else {
         // In-game: render stars first, then scene objects on top
         match gpu!(state).renderer.acquire_surface() {
