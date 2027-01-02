@@ -868,7 +868,7 @@ impl CharacterLibrary {
                     Ok(m) => b.muscles = m,
                     Err(e) => warnings.push(format!("data/characters/recipes/person.ron: {e}, so the muscle sliders change nothing on body {}", b.choice)),
                 }
-                let lines = crate::muscles::Placer::new(&l.recipe, &b.skeleton, &humanoid).and_then(|p| crate::near_skin::of(&l.recipe, &p, &*b, base, &l.shared.regions));
+                let lines = crate::muscles::Placer::new(&l.recipe, &b.skeleton, &humanoid).and_then(|p| crate::near_skin::lines(&l.recipe, &p, &*b, base));
                 match lines {
                     Ok(m) => b.bones = m,
                     Err(e) => warnings.push(format!("data/characters/recipes/person.ron: {e}, so no bone shows through the skin of body {}", b.choice)),

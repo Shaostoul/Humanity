@@ -8,7 +8,7 @@
 'use strict';
 
 /** The left spot's middle on MakeHuman's body, and how far round it is laid anew, decimetres. */
-const SPOT = 8451, ROUND = 0.34;
+const SPOT = 8451, ROUND = 0.24;
 /** Between the legs: this far to either side, from under the body up to here, its front and its underside back to here, decimetres. */
 const FRONT = { wide: 0.40, top: 0.42, low: -0.60, back: -0.22 };
 /** The neck: between two planes that lean forward as its foot does (height and a share of the depth, decimetres), no wider than this. */

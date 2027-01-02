@@ -82,12 +82,19 @@ at the same height, her feet were 11 % too short, her ankles 15 % and both wrist
 within 6 %. Girths of flesh stay below the survey's, because our people are slim and soldiers tensed their arms for the tape. Only the
 figure people have takes them; the two others of Edit look are their makers' own. `node scripts/body/measure.js` reads it again.
 
+**A woman's face and a man's, and the chest in its place** (2027-01-01). Held against the same survey her face was as wide as his, where a
+woman's is 6 % narrower, both had their eyes 6 to 7 % too close together, and her chest was fullest 3 cm too high, which made it look shallow.
+The same file mends it: cheekbones and eyes are within 2 %, the head's length and breadth within 3, the face's length within 5, her chest's height within 1 cm.
+Noses and lips stay as they were: they differ between people more than between women and men, and have their own sliders. The smoothing of the
+chest's tip is narrower since (2.4 cm round it, before 3.4): it had taken 2 cm off the far end of the chest's size. The tape lies over the
+chest's own tip now (`sizes.ron`), which stays within 1.6 cm of the fullest height on all three figures and at every size.
+
 **Bones and muscles under the skin** (2027-01-01; seen in drawings of the clay form, not in the game yet). MHR's figure comes from a few numbers:
 right as a whole, and smooth as a tube wherever a bone or a muscle should show. Blender's was sculpted by hand and has them. What is narrower than
 5 cm across there and missing on ours goes onto ours, 2 to 3 mm of it in most places and never more than 5: shoulder blades, the furrow of the
 spine, ribs, belly, navel, kneecaps, shins, calves, the neck's tendons (`scripts/body/relief.js`). Chest, lap and seat are left out. Our own points
-carry it, so clothes, sliders and bones go on fitting. NOT there yet: collarbones, which are 12 to 15 mm wide, too narrow for points 18 mm
-apart, and faint on the sculpted figure too. They want a fine relief on the finer skin ("A finer body" below).
+carry it, so clothes, sliders and bones go on fitting. What is narrower still, collarbones and the cords of the neck, the finer skin makes
+("Bones and cords under the skin" below).
 
 **To swap the body:**
 1. A new source: a reader for it in `scripts/body/sources.js` and a row in `fit.js`; then `node scripts/body/fit.js <name>`. Its licence
@@ -705,18 +712,19 @@ The operator: "I think we need to increase the polygon count, especially around 
   a metre, downward and to the sides (`falls` in data/characters/cuts.ron). Only what a slider adds counts, so on the body as made it lies as
   sewn; sport tops, swimwear and the space suit cling, as they do.
 
-### Bones close under the skin (written 2027-01-01, not yet seen in the game)
+### Bones and cords under the skin (written 2027-01-01, not yet seen in the game)
 
-A collarbone is 12 to 15 mm wide and the body's points lie up to 19 mm apart, so no shape of the body can hold one. The finer skin can: it is a line
+A collarbone is 12 to 15 mm wide and the body's points lie up to 19 mm apart, so no shape of the body can hold one, nor the two cords of the neck
+that run from behind the ears to the notch of the throat. Without them the neck was a tube. The finer skin can hold them: each is a line
 in the recipe (`bones` in `data/characters/recipes/person.ron`), and `crates/humanity-animation/src/near_skin.rs` lifts the skin over it.
 
-- **Worked out once for a body** (`LoadedBody::bones`): for each of its points how far beside the line it lies, how far along, and whether the line
-  runs behind the skin there within `deep`. A new point of the finer skin takes the middle of its two, so the bone stays on its place whatever the
-  sliders do, and it goes with the skin in every movement.
+- **Measured on the body as made.** Each point of the finer skin knows where it lies there, and is measured to the line: how far beside it, how far
+  along, and whether the line runs behind the skin within `deep`. So the bone stays in its place whatever the sliders do, and goes with the skin
+  in every movement. (Measures blended between the body's own points came out in steps, as did measures to the line's corners.)
 - **The skin there is made twice as fine** as elsewhere (sides of 5 mm instead of 10; about 900 points more for a person).
-- **The ridge is `out` high**, with a hollow above its inner half and a shallow one below. The thinnest person shows half as much again, the heaviest
-  a fifth (`thin`, `heavy`).
-- **Only where all of it is bare**: under a shirt nothing is lifted, and within 6 mm of a swimsuit's hem the skin stays as it is, whole from 20 mm on.
+- **The ridge is `out` high**, 3.5 to 4 mm, with a hollow on one side and a shallower one on the other. The thinnest person shows a third to half
+  as much again, the heaviest a fifth to a third (`thin`, `heavy`).
+- **Only where the skin is bare**: under a shirt nothing is lifted, on the head nothing either, and within 6 mm of a swimsuit's hem the skin stays as it is, whole from 20 mm on.
   A body drawn as made (`finer.ron` with fewer than 2 passes) shows none.
 - Test: `collarbones_show_through_bare_skin` (2 to 5 mm on both sides alike, nothing moved elsewhere, no side open).
 

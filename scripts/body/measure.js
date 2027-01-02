@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // node scripts/body/measure.js
-// The people's limbs by the tape, in centimetres, and how far each is from the mean of measured people of the same height: 1,986 women and 4,082
+// The people's limbs and heads by the tape, in centimetres, and how far each is from the mean of measured people of the same height: 1,986 women and 4,082
 // men of the US Army's survey of 2012 (ANSUR II, NATICK/TR-15/007; docs/design/bodies-from-bones.md names the page). Our people are slim, soldiers
 // are not and were measured with a tensed upper arm and forearm, so girths of flesh may read up to a fifth less; hands, feet, head, wrists and
 // ankles are bone and should be near 0. What is off is mended by weight in limbs.json.
 const g = require('../gen-makehuman-body.js');
 const SURVEY = {
-  female: { stature: 162.85, hand: 18.11, foot: 24.63, 'head breadth': 14.78, neck: 32.98, biceps: 30.56, forearm: 26.41, wrist: 15.48, 'lower thigh': 40.07, calf: 37.33, ankle: 21.57 },
-  male: { stature: 175.62, hand: 19.33, foot: 27.12, 'head breadth': 15.43, neck: 39.76, biceps: 35.81, forearm: 31.01, wrist: 17.59, 'lower thigh': 40.93, calf: 39.23, ankle: 22.93 },
+  female: { stature: 162.85, hand: 18.11, foot: 24.63, 'chest height': 117.16, 'head length': 18.98, 'head breadth': 14.78, cheekbones: 13.38, 'face length': 11.31, 'eyes apart': 6.17, neck: 32.98, biceps: 30.56, forearm: 26.41, wrist: 15.48, 'lower thigh': 40.07, calf: 37.33, ankle: 21.57 },
+  male: { stature: 175.62, hand: 19.33, foot: 27.12, 'head length': 19.95, 'head breadth': 15.43, cheekbones: 14.26, 'face length': 12.26, 'eyes apart': 6.40, neck: 39.76, biceps: 35.81, forearm: 31.01, wrist: 17.59, 'lower thigh': 40.93, calf: 39.23, ankle: 22.93 },
 };
 const SKIN = 13380; // the points after these carry clothes
 const sub = (a, b) => a.map((x, i) => x - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(...a);
@@ -41,8 +41,19 @@ for (const [name, body] of Object.entries(bodies)) {
   };
   const along = (pick, a, b, from, to) => pick(...Array.from({ length: 9 }, (_, i) => round(a, b, from + ((to - from) * i) / 8)));
   const ys = P.map((p) => p[1]), top = Math.max(...ys), sole = P.filter((p) => p[0] > 0 && p[1] < 0.06);
-  const out = norm(sub(at['finger3-3.L'], at['wrist.L'])), crown = P.filter((p) => p[1] > top - 0.1).map((p) => p[0]);
+  const out = norm(sub(at['finger3-3.L'], at['wrist.L'])), crown = P.filter((p) => p[1] > top - 0.085).map((p) => p[0]);
+  // The face along its middle: the tip of the nose, the nose's root over it, the brow over that, and the chin's lowest point.
+  const mid = P.filter((p) => Math.abs(p[0]) < 0.002 && p[2] > 0 && p[1] > top - 0.25), pick = (l, by) => l.reduce((a, b) => (by(b) > by(a) ? b : a));
+  const nose = pick(mid.filter((p) => p[1] < top - 0.09 && p[1] > top - 0.19), (p) => p[2]), over = (q, m) => mid.filter((p) => p[1] > q[1] + m && p[1] < q[1] + m + 0.04);
+  const root = pick(over(nose, 0.02), (p) => -p[2]), brow = pick(over(root, 0), (p) => p[2]);
+  const chin = pick(mid.filter((p) => p[1] < nose[1] - 0.045 && p[2] > nose[2] - 0.065), (p) => -p[1]), eye = at['eye.L'];
+  const fullest = pick(P.filter((p) => p[0] > 0.03 && p[0] < 0.16 && p[1] > top * 0.62 && p[1] < top * 0.77), (p) => p[2]);
   const ours = {
+    'chest height': fullest[1] - Math.min(...ys),
+    'head length': brow[2] - Math.min(...P.filter((p) => p[1] > top - 0.15).map((p) => p[2])),
+    cheekbones: 2 * Math.max(...P.filter((p) => Math.abs(p[1] - eye[1] + 0.025) < 0.008 && p[2] > eye[2] - 0.055).map((p) => p[0])),
+    'face length': root[1] - chin[1],
+    'eyes apart': 2 * eye[0],
     stature: top - Math.min(...ys),
     hand: Math.max(...P.filter((p) => p[0] > 0 && len(sub(p, at['wrist.L'])) < 0.3).map((p) => dot(sub(p, at['wrist.L']), out))),
     foot: Math.max(...sole.map((a) => Math.max(...sole.map((b) => Math.hypot(a[0] - b[0], a[2] - b[2]))))),
