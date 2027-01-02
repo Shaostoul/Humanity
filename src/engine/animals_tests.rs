@@ -89,7 +89,7 @@ fn animals_walk_as_far_as_they_are_taken_and_peck_when_they_stand() {
 #[test]
 fn animals_step_aside_for_you_and_go_back() {
     let yard = ((-3.0, -20.0), (3.0, 20.0));
-    let ewe = || Stands { creature: "sheep".into(), key: 1, at: Vec3::ZERO, turn: Quat::IDENTITY, doing: Doing { low: 1.0, ..Default::default() } };
+    let ewe = || Stands { creature: "sheep".into(), key: 1, at: Vec3::ZERO, turn: Quat::IDENTITY, doing: Doing { low: 1.0, ..Default::default() }, dead: false };
     let (dt, mut a, mut was) = (1.0 / 60.0, Aside::default(), Vec3::ZERO);
     for n in 0..1_800 {
         // Somebody walks by from her right to her left, 40 cm before her, then is gone.
@@ -110,4 +110,36 @@ fn animals_step_aside_for_you_and_go_back() {
     let mut s = ewe();
     a.step(&mut s, 0.0, 1.4, yard, &[], dt);
     assert!(s.doing.low > 0.99, "and grazes");
+}
+
+/// QUIET SOUNDS, FEW OF THEM: of six hens round you one is heard now and then, in no fixed time and never two at once; none that pecks, sleeps
+/// or is dead, and none from across the street. And every call is a sound there is.
+#[test]
+fn animals_call_now_and_then() {
+    let text = std::fs::read_to_string(data().join(FILE)).expect("the file is there");
+    let hen = Bodies::parse(&text).expect("it reads").bodies.into_iter().find(|b| b.creature == "chicken").expect("a hen");
+    let voice = hen.voice.expect("she has a voice");
+    let sounds = std::fs::read_to_string(data().join("sounds.toml")).expect("the sounds");
+    assert!(voice.calls.iter().all(|c| sounds.contains(&format!("[sfx.{c}]"))), "{:?}", voice.calls);
+    let stand = |key: u64, doing: Doing, dead: bool| Stands { creature: "chicken".into(), key, at: Vec3::ZERO, turn: Quat::IDENTITY, doing, dead };
+    // Ten minutes of them, at 20 pictures a second: when one was heard.
+    let listen = |near: &[(f32, Stands)]| {
+        let mut calling = Calling::default();
+        (0..12_000).filter(|_| calling.heard(near, 0.05, |_| Some(&voice)).is_some()).map(|n| n as f32 * 0.05).collect::<Vec<f32>>()
+    };
+    let six: Vec<(f32, Stands)> = (0..6).map(|k| (2.0 + k as f32, stand(k, Doing::default(), false))).collect();
+    let heard = listen(&six);
+    let apart: Vec<f32> = heard.windows(2).map(|w| w[1] - w[0]).collect();
+    assert!((30..=130).contains(&heard.len()), "{} calls in ten minutes", heard.len());
+    assert!(apart.iter().all(|s| *s >= HUSH_S - 0.1), "two at once: {apart:?}");
+    assert!(apart.iter().any(|s| *s > 10.0) && apart.iter().any(|s| *s < 8.0), "they go by a clock: {apart:?}");
+    for (why, doing, dead, far) in [
+        ("pecks", Doing { low: 1.0, ..Default::default() }, false, 2.0),
+        ("sleeps", Doing { rests: 1.0, ..Default::default() }, false, 2.0),
+        ("is dead", Doing::default(), true, 2.0),
+        ("is far", Doing::default(), false, 30.0),
+    ] {
+        let near: Vec<(f32, Stands)> = (0..6).map(|k| (far, stand(k, doing, dead))).collect();
+        assert!(listen(&near).is_empty(), "one that {why} is heard");
+    }
 }

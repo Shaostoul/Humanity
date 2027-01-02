@@ -23253,6 +23253,8 @@ window.HOS_I18N_EN = {
     }
   },
   "sound_names": {
+    "hen_cluck": "A hen clucks",
+    "hen_croon": "A hen croons",
     "sfx": {
       "footstep_grass": "Footstep on grass",
       "footstep_stone": "Footstep on stone",

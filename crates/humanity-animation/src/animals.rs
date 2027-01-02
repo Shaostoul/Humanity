@@ -41,6 +41,30 @@ pub struct Body {
     pub scratch: Option<Scratch>,
     #[serde(default)]
     pub rests: Option<Rests>,
+    #[serde(default)]
+    pub voice: Option<Voice>,
+}
+
+/// What one hears of it, now and then.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Voice {
+    /// Rows of data/sounds.toml, one or another.
+    pub calls: Vec<String>,
+    /// The seconds from one call of an animal to its next, at least and at most.
+    pub every_s: (f32, f32),
+}
+
+impl Voice {
+    /// Which of its calls animal `key` gives in the `dt` seconds up to `now`, if any: by its number and the clock, no two in step.
+    pub fn call(&self, key: u64, now: f64, dt: f32) -> Option<&str> {
+        let share = |salt: u64| f64::from(((key ^ salt).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 40) as u32) / f64::from(1u32 << 24);
+        let every = f64::from(self.every_s.0) + f64::from(self.every_s.1 - self.every_s.0) * share(1);
+        let nth = |at: f64| (at / every + share(2)).floor() as i64;
+        let n = nth(now);
+        let calls = self.calls.len() as u64;
+        (n != nth(now - f64::from(dt)) && calls > 0).then(|| self.calls[((key.wrapping_add(n as u64)).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 32) as usize % calls as usize].as_str())
+    }
 }
 
 /// How it scratches the ground with one foot before it pecks there.
@@ -156,6 +180,9 @@ impl Body {
         }
         if self.scratch.as_ref().is_some_and(|s| s.stroke_s <= 0.0 || s.strokes.0 == 0 || s.strokes.1 < s.strokes.0) {
             return Some("it scratches in one stroke or more, each of some time".into());
+        }
+        if self.voice.as_ref().is_some_and(|v| v.calls.is_empty() || v.every_s.0 < 1.0 || v.every_s.1 < v.every_s.0) {
+            return Some("its voice is one call or more, a second apart at least".into());
         }
         None
     }

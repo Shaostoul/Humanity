@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use glam::Mat4;
-use humanity_animation::animals::{Bodies, Body, Doing, FILE};
+use humanity_animation::animals::{Bodies, Body, Doing, Voice, FILE};
 use humanity_animation::pose;
 use humanity_core::skin_data::{SkinJointData, SkinnedModelData, SkinnedPrimitiveData};
 use humanity_core::vertex::{SkinnedVertex, Vertex};
@@ -32,6 +32,9 @@ const SEEN_M: f32 = 220.0;
 const MOST_BENT: usize = 40;
 /// Behind you one this far off is left out: its shadow does not reach what you see.
 const BEHIND_M: f32 = 12.0;
+/// How far an animal is heard, and the least seconds from one voice to the next, whoever's it is.
+const HEARD_M: f32 = 16.0;
+const HUSH_S: f32 = 5.0;
 /// Marks an animal's rows in the pose palette, so that no person's key is the same.
 const PALETTE: u64 = 0xA41A_0000_0000_0000;
 /// And one of a flock's, whose numbers are its own.
@@ -49,6 +52,27 @@ pub(crate) struct Animals {
     aside: HashMap<u32, Aside>,
     /// This frame's far ones, by mesh and material: where each stands, its turn, how far off it is.
     far: BTreeMap<(usize, usize), Vec<(Vec3, Quat, f32)>>,
+    calling: Calling,
+}
+
+/// Whose voice is heard: the seconds gone by, and how many of them no other calls yet.
+#[derive(Default)]
+struct Calling {
+    now: f64,
+    hush_s: f32,
+}
+
+impl Calling {
+    /// The call heard after `dt` more seconds, and how far off: of the nearest whose turn it is among `near`, the nearest first.
+    fn heard<'a>(&mut self, near: &[(f32, Stands)], dt: f32, voice: impl Fn(&str) -> Option<&'a Voice>) -> Option<(&'a str, f32)> {
+        self.now += f64::from(dt);
+        self.hush_s = (self.hush_s - dt).max(0.0);
+        let calls = |s: &Stands| !s.dead && s.doing.low < 0.3 && s.doing.rests == 0.0;
+        let mut heard = near.iter().take_while(|(far, _)| *far < HEARD_M).filter(|(_, s)| calls(s)).filter_map(|(far, s)| Some((voice(&s.creature)?.call(s.key, self.now, dt)?, *far)));
+        let call = heard.next().filter(|_| self.hush_s == 0.0)?;
+        self.hush_s = HUSH_S;
+        Some(call)
+    }
 }
 
 /// The ring's herds and the grass they have.
@@ -372,6 +396,7 @@ struct Stands {
     at: Vec3,
     turn: Quat,
     doing: Doing,
+    dead: bool,
 }
 
 /// The animals of the world, each a frame further, and laid out to be drawn.
@@ -401,7 +426,7 @@ fn living(state: &mut EngineState, dt: f32) -> Vec<Stands> {
             // It leans into a blow, and falls on its side when it dies (engine/hit_feel.rs).
             let now = crate::engine::hit_feel::body(state, e, side, tint, dead);
             let turn = now.lean * Quat::from_rotation_y(m.yaw) * now.roll;
-            Stands { creature, key: u64::from(e.id()), at: at + Vec3::Y * now.up_m, turn, doing: m.doing }
+            Stands { creature, key: u64::from(e.id()), at: at + Vec3::Y * now.up_m, turn, doing: m.doing, dead: dead.is_some() }
         })
         .collect();
     state.animals.moving = moving;
@@ -430,6 +455,7 @@ fn grazing(state: &EngineState, eye: Vec3, aside: &mut HashMap<u32, Aside>, dt: 
                 at: Vec3::new(g.at.0, 0.0, g.at.1),
                 turn: Quat::from_rotation_y(g.yaw),
                 doing: Doing { walked_m: g.walked_m, walks: g.walks, low: g.low, turned: g.turned, ..Default::default() },
+                dead: false,
             };
             let long = state.animals.kinds[&s.creature].long;
             let by = feet.iter().any(|f| (f.x - s.at.x).hypot(f.z - s.at.z) < long * 0.5 + SHY_M && (f.y - s.at.y).abs() < 2.0);
@@ -459,6 +485,11 @@ pub(crate) fn draw(state: &mut EngineState, out: &mut Vec<RenderObject>, dt: f32
     let mut all: Vec<(f32, Stands)> = living(state, dt).into_iter().chain(grazing(state, eye, &mut aside, dt)).map(|s| (s.at.distance(eye), s)).filter(|(far, _)| *far < SEEN_M).collect();
     state.animals.aside = aside;
     all.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let kinds = &state.animals.kinds;
+    let heard = state.animals.calling.heard(&all, dt, |creature| kinds.get(creature)?.body.voice.as_ref()).map(|(call, far)| (call.to_string(), far));
+    if let Some((call, far)) = heard {
+        crate::engine::sfx::play_from(state, &call, far);
+    }
     let renderer = &mut gpu!(state).renderer;
     let mut slots: HashMap<usize, usize> = HashMap::new();
     for (n, (far, s)) in all.into_iter().enumerate() {
