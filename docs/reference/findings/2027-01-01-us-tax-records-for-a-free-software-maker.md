@@ -24,7 +24,10 @@ from each trade. What counts as income, when, at what value, and what has to be 
 5. **Write each receipt down when it happens,** with its value in dollars and where the price was read. Keep the record at least
    three years after filing, and for coins until three years after the return on which they were sold.
 6. **Washington State** taxes the gross income of a business, without a question about profit. Below 125,000 dollars a year it may
-   excuse a business from filing; from 12,000 dollars a year it wants the business registered.
+   excuse a business from filing. **Registering is another matter, and 12,000 dollars a year is only one of eight reasons for it.** Each is
+   enough alone: the kind of business needs a city, county or state endorsement; a name other than the full legal name; employees planned
+   within 90 days; sales tax to collect; 12,000 dollars a year; taxes or fees due to the Department; specialty wood products; the nexus
+   threshold. **Earning under the name of a project or a pen name is probably such a reason, at any amount** (Finding 6).
 
 ## Finding 1: coins received as pay, or as a share of trades
 
@@ -202,12 +205,48 @@ there; RCW 82.04.140, 82.04.290, 82.04.4282, 82.04.4451, 82.32.045; WAC 458-20-1
 - **Who:** "all activities engaged in with the object of gain, benefit, or advantage" (82.04.140). That is wide, and there is no
   hobby rule like the federal one in it.
 - **From what amount:**
-  - **12,000 dollars a year:** registration with the Department, or earlier if sales tax has to be collected.
+  - **12,000 dollars a year:** one of the reasons to register, not the only one. See the list below.
   - **Under 125,000 dollars a year:** the Department "may relieve" a business from filing returns, if it collects no sales tax and
     owes nothing else to the Department. One has to be placed on that status; it does not come by itself.
   - **The rate** for "service and other activities" is 1.5% below 1 million dollars. A credit of up to 160 dollars a month takes that
     to zero up to about 128,000 dollars a year (our sum: 12 times 160, divided by 1.5%). For income of other kinds the credit is
     only 55 dollars a month.
+- **When to register.** (Corrected the same day: this finding first named only the 12,000 dollars and sales tax.) The Department's page
+  (<https://dor.wa.gov/open-business/apply-business-license>) says to register and get a business license "if you meet any of the
+  following conditions":
+  1. "Your business requires city endorsements, county endorsements, and state endorsements."
+  2. "You are doing business using a name other than your full name legal name." (So printed there.)
+  3. "You plan to hire employees within the next 90 days."
+  4. "You sell a product or provide a service that requires the collection of sales tax."
+  5. "Your gross income is $12,000 per year or more."
+  6. "Your business is required to pay taxes or fees to the Department of Revenue."
+  7. "You are a buyer or processor of specialty wood products."
+  8. "Your business meets Nexus threshold reporting requirements."
+- **Registering is not owing.** One can be registered, owe nothing, and be excused from filing returns.
+- **The name of a project, or a pen name** (RCW 19.80, <https://app.leg.wa.gov/rcw/default.aspx?cite=19.80&full=true>; WAC 458-02-300):
+  - **The rule:** whoever does business in the state "under any trade name must register that trade name" (19.80.010). The chapter names
+    no lowest amount.
+  - **A trade name** is a name used "to identify the person's business" that "Is not, or does not include, the true and real name" of the
+    people behind it, or that hints at others, like "and associates" (19.80.005(4)).
+  - **The true and real name** is the surname with a first name or initials. It can also be the name by which somebody "is best known and called in
+    the business community", but only "if this is used as that individual's legal signature" (19.80.005(5)).
+  - **So (a reading, not a ruling):** tips and memberships taken under a project's name or a pen name are under a trade name, if the work is a
+    business. "[Project] by [first name and surname]" includes the real name and looks fine by the law's words. The Department's page is
+    stricter: "Any business name you are using that is not your full legal name."
+  - **Is it a business?** Here the law means work done "for the purpose of seeking a profit" (19.80.005(1)). That is narrower than the tax's
+    "gain, benefit, or advantage". No page read says where a free project with tips stands. The Department can answer that.
+  - **The 12,000 dollars do not help then.** That exception also demands that no other license or registration is needed (RCW 82.32.030(2)(d),
+    with "license" defined in 19.02.020).
+  - **Cost:** 5 dollars for each name, plus the application: 50 dollars for a new business, 10 dollars if it is already open (WAC
+    458-02-300 and 458-02-200). So 55 dollars at the first registration, or 15 for a name added later. Endorsements, such as a city's,
+    cost extra. These two fees are not paid back. Today a trade name stays
+    "registered indefinitely until the owner requests that it be canceled"
+    (<https://dor.wa.gov/manage-business/grow-business/register-trade-names>); the law allows the Department to ask for renewals.
+  - **Without it:** contracts stay valid, but one cannot sue in the state's courts until it is done (19.80.040). The chapter names no fine.
+    What not registering with the Department costs was not looked up.
+  - **It protects nothing:** others may still use the name. **It is meant to be seen:** the register exists to
+    "disclose the true and real name" behind a trade name, and anybody can search it online. The registration also asks for a postal
+    address; whether that is shown to everybody was not looked up. Somebody who keeps the two names apart should ask first.
 - **Coins:** the state counts bitcoin received as pay at its dollar value on that day, with "a reliable cryptocurrency pricing
   index" as proof, and says its answers may differ for other coins. Gains of a private person who buys and sells as an investment
   are generally not taxed by it.
@@ -252,6 +291,7 @@ We asked three without an account for the price of SOL in one hour of March 2026
 4. Which of my tips and memberships, if any, are gifts? Does the deduction for tips apply to me?
 5. What do I pay by 15 January, and do I file by 31 January instead?
 6. What was the cost of coins of my own that I got when the coin was launched?
-7. In Washington: do I register, under which kind of income, and do I ask to be excused from filing? Does my city want a licence?
+7. In Washington: does any of the eight reasons apply to me, above all the name I take money under? Under which kind of income do I
+   register, and do I ask to be excused from filing? Does my city want a licence?
 
 *General information only. I am not a lawyer or a tax adviser, and this is not legal or tax advice.*

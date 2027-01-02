@@ -1234,7 +1234,7 @@ what we will say about it.
   what does somebody in the US who makes free software have to write down about money and coins they receive? Coins are income
   at their dollar value when received; whether a creator fee is received when it can be claimed or when it is claimed is open.
   Memberships, ad shares, tips and commissions; business or hobby; the payment days in January and April 2027; the fields of a
-  record and how long to keep it; Washington's B&O tax; where to read an hour's price; questions for a tax adviser. General
+  record and how long to keep it; Washington's B&O tax, its eight reasons to register, and trade names; where to read an hour's price; questions for a tax adviser. General
   information, not advice to one person.
 - [`2027-01-01-craft-patterns-with-respect.md`](2027-01-01-craft-patterns-with-respect.md),
   which craft patterns from around the world may we draw on the ship, with respect? Plain techniques (basket weave, checks,
