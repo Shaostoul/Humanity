@@ -120,7 +120,8 @@ async function type(words) {
   await page.cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
 }
 
-/** The tables of the database at `file` that hold any of `marks`, and how many rows; each table is read whole. */
+/** The tables of the database at `file` that hold any of `marks`, and in each such row which columns (with the row's
+ *  `kind` where it has one); each table is read whole. */
 function holds(file, marks) {
   process.removeAllListeners('warning');
   const { DatabaseSync } = require('node:sqlite');
@@ -132,8 +133,11 @@ function holds(file, marks) {
   let tables = 0;
   for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()) {
     tables++;
-    const rows = db.prepare(`SELECT * FROM "${name}"`).all().filter((row) => Object.values(row).some(has)).length;
-    if (rows) found[name] = rows;
+    const rows = db.prepare(`SELECT * FROM "${name}"`).all()
+      .map((row) => ({ kind: row.kind, in: Object.keys(row).filter((column) => has(row[column])) }))
+      .filter((row) => row.in.length)
+      .map((row) => [row.kind, ...row.in].filter(Boolean).join(': '));
+    if (rows.length) found[name] = rows;
   }
   db.close();
   return { found, tables };
