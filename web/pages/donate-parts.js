@@ -87,7 +87,7 @@ export function drawParts(section, name, list, said, close) {
   const parts = el('div', 'wish-cards');
   for (const p of list.parts) {
     const card = el('div', 'hos-card giving-wish');
-    card.append(picture(p.picture, 'wish-picture'), el('p', 'donate-small', said(p.part)), el('h3', 'giving-wish-name', said(p.name)), el('p', 'donate-about', said(p.why)));
+    card.append(picture(p.picture, 'wish-picture'), el('p', 'donate-small', t('wish_parts.real_part', { part: said(p.part) })), el('h3', 'giving-wish-name', said(p.name)), el('p', 'donate-about', said(p.why)));
     price(card, p, p.link);
     p.less.forEach((less, n) => {
       const cheaper = el('div', 'wish-less');
@@ -97,14 +97,14 @@ export function drawParts(section, name, list, said, close) {
     });
     parts.append(card);
   }
-  section.replaceChildren(title, top, el('h3', 'wish-part', t('wish_parts.parts')), parts);
+  section.replaceChildren(title, top, el('h3', 'wish-part', t('wish_parts.parts')), el('p', 'donate-note', t('wish_parts.real')), parts);
 
   if (list.cases && list.cases.length) {
     const cases = el('div', 'wish-cards wish-cases');
     for (const c of list.cases) {
       const card = el('div', 'hos-card giving-wish');
       const [deep, wide, high] = c.mm.map((mm) => Math.round(mm / 10));
-      card.append(picture(c.picture, 'wish-picture'), el('h4', 'giving-wish-name', c.name), el('p', 'donate-about', said(c.line)), el('p', 'donate-small', t('wish_parts.case_size', { wide, high, deep })));
+      card.append(picture(c.picture, 'wish-picture'), el('p', 'donate-small', t('wish_parts.real_case')), el('h4', 'giving-wish-name', c.name), el('p', 'donate-about', said(c.line)), el('p', 'donate-small', t('wish_parts.case_size', { wide, high, deep })));
       price(card, c, c.link);
       cases.append(card);
     }
