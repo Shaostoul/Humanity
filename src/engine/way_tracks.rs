@@ -7,6 +7,7 @@
 //!
 //! The shader draws the flat line by the same numbers (87-way-lines.wgsl; `way_turn` has the corners), and a test holds the two together.
 
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::f64::consts::FRAC_PI_2;
 
@@ -15,11 +16,14 @@ use humanity_ship::floor::Floor;
 use humanity_ship::ship_gen::{RingGrid, PATH_DEPTH_M};
 
 use super::path_stones::Street;
-use super::street_grass::{streets_near, NearStreet};
+use super::street_grass::{streets_near, Flat, NearStreet};
 use super::way_lines::{Net, Ways, DOORS};
 
 /// How wide a line's bend round a corner is (`way_turn`).
 const BEND_M: f64 = 0.35;
+/// How much farther off than asked is looked for what is near: the eye's metres along a street are measured on the round, and the floor is
+/// made of flat plates.
+const NEAR_M: f64 = 1.0;
 /// How far past its door a line goes on, for whatever is longer than nothing and has arrived.
 const PAST_M: f64 = 1.0;
 
@@ -262,12 +266,14 @@ pub(crate) struct Spot {
 pub(crate) struct Tracks<'a> {
     streets: Vec<NearStreet<'a>>,
     pub stretches: Vec<Stretch>,
+    /// The plate the last spot was on.
+    last: Cell<Option<Flat>>,
 }
 
 impl<'a> Tracks<'a> {
     /// Those with a spot within `far_m` of `eye` (the plan's metres).
     pub(crate) fn near((grid, floor): (&'a RingGrid, &'a Floor), net: &Net, ways: &Ways, left: &Left, eye: DVec3, far_m: f64) -> Self {
-        let mut out = Self { streets: Vec::new(), stretches: Vec::new() };
+        let mut out = Self { streets: Vec::new(), stretches: Vec::new(), last: Cell::new(None) };
         if net.pieces.is_empty() || left.by_piece.len() != net.pieces.len() {
             return out;
         }
@@ -352,20 +358,41 @@ impl<'a> Tracks<'a> {
                 ((x, y), way)
             }
         };
-        let (at, turned) = street.ground(along, across);
-        let (sin, cos) = turned.sin_cos();
-        let up = street.ways(turned).0;
+        let (at, plate) = street.on_plate(along, across, &self.last);
+        let up = plate.up;
         // ON THE PAVING, which lies this thick on the ground: the trains and their track were sunk in it to the boiler, and the
         // stream and the little houses with them (operator, 2026-12-29: "Sunk into the ground maybe?"; BUG-891).
-        Some(Spot { at: at + up * PATH_DEPTH_M, up, ahead: DVec3::X * way[0] + DVec3::new(0.0, sin, cos) * way[1] })
+        Some(Spot { at: at + up * PATH_DEPTH_M, up, ahead: DVec3::X * way[0] + plate.round * way[1] })
+    }
+
+    /// From where to where along a stretch everything within `reach` metres of the eye is, and a little more; None: nothing of it is.
+    pub(crate) fn near_part(&self, t: &Stretch, reach: f64) -> Option<(f64, f64)> {
+        let street = &self.streets[t.street];
+        let reach = reach + NEAR_M;
+        match t.lies {
+            Lies::Straight { across, from, on } => {
+                let aside = street.eye_across_m - across;
+                let half = (aside.abs() <= reach).then(|| (reach * reach - aside * aside).sqrt())?;
+                let middle = if on { street.eye_m - from } else { from - street.eye_m };
+                Some((middle - half, middle + half))
+            }
+            Lies::Turn(turn) => {
+                let off = |eye: f64, size: f64| (-eye).max(eye - size).max(0.0);
+                (off(street.eye_m, turn.size[1]).hypot(off(street.eye_across_m, turn.size[0])) <= reach).then_some((f64::NEG_INFINITY, f64::INFINITY))
+            }
+        }
     }
 
     /// Everything that stands on the line `apart` metres from the next of its kind, counted by the metres left: the stretch each
-    /// is on, how far along, its number and its metres left. `shift`: how far along all of them are.
-    pub(crate) fn each(&self, apart: f64, shift: f64) -> impl Iterator<Item = (usize, f64, i64, f64)> + '_ {
-        self.stretches.iter().enumerate().flat_map(move |(i, t)| {
-            let first = ((t.left_m - shift) / apart).ceil() as i64;
-            let last = ((t.left_m + t.long_m - shift) / apart).ceil() as i64;
+    /// is on, how far along, its number and its metres left. `shift`: how far along all of them are. `reach`: what is farther than
+    /// that from the eye may be left out (most of a street is, and there is something every 5 cm of it).
+    pub(crate) fn each(&self, apart: f64, shift: f64, reach: f64) -> impl Iterator<Item = (usize, f64, i64, f64)> + '_ {
+        let near = move |(i, t)| Some((i, t, self.near_part(t, reach)?));
+        self.stretches.iter().enumerate().filter_map(near).flat_map(move |(i, t, (from, to))| {
+            let all = t.left_m + t.long_m;
+            let count = |left: f64| ((left - shift) / apart).ceil();
+            let first = count(t.left_m).max(count(all - to)) as i64;
+            let last = count(all).min(count(all - from)) as i64;
             (first..last).map(move |n| {
                 let left = n as f64 * apart + shift;
                 (i, t.left_m + t.long_m - left, n, left)
