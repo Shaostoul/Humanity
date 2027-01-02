@@ -125,6 +125,8 @@ game_actions! {
     ShipLook => "ship_look",
     /// The walk-up creature editor (Dev play mode and cheats only).
     CreatureEditor => "creature_editor",
+    /// Edit look: to the figure looked at before, and back (gui/pages/showroom/figures.rs).
+    CompareBodies => "compare_bodies",
     // The construction editor
     Undo => "undo",
     Redo => "redo",

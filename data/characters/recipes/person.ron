@@ -16,6 +16,15 @@
 //                              shape divide it, each point of the skin going to the strands nearest to it.
 //              Push(grow, shrink)  straight out by this many metres at the thickest point, for the places
 //                              MakeHuman made no shape for.
+//
+// And what SHOWS THROUGH THE SKIN, bones and cords (crates/humanity-animation/src/near_skin.rs): ridges too narrow for the body's own
+// points, which the finer skin (data/characters/finer.ron) rises over wherever no clothes cover it. Each:
+//   along    the places it runs through, one after the other, a little under the skin; written like a strand's ends.
+//   wide     half the ridge's width; out: how far it stands out. above, below: how deep the hollows on its two sides are (metres).
+//   hollow   where along the bone the first hollow is deepest, and how far it reaches (shares of the bone: 0 its first end, 1 its last).
+//   ends     over what share of the bone the ridge comes up at its first end, and goes down at its last.
+//   deep     how far under the skin it may lie and still show (metres).
+//   thin, heavy   how much of it shows on the thinnest and on the heaviest person (1: as on everybody between).
 (
     id: "person",
     skeleton: "humanoid",
@@ -76,6 +85,34 @@
         (
             id: "calf", paired: true, skin: Sculpt("lowerleg-muscle"),
             strands: [(from: (bone: "leftUpperLeg", toward: "leftLowerLeg", at: 0.97, off: (0.0, 0.0, -0.03)), to: (bone: "leftLowerLeg", toward: "leftFoot", at: 0.66, off: (0.0, 0.0, -0.022)), radius: 0.04)],
+        ),
+    ],
+    bones: [
+        // THE COLLARBONE: from the notch under the throat to the top of the shoulder, in a flat S. It stands out 4 mm, and its skin is hollow above
+        // the inner half, where nothing lies under it. (Tuned on drawings of both bodies, 2027-01-01.)
+        (
+            id: "collarbone",
+            along: [
+                (bone: "leftShoulder", toward: "neck", at: 0.2, off: (0.0, 0.0, 0.045)),
+                (bone: "leftShoulder", toward: "leftUpperArm", at: 0.33, off: (-0.003, 0.024, 0.033)),
+                (bone: "leftShoulder", toward: "leftUpperArm", at: 0.68, off: (-0.008, 0.036, 0.012)),
+                (bone: "leftShoulder", toward: "leftUpperArm", at: 1.0, off: (-0.012, 0.046, 0.006)),
+            ],
+            wide: 0.0085, out: 0.004, above: 0.0032, hollow: (0.35, 0.35), below: 0.001,
+            ends: (0.05, 0.25), deep: 0.045, thin: 1.5, heavy: 0.2,
+        ),
+        // THE CORD OF THE NECK: the muscle that turns the head, from the same notch up to the bone behind the ear. Its hollows lie beside
+        // the throat and in front of the nape.
+        (
+            id: "neck_cord",
+            along: [
+                (bone: "leftShoulder", toward: "neck", at: 0.25, off: (-0.013, 0.002, 0.045)),
+                (bone: "neck", toward: "head", at: 0.35, off: (0.032, 0.0, 0.045)),
+                (bone: "neck", toward: "head", at: 0.75, off: (0.05, 0.0, 0.015)),
+                (bone: "head", toward: "neck", at: 0.0, off: (0.06, -0.002, -0.016)),
+            ],
+            wide: 0.0095, out: 0.0035, above: 0.0016, hollow: (0.35, 0.5), below: 0.0022,
+            ends: (0.08, 0.3), deep: 0.04, thin: 1.3, heavy: 0.3,
         ),
     ],
 )

@@ -15,9 +15,11 @@ use humanity_core::audio::electric_drive::Sound;
 use serde::{Deserialize, Serialize};
 
 use super::cargo::Cargo;
+use super::goods::Goods;
 use super::halls::signs::Signs;
 use super::halls::Halls;
 use super::lowest::{Lowest, Under};
+use super::sets::Sets;
 use super::things::Things;
 use crate::det_math;
 use crate::tram::Running;
@@ -103,13 +105,17 @@ pub struct Moving {
     pub things: Things,
     pub carts: Carts,
     pub cargo: Cargo,
+    /// What fills the halls.
+    pub sets: Sets,
+    /// The goods lift up into the town.
+    pub goods: Goods,
     pub signs: Signs,
     /// How each kind sounds, by its name.
     pub sounds: BTreeMap<String, Sound>,
 }
 
 impl Moving {
-    /// The three files, and that each names only what the others and the halls have.
+    /// Their files, and that each names only what the others and the halls have.
     pub fn load(data_dir: &Path, halls: &Halls) -> Result<Moving, String> {
         let (things, carts) = (Things::load(data_dir)?, Carts::load(data_dir)?);
         things.check(halls)?;
@@ -118,12 +124,14 @@ impl Moving {
             things.of(id).ok_or_else(|| format!("data/{} has no '{id}', which the carts need", super::things::THINGS_FILE))?;
         }
         let cargo = Cargo::load(data_dir, halls, &things)?;
+        let sets = Sets::load(data_dir, &things)?;
+        let goods = Goods::load(data_dir, &things)?;
         let signs = Signs::load(data_dir, halls)?;
         let sounds: BTreeMap<String, Sound> = ron::from_str(&std::fs::read_to_string(data_dir.join(SOUNDS_FILE)).map_err(|e| format!("data/{SOUNDS_FILE}: {e}"))?).map_err(|e| format!("data/{SOUNDS_FILE}: {e}"))?;
         for (id, s) in &sounds {
             s.check().map_err(|e| format!("data/{SOUNDS_FILE}: {id}: {e}"))?;
         }
-        Ok(Moving { things, carts, cargo, signs, sounds })
+        Ok(Moving { things, carts, cargo, sets, goods, signs, sounds })
     }
 }
 
