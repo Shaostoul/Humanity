@@ -222,6 +222,10 @@ pub struct CameraUniforms {
     /// passes on of the light behind it, by colour, w = which of the three parts of their light are on; then the roughness of
     /// a leaf's skin and of a blade's, and what a petal passes on. Appended; read only by 81-leaves.wgsl.
     pub leaves: [[f32; 4]; 2],
+    /// THE LIGHT OF THE PLANET beside the ship (2026-12-25, renderer/planet_light.rs `PlanetLight::rows`), for what
+    /// stands outside its rings: row 0 = the way to it, w = the sine of half its width (0: none); row 1 = its light
+    /// over pi. The camera fills zeros; `Renderer::lit_uniform` stamps it.
+    pub planet_light: [[f32; 4]; 2],
 }
 
 /// `CameraUniforms::exposure` for an exposure of `x`, with a white surface in full sun held to `sunlit`.
@@ -896,6 +900,7 @@ impl Camera {
             waves: self.waves,
             ring_key: [[0.0; 4]; 2],
             leaves: self.leaves,
+            planet_light: [[0.0; 4]; 2],
         }
     }
 
@@ -2181,8 +2186,8 @@ mod uniform_layout_tests {
         // (128, 2026-12-23, their last two rows 2026-12-24); + the roof's far bars (64, 2026-12-23) and how far each ring has turned (16, 2026-12-26); + the exposure (16, 2026-12-22); + the wet ground
         // and the snow (48, 2026-12-22); + the raised surfaces (48, 2026-12-23); + the sea (32, 2026-12-23) and its waves
         // (128, 2026-12-23); + whose light a place has (32, 2026-12-23); + leaves
-        // and grass (32, 2026-12-25).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 64 + 128 + 80 + 16 + 48 + 48 + 32 + 128 + 32 + 32);
+        // and grass (32, 2026-12-25); + the planet's light (32, 2026-12-25).
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 64 + 128 + 80 + 16 + 48 + 48 + 32 + 128 + 32 + 32 + 32);
     }
 }
 

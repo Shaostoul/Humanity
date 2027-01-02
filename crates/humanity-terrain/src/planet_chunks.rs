@@ -3123,7 +3123,7 @@ pub(crate) mod tests {
 
     /// Synthetic heightmap through the public byte format: a lat/lon ramp
     /// with real mountains so displacement is nonuniform.
-    fn synth_heightmap(width: u32, height: u32, min_m: f32, max_m: f32, f: impl Fn(u32, u32) -> f32) -> PlanetHeightmap {
+    pub(crate) fn synth_heightmap(width: u32, height: u32, min_m: f32, max_m: f32, f: impl Fn(u32, u32) -> f32) -> PlanetHeightmap {
         use crate::planet_heightmap::{quantize_meters, HEIGHTMAP_MAGIC};
         let mut bytes = Vec::new();
         bytes.extend_from_slice(HEIGHTMAP_MAGIC);
@@ -3510,7 +3510,7 @@ pub(crate) mod tests {
         assert_eq!(mesh.vertices.len() * std::mem::size_of::<humanity_core::vertex::Vertex>(), WATER_PATCH_BYTES);
         for r in 0..=PATCH_TESS {
             for c in 0..=r {
-                assert_eq!(mesh.vertices[grid_idx(r, c)].normal, [f32::from(crate::sea_borders::mark(r, c)), 0.0, 0.0], "({r}, {c})");
+                assert_eq!(mesh.vertices[grid_idx(r, c)].normal, [f32::from(crate::sea_borders::mark(r, c)), 1.0, 0.0], "({r}, {c}): its mark, and sea all round");
             }
         }
         let cell = |m: &SurfaceMeshData| m.vertices[0].color[2];

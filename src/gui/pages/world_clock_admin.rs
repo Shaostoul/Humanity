@@ -19,6 +19,7 @@ use std::io::BufRead;
 
 use egui::RichText;
 
+use super::where_you_live::dated;
 use crate::gui::areas::servers::StatusLine;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::Hint;
@@ -92,6 +93,34 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             // Only a message that went out is reported as asked (the plot form's rule).
             state.servers.server_settings_status = if send_world_clock(state, chosen) {
                 StatusLine::done(tf("world_clock.asked", &[("speed", &speed_text(chosen))]))
+            } else {
+                StatusLine::problem(t("world_clock.not_connected"))
+            };
+        }
+    });
+    draw_date(ui, theme, state);
+}
+
+/// The shared world's date (one calendar per world, docs/design/game-clock.md): the date it is there
+/// now, and a new one to set. The relay keeps it with the world and tells every connected game.
+fn draw_date(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    let now = state.servers.shared_world_date.clone();
+    ui.add_space(theme.spacing_md);
+    if let Some(day) = now.as_deref().and_then(time::world_date_of) {
+        ui.label(RichText::new(tf("world_clock.date_now", &[("date", &dated(day))])).size(theme.font_size_small).color(theme.text_primary()));
+    }
+    widgets::form_row(ui, theme, t("world_clock.date"), |ui| {
+        let example = now.as_deref().unwrap_or(t("where_you_live.begins_example"));
+        ui.add(egui::TextEdit::singleline(&mut state.servers.game_admin_date_draft).desired_width(110.0).char_limit(10).hint_text(example)).hint("world_clock.date_hint");
+    });
+    let typed = state.servers.game_admin_date_draft.trim().to_string();
+    let day = time::world_date_of(&typed);
+    ui.add_enabled_ui(day.is_some() && now.as_deref() != Some(typed.as_str()), |ui| {
+        if widgets::Button::primary(t("world_clock.date_apply")).hint("world_clock.date_apply_hint").show(ui, theme) {
+            let asked = serde_json::json!({ "type": "server_settings_update", "world_date": typed });
+            state.servers.server_settings_status = if send(state, &asked) {
+                state.servers.game_admin_date_draft.clear();
+                StatusLine::done(tf("world_clock.date_asked", &[("date", &day.map(dated).unwrap_or_default())]))
             } else {
                 StatusLine::problem(t("world_clock.not_connected"))
             };
@@ -215,9 +244,12 @@ fn csv_fields(line: &str) -> Vec<String> {
 /// answers with the new `server_settings_state` and a `game_time_sync`). False
 /// when there is no open connection to send it on.
 fn send_world_clock(state: &GuiState, speed: f32) -> bool {
+    send(state, &serde_json::json!({ "type": "server_settings_update", "world_time_scale": speed }))
+}
+
+fn send(state: &GuiState, msg: &serde_json::Value) -> bool {
     match state.chat.ws_client.as_ref() {
         Some(client) if client.is_connected() => {
-            let msg = serde_json::json!({ "type": "server_settings_update", "world_time_scale": speed });
             client.send(&msg.to_string());
             true
         }

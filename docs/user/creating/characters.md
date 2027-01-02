@@ -222,7 +222,7 @@ lives") and the "Built" sections after it:
   `as_made` lists outfits that also come short, as they were made.
 - `dyes.ron`: the colours clothes come in, written as web pages write them (`"#c4622d"`). People who did not choose their clothes
   are dealt one for the top and one for the legs. Try it: put a colour of yours into `tops` three times, save, and look round
-  the square. `under` is
+  the square. Nobody is dealt a colour close to their own skin; `apart_from_skin` says how close is too close. `under` is
   the space suit's colour under clothes, for whoever has not picked one. The notes at its top explain the rest.
 - `hair.ron`: the hairstyles grown from a recipe. A style is one line: how long the hair is on top, at the sides and at the
   nape, how curly it is from 0 (straight) to 1 (tight coils), a parting, a fringe, the locks long hair falls in, and how far past the hairline short hair may hang

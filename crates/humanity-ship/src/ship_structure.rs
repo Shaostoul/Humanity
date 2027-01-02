@@ -4099,10 +4099,11 @@ mod tests {
         let (ship, design) = shipped_files();
         assert!(ship.zone_index(HOME_ZONE_ID).is_none(), "the ship file holds no home");
         // Every home's cell on both sides of Main Street (2026-12-23, home_cells.rs), and what the grid shares among
-        // them: four parks and two commons (more of all with more columns open).
+        // them: four parks and two commons, and twelve cells of meadow with nothing built on them yet (more of all with more
+        // columns open).
         let homes: Vec<&str> = ship.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_none()).map(|p| p.id.as_str()).collect();
         assert!(homes.len() >= 106, "{} homes", homes.len());
-        assert_eq!(ship.plots.iter().filter_map(|p| crate::ring_plots::shared_cell_plot(&p.id)).filter(|(_, cell)| cell.out < 2).count(), 6, "four parks and two commons");
+        assert_eq!(ship.plots.iter().filter_map(|p| crate::ring_plots::shared_cell_plot(&p.id)).filter(|(_, cell)| cell.out < 2).count(), 18, "four parks, two commons and twelve meadows");
         assert_eq!(ship.default_plot_id().as_deref(), Some("r0-32-0"));
         let refuse = |s: ShipStructure, d: HomeDesign, plot: &str, frag: &str| {
             let e = s.assemble(d, plot).expect_err(frag);
@@ -4679,11 +4680,11 @@ mod storey_fields_tests {
             // walk (2026-12-27; they were 760b331c039eabaf and d53be522f0c00a8d). Then its last fences came down, strips in
             // the ground on the plot's line and between garden and grass (no fences between homes, 2026-12-31; they were
             // dcc8a520ffd2946a and eb1c1f110b4bdbc4). Then its side door onto the greenhouse became a sliding one (the doors plan,
-            // 2026-12-31; they were 0afef8b06e6b4cd1 and 7ebe6de28b862c1d). Then a home no longer wrote its two empty lists of
-            // rails, which are roads of a kind now (ship-network.md step 1a, 2027-01-01; they were df65c352e4b5ee48 and
-            // 2d51f7a18d5e88cc).
-            "534973867a6815c1",
-            "8674f26cf4ce3913",
+            // 2026-12-31; they were 0afef8b06e6b4cd1 and 7ebe6de28b862c1d). Then the hens' run had a garden gate and its fences
+            // were of boards, and a home no longer wrote its two empty lists of rails, which are roads of a kind now
+            // (ship-network.md step 1a, both 2027-01-01; they were df65c352e4b5ee48 and 2d51f7a18d5e88cc).
+            "a2bbc9078055fdd4",
+            "e6f551b934c060a2",
         ];
         let moved: Vec<String> = now
             .iter()

@@ -1261,8 +1261,8 @@ hand-compensated vantage pins migrated to their true local values.
 - the full chain vs the astronomical formula at 4 latitudes x 4 local
 hours; the old behavior fails the Silverdale-noon cell by ~62 degrees.
 
-**Deliberately unfixed here:** the model has no axial tilt (eternal
-equinox; Season is decorative). Obliquity is its own future increment.
+**Left out here, built 2026-12-24:** the Earth's tilt, and a season that is
+the date's (`cosmos::earth_equator`, docs/design/game-clock.md).
 
 ## BUG-073: The flown-camera starburst - a rig that teleports cannot see what a player who flies sees (fixed v0.1239.0)
 
@@ -3436,7 +3436,7 @@ after every sunset while the ground hid the disc. Glare comes from the disc, so
 the disc and the corona are now scaled by how much of the disc is clear of the
 planet (`frame_lock::sun_disc_clear`, `sun_disc_tests`, seen red).
 
-**Still not right:** the game has no axial tilt, so the sun sits on the sky's
+**What was still not right:** the game had no axial tilt until 2026-12-24, so the sun sat on the sky's
 equator (on 2026-10-04 the real sun is 4.5 degrees south of it), and the planets
 and the Moon had the problem in BUG-140 (fixed 2026-10-21).
 
@@ -3583,8 +3583,8 @@ ecliptic for much of the month, and the Maps page's eclipse scan has its
 eclipse seasons about three weeks off, drifting further each year. Its phase is
 unaffected (within 1.5 degrees for these months). The fix is two published
 rates (JPL lists the periods beside the elements) and a mean anomaly that
-advances at the anomalistic rate, not the sidereal one. The game's missing axial tilt (BUG-139) still puts a planet up to
-23.4 degrees off its real declination among the stars.
+advances at the anomalistic rate, not the sidereal one. (The missing axial tilt still put a planet up to
+23.4 degrees off its real declination among the stars until 2026-12-24.)
 
 **Follow-up, 2026-10-21: the Moon's orbit turns, and the Maps page sees every
 solar eclipse (FIXED).** Each check below was seen failing first.
@@ -6966,7 +6966,7 @@ The planets in the evening sky, black dots before, are lit too.
   pck00011.tpc of 2022-12-27, the transcription of the 2015 report, and for the Moon the 2006
   report's Table 2, read 2026-10-21), through the obliquity of J2000 (IERS 2010) into the ecliptic
   the orbits are in. A body with none turns at its catalog period about its orbit's pole. Earth
-  keeps its game-clock spin. `planet_build::body_world_rot` is the one place a body's turn is
+  keeps its game-clock spin. `cosmos::body_world_rot` is the one place a body's turn is
   read; the celestial loop gives every body its own `rot_d` and `rotation`, and the frame lock
   rides the locked body's turn (`frame_body_rot`, `EngineState::frame_lock_last_rot`, was the
   spin angle), so walking on the Moon holds its ground. The Moon's sub-Earth point now stays
@@ -12491,7 +12491,7 @@ outside the hull it fell back to longitude 0's, 8.2 hours ahead over Silverdale.
 but an eye judged them, and the eye that did passed them too.
 
 **Fix:** the ship has one clock, `time::ship_hour`, and its daylight and street lamps read that wherever the camera is
-(`zone_view::ring_light`); the clock on the screen is the home's outside the hull as well (`frame_lists_world::clock_longitude`).
+(`zone_view::ring_light`); the clock on the screen is the home's outside the hull as well (`frame_lists_world::clock_site`).
 Every screenshot now says what hour and light the ring had (`ring_light` in its done file), and four views, inside and outside, by day
 and by night, fail when it is not the ship's own (`ring_clock` in tests/visual/vantages.json, scripts/lib/ring-clock-check.js).
 Tests: `the_ship_keeps_its_own_hour`, `off_the_ground_the_clock_is_the_ships`, scripts/tests/ring-clock-check.test.js.
@@ -13564,6 +13564,74 @@ a chair nobody could see, the lawns of the ring, and grey clouds and a white pat
 and a camera that comes to 0.4 m and rises to the face on the way; the right mouse button looks higher or lower. The home's lamps, rooms, dust, lawns
 and lines are left out while the screen is open. Tests: `the_side_you_look_at_is_well_lit`, `the_camera_comes_up_to_the_face`, `the_shipped_stage_reads`.
 
+## BUG-946: the head of the inlet at Silverdale looks like wet sand (OPEN, found 2027-01-01)
+
+**Seen:** over Silverdale's waterfront at noon on 20 March, 86 m above the sea (the place `coast-silverdale-waterfront`), nearly all of the water in front of the town is
+sand-colored, with a few white flecks; only farther out is it blue. **What is known:** the map has water there, 2 to 6 m deep along the line that was measured
+(the place's `-shore.json`), so it is the sea's bottom that shows through almost undimmed. The game already takes Puget Sound to
+be murkier than the ocean (`data/water/seas.ron`: a white disc is seen 6 m down), so some of the bottom shows by rights. **Not looked into:** whether this
+inlet's head is murkier than the Sound's middle, and whether its bottom should be dark mud instead of pale sand.
+
+## BUG-934: the glowing grass beside the streets grew through the front walk of every home (FIXED 2027-01-01, found 2027-01-01)
+
+**Symptom**: on the metre between the street and a garden, teal and mauve tufts stood on the pale paving of the way in.
+**Root cause**: `src/engine/street_grass.rs` laid its tufts all along the strip and left out only the avenues' own openings. Where the
+homes' walks cross it was known only to what lays the verges (`src/engine/plot_gardens.rs`).
+**Fix**: the walks are one list (`walks_over`), kept as the gardens are built (`front_walks`), and the tufts on them are taken away when they
+are looked up. Test: `no_grass_of_the_streets_stands_on_a_front_walk`.
+
+## BUG-935: effects on the second ring were drawn where the home's ring has that place (FIXED 2027-01-01, found 2027-01-01)
+
+**Symptom**: none seen yet; found by reading. Steam of the little trains, sparks and lights of effects on the second ring would be somewhere
+else on the circle, further off the longer the rings have turned against each other.
+**Root cause**: effects asked where a place aboard is drawn by how far round it is alone (`HomeFrame::standing_at`), which is the home's ring's
+since the rings turn (2026-12-28).
+**Fix**: `HomeFrame::standing_at` takes the place itself, never how far round it is alone. Test:
+`home_frame_a_place_on_either_ring_is_put_on_that_ring`.
+
+## BUG-939: a black line along people's jaws, like a beard's shadow (FIXED 2027-01-01)
+
+**Seen:** aboard, on dark skin from 60 cm a hard black line along the whole jaw; at one metre a dark smear under the jaws of women and men, at four metres still there on men
+(People and clothes; `images/people/2027-01-01 jaw at one metre, male, as it is.png`). Gone with the showcase's `skin_light` 0.
+
+**Cause:** how much light from all round a place on a head gets is worked out from the cone it is told (`skin_open`, pbr/88-surface-finishes.wgsl), by a
+formula that holds only while the whole cone lies over the skin's own horizon. Under a jaw the neck hides the half behind, the cone nearest to what is left
+lies level with the skin, and the formula gave nothing: 0.00 and 0.07 of the light where 0.07 and 0.18 come in.
+
+**Fix:** the light by a cone the horizon cuts, in closed form (`cap_open`), with the cone's soft edge counted. Test: `under_a_jaw_skin_is_as_open_as_what_it_sees`.
+
+## BUG-938: pale copies of a dark number on the wall round it (FIXED 2027-01-01)
+
+**Seen:** in a hall under the homes, beside the painted "18", at least two lighter copies of the digits, and a pale band over the dark stripe at the wall's foot. With the
+glow and the light shafts off they stood out more.
+
+**Cause:** the eye's own opening for what is in the shade (`own_share`, present.wgsl, since 2026-12-26 under lamps too) looks at twelve places round each spot and went
+by the dark ones. A lit wall counts little or nothing there, so one look that met the dark paint decided alone, and the wall was lifted where it did: a
+ring of copies, each as far from the number as one of the looks. Worked out for even walls: up to 27 steps of 255, by day and by night, on any lit thing
+beside a dark one. It is no light kept from frames before. The glow's blurred picture softened it, which is why it was stronger without.
+
+**Fix:** what is darker than the spot itself does not count, and the lift has faded out at 1.2 times where it begins, not at three. On a dark roof a rib and a plate
+stay 1.83 to 1.86 times apart where they were 1.95. Paler paint on a dark wall still leaves darker copies of up to 4 steps, as before. Test, on a graphics card:
+`a_dark_number_has_no_pale_copies_round_it`.
+
+## BUG-933: dark islands with hard edges on people's chest and neck (FIXED 2027-01-01, found 2027-01-01)
+
+**Symptom:** aboard, from close by, skin between a neckline and the throat lay in hard-edged dark islands of 1 to 2 cm, with skin far too light for its place
+between them (People and clothes; `images/people/2027-01-01_shadow-triangles-at-a-collar.png` and `2027-01-01 dark patches on the skin at
+a neckline, its own shade on and off.png`: gone with the showcase's `skin_light` 0, where the whole chest lies in the head's shade).
+
+**Cause:** two, both in the shade a head's skin is told (`crates/humanity-animation/src/skin_light.rs`).
+
+1. It ends on the chest, 29 to 38 cm from the middle of the head, and the shadow picture takes over. The share of it also moved the place the picture
+   was asked about, 30 cm times the share toward the light. From some share on that place was past the jaw: there the chest got up to 0.7
+   of the light in full shade, and a hair further on none. Within a triangle the share dips, so that edge ran round single corners.
+2. The skin is drawn on for up to 4 cm under a collar. A corner there sees nothing but cloth, and darkened the whole triangle that comes out
+   from under it. (Found in a model of one collar; not what the second picture shows.)
+
+**Fix:** where the told shade ends, both answers are worked out in full and mixed, for the ship's light and for lamps
+(`assets/shaders/pbr/80-fragment-shared.wgsl`, `face_part`); and a corner with cloth less than a centimetre over it is told what the corners beside it
+in the open see (`beside_the_cloth`). Tests: `a_chest_below_a_jaw_is_shaded_evenly_where_the_told_shade_ends`, `skin_is_lit_up_to_the_cloth_over_it`.
+
 ## BUG-900: Two of the town's people stood in one spot at the top of the station's stair (fixed 2026-12-31)
 
 - **Seen**: `nobody_stands_in_a_wall_or_in_another_person` went red on GitHub with the doors plan's doors in the town ("1126 (errand 4) and 5382
@@ -13598,6 +13666,32 @@ them. The Sun on the cloud's thin edges was then many times what it is by day, a
 **Fix**: `most_light` in the smoke's file (4: a sunny day). Beyond it the light is held back, all lights alike: however much
 there is, at most a quarter brighter (`Seen::held`, `src/renderer/smoke.rs`). By day and in rooms nothing changed. Test: `the_smoke_does_not_burn_out_for_wide_open_eyes`;
 pictures: `star_smoke`, the four with `wide_eyes` in their names, two of them as it was.
+
+## BUG-936: Behind some gardens the open field could not be walked on (fixed 2027-01-01)
+
+**Seen:** in the homes at the row kept free for the stream (43 of them on the first ring) a person who walked out of the garden at
+its back was stopped at its edge, with a green field before them and nothing to see that stopped them. Found by the
+session Server and bugs in the first look at the gardens without fences.
+
+**Why:** a walk goes on past a garden's edge only where another place stands beside it. The ring's map has cells where nothing
+is built yet: the rows kept free, and where a stair, a ramp or an air shaft will come up. No place stood there, only the ring's bare
+floor. While every garden had a fence, nobody came that far.
+
+**Fixed:** such a cell among the homes stands as an open meadow now (`data/homes/shipped/meadow.ron`, named by `bare_design` in
+`data/ship/gen_rules.ron`), the way a park does: tall grass with flowers and a mown way across to the next street. Tests:
+`a_body_walks_from_the_last_garden_over_the_meadow`, `something_stands_behind_every_garden` (garden_edge_tests.rs).
+
+## BUG-937: The town's people walked through the shut door of the station's glass head (fixed 2027-01-01)
+
+**Seen:** on the square, a body half in the gray leaf of the sliding door beside the stair. Found by the session Server and bugs while
+watching the stair for two minutes.
+
+**Why:** a door opens only for the people the town's life hands it, and that list held only those by the edge of the square, where its other
+doors are. The station's glass head stands in the middle of the square.
+
+**Fixed:** whoever is near a door that stands on the square is in the list too (`Site::doors`, `by_a_door` in
+`src/engine/town_life.rs`). And a sliding door in a wall of glass is of that glass now, in a steel frame, not a plain steel slab
+(`PanelPlacement::glazed`). Tests: `whoever_comes_to_the_station_s_door_opens_it`, `a_sliding_door_in_a_wall_of_glass_is_of_glass`.
 
 ## BUG-918: the Characters screen showed the ship's hull in place of your character (FIXED 2026-12-31, found 2026-12-30)
 
@@ -13686,10 +13780,9 @@ first save (`quit::made_here`). A save that keeps only the character carries no 
 **Seen:** before the world was entered the page opened 50 m from nowhere, on plain grey. In the world it opened so near that only a piece of the hull showed,
 and by the ship's night that piece was black before a black Earth. On a phone the first of the buttons at the top ran off the left edge.
 
-**Fix:** before you go in it opens on the whole Solar System. Aboard it stands back by the hull's own size (`world_ship_span_m`, not one floor's box) on the
-side the Sun lights, and comes down as far as the Sun is below (`opening_view`). The buttons take a second line, and what stands under them stands lower by
-as much. Still so: the map turns with the ring your home is on, so the Sun goes round the ship in under two minutes, and the ship's outermost petals and leaves
-are not on the map. The sky events at the right ran off a phone's left edge and through the level picker's buttons: they take a second line, keep to the
+**Fix:** before you go in it opens on the whole Solar System. Aboard it stands back by the hull's own size (`zone_view::world_hull`, not one floor's box) on the
+side the Sun lights, looking past the hull at Earth wherever it stands from the ship, and comes round when that would show the dark side (`maps/opening.rs`). The buttons take a second line, and what stands under them stands lower by
+as much. (That the map turned with your home's ring is BUG-921.) Still so: the ship's outermost petals and leaves are not on the map. The sky events at the right ran off a phone's left edge and through the level picker's buttons: they take a second line, keep to the
 lowest part of a narrow map, and leave out what comes last (`corner_text.rs`). Test: `the_sky_events_keep_to_their_corner`; and
 `the_page_opens_on_the_lit_side_of_the_whole_ship`.
 
@@ -13822,3 +13915,80 @@ square of the people: each one's going was told to all the others.
 
 **Fix:** the list is sent when somebody was in it (`take_out_of` in `src/relay/handlers/live_conns.rs` says so). Test:
 `a_sign_out_says_nothing_of_voice_when_they_were_not_in_it`.
+
+## BUG-940: the first-run window "Choose your privacy" was cut off in a small window (FIXED 2027-01-01)
+
+**Seen** by the Play pages session in the running game, a 412 x 915 window: the three cards were cut off at the window's right edge. A phone is as wide, so its first window did it too.
+
+**Why:** each card asked for the whole width less its padding, and its border came on top, so it was two to four points wider than its room. A large window grew with it; a small screen's window cannot, and cut the right border off.
+
+**Fix:** the card takes the room inside its border, and its first line wraps where a longer one would push it out again (src/gui/pages/privacy.rs, `tier_card`). Test: `the_first_run_windows_cards_are_not_cut_off_in_a_small_window` (gui/pages/privacy_click_tests.rs), at 360, 412 and 640 points.
+
+## BUG-941: Chat in a small window showed only its two side lists (FIXED 2027-01-01)
+
+**Seen** the same way: the rooms at the left, the people at the right, and no messages between them. Only an Android phone got the layout with one column at a time; a small window on a computer, or a large size of everything, kept three.
+
+**Fix:** under 720 points Chat shows one column at a time wherever it runs (`phone::one_column`); from there up the two side lists leave the conversation at least 280 points however wide they were dragged (chat.rs, `desktop_columns`); and the message bar puts its tools under the box where the two do not fit beside each other (chat/composer.rs, as the chat box has done since 2026-12-18). Test: `a_small_window_leaves_the_messages_room` (chat/phone_tests.rs).
+
+## BUG-942: in the world, words were drawn over other words (FIXED 2027-01-01)
+
+**Seen** the same way: the quest's line and the power's over each other at the top, the chat lines over the hotbar at the bottom. The second was no matter of a tiny window: with nine slots full the two crossed in any window under 1,300 points, so on a full-size screen at 150% too.
+
+**Fix** (src/gui/pages/hud.rs): under 800 points the needs, the quest and who is here start under the clock, the weather and the power (`words_top`); the chat lines stand on top of the hotbar where they would reach it, and are never wider than the window (`chat_feed_rect`). Test: `the_worlds_words_keep_off_each_other_in_a_small_window` (hud_corner_tests.rs), from 412 points to 2,560.
+
+## BUG-943: the guide's words were written across the chat box (FIXED 2027-01-01)
+
+**Seen** by the Play pages session in the running game, the People page on a 2560 x 1387 screen with the guide and the chat corner's box open: the two texts crossed. On Colony and Server Settings the box covered the guide as it should.
+
+**Why:** beside a page with one column the guide is an egui Area of its own, and egui puts an Area on top the frame it first shows. The box is an Area of the same order, so a page opened after the box lay over it; only the order of opening decided. (On the other two pages the guide is a side panel, always under every Area.)
+
+**Fix:** once a frame `layers::arrange` keeps the chat box and the menus' Areas over the page's own (src/gui/layers.rs). Test: `the_chat_box_lies_over_the_guide` (widgets/page_guide_tests.rs).
+
+## BUG-944: Edit look's words on turning the figure were a column of single words over it (FIXED 2027-01-01)
+
+**Seen** the same way, a 412 x 915 window with a panel open: "Drag to turn. Use the wheel..." ran down the figure, one or two words a line.
+
+**Why:** the words take the room between the panels less the two corners' width, with no least but one corner's width.
+
+**Fix:** they are written only where there are 200 points for them, and wait until the panel is shut (src/gui/pages/showroom/edit.rs, `say_how_to_turn`). The words speak of a mouse because only a computer shows the figure: the phone's app opens no 3D world. Test: `the_words_on_turning_have_room_or_wait` (edit_tests.rs).
+
+## BUG-945: the Chat corner's own hint lay over the line to write in (FIXED 2027-01-01)
+
+**Seen** in a picture of the running game (Server Settings, 2560 x 1387): a press on the Chat corner opens its box and leaves the pointer on the corner, so the corner's hint came up across the box's bottom, over the message line and Send.
+
+**Fix:** while the box is open the corner's hint stands above it (src/gui/pages/menu/corners.rs, `hint_above`). Test: `the_chat_corners_hint_keeps_off_its_open_box` (corners_tests.rs).
+
+## BUG-930: every autumn crop grew out of season in autumn (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** none that anyone reported. A field crop that `data/plants.csv` says grows in autumn (90 rows: kale, garlic, spinach and
+others) grew at a quarter of its pace through the game's autumn, as it does out of season.
+
+**Cause:** the file named the season "fall" and the game's own season is `Autumn`. The farm compared the two words, and a word that is no
+season was never said anywhere.
+
+**Fix:** one word everywhere, "autumn" (the file, and the two places the words of the app name it). The seasons are read into the
+game's own `Season` when the file is loaded, and a word that is none is said in the log. Test:
+`every_season_in_the_shipped_plants_is_one`.
+
+## BUG-931: from afar the Sun's glint on the sea ended in steps well before the coast (FIXED 2026-12-25, found 2026-12-23)
+
+**Symptom:** from high over the Bay of Bengal the glint and the sea's own blue stopped along a stepped line in open water, and the shallow sea from
+there to the coast showed its floor with no shine. Seen in the operator's flight of 2026-12-23.
+
+**Cause:** a patch of sea with wide cells was painted only where the water is deeper than a twentieth of a cell and a metre, so that it would not lay blue
+over islands it cannot resolve. With cells of 3 to 25 km that is 150 to 1,250 m of water, and a shelf has less than 200.
+
+**Fix:** each point of such a patch carries how much of the cell round it is sea (`sea_share` in `crates/humanity-terrain/src/water_patches.rs`), and the
+paint goes by that: none where half of it is land, all from nine tenths on. Fine patches, at the beach, go by the depth as before.
+Test: `a_shallow_sea_is_painted_to_its_coast_from_afar`.
+
+## BUG-932: at night a room further round the ring lost the light of its far lamps (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** none reported; found by reading the code after BUG-785, not seen in the game. A lit room two or more plates of the ring's floor away
+is dimmer than when you stand beside it, and the ends of a deep hall's floor and ceiling take no light of the room from 66 m on.
+
+**Cause:** the ring's floor is flat plates, each turned a little to the next. What stands on another plate is drawn turned, but the room light only
+moved its boxes. A lamp under the ceiling at the far end was then outside its own room, and a lamp counts only for the room it hangs in.
+
+**Fix:** each room says how it is turned, its lamps are asked and sent as they hang in its own box, and a deep far room's box is taller by what its ends
+rise (`src/renderer/room_turn.rs`). Test: `a_room_on_another_plate_keeps_its_lamps_and_its_corners`.

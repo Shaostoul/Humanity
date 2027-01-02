@@ -4,8 +4,7 @@
 // a new ring round any world is a new row. Read by src/gui/pages/maps/overlays.rs.
 //
 // `altitude_km` is above the body's surface (its sol.json radius); the ring is
-// drawn in the body's equatorial plane, which in the game is the world's XZ
-// plane (the game has no axial tilt, src/renderer/sky_frame.rs).
+// drawn in the body's equatorial plane, which leans with the body.
 (
     orbits: [
         (body: "earth", name: "LEO (low)", altitude_km: 400.0, about: "ISS altitude, 90 min period"),
