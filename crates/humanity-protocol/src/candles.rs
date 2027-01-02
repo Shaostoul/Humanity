@@ -77,16 +77,7 @@ impl Series {
 
     /// The stretches something is known of, those that touch as one.
     fn told(&self) -> Vec<(i64, i64)> {
-        let mut all: Vec<(i64, i64)> = self.prices.iter().map(|p| (p.0, p.0 + self.apart)).chain(self.known.iter().copied()).collect();
-        all.sort_unstable();
-        let mut out: Vec<(i64, i64)> = Vec::new();
-        for (from, to) in all {
-            match out.last_mut() {
-                Some(last) if from <= last.1 => last.1 = last.1.max(to),
-                _ => out.push((from, to)),
-            }
-        }
-        out
+        joined(self.prices.iter().map(|p| (p.0, p.0 + self.apart)).chain(self.known.iter().copied()).collect())
     }
 
     /// The stretches between `from` and `to` of which nothing is known.
@@ -151,9 +142,19 @@ impl Series {
         }
     }
 
-    /// The same drawn with longer candles, each of whole ones.
+    /// The same drawn with longer candles, each of whole ones. How much was traded is told only of a candle every trade
+    /// of which was read, up to now for the newest: a part of it would read as all of it.
     pub fn gathered(&self, step: i64) -> Series {
-        Series { step, candles: together(&self.candles, step), ..self.clone() }
+        let known = joined(self.known.clone());
+        let now = known.last().map_or(0, |k| k.1);
+        let mut candles = together(&self.candles, step);
+        for c in &mut candles {
+            let stretch = known.partition_point(|k| k.0 <= c.at).checked_sub(1).map(|i| known[i].1);
+            if stretch.is_none_or(|to| to <= c.at || to < (c.at + step).min(now)) {
+                c.traded = None;
+            }
+        }
+        Series { step, candles, ..self.clone() }
     }
 
     /// What is known of a moment.
@@ -190,9 +191,22 @@ pub enum At {
     Nothing,
 }
 
+/// Stretches in their order, those that touch as one.
+fn joined(mut all: Vec<(i64, i64)>) -> Vec<(i64, i64)> {
+    all.sort_unstable();
+    let mut out: Vec<(i64, i64)> = Vec::new();
+    for (from, to) in all {
+        match out.last_mut() {
+            Some(last) if from <= last.1 => last.1 = last.1.max(to),
+            _ => out.push((from, to)),
+        }
+    }
+    out
+}
+
 /// Neighbors as one candle each, `step` seconds long: a whole number of the ones there are. What was traded is known
 /// only where it is known of every one of them.
-pub fn together(candles: &[Candle], step: i64) -> Vec<Candle> {
+fn together(candles: &[Candle], step: i64) -> Vec<Candle> {
     let mut out: Vec<Candle> = Vec::new();
     for c in candles {
         let at = c.at.div_euclid(step) * step;

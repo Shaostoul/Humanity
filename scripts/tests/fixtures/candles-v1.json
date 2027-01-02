@@ -423,8 +423,28 @@
       "apart": 7200
     }
   ],
-  "together": [
+  "gathered": [
     {
+      "series": {
+        "step": 3600,
+        "candles": [
+          { "at": 36000, "open": 2, "high": 3, "low": 1, "close": 2.5, "traded": 10 },
+          { "at": 39600, "open": 2.5, "high": 2.5, "low": 2, "close": 2, "traded": null },
+          { "at": 50400, "open": 2, "high": 4, "low": 2, "close": 4, "traded": 5 },
+          { "at": 72000, "open": 5, "high": 6, "low": 4, "close": 4.5, "traded": 7 }
+        ],
+        "known": [
+          [36000, 57600],
+          [72000, 79200]
+        ],
+        "prices": [
+          [7200, 1],
+          [14400, 1.5],
+          [21600, 1.25],
+          [28800, 1.75]
+        ],
+        "apart": 7200
+      },
       "step": 7200,
       "is": [
         { "at": 36000, "open": 2, "high": 3, "low": 1, "close": 2, "traded": null },
@@ -433,6 +453,26 @@
       ]
     },
     {
+      "series": {
+        "step": 3600,
+        "candles": [
+          { "at": 36000, "open": 2, "high": 3, "low": 1, "close": 2.5, "traded": 10 },
+          { "at": 39600, "open": 2.5, "high": 2.5, "low": 2, "close": 2, "traded": null },
+          { "at": 50400, "open": 2, "high": 4, "low": 2, "close": 4, "traded": 5 },
+          { "at": 72000, "open": 5, "high": 6, "low": 4, "close": 4.5, "traded": 7 }
+        ],
+        "known": [
+          [36000, 57600],
+          [72000, 79200]
+        ],
+        "prices": [
+          [7200, 1],
+          [14400, 1.5],
+          [21600, 1.25],
+          [28800, 1.75]
+        ],
+        "apart": 7200
+      },
       "step": 14400,
       "is": [
         { "at": 28800, "open": 2, "high": 3, "low": 1, "close": 2, "traded": null },
@@ -441,9 +481,106 @@
       ]
     },
     {
+      "series": {
+        "step": 3600,
+        "candles": [
+          { "at": 36000, "open": 2, "high": 3, "low": 1, "close": 2.5, "traded": 10 },
+          { "at": 39600, "open": 2.5, "high": 2.5, "low": 2, "close": 2, "traded": null },
+          { "at": 50400, "open": 2, "high": 4, "low": 2, "close": 4, "traded": 5 },
+          { "at": 72000, "open": 5, "high": 6, "low": 4, "close": 4.5, "traded": 7 }
+        ],
+        "known": [
+          [36000, 57600],
+          [72000, 79200]
+        ],
+        "prices": [
+          [7200, 1],
+          [14400, 1.5],
+          [21600, 1.25],
+          [28800, 1.75]
+        ],
+        "apart": 7200
+      },
       "step": 86400,
       "is": [
         { "at": 0, "open": 2, "high": 6, "low": 1, "close": 4.5, "traded": null }
+      ]
+    },
+    {
+      "series": {
+        "step": 300,
+        "candles": [
+          { "at": 36000, "open": 1, "high": 2, "low": 1, "close": 2, "traded": 10 },
+          { "at": 36300, "open": 2, "high": 3, "low": 2, "close": 3, "traded": 10 },
+          { "at": 36600, "open": 3, "high": 4, "low": 3, "close": 4, "traded": 10 },
+          { "at": 36900, "open": 4, "high": 5, "low": 4, "close": 5, "traded": 10 },
+          { "at": 37200, "open": 5, "high": 6, "low": 5, "close": 6, "traded": 10 },
+          { "at": 37500, "open": 6, "high": 7, "low": 6, "close": 7, "traded": 10 }
+        ],
+        "known": [
+          [36100, 36950],
+          [37000, 37650]
+        ],
+        "prices": [],
+        "apart": 0
+      },
+      "step": 300,
+      "is": [
+        { "at": 36000, "open": 1, "high": 2, "low": 1, "close": 2, "traded": null },
+        { "at": 36300, "open": 2, "high": 3, "low": 2, "close": 3, "traded": 10 },
+        { "at": 36600, "open": 3, "high": 4, "low": 3, "close": 4, "traded": 10 },
+        { "at": 36900, "open": 4, "high": 5, "low": 4, "close": 5, "traded": null },
+        { "at": 37200, "open": 5, "high": 6, "low": 5, "close": 6, "traded": 10 },
+        { "at": 37500, "open": 6, "high": 7, "low": 6, "close": 7, "traded": 10 }
+      ]
+    },
+    {
+      "series": {
+        "step": 300,
+        "candles": [
+          { "at": 36000, "open": 1, "high": 2, "low": 1, "close": 2, "traded": 10 },
+          { "at": 36300, "open": 2, "high": 3, "low": 2, "close": 3, "traded": 10 },
+          { "at": 36600, "open": 3, "high": 4, "low": 3, "close": 4, "traded": 10 },
+          { "at": 36900, "open": 4, "high": 5, "low": 4, "close": 5, "traded": 10 },
+          { "at": 37200, "open": 5, "high": 6, "low": 5, "close": 6, "traded": 10 },
+          { "at": 37500, "open": 6, "high": 7, "low": 6, "close": 7, "traded": 10 }
+        ],
+        "known": [
+          [36100, 36950],
+          [37000, 37650]
+        ],
+        "prices": [],
+        "apart": 0
+      },
+      "step": 600,
+      "is": [
+        { "at": 36000, "open": 1, "high": 3, "low": 1, "close": 3, "traded": null },
+        { "at": 36600, "open": 3, "high": 5, "low": 3, "close": 5, "traded": null },
+        { "at": 37200, "open": 5, "high": 7, "low": 5, "close": 7, "traded": 20 }
+      ]
+    },
+    {
+      "series": {
+        "step": 300,
+        "candles": [
+          { "at": 36000, "open": 1, "high": 2, "low": 1, "close": 2, "traded": 10 },
+          { "at": 36300, "open": 2, "high": 3, "low": 2, "close": 3, "traded": 10 },
+          { "at": 36600, "open": 3, "high": 4, "low": 3, "close": 4, "traded": 10 },
+          { "at": 36900, "open": 4, "high": 5, "low": 4, "close": 5, "traded": 10 },
+          { "at": 37200, "open": 5, "high": 6, "low": 5, "close": 6, "traded": 10 },
+          { "at": 37500, "open": 6, "high": 7, "low": 6, "close": 7, "traded": 10 }
+        ],
+        "known": [
+          [36100, 36950],
+          [37000, 37650]
+        ],
+        "prices": [],
+        "apart": 0
+      },
+      "step": 900,
+      "is": [
+        { "at": 36000, "open": 1, "high": 4, "low": 1, "close": 4, "traded": null },
+        { "at": 36900, "open": 4, "high": 7, "low": 4, "close": 7, "traded": null }
       ]
     }
   ],
