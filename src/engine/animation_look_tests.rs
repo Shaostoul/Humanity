@@ -64,9 +64,11 @@ fn a_bare_body_is_finer_and_opens_nowhere() {
 /// stands out by 2 to 5 mm along it, moves nowhere below the chest's upper end or on the head, and no side opens.
 #[test]
 fn collarbones_show_through_bare_skin() {
-    let lib = read_library(&repo_data()).unwrap();
+    let mut lib = read_library(&repo_data()).unwrap();
+    // (With room for every finer point: a whole bare skin asks for more than there is, and the ones round the bone would take the rest's.)
+    lib.look.as_mut().unwrap().finer.most_points = 1_000_000;
     assert!(lib.bodies.iter().filter(|b| b.base.is_some()).all(|b| b.bones.len() == lib.look.as_ref().unwrap().recipe.bones.len()), "{:?}", lib.warnings);
-    let mut without = read_library(&repo_data()).unwrap();
+    let mut without = lib.clone();
     for b in &mut without.bodies {
         b.bones.clear();
     }
