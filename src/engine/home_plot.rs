@@ -717,6 +717,7 @@ pub(crate) fn forget_shared_world(state: &mut EngineState) {
 /// `forget_shared_world` with a home put away left away: Respawn steps out and joins again at
 /// once (`respawn_through_relay`), and the guest's next welcome would only put it away again.
 fn forget_shared_world_keeping_home(state: &mut EngineState) {
+    state.gui_state.world_people.line.visitor = None;
     state.game_joined = false;
     state.game_welcomed = false;
     state.gui_state.world_people.copresence_active = false;

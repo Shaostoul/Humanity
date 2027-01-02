@@ -75,7 +75,7 @@ credits-page line satisfies it)
 ## Planetary imagery (public domain, for the albedo bake pipeline)
 
 US government works - public domain, free for commercial use. The bake
-path is `scripts/build-earth-albedo.js` -> `HOSALB1` `.bin` -> the
+path is `scripts/build-earth-albedo.js` -> `HOSALB1` `.bin` (packed, `scripts/planet-grid.js`) -> the
 `PlanetDef.albedo` field; the loader is body-agnostic (integration
 details + gotchas G1-G3 in the 2026-07-19 journal entry).
 

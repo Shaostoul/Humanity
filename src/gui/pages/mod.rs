@@ -98,10 +98,7 @@ pub mod calculator;
 pub mod calendar;
 pub mod notes;
 pub mod stuff; // your stuff: what you own and where it is kept (docs/design/stuff.md)
-pub mod wallet;
-#[cfg(test)]
-mod wallet_tests;
-/// The Wallet's coin checker: what the blockchain says about any coin (2026-12-22).
+/// Check a coin, on the Donate page: what the blockchain says about any coin (2026-12-22).
 pub mod coin_check;
 #[cfg(test)]
 mod coin_check_tests;

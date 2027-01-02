@@ -22,6 +22,8 @@ use super::relay::RelayState;
 const ALWAYS: usize = 50;
 /// Where the computer does not say what is free.
 const NOT_KNOWN: usize = 500;
+/// And where it does not say how much memory it has at all.
+const MEMORY_NOT_KNOWN_MB: u64 = 2048;
 /// Open files the server needs for itself: its database, its log, the data it reads, the owner's door.
 const OWN_FILES: usize = 300;
 
@@ -50,13 +52,15 @@ impl Default for Found {
     }
 }
 
-/// The two numbers of data/server-config.json that this goes by.
+/// The numbers of data/server-config.json that this goes by.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rules {
     /// `memory_a_person_mb`
     pub a_person_mb: f64,
     /// `memory_kept_free_mb`: on a computer with less than four times that, a quarter of its memory.
     pub kept_free_mb: u64,
+    /// `memory_for_pieces_percent`
+    pub pieces_percent: f64,
 }
 
 impl Rules {
@@ -64,7 +68,14 @@ impl Rules {
         Rules {
             a_person_mb: config["memory_a_person_mb"].as_f64().unwrap_or(0.5).max(0.01),
             kept_free_mb: config["memory_kept_free_mb"].as_u64().unwrap_or(1024),
+            pieces_percent: config["memory_for_pieces_percent"].as_f64().unwrap_or(5.0).clamp(0.0, 50.0),
         }
+    }
+
+    /// How many building pieces people may keep on the ship: this share of the computer's `total_mb` of memory, a kilobyte for each, which
+    /// holds the piece, where to find it, and its row on the way to the disk. Until 2027-01-01 it was 4,096 on any computer.
+    pub fn pieces(&self, total_mb: Option<u64>) -> usize {
+        (total_mb.unwrap_or(MEMORY_NOT_KNOWN_MB) as f64 * self.pieces_percent / 100.0 * 1024.0) as usize
     }
 }
 
@@ -137,7 +148,7 @@ pub fn watch(state: Arc<RelayState>) {
 mod tests {
     use super::*;
 
-    const RULES: Rules = Rules { a_person_mb: 1.0, kept_free_mb: 1024 };
+    const RULES: Rules = Rules { a_person_mb: 1.0, kept_free_mb: 1024, pieces_percent: 5.0 };
 
     fn memory(total_mb: u64, free_mb: u64) -> Option<Memory> {
         Some(Memory { total_mb, free_mb })
@@ -194,13 +205,19 @@ mod tests {
         assert_eq!(may_wait(4_000, 0), LEAST_WAITING);
     }
 
-    /// The file that ships sets both numbers, and no fixed one is left in it.
+    /// A bigger computer holds more of what people build: our small server, one for a full ship, and one that does not say.
+    #[test]
+    fn the_ship_holds_as_many_pieces_as_the_computer_has_room_for() {
+        assert_eq!([Some(4096), Some(32 << 10), None].map(|mb| RULES.pieces(mb)), [209_715, 1_677_721, 104_857]);
+    }
+
+    /// The file that ships sets the numbers, and no fixed one is left in it.
     #[test]
     fn the_shipped_file_leaves_the_number_to_the_server() {
         let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/server-config.json")).unwrap();
         let config: serde_json::Value = serde_json::from_str(&text).unwrap();
-        assert!(config["memory_a_person_mb"].is_number() && config["memory_kept_free_mb"].is_number());
-        assert_eq!(Rules::of(&config), Rules { a_person_mb: 0.5, kept_free_mb: 1024 });
+        assert!(["memory_a_person_mb", "memory_kept_free_mb", "memory_for_pieces_percent"].iter().all(|name| config[*name].is_number()));
+        assert_eq!(Rules::of(&config), Rules { a_person_mb: 0.5, kept_free_mb: 1024, pieces_percent: 5.0 });
         assert!(config.get("max_connections").is_none(), "the owner fixes it in Server Settings");
     }
 

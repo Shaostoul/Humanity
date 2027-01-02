@@ -95,6 +95,11 @@ bytes 15..    width*height*3 sRGB bytes, row-major RGB,
               row 0 = northernmost, col 0 = westernmost (lon -180)
 ```
 
+What ships is that file packed without loss, about a third of its size (format `HOSPAK1`, at the top of
+`scripts/planet-grid.js`; the app unpacks it in `crates/humanity-terrain/src/packed_grid.rs`). Both
+builders below write it packed, and the app reads a plain file too, so your own needs no packing.
+`node scripts/planet-grid.js unpack <file> <plain file>` gives the plain one back.
+
 Builders (node, no npm deps):
 
 - `scripts/build-earth-albedo.js` - Earth only (NASA Blue Marble, needs the
@@ -120,7 +125,7 @@ face colors and texture colors agree by construction.
 
 - Base grid: `data/planets/earth_heightmap.bin` from NOAA ETOPO 2022, built by
   `examples/build_earth_grid.rs` (`cargo run --release --example
-  build_earth_grid`) from the 15 arc-second tiles that
+  build_earth_grid`, then `node scripts/planet-grid.js pack` on the file) from the 15 arc-second tiles that
   `scripts/download-etopo2022.js` fetches, box-averaged 12x12 (7200x3600
   cells, 0.05 degree, ~5.5 km; -11000..8900 m quantization window; same header
   family as HOSALB1, see `crates/humanity-terrain/src/planet_heightmap.rs`). When a heightmap

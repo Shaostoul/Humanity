@@ -4,6 +4,7 @@
   "cjk": {
     "folder": "noto-cjk",
     "file": "NotoSansCJK-Regular.ttc",
+    "first": "noto-cjk-first/NotoSansCJK-First.otf",
     "scripts": ["Hani","Hira","Kana","Hang","Bopo"],
     "ranges": ["2E80-33FF","FE10-FE1F","FE30-FE4F","FF00-FFEF","1F200-1F2FF"],
     "faces": [

@@ -219,7 +219,6 @@
     watch: { href: '/watch', icon: 'video' },
     files: { href: '/files', icon: 'image' },
     market: { href: '/market', icon: 'market' },
-    wallet: { href: '/wallet', icon: 'coin' },
     websites: { href: '/websites', icon: 'website' },
   };
 

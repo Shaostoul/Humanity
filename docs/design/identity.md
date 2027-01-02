@@ -3,10 +3,8 @@
 > **2026-06-30 correction:** this doc predates the full post-quantum cutover
 > (Inc1-6, completed + verified 2026-05-20). It was written when Ed25519 WAS the chat
 > identity; that is no longer true. **The current identity key is Dilithium3 / ML-DSA-65
-> (FIPS 204)**, derived from the same BIP39 seed. Ed25519 now has two roles, neither of
-> them the identity: the Solana wallet's key, derived from the seed under its own label
-> (`hum/ed25519-wallet/v1`, since 2026-11-19), and one half of the hybrid release
-> signature (a dedicated key pair, never a person's). Everywhere below that says "Ed25519"
+> (FIPS 204)**, derived from the same BIP39 seed. Ed25519 now has one role, not
+> the identity: one half of the hybrid release signature (a dedicated key pair, never a person's). Everywhere below that says "Ed25519"
 > for chat/profile/message signing, read "Dilithium3 / ML-DSA-65" — the *mechanisms*
 > described (signed profiles, name-uniqueness layers, P2P QR exchange) are still
 > architecturally accurate, only the specific algorithm changed. Key rotation is not: it
@@ -14,8 +12,7 @@
 > `docs/reference/cryptography.md` for the current, audited algorithm table before
 > quoting one from this file.
 
-**Checked against the code 2026-12-11:** the wallet key (its own label since 2026-11-19, not
-"the same keys"), Ed25519's second role (the release signature), key rotation (removed in
+**Checked against the code 2026-12-11:** Ed25519's role (the release signature), key rotation (removed in
 Inc5b, v0.265.0), the federated lookup step (not built), and where profile handling lives.
 
 ## Core Principle
@@ -35,16 +32,12 @@ Your Dilithium3 / ML-DSA-65 public key (hex) serves as:
 - **Profile anchor**, all profile data is signed by this key
 - **Cross-server ID**, same key recognized on any server
 
-A separate Ed25519 key serves one role here. Its private key is BLAKE3
-`derive_key("hum/ed25519-wallet/v1", seed)` (since 2026-11-19), so it is neither the identity
-key nor the seed (`docs/reference/cryptography.md`, "Solana wallet"):
-- **Solana wallet**, the public key base58-encoded as the address, receives/sends crypto
+(An Ed25519 key of its own made the Solana wallet until 2027-01-01, when the wallet was removed: [wallet.md](wallet.md).)
 
 ### Recovery Phrase = Master Backup
 
 BIP39 24-word mnemonic backs up everything:
 - Identity keypair
-- Wallet (its own key, derived from the same seed)
 - Encrypted vault data
 - Works across devices and platforms
 
@@ -163,9 +156,7 @@ Works without any server:
 
 - `web/chat/crypto.js`, BIP39 recovery phrase, the 32-byte identity seed (stored in an Ed25519 CryptoKey purely as its container)
 - `web/shared/pq-identity.js`, Dilithium3 + Kyber768 client API (chat identity + DM keys)
-- `web/shared/wallet.js`, the Solana wallet's Ed25519 key, derived from the seed under its own label (`hum/ed25519-wallet/v1`, since 2026-11-19), and its address
 - `src/relay/handlers/profile.rs`, profile copies: asking for one, checking and keeping it (`ask_for_copy`, `handle_profile_sign`)
 - `src/relay/storage/key_rotation.rs`, the inert key-rotation table (nothing calls it)
 - `src/relay/handlers/federation.rs`, Server-to-server communication
 - `docs/network/server_federation.md`, Federation protocol
-- `docs/design/wallet.md`, Wallet integration (its own key from the same seed)

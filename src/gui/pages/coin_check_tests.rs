@@ -1,4 +1,4 @@
-//! The Wallet's coin checker as a person uses it: the page drawn headless, its button pressed, a
+//! Check a coin as a person uses it: its bar drawn headless, as the Donate page draws it, its button pressed, a
 //! stand-in server on this computer. The reports are those of tests/fixtures/coins/reports/, which the
 //! decoder's own test holds to what it says of the saved accounts, and which the website's test draws too
 //! (scripts/tests/coin-check-web.test.js). Every test here seen red 2026-12-22 or 2026-12-23 with what it is
@@ -10,7 +10,6 @@ use humanity_core::i18n::{self, t, tf};
 use humanity_protocol::coin_facts::{Known, KnownPrograms, Report, Say};
 
 use super::coin_check::{self, NotChecked, AGAIN};
-use super::wallet::draw;
 use crate::gui::theme::Theme;
 use crate::gui::GuiState;
 
@@ -33,15 +32,15 @@ struct Page {
 }
 
 impl Page {
-    /// The Wallet page at its checker, on no server: the example it opens on is asked of nobody.
+    /// The bar open, on no server: the example it opens on is asked of nobody.
     fn open() -> Self {
         let mut page = Self::closed();
         page.press(t("coin_check.title"));
-        assert!(page.state.market.coin_check.open, "its tab opens it");
+        assert!(page.state.market.coin_check.open, "a press opens it");
         page
     }
 
-    /// The Wallet page as it opens, on no server.
+    /// The bar as the page opens, on no server.
     fn closed() -> Self {
         let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
@@ -57,7 +56,9 @@ impl Page {
     fn frame(&mut self, events: Vec<egui::Event>) -> egui::FullOutput {
         // Tall enough to need no scrolling.
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(self.width, 5000.0))), events, ..Default::default() };
-        self.ctx.run_pass(input, |ctx| draw(ctx, &self.theme, &mut self.state))
+        self.ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| coin_check::section(ui, &self.theme, &mut self.state)));
+        })
     }
 
     /// Every text on the page, from the top: where it is, and the part of the window it may be seen in.
@@ -92,7 +93,7 @@ impl Page {
 
     fn press(&mut self, words: &str) -> egui::FullOutput {
         let all = self.texts();
-        // The last one drawn: the page's title and its first tab are the same word.
+        // The last one drawn.
         let (_, at) = all.iter().rfind(|(text, _)| text == words).unwrap_or_else(|| panic!("no {words:?} in {all:?}"));
         let (pos, button, modifiers) = (at.center(), egui::PointerButton::Primary, egui::Modifiers::default());
         self.frame(vec![egui::Event::PointerMoved(pos)]);
@@ -172,9 +173,9 @@ fn a_coins_facts_come_from_the_server_and_all_of_them_are_shown() {
     let (at, asked) = server("200 OK", format!("{{\"result\":{SAVED}}}"));
     page.check(&at, &format!(" {COIN}\n"));
     let asked = asked.join().unwrap();
-    assert!(asked.starts_with("POST /api/v2/solana/read "), "{asked}");
+    assert!(asked.starts_with("POST /api/v2/coin/check "), "{asked}");
     let body: serde_json::Value = serde_json::from_str(asked.split_once("\r\n\r\n").unwrap().1).unwrap();
-    assert_eq!(body, serde_json::json!({ "network": "mainnet", "ask": { "coin": { "address": COIN } } }), "the address, and nothing about who asks");
+    assert_eq!(body, serde_json::json!({ "address": COIN }), "the address, and nothing about who asks");
 
     let report = saved();
     let when = crate::gui::pages::chat::format_timestamp(report.read_at);
@@ -204,7 +205,7 @@ fn a_coins_facts_come_from_the_server_and_all_of_them_are_shown() {
     assert_eq!(page.state.shell.active_page, crate::gui::GuiPage::BugReport);
 }
 
-/// It opens on the example of the data file, which is asked about then: not when the Wallet opens, and not a
+/// It opens on the example of the data file, which is asked about then: not while the bar is closed, and not a
 /// second time when somebody comes back to it. Over the answers it says what one is looking at.
 #[test]
 fn the_checker_opens_on_its_example() {
@@ -212,7 +213,7 @@ fn the_checker_opens_on_its_example() {
     let (at, asked) = server("200 OK", format!("{{\"result\":{SAVED}}}"));
     page.state.servers.server_url = at;
     assert!(page.says(t("coin_check.title")) && !page.says(t("coin_check.check")));
-    assert!(page.state.market.coin_check.told.is_none() && page.state.market.coin_check.address.is_empty(), "the Wallet's opening asks nothing");
+    assert!(page.state.market.coin_check.told.is_none() && page.state.market.coin_check.address.is_empty(), "a closed bar asks nothing");
     page.press(t("coin_check.title"));
     page.wait();
     assert!(asked.join().unwrap().contains(&format!("\"address\":\"{COIN}\"")));
@@ -220,7 +221,7 @@ fn the_checker_opens_on_its_example() {
     let said: Vec<f32> = [t("coin_check.maker_example"), COIN, t("coin_check.another"), t("coin_check.example"), t("coin_check.example_told"), "$HOS"].map(|words| place(&mut page, words)).into();
     assert!(said.is_sorted(), "each under the one before: {said:?}");
     // That server is gone by now, so a second question would show.
-    page.press(t("wallet.title"));
+    page.press(t("coin_check.title"));
     page.press(t("coin_check.title"));
     std::thread::sleep(std::time::Duration::from_millis(50));
     assert!(page.says("$HOS") && matches!(page.state.market.coin_check.told, Some(Ok(_))));
@@ -236,7 +237,7 @@ fn without_an_example_the_box_is_empty() {
 }
 
 /// "Check another coin" empties the box and puts the cursor in it. What is pasted there is checked, its answers
-/// take the place of the example's, and it stays whatever tab the person comes back from.
+/// take the place of the example's, and it stays however often the bar is closed.
 #[test]
 fn another_coin_takes_the_examples_place() {
     let mut page = Page::open();
@@ -249,7 +250,7 @@ fn another_coin_takes_the_examples_place() {
     page.frame(vec![egui::Event::Paste(ANOTHER.into())]);
     assert_eq!(page.state.market.coin_check.address, ANOTHER, "the cursor was in the box");
     for _ in 0..2 {
-        page.press(t("wallet.title"));
+        page.press(t("coin_check.title"));
         page.press(t("coin_check.title"));
         assert_eq!(page.state.market.coin_check.address, ANOTHER, "what a person put there is theirs");
     }
@@ -262,7 +263,7 @@ fn another_coin_takes_the_examples_place() {
     }
     // Emptied by hand it is empty when they come back, for the answers to their coin are still below.
     page.state.market.coin_check.address.clear();
-    page.press(t("wallet.title"));
+    page.press(t("coin_check.title"));
     page.press(t("coin_check.title"));
     assert!(page.state.market.coin_check.address.is_empty() && page.says("$PYUSD"));
 }
@@ -300,7 +301,7 @@ fn an_example_that_did_not_come_is_said_and_asked_again() {
     assert!(!page.says(t("coin_check.limits")) && !page.says(t("coin_check.example_told")), "no answers are shown");
     let (at, asked) = server("200 OK", format!("{{\"result\":{SAVED}}}"));
     page.state.servers.server_url = at;
-    page.press(t("wallet.title"));
+    page.press(t("coin_check.title"));
     page.press(t("coin_check.title"));
     page.wait();
     asked.join().unwrap();
@@ -384,22 +385,11 @@ fn a_gap_is_shown_as_a_gap() {
     report.answers[0].known = Known::No;
     report.answers[0].answer = vec![Say { say: ["coin_facts", "of_a_later_day"].join("."), with: Default::default() }];
     // Another page's words are not the checker's to say, whatever a server sends.
-    report.answers[1].rows = vec![Say { say: "wallet.confirmed".into(), with: Default::default() }];
+    report.answers[1].rows = vec![Say { say: "common.copy".into(), with: Default::default() }];
     page.state.market.coin_check.told = Some(Ok(report));
     let texts = page.texts();
     let count = |words: &str| texts.iter().filter(|(text, _)| text == words).count();
-    assert_eq!((count(t("coin_check.not_known")), count(t("coin_check.newer")), count(t("wallet.confirmed"))), (1, 2, 0));
-}
-
-/// Nothing of the wallet is on the checker, so it opens while the wallet is locked, which stays locked.
-#[test]
-fn the_checker_opens_without_unlocking_the_wallet() {
-    let mut page = Page::open();
-    page.state.identity.encrypted_private_key = "locked".into();
-    page.state.identity.key_salt = "salt".into();
-    assert!(page.says(t("coin_check.check")) && !page.says(t("wallet.balance")));
-    page.press(t("wallet.title"));
-    assert!(!page.says(t("coin_check.check")) && !page.says(t("wallet.balance")), "the wallet asks for its passphrase as before");
+    assert_eq!((count(t("coin_check.not_known")), count(t("coin_check.newer")), count(t("common.copy"))), (1, 2, 0));
 }
 
 /// Why there is no answer, in words, for each way there can be none.

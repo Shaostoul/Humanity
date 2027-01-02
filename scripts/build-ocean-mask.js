@@ -35,7 +35,7 @@ const HM_PATH = process.argv[2] || path.join(ROOT, 'data', 'planets', 'earth_hei
 const OUT_PATH = process.argv[3] || path.join(ROOT, 'data', 'planets', 'earth_ocean_mask.bin');
 
 // ── Read the HOSHGT1 heightmap ──
-const buf = fs.readFileSync(HM_PATH);
+const buf = require('./planet-grid.js').read(HM_PATH); // packed or plain
 if (buf.toString('latin1', 0, 7) !== 'HOSHGT1') throw new Error('bad heightmap magic');
 const W = buf.readUInt32LE(7);
 const H = buf.readUInt32LE(11);
