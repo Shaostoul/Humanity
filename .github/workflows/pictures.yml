@@ -124,6 +124,18 @@ jobs:
             echo "Give names, tests or both, with only letters, digits, underscores and spaces."
             exit 1
           fi
+          # A machine whose memory is full is lost to GitHub, with its log and every picture (2027-01-02, run 53235297015):
+          # before that the largest program is stopped and named, and what was drawn is kept.
+          ( while sleep 2; do
+              left=$(awk '/MemAvailable/ { print int($2 / 1024) }' /proc/meminfo)
+              if [ "$left" -lt 1000 ]; then
+                echo "OUT OF MEMORY: $left MB left, so the first of these was stopped:"
+                ps -eo pid,rss,etimes,args --sort=-rss | head -4 | cut -c1-200
+                kill -9 "$(ps -eo pid= --sort=-rss | head -1)"
+                sleep 10
+              fi
+            done ) &
+          trap "kill $!" EXIT
           failed=0
           read -ra asked <<< "$TESTS"
           if [ ${#asked[@]} -gt 0 ]; then
