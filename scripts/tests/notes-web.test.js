@@ -141,7 +141,7 @@ test('the page keeps nothing in localStorage, loads the store and the key first,
   for (const src of ['/shared/pq-identity.js', '/shared/pq-relay-auth.js', '/shared/notes-store.js']) {
     assert.ok(at(src) > 0 && at(src) < at('/pages/notes-app.js'), `${src} loads before the page`);
   }
-  assert.match(html, /id="notes-locked"[^>]*data-i18n="notes\.locked"/, 'the page says when the notes are locked');
+  assert.match(app, /HosSignIn\.show\(document\.getElementById\('notes-locked'\)/, 'and the way to open them while they are locked (sign-in-web.test.js)');
   assert.match(html, /id="notes-problem"/, 'and when the record did not open or save');
   assert.match(app, /getPqNotesKey/, 'the record opens under the notes key');
 });

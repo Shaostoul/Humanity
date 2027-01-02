@@ -31,7 +31,7 @@
   var recipes = [], groups = [], shared = [], columns = [];
   // What is shown: the part ('home' or 'colony'), the bench and the kind chosen ('' for all of them), the words
   // typed, the recipe pressed, and the column a narrow window shows.
-  var at = { part: 'home', bench: '', kind: '', words: '', recipe: null, pane: 'recipes' };
+  var at = { part: 'home', bench: '', kind: '', words: '', recipe: null, pane: 'benches' };
 
   function byId(id) { return document.getElementById(id); }
   function t(key, vars) { return i18n.t(key, vars); }
@@ -82,6 +82,9 @@
 
   // ── Drawing ──
 
+  /** A bench's drawing, by what the recipes call it: smelter_0 is data/gui/pictures/bench_smelter.svg. */
+  function drawingOf(station) { return station ? 'bench_' + station.replace(/_\d+$/, '') : 'shelf_making_and_repair'; }
+
   function drawBenches() {
     var all = benches();
     var total = all.reduce(function (n, b) { return n + b.recipes; }, 0);
@@ -91,11 +94,17 @@
     benchPick.textContent = '';
     rows.forEach(function (b) {
       var on = at.bench === b.id || rows.length === 1;
-      var row = el('button', 'ws-row');
+      // A card with the bench's drawing (the app's too: workshop.rs `drawing_of`).
+      var row = el('button', 'hos-picture-card');
       row.type = 'button';
       row.setAttribute('aria-pressed', String(on));
-      row.appendChild(el('span', 'ws-name', b.name));
-      row.appendChild(el('span', 'ws-facts', i18n.tn('workshop.recipes', b.recipes)));
+      var pic = el('span', 'pic'), img = el('img');
+      img.src = '/data/gui/pictures/' + drawingOf(b.id) + '.svg';
+      img.alt = '';
+      pic.appendChild(img);
+      row.appendChild(pic);
+      row.appendChild(el('strong', null, b.name));
+      row.appendChild(el('small', null, i18n.tn('workshop.recipes', b.recipes)));
       i18n.hint(row, b.id ? 'workshop.bench_hint' : 'workshop.all_hint');
       row.addEventListener('click', function () { chooseBench(b.id); show('recipes'); });
       var li = el('li');

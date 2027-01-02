@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+<!-- Your stuff: shelves with a coat, a drill, books, jars, a guitar and a box, each where it is kept. -->
+<defs>
+<linearGradient id="wall" x2="1" y2="1"><stop stop-color="#214a52"/><stop offset="1" stop-color="#15293f"/></linearGradient>
+<radialGradient id="light" cx="150" cy="-10" r="230" gradientUnits="userSpaceOnUse"><stop stop-color="#ffe6a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>
+<linearGradient id="wood" x2="0" y2="1"><stop stop-color="#c98a4f"/><stop offset="1" stop-color="#8a5529"/></linearGradient>
+<linearGradient id="coat" x2="1"><stop stop-color="#d9603b"/><stop offset=".5" stop-color="#f0834f"/><stop offset="1" stop-color="#b94a2b"/></linearGradient>
+<linearGradient id="guitar" x2="1" y2="1"><stop stop-color="#f3bf6b"/><stop offset="1" stop-color="#b9702a"/></linearGradient>
+</defs>
+<path fill="url(#wall)" d="M0 0h320v180H0z"/><path fill="url(#light)" d="M0 0h320v180H0z"/>
+<path fill="#0c1c28" opacity=".5" d="M0 162h320v18H0z"/><path fill="#2f5d60" d="M0 160h320v3H0z"/>
+<path d="M14 24h62" stroke="#c98a4f" stroke-width="5" stroke-linecap="round"/><path d="M44 26v8q-2 5 3 6" stroke="#d6dbe0" stroke-width="2" fill="none"/>
+<path d="M44 38l-20 11-10 52 12 3 4-24-2 46h36l-2-46 6 24 10-3-12-52z" fill="url(#coat)"/><path d="M45 42v84" stroke="#8d3418" stroke-width="2"/><path d="M36 41l9 10 9-10" fill="#fbe3c0"/><g fill="#ffe9b0"><circle cx="49" cy="64" r="1.800"/><circle cx="49" cy="80" r="1.800"/><circle cx="49" cy="96" r="1.800"/></g><path d="M32 98h10M50 98h10" stroke="#8d3418" stroke-width="2"/>
+<path d="M28 150q-2-11 7-11h9v17H22q0-6 6-6zM52 150q-2-11 7-11h9v17H46q0-6 6-6z" fill="#5a3a24"/>
+<g fill="#000" opacity=".28"><path d="M96 70h134v5H96zM96 121h134v5H96z"/></g>
+<path d="M92 62h138v8H92zM92 113h138v8H92z" fill="url(#wood)"/><path d="M92 63h138M92 114h138" stroke="#ffd69a" stroke-opacity=".6"/>
+<path d="M100 30h9v32h-9z" fill="#c8406c"/><path d="M110 25h8v37h-8z" fill="#2f8f9b"/><path d="M119 32h10v30h-10z" fill="#e7b033"/><path d="M130 62l6-35 9 1.500-5 33.500z" fill="#8f6bd1"/><path d="M102 36h5M112 32h4M121 38h6" stroke="#fff" stroke-opacity=".7" stroke-width="1.600"/>
+<path d="M186 42h11l4 15h-13z" fill="#2c7c70"/><path d="M168 29h36q7 0 7 7v3q0 6-7 6h-36z" fill="#3aa08f"/><path d="M168 31h-9v12h9z" fill="#59646f"/><path d="M159 37h-14" stroke="#cfd6db" stroke-width="3"/><path d="M182 55h23v7h-23z" fill="#27303b"/><path d="M183 45l-3 6 5 2z" fill="#e7b033"/><path d="M174 34h26" stroke="#bff0e2" stroke-width="2" stroke-linecap="round"/>
+<g><path d="M101 84h18v29h-18z" fill="#dff1f4" fill-opacity=".38" stroke="#dff1f4" stroke-opacity=".7"/><path d="M102 93h16v19h-16z" fill="#f3e7c9"/><path d="M100 80h20v5h-20z" fill="#d8642f"/><path d="M124 84h18v29h-18z" fill="#dff1f4" fill-opacity=".38" stroke="#dff1f4" stroke-opacity=".7"/><path d="M125 97h16v15h-16z" fill="#b5522f"/><path d="M123 80h20v5h-20z" fill="#57a34d"/><path d="M147 90h15v23h-15z" fill="#dff1f4" fill-opacity=".38" stroke="#dff1f4" stroke-opacity=".7"/><path d="M148 99h13v13h-13z" fill="#79b85a"/><path d="M146 86h17v5h-17z" fill="#e7b033"/></g>
+<path d="M174 88h44v25h-44z" fill="#d3a069"/><path d="M174 88h44v6h-44z" fill="#b98249"/><path d="M190 88h11v10h-11z" fill="#f0d3a4"/><path d="M180 102h18v7h-18z" fill="#fff8e6"/><path d="M183 105.500h11" stroke="#4b6ea8" stroke-width="1.600"/>
+<path d="M100 137q0-6 6-6h26q6 0 6 6l6 23H94z" fill="#eadfc6"/><path d="M103 131q16-8 32 0" stroke="#b39f74" stroke-width="3" fill="none"/><path d="M106 143h26v11h-26z" fill="#4f9e57"/><path d="M112 151q6-10 14 0" stroke="#fff4d2" stroke-width="2" fill="none"/>
+<path d="M160 132h52v28h-52z" fill="#7a4b2a"/><path d="M160 132h52v9h-52z" fill="#93603a"/><path d="M181 138h10v7h-10z" fill="#e7b033"/><path d="M168 141v19M204 141v19" stroke="#50301a" stroke-width="2"/>
+<g transform="rotate(12 268 100)"><path d="M263 20h10v76h-10z" fill="#5a3018"/><path d="M260 12h16v14h-16z" fill="#3b1f10"/><path d="M268 84c16 0 21 12 17 22-3 7 9 12 9 28 0 17-13 26-26 26s-26-9-26-26c0-16 12-21 9-28-4-10 1-22 17-22z" fill="url(#guitar)" stroke="#6e3d14" stroke-width="2"/><circle cx="268" cy="118" r="8" fill="#3b1f10"/><path d="M258 140h20v4h-20z" fill="#3b1f10"/><path d="M265 16v124M268 16v124M271 16v124" stroke="#fff6dd" stroke-opacity=".75" stroke-width=".7"/></g>
+</svg>

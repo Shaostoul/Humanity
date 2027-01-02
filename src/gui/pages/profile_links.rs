@@ -345,7 +345,7 @@ pub fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     });
 }
 
-/// Save to server, as the Network Profile's (the whole profile goes, links included), and how the
+/// Save to server, as You's (the whole profile goes, links included), and how the
 /// last save went.
 fn save_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let can_save = state.servers.server_connected && state.chat.ws_client.is_some();
@@ -486,6 +486,25 @@ pub fn live_now(state: &GuiState, key: &str, now: u64) -> bool {
         && state.chat.chat_user_modal_key == key
         && state.profile.viewed_profile_links.as_ref().is_some_and(|v| profile_links::live_shown(v.public.live.max(v.friends.live), now));
     from_list || from_card
+}
+
+pub use profile_links::live_shown;
+
+/// Links as their marks with the words beside them, in rows: my own profile's card (pages/profile_card.rs).
+pub fn draw_marks(ui: &mut egui::Ui, theme: &Theme, urls: &[&str]) {
+    let sites = sites();
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = egui::vec2(theme.spacing_lg * 1.5, theme.spacing_sm);
+        for url in urls {
+            let m = marked(url, &sites);
+            // A mark and its words stay on one row.
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = theme.spacing_xs;
+                tile(ui, theme, &sites, &m, url, egui::Sense::hover());
+                label_words(ui, theme, &m);
+            });
+        }
+    });
 }
 
 /// On the profile card: "Streaming live now" with Watch on <site> for each stream link while the

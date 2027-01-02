@@ -52,7 +52,8 @@ impl Window {
     fn new(width: f32) -> Window {
         let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
-        let theme = crate::gui::theme::load_theme();
+        let mut theme = crate::gui::theme::load_theme();
+        theme.ground = Default::default(); // no picture behind the page: a box is known by its fill
         theme.apply_to_egui(&ctx);
         ctx.enable_accesskit();
         Window { ctx, theme, size: egui::vec2(width, 9000.0), n: 0 }

@@ -863,6 +863,9 @@ function onIdentityConfirmed() {
     kpBtn.style.color = 'var(--success)';
   }
 
+  // Somebody who came from another page to sign in gets the way back to it (/shared/sign-in.js).
+  if (window.HosSignIn) HosSignIn.offerBack();
+
   // Request persistent storage to prevent browser eviction of keys.
   requestPersistentStorage();
 

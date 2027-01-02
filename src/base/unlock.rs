@@ -25,6 +25,7 @@
 //! this time reach the base service's copy alone; from 1f the game signs through the base service and
 //! holds none.
 
+use crate::gui::locked::form;
 use crate::gui::{GuiState, PassphraseMode};
 use crate::net::keys::IdentityKeys;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -85,17 +86,6 @@ pub fn open_by_choice() -> Way {
         Some(keys) => Way::Opened(keys),
         None => form(&state).map_or(Way::Nothing, Way::Ask),
     }
-}
-
-/// Which form the unlock window asks with: the PIN while Quick PIN is chosen and its sealed copy is
-/// there, else the passphrase while there is a passphrase-sealed key; `None` with nothing to unlock.
-/// (The PIN form offers the passphrase too, as it does in the app.)
-pub fn form(state: &GuiState) -> Option<PassphraseMode> {
-    use humanity_core::auto_unlock::AutoUnlockMode;
-    if state.identity.auto_unlock_mode == AutoUnlockMode::KeychainPin && !state.identity.pin_encrypted_seed.is_empty() {
-        return Some(PassphraseMode::PinUnlock);
-    }
-    (!state.identity.encrypted_private_key.is_empty()).then_some(PassphraseMode::Unlock)
 }
 
 /// Lock a tool window's state: its copy of the key goes. (What is typed into an unlock form stays:

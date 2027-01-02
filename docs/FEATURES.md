@@ -86,7 +86,8 @@ and proposing from the web on 2026-09-06 (6966e3bf0).
 
 ### Laws (location-aware rules and rights) (v0.496, chips v0.661)
 Nested jurisdiction tree (Humanity -> Earth -> country -> state -> county -> town); pick where you live and see the rules that apply, or open the folders from Earth down. Two kinds: HumanityOS base set (our framework, from the Humanity Accord) and real laws (plain-language summaries with a source, not legal advice). Condense, do not ingest. v0.661: the data file's own `categories` list (loaded since v0.496 but never surfaced) renders as clickable filter chips (Rights, Privacy, Work and money, ...), and the BASE/REAL kind badge is a real bordered chip instead of bare text.
-- Native: `src/gui/pages/laws.rs` (`GuiPage::Laws`, reached from the Humanity hub "Laws" section; `kind_chip` + category chip row), loader `src/gui/laws.rs`
+- Since 2027-01-01 the page asks "Where do you live?" first, its warning is one line that always stands there, and the kinds and categories are behind one Filter button that names the one that is on.
+- Native: `src/gui/pages/laws.rs` (`GuiPage::Laws`, reached from the Humanity hub "Laws" section; `warning`, `where_you_live`, `find`, `kind_chip`), loader `src/gui/laws.rs`
 - Data: `data/laws/laws.json` (jurisdictions + rules + categories; read the first time it is needed and kept for the run, `gui::laws::install`, so an edit needs a restart: `docs/design/hot-reload.md`)
 - Laws as folders inside folders (2026-12-25): Earth, country, state, county, town, each with its count, read from `parent` in `data/laws/laws.json`, so a country is added without code; Earth's three folders (no country may do this, almost every country has signed this, the world has declared this) with 12 rules, each with its source and the day it was read; our own base set in a card apart. `src/gui/laws.rs` (`nest`), `src/gui/pages/laws.rs`, `web/shared/laws-logic.js`, `web/pages/laws-app.js`; `docs/reference/findings/2026-12-25-what-earth-law-is.md`
 - Your place (2026-12-25): one saved place for Laws, How-to and the Home storage's header, chosen on either page and kept on the device only; until it is chosen Laws opens on Earth, How-to says how to find the office to call and Home names no place (`where_you_live` in `data/places/seed.json`). `src/gui/widgets/place_picker.rs`, `web/shared/place.js` (`humanity_place`), `place` in config.json; tests `scripts/tests/chosen-place-web.test.js` and the two pages' own
@@ -2589,12 +2590,14 @@ tags are every other way somebody might look for it, so a doc reachable under
 "Making and Repair" is also reachable under "Safety critical". Picking a chip
 narrows the rail without changing what is open; categories that end up empty
 are hidden; the open document shows its own tags, and clicking one jumps to its
-siblings.
+siblings. Since 2027-01-01 the chips are behind one Filter button that names the
+one that is on, and the Library opens on its shelves as pictures (a category's
+`picture` in the catalog, a drawing of `data/gui/pictures/`).
 - Taxonomy: `data/library/catalog.json` (categories + per-doc tags, the source
   of truth), `data/library/tags.json` (the vocabulary)
 - Generated manifest: `data/library/index.json` via `scripts/build-library.js`,
   which FAILS the build on a tag the vocabulary does not define
-- Native: `src/gui/pages/library.rs`, loader in `src/gui/mod.rs` (`load_library`)
+- Native: `src/gui/pages/library.rs`, `library/front.rs` (the shelves, the filters), loader in `src/gui/loaders.rs` (`load_library`)
 - Web: `web/pages/library-app.js`, `web/pages/library.html`
 
 ### Library Things: the catalog of every thing (rung 1, 2026-12-08)
@@ -5176,10 +5179,11 @@ Play's in two parts. Your workshop: what a person makes by hand and what a home'
 colony's laboratory: the machines the ship shares (`shared` in the machines' file), today the dock's printer with
 the vehicles. Its columns: the benches, each with how many recipes it has and what it is doing (working, stopped and
 why, no power, not in your home); the recipes, narrowed by bench, by kind or by a word typed; and the recipe chosen,
-over what is under way. A phone shows one column at a time. The website's `/workshop` is an example of it, every
+over what is under way. Each bench is a card with its own drawing (2027-01-01), and a phone, which shows one
+column at a time, opens on them. The website's `/workshop` is an example of it, every
 recipe by bench.
 - Native: `src/gui/pages/workshop.rs` (`benches`, `standing`, `draw`), over `src/gui/pages/crafting.rs`
-- Data: `data/gui/workshop.json`, `data/machines/catalog.ron`, `data/crafting/categories.json`
+- Data: `data/gui/workshop.json`, `data/machines/catalog.ron`, `data/crafting/categories.json`, `data/gui/pictures/bench_*.svg`
 - Website: `web/pages/workshop.html`, `web/pages/workshop-app.js`
 - Tests: `workshop_tests.rs`; `src/engine/crossing_tests/workshop.rs` (in a real home with every recipe of the game: the same benches as the website, nothing out of its column); snapshots `workshop` (which draws `workshop_recipe`, `workshop_colony` and `workshop_phone` too)
 

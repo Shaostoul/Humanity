@@ -28,14 +28,14 @@ The lowest marks come first, and among near equals a wall of text and a page man
 |---|---|---|---|---|---|---|---|---|
 | 1 | Home plans | 2 | 3 | 2 | 1 | Two different pages under one name: the app begins with permits for friends and an old spiral house, the website with seven cards of cut-off figures. | The plan as a picture first, with a tank each for water, power, food and air; the figures behind a press; permits move to Your home. | open |
 | 2 | Settings | 2 | 3 | 2 | 2 | The app opens on Account, with some 200 words about downloading and erasing your data; the website opens on Basics. | Open both on Basics; the erasing words appear when one presses Erase. | Menus and settings (being rebuilt) |
-| 3 | Profile | 2 | 2 | 2 | 4 | "This is you!" opens on eighteen empty boxes: neck, thighs, blood type. | Open on name and picture, as others see them; measurements last. | open |
+| 3 | Profile | 2 | 2 | 2 | 4 | "This is you!" opens on eighteen empty boxes: neck, thighs, blood type. | Open on name and picture, as others see them; measurements last. | mended |
 | 4 | Avatar | 2 | 3 | 2 | 3 | The page about you has no picture of you: it begins with eight bars and a paragraph on skills. | You, standing, at the left; the bars beside you with icons; the skills' explanation behind a press. | Play pages |
 | 5 | Music | 2 | 3 | 2 | 2 | 420 words round one Play button: tuning in Hz, semitones, off-beats. The website's buttons do nothing and 270 words say why. | Play, what is playing and the mood; everything else under "Sound settings", closed. On the website one line: the music plays in the app. | App and website pages |
-| 6 | Notes (website) | 3 | 1 | 2 | 2 | "Unlock your key to see and change them", and no button to do it: the page is a dead end. | A button that leads to signing in and back to the notes. | open |
-| 7 | Laws | 2 | 3 | 2 | 5 | 460 words, a warning in small gray and sixteen filters before the first law. | "Where do you live?" first, large; the warning in one clear line that stays; the filters behind one button. | open |
-| 8 | Library | 2 | 3 | 2 | 5 | Four rows with twenty filters stand between a newcomer and the first book. | The filters behind one button; the shelves as pictures. | open |
+| 6 | Notes (website) | 3 | 1 | 2 | 2 | "Unlock your key to see and change them", and no button to do it: the page is a dead end. | A button that leads to signing in and back to the notes. | mended |
+| 7 | Laws | 2 | 3 | 2 | 5 | 460 words, a warning in small gray and sixteen filters before the first law. | "Where do you live?" first, large; the warning in one clear line that stays; the filters behind one button. | mended |
+| 8 | Library | 2 | 3 | 2 | 5 | Four rows with twenty filters stand between a newcomer and the first book. | The filters behind one button; the shelves as pictures. | mended |
 | 9 | Colony | 2 | 3 | 2 | 4 | Eight cards of sentences. Three always say that nobody and nothing is there yet, and until the world has loaded three more wait for it. | A picture of the ship; the cards that have something to say; one quiet line for what comes later. | Play pages |
-| 10 | Orgs | 2 | 2 | 2 | 4 | Two small gray sentences on a dark field, and buttons called "Open a text" and "Your key, for someone who wants to invite you". | Two large choices with a picture each: "Start one" and "I was invited". | open |
+| 10 | Orgs | 2 | 2 | 2 | 4 | Two small gray sentences on a dark field, and buttons called "Open a text" and "Your key, for someone who wants to invite you". | Two large choices with a picture each: "Start one" and "I was invited". | mended |
 
 **1. Home plans**
 ![Home plans in the app and on the website](page-walk-2027-01/02-home-plans.jpg)
@@ -74,6 +74,23 @@ time's others, Sky events a switch like the other layers, the details beside the
 once. Avatar's skills come before how they grow, which is behind one press. The Workshop's three notes over the benches are one line. A
 server with nobody in its world says that it runs, and no count.
 
+**Mended after that (2027-01-01, the open ones):**
+- **Notes, Stuff and Organisations lead to signing in and back.** Their pages on the website said "Unlock your key" and had nothing to
+  press. One shared piece (`web/shared/sign-in.js`) shows two large choices with a picture each, "I am new here" and "I have an
+  account", or for a key that is only locked one Unlock button; Chat then has a bar that leads back to the page. The app's pages have
+  the Unlock button itself (`src/gui/locked.rs`).
+- **Organisations** opens on two large choices, "Start one" and "I was invited", and the second says in two steps how an invitation
+  works. The gray buttons at the top come with the first organisation.
+- **Profile opens on you**, as everybody sees you or as your friends do, and the card changes while you type. Public parts first,
+  measurements last; who sees what is behind one press. Identity and Network Profile, two parts about the same person, are one: You.
+- **The Library opens on its shelves as pictures**, over the page it always opened on: seven shelves to learn from, The Accord, The Game's
+  Story, and the Dictionary, Things and what there is to learn. A picture is a shelf's own, by name, in `data/library/catalog.json`. The
+  twenty filters are behind one button that names the one that is on.
+- **Laws asks "Where do you live?" first**, large and with a picture until it is answered, then in one quiet line. The warning is one line
+  that always stands there, its whole text one press under it. The thirteen filters are behind one button, beside the search.
+- **The Workshop's benches are pictures**, and a phone opens on them: it opened on over a thousand recipes, 55 screens long.
+- **The same galaxy behind both** (number 2 below): `ground` in `data/gui/theme.ron`, as strong as on the website.
+
 ## Five mends that help many pages at once
 
 1. **Say it once.** Fourteen pages of the website begin with a line beside a light bulb, several of them with a gray line under it that
@@ -82,11 +99,11 @@ server with nobody in its world says that it runs, and no count.
    already there.
 2. **The same sky behind both.** The website's pages lie on our own galaxy; the app's lie on plain black, which is most of why the app
    looks blander beside it. The app ships that picture already (`data/gui/backgrounds/galaxy.jpg`) and the Theme page can choose it: make
-   it the ground a new user starts with.
+   it the ground a new user starts with. (Done 2027-01-01.)
 3. **An empty page shows what it will be.** Stuff, Orgs, Votes, Watch, Market, Files and Notes are a title over a dark field when nothing
    is in them, which is how every newcomer meets them. One picture, one line, one button.
 4. **Filters behind one button.** Library (20), Laws (16), Market (17 categories), Websites (11) and Apps (7) lay every filter out before
-   the first thing one could want. Search first; "Filter" opens the rest.
+   the first thing one could want. Search first; "Filter" opens the rest. (The Library and Laws do since 2027-01-01.)
 5. **Words for the person, not the programmer.** "No homestead blueprint loaded (expected data/blueprints/fibonacci_homestead.ron)",
    "Nothing loaded. Run scripts/build-library.js", "Steps to reproduce, expected vs actual behavior", "Link code", "Providers",
    "Celestial Bodies", "Verify features Claude shipped", "Tail logs".
@@ -128,7 +145,7 @@ Left out of the ten although their marks are as low, because few people open the
 |---|---|---|---|---|---|---|
 | Game | 5 | 4 | 5 | 4 | "0 people in its world" is the first thing said about a server. | Say a count only when there is one. |
 | Colony | 2 | 3 | 2 | 4 | Above. | Above. |
-| Workshop | 3 | 3 | 3 | 4 | Over a thousand recipes as words; on a phone 55 screens long. | The picture of what is made in front of each; on a phone a bench is chosen first. |
+| Workshop | 3 | 3 | 3 | 4 | Over a thousand recipes as words; on a phone 55 screens long. | The picture of what is made in front of each; on a phone a bench is chosen first (done 2027-01-01, each bench with its picture). |
 | Your home | 3 | 3 | 3 | 2 | The app's good board of tiles stands under three blocks of small words; the website's page is a list of chips, seven screens long, with no picture. | The tiles come first; on the website a picture of the home and one line. (Judged from a picture of the running game of the same day: the test draws the page before the world has loaded.) |
 | Avatar | 2 | 3 | 2 | 3 | Above. | Above. |
 

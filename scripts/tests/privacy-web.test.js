@@ -439,7 +439,7 @@ test("8. Both apps say who sees what you keep for friends in one key, and the Pr
   assert.ok(glossary.terms["friendship pass"], "the glossary explains it");
   // The website's Profile page: the locks' words by key, the profile's and the Interests tab's too.
   const profile = read("pages/profile.html");
-  for (const key of ["privacy.kept_for_friends", "profile.lock_public_note", "profile.network_seen_by", "profile.interests_kept_here"]) {
+  for (const key of ["privacy.kept_for_friends", "profile.lock_defaults", "profile.network_seen_by", "profile.interests_kept_here"]) {
     assert.ok(profile.includes('data-i18n="' + key + '"'), "the Profile page shows " + key);
   }
   const shown = profile.replace(/<!--[\s\S]*?-->/g, "");
@@ -452,7 +452,7 @@ test("8. Both apps say who sees what you keep for friends in one key, and the Pr
   const desktop = fs.readFileSync(path.join(ROOT, "src", "gui", "pages", "privacy.rs"), "utf8");
   assert.ok(desktop.includes('t_marked("privacy.kept_for_friends")'), "the desktop's Settings > Privacy");
   const desktopProfile = fs.readFileSync(path.join(ROOT, "src", "gui", "pages", "profile.rs"), "utf8");
-  assert.ok(desktopProfile.includes('t("profile.network_seen_by")'), "the desktop's Network Profile says who sees it, in the same words");
+  assert.ok(desktopProfile.includes('"profile.network_seen_by"'), "the desktop's Profile says who sees it, in the same words");
 });
 
 // ── 9. Off until chosen, and the word written (BUG-241) ─────────────────
