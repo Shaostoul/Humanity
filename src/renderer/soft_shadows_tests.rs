@@ -292,7 +292,9 @@ fn a_slanted_edge_has_no_teeth_on_a_wall_along_the_light() {
     };
     println!("the edge lies {:.2} mm off and wanders {:.2} mm; with the least blur of a dot {:.2} and {:.2} mm", now.0 * 1e3, now.1 * 1e3, was.0 * 1e3, was.1 * 1e3);
     assert!(now.1 < was.1 * 0.6, "the edge wanders {} m, and {} m with the least blur of a dot", now.1, was.1);
-    assert!((now.0 - was.0).abs() < 0.004, "the shadow moved from {} to {} m", was.0, now.0);
+    // (Neither lies where a perfect shadow would: what keeps a wall from shading itself asks 1.75 dots before it, which draws the shadow
+    // about 3 cm larger here. Measured on 2027-01-01: 29 mm with the least blur of a dot, 23 mm now; the edge wandered 1.65 mm, now 0.24.)
+    assert!(now.0.abs() < was.0.abs() + 0.001, "the shadow went from {} to {} m, further from its place", was.0, now.0);
 }
 
 /// The shader's own numbers are this file's, and every lamp has a size.
