@@ -1,0 +1,24 @@
+{
+  "_comment": "Real products of one maker, for the Market's shelf (docs/design/real-products.md). Facts written down by us from the maker's own page (link) on the day in read; no price, no photo and no logo of theirs. mm: depth, width, height.",
+  "maker": "Framework",
+  "site": "https://frame.work/",
+  "products": [
+    {
+      "id": "laptop-13",
+      "name": "Framework Laptop 13",
+      "line": "A laptop made to be opened: one tool, in the box, takes every part out, and the parts are sold one by one.",
+      "category": "tools",
+      "picture": { "file": "product_framework_laptop_13", "by": "HumanityOS", "license": "CC0" },
+      "mm": [229, 296.6, 15.9],
+      "grams": 1300,
+      "facts": [
+        { "id": "screen", "name": "Screen", "is": "13.5 inches" },
+        { "id": "battery", "name": "Battery", "is": "61 Wh" },
+        { "id": "charger", "name": "Charger", "is": "60 watts" }
+      ],
+      "models": [],
+      "link": "https://frame.work/laptop13",
+      "read": "2027-01-01"
+    }
+  ]
+}

@@ -55,5 +55,12 @@
             bands: [NearSpace, SolarSystem],
             default_on: false,
         ),
+        (
+            id: "sky_events",
+            label: "Sky events",
+            help: "What can be seen in Earth's sky: planets that stand close together now, with an orange ring round them, eclipses, and the next ones coming with their dates.",
+            bands: [Ship, NearSpace, SolarSystem],
+            default_on: false,
+        ),
     ],
 )

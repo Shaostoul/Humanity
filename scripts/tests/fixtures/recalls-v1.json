@@ -1,0 +1,156 @@
+{
+ "_what": "Recalls (docs/design/real-products.md, rung 2): `agency` is four of the US Consumer Product Safety Commission's own recalls in its own form, `handed_on` what a server makes of them (crates/humanity-protocol/src/recalls.rs), `asked` which of them a number on a label finds, in both apps (recalls_tests.rs, scripts/tests/recalls-web.test.js). The fan is called Corsair and has no number: a name finds nothing.",
+ "agency": [
+  {
+   "RecallDate": "2026-12-31T00:00:00",
+   "Title": "Amazon Recalls Amazon Essentials Unisex Kids’ Garden Clogs Due to Risk of Serious Injury or Death from Choking Hazard",
+   "Description": "This recall involves Amazon Essentials Unisex Kids’ Garden Clogs, model number AEUC32089F25. The clogs are made of plastic molded EVA with ventilation holes on the sides and plastic rivets attached to the strap. They were sold in infant sizes 0 to 6 months and toddler sizes 6.5 to 11 in nine colors: black, blue, lavender, navy, pink, red, red/white/navy multi, tan and white. The shoe size and the manufacturing lot code C25112524BNX are printed on the strap.",
+   "URL": "https://www.cpsc.gov/Recalls/2027/Amazon-Recalls-Amazon-Essentials-Unisex-Kids-Garden-Clogs-Due-to-Risk-of-Serious-Injury-or-Death-from-Choking-Hazard",
+   "Products": [
+    {
+     "Name": "Amazon Essentials Unisex Kids’ Garden Clogs",
+     "Description": "",
+     "Model": ""
+    }
+   ],
+   "Images": [],
+   "ProductUPCs": [],
+   "SoldAtLabel": null
+  },
+  {
+   "RecallDate": "2012-08-16T00:00:00",
+   "Title": "Ceiling Fans Recalled by Emerson Air Comfort Products Due to Injury Hazard",
+   "Description": "This recall involves Emerson \"Corsair\" model ceiling fans with two blades and 44- or 52-inch blade spans. The fans were sold in two finishes, oil-rubbed bronze and antique pewter.",
+   "URL": "https://www.cpsc.gov/Recalls/2012/Ceiling-Fans-Recalled-by-Emerson-Air-Comfort-Products-Due-to-Injury-Hazard",
+   "Products": [
+    {
+     "Name": "Emerson Corsair Ceiling Fans",
+     "Description": "",
+     "Model": ""
+    }
+   ],
+   "Images": [],
+   "ProductUPCs": [],
+   "SoldAtLabel": null
+  },
+  {
+   "RecallDate": "2007-03-27T00:00:00",
+   "Title": "Estes-Cox Radio Control Airplanes with Lithium Polymer Batteries Recalled for Fire Hazard",
+   "Description": "This recall involves Sky Squadron Model 4153 (sold at RadioShack) and Sky Rangers Model 4161 (sold at Wal-Mart) radio controlled airplanes with rechargeable lithium batteries. The airplanes have a wingspan of about 18- to 20-inches and a polystyrene foam fuselage. Model 4153 is a blue Corsair single engine airplane with a Number 15 decal and a black and blue transmitter/charger. Model 4161 is a red twin engine plane with an all-black transmitter/charger. The model numbers are on the box and instructions.",
+   "URL": "https://www.cpsc.gov/Recalls/2007/Estes-Cox-Radio-Control-Airplanes-with-Lithium-Polymer-Batteries-Recalled-for-Fire-Hazard",
+   "Products": [
+    {
+     "Name": "Radio Control Model Airplanes (Models 4153 and 4161) with Lithium Polymer Batteries",
+     "Description": "",
+     "Model": ""
+    }
+   ],
+   "Images": [],
+   "ProductUPCs": [],
+   "SoldAtLabel": null
+  },
+  {
+   "RecallDate": "2026-04-16T00:00:00",
+   "Title": "JC Sales Recalls Lil' Buddies Pet Laser Toys Due to Risk of Serious Injury or Death from Battery Ingestion Hazard; Violates Mandatory Standard for Consumer Products with Button Cell Batteries",
+   "Description": "This recall involves Lil' Buddies Pet Laser Toys, model 24496. The products are white with small blue paw prints on the casing and include three button cell batteries. The model number is printed above the UPC# on the back of the package.",
+   "URL": "https://www.cpsc.gov/Recalls/2026/JC-Sales-Recalls-Lil-Buddies-Pet-Laser-Toys-Due-to-Risk-of-Serious-Injury-or-Death-from-Battery-Ingestion-Hazard-Violates-Mandatory-Standard-for-Consumer-Products-with-Button-Cell-Batteries",
+   "Products": [
+    {
+     "Name": "Lil' Buddies Pet Laser Toy",
+     "Description": "",
+     "Model": ""
+    }
+   ],
+   "Images": [],
+   "ProductUPCs": [
+    {
+     "UPC": "885490244963"
+    }
+   ],
+   "SoldAtLabel": null
+  }
+ ],
+ "handed_on": {
+  "read": "2027-01-01",
+  "recalls": [
+   {
+    "day": "2026-12-31",
+    "title": "Amazon Recalls Amazon Essentials Unisex Kids’ Garden Clogs Due to Risk of Serious Injury or Death from Choking Hazard",
+    "link": "https://www.cpsc.gov/Recalls/2027/Amazon-Recalls-Amazon-Essentials-Unisex-Kids-Garden-Clogs-Due-to-Risk-of-Serious-Injury-or-Death-from-Choking-Hazard",
+    "numbers": [
+     "AEUC32089F25",
+     "C25112524BNX"
+    ]
+   },
+   {
+    "day": "2026-04-16",
+    "title": "JC Sales Recalls Lil' Buddies Pet Laser Toys Due to Risk of Serious Injury or Death from Battery Ingestion Hazard; Violates Mandatory Standard for Consumer Products with Button Cell Batteries",
+    "link": "https://www.cpsc.gov/Recalls/2026/JC-Sales-Recalls-Lil-Buddies-Pet-Laser-Toys-Due-to-Risk-of-Serious-Injury-or-Death-from-Battery-Ingestion-Hazard-Violates-Mandatory-Standard-for-Consumer-Products-with-Button-Cell-Batteries",
+    "numbers": [
+     "24496",
+     "885490244963"
+    ]
+   },
+   {
+    "day": "2012-08-16",
+    "title": "Ceiling Fans Recalled by Emerson Air Comfort Products Due to Injury Hazard",
+    "link": "https://www.cpsc.gov/Recalls/2012/Ceiling-Fans-Recalled-by-Emerson-Air-Comfort-Products-Due-to-Injury-Hazard",
+    "numbers": [
+     "52INCH"
+    ]
+   },
+   {
+    "day": "2007-03-27",
+    "title": "Estes-Cox Radio Control Airplanes with Lithium Polymer Batteries Recalled for Fire Hazard",
+    "link": "https://www.cpsc.gov/Recalls/2007/Estes-Cox-Radio-Control-Airplanes-with-Lithium-Polymer-Batteries-Recalled-for-Fire-Hazard",
+    "numbers": [
+     "20INCHES",
+     "4153",
+     "4161"
+    ]
+   }
+  ]
+ },
+ "asked": [
+  {
+   "number": "AEUC32089F25",
+   "finds": [
+    "https://www.cpsc.gov/Recalls/2027/Amazon-Recalls-Amazon-Essentials-Unisex-Kids-Garden-Clogs-Due-to-Risk-of-Serious-Injury-or-Death-from-Choking-Hazard"
+   ]
+  },
+  {
+   "number": " aeuc-32089 f25 ",
+   "finds": [
+    "https://www.cpsc.gov/Recalls/2027/Amazon-Recalls-Amazon-Essentials-Unisex-Kids-Garden-Clogs-Due-to-Risk-of-Serious-Injury-or-Death-from-Choking-Hazard"
+   ]
+  },
+  {
+   "number": "4161",
+   "finds": [
+    "https://www.cpsc.gov/Recalls/2007/Estes-Cox-Radio-Control-Airplanes-with-Lithium-Polymer-Batteries-Recalled-for-Fire-Hazard"
+   ]
+  },
+  {
+   "number": "8 85490 24496 3",
+   "finds": [
+    "https://www.cpsc.gov/Recalls/2026/JC-Sales-Recalls-Lil-Buddies-Pet-Laser-Toys-Due-to-Risk-of-Serious-Injury-or-Death-from-Battery-Ingestion-Hazard-Violates-Mandatory-Standard-for-Consumer-Products-with-Button-Cell-Batteries"
+   ]
+  },
+  {
+   "number": "Corsair",
+   "finds": []
+  },
+  {
+   "number": "415",
+   "finds": []
+  },
+  {
+   "number": "CC-9011273-WW",
+   "finds": []
+  },
+  {
+   "number": "",
+   "finds": []
+  }
+ ]
+}

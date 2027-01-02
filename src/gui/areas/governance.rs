@@ -104,7 +104,12 @@ pub struct GovernanceArea {
     /// Status line for the last vote/proposal submission.
     pub vote_status: String,
     /// In-flight proposal submission.
-    pub votes_propose_rx: Option<std::sync::mpsc::Receiver<Result<(), String>>>,
+    /// What was sent, by the key of the words that say so.
+    pub votes_propose_rx: Option<std::sync::mpsc::Receiver<Result<&'static str, String>>>,
+    /// Whether this person may open a question without a last day here (the server says), and the votes that are ready
+    /// to be opened (pages/votes_open.rs).
+    pub votes_may_open: bool,
+    pub votes_words: std::sync::Arc<crate::gui::pages::votes_open::VoteWords>,
     /// Whether the new-proposal form is open.
     pub votes_show_propose: bool,
     /// New-proposal form fields.
@@ -162,6 +167,8 @@ impl Default for GovernanceArea {
             vote_rx: None,
             vote_status: String::new(),
             votes_propose_rx: None,
+            votes_may_open: false,
+            votes_words: Default::default(),
             votes_show_propose: false,
             votes_new_title: String::new(),
             votes_new_body: String::new(),

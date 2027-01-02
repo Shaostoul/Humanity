@@ -34,9 +34,9 @@
 //!   nothing writes it and nothing reads it yet.
 //!
 //! The relay keeps its own copy of the pieces in memory and writes each change here BEFORE it
-//! tells anyone, so a piece nobody could get back after a restart is never shown. There is no
-//! index: a ship holds at most `shared::MAX_PIECES_PER_WORLD` (4,096), read whole when the relay
-//! starts, and every other statement here finds one row by its number or deletes a group.
+//! tells anyone, so a piece nobody could get back after a restart is never shown. All of a ship's are read when the relay
+//! starts; every other statement here finds one row by its number, or a plot's or a builder's by an index (2027-01-01: a ship
+//! may hold hundreds of thousands).
 //!
 //! Erasing an account deletes every piece it built, on every ship, and exporting it lists them
 //! (storage/account.rs, found under its `did:hum:` like its plot).
@@ -267,6 +267,17 @@ impl Storage {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// NO STATEMENT LOOKS THROUGH THE WHOLE SHIP (2027-01-01): a plot's pieces, a builder's and those packed for somebody are found by an index.
+    #[test]
+    fn a_plots_and_a_builders_pieces_are_found_by_an_index() {
+        let db = Storage::open_temp("pieces_by_index");
+        for which in ["world_id = 'w' AND frame = 'f' AND packed_for IS NULL", "owner_did = 'd'", "world_id = 'w' AND packed_for = 'd'"] {
+            let sql = format!("EXPLAIN QUERY PLAN DELETE FROM world_pieces WHERE {which}");
+            let plan: String = db.with_conn(|conn| conn.query_row(&sql, [], |r| r.get(3))).unwrap();
+            assert!(plan.contains("USING INDEX"), "{which}: {plan}");
+        }
+    }
 
     /// A wood wall on r0-32-0 of the first ship, built by `owner`, turned a quarter (x and w of the
     /// quaternion are 0.70710677, a number with no short decimal form, to prove the pose comes

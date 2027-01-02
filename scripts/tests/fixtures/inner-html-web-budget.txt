@@ -30,8 +30,6 @@
 14 web/pages/settings-app.js
 2 web/pages/start-app.js
 20 web/pages/tasks-app.js
-6 web/pages/wallet-app.js
-2 web/pages/wallet-guide-app.js
 1 web/pages/websites-app.js
 1 web/shared/file-risk.js
 1 web/shared/front-door.js

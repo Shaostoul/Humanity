@@ -18,8 +18,8 @@
 
   function show(info) {
     const i18n = window.i18n;
-    window.HosSmallGroup.show(info);
-    if (info) line.group(info.world_verified_only === true);
+    window.HosWorldFor.show(info);
+    if (info) line.worldFor(info.world_for);
     at('gp-name').textContent = (info && info.name) || location.host;
     if (!info) {
       // What stood here stays, but for the rules, which may have changed since.
@@ -27,7 +27,9 @@
       at('gp-rules').textContent = '';
       return;
     }
-    at('gp-people').textContent = i18n.tn('game.in_world', Number(info.game_players) || 0, { online: Number(info.users_online) || 0 });
+    // With nobody in it, only that it runs, as the app says it: "0 people" told a newcomer to go away.
+    var inIt = Number(info.game_players) || 0;
+    at('gp-people').textContent = inIt ? i18n.tn('game.in_world', inIt, { online: Number(info.users_online) || 0 }) : i18n.t('game.running');
     at('gp-about').textContent = info.description || '';
     at('gp-rules').replaceChildren(...briefs(levels, info.rules && info.rules.levels).filter(() => info.rules).map((key) => {
       const p = document.createElement('p');
@@ -38,8 +40,14 @@
 
   async function ask() {
     const json = (url) => fetch(url, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
-    if (!levels) levels = await json('/data/gameplay/levels.json').catch(() => null);
-    show(await json('/api/server-info').catch(() => null));
+    // Both at once, and the server's answer waits for nothing: the rules' sentences follow once their file is there.
+    const rules = levels ? null : json('/data/gameplay/levels.json').catch(() => null);
+    const info = await json('/api/server-info').catch(() => null);
+    show(info);
+    if (rules) {
+      levels = await rules;
+      show(info);
+    }
   }
 
   at('gp-name').textContent = location.host;

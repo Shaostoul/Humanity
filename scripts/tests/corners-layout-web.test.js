@@ -50,7 +50,7 @@ async function page() {
   return browser.cdp('Target.createTarget', { url: 'about:blank', browserContextId });
 }
 
-/** Profile (a page with a strip) in each of `sizes` ([width, height, the screen's own height]) in turn: where the bars and columns stand. */
+/** Tasks (a page with a strip: Calendar and Notes beside it) in each of `sizes` ([width, height, the screen's own height]) in turn: where the bars and columns stand. */
 async function bars(touch, sizes) {
   if (!server) server = await PW.serve();
   if (!browser) browser = await PW.openBrowser();
@@ -60,7 +60,7 @@ async function bars(touch, sizes) {
   await browser.cdp('Emulation.setTouchEmulationEnabled', { enabled: touch }, sessionId);
   const size = ([width, height, screenHeight]) => browser.cdp('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: width, screenHeight: screenHeight || height, deviceScaleFactor: 1, mobile: touch }, sessionId);
   await size(sizes[0]);
-  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/profile` }, sessionId);
+  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
   const out = [];
   for (const s of sizes) {
     await size(s);

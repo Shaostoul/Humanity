@@ -521,7 +521,7 @@ fn riding(r: &Railroad, made: &Made, lively: Lively, tracks: &Tracks, run_m: f64
             // Where its rear truck is says which stretch it is on: from there on there is one way only.
             let shift = (lively.apart_m * t as f64 + middle - rear - run_m).rem_euclid(apart);
             let whole = ((lively.apart_m * t as f64 + middle - rear - run_m) / apart).floor() as i64;
-            for (i, s, number, left) in tracks.each(apart, shift) {
+            for (i, s, number, left) in tracks.each(apart, shift, f64::INFINITY) {
                 let (Some(a), Some(b)) = (tracks.at(i, s), tracks.at(i, s + front - rear)) else { continue };
                 let way = b.at - a.at;
                 let share = -rear / (front - rear);
@@ -774,8 +774,13 @@ impl LivingLines {
             return;
         }
         for (i, (t, names)) in tracks.stretches.iter().zip(names).enumerate() {
+            let Some(near) = tracks.near_part(t, ground.seen_m) else { continue };
             for (from, to, bends) in laid(ground, t, names) {
-                let Some(m) = tracks.at(i, 0.5 * (from + to)) else { continue };
+                let middle = 0.5 * (from + to);
+                if middle < near.0 || middle > near.1 {
+                    continue;
+                }
+                let Some(m) = tracks.at(i, middle) else { continue };
                 let off = m.at.distance(seen.eye);
                 if off > ground.seen_m {
                     continue;

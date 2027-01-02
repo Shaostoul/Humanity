@@ -64,6 +64,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     let water_label = crate::engine::water_tools::label(state);
     let full_output = state.egui_ctx.run_pass(raw_input, |ctx| {
         crate::gui::attack_alert::begin(ctx, alert);
+        crate::gui::widgets::lively::set_still(ctx, state.gui_state.prefs.settings.reduce_motion);
         // (The `GuiPage::Profile` alias that forwarded to the Real page was normalised here until
         // 2026-11-27, when the alias went and the Real page took the name Profile: there is one
         // Profile page and nothing to normalise. A page draw still may not steer the app: the
@@ -121,6 +122,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             }
         }
 
+        // The letters a small first download left for later are here: write with them.
+        if state.gui_state.updates.updater.world.take_letters() {
+            crate::gui::fonts::letters_came(ctx);
+        }
         // Drain any freshly-decoded chat images into egui textures.
         state.gui_state.chat.image_cache.poll(ctx);
         // An Add to Media upload carries on whatever page is open.
@@ -369,6 +374,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // The card of another person: what one can give them, and trading with them (engine/giving.rs).
         if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world.giving.person.is_some() {
             crate::gui::pages::person_card::draw(ctx, &state.theme, &mut state.gui_state);
+        }
+        // What the server said to a moderator's button on it.
+        if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.servers.admin_console.in_flight > 0 {
+            crate::gui::pages::person_card::hear(ctx, &mut state.gui_state);
         }
         // Reporting somebody met here, from their card.
         if state.gui_state.reports_in_world() {

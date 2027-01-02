@@ -17,7 +17,7 @@ fn two() -> Vec<String> {
 }
 
 fn called(who: &str, name: &str) -> Person {
-    Person { who: who.into(), name: Some(name.into()), key: None }
+    Person { who: who.into(), name: Some(name.into()), ..Default::default() }
 }
 
 fn thing(id: &str, item: &str) -> Lying {

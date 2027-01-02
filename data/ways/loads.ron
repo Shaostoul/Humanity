@@ -1,0 +1,24 @@
+// HumanityOS WHAT MAY GO WHERE (2027-01-01; docs/design/ship-network.md section 2.7). Every class of load the ship moves, from people to a
+// mech that weighs 100 tonnes: how heavy and how big it may be, and which kinds of way carry it. The signs at the ways read it
+// (data/ways/signs.ron), and the checks see that what a class allows really fits under what hangs there. Read by
+// crates/humanity-ship/src/ways/loads.rs. Save this file and the signs follow a few seconds later.
+//
+//   id        its name in the files
+//   load_t    tonnes that one vehicle carries at the most; whole_t, with the vehicle under it
+//   high_m, wide_m   the largest it may be, metres, from the floor and with the vehicle
+//   speed_kmh the fastest it goes loaded
+//   ways      the kinds of way that carry it, by their ids in kinds.ron. How high such a way is clear is `clear_m` there
+(
+    classes: [
+        // Eighty people, or twenty in power armor of up to 500 kg each. It goes through the tram's doors.
+        (id: "people", load_t: 10.0, whole_t: 24.0, high_m: 2.2, wide_m: 1.5, speed_kmh: 72.0, ways: ["tram"]),
+        // One sea box of six metres, 2.44 m wide and 2.59 m high: by a goods tram (planned), or on a truck 1.4 m off the floor.
+        (id: "goods", load_t: 30.0, whole_t: 40.0, high_m: 4.2, wide_m: 2.6, speed_kmh: 25.0, ways: ["tram", "lane", "hall_road"]),
+        // On a flat carrier with 24 driven wheels, as shipyards use (planned): a mech on its knees, or a section of a hull.
+        (id: "heavy", load_t: 150.0, whole_t: 185.0, high_m: 8.5, wide_m: 6.0, speed_kmh: 5.0, ways: ["hall_road"]),
+        // What walks there by itself.
+        (id: "mech", load_t: 100.0, whole_t: 100.0, high_m: 8.5, wide_m: 6.0, speed_kmh: 5.0, ways: ["hall_road"]),
+        // On the grass: a cart, a car, an ambulance. The soil and the deck beside it carry no more.
+        (id: "grass", load_t: 2.0, whole_t: 5.0, high_m: 3.0, wide_m: 2.3, speed_kmh: 25.0, ways: ["town_avenue", "avenue", "street"]),
+    ],
+)

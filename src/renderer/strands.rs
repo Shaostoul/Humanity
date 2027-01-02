@@ -151,7 +151,7 @@ impl Strands {
         let layout = r.device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("Single Hairs Layout"),
             entries: &[
-                uniform(0, wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT, std::mem::size_of::<ObjectUniforms>() as u64),
+                uniform(0, wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT, super::super::pipeline::OBJECT_WINDOW),
                 read(1),
                 read(2),
                 read(3),
@@ -163,7 +163,7 @@ impl Strands {
         Strands {
             runs: buffer("Single Hairs Runs", (handles.max(1) as u64) * u64::from(MOST_RUNS) * 16, wgpu::BufferUsages::STORAGE),
             held: vec![[Held::default(); 3]; handles],
-            numbers: buffer("Single Hairs Numbers", MOST_HEADS as u64 * STEP, wgpu::BufferUsages::UNIFORM),
+            numbers: buffer("Single Hairs Numbers", MOST_HEADS as u64 * STEP + super::super::pipeline::OBJECT_WINDOW, wgpu::BufferUsages::UNIFORM),
             psos: Deferred::empty(),
             asked: None,
             source: None,
@@ -303,7 +303,7 @@ impl Renderer {
             label: Some("Single Hairs"),
             layout: &st.layout,
             entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: part(0, std::mem::size_of::<ObjectUniforms>()) },
+                wgpu::BindGroupEntry { binding: 0, resource: part(0, super::super::pipeline::OBJECT_WINDOW as usize) },
                 wgpu::BindGroupEntry { binding: 1, resource: sk.palette.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 2, resource: sk.prev_palette.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 3, resource: own.sources.as_entire_binding() },

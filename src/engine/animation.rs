@@ -33,6 +33,7 @@ use humanity_animation::library::Fallback;
 use humanity_animation::{pose, tiers, Animator, CharacterLibrary, DrawTier, FootMode, FootPlacer, MotionTracker, Pose, Tint};
 
 use crate::engine::feet_ground::{ground_went, GroundPlace, PersonGround, PlanetGround, WorldGround};
+use crate::engine::person_build::{self, Building, Job, Made, Next};
 use crate::engine::state::EngineState;
 use crate::renderer::mesh_pool::Step;
 use crate::renderer::RenderObject;
@@ -352,10 +353,9 @@ struct Figure {
     /// Their own mesh building on a worker thread, off the frame (2026-11-10).
     building: Option<Building>,
     /// A finished own mesh waiting for room in the own-mesh pool (2026-11-10: its upload went to
-    /// packing the pool, or the pool is full of people near), with what it took and whether it was
-    /// built on a worker; tried again on a later frame, drawn with the shared body (or their last
+    /// packing the pool, or the pool is full of people near); tried again on a later frame, drawn with the shared body (or their last
     /// own mesh) meanwhile.
-    pending: Option<(humanity_animation::PersonMesh, f32, bool)>,
+    pending: Option<Made>,
     /// The version of their look whose mesh was bigger than the own-mesh pool is planned for: drawn
     /// with the shared body and not built again until the look or the pool's plan changes (logged
     /// once).
@@ -446,16 +446,10 @@ fn update_track(track: &mut Option<Track>, act: Option<&ActIn>, lib: &CharacterL
     }
 }
 
-/// A person's own mesh building on a worker thread: where the finished mesh and what it took
-/// (milliseconds) arrive.
-struct Building {
-    rx: std::sync::mpsc::Receiver<(humanity_animation::PersonMesh, f32)>,
-}
-
 /// A person's own mesh (`humanity_animation::look::build_person`) and the renderer's id for it (a
 /// handle of the own-mesh pool, 2026-11-10).
 struct OwnBody {
-    mesh: humanity_animation::PersonMesh,
+    mesh: std::sync::Arc<humanity_animation::PersonMesh>,
     /// The body (index into the library's bodies) it was built on.
     body: usize,
     gpu: usize,
@@ -679,6 +673,9 @@ pub(crate) struct AnimationRuntime {
     garment_materials: HashMap<(usize, [u8; 3], u8), usize>,
     /// The clothes of everybody past the near tier (engine::shared_clothes).
     wardrobe: crate::engine::shared_clothes::Wardrobe,
+    /// The last few meshes of who is looked at while their look changes (`engine::person_build`).
+    // reuse: site: nothing is kept, and each is built again on every frame.
+    kept_meshes: person_build::Kept,
     /// Those clothes' A/B (showcase `shared_clothes` 0): painted on the shared body, as they were until 2026-12-25.
     pub(crate) clothes_on: bool,
     /// The garment texture pools, one per slot shape (renderer::texture_pool), each allocated on
@@ -739,6 +736,7 @@ impl Default for AnimationRuntime {
             worn_patterns: Default::default(),
             garment_materials: HashMap::new(),
             wardrobe: Default::default(),
+            kept_meshes: Default::default(),
             clothes_on: true,
             pools: Vec::new(),
             garment_arts: Vec::new(),
@@ -878,6 +876,7 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
             // A reshaped skeleton and a person's own mesh belong to the library they were made from:
             // made again from this one, and so is their way of standing (an own mesh's GPU body is released, unless every body was
             // just cleared with the old models).
+            rt.kept_meshes.clear();
             for f in rt.figures.values_mut() {
                 f.animator.stand_anew();
                 f.shape = None;
@@ -1819,42 +1818,6 @@ pub(crate) fn garment_slots(kind: humanity_animation::GarmentKind) -> &'static [
 /// in pbr/88-surface-finishes.wgsl.
 pub(crate) const SCALP_DEEP_M: f32 = 0.02;
 
-/// A person's own mesh, with every corner of their hair told how much light reaches it from where
-/// (`humanity_animation::hair_light`), in the place where a flat face's corner is told of its edges. (2 is added to each number:
-/// a half float too near 0 is one the card may drop.)
-fn person_mesh(
-    body: &humanity_animation::LoadedBody,
-    base: &humanity_core::look_data::BodyBase,
-    look: &humanity_animation::LookLibrary,
-    humanoid: &humanity_animation::HumanoidDef,
-    inputs: &humanity_animation::PersonInputs,
-    key: u64,
-) -> humanity_animation::PersonMesh {
-    use crate::renderer::soft_edges::pack_two;
-    use humanity_core::vertex::pack_direction;
-    let mut mesh = humanity_animation::look::build_person(body, base, look, humanoid, inputs, key);
-    for (k, told) in humanity_animation::hair_light::of(&mesh, look) {
-        for (v, t) in mesh.model.primitives[k].vertices.iter_mut().zip(told) {
-            let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
-            v.normal = [pack_direction(n), pack_two(t[0] + 2.0, t[1] + 2.0), pack_two(t[2] + 2.0, t[3] + 2.0)];
-        }
-    }
-    // The head's skin is told which part of the world each place sees (`humanity_animation::skin_light`): the cone's cosine, and the way
-    // it opens, as long as how much of the light goes by it. The scalp's is longer than 1 by how far inside the hairline it lies
-    // (SCALP_DEEP_M is 0.8 more).
-    let head = mesh.skeleton.joint_by_role(humanoid, "head").map(|j| mesh.skeleton.rest_position(j));
-    for (k, told) in head.map(|at| humanity_animation::skin_light::of(&mesh, look, body, at)).unwrap_or_default() {
-        let deep = mesh.hairline.as_ref().filter(|(scalp, _)| *scalp == k).map(|(_, deep)| deep.clone());
-        for (i, (v, t)) in mesh.model.primitives[k].vertices.iter_mut().zip(told).enumerate() {
-            let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
-            let inside = deep.as_ref().and_then(|d| d.get(i)).map_or(0.0, |d| (d / SCALP_DEEP_M).clamp(0.0, 1.0) * 0.8);
-            let way = t.way * (1.0 + inside) + Vec3::splat(2.0);
-            v.normal = [pack_direction(n), pack_two(t.cosine + 2.0, way.x), pack_two(way.y, way.z)];
-        }
-    }
-    mesh
-}
-
 /// What somebody's garment is dyed, its top or its legs (`data/characters/dyes.ron`): the same for them every time, and never
 /// near the colour of their skin. Players wear what they chose as it was made.
 fn dye_of(lib: &CharacterLibrary, def: &humanity_animation::look::GarmentDef, p: &Person, legs: bool) -> Option<humanity_animation::dyes::Dye> {
@@ -2671,6 +2634,10 @@ pub(crate) fn draw_people(
     }
     state.animation.frame += 1;
     let mut people = gather(state, showroom);
+    // Under the deck nobody sees who is over it (engine/closed_rooms.rs).
+    if let Some(rooms) = crate::engine::closed_rooms::nobody_sees_over(state) {
+        people.retain(|p| p.wearer == "player" || rooms.reached(p.feet, 1.0));
+    }
     // (Nobody who looks younger than an adult has a slider that is for adults' bodies, whatever their look says.)
     if let Some(look) = state.animation.lib.as_ref().and_then(|l| l.look.as_ref()) {
         for p in people.iter_mut().filter(|p| !p.dress.grown_up) {
@@ -2864,6 +2831,9 @@ pub(crate) fn draw_people(
     let reuse = humanity_core::reuse::enabled();
     // Own meshes building on workers now (at most `look_threads`).
     let mut in_flight = rt.figures.values().filter(|f| f.building.is_some()).count();
+    if !reuse {
+        rt.kept_meshes.clear();
+    }
     // What a frame puts on the GPU for the look (2026-11-10): one finished own mesh (about 1 ms, its
     // buffers) and one garment texture into its slot (up to 2.7 MB of BC7 with its levels, 10.7 MB
     // decoded on a GPU without block compression); the rest wait a frame each, so
@@ -2896,7 +2866,7 @@ pub(crate) fn draw_people(
     let own_room = renderer.skin_own_pool_stats().map_or((u32::MAX, u32::MAX), |s| (s.class.vertices, s.class.indices));
     let smooth = |body: usize, look: &humanity_animation::LookLibrary, garments: &[usize], plates: &[(usize, usize)]| {
         let most = ((look.finer.most_points + look.finer.cloth.most_points) as f32 * smoothness) as usize;
-        humanity_animation::finer::Asked { times: smoothness, room: lib.finer_room(body, garments, plates, own_room).min(most) }
+        humanity_animation::finer::Asked { times: smoothness, room: lib.finer_room(body, garments, plates, own_room).min(most), quick: false }
     };
     for (i, p) in people.iter().enumerate() {
         let hash = stagger(p.key);
@@ -2939,7 +2909,7 @@ pub(crate) fn draw_people(
         // THE LOOK (2026-11-09; humanity_animation::look): a near person, the player and the
         // showroom's figure are drawn with their OWN mesh, built once when their look changes (a
         // version made from everything it is built from), on a worker thread off the frame (at most
-        // `look_threads` at once, the player first: they come first in the list), and every frame ON
+        // `look_threads` at once beside those two's, whose quick one comes first: `engine::person_build`), and every frame ON
         // the frame with the reuse switch off; everyone else, and anyone still waiting for their
         // first build, with the shared body and its shape on the GPU.
         let wants_own = rt.look_on
@@ -2953,10 +2923,12 @@ pub(crate) fn draw_people(
             let plates = lib.plates_for(&p.dress, &model_of);
             let inputs = humanity_animation::PersonInputs { shape: &weights, detail: &p.detail, garments: &garments, plates: &plates, covers: rt.covers_on, soles: rt.soles_on, finer: smooth(bi, look, &garments, &plates) };
             let key = humanity_animation::look::look_key(bi, &inputs);
+            let quick_key = humanity_animation::look::look_key(bi, &humanity_animation::PersonInputs { finer: inputs.finer.quick(), ..inputs.clone() });
+            let watched = matches!(p.key, FigureKey::Me | FigureKey::Showroom);
             own_key = Some(key);
             // A build that finished on its worker comes onto the GPU (even if their look moved on
             // while it built: it is newer than what they had, and the next one is due at once).
-            let mut arrived: Option<(humanity_animation::PersonMesh, f32, bool)> = None;
+            let mut arrived: Option<Made> = None;
             // A finished mesh that waited for room in the own-mesh pool goes first.
             if mesh_uploads > 0 {
                 if let Some(waiting) = pending.take() {
@@ -2965,61 +2937,70 @@ pub(crate) fn draw_people(
                 }
             }
             if let (None, Some(b), true) = (arrived.as_ref(), building.as_ref(), mesh_uploads > 0) {
-                match b.rx.try_recv() {
-                    Ok((mesh, ms)) => {
-                        arrived = Some((mesh, ms, true));
+                match b.arrived() {
+                    Ok(Some(made)) => {
+                        if b.whole && watched && reuse {
+                            rt.kept_meshes.keep(&made.mesh);
+                        }
+                        arrived = Some(made);
                         *building = None;
                         in_flight = in_flight.saturating_sub(1);
                         mesh_uploads -= 1;
                     }
-                    Err(std::sync::mpsc::TryRecvError::Empty) => {}
-                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    Ok(None) => {}
+                    Err(()) => {
                         log::warn!("Characters: {:?}'s own mesh build stopped without a mesh; trying again", p.key);
                         *building = None;
                         in_flight = in_flight.saturating_sub(1);
                     }
                 }
             }
-            let have = arrived.as_ref().or(pending.as_ref()).map(|(m, _, _)| m.key).or(own.as_ref().map(|o| o.mesh.key));
-            // A look whose mesh was too big for the own-mesh pool is not built again until it
-            // changes (or the pool is planned again); with the reuse switch off, every frame anyway.
-            let due = humanity_animation::look::rebuild_due(have, key, reuse) && !(reuse && *too_big == Some(key));
-            if due && !reuse {
-                // The reuse switch off: built again on the frame, every frame, so nothing drawn is
-                // older than this frame's look.
-                let _cost = humanity_core::frame_costs::stage("cpu.look_build");
-                let t0 = std::time::Instant::now();
-                let mesh = person_mesh(body, base, look, &lib.humanoid, &inputs, key);
-                arrived = Some((mesh, t0.elapsed().as_secs_f32() * 1000.0, false));
-            } else if due && building.is_none() && in_flight < lib.characters.look_threads.max(1) {
-                let (tx, rx) = std::sync::mpsc::channel();
-                let job_lib = std::sync::Arc::clone(lib);
-                let (job_shape, job_detail, job_garments, job_plates) = (weights.clone(), p.detail.clone(), garments.clone(), plates.clone());
-                let (covers, soles, finer) = (rt.covers_on, rt.soles_on, inputs.finer);
-                let spawned = std::thread::Builder::new().name("look-build".into()).spawn(move || {
-                    let body = &job_lib.bodies[bi];
-                    let (Some(look), Some(base)) = (job_lib.look.as_ref(), body.base.as_ref()) else { return };
-                    let inputs = humanity_animation::PersonInputs { shape: &job_shape, detail: &job_detail, garments: &job_garments, plates: &job_plates, covers, soles, finer };
-                    let t0 = std::time::Instant::now();
-                    let mesh = person_mesh(body, base, look, &job_lib.humanoid, &inputs, key);
-                    let _ = tx.send((mesh, t0.elapsed().as_secs_f32() * 1000.0));
-                });
-                match spawned {
-                    Ok(_) => {
-                        *building = Some(Building { rx });
+            let mut have = arrived.as_ref().or(pending.as_ref()).map(|m| m.mesh.key).or(own.as_ref().map(|o| o.mesh.key));
+            // A look they had a moment ago, or the other of those two has: kept.
+            if let (None, None, true, true) = (&arrived, &pending, have != Some(key), mesh_uploads > 0) {
+                arrived = rt.kept_meshes.find(key);
+                if arrived.is_some() {
+                    have = Some(key);
+                    mesh_uploads -= 1;
+                }
+            }
+            let job = || Job {
+                lib: std::sync::Arc::clone(lib),
+                body: bi,
+                shape: weights.clone(),
+                detail: p.detail.clone(),
+                garments: garments.clone(),
+                plates: plates.clone(),
+                covers: rt.covers_on,
+                soles: rt.soles_on,
+                finer: inputs.finer,
+                last: own.as_ref().map(|o| std::sync::Arc::clone(&o.mesh)),
+            };
+            if building.as_ref().is_some_and(|b| person_build::stale(have, key, (b.key, b.whole))) {
+                *building = None;
+                in_flight = in_flight.saturating_sub(1);
+            }
+            let next = person_build::next(have, quick_key, key, building.as_ref().map(|b| (b.key, b.whole)), watched, *too_big, reuse);
+            // (Who is looked at does not wait for the others.)
+            let turn = watched || in_flight < lib.characters.look_threads.max(1);
+            if next == Next::Here || (next != Next::Wait && turn) {
+                let (job, whole) = if next == Next::Quick { (job().quick(), false) } else { (job(), true) };
+                let begun = if next == Next::Here { None } else {
+                    job.start(whole).map_err(|e| log::warn!("Characters: could not start a build worker ({e}); building {:?} on the frame", p.key)).ok()
+                };
+                match begun {
+                    Some(b) => {
+                        *building = Some(b);
                         in_flight += 1;
                     }
-                    Err(e) => {
-                        // No thread to be had: built on the frame instead, as before workers.
-                        log::warn!("Characters: could not start a build worker ({e}); building {:?} on the frame", p.key);
+                    // The reuse switch is off, or there was no thread to be had.
+                    None => {
                         let _cost = humanity_core::frame_costs::stage("cpu.look_build");
-                        let t0 = std::time::Instant::now();
-                        let mesh = person_mesh(body, base, look, &lib.humanoid, &inputs, key);
-                        arrived = Some((mesh, t0.elapsed().as_secs_f32() * 1000.0, false));
+                        arrived = job.here().or(arrived);
                     }
                 }
             }
-            if let Some((mesh, ms, worker)) = arrived {
+            if let Some(Made { mesh, ms, how }) = arrived {
                 // What the frame pays for a person's new mesh: two writes into their range of the
                 // own-mesh pool (and, with the reuse switch off, the build itself, above).
                 let _cost = humanity_core::frame_costs::stage("cpu.look_build");
@@ -3101,7 +3082,7 @@ pub(crate) fn draw_people(
                                 "Characters: built {:?}'s own mesh on {} in {ms:.2} ms {} ({} vertices, {} indices, {} parts, lift {:.3} m), onto the GPU in {upload_ms:.2} ms (the own-mesh pool: {})",
                                 p.key,
                                 body.choice,
-                                if worker { "on a worker" } else { "on the frame" },
+                                how,
                                 nv,
                                 ni,
                                 mesh.parts.len(),
@@ -3109,7 +3090,9 @@ pub(crate) fn draw_people(
                                 renderer.skin_own_pool_stats().map_or_else(String::new, |s| format!("{} people, {:.1} of {:.1} MB", s.holders, s.used_bytes as f64 / 1_048_576.0, s.reserved_bytes as f64 / 1_048_576.0))
                             );
                         }
-                        *too_big = None;
+                        if mesh.key == key {
+                            *too_big = None;
+                        }
                         let bytes = renderer.skin_body_bytes(gpu);
                         *own = Some(OwnBody { mesh, body: bi, gpu, bytes });
                     }
@@ -3125,17 +3108,18 @@ pub(crate) fn draw_people(
                                 );
                             }
                             *too_big = Some(mesh.key);
-                            if let Some(o) = own.take() {
+                            // (The quick one of the same look may stay.)
+                            if let Some(o) = own.take_if(|o| o.mesh.key != quick_key || mesh.key == quick_key) {
                                 renderer.skin_release_body(o.gpu);
                             }
                         }
                         OwnOutcome::Refused(e) => {
                             log::warn!("Characters: {:?}'s own mesh was refused by the own-mesh pool ({e:?}); trying again", p.key);
-                            *pending = Some((mesh, ms, worker));
+                            *pending = Some(Made { mesh, ms, how });
                         }
                         OwnOutcome::NoPool | OwnOutcome::Packing | OwnOutcome::Waiting => {
                             report.own_waiting += 1;
-                            *pending = Some((mesh, ms, worker));
+                            *pending = Some(Made { mesh, ms, how });
                         }
                     },
                 }

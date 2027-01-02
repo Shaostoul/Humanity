@@ -1212,10 +1212,11 @@ pub async fn handle_federated_chat(
         return;
     }
     let FederatedLine { server_id, server_name, from_name, content, timestamp, channel, signature, from_key } = line;
+    let (room, words) = (channel.clone(), content.clone());
     let federated_msg = RelayMessage::FederatedChat {
         server_id, server_name, from_name, content, timestamp, channel, signature, from_key: Some(from_key),
     };
-    let _ = state.broadcast_tx.send(federated_msg);
+    super::room_pace::say(state, &room, federated_msg, &words, &[]);
 }
 
 #[cfg(test)]

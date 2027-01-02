@@ -16,7 +16,7 @@
 
   // The desktop's numbers (every.rs): the largest an icon is, between a name and what it stands by, the rows of names
   // under or over a row of icons on the page and past a bar, how far a bar's name moves along at a time.
-  var ICON_MOST = 72, GAP = 3, ROWS = 4, BAR_ROWS = 8, STEP = 8;
+  var ICON_MOST = 72, GAP = 3, ROWS = 6, BAR_ROWS = 8, STEP = 8;
   // The narrowest what a button does is still worth reading in, two rows of it.
   var FEW = 90;
   // A control with words of its own: two letters together, or one of a script that writes a word in one.
