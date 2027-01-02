@@ -14038,7 +14038,7 @@ out of sight behind one.
 **Cause:** a kind of room without furniture of its own is filled with plain boxes (`data/blueprints/zone_filler.ron`). The medbay got its beds,
 screens, stools and cabinets on 2026-12-22 (`data/machines/ship.ron`), and its filler stayed. Filler is only drawn: it stops nobody.
 
-**Fix:** `medical` is no longer in that list. Test: `no_placeholder_stands_on_a_shared_place_s_furniture`, over every shared place.
+**Fix:** `medical` is no longer in that list. Test: `no_shared_place_has_a_placeholder` (its name since 2027-01-02), over every shared place.
 
 ## BUG-928: With thousands aboard, the shared world stood still half of every second (fixed 2027-01-01)
 
@@ -14359,3 +14359,15 @@ names: "a cheaper choice says what share of the memory or the room one keeps, an
 **Seen:** on the live Votes page (issue 302): "6 of 114 members must vote (1 have)". The app has the same line.
 
 **Fix:** it reads "(1 voted)", which is right for any number, so the line needs no second form in any language (`votes.quorum` in `data/i18n/en.json`).
+
+## BUG-NEW-5: A plain yellow block stood in the hall of General Services (fixed 2027-01-02)
+
+**Seen:** on the walk through the town's rooms, from the hall's own doorway and through it from the town hall's foyer.
+
+**Cause:** the hall is a district of the kind `civic_mall`, and `data/blueprints/zone_filler.ron` still filled that kind with a stall of plain
+boxes, as it had filled the medbay until the day before. The arcade is of the same kind and too narrow for one.
+
+**Fix:** the kind left that list. Where the block stood is the hall's front desk: two counters of the ship's stores with their bell, chairs and
+cabinets behind them; a table and a low table to sit at. The medbay, as empty in its middle, has a desk, two beds more with a screen, and
+chairs to wait on (`data/machines/ship.ron`). No room people share is filled with plain boxes any more, and the test
+`no_shared_place_has_a_placeholder` keeps it so.

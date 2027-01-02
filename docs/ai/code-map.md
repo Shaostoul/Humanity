@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3202 Rust files (1,326,598 lines) under `src/` and `crates/*/src/`; 288 JavaScript files (157,979 lines) under `web/`.
+3202 Rust files (1,326,919 lines) under `src/` and `crates/*/src/`; 288 JavaScript files (157,979 lines) under `web/`.
 
 ## Folders
 
@@ -527,7 +527,7 @@
 - `home_exterior.rs` (446): A HOME'S OUTSIDE, as each plot finishes it (2026-12-22; docs/design/home-grid.md section 13.1 and its 13.6 rung 4): the roof covering a house wears, in the shape its plot was dealt, and the frames... Main items: Facet, face, smooth_face, plain_face, metre_box, in_metres, outside_faces, finished_outside (+3 more).
 - `home_fence.rs` (483): FENCES THICKER THAN BOARDS (2026-12-23; docs/design/home-grid.md section 13.1): a clipped hedge and a dry-stone wall, which a plot can be dealt, or a person can pick, for the edges of their plot. Main items: FenceForm, FenceShape, Stretch, Mesh, Chance, End, Run, FenceRun (+9 more).
 - `home_frame.rs` (369): WHERE THE HOME IS DRAWN (`HomeFrame`): ship metres, the plane the ring's floor is laid flat on (`crate::floor`), put into the space a frame is drawn in. Main items: HomeFrame, EyePlate, Moved.
-- `home_structure.rs` (4624): The home as a FIXED outer box + freely-designed INTERIOR WALLS (v0.532, the node/wall redesign). Main items: OpeningKind, ShellCut, OpenSpan, Opening, LockInstance, ShellPart, ShellGroup, InteriorWall (+44 more).
+- `home_structure.rs` (4622): The home as a FIXED outer box + freely-designed INTERIOR WALLS (v0.532, the node/wall redesign). Main items: OpeningKind, ShellCut, OpenSpan, Opening, LockInstance, ShellPart, ShellGroup, InteriorWall (+44 more).
 - `home_variety.rs` (1027): HOME VARIETY: every home of a kind its own, picked per plot (2026-12-20; docs/design/home-grid.md section 13, "Homes: copies now, every home its own later"). Main items: Recipe, Choice, Pick, PlotLook, Surface, PlotFinish, Finishing, RoofForm (+25 more).
 - `home_water.rs` (266): WATER PUT INTO A HOME with the Pool and Spout tools (2026-12-24, docs/design/water-effects.md, section 5): a garden fountain, a sink and its tap, a bath. Main items: HomeWater, PlacedPool, PlacedSpout, REACHES_M, WIDE_M, RIM_M, ROUND_M.
 - `house_move.rs` (384): MOVING HOUSE (2026-12-22, docs/design/home-grid.md section 13.6, rung 6): what stands in a home, stood in another house of its kind. Main items: HouseSpot, HouseMove, Moved, room_of, room_at, set_out, furnish, local (+1 more).
@@ -605,7 +605,7 @@
 - `floor.rs` (49): Where the floor is, from the ship's layout as data (crowd navigation rung 1; docs/design/crowd-navigation.md, section 3.1): every zone's ground floor, every corridor's deck and every slab, on the s... Main items: floor_rects, floor_rects_in.
 - `mesh.rs` (685): The navigation mesh (crowd navigation rung 1; docs/design/crowd-navigation.md, section 3). Main items: Footprint, FloorRect, NavInput, Poly, Link, NavMesh, NavCache.
 - `mod.rs` (53): CROWD NAVIGATION (rung 1, 2026-11-13; the whole plan is docs/design/crowd-navigation.md): people who walk somewhere, through doors, round furniture and each other. Main items: BODY_RADIUS_M, CELL_M, MAX_CELLS.
-- `path.rs` (246): The path over the navigation mesh (crowd navigation rung 1; docs/design/crowd-navigation.md, section 4): the shortest walk there is, found in one search over the rectangles. Main items: find_path.
+- `path.rs` (336): The path over the navigation mesh (crowd navigation rung 1; docs/design/crowd-navigation.md, section 4): the shortest walk there is, found in one search over the rectangles. Main items: Ways, steps, worked, find_path.
 - tests: `tests.rs`
 
 ## crates/humanity-ship/src/leaves_and_armor/
@@ -649,10 +649,10 @@
 ## crates/humanity-ship/src/town_life/
 
 - `aside.rs` (119): MAKING WAY for a player (docs/design/crowd-simulation.md, "One town's day"). Main items: Planned, Aside.
-- `ground.rs` (416): WHERE THEY CAN WALK AND STAND: a town centre's ground as it is built, in metres from its own corner (docs/design/crowd-simulation.md, "One town's day"). Main items: Site, Way, Spot, Parts, Ground, sites, flat.
+- `ground.rs` (428): WHERE THEY CAN WALK AND STAND: a town centre's ground as it is built, in metres from its own corner (docs/design/crowd-simulation.md, "One town's day"). Main items: Site, Way, Spot, Parts, Ground, sites, flat.
 - `mod.rs` (313): A TOWN'S PEOPLE THROUGH THE DAY (2026-12-23, docs/design/crowd-simulation.md, "One town's day"): who is on a town square at a moment, where each stands or walks and which way they face, worked out... Main items: Told, TownDay, Level, Shift, WayIn, Place, Find, Errand (+8 more).
 - `people.rs` (89): WHO THEY ARE: one town's people, each from their number and the town's seed alone (docs/design/crowd-simulation.md, "One town's day"). Main items: Person, Folk, within, residents, on_a_round, number, person, is_free.
-- `plan.rs` (924): WHERE EVERYBODY IS AT A MOMENT (docs/design/crowd-simulation.md, "One town's day"; the reasons are in mod.rs): each half hour's visits to a town square, worked out whole, one after another, each ro... Main items: Rhythm, Visit, Here, Block, Town, people_at, block_of, BLOCK_S (+1 more).
+- `plan.rs` (982): WHERE EVERYBODY IS AT A MOMENT (docs/design/crowd-simulation.md, "One town's day"; the reasons are in mod.rs): each half hour's visits to a town square, worked out whole, one after another, each ro... Main items: Rhythm, Visit, Here, Block, Town, people_at, block_of, BLOCK_S (+1 more).
 - `written.rs` (153): ROUNDS WRITTEN OUT POINT BY POINT (2026-12-25, docs/design/crowd-simulation.md, "One town's day"): people where the walking map of the square does not reach, first on the town hall's planted roof. Main items: Elsewhere, Round, Leg, At, people_on.
 - tests: `tests.rs`, `written_tests.rs`
 
@@ -1181,7 +1181,7 @@
 - `home_address.rs` (422): MOVING HOUSE (docs/design/ship-homes-and-logistics.md section 10.3, 2026-12-23): the home a person lives in, with everything in it, goes to another address on the ship. Main items: poll, hear, on_server.
 - `home_door.rs` (217): Knocking at a home, the engine's half (docs/design/who-may-come-in.md, section 3): the gate or the house before the player, the E press there, and the messages. Main items: e_is_taken, frame, activate, on_game_message.
 - `home_look.rs` (330): LOOKING ROUND A COPY OF A HOME (the home showcase, docs/design/home-showcase.md): a copy (`humanity_systems::home_copy`) stands in the world in place of your own home, you walk through it, and one... Main items: Stands, poll, picture_due, pictured, as_it_stands, example, plan, moved (+5 more).
-- `home_meshes.rs` (4030): The 3D home's meshes, built and uploaded: homestead rooms, hull wrap, machines and their pipes, the garden's plants, door and window panels, and room lights. Main items: Slot, ShellPiece, HomeDraw, ShellPart, MadeShell, HomesRound, GizmoRoom, GardenDraw (+71 more).
+- `home_meshes.rs` (4032): The 3D home's meshes, built and uploaded: homestead rooms, hull wrap, machines and their pipes, the garden's plants, door and window panels, and room lights. Main items: Slot, ShellPiece, HomeDraw, ShellPart, MadeShell, HomesRound, GizmoRoom, GardenDraw (+71 more).
 - `home_pillar.rs` (81): THE PILLAR OVER YOUR OWN HOME (docs/design/claim-staff.md, rung 1, 2026-12-31): tall smoke lit from inside that you, and nobody else, see over your home, so that it can be found from afar: the ring... Main items: HomePillar, tick.
 - `home_plot.rs` (4542): Your home on the shared ship (increment 1b of docs/design/ship-homes-and-logistics.md). Main items: PlotBox, HomeMove, WelcomeHome, WelcomeContext, OtherKind, JoinGate, JoinStep, ServerFollow (+84 more).
 - `home_probe.rs` (103): The home's air, water and power as the HUD reads them, for the dev IPC's recorder (the `home_systems` block of `debug/remote_players_done.json`, engine/ipc.rs) and the dev MCP's `game_home_state` t... Main items: json.
@@ -1336,7 +1336,7 @@
 - `survival_env.rs` (1095): The survival environment context, published once a frame (moved out of lib.rs 2026-09-27, when it grew the body heat inputs). Main items: ExposedAir, Whereabouts, upwind_from, outside_context, warmed_by_fires, publish_levels, publish, whereabouts (+6 more).
 - `synced_folders.rs` (801): Synced folders: the desktop's half that touches the folders on disk and the sockets (docs/design/synced-folders.md, rung 1, 2026-12-10). Main items: SyncedFolders, FolderDisk, home, ensure, pump, on_mailbox_read, screens_dm, checked_root (+3 more).
 - `talk.rs` (180): The talk card each frame (rung 3 of docs/design/embeddable-ai.md, 2026-11-12): Main items: frame.
-- `town_life.rs` (505): THE TOWN'S PEOPLE IN THE WORLD (2026-12-24, docs/design/crowd-simulation.md, "One town's day"): which town square somebody is looking at, with their own eye or through a camera whose screen they ar... Main items: Townsperson, Brings, TownLife, the_others, step.
+- `town_life.rs` (558): THE TOWN'S PEOPLE IN THE WORLD (2026-12-24, docs/design/crowd-simulation.md, "One town's day"): which town square somebody is looking at, with their own eye or through a camera whose screen they ar... Main items: Townsperson, Brings, TownLife, the_others, step.
 - `tram_look.rs` (356): WHAT A TRAM LOOKS LIKE (ship-network.md section 2.6): its car, its doors' leaves and the beam it hangs from, under the deck across the halls and open to them, as boxes and one rounded roof made fro... Main items: Stuff, Shape, Parts, beam_m, car, leaf, mid_m, way (+7 more).
 - `trams.rs` (502): RIDING THE TRAM (home-grid.md section 12.6 and section 15 rung 7). Main items: Trams, Rides, on_welcome, hold, hear, tick, built_aboard, walls (+5 more).
 - `tread.rs` (380): GRASS THAT PARTS ROUND FEET (2026-12-23, docs/design/surface-marks.md): where each foot stands on a planet, the grass round it leans away and the way the foot goes. Main items: GrassUnderfoot, Tread, Underfoot.

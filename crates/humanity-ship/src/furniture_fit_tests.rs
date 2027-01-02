@@ -573,40 +573,20 @@ fn the_shared_places_pieces_are_flush_with_their_walls_and_in_none() {
     assert!(out.is_empty(), "{} piece(s) off or into a wall of their place:\n{}", out.len(), out.join("\n"));
 }
 
-/// NO PLACEHOLDER STANDS ON REAL FURNITURE (2027-01-01): the boxes a kind of room is filled with until it is furnished
-/// (data/blueprints/zone_filler.ron) are clear of every piece that stands in the ship's shared places.
+/// NO SHARED PLACE HAS A PLACEHOLDER (2027-01-02; until then none might stand on its furniture, 2027-01-01): the plain boxes
+/// a kind of room is filled with until it is furnished (data/blueprints/zone_filler.ron) are for the industrial deck's own
+/// kinds. Each room people share has its own things (data/machines/ship.ron).
 ///
-/// Seen red 2027-01-01: nine pink stalls stood in the medbay, three of them over its beds, drawn and not in
-/// anybody's way, and hid the other player in the check where two people meet there.
+/// The rule before it was seen red 2027-01-01: nine pink stalls stood in the medbay, three of them over its beds, drawn and
+/// not in anybody's way, and hid the other player in the check where two people meet there.
 #[test]
-fn no_placeholder_stands_on_a_shared_place_s_furniture() {
+fn no_shared_place_has_a_placeholder() {
     let shared = crate::ring_plots::SharedPlaces::load(&repo().join("data")).expect("data/ship/shared_places.ron");
-    let rows = MachineHome::load_file(&repo().join("data").join("machines").join("ship.ron")).expect("data/machines/ship.ron parses");
-    let homestead = shipped_design("homestead").expect("the shipped homestead");
-    let (mut out, mut looked) = (Vec::new(), 0);
-    for p in &shared.places {
-        let (zone, body) = (p.zone.id.as_str(), &p.zone.body);
-        let pieces = placed_in(&body_design(&homestead, body.clone()), &rows, zone);
-        for z in &body.zones {
-            let Some(filler) = crate::structure::zone_filler(&z.type_id) else { continue };
-            let (w, d) = filler.footprint_in(z.size.0, z.size.2);
-            for (x, zz) in filler.cells_within(z.origin.0, z.origin.2, z.size.0, z.size.2, Some((0.0, 0.0, body.width, body.depth))) {
-                looked += 1;
-                for m in &pieces {
-                    let f = Footprint::of_placed(m);
-                    let c = corners(&f);
-                    let least = |k: fn(&(f32, f32)) -> f32| c.iter().map(k).fold(f32::INFINITY, f32::min);
-                    let most = |k: fn(&(f32, f32)) -> f32| c.iter().map(k).fold(f32::NEG_INFINITY, f32::max);
-                    let same_floor = f.y0 >= z.origin.1 - 0.1 && f.y0 < z.origin.1 + z.size.1;
-                    if same_floor && least(|c| c.0) < x + w && most(|c| c.0) > x && least(|c| c.1) < zz + d && most(|c| c.1) > zz {
-                        out.push(format!("{zone}: {} stands in the {} of {} at ({x:.1}, {zz:.1})", m.id, filler.mesh_kind, z.id));
-                    }
-                }
-            }
-        }
-    }
-    assert!(looked > 0, "no shared place has a placeholder: this test and the list's use there can go");
-    assert!(out.is_empty(), "{} piece(s) inside a placeholder:\n{}", out.len(), out.join("\n"));
+    let rooms: Vec<_> = shared.places.iter().flat_map(|p| p.zone.body.zones.iter().map(move |z| (&p.zone.id, z))).collect();
+    assert!(rooms.len() > 20, "{} rooms in the shared places", rooms.len());
+    let filled: Vec<String> =
+        rooms.iter().filter(|(_, z)| crate::structure::zone_filler(&z.type_id).is_some()).map(|(p, z)| format!("{p}: {} ({})", z.id, z.type_id)).collect();
+    assert!(filled.is_empty(), "filled with plain boxes:\n{}", filled.join("\n"));
 }
 
 /// THE POD'S TRUNK SHAFT IS SHUT ON EVERY SIDE (2026-12-22): a wall runs the whole of each side of

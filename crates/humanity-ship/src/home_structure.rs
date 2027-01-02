@@ -3202,7 +3202,7 @@ mod tests {
     }
 
     /// A RAISED FILLER PART SHOWS ITS UNDERSIDE UNLESS SOMETHING COVERS IT
-    /// (2026-10-02). A stall's roof and an array's duct get a downward face in
+    /// (2026-10-02). An array's duct gets a downward face in
     /// the built zone mesh; a machine on its plinth and a chock on its rail do
     /// not. The old rule skipped any part whose bottom met ANY part's top, and a
     /// stall's posts end at the roof and an array's riser at the duct, so both
@@ -3237,10 +3237,8 @@ mod tests {
         let lowest_raised = |p: &[[f32; 6]]| {
             (0..p.len()).filter(|&k| p[k][4] > 0.01).min_by(|&a, &b| p[a][4].total_cmp(&p[b][4])).unwrap()
         };
-        assert_eq!(zone_filler("civic_mall").unwrap().mesh_kind, "stall");
         assert_eq!(zone_filler("industrial").unwrap().mesh_kind, "array");
         assert_eq!(zone_filler("hangar").unwrap().mesh_kind, "parking_spot");
-        assert_eq!(undersides("civic_mall", highest), 4, "a stall's roof has an underside");
         assert_eq!(undersides("industrial", highest), 4, "an array's duct has an underside");
         assert_eq!(undersides("industrial", lowest_raised), 0, "a machine on its plinth has none");
         assert_eq!(undersides("hangar", lowest_raised), 0, "a chock on its rail has none");

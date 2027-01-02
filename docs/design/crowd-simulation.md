@@ -909,6 +909,8 @@ How many are on the square at once, "as in life", by the hour aboard:
 Measured in the game 2026-12-25 on an i7-8700K with an RTX 4070, 2560 by 1387, the operator's own settings (each at its
 best), on the view `town-square-evening-people` at 18:27: "Busy" against "Nobody", three pairs one after the other in one
 run, the middle one of each three. The frame's length swings more than the difference, so read the stages, not the frame.
+In the game on 2027-01-02, over 79 stops all along the ring, the first people of a half hour planned for the first time were there after
+0.14 to 0.86 s and everybody after 4.0 to 8.1 s, beside the game's own work; one second after a jump onto the square it has its people.
 The planning was measured on one of GitHub's machines on 2027-01-01, at 18:06, the ship's crate fully optimised; another of them took
 1.7 times as long for the same, and the operator's computer has not been measured since.
 
