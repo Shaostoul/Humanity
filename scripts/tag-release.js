@@ -303,6 +303,9 @@ function tagRelease({ cwd, argv = [], run = defaultRun, log = () => {}, platform
       }
       say(`released ${tag} as a draft: its workflows publish it once every file is on it (scripts/publish-release.js)`);
     }
+    // Which ship this release has, so the servers can say when the released game cannot come in.
+    r = run('node', [path.join(cwd, 'scripts', 'released-ship.js')], { cwd });
+    say(r.status === 0 ? r.stdout.trim() : `the ship of ${tag} is not written down (${(r.stderr || '').trim()}): run node scripts/released-ship.js and commit data/server/released_ship.json`);
     say('Next: gh release list --limit 3  (the new release is a Draft until its builds finish; nothing stray, and Latest is the release before it until then)');
     return { code: 0, lines, tag };
   } catch (e) {

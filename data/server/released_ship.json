@@ -1,0 +1,5 @@
+{
+  "//": "Which ship the newest released game has, so a server can tell when whoever downloads the game could not come in. Written by scripts/released-ship.js after each release (just tag runs it); never by hand.",
+  "version": "0.1601.0",
+  "ship": "d4555eab7f724bfa"
+}

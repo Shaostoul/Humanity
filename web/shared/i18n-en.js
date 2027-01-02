@@ -24365,6 +24365,7 @@ window.HOS_I18N_EN = {
     "members_go_ahead_off": "Off: whoever comes first goes in first.",
     "members_go_ahead_on": "On: newcomers wait until no member is waiting.",
     "now": "In the shared world now: {{inside}}. Waiting in line: {{waiting}}.",
+    "other_ship": "The ship here is not the released game's (v{{version}}): whoever downloads the game can't come in until the next release.",
     "people": "The most people in the shared world at once",
     "people_hint": "The server finds by itself how many it has room for, so that everybody sees the others move on time. A number here is the most it ever takes. Past it people wait in line, and play in their own world meanwhile. A smaller number puts nobody out.",
     "refresh": "Look again",

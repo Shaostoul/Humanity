@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3086 Rust files (1,301,979 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (153,695 lines) under `web/`.
+3087 Rust files (1,302,038 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (153,697 lines) under `web/`.
 
 ## Folders
 
@@ -121,7 +121,7 @@
 - `src/model_packs/` (4 files): Downloadable 3D model packs (2026-11-09; docs/design/simready-props.md, section 7).
 - `src/net/` (85 files): Multiplayer networking: WebSocket client and ECS state synchronization.
 - `src/notifications/` (15 files): Notifications: telling a person that something happened while they were looking elsewhere (docs/design/notifications.md, the whole plan;...
-- `src/relay/` (128 files): Humanity Network relay server.
+- `src/relay/` (129 files): Humanity Network relay server.
 - `src/relay/admin/` (22 files): The admin action registry, and the two endpoints an app or an AI uses it through (2026-10-22; docs/design/in-app-ops.md, "North star: the...
 - `src/relay/backup_stream/` (12 files): Continuous backup of the relay's database (2026-10-22, PRIORITIES Tier 2 item 12).
 - `src/relay/crossing_tests/` (3 files): TESTS OF THE CRATES BELOW, TOGETHER WITH THE SERVER (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and needed be...
@@ -1998,7 +1998,7 @@
 - `settings_draft.rs` (248): The server's settings as this page edits them, a few fields at a time (2026-12-25). Main items: Fields, update_frame, edited, unsaved, page_draft, arrived, put_back, save (+15 more).
 - `topics.rs` (261): What Server settings is made of (2026-12-25): headings, under each its topics, in each its parts. Main items: File, Half, Line, Job, Heading, Topic, Part, Who (+1 more).
 - `traffic.rs` (124): Server Settings > Traffic (2026-12-23, docs/design/flood-defense.md section 17): what the host allows, what is used and how long it lasts at this rate, and what the server does about it. Main items: draw, NUMBERS.
-- `world_line.rs` (201): Server Settings > Waiting line (2026-12-23, docs/design/flood-defense.md section 15): how many people may be in the shared world at once and what that costs, and who goes first; under "For experts"... Main items: draw, draw_more, PEOPLE, MORE, SWITCHES, WHO.
+- `world_line.rs` (205): Server Settings > Waiting line (2026-12-23, docs/design/flood-defense.md section 15): how many people may be in the shared world at once and what that costs, and who goes first; under "For experts"... Main items: draw, draw_more, PEOPLE, MORE, SWITCHES, WHO.
 - tests: `books_tests.rs`, `channels_tests.rs`, `cleanup_tests.rs`, `contents_tests.rs`, `giving_tests.rs`, `held_tests.rs`, `joining_tests.rs`, `kept_out_tests.rs`, `members_tests.rs`, `numbers_tests.rs`, `overview_tests.rs`, `owner_tests.rs`, `roles_tests.rs`, `security_tests.rs`, `services_tests.rs`, `settings_draft_tests.rs`, `status_tests.rs`, `topics_tests.rs`
 
 ## src/gui/pages/settings/
@@ -2414,7 +2414,7 @@
 - `home_copies.rs` (137): THE REAL ROOMS OF A HOME THAT OTHERS MAY COME INTO (docs/design/who-may-come-in.md, rung 3): the copy its person's app made of it, kept here so that whoever may come in can be shown it while that p... Main items: pack, unpack, keep, forget, show, SEND_EVERY_MS.
 - `ip_limit.rs` (434): Per-address limits on every HTTP route (2026-10-22, Tier 1 security residual 1). Main items: Class, Allowance, Verdict, IpLimits, chat_read, edge, too_many, CROWD_SOCKETS (+2 more).
 - `live.rs` (850): Live video fanout (v0.853.0). Main items: LiveStream, LiveRegistry, AuthFrame, pub_handler, sub_handler, list_handler, authenticate.
-- `mod.rs` (1973): Humanity Network relay server. Main items: allowed_origins, keep_out_of_search, hidden_upload_path, parse_bind_address, relay_listen_addr, validate_environment, serve_on, serve_owner_door (+7 more).
+- `mod.rs` (1974): Humanity Network relay server. Main items: allowed_origins, keep_out_of_search, hidden_upload_path, parse_bind_address, relay_listen_addr, validate_environment, serve_on, serve_owner_door (+7 more).
 - `onion.rs` (321): The onion door: an address of its own for every Tor circuit (2026-11-29, docs/design/ flood-defense.md sections 5 and 11; the operator's side is docs/admin/tor-onion-service.md). Main items: OnionCircuit, Refused, OnionListener, parse_line, read_line, port_setting, listen, serve (+4 more).
 - `origins.rs` (84): Which websites' pages a browser may call this relay from, when its owner never said (BUG-329, 2026-11-20). Main items: configured, own_site, same_origin, accepts, not_configured_line, unconfigured.
 - `outbound.rs` (510): Requests the server sends to an address someone else handed it: only to the public internet (2026-11-06, BUG-255). Main items: Schemes, Refusal, FetchError, OutboundGuard, url_shape, is_public, system_addresses, system_addresses (+3 more).
@@ -2426,6 +2426,7 @@
 - `push_send.rs` (99): Web Push to a person's devices with no socket open: `RelayState::send_push_notification`, moved out of relay.rs unchanged (2026-11-01, notifications rung 3, to keep relay.rs within its file-size bu...
 - `queue_watch.rs` (71): How far behind the slowest connection is, and how often one fell so far that it missed something (2026-12-24, docs/design/flood-defense.md section 20). Main items: QueueWatch.
 - `relay.rs` (5611): Core relay logic: connection management and message routing. Main items: Peer, WebhookConfig, RelayState, ChannelInfo, LinkPreview, ReplyRef, DeviceInfo, LinksBase (+28 more).
+- `released_ship.rs` (50): Can the released game come in here? Main items: Released.
 - `replay_memory.rs` (154): The relay's memory of signed requests it has already accepted, so each is good once (2026-11-21, D4 of the signed-requests round 2; it was `RelayState::auth_nonce_fresh`). Main items: ReplayMemory, CAPACITY, WINDOW.
 - `resumable.rs` (821): Resumable uploads, the relay half (2026-10-11; docs/design/files-showcase.md, "Resumable uploads, exact"). Main items: Refused, SessionQuery, StartBody, session_token, start_core, start, status_core, status (+9 more).
 - `server_books.rs` (31): `GET /api/server-books`: what this server costs, what comes in and every payment its owner wrote down (2026-12-22, docs/design/money-page.md), for the Money part of the Donate page in both apps. Main items: get_server_books.
@@ -2468,7 +2469,7 @@
 - `servers.rs` (157): `system.servers`: every server the same people run, in one table (operator, 2027-01-01: "we'll likely need more domains and more VPS ... Main items: list.
 - `traffic.rs` (51): The registry's actions for the month's traffic (2026-12-23, traffic.rs): `traffic.status` and `traffic.set`. Main items: status, set, NUMBERS, SWITCHES.
 - `visitors.rs` (33): What a moderator does about a visitor they meet in the shared world (2027-01-01, src/relay/visitors.rs): `members.visitor_mute`, `members.visitor_send_out`, `members.visitor_keep_out`. Main items: mute, send_out, keep_out.
-- `world_line.rs` (92): The registry's actions for the line for the shared world (2026-12-23, world_line.rs): `line.status` (the numbers in force, who is in and how many wait, and who asks to be let in) and `line.set`. Main items: let_in, ask_away, status, set, NUMBERS, SWITCHES.
+- `world_line.rs` (96): The registry's actions for the line for the shared world (2026-12-23, world_line.rs): `line.status` (the numbers in force, who is in and how many wait, and who asks to be let in) and `line.set`. Main items: let_in, ask_away, status, set, NUMBERS, SWITCHES.
 - `world.rs` (16): The registry's action on the shared world's clock: `world.day` sets its day (handlers/world_date.rs says what moves with it). Main items: day.
 - tests: `maintenance_tests.rs`, `registration_tests.rs`, `servers_tests.rs`, `tests.rs`
 
@@ -3025,7 +3026,7 @@
 - `roadmap-path.js` (409): The Roadmap as a path to fly along (2026-12-25, docs/design/roadmap-flight.md): every item is a world, alive Main items: createPath.
 - `server-settings-app.js` (177): HumanityOS Server settings (the website's page, named Admin until 2026-12-11): the sign-in, and what Main items: el, when, fetchStats, gate, offerClaim, renderHealth, renderActivity, renderList (+3 more).
 - `server-settings-books.js` (594): server-settings-books.js: Server settings > The server's books (docs/design/money-page.md, 2026-12-22): Main items: el, watched, names, incomeKinds, start.
-- `server-settings-console.js` (1063): The Server settings page's console on the server's action registry (2026-10-22; Main items: el, btn, box, askFirst, small, status, run, kindWords (+39 more).
+- `server-settings-console.js` (1064): The Server settings page's console on the server's action registry (2026-10-22; Main items: el, btn, box, askFirst, small, status, run, kindWords (+39 more).
 - `settings-account.js` (228): settings-account.js: Settings > Account on the website (2026-12-21, GitHub #87, #88 and #90; Main items: answerWords, createAccountSection, pageIdentity, pageSession, forgetOldAccount, replaceAccount.
 - `settings-app.js` (2473): The web Settings page's script (pages/settings.html): preferences, accessibility, keybinds, devices, notifications, Vault and backup. Main items: settingsIdentity, loadPrefs, saveEli5Pref, savePref, applyPrefs, showTextSize, saveTextSize, showSection (+120 more).
 - `settings-find.js` (121): Settings > "Find a setting" (2026-12-24), as the app's (src/gui/pages/settings/find.rs): a word typed over Main items: read, rank, found, mark, draw.
@@ -3094,7 +3095,7 @@
 - `home-needle.js` (32): THE NEEDLE THAT POINTS HOME, on the website's Maps page (docs/design/home-needle.md, rung 1): while Earth, or Sol among the stars, Main items: place, words.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (29284): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (29285): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (628): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (302): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

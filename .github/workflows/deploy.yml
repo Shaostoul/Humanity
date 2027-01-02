@@ -293,6 +293,18 @@ jobs:
       # per release now comes from the Build Desktop App workflow's notify job, once the
       # release's binaries exist. A failed deploy shows in CI and in `just brief`.
 
+  # A game comes in only with the server's own ship: red in the summary when the released game no longer does, and no stop,
+  # since only the next release mends it (scripts/released-ship.js, 2027-01-01).
+  released-game:
+    name: Can the released game come in?
+    needs: [plan, deploy]
+    if: always() && needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/released-ship.js --servers
+
   # A server that did not answer when the plan asked got nothing of this push, which is no green run.
   reached:
     name: Every server answered

@@ -74,7 +74,7 @@ const MOCK = `(() => {
   const tier = { sign_ins_per_minute: 6, messages_per_minute: 30 };
   const answers = { 'alerts.list': alerts, 'federation.list': fed,
     'flood.status': { room: { connected: 1034, found: 4100, by: 'memory' }, attack: { on: false, why: 'Nothing unusual in the last five minutes.' }, slots: { newcomers: 2, known: 5, opening: 1, max: 1000, reserved: 200 }, counts: {}, settings: { attack: 'auto', reserved_percent: 20, known_after_days: 30, allowances: { new: tier, member: tier } } },
-    'line.status': { asks: { of: 52, first: [{ who: 'a1', name: 'Mia', found: 'X, @humanity', at: Math.floor(now / 1000) - 7200 }, { who: 'b2', name: '', found: '<b>Reddit</b>', at: Math.floor(now / 1000) - 90 }] }, rules: { who: 'verified', people: 200, address_share_percent: 10, friends_share_percent: 0, turn_seconds: 120, kept_minutes: 5, idle_minutes_in_line: 15, idle_minutes_always: 0, staff_go_ahead: true, members_go_ahead: false }, in_world: 200, waiting: 1356, freed: 12, people_now: 104 },
+    'line.status': { other_ship: '0.9.0', asks: { of: 52, first: [{ who: 'a1', name: 'Mia', found: 'X, @humanity', at: Math.floor(now / 1000) - 7200 }, { who: 'b2', name: '', found: '<b>Reddit</b>', at: Math.floor(now / 1000) - 90 }] }, rules: { who: 'verified', people: 200, address_share_percent: 10, friends_share_percent: 0, turn_seconds: 120, kept_minutes: 5, idle_minutes_in_line: 15, idle_minutes_always: 0, staff_go_ahead: true, members_go_ahead: false }, in_world: 200, waiting: 1356, freed: 12, people_now: 104 },
     'homes.status': { rules: { open: false, may_reset: true, map: false, away_days: 30 } },
     'system.servers': { servers: [{ name: 'example.org', does: 'The main one.', here: true, up: true, people: 12, certificate_days: 75, names: 3, astray: [], system: { version: '0.1601.0', disk: { used_pct: 95 }, memory: { total_mb: 6000, used_mb: 900 }, backup: { newest_age_secs: 1800 } } },
       { name: 'example.net', does: 'The <b>second</b>.', here: false, up: true, people: 0, certificate_days: 3, names: 2, astray: ['www.example.net'] }, { name: 'down.example', does: '', here: false, up: false, people: null, certificate_days: null, names: 1, astray: [] }] },
@@ -251,6 +251,8 @@ test('who may enter the shared world is one choice of four, each with what it me
   const choice = await p.until(() => { const s = document.querySelector('#line-view select'); return s && [s.value, [...s.options].map((o) => o.textContent)]; }, null, 'the choice');
   assert.deepStrictEqual(choice, ['verified', [L.who_verified, L.who_visitors, L.who_everybody, L.who_nobody]]);
   assert.ok((await p.run(() => document.getElementById('line-view').textContent)).includes(L.who_verified_is));
+  // Above it all: nobody with the released game can come in (src/relay/released_ship.rs).
+  assert.strictEqual(await p.run(() => document.querySelector('#line-view > .warn').textContent), L.other_ship.replace('{{version}}', '0.9.0'));
   const sent = await p.run(async () => { window.__sent.length = 0; const s = document.querySelector('#line-view select'); s.value = 'visitors'; s.dispatchEvent(new Event('change'));
     await new Promise((r) => setTimeout(r, 300)); return window.__sent.map((x) => x.slice(0, 2)); });
   assert.deepStrictEqual(sent, [['line.set', { who: 'visitors' }]]);
