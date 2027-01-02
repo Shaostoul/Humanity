@@ -1054,10 +1054,10 @@ const UNDER_CLOTH_M: (f32, f32) = (0.003, 0.012);
 /// measured 2027-01-01 with every top and pair of trousers, in five poses).
 const TROUSERS_UNDER: [(f32, f32); 2] = [(1.0, 2.0), (0.75, 3.0)];
 
-/// The share of that under swimwear: 8 mm in all. With 3 a large belly and strong shoulders still came through by 1.6 to 2.6 mm where the
-/// skin is rounded between its points; with 6 a neckline still did in a climb. Less or more of it lets more through since the skin goes with
-/// the cloth's bones too (`GoesWith`; measured 2027-01-01 at 3, 4, 5, 7, 9 and 11 mm).
-const TUCKED: f32 = 5.0 / 12.0;
+/// The share of that under swimwear: 9 mm in all. At 7 and 8 a large thigh came through by 1.5 mm in a crouch, at 11 and more the neckline and the
+/// seat in a climb and in a seat, since the skin goes with the cloth's bones too (`GoesWith`). Nothing did at 9 and 10, and at 9 the armpit's
+/// edge shows least (measured 2027-01-01 on women and men as made, large and strong, in five poses, at 7, 8, 9, 10, 11, 12.5 and 14 mm).
+const TUCKED: f32 = 0.5;
 
 /// Beside a hem of swimwear the skin goes with the cloth's bones this far out of it, less and less, metres.
 const GOES_WITH_M: f32 = 0.012;
