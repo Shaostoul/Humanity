@@ -163,9 +163,9 @@ export function zoomed(view, at, by, all, least) {
   return moved({ from, to: from + now }, 0, all);
 }
 
-/** Later by so many seconds, never past `all`. */
+/** Later by so many seconds, never past `all`, nor longer than it. */
 export function moved(view, by, all) {
-  const long = view.to - view.from;
+  const long = Math.min(view.to - view.from, all.to - all.from);
   const from = Math.max(Math.min(view.from + by, all.to - long), all.from);
   return { from, to: from + long };
 }

@@ -3172,6 +3172,10 @@ fn snapshot_cloud_dev_collapsed() {
         state.prefs.theme_page.search = "in".to_string();
         wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Theme);
     });
+    render_page_png("theme_charts_phone", 412, 3400, |ctx, theme, state| {
+        state.prefs.theme_page.part = "charts".to_string();
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Theme);
+    });
     render_page_png("theme_phone", 412, 915, |ctx, theme, state| {
         wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Theme);
     });

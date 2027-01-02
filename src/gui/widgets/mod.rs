@@ -127,6 +127,8 @@ pub mod tile_grid;
 // in the Ship status page.
 pub mod flow;
 pub mod line_graph;
+// A price over time, as candles or as a line (2027-01-01).
+pub mod candle_chart;
 // A video fetched and played in the app, with its sound (2026-10-18): the Media page and the chat.
 pub mod video_view;
 // A sound played in the app with its waveform and spectrum, and the waveform itself (2026-10-19):

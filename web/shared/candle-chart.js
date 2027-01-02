@@ -305,13 +305,18 @@ export function candleChart(options) {
       const said2 = markWords(m, kind);
       const x = X(m);
       out.append(svg('path', 'across', { d: `M${at2(x)} ${topY}V${endY}` }));
-      if (x - width(said2) / 2 < clear || x + width(said2) / 2 > full) continue;
-      text(said2, kind === 'clock' ? 'under' : 'under day', x, endY + row * 0.8);
-      clear = x + width(said2) / 2 + size * 0.6;
+      const half = width(said2) / 2;
+      const stands = Math.min(x, full - half);
+      if (stands - half < clear) continue;
+      text(said2, kind === 'clock' ? 'under' : 'under day', stands, endY + row * 0.8);
+      clear = stands + half + size * 0.6;
     }
 
     if (drawLine) {
-      for (const run of runs) out.append(svg('polyline', 'line', { points: run.map(([m, p]) => `${at2(X(m))},${at2(Y(p))}`).join(' ') }));
+      // In a picture of its own, which cuts it off at the edges of the time shown.
+      const cut = svg('svg', '', { x: left, y: 0, width: right - left, height: endY });
+      for (const run of runs) cut.append(svg('polyline', 'line', { points: run.map(([m, p]) => `${at2(X(m) - left)},${at2(Y(p))}`).join(' ') }));
+      out.append(cut);
     } else {
       // The single prices looked up for the time before: dots, with a thin line between them.
       const before = (s.prices || []).filter(([m]) => m >= from && m <= to && !s.known.some(([a, b]) => a <= m && m < b));
@@ -361,7 +366,7 @@ export function candleChart(options) {
     point();
   }
   let point = () => {};
-  const pointAt = (moment) => { look.pointed = moment; point(); tell(drawn()); };
+  const pointAt = (moment) => { look.pointed = moment === null ? null : Math.min(moment, all().to - 1); point(); tell(drawn()); };
 
   // A mouse reads what it is over; a finger what it taps. Either drags the time along, and two fingers go closer.
   const fingers = new Map();
@@ -395,7 +400,7 @@ export function candleChart(options) {
   };
   plot.onpointerup = up;
   plot.onpointercancel = up;
-  plot.onpointerleave = (e) => { if (e.pointerType !== 'touch' && !fingers.size && ready() && document.activeElement !== plot) pointAt(null); };
+  plot.onpointerleave = (e) => { if (e.pointerType !== 'touch' && !fingers.size && ready()) pointAt(null); };
   // With the control key, as everywhere on the web, and as a laptop's two fingers send it: the page itself still scrolls.
   plot.addEventListener('wheel', (e) => {
     if (!e.ctrlKey || !ready()) return;

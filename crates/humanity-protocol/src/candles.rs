@@ -247,9 +247,9 @@ impl View {
         View { from, to: from + now }.moved(0.0, whole)
     }
 
-    /// Later by so many seconds (earlier under 0), never past `whole`.
+    /// Later by so many seconds (earlier under 0), never past `whole`, nor longer than it.
     pub fn moved(self, by: f64, whole: View) -> View {
-        let long = self.to - self.from;
+        let long = (self.to - self.from).min(whole.to - whole.from);
         let from = (self.from + by).min(whole.to - long).max(whole.from);
         View { from, to: from + long }
     }
