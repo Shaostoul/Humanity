@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3089 Rust files (1,304,631 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (155,430 lines) under `web/`.
+3089 Rust files (1,304,630 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (155,430 lines) under `web/`.
 
 ## Folders
 
@@ -259,7 +259,7 @@
 - `memory.rs` (81): How much memory this computer has, and how much of it is free right now, asked of the operating system on each call: Settings > AI's notices (ai/hardware.rs) and the server's room for connections (... Main items: Memory, now, now, now, own_mb, own_mb, own_mb.
 - `merge_patch.rs` (138): JSON Merge Patch, RFC 7396 (https://www.rfc-editor.org/rfc/rfc7396): how one program tells another what changed in a JSON document without sending the whole of it. Main items: apply, diff.
 - `move_row.rs` (278): ONE PERSON'S MOVEMENT AS THE SERVER PASSES IT ON (2026-12-23, docs/design/flood-defense.md sections 14 and 16). Main items: MoveRow, Reader, same_but_time, message, KIND, MOST_AWAY_M.
-- `patterns.rs` (640): PATTERNS, `data/patterns/<name>.ron`: one form for what the whole ship is painted in (docs/design/ship-looks.md) and for what clothes are made of. Main items: Suits, Pattern, Ground, LayerKind, From, Over, Way, Finish (+11 more).
+- `patterns.rs` (639): PATTERNS, `data/patterns/<name>.ron`: one form for what the whole ship is painted in (docs/design/ship-looks.md) and for what clothes are made of. Main items: Suits, Pattern, Ground, LayerKind, From, Over, Way, Finish (+11 more).
 - `person.rs` (26): SOMEBODY ELSE IN A SERVER'S SHARED WORLD, as far as this person may know them (2026-12-25; docs/design/names-in-the-world.md). Main items: Person.
 - `plain_words.rs` (494): Searching in plain words (docs/design/front-door.md, section 7.4; 2026-12-22): a person types what is wrong in their own words ("my basil is dying"), and the guides are written in one spelling. Main items: PlainWords, Groups, Doc, plain, holds, found, rank, best_passage.
 - `platform.rs` (92): What differs by platform: the Windows registry, the phone's device facts, key file and Java calls (the submodules below), and two WASM-only helpers. Main items: current_time_secs, load_asset_bytes_async.
