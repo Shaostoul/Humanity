@@ -206,9 +206,8 @@ fn the_present_shows_light_through_the_one_curve() {
 /// same check, or the check proves nothing.
 ///
 /// THE MEAN: in blocks of 64 columns (4,096 px each, a noise floor of about
-/// 0.008 code) the dithered mean code is within 0.2 of the exact code of the
-/// ramp, and the whole-ramp mean within 0.1 of the undithered one. (Half of that 0.2 is the card's: writing into an sRGB picture it may
-/// round by up to 0.6 of a code, and Mesa's software card is 0.15 off in places. A dither off its middle shifts the mean by half a code.) Near
+/// 0.008 code) the dithered mean code is within 0.1 of the exact code of the
+/// ramp, and the whole-ramp mean within 0.1 of the undithered one. Near
 /// black the narrowed noise costs at most 0.08 (present.wgsl, THE ENDS).
 #[cfg(feature = "native")]
 #[test]
@@ -271,7 +270,7 @@ fn the_dither_breaks_every_band_of_a_dark_ramp_and_keeps_the_mean() {
                 worst = (d, b);
             }
         }
-        assert!(worst.0 < 0.2, "{format:?}: the dithered mean is off by {:.3} code in block {}", worst.0, worst.1);
+        assert!(worst.0 < 0.1, "{format:?}: the dithered mean is off by {:.3} code in block {}", worst.0, worst.1);
         let shift = (mean(&dithered, 0, w as usize) - mean(&plain, 0, w as usize)).abs();
         assert!(shift < 0.1, "{format:?}: the dither moved the ramp's mean by {shift:.3} code");
         println!(
