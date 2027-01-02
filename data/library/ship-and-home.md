@@ -420,7 +420,8 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   that are kept in the file), and what glows on the dark side;
   `outside_lamps.ron`, the lamps that show the way in four colors and the edges they hang on, and the ship's own lights, with the arc each shines
   into and the beat of those that flash (a file that would flash more than once a second is refused), and rows of lamps on the disc's back
-  (`DiscRows`, placed as `gen_rules.ron` places what stands there); and `letters.ron`, the strokes of the letters that the
+  (`DiscRows`, placed as `gen_rules.ron` places what stands there), and the soft floodlights that lie on the hull while no star shines on it
+  (`floods`: how bright, how wide, how warm; an empty list for none); and `letters.ron`, the strokes of the letters that the
   ship's name on the hull is painted with. One with a slip in it will be
   left out and the built-in one used, with a line in the log that says what is wrong.
 
