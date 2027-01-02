@@ -139,6 +139,40 @@ test("everything else under the folders still ships: only the rules' files are l
   for (const f of ["LICENSE", "LICENSING.md", "LICENSES.md", "CREDITS.md", "data/LICENSE", "data/library/LICENSE"]) assert.ok(SET.has(f), `${f} ships`);
 });
 
+// Nothing reads what these rules leave out (2027-01-01): 90 MB of plants' files that nobody draws.
+test("nothing the app reads and no guide names a plant file the release leaves out, and every model ships whole", () => {
+  assert.deepStrictEqual(release.readLeftOut(ROOT), []);
+  const left = release.leftOut(ROOT).filter((l) => l.rule.unread).map((l) => l.path);
+  assert.ok(left.length > 40, `${left.length} plant files left out (the rules have something to leave out)`);
+  for (const f of ["fir_sapling/fir_sapling_v1.gltf", "fir_sapling/fir_sapling_v3_bark.gltf", "pine_sapling_small/pine_sapling_small_v2.bin", "pine_sapling_small/textures/pine_sapling_small_twig_diff_a_1k.png", "grass_medium_02/grass_medium_02_v5.gltf", "corn_4/corn_4.gltf"])
+    assert.ok(SET.has("assets/models/plants/" + f), `${f} ships`);
+});
+
+test("the check finds a data file, code or a guide that names a left-out plant, and a model without its picture", () => {
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_unread_"));
+  const put = (rel, text) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), text); };
+  try {
+    const P = "assets/models/plants/";
+    put(P + "shrub_01/shrub_01_v1.gltf", "{}");
+    put(P + "fir_sapling/fir_sapling_merged.gltf", "{}");
+    put(P + "fir_sapling/fir_sapling_v1.gltf", JSON.stringify({ buffers: [{ uri: "fir_sapling_v1.bin" }] }));
+    put(P + "fir_sapling/fir_sapling_v1.bin", "x");
+    put("data/scene.ron", "(model: \"fir_sapling\")");
+    assert.deepStrictEqual(release.readLeftOut(root), [], "the single tree is drawn and ships");
+    put("data/scene.ron", "(model: \"shrub_01\")");
+    put("src/draw.rs", "\"fir_sapling_merged.gltf\"");
+    put("docs/user/creating/plants.md", "open `shrub_01_v1.gltf`");
+    const wrong = release.readLeftOut(root);
+    assert.deepStrictEqual(wrong.map((w) => w.split(" names ")[0]), ["data/scene.ron", "src/draw.rs", "docs/user/creating/plants.md"], wrong.join("\n"));
+    for (const f of ["data/scene.ron", "src/draw.rs", "docs/user/creating/plants.md"]) fs.rmSync(path.join(root, f));
+    put(P + "fir_sapling/fir_sapling_v1.gltf", JSON.stringify({ buffers: [{ uri: "fir_sapling.bin" }] }));
+    put(P + "fir_sapling/fir_sapling.bin", "x");
+    assert.deepStrictEqual(release.readLeftOut(root), [`${P}fir_sapling/fir_sapling_v1.gltf ships without ${P}fir_sapling/fir_sapling.bin`]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // RED CHECK: gen-data-manifest.js as it was (its own walk of data/, assets/icons and assets/shaders),
 // run on this checkout and its list set against the archive's (2026-11-10, before the garment
 // rule): it listed 1,083 files and missed 884 the archive carries, the first CREDITS.md, then every
@@ -176,6 +210,23 @@ test("the workflow's bundle copy and data archive are both made from the list", 
 // THE MAP PACKS ARE OPTIONAL (2026-12-09, docs/design/platforms.md S8): the phone app's APK leaves
 // them out (82.6 MB of its 189.1 MB at v0.1589.0) and the Maps page fetches them when it first needs
 // them; the desktop's download keeps them (its 3D world draws the ground around home from them).
+// The letters most people never need come after the first download, and the phone app carries them (nothing
+// fetches them for it). Each name on the list is a file that ships, so a renamed font cannot slip back in.
+test("a computer's first download leaves the Asian letters for later, the phone's does not", () => {
+  const first = new Set(release.firstFiles(ROOT));
+  const phone = release.phoneFiles(ROOT);
+  const later = phone.filter((rel) => !first.has(rel));
+  assert.deepStrictEqual(later, [
+    "data/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+    "data/fonts/noto-cjk/OFL.txt", // the font's licence travels with it
+    "data/fonts/noto/NotoSansDuployan-Regular.ttf",
+    "data/fonts/noto/NotoSansSignWriting-Regular.ttf",
+    "data/fonts/noto/NotoSerifTangut-Regular.ttf",
+  ]);
+  const order = JSON.parse(fs.readFileSync(path.join(ROOT, "data/updater/large_download.json"), "utf8")).first_to_come;
+  for (const rel of later) assert.ok(order.some((f) => rel.startsWith(f)), `${rel} is left for later and does not come first`);
+});
+
 // RED CHECK: firstFiles without its OPTIONAL filter. Failed with:
 //   AssertionError [ERR_ASSERTION]: the phone app's APK carries data/maps/packs/f00-320212.hmpack
 test("the phone app's files leave out the map packs, and the desktop's download keeps them", () => {

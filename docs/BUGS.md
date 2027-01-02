@@ -350,6 +350,7 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
+## BUG-957: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
 ## BUG-948: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
 
 **Seen:** on a walk through the website as a newcomer. The front page, the Download page and the Game page said to get the app, 750 MB, and nothing of it;
@@ -357,11 +358,36 @@ it was read after "Take a place in line".
 
 **Cause:** nothing said before signing in whether a server's shared world is open to everybody, so no page could know.
 
-**Fix:** the three pages, and the app's Game page, say what anybody can do right away and that the shared world opens with a small group first, with the way
-to ask. `/api/server-info` has `world_verified_only`, which takes the words away where the world is open to everybody. Tests:
-`scripts/tests/world-line-web.test.js`, `the_small_group_is_said_before_going_in_with_the_way_to_ask`, `the_server_says_to_anybody_that_its_world_is_for_a_small_group`.
+**Fix:** the three pages, and the app's Game page, say what anybody can do right away and who may come into the shared world: a small group first, with the way
+to ask; everybody as a visitor; or nobody for now. `/api/server-info` says which (`world_for`), and the words follow it. Tests:
+`scripts/tests/world-line-web.test.js`, `who_may_enter_is_said_before_going_in_with_the_way_to_ask`, `the_server_says_to_anybody_who_may_enter_its_world`.
 The same look found that the words in the world sent people to the Avatar page for "Join the shared world", which has been on the Game page since
 2026-12-31. How it works: docs/design/flood-defense.md, section 15.
+
+## BUG-949: A newcomer's first message said "Not sent" in red, and nothing said when to try again (fixed 2027-01-01)
+
+**Seen:** somebody who writes in the chat within a minute of making an account read "new accounts wait a little before posting" in red. No time was
+named, nothing was sent later, and on the website a reload lost the words. The second line within five seconds of the first failed the same way.
+
+**Cause:** the wait is there on purpose (it stops floods), but the server named its seconds only in a sentence of its own, in English, and the apps sent a line again
+only when it had waited for the connection before.
+
+**Fix:** the answer to the line names the seconds (`chat_refused` with `wait_s`, `src/relay/handlers/chat_gate.rs`), and the server adds no sentence of its own. The
+desktop app keeps the line, counts down under it ("Sends by itself in 42 s") and sends it then; lines written meanwhile go after it
+(`src/gui/pages/chat/outbox.rs`). The website does the same in `web/chat/chat-outbox.js`, and keeps the line over a reload where anyone reads the room. Tests: `a_line_that_came_too_soon_is_told_when_it_will_be_taken_and_is_taken_then`,
+`a_newcomers_first_words_wait_out_the_seconds_named_and_go_by_themselves`, `chat-outbox-web.test.js`. How it works: docs/design/chat-data-saving.md.
+
+## BUG-950: The place in line for the shared world was gone before the app was there (fixed 2027-01-01)
+
+**Seen:** the website tells people to stand in line while the app downloads. With an empty line it was their turn at once, for two minutes, and after
+two such turns the place was gone, long before 750 MB are there.
+
+**Cause:** a turn is a seat in the world held empty, so it cannot be long, and the line did not know that somebody on the website has no app yet.
+
+**Fix:** who stands in line on the website holds no seat. They move up, stand at the front for an hour while the others go in past them, and are next once
+their app runs (`src/relay/world_line.rs`, `app_minutes`). Nobody is asked whether they are still there, and no connection is kept free, for
+somebody without the app. Tests: `whoever_still_gets_the_app_holds_no_seat_and_is_next_once_it_runs`,
+`nobody_can_block_the_world_by_standing_in_line_without_the_app`. How it works: docs/design/flood-defense.md section 15.
 
 ## BUG-924: The tram's station under the town was yellow-green, and everything beside it looked purple (fixed 2027-01-01)
 
@@ -8866,7 +8892,7 @@ he noticed the "2+ hour task".
 **Found by** the arm64 server work, reading `scripts/provision-vps.sh` while making it pick the server build by machine type.
 - **Symptom**: section 5 ran `install -m 600 "$REPO/ops/vps/operator-pubkeys.txt" /root/.ssh/authorized_keys` on every machine, so a self-hoster who followed the guide gave the project operator root SSH on their server (the two keys in `ops/vps/operator-pubkeys.txt`) and lost their own root keys; it then turned root's password login off whether or not root had a key of its own. Without a `node.env`, the domain defaulted to united-humanity.us (written into the relay's `ALLOWED_ORIGINS`, `PUBLIC_HOSTS` and `TURN_PUBLIC_HOST` and the nginx names) and the certificate's mail address to the project operator's. `scripts/node.env.example` called itself "the ENTIRE surface a self-hoster changes" while the SSH keys could not be changed at all.
 - **Cause**: the script was written to rebuild united-humanity.us after the 2026-08-07 incident and became the self-hosting installer later; its defaults kept the first purpose.
-- **Fix**: no built-in identity: `HUMANITY_DOMAIN` and `HUMANITY_CERT_MAIL` are required and refused, before anything changes, when missing; root's `authorized_keys` is touched only when `HUMANITY_SSH_KEYS` names a file of keys, which are ADDED (never replacing or removing one); password login goes off only once root has a key, else the script says why and leaves it on. The project's two servers keep their settings in the repo, `ops/vps/node.env.united-humanity.us` and `ops/vps/node.env.public.guide`, copied to `node.env` on a rebuild with the certificate mail line added by hand (a personal address never goes into the repo; docs/INCIDENT-PLAYBOOK.md). docs/admin/SELF-HOSTING.md says what the script does with SSH keys and how to clean up after a run from before the fix.
+- **Fix**: no built-in identity: `HUMANITY_DOMAIN` and `HUMANITY_CERT_MAIL` are required and refused, before anything changes, when missing; root's `authorized_keys` is touched only when `HUMANITY_SSH_KEYS` names a file of keys, which are ADDED (never replacing or removing one); password login goes off only once root has a key, else the script says why and leaves it on. The project's two servers keep their settings in the repo, `ops/vps/node.env.united-humanity.us` (removed) and `ops/vps/node.env.public.guide` (removed), copied to `node.env` on a rebuild with the certificate mail line added by hand (a personal address never goes into the repo; docs/INCIDENT-PLAYBOOK.md). docs/admin/SELF-HOSTING.md says what the script does with SSH keys and how to clean up after a run from before the fix.
 - **Held by**, each seen red on the script as it was: `scripts/tests/provision-identity.test.js` (the script's opening and its section 5 run under bash in a scratch machine: root's keys untouched without the setting, keys only added with it, no lockout without a key, refused without a domain or a mail address, nothing the script runs names the project's server or its operator).
 
 ## BUG-416: the headless relay's published .sha256 named dist/HumanityOS-relay-linux-x64, so the self-hosting guide's `sha256sum -c` always failed (FIXED 2026-11-28, found 2026-11-28)
@@ -9913,9 +9939,9 @@ he noticed the "2+ hour task".
 ## BUG-541: the desktop Wallet's Send button recorded a payment it never sent (FIXED 2026-12-17, found 2026-12-17)
 
 - **Found by**: GitHub issue 24 (the cloud project's docs pass); `docs/design/wallet.md`'s table, checked 2026-12-11, had already described it.
-- **Seen**: on the desktop Wallet page (`src/gui/pages/wallet.rs`), pressing Send in the send form put a made-up line (`signature: "tx_<n>"`, direction "Sent") at the top of the history, took the amount off the balance shown and cleared the form. Nothing was built, signed or sent over the Solana network, and only the button's hint said so. It could not be reached yet (the desktop fetches no balance, so `wallet_balance` stays 0 and the button stayed disabled), but the first change that filled in the balance would have made the page show money as sent that was not. The website's wallet (`web/shared/wallet.js` `sendSOL`) really sends.
+- **Seen**: on the desktop Wallet page (`src/gui/pages/wallet.rs` (removed)), pressing Send in the send form put a made-up line (`signature: "tx_<n>"`, direction "Sent") at the top of the history, took the amount off the balance shown and cleared the form. Nothing was built, signed or sent over the Solana network, and only the button's hint said so. It could not be reached yet (the desktop fetches no balance, so `wallet_balance` stays 0 and the button stayed disabled), but the first change that filled in the balance would have made the page show money as sent that was not. The website's wallet (`web/shared/wallet.js` (removed) `sendSOL`) really sends.
 - **Fix (2026-12-17)**: the form is gone and the card in its place says the desktop app cannot send SOL yet and names the website's Wallet page on this app's server (the website chat's address there with `/wallet` for `/chat`, the official server's when none is set), which sends from this same wallet. The form's state (`wallet_send_to`, `wallet_send_amount` in `src/gui/areas/market.rs`) and the nine words only it used went with it; `wallet.send_to_hint` stays for the website's own form. The form's fixed-width fields were the page's four phone faults, so the Wallet page now fits a phone (`tests/fixtures/phone-path-budget.txt`, 4 to 0). Real sending on the desktop is the wallet design's phase 2, still to build (`docs/design/wallet.md`).
-- **Held by**: `src/gui/pages/wallet_tests.rs`: `the_wallet_never_shows_a_payment_as_sent_that_it_did_not_send` takes the old form's steps wherever the page draws them (an address into "Recipient address", an amount into the "0.0" field, then Send) and fails if anything was recorded as sent or taken off the balance; `the_send_card_says_where_sending_works` fails unless the card names the website's Wallet page. Seen red 2026-12-17 against the tree as the issue found it: "the page recorded a payment it never sent: 1 line(s) in the history, 4 SOL shown", and the send card drew the form's words ("To:", "Recipient address", "Amount:") where the website's page should be named.
+- **Held by**: `src/gui/pages/wallet_tests.rs` (removed): `the_wallet_never_shows_a_payment_as_sent_that_it_did_not_send` takes the old form's steps wherever the page draws them (an address into "Recipient address", an amount into the "0.0" field, then Send) and fails if anything was recorded as sent or taken off the balance; `the_send_card_says_where_sending_works` fails unless the card names the website's Wallet page. Seen red 2026-12-17 against the tree as the issue found it: "the page recorded a payment it never sent: 1 line(s) in the history, 4 SOL shown", and the send card drew the form's words ("To:", "Recipient address", "Amount:") where the website's page should be named.
 
 ## BUG-542: words on clickable things took the click: the Notes list's notes and the switches' words (FIXED 2026-12-18, found 2026-12-18)
 
@@ -10616,9 +10642,9 @@ he noticed the "2+ hour task".
 
 - **Found by**: the Chinese translation, keying the wallet's words.
 - **What showed**: Wallet > Stake SOL, after its confirm, alerted "Staking transaction submitted! It may take a few minutes to activate." Nothing was sent: no money moves, and no stake ever appears.
-- **Cause**: `web/shared/wallet.js` `stakeSOL` only prepared (its own comment: "Returning the prepared data so the UI can confirm before sending"; `status: 'prepared'`); `web/pages/wallet-app.js` `window.stakeSOL` took the answer for a sent transaction's hash.
+- **Cause**: `web/shared/wallet.js` (removed) `stakeSOL` only prepared (its own comment: "Returning the prepared data so the UI can confirm before sending"; `status: 'prepared'`); `web/pages/wallet-app.js` (removed) `window.stakeSOL` took the answer for a sent transaction's hash.
 - **Fix**: the Stake form says at its top that staking from the page is not built yet, that nothing is sent and that no SOL leaves the wallet, and the button says the same. Unstake says its own at once; before, it asked for a three-second hold first. The half-made `stakeSOL` and the words for a sent stake are gone, and the page's introduction no longer offers staking. The words come back with a transaction that is really made, signed and sent, its signature shown.
-- **Held by**: `scripts/tests/wallet-api-web.test.js`, seen red on the old page: a confirm, then `wallet.stake_submitted`, with no transaction.
+- **Held by**: `scripts/tests/wallet-api-web.test.js` (removed), seen red on the old page: a confirm, then `wallet.stake_submitted`, with no transaction.
 
 ## BUG-620: the Rules page tells a muted person to message an admin, and the server refused that message (FIXED 2026-12-22, found 2026-12-21)
 
@@ -10776,7 +10802,7 @@ he noticed the "2+ hour task".
 - **Found by**: the four-corners lane, reading the page before moving it into the app's look (web-native-parity.md rung 4). Measured from a page on the live site. The rest under "Cause" was found while fixing it.
 - **Seen**: only the address and the SOL price could appear. The desktop's send card (`wallet.send_not_built`) sends people to this page to pay.
 - **Nobody lost money by it**: nothing could be sent.
-- **Cause**, in `web/shared/wallet.js`, `web/pages/wallet-app.js` and `wallet-qrcode-loader.js`:
+- **Cause**, in `web/shared/wallet.js` (removed), `web/pages/wallet-app.js` (removed) and `wallet-qrcode-loader.js`:
   - Solana's public servers answer 403 "Access forbidden" to any request with an `Origin` header, which every browser sends. The network chosen in Settings was read by nothing, and a "custom" one could never work, since the site's own policy (CSP) refuses it.
   - A payment was tried on Solana without a place for its signature, and Solana answers "failed to deserialize transaction", so none ever got past the try.
   - Where a wallet keeps a token was worked out without the check that the address is off the curve, so it was wrong for about half of all wallets. The names of NFTs were looked for the same wrong way, and their pictures are refused by the CSP.
@@ -10785,7 +10811,7 @@ he noticed the "2+ hour task".
   - Max wrote "1,234.5" into a box that takes no commas, so the amount came out empty. Validators' stakes were divided by a billion twice. The QR script was asked for at an address that is not served.
   - The trade form asked `quote-api.jup.ag/v6`, which has closed.
 - **Fix**:
-  - The page asks its own server, and the server asks Solana (`src/relay/api_v2_solana.rs`): seven named questions, and four steps of a payment, never whatever a page sends. The old balance route, which nothing called, and its file in `crates/humanity-protocol` are gone.
+  - The page asks its own server, and the server asks Solana (`src/relay/api_v2_solana.rs` (removed)): seven named questions, and four steps of a payment, never whatever a page sends. The old balance route, which nothing called, and its file in `crates/humanity-protocol` are gone.
   - A payment is built, tried, signed on the person's device, sent, and followed until it is confirmed, refused, too late, or not known. "Nothing was sent" is said only when that is certain. The confirm box shows the whole address. An address nobody can hold the key to is refused. NFTs can be sent too.
   - **A second reader went through it before it landed** and found 13 faults, fixed in the same change. The worst: the form could be changed while the server was asked, so that the box showed one payment and Confirm sent another; a second press on Review could pay twice; "you can send it again" was said on the word of a Solana server that might be behind; closing the page lost sight of a payment; one very long question could hold the relay's processor for minutes; and USDC received was missing from the history.
   - **Then it read the fixes, and found seven more**, fixed too: an answer cut off on its way was taken for an end, so "nothing was sent" was said of a payment that was; Confirm signed with whichever wallet the browser held by then, not the one in the box; a browser out of room kept no record of a payment and could pay it twice; "you can send it again" was said of a payment older than the server's memory; the box could say nothing of an account that Confirm then opened; it did not name the network, nor an NFT's own address. And one person's slow questions could hold up another's look at their payment.
@@ -10794,10 +10820,10 @@ he noticed the "2+ hour task".
   - **Passing payments on is off until a server's owner turns it on** (`wallet_payments` in `data/server-config.json`), because in some places it may need a licence: docs/reference/findings/2026-12-22-passing-on-payments.md. Where it is off, the Send tab says so.
   - **Trading is gone**: Jupiter's terms leave out the United States and ask for every wallet to be watched (docs/reference/findings/2026-12-22-jupiter-trades.md). The Swap tab and the Wallet Guide say so.
   - Design: docs/design/wallet.md.
-- **Held by**: `scripts/tests/wallet-payments-web.test.js` and `src/relay/api_v2_solana_tests.rs`, which share their payments (`scripts/tests/fixtures/wallet-payments.json`). `scripts/tests/wallet-page-web.test.js` presses the page's own buttons. Each was seen failing with one part of the code taken out at a time: 85 parts of the page and, on GitHub, 41 of the server.
+- **Held by**: `scripts/tests/wallet-payments-web.test.js` (removed) and `src/relay/api_v2_solana_tests.rs` (removed), which share their payments (`scripts/tests/fixtures/wallet-payments.json` (removed)). `scripts/tests/wallet-page-web.test.js` (removed) presses the page's own buttons. Each was seen failing with one part of the code taken out at a time: 85 parts of the page and, on GitHub, 41 of the server.
 - **Checked against the real Solana, unsigned and unsent**: on 2026-12-22 its mainnet dry-ran a payment of SOL, of USDC, and of USDC to someone with no account for it, each built by this code, and accepted all three. Nine exchanges' published wallets had their USDC where this code says. In a browser, against a stand-in server, every way a payment can end was seen on the page.
 - **Not checked**: a payment with real money, which is the owner's to make.
-- **Once it works for people** (a server that passes payments on, and a real payment made): take the notice of what the Wallet cannot do yet out of the Wallet Guide (`data/wallet/guide.json`).
+- **Once it works for people** (a server that passes payments on, and a real payment made): take the notice of what the Wallet cannot do yet out of the Wallet Guide (`data/wallet/guide.json` (removed)).
 
 ## BUG-637: the website's Files page hung its empty middle and right panes a third of the way down the page (FIXED 2026-12-21, found 2026-12-21)
 
@@ -11078,12 +11104,12 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   what each transaction moved), each 2 to 6 seconds on Solana's public servers. One limit of 12 seconds covers them
   all (`A_TURN`), and when it ran out the rows already in hand were thrown away. The rule that rows go out without
   amounts when Solana is busy sat inside that limit, so it never came to it.
-- **Fix**: `history` in `src/relay/api_v2_solana.rs` asks for the two lists at the same time and waits for the amounts
+- **Fix**: `history` in `src/relay/api_v2_solana.rs` (removed) asks for the two lists at the same time and waits for the amounts
   until 10 of the 12 seconds are gone (`AMOUNTS_BY`). A row whose amount did not come says so ("Not loaded", where it
   said "Other"), and the page offers "Try again", as it does when nothing came.
-- **Held by**: `bug_672_a_slow_solana_leaves_the_history_its_rows` in `src/relay/api_v2_solana_tests.rs`, and "a history
+- **Held by**: `bug_672_a_slow_solana_leaves_the_history_its_rows` in `src/relay/api_v2_solana_tests.rs` (removed), and "a history
   that did not come, or came without some amounts, can be asked for again" in
-  `scripts/tests/wallet-page-web.test.js`. Each part of the change was seen red without it.
+  `scripts/tests/wallet-page-web.test.js` (removed). Each part of the change was seen red without it.
 - **Not cured**: Solana's public servers stay slow. A server with a Solana server of its own (`SOLANA_RPC_URL`) is quicker.
 
 ## BUG-673: one data file the game cannot read emptied the whole home, and nothing on the screen said why (FIXED 2026-12-22, found 2026-12-22)
@@ -11122,9 +11148,9 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: the history asked Solana for the contents of ten transactions in one question. Its public servers count
   ten of those in ten seconds for one address, and of ten asked for at once they told nine or seven and refused the
   rest ("Too many requests for a specific RPC call"). Before BUG-672 such a row said "Other", so nobody could tell.
-- **Fix**: a history is the eight newest transactions (`HISTORY_ROWS` in `src/relay/api_v2_solana.rs`). Eight came
+- **Fix**: a history is the eight newest transactions (`HISTORY_ROWS` in `src/relay/api_v2_solana.rs` (removed)). Eight came
   whole five times out of five.
-- **Held by**: `bug_674_every_row_of_a_history_comes_with_its_amount` in `src/relay/api_v2_solana_tests.rs`, seen red
+- **Held by**: `bug_674_every_row_of_a_history_comes_with_its_amount` in `src/relay/api_v2_solana_tests.rs` (removed), seen red
   with ten.
 - **Not cured**: the limit is for the whole server, so two people looking within ten seconds share it: the second one's
   rows say "Not loaded" until "Try again". A server with a Solana server of its own (`SOLANA_RPC_URL`) has no such limit.
@@ -12841,7 +12867,7 @@ inside the rings: 973 patches of the 2,000 a frame may draw, each all three dish
 - **Fix**: a welcome lists the 64 nearest, and the next beat, a thirtieth of a second later, brings the others in messages that are made
   once for all who see them (`src/relay/handlers/game_interest.rs`, `movers_to_welcome`). What is sent at once is written in pieces of
   16 KB. The same crowd takes 942 MB, and joining takes a fifth of the time it did (5 ms, was 21).
-- **Held by**: `a_welcome_lists_the_nearest_and_the_next_beat_the_others`; the memory by the load test (docs/design/flood-defense.md,
+- **Held by**: `a_welcome_lists_the_nearest_and_the_next_beats_the_others`; the memory by the load test (docs/design/flood-defense.md,
   section 24).
 
 ## BUG-812: a build that ran out of memory was no longer started again by itself (FIXED 2026-12-26, found 2026-12-26)
@@ -14025,3 +14051,61 @@ of each and says so, for thousands of files nobody touched.
 **Fix:** `.github/workflows/build-desktop.yml` keeps the line ends as they are in the repository on every machine, so the packages of all four
 computers hold the same bytes. The app's own reading of the game's world out of the whole package (`src/updater/world_files.rs`) checks each
 file against that list, so a difference would show at once.
+
+## BUG-951: the 24 words did not bring anybody back on the website
+
+**Status:** fixed 2027-01-01 (branch claude/keep-your-account). **Found by:** the first-hour walk (docs/design/first-hour-2027-01.md, points 1 and 13).
+
+**Symptom:** on the welcome step, "Restore from recovery phrase" ended on the reading page with "There is no channel #restore on this server." In a browser that held no account there was no other way to type the 24 words, so nobody could come back on a new device through the website. The box behind it also wanted the account's name, and said "That cannot be a name" without one.
+
+**Cause:** the link goes to `/chat#restore`, which chat-ui.js turns into the restore box. But `web/chat/index-preflight.js` runs before it and sent whoever has no key in this browser to `/chat/read`, carrying the hash along as a channel's name; and who wants to restore never has a key. Each half was tested by itself. The name was asked for since before the server told each app its name (2026-12-21).
+
+**Fix:** the preflight lets `#restore` through, and the box asks for the words alone: the server says the name. An account it has no name for is asked for one on the welcome step. `scripts/tests/newcomer-way-back-web.test.js` walks the whole way, from the welcome step into the account under its name.
+
+## BUG-952: whoever first picked a name that was taken never saw their 24 words
+
+**Status:** fixed 2027-01-01 (branch claude/keep-your-account). **Found by:** the same walk (point 2).
+
+**Symptom:** somebody who chose a name that was taken, then another, got into the Chat without the guide and without their 24 words, and nothing told them later. The same after a reload at the wrong moment, or after opening Settings before the Chat. The account was gone with the browser's data. The reason for the no stood small and grey on an older screen that asks for link and invite codes.
+
+**Cause:** "new" was a mark on the page that the first connect used up (`HosKey.isNew`), whether or not anything had been shown; and who holds a name was learnt only at the sign-in, with the account already made.
+
+**Fix:** the welcome step asks the server about the name first (`GET /api/names/<name>`), says the answer beside the box and keeps nothing until the name is theirs to take; the app's first run does the same under its name box (`src/gui/pages/own_name/first_run.rs`). A line over the message box offers the 24 words until they are saved (`web/chat/chat-save-words.js`), and `HosKey.isNew()` says until the first sign-in that an account was made here. A name that goes between the question and the sign-in leads back to the welcome step. Tests: `newcomer-way-back-web.test.js` 3 and 4, `a_name_can_be_asked_about_before_signing_up`, `a_taken_name_is_said_under_the_box`.
+
+## BUG-953: the app did not sign in after coming back with the 24 words and no name
+
+**Status:** fixed 2027-01-01 (branch claude/keep-your-account). **Found by:** checking the two bugs above in the app.
+
+**Symptom:** the app's first run brings an account back with its 24 words and does not ask for its name. Left empty, the app never connected by itself, at no start, so the name never came either.
+
+**Cause:** `GuiState::may_auto_connect` wanted a name on this device, from the time when the app offered the name and the server only took it.
+
+**Fix:** a name is no longer needed to sign in; the server says it (`my_name`). `the_auto_connect_never_dials_an_erased_server` holds it.
+## BUG-954: signing in through the website preview was refused
+
+**Status:** fixed 2027-01-01 (branch claude/first-word).
+
+**Symptom:** `node scripts/preview-server.js 8099 --api <relay>` served the pages, but every sign-in and every signed read was refused: "it was not made for this server as you reached it".
+
+**Cause:** the preview passed on the relay's own Host, and an X-Real-IP. Since the relay checks which address a signature was made for (src/relay/audience.rs), the first never matches, and a request with a forwarding header may not use 127.0.0.1 or localhost.
+
+**Fix:** it passes on the Host the browser asked for and no X-Real-IP; the relay has to know the address (`PUBLIC_HOSTS=127.0.0.1:8099,localhost:8099`), which `just run-relay` sets and docs/contributor/first-build-and-run.md says. `/chat/read` is served too.
+
+## BUG-955: visitors of the chat read the addresses of files where the pictures are
+
+**Status:** fixed 2027-01-01 (branch claude/first-word). **Found by:** the first-hour walk (docs/design/first-hour-2027-01.md, points 9, 12 and 20).
+
+**Symptom:** on `/chat/read` a post with a picture was the line "/uploads/1798674003859_e9d9..._pasted-image.png", so the newest posts in #global, which explain with pictures how to get into the game, explained nothing. The page had no way in for somebody who already has an account. In the chat itself the line after choosing who sees you read "Settings &amp;gt; Privacy".
+
+**Cause:** the page wrote every post as plain words. The line was escaped, then written as text.
+
+**Fix:** a file shows by its name; a picture is a button that puts it there, as the chat loads none before it is pressed. "I already have an account" leads to the box for the 24 words. Test: `scripts/tests/chat-read-files-web.test.js`.
+
+## BUG-956: A search result for the Donate page said nothing of giving time, or of what the money is for (fixed 2027-01-01)
+
+**Seen:** by Grok on the live page (issue 282). The page opens with "with money, with your time, or with something you made", and shows the monthly costs
+and a wishlist; the description that search engines and shared links show still named money and things made only.
+
+**Cause:** the page's first line was rewritten with the costs and the wishlist, and `page_meta.donate` is a line of its own that nobody thought of.
+
+**Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.

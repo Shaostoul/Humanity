@@ -54,8 +54,10 @@ test("the server's own answer stands large, and a silent server says so", { skip
       await new Promise((r) => setTimeout(r, 100));
     }
   };
-  const said = await until('1 person in its world, 4 online');
-  for (const words of ['Ridge', 'A small server by the river.', EN.gameplay.harm_combat_brief]) assert.ok(said.includes(words), `${words}: ${said}`);
+  await until('1 person in its world, 4 online');
+  // The rules' sentence follows once their file is there: the server's answer does not wait for it.
+  const said = await until(EN.gameplay.harm_combat_brief);
+  for (const words of ['Ridge', 'A small server by the river.', '1 person in its world, 4 online']) assert.ok(said.includes(words), `${words}: ${said}`);
   const wide = await run(() => [document.documentElement.scrollWidth, innerWidth]);
   assert.ok(wide[0] <= wide[1], `nothing runs off a phone: ${wide}`);
   await run(() => { window.info = null; window.again(); return true; });

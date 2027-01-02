@@ -216,7 +216,9 @@ Written plans:
   **Rung 1 is built (2027-01-01)** and comes with the next release: `scripts/lib/release-files.js`
   (`--copy-first`), `.github/workflows/build-desktop.yml` (two zips), `src/updater/world_files.rs` (reads
   the missing files out of the whole zip, a stretch of 8 MB at a time), `src/gui/bottom_strip/world_files.rs`
-  (the line) and `src/engine/world_prep.rs` (Play waits). Rungs 2 to 4 are still to do.
+  (the line) and `src/engine/world_prep.rs` (Play waits). **Rung 2 is built too** (the same
+  day): `scripts/lib/release-files.js` leaves 62 plant files out, and `readLeftOut` there proves on every push
+  and in every build that no data file, no code and no guide names one. Rungs 3 and 4 are still to do.
 
   **Measured** in the Windows zip of v0.1601.0 (every file's packed size, read from the zip's own list;
   1 MB = 1,000,000 bytes):
@@ -251,20 +253,23 @@ Written plans:
   |---|---|---|---|
   | today | | 750 MB, 10 min at 10 Mbit/s | the same |
   | 1. Two parts | Chat and the tools from the small download. The world comes by itself from the first start: a quiet line with what is left and how long, Pause, and a question first on a metered line. Play pressed early says the same and opens by itself when all is there | planned 141 MB, 2 min; built on GitHub 2027-01-01: Windows 146, Mac (Apple chip) 154, Linux 164 | planned 750 MB, behind the pages; built: Windows 766, Mac 774, Linux 784 |
-  | 2. Only what is used | Files nothing reads leave the download and stay in the repository (the list below) | 141 MB | about 670 MB |
-  | 3. In the order of a newcomer's way | The title screen and one's look, then Town 1, then the rest while playing. The order is a data file; each step opens only when a game run has shown that it reads nothing missing | 141 MB | measured in this rung; about half is the aim |
-  | 4. Letters when they are wanted | Chinese, Japanese and Korean letters come when that language is chosen, is the computer's own, or such a text is on the screen; the names in the language list are drawn from a few kilobytes | 125 MB | |
+  | 2. Only what is used | Files nothing reads leave the download and stay in the repository (the list below): 90 MB of plants' files | the same | about 530 MB instead of 620 |
+  | 3. In the order of a newcomer's way | The title screen and one's look, then Town 1, then the rest while playing. The order is a data file; each step opens only when a game run has shown that it reads nothing missing. `scripts/read-order.js` says what a run read and when, from the "last read" time the computer keeps for each file: `mark` the folder before the run, `list` it after, with the steps' times | 141 MB | measured in this rung; about half is the aim |
+  | 4. Letters right after | **Built 2027-01-01.** Chinese, Japanese and Korean (15.6 MB packed) and three rare scripts (sign writing, Tangut, Duployan shorthand: 3.8 MB) come by themselves as the first of all files (`first_to_come` in data/updater/large_download.json). Until then the computer's own letters are used, and the app's own take over without a restart. Simpler than the plan, which fetched them only once such a text was on the screen: on a line of 10 Mbit/s they take a quarter of a minute. On a Linux computer without such letters a small file draws them for that long (1.2 MB, [typography.md](typography.md)). The phone app carries them | 19 MB less: about 127 MB for Windows (worked out, not yet built) | |
 
-  **Files that could be smaller without looking worse** (nothing here is changed yet):
+  **Files that could be smaller without looking worse** (measured 2027-01-01; MB in the package):
 
   | What | MB | Changes the picture? |
   |---|---|---|
-  | `*_merged` copies of plants, which nothing reads | 28 | no |
-  | `shrub_01`, `potted_plant_01`, `fern_02` without their merged copies: no data file places them | 23 | no |
-  | 21 of the 40 scanned workshop things: no catalogue names them | 18 | no |
+  | The fir's, the pine's and the grass tuft's source, merged copies and the pictures no single tree names | 61 | no: **done, rung 2** |
+  | `shrub_01`, `potted_plant_01`, `fern_02`: no data file places them | 30 | no: **done, rung 2** |
+  | 20 of the 40 scanned workshop and kitchen things: no catalogue names them | 17 | no, but **they stay**: the operator wanted them in the app ("let's make sure it's all easy to access", 2026-11-08) |
+  | The Earth's heights and the colours of Earth, the Moon, Mars and Pluto, each number told from its neighbours and then packed (`scripts/planet-grid.js`, undone by `packed_grid.rs`) | 97 to 57 | no: not one number changes. **Done 2027-01-01** |
+  | The Milky Way's picture, the twelve clouds and the mist of the floor map, written again with a filter for each row (`scripts/shrink-png.js`) | 34 to 26 | no: every dot the same. **Done 2027-01-01** |
+  | The ground's eight pictures as the JPGs they were made from (`assets/textures/ground/manifest.json`), or written again like the Milky Way | 84 to 64, or to 73.5 | no; the JPGs are a download of 137 MB from ambientCG, to be asked first. Written again they need nobody's yes; that waits for the answer, so that they are not stored twice |
   | `data/stars.csv`: the program reads it only when `stars.bin` is missing. **It stays for now** (checked 2027-01-01): two guides (`the_sky_as_an_instrument.md`, `knowing_which_way_is_north.md`) and three lessons of the curriculum send people to this file, and the credits name it | 12 | no |
-  | The ground's eight pictures as the graphics card's own format, like the clothes | 84 to about 45 | perhaps: shown first |
-  | The Milky Way's picture, the planets' colours | 70 | perhaps: shown first |
+  | The same eight pictures as the graphics card's own format, like the clothes | 84 to 44 | a little: the grass looks flatter. Shown side by side at full size, for the operator to judge |
+  | The Milky Way's picture, the planets' colours, packed with loss | | not wanted while the ways above lose nothing |
   | Stronger packing of the rest | 7 in 100 less | no, and it costs Windows' own unpacking: not worth it |
 
   **Must stay true:** a file is used only when its checksum is the one in the list that came with the

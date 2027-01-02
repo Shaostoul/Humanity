@@ -231,7 +231,7 @@
           "id": "locked_keys",
           "icon": "shield",
           "version": null,
-          "text": "Set a passphrase, and your key is locked on your device until you type it. In the app you choose how to open it: with the passphrase every time, with a short PIN, or by letting this device remember you. On the website your key lies open in your browser until you choose Protect Key in Chat; from then on it locks itself when you close the page."
+          "text": "Set a passphrase, and your key is locked on your device until you type it. In the app you choose how to open it: with the passphrase every time, with a short PIN, or by letting this device remember you. On the website your key lies open in your browser until you choose Lock my account in Chat; from then on it locks itself when you close the page."
         },
         {
           "status": "done",

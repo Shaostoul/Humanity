@@ -473,8 +473,11 @@ test("10. the welcome step keeps only the name, and only ever hands over to a pa
   input.value = "Аnna"; // a Cyrillic А
   shown.doc.getElementById("fd-welcome-join").click();
   assert.strictEqual(shown.doc.getElementById("fd-welcome-error").textContent, EN.names.refused.mixed);
-  input.value = "River_7";
+  input.value = "River_7"; // the server is asked about it first; here it gives no answer, which holds nobody up
   shown.doc.getElementById("fd-welcome-join").click();
+  assert.strictEqual(shown.storage.getItem("humanity_name"), null, "nothing is kept before the answer");
+  await H.settle();
+  assert.ok(shown.net.asked.includes("/api/names/River_7"), "asked: " + shown.net.asked);
   assert.strictEqual(shown.storage.getItem("humanity_name"), "River_7");
   assert.deepStrictEqual(shown.replaced, ["/chat#joined"]);
   assert.strictEqual(shown.storage.m.size, 1, "the name and nothing else: the chat makes the key, and shows the recovery phrase");
@@ -483,6 +486,7 @@ test("10. the welcome step keeps only the name, and only ever hands over to a pa
     const b = await boot({ search: "?welcome=1&return=" + encodeURIComponent(ret) });
     b.doc.getElementById("fd-welcome-name").value = "River";
     b.doc.getElementById("fd-welcome-join").click();
+    await H.settle();
     assert.deepStrictEqual(b.replaced, ["/chat#joined"], "return=" + ret + " is not followed");
   }
   const plain = await boot();

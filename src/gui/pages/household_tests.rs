@@ -635,7 +635,7 @@ fn no_security_words_on_the_card() {
     with_draft(|d| d.confirm = None);
     gs.homes.wake.usual = Some("r0-52-0".into());
     all.extend(texts(&body_frame(&ctx, &theme, &mut gs)));
-    let called = |who: &str, name: &str| Person { who: who.into(), name: Some(name.into()), key: None };
+    let called = |who: &str, name: &str| Person { who: who.into(), name: Some(name.into()), ..Default::default() };
     gs.homes.door.inside = vec![called("k-zoe", "Zoe")];
     gs.homes.door.shown_out = vec![called("k-ned", "Ned")];
     gs.homes.door.visited = ["k-zoe".into(), "k-ned".into()].into();

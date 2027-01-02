@@ -27,12 +27,46 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, the crypto wallet is gone; "Check a coin" is on the Donate page (branch claude/no-wallet, docs/design/wallet.md)
+- There is no Wallet page, no Wallet guide and no Wallet part in Settings, in the app or on the website. "Check a coin" is a bar under the Money part of
+  the Donate page. Whoever has coins in an old wallet gets its key with `node scripts/wallet-key-out.js`.
+- Done in the same change: the help topics, the dictionary, the how-to on the recovery phrase, FEATURES, PAGES, STATUS, OVERVIEW, the README, SELF-HOSTING,
+  the privacy page, the getting-started guide.
+- Out of date: older plans that list Wallet in a menu (`docs/design/navigation.md`, `navigation-redesign.md`), and pictures that show it beside Profile.
+
 ### 2027-01-01, what anybody can do right away, said before the download (branch claude/before-you-download)
 - The front page, the Download page and the Game page, on the website and in the app, say that with the desktop app you can play in your own world, chat and
   use every tool right away, and that the shared world opens with a small group first, with a link "How to ask to be let in". On the website's Game page
   the card "The shared world" now starts with how to ask; in the app the link opens the question on the Game page itself.
-- It goes by itself once the server's owner lets everybody in (Server Settings, Waiting line, "Only verified people may enter").
+- The second sentence follows the owner's choice in Server Settings, Waiting line, "Who may enter": verified people only (as above), visitors too ("look round as a
+  visitor... ask to be verified once you are in"), nobody ("closed for now"), everybody (no second sentence).
 - Docs: `docs/user/` on getting started and on the Game page, `docs/user/every-page.md`, the help topics of Download and Game, `docs/admin/` on the waiting line.
+
+### 2027-01-01, one list of all our servers (branch claude/our-servers)
+- Every server we run is one line in `data/admin/servers.json`: the deploy, the mirror, the daily check and the operator's commands read it. `just servers` shows them all
+  in one table, `just add-server <name>` sets a new one up.
+- Server Settings has a new topic for the operator of such a server, "All our servers", in the app and on the website.
+- Docs: `docs/admin/` on Server Settings (one more topic). The commands themselves are in `docs/ai/release.md`, already true.
+
+### 2027-01-01, visitors in the shared world (branch claude/visitors)
+- The owner of a server chooses who may enter the shared world: verified people only (as it stays until they change it), visitors too, everybody, or nobody.
+- A visitor walks, looks round and rides. They can't have a home, build, or put down or take things. "Visitor" stands under their name, and they ask to be verified on
+  the Game page while they are inside.
+- Settings, Safety has a new switch, "See and hear visitors". Moderators find Mute, Send out and Keep out on a visitor's card in the world.
+- Docs: `docs/user/` on the shared world and on Safety, `docs/admin/` on Server Settings, Waiting line, and on moderating.
+
+
+
+### 2027-01-01, a newcomer's first hour (branch claude/newcomer-waits)
+- A message written too soon after joining, or right after another, is no longer "Not sent": under it stands "Sends by itself in 42 s", and it goes then.
+- Who stands in line for the shared world on the website keeps the place for an hour while the app downloads. Nobody has to be there within two minutes any more.
+- Docs: `docs/user/` on the chat's first minute and the line for the shared world, `docs/admin/` on Server Settings, Waiting line (one more number).
+- **A full ship's crowd** (2027-01-01, flood-defense.md section 27): with over 120 people near, those further off are sent less often, and only the nearest 1,000 are
+  drawn; a chat room busier than one can read says how many more lines there were; a ship holds as many built pieces as its server's memory has room for (it was 4,096).
+  Pages that say who sees whom, how many pieces a ship holds, or how the chat works in a crowd.
+
+
+
 ### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
 What a person sees: the great disc at the ship's stern faces the Sun always, the rings ride in its shade, and Earth goes round the ship once a
 day in place of lying under the floor. Earth lights the hull from outside, brightest at the ship's noon. Aboard, the compass names BOW and STERN. F11's
@@ -494,4 +528,7 @@ Single hairs (Off, Some, Full; Full as it ships).
   texts of `data/donate/steps.json` and `data/donate/wishlist.json`. **Never translate `cite` in steps.json**: it is the line MIT asks for, word for word. Guides
   that speak of a goal of $100,000 a year, or of a "funding goal", can say "what it costs each month" instead.
 - 2027-01-01, the lowest floor is a place you can walk, ride and drive through (docs/FEATURES.md, "The lowest floor, one line complete"; docs/design/ship-network.md): your pod has a roller door into a yard, a hall road and a lane lead to the cargo hall and to the foot of the town's tram stop, and the tram hangs 9 m under the deck with a view into the halls. `docs/user/getting-started.md` says "ride the tram" and nothing about the floor under the homes; `docs/outreach/since-last-update.md` names the pod and the first tram only.
-- 2027-01-01, the first download is small now, from the next release on (docs/design/downloadable-packs.md section 7): about 146 MB on Windows (154 on a Mac, 164 on Linux) with the program, the pages and the tools, and the game's world, about 620 MB, comes by itself once the app runs, on a quiet line with Pause. Play waits for it and says how long. Everything in one file stays a second choice on the Download page. **Only once a release after v0.1601.0 is out** (until then the download is the whole game, about 750 MB): texts that still say the download holds the whole game, or name its size, are to be changed (`docs/user/`, the guides, the welcome pages). New lines to translate: `world_files.*`, `download.world_after`, `download.whole`, `download.whole_hint` and `download.from_github`; eight lines `app_update.left_out_*` are gone.
+- 2027-01-01, the first download is small now, from the next release on (docs/design/downloadable-packs.md section 7): about 127 MB on Windows (135 on a Mac, 145 on Linux) with the program, the pages and the tools, and the Asian letters and then the game's world, about 550 MB, come by themselves once the app runs, on a quiet line with Pause. Play waits for it and says how long. Everything in one file stays a second choice on the Download page. **Only once a release after v0.1601.0 is out** (until then the download is the whole game, about 750 MB): texts that still say the download holds the whole game, or name its size, are to be changed (`docs/user/`, the guides, the welcome pages). New lines to translate: `world_files.*`, `download.world_after`, `download.whole`, `download.whole_hint` and `download.from_github`; eight lines `app_update.left_out_*` are gone.
+- 2027-01-01, nobody loses their account on the website (branch claude/keep-your-account; docs/FEATURES.md, "Coming back with the 24 words alone"): coming back asks for the 24 words and no longer for a name, on the website and in the app, and a taken name is said under the box before an account is made. Guides that tell a person to type their name beside the 24 words are out of date. For the Claude Duet, new words in every language: `names.new_taken`, `names.new_alike`, `front_door.welcome_unnamed`.
+- 2027-01-01, locking your account in the browser (branch claude/first-word; docs/design/first-hour-2027-01.md, point 5): "Protect Key" in Chat's account menu is now "Lock my account", its window "Lock your account in this browser", and its words say in two plain sentences what it is for. Guides that say "Protect Key" or "Key Protection" are out of date. For the Claude Duet, in every language: `identity.protect.title`, `off`, `off_state`, `lock_it`, `not_now`, `remove`, `remove_hint`, `removed`, `revert_hint`, `confirm_remove`, `chat.identity_menu.protect_key` and its hint, `passphrase.set_new_intro`, and new `chat_read.back`, `back_hint`, `picture`, `picture_hint`.
+- 2027-01-01, one window before the first word on the website (branch claude/first-word; docs/design/first-hour-2027-01.md, point 4): the guide no longer opens by itself (Help opens it), the question how visible to be no longer comes up at the first sign-in (Settings > Privacy has it), and a line over the message box stays until the 24 words are saved. Guides that walk a newcomer through the six steps on the website are out of date. For the Claude Duet: new `save_words.*`, new `names.will_be`; changed `front_door.welcome_name_note`, `onboarding.wizard.welcome` and `what` (the place is called HumanityOS everywhere); gone `privacy.web_modal_intro`, `web_modal_scope`, `web_level_set`, `identity.backup.missing_notice`.

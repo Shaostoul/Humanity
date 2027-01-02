@@ -10,12 +10,13 @@ const SHOWN = require("../../tests/fixtures/move_rows.json");
 const near = (got, want, by, what) => got.forEach((v, i) => assert.ok(Math.abs(v - want[i]) <= by, `${what}: ${got} for ${want}`));
 
 test("the scripts and the app agree on every byte", () => {
-  const bytes = M.message(SHOWN.paces.map((p) => [p.every_s, p.rows.map((r) => M.pack(r, SHOWN.round_m))]), SHOWN.round_m);
+  const bytes = M.message(SHOWN.paces.map((p) => [p.every_s, p.rows.map((r) => M.pack(r, SHOWN.round_m))]), SHOWN.round_m, SHOWN.crowded_out);
   assert.equal(bytes.toString("hex"), SHOWN.hex, "written");
   // Read from the middle of a longer buffer, as the test crowd does.
   const got = M.read(Buffer.concat([Buffer.from([9, 9]), Buffer.from(SHOWN.hex, "hex"), Buffer.from([9])]), SHOWN.me, 2, 2 + SHOWN.hex.length / 2);
   const rows = SHOWN.paces.flatMap((p) => p.rows.map((r) => ({ every_s: p.every_s, ...r })));
   assert.equal(got.length, rows.length);
+  assert.deepEqual(M.crowdedOut(Buffer.from(SHOWN.hex, "hex")), SHOWN.crowded_out);
   got.forEach((g, i) => {
     const w = rows[i];
     assert.deepEqual([g.player_id, g.every_s, g.pitch, g.stance, g.act], [w.player_id, w.every_s, w.pitch || 0, w.stance, w.act]);

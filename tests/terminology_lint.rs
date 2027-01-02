@@ -48,7 +48,6 @@ const SCAN: &[&str] = &[
     "data/help",
     "data/glossary.json",
     "data/onboarding",
-    "data/wallet",
     "data/ai/onboarding.json",
     "data/admin/ops_registry.json",
     "data/language/acronyms.json",

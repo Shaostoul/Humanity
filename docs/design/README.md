@@ -401,7 +401,8 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Scheduled re-votes](scheduled-revotes.md)
 - [Laws: location-aware rules and rights](laws.md)
 - [The privacy notice, the 404 page and the share previews](privacy-notice.md)
-- [Solana Wallet Integration](wallet.md)
+- [Check a coin: what the blockchain says about who can change one](coin-check.md)
+- [The crypto wallet: removed on 2027-01-01, and the way out for coins in one](wallet.md)
 - [The Market: a federated directory of providers and offerings](market-directory.md)
 - [Funding & Donation System](funding.md)
 - [Live funding: what donations bring in against what the project costs](live-funding.md)
@@ -432,6 +433,7 @@ documents this replaces", naming the commit where the old text can still be read
 
 ## Dated records: audits and increment plans
 
+- [A newcomer's first hour, walked on the website (2027-01-01)](first-hour-2027-01.md): the list, the worst first, each with its place and department
 - [A new player's first hour, with stakes on (audit, 2026-10-04)](first-hour-audit-2026-10-04.md)
 - [Gardening, crafting, inventory and storage: what exists, what is missing](gameplay-gaps-2026-09-25.md)
 - [What a person can actually play today](playable-assessment-2026-09-19.md)

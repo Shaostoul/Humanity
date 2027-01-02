@@ -146,6 +146,11 @@ impl Storage {
         })
     }
 
+    /// The name somebody holds here that `name` is, or could be taken for.
+    pub fn somebody_called(&self, name: &str) -> Result<Option<String>, rusqlite::Error> {
+        self.with_read_conn(|conn| looks_like_anothers(conn, name, &[]))
+    }
+
     /// The name the person who holds `name` goes by now: itself, or the current one when `name` is a
     /// former name of theirs. None when nobody holds it.
     pub fn name_now(&self, name: &str) -> Result<Option<String>, rusqlite::Error> {

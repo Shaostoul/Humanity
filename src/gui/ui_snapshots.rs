@@ -16,7 +16,7 @@ use crate::gui::theme::{load_theme, Theme};
 use crate::gui::{
     ChatChannel, ChatDm, ChatMessage, ChatServer, ChatUser, GuiAsteroid, GuiCrop,
     GuiItemSlot, GuiListing, GuiNote, GuiQuest, GuiSkill, GuiState, GuiTask, GuiVitals, TaskPriority,
-    TaskStatus, WalletTransaction,
+    TaskStatus,
 };
 
 /// An egui context with the SAME font chains the running app installs.
@@ -358,12 +358,6 @@ pub(crate) fn demo_state() -> GuiState {
     s.tools.cal_month = 6;
     s.tools.cal_selected_day = 21;
     // My own events need an unlocked identity: calendar_sample (beside snapshot_calendar) gives them.
-
-    // ── Wallet ──
-    s.market.wallet_balance = 12.4;
-    s.market.wallet_address = "7xKQ9fAb...3mNp".into();
-    s.market.wallet_sol_price = 150.0;
-    s.market.wallet_transactions = vec![WalletTransaction { signature: "5gH...zP".into(), direction: "in".into(), amount: 2.0, counterparty: "Ada".into(), timestamp: "2026-06-20".into() }];
 
     // ── Profile ──
     s.profile.profile_name = "Shaostoul".into();
@@ -1472,7 +1466,7 @@ fn snapshot_settings_find() {
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_safety_settings() {
-    render_page_png("safety_settings", 960, 1480, |ctx, theme, state| {
+    render_page_png("safety_settings", 960, 2000, |ctx, theme, state| {
         if state.chat.dm_store.is_none() {
             use crate::net::dm_store::SentPass;
             use crate::net::reach::{intended_may_wire, Audience, ContactRequest, FriendTicks, ReachSettings};
@@ -2643,8 +2637,10 @@ fn server_settings_answered(name: &str, width: u32, height: u32, percent: f32, w
             let console = &mut state.servers.admin_console;
             console.server.clone_from(&state.servers.server_url);
             console.asked = Some(Vec::new());
-            console.line = Some(json!({ "in_world": 12, "waiting": 0, "room_now": 260, "rules": { "verified_only": true, "people": 200, "address_share_percent": 20, "friends_share_percent": 50, "turn_seconds": 60, "kept_minutes": 5, "idle_minutes_in_line": 15, "idle_minutes_always": 0, "staff_go_ahead": true, "members_go_ahead": false } }));
+            console.line = Some(json!({ "in_world": 12, "waiting": 0, "room_now": 260, "rules": { "who": "verified", "people": 200, "address_share_percent": 20, "friends_share_percent": 50, "turn_seconds": 60, "kept_minutes": 5, "idle_minutes_in_line": 15, "idle_minutes_always": 0, "staff_go_ahead": true, "members_go_ahead": false } }));
             console.traffic = Some(json!({ "used_gb": 1500.0, "percent": 50, "lasts": "month", "ends": "2027-01-01", "rules": { "allowance_gb": 3000, "begins_on": 1, "count_incoming": false } }));
+            console.servers = Some(json!({ "servers": [{ "name": "riverside.example", "does": "The main server.", "here": true, "up": true, "people": 12, "certificate_days": 75, "names": 3, "astray": [], "system": { "version": "0.1601.0", "disk": { "used_pct": 74 }, "memory": { "total_mb": 6000, "used_mb": 900 }, "backup": { "newest_age_secs": 1800 } } },
+                { "name": "hillside.example", "does": "The second server, at another host.", "here": false, "up": true, "people": 0, "certificate_days": 9, "names": 2, "astray": ["www.hillside.example"] }] }));
             console.flood = Some(json!({ "attack": { "on": false }, "slots": {}, "counts": {}, "room": { "connected": 412, "found": 4100, "by": "memory" }, "settings": { "attack": "auto", "connections": 0, "reserved_percent": 20, "opening_per_address": 20, "sign_ins_per_minute_per_address": 30, "known_after_days": 3, "attack_sign_ins_per_minute": 120, "puzzle_bits": 16, "puzzle_max_bits": 20, "new_accounts_per_hour": 5, "new_accounts_most_per_hour": 100, "allowances": {} } }));
             console.federation = Some(json!({ "peers": [{ "server_id": "https://hillside.example", "name": "Hillside", "url": "https://hillside.example", "trust_tier": 3, "paused": false, "linked": true, "linked_secs": 26_000, "status": "online" }], "channels": [], "own_key": "ab".repeat(1952), "local_room_guaranteed": true }));
             console.alerts = Some(json!({ "channels": [{ "index": 0, "kind": "ntfy", "label": "My phone", "enabled": true, "address": { "set": true, "host": "ntfy.sh", "ends": "k3Fz" }, "chat_id": { "set": false } }] }));
@@ -2743,7 +2739,7 @@ fn snapshot_server_settings_people() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_server_settings_running() {
-    for topic in ["health", "linked", "line", "traffic", "keep", "rules", "you"] {
+    for topic in ["health", "linked", "line", "traffic", "all_servers", "keep", "rules", "you"] {
         server_settings_answered(&format!("server_settings_{topic}"), 1440, 1200, 100.0, "plain", "admin", topic, |_| {});
     }
 }
@@ -4938,6 +4934,21 @@ fn snapshot_onboarding_identity() {
         state.profile.user_name = "Explorer".to_string();
         state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
         state.prefs.settings.seed_phrase_visible = true;
+        crate::gui::pages::own_name::first_run::answered(state, serde_json::json!({ "refused": null }));
+        crate::gui::pages::title::draw(ctx, theme, state);
+    });
+}
+
+/// The same step for somebody whose name is somebody else's here (2027-01-01): said under the box,
+/// before an account is made (pages/own_name/first_run.rs).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_onboarding_name_taken() {
+    render_page_png("onboarding_name_taken", 1280, 900, |ctx, theme, state| {
+        state.shell.onboarding_complete = false;
+        state.shell.onboarding_step = 2;
+        state.profile.user_name = "Maria-Lopez".to_string();
+        crate::gui::pages::own_name::first_run::answered(state, serde_json::json!({ "refused": "taken" }));
         crate::gui::pages::title::draw(ctx, theme, state);
     });
 }
@@ -4968,6 +4979,27 @@ fn snapshot_first_run_language() {
         state.shell.onboarding_step = crate::gui::pages::title::language::STEP;
         crate::gui::pages::title::draw(ctx, theme, state);
     });
+}
+
+/// The worst first start there is (2027-01-01): a computer with no Chinese or Japanese letters of its own, no
+/// internet, and the collection of them not here yet. First as it was before there was a small file of letters,
+/// then with it: the list of languages, and the welcome in Chinese. A box panics in the last two.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_bare_computer_first_start() {
+    let draw = |name: &str, small_file: bool, language: &str, step: u8| {
+        humanity_core::i18n::set_language(language);
+        render_page_png(name, 1280, 900, |ctx, theme, state| {
+            crate::gui::fonts::as_on_a_bare_computer(ctx, small_file);
+            state.shell.onboarding_complete = false;
+            state.shell.onboarding_step = step;
+            crate::gui::pages::title::draw(ctx, theme, state);
+        });
+        humanity_core::i18n::set_language("en");
+    };
+    draw("bare_first_start_zh_without_the_small_file", false, "zh", 0);
+    draw("bare_first_start_languages", true, "en", crate::gui::pages::title::language::STEP);
+    draw("bare_first_start_zh", true, "zh", 0);
 }
 
 /// The same on a phone held upright (412 x 915 points, drawn at 2x, its bars painted grey): each
@@ -6446,6 +6478,7 @@ fn snapshot_relay_control_health() {
             disk_used_pct: Some(38),
             disk_total_bytes: Some(50_000_000_000),
             disk_avail_bytes: Some(31_000_000_000),
+            memory_used_pct: Some(41),
             backup_age_secs: Some(1800),
             backup_count: Some(20),
             queue: Some([2, 256, 0]),
@@ -8277,18 +8310,22 @@ fn snapshot_library_things_phone_entry() {
 }
 // snapshot_votes is a hand-written test above (needs injected proposal
 // state to show the real feed; the bare macro version rendered an empty page).
-page_snapshot!(snapshot_wallet, "wallet", wallet, 1280, 900);
 
-/// The Wallet's coin checker with a whole report of it below, on a wide window and on a phone, each as
-/// tall as the report is long: the report kept for the tests (tests/fixtures/coins/reports/).
-fn wallet_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
+/// Check a coin open on the Donate page with a whole report below it, as tall as the page is then: the
+/// report kept for the tests (tests/fixtures/coins/reports/). On a phone that part alone, because the whole
+/// page with it is taller than a picture may be (8192 dots).
+fn check_a_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
         let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests/fixtures/coins/reports").join(report);
         let report: humanity_protocol::coin_facts::Report = serde_json::from_str(&std::fs::read_to_string(path).expect("the kept report")).expect("it parses");
         state.market.coin_check.address = report.address.clone();
         state.market.coin_check.told = Some(Ok(report));
         crate::gui::pages::coin_check::open(ctx, state); // told already, so nobody is asked
-        crate::gui::pages::wallet::draw(ctx, theme, state);
+        if phone {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::coin_check::section(ui, theme, state)));
+        } else {
+            crate::gui::pages::donate::draw(ctx, theme, state);
+        }
     };
     if phone {
         render_page_png_covered(name, px.0, px.1, 200.0, PHONE_BARS, frame);
@@ -8299,15 +8336,15 @@ fn wallet_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
 
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_wallet_coin() {
-    wallet_coin("wallet_coin", (1280, 2500), false, "pump-fee-to-github.json");
-    wallet_coin("wallet_coin_rules", (1280, 2700), false, "dollar-newer.json");
+fn snapshot_check_a_coin() {
+    check_a_coin("check_a_coin", (1280, 4600), false, "pump-fee-to-github.json");
+    check_a_coin("check_a_coin_rules", (1280, 4800), false, "dollar-newer.json");
 }
 
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_wallet_coin_phone() {
-    wallet_coin("wallet_coin_phone", (PHONE_UPRIGHT.0, 8000), true, "pump-fee-to-github.json");
+fn snapshot_check_a_coin_phone() {
+    check_a_coin("check_a_coin_phone", (PHONE_UPRIGHT.0, 8000), true, "pump-fee-to-github.json");
 }
 /// The Avatar page opened at its Quests section (the Quests page folded into Play, 2026-12-19), in a
 /// window with room for three columns: You, Your home and the quests side by side, Crafting under
@@ -10303,7 +10340,7 @@ fn snapshot_corners_short() {
     render_page_png_pointer("corners_short", 1280, 560, egui::pos2(1256.0, 130.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
 }
 
-/// Profile and Wallet as tabs in the top bar and a notice waiting on the bell (13.28): on the TV, at 1280 with
+/// Planner, Calendar and Notes as tabs in the top bar and a notice waiting on the bell (13.28): on the TV, at 1280 with
 /// Dev's seven tabs (the icons alone), and at 720, where the strip under the bar takes over.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
@@ -10313,7 +10350,7 @@ fn snapshot_corners_tabs() {
             if state.shell.history.is_empty() {
                 notices_waiting(state, 3, 2);
             }
-            corners_frame_on(ctx, theme, state, if dev { crate::gui::GuiPage::Testing } else { crate::gui::GuiPage::Profile }, None);
+            corners_frame_on(ctx, theme, state, if dev { crate::gui::GuiPage::Testing } else { crate::gui::GuiPage::Tasks }, None);
         });
     }
 }

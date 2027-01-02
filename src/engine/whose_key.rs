@@ -39,7 +39,7 @@ pub(crate) fn look(world: &mut hecs::World, gs: &mut GuiState, faced: Option<hec
             let Some(is) = p.is.as_ref().filter(|_| p.person.key.is_none()) else { continue };
             p.person.key = gs.chat.members.whole_key(&is.id).map(str::to_string);
             let at_mine = || mine.is_some_and(|(ship, plot)| ship.off_plot(plot, (p.target_position.x, p.target_position.z)) == 0.0);
-            if p.person.key.is_none() && (faced == Some(e) || super::block::hides_player(gs, p) || at_mine()) {
+            if p.person.key.is_none() && (faced == Some(e) || super::block::looks_blocked(gs, &p.person, p.is.as_ref()) || at_mine()) {
                 wanted.push(is.id.clone());
             }
         }

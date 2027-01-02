@@ -289,6 +289,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libasound2-dev libudev-dev
 
+      # A graphics card in software: without one every test that draws opened nothing and passed (2027-01-01). Below, such a test fails.
+      - name: Install a software graphics card (Mesa's Vulkan driver, as pictures.yml does)
+        run: sudo apt-get install -y mesa-vulkan-drivers
+
       # Its own key: a test build's dependencies differ from native-linux's (the dev-dependencies
       # join the feature unification). As there, only third-party builds are kept between runs.
       - uses: Swatinem/rust-cache@v2
@@ -316,6 +320,7 @@ jobs:
       - name: Every workspace member's lib tests, native features (just test-lib), or the ones asked for
         env:
           TESTS: ${{ inputs.tests }}
+          HUMANITY_TEST_GPU_REQUIRED: '1'
         run: |
           asked=(--force)
           if [ -n "$TESTS" ]; then

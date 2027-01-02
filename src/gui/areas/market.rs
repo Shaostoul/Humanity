@@ -1,8 +1,8 @@
-//! Market, listings and wallet: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B).
+//! Market, listings and Check a coin: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B).
 //!
 //! Carved VERBATIM out of `GuiState` (src/gui/mod.rs) on 2026-12-15: the fields, their doc comments
 //! and their default values are exactly as they were there; code reaches them as
-//! `state.market.<field>`. The area's fields, as the design's sort names them: Market, listings, wallet.
+//! `state.market.<field>`. The area's fields, as the design's sort names them: Market, listings, Check a coin.
 
 #[allow(unused_imports)]
 use crate::gui::*;
@@ -36,12 +36,7 @@ pub struct MarketArea {
     pub listing_new_description: String,
     pub listing_new_price: String,
     pub listing_new_category: String,
-    pub wallet_balance: f64,
-    pub wallet_address: String,
-    pub wallet_network: WalletNetwork,
-    pub wallet_transactions: Vec<WalletTransaction>,
-    pub wallet_sol_price: f64,
-    /// The Wallet page's coin checker (pages/coin_check.rs, 2026-12-22).
+    /// Check a coin, on the Donate page (pages/coin_check.rs, 2026-12-22).
     pub coin_check: crate::gui::pages::coin_check::CoinCheck,
 }
 
@@ -66,11 +61,6 @@ impl Default for MarketArea {
             listing_new_description: String::new(),
             listing_new_price: String::new(),
             listing_new_category: String::new(),
-            wallet_balance: 0.0,
-            wallet_address: String::new(),
-            wallet_network: WalletNetwork::Devnet,
-            wallet_transactions: Vec::new(),
-            wallet_sol_price: 0.0,
             coin_check: Default::default(),
         }
     }

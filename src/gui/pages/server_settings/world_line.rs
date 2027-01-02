@@ -9,29 +9,50 @@ use serde_json::{json, Value};
 
 use super::admin_api::{run_action, server_base, time_ago};
 use super::numbers::{self, Number};
+use super::security;
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Button};
+use crate::gui::widgets::{self, Button, Hint as _};
 use crate::gui::GuiState;
 
 /// How many people at once.
 pub(crate) const PEOPLE: [Number; 1] = [Number { field: "people", label: "line_admin.people", hint: "line_admin.people_hint", unit: "numbers.people", zero: "numbers.no_limit" }];
 
 /// What only an expert touches.
-pub(crate) const MORE: [Number; 6] = [
+pub(crate) const MORE: [Number; 9] = [
+    Number { field: "visitors_share_percent", label: "line_admin.visitors_share_percent", hint: "line_admin.visitors_share_percent_hint", unit: "numbers.percent_places", zero: "" },
+    Number { field: "sent_out_minutes", label: "line_admin.sent_out_minutes", hint: "line_admin.sent_out_minutes_hint", unit: "numbers.minutes", zero: "" },
     Number { field: "address_share_percent", label: "line_admin.address_share_percent", hint: "line_admin.address_share_percent_hint", unit: "numbers.percent_places", zero: "" },
     Number { field: "friends_share_percent", label: "line_admin.friends_share_percent", hint: "line_admin.friends_share_percent_hint", unit: "numbers.percent_places", zero: "numbers.none" },
     Number { field: "turn_seconds", label: "line_admin.turn_seconds", hint: "line_admin.turn_seconds_hint", unit: "numbers.seconds", zero: "" },
     Number { field: "kept_minutes", label: "line_admin.kept_minutes", hint: "line_admin.kept_minutes_hint", unit: "numbers.minutes", zero: "" },
+    Number { field: "app_minutes", label: "line_admin.app_minutes", hint: "line_admin.app_minutes_hint", unit: "numbers.minutes", zero: "" },
     Number { field: "idle_minutes_in_line", label: "line_admin.idle_minutes_in_line", hint: "line_admin.idle_minutes_in_line_hint", unit: "numbers.minutes", zero: "numbers.never" },
     Number { field: "idle_minutes_always", label: "line_admin.idle_minutes_always", hint: "line_admin.idle_minutes_always_hint", unit: "numbers.minutes", zero: "numbers.never" },
 ];
 
 /// The switches: the rule's name, then the keys of its name, its hint, and what it means on and off.
-pub(crate) const SWITCHES: [(&str, [&str; 4]); 3] = [
-    ("verified_only", ["line_admin.verified_only", "line_admin.verified_only_hint", "line_admin.verified_only_on", "line_admin.verified_only_off"]),
+pub(crate) const SWITCHES: [(&str, [&str; 4]); 2] = [
     ("staff_go_ahead", ["line_admin.staff_go_ahead", "line_admin.staff_go_ahead_hint", "line_admin.staff_go_ahead_on", "line_admin.staff_go_ahead_off"]),
     ("members_go_ahead", ["line_admin.members_go_ahead", "line_admin.members_go_ahead_hint", "line_admin.members_go_ahead_on", "line_admin.members_go_ahead_off"]),
 ];
+
+/// Who may enter (relay/world_line.rs `Who`): the rule's word, then the keys of its name and of what it means.
+pub(crate) const WHO: [(&str, &str, &str); 4] = [
+    ("verified", "line_admin.who_verified", "line_admin.who_verified_is"),
+    ("visitors", "line_admin.who_visitors", "line_admin.who_visitors_is"),
+    ("everybody", "line_admin.who_everybody", "line_admin.who_everybody_is"),
+    ("nobody", "line_admin.who_nobody", "line_admin.who_nobody_is"),
+];
+
+/// The choice, and under it what the one that holds now means. What was pressed.
+fn draw_who(ui: &mut egui::Ui, theme: &Theme, rules: &Value) -> Option<&'static str> {
+    let now = WHO.iter().position(|(who, ..)| rules["who"] == *who)?;
+    ui.label(RichText::new(t("line_admin.who")).size(theme.font_size_body).strong().color(theme.text_primary())).hint("line_admin.who_hint");
+    let pressed = security::pills(ui, theme, now, WHO.map(|(_, name, _)| name), WHO.map(|(.., is)| is));
+    widgets::body_hint(ui, theme, t(WHO[now].2));
+    ui.add_space(theme.spacing_md);
+    pressed.map(|i| WHO[i].0)
+}
 
 /// What the server says of its line, asked for when nobody has; None, and why, until it is here.
 fn view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> Option<Value> {
@@ -50,6 +71,12 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if let Some(view) = view(ui, theme, state) {
         let n = |name: &str| view[name].as_u64().unwrap_or(0);
         ui.add(egui::Label::new(RichText::new(tf("line_admin.now", &[("inside", &n("in_world")), ("waiting", &n("waiting"))])).size(theme.font_size_body).color(theme.text_primary())).wrap());
+        if n("visitors") > 0 {
+            widgets::body_hint(ui, theme, &tf("line_admin.visitors_now", &[("n", &n("visitors"))]));
+        }
+        if n("getting_app") > 0 {
+            widgets::body_hint(ui, theme, &tf("line_admin.getting_app", &[("people", &n("getting_app"))]));
+        }
         if view["full"] == true {
             widgets::body_hint(ui, theme, t("line_admin.room_full"));
         } else if let Some(people) = view["room_now"].as_u64() {
@@ -59,7 +86,10 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             widgets::body_hint(ui, theme, &tf("line_admin.traffic_fewer", &[("people", &people)]));
         }
         ui.add_space(theme.spacing_md);
-        if view["rules"]["verified_only"] == true {
+        if let Some(who) = draw_who(ui, theme, &view["rules"]) {
+            run_action(state, "line.set", json!({ "who": who }), None);
+        }
+        if ["verified", "visitors"].iter().any(|who| view["rules"]["who"] == *who) {
             if let Some((action, who)) = draw_asks(ui, theme, &view["asks"]) {
                 run_action(state, action, who, None);
             }
@@ -137,10 +167,14 @@ mod tests {
     fn the_panel_sends_what_the_registry_takes() {
         let reg: crate::relay::admin::Registry = serde_json::from_str(crate::relay::admin::REGISTRY_JSON).unwrap();
         let takes: Vec<String> = reg.actions.iter().find(|a| a.id == "line.set").unwrap().inputs.iter().map(|i| i.name.clone()).collect();
-        let sends: Vec<&str> = PEOPLE.iter().chain(&MORE).map(|n| n.field).chain(SWITCHES.map(|(f, _)| f)).collect();
-        assert_eq!(takes, sends);
-        let reads: Vec<&str> = crate::relay::admin::world_line::NUMBERS.into_iter().chain(crate::relay::admin::world_line::SWITCHES).collect();
+        let sends: std::collections::BTreeSet<&str> = PEOPLE.iter().chain(&MORE).map(|n| n.field).chain(SWITCHES.map(|(f, _)| f)).chain(["who"]).collect();
+        assert_eq!(takes.iter().map(String::as_str).collect::<std::collections::BTreeSet<_>>(), sends);
+        let reads: std::collections::BTreeSet<&str> = crate::relay::admin::world_line::NUMBERS.into_iter().chain(crate::relay::admin::world_line::SWITCHES).chain(["who"]).collect();
         assert_eq!(reads, sends);
+        // And every choice is one the rule knows.
+        for (who, ..) in WHO {
+            assert!(serde_json::from_value::<crate::relay::world_line::Who>(json!(who)).is_ok(), "{who}");
+        }
     }
 
     /// Who asks to be let in and where they found the server: a short answer, the longest it takes, and somebody whose name is gone.
