@@ -153,7 +153,7 @@ so the handler has finished and its done file is written. Tool calls run one at 
   `scripts/tests/mcp-server.test.js` hold it to all of this.
 - **No tool sends a message, signs, spends, changes the identity or reaches a server.** The
   showcase verbs that would are refused by name (`accept_request`, `choose_start`, `pairing`,
-  `meal`, `water`, `place`, `take_down`, `drop_link`, `solo`); the rigs that need them run
+  `meal`, `water`, `place`, `take_down`, `use`, `drop_link`, `solo`); the rigs that need them run
   against a throwaway relay of their own. The `screen_request` and `ui_request` IPC, which
   click through the app as a person would, are not offered at all. The autopilot request is
   not offered: `game_boot` enters the world through the rig.

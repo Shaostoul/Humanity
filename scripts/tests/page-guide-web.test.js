@@ -60,15 +60,8 @@ test('3. drawn: clear of the column and the menus, the column still in the middl
       await browser.cdp('Page.enable', {}, sessionId);
       await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 1410, deviceScaleFactor: 1, mobile: false }, sessionId);
       await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${name}` }, sessionId);
-      let now = null, last = '';
-      for (let i = 0; i < 600; i++) {
-        try {
-          now = await run(MEASURE);
-          if (now.kind && JSON.stringify(now) === last) break;
-          last = JSON.stringify(now);
-        } catch (e) { /* not there yet */ }
-        await new Promise((r) => setTimeout(r, 150));
-      }
+      let last = '';
+      const now = await PW.until(() => run(MEASURE), (m) => { const before = last; last = JSON.stringify(m); return m.kind && last === before; }, { every: 150 });
       const say = (what) => faults.push(`${name} at ${width}: ${what}`);
       if (now.kind !== kind) say(`the guide is ${now.kind || 'never placed'}, not ${kind}`);
       if (now.foot > 0) say(`the guide runs ${now.foot} over the bottom bar`);
@@ -142,16 +135,9 @@ test('4. the tab covers no words, on any page that has a guide', { skip }, async
         await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('hos_page_guides', '{"${page}":false}'); localStorage.setItem('humanity_key_backup', '{}')` }, sessionId);
         await browser.cdp('Page.navigate', { url: site + page }, sessionId);
         // Until the page says the same three times: its own words come after the menus.
-        let words = null, same = 0;
-        for (let i = 0; i < 200 && same < 3; i++) {
-          await new Promise((r) => setTimeout(r, 300));
-          try {
-            const now = JSON.stringify([await run(UNDER_THE_TAB), await run(() => document.body.innerText.length)]);
-            same = now === words && !now.includes('no tab') ? same + 1 : 0;
-            words = now;
-          } catch (e) { /* not there yet */ }
-        }
-        const under = words ? JSON.parse(words)[0] : ['never drawn'];
+        let last = '';
+        const [under] = await PW.until(async () => [await run(UNDER_THE_TAB), await run(() => document.readyState === 'complete' && document.body.innerText.length)],
+          (now) => { const before = last; last = JSON.stringify(now); return now[1] && last === before && !last.includes('no tab'); }, { every: 300, limit: 300000 });
         if (under.length) faults.push(`${page}: ${under.join(' | ')}`);
         seen.push(page);
         await browser.cdp('Target.closeTarget', { targetId });

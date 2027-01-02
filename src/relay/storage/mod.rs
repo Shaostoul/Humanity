@@ -3158,6 +3158,20 @@ impl Storage {
             CREATE INDEX IF NOT EXISTS idx_votes_proposal ON votes(proposal_object_id);
             CREATE INDEX IF NOT EXISTS idx_votes_voter    ON votes(voter_did);
 
+            -- Open questions (2027-01-01, storage/open_votes.rs, docs/design/votes-with-choices.md): the ids of
+            -- their answers in order, who leads and since when, what is decided, and what one waits for.
+            CREATE TABLE IF NOT EXISTS open_questions (
+                proposal_object_id  TEXT PRIMARY KEY,
+                answers             TEXT NOT NULL,
+                leader              TEXT,
+                led_since           INTEGER NOT NULL DEFAULT 0,
+                decided             TEXT,
+                decided_at          INTEGER NOT NULL DEFAULT 0,
+                opens_after         TEXT NOT NULL DEFAULT '',
+                opens_on            TEXT NOT NULL DEFAULT ''
+            );
+            CREATE INDEX IF NOT EXISTS idx_open_questions_after ON open_questions(opens_after);
+
             -- Phase 8 PR 1: AI-as-citizen status. Tracks subject_class declarations
             -- and controlled_by_v1 operator bindings per DID. AI agents must have
             -- a non-NULL operator_did to interact (enforced in put_signed_object).
@@ -3620,6 +3634,7 @@ mod ai_status;
 mod credentials;
 mod dids;
 mod governance;
+mod open_votes;
 mod issuer_trust;
 mod recovery;
 mod signed_objects;

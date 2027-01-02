@@ -722,6 +722,8 @@ pub(crate) struct EngineState {
     pub(crate) door_pane_mats: std::collections::BTreeMap<u32, usize>,
     /// The materials of the leaves that say what they are made of, by their style (`door_anim::leaf_of`).
     pub(crate) door_leaf_mats: std::collections::BTreeMap<String, usize>,
+    /// The handwheels of the pressure doors, by their size in millimetres (`door_leaf::wheel_mesh`).
+    pub(crate) door_wheel_meshes: std::collections::BTreeMap<u32, usize>,
     /// Energy/nanowall door materials (v0.554): glowing green (open) / red (locked) energy field
     /// + a metallic semi-transparent nanowall. All render in the transparent pass.
     pub(crate) door_energy_open_mat: Option<usize>,

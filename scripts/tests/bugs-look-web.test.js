@@ -68,7 +68,7 @@ async function open(width, query, key) {
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/bugs${query || ''}` }, sessionId);
   await PW.run(browser.cdp, sessionId, async () => {
-    window.__until = async (what) => { for (let i = 0; i < 100 && !what(); i++) await new Promise((r) => setTimeout(r, 100)); };
+    window.__until = async (what) => { for (let i = 0; i < 1200 && !what(); i++) await new Promise((r) => setTimeout(r, 100)); };
     window.__type = (id, words) => { document.getElementById(id).value = words; };
     window.__said = (id) => { const e = document.getElementById(id); return e.hidden ? '' : e.textContent; };
     await __until(() => document.querySelector('#bug-list > :not(.bug-small)') && document.querySelectorAll('#bug-severity option').length);

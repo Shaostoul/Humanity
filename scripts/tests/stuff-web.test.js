@@ -22,6 +22,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
 const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
 const S = require(path.join(WEB, 'shared', 'stuff-store.js'));
+const { merged } = require(path.join(WEB, 'shared', 'sealed-list.js'));
 
 /** An in-memory IndexedDB with in-line keys (keyPath), enough for the store. */
 function fakeIdb() {
@@ -115,7 +116,7 @@ test('the filters, the search, the places and the grouping', () => {
 });
 
 test('the record is the desktop shape: its order, empty fields left out', () => {
-  const it = { id: 'a'.repeat(32), name: 'Drill', count: 1, place: '', runs_out: false, lent_to: 'Marcus', notes: '', created_at: 5, updated_at: 6 };
+  const it = { id: 'a'.repeat(32), name: 'Drill', model: '', count: 1, place: '', runs_out: false, lent_to: 'Marcus', notes: '', created_at: 5, updated_at: 6 };
   assert.equal(JSON.stringify(S.body([it])), '{"v":1,"items":[{"id":"' + 'a'.repeat(32) + '","name":"Drill","lent_to":"Marcus","created_at":5,"updated_at":6}]}');
   assert.deepEqual(S.itemsOf(S.body([it])), [it], 'and reads back whole');
   assert.equal(S.itemsOf({ v: 2, items: [] }), null, 'another version is not a body');
@@ -134,14 +135,14 @@ test('two pages made one: the later change wins, adds and deletes on either side
   const mineA = it('a', 'Drill (mine)', 9);
   const mine = [mineA, it('b', 'Saw', 5), it('c', 'Added here', 7)];
   const stored = [it('a', 'Drill (theirs)', 6), it('d', 'Added there', 8)]; // b deleted there
-  const out = S.merged(stored, mine, base);
+  const out = merged(stored, mine, base);
   assert.deepEqual(out.map((x) => x.name), ['Drill (mine)', 'Added here', 'Added there'], 'b was deleted there and not changed here');
   assert.equal(out[0], mineA, 'the page keeps its own object, so an open field stays bound');
-  const theirsLater = S.merged([it('a', 'Drill (theirs, later)', 10)], [mineA], base);
+  const theirsLater = merged([it('a', 'Drill (theirs, later)', 10)], [mineA], base);
   assert.equal(theirsLater[0], mineA, 'still the same object');
   assert.equal(mineA.name, 'Drill (theirs, later)', 'the later change copied in');
-  assert.deepEqual(S.merged([it('b', 'Saw', 5)], [], base), [], 'deleted here: not brought back');
-  assert.deepEqual(S.merged([], [it('b', 'Saw', 6)], base).map((x) => x.name), ['Saw'], 'changed here after it was deleted there: kept');
+  assert.deepEqual(merged([it('b', 'Saw', 5)], [], base), [], 'deleted here: not brought back');
+  assert.deepEqual(merged([], [it('b', 'Saw', 6)], base).map((x) => x.name), ['Saw'], 'changed here after it was deleted there: kept');
 });
 
 test('two open tabs lose nothing of each other\'s (the review of rung 1)', async () => {
@@ -218,10 +219,10 @@ test('the page: every control has a hint, and it loads the store and the key', (
   for (const tag of html.match(/<(button|input)\b[^>]*>/g)) {
     assert.match(tag, /data-i18n-tip="stuff\.[a-z_]+_hint"/, `a hint on ${tag.slice(0, 60)}`);
   }
-  assert.match(html, /\/shared\/stuff-store\.js/);
+  assert.match(html, /\/shared\/sealed-list\.js[\s\S]*\/shared\/stuff-store\.js/, 'the list first, which the store stands on');
   assert.match(html, /\/shared\/pq-relay-auth\.js/);
   assert.match(app, /getPqStuffKey/);
   assert.ok(!/innerHTML/.test(app), 'built with DOM calls and textContent only');
   const auth = fs.readFileSync(path.join(WEB, 'shared', 'pq-relay-auth.js'), 'utf8');
-  assert.match(auth, /info: new TextEncoder\(\)\.encode\('hum\/stuff-web\/v1'\)/, 'the key domain the cryptography table names');
+  assert.match(auth, /getPqStuffKey = \(\) => keptKey\('hum\/stuff-web\/v1'\)/, 'the key domain the cryptography table names');
 });

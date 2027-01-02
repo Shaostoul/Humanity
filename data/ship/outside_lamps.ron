@@ -46,8 +46,7 @@
         (kind: Amber, along: LeafKeels, every_m: Some(1000.0)),
         (kind: Amber, along: LeafEnds, cd: Some(200.0)),
         (kind: Amber, along: PetalPoints, cd: Some(200.0)),
-        // Four lines along the spine, and both edges of the disc.
-        (kind: White, along: SpineLines(4)),
+        // Both edges of the disc.
         (kind: White, along: DiscEdges),
         // THE DOCKS: each berth is a lane between two rows of green that run in toward the middle of the disc, one along the pier's edge and
         // one on the plate at the berth's other side. Bright enough to be seen from 50 km. And four red ones round every engine.

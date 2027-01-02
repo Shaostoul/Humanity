@@ -40,6 +40,7 @@ const STORES: &[(&str, &str, &str, Kept)] = &[
     ("src/gui/orgs_store.rs", "config_path().with_file_name(\"orgs\")", "orgs", Kept::Dir),
     ("src/gui/mine_tasks.rs", "config_path().with_file_name(\"tasks\")", "tasks", Kept::Dir),
     ("src/gui/stuff_store.rs", "config_path().with_file_name(\"stuff\")", "stuff", Kept::Dir),
+    ("src/gui/earnings_store.rs", "config_path().with_file_name(\"earnings\")", "earnings", Kept::Dir),
     ("src/gui/calendar_mine.rs", "config_path().with_file_name(\"calendar\")", "calendar", Kept::Dir),
     ("src/gui/notes_store.rs", "config_path().with_file_name(\"notes\")", "notes", Kept::Dir),
     ("src/gui/server_books.rs", "config_path().with_file_name(\"books\")", "books", Kept::Dir),

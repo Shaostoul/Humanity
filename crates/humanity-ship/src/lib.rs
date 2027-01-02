@@ -151,6 +151,8 @@ pub mod room_trim;
 /// The casings round each door and window, mitred at the head, and a window's stool and apron.
 pub(crate) mod room_casings;
 pub mod ship_structure;
+/// When two ships are the same: what a game and a server must agree on to meet, and what may differ.
+pub mod same_ship;
 /// The ship generator (docs/design/ship-generator.md): every size of colony ship from one short order
 /// in data/ship/orders/, as a plan of named parts with zone kinds and the plan's figures.
 pub mod ship_gen;

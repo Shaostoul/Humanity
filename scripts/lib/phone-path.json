@@ -50,6 +50,7 @@
     { "name": "rules", "url": "/rules", "held": true },
     { "name": "server-settings", "url": "/server-settings", "held": true },
     { "name": "stuff", "url": "/stuff", "held": true },
+    { "name": "earnings", "url": "/earnings", "held": true },
     { "name": "tasks", "url": "/tasks", "held": true },
     { "name": "theme", "url": "/theme", "held": true, "note": "how the website looks, on its Icons; the first page with every icon (2026-12-23)" },
     { "name": "watch", "url": "/watch", "held": true },

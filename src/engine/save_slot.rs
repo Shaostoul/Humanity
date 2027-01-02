@@ -831,6 +831,10 @@ pub fn take_answer(gui: &mut GuiState, mut answer: HomeAnswer) -> Option<(SaveSl
             answer = HomeAnswer { refused: answer.refused, message: answer.message, wait_s: answer.wait_s, chose: false, moved: false, gave_back: false, ..before };
         }
     }
+    // A home asked for in Characters and refused: whoever has gone into the world by now reads why there.
+    if answer.refused.is_some() && crate::gui::pages::where_you_live::take_asked().is_some() {
+        gui.world_notice(answer.message.clone());
+    }
     let taken = match (answer.chose, answer.plot.as_ref(), crate::gui::pages::where_you_live::server_slot(gui)) {
         (true, Some(held), Some(slot)) => {
             let asked = crate::gui::pages::where_you_live::take_asked();

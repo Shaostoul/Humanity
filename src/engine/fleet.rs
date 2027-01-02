@@ -188,7 +188,6 @@ pub fn meal_sentence(v: &serde_json::Value, eaten: bool) -> String {
         "too_far" => i18n::t("fleet.meal_too_far").into(),
         "empty" => i18n::t("fleet.meal_none_left").into(),
         "not_in_game" => i18n::t("fleet.meal_join_first").into(),
-        "visitor" => i18n::t("fleet.meal_visitor").into(),
         other => i18n::tf("fleet.meal_refused", &[("why", &other)]),
     }
 }
