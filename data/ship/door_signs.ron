@@ -21,6 +21,11 @@
     board: (38, 52, 46),
     words: (246, 240, 222),
 
+    // The board on the square of a town nobody has built yet: its name over what it waits for (`floor_map.town` and `door_signs.town_soon` in
+    // data/i18n/en.json), to read from both sides. `at`: metres from the corner of the square's cell, along the ship and round it; `up_m`: how
+    // high its lower edge is; `larger`: so many times as large as a sign over a door; `post_m`: how thick the post at each side is.
+    unbuilt: (at: (18.0, 7.0), up_m: 1.0, larger: 1.7, post_m: 0.09, icon: "building", colour: (184, 134, 52)),
+
     // The rooms one passes through, by id or kind: their names are not hung inside the rooms along them, only at a way in from
     // outside or from a larger one of them.
     ways_through: ["civic_mall", "square", "town-foyer"],

@@ -1,6 +1,7 @@
 //! THE NAMES OVER THE DOORS of the shared places, drawn (2027-01-01): a small board over each door near you that says which room
 //! is behind it, a picture beside the word. Which door has one and what it says: crates/humanity-ship/src/door_signs.rs. What
-//! they look like: data/ship/door_signs.ron, read live.
+//! they look like: data/ship/door_signs.ron, read live. The same boards, larger and on two posts, stand on the square of each town
+//! that is not built yet and say which town it will be (2027-01-02).
 //!
 //! COST (stated before it was built): one picture of 1024 by 1536 (6 MB), painted when the names near you are others; one mesh of
 //! 12 triangles a name and one draw a sign, 32 at most; a look through the places' doors twice a second. Nothing sent or saved.
@@ -9,9 +10,11 @@ use std::time::Duration;
 
 use humanity_core::vertex::Vertex;
 use humanity_ship::door_signs::{names, signs, Hang};
+use humanity_ship::floor::Floor;
+use humanity_ship::home_cells::RingMap;
 use humanity_ship::home_structure::Zone;
 use humanity_ship::room_types::room_words;
-use humanity_ship::ship_structure::ShipStructure;
+use humanity_ship::ship_structure::{ShipStructure, ShipZone};
 use serde::Deserialize;
 
 use crate::engine::frame_prelude::*;
@@ -44,7 +47,20 @@ pub(crate) struct Look {
     words: (u8, u8, u8),
     ways_through: Vec<String>,
     trams: Trams,
+    unbuilt: Unbuilt,
     pictures: Vec<Picture>,
+}
+
+/// The board on the square of a town that is not built yet: whoever comes there learns where they are and what it waits for.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Unbuilt {
+    at: (f32, f32),
+    up_m: f32,
+    larger: f32,
+    post_m: f32,
+    icon: String,
+    colour: (u8, u8, u8),
 }
 
 /// The board over the way down to the trams: no room is behind those doors, only the lifts and the stair.
@@ -97,8 +113,10 @@ struct Says {
     picture: Option<(String, (u8, u8, u8))>,
 }
 
-/// A sign near you: which of the names it has, where it hangs, ship metres, and how it is turned.
-type Hung = (usize, Vec3, Quat);
+/// A sign near you: which of the names it has, or `POST`, where it hangs, ship metres, how it is turned and how large it is.
+type Hung = (usize, Vec3, Quat, f32);
+/// Among the boards, the post that holds one up.
+const POST: usize = MOST;
 
 /// The signs, as the engine keeps them.
 #[derive(Default)]
@@ -113,14 +131,22 @@ pub(crate) struct DoorSigns {
 struct Drawn {
     picture: ScreenSurface,
     material: usize,
+    /// Each name's, and after them the `POST`.
     boards: Vec<usize>,
     look: Look,
     says: Vec<Says>,
 }
 
 /// The names over the doors within reach of `eye` (ship metres) and where each hangs, the nearest first.
-fn near(ship: &ShipStructure, eye: Vec3, look: &Look) -> (Vec<Says>, Vec<Hung>) {
-    let mut found: Vec<(f32, Says, Vec3, Quat)> = Vec::new();
+fn near(ship: &ShipStructure, rings: &[(Floor, &RingMap)], eye: Vec3, look: &Look) -> (Vec<Says>, Vec<Hung>) {
+    let mut found: Vec<(f32, Says, Vec3, Quat, f32)> = Vec::new();
+    let mut posts: Vec<Hung> = Vec::new();
+    for (town, foot) in rings.iter().flat_map(|(floor, map)| unbuilt(ship, floor, map, look.unbuilt.at)) {
+        let far = foot.distance(eye);
+        if far < look.show_within_m * look.unbuilt.larger {
+            stand_up(look, town, foot, far, &mut found, &mut posts);
+        }
+    }
     // Up on the ring's floor alone: the stations under it have their own boards (data/ways/signs.ron).
     for z in ship.zones.iter().filter(|z| z.purpose == SHARED && z.origin.1 > -1.0) {
         let corner = z.origin_vec();
@@ -133,7 +159,7 @@ fn near(ship: &ShipStructure, eye: Vec3, look: &Look) -> (Vec<Says>, Vec<Hung>) 
             let at = corner + Vec3::from(at) + Vec3::new(faces.0, 0.0, faces.1) * look.off_wall_m;
             let far = at.distance(eye);
             if far < look.show_within_m {
-                found.push((far, says(), at, Quat::from_rotation_y(faces.0.atan2(faces.1))));
+                found.push((far, says(), at, Quat::from_rotation_y(faces.0.atan2(faces.1)), 1.0));
             }
         };
         for s in signs(&z.body, look.hang()) {
@@ -149,14 +175,43 @@ fn near(ship: &ShipStructure, eye: Vec3, look: &Look) -> (Vec<Says>, Vec<Hung>) 
     found.sort_by(|a, b| a.0.total_cmp(&b.0));
     found.truncate(look.at_most.min(MOST));
     let (mut all, mut hung) = (Vec::new(), Vec::new());
-    for (_, says, at, turn) in found {
+    for (_, says, at, turn, large) in found {
         let which = all.iter().position(|s| *s == says).unwrap_or_else(|| {
             all.push(says);
             all.len() - 1
         });
-        hung.push((which, at, turn));
+        hung.push((which, at, turn, large));
     }
+    hung.extend(posts);
     (all, hung)
+}
+
+/// The towns of the ring `map`, which lies on `floor`, whose square is laid and no more: the number of each, and the spot `at` metres from
+/// the corner of its square's cell.
+fn unbuilt<'a>(ship: &'a ShipStructure, floor: &'a Floor, map: &'a RingMap, at: (f32, f32)) -> impl Iterator<Item = (usize, Vec3)> + 'a {
+    map.squares.iter().enumerate().filter_map(move |(n, &(row, col))| {
+        let corner = Vec3::new((floor.ends_x[0] + map.row_x(row)) as f32, 0.0, floor.cell_corner(0.0, col).z as f32);
+        let (x, z) = (corner.x + 0.5 * map.along_m as f32, corner.z + 0.5 * map.around_m as f32);
+        let on = |z0: &ShipZone| (0.0..z0.body.width).contains(&(x - z0.origin.0)) && (0.0..z0.body.depth).contains(&(z - z0.origin.2));
+        let built = ship.zones.iter().any(|z| z.purpose == SHARED && z.origin.1.abs() < 1.0 && on(z));
+        (!built).then_some((n + 1, corner + Vec3::new(at.0, 0.0, at.1)))
+    })
+}
+
+/// The board of town `n` at `foot`, `far` from you: its two lines on both sides, and the posts at its ends.
+fn stand_up(look: &Look, n: usize, foot: Vec3, far: f32, found: &mut Vec<(f32, Says, Vec3, Quat, f32)>, posts: &mut Vec<Hung>) {
+    let u = &look.unbuilt;
+    let name = Says { words: humanity_core::i18n::tf("floor_map.town", &[("n", &n)]), picture: Some((u.icon.clone(), u.colour)) };
+    let waits = Says { words: humanity_core::i18n::t("door_signs.town_soon").to_string(), picture: None };
+    // Its front toward the street one comes from, its back to the square.
+    for turn in [std::f32::consts::PI, 0.0] {
+        for (line, says) in [&waits, &name].into_iter().enumerate() {
+            let up = u.up_m + line as f32 * look.tall_m * u.larger;
+            found.push((far, says.clone(), foot + Vec3::Y * up, Quat::from_rotation_y(turn), u.larger));
+        }
+    }
+    let out = 0.5 * (look.wide_m * u.larger + u.post_m);
+    posts.extend([-out, out].map(|x| (POST, foot + Vec3::X * x, Quat::IDENTITY, 1.0)));
 }
 
 /// Name `i`'s part of the picture, pixels.
@@ -168,25 +223,37 @@ fn cell(i: usize) -> egui::Rect {
 /// The board of name `i`, the middle of its foot at the origin and its back to the wall, which is at z = 0; its front toward +z has
 /// the name's part of the picture, and its edges that part's own margin.
 fn board(look: &Look, i: usize) -> (Vec<Vertex>, Vec<u32>) {
-    let (w, h, d) = (look.wide_m * 0.5, look.tall_m, look.thick_m);
-    let all = egui::vec2((CELLS.0 * CELL.0) as f32, (CELLS.1 * CELL.1) as f32);
     let part = cell(i).shrink(0.5);
+    let front = [part.left_bottom(), part.right_bottom(), part.right_top(), part.left_top()];
+    block((look.wide_m * 0.5, look.tall_m, 0.0, look.thick_m), part, Some(front))
+}
+
+/// The post at each end of a board that stands by itself: from the ground to a hand over its top, in the board's own colour.
+fn post(look: &Look) -> (Vec<Vertex>, Vec<u32>) {
+    let (u, half) = (&look.unbuilt, look.unbuilt.post_m * 0.5);
+    block((half, u.up_m + 2.0 * look.tall_m * u.larger + 0.08, -half, half), cell(0).shrink(0.5), None)
+}
+
+/// A block standing on the origin: half as wide as `w` says, `h` high, from `back` to `d`. All of it has the margin of `part` of the picture, but
+/// for its front where that has corners of its own.
+fn block((w, h, back, d): (f32, f32, f32, f32), part: egui::Rect, front: Option<[egui::Pos2; 4]>) -> (Vec<Vertex>, Vec<u32>) {
+    let all = egui::vec2((CELLS.0 * CELL.0) as f32, (CELLS.1 * CELL.1) as f32);
     let uv = |p: egui::Pos2| [p.x / all.x, p.y / all.y];
     let (mut vs, mut is) = (Vec::new(), Vec::new());
     let p = |x: f32, y: f32, z: f32| Vec3::new(x, y, z);
     // Each face's corners counter-clockwise as seen from before it, from its low left one.
     let faces = [
         [p(-w, 0.0, d), p(w, 0.0, d), p(w, h, d), p(-w, h, d)],
-        [p(w, 0.0, 0.0), p(-w, 0.0, 0.0), p(-w, h, 0.0), p(w, h, 0.0)],
-        [p(w, 0.0, d), p(w, 0.0, 0.0), p(w, h, 0.0), p(w, h, d)],
-        [p(-w, 0.0, 0.0), p(-w, 0.0, d), p(-w, h, d), p(-w, h, 0.0)],
-        [p(-w, h, d), p(w, h, d), p(w, h, 0.0), p(-w, h, 0.0)],
-        [p(-w, 0.0, 0.0), p(w, 0.0, 0.0), p(w, 0.0, d), p(-w, 0.0, d)],
+        [p(w, 0.0, back), p(-w, 0.0, back), p(-w, h, back), p(w, h, back)],
+        [p(w, 0.0, d), p(w, 0.0, back), p(w, h, back), p(w, h, d)],
+        [p(-w, 0.0, back), p(-w, 0.0, d), p(-w, h, d), p(-w, h, back)],
+        [p(-w, h, d), p(w, h, d), p(w, h, back), p(-w, h, back)],
+        [p(-w, 0.0, back), p(w, 0.0, back), p(w, 0.0, d), p(-w, 0.0, d)],
     ];
     for (n, corners) in faces.iter().enumerate() {
         let normal = (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalize_or_zero().to_array();
         let margin = uv(part.right_top() + egui::vec2(-2.0, 2.0));
-        let at = if n == 0 { [part.left_bottom(), part.right_bottom(), part.right_top(), part.left_top()].map(uv) } else { [margin; 4] };
+        let at = front.filter(|_| n == 0).map_or([margin; 4], |corners| corners.map(uv));
         let first = vs.len() as u32;
         vs.extend(corners.iter().zip(at).map(|(c, uv)| Vertex { position: c.to_array(), normal, uv }));
         is.extend([0, 1, 2, 0, 2, 3].map(|k| first + k));
@@ -245,7 +312,9 @@ pub(crate) fn frame(state: &mut EngineState) {
     }
     let eye = state.eye_home();
     let (Some(ship), Some(look)) = (state.gui_state.build.ship_structure.as_ref(), state.door_signs.look.clone()) else { return };
-    let (says, hung) = near(ship, eye, &look);
+    let floors = state.zone_view.street_things().into_iter().flat_map(|(_, floors)| floors);
+    let rings: Vec<(Floor, &RingMap)> = floors.zip(&ship.rings).filter_map(|(floor, map)| Some((floor?, map))).collect();
+    let (says, hung) = near(ship, &rings, eye, &look);
     (state.door_signs.hung, state.door_signs.looked) = (hung, Some(now));
     if !says.is_empty() && state.gpu.is_some() {
         draw(state, look, says);
@@ -263,7 +332,7 @@ fn draw(state: &mut EngineState, look: Look, says: Vec<Says>) {
         Some(d) => {
             if d.look != look {
                 for (i, &mesh) in d.boards.iter().enumerate() {
-                    let (v, n) = board(&look, i);
+                    let (v, n) = if i == POST { post(&look) } else { board(&look, i) };
                     let made = Mesh::from_vertices(&r.device, &v, &n);
                     r.replace_mesh(mesh, made);
                 }
@@ -273,9 +342,9 @@ fn draw(state: &mut EngineState, look: Look, says: Vec<Says>) {
         None => {
             let picture = ScreenSurface::new(&r.device, "door_signs", "door_signs", CELLS.0 * CELL.0, CELLS.1 * CELL.1, &state.theme);
             let material = r.add_material_with_albedo_view([1.0; 4], 0.0, 0.85, LIT_PICTURE, 0.0, picture.view());
-            let boards = (0..MOST)
+            let boards = (0..=POST)
                 .map(|i| {
-                    let (v, n) = board(&look, i);
+                    let (v, n) = if i == POST { post(&look) } else { board(&look, i) };
                     let made = Mesh::from_vertices(&r.device, &v, &n);
                     r.add_mesh(made)
                 })
@@ -299,10 +368,10 @@ fn draw(state: &mut EngineState, look: Look, says: Vec<Says>) {
 /// The signs near you, into this frame's draw list, in ship metres (engine/frame_floor.rs lays them on the ring's floor).
 pub(crate) fn push_render_objects(state: &EngineState, out: &mut Vec<RenderObject>) {
     let Some(d) = &state.door_signs.drawn else { return };
-    out.extend(state.door_signs.hung.iter().filter(|(which, ..)| *which < d.boards.len()).map(|&(which, position, rotation)| RenderObject {
+    out.extend(state.door_signs.hung.iter().filter(|(which, ..)| *which < d.boards.len()).map(|&(which, position, rotation, large)| RenderObject {
         position,
         rotation,
-        scale: Vec3::ONE,
+        scale: Vec3::splat(large),
         mesh: d.boards[which],
         material: d.material,
         fade: 0.0,

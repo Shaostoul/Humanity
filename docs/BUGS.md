@@ -14382,3 +14382,13 @@ and earth are 30 m wide, and nothing grows on it, so whoever stood there saw one
 
 **Fix:** low clover with the earth showing through (`clover_path` in `data/ship/looks.ron` and `data/ship/lawns.ron`), as growers sow it
 between their beds. The test `every_green_ground_has_its_grass` refuses a garden laid in a look for far off.
+
+## BUG-NEW-7: The square of Town 2 did not say where you were (fixed 2027-01-02)
+
+**Seen:** whoever goes round the ring to the next town stands on a bare square: no word of what it is or why nothing is there (the walk
+through every place, 1 January 2027).
+
+**Cause:** a town is built when the homes round it open (`data/ship/homes.ron`, `columns`); until then its square is laid and no more.
+
+**Fix:** a board on two posts stands on every such square, with the town's name over "Built when the homes here open", to read from both sides
+(`unbuilt` in `data/ship/door_signs.ron`, read live). When the town is built the board is gone. Test: `door_signs_an_unbuilt_town_has_its_board`.

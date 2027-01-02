@@ -15661,6 +15661,7 @@ window.HOS_I18N_EN = {
     "wishes_title": "Wishlist"
   },
   "door_signs": {
+    "town_soon": "Built when the homes here open",
     "trams": "Trams"
   },
   "download": {
