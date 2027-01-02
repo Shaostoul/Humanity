@@ -698,7 +698,8 @@ fn drive_look_send(state: &mut EngineState) {
         return;
     }
     let Some(ws) = state.gui_state.chat.ws_client.as_ref() else { return };
-    let look = humanity_core::player_look::PlayerLook::from_appearance_wearing(&state.gui_state.player.appearance, &state.gui_state.player.outfit.equipped);
+    let seen = state.gui_state.player.characters.known_as.for_others(&state.gui_state.player.appearance);
+    let look = humanity_core::player_look::PlayerLook::from_appearance_wearing(&seen, &state.gui_state.player.outfit.equipped);
     ws.send(&serde_json::json!({ "type": "game_look", "appearance": look.to_json() }).to_string());
     state.gui_state.player.characters.look_send = false;
     state.gui_state.player.characters.look_sent_at = Some(now);

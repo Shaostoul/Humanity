@@ -2126,6 +2126,14 @@
           ]
         },
         {
+          "title": "Patterns on Cloth",
+          "file": "patterns.md",
+          "tags": [
+            "guide",
+            "contributor"
+          ]
+        },
+        {
           "title": "Make a Theme",
           "file": "themes.md",
           "tags": [

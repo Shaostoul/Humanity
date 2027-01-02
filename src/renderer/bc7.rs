@@ -237,6 +237,96 @@ pub struct Bc7File {
     pub levels: Vec<Vec<u8>>,
 }
 
+/// ONE BLOCK, WRITTEN HERE (2027-01-01: a pattern on cloth is painted on the person's own computer, engine/worn_patterns.rs, where the files'
+/// own encoder is not): mode 6, one line through the colours of 16 opaque texels, 16 steps along it. Flat areas and soft edges come out
+/// within a step or two of 255; a block with three unlike colours is softer than our files' encoder would make it.
+pub fn encode_block(texels: &[[u8; 3]; 16]) -> [u8; 16] {
+    let c = texels.map(|t| t.map(f32::from));
+    let mean: [f32; 3] = std::array::from_fn(|k| c.iter().map(|t| t[k]).sum::<f32>() / 16.0);
+    let dot = |a: &[f32; 3], b: &[f32; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let off = c.map(|t| -> [f32; 3] { std::array::from_fn(|k| t[k] - mean[k]) });
+    // The way they differ most: the longest of them, drawn towards the others three times.
+    let mut way = off.iter().copied().max_by(|a, b| dot(a, a).total_cmp(&dot(b, b))).unwrap_or_default();
+    for _ in 0..3 {
+        let mut next = [0.0; 3];
+        for t in &off {
+            let d = dot(t, &way);
+            for k in 0..3 {
+                next[k] += t[k] * d;
+            }
+        }
+        let long = dot(&next, &next).sqrt();
+        if long < 1e-6 {
+            break;
+        }
+        way = next.map(|x| x / long);
+    }
+    let long = dot(&way, &way).sqrt().max(1e-6);
+    let way = way.map(|x| x / long);
+    let (low, high) = off.iter().map(|t| dot(t, &way)).fold((0.0_f32, 0.0_f32), |(a, b), d| (a.min(d), b.max(d)));
+    // (Seven bits and a last one that is always 1, so that opaque is exactly 255.)
+    let held = |x: f32| ((x - 1.0) * 0.5).round().clamp(0.0, 127.0) as u32;
+    let fit = |ends: [[f32; 3]; 2]| {
+        let q = ends.map(|e| e.map(held));
+        let e = q.map(|e| e.map(|x| (x * 2 + 1) as f32));
+        let line: [f32; 3] = std::array::from_fn(|k| e[1][k] - e[0][k]);
+        let square = dot(&line, &line).max(1e-6);
+        let mut wrong = 0.0;
+        let at = c.map(|t| {
+            let from: [f32; 3] = std::array::from_fn(|k| t[k] - e[0][k]);
+            let i = (dot(&from, &line) / square * 15.0).round().clamp(0.0, 15.0) as usize;
+            let w = W4[i] as f32 / 64.0;
+            wrong += (0..3).map(|k| (from[k] - w * line[k]).powi(2)).sum::<f32>();
+            i
+        });
+        (wrong, q, at)
+    };
+    let end = |d: f32| -> [f32; 3] { std::array::from_fn(|k| mean[k] + way[k] * d) };
+    let mut best = fit([end(low), end(high)]);
+    // Once more, with the two ends that suit those steps best.
+    let (mut aa, mut ab, mut bb, mut x, mut y) = (0.0, 0.0, 0.0, [0.0; 3], [0.0; 3]);
+    for (t, &i) in c.iter().zip(&best.2) {
+        let w = W4[i] as f32 / 64.0;
+        let v = 1.0 - w;
+        (aa, ab, bb) = (aa + v * v, ab + v * w, bb + w * w);
+        for k in 0..3 {
+            x[k] += v * t[k];
+            y[k] += w * t[k];
+        }
+    }
+    let det: f32 = aa * bb - ab * ab;
+    if det > 1e-3 {
+        let again = fit([std::array::from_fn(|k| (bb * x[k] - ab * y[k]) / det), std::array::from_fn(|k| (aa * y[k] - ab * x[k]) / det)]);
+        if again.0 < best.0 {
+            best = again;
+        }
+    }
+    let (_, mut q, mut at) = best;
+    // The first texel's step is kept one bit short: it lies in the nearer half.
+    if at[0] > 7 {
+        q.swap(0, 1);
+        at = at.map(|i| 15 - i);
+    }
+    let (mut bits, mut n) = (0u128, 0u32);
+    let mut put = |v: u32, wide: u32| {
+        bits |= u128::from(v) << n;
+        n += wide;
+    };
+    put(1 << 6, 7);
+    for k in 0..3 {
+        put(q[0][k], 7);
+        put(q[1][k], 7);
+    }
+    put(127, 7);
+    put(127, 7);
+    put(1, 1);
+    put(1, 1);
+    for (t, i) in at.into_iter().enumerate() {
+        put(i as u32, if t == 0 { 3 } else { 4 });
+    }
+    bits.to_le_bytes()
+}
+
 /// The bytes a BC7 level of `width` by `height` takes (whole blocks).
 pub fn level_bytes(width: u32, height: u32) -> usize {
     (width.div_ceil(4).max(1) * height.div_ceil(4).max(1) * 16) as usize
@@ -278,6 +368,42 @@ pub fn read_dds(bytes: &[u8]) -> Result<Bc7File, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// WHAT WE WRITE HERE COMES BACK: flat blocks and blocks of two colours with a soft edge within 3 of 255 in every texel, a block of chance
+    /// within 60 on the average, and always opaque.
+    #[test]
+    fn a_block_written_here_comes_back() {
+        let back = |t: &[[u8; 3]; 16]| {
+            let mut out = [0u8; 64];
+            decode_block(&encode_block(t), &mut out).expect("mode 6 is read");
+            assert!(out.chunks(4).all(|p| p[3] == 255), "opaque");
+            let mut worst = 0i32;
+            let mut all = 0i32;
+            for (a, b) in t.iter().zip(out.chunks(4)) {
+                for k in 0..3 {
+                    let d = (i32::from(a[k]) - i32::from(b[k])).abs();
+                    worst = worst.max(d);
+                    all += d;
+                }
+            }
+            (worst, all as f32 / 48.0)
+        };
+        let mut seed = 7u32;
+        let mut dice = || {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 24) as u8
+        };
+        for _ in 0..200 {
+            let (a, b) = ([dice(), dice(), dice()], [dice(), dice(), dice()]);
+            assert!(back(&[a; 16]).0 <= 1, "flat {a:?}");
+            let soft: [[u8; 3]; 16] = std::array::from_fn(|i| std::array::from_fn(|k| (f32::from(a[k]) + (f32::from(b[k]) - f32::from(a[k])) * (i % 4) as f32 / 3.0).round() as u8));
+            let (worst, _) = back(&soft);
+            assert!(worst <= 3, "{a:?} to {b:?}: {worst}");
+            let wild: [[u8; 3]; 16] = std::array::from_fn(|_| [dice(), dice(), dice()]);
+            let (_, mean) = back(&wild);
+            assert!(mean < 60.0, "{mean}");
+        }
+    }
 
     /// A tiny deterministic generator for the random blocks (the GPU test's, native builds only).
     #[cfg(feature = "native")]

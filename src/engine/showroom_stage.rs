@@ -54,6 +54,11 @@ pub(crate) fn close(state: &mut EngineState) {
     state.put_eye(state.showroom_return_pos);
 }
 
+/// The lens the page looks through, degrees from top to bottom, while it is open.
+pub(crate) fn lens(state: &EngineState) -> Option<f32> {
+    state.showroom_stage.as_ref().filter(|_| state.gui_state.build.showroom_active).map(|s| s.lens_deg.clamp(10.0, 120.0))
+}
+
 /// Every frame the screen is open: the camera looks at the figure, higher up the nearer it comes, and as much higher or
 /// lower as the right mouse button was dragged.
 pub(crate) fn look(state: &mut EngineState) {
@@ -328,14 +333,20 @@ mod tests {
     }
 
     /// THE WHEEL GOES UP TO THE FACE: from where the screen opens the whole figure is in the picture, at the nearest the
-    /// camera looks at the face from less than half a metre, and a drag cannot take it off the figure.
+    /// face fills most of it, and a drag cannot take the camera off the figure. Both through the page's own lens.
     ///
     /// Seen red 2026-12-28 with the numbers before it (nearest 1.5 m, looking at the belly): "as near as 1.5 m".
     #[test]
     fn the_camera_comes_up_to_the_face() {
         let stage = shipped();
         let tall = 1.6;
-        assert!(stage.nearest_m <= 0.5, "as near as {} m", stage.nearest_m);
+        let seen = |away: f32| 2.0 * away * (stage.lens_deg.to_radians() * 0.5).tan();
+        assert!((15.0..=40.0).contains(&stage.lens_deg), "a lens of {} degrees draws a face from near as it is not", stage.lens_deg);
+        assert!((0.3..0.45).contains(&seen(stage.nearest_m)), "{} m from top to bottom at the nearest", seen(stage.nearest_m));
+        // (The tallest there is, 2.07 m, still has its head and its shoes in the picture.)
+        let (half, tallest) = (seen(stage.opens_m) * 0.5, 2.07);
+        let (at, _) = looks_at(&stage, tallest, stage.opens_m, 0.0);
+        assert!(at - half < 0.0 && at + half > tallest, "{} to {} m in the picture where it opens", at - half, at + half);
         let (far, _) = looks_at(&stage, tall, stage.opens_m, 0.0);
         assert!((0.7..0.95).contains(&far), "{far} m up from where it opens");
         let (near, _) = looks_at(&stage, tall, stage.nearest_m, 0.0);

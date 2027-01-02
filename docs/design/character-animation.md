@@ -647,6 +647,10 @@ landed. The questions as asked, with the recommendation each carried, are sectio
 
 ## 14. The real bodies, the clips and the walking pace
 
+- **Straight backs (2027-01-01)**: the clip library's people stoop. In its walk the upper back leans 18 degrees ahead of the hips and the
+  head looks 15 down at the ground; seated it is 23 and 10. Ours did as much, because a clip is carried over turn by turn. `stoop` in
+  `clips.ron` says how much of that stays (`crates/humanity-animation/src/upright.rs`): each bone of the back and the head is turned back by
+  the same angle in every frame, so the movement itself stays. Walking 0.2, jogging 0.25, sprinting 0.35, seated 0.3.
 - **The bodies (2.3)**: `scripts/gen-makehuman-body.js`, our own converter, reads MakeHuman's CC0 data
   from `E:\HumanityOS\makehuman-src\a8bc2d54\` (every input checked against its git blob hash) and
   writes `makehuman_female` (1.59 m) and `makehuman_male` (1.73 m) into

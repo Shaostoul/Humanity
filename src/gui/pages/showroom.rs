@@ -26,6 +26,7 @@ mod edit;
 mod faces;
 mod figures;
 mod rows;
+mod swimwear;
 mod typed;
 
 pub use edit::EditLook;
@@ -414,14 +415,15 @@ fn display_name(name: &str) -> String {
 
 /// A color of the look: the skin's, the hair's or the eyes'.
 fn draw_color(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tint: edit::Tint) {
+    if tint == edit::Tint::Swim {
+        return swimwear::draw(ui, theme, state);
+    }
     let look = &mut state.player.appearance;
     let (of, words, hint_key, colour) = match tint {
         edit::Tint::Skin => ("skin", t("characters.skin"), "characters.skin_hint", &mut look.skin_tone),
         edit::Tint::Hair => ("hair", t("characters.hair"), "characters.hair_hint", &mut look.hair_color),
         edit::Tint::Eyes => ("eyes", t("characters.eyes"), "characters.eyes_hint", &mut look.eye_color),
-        // (Nobody who looks younger than an adult wears it.)
-        edit::Tint::Swim if !humanity_core::player_look::grown_up(&look.body_type, &look.skin_age, look.height_scale, &look.detail) => return,
-        edit::Tint::Swim => ("swim", t("characters.swim"), "characters.swim_hint", &mut look.swim_color),
+        edit::Tint::Swim => return,
     };
     ui.add_space(theme.spacing_sm);
     ui.horizontal(|ui| {
@@ -449,8 +451,12 @@ fn draw_body_type(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.label(RichText::new(t("characters.body")).color(theme.text_secondary())).hint("characters.body_hint");
         for id in state.player.characters.body_choices.clone() {
             let selected = state.player.appearance.body_type == id;
-            let label = humanity_core::i18n::t_dyn(&format!("characters.body_{id}"));
-            if ui.selectable_label(selected, label).hint_dyn(&format!("characters.body_{id}_hint")).clicked() && !selected {
+            // (One made at home goes by its own id.)
+            let (label, hint) = match state.player.characters.known_as.own(&id) {
+                true => (id.replace('_', " "), "characters.body_own_hint".to_string()),
+                false => (humanity_core::i18n::t_dyn(&format!("characters.body_{id}")).to_string(), format!("characters.body_{id}_hint")),
+            };
+            if ui.selectable_label(selected, label).hint_dyn(&hint).clicked() && !selected {
                 state.player.appearance.body_type = id;
                 state.player.appearance_dirty = true;
             }
@@ -598,7 +604,7 @@ fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, of: impl
     };
     // Some are for adults' bodies only: a look that is younger does not have them.
     let app = &state.player.appearance;
-    let grown_up = humanity_core::player_look::grown_up(&app.body_type, &app.skin_age, app.height_scale, &app.detail);
+    let grown_up = state.player.characters.known_as.grown_up(app);
     let adults_only = &state.player.characters.adults_only;
     let all: Vec<_> = all
         .into_iter()

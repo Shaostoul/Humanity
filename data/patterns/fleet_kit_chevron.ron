@@ -1,0 +1,19 @@
+// THE FLEET'S SPORTS KIT, as everybody has it from the start: two calm colors, a clean stripe, our own star. Our own signs and letters only.
+// What every field does: crates/humanity-core/src/patterns.rs. Lengths are in metres, colors as on a screen. Change a number, save, and it is made anew.
+(
+    suits: [Cloth],
+    palette: ["#1d5560", "#e7dcc3"],
+    ground: (color: "1", rough: 0.6),
+    layers: [
+        // A chevron round the waist, or two small ones at the side of shorts.
+        (kind: Bands, on: ["swimsuit"], both: true, turn: 118.0, at_m: [0.80], size_m: 0.045, colors: ["2"]),
+        (kind: Bands, on: ["swimsuit"], both: true, turn: 118.0, at_m: [0.763], size_m: 0.007, colors: ["2"]),
+        (kind: Bands, on: ["swim_shorts"], from: Side, both: true, turn: 125.0, at_m: [0.605, 0.635], size_m: 0.018, within_m: 0.05, colors: ["2"]),
+        (kind: Bands, from: Hem, at_m: [0.003], size_m: 0.006, colors: ["2"]),
+        // HUMANITY FLEET, up along both sides.
+        (kind: Mark, from: Side, words: "HUMANITY FLEET", place_m: (0.0, 0.865), turn: 90.0, size_m: 0.0165, colors: ["2"]),
+        // The star, small: on the chest, or on shorts at the hip.
+        (kind: Mark, on: ["swimsuit"], sign: "life_star", place_m: (0.075, 1.175), size_m: 0.050, colors: ["2"]),
+        (kind: Mark, on: ["swim_shorts"], sign: "life_star", place_m: (0.10, 0.89), size_m: 0.045, colors: ["2"]),
+    ],
+)

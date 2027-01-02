@@ -44,6 +44,42 @@ pub(crate) fn shipped_faces() -> humanity_core::faces::Faces {
     humanity_core::faces::Faces::parse(&text("faces.ron"), d.sliders.iter().map(|s| (s.id.as_str(), s.group.as_str()))).unwrap()
 }
 
+/// Bodies made from a shipped one by files alone (humanity_animation::own_body), by the id a look names: the one each is like, and whether it has an
+/// adult's size and proportions. The shipped ones are in it too, like themselves.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct KnownAs(pub std::collections::BTreeMap<String, (String, bool)>);
+
+impl KnownAs {
+    /// Is it one somebody made at home?
+    pub fn own(&self, body: &str) -> bool {
+        self.0.get(body).is_some_and(|(like, _)| like != body)
+    }
+
+    /// Does this look have an adult's body (`player_look::grown_up`)?
+    pub fn grown_up(&self, a: &humanity_core::ecs::components::Appearance) -> bool {
+        let (body, adult) = self.0.get(&a.body_type).map_or((a.body_type.as_str(), true), |(like, adult)| (like.as_str(), *adult));
+        adult && humanity_core::player_look::grown_up(body, &a.skin_age, a.height_scale, &a.detail)
+    }
+
+    /// A look as others are told it: a body of one's own stays at home, and they see the one it is like.
+    pub fn for_others(&self, a: &humanity_core::ecs::components::Appearance) -> humanity_core::ecs::components::Appearance {
+        humanity_core::ecs::components::Appearance { body_type: self.0.get(&a.body_type).map_or_else(|| a.body_type.clone(), |(like, _)| like.clone()), ..a.clone() }
+    }
+}
+
+/// A pattern swimwear can be made of (data/patterns/), as the page shows it.
+#[derive(Debug, Clone)]
+pub struct PatternChoice {
+    pub name: String,
+    /// Its own colors.
+    pub colors: Vec<String>,
+    /// Does it repeat, so that it can be larger and turned? A kit's pieces have their places.
+    pub repeats: bool,
+    pub picture: std::sync::Arc<egui::ColorImage>,
+    /// What the picture shows, which is what whoever clicks it wears: as they wore it last, or as its file has it.
+    pub shown: humanity_core::patterns::Worn,
+}
+
 /// `GuiState.player.characters`.
 #[derive(Debug, Clone)]
 pub struct CharactersGui {
@@ -96,6 +132,13 @@ pub struct CharactersGui {
     pub dressed_slots: std::collections::BTreeSet<String>,
     /// Colors that living people have, to click beside the free picker: of "skin", "hair" and "eyes" (characters.ron `real_colors`).
     pub real_colors: std::collections::BTreeMap<String, Vec<[f32; 3]>>,
+    /// Which shipped body each of them is like, and whether it is an adult's.
+    pub known_as: KnownAs,
+    /// What swimwear can be made of, for the body one has, once the page asks for it (`patterns_asked`; engine/worn_patterns.rs paints them).
+    pub patterns: std::sync::Arc<Vec<PatternChoice>>,
+    pub patterns_asked: bool,
+    /// How each of them was worn last since the game started, by name: whoever goes back to one has it as it was.
+    pub patterns_worn: std::collections::BTreeMap<String, humanity_core::patterns::Worn>,
     /// Those of the hair styles that are grown from the recipe (data/characters/hair.ron): the page shows
     /// their sliders while one of them is worn.
     pub grown_hair: Vec<String>,
@@ -127,6 +170,10 @@ impl Default for CharactersGui {
             wearables: Default::default(),
             dressed_slots: Default::default(),
             real_colors: Default::default(),
+            known_as: Default::default(),
+            patterns: Default::default(),
+            patterns_asked: false,
+            patterns_worn: Default::default(),
             grown_hair: Vec::new(),
             faces: None,
             wall: Default::default(),

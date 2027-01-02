@@ -1,0 +1,12 @@
+// A STAR CHART: fine stars, and large ones joined by lines.
+// What every field does: crates/humanity-core/src/patterns.rs. Lengths are in metres, colors as on a screen. Change a number, save, and it is made anew.
+(
+    suits: [Cloth],
+    palette: ["#101d3f", "#f6efd9", "#7f9ad0"],
+    ground: (color: "1", rough: 0.6),
+    layers: [
+        (kind: Points, size_m: 0.0125, share: 0.35, radius: 0.055, colors: ["3"]),
+        (kind: Stars, size_m: 0.056, share: 0.62, colors: ["2"], line: (color: "3", wide_m: 0.0011)),
+        (kind: Bands, from: Hem, at_m: [0.0035], size_m: 0.007, amount: 0.35, colors: ["#000000"]),
+    ],
+)

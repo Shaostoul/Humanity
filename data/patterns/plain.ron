@@ -1,0 +1,11 @@
+// PLAIN: one color, with the seam of its hem.
+// What every field does: crates/humanity-core/src/patterns.rs. Lengths are in metres, colors as on a screen. Change a number, save, and it is made anew.
+(
+    suits: [Cloth],
+    palette: ["#27597c"],
+    ground: (color: "1", rough: 0.6),
+    layers: [
+        (kind: Bands, from: Hem, at_m: [0.004], size_m: 0.008, amount: 0.07, colors: ["#ffffff"]),
+        (kind: Bands, from: Hem, at_m: [0.0088], size_m: 0.0007, amount: 0.45, colors: ["#000000"]),
+    ],
+)

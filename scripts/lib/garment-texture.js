@@ -241,14 +241,60 @@ function chain(base, size, kind) {
 }
 
 /**
+ * Lay a value given at each corner over the picture: for every triangle, `at` (three values) is
+ * interpolated into the texels it covers, the largest winning, half a texel beyond its edges too.
+ */
+function raster(tris, size, out) {
+  for (const { uv, at } of tris) {
+    const [a, b, c] = uv.map(([u, v]) => [u * size - 0.5, v * size - 0.5]);
+    const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    if (Math.abs(area) < 1e-9) continue;
+    const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]) - 1)), x1 = Math.min(size - 1, Math.ceil(Math.max(a[0], b[0], c[0]) + 1));
+    const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]) - 1)), y1 = Math.min(size - 1, Math.ceil(Math.max(a[1], b[1], c[1]) + 1));
+    // A texel's worth of each corner's weight, so edges reach half a texel out.
+    const reach = (p, q) => 0.75 * Math.hypot(q[0] - p[0], q[1] - p[1]) / Math.abs(area);
+    const ra = reach(b, c), rb = reach(c, a), rc = reach(a, b);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const wb = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / area;
+      const wc = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / area;
+      const wa = 1 - wb - wc;
+      if (wa < -ra || wb < -rb || wc < -rc) continue;
+      const v = Math.max(0, wa) * at[0] + Math.max(0, wb) * at[1] + Math.max(0, wc) * at[2];
+      const i = y * size + x;
+      if (v > out[i]) out[i] = Math.min(1, v);
+    }
+  }
+  return out;
+}
+
+// How much of the light and dark painted into an older hairstyle's picture is drawn: the power its ratio to the mean is raised to. They were
+// painted as shine on black hair, up to four times as light as the rest, and stood as pale blotches on blond; the game lays its own shine on.
+// LOCKSTEP with HAIR_PAINTED in assets/shaders/pbr/90-fragment-main.wgsl.
+const HAIR_PAINTED = 0.45;
+
+/** The light a hairstyle's picture is divided by, so that what is drawn of it is the colour chosen on the mean (linear; `pieces`: its triangles). */
+function hairLuma(colour, size, pieces) {
+  const on = raster(pieces.map((uv) => ({ uv, at: [1, 1, 1] })), size, new Float32Array(size * size));
+  let sum = 0, n = 0;
+  for (let t = 0; t < on.length; t += 7) {
+    const i = t * 4;
+    if (!(on[t] > 0) || colour[i + 3] < 128) continue;
+    sum += (0.2126 * TO_LINEAR[colour[i]] + 0.7152 * TO_LINEAR[colour[i + 1]] + 0.0722 * TO_LINEAR[colour[i + 2]]) ** HAIR_PAINTED;
+    n++;
+  }
+  return n ? Number(((sum / n) ** (1 / HAIR_PAINTED)).toPrecision(3)) : 0.5;
+}
+
+/**
  * Pack and encode one garment. `diffuse`, `normal`, `ao`: the PNG files' bytes (normal and ao may
  * be null); `folds`: the folds worked out for a garment that had none (scripts/gen-cloth-folds.js), or null: their lean
- * is added to the normal map's own (its seams stay), and the light they keep out is taken off the colour; `cards`: drawn as alpha cards; `px`: the most texels a half may be (TEXTURE_PX for the
+ * is added to the normal map's own (its seams stay), and the light they keep out is taken off the colour; `cards`: drawn as alpha cards,
+ * and their `pieces` in the picture, whose light `meanLuma` is then (`hairLuma`); `px`: the most texels a half may be (TEXTURE_PX for the
  * shipped files; a garment texture pack's size, such as 2048, for the optional download, 2026-11-10).
  * A half is never made larger than the colour map it comes from (`toSize` refuses that: no upscale is
  * labelled as more). Returns { size, dds, meanLuma, hasNormal, psnr }.
  */
-function packAndEncode({ id, diffuse, normal, ao, folds, cards, px = TEXTURE_PX }) {
+function packAndEncode({ id, diffuse, normal, ao, folds, cards, pieces, px = TEXTURE_PX }) {
   const d = decodePng(Buffer.from(diffuse));
   const size = Math.min(d.w, px);
   let colour = toSize(d, size, cards ? 'cards' : 'colour', `${id} diffuse`);
@@ -283,7 +329,7 @@ function packAndEncode({ id, diffuse, normal, ao, folds, cards, px = TEXTURE_PX 
     const i = t * 4;
     if (colour[i + 3] >= 128) { lum += 0.2126 * TO_LINEAR[colour[i]] + 0.7152 * TO_LINEAR[colour[i + 1]] + 0.0722 * TO_LINEAR[colour[i + 2]]; n++; }
   }
-  const meanLuma = n ? Math.round((lum / n) * 1000) / 1000 : 0.5;
+  const meanLuma = cards && pieces ? hairLuma(colour, size, pieces) : n ? Math.round((lum / n) * 1000) / 1000 : 0.5;
   return { ...encodeHalves(colour, normals, size, cards), meanLuma, hasNormal: !!(normal || hung) };
 }
 
@@ -381,4 +427,4 @@ if (!isMainThread && parentPort && workerData === 'garment-texture') {
   });
 }
 
-module.exports = { packAndEncode, encodeHalves, packAll, decodePng, toSrgb, TO_LINEAR, TEXTURE_PX, MIP_MIN_PX };
+module.exports = { packAndEncode, encodeHalves, packAll, decodePng, toSrgb, TO_LINEAR, TEXTURE_PX, MIP_MIN_PX, raster, hairLuma, HAIR_PAINTED };

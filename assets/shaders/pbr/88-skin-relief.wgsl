@@ -115,6 +115,11 @@ struct SkinHere {
 
 fn skin_here(uv: vec2<f32>) -> SkinHere {
     var out = SkinHere(vec3<f32>(1.0), 0.0, material.finish[2].z, 1.0, 1.0, 1.0);
+    // The body gives much less oil than the face, and its skin is duller (two numbers in one, `Body::number`). The head has the lower end of
+    // the picture to itself; down the neck it goes over into the body, where the picture's two pieces meet.
+    let head = step(0.665, uv.x) * step(abs(uv.y - material.finish[2].w), 0.29) * (1.0 - smoothstep(0.935, 0.975, uv.x));
+    out.oil = mix(fract(material.finish[0].y), 1.0, head);
+    out.rough = mix(floor(material.finish[0].y) / 64.0, 1.0, head);
     let places = i32(material.finish[0].w);
     for (var i = 0; i < places; i = i + 1) {
         let row = material.finish[6 + 2 * i];

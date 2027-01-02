@@ -1,0 +1,19 @@
+// SIGNS FOR CLOTH (2027-01-01, crates/humanity-art/src/cloth.rs): what the mark of a pattern (data/patterns/, `sign: "..."`) can show. Each is a list of
+// shapes in a box 1 wide and 1 high whose lower left corner is (0, 0), all in the mark's one color:
+//   Filled([...])        a corner at each point, filled
+//   Line([...], 0.04)    a line from point to point, so wide
+// Our own only: no sign of another service, club or maker.
+{
+    // The star with its chevrons, as in assets/brand/project-universe/life-star.svg.
+    "life_star": [
+        Filled([(0.5, 1.0), (0.546, 0.546), (1.0, 0.5), (0.546, 0.454), (0.5, 0.0), (0.454, 0.454), (0.0, 0.5), (0.454, 0.546)]),
+        Line([(0.287, 0.866), (0.343, 0.657), (0.134, 0.713)], 0.037),
+        Line([(0.222, 0.833), (0.269, 0.731), (0.167, 0.778)], 0.037),
+        Line([(0.713, 0.866), (0.657, 0.657), (0.866, 0.713)], 0.037),
+        Line([(0.778, 0.833), (0.731, 0.731), (0.833, 0.778)], 0.037),
+        Line([(0.287, 0.134), (0.343, 0.343), (0.134, 0.287)], 0.037),
+        Line([(0.222, 0.167), (0.269, 0.269), (0.167, 0.222)], 0.037),
+        Line([(0.713, 0.134), (0.657, 0.343), (0.866, 0.287)], 0.037),
+        Line([(0.778, 0.167), (0.731, 0.269), (0.833, 0.222)], 0.037),
+    ],
+}

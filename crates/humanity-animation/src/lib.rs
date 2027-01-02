@@ -77,6 +77,7 @@ mod over_skirt;
 pub mod pose;
 pub mod seams;
 pub mod poses;
+pub mod own_body;
 pub mod retarget;
 pub mod role_map;
 pub mod sizes;
@@ -86,6 +87,7 @@ pub mod standing;
 pub mod steps;
 pub mod strands;
 pub mod tiers;
+pub mod upright;
 
 pub use clip::{Clip, ClipSet, SourceClip};
 pub use feet::{FeetDef, FeetReport, FootFrame, FootMode, FootPlacer, FootRig, Ground, GroundHit, StepInfo};

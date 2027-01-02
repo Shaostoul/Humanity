@@ -12,6 +12,9 @@
         "female": "makehuman_female",
         "male": "makehuman_male",
     },
+    // What your own figure has on with everything off: Swimwear, or Skin for the model as it is. Yours alone: everybody else on your screen
+    // has swimwear, and whoever looks younger than an adult keeps ordinary clothes on.
+    nothing_on: Swimwear,
     // Drawn in place of a body that does not load (and the body the tests and rigs prove skinning
     // and retargeting with): the procedural test figure of scripts/gen-test-figure.js.
     fallback: "hos_test_figure",

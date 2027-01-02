@@ -47,6 +47,8 @@ pub struct Stage {
     pub brighter: (f32, f32),
     /// How far a lamp's light goes, metres.
     pub reach_m: f32,
+    /// How much the page's camera sees from top to bottom, degrees: a photographer's lens, whatever Settings has for the game.
+    pub lens_deg: f32,
     /// How far from the figure the camera starts, and how near and how far the wheel takes it, metres.
     pub opens_m: f32,
     /// How far round from straight in front of the figure the camera starts, degrees.

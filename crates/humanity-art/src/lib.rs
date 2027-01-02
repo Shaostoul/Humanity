@@ -10,6 +10,7 @@
 //! out on another core and lays them on the streets (`engine::street_art`, `renderer::surface_art`).
 
 pub mod boards;
+pub mod cloth;
 pub mod drawing;
 
 /// A picture: rows of dots from the lower left corner, `wide` to a row. A dot is a color (linear red, green and

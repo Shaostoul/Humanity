@@ -4,6 +4,7 @@
 //! cloth another colour and keeps what the picture says about its light and dark: seams, wear, the weave. Whoever has not chosen
 //! their clothes is dealt a dye for the top and one for the legs, the same one every time they are seen.
 
+use humanity_core::patterns::{apart, to_the_eye};
 use serde::Deserialize;
 
 /// What is dyed how. Colours are linear, as light is counted.
@@ -20,18 +21,6 @@ pub struct Dye {
     pub whole: bool,
     /// Which of the file's dyes it is: set, legs or top, place in its list.
     pub place: [u8; 3],
-}
-
-/// A linear colour as the eye tells colours apart (CIE Lab, white as of daylight), its lightness halved: sun and shade change how light a
-/// cloth and a skin are, and less which colour they are. The textile trade counts lightness so too (CMC 2:1).
-fn to_the_eye([r, g, b]: [f32; 3]) -> [f32; 3] {
-    let f = |t: f32| if t > 0.008_856 { t.cbrt() } else { 7.787 * t + 16.0 / 116.0 };
-    let (x, y, z) = (f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), f(0.2126 * r + 0.7152 * g + 0.0722 * b), f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089));
-    [(116.0 * y - 16.0) / 2.0, 500.0 * (x - y), 200.0 * (y - z)]
-}
-
-fn apart(a: [f32; 3], b: [f32; 3]) -> f32 {
-    glam::Vec3::from(a).distance(glam::Vec3::from(b))
 }
 
 /// What one entry of a list may be taken for skin by, as the eye tells colours apart: the cloth, and the whole of its stripes from afar or

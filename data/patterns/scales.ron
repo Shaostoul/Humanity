@@ -1,0 +1,11 @@
+// SCALES: rows of round ones, each with a bright edge.
+// What every field does: crates/humanity-core/src/patterns.rs. Lengths are in metres, colors as on a screen. Change a number, save, and it is made anew.
+(
+    suits: [Cloth],
+    palette: ["#157a7c", "#1f5f93", "#e8c77a"],
+    ground: (color: "1", rough: 0.6),
+    layers: [
+        (kind: Scales, size_m: 0.046, differs: 0.35, colors: ["1", "1", "2"], line: (color: "3", wide_m: 0.0016)),
+        (kind: Bands, from: Hem, at_m: [0.0035], size_m: 0.007, amount: 0.35, colors: ["#000000"]),
+    ],
+)

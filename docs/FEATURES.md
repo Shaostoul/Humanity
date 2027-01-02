@@ -7343,7 +7343,11 @@ wrist) and "Suit boots" for the feet (white toe, heel and instep, a real sole, a
 suit's own colour; no skin is drawn in them. In the wardrobe under Whole sets, "Sealed suit" puts on helmet, gloves and boots and takes
 off top and trousers. Data: `data/characters/gloves_boots.ron`, `data/cosmetics/sets.csv`; made by `scripts/gen-gloves-boots.js`.
 An adult with everything off wears swimwear of real cloth, in any color they like (2027-01-01, `swim_color`; before, the skin itself was
-colored as a shirt and trousers). "Show the bare form" shows the body alone as a sculptor's study, smooth, in one clay color, for an adult only,
+colored as a shirt and trousers). The cloth can carry a pattern (`data/patterns/`, one small file each): plain, the fleet's sports
+kit in three cuts, and seven drawn by rule (stripes, waves, scales, leaves, star chart, brush strokes, tiles), with colors, size, turn and
+"Surprise me". Painted once on the person's own computer when it is chosen, straight over the seams
+(`docs/user/creating/patterns.md`). A body of one's own is a line in `characters.ron` and a folder of files, read again while the game runs
+(`docs/user/creating/characters.md`, "Change the body"). "Show the bare form" shows the body alone as a sculptor's study, smooth, in one clay color, for an adult only,
 and beside it the figure stands, walks or sits on the spot (src/gui/pages/showroom/figures.rs, `Study`; not seen in the game yet).
 
 **The space suit everybody wears (2026-12-24; `docs/design/bodies-from-bones.md`)**: a skin-tight suit of cloth, always on under

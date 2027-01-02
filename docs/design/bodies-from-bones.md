@@ -145,6 +145,8 @@ Until now a person's skin was one flat colour, so a face had no lips, freckles, 
   over it. That colour is the face's. The photographed arms and lower legs beside it are brought to it as a whole
   (`matchLimbs` in `scripts/lib/skin-texture.js`, 2027-01-01): on the light pictures the shins have as little as 0.57 of the
   face's green, on the dark ones a man's arms are 1.7 times as light, so swimwear showed dark knees under plain thighs.
+- **The body shines less than the face** (2027-01-01, `body` in `data/materials/surface_finishes.ron`): a fifth of the face's oil, and a little
+  duller. With the face's oil all over, people in swimwear looked as if rubbed with oil. It goes over from one to the other down the neck.
 - **A look names an age** (`young`, `middle`, `old`), `none` for one plain colour, or nothing for the wearer's default
   (`characters.ron`'s `dress`: players young or middle, others all three). It never names a picture, so a new skin needs
   no new words over the network.
@@ -168,6 +170,7 @@ what one notices:
 | Skin like chalk | Every skin colour in `characters.ron` was lighter than any measured skin: up to L* 84, where a survey of 960 people has European cheeks at 59.6 on the average and 73 at the most | Colours from that survey |
 | The street seen through collars, sleeves and hems | Skin and suit were left out under clothes right up to the opening | Both are drawn for 4 cm inside every opening (where one piece of clothing ends over another, as a shirt over trousers, is none), 3 to 15 mm under the cloth: the see-through area falls from 3 to 50 square centimetres an outfit to about 1 to 9 |
 | A flat bald patch in the crown of the hair | The painted hair of a head without any stands 6 mm off the scalp, through most hairstyles | Under worn hair it lies on the scalp |
+| Blond hair in dark and pale blotches (the braid most; 2027-01-01) | MakeHuman's pictures are of dark hair with the shine painted in, up to four times as light as the rest, and the light they are divided by was the mean of the whole picture, its black ground included: the braid came out half as light again as the colour chosen, an afro a third darker | Less than half of the painted light and dark is drawn (`HAIR_PAINTED`), and the mean is taken where hair is drawn (`hairLuma` in `scripts/lib/garment-texture.js`) |
 | Bright torn triangles beside the nose and under the eyes | The contact shadow of `near_shade.wgsl` was left out on every triangle turned just away from the light | A flat turned a little past the light now asks what stands over it as its neighbours do; it only fades out 15 to 27 degrees past (2026-12-25; a first try faded it in as the surface turned to the light, and at noon the triangles were still there) |
 | White patches of sock on the ankles of jeans and leggings | A sock runs up inside the leg within 5 mm of the cloth, and nothing said which lies on top | Shoes lie under the clothes as the suit does: left out inside the leg, 3 to 15 mm under the cloth for the last 4 cm. Of 107 to 133 square centimetres of sock and shoe outside the women's trousers 2 to 11 are left, at the hem where the shoe's collar meets it |
 | Patches of jeans on a lab coat's thigh in every stride, khakis through a woman's T-shirt (2027-01-01) | Trousers were drawn whole under whatever was worn over them, and the two bend differently. A jumper's hem, folded in, was taken for closed because it looks at the trousers | Trousers lie under a top as shoes lie under trousers: left out deep inside it, drawn and laid deeper near its hem (`TROUSERS_UNDER` in `look.rs`), and a top's own edge is always open. Left: a strip at a coat's hem in a long stride and at any hem in a crouch. `no_trousers_come_through_a_top` |
@@ -408,8 +411,8 @@ or of trousers chosen with it, stay. It is the first garment whose skirt needed 
 
 Code and data: `scripts/gen-swimwear.js`, `data/characters/swimwear.ron`, `assets/models/characters/swim/`,
 `Garment::skin_tight` in `crates/humanity-animation/src/look.rs`. A one-piece swimsuit with wide straps and short legs, and swim shorts
-from under the navel to the middle of the thigh: plain, for adults, in any colour the person likes (`swim_color` in their look; the colours
-to click are `real_colors` in `data/characters/characters.ron`). A body is judged in them.
+from under the navel to the middle of the thigh, for adults, of any pattern and in any colour the person likes ("Patterns on cloth", below).
+A body is judged in them.
 
 - **With everything off an adult wears it** (2027-01-01, `dress_for`): the suit's None and no clothes give the body's own swimwear, real
   cloth. Before, the skin itself was coloured as a shirt and trousers then, which looked like a ragged shirt without thickness. Whoever
@@ -423,7 +426,7 @@ to click are `real_colors` in `data/characters/characters.ron`). A body is judge
   chest above his shorts would be. The file lists the points whose faces all lie that far in (`hidden`), and for the faces a line 1.5 mm
   inside the hem crosses how far in their corners lie (`under`): `look.rs` cuts the skin along that line once it is as fine as it
   gets. Left out by whole faces only, skin reached 2 cm in, and between the legs of somebody who crouched, sat or climbed it stood before
-  the cloth (2027-01-01). What is left of it lies 8 mm under the cloth (`TUCKED`).
+  the cloth (2027-01-01). What is left of it lies 9 mm under the cloth (`TUCKED`).
 - **The skin beside a hem goes with the cloth's bones** (`GoesWith`), all of it under the hem and a millimetre out of it, none 12 mm out. With
   bones of their own the two parted in a stride, by up to 8 mm at a neckline; with the same bones they cannot. Only for cloth that lies on
   the skin: tried on shirts and trousers too, it made them worse, as loose cloth lies now nearer and now farther.
@@ -433,6 +436,46 @@ to click are `real_colors` in `data/characters/characters.ron`). A body is judge
 - **Adults only.** `player_look::grown_up` says who looks like one: a known body, a known adult age of skin, a head not made much younger,
   and under 1.45 m one not made younger at all. Everybody else keeps the space suit on whatever they chose, as `DressChoice::grown_up` is
   false unless it was worked out. An adult wears swimwear in place of the suit; shorts made for a man's body do not take it off a woman.
+
+### A body of one's own, by files alone (written 2027-01-01; not yet seen in the game)
+
+Anybody can change what a body looks like at home, with a text editor and the programs they like, as everything else in the game.
+
+Code: `crates/humanity-animation/src/own_body.rs`, `look_textures::read_own`, `gui::characters::KnownAs`. The guide: "Change the body" in
+[characters.md](../user/creating/characters.md); `src/engine/own_body_tests.rs` does what it says in a copy of the files.
+
+- **A line in `characters.ron` and a file of four lines.** It names the body it is `like`, and says only what is different: its `points` (an
+  .obj) and its `skin` (a picture). Neither needs to be there: the game writes both as they are now, to begin from.
+- **The points are MakeHuman's first 13,380, in their order,** and clothes, hair and sliders hold on to them by number. What helps the skin (what
+  clothes hang on, the eyes, the joints' marks) goes with the skin round it, and a joint is the mean of its marks as ever.
+- **Nothing refuses a model or a skin** but a count that does not fit. A mistake leaves the body it is like, and the log says what it is.
+- **Nothing of it is sent.** Others are told the body it is like (`KnownAs::for_others`).
+- **`nothing_on`** is a line in `characters.ron`, for one's own figure alone. How somebody else is seen is theirs to say.
+- **One rule stays in code:** a body less than 1.5 m tall, or less than 7.05 of its heads, is no adult's (`an_adults`; ours are 7.5), and whoever
+  is no adult keeps the suit and ordinary clothes on.
+
+### Patterns on cloth (written 2027-01-01; not yet seen in the game)
+
+The operator: "Plain swimwear works. Maybe something HumanityOS themed? Like US Marine Corp but, for the fleet? Or there could just be
+procedural designs. That way it's not all just simple colors. Simply colors + complex"
+
+Code and data: `data/patterns/`, `crates/humanity-core/src/patterns.rs` (the form, and `Worn`: what somebody wears of one),
+`crates/humanity-art/src/cloth.rs` (the painter), `src/engine/worn_patterns.rs`, `src/gui/pages/showroom/swimwear.rs`,
+`scripts/lib/cloth-plane.js`, `data/art/sewn_letters.ron`, `data/art/signs.ron`. The guide: [patterns.md](../user/creating/patterns.md).
+
+- **One form for the ship's paint and for cloth** (`docs/design/ship-looks.md` (planned)): a ground and layers, each of one kind. Cloth adds the kinds
+  `Bands`, `Scales`, `Leaves`, `Stars`, `Brush` and `Mark`. A file says what it `suits`.
+- **The cloth is laid out flat** (`cloth-plane.js`), in metres round the body and over the floor, each triangle turned and never stretched, as far
+  as that goes: lengths stay within a fifth. So a pattern runs straight over the side seams. Its joints are at the middle of the back, on the
+  shoulders and between the legs, where real ones are sewn. `<id>.plan.ron` beside the garment says where its hems and side seams lie.
+- **Painted once, on the person's own computer,** off the frame, for everybody near who wears the same, into the same slots as every garment's
+  picture. It costs a frame nothing beyond that slot: 2.7 MB at 1024 dots a side, 11 MB at 2048. Worked out in the cloth's shader instead it
+  would cost every pixel of cloth in every frame, and a pattern of leaves has nine of them to ask at each.
+- **From far away** it is one colour, the picture's mean.
+- **The fleet's sports kit** is what everybody wears until they choose (`AT_FIRST`). Our own star and letters only.
+- **A wearer's own:** colours, size, turn and a number that lays the pieces out another way. What stands at a place of its own, as the kit's
+  stripe and its letters, keeps it. "Surprise me" picks all of them, the ground clear of the wearer's skin.
+- **What is sent** is the pattern's name and those, never a picture. A pattern others do not have is sent as plain cloth in its first colour.
 
 ## Layers: everything worn or held (first rows built 2026-12-24)
 
@@ -733,7 +776,9 @@ in the recipe (`bones` in `data/characters/recipes/person.ron`), and `crates/hum
   as much again, the heaviest a fifth to a third (`thin`, `heavy`).
 - **Only where the skin is bare**: under a shirt nothing is lifted, on the head nothing either, and within 6 mm of a swimsuit's hem the skin stays as it is, whole from 20 mm on.
   A body drawn as made (`finer.ron` with fewer than 2 passes) shows none.
-- Test: `collarbones_show_through_bare_skin` (2 to 5 mm on both sides alike, nothing moved elsewhere, no side open).
+- **Kneecaps and the cord under each** are lines of the same kind (2027-01-01, drawn and not yet seen in the game): a knee was a smooth cone. 5 mm
+  high, hollow on both sides.
+- Test: `collarbones_and_kneecaps_show_through_bare_skin` (on both sides alike, nothing moved elsewhere, no side open).
 
 ## Faces toward a photograph (written 2026-12-28; not seen in the game yet)
 

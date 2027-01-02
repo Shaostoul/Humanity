@@ -12,7 +12,8 @@
 //                        between them and the lips' creases, each with how far apart, how wide and how deep they are
 //                        (millimetres; 0 deep = none). Then where on the face how many pores are, 0 to 1. All bodies
 //                        share one skin picture, and a place is told on it: `down` the face (0 to 1), `aside` from its
-//                        `middle` line, and how far it reaches both ways
+//                        `middle` line, and how far it reaches both ways. `body`: how many times the face's oil and roughness
+//                        the skin below the neck has
 // Cloth(shine, own, rough)
 //     shine, own         how much light its fibres catch along the edge: a fixed part, and a part that grows
 //                        with how pale the cloth is. rough: near 0 the fibres lie flat, near 1 they stand
@@ -37,6 +38,9 @@
                 creases: (apart: 1.7, wide: 0.62, deep: 0.055),
                 middle: 0.5165,
                 elsewhere: 0.12,
+                // Arms, chest and legs have far fewer oil glands than a face; how much less they shine is an estimate. With the face's
+                // oil all over, people in swimwear looked as if rubbed with oil (2027-01-01).
+                body: (oil: 0.2, rough: 1.12),
                 // How far apart (mm), blood, pigment, oil: chosen so that a cheek varies by about 1.5 in a* (estimates).
                 blotches: (13.0, 0.07, 0.05, 0.35),
                 // light and dark: how much lighter, redder and yellower (L*, a*, b*) the place is than the skins' pictures have it.

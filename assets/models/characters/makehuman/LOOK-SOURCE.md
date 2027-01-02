@@ -633,4 +633,4 @@ on the machine.
 - `assets/models/characters/makehuman/garments/eyelashes04/eyelashes04.png` `e08c934091e227b38239f993427062f9006c7cf8f2f62cbef10076bd345dcb4a`
 - `assets/models/characters/makehuman/garments/eyelashes04/eyelashes04.thumb.png` `50eaa038e01c24849d17ff9b2d4e7011101c0cf23a4fc5a64763f9414ff06796`
 - `assets/models/characters/makehuman/garments/eyelashes04/eyelashes04.dds` `76f20a363db7b00c58d36913c50ff6275380749030f3f0c78a06b881b43a2cd6`
-- `data/characters/garments.ron` `779570922f495b99ad5d697676579c5a6992e1e21a4e881823108bc25bcde398`
+- `data/characters/garments.ron` `5b6c3ccd9d1d2ac5f62074e6a6e1ad3c9cd8c88dc319712e26e4083eb0f2ec49`

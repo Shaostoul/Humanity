@@ -541,3 +541,36 @@ fn feet_in_a_tram_stand_as_they_do_on_a_platform() {
     }
     assert!(apart < 0.002, "in the car a foot is {apart} m from where it is on a platform");
 }
+
+/// PEOPLE WALK, RUN AND SIT UPRIGHT, and nothing but the back changes: on both shipped bodies the upper back leans no more than a few
+/// degrees ahead of the hips and the head looks ahead, while the hips, arms, hands and legs have the turns the clip was recorded with.
+/// (As recorded: the upper back 18 degrees in the walk and 23 on a seat, the head 15 and 10.)
+#[test]
+fn people_walk_and_sit_upright() {
+    use humanity_animation::upright::{lean, straighten, turns};
+    let lib = read_library(&repo_data()).unwrap();
+    for body in &lib.bodies {
+        if !["female", "male"].contains(&body.choice.as_str()) {
+            continue;
+        }
+        let (skel, human) = (&body.skeleton, &lib.humanoid);
+        let joint = |role: &str| skel.joint(human.role_index(role).unwrap()).unwrap();
+        let of = |clip: &humanity_animation::Clip, role: &str| lean(clip, skel, joint(role)).to_degrees();
+        for (id, back, head) in [("walk", 5.0, 5.0), ("jog", 18.0, 12.0), ("sit_idle", 9.0, 5.0)] {
+            let clip = body.clips.get(body.clips.index(id).unwrap());
+            let (b, h) = (of(clip, "upperChest"), of(clip, "head"));
+            assert!((0.0..=back).contains(&b) && (-2.0..=head).contains(&h), "{} {id}: the upper back leans {b:.1} degrees, the head looks {h:.1} down", body.choice);
+        }
+        let walk = body.clips.get(body.clips.index("walk").unwrap());
+        let mut again = walk.clone();
+        straighten(&mut again, skel, human, 0.0);
+        assert!((of(&again, "upperChest") - of(&again, "hips")).abs() < 0.1, "with none of it left the back stands over the hips");
+        for f in [0, walk.frames / 3, walk.frames - 1] {
+            let (was, is) = (turns(walk, skel, f), turns(&again, skel, f));
+            for role in ["hips", "leftUpperArm", "leftLowerArm", "rightHand", "leftUpperLeg", "rightFoot"] {
+                let by = was[joint(role)].angle_between(is[joint(role)]).to_degrees();
+                assert!(by < 0.2, "{}: {role} turned by {by:.2} degrees in frame {f}", body.choice);
+            }
+        }
+    }
+}

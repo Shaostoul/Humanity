@@ -137,3 +137,21 @@ test("an outfit keeps the colour of its shirt and the colour of its trousers", (
   assert.ok(Math.max(...a) / Math.min(...a) < 1.1 && a[0] > 0.4, `a white shirt: ${top}`);
   assert.ok(b[2] > 1.8 * b[0] && b[2] < 0.4, `blue jeans: ${legs}`);
 });
+
+// An older hairstyle is a picture of dark hair with its shine painted in, on a black ground. What is drawn of it is the colour chosen on the mean.
+test("a hairstyle's picture is divided by the light of its hair, not of the ground round it", () => {
+  const fs = require("fs");
+  const { hairLuma, HAIR_PAINTED, TO_LINEAR } = require("../lib/garment-texture.js");
+  const size = 64, colour = new Uint8Array(size * size * 4).fill(255);
+  // The left half is hair, four times as light in every other row; the right half is black and nothing lies on it.
+  for (let i = 0; i < size * size; i++) {
+    const x = i % size, v = x < 32 ? (((i - x) / size) % 2 ? 90 : 46) : 0;
+    colour.fill(v, i * 4, i * 4 + 3);
+  }
+  const by = hairLuma(colour, size, [[[0, 0], [0.5, 0], [0.5, 1]], [[0, 0], [0.5, 1], [0, 1]]]);
+  const drawn = [46, 90].map((v) => (TO_LINEAR[v] / by) ** HAIR_PAINTED), mean = (drawn[0] + drawn[1]) / 2;
+  assert.ok(Math.abs(mean - 1) < 0.05, `drawn ${mean.toFixed(3)} times as light as the colour chosen`);
+  assert.ok(drawn[1] / drawn[0] < 2, `the painted shine stands out ${(drawn[1] / drawn[0]).toFixed(2)} times`);
+  const shader = fs.readFileSync(path.join(__dirname, "../../assets/shaders/pbr/90-fragment-main.wgsl"), "utf8");
+  assert.ok(shader.includes(`const HAIR_PAINTED: f32 = ${HAIR_PAINTED};`), "the shader and the converter take the same share");
+});

@@ -140,6 +140,7 @@ const BUILT_IN_ONLY = {
   // The words a copy of a home may hold (2026-12-25). What is not among them was typed by a person or came with a
   // mod, and stays out of the copy; a person's own data folder is theirs to write in, so it cannot say. The game
   // itself builds, grows and draws by the files on disk: a row added since the build is only left out of a copy.
+  "crates/humanity-core/src/patterns.rs::shipped": "whether everybody has a pattern, so that others are told of it by name; never what is painted",
   "crates/humanity-systems/src/home_copy/words.rs::words": "which of the names in a copy of a home are the game's own; never what the world is made from",
 };
 

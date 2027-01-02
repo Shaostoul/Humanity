@@ -169,6 +169,9 @@ pub struct GarmentDef {
     pub covers: Vec<String>,
     #[serde(default)]
     pub tags: Vec<String>,
+    /// `texture` is a picture of one's own, and lies over this one's relief (`SkinDef::over`).
+    #[serde(default)]
+    pub over: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -208,6 +211,9 @@ pub struct SkinDef {
     /// The picture's own colour in the middle of the face (linear), divided out when it is drawn, so
     /// the face's middle is the colour the person chose.
     pub mean: (f32, f32, f32),
+    /// One's own picture (`own_body`): the skin whose relief it is drawn with, and which it is written from when it is not there.
+    #[serde(default)]
+    pub over: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -239,6 +245,7 @@ impl SkinDef {
             legs: None,
             covers: Vec::new(),
             tags: Vec::new(),
+            over: self.over.clone(),
         }
     }
 }
@@ -294,6 +301,7 @@ impl SuitDef {
             legs: None,
             covers: self.covers.clone(),
             tags: Vec::new(),
+            over: None,
         }
     }
 }
@@ -323,6 +331,7 @@ fn hair_garment(sheet: &hair_recipe::Sheet, id: &str) -> GarmentDef {
         two_sided: true,
         covers: Vec::new(),
         tags: vec!["grown".into()],
+        over: None,
     }
 }
 
@@ -641,6 +650,11 @@ fn pieces_of(data: &GarmentData) -> Vec<u32> {
 }
 
 impl Garment {
+    /// A row that is a picture and has no mesh: a skin, or hair that is grown.
+    fn picture(def: GarmentDef) -> Self {
+        Garment { def, grown: None, data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new(), both_legs: Vec::new(), half_of: None }
+    }
+
     /// `cuts`: how long its shirt is to be (None: as it was made).
     fn read(def: GarmentDef, shared: &BaseShared, cuts: Option<&crate::cuts::Cuts>, read: &mut dyn FnMut(&str) -> Result<Vec<u8>, String>) -> Result<Self, String> {
         let mut data = GarmentData::parse(&read(&def.file)?, shared.raw.len()).map_err(|e| format!("garment {}: {e}", def.id))?;
@@ -923,7 +937,7 @@ impl LookLibrary {
                 return Err(format!("data/characters/skins.ron: skin {}'s mean colour {:?} is not above 0", s.id, s.mean));
             }
             let at = garments.len();
-            garments.push(Garment { def: s.as_garment(), grown: None, data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new(), both_legs: Vec::new(), half_of: None });
+            garments.push(Garment::picture(s.as_garment()));
             skins.push((s, at));
         }
         let uf: SuitsFile = crate::parse_ron(&text("suit.ron")?, "data/characters/suit.ron")?;
@@ -962,7 +976,7 @@ impl LookLibrary {
             if garments.iter().any(|g: &Garment| g.def.id == s.id) {
                 return Err(format!("{hf}: style {} is a garment's id", s.id));
             }
-            garments.push(Garment { def: hair_garment(&hair.sheet, &s.id), grown: Some(i), data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new(), both_legs: Vec::new(), half_of: None });
+            garments.push(Garment { grown: Some(i), ..Garment::picture(hair_garment(&hair.sheet, &s.id)) });
         }
         let ff = "data/characters/faces.ron";
         let faces = Faces::parse(&text("faces.ron")?, details_def.sliders.iter().map(|s| (s.id.as_str(), s.group.as_str()))).map_err(|e| format!("{ff}: {e}"))?;
@@ -1012,6 +1026,17 @@ impl LookLibrary {
         let want = luma(colour).max(1.0e-3).ln();
         let off = |s: &SkinDef| (luma([s.mean.0, s.mean.1, s.mean.2]).max(1.0e-3).ln() - want).abs();
         self.skins.iter().filter(|(s, _)| s.body == body && s.age == age).min_by(|a, b| off(&a.0).total_cmp(&off(&b.0))).map(|&(_, at)| at)
+    }
+
+    /// The body `body` has a skin of its own, painted by whoever plays: data/characters/bodies/`picture`, for every age.
+    pub fn own_skin(&mut self, body: &str, like: &str, picture: &str) {
+        let Some(from) = self.skins.iter().find(|(s, _)| s.body == like).map(|(s, _)| s.clone()) else { return };
+        for age in &self.skin_ages {
+            let texture = format!("characters/bodies/{picture}");
+            let s = SkinDef { id: format!("skin_{age}_{body}_own"), age: age.clone(), body: body.into(), texture, over: Some(from.texture.clone()), ..from.clone() };
+            self.skins.push((s.clone(), self.garments.len()));
+            self.garments.push(Garment::picture(s.as_garment()));
+        }
     }
 
     /// The detail sliders for a body (choice id), in the page's order.
@@ -1196,6 +1221,11 @@ impl Cloth {
     /// behind it, and which piece of it, until `f` says it has seen enough. Behind it only cloth that faces the
     /// same way counts: from a wrist beyond its cuff the line back meets the far side of the sleeve.
     fn along(&self, p: Vec3, n: Vec3, mut f: impl FnMut(f32, u32) -> bool) {
+        self.met(p, n, |d, ti| f(d, self.pieces[ti as usize]));
+    }
+
+    /// The same, and which triangle.
+    fn met(&self, p: Vec3, n: Vec3, mut f: impl FnMut(f32, u32) -> bool) {
         let (cx, cy, cz) = Self::cell(p);
         for dx in -1..=1 {
             for dy in -1..=1 {
@@ -1203,12 +1233,51 @@ impl Cloth {
                     for &ti in self.grid.get(&(cx + dx, cy + dy, cz + dz)).into_iter().flatten() {
                         let t = &self.tris[ti as usize];
                         let faces = || (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero().dot(n) > 0.3;
-                        if ray_hit(p, n, t[0], t[1], t[2]).is_some_and(|d| d.abs() <= COVER_REACH_M && (d >= 0.0 || faces()) && f(d, self.pieces[ti as usize])) {
+                        if ray_hit(p, n, t[0], t[1], t[2]).is_some_and(|d| d.abs() <= COVER_REACH_M && (d >= 0.0 || faces()) && f(d, ti)) {
                             return;
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/// CLOTH THAT CLINGS STRETCHES OVER WHAT A SLIDER MADE LARGER (2027-01-02): its triangles are larger than the skin's, so under a very large
+/// chest a sport top cut up to 3 cm deep through it, and the space suit stood out there. Where the skin (`skin`, `out` its way out) is
+/// further than `THROUGH_M` through the cloth over it, the cloth's corners there go out with it.
+fn stretch_over(gar: &Garment, at: &mut [[f32; 3]], skin: &[Vec3], out: &[Vec3], regions: &[u8]) {
+    const THROUGH_M: f32 = 0.006;
+    const OVER_M: f32 = 0.003;
+    let under: Vec<usize> = (0..skin.len().min(regions.len())).filter(|&v| gar.covers.contains(&regions[v]) && out[v] != Vec3::ZERO).collect();
+    for _ in 0..4 {
+        let cloth = Cloth::new(gar, at, 0);
+        let mut push: std::collections::BTreeMap<u32, Vec3> = Default::default();
+        for &v in &under {
+            let n = out[v].normalize_or_zero();
+            let mut nearest = (f32::MIN, 0);
+            cloth.met(skin[v], n, |d, ti| {
+                nearest = if d > nearest.0 { (d, ti) } else { nearest };
+                d >= -THROUGH_M
+            });
+            if !(-COVER_REACH_M..-THROUGH_M).contains(&nearest.0) {
+                continue;
+            }
+            let [a, b, c] = cloth.tris[nearest.1 as usize];
+            let (q, whole) = (skin[v] + n * nearest.0, (b - a).cross(c - a));
+            let part = |x: Vec3, y: Vec3| ((x - q).cross(y - q).dot(whole) / whole.length_squared().max(1.0e-12)).clamp(0.0, 1.0);
+            let share = [part(b, c), part(c, a), part(a, b)];
+            let far = (OVER_M - nearest.0) / share.iter().map(|s| s * s).sum::<f32>().max(0.3);
+            for (k, s) in share.iter().enumerate() {
+                let point = push.entry(gar.data.drawn[gar.data.indices[nearest.1 as usize * 3 + k] as usize].0).or_default();
+                *point = if s * far > point.length() { n * (s * far) } else { *point };
+            }
+        }
+        if push.is_empty() {
+            return;
+        }
+        for (v, by) in push {
+            at[v as usize] = (Vec3::from(at[v as usize]) + by).to_array();
         }
     }
 }
@@ -1487,7 +1556,7 @@ fn shape_body(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, shape: &[(
     // 1. Each base vertex's detail movement, and its whole shaped place.
     let (mut detail, mut hung) = (vec![Vec3::ZERO; nb], vec![Vec3::ZERO; nb]);
     for (s, (low, high)) in look.details_def.sliders.iter().zip(&look.slider_targets) {
-        if !s.for_body(&body.choice) {
+        if !s.for_body(&body.like) {
             continue;
         }
         let v = s.moves(values.get(&s.id).copied().unwrap_or(0.0));
@@ -1577,7 +1646,7 @@ pub fn sizes_of(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid
 /// Where the slider `slider` stands when somebody types `text` as its size ("67 cm", "26 in", and for the chest "34DD", by the way of
 /// counting that is shown, the first): the sliders to move, each to its value, as near as they reach. None when it is no size.
 pub fn values_for_size(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: &HumanoidDef, shape: &[(usize, f32)], values: &BTreeMap<String, f32>, scale: f32, slider: &str, text: &str) -> Option<Vec<(String, f32)>> {
-    let low = |id: &str| if look.details_def.sliders.iter().any(|s| s.id == id && s.for_body(&body.choice) && s.single()) { 0.0 } else { -1.0 };
+    let low = |id: &str| if look.details_def.sliders.iter().any(|s| s.id == id && s.for_body(&body.like) && s.single()) { 0.0 } else { -1.0 };
     let reads = |values: &BTreeMap<String, f32>, id: &str, v: f32, tapes: &[&crate::sizes::TapeDef]| {
         let mut values = values.clone();
         values.insert(id.to_string(), v);
@@ -1727,6 +1796,11 @@ pub fn build_person_unless(body: &LoadedBody, base: &BodyBase, look: &LookLibrar
                 }
             }
             *pts = points.iter().map(|p| p.to_array()).collect();
+            // (A body as made is not asked: the clothes were sewn over it.)
+            let grown = |v: usize| gar.covers.contains(&look.shared.regions[v]) && shaped[v].distance_squared(Vec3::from(base.positions[v])) > 0.04 * 0.04;
+            if gar.def.kind == GarmentKind::Clothes && !gar.hangs() && (0..shaped.len().min(look.shared.regions.len())).any(grown) {
+                stretch_over(gar, pts, &shaped, &outward(&shaped, &skin_triangles(body, base)), &look.shared.regions);
+            }
         }
     }
     over_trousers(look, inputs.garments, &mut placed, &arm_joints(&skeleton, humanoid));

@@ -25,12 +25,15 @@
     brighter: (0.1, 500.0),
     // How far a lamp's light goes, metres.
     reach_m: 9.0,
+    // How much the camera sees from top to bottom, degrees: a photographer's lens. The game's own wide view (Settings) drew a face from
+    // near with a large nose and a small forehead, and a whole figure less than a third as tall as the screen.
+    lens_deg: 32.0,
     // How far from the figure the camera starts, and how near and how far the wheel takes it, metres.
-    opens_m: 3.2,
+    opens_m: 3.9,
     // How far round from straight in front of the figure it starts, degrees: 0 is face to face, 90 its side.
     opens_round: 18.0,
-    nearest_m: 0.4,
-    farthest_m: 8.0,
+    nearest_m: 0.65,
+    farthest_m: 9.0,
     // What it looks at, as a share of the figure's height: the whole figure from `opens_m` and farther, the face at
     // the nearest. The right mouse button, dragged up and down, looks higher or lower from there.
     looks_at_far: 0.52,

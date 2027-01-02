@@ -1,0 +1,11 @@
+// LEAVES as they fell, on a dark ground.
+// What every field does: crates/humanity-core/src/patterns.rs. Lengths are in metres, colors as on a screen. Change a number, save, and it is made anew.
+(
+    suits: [Cloth],
+    palette: ["#12352c", "#3f8f5b", "#7fbf6a"],
+    ground: (color: "1", rough: 0.6),
+    layers: [
+        (kind: Leaves, size_m: 0.062, share: 0.95, colors: ["2", "3", "2"], line: (color: "1", wide_m: 0.001)),
+        (kind: Bands, from: Hem, at_m: [0.0035], size_m: 0.007, amount: 0.3, colors: ["#000000"]),
+    ],
+)

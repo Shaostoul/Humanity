@@ -75,6 +75,8 @@ fn finish_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, wp_dx: vec3<f3
     if (kind == FINISH_EYE) {
         out = eye_look(uv, uv_dx, uv_dy, wp_dx, wp_dy, n, v);
     } else if (kind == FINISH_SKIN) {
+        // (Skin has no clear coat; what stands there is its body's, `skin_here`.)
+        g_coat = vec3<f32>(0.0);
         g_spread = material.finish[1].xyz;
         g_oil = vec2<f32>(material.finish[1].w, material.finish[2].x);
         out.back = material.finish[2].y;

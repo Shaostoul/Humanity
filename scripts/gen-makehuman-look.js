@@ -902,7 +902,12 @@ function packSourceText(p) {
 /** What the texture packer is asked for a garment, its pictures read (`foldsOf`: its folds, where MakeHuman made none). */
 function textureJob(g, pack) {
   const read = (rel) => (rel ? pack.read(rel) : null);
-  return { id: g.id, diffuse: pack.read(g.diffuse), normal: read(g.normal), ao: read(g.ao), folds: foldsOf(g.id), cards: g.alpha };
+  return { id: g.id, diffuse: pack.read(g.diffuse), normal: read(g.normal), ao: read(g.ao), folds: foldsOf(g.id), cards: g.alpha, pieces: g.alpha ? piecesOf(g) : null };
+}
+
+/** A garment's triangles on its picture: three (u, v) each. */
+function piecesOf(g) {
+  return Array.from({ length: g.idx.length / 3 }, (_, t) => [0, 1, 2].map((k) => g.drawn[g.idx[t * 3 + k]].slice(1)));
 }
 
 /** The folds scripts/gen-cloth-folds.js worked out for a garment, or null. */

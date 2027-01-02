@@ -14,13 +14,13 @@ core, and because the server never draws: the relay build never compiles it.
 
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** all of `crates/humanity-art/`, a crate of its own since the crate split cut it (`scripts/crate-layers.json` gives its `dir`; the rung is in `docs/design/crate-split.md`); the modules its `lib.rs` declares, by the gate each compiles under:
-  - no gate (every build): `crates/humanity-art/src/boards.rs`, `crates/humanity-art/src/drawing.rs`
-- **Size:** 1,122 lines in 5 files, 251 of them in 2 test files.
+  - no gate (every build): `crates/humanity-art/src/boards.rs`, `crates/humanity-art/src/cloth.rs`, `crates/humanity-art/src/drawing.rs`
+- **Size:** 1,823 lines in 7 files, 384 of them in 3 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
-- **May use** (the plan): core. **Uses today** (references in non-test code): core 7.
-- **May be used by** (the plan): renderer, gui, engine, base, app, big-part. **Used today by:** engine 9, renderer 1.
+- **May use** (the plan): core. **Uses today** (references in non-test code): core 9.
+- **May be used by** (the plan): renderer, gui, engine, base, app, big-part. **Used today by:** engine 10, renderer 1.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 11 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 16 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-art
@@ -34,9 +34,10 @@ just test-lib --crate humanity-art
 | `drawing::letters` | 3 | engine 3 |
 | `drawing` | 2 | engine 2 |
 | `boards` | 1 | engine 1 |
+| `cloth` | 1 | engine 1 |
 | `drawing::Drawings` | 1 | engine 1 |
 
-All 5 items shown.
+All 6 items shown.
 <!-- end generated -->
 
 ## Rules

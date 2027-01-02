@@ -31,6 +31,7 @@ use serde::Deserialize;
 use crate::clip::{ClipSet, SourceClip};
 use crate::graph::Graph;
 use crate::look::{LEGS, TOP};
+use crate::own_body::OwnBody;
 use crate::retarget::retarget;
 use crate::{HumanoidDef, RoleMap, Skeleton, Tiers};
 
@@ -164,11 +165,25 @@ pub struct DressChoice {
     pub outfit: BTreeMap<String, String>,
     /// Do they look like an adult (`humanity_core::player_look::grown_up`)? Nobody else is seen in less than the space suit.
     pub grown_up: bool,
-    /// The colour of their swimwear; None: as it is for whoever has not chosen.
-    pub swim: Option<[f32; 3]>,
+    /// What their swimwear is made of; None: as it is for whoever has not chosen.
+    pub swim: Option<humanity_core::patterns::Worn>,
+    /// The color that is from far away, linear red, green and blue (the engine works it out).
+    pub swim_afar: [f32; 3],
     /// The bare form, as a sculptor's study in clay: nothing on, no hair, and one colour all over (Edit look's "Show the bare form"). An
     /// adult's alone: on anybody else it changes nothing.
     pub clay: bool,
+    /// Is it the person's own figure, on their own screen?
+    pub own: bool,
+}
+
+/// What one's own figure, an adult's, has on with everything off (`nothing_on` in characters.ron). Everybody else on one's screen has swimwear:
+/// how somebody is seen is theirs to say, and whoever looks younger than an adult keeps the suit.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+pub enum NothingOn {
+    #[default]
+    Swimwear,
+    /// The model as it is.
+    Skin,
 }
 
 /// The id a choice says wears nothing.
@@ -225,6 +240,9 @@ pub struct CharactersDef {
     /// Frames a second clips are baked at.
     pub clip_fps: f32,
     pub tiers: Tiers,
+    /// What one's own figure has on when everything is off.
+    #[serde(default)]
+    pub nothing_on: NothingOn,
     /// The colour of the clay the bare form is shown in, linear.
     #[serde(default = "clay")]
     pub clay: [f32; 3],
@@ -444,6 +462,9 @@ pub struct ClipDef {
     /// Its fingers opened toward another clip's (`ease::ease_hands`).
     #[serde(default)]
     pub hands: Option<crate::ease::HandsDef>,
+    /// How much of the stoop it was recorded with stays, 0 to 1 (`upright::straighten`); all of it without this line.
+    #[serde(default)]
+    pub stoop: Option<f32>,
     #[serde(default)]
     pub credit: Option<String>,
 }
@@ -467,6 +488,10 @@ struct HeightShape {
 pub struct LoadedBody {
     /// The id a look chooses it by (characters.ron's `bodies` key, or the fallback's file id).
     pub choice: String,
+    /// The shipped body it is like (`own_body`), or itself: its clothes, sliders and skins are for that one, and others see that one.
+    pub like: String,
+    /// Has it an adult's size and proportions (`own_body::an_adults`)?
+    pub adult: bool,
     pub def: BodyDef,
     pub skeleton: Skeleton,
     /// The body's mesh as read, for the GPU upload.
@@ -674,6 +699,16 @@ impl CharacterLibrary {
                 }
             },
         };
+        // (The pictures one painted for the skin of a body of one's own.)
+        let mut look = look;
+        for (choice, file) in &characters.bodies {
+            let at = format!("data/characters/bodies/{file}.ron");
+            if let (Some(l), Ok(Some(own))) = (look.as_mut(), read(&format!("bodies/{file}.ron")).and_then(|t| OwnBody::read(&t, &at))) {
+                if let Some(picture) = &own.skin {
+                    l.own_skin(choice, &own.like, picture);
+                }
+            }
+        }
         let look_ref = look.as_ref();
         let grips = crate::interact::Grips::parse(&read("grips.ron")?)?;
         // How people stand; a mistake there takes the ways of standing away and leaves the people.
@@ -684,8 +719,19 @@ impl CharacterLibrary {
                              file_id: &str,
                              read_model: &mut dyn FnMut(&str) -> Result<SkinnedModelData, String>,
                              read_bytes: &mut dyn FnMut(&str) -> Result<Vec<u8>, String>|
-         -> Result<(LoadedBody, HumanoidDef), String> {
-            let def: BodyDef = crate::parse_ron(&read(&format!("bodies/{file_id}.ron"))?, &format!("data/characters/bodies/{file_id}.ron"))?;
+         -> Result<(LoadedBody, HumanoidDef, Option<String>), String> {
+            let whole = |file: &str| -> Result<(BodyDef, Option<OwnBody>), String> {
+                let (text, at) = (read(&format!("bodies/{file}.ron"))?, format!("data/characters/bodies/{file}.ron"));
+                match OwnBody::read(&text, &at)? {
+                    Some(own) => Ok((crate::parse_ron(&read(&format!("bodies/{}.ron", like_of(&characters, &own, &at)?))?, &at)?, Some(own))),
+                    None => Ok((crate::parse_ron(&text, &at)?, None)),
+                }
+            };
+            let (mut def, own) = whole(file_id)?;
+            if let Some(own) = &own {
+                def.id = own.id.clone();
+                def.description = own.description.clone();
+            }
             if !humanoids.contains_key(&def.skeleton) {
                 humanoids.insert(def.skeleton.clone(), HumanoidDef::parse(&read(&format!("skeletons/{}.ron", def.skeleton))?)?);
             }
@@ -699,7 +745,39 @@ impl CharacterLibrary {
                 Ok(m)
             };
             let body_map = map(&def.role_map)?;
-            let model = read_model(&def.model)?;
+            let mut model = read_model(&def.model)?;
+            // Its base file, checked against the mesh it maps and the shared base mesh (the look).
+            let mut base = match (&def.base, look_ref) {
+                (Some(rel), Some(l)) => {
+                    let b = humanity_core::look_data::BodyBase::parse(&read_bytes(rel)?).map_err(|e| format!("body {}: {e}", def.id))?;
+                    if b.positions.len() != l.shared.raw.len() || b.follow.len() != model.vertex_count() || b.targets.len() != model.morph_names.len() {
+                        return Err(format!("body {}: its base file {rel} does not match its mesh or the shared base mesh", def.id));
+                    }
+                    Some(b)
+                }
+                _ => None,
+            };
+            // One's own points. With a mistake in them it is drawn as the body it is like.
+            let mut note = None;
+            if let (Some(file), Some(b), Some(l)) = (own.as_ref().and_then(|o| o.points.as_ref()), base.as_mut(), look_ref) {
+                let at = dir.join("bodies").join(file);
+                let to = match std::fs::read_to_string(&at) {
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                        let text = crate::own_body::written(&def.id, &model, b, &l.shared);
+                        note = Some(match std::fs::write(&at, text) {
+                            Ok(()) => format!("body {}: data/characters/bodies/{file} was not there yet, so it was written for you to change", def.id),
+                            Err(e) => format!("body {}: data/characters/bodies/{file} is not there and could not be written: {e}", def.id),
+                        });
+                        None
+                    }
+                    read => Some(read.map_err(|e| e.to_string()).and_then(|t| crate::own_body::points(&t))),
+                };
+                let done = to.map(|to| to.and_then(|to| crate::own_body::reshape(&to, &mut model, b, &l.shared)));
+                if let Some(Err(e)) = done {
+                    note = Some(format!("body {} keeps the shape of the one it is like: data/characters/bodies/{file}: {e}", def.id));
+                }
+            }
+            let (like, adult) = (own.map_or_else(|| choice.to_string(), |o| o.like), base.as_ref().zip(look_ref).is_none_or(|(b, l)| crate::own_body::an_adults(&b.positions, &l.shared)));
             let skeleton = Skeleton::from_skin(&model.joints, &body_map, &humanoid).map_err(|e| format!("body {}: {e}", def.id))?;
             let primitive_regions = model
                 .primitives
@@ -763,6 +841,9 @@ impl CharacterLibrary {
                 }
                 let (source, rig) = &sources[&key];
                 let mut clip = retarget(source, rig, &skeleton, &humanoid, characters.clip_fps, cd.looped, cd.speed_mps);
+                if let Some(stays) = cd.stoop {
+                    crate::upright::straighten(&mut clip, &skeleton, &humanoid, stays);
+                }
                 // Which feet are planted in each frame, read from the clip on this body (rung 2a).
                 // A clip tagged "air" (the jump's air loop) plants no foot.
                 if let Some(f) = &feet {
@@ -778,17 +859,6 @@ impl CharacterLibrary {
                 let like = clips.get(like).clone();
                 crate::ease::ease_hands(&mut clips.clips[at], &like, &skeleton, &humanoid, want.by);
             }
-            // Its base file, checked against the mesh it maps and the shared base mesh (the look).
-            let base = match (&def.base, look_ref) {
-                (Some(rel), Some(l)) => {
-                    let b = humanity_core::look_data::BodyBase::parse(&read_bytes(rel)?).map_err(|e| format!("body {}: {e}", def.id))?;
-                    if b.positions.len() != l.shared.raw.len() || b.follow.len() != model.vertex_count() || b.targets.len() != model.morph_names.len() {
-                        return Err(format!("body {}: its base file {rel} does not match its mesh or the shared base mesh", def.id));
-                    }
-                    Some(b)
-                }
-                _ => None,
-            };
             let hands = crate::interact::HandRig::new(&skeleton, &humanoid);
             let stander = hands.as_ref().zip(feet.as_ref()).map(|(hands, feet)| crate::standing::Stander { skel: &skeleton, humanoid: &humanoid, hands, feet, grips: &grips });
             let ways = standing.as_ref().filter(|s| s.check(&humanoid, &grips).is_ok());
@@ -805,6 +875,8 @@ impl CharacterLibrary {
             });
             let body = LoadedBody {
                 choice: choice.to_string(),
+                like,
+                adult,
                 def,
                 skeleton,
                 model,
@@ -825,16 +897,17 @@ impl CharacterLibrary {
                 seat_vertices,
                 hand_vertices,
             };
-            Ok((body, humanoid))
+            Ok((body, humanoid, note))
         };
 
         let mut bodies = Vec::new();
         let mut humanoid = None;
-        let (fallback, fallback_humanoid) = load_body(&characters.fallback, &characters.fallback, read_model, read_bytes)
+        let (fallback, fallback_humanoid, _) = load_body(&characters.fallback, &characters.fallback, read_model, read_bytes)
             .map_err(|e| format!("the fallback body {} did not load: {e}", characters.fallback))?;
         for (choice, file_id) in &characters.bodies {
             match load_body(choice, file_id, read_model, read_bytes) {
-                Ok((b, h)) => {
+                Ok((b, h, note)) => {
+                    warnings.extend(note);
                     humanoid.get_or_insert(h);
                     bodies.push(b);
                 }
@@ -842,6 +915,7 @@ impl CharacterLibrary {
                     warnings.push(format!("body {choice} ({file_id}) did not load, so {} stands in: {e}", characters.fallback));
                     let mut stand_in = fallback.clone();
                     stand_in.choice = choice.clone();
+                    stand_in.like = choice.clone();
                     stand_in.stand_in = true;
                     bodies.push(stand_in);
                 }
@@ -1001,8 +1075,9 @@ impl CharacterLibrary {
     /// it). The space suit first, under everything, on everybody who did not take it off; then the outfit's slots in order, then hair,
     /// brows and lashes.
     pub fn dress_for(&self, body: usize, wearer: &str, seed: u64, choice: &DressChoice, model_of: &dyn Fn(&str) -> Option<Option<String>>) -> Vec<usize> {
-        let Some(look) = self.look.as_ref().filter(|_| !(choice.clay && choice.grown_up)) else { return Vec::new() };
-        let choice_id = self.bodies.get(body).map_or("", |b| b.choice.as_str());
+        let Some(look) = self.look.as_ref().filter(|_| !(choice.clay && self.grown_up(body, choice))) else { return Vec::new() };
+        let choice_id = self.bodies.get(body).map_or("", |b| b.like.as_str());
+        let grown_up = self.grown_up(body, choice);
         let empty = DressDef::default();
         let def = self.wearer(wearer).and_then(|w| w.dress.get(choice_id)).unwrap_or(&empty);
         let pick = |list: &[String], what: &str| -> Option<String> {
@@ -1014,7 +1089,7 @@ impl CharacterLibrary {
         };
         // THE SUIT COMES OFF TOO (operator, 2026-12-29: "Can we disable clothes just so we can find out if the deformation
         // effect is still there"): with nothing over it one wears swimwear (below), and with clothes over it the arms and the legs are skin.
-        let off = choice.grown_up && choice.outfit.get(humanity_core::cosmetics::UNDERSUIT).is_some_and(|id| id == WEAR_NONE);
+        let off = grown_up && choice.outfit.get(humanity_core::cosmetics::UNDERSUIT).is_some_and(|id| id == WEAR_NONE);
         let mut out = if off { Vec::new() } else { vec![look.suit.1] };
         let mut push = |id: Option<String>| {
             if let Some(i) = id.as_deref().and_then(|id| look.garment_on(id, choice_id)) {
@@ -1076,7 +1151,7 @@ impl CharacterLibrary {
         }
         // SWIMWEAR IS WORN ON THE SKIN, by adults only: in place of the suit, and made for this body (shorts leave a chest open).
         let swims = |g: usize| look.garments[g].skin_tight() && look.garments[g].def.tags.iter().any(|t| t == choice_id);
-        if choice.grown_up && out.iter().any(|&g| swims(g)) {
+        if grown_up && out.iter().any(|&g| swims(g)) {
             out.retain(|&g| g != look.suit.1);
             return out;
         }
@@ -1088,6 +1163,9 @@ impl CharacterLibrary {
         // looks right then we know anything we put on top should look right too"). Until 2027-01-01 the body's own regions were coloured as a
         // shirt and trousers then, which looked like a ragged shirt without thickness.
         if off && !refused && !out.iter().any(|&g| clothes(g)) {
+            if choice.own && self.characters.nothing_on == NothingOn::Skin {
+                return out;
+            }
             out.insert(0, (0..look.garments.len()).find(|&g| swims(g)).unwrap_or(look.suit.1));
             return out;
         }
@@ -1096,6 +1174,17 @@ impl CharacterLibrary {
             out.insert(0, look.suit.1);
         }
         out
+    }
+
+    /// Do they look like an adult, by what their look says and by the body itself?
+    fn grown_up(&self, body: usize, choice: &DressChoice) -> bool {
+        choice.grown_up && self.bodies.get(body).is_some_and(|b| b.adult)
+    }
+
+    /// Is all of this figure skin, as `nothing_on` says? `worn`: what `dress_for` gave.
+    pub fn all_skin(&self, body: usize, choice: &DressChoice, worn: &[usize]) -> bool {
+        let clothes = |&g: &usize| self.look.as_ref().is_some_and(|l| matches!(l.garments[g].def.kind, crate::look::GarmentKind::Clothes | crate::look::GarmentKind::Shoes));
+        choice.own && self.characters.nothing_on == NothingOn::Skin && self.grown_up(body, choice) && !worn.iter().any(clothes)
     }
 
     /// The plates on their suit's mounts (indices into `look.layers`): what their look names for a mount's
@@ -1111,7 +1200,8 @@ impl CharacterLibrary {
     /// nearer their skin `colour`. None is one plain colour all over.
     pub fn skin_for(&self, body: usize, wearer: &str, seed: u64, choice: &DressChoice, colour: [f32; 3]) -> Option<usize> {
         let look = self.look.as_ref()?;
-        let on = self.bodies.get(body)?.choice.as_str();
+        let b = self.bodies.get(body)?;
+        let on = b.like.as_str();
         let age = match choice.skin.as_deref() {
             Some(WEAR_NONE) => return None,
             Some(age) if look.skin_ages.iter().any(|a| a == age) => age,
@@ -1120,7 +1210,7 @@ impl CharacterLibrary {
                 ages.get(((stable_unit(seed, "skin") * ages.len() as f32) as usize).min(ages.len().checked_sub(1)?))?
             }
         };
-        look.skin(on, age, colour)
+        look.skin(&b.choice, age, colour).or_else(|| look.skin(on, age, colour))
     }
 
     /// A body by the id a look chooses it with.
@@ -1148,6 +1238,12 @@ impl CharacterLibrary {
     pub fn wearer(&self, kind: &str) -> Option<&crate::library::Wearer> {
         self.characters.wearers.get(kind).or_else(|| self.characters.wearers.values().next())
     }
+}
+
+/// The file of the body one's own is like.
+fn like_of<'a>(characters: &'a CharactersDef, own: &OwnBody, at: &str) -> Result<&'a str, String> {
+    let of = characters.bodies.get(&own.like).filter(|f| !at.ends_with(&format!("/{f}.ron")));
+    of.map(String::as_str).ok_or_else(|| format!("{at}: it is like {:?}, which is no body of characters.ron", own.like))
 }
 
 /// A body's slider rows resolved against its mesh, and the blocks the character page shows. Every

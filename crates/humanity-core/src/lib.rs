@@ -94,6 +94,8 @@ pub mod cosmetics;
 /// truth instead of drifting per-view. See `crates/humanity-core/src/cosmos.rs`.
 pub mod cosmos;
 pub mod person; // Somebody else in a server's shared world, as far as one may know them.
+/// What the ship is painted in and clothes are made of (2027-01-01): one form of file. See `crates/humanity-core/src/patterns.rs`.
+pub mod patterns;
 /// How another player looks in a shared world (2026-09-29): compiled into the
 /// app and the relay alike. See `crates/humanity-core/src/player_look.rs`.
 pub mod player_look;
