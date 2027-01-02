@@ -285,7 +285,7 @@ and its picture is made of the setting itself (the volume, your colours, your la
 | This computer | Data, Updates, AI, Credits |
 
 The website has the same page without Graphics and The game, with Chat in their place; Accessibility goes to Look and
-language, Security to Privacy and safety, Vault to Account, and "This browser" holds Storage, App, AI, Advanced and
+language, Security and Vault to Account (Security stood under Privacy and safety until 2027-01-02; the app has it in Account, and there one looks for the 24 words), and "This browser" holds Storage, App, AI, Advanced and
 Server Info. Which section stands under which picture is data (`data/gui/settings_groups.json`). Links and How-to steps that open
 a section (`Place::settings`) still land on it, and "Find a setting" still finds every row, also those not showing.
 
