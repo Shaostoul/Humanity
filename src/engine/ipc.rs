@@ -2338,6 +2338,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("lawns") {
         log::info!("Showcase: lawns -> {t}, {}", crate::engine::lawns::set_off(t == "0"));
     }
+    // {"animals":"0"}: no animal is worked out, drawn or heard (engine/animals.rs), to tell what they cost; "1" has them back.
+    if let Some(t) = grab("animals") {
+        log::info!("Showcase: animals -> {t}, {}", state.animals.set_off(t == "0"));
+    }
     // {"film_v1":"1"}: the blur behind the film as merged on 2026-11-13 (its red twin for a same-boot
     // A/B, renderer/film_blur.rs): an encoder and submit of its own, no coverage (the outline borrows
     // what is beside the tent), the whole screen processed; "0" or "auto" puts the one-submit,
