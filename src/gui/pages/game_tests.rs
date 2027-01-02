@@ -446,6 +446,61 @@ fn a_server_card_says_whether_it_is_peaceful() {
     assert!(!read(serde_json::json!({})).iter().any(|x| x.starts_with("Rules:")));
 }
 
+/// BEFORE THEY TRY TO GO IN a person reads what they can do right away and who may come into the shared world: a small group first, with the
+/// way to ask beside it, which opens the question on this page; everybody as a visitor; or nobody for now. Whoever can simply go in reads none
+/// of it, and nobody does where the world is open to everybody or where there is none. From outside the world "Try again" asks the server and "Join the shared world" goes in.
+#[test]
+fn who_may_enter_is_said_before_going_in_with_the_way_to_ask() {
+    use crate::gui::world_line::{Ask, Unverified, Wait, Why};
+    use crate::relay::world_line::Who;
+    let (ctx, theme) = ctx_and_theme();
+    let (mut gs, _rx) = server_state();
+    gs.shell.active_page = GuiPage::Game;
+    let id = gs.servers.server_info_cache.keys().next().unwrap().clone();
+    let me = |role: &str| crate::gui::ChatUser { name: "Wanderer".into(), public_key: "ab".repeat(32), role: role.into(), status: "online".into() };
+    let whole = |key: &str| format!("{} {}", t("line.right_away"), t(key));
+    // By whom the server lets in: which words, and the first role that reads none of them.
+    for (who, key, free) in [
+        (Some(Who::Verified), "line.small_group", "verified"),
+        (Some(Who::Visitors), "line.as_a_visitor", "verified"),
+        (Some(Who::Nobody), "line.world_shut", "mod"),
+        (Some(Who::Everybody), "", ""),
+        (None, "", ""),
+    ] {
+        gs.servers.server_info_cache.get_mut(&id).unwrap().world_for = who;
+        let mut told = !key.is_empty();
+        for role in ["", "member", "verified", "mod", "owner"] {
+            told &= role != free || free.is_empty();
+            gs.chat.chat_users = vec![me(role)];
+            let on_page = texts(&page(&ctx, &theme, &mut gs, Vec::new()));
+            let said: Vec<&str> = ["line.small_group", "line.as_a_visitor", "line.world_shut"].into_iter().filter(|k| on_page.contains(&whole(k))).collect();
+            assert_eq!(said, if told { vec![key] } else { vec![] }, "{who:?}, {role:?}");
+            assert_eq!(on_page.iter().any(|x| x == t("line.how_to_ask")), told && who == Some(Who::Verified), "the way to ask: {who:?}, {role:?}");
+        }
+    }
+
+    let words = whole("line.small_group");
+    gs.servers.server_info_cache.get_mut(&id).unwrap().world_for = Some(Who::Verified);
+    gs.chat.chat_users = vec![me("member")];
+    click(&ctx, &theme, &mut gs, t("line.how_to_ask"), 0);
+    assert_eq!(gs.world_people.line.asked, Some(Ask::HowToAsk));
+    gs.world_people.line.not_sent = Some("line.web_no_answer");
+    assert!(texts(&page(&ctx, &theme, &mut gs, Vec::new())).iter().any(|x| x == t("line.web_no_answer")), "no answer is said");
+
+    // The server answered: the question stands where the words stood.
+    gs.world_people.line = crate::gui::world_line::Line { wait: Some(Wait::VerifiedOnly(Unverified { owner: "Olive".into(), asked: false, days: 30 })), ..Default::default() };
+    let card = texts(&page(&ctx, &theme, &mut gs, Vec::new()));
+    assert!(card.iter().any(|x| x == t("line.ask_found")) && !card.contains(&words), "{card:?}");
+    assert!(!card.iter().any(|x| x == t("line.own_world")), "they are in no world yet: {card:?}");
+    click(&ctx, &theme, &mut gs, t("line.try_again"), 0);
+    assert_eq!(gs.world_people.line.asked, Some(Ask::HowToAsk), "asked from here: they are in no world");
+
+    gs.world_people.line = crate::gui::world_line::Line { wait: Some(Wait::Out(Why::LetIn)), ..Default::default() };
+    gs.world_people.copresence_solo = true;
+    click(&ctx, &theme, &mut gs, t("line.join"), 0);
+    assert_eq!((gs.shell.active_page, gs.world_people.copresence_solo, gs.world_people.line.wait.clone()), (GuiPage::None, false, None), "into the shared world");
+}
+
 /// HOW LONG A SERVER'S ANSWER IS KEPT (2026-12-23): its card asks again after half a minute, so nobody reads "Peaceful" there
 /// long after its owner has changed it; after `servers::KEPT_REUSE_OFF_S` with the reuse switch off.
 ///

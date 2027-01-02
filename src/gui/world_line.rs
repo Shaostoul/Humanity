@@ -9,12 +9,16 @@ use std::time::{Duration, Instant};
 
 use egui::RichText;
 use humanity_core::i18n::{t, tf, tn};
+use humanity_protocol::chat_access::Rank;
 use serde_json::Value;
 
 use super::model_view::load::thousands;
+use super::pages::chat::access::rank_of;
+use super::pages::game::servers;
 use super::theme::Theme;
-use super::widgets::{Button, Hint as _, TouchField as _};
+use super::widgets::{self, Button, Hint as _, TouchField as _};
 use super::GuiState;
+use crate::relay::world_line::Who;
 
 /// The most somebody can say about where they found the server (relay/world_asks.rs `MOST_CHARS`).
 pub const MOST_CHARS: usize = 200;
@@ -86,6 +90,9 @@ pub enum Ask {
     GoIn,
     Leave,
     Join,
+    /// What stands between them and the shared world, asked from the Game page without going in: on a server for verified people
+    /// the answer is the question where they found it.
+    HowToAsk,
     Here,
     /// To be let in: `Line::found` goes to whoever runs the server.
     LetMeIn,
@@ -160,6 +167,16 @@ pub fn read(v: &Value, now: Instant) -> Option<(Wait, Duration)> {
     let minutes = v["minutes"].as_array().and_then(|m| Some((m.first()?.as_u64()?, m.get(1)?.as_u64()?)));
     let place = Place { place: n("place")?, of: n("of")?, minutes, address: v["why"] == "address", friend: v["friend"].as_bool() };
     Some((Wait::InLine(place), Duration::from_secs(n("again_s").unwrap_or(10).clamp(2, 600))))
+}
+
+/// The same, for somebody who asked from the Game page without going in: a place in line, or one in the world, means that they may come, and
+/// is kept for them until they do.
+pub fn read_outside(v: &Value, now: Instant) -> Option<Wait> {
+    match read(v, now) {
+        Some((Wait::InLine(_) | Wait::Turn { .. }, _)) => Some(Wait::Out(Why::LetIn)),
+        Some((wait, _)) => Some(wait),
+        None => (v["in"] == true).then_some(Wait::Out(Why::LetIn)),
+    }
 }
 
 /// "You are number 1,356 of 4,210 in line".
@@ -256,8 +273,9 @@ impl Line {
     }
 }
 
-/// The words and the buttons, for the panel and the card. What was pressed, if anything.
-fn body(ui: &mut egui::Ui, theme: &Theme, line: &mut Line) -> Option<Ask> {
+/// The words and the buttons, for the panel and the card. What was pressed, if anything. `in_a_world`: they are in one, so that it can be called
+/// their own; who asks from the Game page may not have gone into any yet.
+fn body(ui: &mut egui::Ui, theme: &Theme, line: &mut Line, in_a_world: bool) -> Option<Ask> {
     let now = Instant::now();
     let mut asked = None;
     let title = |ui: &mut egui::Ui, words: &str| ui.label(RichText::new(words).size(theme.font_size_heading).strong().color(theme.accent()));
@@ -302,14 +320,18 @@ fn body(ui: &mut egui::Ui, theme: &Theme, line: &mut Line) -> Option<Ask> {
             });
         }
         Wait::Out(why) => {
-            title(ui, t("line.own_world"));
+            if in_a_world {
+                title(ui, t("line.own_world"));
+            }
             text(ui, &why_words(why));
             if Button::primary(t("line.join")).hint("line.join_hint").show(ui, theme) {
                 asked = Some(Ask::Join);
             }
         }
         Wait::VerifiedOnly(me) => {
-            title(ui, t("line.own_world"));
+            if in_a_world {
+                title(ui, t("line.own_world"));
+            }
             text(ui, t("line.verified_only"));
             asked = ask_form(ui, theme, line, &me, "line.ask", "line.asked");
             if Button::secondary(t("line.try_again")).hint("line.try_again_hint").show(ui, theme) {
@@ -357,7 +379,7 @@ pub fn draw_panel(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     super::layers::area(ctx, egui::Id::unique("world_line_panel"), super::layers::Layer::PageFloat).anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 72.0)).show(ctx, |ui| {
         egui::Frame::popup(ui.style()).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
             ui.set_width(360.0_f32.min(ctx.content_rect().width() - 48.0));
-            asked = body(ui, theme, line);
+            asked = body(ui, theme, line, true);
         });
     });
     line.asked = asked.or(line.asked);
@@ -367,15 +389,66 @@ pub fn draw_panel(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
 /// On the Game page, above the last world, while there is anything to say.
 pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    let in_a_world = state.world.world_entered;
     let line = &mut state.world_people.line;
     if line.wait.is_none() && line.still_there.is_none() && line.visitor.is_none() {
         return;
     }
     let mut asked = None;
-    super::widgets::tint_section::show(ui, theme, super::pages::avatar::WORLD_TINT, t("line.web_title"), |ui| asked = body(ui, theme, line));
+    super::widgets::tint_section::show(ui, theme, super::pages::avatar::WORLD_TINT, t("line.web_title"), |ui| asked = body(ui, theme, line, in_a_world));
     ui.add_space(theme.spacing_sm);
     line.asked = asked.or(line.asked);
     ui.ctx().request_repaint_after(Duration::from_millis(500));
+}
+
+/// What is said of the shared world to somebody who can't simply go in and live there, on the server they are on. None for everybody else, and
+/// where the server has no shared world.
+fn who_may_enter(state: &GuiState) -> Option<&'static str> {
+    let row = servers::rows(state).into_iter().find(|r| r.live)?;
+    let rank = rank_of(state, &state.profile.profile_public_key);
+    match servers::info(state, &row)?.world_for? {
+        Who::Verified if rank < Rank::Verified => Some("line.small_group"),
+        Who::Visitors if rank < Rank::Verified => Some("line.as_a_visitor"),
+        Who::Nobody if rank < Rank::Moderator => Some("line.world_shut"),
+        _ => None,
+    }
+}
+
+/// On the Game page, for whoever can't simply go in: what anybody can do right away, and how it is with the shared world ([`who_may_enter`]), with the
+/// way to ask where only verified people come in. The website says the same before the download (web/shared/world-for.js).
+pub fn draw_who_may_enter(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    if state.world_people.line.wait.is_some() || state.world_people.line.visitor.is_some() {
+        return;
+    }
+    let Some(said) = who_may_enter(state) else { return };
+    let line = &mut state.world_people.line;
+    let text = |ui: &mut egui::Ui, words: &str, ink| ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_body).color(ink)).wrap());
+    text(ui, &format!("{} {}", t("line.right_away"), t(said)), theme.text_secondary());
+    if line.answer.is_some() {
+        text(ui, t("game.asking"), theme.text_muted());
+    } else if said == "line.small_group" && widgets::touch::link(ui, RichText::new(t("line.how_to_ask")).size(theme.font_size_body).color(theme.accent())).hint("line.how_to_ask_hint").clicked() {
+        (line.asked, line.not_sent) = (Some(Ask::HowToAsk), None);
+    }
+    if let Some(why) = line.not_sent {
+        text(ui, t(why), theme.danger());
+    }
+    ui.add_space(theme.spacing_sm);
+}
+
+/// What the card's button asked for, where they are not in the shared world: in a world of their own, or in none yet. "Try again" asks the
+/// server from here, and "Join the shared world" goes the way its place on the page does (true: the page does that).
+pub fn joins_from_outside(state: &mut GuiState) -> bool {
+    let outside = state.world_people.copresence_solo || !state.world.world_entered;
+    let line = &mut state.world_people.line;
+    if line.asked != Some(Ask::Join) || !outside {
+        return false;
+    }
+    if matches!(line.wait, Some(Wait::VerifiedOnly(_))) {
+        line.asked = Some(Ask::HowToAsk);
+        return false;
+    }
+    (line.asked, line.wait) = (None, None);
+    true
 }
 
 #[cfg(test)]
@@ -414,6 +487,38 @@ mod tests {
         }
     }
 
+    /// The Game page for somebody who has just installed the app, by whom the server lets into its shared world: for a small group the words with the
+    /// way to ask, and the question once they pressed it.
+    #[test]
+    #[ignore = "GPU snapshot; run via `just snapshots`"]
+    fn snapshot_who_may_enter() {
+        use crate::gui::pages::game;
+        for (name, (w, h), who, asking) in [
+            ("small_group", (1280, 800), Who::Verified, false),
+            ("small_group_phone", (412, 915), Who::Verified, false),
+            ("small_group_asking", (1280, 800), Who::Verified, true),
+            ("world_for_visitors", (1280, 800), Who::Visitors, false),
+            ("world_for_visitors_phone", (412, 915), Who::Visitors, false),
+            ("world_shut", (1280, 800), Who::Nobody, false),
+        ] {
+            game::places::set_own_home(None);
+            crate::gui::ui_snapshots::render_page_png(name, w, h, |ctx, theme, state| {
+                if state.chat.ws_client.is_none() {
+                    state.player.launcher_homes_loaded = true;
+                    state.servers.server_url = "https://united-humanity.us".into();
+                    let (ws, sent) = crate::net::ws_client::WsClient::recording();
+                    std::mem::forget(sent); // the connection stays up for the whole picture
+                    state.chat.ws_client = Some(ws);
+                    let said = crate::gui::ServerInfo { game_players: 3, users_online: 12, world_for: Some(who), ..Default::default() };
+                    let here = servers::rows(state).into_iter().find(|r| r.live).expect("connected");
+                    state.servers.server_info_cache.insert(here.id, said);
+                    state.world_people.line.wait = asking.then(|| Wait::VerifiedOnly(Unverified { owner: "Olive".into(), asked: false, days: 30 }));
+                }
+                game::show(ctx, theme, state);
+            });
+        }
+    }
+
     /// SOMEBODY WHO IS NOT VERIFIED READS HOW TO ASK TO BE LET IN, and, once they asked, that they did; before they send anything they read who
     /// will see it and for how long. When they are let in they can go in at once.
     #[test]
@@ -434,6 +539,13 @@ mod tests {
         let me = Unverified::read(&json!({ "verified_only": false, "visitor": true, "owner": "Shaostoul", "asked": false, "days": 30 })).expect("the welcome's word");
         assert_eq!(me, Unverified { owner: "Shaostoul".into(), asked: false, days: 30 });
         assert_eq!(Unverified::read(&Value::Null), None, "everybody else's welcome");
+        // Asked from the Game page: whoever may come in by now is told so, and goes in from there.
+        let outside = |v: Value| read_outside(&v, Instant::now());
+        for may in [json!({ "in": true }), json!({ "let_in": true }), json!({ "place": 3, "of": 9 }), json!({ "turn": true, "seconds": 90 })] {
+            assert_eq!(outside(may.clone()), Some(Wait::Out(Why::LetIn)), "{may}");
+        }
+        assert!(matches!(outside(json!({ "verified_only": true, "asked": true })), Some(Wait::VerifiedOnly(Unverified { asked: true, .. }))));
+        assert_eq!((outside(json!({ "full": true })), outside(json!({ "something": "new" }))), (Some(Wait::Out(Why::Full)), None));
         assert_eq!(MOST_CHARS, crate::relay::world_asks::MOST_CHARS);
     }
 

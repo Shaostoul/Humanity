@@ -22,6 +22,18 @@ fn lock(state: &RelayState, on: bool) {
     state.line().rules = world_line::Rules::change(&state.db, &rule).unwrap();
 }
 
+/// Anybody can read before they download the app who may enter the shared world; where there is none, nothing is said about it.
+#[tokio::test]
+async fn the_server_says_to_anybody_who_may_enter_its_world() {
+    let (mut state, _) = locked("asks_in_told");
+    let told = |s: &Arc<RelayState>| { let s = s.clone(); async move { crate::relay::api::get_server_info(State(s)).await.0.world_for } };
+    assert_eq!(told(&state).await, Some(world_line::Who::Verified));
+    lock(&state, false);
+    assert_eq!(told(&state).await, Some(world_line::Who::Everybody));
+    Arc::get_mut(&mut state).expect("nobody else holds it").features.set(crate::relay::features::Feature::Game, false);
+    assert_eq!(told(&state).await, None, "no shared world here");
+}
+
 fn keys(seed: u8) -> DilithiumKeypair {
     DilithiumKeypair::from_seed(&derive_dilithium_seed(&[seed; 32]))
 }

@@ -375,6 +375,19 @@ their app runs (`src/relay/world_line.rs`, `app_minutes`). Nobody is asked wheth
 somebody without the app. Tests: `whoever_still_gets_the_app_holds_no_seat_and_is_next_once_it_runs`,
 `nobody_can_block_the_world_by_standing_in_line_without_the_app`. How it works: docs/design/flood-defense.md section 15.
 
+## BUG-NEW-3: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
+
+**Seen:** on a walk through the website as a newcomer. The front page, the Download page and the Game page said to get the app, 750 MB, and nothing of it;
+it was read after "Take a place in line".
+
+**Cause:** nothing said before signing in whether a server's shared world is open to everybody, so no page could know.
+
+**Fix:** the three pages, and the app's Game page, say what anybody can do right away and who may come into the shared world: a small group first, with the way
+to ask; everybody as a visitor; or nobody for now. `/api/server-info` says which (`world_for`), and the words follow it. Tests:
+`scripts/tests/world-line-web.test.js`, `who_may_enter_is_said_before_going_in_with_the_way_to_ask`, `the_server_says_to_anybody_who_may_enter_its_world`.
+The same look found that the words in the world sent people to the Avatar page for "Join the shared world", which has been on the Game page since
+2026-12-31. How it works: docs/design/flood-defense.md, section 15.
+
 ## BUG-924: The tram's station under the town was yellow-green, and everything beside it looked purple (fixed 2027-01-01)
 
 **Seen:** at the look at the lowest floor, in the station hall 9 m under the town's street and on its platform.

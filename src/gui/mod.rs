@@ -347,6 +347,9 @@ pub struct ServerInfo {
     /// The rules its shared world plays by: Peaceful or Combat, and the preset (2026-12-23).
     #[serde(default)]
     pub rules: Option<crate::relay::storage::GameplayRules>,
+    /// Who may enter its shared world (2027-01-01); none where it has none.
+    #[serde(default)]
+    pub world_for: Option<crate::relay::world_line::Who>,
 }
 
 /// The WHERE half of a Play pairing (docs/design/play-characters.md): which

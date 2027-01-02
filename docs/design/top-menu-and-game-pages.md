@@ -785,6 +785,9 @@ address), the sizes and how many lines may wait. It is read again when it is sav
 **The website** (`/game`) shows the server it belongs to, large, as that server describes itself (`/api/server-info`),
 with the download where the app has Continue.
 
+**On a server whose shared world is not open to everybody** (2027-01-01), both say under their first words what anybody can do right away and who may
+come into the shared world: a small group first, with the way to ask; visitors too; or nobody for now (flood-defense.md section 15, `draw_who_may_enter`).
+
 **Still to come**: a picture of your own last view, taken as you leave a world, in place of the shipped one; and what
 waits in a world that is not running, kept in its save.
 

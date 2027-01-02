@@ -47,12 +47,14 @@ test("a place and a time are said as the desktop app says them", () => {
 // What the made-up server answers, in order; `asked` is every request the page made of it. While `held`, a look at one's place gets its answer
 // later: on a busy computer two seconds pass before the test has read what the card says.
 const MOCK = `(() => {
-  window.asked = []; window.answers = []; window.signed = true; window.rang = 0; window.held = false;
+  window.asked = []; window.answers = []; window.signed = true; window.rang = 0; window.held = false; window.allowed = 0;
+  if (window.Notification) Notification.requestPermission = () => { window.allowed += 1; return Promise.resolve('default'); };
   const real = window.fetch.bind(window);
   Object.defineProperty(window, 'getPqSignedAuth', { get: () => async (purpose) => (window.signed ? { key: 'k', timestamp: 1, sig: 's ' + purpose } : null), set() {} });
   window.Audio = function () { this.play = () => { window.rang += 1; return Promise.resolve(); }; };
   window.fetch = async (u, i) => {
     const at = String(u && u.url || u).replace(location.origin, '');
+    if (at === '/api/server-info') return Promise.resolve(new Response(JSON.stringify(window.info), { status: window.info ? 200 : 503 }));
     if (!at.startsWith('/api/world-line')) return real(u, i);
     window.asked.push(((i && i.method) || 'GET') + ' ' + at + (i && i.body ? ' ' + JSON.parse(i.body).sig + (JSON.parse(i.body).getting_app ? ' getting the app' : '') : ''));
     while (window.held && !(i && i.method)) await new Promise((r) => setTimeout(r, 50));
@@ -66,15 +68,16 @@ const skip = Browser ? false : 'no Chromium on this machine';
 let server = null, browser = null;
 test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
 
-/** The Avatar page in a tab of its own, with what its card says and a way to press what is on it. */
-async function avatarPage() {
+/** The page at `at` in a tab of its own, with what the Game page's card says and a way to press what is on it. `info`: what the server says
+ *  of itself, null when it does not answer. */
+async function pageAt(at, info) {
   if (!server) server = await PW.serve();
   if (!browser) browser = await PW.openBrowser();
   const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
   await browser.cdp('Page.enable', {}, sessionId);
-  await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: MOCK }, sessionId);
-  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/game` }, sessionId);
+  await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'window.info = ' + JSON.stringify(info) + ';' + MOCK }, sessionId);
+  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${at}` }, sessionId);
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   const card = () => run(() => { const c = document.getElementById('world-line'); return c ? c.innerText : ''; });
   const until = async (words) => {
@@ -95,7 +98,7 @@ async function avatarPage() {
 }
 
 test('a place is taken, moves, and becomes a turn; a missed turn and leaving are said', { skip }, async () => {
-  const { run, card, until, press } = await avatarPage();
+  const { run, card, until, press } = await pageAt('/game', { name: 'Ours' });
   await until(EN.stand);
   await press(EN.stand, [], false);
   await until(EN.web_no_account);
@@ -126,7 +129,7 @@ test('a place is taken, moves, and becomes a turn; a missed turn and leaving are
 
 // Whoever still downloads the app is next, and told for how long (BUG-NEW-2, src/relay/world_line.rs `getting_app`).
 test('whoever still downloads the app keeps their place at the front', { skip }, async () => {
-  const { run, until, press } = await avatarPage();
+  const { run, until, press } = await pageAt('/game', { name: 'Ours' });
   const id = 'cd'.repeat(16);
   await until(EN.stand);
   await press(EN.stand, [[200, { next: true, seconds: 3600, again_s: 5, ticket: id }], [404, {}]]);
@@ -139,7 +142,7 @@ test('whoever still downloads the app keeps their place at the front', { skip },
 // For verified people only: somebody says where they found the server, and reads first who will see that and for how long. What they wrote
 // is what is signed, and stays when the server does not take it.
 test('whoever is not verified asks to be let in', { skip }, async () => {
-  const { run, until, press } = await avatarPage();
+  const { run, until, press } = await pageAt('/game', { name: 'Ours', world_for: 'verified' });
   const locked = { verified_only: true, owner: 'Olive', asked: false, days: 30, message: '...' };
   const write = (words) => run((w) => {
     const f = document.querySelector('#world-line input');
@@ -148,9 +151,15 @@ test('whoever is not verified asks to be let in', { skip }, async () => {
   }, words);
   const send = () => run((w) => [...document.querySelectorAll('#world-line button')].find((b) => b.textContent === w).disabled, EN.ask);
 
-  await until(EN.stand);
-  await press(EN.stand, [[200, locked]]);
+  // The card says how before anything is pressed, with the way to Chat, where a name is chosen; the line is not offered.
+  const first = await until(EN.ask_begin_body);
+  assert.ok(!first.includes(EN.stand) && !first.includes(EN.web_intro), first);
+  assert.equal(await run(() => document.querySelector('#world-line a').getAttribute('href')), '/chat');
+  await press(EN.ask_begin, [], false);
+  await until(EN.web_no_account);
+  await press(EN.ask_begin, [[200, locked]]);
   const card = await until(fill(EN.ask_who, { owner: 'Olive', days: 30 }));
+  assert.equal(await run(() => window.allowed), 0, 'nobody is asked to allow notices for a line they are not in');
   assert.ok(card.includes(EN.verified_only) && card.includes(EN.ask_found), card);
   assert.equal(await send(), true, 'nothing written, nothing to send');
   await write('  Reddit, r/Futurology ');
@@ -164,4 +173,55 @@ test('whoever is not verified asks to be let in', { skip }, async () => {
   assert.equal(await run(() => window.asked.at(-1)), 'POST /api/world-line/ask-in s world_line_ask_in\nReddit, r/Futurology');
   await press(EN.try_again, [[200, { place: 1, of: 1, again_s: 60, minutes: null, why: 'full', ticket: 'ab'.repeat(16) }]]);
   await until('You are number 1 of 1 in line');
+});
+
+// 2027-01-01: somebody found out only after 750 MB and "Take a place in line" that the shared world lets in verified people only. Now
+// the front page, the Download page and the Game page say it first, in the same words, above their way to the download, with one way
+// to ask, which leads to the Game page's card. Since visitors may come in where the owner says so, the server says who may (`world_for`),
+// and the words follow it; where everybody may, and where there is no shared world, only the first sentence is left.
+const PAGES = [['/', 'a[href="/download"].hos-button'], ['/download', '#dl-this .dl-get'], ['/game', '.game-get']];
+const words = () => {
+  const on = (sel) => { const e = document.querySelector(sel); return !!e && e.getClientRects().length > 0; };
+  const way = document.querySelectorAll('[data-i18n="line.how_to_ask"]');
+  return { first: on('[data-i18n="line.right_away"]'), ways: way.length, goes: way[0] && new URL(way[0].href).pathname + new URL(way[0].href).hash,
+    says: ['right_away', 'small_group', 'as_a_visitor', 'world_shut'].filter((k) => on('[data-i18n="line.' + k + '"]')).join(' '), way: on('[data-i18n="line.how_to_ask"]') };
+};
+
+test('what anybody can do right away, and what not yet, is said before the download on all three pages', () => {
+  for (const [at] of PAGES) {
+    const html = fs.readFileSync(path.join(WEB, 'pages', (at.slice(1) || 'index') + '.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    // In the page itself: read without any script, and in the word list's own words.
+    for (const k of ['right_away', 'small_group', 'how_to_ask', 'as_a_visitor', 'world_shut']) assert.ok(html.includes('data-i18n="line.' + k + '"') && html.includes('>' + EN[k] + '<'), at + ': ' + k);
+  }
+});
+
+for (const [at, get] of PAGES) {
+  test('the words on ' + at + ' stand above the download, and are those for whom the server lets in', { skip }, async () => {
+    const settled = async (info, says) => {
+      const { run } = await pageAt(at, info);
+      for (const end = Date.now() + 15000; ;) {
+        const now = await run(words).catch(() => null);
+        if (now && now.first && now.says === says && await run((sel) => !!document.querySelector(sel), get)) return { run, now };
+        if (Date.now() > end) throw new Error(at + ': ' + JSON.stringify(now));
+        await new Promise((r) => setTimeout(r, 100));
+      }
+    };
+    const { run, now } = await settled({ name: 'Ours', world_for: 'verified' }, 'right_away small_group');
+    assert.deepEqual([now.way, now.ways, now.goes], [true, 1, '/game#world-line-card']);
+    assert.ok(await run((sel) => document.querySelector('[data-i18n="line.how_to_ask"]').getBoundingClientRect().bottom <= document.querySelector(sel).getBoundingClientRect().top, get), 'above the download');
+    for (const [who, says] of [['visitors', 'right_away as_a_visitor'], ['nobody', 'right_away world_shut'], ['everybody', 'right_away'], [undefined, 'right_away']]) {
+      const { now } = await settled({ name: 'Ours', world_for: who }, says);
+      assert.equal(now.way, false, 'the way to ask: ' + who);
+    }
+    await settled(null, 'right_away small_group'); // no answer: the words stay
+  });
+}
+
+// The card with the line, by the same word: while the world is closed it only says so, and a visitor stands in line like anybody else.
+test('the card offers no line while the shared world is closed', { skip }, async () => {
+  const closed = await pageAt('/game', { name: 'Ours', world_for: 'nobody' });
+  const said = await closed.until(EN.out_shut);
+  assert.ok(!said.includes(EN.stand) && !said.includes(EN.ask_begin), said);
+  const open = await pageAt('/game', { name: 'Ours', world_for: 'visitors' });
+  assert.ok(!(await open.until(EN.stand)).includes(EN.out_shut));
 });

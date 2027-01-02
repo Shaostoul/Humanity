@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, what anybody can do right away, said before the download (branch claude/before-you-download)
+- The front page, the Download page and the Game page, on the website and in the app, say that with the desktop app you can play in your own world, chat and
+  use every tool right away, and that the shared world opens with a small group first, with a link "How to ask to be let in". On the website's Game page
+  the card "The shared world" now starts with how to ask; in the app the link opens the question on the Game page itself.
+- The second sentence follows the owner's choice in Server Settings, Waiting line, "Who may enter": verified people only (as above), visitors too ("look round as a
+  visitor... ask to be verified once you are in"), nobody ("closed for now"), everybody (no second sentence).
+- Docs: `docs/user/` on getting started and on the Game page, `docs/user/every-page.md`, the help topics of Download and Game, `docs/admin/` on the waiting line.
+
 ### 2027-01-01, one list of all our servers (branch claude/our-servers)
 - Every server we run is one line in `data/admin/servers.json`: the deploy, the mirror, the daily check and the operator's commands read it. `just servers` shows them all
   in one table, `just add-server <name>` sets a new one up.
