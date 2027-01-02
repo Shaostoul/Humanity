@@ -9,6 +9,8 @@
 //! Only places whose records are known here are read (`accounts`): Pump.fun's first sale and its pools,
 //! against SOL. Anything else is not known, never zero and never a guess.
 
+use serde::{Deserialize, Serialize};
+
 use super::accounts::{Mint, Rule};
 use super::answers::{program, say, told, Launch, Read, What};
 use super::{derived, written, Answer, Check, Key, Known, LaunchSite, Say, Seen};
@@ -24,12 +26,14 @@ const LAMPORTS: f64 = 1e9;
 const USDC_UNITS: f64 = 1e6;
 
 /// Where a coin's trades are read from: the place its price is told from, and the pool that says what SOL was worth.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Trading {
     /// The address whose list of transactions holds them all.
     pub at: String,
     pub place: Place,
     pub dollars: Option<Place>,
+    /// How many of the coin there are.
+    pub coins: f64,
 }
 
 /// One place the coin trades against SOL.
@@ -37,10 +41,8 @@ struct Market<'a> {
     site: &'a str,
     /// Its address on the blockchain.
     at: Key,
-    /// The accounts that hold its coins and its SOL.
-    holds: (Key, Key),
-    /// Whether it is still in its first sale there, before it has a pool.
-    sale: bool,
+    /// How its trades are read. `itself`: it is still in its first sale there, before it has a pool.
+    place: Place,
     /// SOL for one coin.
     price: f64,
     /// The SOL that is really there, for people who sell.
@@ -52,13 +54,18 @@ struct Market<'a> {
 impl<'a> Market<'a> {
     /// From the coins there, the lamports its price counts and those really there. None when no price
     /// comes of them.
-    fn of((site, at, holds): (&'a str, Key, (Key, Key)), sale: bool, mint: &Mint, coins: u64, counted: i128, money: u64) -> Option<Self> {
-        let coins = coins as f64 / 10f64.powi(mint.decimals.into());
+    fn of((site, at): (&'a str, Key), place: Place, mint: &Mint, coins: u64, counted: i128, money: u64) -> Option<Self> {
+        let coins = units(coins.into(), mint);
         let (counted, money) = (counted as f64 / LAMPORTS, money as f64 / LAMPORTS);
         // No coins, no money or less than none: a division by nothing, or a price of zero.
         let price = Some(counted / coins).filter(|price| READABLE.contains(price))?;
-        Some(Market { site, at, holds, sale, price, money, pretend: counted - money })
+        Some(Market { site, at, place, price, money, pretend: counted - money })
     }
+}
+
+/// Coins as people count them.
+fn units(amount: i128, mint: &Mint) -> f64 {
+    amount as f64 / 10f64.powi(mint.decimals.into())
 }
 
 /// Why no price of a coin with these rules can be told.
@@ -101,7 +108,15 @@ impl Check<'_> {
         for (site, at) in self.sites() {
             match self.curve(site, at) {
                 Read::Is(sale) if !sale.over && sale.paid_with.is_none_or(|with| with == *program::SOL) => {
-                    markets.extend(Market::of((&site.name, at.curve, (self.coins_of(&at.curve), at.curve)), true, mint, sale.coins, sale.counted.into(), sale.money));
+                    let holds = self.coins_of(&at.curve);
+                    // What lies there, which is not what it counts with. Not read yet, or not at all: the ratio of a trade alone is told.
+                    let there = match self.holding(&holds) {
+                        Read::Is((_, _, there)) => there,
+                        _ => sale.coins,
+                    };
+                    let more = (units(i128::from(sale.coins) - i128::from(there), mint), (i128::from(sale.counted) - i128::from(sale.money)) as f64 / LAMPORTS);
+                    let place = Place { coins: written(&holds), sol: written(&at.curve), itself: true, more };
+                    markets.extend(Market::of((&site.name, at.curve), place, mint, sale.coins, sale.counted.into(), sale.money));
                 }
                 Read::Is(_) | Read::Not => {}
                 Read::Unknown => unread = true,
@@ -122,7 +137,8 @@ impl Check<'_> {
                         // Fees that wait there to be collected are nobody's who sells.
                         let money = held.saturating_sub(pool.fees);
                         let counted = i128::from(held).checked_add(pool.pretend);
-                        markets.extend(counted.and_then(|counted| Market::of((name, address, (pool.vault, pool.money)), false, mint, coins, counted, money)));
+                        let place = Place { coins: written(&pool.vault), sol: written(&pool.money), itself: false, more: (0.0, pool.pretend as f64 / LAMPORTS) };
+                        markets.extend(counted.and_then(|counted| Market::of((name, address), place, mint, coins, counted, money)));
                     }
                     (Read::Unknown, _) | (_, Read::Unknown) => unread = true,
                     _ => {}
@@ -157,12 +173,12 @@ impl Check<'_> {
         }
         let markets = self.markets(&mint).0;
         let best = deepest(&markets).filter(|best| best.money >= self.known.price.least_sol)?;
-        let place = |coins: &Key, sol: &Key, itself: bool| Place { coins: written(coins), sol: written(sol), itself };
         Some(Trading {
             at: written(&best.at),
-            place: place(&best.holds.0, &best.holds.1, best.sale),
+            place: best.place.clone(),
             // There SOL is what is bought, and dollars are what it is paid with.
-            dollars: self.known.price.dollars.as_ref().map(|pool| place(&pool.sol, &pool.usdc, false)),
+            dollars: self.known.price.dollars.as_ref().map(|pool| Place { coins: written(&pool.sol), sol: written(&pool.usdc), itself: false, more: (0.0, 0.0) }),
+            coins: units(mint.supply.into(), &mint),
         })
     }
 
@@ -199,7 +215,7 @@ impl Check<'_> {
         if best.pretend >= 0.01 {
             answer.push(say("coin_facts.price_pretend", &[("site", best.site), ("sol", &written_out(best.pretend))]));
         }
-        answer.push(match (best.sale, markets.len()) {
+        answer.push(match (best.place.itself, markets.len()) {
             (true, _) => say("coin_facts.price_from_sale", &[("site", best.site)]),
             (false, 1) => say("coin_facts.price_from_pool", &[("site", best.site)]),
             (false, count) => say("coin_facts.price_from_pools", &[("site", best.site), ("count", &count.to_string())]),

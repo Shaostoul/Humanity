@@ -5,9 +5,12 @@
 //! A place where a coin trades holds two accounts, its coins and its SOL. A transaction says what each held before and
 //! after, and the two changes are the trade: coins out and SOL in is somebody who bought. That is so for every place,
 //! whatever program runs it. Where both change the same way, somebody put money in or took it out, which is no trade.
+//! Where somebody bought and sold at once, the two changes are what was left over and say nothing about the price: then the
+//! price is the one the place itself had afterwards, what it counts as SOL for what it counts as coins.
 //!
 //! Nothing here asks anybody: the server hands the answers in (`src/relay/coin_trades.rs` (planned)). Who traded is never read.
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::candles::Candle;
@@ -40,27 +43,22 @@ pub fn listed(answer: &Value) -> Option<Vec<Listed>> {
 
 /// A place where a coin trades against SOL, by the addresses of the two accounts it holds. The pool that says what SOL is
 /// worth is one too: there the coin is SOL, and it is paid for with dollars.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Place {
     pub coins: String,
     pub sol: String,
     /// Whether the SOL lies in the account itself (Pump.fun's first sale), and not in a token account of it (a pool).
     pub itself: bool,
+    /// The coins and the SOL it counts beyond those that are there when it works out its price.
+    pub more: (f64, f64),
 }
 
-/// One trade: how many coins for how much SOL, never by whom.
+/// One trade: what a coin cost and how much SOL was paid, never by whom.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Trade {
-    pub at: i64,
-    pub coins: f64,
-    pub sol: f64,
-}
-
-impl Trade {
     /// SOL for one coin.
-    pub fn price(&self) -> f64 {
-        self.sol / self.coins
-    }
+    pub price: f64,
+    pub sol: f64,
 }
 
 /// What came of reading one transaction (`getTransaction`).
@@ -80,7 +78,6 @@ pub fn said(transaction: &Value, place: &Place) -> Said {
 
 fn read(transaction: &Value, place: &Place) -> Option<Said> {
     let meta = transaction.get("meta").filter(|m| m.is_object())?;
-    let at = transaction["blockTime"].as_i64()?;
     if !meta.get("err")?.is_null() {
         return Some(Said::NoTrade);
     }
@@ -93,29 +90,32 @@ fn read(transaction: &Value, place: &Place) -> Option<Said> {
     let (Some(coins), Some(sol)) = (number(&place.coins), number(&place.sol)) else { return Some(Said::NoTrade) };
     let coins = tokens(meta, coins)?;
     let sol = if place.itself {
-        (whole(&meta["postBalances"][sol])? - whole(&meta["preBalances"][sol])?) as f64 / LAMPORTS
+        let held = |list: &str| Some(meta[list][sol].as_u64()? as f64 / LAMPORTS);
+        (held("preBalances")?, held("postBalances")?)
     } else {
         tokens(meta, sol)?
     };
-    let trade = Trade { at, coins: coins.abs(), sol: sol.abs() };
-    Some(if coins * sol < 0.0 && READABLE.contains(&trade.price()) { Said::Trade(trade) } else { Said::NoTrade })
+    let (got, paid) = (coins.1 - coins.0, sol.1 - sol.0);
+    if got * paid >= 0.0 {
+        return Some(Said::NoTrade);
+    }
+    // What the place asked for one coin before, and after.
+    let asks = |coins: f64, sol: f64| (sol + place.more.1) / (coins + place.more.0);
+    let (before, after) = (asks(coins.0, sol.0), asks(coins.1, sol.1));
+    let ratio = (paid / got).abs();
+    let price = if (before.min(after) * 0.9..=before.max(after) * 1.1).contains(&ratio) { ratio } else { after };
+    Some(if READABLE.contains(&price) { Said::Trade(Trade { price, sol: paid.abs() }) } else { Said::NoTrade })
 }
 
-fn whole(v: &Value) -> Option<i128> {
-    v.as_u64().map(i128::from)
-}
-
-/// By how much a token account changed. One that is not listed before or after was empty then.
-fn tokens(meta: &Value, account: usize) -> Option<f64> {
-    let held = |list: &Value| -> Option<(i128, Option<u32>)> {
-        let Some(balance) = list.as_array()?.iter().find(|b| b["accountIndex"].as_u64() == Some(account as u64)) else { return Some((0, None)) };
+/// What a token account held before and after. One that is not listed was empty then.
+fn tokens(meta: &Value, account: usize) -> Option<(f64, f64)> {
+    let held = |list: &Value| -> Option<f64> {
+        let Some(balance) = list.as_array()?.iter().find(|b| b["accountIndex"].as_u64() == Some(account as u64)) else { return Some(0.0) };
         let amount = &balance["uiTokenAmount"];
         // The amount in the smallest units is a text: a number in JSON would lose the last digits of a large one.
-        Some((amount["amount"].as_str()?.parse::<u64>().ok()?.into(), Some(u32::try_from(amount["decimals"].as_u64()?).ok()?)))
+        Some(amount["amount"].as_str()?.parse::<u64>().ok()? as f64 / 10f64.powi(i32::try_from(amount["decimals"].as_u64()?).ok()?))
     };
-    let (before, after) = (held(&meta["preTokenBalances"])?, held(&meta["postTokenBalances"])?);
-    let decimals = after.1.or(before.1).unwrap_or(0);
-    Some((after.0 - before.0) as f64 / 10f64.powi(i32::try_from(decimals).ok()?))
+    Some((held(&meta["preTokenBalances"])?, held(&meta["postTokenBalances"])?))
 }
 
 /// Put a trade into the candles kept, at `price` and worth `traded`. The trades come in the order they were written down.
