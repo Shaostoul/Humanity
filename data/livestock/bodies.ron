@@ -16,6 +16,9 @@
 //   low     the bones that bend to bring its mouth to the ground, degrees, how far it crouches for it, and how long it
 //           stays down and up, seconds
 //   look    the bones that turn when it looks round, degrees at the most
+//   scratch one foot scrapes the ground before it pecks there: how far, how high it comes back, how many strokes (least, most),
+//           the seconds of one, and how low its head is meanwhile, 0 to 1. Left out: it does not
+//   rests   how it settles at night: how far it sinks, and the bones that bend for it, degrees. Left out: it stands
 //
 // Used by: crates/humanity-animation/src/animals.rs (the movement) and src/engine/animals.rs (who is drawn)
 // Models: scripts/blender/models/animal_*.py
@@ -44,6 +47,8 @@
             holds_head: 1.0,
             low: (bones: [("trunk", 49.0), ("neck", 65.0)], sinks_m: 0.028, down_s: (0.5, 2.2), up_s: (1.0, 5.0)),
             look: [("neck", 24.0), ("head", 46.0)],
+            scratch: Some((reach_m: 0.052, lift_m: 0.024, strokes: (2, 4), stroke_s: 0.34, low: 0.35)),
+            rests: Some((sinks_m: 0.078, bones: [("neck", -26.0), ("head", 24.0), ("tail", 10.0)])),
         ),
         (
             creature: "sheep",

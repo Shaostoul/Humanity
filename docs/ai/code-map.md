@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3091 Rust files (1,302,092 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (153,511 lines) under `web/`.
+3091 Rust files (1,302,222 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (153,511 lines) under `web/`.
 
 ## Folders
 
@@ -170,7 +170,7 @@
 
 ## crates/humanity-animation/src/
 
-- `animals.rs` (291): ANIMALS THAT STAND, WALK, PECK AND GRAZE (2027-01-01; docs/design/ship-animals.md, rung 4): a body is a plain model and a row of data/livestock/bodies.ron with its bones. Main items: Bodies, Body, Bone, Leg, Low, Doing, Bound, FILE.
+- `animals.rs` (337): ANIMALS THAT STAND, WALK, PECK AND GRAZE (2027-01-01; docs/design/ship-animals.md, rung 4): a body is a plain model and a row of data/livestock/bodies.ron with its bones. Main items: Bodies, Body, Scratch, Rests, Bone, Leg, Low, Doing (+2 more).
 - `brows.rs` (120): BROWS HAIR BY HAIR (2026-12-28, docs/design/bodies-from-bones.md, "Single hairs up close"). Main items: brows, MOST_POINTS.
 - `clip.rs` (284): Clips: an imported animation sampled from its keys (`SourceClip`, on the rig it was made for) and a clip baked onto a body (`Clip`, uniform frames on the body's skeleton, what plays). Main items: SourceClip, Clip, ClipSet.
 - `cloth_moves.rs` (438): CLOTHES THAT MOVE (docs/design/bodies-from-bones.md, "Clothes that move"). Main items: ClothMoves, ClothRig, ClothState.
@@ -1023,7 +1023,7 @@
 - `account_erase.rs` (130): An erased account, the engine's side (BUG-135): what the app does when a server confirms it erased our account (the relay's `account_erased`, sent after the erase's receipt). Main items: on_active_server, erased_by_admin_hud, erase_refusal.
 - `air.rs` (236): WHAT IS IN THE AIR, this frame (2026-12-23, docs/design/lit-air.md): the dust of a lived-in room, the smoke over every burning fire. Main items: Air, show_smoke, run, FOLDER.
 - `anchor_probe.rs` (345): THE INTERACTION PROBE: how far the DRAWN body is from what it touches (character animation rung 2b, 2026-11-10; docs/design/character-animation.md section 17 and its proof). Main items: Measure, ProbeRow, AnchorProbe, key_name, reshaped, skinned, moved_by, skinned_drawn (+11 more).
-- `animals.rs` (478): THE ANIMALS, DRAWN (2027-01-01; docs/design/ship-animals.md, rung 4): each kind with a row in data/livestock/bodies.ron has its model, bent on the graphics card by the bones of that row (`humanity_... Main items: Animals, reload, draw, place.
+- `animals.rs` (509): THE ANIMALS, DRAWN (2027-01-01; docs/design/ship-animals.md, rung 4): each kind with a row in data/livestock/bodies.ron has its model, bent on the graphics card by the bones of that row (`humanity_... Main items: Animals, reload, draw, place.
 - `animation.rs` (4032): CHARACTERS ON SCREEN (character animation rung 1, 2026-11-08; docs/design/character-animation.md). Main items: FigureKey, Person, ActIn, ShapeValues, CrowdMotion, CrowdFigure, CrowdAct, CrowdLook (+42 more).
 - `app_lifecycle.rs` (198): The app going to the background and coming back: Android's drawing surface taken away and given back (Android rung A1, 2026-11-14, docs/design/platforms.md). Main items: suspended, resumed, activity_ended, ended, run_then_code, skip_event, hold_hidden_while_away.
 - `arriving.rs` (231): COMING ABOARD A SHARED WORLD: a plain picture until there is something to see (BUG-847, 2026-12-28). Main items: Step, Signs, Arriving, Do, before_the_first_look, step, draw, ANSWER_WITHIN (+1 more).

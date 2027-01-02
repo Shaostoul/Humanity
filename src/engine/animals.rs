@@ -30,6 +30,8 @@ use crate::renderer::model_materials::{model_look, ModelLook};
 const BENT_M: f32 = 45.0;
 const SEEN_M: f32 = 220.0;
 const MOST_BENT: usize = 40;
+/// Behind you one this far off is left out: its shadow does not reach what you see.
+const BEHIND_M: f32 = 12.0;
 /// Marks an animal's rows in the pose palette, so that no person's key is the same.
 const PALETTE: u64 = 0xA41A_0000_0000_0000;
 /// And one of a flock's, whose numbers are its own.
@@ -90,11 +92,13 @@ struct Moving {
     /// Where it looks, -1 to 1, and its own dice.
     looks: f32,
     dice: u32,
+    /// How long it has stood where it is, seconds.
+    still_s: f32,
 }
 
 impl Moving {
     fn new(at: Vec3, yaw: f32, dice: u32) -> Self {
-        Self { at, yaw, doing: Doing::default(), until_s: 0.0, down: false, looks: 0.0, dice: dice | 1 }
+        Self { at, yaw, doing: Doing::default(), until_s: 0.0, down: false, looks: 0.0, dice: dice | 1, still_s: 0.0 }
     }
 
     fn chance(&mut self) -> f32 {
@@ -104,8 +108,9 @@ impl Moving {
         (self.dice >> 8) as f32 / (1 << 24) as f32
     }
 
-    /// The next `dt` seconds of an animal of `body` that the simulation has put at `at`, turned to `yaw`.
-    fn step(&mut self, body: &Body, at: Vec3, yaw: f32, dt: f32) {
+    /// The next `dt` seconds of an animal of `body` that the simulation has put at `at`, turned to `yaw`; at `night` one that
+    /// stands settles.
+    fn step(&mut self, body: &Body, at: Vec3, yaw: f32, night: bool, dt: f32) {
         let went = (at - self.at) * Vec3::new(1.0, 0.0, 1.0);
         self.at = at;
         // One that is somewhere else at once did not walk there.
@@ -119,20 +124,40 @@ impl Moving {
         let round = std::f32::consts::TAU;
         let off = (yaw - self.yaw + round * 0.5).rem_euclid(round) - round * 0.5;
         self.yaw += off.clamp(-3.5 * dt, 3.5 * dt);
+        self.still_s = if walks > 0.0 { 0.0 } else { self.still_s + dt };
+        let rests = night && body.rests.is_some() && self.still_s > SETTLES_S;
+        self.doing.rests = toward(self.doing.rests, if rests { 1.0 } else { 0.0 }, if rests { 2.0 } else { 0.7 });
         self.until_s -= dt;
         if self.until_s <= 0.0 {
             self.down = !self.down;
             let (from, to) = if self.down { body.low.down_s } else { body.low.up_s };
             self.until_s = from + (to - from) * self.chance();
+            // Every other time it scratches first, with one foot or the other.
+            if let Some(s) = body.scratch.as_ref().filter(|_| self.down && walks == 0.0 && !rests) {
+                if self.chance() < 0.5 {
+                    let (leg, more) = ((self.chance() * body.legs.len() as f32) as usize, (s.strokes.1 - s.strokes.0 + 1) as f32);
+                    let of = (s.strokes.0 + (self.chance() * more) as u32) as f32;
+                    self.doing.scrapes = Some((leg, 0.0, of));
+                    self.until_s += of * s.stroke_s;
+                }
+            }
             self.looks = if self.chance() < 0.6 { self.chance() * 2.0 - 1.0 } else { 0.0 };
         }
+        // To the end of its strokes, then it pecks there.
+        let stroke = body.scratch.as_ref().map_or(1.0, |s| dt / s.stroke_s);
+        self.doing.scrapes = self.doing.scrapes.map(|(leg, done, of)| (leg, done + stroke, of)).filter(|(_, done, of)| done < of);
         // Its head is up while it walks any distance.
-        let low = if self.down && walks == 0.0 { 1.0 } else { 0.0 };
+        let down = if self.doing.scrapes.is_some() { body.scratch.as_ref().map_or(1.0, |s| s.low) } else { 1.0 };
+        let low = if self.down && walks == 0.0 && !rests { down } else { 0.0 };
         let in_s = if body.low.down_s.0 < 3.0 { 0.28 } else { 1.3 };
         self.doing.low = toward(self.doing.low, low, in_s);
-        self.doing.turned = toward(self.doing.turned, if low > 0.0 { 0.0 } else { self.looks }, in_s);
+        self.doing.turned = toward(self.doing.turned, if low > 0.0 || rests { 0.0 } else { self.looks }, in_s);
     }
 }
+
+/// An animal that has stood this long at night settles, seconds, and the ring's hours that are its night.
+const SETTLES_S: f32 = 8.0;
+const NIGHT: (f32, f32) = (21.0, 5.5);
 
 /// How near a person comes before an animal of the flock steps aside, metres from its nose or tail, and how fast it goes.
 const SHY_M: f32 = 1.5;
@@ -360,6 +385,8 @@ fn living(state: &mut EngineState, dt: f32) -> Vec<Stands> {
         .filter(|(_, c, .., raider)| raider.is_none() && state.animals.has(&c.def_id))
         .map(|(e, c, tf, dead, _)| (e, c.def_id.clone(), tf.position, tf.rotation, c.body_side, c.tint, dead.map(|d| d.since)))
         .collect();
+    let hour = humanity_systems::time::ship_hour(&state.data_store);
+    let night = hour >= NIGHT.0 || hour < NIGHT.1;
     let mut moving = std::mem::take(&mut state.animals.moving);
     moving.retain(|e, _| all.iter().any(|a| a.0 == *e));
     let out = all
@@ -369,7 +396,7 @@ fn living(state: &mut EngineState, dt: f32) -> Vec<Stands> {
             let yaw = ahead.x.atan2(ahead.z);
             let m = moving.entry(e).or_insert_with(|| Moving::new(at, yaw, e.id().wrapping_mul(0x9E37_79B9)));
             if dead.is_none() {
-                m.step(&state.animals.kinds[&creature].body, at, yaw, dt);
+                m.step(&state.animals.kinds[&creature].body, at, yaw, night, dt);
             }
             // It leans into a blow, and falls on its side when it dies (engine/hit_feel.rs).
             let now = crate::engine::hit_feel::body(state, e, side, tint, dead);
@@ -402,7 +429,7 @@ fn grazing(state: &EngineState, eye: Vec3, aside: &mut HashMap<u32, Aside>, dt: 
                 key: FLOCK | u64::from(g.key),
                 at: Vec3::new(g.at.0, 0.0, g.at.1),
                 turn: Quat::from_rotation_y(g.yaw),
-                doing: Doing { walked_m: g.walked_m, walks: g.walks, low: g.low, turned: g.turned },
+                doing: Doing { walked_m: g.walked_m, walks: g.walks, low: g.low, turned: g.turned, ..Default::default() },
             };
             let long = state.animals.kinds[&s.creature].long;
             let by = feet.iter().any(|f| (f.x - s.at.x).hypot(f.z - s.at.z) < long * 0.5 + SHY_M && (f.y - s.at.y).abs() < 2.0);
@@ -427,7 +454,7 @@ pub(crate) fn draw(state: &mut EngineState, out: &mut Vec<RenderObject>, dt: f32
     if state.animals.kinds.is_empty() {
         return;
     }
-    let eye = state.eye_home();
+    let (eye, looks) = (state.eye_home(), state.camera.forward());
     let mut aside = std::mem::take(&mut state.animals.aside);
     let mut all: Vec<(f32, Stands)> = living(state, dt).into_iter().chain(grazing(state, eye, &mut aside, dt)).map(|s| (s.at.distance(eye), s)).filter(|(far, _)| *far < SEEN_M).collect();
     state.animals.aside = aside;
@@ -435,6 +462,10 @@ pub(crate) fn draw(state: &mut EngineState, out: &mut Vec<RenderObject>, dt: f32
     let renderer = &mut gpu!(state).renderer;
     let mut slots: HashMap<usize, usize> = HashMap::new();
     for (n, (far, s)) in all.into_iter().enumerate() {
+        // Not behind you, but for those whose shadow may still fall before you.
+        if far > BEHIND_M && (s.at - eye).dot(looks) < 0.0 {
+            continue;
+        }
         let Some(kind) = state.animals.kinds.get_mut(&s.creature) else { continue };
         if n >= MOST_BENT || far > BENT_M {
             let of = (kind.far[usize::from(s.doing.low > 0.5)], kind.far_material);

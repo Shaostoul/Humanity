@@ -76,6 +76,47 @@ fn animals_reach_the_ground_to_peck_and_to_graze() {
     }
 }
 
+/// THE HEN SCRATCHES: one foot goes back over the ground and comes forward above it, by as much as its row says, never under it,
+/// while she stands on the other; and it ends where it began.
+#[test]
+fn animals_scratch_the_ground_with_one_foot() {
+    let all = shipped();
+    let hen = all.of("chicken").expect("the hen");
+    let s = hen.scratch.as_ref().expect("she scratches");
+    let of = s.strokes.1 as f32;
+    for leg in 0..2 {
+        let at = |n: usize, done: f32| {
+            let m = hen.pose(Doing { scrapes: Some((leg, done, of)), low: s.low, ..Default::default() })[hen.bones.len() + 3 * n + 2];
+            (m.transform_point3(hen.legs[n].ankle.into()) - Vec3::from(hen.legs[n].ankle), m.transform_point3(hen.legs[n].toe.into()).y)
+        };
+        let (mut front, mut back, mut high) = (0.0_f32, 0.0_f32, 0.0_f32);
+        for k in 0..=200 {
+            let (by, toe) = at(leg, of * k as f32 / 200.0);
+            (front, back, high) = (front.max(by.z), back.min(by.z), high.max(by.y));
+            assert!(by.y > -0.002 && toe > -0.006, "leg {leg} is in the ground: {by} {toe}");
+            assert!(at(1 - leg, of * k as f32 / 200.0).0.length() < 0.003, "she stands on the other");
+        }
+        assert!(front > s.reach_m * 0.9 && back < -s.reach_m * 0.9 && high > s.lift_m * 0.8, "leg {leg}: {front} before, {back} behind, {high} up");
+        assert!(at(leg, 0.0).0.length() < 0.003 && at(leg, of).0.length() < 0.003, "it ends where it began");
+    }
+}
+
+/// SETTLED FOR THE NIGHT, her body is down by what her row says and above the ground, on feet that stayed.
+#[test]
+fn animals_settle_for_the_night() {
+    for b in shipped().bodies.iter().filter(|b| b.rests.is_some()) {
+        let sinks = b.rests.as_ref().expect("it rests").sinks_m;
+        let pose = b.pose(Doing { rests: 1.0, ..Default::default() });
+        let trunk = Vec3::from(b.bones[0].from);
+        assert!((trunk.y - pose[0].transform_point3(trunk).y - sinks).abs() < 0.01, "{}", b.creature);
+        for (n, l) in b.legs.iter().enumerate() {
+            let at = |k: usize, p: (f32, f32, f32)| pose[b.bones.len() + 3 * n + k].transform_point3(p.into());
+            assert!(at(2, l.ankle).distance(l.ankle.into()) < 0.006, "{}: foot {n} moved", b.creature);
+            assert!(at(1, l.knee).y > 0.0, "{}: knee {n} is in the ground", b.creature);
+        }
+    }
+}
+
 /// A CORNER FOLLOWS THE BONE IT IS ON, all of its shares together are one, and no left foot follows a right leg.
 #[test]
 fn animals_corners_follow_the_bones_they_are_on() {

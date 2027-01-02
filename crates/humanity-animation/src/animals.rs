@@ -37,6 +37,32 @@ pub struct Body {
     pub holds_head: f32,
     pub low: Low,
     pub look: Vec<(String, f32)>,
+    #[serde(default)]
+    pub scratch: Option<Scratch>,
+    #[serde(default)]
+    pub rests: Option<Rests>,
+}
+
+/// How it scratches the ground with one foot before it pecks there.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scratch {
+    /// How far before and behind it the foot goes, and how high it comes back, metres.
+    pub reach_m: f32,
+    pub lift_m: f32,
+    /// How many strokes, at least and at most, and the seconds of one.
+    pub strokes: (u32, u32),
+    pub stroke_s: f32,
+    /// How far its head is down meanwhile, 0 to 1.
+    pub low: f32,
+}
+
+/// How it settles for the night.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rests {
+    pub sinks_m: f32,
+    pub bones: Vec<(String, f32)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -82,6 +108,10 @@ pub struct Doing {
     pub low: f32,
     /// How far it looks round, -1 (to its right) to 1.
     pub turned: f32,
+    /// The leg it scratches with, how many strokes of it are done, and of how many.
+    pub scrapes: Option<(usize, f32, f32)>,
+    /// How far it has settled for the night, 0 to 1.
+    pub rests: f32,
 }
 
 /// The corners of a model bound to at most four bones each: which, and how much (they sum to 65535).
@@ -112,7 +142,7 @@ impl Body {
                 return Some(format!("its bone {} has to hang on one that stands before it", b.id));
             }
         }
-        for (id, _) in self.low.bones.iter().chain(&self.look) {
+        for (id, _) in self.low.bones.iter().chain(&self.look).chain(self.rests.iter().flat_map(|r| &r.bones)) {
             if self.bone(id).is_none() {
                 return Some(format!("it has no bone {id}"));
             }
@@ -123,6 +153,9 @@ impl Body {
         }
         if !(0.01..=10.0).contains(&self.stride_m) || !(0.3..=0.95).contains(&self.ground_share) {
             return Some("a stride is 0.01 to 10 m, and a foot is down for 0.3 to 0.95 of it".into());
+        }
+        if self.scratch.as_ref().is_some_and(|s| s.stroke_s <= 0.0 || s.strokes.0 == 0 || s.strokes.1 < s.strokes.0) {
+            return Some("it scratches in one stroke or more, each of some time".into());
         }
         None
     }
@@ -210,13 +243,14 @@ impl Body {
             (hip.y - ankle.y) - (long * long - side * side - (hip.x - ankle.x).powi(2)).max(0.0).sqrt()
         });
         let sink = sinks.fold(0.0, f32::max);
-        let bob = self.bob_m * walks * ((stride * 2.0 * round).cos() - 1.0) - sink - self.low.sinks_m * low;
+        let (rests, settles) = (ease(now.rests), self.rests.as_ref());
+        let bob = self.bob_m * walks * ((stride * 2.0 * round).cos() - 1.0) - sink - self.low.sinks_m * low - rests * settles.map_or(0.0, |r| r.sinks_m);
         let sway = (self.sway_deg * walks * (stride * round).sin()).to_radians();
 
         let mut out: Vec<Mat4> = Vec::with_capacity(self.joints());
         for (i, b) in self.bones.iter().enumerate() {
             let bend = |of: &[(String, f32)]| of.iter().filter(|(id, _)| *id == b.id).map(|(_, deg)| deg.to_radians()).sum::<f32>();
-            let mut pitch = bend(&self.low.bones) * low;
+            let mut pitch = bend(&self.low.bones) * low + settles.map_or(0.0, |r| bend(&r.bones)) * rests;
             let yaw = bend(&self.look) * now.turned.clamp(-1.0, 1.0);
             if ahead != 0.0 && b.id == "neck" {
                 pitch += (ahead / (b.to.1 - b.from.1).hypot(b.to.2 - b.from.2)).clamp(-0.6, 0.6);
@@ -232,7 +266,7 @@ impl Body {
             };
             out.push(own);
         }
-        for l in &self.legs {
+        for (n, l) in self.legs.iter().enumerate() {
             let (hip, knee, ankle): (Vec3, Vec3, Vec3) = (l.hip.into(), l.knee.into(), l.ankle.into());
             let p = (stride - l.beat).rem_euclid(1.0);
             let half = self.stride_m * self.ground_share * 0.5;
@@ -242,7 +276,17 @@ impl Body {
                 let t = (p - self.ground_share) / (1.0 - self.ground_share);
                 (half * (2.0 * ease(t) - 1.0), (t * std::f32::consts::PI).sin())
             };
-            let foot = ankle + Vec3::new(0.0, up * self.lift_m, z) * walks;
+            let mut foot = ankle + Vec3::new(0.0, up * self.lift_m, z) * walks;
+            let mut up = up * walks;
+            // Scratching: back along the ground with its toes, and forward again over it.
+            if let (Some(s), Some((_, done, of))) = (&self.scratch, now.scrapes.filter(|s| s.0 == n)) {
+                let p = done.rem_euclid(1.0);
+                let much = ease(done.min(of - done) * 2.0) * (1.0 - walks);
+                let t = (p - SCRAPES) / (1.0 - SCRAPES);
+                let (z, over) = if p < SCRAPES { (1.0 - 2.0 * ease(p / SCRAPES), 0.0) } else { (2.0 * ease(t) - 1.0, (t * std::f32::consts::PI).sin()) };
+                foot += Vec3::new(0.0, over * s.lift_m, z * s.reach_m) * much;
+                up += over * much;
+            }
             let hip_now = out[0].transform_point3(hip);
             let (upper, lower) = (hip.distance(knee), knee.distance(ankle));
             let to = foot - hip_now;
@@ -256,7 +300,7 @@ impl Body {
             let thigh = Quat::from_rotation_arc((knee - hip).normalize(), (knee_now - hip_now).normalize());
             let shank = Quat::from_rotation_arc((ankle - knee).normalize(), (ankle_now - knee_now).normalize());
             // The foot lies flat while it is down and hangs by its toe as it is lifted.
-            let hangs = Quat::from_rotation_x(up * walks * 0.45);
+            let hangs = Quat::from_rotation_x(up * 0.45);
             out.push(placed(hip, thigh, hip_now));
             out.push(placed(knee, shank, knee_now));
             out.push(placed(ankle, hangs, ankle_now));
@@ -269,6 +313,8 @@ impl Body {
 const HELD: f32 = 0.6;
 /// A leg is never quite straight.
 const STRAIGHT: f32 = 0.995;
+/// How much of a stroke of its scratching the foot is on the ground.
+const SCRAPES: f32 = 0.4;
 
 fn ease(t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0);

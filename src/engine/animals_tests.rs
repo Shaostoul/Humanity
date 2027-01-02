@@ -37,7 +37,7 @@ fn animals_models_bend_and_stay_whole() {
         assert!(k.vertices[front].position[1] > hi.y * 0.5, "{name} looks the other way");
         for (walks, low, turned) in [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), (1.0, 0.0, -1.0)] {
             for step in 0..12 {
-                let pose = k.body.pose(Doing { walked_m: k.body.stride_m * step as f32 / 12.0, walks, low, turned });
+                let pose = k.body.pose(Doing { walked_m: k.body.stride_m * step as f32 / 12.0, walks, low, turned, ..Default::default() });
                 let (l, h) = box_of(&|i| moved(&model, &pose, i));
                 assert!(l.y > -0.045, "{name}: {} m under the ground at walk {walks}, low {low}, step {step}", -l.y);
                 assert!(h.y < hi.y * 1.15 && (h - l).max_element() < (hi - lo).max_element() * 1.5, "{name}: {l} to {h} of {lo} to {hi}");
@@ -56,19 +56,31 @@ fn animals_walk_as_far_as_they_are_taken_and_peck_when_they_stand() {
     let mut at = Vec3::ZERO;
     for _ in 0..120 {
         at.z += 0.3 * dt;
-        m.step(hen, at, 0.0, dt);
+        m.step(hen, at, 0.0, false, dt);
     }
     assert!((m.doing.walked_m - 0.6).abs() < 1e-3 && m.doing.walks == 1.0 && m.doing.low == 0.0, "{:?}", m.doing);
-    let (mut lowest, mut highest) = (1.0_f32, 0.0_f32);
-    for _ in 0..1800 {
-        m.step(hen, at, 1.2, dt);
+    let (mut lowest, mut highest, mut scratched) = (1.0_f32, 0.0_f32, [0; 2]);
+    for _ in 0..7200 {
+        m.step(hen, at, 1.2, false, dt);
         (lowest, highest) = (lowest.min(m.doing.low), highest.max(m.doing.low));
+        if let Some((leg, ..)) = m.doing.scrapes {
+            scratched[leg] += 1;
+        }
     }
+    assert!(scratched.iter().all(|s| (20..2400).contains(s)), "two minutes of a hen, and she scratched {scratched:?} sixtieths of a second with each foot");
     assert!(m.doing.walks == 0.0 && (m.yaw - 1.2).abs() < 1e-3, "{m:?}");
     assert!(lowest < 0.05 && highest > 0.95, "its head went from {lowest} to {highest}");
+    // At night she settles where she stands, and gets up to walk.
+    (0..1200).for_each(|_| m.step(hen, at, 1.2, true, dt));
+    assert_eq!((m.doing.rests, m.doing.low, m.doing.turned, m.doing.scrapes), (1.0, 0.0, 0.0, None));
+    for _ in 0..90 {
+        at.z += 0.3 * dt;
+        m.step(hen, at, 1.2, true, dt);
+    }
+    assert_eq!((m.doing.rests, m.doing.walks), (0.0, 1.0));
     // Put somewhere else at once (the herd spawned anew), it has not run there.
     let before = m.doing.walked_m;
-    m.step(hen, at + Vec3::X * 30.0, 1.2, dt);
+    m.step(hen, at + Vec3::X * 30.0, 1.2, false, dt);
     assert_eq!(m.doing.walked_m, before);
 }
 
