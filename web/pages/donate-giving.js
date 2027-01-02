@@ -269,7 +269,7 @@ export function drawWishes(section, g) {
   }
   section.append(grid, el('p', 'donate-note', t('donate_goal.wishes_plain')));
   const asked = () => openers.get(location.hash.slice(1));
-  if (asked()) asked()(true);
+  if (asked()) asked()(true, 'instant');
   addEventListener('hashchange', () => asked() && asked()(true));
 }
 
@@ -280,7 +280,7 @@ function opener(under, openers, id, draw) {
   b.setAttribute('aria-expanded', 'false');
   b.setAttribute('aria-controls', under.id);
   window.i18n.hint(b, 'wish_parts.open_hint');
-  const show = (open) => {
+  const show = (open, behavior = 'auto') => {
     b.setAttribute('aria-expanded', String(open));
     b.textContent = t(open ? 'wish_parts.close' : 'wish_parts.open');
     window.i18n.hint(b, open ? 'wish_parts.close_hint' : 'wish_parts.open_hint');
@@ -288,7 +288,7 @@ function opener(under, openers, id, draw) {
     if (open) {
       const title = draw(() => { show(false); b.focus(); });
       title.focus({ preventScroll: true });
-      title.scrollIntoView({ block: 'start' });
+      title.scrollIntoView({ block: 'start', behavior });
     } else {
       under.replaceChildren();
     }
