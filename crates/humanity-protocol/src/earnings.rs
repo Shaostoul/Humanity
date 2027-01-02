@@ -331,14 +331,13 @@ pub fn origins(entries: &[Entry], money: &str) -> BTreeMap<usize, Origin> {
             held.insert(at, lot);
         }
     }
-    let mut steps: Vec<(usize, i64)> = (0..entries.len())
-        .filter(|&i| !entries[i].in_money(money) && entries[i].kind != Kind::Waiting)
-        .filter_map(|i| Some((i, entries[i].cents(money).ok()?)))
+    let mut steps: Vec<usize> = (0..entries.len())
+        .filter(|&i| !entries[i].in_money(money) && entries[i].kind != Kind::Waiting && entries[i].cents(money).is_ok())
         .collect();
-    steps.sort_by(|a, b| entries[a.0].when().cmp(&entries[b.0].when()));
+    steps.sort_by(|a, b| entries[*a].when().cmp(&entries[*b].when()));
     let mut wallets: BTreeMap<(&str, String), VecDeque<Lot>> = BTreeMap::new();
     let mut all = BTreeMap::new();
-    for (i, cents) in steps {
+    for i in steps {
         let e = &entries[i];
         let whole = parts(&e.amount);
         if matches!(e.kind, Kind::In | Kind::Bought) {
