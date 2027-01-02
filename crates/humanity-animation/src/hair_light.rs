@@ -24,6 +24,7 @@ const MOST_HITS: f32 = 12.0;
 /// The first steps of a ray that the skin does not stop: hair lies on it.
 const OFF_THE_SKIN: usize = 3;
 const WAYS: usize = 32;
+const QUICK_WAYS: usize = 12;
 
 /// Triangles of hair, each with how many times it is there (hair is drawn from both sides), or of what stands in the light.
 pub type Triangle = [Vec3; 3];
@@ -177,12 +178,12 @@ pub(crate) fn ways<const N: usize>() -> [Vec3; N] {
 /// For each point: `[least, x, y, z]`. (x, y, z) is the way it is most open, as long as how much more of the light arrives from
 /// there than the `least` that comes from the other side (`from`). Nothing for hair that is not there.
 pub fn reaches(points: &[Vec3], hair: &[(Triangle, f32)], solid: &[Triangle]) -> Vec<[f32; 4]> {
-    Grid::new(hair, solid).map_or_else(Vec::new, |grid| reaches_in(points, &grid))
+    Grid::new(hair, solid).map_or_else(Vec::new, |grid| reaches_in::<WAYS>(points, &grid))
 }
 
 /// The same in a grid made before, the points shared over the cores.
-fn reaches_in(points: &[Vec3], grid: &Grid) -> Vec<[f32; 4]> {
-    let ways = ways::<WAYS>();
+fn reaches_in<const N: usize>(points: &[Vec3], grid: &Grid) -> Vec<[f32; 4]> {
+    let ways = ways::<N>();
     crate::cores::each(points, |&p| {
         let left = ways.map(|way| grid.left(p, way));
         let open = ways.iter().zip(left).map(|(w, l)| *w * l).sum::<Vec3>().normalize_or(Vec3::Y);
@@ -208,7 +209,8 @@ pub fn from(t: [f32; 4], l: Vec3) -> f32 {
 }
 
 /// The same for every point of the hair somebody wears, by primitive of their mesh.
-pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary) -> Vec<(usize, Vec<[f32; 4]>)> {
+/// `quick`: from fewer ways, for a mesh that is shown until the whole one is there.
+pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, quick: bool) -> Vec<(usize, Vec<[f32; 4]>)> {
     use crate::look::{GarmentKind as K, Part};
     let kind = |part: &Part| match *part {
         Part::Garment(g) => look.garments.get(g).map(|g| (g.def.kind, g.def.two_sided || g.grown.is_some())),
@@ -235,7 +237,7 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary) -> Ve
     told.into_iter()
         .map(|k| {
             let points: Vec<Vec3> = mesh.model.primitives[k].vertices.iter().map(|v| Vec3::from(v.position)).collect();
-            (k, reaches_in(&points, &grid))
+            (k, if quick { reaches_in::<QUICK_WAYS>(&points, &grid) } else { reaches_in::<WAYS>(&points, &grid) })
         })
         .collect()
 }

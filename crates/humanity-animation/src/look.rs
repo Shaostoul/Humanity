@@ -1475,6 +1475,7 @@ pub fn look_key(body: usize, inputs: &PersonInputs<'_>) -> u64 {
     eat(&[inputs.covers as u8, inputs.soles as u8]);
     eat(&inputs.finer.times.to_bits().to_le_bytes());
     eat(&(inputs.finer.room as u64).to_le_bytes());
+    eat(&[inputs.finer.quick as u8]);
     h
 }
 

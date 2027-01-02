@@ -501,7 +501,7 @@ fn the_own_mesh_pool_is_planned_for_the_largest_dressed_person() {
             most = (most.0.max(v), most.1.max(i));
             // And as smooth as Settings goes, they still fit it: a mesh past its room is not drawn at all.
             let b = &finer.bodies[bi];
-            let asked = humanity_animation::finer::Asked { times: 3.0, room: finer.finer_room(bi, &worn, &plates, (pv, pi)) };
+            let asked = humanity_animation::finer::Asked { times: 3.0, room: finer.finer_room(bi, &worn, &plates, (pv, pi)), quick: false };
             let inputs = PersonInputs { shape: &[], detail: &Default::default(), garments: &worn, plates: &plates, covers: false, soles: true, finer: asked };
             let m = build_person(b, b.base.as_ref().unwrap(), finer.look.as_ref().unwrap(), &finer.humanoid, &inputs, look_key(bi, &inputs));
             let v = (m.model.vertex_count() + most_v) as u32;
@@ -1152,7 +1152,7 @@ fn no_skin_comes_through_the_swimwear() {
         for (who, detail, heavy) in [("as made", &Default::default(), 0.5), ("strong", &strong, 0.5), ("large", &large, 1.0)] {
             let shape = b.shape_for(1.0, &|k| (k == "weight").then_some(heavy)).0;
             for (far, times, covers) in [("near", 1.0, true), ("far", 0.0, true), ("covers off", 0.0, false)] {
-                let asked = humanity_animation::finer::Asked { times, room: usize::MAX };
+                let asked = humanity_animation::finer::Asked { times, room: usize::MAX, quick: false };
                 let inputs = PersonInputs { shape: &shape, detail, garments: &worn, plates: &[], covers, soles: true, finer: asked };
                 let m = build_person(b, b.base.as_ref().unwrap(), look, &lib.humanoid, &inputs, look_key(bi, &inputs));
                 let pb = as_body(b, &m);

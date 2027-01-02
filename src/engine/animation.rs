@@ -2757,7 +2757,7 @@ pub(crate) fn draw_people(
     let own_room = renderer.skin_own_pool_stats().map_or((u32::MAX, u32::MAX), |s| (s.class.vertices, s.class.indices));
     let smooth = |body: usize, look: &humanity_animation::LookLibrary, garments: &[usize], plates: &[(usize, usize)]| {
         let most = ((look.finer.most_points + look.finer.cloth.most_points) as f32 * smoothness) as usize;
-        humanity_animation::finer::Asked { times: smoothness, room: lib.finer_room(body, garments, plates, own_room).min(most) }
+        humanity_animation::finer::Asked { times: smoothness, room: lib.finer_room(body, garments, plates, own_room).min(most), quick: false }
     };
     for (i, p) in people.iter().enumerate() {
         let hash = stagger(p.key);

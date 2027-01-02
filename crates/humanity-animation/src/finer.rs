@@ -63,19 +63,21 @@ pub struct Asked {
     /// The most points there is room for beside what they wear: a mesh past its room is not drawn at all, and the shared
     /// body stands in for it.
     pub room: usize,
+    /// Only to be shown until the whole one is there (`quick`).
+    pub quick: bool,
 }
 
 impl Asked {
-    /// For one that is shown until the whole one is there: no room for any more points. (Cloth is evened all the same, or a shirt
+    /// For one that is shown until the whole one is there: no room for any more points, and the light from fewer ways. (Cloth is evened all the same, or a shirt
     /// on a large chest would change its shape when the whole one comes.)
     pub fn quick(self) -> Self {
-        Self { room: 0, ..self }
+        Self { room: 0, quick: true, ..self }
     }
 }
 
 impl Default for Asked {
     fn default() -> Self {
-        Self { times: 1.0, room: usize::MAX }
+        Self { times: 1.0, room: usize::MAX, quick: false }
     }
 }
 
@@ -523,7 +525,7 @@ mod tests {
     #[test]
     fn a_person_gets_what_settings_ask_for_and_no_more_than_their_room() {
         let file = FinerDef { passes: 2, longest_mm: 10.0, regions: Vec::new(), most_points: 18_000, cloth: ClothDef::default() };
-        let of = |times: f32, room: usize| file.of(Asked { times, room });
+        let of = |times: f32, room: usize| file.of(Asked { times, room, quick: false });
         assert_eq!(file.of(Asked::default()), file, "1 is what the file says");
         assert_eq!(of(0.0, 9_999_999).passes, 0, "0 is the body as made");
         let twice = of(2.0, 9_999_999);
@@ -533,7 +535,7 @@ mod tests {
         assert_eq!(of(3.0, 20_000).most_points, 20_000, "what they wear leaves this much");
         assert_eq!(of(f32::NAN, 9_999_999), file);
         let off = FinerDef { passes: 0, ..file.clone() };
-        assert_eq!(off.of(Asked { times: 3.0, room: 9 }).passes, 0, "a file that turns it off stays off");
+        assert_eq!(off.of(Asked { times: 3.0, room: 9, quick: false }).passes, 0, "a file that turns it off stays off");
     }
 
     /// A ball of cloth, as coarse as a garment over a large chest: `n` points round and half as many from top to bottom.

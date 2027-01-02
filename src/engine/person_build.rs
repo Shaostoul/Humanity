@@ -180,7 +180,7 @@ pub(crate) fn person_mesh(
     use humanity_core::vertex::pack_direction;
     steps::start();
     let mut mesh = humanity_animation::look::build_person_unless(body, base, look, humanoid, inputs, key, stop)?;
-    for (k, told) in humanity_animation::hair_light::of(&mesh, look) {
+    for (k, told) in humanity_animation::hair_light::of(&mesh, look, inputs.finer.quick) {
         for (v, t) in mesh.model.primitives[k].vertices.iter_mut().zip(told) {
             let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
             v.normal = [pack_direction(n), pack_two(t[0] + 2.0, t[1] + 2.0), pack_two(t[2] + 2.0, t[3] + 2.0)];
@@ -194,7 +194,7 @@ pub(crate) fn person_mesh(
     // it opens, as long as how much of the light goes by it. The scalp's is longer than 1 by how far inside the hairline it lies
     // (SCALP_DEEP_M is 0.8 more).
     let head = mesh.skeleton.joint_by_role(humanoid, "head").map(|j| mesh.skeleton.rest_position(j));
-    for (k, told) in head.map(|at| humanity_animation::skin_light::of(&mesh, look, body, at)).unwrap_or_default() {
+    for (k, told) in head.map(|at| humanity_animation::skin_light::of(&mesh, look, body, at, inputs.finer.quick)).unwrap_or_default() {
         let deep = mesh.hairline.as_ref().filter(|(scalp, _)| *scalp == k).map(|(_, deep)| deep.clone());
         for (i, (v, t)) in mesh.model.primitives[k].vertices.iter_mut().zip(told).enumerate() {
             let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
