@@ -2,6 +2,7 @@
    and none for up or down: a candle that ended higher is hollow, one that ended lower is filled. Whoever sets the chart on
    another ground than a card's says so with --candle-ground. The joined buttons are list-views.css's .view-toggle. */
 .candle-chart { --candle-ground: var(--bg-card); display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
+.candle-chart[hidden] { display: none; }
 .candle-choices, .candle-choice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); }
 .candle-choice { gap: var(--space-sm); color: var(--text-muted); font-size: var(--text-sm); }
 .candle-told { display: flex; flex-wrap: wrap; gap: var(--space-2xs, 2px) var(--space-md); min-height: 2.8em; align-content: flex-start; color: var(--text-muted); font-size: var(--text-sm); }

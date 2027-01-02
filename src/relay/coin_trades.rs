@@ -229,7 +229,7 @@ pub struct Asked {
 }
 
 /// `POST /api/v2/coin/prices`: `{"address": "...", "range": 604800, "step": 3600}`, answered
-/// `{"result": {"series": <candles::Series>, "age": <seconds>, "coins": <how many there are>}}`, or `{"result": {"why": "..."}}`:
+/// `{"result": {"series": <candles::Series>, "since": <the first moment known>, "coins": <how many there are>}}`, or `{"result": {"why": "..."}}`:
 /// `no_server` (the owner named no Solana server), `no_price` (nowhere known here to read one), `full` (as many coins are followed
 /// as this server can) and `reading` (the first trades are being read).
 pub async fn answer(State(state): State<Arc<RelayState>>, Json(asked): Json<Asked>) -> Response {
@@ -265,7 +265,7 @@ fn prices(db: &Storage, rules: &TradesRead, asked: &Asked, trading: &Trading, no
     let step = if candles::offered(asked.step, asked.range, age) { asked.step } else { candles::fitting(asked.range, age) };
     let from = if asked.range == 0 { since } else { (now - asked.range).max(since) };
     let series = db.coin_series(coin, from.div_euclid(step) * step, APART)?.gathered(step);
-    Ok(json!({ "series": series, "age": age, "coins": trading.coins }))
+    Ok(json!({ "series": series, "since": since, "coins": trading.coins }))
 }
 
 #[cfg(test)]

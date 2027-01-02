@@ -178,7 +178,7 @@ async fn the_answer_holds_the_stretch_that_was_asked_for() {
         prices(&b.db, &b.reader.rules, &asked, &b.trading, THEN + 4_000).unwrap()
     };
     let all = asked(0, 300);
-    assert_eq!((&all["age"], all["series"]["candles"].as_array().unwrap().len()), (&json!(3_990), 2));
+    assert_eq!((&all["since"], all["series"]["candles"].as_array().unwrap().len()), (&json!(THEN + 10), 2));
     let series: candles::Series = serde_json::from_value(asked(DAY, 300)["series"].clone()).unwrap();
     assert!(series.sound(), "{series:?}");
     assert_eq!(series.candles[0].traded, None, "its first minute came before the first trade known");

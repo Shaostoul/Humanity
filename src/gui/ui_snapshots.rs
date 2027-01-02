@@ -8465,6 +8465,10 @@ fn check_a_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
         let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests/fixtures/coins/reports").join(report);
         let report: humanity_protocol::coin_facts::Report = serde_json::from_str(&std::fs::read_to_string(path).expect("the kept report")).expect("it parses");
+        // A made-up week of prices, always the same.
+        let end = 1_798_761_600;
+        let week = crate::gui::pages::coin_prices::Past { series: humanity_protocol::candles::made_up(3_600, 168, end), since: end - 168 * 3_600, coins: 1_000_000.0 };
+        state.market.coin_check.prices = crate::gui::pages::coin_prices::CoinPrices::told(&report.address, Ok(week));
         state.market.coin_check.address = report.address.clone();
         state.market.coin_check.told = Some(Ok(report));
         crate::gui::pages::coin_check::open(ctx, state); // told already, so nobody is asked

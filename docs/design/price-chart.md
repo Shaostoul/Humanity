@@ -2,7 +2,8 @@
 
 Code: `crates/humanity-protocol/src/candles.rs` (the sums), `src/gui/widgets/candle_chart.rs` (the app's chart); `web/shared/candles.js`,
 `web/shared/candle-chart.js`, `web/shared/candle-chart.css` (the website's). Both are held to `scripts/tests/fixtures/candles-v1.json`.
-Status: **rung 1 built, 2027-01-01**: the chart stands on the Theme page with a made-up price. Where real prices come from is the dated finding
+Status: **rungs 1 to 3 built, 2027-01-01**: the chart stands on the Theme page with a made-up price, and in the report of "Check a coin" with real ones
+(`src/gui/pages/coin_prices.rs`, `web/shared/coin-prices.js`). Where those come from is the dated finding
 `docs/reference/findings/2027-01-01-past-prices-of-a-coin.md`.
 
 The operator, 2027-01-01: "Can we show a chart? Can we add the chart? People really seem to like the candles and stuff."
@@ -62,9 +63,21 @@ It takes a Solana server of the owner's own (`SOLANA_RPC_URL`); a free plan is e
 1. **The chart itself**, in both apps, with a made-up price on the Theme page. Built.
 2. **The server reads trades** of the coins people look at, keeps candles of 5 minutes in dollars, as SOL was worth then, and answers with a
    `Series`. A coin is followed for 30 days after somebody last looked at it. Nobody is written down. Built: see below.
-3. **"Check a coin" shows it**, in both apps, HOS's notice beside it.
+3. **"Check a coin" shows it**, in both apps, HOS's notice beside it. Built: see below.
 4. **The time before**: single prices, asked for a few at a time.
 5. **Prices of food and materials** in the same chart, from the public figures of `docs/design/colonies.md` where they fit.
+
+## The chart in "Check a coin"
+
+`src/gui/pages/coin_prices.rs`, `web/shared/coin-prices.js`. Checked against the code on 2027-01-01.
+
+- **Where:** under the coin's name and over the first answer. What stands above the name is the notice of who here earns from that coin, so the two are
+  always seen together.
+- **When it asks:** once a minute while the report is on screen, like the report itself, and at once when another stretch of time or another step is chosen.
+  While the server reads a coin's first trades, every 15 seconds. The question holds the coin, the stretch and the step, and nothing about the person.
+- **No chart is said, not hidden:** one line for each reason a server gives, in place of the chart. Only of a coin with no known price is the part left
+  out, because the report already says "Not known" there, and on a server whose owner turned "Check a coin" off or that is older than the chart.
+- **Prices that do not come** leave the older ones where they are. The line under the chart says since when this server has read them.
 
 ## How the server reads trades
 
