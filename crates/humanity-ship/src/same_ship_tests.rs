@@ -1,5 +1,4 @@
 use super::*;
-use crate::ship_structure::ShipStructure;
 
 fn shipped() -> ShipStructure {
     ShipStructure::load_ship_file(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the ship loads")
@@ -23,7 +22,7 @@ fn with_door(ship: &mut ShipStructure) -> &mut Opening {
 }
 
 /// A piece of the ship of one of `kinds`, in one of its places or in the pods under the homes.
-fn piece(ship: &mut ShipStructure, kinds: &[StructureKind]) -> Option<&mut PlacedStructure> {
+fn piece<'a>(ship: &'a mut ShipStructure, kinds: &[StructureKind]) -> Option<&'a mut PlacedStructure> {
     let bodies = ship.zones.iter_mut().map(|z| &mut z.body).chain(ship.pod.iter_mut().map(|p| &mut p.body));
     bodies.flat_map(|b| b.structures.iter_mut()).find(|p| structure_type(&p.type_id).is_some_and(|t| kinds.contains(&t.kind)))
 }
