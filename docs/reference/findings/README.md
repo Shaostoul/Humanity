@@ -1251,3 +1251,7 @@ what we will say about it.
   figure needs no check, and an "over 18" click adds nothing: a plain notice, off by default, is better. Locked content counts for
   a game's rating, and Apple may refuse a full figure, so a lesson would be a download of its own. Never a figure under 18.
   Nothing in the app changed. Not legal advice.
+- [`2027-01-01-selling-3d-print-files.md`](2027-01-01-selling-3d-print-files.md),
+  selling 3D models as files for printing, from Washington State: very likely a taxed "digital good"; a marketplace that collects the
+  sales tax does not replace registering; what CGTrader, Gumroad and Patreon say about tax, share and rights, and which shops
+  refused our reading; naming the phone a case fits, and whether its shape is free. General information, not advice to one person.

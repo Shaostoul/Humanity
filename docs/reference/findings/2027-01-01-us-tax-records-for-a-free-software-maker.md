@@ -253,6 +253,8 @@ there; RCW 82.04.140, 82.04.290, 82.04.4282, 82.04.4451, 82.32.045; WAC 458-20-1
 - **Gifts:** amounts from "bona fide" donations may be taken off, but not where significant goods or services come in return.
 - **Days:** a business that files once a year files by 15 April; one that files every quarter by the end of January, which in 2027 is
   a Sunday, so Monday 1 February.
+- **Selling files,** such as 3D models for printing, brings sales tax into it:
+  [a finding of its own](2027-01-01-selling-3d-print-files.md).
 - **Cities** may have a business tax and licence of their own. Washington's income tax starts only in 2028, above 1 million dollars.
 
 ## Finding 7: where the dollar price of an hour may be read
