@@ -13,6 +13,9 @@ hold an unclothed, plainly non-sexual figure of an adult? The operator asks: "Is
 **Today's rule stays until the operator changes it:** nobody is drawn barer than in a swimsuit, and a child is always in ordinary clothes
 ([bodies-from-bones.md](../../design/bodies-from-bones.md)). This finding changes nothing in the app.
 
+**Decided by the operator, 1 January 2027: "Separate download".** If an anatomy lesson is built, it is a download of its own, which the person
+chooses. The app itself holds no full figure and no switch for one, and its swimwear rule stays. Nothing is built or scheduled yet.
+
 ## Short answer
 
 **No, an "over 18" click is not the step.** The laws read here on age checks are about sexual material, and a schoolbook figure is not
