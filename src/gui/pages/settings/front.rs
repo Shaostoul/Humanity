@@ -18,6 +18,19 @@ use crate::gui::{GuiState, How};
 const LEAST: f32 = 260.0;
 const LEAST_PHONE: f32 = 140.0;
 const MOST: f32 = 420.0;
+/// Beside each other on a computer.
+const ACROSS: f32 = 3.0;
+/// How high a card's two lines of words are, and the page's head over the cards.
+const WORDS: f32 = 52.0;
+const HEAD: f32 = 62.0;
+
+/// How wide the page is where all its pictures stand on one screen of `high` points: no picture is narrower than it may be, and
+/// then the page scrolls.
+pub(super) fn wide(theme: &Theme, high: f32) -> f32 {
+    let (gap, rows) = (theme.spacing_md, (groups::all().len() as f32 / ACROSS).ceil().max(1.0));
+    let card = ((high - HEAD + gap) / rows - gap - WORDS) * 16.0 / 9.0;
+    ACROSS * card.clamp(LEAST, MOST).floor() + (ACROSS - 1.0) * gap + 1.0
+}
 
 /// The pictures; a press on one opens it.
 pub(super) fn show(ui: &mut Ui, theme: &Theme, state: &mut GuiState, narrow: bool) {
@@ -191,4 +204,21 @@ fn arc(p: &Painter, middle: Pos2, radius: f32, share: f32, stroke: Stroke) {
     const STEPS: usize = 48;
     let point = |i: usize| middle + Vec2::angled((135.0 + 270.0 * share.min(1.0) * i as f32 / STEPS as f32).to_radians()) * radius;
     p.add(Shape::line((0..=STEPS).map(point).collect(), stroke));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// All the pictures stand on one screen of an ordinary computer, never larger than they may be; in a low window they
+    /// are as small as they may be, and the page scrolls.
+    #[test]
+    fn the_pictures_fit_the_window() {
+        let theme = Theme::as_shipped();
+        let card = |high: f32| (wide(&theme, high) - 1.0 - 2.0 * theme.spacing_md) / 3.0;
+        let high_of = |card: f32| HEAD + 3.0 * (card * 9.0 / 16.0 + WORDS) + 2.0 * theme.spacing_md;
+        assert_eq!(groups::all().len(), 9);
+        assert!(high_of(card(868.0)) <= 868.0 && card(868.0) > 340.0, "1440 x 900: {}", card(868.0));
+        assert_eq!((card(1400.0), card(600.0)), (MOST, LEAST));
+    }
 }

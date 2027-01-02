@@ -14093,7 +14093,7 @@ file against that list, so a difference would show at once.
 
 **Fix:** a file shows by its name; a picture is a button that puts it there, as the chat loads none before it is pressed. "I already have an account" leads to the box for the 24 words. Test: `scripts/tests/chat-read-files-web.test.js`.
 
-## BUG-NEW: The website's Settings chose a microphone, a camera, a speaker and a loudness that no call used (microphone and camera fixed 2027-01-01; speaker and loudness OPEN)
+## BUG-NEW: The website's Settings chose a microphone, a camera, a speaker and a loudness that no call used (FIXED 2027-01-01)
 
 **Seen:** while Settings > Sound got its dial: Settings on the website kept the microphone, the camera, the speaker, "Input Gain" and "Output
 Volume" among its own settings, and nothing else on the website read any of the five. A call takes the microphone and the camera kept as
@@ -14102,6 +14102,9 @@ Volume" among its own settings, and nothing else on the website read any of the 
 **Fix, the microphone and the camera:** Settings reads and writes those two (`saveDevice`, settings-app.js), so a call and Settings have one choice.
 Test: `the microphone and the camera chosen are the ones a call asks for` (scripts/tests/settings-front-web.test.js).
 
-**Open:** the speaker (`speaker-device`), how loud everything is (`speaker-vol`) and how loud others hear you (`mic-gain`) still reach no call. They
-belong in the calls' own gain nodes (`applyPeerGain`, chat-voice-modal.js, and the two places that make an audio element: chat-voice-calls.js,
-chat-voice-rooms.js) and in `setSinkId`.
+**Fix, the speaker and the two loudnesses:** `web/chat/chat-voice-sound.js`. Every voice is multiplied by the dial for everything
+(`applyPeerGain`, chat-voice-modal.js; a call between two: `HosCallSound.hear`) and plays on the speaker chosen (`setSinkId`); the microphone
+goes out through a gain of its own where "How loud others hear you" is not 100 %. A change in Settings in another tab is heard at once. On the
+way: a voice room's own Volume turned a sound that was already silent (the audio elements, while the voices play through the gain graph), so
+that slider did nothing either; it goes the same way now.
+Test: `scripts/tests/call-sound-web.test.js`, measured with a steady tone in a real browser.

@@ -586,6 +586,7 @@ pub(crate) fn render_page_png_checked(
                 frame(ctx, &mut theme, &mut state);
             });
             upload(&mut renderer, device, queue, &mut warm.textures_delta);
+            state.chat.image_cache.settle(&ctx);
         }
         let mut raw_input = raw_input;
         before_pass(&ctx, &mut raw_input, &mut state.prefs.settings.font_size);

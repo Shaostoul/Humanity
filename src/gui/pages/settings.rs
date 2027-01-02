@@ -177,7 +177,8 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
         .show(root, |ui| {
             let all = ui.available_rect_before_wrap();
-            let column = egui::Rect::from_center_size(all.center(), Vec2::new(all.width().min(COLUMN), all.height()));
+            let most = if state.prefs.settings.front && !narrow { front::wide(theme, all.height()).min(COLUMN) } else { COLUMN };
+            let column = egui::Rect::from_center_size(all.center(), Vec2::new(all.width().min(most), all.height()));
             ui.scope_builder(egui::UiBuilder::new().max_rect(column), |ui| {
                 // Which part is open, before the head: a press in it shows from the next frame on.
                 let group = (!state.prefs.settings.front).then(|| groups::of(state.prefs.settings.category));

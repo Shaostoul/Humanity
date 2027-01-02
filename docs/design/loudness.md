@@ -325,4 +325,5 @@ Play, and letting its slider go plays one sound of that kind at the new loudness
 (`src/gui/pages/settings/sound.rs`).
 
 On the website the dial is there and the bars are the microphone's only: a web page cannot measure what it plays across its
-pages. Its dial, speaker and microphone loudness do not reach a call yet (docs/BUGS.md, "The website's Settings chose a microphone").
+pages. Its dial, speaker and microphone loudness reach every call through
+`web/chat/chat-voice-sound.js` (2027-01-01; no recording of a voice note yet).
