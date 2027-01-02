@@ -85,6 +85,7 @@ pub(crate) const REFUSED_VERBS: &[&str] = &[
 pub(crate) const DUMP_REQUESTS: &[(&str, &str, &str)] = &[
     ("remote_players", "remote_players_request.json", "remote_players_done.json"),
     ("door_points", "door_points_request.json", "door_points_done.json"),
+    ("memory", "memory_request.json", "memory_done.json"),
 ];
 
 /// The tools a watch-mode endpoint serves (the person's own game, mod.rs): each looks and changes

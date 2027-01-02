@@ -10,6 +10,7 @@
 //!
 //! Usage:  hos-stackdump <pid>
 //!         hos-stackdump <pid> --sample <how many> [--every <ms>] [--thread <its name>]
+//!         hos-stackdump <pid> --name <file>   the file again, each address in the last word of a line as its function and line
 //! Prints to stdout: one header line, then each thread as `thread <id> "<name>":` followed by its
 //! frames, innermost first, as `    <module>!<function>+0x<offset>  (<file>:<line>)` when the
 //! program's debug file (PDB) has them, `    <module>+0x<offset>` when it does not.
@@ -466,8 +467,36 @@ unsafe fn sample(proc_h: win::Handle, tids: &[u32], times: usize, every: u64, wh
     0
 }
 
+/// The file's lines with the addresses in each one's last word (`<address>;<address>`, in hexadecimal, where each call goes on) named:
+/// `<module>!<function>|<file>:<line>`. For the notes of who asks for memory (crates/humanity-core/src/heap_sites.rs).
 #[cfg(all(windows, target_arch = "x86_64"))]
-fn run(pid: u32, looks: Option<(usize, u64)>, who: Option<&str>) -> i32 {
+unsafe fn name_file(proc_h: win::Handle, file: &str) -> i32 {
+    let Ok(text) = std::fs::read_to_string(file) else {
+        eprintln!("hos-stackdump: cannot read {file}");
+        return 1;
+    };
+    let mut names: std::collections::HashMap<u64, String> = std::collections::HashMap::new();
+    for (i, line) in text.lines().enumerate() {
+        let Some((told, calls)) = line.rsplit_once(' ').filter(|_| i > 0) else {
+            println!("{line}");
+            continue;
+        };
+        let calls = calls.split(';').filter_map(|a| u64::from_str_radix(a, 16).ok()).map(|a| {
+            // Where a call goes on may be the next line, or the next function's first byte.
+            let named = || {
+                let line = frame_line(proc_h, a - 1);
+                let place = line.rsplit_once("  (").map_or("", |(_, p)| p.trim_end_matches(')'));
+                format!("{}|{}", function_at(proc_h, a - 1), place.replace([' ', ';'], ""))
+            };
+            names.entry(a).or_insert_with(named).clone()
+        });
+        println!("{told} {}", calls.collect::<Vec<_>>().join(";"));
+    }
+    0
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+fn run(pid: u32, looks: Option<(usize, u64)>, who: Option<&str>, file: Option<&str>) -> i32 {
     use win::*;
     unsafe {
         SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
@@ -485,8 +514,11 @@ fn run(pid: u32, looks: Option<(usize, u64)>, who: Option<&str>) -> i32 {
         SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_LOAD_LINES | SYMOPT_FAIL_CRITICAL_ERRORS | SYMOPT_NO_PROMPTS);
         let sym_ok = SymInitializeW(proc_h, search.as_ptr(), 1) != 0;
         let tids = thread_ids(pid);
-        if let Some((times, every)) = looks {
-            let code = sample(proc_h, &tids, times, every, who);
+        if looks.is_some() || file.is_some() {
+            let code = match (file, looks) {
+                (Some(file), _) => name_file(proc_h, file),
+                (None, looks) => looks.map_or(1, |(times, every)| sample(proc_h, &tids, times, every, who)),
+            };
             if sym_ok {
                 SymCleanup(proc_h);
             }
@@ -511,7 +543,7 @@ fn run(pid: u32, looks: Option<(usize, u64)>, who: Option<&str>) -> i32 {
 }
 
 #[cfg(not(all(windows, target_arch = "x86_64")))]
-fn run(_pid: u32, _looks: Option<(usize, u64)>, _who: Option<&str>) -> i32 {
+fn run(_pid: u32, _looks: Option<(usize, u64)>, _who: Option<&str>, _file: Option<&str>) -> i32 {
     eprintln!("hos-stackdump: x86-64 Windows only");
     1
 }
@@ -520,12 +552,12 @@ fn main() {
     let pid = match std::env::args().nth(1).and_then(|a| a.parse::<u32>().ok()) {
         Some(p) => p,
         None => {
-            eprintln!("usage: hos-stackdump <pid> [--sample <how many> [--every <ms>] [--thread <its name>]]");
+            eprintln!("usage: hos-stackdump <pid> [--sample <how many> [--every <ms>] [--thread <its name>] | --name <file>]");
             std::process::exit(2);
         }
     };
     let args: Vec<String> = std::env::args().collect();
     let word = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).map(String::as_str);
     let of = |flag: &str| word(flag)?.parse::<u64>().ok();
-    std::process::exit(run(pid, of("--sample").map(|n| (n as usize, of("--every").unwrap_or(10))), word("--thread")));
+    std::process::exit(run(pid, of("--sample").map(|n| (n as usize, of("--every").unwrap_or(10))), word("--thread"), word("--name")));
 }

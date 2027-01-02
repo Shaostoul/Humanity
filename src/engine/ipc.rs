@@ -6145,7 +6145,7 @@ pub(crate) fn poll_door_points_request(state: &EngineState) {
 
 /// Write a done file whole: to a temporary name, then renamed over the real
 /// one, so a reader polling for it never parses half a file.
-fn write_done_atomically(path: &str, body: &serde_json::Value) {
+pub(crate) fn write_done_atomically(path: &str, body: &serde_json::Value) {
     let _ = std::fs::create_dir_all("debug");
     let tmp = format!("{path}.tmp");
     if std::fs::write(&tmp, body.to_string()).is_ok() {

@@ -23,6 +23,12 @@ use crate as humanity_engine;
 #[cfg(all(feature = "native", not(target_os = "android")))]
 use humanity_first::way_back;
 
+/// The program's memory comes from the system's allocator, through one that can say who asks for it (humanity_core::heap_sites).
+/// Not in the library's own tests: one of them brings an allocator that counts for itself (gui/pages/chat/attach_shrink_tests.rs).
+#[cfg(all(feature = "native", not(test)))]
+#[global_allocator]
+static MEMORY: humanity_core::heap_sites::Noting = humanity_core::heap_sites::Noting;
+
 /// Which source tree this binary was compiled from (BUG-133). build.rs hashes
 /// every compiled-in source (the list is `FINGERPRINT_INPUTS` there) and writes
 /// the fingerprint plus a per-file manifest to OUT_DIR; this pulls that text
