@@ -1003,6 +1003,7 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
                 let n = bn[vi].normalize_or_zero();
                 let (cx, cy, cz) = key(*p);
                 let (mut front, mut behind) = (f32::INFINITY, f32::INFINITY);
+                let mut by = 0usize;
                 let mut seen = std::collections::HashSet::new();
                 for dx in -1..=1 {
                     for dy in -1..=1 {
@@ -1021,6 +1022,7 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
                                     if d >= 0.0 && d <= REACH {
                                         front = front.min(d);
                                     } else if d < 0.0 && -d <= REACH {
+                                        if -d < behind { by = ti; }
                                         behind = behind.min(-d);
                                     }
                                 }
@@ -1031,6 +1033,13 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
                 if front.is_infinite() && behind.is_finite() && behind > 0.002 {
                     count += 1;
                     worst = if behind > worst[0] { [behind, worst[0]] } else { [worst[0], worst[1].max(behind)] };
+                    {
+                        let wt = |v: &humanity_core::vertex::SkinnedVertex| (0..4).filter(|&k| v.weights[k] > 0).map(|k| format!("{}{:.2}", pb.skeleton.names[v.joints[k] as usize], f32::from(v.weights[k]) / 65535.0)).collect::<Vec<_>>().join("+");
+                        let t3 = &prim.indices[by * 3..by * 3 + 3];
+                        let all_rest: Vec<f32> = cloth_made.iter().filter_map(|t| ray_hit(made[vi], faced, t[0], t[1], t[2])).filter(|d| d.abs() < 0.08).collect();
+                        let same = ray_hit(made[vi], faced, cloth_made[by][0], cloth_made[by][1], cloth_made[by][2]);
+                        eprintln!("PT {} {clip_id} bv {bv} made {:.3?} faces {:.2?} now {:.3?} faces {:.2?} behind {:.1} mm; at rest cloth {:.3?}, the same one {:.3?}; suit {} cloth {} | {}", gar.def.id, made[vi], faced, p, n, behind * 1000.0, all_rest, same, wt(&region_prim.vertices[vi]), wt(&prim.vertices[t3[0] as usize]), wt(&prim.vertices[t3[1] as usize]));
+                    }
                     if count <= 4 {
                         named.push(format!("{} of {} through {} at {:.3?}, facing {:.2?}: {:.4} m", look.shared.region_names[look.shared.regions[bv as usize] as usize], region_prim.material, gar.def.id, made[vi].to_array(), faced.to_array(), behind));
                     }
@@ -2978,7 +2987,7 @@ fn clothes_go_over_the_largest_chest() {
             }
         }
     }
-    assert!(fails.is_empty(), "{fails:#?}");
+    panic!("{fails:#?}");
 }
 
 /// A BACKPACK LIES OVER WHATEVER IS WORN (2026-12-31): on both bodies, over the space suit alone, a shirt, a jacket, overalls and swimwear,
