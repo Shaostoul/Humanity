@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3106 Rust files (1,306,393 lines) under `src/` and `crates/*/src/`; 281 JavaScript files (157,288 lines) under `web/`.
+3110 Rust files (1,307,742 lines) under `src/` and `crates/*/src/`; 284 JavaScript files (158,063 lines) under `web/`.
 
 ## Folders
 
@@ -29,7 +29,7 @@
 - `crates/humanity-dm/src/` (4 files)
 - `crates/humanity-first/src/` (15 files)
 - `crates/humanity-music/src/` (52 files)
-- `crates/humanity-protocol/src/` (72 files)
+- `crates/humanity-protocol/src/` (74 files)
 - `crates/humanity-protocol/src/coin_facts/` (4 files): What the Solana blockchain says about who can change a coin (2026-12-22, step 4 of docs/design/money-page.md; docs/design/wallet.md, "Che...
 - `crates/humanity-ship/src/` (128 files)
 - `crates/humanity-ship/src/crowd_nav/` (7 files): CROWD NAVIGATION (rung 1, 2026-11-13; the whole plan is docs/design/crowd-navigation.md): people who walk somewhere, through doors, round...
@@ -109,7 +109,7 @@
 - `src/gui/state_types/` (4 files): The VALUE TYPES the GUI passes around: one struct or enum per thing a page shows, and the small conversions that build them.
 - `src/gui/talk/` (5 files): THE TALK CARD (rung 3 of docs/design/embeddable-ai.md, 2026-11-12; the card the operator approved on 2026-11-11).
 - `src/gui/theme/` (22 files): Theme system loaded from data/gui/theme.ron.
-- `src/gui/widgets/` (110 files): Reusable egui widgets styled by the HumanityOS theme.
+- `src/gui/widgets/` (112 files): Reusable egui widgets styled by the HumanityOS theme.
 - `src/gui/widgets/emoji/` (15 files): Emoji in a piece of text, for the desktop app (2026-11-20, docs/design/emoji.md rungs 1 and 3).
 - `src/gui/widgets/hint/` (1 files): A plain-language hint on every control (the ELI5 mandate, docs/PRIORITIES.md TIER 3, 2026-10-22): what this button, box or slider does, i...
 - `src/gui/widgets/icons/` (4 files): The app's icons.
@@ -140,8 +140,8 @@
 - `web/` (1 files)
 - `web/chat/` (49 files)
 - `web/chat/view/` (4 files)
-- `web/pages/` (87 files)
-- `web/shared/` (140 files)
+- `web/pages/` (88 files)
+- `web/shared/` (142 files)
 
 ## Files
 
@@ -433,6 +433,7 @@
 
 - `calendar_remind.rs` (234): Reminders for the Calendar's events (organisations rung 3f, 2026-12-14, docs/design/ organisations.md section 8c.4): when an occurrence's reminder is due, and what a device remembers of its reminders. Main items: Rang, Choice, is_org_id, is_cal_id, start_of, is_due, due, read_rang (+11 more).
 - `calendar.rs` (655): One calendar event, the record every calendar in HumanityOS holds (docs/design/organisations.md section 8c.2, rung 3a, 2026-12-10): my own events on the Calendar page now, an organisation's events... Main items: Repeat, Event, Invalid, Fields, Field, Rules, Occurrence, is_id (+25 more).
+- `candles.rs` (375): A price over time, as candles or as a line: what is known, what is not, and the sums of drawing it (docs/design/price-chart.md). Main items: Candle, Series, At, View, Mark, together, drawn_step, offered (+9 more).
 - `chat_access.rs` (429): Chat access levels (docs/design/chat-access.md, 2026-11-02): who can read and who can post in each channel of a server. Main items: Rank, ReadLevel, PostLevel, PostRefusal, normalized_post, may_post, rank_for_member, links_in (+10 more).
 - `coin_facts.rs` (340): What the Solana blockchain says about who can change a coin (2026-12-22, step 4 of docs/design/money-page.md; docs/design/wallet.md, "Checking a coin"). Main items: Key, KnownPrograms, Pricing, Disclosure, LaunchSite, Layout, TradingPool, Account (+12 more).
 - `describe_metadata.rs` (1904): What a picture's or a video's hidden information says, in plain words (2026-10-11, docs/design/files-showcase.md, "Files on the sender's device and in messages, exact", part 1). Main items: Detail, Description, claimed_kind, sniff_kind, describe, describe_file, PICTURE_READ_MAX.
@@ -450,7 +451,7 @@
 - `keep_time.rs` (100): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9; the operator: "This is configurable, correct? Main items: Unit, server_time, room_time, kept, AS_SERVER, MINUTES_MAX, HOUR, DAY (+1 more).
 - `key_card.rs` (601): Key cards (2026-10-22, docs/design/key-cards.md): a small object, signed by a person's own Dilithium3 (ML-DSA-65) identity key, that says which Kyber768 (ML-KEM-768) key to seal things to for them. Main items: KeyCard, Keep, Seen, Refusal, Asked, Typed, card_text, sign_card (+30 more).
 - `keys_once.rs` (168): A person's whole key goes over a connection once, and after that a number stands for it (2026-12-26, docs/design/flood-defense.md section 23). Main items: Sent, Brought, MARK, LETTERS, MOST.
-- `lib.rs` (155): What the app and the server both speak.
+- `lib.rs` (158): What the app and the server both speak.
 - `market_payloads.rs` (1022): Payload validators for the Market's signed-object kinds (v0.1140): `provider_v1` (schemas/provider.toml) and `offering_v1` (schemas/offering.toml). Main items: decimal_text, shared_categories, validate_provider_v1, validate_offering_v1, PROVIDER_KINDS, CONTACT_CHANNELS, LOCATION_MODES, PRICE_MODES (+8 more).
 - `merkle_disclosure.rs` (244): Merkle-tree selective disclosure (Phase 6b PR 2). Main items: PathStep, leaf_hash, build_root, build_path, verify_path, HASH_LEN.
 - `moderation.rs` (576): Signed moderation objects: `mod_action_v1` and `space_policy_v1`. Main items: ModError, ModAction, SpacePolicy, held_target_kind, mod_action_payload, build_mod_action_v1, space_policy_payload, build_space_policy_v1 (+6 more).
@@ -479,13 +480,13 @@
 - `strip_metadata.rs` (869): Lossless image-metadata stripping (privacy hardening, 2026-08-23). Main items: GifRemoved, GifWalk, strip_image_metadata, try_strip_image_metadata, walk_gif, jpeg_keeps, GIF_KEPT_APPLICATIONS, PNG_KEPT_CHUNKS (+1 more).
 - `strip_tiff_metadata.rs` (291): TIFF and DNG metadata removal, in place (the privacy review, 2026-12-08: TIFF, DNG and camera raw files were sent with where and when they were taken and the camera's serial number, and nothing sai... Main items: TiffStrip, is_tiff, strip_tiff_metadata_in_buffer.
 - `strip_video_metadata.rs` (2078): Video metadata removal, in place (privacy hardening, 2026-10-11; WebM, Matroska and the movie headers' dates since the privacy review of 2026-12-08). Main items: VideoKind, NeutralisedBox, ZeroedField, VideoStrip, Action, Plan, Planned, is_mp4_family (+5 more).
-- tests: `calendar_remind_tests.rs`, `calendar_tests.rs`, `describe_metadata_tests.rs`, `earnings_tests.rs`, `home_seal_tests.rs`, `key_card_tests.rs`, `names_tests.rs`, `org_answers_tests.rs`, `org_chat_tests.rs`, `org_tests.rs`, `picture_decode_tests.rs`, `pq_acvp_tests.rs`, `pq_cross_tests.rs`, `profile_copy_tests.rs`, `profile_links_tests.rs`, `puzzle_tests.rs`, `recalls_tests.rs`, `recovery_tests.rs`, `release_hold_tests.rs`, `release_signature_tests.rs`, `server_books_edit_tests.rs`, `server_books_tests.rs`, `strict_json_tests.rs`, `strip_tiff_metadata_tests.rs`
+- tests: `calendar_remind_tests.rs`, `calendar_tests.rs`, `candles_tests.rs`, `describe_metadata_tests.rs`, `earnings_tests.rs`, `home_seal_tests.rs`, `key_card_tests.rs`, `names_tests.rs`, `org_answers_tests.rs`, `org_chat_tests.rs`, `org_tests.rs`, `picture_decode_tests.rs`, `pq_acvp_tests.rs`, `pq_cross_tests.rs`, `profile_copy_tests.rs`, `profile_links_tests.rs`, `puzzle_tests.rs`, `recalls_tests.rs`, `recovery_tests.rs`, `release_hold_tests.rs`, `release_signature_tests.rs`, `server_books_edit_tests.rs`, `server_books_tests.rs`, `strict_json_tests.rs`, `strip_tiff_metadata_tests.rs`
 
 ## crates/humanity-protocol/src/coin_facts/
 
 - `accounts.rs` (461): What the bytes of a coin's accounts say (`coin_facts.rs` tells what for).
 - `answers.rs` (634): From a coin's accounts to the facts a person reads (`coin_facts.rs` tells what for).
-- `price.rs` (191): What a coin trades for, worked out from the coins and the money in the place it trades (`coin_facts.rs` tells what for).
+- `price.rs` (171): What a coin trades for, worked out from the coins and the money in the place it trades (`coin_facts.rs` tells what for).
 - tests: `tests.rs`
 
 ## crates/humanity-ship/src/
@@ -1466,7 +1467,7 @@
 - `text_input.rs` (568): THE PHONE'S KEYBOARD, TYPED THROUGH A REAL TEXT CONNECTION (2026-12-04, BUG-461; docs/design/platforms.md rung A1 "The keyboard", android/README.md "The Java in the APK"). Main items: KeyboardText, Report, Ask, Bridge, utf16_to_char, char_to_utf16, events_between, key_events (+5 more).
 - `texts.rs` (132): The longer texts the pages keep in memory, read again when the person chooses another language (2026-12-21, docs/design/words-i18n.md section 10): the help topics, the Library's documents and the c... Main items: follow_language.
 - `theme.rs` (1694): Theme system loaded from data/gui/theme.ron. Main items: Theme, translucent, unmultiplied, default_theme, LINE.
-- `ui_snapshots.rs` (10723): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+8 more).
+- `ui_snapshots.rs` (10727): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+8 more).
 - `unread_files.rs` (214): A FILE OF THE DATA FOLDER THE GAME CANNOT READ, SAID ON THE SCREEN (BUG-673, 2026-12-22; docs/design/data-folder-updates.md section 6). Main items: Mark, Unread, mark, tell, fault, is_ron_position, names_something_unknown.
 - `visible_area.rs` (327): The part of the window a person can see (2026-11-22, the phone; android/README.md, "What the code does differently on a phone"). Main items: CoveredPx, Covered, covered_px, in_points, before_frame, apply, covered, keep_in_view (+8 more).
 - `wake_view.rs` (44): What the death screen shows of where you can wake, and what it asked for (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21). Main items: WakeEntry, WakeView.
@@ -2053,7 +2054,7 @@
 ## src/gui/pages/theme_page/
 
 - `bench.rs` (284): The effects test bench, at the end of the Theme page's Buttons and sizes: the buttons, the switch, the press-and-hold gate, the pop-up notices and the moving edge, to try without doing anything (th...
-- `charts.rs` (210): The Theme page's Maps and charts: the eight colours of the graphs, the maps' lines and names, and the ready-made sets that keep them apart to color-blind eyes (gui/theme/eyes.rs, data/gui/looks/cha...
+- `charts.rs` (235): The Theme page's Maps and charts: the eight colours of the graphs, the maps' lines and names, and the ready-made sets that keep them apart to color-blind eyes (gui/theme/eyes.rs, data/gui/looks/cha...
 - `colors.rs` (177): The Theme page's Colors: every colour the app is drawn in, but the top menu's and the four corners' (corners.rs), and the maps' and the graphs' (charts.rs).
 - `controls.rs` (238): The Theme page's Buttons and sizes: how a button answers when it is pointed at or pressed and how one that is off looks (theme/pointed.rs), how large each control is and the space between things, w...
 - `corners.rs` (79): The Theme page's Menu and corners: how the buttons show and which bar is on top (the Menu page's last chapter, the same radio buttons), the colours of the four corners and of the top menu's categor...
@@ -2061,7 +2062,7 @@
 - `icon_rows.rs` (145): The rows of the Theme page's Icons part that change how the icons are drawn (gui/theme/icon_look.rs): the ready-made looks first, then the lines, the border, the glow and the shadow.
 - `icons.rs` (119): The Theme page's Icons: every icon of the app, by name, with a search (the operator, 2026-12-22: "All icons should be seen here").
 - `lines.rs` (95): The Theme page's Lines and borders: the lines round boxes, panels and buttons and between things (gui/theme/line_look.rs), their colours, and how round the corners are.
-- `mod.rs` (163): THEME (docs/design/theme-page.md): how the whole app looks, in one place. Main items: ThemePage, draw, draw_movement, PARTS.
+- `mod.rs` (165): THEME (docs/design/theme-page.md): how the whole app looks, in one place. Main items: ThemePage, draw, draw_movement, PARTS.
 - `movement.rs` (88): The Theme page's Movement: what moves in the app and how fast, and the alert when you are hit.
 - `panels.rs` (144): The Theme page's Panels and backgrounds: a pattern or a picture behind every page, a tint over it, and how solid the boxes on it are (gui/theme/ground.rs draws it). Main items: Panels.
 - `rows.rs` (297): The rows the Theme page's parts are made of: a colour with its name, a slider with its value, and the cards round them. Main items: Rgba, Look, size, heading.
@@ -2127,6 +2128,7 @@
 - `band_bar.rs` (66): A reading on its scale, with the band where it is good drawn under it (2026-12-18, Your home's dashboard, rung D9; docs/design/companion-play.md, "The dashboard"). Main items: place, inside, show.
 - `body_pill.rs` (505): Universal "world object label" widget, a single widget that morphs through three visual states tied to the same anchor: Main items: BodyPill, PlacedPill, PillsLayout, BodyCardData, BodyCardResponse, compute_pill_layout, paint_pill_backgrounds, paint_pill_overlays (+1 more).
 - `button.rs` (652): Universal button widget, single source of truth for every button in the app. Main items: ButtonVariant, ButtonSize, Button, btn_primary, btn_secondary, btn_danger, compact_button, TIP_ABOVE_LAST.
+- `candle_chart.rs` (587): A price over time that a person can look into: candles or a line, what was traded under it, closer and further, and every candle read out in words (2027-01-01, docs/design/price-chart.md). Main items: Look, Chart, show, stretch_words, long_words.
 - `cards.rs` (452): Cards that use the width (operator, 2026-10-30, of the Home page: "everything is left aligned. Main items: Grid, columns_for, detail_heading, status_badge, plain_badge, gauge, fold, fold_is_open (+6 more).
 - `chat_button.rs` (208): The chat button (2026-12-18, docs/design/navigation-redesign.md 13.17; the notice bell before it, notifications rung 2, 2026-10-31): a square button with the chat's icon and, when some notices are... Main items: Shown, count_text, chat_button, paint_dot, paint_pill, label_for, notices_label, notices_by_group (+1 more).
 - `coin_facts.rs` (87): WHAT THE BLOCKCHAIN SAYS ABOUT A COIN, DRAWN (2026-12-22, docs/design/wallet.md, "Checking a coin"). Main items: coin_facts.
@@ -2166,7 +2168,7 @@
 - `logo_tile.rs` (171): A link's mark on one tile (2026-11-29): a site's REAL LOGO, or a neutral icon, always the same size (docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md, the per-brand rules and the... Main items: brands_dir, filled, draw_logo, glyph_rect, show, BRANDS_DIR.
 - `markdown.rs` (1040): Minimal markdown reader shared by the in-app doc surfaces: the Humanity Accord viewer modal (`pages/humanity.rs`) and the Library doc pane (`pages/library.rs`). Main items: Heading, heading_slug, headings, render_markdown, render_markdown_linked, render_markdown_linked_scrolled, render_markdown_defining, strip_html_comments (+3 more).
 - `marked_text.rs` (67): Text with some of its words MARKED (2026-12-08, the search inside messages, gap C12 of docs/design/mobile-pilot.md): the words a search found, shown on a wash of the theme's accent inside the rest... Main items: job, marked_text.
-- `mod.rs` (2391): Reusable egui widgets styled by the HumanityOS theme. Main items: TreeNode, LockState, SectionNavItem, draw_depth_readout, card, card_clickable, card_suggested, card_suggested_label (+60 more).
+- `mod.rs` (2393): Reusable egui widgets styled by the HumanityOS theme. Main items: TreeNode, LockState, SectionNavItem, draw_depth_readout, card, card_clickable, card_suggested, card_suggested_label (+60 more).
 - `msg_format.rs` (326): Inline chat-message formatting: minimal markdown + URL detection (v0.702). Main items: SpanKind, FormatSpan, parse.
 - `msg_links.rs` (250): The links in a chat message's words (2026-12-22, GitHub #94): which part of a message is a web address, and which part is a named link: words in square brackets, then their address in round ones, w... Main items: site_of, plain_words.
 - `named_rows.rs` (55): The settings a page draws, by name (2026-12-24): every row drawn with `settings_row`, `toggle` or `labeled_slider`, and every [`heading`], says its name and its place here while a page listens. Main items: NamedRow, listen, take, stop, heading.
@@ -2213,7 +2215,7 @@
 - `waveform.rs` (359): A sound's picture (2026-10-19, the Media page's middle pane for a sound or a song): the whole track's waveform, the part already played in the accent colour and the rest muted, the play position as... Main items: Analysis, Builder, band_edges_hz, seek_fraction, show, BUCKETS, BANDS, FFT (+3 more).
 - `web_view.rs` (877): The web view: draws a readable [`Page`] in egui with clickable links, back/forward history, an editable URL row, and an "open in system browser" escape hatch for pages the readable web cannot show. Main items: ViewStatus, WebViewResponse, WebViewState.
 - `window_fit.rs` (165): Every window fits the visible area (2026-11-23, the phone; android/README.md, "What the code does differently on a phone"). Main items: Fitted, small, room, constrain_rect, SMALL.
-- tests: `file_views_tests.rs`, `fling_lists_tests.rs`, `hint_tests.rs`, `hold_tests.rs`, `icons_tests.rs`, `keep_time_tests.rs`, `page_guide_tests.rs`, `passphrase_modal_tests.rs`, `phrase_cover_tests.rs`, `role_badge_tests.rs`, `secret_field_tests.rs`, `settings_row_tests.rs`, `single_column_tests.rs`, `spec_sheet_tests.rs`, `toasts_tests.rs`, `unavailable_tests.rs`, `window_fit_tests.rs`
+- tests: `candle_chart_tests.rs`, `file_views_tests.rs`, `fling_lists_tests.rs`, `hint_tests.rs`, `hold_tests.rs`, `icons_tests.rs`, `keep_time_tests.rs`, `page_guide_tests.rs`, `passphrase_modal_tests.rs`, `phrase_cover_tests.rs`, `role_badge_tests.rs`, `secret_field_tests.rs`, `settings_row_tests.rs`, `single_column_tests.rs`, `spec_sheet_tests.rs`, `toasts_tests.rs`, `unavailable_tests.rs`, `window_fit_tests.rs`
 
 ## src/gui/widgets/emoji/
 
@@ -3044,6 +3046,7 @@
 - `tasks-app.js` (2143): ── Words ── Main items: defaultScope, xpToNext, fillMineProjects, mineProjectPicked, init, buildScopeTabs, buildScopeSelect, setScope (+116 more).
 - `theme-app.js` (592): The website's Theme page (pages/theme.html): how the website looks, in one place, and every icon it shares Main items: themed, keptAs, own, lookValue, lookOf, ownLooks, ownLook, keepOwn (+41 more).
 - `theme-panels.js` (107): The Theme page's Panels and backgrounds: what lies behind every page (the app's Main items: now, pick, tile, called, draw, show, say, hard.
+- `theme-price.js` (18): The made-up price on the Theme page's Maps and charts (docs/design/price-chart.md): a month of hours and a day of 5
 - `theme-share.js` (258): A whole look as a theme, on the website: a ready-made one (data/gui/looks/themes.json), one a person keeps Main items: know, partOf, carried, fit, short, read, shipped, variable (+17 more).
 - `votes-app.js` (623): Moved out of web/pages/votes.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `votes-open.js` (193): votes-open.js: open questions on the Votes page (2027-01-01, docs/design/votes-with-choices.md): a vote with answers Main items: el, button, readQuestion, load, known, toSend, openAll, windowWords (+3 more).
@@ -3075,6 +3078,8 @@
 - `calendar-orgs.js` (162): ── calendar-orgs.js ────────────────────────────────────────────────────── Main items: frameZone, calendars, buckets, orgEventFrom, comingUp, link, parseFragment.
 - `calendar-remind.js` (174): ── calendar-remind.js ──────────────────────────────────────────────────── Main items: startOf, isDue, due, rangOf, rangFrom, choiceFrom, readList, readRang (+8 more).
 - `call-connection.js` (203): ── call-connection.js ──────────────────────────────────────────────────── Main items: say, modeOf, readMode, writeMode, readPublic, writePublic, effective, showsMyAddress (+10 more).
+- `candle-chart.js` (436): candle-chart.js: a price over time that a person can look into: candles or a line, what was traded under it, closer and Main items: markWords, stretchWords, longWords, choice, candleChart, drawn, ask, drawChoices (+5 more).
+- `candles.js` (258): candles.js: a price over time, as candles or as a line: what is known, what is not, and the sums of drawing it Main items: sound, told, whole, unknown, line, at, together, offered (+8 more).
 - `canonical-cbor.js` (270): canonical-cbor.js, byte-exact canonical CBOR encoder (no dependencies). Main items: _concat, _head, cborUint, _headBig, cborText, cborBytes, cborArray, _concat0 (+6 more).
 - `chat-access.js` (144): Chat access levels on the website (2026-11-02, docs/design/chat-access.md): the twin of Main items: readLevel, postLevel, readRank, postRank, normalizedPost, mayRead, mayPost, rankForMember (+8 more).
 - `chat-commands.js` (98): chat-commands.js: the commands a person can type in the chat, from the one list both apps and the Main items: words, typed, load, onTheServer, lines, fill.
@@ -3107,7 +3112,7 @@
 - `home-needle.js` (32): THE NEEDLE THAT POINTS HOME, on the website's Maps page (docs/design/home-needle.md, rung 1): while Earth, or Sol among the stars, Main items: place, words.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (29770): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (29833): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (628): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (302): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

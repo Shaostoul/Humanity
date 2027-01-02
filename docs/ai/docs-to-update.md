@@ -521,3 +521,5 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2027-01-01, for the Claude Duet and Grok: a page for what you earned, paid and sold (docs/FEATURES.md, "Your earnings"; docs/design/earnings.md). New to translate:
   `earnings` (170 lines), `nav.earnings`, `nav.earnings_hint`, `page_titles.earnings`, `page_meta.earnings`, and two kinds of income, `books.kind_memberships` and
   `books.kind_work` with their `_what` lines; the help topic `earnings` and a sentence on model numbers in the topic `stuff` (data/help/topics.json).
+- 2027-01-01, for the Claude Duet and Grok: a price over time as candles or a line (docs/FEATURES.md; docs/design/price-chart.md). New to translate: `chart` (49 lines) and
+  `theme_page.charts.price`, `price_note`, `price_of` in `data/i18n/en.json`. No guide is out of date by it: no real price stands in it yet.

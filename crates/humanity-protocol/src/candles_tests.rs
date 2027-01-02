@@ -4,7 +4,7 @@
 use super::*;
 use serde_json::Value;
 
-const SHARED: &str = include_str!("../../../scripts/tests/fixtures/candles-v1.json");
+const SHARED: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/candles-v1.json"));
 
 fn shared() -> Value {
     serde_json::from_str(SHARED).expect("the examples read")

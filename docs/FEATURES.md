@@ -10177,3 +10177,12 @@ The operator: "I want people to be able to got to a single URL and see what's wh
 - Web: `web/shared/server-books.js`, `web/shared/server-books-edit.js`, `web/shared/books-desk.js`, `web/shared/money-view.js` + `money-view.css`, `web/pages/donate.html`, `web/pages/server-settings-books.js`, `web/pages/money.html`, `docs/website/money.html`
 - Data: `data/donate/income_kinds.json`, `data/i18n/en.json` (`books.*`, `books_admin.*`), `data/admin/ops_registry.json`, `scripts/tests/fixtures/server-books-v1.json`
 - Tests: `server_books_tests.rs` (protocol and relay), `server_books_edit_tests.rs`, `src/gui/server_books_tests.rs`, `money_tests.rs`, `server_settings/books_tests.rs`, `snapshot_money`, scripts/tests/server-books-web.test.js, books-desk-web.test.js, money-web.test.js
+
+### A price over time, as candles or as a line (2027-01-01)
+The operator: "Can we show a chart? Can we add the chart? People really seem to like the candles and stuff." One chart for every page that has a price: candles or a line, the price of one or the value of all, what was traded, closer and further, and every candle in words. Hollow and filled instead of red and green; what is not known is hatched and never drawn over. So far it stands on the Theme page (Maps and charts) with a made-up price; real prices come with the server's reading of trades.
+- Shared: `crates/humanity-protocol/src/candles.rs` (`Series`, `View`, `together`, `fitting`, `price_marks`, `time_marks`, `written_out`, `made_up`)
+- Native: `src/gui/widgets/candle_chart.rs` (`show`, `Chart`, `Look`), `src/gui/pages/theme_page/charts.rs` (`price`)
+- Web: `web/shared/candles.js`, `web/shared/candle-chart.js`, `web/shared/candle-chart.css`, `web/pages/theme-price.js`, `web/pages/theme.html`
+- Data: `data/i18n/en.json` (`chart.*`, `theme_page.charts.price*`)
+- Tests: `candles_tests.rs`, `candle_chart_tests.rs`, `snapshot_theme_page`, scripts/tests/candles.test.js, candle-chart-web.test.js (both apps' sums over scripts/tests/fixtures/candles-v1.json)
+- Design: docs/design/price-chart.md; where old prices come from: docs/reference/findings/2027-01-01-past-prices-of-a-coin.md
