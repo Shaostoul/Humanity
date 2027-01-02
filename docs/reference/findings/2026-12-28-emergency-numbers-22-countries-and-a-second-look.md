@@ -491,7 +491,15 @@ was not told which number to expect. The 22 held. Of the 21, three rows changed 
   Emergencias Médicas (SEM)"
   ([elsalvador.com](https://www.elsalvador.com/noticias/nacional/emergencias-proteccion-civil-bomberos-cruz-roja-salvadorena-polvora-quemados-por-prevencion-de-accidentes/1310333/2026/)).
   The government's newspaper, Diario El Salvador, says the same of 132 on 27 December 2026, and so does the UN refugee
-  agency's page for the country. **Not read:** a page of the government itself (the presidency's page on the service would
+  agency's page for the country. **Found since, on 1 January 2027, on the government's own pages:** the civil protection
+  office lists "Cuerpo de Bomberos de El Salvador 913" in its notice of
+  [31 July 2026](https://www.proteccioncivil.gob.sv/2026/07/31/sistema-nacional-de-proteccion-civil-activa-amplio-dispositivo-para-resguardar-a-la-poblacion-durante-las-fiestas-agostinas-31-julio-2026/),
+  and on [30 December 2019](https://proteccioncivil.gob.sv/reduccion-de-accidentes-de-transito-y-rescates-destacan-menor-conducta-de-exposicion-al-riesgo-30-diciembre-2019/)
+  it named all three: "el 913 del Cuerpo de Bomberos para la atención de incendios o el rescate de personas atrapadas en
+  vehículos", "el 911 del Sistema de Emergencias de la Policía Nacional Civil" and "el 132 del Sistema de Emergencias
+  Médicas". The foreign ministry gave 132 for the same service on
+  [26 February 2020](https://rree.gob.sv/cancilleria-continua-apoyando-las-acciones-del-gabinete-de-salud-ampliado-para-prevenir-el-covid-19/).
+  **Not read:** a newer government page for 132 (the health ministry's, the presidency's and the police's pages on it would
   not open), and whether 911 passes a caller on to an ambulance. The travel pages of the United Kingdom and Canada say 911
   for all, so 911 stays as the second number.
 - **Honduras: 195 for an ambulance and 198 for a fire stand beside 911.** A government site of 7 October 2026 gives them
