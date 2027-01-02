@@ -14246,6 +14246,7 @@ a visitor can pick nothing up. And a visitor who chose a home in Characters and 
 **Fix:** a visitor's card says that they are one, and offers nothing (`gui/pages/person_card.rs`); the refusal of a home asked for in Characters is also
 said in the world, once (`engine/save_slot.rs` `take_answer`). Tests: `a_moderator_finds_on_a_visitors_card_what_to_do`,
 `a_home_asked_for_and_refused_is_said_in_the_world`.
+
 ## BUG-NEW-2: a setting changed on the website jumped back at a later sign-in (FIXED 2027-01-01, found 2027-01-01)
 
 - **What a person saw:** with two devices on one account, a theme, a color or the text size chosen on the Settings page was the old
@@ -14274,3 +14275,11 @@ goes out through a gain of its own where "How loud others hear you" is not 100 %
 way: a voice room's own Volume turned a sound that was already silent (the audio elements, while the voices play through the gain graph), so
 that slider did nothing either; it goes the same way now.
 Test: `scripts/tests/call-sound-web.test.js`, measured with a steady tone in a real browser.
+
+## BUG-NEW-3: Nobody could get into the command center, nor open the trunk's access door (fixed 2027-01-01)
+
+**Seen:** by the operator, standing in home 1's living room: "there's the room in the screenshots in the house that I can't get into. This door I'm looking at doesn't open."
+
+**Cause:** three things. The command center's open doorway was written as a door of the kind `fixed`, which the game draws as a shut leaf that never moves: in all five shipped homes, and the two gateways of the courtyard house the same. Its seat and the home's server stood right behind that door, so nobody could have walked in past them either. And the access door of the trunk waits for a hand (`auto_open: false`) and has no panel and no lock, which are the only places the E key looked for one. The test that walks into rooms left a `fixed` door out and asked only whether a room is reached from some doorway on its storey.
+
+**Fix:** a kind `open`, a frame with no door in it (`Opening::has_leaf`; a door that says `fixed` has no leaf either), in every home; closed by its owner to visitors, such a room gets a locked door. A door that waits for a hand opens at its leaf, and "[E] open door" says so. The seat stands in the back corner with its ten screens round it, the server under them. Test: `home_walk_tests.rs` walks from the front door into every room of every home and place we ship, furnished, and names each room and each door nobody can get through.
