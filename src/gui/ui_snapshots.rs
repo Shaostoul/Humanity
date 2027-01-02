@@ -10014,7 +10014,7 @@ fn corners_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, r
 }
 
 /// [`corners_frame`] over `page` (reached from Apps, so the breadcrumb has a parent).
-fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, page: crate::gui::GuiPage, realm: Option<&str>) {
+pub(crate) fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, page: crate::gui::GuiPage, realm: Option<&str>) {
     // The clock (13.14) held to one time, so every run draws the same figures: 2026-12-15 14:03:09
     // UTC. The snapshot's thread ends with it.
     crate::gui::pages::menu::clock::pin(Some(1_797_343_389));

@@ -3919,7 +3919,8 @@ later an outpost, a station or a town on Earth, every word fitting any colony. `
 live (which colony and your home's address, `humanity_ship::finds::address`), the colony's power (its
 plant from `data/ship_power.ron`, your home's tie, what it draws and gives back now, the meter's
 totals: these rows left Your home's power widget), Find your way (opens the Map, its Find and
-Directions), and spaces for the captain, the crew and the hangars. The website's `/colony`
+Directions). The cards for the captain, the crew and the hangars wait, hidden in the file, for what they will
+show (2027-01-01). The website's `/colony`
 (`colony.html`, `colony-app.js`) is a read-only example from `data/game_example.json`.
 
 **The ship's air (2026-12-22, docs/design/ship-life-support.md section 12.7, rung d).** A card of the

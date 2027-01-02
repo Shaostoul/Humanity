@@ -446,6 +446,20 @@ fn a_server_card_says_whether_it_is_peaceful() {
     assert!(!read(serde_json::json!({})).iter().any(|x| x.starts_with("Rules:")));
 }
 
+/// A CARD COUNTS PEOPLE ONLY WHEN THERE ARE ANY (2027-01-01: "0 people in its world" stood first on the page, and told a newcomer to go away).
+#[test]
+fn a_server_with_nobody_in_it_says_only_that_it_runs() {
+    let (mut gs, _rx) = server_state();
+    let id = gs.servers.server_info_cache.keys().next().unwrap().clone();
+    let row = servers::row(&gs, CONNECTED_SERVER_ID).expect("the server's card");
+    let mut said = |people: u64| {
+        gs.servers.server_info_cache.insert(id.clone(), crate::gui::ServerInfo { game_players: people, fetched_at: Some(std::time::Instant::now()), ..Default::default() });
+        servers::line(&gs, &row)
+    };
+    assert_eq!(said(0), t("game.running"));
+    assert!(said(3).starts_with("3 people"), "{}", said(3));
+}
+
 /// BEFORE THEY TRY TO GO IN a person reads what they can do right away and that the shared world opens with a small group first, with the way
 /// to ask beside it, which opens the question on this page. Whoever is in the group reads none of it, and nobody does where the world is
 /// open to everybody. From outside the world "Try again" asks the server and "Join the shared world" goes in.

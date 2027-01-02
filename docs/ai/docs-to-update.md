@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, a walk through every page, and the first mends (branch claude/page-walk)
+
+Every page of the app and the website was drawn, marked and described: docs/design/page-walk-2027-01.md. The website's Avatar, Your home,
+Colony and Workshop now say in one line what they are; Colony's cards for the captain, the crew and the hangars are hidden until there is
+something to show; Your home's tiles come before "Show your home". Maps: the time's buttons wait behind "Change the time", the sky events
+behind their own switch, and the details' column is there once a body is chosen. To translate: `maps.time.change`, `maps.time.change_hint`,
+`maps.body.title`, `maps.bodies.title`, `workshop.lead_home`, `game.running`, the sky_events row of data/maps/layers.ron, `avatar.example_lead`, `your_home.example_lead`,
+`your_home.lead`, `colony.example_lead`, `colony.lead`, `workshop.example_lead` (their old translations were taken out), and the
+changed Colony topic in data/help/topics.json. Look through the user guides for the words "An example of" and for the captain's card.
+
 ### 2027-01-01, what anybody can do right away, said before the download (branch claude/before-you-download)
 - The front page, the Download page and the Game page, on the website and in the app, say that with the desktop app you can play in your own world, chat and
   use every tool right away, and that the shared world opens with a small group first, with a link "How to ask to be let in". On the website's Game page
