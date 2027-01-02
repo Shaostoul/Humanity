@@ -60,12 +60,13 @@ fn every_bench_is_in_one_part() {
     }
 }
 
-/// EACH BENCH HAS ITS DRAWING, and a phone opens on them, not on a thousand recipes.
+/// EACH BENCH HAS ITS DRAWING, the recycler too, whose recipes are made once a world is there; and a phone opens on them, not on a
+/// thousand recipes.
 #[test]
 fn each_bench_has_its_drawing_and_a_phone_opens_on_them() {
     let mut state = demo_state();
     for part in [Part::Home, Part::Colony] {
-        for station in benches(&state, part).iter().map(|b| Some(b.station.as_str())).chain([None]) {
+        for station in benches(&state, part).iter().map(|b| Some(b.station.as_str())).chain([Some("recycler_0"), None]) {
             let file = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/gui/pictures").join(format!("{}.svg", drawing_of(station)));
             assert!(file.is_file(), "{station:?}: {file:?}");
         }
