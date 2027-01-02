@@ -5,15 +5,72 @@
 use super::*;
 use humanity_ship::town_life::plan::BLOCK_S;
 
-/// `answer` for the world's ship at `hour` of its third day, for the fewest people.
-fn answered(town: &mut Option<Town>, hour: f64, afresh: bool) -> (Arc<TownDay>, Answer) {
+/// What is asked of the thread for the world's ship at `hour` of its third day, for the fewest people.
+fn job(hour: f64, afresh: bool) -> Job {
     let ship = humanity_ship::ring_plots::world_ship(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the world ship");
     let day = told().day.expect("data/crowd/town_day.ron reads");
     let site = sites(&ship, &day).into_iter().next().expect("the ship has a town centre");
     let parts = Parts::of(&ship, &day, &site, std::iter::empty()).expect("the town centre's parts");
     let what = What { site, ship: (1, 1), day: 1, groups: 1, rhythm: Rhythm { rate: 1.0, day_s: 86_400.0, ahead_h: 0.0 }, block: block_of((48.0 + hour) * 3600.0) };
-    let a = answer(town, Job { what, day: day.clone(), parts, afresh });
-    (day, a)
+    Job { what, day, parts, afresh, stop: Arc::default() }
+}
+
+/// The thread's answer to that.
+fn answered(town: &mut Option<Town>, hour: f64, afresh: bool) -> (Arc<TownDay>, Answer) {
+    let job = job(hour, afresh);
+    (job.day.clone(), answer(town, job, &mut |_| ()).expect("nobody stops it"))
+}
+
+/// PEOPLE NOBODY NEEDS ARE NOT WORKED OUT TO THE END (2026-12-31: the world came up at midnight, was told it was evening, and the square
+/// stayed empty till everybody of the midnight was worked out as well). The thread stops for another hour, another
+/// square and another clock; the next half hour, a new chair or more people it finishes first, or a house being built would keep them from ever coming.
+#[test]
+fn a_plan_nobody_needs_is_stopped() {
+    let asked = job(0.25, false);
+    let now = asked.what.clone();
+    assert!(now.served_by(&now) && What { block: now.block + 1, ..now.clone() }.served_by(&now));
+    assert!(What { ship: (7, 7), groups: 3, ..now.clone() }.served_by(&now));
+    let evening = What { block: now.block + 40, ..now.clone() };
+    let others = [evening.clone(), What { block: now.block - 1, ..now.clone() }, What { day: 2, ..now.clone() }, What { rhythm: Rhythm { rate: 72.0, ..now.rhythm }, ..now.clone() }];
+    assert!(others.iter().all(|o| !o.served_by(&now)));
+
+    let mut life = TownLife::default();
+    life.ask(asked);
+    life.keep_at_it(Some(&now));
+    let stopped = |l: &TownLife| l.worker.as_ref().and_then(|w| w.at_it.as_ref()).is_none_or(|a| a.1.load(Ordering::Relaxed));
+    assert!(!stopped(&life), "what is wanted goes on");
+    life.keep_at_it(Some(&evening));
+    assert!(stopped(&life));
+    while life.worker.as_ref().is_some_and(|w| w.at_it.is_some()) {
+        life.hear();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(life.shown.is_none() && life.worker.is_some(), "the thread is there for the evening, and nobody of the midnight came");
+}
+
+/// THE FIRST SHOW BEFORE THE OTHERS ARE WORKED OUT (until 2027-01-01 nobody did): each group's people are told of as soon as they are
+/// known, and they are the same people at the same places as when all of them are. Fewer never take the place of more.
+#[test]
+fn the_first_people_show_before_the_others_are_worked_out() {
+    let mut asked = job(2.6, false);
+    asked.what.groups = asked.day.groups_of("busy");
+    let (groups, from, mut told) = (asked.what.groups, asked.what.block as f64 * BLOCK_S, Vec::new());
+    let all = answer(&mut None, asked, &mut |some| told.push(some)).expect("nobody stops it");
+    assert!(all.whole && groups > 1);
+    assert_eq!(told.iter().map(|a| (a.what.groups, a.whole)).collect::<Vec<_>>(), (1..=groups).map(|g| (g, false)).collect::<Vec<_>>());
+    let about = |a: &Answer| people_at(&a.blocks, from).iter().map(|p| (p.id, p.feet)).collect::<Vec<_>>();
+    let everybody = about(&all);
+    for some in &told {
+        let some = about(some);
+        assert!(!some.is_empty() && some.iter().all(|p| everybody.contains(p)), "{some:?} of {everybody:?}");
+    }
+
+    assert!(told[0].adds_to(None) && told[1].adds_to(Some(&told[0])) && all.adds_to(told.last()));
+    assert!(!told[0].adds_to(Some(&all)), "nobody goes when it is asked again");
+    told[0].what.block += 1;
+    assert!(!told[0].adds_to(Some(&all)), "nor at the next half hour");
+    told[0].what.block += 20;
+    assert!(told[0].adds_to(Some(&all)), "another time's people are no use");
 }
 
 /// The clock: the game's own, put right by a little more or less speed when a server's word moves it a

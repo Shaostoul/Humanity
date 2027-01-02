@@ -3486,7 +3486,7 @@ fn snapshot_where_you_live() {
 fn snapshot_watch() {
     render_page_png("watch", 1280, 900, |ctx, theme, state| {
         // Empty-directory state: no streams live, no viewer open. Exercises the
-        // page layout, the "Nobody is streaming" state, and the watch-by-name entry
+        // page layout, the picture a page with nothing in it shows, and the watch-by-name entry
         // without needing a network connection.
         crate::gui::pages::watch::draw(ctx, theme, state);
     });
@@ -5041,6 +5041,21 @@ fn snapshot_votes() {
         crate::gui::pages::votes::draw(ctx, theme, state);
     });
     phone_snapshot_of("votes_phone", crate::gui::GuiPage::Votes, votes_seed);
+}
+
+/// The pages with nothing in them yet (widgets/empty_page.rs): Votes asked its server, and nothing is open.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_votes_empty() {
+    fn nothing_open(state: &mut GuiState) {
+        state.servers.server_connected = true;
+        state.governance.votes_fetched_for = state.servers.server_url.trim_end_matches('/').to_string();
+    }
+    render_page_png("votes_empty", 1280, 900, |ctx, theme, state| {
+        nothing_open(state);
+        crate::gui::pages::votes::draw(ctx, theme, state);
+    });
+    phone_snapshot_of("votes_empty_phone", crate::gui::GuiPage::Votes, nothing_open);
 }
 
 /// Two proposals and the form open, for [`snapshot_votes`].
@@ -6945,14 +6960,14 @@ fn sample_herd() -> Vec<humanity_systems::animal_care::HerdRow> {
     ]
 }
 
-/// The Home page as the game draws it: the sample herd, and the shipped household's machines, so
-/// the loops' gauges read the food its crops grow and its power meter (the page's live inputs).
+/// Home plans as the app draws it, with the spiral house, its towers and the Library its books are in.
 fn homes_state(state: &mut GuiState) {
-    if state.world_people.herd.is_empty() {
-        state.world_people.herd = sample_herd();
+    let data = std::path::Path::new("data");
+    if state.homes.homestead_design.is_none() {
+        state.homes.homestead_design = crate::gui::load_homestead_design(data);
     }
-    if state.homes.home_machines.is_none() {
-        state.homes.home_machines = humanity_systems::grow_machines::load_home(&std::path::Path::new("data").join("machines").join("home.ron"));
+    if state.tools.library.is_empty() {
+        state.tools.library = crate::gui::load_library(data).sections;
     }
 }
 
@@ -7002,19 +7017,49 @@ fn snapshot_your_home_planted_whole() {
     });
 }
 
-/// The Home page (2026-10-30: one scroll, cards in rows that fill the width): the Household card
-/// beside Where you live, the animals as cards, the readouts side by side, the loops as cards with
-/// their explanations folded. Tall, to show the page down to the ideal loops.
+/// Home plans to its foot, both presses open: the sums behind a home, what no home can close, and the spiral house with its
+/// scale, its parts, its rooms and its towers.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_homes() {
-    render_page_png("homes", 1280, 2600, |ctx, theme, state| {
+    use crate::gui::pages::homes::{SPIRAL_FOLD, WORKSHEET_FOLD};
+    render_page_png("homes", 1280, 3600, |ctx, theme, state| {
         homes_state(state);
+        for fold in [WORKSHEET_FOLD, SPIRAL_FOLD] {
+            crate::gui::widgets::cards::set_fold_open(ctx, fold, true);
+        }
         crate::gui::pages::homes::draw(ctx, theme, state);
     });
 }
 
-/// How your house looks (home_outside.rs), on the Home page with the shipped homestead: a shingle roof,
+/// Home plans as a newcomer meets it (home_plans.rs): one house large with its tanks and its two presses, the others to
+/// pick from; on a computer, on a television and on a phone.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_home_plans() {
+    for (name, width, height) in [("home_plans", 1280, 720), ("home_plans_tv", 2560, 1440)] {
+        render_page_png(name, width, height, |ctx, theme, state| {
+            homes_state(state);
+            crate::gui::pages::homes::draw(ctx, theme, state);
+        });
+    }
+    phone_snapshot_of("home_plans_phone", crate::gui::GuiPage::Homes, homes_state);
+}
+
+/// The animals as a table and as cards, as the Animals widget of Home, under Game, draws them (herd.rs).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_herd() {
+    use crate::gui::widgets::view_toggle::{set_remembered, ListView};
+    for (name, view) in [("herd_table", ListView::Table), ("herd_cards", ListView::Cards)] {
+        render_page_png(name, 760, 900, |ctx, theme, _| {
+            set_remembered(ctx, crate::gui::pages::herd::VIEW_ID, view);
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::herd::draw_rows_under_counts(ui, theme, &sample_herd())));
+        });
+    }
+}
+
+/// How your house looks (home_outside.rs), on Home under Game with the shipped homestead: a shingle roof,
 /// brick walls, a wattle fence, teal paint and geraniums picked, the drawing beside the choices.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
@@ -7061,7 +7106,7 @@ fn snapshot_home_show() {
     });
 }
 
-/// The Home page on a 2560-point window: the operator's "a ton of unused space", now filled. The
+/// Home plans on a 2560-point window with the sums open: the operator's "a ton of unused space", now filled. The
 /// ideal Power loop's "How this is worked out" is open: its words in a panel the width of the
 /// grid under the loops' row, in three columns (the note, the arithmetic, what it assumes).
 #[test]
@@ -7069,23 +7114,21 @@ fn snapshot_home_show() {
 fn snapshot_homes_wide() {
     render_page_png("homes_wide", 2560, 2300, |ctx, theme, state| {
         homes_state(state);
+        crate::gui::widgets::cards::set_fold_open(ctx, crate::gui::pages::homes::WORKSHEET_FOLD, true);
         crate::gui::widgets::cards::set_fold_open(ctx, ("homes_outline_how", "power"), true);
         crate::gui::pages::homes::draw(ctx, theme, state);
     });
 }
 
-/// The Home page on a narrow window with both lists as tables (the animals, the ideal loops) and
-/// the first loop's "How this is worked out" open (its words in a panel under the Energy card's
-/// row, the Water card beside it its own size): every table and fold readable.
+/// Home plans on a narrow window with the ideal loops as a table.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_homes_narrow_tables() {
     use crate::gui::widgets::view_toggle::{set_remembered, ListView};
     render_page_png("homes_narrow_tables", 760, 3600, |ctx, theme, state| {
         homes_state(state);
-        set_remembered(ctx, crate::gui::pages::herd::VIEW_ID, ListView::Table);
         set_remembered(ctx, crate::gui::pages::home_loops::OUTLINE_VIEW_ID, ListView::Table);
-        crate::gui::widgets::cards::set_fold_open(ctx, ("homes_loop_how", 0usize), true);
+        crate::gui::widgets::cards::set_fold_open(ctx, crate::gui::pages::homes::WORKSHEET_FOLD, true);
         crate::gui::pages::homes::draw(ctx, theme, state);
     });
 }

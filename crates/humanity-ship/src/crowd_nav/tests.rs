@@ -5,7 +5,7 @@
 
 use super::crowd::{step, Agent, CrowdParams};
 use super::mesh::{FloorRect, Footprint, NavCache, NavInput, NavMesh};
-use super::path::find_path;
+use super::path::{find_path, Ways};
 use super::BODY_RADIUS_M;
 use crate::home_structure::{HomeStructure, InteriorWall, Opening, OpeningKind};
 use crate::wall_collision::{wall_segments, WallSegment};
@@ -225,6 +225,39 @@ fn the_way_asked_for_again_is_never_longer() {
         }
     }
     assert!(ways > 40 && asked > 1500, "{ways} ways, asked again {asked} times");
+}
+
+/// THE WAYS FROM A DOOR, all found in one search (`Ways`), are the ways asked for one by one: as long, and none where there is none.
+#[test]
+fn the_ways_from_a_door_are_the_ways_asked_for_one_by_one() {
+    let mut seed = 0xD00_u64;
+    let (mut ways, mut none) = (0, 0);
+    for _ in 0..10 {
+        let boxes: Vec<Footprint> = (0..26)
+            .map(|_| {
+                let (x, z, w, d) = (next(&mut seed) * 18.0, next(&mut seed) * 18.0, 0.2 + next(&mut seed) * 2.4, 0.2 + next(&mut seed) * 2.4);
+                Footprint { centre: (x, z), half: (w * 0.5, d * 0.5), yaw: if next(&mut seed) < 0.3 { next(&mut seed) } else { 0.0 }, y0: 0.0, y1: 1.5 }
+            })
+            .collect();
+        let nav = NavMesh::build(&input(18.0, 18.0, &[], &boxes, &[]));
+        let mut spot = || Vec2::new(next(&mut seed) * 18.0, next(&mut seed) * 18.0);
+        let door = spot();
+        let Some(from_it) = Ways::from(&nav, door) else { continue };
+        let long = |p: &[Vec2]| p.windows(2).map(|l| l[0].distance(l[1])).sum::<f32>();
+        for _ in 0..60 {
+            let to = spot();
+            match (from_it.to(&nav, to), find_path(&nav, door, to)) {
+                (Some(a), Some(b)) => {
+                    assert!((long(&a) - long(&b)).abs() < 1e-3, "from {door} to {to}: {:.4} m and {:.4} m: {a:?} {b:?}", long(&a), long(&b));
+                    assert_eq!((a[0], a[a.len() - 1]), (door, to));
+                    ways += 1;
+                }
+                (None, None) => none += 1,
+                (a, b) => panic!("from {door} to {to}: {a:?} and {b:?}"),
+            }
+        }
+    }
+    assert!(ways > 200 && none > 20, "{ways} ways, {none} times none");
 }
 
 /// A WAY IS FOUND FROM THE LINE BETWEEN TWO CELLS (2026-12-24: from the front door to the pod there was suddenly none): a door's

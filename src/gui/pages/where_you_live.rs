@@ -6,7 +6,7 @@
 //!   Homestead (a family of three).", the household sub-choice for the live save, and where to go
 //!   to live somewhere else. It replaced "Home Design" (Family or Solo, one setting per install),
 //!   which stopped doing anything when Wave 0 made the household file follow the save.
-//! - The Home page (`draw_home_line`): the same line, read only.
+//! - Home, under Game (`draw_home_line`): the same line, read only.
 //! - Characters (Play), for lane 2B: the new-home row's choice (`draw_choice`, with `draft_choice`
 //!   for its Enter bar) and a server's card (`draw_server`), drawn from the server's `game_home`
 //!   answer.
@@ -825,7 +825,7 @@ pub(crate) fn guest_lines(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     say(ui, theme, t("where_you_live.guest_own_home"), theme.text_muted());
 }
 
-/// The Home page's "Where you live" card: the same line as Settings, read only. To a guest, whose home is put away: that
+/// The "Where you live" card of Home, under Game (your_home.rs), beside Household: the same line as Settings, read only. To a guest, whose home is put away: that
 /// they are one, and why (2026-12-27: newcomers on a server whose homes are closed read "In this world you live in a Homestead").
 pub fn draw_home_line(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     draw_home_line_with(ui, theme, starts(), state);

@@ -41,7 +41,7 @@ pub fn whose(home: &MachineHome, basis: MeterBasis) -> Whose {
     Whose { household, ship }
 }
 
-/// The Home page's lines under the loops' heading: the household's own figures, then the ship's
+/// The lines over your home's loops (your_home.rs): the household's own figures, then the ship's
 /// machines apart, muted, with the hint on hover saying why the ship's are not counted.
 pub fn draw(ui: &mut Ui, theme: &Theme, w: &Whose) {
     cards::group_heading(ui, theme, t("home.whose_title"), None);

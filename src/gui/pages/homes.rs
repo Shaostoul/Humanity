@@ -1,27 +1,14 @@
-//! Home: your offline homestead (v0.379).
+//! Home plans: real homes to choose from and walk through (home_plans.rs), then two presses. One opens the sums behind a
+//! home that makes what it needs, and what no home can close (home_loops.rs). The other opens the first plan we drew for a
+//! home (v0.379), the spiral house of data/blueprints/fibonacci_homestead.ron: pick a build SCALE (Solo / Family /
+//! Community / Colony) and see its power and water demand, its parts, its rooms by tier and its towers.
 //!
-//! Surfaces the existing Fibonacci homestead blueprint (data/blueprints/
-//! fibonacci_homestead.ron) as a browsable Design. Pick a build SCALE (Solo /
-//! Family / Community / Colony) and see, for that scale:
-//!   - the total power + water DEMAND,
-//!   - the aggregated BILL OF MATERIALS (the parts list, the real-world-bridge
-//!     north star: what you would 3D-print / buy / trade to build it),
-//!   - a SELF-SUFFICIENCY summary (the generation / collection / recycling systems
-//!     that close the loops),
-//!   - the rooms grouped by construction tier.
+//! The same page as the website's (web/pages/home.html). Your own home is not here but on Home, under Game
+//! (your_home.rs): who may come in, how your house looks, the animals, the readouts and your own loops went there on
+//! 2027-01-01, because a newcomer who opened "Home plans" met permits for friends first.
 //!
-//! THE LAYOUT (operator, 2026-10-30: "everything is left aligned. There's a ton of unused space
-//! ... everything from the top where it says 'Household' down to 'just you: rooms F1 to F8' is
-//! anchored to the screen, then everything below is a scrollable area. We should join the two
-//! areas and make everything more visually friendly"): the whole page is ONE scroll, and its parts
-//! are cards in rows that fill the width (`widgets::cards::Grid`): the Household card beside
-//! "Where you live", the animals (cards or a table, herd.rs), the home's readouts side by side, and
-//! the loops as cards with their long explanations folded (home_loops.rs).
-//!
-//! Offline-first (operator 2026-06-07: "keep developing offline; multiplayer
-//! after offline singleplayer works"). Read-only for now (no editing / building
-//! yet). Server + Real homes, and exact closure SCORING (output vs demand per
-//! loop), are the next data layers. See docs/design/homes-as-profiles.md.
+//! The page is ONE scroll, and its parts are cards in rows that fill the width (`widgets::cards::Grid`; operator,
+//! 2026-10-30: "make everything more visually friendly").
 
 use egui::{Frame, RichText, ScrollArea};
 use crate::gui::{names, GuiState, HomesteadDesign, DesignRoom, TowerConfig, TowerCompat};
@@ -211,6 +198,12 @@ fn home_outline() -> &'static HomeOutline {
     CACHE.get(|| load_home_outline(&humanity_core::storage::data_dir()))
 }
 
+/// The press that opens the sums behind a home (a snapshot opens it to show them).
+pub const WORKSHEET_FOLD: &str = "homes_worksheet";
+
+/// The press that opens the spiral house, the first plan we drew for a home.
+pub const SPIRAL_FOLD: &str = "homes_spiral";
+
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
@@ -228,80 +221,27 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         }));
 }
 
-/// The page inside its scroll: who lives here, the animals, then the homestead's own section.
+/// The page inside its scroll (2027-01-01): real homes to choose from and walk through (home_plans.rs), then the sums behind
+/// a home, and last the first plan we drew for one, each behind a press. Your own home is not here: who may come in, how
+/// your house looks, your animals and your home's readouts are on Home, under Game (your_home.rs).
 fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    // Home > Household (ship homes 5b, household.rs) beside Where you live (ship homes increment 6,
-    // where_you_live.rs: "In this world you live in a Homestead (a family of three).", read only;
-    // Settings > Gameplay changes the household, Characters chooses the start), side by side when
-    // both fit, one above the other on a narrow window.
-    cards::Grid::new("homes_top").plain().min_width(460.0).max_columns(2).show(ui, theme, 2, |ui, i| {
-        if i == 0 {
-            super::household::draw_card(ui, theme, state);
-        } else {
-            super::where_you_live::draw_home_line(ui, theme, state);
+    super::home_plans::draw(ui, theme, state);
+    // The ideal closed loop, which is the game's own list of what a home needs (operator, 2026-07-05), from
+    // data/home_outline.json, and what no single home can close, by the design of reality: the game's recipes
+    // (manufacture_cpu, smelt_steel, ...) abstract away industry no homestead can carry, and for medicine there is no recipe
+    // at all. Edged in the warning colour so they read apart. Data: data/self_sufficiency/cannot_close.ron (home-grid.md
+    // section 17.7). The website's Home plans page renders the same files.
+    if cards::fold(ui, theme, WORKSHEET_FOLD, t("home_plans.worksheet"), "home_plans.worksheet_hint") {
+        super::home_loops::draw_outline(ui, theme, home_outline());
+        super::home_loops::draw_cannot_close(ui, theme, cannot_close());
+    }
+    ui.add_space(theme.spacing_sm);
+    if state.homes.homestead_design.is_some() && cards::fold(ui, theme, SPIRAL_FOLD, t("home_plans.old"), "home_plans.old_hint") {
+        // Clone so the immutable design can be browsed without holding a borrow of state (cheap; the blueprint is small).
+        if let Some(design) = state.homes.homestead_design.clone() {
+            draw_design(ui, theme, &design, &state.build.tower_configs, &state.build.tower_compat, &state.prefs.item_registry, &state.prefs.plant_names);
         }
-    });
-    // A guest in a shared world has no home aboard: its look, its animals and its loops are of the home that is put
-    // away, and come back with it (2026-12-27).
-    if state.home_put_away() {
-        return;
     }
-    // Home > How your house looks (2026-12-22, home_outside.rs): your own roof, walls, fence and paint.
-    super::home_outside::draw_card(ui, theme, state);
-    // Home > Animals (2026-10-12, herd.rs): the farm animals, fed and watered or not.
-    super::herd::draw_card(ui, theme, state);
-    // The homestead's own section below (its design, its loops, what one home cannot
-    // close) only for a home that has loops: a Cabin's household file has none, and a
-    // cabin is not an acre to close loops on (increment 6, plan 3.9).
-    if !home_has_loops(state) {
-        return;
-    }
-    // Clone so the immutable design can be browsed without holding a borrow
-    // of state (cheap; the blueprint is small).
-    let Some(design) = state.homes.homestead_design.clone() else {
-        ui.add_space(theme.spacing_md);
-        ui.label(RichText::new(t("home.your_home")).size(theme.font_size_title).color(theme.text_primary()));
-        ui.add_space(theme.spacing_sm);
-        ui.label(RichText::new(t("home.no_blueprint")).color(theme.text_muted()));
-        return;
-    };
-    let LoopFigures { grown_kcal, metered, power_meter } = loop_figures(state);
-    let basis = meter_basis(state);
-    // Whose machines these figures count (2026-11-21): the household's own, the ship's apart.
-    let whose = state.homes.home_machines.as_ref().map(|h| super::home_whose::whose(h, basis));
-    let now = HomeNow {
-        power: LivePower {
-            gen: state.world.power_generation,
-            usage: state.world.power_consumption,
-            balance: state.world.power_balance,
-            battery_wh: state.world.power_battery_wh,
-            capacity_wh: state.world.power_battery_capacity_wh,
-            autonomy: state.world.power_autonomy_hours,
-            ship: state.world.power_ship,
-        },
-        water: LiveWater {
-            production: state.world.water_production_lpm,
-            demand: state.world.water_demand_lpm,
-            stored: state.world.water_stored_l,
-            capacity: state.world.water_capacity_l,
-            days_autonomy: state.world.water_days_autonomy,
-        },
-        air: LiveAir {
-            o2: state.world.air_o2_pct,
-            co2: state.world.air_co2_pct,
-            pressure: state.world.air_pressure_atm,
-            temp_c: state.world.air_temp_c,
-            breathable: state.world.air_breathable,
-        },
-        loops: &state.homes.homestead_loops,
-        metered: &metered,
-        grown_kcal,
-        power_meter,
-        whose,
-        items: &state.prefs.item_registry,
-        plants: &state.prefs.plant_names,
-    };
-    draw_design(ui, theme, &design, &state.build.tower_configs, &state.build.tower_compat, &now);
 }
 
 /// Whether the home has the homestead's coupled loops: the live household file's (a Cabin's
@@ -344,71 +284,6 @@ pub(crate) fn loop_figures(state: &GuiState) -> LoopFigures {
     }
 }
 
-/// Live power readout from the running sim (SolarSystem + ElectricalSystem -> PowerStatus
-/// -> GuiState), passed into `draw_design` (which has no `&GuiState`). Zero in a build
-/// with no home.ron -> the Live power card hides itself.
-#[derive(Clone, Copy, Default)]
-struct LivePower {
-    gen: f32,
-    usage: f32,
-    balance: f32,
-    battery_wh: f32,
-    capacity_wh: f32,
-    autonomy: f32,
-    /// The ship's reactor feed and its metered totals (systems::ship_power).
-    ship: humanity_systems::electrical::ShipFeedReading,
-}
-
-/// Live WATER readout from the running sim (PlumbingSystem -> WaterStatus -> GuiState), passed into
-/// `draw_design`. Zero with no water machines -> the Live water card hides itself. (v0.608)
-#[derive(Clone, Copy, Default)]
-struct LiveWater {
-    production: f32,
-    demand: f32,
-    stored: f32,
-    capacity: f32,
-    days_autonomy: f32,
-}
-
-/// Live AIR readout from the running sim (AtmosphereSystem -> AirStatus -> GuiState). Zero pressure ->
-/// no home air space spawned yet -> the Live air card hides itself. (v0.617)
-#[derive(Clone, Copy, Default)]
-struct LiveAir {
-    o2: f32,
-    co2: f32,
-    pressure: f32,
-    temp_c: f32,
-    breathable: bool,
-}
-
-/// The home as it runs, for `draw_design` (which has no `&GuiState`): the live readouts, the
-/// loops with their live lines, the food grown and the power meter's (make, use).
-struct HomeNow<'a> {
-    power: LivePower,
-    water: LiveWater,
-    air: LiveAir,
-    loops: &'a [humanity_ship::machines::HomeLoop],
-    metered: &'a [Option<String>],
-    grown_kcal: f32,
-    power_meter: Option<(f32, f32)>,
-    /// Whose machines the figures count (`home_whose`), None with no household file loaded.
-    whose: Option<super::home_whose::Whose>,
-    /// The names of the parts the rooms are built from, and of what the towers grow.
-    items: &'a humanity_systems::inventory::ItemRegistry,
-    plants: &'a std::collections::HashMap<String, String>,
-}
-
-/// The cards in the row of readouts under the scale, in order; a live one only while the sim
-/// reports it.
-#[derive(Clone, Copy, PartialEq)]
-enum Readout {
-    Glance,
-    Power,
-    Water,
-    Air,
-    Kit,
-}
-
 /// What the At a glance card counts at the chosen scale.
 struct Glance {
     rooms: usize,
@@ -427,34 +302,11 @@ fn card_title(ui: &mut egui::Ui, theme: &Theme, title: &str, note: Option<&str>)
     ui.add_space(theme.spacing_xs);
 }
 
-/// "Balance  +1350 W surplus" in the good or bad colour.
-fn coloured_row(ui: &mut egui::Ui, theme: &Theme, label: &str, value: &str, colour: egui::Color32) {
-    ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(label).size(theme.font_size_small).color(theme.text_secondary()));
-        ui.label(RichText::new(value).size(theme.font_size_small).strong().color(colour));
-    });
-}
-
-/// A store's fill colour: green while comfortable, amber when low, red when nearly empty.
-fn fill_colour(theme: &Theme, fraction: f32) -> egui::Color32 {
-    if fraction >= 0.5 {
-        theme.success()
-    } else if fraction >= 0.2 {
-        theme.warning()
-    } else {
-        theme.danger()
-    }
-}
-
-fn draw_design(ui: &mut egui::Ui, theme: &Theme, design: &HomesteadDesign, towers: &[TowerConfig], compat: &[TowerCompat], now: &HomeNow) {
-    // ── Your Home: the design and the scale it is shown at ──
-    ui.add_space(theme.spacing_md);
-    ui.label(RichText::new(t("home.your_home")).size(theme.font_size_title).color(theme.text_primary()));
+fn draw_design(ui: &mut egui::Ui, theme: &Theme, design: &HomesteadDesign, towers: &[TowerConfig], compat: &[TowerCompat], items: &humanity_systems::inventory::ItemRegistry, plants: &std::collections::HashMap<String, String>) {
+    // The design, and the scale it is shown at.
+    ui.add_space(theme.spacing_sm);
     ui.label(RichText::new(&design.name).size(theme.font_size_heading).color(theme.accent()));
     cards::prose(ui, theme, &design.description, theme.text_muted());
-    // (The "Offline home ... design: fibonacci ... saving is the next step" card that stood here
-    // was retired in ship homes increment 6: saves have long kept progress, a save names its start
-    // rather than a design, and the "Where you live" card above says which home this is.)
     ui.add_space(theme.spacing_sm);
 
     // Scale selector, its line beside it.
@@ -498,57 +350,10 @@ fn draw_design(ui: &mut egui::Ui, theme: &Theme, design: &HomesteadDesign, tower
     let glance = Glance { rooms: rooms.len(), power_w: total_power, water_l: total_water, kinds: bom.len(), parts: total_parts };
     let kit = self_sufficiency_kit(&bom);
 
-    // ── The home now: at a glance, the live readouts and the systems, side by side ──
-    let (power, water, air) = (now.power, now.water, now.air);
-    let mut readouts = vec![Readout::Glance];
-    // Generation swings with day/night; the battery charges on surplus + discharges on deficit.
-    // This is the home as a LIVE sim, not the authored demand (v0.518).
-    if power.gen > 0.0 || power.usage > 0.0 || power.capacity_wh > 0.0 || power.ship.fed {
-        readouts.push(Readout::Power);
-    }
-    // Production needs power (cut the power and the cistern stops filling, but for the cistern's
-    // own trickle of rain; the purifier makes no water, 2026-10-05); the cistern buffers the
-    // difference, so "days of water" is a draining number coupled to the power sim (v0.608).
-    if water.production > 0.0 || water.demand > 0.0 || water.capacity > 0.0 {
-        readouts.push(Readout::Water);
-    }
-    // The home is a sealed habitat: this is its life-support air (v0.617).
-    if air.pressure > 0.0 {
-        readouts.push(Readout::Air);
-    }
-    readouts.push(Readout::Kit);
-    cards::Grid::new("homes_now").min_width(290.0).show(ui, theme, readouts.len(), |ui, i| match readouts[i] {
-        Readout::Glance => glance_card(ui, theme, &glance),
-        Readout::Power => power_card(ui, theme, power),
-        Readout::Water => water_card(ui, theme, water),
-        Readout::Air => air_card(ui, theme, air),
-        Readout::Kit => kit_card(ui, theme, &kit),
+    cards::Grid::new("homes_design_cards").min_width(290.0).max_columns(2).show(ui, theme, 2, |ui, i| match i {
+        0 => glance_card(ui, theme, &glance),
+        _ => kit_card(ui, theme, &kit),
     });
-
-    // ── Loop closure (the self-sufficiency demonstration, v0.432) ──
-    // The coupled loops with whether each closes, from data/machines/home.ron. Above them, whose
-    // machines they count (2026-11-21): the household's own, the ship's shown apart.
-    if let Some(w) = &now.whose {
-        super::home_whose::draw(ui, theme, w);
-    }
-    super::home_loops::draw_home_loops(ui, theme, now.loops, now.metered, now.grown_kcal, now.power_meter);
-
-    // ── The ideal closed loop (the requirements outline) ──
-    // Operator 2026-07-05: Home outlines the perfect ideal closed-loop homestead; the outline IS
-    // the game's requirements list for Home. Data-driven from data/home_outline.json; web
-    // home.html renders the same file (web mirrors native). Its long words fold since 2026-10-30
-    // (the operator's "brutal walls of text"), which supersedes the 2026-07-05 "all the info
-    // immediately exposed": every fact is still there, a click away.
-    super::home_loops::draw_outline(ui, theme, home_outline());
-
-    // ── What one home cannot close (the pedagogical payoff) ──
-    // The survival loops above close; these five gaps do NOT, by the design of reality: the game's
-    // own recipes (manufacture_cpu, smelt_steel, ...) abstract away industrial infrastructure no
-    // single homestead can carry, and for medicine there is no recipe at all (the ship's stores
-    // keep antibiotics). Edged in the warning colour so they read apart from the
-    // loops that close. Data: data/self_sufficiency/cannot_close.ron (home-grid.md section
-    // 17.7).
-    super::home_loops::draw_cannot_close(ui, theme, cannot_close());
 
     // ── Bill of materials ──
     egui::CollapsingHeader::new(
@@ -564,7 +369,7 @@ fn draw_design(ui: &mut egui::Ui, theme: &Theme, design: &HomesteadDesign, tower
         ui.add_space(theme.spacing_xs);
         cards::Grid::new("homes_bom_grid").plain().min_width(230.0).gap(theme.spacing_xs).show(ui, theme, bom.len(), |ui, i| {
             let (id, qty) = &bom[i];
-            widgets::detail_row(ui, theme, &names::item(now.items, id), &humanity_core::amount::badge(id, *qty));
+            widgets::detail_row(ui, theme, &names::item(items, id), &humanity_core::amount::badge(id, *qty));
         });
     });
     ui.add_space(theme.spacing_sm);
@@ -598,7 +403,7 @@ fn draw_design(ui: &mut egui::Ui, theme: &Theme, design: &HomesteadDesign, tower
                 theme,
                 tier_rooms.len(),
                 |ui, i| room_card(ui, theme, tier_rooms[i]),
-                |ui, i| room_words(ui, theme, tier_rooms[i], now.items),
+                |ui, i| room_words(ui, theme, tier_rooms[i], items),
             );
         });
     }
@@ -606,7 +411,7 @@ fn draw_design(ui: &mut egui::Ui, theme: &Theme, design: &HomesteadDesign, tower
     // ── Aeroponic towers (the food loop; v0.382) ──
     if !towers.is_empty() {
         cards::group_heading(ui, theme, t("home.towers_title"), Some(t("home.towers_note")));
-        cards::Grid::new("homes_towers").min_width(460.0).top_aligned().show(ui, theme, towers.len(), |ui, i| draw_tower(ui, theme, &towers[i], compat.get(i), now.plants));
+        cards::Grid::new("homes_towers").min_width(460.0).top_aligned().show(ui, theme, towers.len(), |ui, i| draw_tower(ui, theme, &towers[i], compat.get(i), plants));
     }
 }
 
@@ -618,79 +423,6 @@ fn glance_card(ui: &mut egui::Ui, theme: &Theme, g: &Glance) {
     widgets::detail_row(ui, theme, t("home.water_demand"), &tf("home.litres_per_day", &[("n", &g.water_l)]));
     widgets::detail_row(ui, theme, t("home.distinct_parts"), &g.kinds.to_string());
     widgets::detail_row(ui, theme, t("home.total_parts"), &g.parts.to_string());
-}
-
-/// Live power: what the home makes against what it uses (the gauge), the balance, the battery.
-fn power_card(ui: &mut egui::Ui, theme: &Theme, p: LivePower) {
-    card_title(ui, theme, t("home.live_power"), Some(t("home.live_power_note")));
-    if p.usage > 0.0 {
-        cards::gauge(ui, theme, p.gen, p.usage, if p.gen >= p.usage { theme.success() } else { theme.warning() });
-        ui.add_space(theme.spacing_xs);
-    }
-    widgets::detail_row(ui, theme, t("home.generation"), &format!("{:.0} W", p.gen));
-    widgets::detail_row(ui, theme, t("home.consumption"), &format!("{:.0} W", p.usage));
-    if p.balance >= 0.0 {
-        coloured_row(ui, theme, t("home.balance"), &tf("home.surplus", &[("w", &format!("{:.0}", p.balance))]), theme.success());
-    } else {
-        coloured_row(ui, theme, t("home.balance"), &tf("home.deficit", &[("w", &format!("{:.0}", p.balance))]), theme.danger());
-    }
-    if p.capacity_wh > 0.0 {
-        let f = (p.battery_wh / p.capacity_wh).clamp(0.0, 1.0);
-        let value = tf(
-            "home.battery_value",
-            &[("pct", &format!("{:.0}", f * 100.0)), ("kwh", &format!("{:.1}", p.battery_wh / 1000.0)), ("hours", &format!("{:.1}", p.autonomy))],
-        );
-        widgets::detail_row(ui, theme, t("home.battery"), &value);
-        cards::gauge(ui, theme, p.battery_wh, p.capacity_wh, fill_colour(theme, f));
-        ui.add_space(theme.spacing_xs);
-    }
-    ship_power_rows(ui, theme, p.ship);
-}
-
-/// Live water: production against demand, the balance, the cistern.
-fn water_card(ui: &mut egui::Ui, theme: &Theme, w: LiveWater) {
-    card_title(ui, theme, t("home.live_water"), Some(t("home.live_water_note")));
-    if w.demand > 0.0 {
-        cards::gauge(ui, theme, w.production, w.demand, if w.production >= w.demand { theme.success() } else { theme.warning() });
-        ui.add_space(theme.spacing_xs);
-    }
-    widgets::detail_row(ui, theme, t("home.production"), &tf("home.litres_per_minute", &[("n", &format!("{:.1}", w.production))]));
-    widgets::detail_row(ui, theme, t("home.demand"), &tf("home.litres_per_minute", &[("n", &format!("{:.1}", w.demand))]));
-    let net = w.production - w.demand;
-    if net >= 0.0 {
-        coloured_row(ui, theme, t("home.balance"), &tf("home.filling", &[("lpm", &format!("{net:.1}"))]), theme.success());
-    } else {
-        coloured_row(ui, theme, t("home.balance"), &tf("home.draining", &[("lpm", &format!("{net:.1}"))]), theme.danger());
-    }
-    if w.capacity > 0.0 {
-        let f = (w.stored / w.capacity).clamp(0.0, 1.0);
-        let value = tf(
-            "home.cistern_value",
-            &[
-                ("pct", &format!("{:.0}", f * 100.0)),
-                ("stored", &format!("{:.0}", w.stored)),
-                ("capacity", &format!("{:.0}", w.capacity)),
-                ("days", &format!("{:.1}", w.days_autonomy)),
-            ],
-        );
-        widgets::detail_row(ui, theme, t("home.cistern"), &value);
-        cards::gauge(ui, theme, w.stored, w.capacity, fill_colour(theme, f));
-    }
-}
-
-/// Live air: the sealed home's mix and whether it is breathable.
-fn air_card(ui: &mut egui::Ui, theme: &Theme, a: LiveAir) {
-    card_title(ui, theme, t("home.live_air"), Some(t("home.live_air_note")));
-    widgets::detail_row(ui, theme, t("home.oxygen"), &format!("{:.1}%", a.o2));
-    widgets::detail_row(ui, theme, t("home.co2"), &format!("{:.2}%", a.co2));
-    widgets::detail_row(ui, theme, t("home.pressure"), &format!("{:.2} atm", a.pressure)); // i18n-exempt: atm is a unit
-    widgets::detail_row(ui, theme, t("home.temp"), &format!("{:.0} C", a.temp_c));
-    ui.add_space(theme.spacing_xs);
-    if a.breathable {
-        cards::status_badge(ui, theme, t("home.breathable"), theme.success());
-    } else {
-        cards::status_badge(ui, theme, t("home.not_breathable"), theme.danger());
-    }
 }
 
 /// The self-sufficiency systems in the bill of materials at this scale.
@@ -919,29 +651,6 @@ fn self_sufficiency_kit(bom: &[(String, u32)]) -> Vec<(&'static str, u32)> {
         }
     }
     out
-}
-
-/// The ship's reactor on the Live power card (2026-09-27, systems::ship_power):
-/// in the Station-supplied mode what it supplies now and what the home has drawn
-/// from it in all, metered; in the Realistic mode a line saying the home runs on
-/// its own. Shown whatever the balance: using ship power is never a fault.
-fn ship_power_rows(ui: &mut egui::Ui, theme: &Theme, ship: humanity_systems::electrical::ShipFeedReading) {
-    if !ship.fed {
-        ui.label(RichText::new(t("home.off_reactor")).size(theme.font_size_small).color(theme.text_muted()));
-        return;
-    }
-    widgets::detail_row(
-        ui,
-        theme,
-        t("home.ship_reactor"),
-        &tf("home.ship_reactor_value", &[("now", &format!("{:.0}", ship.drawn_w)), ("back", &format!("{:.0}", ship.returned_w))]),
-    );
-    widgets::detail_row(
-        ui,
-        theme,
-        t("home.ship_metered"),
-        &tf("home.ship_metered_value", &[("drawn", &format!("{:.2}", ship.drawn_wh / 1000.0)), ("returned", &format!("{:.2}", ship.returned_wh / 1000.0))]),
-    );
 }
 
 #[cfg(test)]

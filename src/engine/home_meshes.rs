@@ -1166,6 +1166,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
     // A tank you can look into takes the model with the clear wall (clear_vessels.rs).
     let mut placements = placements.to_vec();
     crate::engine::clear_vessels::clear_models(state, &type_by_id, &mut placements, divisor > 0);
+    crate::engine::machine_models::take_finer(state, &type_by_id, &mut placements);
     let placements = &placements[..];
     // One read of each model file per build: the workshop's eight tool chests, four shelves and three
     // benches are three files (2026-11-09: 45 SimReady instances, 31 files), and each read decodes up
@@ -3927,8 +3928,10 @@ pub(crate) fn render_door_panels(
                 Some(m) => *m,
                 None => {
                     let (r, g, b) = leaf.color;
+                    // Brushed metal, or its plain colour: type 0 would lay the walls' panel joints over it, a line every metre.
+                    let kind = if leaf.metallic > 0.1 { 1.0 } else { crate::renderer::materials::MATERIAL_TYPE_CHARACTER };
                     // theme-exempt: world-object material, not a themed UI surface.
-                    let m = gpu!(state).renderer.add_material_full([r, g, b, 1.0], leaf.metallic, leaf.roughness, if leaf.metallic > 0.1 { 1.0 } else { 0.0 }, 0.0);
+                    let m = gpu!(state).renderer.add_material_full([r, g, b, 1.0], leaf.metallic, leaf.roughness, kind, 0.0);
                     state.door_leaf_mats.insert(p.style.clone(), m);
                     m
                 }

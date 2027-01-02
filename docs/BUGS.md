@@ -14227,4 +14227,76 @@ and a wishlist; the description that search engines and shared links show still 
 
 **Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.
 
+## BUG-NEW: most of the ring is one flat green underfoot
+
+**Status:** fixed 2027-01-01 (branch claude/bare-places).
+
+**Symptom:** in the second town, in the pasture, on the rows behind the glass front and between the homes nobody can have yet, the ground near you is one flat colour: no grass, no paths, no beds, however long you wait.
+
+**Cause:** a garden's ground and its grass are laid for the two dozen homes that stand as themselves, and for no others. The picture of every other home shows from 15 m off, so nearer than that only the ring's own floor is there. The free rows behind the glass front hold no home, so no plot is made of them at all.
+
+**Fix:** the ground of every cell within 92 m of you that does not stand is laid with the gardens' (crates/humanity-ship/src/near_ground.rs), and again each dozen metres you walk. `near_ground_covers_every_cell_nothing_stands_on` holds it.
+
+## BUG-NEW-2: the medbay, the barracks and the shops' counters are grey boxes
+
+**Status:** fixed 2027-01-01 (branch claude/bare-places).
+
+**Symptom:** for who has not downloaded the Medical Bay pack, the medbay's beds, cabinets, screens and stools are plain boxes; the barracks' ten bunks, the counters of the shops and the looms are boxes for everybody.
+
+**Cause:** the first four rows of data/machines/catalog.ron named the download's models and nothing else; the other three had none.
+
+**Fix:** seven models of our own in the app. The download's stand in their place once it is installed (`MachineDef::finer_model`, src/engine/machine_models.rs `take_finer`).
+
+## BUG-NEW-30: squares of lighter and darker green on the lawns, seen from above with everything at its best
+
+**Found:** 2027-01-01, in Menus' pictures for the graphics settings: on the lawn beside home 1, from 20 m up, hard-edged squares of a few
+metres, each its own green. On the shipped settings the same lawn looked natural.
+
+**Cause:** far off a lawn's blades come in patches two and four metres wide (`Blades::patch_m`), and each patch is drawn in one colour: its
+ground's at the patch's middle, with noise finer than the patch in it, a little lighter or darker by its dice, and as dry as the spot its
+middle is on. Near by the patches are half a metre and nobody sees it. With everything at its best the wide ones cover the ground from
+20 m on.
+
+**Fix:** a patch wider than a metre shows only what changes over three patches and more (`told`, src/engine/lawns.rs), and its dice and its
+dryness go down with its size. What is uneven in a far lawn lies inside its patches instead: lighter and darker places baked into their
+blades (`Blotches`, crates/humanity-ship/src/lawns.rs), which come to nothing over the whole of a patch and are alike along all its sides, so
+that any two meet without a line.
+
+**Check:** `wide_patches_show_no_squares`. Not yet looked at in the game.
+
+## BUG-NEW: The drawing of one's house was wider than some graphics cards take (fixed 2027-01-01)
+
+**Seen:** the picture of Home, under Game, at a television's size stopped in run 53223264342: "Texture home_outside has size 2524x500, but the
+maximum texture side is 2048".
+
+**Cause:** "How your house looks" draws two dots a point (`src/gui/pages/home_outside.rs`) whatever its width, and on a wide screen its half of
+the card is 1,260 points. A card that takes 16,384 dots never shows it; one that takes 2,048 would have no picture there.
+
+**Fix:** where the drawing is wider than the card takes, it has fewer dots a point. Test:
+`a_wide_screens_drawing_stays_inside_what_the_graphics_card_takes`.
+
+## BUG-NEW-3: The town square stayed empty for 20 to 45 seconds after somebody came in (fixed 2027-01-01)
+
+**Seen:** the square is a newcomer's first sight of the ship, and there was nobody on it. The log of one visit: 2,186 visits planned in
+25 seconds, and the plan before it, for the hour the world had begun at, in as many again.
+
+**Why:** three things on top of each other. The thread that plans the people finished a plan nobody needed any more before it began the
+right one. Nobody was shown before the last of all three levels was planned. And since the search for a way finds the very shortest
+one (2026-12-24), ten thousand of them for one evening were five sixths of all the work.
+
+**Fixed:** a plan nobody needs is stopped (`TownLife::keep_at_it`), "A few" of this half hour are shown as soon as they are
+worked out and the others after them (`Town::in_turn`), and every way from a door is found at once (`Ways`, crowd_nav/path.rs). The first are
+there after 0.15 s where it was 0.94 s, everybody after 1.9 s where it was 13.2 s (on one of GitHub's machines). Giving up sooner on a visit that finds no
+place was tried too and left out: a tenth less work, and 4 people in a hundred fewer on the square. Tests: `a_plan_nobody_needs_is_stopped`,
+`the_first_people_show_before_the_others_are_worked_out`, `the_first_people_are_there_after_a_few_steps_of_work`,
+`the_ways_from_a_door_are_the_ways_asked_for_one_by_one`.
+
+## BUG-NEW-4: A thin line ran across the hens' gate at the height of its latch (fixed 2027-01-01)
+
+**Seen:** in the look at the gate, a hairline straight across every board and the brace, one metre over the ground. The wooden doors of the rooms had it too.
+
+**Why:** a leaf that isn't metal was made of material type 0, which is the walls' kind: it draws the joints of their panels, one every metre, wherever the leaf stands.
+
+**Fixed:** such a leaf is of the kind that draws nothing but its colour (`MATERIAL_TYPE_CHARACTER`, `render_door_panels` in `src/engine/home_meshes.rs`).
+
 

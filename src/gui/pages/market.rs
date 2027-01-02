@@ -767,15 +767,18 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     }
                 }
 
-                if filtered.is_empty() {
+                let none_listed = !state.market.listings.iter().any(|l| l.status == "active");
+                if filtered.is_empty() && connected && none_listed {
+                    // Nothing is up at all: what the Market is good for, and a button for the first one.
+                    let first = (!state.market.listing_show_new_form).then(|| (t("market.create_listing_button"), "market.create_listing_hint"));
+                    if widgets::empty_page::show(ui, theme, "page_market", t("market.empty_words"), first) {
+                        state.market.listing_show_new_form = true;
+                    }
+                } else if filtered.is_empty() {
                     ui.add_space(theme.spacing_xl);
                     ui.vertical_centered(|ui| {
                         ui.label(RichText::new(t("market.no_listings")).size(theme.font_size_heading).color(theme.text_muted()));
-                        let hint = if connected {
-                            t("market.no_listings_connected")
-                        } else {
-                            t("market.no_listings_offline")
-                        };
+                        let hint = if connected { t("market.none_match") } else { t("market.no_listings_offline") };
                         ui.label(RichText::new(hint).color(theme.text_secondary()));
                     });
                 } else {

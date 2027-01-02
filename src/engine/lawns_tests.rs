@@ -628,7 +628,7 @@ fn a_patch_takes_its_grounds_colour() {
     let looks = ShipLooks::load(&data()).expect("data/ship/looks.ron");
     let g = Ground::of(looks.of("mown_lawn"));
     let share = |c: Vec3| (c - g.first).dot(g.second - g.first) / (g.second - g.first).length_squared();
-    let all: Vec<f32> = (0..4000).map(|i| share(g.at((i % 80) as f32 * 1.7 - 40.0, (i / 80) as f32 * 2.3 - 50.0))).collect();
+    let all: Vec<f32> = (0..4000).map(|i| share(g.at((i % 80) as f32 * 1.7 - 40.0, (i / 80) as f32 * 2.3 - 50.0, PATCH_M))).collect();
     let mean = all.iter().sum::<f32>() / all.len() as f32;
     let (least, most) = all.iter().fold((1.0_f32, 0.0_f32), |(l, m), v| (l.min(*v), m.max(*v)));
     assert!((mean - 0.3).abs() < 0.08 && least >= -1e-4 && most <= 1.0001, "a share of {mean} of the second colour, from {least} to {most}");
@@ -637,6 +637,53 @@ fn a_patch_takes_its_grounds_colour() {
     for line in ["let t = clamp(0.3 + n * 1.6 * (0.5 + variation), 0.0, 1.0);", "n = n + (ship_noise(uv / scale * freq, period * i32(freq)) - 0.5) * amp * keep;"] {
         assert!(wgsl.contains(line), "the shader sums a ground's colour another way than Ground::at: no {line}");
     }
+}
+
+/// A FAR LAWN SHOWS NO SQUARES (BUG-NEW-30): patches two and four metres wide have each one colour, so neighbours have to be as good as alike, and
+/// what is uneven in a lawn lies inside them: lighter and darker places, which meet at their sides, and the same green over the whole of each.
+#[test]
+fn wide_patches_show_no_squares() {
+    let (looks, lawns) = (ShipLooks::load(&data()).expect("data/ship/looks.ron"), Lawns::load(&data()).expect("data/ship/lawns.ron"));
+    let light = |c: Vec3| c.dot(Vec3::new(0.2126, 0.7152, 0.0722));
+    let mut wide_rows = 0;
+    for (n, of) in lawns.lawns.iter().enumerate() {
+        let lo = Vec3::new(-60.0, 0.0, -60.0);
+        let area = Area { lawn: n, lo, hi: Vec3::new(60.0, 0.0, 60.0), ground: Ground::of(looks.of(&of.look)), back: Vec3::Z, goes_on: Default::default(), heap: None };
+        for row in (0..of.blades.len()).filter(|r| of.blades[*r].patch_m() > 1.0) {
+            wide_rows += 1;
+            let wide = of.blades[row].patch_m();
+            let side = (100.0 / wide) as usize;
+            let tint = |i: usize, k: usize| light(Cell { at: lo + Vec3::new(10.0 + wide * i as f32, 0.0, 10.0 + wide * k as f32), size: (wide, wide) }.patch(&area, of, row).2.tint);
+            for (i, k) in (1..side).flat_map(|i| (1..side).map(move |k| (i, k))) {
+                let (here, beside, before) = (tint(i, k), tint(i - 1, k), tint(i, k - 1));
+                for other in [beside, before] {
+                    let most = if wide > 3.0 { 0.07 } else { 0.15 };
+                    assert!((here / other - 1.0).abs() < most, "{} row {row}: a patch of {wide} m at {i}, {k} has {here} beside {other}", of.look);
+                }
+            }
+            // Its own places, in squares of a fifth of it: the corners of its blades with their lightness.
+            let mut whole = Vec::new();
+            for variant in 0..VARIANTS {
+                let (vs, _) = of.patch(row, EVEN, variant, &Making { blades: 4.0, wide: 1.0, bent: false });
+                let (mut sum, mut many) = ([[0.0_f32; 5]; 5], [[0.0_f32; 5]; 5]);
+                // The feet of its blades; the dark ground under them is no leaf.
+                for v in vs.iter().filter(|v| v.position[1] <= 1e-3 && v.uv[0] >= 524_288.0) {
+                    let at = |c: f32| (((c / wide + 0.5) * 5.0) as usize).min(4);
+                    let red = (v.uv[0] as u32 % 65_536 / 256) as f32;
+                    sum[at(v.position[0])][at(v.position[2])] += red;
+                    many[at(v.position[0])][at(v.position[2])] += 1.0;
+                }
+                let all = sum.iter().flatten().sum::<f32>() / many.iter().flatten().sum::<f32>();
+                let inner = (1..4).flat_map(|i| (1..4).map(move |k| (i, k))).map(|(i, k)| sum[i][k] / many[i][k].max(1.0));
+                let (least, most) = inner.fold((f32::MAX, 0.0_f32), |(l, m), v| (l.min(v), m.max(v)));
+                assert!(most > least * 1.05, "{} row {row}, variant {variant}: one flat green, {least} to {most}", of.look);
+                whole.push(all);
+            }
+            let (least, most) = whole.iter().fold((f32::MAX, 0.0_f32), |(l, m), v| (l.min(*v), m.max(*v)));
+            assert!(most < least * 1.04, "{} row {row}: its variants are {whole:?} light", of.look);
+        }
+    }
+    assert!(wide_rows > 4, "{wide_rows} rows of wide patches");
 }
 
 /// A PATCH AND THE ONE THAT TAKES ITS PLACE ARE TOGETHER AS THICK AS ONE, run in the shader's own function: with `t` of the closing

@@ -333,6 +333,8 @@ pub const WAYS_RING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"),
 pub const WAYS_MEETS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ways/meets.ron"));
 /// What every tram stop is built from (tram.rs `TramStop`, 2026-12-23).
 pub const SHIP_TRAM_STOP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/tram_stop.ron"));
+/// The names over the doors of the shared places (src/engine/door_signs.rs, 2027-01-01).
+pub const SHIP_DOOR_SIGNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/door_signs.ron"));
 /// The folding board at the gate of an open house (src/engine/home_sign.rs, 2026-12-25).
 pub const SHIP_OPEN_HOUSE_SIGN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/open_house_sign.ron"));
 /// The home pod the ship builds under every plot (ring_plots.rs `HomePod`, 2026-12-18).
@@ -424,6 +426,8 @@ pub const HOMES_FINISHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_RO
 pub const HOMES_STONES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/stones.ron"));
 pub const HOMES_CLEAR_VESSELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/clear_vessels.ron"));
 pub const HOMES_JOINED_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/joined.ron"));
+/// What is built of timber in parks and gardens (crates/humanity-ship/src/woodwork.rs).
+pub const HOMES_WOODWORK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/woodwork.ron"));
 pub const SHIP_LAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/lawns.ron"));
 /// Where newcomers arrive in a shared world (crates/humanity-ship/src/arrivals.rs).
 pub const SHIP_NEWCOMERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/newcomers.ron"));
@@ -483,6 +487,8 @@ pub const SHIP_YARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"),
 pub const MINING_HAULER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/mining/hauler.ron"));
 pub const AEROPONIC_CONFIGS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/towers/aeroponic_configs.ron"));
 pub const PLACES_SEED_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/places/seed.json"));
+pub const HOMES_PLANS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/plans.json"));
+pub const HOMES_FIGURES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/figures.json"));
 pub const HOME_OUTLINE_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/home_outline.json"));
 pub const FIBONACCI_HOMESTEAD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/fibonacci_homestead.ron"));
 pub const EQUIPMENT_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/equipment.csv"));
@@ -877,6 +883,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ways/meets.ron" => Some(WAYS_MEETS_RON),
         "ship/home_pod.ron" => Some(SHIP_HOME_POD_RON),
         "ship/open_house_sign.ron" => Some(SHIP_OPEN_HOUSE_SIGN_RON),
+        "ship/door_signs.ron" => Some(SHIP_DOOR_SIGNS_RON),
         "ship/homes.ron" => Some(SHIP_HOMES_RON),
         "ship/stores.ron" => Some(SHIP_SHELVES_RON),
         "lighting/bloom.ron" => Some(LIGHTING_BLOOM_RON),
@@ -929,6 +936,8 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "towers/aeroponic_configs.ron" => Some(AEROPONIC_CONFIGS_RON),
         "places/seed.json" => Some(PLACES_SEED_JSON),
         "home_outline.json" => Some(HOME_OUTLINE_JSON),
+        "homes/plans.json" => Some(HOMES_PLANS_JSON),
+        "homes/figures.json" => Some(HOMES_FIGURES_JSON),
         "blueprints/fibonacci_homestead.ron" => Some(FIBONACCI_HOMESTEAD_RON),
         "equipment.csv" => Some(EQUIPMENT_CSV),
         "things/categories.csv" => Some(THINGS_CATEGORIES_CSV),
@@ -945,6 +954,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "homes/example.ron" => Some(HOMES_EXAMPLE_RON),
         "homes/finishes.ron" => Some(HOMES_FINISHES_RON),
         "homes/stones.ron" => Some(HOMES_STONES_RON),
+        "homes/woodwork.ron" => Some(HOMES_WOODWORK_RON),
         "homes/clear_vessels.ron" => Some(HOMES_CLEAR_VESSELS_RON),
         "homes/joined.ron" => Some(HOMES_JOINED_RON),
         "ship/lawns.ron" => Some(SHIP_LAWNS_RON),
@@ -1613,6 +1623,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ways/ring.ron",
     "ways/meets.ron",
     "ship/open_house_sign.ron",
+    "ship/door_signs.ron",
     "lighting/near_shade.ron",
     "weather/ground_cover.ron",
     "weather/snow.ron",
@@ -1633,6 +1644,8 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "towers/aeroponic_configs.ron",
     "places/seed.json",
     "home_outline.json",
+    "homes/plans.json",
+    "homes/figures.json",
     "blueprints/fibonacci_homestead.ron",
     "equipment.csv",
     "creatures.csv",
@@ -1678,6 +1691,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "homes/stones.ron",
     "homes/clear_vessels.ron",
     "homes/joined.ron",
+    "homes/woodwork.ron",
     "ship/lawns.ron",
     "ship/newcomers.ron",
     "homes/gardens/commons_court.ron",

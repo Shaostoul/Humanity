@@ -130,6 +130,11 @@ impl Grass {
     }
 }
 
+/// How wide the planet's high stands and low ones are, metres (`grass_height_field`), and how dry a lawn is on the whole, where a patch is too
+/// wide to be as dry as its own stand.
+const STANDS_M: f32 = 9.6;
+const DRY: f32 = 0.02;
+
 /// Ship metres as the planet's fields count the ground, radians (`GRASS_FIELD_RAD` is 8 m of it).
 fn field(at: f32) -> f64 {
     f64::from(at) * GRASS_FIELD_RAD / 8.0
@@ -150,9 +155,9 @@ impl Ground {
         Ground { first: lin(look.colour), second: lin(look.second.unwrap_or(look.colour)), size_m: look.size_m.0.max(0.01) as f32, variation: look.variation }
     }
 
-    /// Its colour round (`x`, `z`), ship metres: `ship_look`'s sum for Mottle and Lawn (90-fragment-main.wgsl), its
-    /// patches a metre wide and wider.
-    fn at(&self, x: f32, z: f32) -> Vec3 {
+    /// Its colour round (`x`, `z`), ship metres, for a patch of blades `over` metres wide: `ship_look`'s sum for Mottle and Lawn
+    /// (90-fragment-main.wgsl), its patches a metre wide and wider, as far as such a patch may have a colour of its own (`told`).
+    fn at(&self, x: f32, z: f32, over: f32) -> Vec3 {
         let (mut n, mut amp, mut wide) = (0.0, 0.5, self.size_m);
         for _ in 0..5 {
             if wide < 1.0 {
@@ -160,12 +165,20 @@ impl Ground {
             }
             // The shader wraps the pattern at the texture coordinates' 3,000 m (`ship_noise`).
             let wrap = |v: f32| v.rem_euclid(humanity_ship::ship_gen::shell::UV_WRAP_M as f32) / wide;
-            n += (value_noise(wrap(x), wrap(z)) - 0.5) * amp;
+            n += (value_noise(wrap(x), wrap(z)) - 0.5) * amp * told(wide, over);
             amp *= 0.5;
             wide *= 0.5;
         }
         self.first.lerp(self.second, (0.3 + n * 1.6 * (0.5 + self.variation)).clamp(0.0, 1.0))
     }
+}
+
+/// How much a patch of blades `over` metres wide shows of what changes from place to place in `wide` metres, 0 to 1. A patch has one
+/// colour: to a metre wide nobody sees that, and of four metres each was a square of its own green (BUG-NEW-30). So the wider it is, the larger
+/// a thing has to be to show in it: nothing under three patches, all of it from twelve on.
+fn told(wide: f32, over: f32) -> f32 {
+    let wider = (over - 1.0).clamp(0.0, 1.0);
+    1.0 - wider * (1.0 - ((wide / over - 3.0) / 9.0).clamp(0.0, 1.0))
 }
 
 /// A ground something grows on: which row of the file, and from where to where, ship metres.
@@ -1026,11 +1039,14 @@ impl Cell {
         // Its high stands and low ones; a low one is a dry one, by the planet's sum (`grass_senescence`).
         let stand = grass_height_field(lat, lon);
         let tall = of.tall_m() * stand / HIGHEST * stubble;
-        let dry = of.dry.map_or(Vec3::ONE, |d| Vec3::ONE.lerp(d.tint.into(), ((1.0 - stand) * 0.8).max(0.0)));
+        let over = self.size.0.max(self.size.1);
+        let own = told(STANDS_M, over);
+        let dry = of.dry.map_or(Vec3::ONE, |d| Vec3::ONE.lerp(d.tint.into(), DRY * (1.0 - own) + ((1.0 - stand) * 0.8).max(0.0) * own));
         let stretch = if quarters % 2 == 0 { Vec3::new(wide, tall, deep) } else { Vec3::new(deep, tall, wide) };
         // The mower's stripes, along x, where a patch is no wider than one.
         let mown = of.stripes.filter(|s| self.size.1 <= s.wide_m * 1.1).map_or(1.0, |s| if (self.at.z / s.wide_m).floor() as i64 % 2 == 0 { 1.0 + s.light } else { 1.0 - s.light });
-        let tint = area.ground.at(self.at.x, self.at.z) * dry * (of.blades[row].light * of.lightest() * mown * (0.94 + 0.12 * self.dice(1)));
+        let dealt = 1.0 + 0.12 * (self.dice(1) - 0.5) / over.max(1.0);
+        let tint = area.ground.at(self.at.x, self.at.z, over) * dry * (of.blades[row].light * of.lightest() * mown * dealt);
         let turn = Quat::from_rotation_y(quarters as f32 * std::f32::consts::FRAC_PI_2);
         let variant = if at_edge.contains(&true) { AT_THE_EDGE } else { ((self.dice(2) * VARIANTS as f32) as u32).min(VARIANTS - 1) };
         (full, variant, Copied { at: self.at, turn, stretch, tint })

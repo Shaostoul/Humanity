@@ -34,10 +34,14 @@ use humanity_systems::life_support::{self, LifeSupportData};
 /// one-person homestead's household (`CELL_HOUSEHOLD`) is measured too, in the home it is laid out
 /// in (`home_ship`), its home pod's rows (the scrubber, the makers) with the surface's.
 fn shipped_home(file: &str) -> (DataStore, hecs::World) {
-    let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
-    let data_dir = root.join("data");
+    let data_dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let home = humanity_systems::grow_machines::load_home(&data_dir.join("machines").join(file)).expect("home parses");
-    let (ship, home_m3) = home_ship(file, &data_dir);
+    stood(file, &home, home_ship(file, &data_dir))
+}
+
+/// `shipped_home`, for the household `home` of `file` in the home it is given and that home's own air, m3.
+fn stood(file: &str, home: &humanity_ship::machines::MachineHome, (ship, home_m3): (humanity_ship::ship_structure::ShipStructure, f32)) -> (DataStore, hecs::World) {
+    let data_dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     // The machines below stand where the world puts them (`placements` over the ship's zones:
     // the home zone's rows measured from the design's trunk since minimum-home rung 1), which is
     // in the rooms' frame because the home stands on r0-32-0, at the origin.
@@ -98,7 +102,7 @@ fn shipped_home(file: &str) -> (DataStore, hecs::World) {
     // As big as the home whose rooms these are (ship homes increment 4: each home its own air,
     // `home_ship`). Seen 2026-12-18 with the shipped one-storey cell home's 348 m3 here under the
     // two-storey rooms: "home.ron: home 0.5761957870443185".
-    crate::engine::home_spawn::spawn_home_air_space(&mut world, crate::engine::home_spawn::home_metabolic_kcal(&home), home_m3);
+    crate::engine::home_spawn::spawn_home_air_space(&mut world, crate::engine::home_spawn::home_metabolic_kcal(home), home_m3);
     for (area, plant, slot) in sow {
         world.spawn((crop(&data, &plant, &area, slot, 0.0),));
     }
@@ -116,16 +120,21 @@ const CELL_HOUSEHOLD: &str = "home_cell.ron";
 /// in the frozen two-storey homestead (test_homes.rs). Both stand at the ship's origin (r0-32-0's corner),
 /// which `shipped_home` checks.
 fn home_ship(file: &str, data_dir: &std::path::Path) -> (humanity_ship::ship_structure::ShipStructure, f32) {
-    use humanity_ship::ship_structure::{HomeDesign, ShipStructure};
+    use humanity_ship::ship_structure::HomeDesign;
     if file == CELL_HOUSEHOLD {
-        let design = HomeDesign::built_in(humanity_ship::ring_plots::PLOT_KIND).expect("the homestead design is built in");
-        let ship = ShipStructure::load_ship_file(data_dir).expect("the world ship loads").assemble(design, "r0-32-0").expect("the homestead stands on r0-32-0");
-        let m3 = crate::engine::home_spawn::own_home_air_m3(data_dir, Some(&ship));
-        (ship, m3)
+        on_the_ring(HomeDesign::built_in(humanity_ship::ring_plots::PLOT_KIND).expect("the homestead design is built in"), data_dir)
     } else {
         let shipped = humanity_ship::test_homes::two_storey_homestead();
         (humanity_ship::test_homes::two_storey_ship(), humanity_ship::ship_space::home_air_volume_m3(&shipped.body))
     }
+}
+
+/// A home of `design` on r0-32-0 of the world ship, and its own air, m3.
+fn on_the_ring(design: humanity_ship::ship_structure::HomeDesign, data_dir: &std::path::Path) -> (humanity_ship::ship_structure::ShipStructure, f32) {
+    use humanity_ship::ship_structure::ShipStructure;
+    let ship = ShipStructure::load_ship_file(data_dir).expect("the world ship loads").assemble(design, "r0-32-0").expect("a homestead stands on r0-32-0");
+    let m3 = crate::engine::home_spawn::own_home_air_m3(data_dir, Some(&ship));
+    (ship, m3)
 }
 
 /// What a shipped home's air settles to over a day, with day and night.
@@ -183,8 +192,12 @@ fn settle_home(file: &str, tweak: impl Fn(&mut LifeSupportData)) -> HomeDay {
 /// `settle_home`, with `tweak_world` applied to the world after its first
 /// tick (when the air has its state): a machine's setpoint, the home's CO2.
 fn settle_home_with(file: &str, tweak: impl Fn(&mut LifeSupportData), tweak_world: impl Fn(&mut hecs::World)) -> HomeDay {
+    settle(file, shipped_home(file), tweak, tweak_world)
+}
+
+/// `settle_home_with`, for a home that stands already (`stood`), called `file` in what is printed.
+fn settle(file: &str, (mut data, mut world): (DataStore, hecs::World), tweak: impl Fn(&mut LifeSupportData), tweak_world: impl Fn(&mut hecs::World)) -> HomeDay {
     use humanity_core::ecs::components::{Humidifier, MachineType, RoomAir, Ventilator};
-    let (mut data, mut world) = shipped_home(file);
     let mut ld = life();
     tweak(&mut ld);
     data.insert(life_support::DATA_KEY, ld);
@@ -592,5 +605,61 @@ fn print_the_shipped_homes_with_the_home_air_at_its_settled_co2() {
                 m.home_air.co2_g_m3 = g;
             }
         });
+    }
+}
+
+/// THE TANKS OF THE HOME PLANS PAGE SAY WHAT THE GAME MEASURES (2027-01-01): data/homes/figures.json, which the app and the
+/// website both draw, holds for every home of data/homes/plans.json what its day comes to, run here as the game runs it: the
+/// one person's household moved into that house, every bed planted, a day to settle and a day measured.
+///
+/// - food, kcal: what the placed crops grow, and what the person burns;
+/// - water, litres: what the taps and the garden take, mist for the mushrooms with it, and what the air handlers hand back;
+/// - power, kWh: what the machines drew, with no maker running, and what the home makes itself;
+/// - air, grams of oxygen: what the person breathes in, and what the crops give out.
+///
+/// A figure may be a fiftieth off before this fails, so that a plant or a fan changed a little asks for nothing here.
+#[test]
+fn the_home_plans_page_shows_what_the_game_measures() {
+    use crate::gui::pages::home_plans::{self, DayOf, HomeFigures};
+    use humanity_ship::machines::{MeterBasis, METER_SUN_HOURS};
+    let data_dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let laid = humanity_systems::grow_machines::load_home(&data_dir.join("machines").join(CELL_HOUSEHOLD)).expect("home_cell.ron parses");
+    let mut measured = HomeFigures::new();
+    for plan in home_plans::load(&data_dir).plans {
+        let (design, home) = crate::engine::home_look::moved(&laid, humanity_ship::ring_plots::PLOT_KIND, &plan.design, &plan.garden).unwrap_or_else(|e| panic!("{}: {e}", plan.design));
+        let day = settle(&plan.design, stood(CELL_HOUSEHOLD, &home, on_the_ring(design, &data_dir)), |_| {}, |_| {});
+        let all = home.all_instances();
+        // The heater only passes its water on, and the garden's is measured: the taps' own draw is the household's.
+        let taps: f32 = all.iter().filter(|i| home.catalog.get(&i.machine).is_some_and(|d| d.household_use)).map(|i| home.water_demand_lpm_of(i, &all) * 1440.0).sum();
+        let basis = MeterBasis { life_support_on_grid: true, recorded: Some(&day.recorded) };
+        let power = home.utility_meters(METER_SUN_HOURS, basis).into_iter().find(|m| m.utility == "power").expect("a power meter");
+        let to = |v: f64, step: f64| ((v / step).round() * step * 10.0).round() / 10.0;
+        let of = |needs: f64, makes: f64, step: f64| DayOf { needs: to(needs, step), makes: to(makes, step) };
+        measured.insert(
+            plan.design.clone(),
+            [
+                ("food", of(f64::from(crate::engine::home_spawn::home_metabolic_kcal(&home)), f64::from(home.grown_kcal_per_day()), 10.0)),
+                ("water", of(f64::from(taps) + day.drawn_l, day.returned_l, 1.0)),
+                ("power", of(f64::from(power.demand), f64::from(power.generation), 0.1)),
+                ("air", of(day.o2_used_kg * 1000.0, day.o2_made_kg * 1000.0, 10.0)),
+            ]
+            .map(|(tank, day)| (tank.to_string(), day))
+            .into(),
+        );
+    }
+    let text = serde_json::to_string_pretty(&measured).expect("plain JSON") + "\n";
+    println!("data/homes/figures.json as measured:\n{text}");
+    if std::env::var("HUMANITY_WRITE_HOME_FIGURES").as_deref() == Ok("1") {
+        std::fs::write(data_dir.join("homes/figures.json"), &text).expect("write data/homes/figures.json");
+    }
+    let have = home_plans::figures(&data_dir);
+    let again = "write it again: HUMANITY_WRITE_HOME_FIGURES=1 and this test, or take it from what this test prints";
+    assert_eq!(have.keys().collect::<Vec<_>>(), measured.keys().collect::<Vec<_>>(), "data/homes/figures.json has other homes than the page; {again}");
+    for (home, tanks) in &measured {
+        for (tank, now) in tanks {
+            let then = &have[home][tank];
+            let near = |a: f64, b: f64| (a - b).abs() <= (0.02 * b.abs()).max(0.11);
+            assert!(near(then.needs, now.needs) && near(then.makes, now.makes), "{home}'s {tank} is {now:?} now and {then:?} on the page; {again}\n{text}");
+        }
     }
 }

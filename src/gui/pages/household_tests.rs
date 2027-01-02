@@ -265,9 +265,9 @@ fn body_after(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: 
     })
 }
 
-/// One frame of the Home page as the app draws it, with `events`.
+/// One frame of Home, under Game, as the app draws it, with `events`, tall enough to show its Household widget whole.
 fn home_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
-    ctx.run_pass(screen(1000.0, 1100.0, events), |ctx| crate::gui::pages::homes::draw(ctx, theme, state))
+    ctx.run_pass(screen(1000.0, 2600.0, events), |ctx| crate::gui::pages::your_home::draw(ctx, theme, state))
 }
 
 /// Every text drawn, whole (a wrapped label is one text).
@@ -356,7 +356,8 @@ fn the_household_card_in_words() {
     let date = hh::date_words;
     let out = body_frame(&ctx, &theme, &mut gs);
     let want: Vec<String> = [
-        "A household permit lets a friend walk into your home on this server until the date you choose, and build there or live there with you if you allow it. Permits are kept on your devices; the server checks each one when it is used. You can take a permit back at any time.".to_string(),
+        "A household permit lets a friend walk into your home on this server until the date you choose.".to_string(),
+        "How permits work".into(),
         "Your plot".into(),
         "Your plot on this server: 1 Street 16.".into(),
         format!("Can walk into your home until {} (29 days left).", date(bo)),
@@ -876,28 +877,17 @@ fn the_lengths_come_from_the_data_file() {
     tidy(&gs);
 }
 
-/// THE CARD HEADS THE HOME PAGE, WITH OR WITHOUT A DESIGN LOADED (plan 3.9): the Household card is
-/// drawn above the page's title both when no homestead blueprint is loaded and when one is.
-/// Seen red 2026-10-12 with the call moved below homes.rs's no-design return: "with no design
-/// loaded the card is drawn: [\"Home\", \"No homestead blueprint loaded (expected
-/// data/blueprints/fibonacci_homestead.ron).\"]" failed.
+/// THE CARD STANDS ON HOME, UNDER GAME, AND NOT ON HOME PLANS (2027-01-01): who may come into your home is about your own, and a
+/// newcomer who opened "Home plans" to see homes met permits for friends first.
 #[test]
-fn the_card_heads_the_home_page_with_or_without_a_design() {
+fn the_card_stands_on_your_home_and_not_among_the_plans() {
     let (ctx, theme) = ctx_and_theme();
     let mut gs = GuiState::default();
     let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
-    let card = find_text_in_shapes(&out.shapes, "Household");
-    assert!(card.is_some(), "with no design loaded the card is drawn: {:?}", texts(&out));
-    let title = find_text_in_shapes(&out.shapes, "Home").expect("the page's title");
-    assert!(card.unwrap().rect.top() < title.rect.top(), "above the title");
+    assert!(find_text_in_shapes(&out.shapes, "Household").is_some(), "the card is drawn: {:?}", texts(&out));
     assert!(texts(&out).iter().any(|t| t == "Unlock your identity to see your household permits."), "and says what it needs");
-
-    gs.homes.homestead_design = crate::gui::load_homestead_design(std::path::Path::new("data"));
-    assert!(gs.homes.homestead_design.is_some(), "the design loads");
-    let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
-    let card = find_text_in_shapes(&out.shapes, "Household").expect("with a design loaded the card is drawn");
-    let title = find_text_in_shapes(&out.shapes, "Your Home").expect("the design's title");
-    assert!(card.rect.top() < title.rect.top(), "above the design");
+    let plans = ctx.run_pass(screen(1000.0, 2600.0, Vec::new()), |ctx| crate::gui::pages::homes::draw(ctx, &theme, &mut gs));
+    assert!(!texts(&plans).iter().any(|t| t == "Household"), "Home plans shows homes, not yours: {:?}", texts(&plans));
 }
 
 /// TWO LINES FROM THE 2026-10-12 REVIEW. A permit held for the plot that is now my own here is

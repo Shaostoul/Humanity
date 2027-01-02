@@ -1509,7 +1509,8 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("models/packs/simready-medical/bed_hospital_standard_a01/bed_hospital_standard_a01.glb"),
+            model: Some("assets/models/machines/hospital_bed/hospital_bed.glb"), // scripts/blender/models/hospital_bed.py
+            finer_model: Some("models/packs/simready-medical/bed_hospital_standard_a01/bed_hospital_standard_a01.glb"),
         ),
         "humidifier": (
             shape: "box",
@@ -1738,7 +1739,228 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/loom/loom.glb"), // scripts/blender/models/loom.py
+            model_yaw: 180.0,
+        ),
+        "market_shelf_fresh": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of fresh food",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/market_shelf_fresh/market_shelf_fresh.glb"), // scripts/blender/models/market_shelf_fresh.py
+            model_yaw: 180.0,
+        ),
+        "market_shelf_grain": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of flour, grain and bread",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/market_shelf_grain/market_shelf_grain.glb"), // scripts/blender/models/market_shelf_grain.py
+            model_yaw: 180.0,
+        ),
+        "market_shelf_jars": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of jars and tins",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/market_shelf_jars/market_shelf_jars.glb"), // scripts/blender/models/market_shelf_jars.py
+            model_yaw: 180.0,
+        ),
+        "shelf_pots": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of pots and young plants",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/shelf_pots/shelf_pots.glb"), // scripts/blender/models/shelf_pots.py
+            model_yaw: 180.0,
+        ),
+        "shelf_seeds": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of seeds and garden tools",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/shelf_seeds/shelf_seeds.glb"), // scripts/blender/models/shelf_seeds.py
+            model_yaw: 180.0,
+        ),
+        "shelf_remedies": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of remedies",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/shelf_remedies/shelf_remedies.glb"), // scripts/blender/models/shelf_remedies.py
+            model_yaw: 180.0,
+        ),
+        "shelf_care": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of towels, soap and bandages",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/shelf_care/shelf_care.glb"), // scripts/blender/models/shelf_care.py
+            model_yaw: 180.0,
+        ),
+        "shelf_parts": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of parts and wire",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/shelf_parts/shelf_parts.glb"), // scripts/blender/models/shelf_parts.py
+            model_yaw: 180.0,
+        ),
+        "shelf_devices": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of mended radios and lamps",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/shelf_devices/shelf_devices.glb"), // scripts/blender/models/shelf_devices.py
+            model_yaw: 180.0,
+        ),
+        "shelf_tools": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of tools",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/shelf_tools/shelf_tools.glb"), // scripts/blender/models/shelf_tools.py
+            model_yaw: 180.0,
+        ),
+        "shelf_paint": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of paint and brushes",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/shelf_paint/shelf_paint.glb"), // scripts/blender/models/shelf_paint.py
+            model_yaw: 180.0,
         ),
         "medicine_cabinet": (
             shape: "box",
@@ -1752,7 +1974,9 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("models/packs/simready-medical/cabinet_for_drugs_a01/cabinet_for_drugs_a01.glb"),
+            model: Some("assets/models/machines/medicine_cabinet/medicine_cabinet.glb"), // scripts/blender/models/medicine_cabinet.py
+            model_yaw: 180.0,
+            finer_model: Some("models/packs/simready-medical/cabinet_for_drugs_a01/cabinet_for_drugs_a01.glb"),
         ),
         "mixer_tap": (
             shape: "box",
@@ -1944,6 +2168,76 @@
             container_type: Some("dry_goods_crate"),
             model: Some("assets/models/simready/crate_plywood_b01/crate_plywood_b01.glb"),
         ),
+        "clothes_rail": (
+            shape: "box",
+            size: (1.50, 1.64, 0.56),
+            color: (0.6, 0.6, 0.6),
+            label: "Rail of clothes",
+            category: "Furniture",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/clothes_rail/clothes_rail.glb"), // scripts/blender/models/clothes_rail.py
+        ),
+        "clothes_table": (
+            shape: "box",
+            size: (1.50, 1.02, 0.86),
+            color: (0.6, 0.6, 0.6),
+            label: "Table of folded clothes",
+            category: "Furniture",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/clothes_table/clothes_table.glb"), // scripts/blender/models/clothes_table.py
+        ),
+        "potted_fig": (
+            shape: "box",
+            size: (0.92, 1.62, 0.87),
+            color: (0.6, 0.6, 0.6),
+            label: "Fig in a pot",
+            category: "Furniture",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/potted_fig/potted_fig.glb"), // scripts/blender/models/potted_fig.py
+        ),
+        "dress_form": (
+            shape: "box",
+            size: (0.64, 1.56, 0.62),
+            color: (0.6, 0.6, 0.6),
+            label: "Tailor's dummy with a dress",
+            category: "Furniture",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/dress_form/dress_form.glb"), // scripts/blender/models/dress_form.py
+        ),
+        "dress_form_coat": (
+            shape: "box",
+            size: (0.60, 1.56, 0.50),
+            color: (0.6, 0.6, 0.6),
+            label: "Tailor's dummy with a coat",
+            category: "Furniture",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/dress_form_coat/dress_form_coat.glb"), // scripts/blender/models/dress_form_coat.py
+        ),
         "privacy_screen": (
             shape: "box",
             size: (0.630, 1.881, 2.824),
@@ -1956,7 +2250,8 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("models/packs/simready-medical/screen_hospital_a01/screen_hospital_a01.glb"),
+            model: Some("assets/models/machines/privacy_screen/privacy_screen.glb"), // scripts/blender/models/privacy_screen.py
+            finer_model: Some("models/packs/simready-medical/screen_hospital_a01/screen_hospital_a01.glb"),
         ),
         "rain_tote": (
             shape: "box",
@@ -2004,7 +2299,8 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("models/packs/simready-medical/stool_mobile_padded_vinyl_a01/stool_mobile_padded_vinyl_a01.glb"),
+            model: Some("assets/models/machines/rolling_stool/rolling_stool.glb"), // scripts/blender/models/rolling_stool.py
+            finer_model: Some("models/packs/simready-medical/stool_mobile_padded_vinyl_a01/stool_mobile_padded_vinyl_a01.glb"),
         ),
         "room_co2_fan": (
             shape: "box",
@@ -2492,7 +2788,8 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/stores_hatch/stores_hatch.glb"), // scripts/blender/models/stores_hatch.py
+            model_yaw: 180.0,
         ),
         "stove": (
             shape: "box",
@@ -3525,7 +3822,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/bunk/bunk.glb"), // scripts/blender/models/bunk.py
         ),
         "cafe_chair": (
             shape: "box",

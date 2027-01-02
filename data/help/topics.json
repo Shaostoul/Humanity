@@ -149,8 +149,8 @@
     "home-plans": {
       "title": "Home plans",
       "body": [
-        "This page shows a homestead designed to keep food, water, power and air going, and what it takes. Pick a size (just you, a family, a community or a colony) to see what that home needs: the power and water it uses, the full parts list, the systems that make, collect and recycle what it needs, and its rooms.",
-        "It is a plan to read and learn from: nothing here is built or bought for you, and it does not change yet. Your home in the game has a page of its own, Home, above the Game corner."
+        "Press a small picture to see that house large. Its four tanks show how much of its food, water, power and air a home makes by itself in a day; the ship gives the rest. The figures are what the game measures. <strong>Walk through it</strong> puts you inside that house in the game, and <strong>Build it for real</strong> lists the books about building a real one, in order.",
+        "Under the houses, a press opens the numbers behind a home that makes what it needs. Your own home in the game has a page of its own, Home, above the Game corner: there you also choose who may come in and how your house looks."
       ]
     },
     "profile": {
@@ -290,7 +290,7 @@
       "title": "Music",
       "body": [
         "HumanityOS composes its own music. Explore the genres: each piece comes from a number called its seed, so there are endless pieces and the same seed always plays the same piece.",
-        "The bar along the bottom plays, pauses and skips, and shows what is up next. Like the pieces you love to keep them, tune them, share one as a short code, or save it as an audio file."
+        "In the app, the bar along the bottom plays, pauses and skips, and shows what is up next. Like the pieces you love to keep them, tune them, share one as a short code, or save it as an audio file."
       ]
     },
     "websites": {
