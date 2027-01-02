@@ -460,6 +460,9 @@ mod tests {
 
     /// A field whose every blade moved is the same field; a shadow gone from a quarter of it is not. Of a close-up the edges
     /// count: made smooth, the colour of the whole stays and the picture is another.
+    ///
+    /// Seen red 2027-01-01 with the largest difference taken in place of the middle one: "every other dot is
+    /// another, and no piece" (0.25).
     #[test]
     fn what_moves_by_itself_is_not_the_settings_doing() {
         let differs = |a: &[u8], b: &[u8], close: bool, step: f32| share_that_differs(&pieces(a, 64, close), &pieces(b, 64, close), step);
@@ -476,6 +479,8 @@ mod tests {
 
     /// The speeds are said only where the setting makes them: not where the computer was busy, nor where they are one number.
     /// On 2027-01-01 the game said 15 frames a second now and 7 with shadows off, which cannot be slower.
+    ///
+    /// Seen red 2027-01-01 with any difference taken for the setting's: "something else took the time".
     #[test]
     fn a_speed_is_said_only_when_the_setting_makes_it() {
         assert_eq!(speeds(66.0, 140.0, 142.0), Speed::Alike, "something else took the time");

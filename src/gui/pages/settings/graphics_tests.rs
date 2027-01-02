@@ -85,7 +85,7 @@ fn recorded_ids() -> BTreeSet<String> {
 
 /// EVERY GRAPHICS CONTROL STATES ITS COST: each control on the page (a switch, a slider, a choice, a
 /// button) is followed, before the next subsection or the end of its function, by `graphics_hint`
-/// naming a row of data/gui/graphics_settings.ron; each section drawn by another file is called and
+/// (or stands under a small heading which has it, as the star catalogues' buttons do) naming a row of data/gui/graphics_settings.ron; each section drawn by another file is called and
 /// names its rows with its own graphics_hint; every row is drawn by something, names at least one way its cost is
 /// known, and has its words (name, hint, the reason of a Free cost, the plain name of each measured
 /// id) in data/i18n/en.json; and every measured id is one the engine records (a misspelt id would
@@ -102,12 +102,17 @@ fn every_graphics_control_states_its_cost() {
     let mut problems: Vec<String> = Vec::new();
     let mut used: BTreeSet<String> = BTreeSet::new();
     let mut pending: Vec<usize> = Vec::new();
+    let mut under_heading = false;
     for (n, line) in PAGE.lines().enumerate() {
         let n = n + 1;
         if line.trim_start().starts_with("//") {
             continue;
         }
-        if is_control(line) {
+        // A heading with its own words speaks for the controls under it, up to the next heading.
+        if code(line).contains("named_rows::heading(") {
+            under_heading = PAGE.lines().nth(n).is_some_and(|next| hint_id(next).is_some());
+        }
+        if is_control(line) && !under_heading {
             pending.push(n);
         }
         if let Some(id) = hint_id(line) {
@@ -119,6 +124,7 @@ fn every_graphics_control_states_its_cost() {
         }
         let boundary = code(line).contains("subsection_header(") || line.starts_with('}');
         if boundary {
+            under_heading = false;
             for p in pending.drain(..) {
                 problems.push(format!("graphics.rs:{p}: a control with no graphics_hint after it (its description and its cost on this computer)"));
             }

@@ -112,6 +112,8 @@ mod tests {
 
     /// A CLOSED GROUP SHOWS ITS LINE AND NOT ITS ROWS; a press opens it; and while everything is listened to its rows are
     /// heard, each with the group it stands in.
+    ///
+    /// Seen red 2027-01-01 with the press ignored: "a press opens it".
     #[test]
     fn a_group_opens_when_pressed_and_is_heard_closed() {
         let theme = Theme::as_shipped();

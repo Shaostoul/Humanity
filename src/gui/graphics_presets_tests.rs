@@ -203,6 +203,8 @@ fn the_shipped_choice_is_taken_as_it_is_written() {
 
 /// THE CHOICES AT THE TOP OF GRAPHICS: a new install stands at Balanced (what the app comes with); Smooth is known for
 /// Smooth after it was pressed, and after a save and a start; one setting changed makes it a mix of one's own.
+///
+/// Seen red 2027-01-01 with the choices of one's own and the ready ones mixed up: "smooth" for "best".
 #[test]
 fn a_choice_is_known_by_its_settings() {
     let all = all();
@@ -223,6 +225,8 @@ fn a_choice_is_known_by_its_settings() {
 
 /// NOBODY'S OWN MIX IS LOST by a look at another choice: it is put by, through a save and a start too, and My own brings
 /// every value back.
+///
+/// Seen red 2027-01-01 with the mix not kept: "there is a mix to go back to, by way of smooth".
 #[test]
 fn ones_own_mix_comes_back() {
     let all = all();
