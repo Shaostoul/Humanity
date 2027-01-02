@@ -21,7 +21,8 @@ Apple, Steam? GoG? Something else?"
 2. **itch.io is the easiest:** free, no waiting, tips allowed, any kind of project. It needs an AI tag and a larger size limit,
    which they give on request.
 3. **Steam reaches the most players:** 100 US dollars, at least 21 days, a page that says "coming soon" for two weeks, and the
-   operator's legal name, bank account and tax form. The wallet has to go: coins are where Steam says no.
+   operator's legal name, bank account and tax form. The wallet had to go: coins are where Steam says no. **It left the whole app the
+   same day** (`docs/design/wallet.md`), after this was written, so what is said of it below no longer bears on us.
 4. **The Microsoft Store is free,** and a download from it shows no warning. If we are a game, the Store alone may update us.
 5. **Google Play costs 25 dollars once** and wants 12 testers for 14 days. **Apple costs 99 dollars a year,** and there is no app
    for iPhone yet.

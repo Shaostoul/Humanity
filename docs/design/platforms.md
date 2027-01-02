@@ -81,14 +81,15 @@ come first).** What the stores ask, with sources: [the finding of 1 January 2027
 
 **One store edition, not a second app.** A setting of the build (`store-edition`, off for our own downloads) that leaves out:
 
-- the wallet, the coin pages and everything that asks Solana (`src/gui/pages/wallet.rs`, `coin_check.rs`, the money page's coin part);
+- "Check a coin" and the money page's coin part (`src/gui/pages/coin_check.rs`, `money.rs`);
 - tips and any link to paying elsewhere (Donate says "see our website" in words, without a link, where a store allows even that);
 - our own updater and the AI programs the app can fetch: the store updates the app. The updater already has one place that says "never
   by itself" (`src/updater/desktop.rs`);
 - the Install buttons for other people's programs on the Apps page.
 
 It gets the whole package, so it has no note of missing files and fetches nothing: the small first download already works that way.
-The 24 words stay: they are who somebody is. What an AI made is one text, `docs/reference/ai-made.md` (planned), used for every
+There is no wallet to leave out any more: it left the app itself the same day ([wallet.md](wallet.md)). The 24 words stay: they are
+who somebody is. What an AI made is one text, `docs/reference/ai-made.md` (planned), used for every
 store's form. A page that is left out says so in a line, with whose rule it is.
 
 **Store by store**
@@ -273,7 +274,7 @@ world follows with its own lighter settings.
 1. **W1, the Microsoft Store (free, no warning).** An MSIX package of the same build, submitted under
    a free individual account. A Store install updates through the Store, so the Store build turns
    off the desktop updater and says so in Settings. Before listing: the California age-signal law
-   (below) and the Store's policies for the wallet and the relay, which the finding did not read.
+   (below); the Store's policies are in the stores' finding of 1 January 2027.
 2. **W2, free signing for direct downloads.** Nothing is waiting on the licence any more (the code is
    AGPL-3.0-or-later, OSI-approved, since 2026-11-14): apply to SignPath Foundation, add the signing
    step to the release workflow (it signs builds made in CI from the repository), publish the "Code
@@ -1087,8 +1088,7 @@ optional" puts that runtime in its own download).
 1. **I1, an iOS build and a Simulator run in CI** on GitHub's free macOS runners: proves the code
    compiles and starts on iOS. Free.
 2. **Needs money: everything that reaches a device beyond the developer's own for 7 days** (99 USD a
-   year). An individual's iOS build must leave out the virtual currency wallet (guideline 3.1.5(i):
-   "developers enrolled as an organization" only), may not download code that changes what the app
+   year). An individual's iOS build may not download code that changes what the app
    does (2.5.2, so no downloaded AI runtime), and push notifications need the paid membership. A
    nonprofit legal entity that sells nothing could get the fee waived; an individual cannot.
 
@@ -1137,7 +1137,6 @@ and on the screen where a person meets it (the download page, and the app's own 
 | Notarization costs 99 USD a year; unnotarized apps need Privacy & Security | Platform holder's rule | Apple |
 | No install on other people's iPhones without the paid program | Platform holder's rule | Apple |
 | The EU-only alternative routes exist | Law (the EU's Digital Markets Act), as Apple implements it | EU, Apple |
-| iOS: a currency wallet only from an organization account | Platform holder's rule | Apple |
 | iOS: no downloaded code that changes the app | Platform holder's rule | Apple |
 | iOS: push notifications need the paid program | Platform holder's rule | Apple |
 | Android: from 2027, unregistered developers' apps need the advanced flow | Platform holder's rule | Google |

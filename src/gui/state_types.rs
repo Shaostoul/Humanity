@@ -515,37 +515,6 @@ pub struct GuiNote {
     pub modified: u64,
 }
 
-/// Wallet network selector.
-#[cfg(feature = "native")]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum WalletNetwork {
-    Mainnet,
-    Devnet,
-    Testnet,
-}
-
-#[cfg(feature = "native")]
-impl WalletNetwork {
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Mainnet => humanity_core::i18n::t("wallet.network_mainnet"),
-            Self::Devnet => humanity_core::i18n::t("wallet.network_devnet"),
-            Self::Testnet => humanity_core::i18n::t("wallet.network_testnet"),
-        }
-    }
-}
-
-/// A wallet transaction entry.
-#[cfg(feature = "native")]
-#[derive(Debug, Clone)]
-pub struct WalletTransaction {
-    pub signature: String,
-    pub direction: String,
-    pub amount: f64,
-    pub counterparty: String,
-    pub timestamp: String,
-}
-
 /// A crafting recipe for GUI display.
 #[cfg(feature = "native")]
 #[derive(Debug, Clone)]

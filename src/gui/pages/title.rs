@@ -899,8 +899,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// code says nothing about paper, and the tour still asks.
 pub(crate) fn recover_from_seed(state: &mut GuiState, privkey_bytes: Vec<u8>, on_paper: bool) {
     // Full-PQ: the chat identity is Dilithium3, derived
-    // from the 32 bytes byte-identically to web (the
-    // wallet's key is derived under its own label).
+    // from the 32 bytes byte-identically to web.
     // The key holder first (src/net/keys.rs): the identity is asked of it, never derived here.
     let Some(keys) = crate::net::keys::IdentityKeys::from_seed(&privkey_bytes) else {
         state.prefs.settings.seed_phrase_recovery_status = tf("settings.account.recover_error", &[("reason", &"not a 32-byte key")]);

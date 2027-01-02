@@ -8,7 +8,6 @@
 2 page maps
 1 page profile
 78 page settings
-3 page wallet-guide
 2 web/shared/hold-confirm.js
 1 web/shared/level-picker.js
 1 web/shared/markdown.js

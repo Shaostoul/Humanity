@@ -619,7 +619,7 @@ impl Storage {
 
             -- Full-PQ cutover (v0.262.33): `public_key` is the
             -- Dilithium3 public-key hex (THE identity; DID derives from
-            -- it). Ed25519 is Solana-wallet-only, never reaches the
+            -- it). Ed25519 never reaches the
             -- relay. `kyber_public` = recipient ML-KEM-768 encapsulation
             -- key (base64) for E2EE DMs. No ecdh/dilithium_public cols
             -- (dual-stack scaffolding trimmed).

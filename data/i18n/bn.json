@@ -137,7 +137,6 @@
     "top_bar_menu_hint": "এক সারি: “ফিরে যান”, “সামনে যান”, “মেনু” বোতাম আর আপনি কোথায় আছেন। ফোনে এটিই দেখায়।",
     "top_bar_rows": "দুই সারি",
     "top_bar_rows_hint": "উপরে সব বিভাগ, আর তার নিচে আপনি যে বিভাগে আছেন তার পেজগুলো। চওড়া স্ক্রিন লাগে।",
-    "wallet": "ওয়ালেট",
     "notes": "নোট",
     "calendar": "ক্যালেন্ডার",
     "button_style_both": "উপরের বোতাম: আইকন ও লেখা",
@@ -197,7 +196,6 @@
     "profile_hint": "আপনি: আপনার শরীর ও মাপ, পরিচয়, আগ্রহ ও দক্ষতা, আর অন্যরা কী দেখতে পান।",
     "tasks_hint": "বোর্ডে আপনার নিজের কাজ: করতে হবে, চলছে, হয়ে গেছে।",
     "maps_hint": "সব ম্যাপ এক জায়গায়, সৌরজগৎ থেকে একেবারে মাটি পর্যন্ত।",
-    "wallet_hint": "আপনার ওয়ালেট: ব্যালেন্স, ঠিকানা আর পাঠানো।",
     "market_hint": "বাস্তব জিনিস কিনুন, বেচুন বা বিনামূল্যে দিয়ে দিন: মানুষের দেওয়া বিজ্ঞাপন দেখুন, আর বিক্রেতাকে মেসেজ দিন।",
     "notes_hint": "নোট, এখানেই লেখা ও রাখা।",
     "calendar_hint": "এক নজরে পুরো মাস, আপনার ইভেন্টসহ।",
@@ -1741,8 +1739,7 @@
       "graphics": "গ্রাফিক্স",
       "media": "মিডিয়া",
       "safety": "নিরাপত্তা",
-      "updates": "আপডেট",
-      "wallet": "ওয়ালেট"
+      "updates": "আপডেট"
     },
     "web": {
       "account": {
@@ -5661,7 +5658,6 @@
     "roadmap": "রোডম্যাপ, HumanityOS",
     "rules": "নিয়ম, HumanityOS",
     "settings": "সেটিংস, HumanityOS",
-    "wallet_guide": "ওয়ালেট গাইড, HumanityOS",
     "watch": "ভিডিও দেখুন, HumanityOS",
     "websites": "ওয়েবসাইট, HumanityOS",
     "widgets": "উইজেট প্লেগ্রাউন্ড, HumanityOS",
@@ -6376,7 +6372,6 @@
       "top_bar_menu_hint": "61f196",
       "top_bar_rows": "ceac4c",
       "top_bar_rows_hint": "3f6d0b",
-      "wallet": "8248cd",
       "notes": "f01b65",
       "calendar": "5265a1",
       "button_style_both": "1911c3",
@@ -6436,7 +6431,6 @@
       "profile_hint": "442935",
       "tasks_hint": "d84e53",
       "maps_hint": "47d228",
-      "wallet_hint": "14653a",
       "market_hint": "9988bc",
       "notes_hint": "9d64c3",
       "calendar_hint": "0b7d47",
@@ -7980,8 +7974,7 @@
         "graphics": "2b9f1e",
         "media": "0fca72",
         "safety": "4d1797",
-        "updates": "3075ed",
-        "wallet": "8248cd"
+        "updates": "3075ed"
       },
       "web": {
         "account": {
@@ -11900,7 +11893,6 @@
       "roadmap": "fc2c44",
       "rules": "38dfc9",
       "settings": "a15f64",
-      "wallet_guide": "81e102",
       "watch": "fa080e",
       "websites": "4aea8a",
       "widgets": "8269e0",
