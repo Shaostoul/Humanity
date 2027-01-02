@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3084 Rust files (1,301,935 lines) under `src/` and `crates/*/src/`; 271 JavaScript files (155,534 lines) under `web/`.
+3084 Rust files (1,301,935 lines) under `src/` and `crates/*/src/`; 271 JavaScript files (155,540 lines) under `web/`.
 
 ## Folders
 
@@ -2990,7 +2990,7 @@
 - `files-space.js` (107): ── files-space.js ──────────────────────────────────────────────────────── Main items: oneDecimal, sizeWords, shareLeftWords, shareStop, limitStop, togetherStop, moreWords, budgetStop (+3 more).
 - `files-takedown.js` (448): ── files-takedown.js ───────────────────────────────────────────────────── Main items: makeH, jsonPost, refusalWords, answerOf, dayOf, dayWords, itemNumberFrom, takedownBody (+8 more).
 - `files-upload.js` (689): ── files-upload.js ─────────────────────────────────────────────────────── Main items: hex, readSlice, defaultDigest, fingerprint, readRemembered, writeRemembered, rememberUpload, touchUpload (+8 more).
-- `game-app.js` (50): The website's Game page (/game, 2026-12-31): what this server says of its shared world, as the card on the desktop's Game page Main items: briefs, show, ask.
+- `game-app.js` (56): The website's Game page (/game, 2026-12-31): what this server says of its shared world, as the card on the desktop's Game page Main items: briefs, show, ask.
 - `home-app.js` (113): Moved out of web/pages/home.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: esc, reqRow, card, table, draw.
 - `how-to-app.js` (846): How-to page (web): the web mirror of the desktop app's How-to page (src/gui/pages/how_to.rs and Main items: createHowToPage, say, labelled, twoSentences, W, WF, getKept, keep (+45 more).
 - `humanity-app.js` (65): The Humanity page (web/pages/humanity.html, 2026-12-17): one card per page of the Humanity row, Main items: fillCards, bootInBrowser.

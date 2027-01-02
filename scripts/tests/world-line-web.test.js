@@ -55,6 +55,7 @@ const MOCK = `(() => {
   window.fetch = async (u, i) => {
     const at = String(u && u.url || u).replace(location.origin, '');
     if (at === '/api/server-info') return Promise.resolve(new Response(JSON.stringify(window.info), { status: window.info ? 200 : 503 }));
+    if (window.info && window.info.no_levels && at === '/data/gameplay/levels.json') return new Promise(() => {});
     if (!at.startsWith('/api/world-line')) return real(u, i);
     window.asked.push(((i && i.method) || 'GET') + ' ' + at + (i && i.body ? ' ' + JSON.parse(i.body).sig + (JSON.parse(i.body).getting_app ? ' getting the app' : '') : ''));
     while (window.held && !(i && i.method)) await new Promise((r) => setTimeout(r, 50));
@@ -217,9 +218,10 @@ for (const [at, get] of PAGES) {
   });
 }
 
-// The card with the line, by the same word: while the world is closed it only says so, and a visitor stands in line like anybody else.
+// The card with the line, by the same word: while the world is closed it only says so, and a visitor stands in line like anybody else. It waits
+// for nothing but the server's own answer: the file with the rules' levels never comes here (2027-01-01: on a slow line it offered a place first).
 test('the card offers no line while the shared world is closed', { skip }, async () => {
-  const closed = await pageAt('/game', { name: 'Ours', world_for: 'nobody' });
+  const closed = await pageAt('/game', { name: 'Ours', world_for: 'nobody', no_levels: true });
   const said = await closed.until(EN.out_shut);
   assert.ok(!said.includes(EN.stand) && !said.includes(EN.ask_begin), said);
   const open = await pageAt('/game', { name: 'Ours', world_for: 'visitors' });
