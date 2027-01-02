@@ -7,12 +7,13 @@
 //! The strips and the numbers are `grass` in data/marks/paths.ron; past the last tufts the ground itself glows as much
 //! (87-road-paint.wgsl).
 
+use std::cell::Cell;
 use std::sync::Arc;
 
 use glam::{DVec3, Vec3};
 use humanity_ship::floor::{Floor, Pose};
 use humanity_ship::home_frame::HomeFrame;
-use humanity_ship::ship_gen::RingGrid;
+use humanity_ship::ship_gen::{RingGrid, LEVEL_M};
 use humanity_terrain::planet_chunks::{grass_far_m, grass_live_emerge};
 
 use crate::engine::plot_gardens::Rect;
@@ -94,20 +95,56 @@ pub(crate) struct NearStreet<'a> {
     /// Which it is along the ring, and which cross path round it.
     pub row: i64,
     pub block: i64,
-    /// How long it is, and how far along it the eye is from its start.
+    /// How long it is, and how far along it the eye is from its start, and across it from its near edge.
     pub long_m: f64,
     pub eye_m: f64,
+    pub eye_across_m: f64,
     /// Where it starts: along itself, and across.
     from: (f64, f64),
 }
 
+/// One of the flat plates the ring's floor is made of, its turn worked out once for everything that lies on it.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Flat {
+    plate: i64,
+    /// Where its middle is round the ring, radians from straight down, and how far its ground is from the axis there, metres.
+    turn: f64,
+    off_m: f64,
+    /// Up from it, and the way round the ring on it, in the plan.
+    pub up: DVec3,
+    pub round: DVec3,
+}
+
+impl Flat {
+    fn of(floor: &Floor, plate: i64) -> Self {
+        let p = floor.plate(plate);
+        let (sin, cos) = p.turn.sin_cos();
+        Self { plate, turn: p.turn, off_m: p.level_m + LEVEL_M, up: DVec3::new(0.0, cos, -sin), round: DVec3::new(0.0, sin, cos) }
+    }
+}
+
 impl NearStreet<'_> {
-    /// The ground so far along it and across it from its start, metres: where that is in the plan, and how far the plate
-    /// there is turned from straight down.
-    pub(crate) fn ground(&self, along: f64, across: f64) -> (DVec3, f64) {
+    /// So far along it and across it from its start, metres: how far that is along the plan, and round the ring, radians.
+    fn place(&self, along: f64, across: f64) -> (f64, f64) {
         let (l, c) = (self.from.0 + along, self.from.1 + across);
         let (at, turn) = if self.runs_along { (l, c / self.radius_m) } else { (c, l / self.radius_m) };
-        self.floor.standing(self.floor.origin_x + self.floor.ends_x[0] + at, turn)
+        (self.floor.origin_x + self.floor.ends_x[0] + at, turn)
+    }
+
+    /// The ground there: where that is in the plan, and how far the plate there is turned from straight down.
+    pub(crate) fn ground(&self, along: f64, across: f64) -> (DVec3, f64) {
+        let (x, turn) = self.place(along, across);
+        self.floor.standing(x, turn)
+    }
+
+    /// The same ground for whoever asks by the thousand, most of them on the plate of the one before (`last`): that plate's turn is
+    /// kept. `Floor::standing` works it out for each, and the living lines spent 2 ms of every picture on it (2027-01-01).
+    pub(crate) fn on_plate(&self, along: f64, across: f64, last: &Cell<Option<Flat>>) -> (DVec3, Flat) {
+        let (x, turn) = self.place(along, across);
+        let n = self.floor.plate_at_turn(turn);
+        let flat = last.get().filter(|f| f.plate == n).unwrap_or_else(|| Flat::of(self.floor, n));
+        last.set(Some(flat));
+        (DVec3::X * x - flat.up * flat.off_m + flat.round * (flat.off_m * (turn - flat.turn).tan()), flat)
     }
 
     /// So far along it, by its near edge: metres along the ring from its fore end, and round it.
@@ -141,7 +178,7 @@ pub(crate) fn streets_near<'a>(grid: &'a RingGrid, floor: &'a Floor, street: Str
             let (long, across) = if runs_along { ((a, along), (s, round)) } else { ((s, round), (a, along)) };
             let off = |(eye, from): (f64, f64), size: f64| (from - eye).max(eye - from - size);
             if off(long, long_m).max(off(across, wide)) <= far_m {
-                out.push(NearStreet { floor, radius_m, runs_along, row, block: path.rem_euclid(grid.blocks as i64), long_m, eye_m: long.0 - long.1, from: (long.1, across.1) });
+                out.push(NearStreet { floor, radius_m, runs_along, row, block: path.rem_euclid(grid.blocks as i64), long_m, eye_m: long.0 - long.1, eye_across_m: across.0 - across.1, from: (long.1, across.1) });
             }
         }
     }

@@ -42,6 +42,11 @@
     .tag { color: var(--text-secondary); }
     .tag.runs-out { font-size: var(--text-sm); color: var(--warning); }
     .tag.lent { font-size: var(--text-sm); color: var(--info); }
+    .tag.recalled { font-size: var(--text-sm); color: var(--warning); }
+    .recall { display: grid; gap: var(--space-xs); justify-items: start; }
+    #page-app .recall p { margin: 0; font-size: var(--text-sm); color: var(--text); overflow-wrap: anywhere; }
+    #page-app .recall p.quiet { color: var(--text-muted); }
+    #page-app .recall p.compare { color: var(--warning); }
     .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); justify-items: start; margin-top: var(--space-xs); }
     .fields .row { margin: 0; }
     .fields .row:last-child { margin-top: var(--space-sm); }
@@ -64,8 +69,9 @@
 <script src="/chat/pq.js?v=2027010160"></script>
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
 <script src="/shared/key-store.js?v=2027010123"></script>
-<script src="/shared/pq-relay-auth.js?v=2027010160"></script>
-<script src="/shared/stuff-store.js?v=20261210"></script>
+<script src="/shared/pq-relay-auth.js?v=2027010170"></script>
+<script src="/shared/sealed-list.js?v=2027010103"></script>
+<script src="/shared/stuff-store.js?v=2027010102"></script>
 <main class="hos-page dense column" id="page-app">
   <h1 data-i18n="stuff.title">Your stuff</h1>
   <p data-i18n="stuff.intro">What you own, how many, and where each thing is kept.</p>
@@ -73,13 +79,14 @@
   <p class="hos-alert" id="sf-locked" role="status" hidden data-i18n="stuff.locked">Your stuff is locked. Unlock your key to see and change it.</p>
   <p class="hos-alert danger" id="sf-problem" role="alert" hidden></p>
   <div id="sf-open" hidden>
+    <p class="hos-alert warning" id="sf-recalls" role="status" hidden></p>
     <div class="row">
       <input type="text" class="hos-text" id="sf-new" maxlength="120" data-i18n-placeholder="stuff.add_placeholder" placeholder="What is it? A drill, a coat, a bag of rice..." data-i18n-tip="stuff.add_field_hint" data-tip-desc="Type the name of something you own, then press Add.">
       <button type="button" id="sf-add" class="hos-button primary" disabled data-i18n="stuff.add" data-i18n-tip="stuff.add_hint" data-tip-desc="Puts this on your list and opens it, so you can say how many you have and where it is kept.">Add</button>
     </div>
     <div class="row">
       <label for="sf-search" data-i18n="common.search_label">Search:</label>
-      <input type="text" class="hos-text" id="sf-search" data-i18n-placeholder="stuff.search_placeholder" placeholder="Find something" data-i18n-tip="stuff.search_hint" data-tip-desc="Shows only the things whose name, place, notes or borrower have these words in them.">
+      <input type="text" class="hos-text" id="sf-search" data-i18n-placeholder="stuff.search_placeholder" placeholder="Find something" data-i18n-tip="stuff.search_hint" data-tip-desc="Shows only the things whose name, model number, place, notes or borrower have these words in them.">
     </div>
     <div class="row" id="sf-filters">
       <button type="button" class="hos-button secondary active" aria-pressed="true" data-filter="all" data-i18n="stuff.filter_all" data-i18n-tip="stuff.filter_all_hint" data-tip-desc="Shows everything you own.">All</button>
@@ -91,6 +98,6 @@
     <div id="sf-list"></div>
   </div>
 </main>
-<script src="/pages/stuff-app.js?v=2026122202"></script>
+<script src="/pages/stuff-app.js?v=2027010101"></script>
 </body>
 </html>

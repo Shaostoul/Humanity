@@ -107,6 +107,7 @@ pub(crate) fn demo_state() -> GuiState {
     s.prefs.crafting_category_groups = crate::gui::load_crafting_category_groups(data);
     s.acting.craft_recipes = crate::gui::load_crafting_recipes(data);
     s.prefs.market_categories = crate::gui::load_market_categories(data);
+    s.market.shelf = crate::gui::pages::real_products::load(data);
     let lib = crate::gui::load_library(data);
     s.tools.library = lib.sections;
     s.tools.library_tags = lib.tag_groups;
@@ -3532,7 +3533,7 @@ fn snapshot_where_you_live() {
 fn snapshot_watch() {
     render_page_png("watch", 1280, 900, |ctx, theme, state| {
         // Empty-directory state: no streams live, no viewer open. Exercises the
-        // page layout, the "Nobody is streaming" state, and the watch-by-name entry
+        // page layout, the picture a page with nothing in it shows, and the watch-by-name entry
         // without needing a network connection.
         crate::gui::pages::watch::draw(ctx, theme, state);
     });
@@ -5086,6 +5087,95 @@ fn snapshot_votes() {
     phone_snapshot_of("votes_phone", crate::gui::GuiPage::Votes, votes_seed);
 }
 
+/// Open questions (pages/votes_open.rs), as the server's owner sees them: two answers with their pictures, one in front
+/// for 9 days, with the ten looks that wait for it under them, and the votes that are ready; then the ten looks, once
+/// "Paint it" was decided.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_votes_open() {
+    fn seed(state: &mut GuiState, decided: bool) {
+        use crate::gui::pages::votes::ProposalView;
+        use crate::gui::pages::votes_open::{Count, OpenView, Standing, VoteWords};
+        if !state.governance.votes_proposals.is_empty() {
+            return;
+        }
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+        let words = VoteWords::load(&humanity_core::storage::data_dir());
+        let asked = |name: &str, id: &str, people: &[u64], opens_at: i64| {
+            let mut question = words.ready.iter().find(|v| v.id == name).unwrap().question.clone();
+            question.ready_made = name.into();
+            if !question.opens_after.is_empty() {
+                question.opens_after = "first".into();
+            }
+            let choices: Vec<Count> = question.choices.iter().zip(people).map(|(c, n)| Count { id: c.id.clone(), people: *n }).collect();
+            let most = people.iter().copied().max().unwrap_or(0);
+            let leader = people.iter().position(|n| *n == most && most > 0).map(|i| question.choices[i].id.clone());
+            ProposalView {
+                id: id.into(),
+                proposer_did: "did:hum:ExampleProposer".into(),
+                proposal_type: "open_question".into(),
+                scope: "local".into(),
+                opens_at,
+                closes_at: humanity_protocol::open_votes::NO_END,
+                title: question.title.clone(),
+                body: question.body.clone(),
+                tally: None,
+                open: Some(OpenView {
+                    standing: Standing { vote_count: people.iter().sum(), choices, yours: leader.clone().unwrap_or_default(), decided: leader.clone().filter(|_| decided && id == "first"), leader, led_since: now - 9 * 86_400_000, opened_by: "Example".into(), lead_days: 30, min_voters: 10, ..Default::default() },
+                    question,
+                }),
+            }
+        };
+        let days = now - 9 * 86_400_000;
+        state.governance.votes_proposals = if decided {
+            vec![asked("which-look", "second", &[4, 7, 2, 3, 1, 5, 6, 0, 2, 1], days), asked("plain-look", "first", &[6, 31], days)]
+        } else {
+            vec![asked("plain-look", "first", &[14, 6], days), asked("which-look", "second", &[], humanity_protocol::open_votes::NO_END)]
+        };
+        state.governance.votes_words = std::sync::Arc::new(words);
+        state.governance.votes_may_open = true;
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+        state.servers.server_connected = true;
+        state.governance.votes_fetched_for = state.servers.server_url.trim_end_matches('/').to_string();
+    }
+    /// Every picture read before the page is drawn, in each size it may be asked for.
+    fn read_pictures(ctx: &egui::Context) {
+        use crate::gui::widgets::thumbnails;
+        let Ok(files) = std::fs::read_dir(humanity_core::storage::data_dir().join("governance/pictures")) else { return };
+        let files: Vec<_> = files.flatten().map(|f| f.path()).collect();
+        for _ in 0..500 {
+            let read = files.iter().filter(|p| [256.0, 512.0, 1024.0].iter().all(|px| thumbnails::get(ctx, p, *px).is_some())).count();
+            if read == files.len() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    }
+    for (name, decided, tall) in [("votes_open", false, 1900), ("votes_open_looks", true, 2600)] {
+        render_page_png(name, 1400, tall, |ctx, theme, state| {
+            seed(state, decided);
+            read_pictures(ctx);
+            crate::gui::pages::votes::draw(ctx, theme, state);
+        });
+    }
+    phone_snapshot_of("votes_open_phone", crate::gui::GuiPage::Votes, |state| seed(state, false));
+}
+
+/// The pages with nothing in them yet (widgets/empty_page.rs): Votes asked its server, and nothing is open.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_votes_empty() {
+    fn nothing_open(state: &mut GuiState) {
+        state.servers.server_connected = true;
+        state.governance.votes_fetched_for = state.servers.server_url.trim_end_matches('/').to_string();
+    }
+    render_page_png("votes_empty", 1280, 900, |ctx, theme, state| {
+        nothing_open(state);
+        crate::gui::pages::votes::draw(ctx, theme, state);
+    });
+    phone_snapshot_of("votes_empty_phone", crate::gui::GuiPage::Votes, nothing_open);
+}
+
 /// Two proposals and the form open, for [`snapshot_votes`].
 fn votes_seed(state: &mut GuiState) {
     // Inject a representative feed: the page loads live data on a background
@@ -5124,6 +5214,7 @@ fn votes_seed(state: &mut GuiState) {
                     quorum_met: Some(true),
                     passing: Some(true),
                 }),
+                open: None,
             },
             ProposalView {
                 id: "prop_closed".to_string(),
@@ -5145,6 +5236,7 @@ fn votes_seed(state: &mut GuiState) {
                     quorum_met: Some(true),
                     passing: Some(false),
                 }),
+                open: None,
             },
         ];
         state.governance.my_votes.insert("prop_closed".to_string(), "no".to_string());
@@ -6621,6 +6713,19 @@ fn snapshot_donate() {
             crate::gui::pages::donate::draw(ctx, theme, state);
         });
     }
+    // The wish that opens into its parts; on a phone by itself, since the whole page is taller than a picture can be.
+    render_page_png("donate_dream_pc", 1280, 5200, |ctx, theme, state| {
+        crate::gui::pages::wish_parts::set_opened(ctx, Some("dream-pc"));
+        crate::gui::pages::donate::draw(ctx, theme, state);
+    });
+    let given = crate::gui::donate_data::load_donate_giving(std::path::Path::new("data"));
+    render_page_png("donate_dream_pc_phone", 412, 8000, |ctx, theme, _| {
+        let theme: &Theme = theme;
+        let panel = egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0));
+        ctx.root_ui(|root| panel.show(root, |ui| {
+            crate::gui::pages::wish_parts::draw(ui, theme, &given, "The dream PC", &given.parts["dream-pc"]);
+        }));
+    });
     render_page_png("donate", 1000, 1600, |ctx, theme, state| {
         state.governance.donate_addresses = vec![
             crate::gui::DonateAddress { network: "Solana (SOL)".into(), addr_type: "address".into(), value: "So1anaExampleAddress1111111111111111111111".into(), label: "Send SOL or SPL tokens".into() },
@@ -7058,6 +7163,17 @@ fn snapshot_homes() {
     });
 }
 
+/// Home plans as a newcomer meets it: the houses as pictures first (home_plans.rs), on a computer and on a phone.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_home_plans() {
+    render_page_png("home_plans", 1280, 900, |ctx, theme, state| {
+        homes_state(state);
+        crate::gui::pages::homes::draw(ctx, theme, state);
+    });
+    phone_snapshot_of("home_plans_phone", crate::gui::GuiPage::Homes, homes_state);
+}
+
 /// How your house looks (home_outside.rs), on the Home page with the shipped homestead: a shingle roof,
 /// brick walls, a wattle fence, teal paint and geraniums picked, the drawing beside the choices.
 #[test]
@@ -7113,6 +7229,7 @@ fn snapshot_home_show() {
 fn snapshot_homes_wide() {
     render_page_png("homes_wide", 2560, 2300, |ctx, theme, state| {
         homes_state(state);
+        crate::gui::widgets::cards::set_fold_open(ctx, crate::gui::pages::homes::WORKSHEET_FOLD, true);
         crate::gui::widgets::cards::set_fold_open(ctx, ("homes_outline_how", "power"), true);
         crate::gui::pages::homes::draw(ctx, theme, state);
     });
@@ -7129,6 +7246,7 @@ fn snapshot_homes_narrow_tables() {
         homes_state(state);
         set_remembered(ctx, crate::gui::pages::herd::VIEW_ID, ListView::Table);
         set_remembered(ctx, crate::gui::pages::home_loops::OUTLINE_VIEW_ID, ListView::Table);
+        crate::gui::widgets::cards::set_fold_open(ctx, crate::gui::pages::homes::WORKSHEET_FOLD, true);
         crate::gui::widgets::cards::set_fold_open(ctx, ("homes_loop_how", 0usize), true);
         crate::gui::pages::homes::draw(ctx, theme, state);
     });
@@ -7415,6 +7533,35 @@ fn snapshot_tasks_board() {
     });
     set_for_snapshot(Kind::Mine, None, &[]);
 }
+/// The Market and Watch before anybody has put anything there (widgets/empty_page.rs): what each is for, one example.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_market_empty() {
+    let nothing = |_: &mut GuiState| crate::gui::pages::market_directory::empty_for_snapshot();
+    render_page_png("market_empty", 1280, 1000, |ctx, theme, state| {
+        nothing(state);
+        crate::gui::pages::market::draw(ctx, theme, state);
+    });
+    phone_snapshot_of("market_empty_phone", crate::gui::GuiPage::Market, nothing);
+    render_page_png("market_empty_watch", 1280, 1000, |ctx, theme, state| {
+        state.tools.watch_streams.clear();
+        crate::gui::pages::watch::draw(ctx, theme, state);
+    });
+}
+
+/// The Market's shelf of real makers' goods (pages/real_products.rs), on a computer and a phone.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_real_products() {
+    let open = |_: &mut GuiState| crate::gui::pages::market::open_for_snapshot(true);
+    render_page_png("real_products", 1400, 1200, |ctx, theme, state| {
+        open(state);
+        crate::gui::pages::market::draw(ctx, theme, state);
+    });
+    phone_snapshot_of("real_products_phone", crate::gui::GuiPage::Market, open);
+    crate::gui::pages::market::open_for_snapshot(false); // one thread draws every page
+}
+
 /// Life's Market: the line saying that nothing in the game is bought, then the real listings.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
@@ -8725,6 +8872,72 @@ fn snapshot_stuff() {
         }
         crate::gui::pages::stuff::draw(ctx, theme, state);
     });
+}
+
+/// Your earnings of one year, made up, with a fee in coins open (docs/design/earnings.md), on a computer and on a phone.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_earnings() {
+    let page = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+        if state.tools.earnings.items.is_empty() {
+            let saved = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/earnings-v1.json"));
+            let saved: serde_json::Value = serde_json::from_str(saved).unwrap();
+            // The whole ones, and one half done.
+            let items: Vec<_> = (0..8).filter(|i| *i != 6).map(|i| serde_json::from_value(saved["items"][i].clone()).unwrap()).collect();
+            state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+            state.profile.profile_public_key = "ab12cd34".into();
+            state.tools.earnings = crate::gui::earnings_store::Keep::in_memory_for("ab12cd34", items);
+            crate::gui::pages::earnings::open_for_test(Some(&"b".repeat(32)), Some("2027"));
+        }
+        crate::gui::pages::earnings::draw(ctx, theme, state);
+    };
+    render_page_png("earnings", 1280, 1300, page);
+    render_page_png("earnings_phone", 412, 1900, page);
+    // Coins over two wallets and a year, with a sale open whose coins came from two entries.
+    let coins = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+        if state.tools.earnings.items.is_empty() {
+            let saved = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/earnings-v1.json"));
+            let saved: serde_json::Value = serde_json::from_str(saved).unwrap();
+            let mut items: Vec<humanity_protocol::earnings::Entry> = serde_json::from_value(saved["coins"]["items"].clone()).unwrap();
+            for e in &mut items {
+                e.who = if e.wallet.trim().eq_ignore_ascii_case("launcher") { "Example Launcher" } else { "Example Exchange" }.into();
+            }
+            let open = items[5].id.clone();
+            state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+            state.profile.profile_public_key = "ab12cd34".into();
+            state.tools.earnings = crate::gui::earnings_store::Keep::in_memory_for("ab12cd34", items);
+            crate::gui::pages::earnings::open_for_test(Some(&open), Some("2027"));
+        }
+        crate::gui::pages::earnings::draw(ctx, theme, state);
+    };
+    render_page_png("earnings_coins", 1280, 1500, coins);
+    render_page_png("earnings_coins_phone", 412, 2300, coins);
+}
+
+/// A thing whose number a recall names, open (pages/stuff_recalls.rs), on a computer and on a phone. The recalls are
+/// the four the tests keep.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_stuff_recalls() {
+    use crate::gui::stuff_store::Item;
+    let page = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+        if state.tools.stuff.items.is_empty() {
+            stuff_sample(state);
+            let mut plane = Item::new("Model airplane", 6);
+            plane.model = "4161".into();
+            crate::gui::pages::stuff::open_for_test(Some(&plane.id));
+            state.tools.stuff.items[0].model = "PCL206B".into();
+            state.tools.stuff.items.push(plane);
+            let saved = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/recalls-v1.json"));
+            let saved: serde_json::Value = serde_json::from_str(saved).unwrap();
+            state.tools.recalls.list = crate::gui::pages::people::Asked::Done(Ok(serde_json::from_value(saved["handed_on"].clone()).unwrap()));
+        }
+        crate::gui::pages::stuff::draw(ctx, theme, state);
+    };
+    render_page_png("stuff_recalls", 1280, 1000, page);
+    humanity_core::platform::device::set_phone_preview(true);
+    let _off = NavPhonePreviewOff;
+    render_page_png_covered("stuff_recalls_phone", PHONE_UPRIGHT.0, 3200, 200.0, PHONE_BARS, page);
 }
 
 /// The same on the operator's phone held upright (412 x 915 points, drawn at 200%): one column.

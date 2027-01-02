@@ -159,6 +159,8 @@ impl Class {
         }
         let costly = path == "/api/search"
             || path == "/api/skills/search"
+            // 620 KB an answer (recalls.rs).
+            || path == "/api/recalls"
             || path == "/api/v2/coin/check"
             || path == "/api/v2/zk/verify"
             // A release's signed pair (front_door.rs): anyone may send one, and each costs an

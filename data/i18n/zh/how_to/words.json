@@ -101,7 +101,9 @@
     "words/review_stub": "尚未核对",
     "words/review_changed": "核对之后有改动",
     "words/review_translated": "由 AI 翻译，译文未经核对",
-    "words/also_in_game": "游戏里也有"
+    "words/also_in_game": "游戏里也有",
+    "roles/local-health-jurisdiction/name": "你当地的卫生部门",
+    "roles/local-health-jurisdiction/find": "要找到你当地的卫生部门，可以在网上搜索你所在城镇或地区的名字，加上“卫生部门”或“公共卫生”；也可以问你附近的诊所、药店或医生。"
   },
   "made_from": {
     "words/title": "99ec4d",
@@ -205,6 +207,8 @@
     "words/review_stub": "7749b1",
     "words/review_changed": "29dec1",
     "words/review_translated": "64cbcb",
-    "words/also_in_game": "ec30eb"
+    "words/also_in_game": "ec30eb",
+    "roles/local-health-jurisdiction/name": "c1a819",
+    "roles/local-health-jurisdiction/find": "830774"
   }
 }

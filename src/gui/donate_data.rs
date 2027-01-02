@@ -9,6 +9,7 @@ use humanity_core::embedded_data::load_kept_file_or_embedded;
 use humanity_protocol::giving::{Step, Wish};
 
 use super::loaders::read_data_json;
+use super::pages::wish_parts::WishParts;
 
 /// One Q&A entry on the Donate page FAQ.
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -145,11 +146,13 @@ pub struct DonateGiving {
     /// The pictures the owner's editor offers for a wish or a step.
     pub icons: Vec<String>,
     pub servers: Vec<ServerPrice>,
+    /// What a wish of several things is made of, by the wish's `parts`.
+    pub parts: HashMap<String, WishParts>,
     /// The person's language for each English text above that has one.
     pub words: HashMap<String, String>,
 }
 
-/// Load `data/donate/steps.json`, `wishlist.json` and `servers.json`.
+/// Load `data/donate/steps.json`, `wishlist.json`, `servers.json` and the lists of parts the wishes name.
 pub fn load_donate_giving(data_dir: &std::path::Path) -> DonateGiving {
     #[derive(serde::Deserialize)]
     struct Steps { steps: Vec<Step> }
@@ -177,6 +180,16 @@ pub fn load_donate_giving(data_dir: &std::path::Path) -> DonateGiving {
     if let Some((f, words)) = read::<Servers>(data_dir, "donate/servers.json") {
         out.servers = f.servers;
         out.words.extend(words);
+    }
+    let lists: Vec<String> = out.wishes.iter().filter(|w| !w.parts.is_empty()).map(|w| w.parts.clone()).collect();
+    let shelf = super::pages::real_products::load(data_dir);
+    for id in lists {
+        if let Some((mut list, words)) = read::<WishParts>(data_dir, &format!("donate/parts/{id}.json")) {
+            // A case is a product of the Market's shelf: one that is not there is not shown.
+            list.cases.retain_mut(|c| shelf.product(&c.product).map(|p| c.of = p.clone()).is_some());
+            out.parts.insert(id, list);
+            out.words.extend(words);
+        }
     }
     out
 }

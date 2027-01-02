@@ -651,7 +651,7 @@ fn income_kinds() -> Vec<String> {
 /// What kind of income a line is: a button for each kind, whose hint is the sentence that says what it
 /// means, and that sentence again under them for the one chosen. Nothing is chosen beforehand: a commission
 /// taken for a tip would be a wrong thing said in public.
-fn kind_field(ui: &mut egui::Ui, theme: &Theme, kind: &mut String) {
+pub(crate) fn kind_field(ui: &mut egui::Ui, theme: &Theme, kind: &mut String) {
     let kinds = income_kinds();
     line(ui, theme, t("books_admin.kind"));
     // A line may have a kind this app's list lacks: shown as chosen, so opening it to change its amount

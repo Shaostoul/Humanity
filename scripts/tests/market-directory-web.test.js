@@ -40,6 +40,7 @@ function el(id) {
     id,
     textContent: "",
     innerHTML: "",
+    replaceChildren(...kids) { this.textContent = kids.map((k) => k.textContent).join(""); },
     value: "",
     disabled: false,
     hidden: false,
@@ -76,6 +77,8 @@ function loadPage() {
     fetch: async () => ({ ok: false, status: 404, json: async () => ({}) }),
     hosOn: { attr: () => "", onKey() {} },
     hosArg: (v) => JSON.stringify(v),
+    // The words and the button of web/shared/empty-page.js, which empty-page-web.test.js draws in a browser.
+    hosEmptyPage: (page) => ({ textContent: ctx.i18n.t(page.words) + " " + ctx.i18n.t(page.button.words) }),
     marketOn() {},
     marketSend() {},
     Date,
@@ -129,8 +132,8 @@ test("2. with nothing on offer the line says nothing and the list says so in pla
   assert.equal(page.els["dir-status"].textContent, "", "no count over an empty list");
   assert.equal(page.els["dir-status"].hidden, true);
   const empty = page.els["dir-empty"].textContent;
-  assert.match(empty, /^No offerings here yet\./, "the list says there are none");
-  assert.match(empty, /desktop app/, "and where people put theirs up");
+  assert.match(empty, /Nobody has offered anything yet/, "the list says there are none");
+  assert.match(empty, /in the app/, "and where people put theirs up");
   assert.doesNotMatch(empty, /scripts\/|docs\/|\.mjs|\.md/, "no admin's command line or doc path");
 
   // Something on offer, but the search matches none of it.
