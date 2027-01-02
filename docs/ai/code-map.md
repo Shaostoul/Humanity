@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3081 Rust files (1,300,932 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (155,357 lines) under `web/`.
+3081 Rust files (1,301,058 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (155,357 lines) under `web/`.
 
 ## Folders
 
@@ -1181,7 +1181,7 @@
 - `leaf_lights.rs` (63): WHICH LEAVES GLOW, FOR THE SHADER (2026-12-26, docs/design/surface-marks.md "Plants that glow"): `leaf_lights` in data/plants_visual.ron as the table assets/shaders/pbr/88-leaf-light.wgsl reads: ho... Main items: table, lit, MOST.
 - `lending.rs` (336): BORROWING WHAT SOMEBODY HAD IN THEIR HANDS WHEN THEY WENT DOWN, IN THE GAME (2026-12-23; docs/design/game-modes.md, section 7.7, rung G3). Main items: Over, Mine, Says, two_hand_grips, goes_to, hands_word, could_take, on_game_message (+4 more).
 - `lightning.rs` (425): LIGHTNING AND THUNDER IN A STORM (2026-12-23, docs/design/lightning.md; the numbers: data/weather/lightning.ron). Main items: Pin, Lightning, frame, FILE.
-- `living_lines.rs` (877): THE LINES ON THE SIDEWALKS COME ALIVE (2026-12-26, docs/design/surface-marks.md, "Living lines"; the operator: "I'd love to see real trains as tiny versions on that tiny track in game. Main items: Finish, Wheels, Rods, Car, Lively, Railroad, Piece, Living (+4 more).
+- `living_lines.rs` (882): THE LINES ON THE SIDEWALKS COME ALIVE (2026-12-26, docs/design/surface-marks.md, "Living lines"; the operator: "I'd love to see real trains as tiny versions on that tiny track in game. Main items: Finish, Wheels, Rods, Car, Lively, Railroad, Piece, Living (+4 more).
 - `living_strings.rs` (221): COLORED GLASS OVER THE TOWNS' AVENUES (2026-12-26, docs/design/surface-marks.md, "Colored glass over the avenues"): a wire from every lamp to the next one across the avenue, and on it flowers, bell... Main items: Strings, Hangs, Hung, Falls, Cast, dye_bits.
 - `living_strips.rs` (280): WHAT LIVES ALONG THE OTHER LINES (2026-12-26, docs/design/surface-marks.md, "Living lines"): a vine with leaves and butterflies to the park, a stream with fish to the town hall, lightning from coil... Main items: Thing, Moving, How, Stands, Goes, Strip, CM.
 - `look_textures.rs` (135): THE GARMENTS' TEXTURES (character animation's "the look", 2026-11-09; BC7 and the slot pool 2026-11-10; docs/design/character-animation.md section 16): each worn garment's texture read off the fram... Main items: Loaded, tick, class_for, read.
@@ -1295,7 +1295,7 @@
 - `stones.rs` (256): THE DRY-STONE WALLS' STONES, ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.1). Main items: set_off, prepare, place.
 - `storey_probe.rs` (226): What the dev IPC reports of the walk between storeys (ship homes increment 7, 2026-10-21). Main items: room_json, lifts_json, cars_now, frame_json, done_json, parse_face.
 - `street_art.rs` (167): CHALK AND PAINT ON THE SHIP'S STREETS (2026-12-24, docs/design/surface-marks.md, "Chalk and paint"): suns, houses, a hopscotch, as children leave them on a quiet road, sprayed words and flowers, an... Main items: Laid, StreetArt.
-- `street_grass.rs` (368): GRASS BESIDE THE SHIP'S STREETS (2026-12-24, docs/design/surface-marks.md, "Glowing grass"): real blades on the strips along every street of every ring, whose tips glow after dark and brighten wher... Main items: Walks, StreetGrass, NearStreet, streets_near, dice.
+- `street_grass.rs` (405): GRASS BESIDE THE SHIP'S STREETS (2026-12-24, docs/design/surface-marks.md, "Glowing grass"): real blades on the strips along every street of every ring, whose tips glow after dark and brighten wher... Main items: Walks, StreetGrass, NearStreet, Flat, streets_near, dice.
 - `street_names.rs` (167): THE NAMES ON THE LINES THAT SHOW THE WAY (2026-12-24, docs/design/surface-marks.md): "Park 公园" and the others, each word drawn once from the app's own fonts as a small picture of 16 shades and sent... Main items: drawn.
 - `street_ways.rs` (113): WHERE THE LINES ON THE SIDEWALKS LEAD (2026-12-24, docs/design/surface-marks.md, "Lines that show the way"): the doors of a ring's places, read off the ship's own grid once when the ship is read, a... Main items: WayNets, places.
 - `surroundings.rs` (290): THE HOMES ROUND YOU STAND WHOLE, WHEREVER YOU WALK (docs/design/ship-generator.md section 11, rung F3, 2026-12-23; the operator: "Let's make every plot assignable."). Main items: Surroundings, draw, gather_fences, draw_changed, from_here, stand_here, step, MOVED_M.
@@ -1318,7 +1318,7 @@
 - `water_sound.rs` (102): What a fountain sounds like where you stand (2026-12-24, docs/design/water-effects.md): the round that `humanity_core::audio::falling_water` makes, played on for as long as one runs within hearing,... Main items: WaterSound, frame.
 - `water_tools.rs` (405): THE POOL AND THE SPOUT IN THE BUILD EDITOR (2026-12-24, docs/design/water-effects.md, section 5): what a click puts down, what a drag moves, and the lines that show both. Main items: Held, WaterTools, frame, try_place, try_pick, apply_drag, settle_fresh, draw (+2 more).
 - `way_lines.rs` (360): LINES THAT SHOW THE WAY, the graphics half (2026-12-24, docs/design/surface-marks.md, "Lines that show the way"): a bundle of thin colored lines on the sidewalks, one to each kind of place, each wi... Main items: To, Look, Line, Ways, Name, Places, Net, NAME_DOTS.
-- `way_tracks.rs` (380): A LINE ON THE SIDEWALKS AS A TRACK (2026-12-26, docs/design/surface-marks.md, "Living lines"): the stretches of one line near the eye, how many metres each has left to the door the line leads to, a... Main items: Turn, Left, Stretch, Spot, Tracks.
+- `way_tracks.rs` (407): A LINE ON THE SIDEWALKS AS A TRACK (2026-12-26, docs/design/surface-marks.md, "Living lines"): the stretches of one line near the eye, how many metres each has left to the door the line leads to, a... Main items: Turn, Left, Stretch, Spot, Tracks.
 - `ways_look.rs` (334): THE LOWEST FLOOR, DRAWN AND WALKED ON (2026-12-31, docs/design/ship-network.md section 4, step 1b): the halls, the strips of pods between them, their fire walls, roads and lanes, 18 m under the homes. Main items: WaysLook, Piece, lowest, even_light, lamps, floor, walls, push (+1 more).
 - `whose_key.rs` (99): The whole keys of people in the shared world (2026-12-26, docs/design/flood-defense.md section 21). Main items: frame, look.
 - `world_hold.rs` (52): The world's systems held still and quiet until the person enters a world (BUG-253, 2026-11-06; the rule and its why are in gui/world_entry.rs). Main items: tick, take_notices.
