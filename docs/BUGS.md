@@ -13604,6 +13604,13 @@ and lines are left out while the screen is open. Tests: `the_side_you_look_at_is
 
 ## BUG-946: the head of the inlet at Silverdale looks like wet sand (OPEN, found 2027-01-01)
 
+## BUG-NEW-28: under a roof without walls the shade was nearly black at noon (found 2027-01-01, fix written, not seen in the game yet)
+
+**Seen:** by the Homes session on a walk at the ship's noon: the floor of the Commons' market, and the paving under the parasols on the town square, almost
+black beside white paving in full light. **Cause:** a place in the shade was lit by the ring's far side overhead and by the sunlit ground below it. A floor
+faces none of the ground, and a roof hides the far side, so nothing was left: the light the ground throws against the roof's underside ended there.
+**Fix:** what hangs over a place sends part of that light down again (`from_what_hangs_over`, 80-fragment-shared.wgsl; docs/design/ship-generator.md, rung 3f).
+
 ## BUG-NEW-27: a hall of glass was black inside at noon (FIXED 2027-01-01, found 2027-01-01)
 
 **Seen:** the glass head of the station on the town square, at the ship's noon: the square in full sunshine, and behind the glass a floor and walls nearly black.
