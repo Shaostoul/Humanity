@@ -407,9 +407,11 @@
   var i18n = {
     /**
      * Load a language (English is already here when i18n-en.js loaded first).
-     * @param {string} lang - Language code (e.g. 'en', 'es', 'fr', 'zh', 'ja')
+     * @param {string} [lang] - Language code (e.g. 'es'), kept in this browser for every page. Without
+     *   one: the language kept, and nothing is kept anew, so 'humanity_language' says that somebody chose.
      */
     async load(lang) {
+      var chosen = !!lang;
       lang = lang || storedLanguage();
 
       if (Object.keys(fallback).length === 0) {
@@ -428,7 +430,7 @@
       }
 
       currentLang = lang;
-      try { localStorage.setItem(STORAGE_KEY, lang); } catch (_) { /* private window */ }
+      if (chosen) try { localStorage.setItem(STORAGE_KEY, lang); } catch (_) { /* private window */ }
 
       if (typeof document !== 'undefined') {
         markPage();

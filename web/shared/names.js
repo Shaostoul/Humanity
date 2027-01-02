@@ -155,7 +155,20 @@
     return found;
   }
 
-  const api = { LETTERS_MAX, BYTES_MAX, RESERVED, tidy, check, reserved, folded, same, mentions };
+  /**
+   * What the server says to somebody new who would go by `name`, before anything is kept: `refused`,
+   * one of the words of names.refused or null, and `close_to`. Null when no answer came in four
+   * seconds: the page goes on, and the sign-in says it. (GET /api/names/<name>, relay/handlers/names.rs.)
+   */
+  async function ask(name, fetcher) {
+    try {
+      const answer = await fetcher('/api/names/' + encodeURIComponent(name), { cache: 'no-store', signal: AbortSignal.timeout(4000) });
+      const said = answer.ok ? await answer.json() : null;
+      return said && typeof said === 'object' && 'refused' in said ? said : null;
+    } catch (e) { return null; }
+  }
+
+  const api = { LETTERS_MAX, BYTES_MAX, RESERVED, tidy, check, reserved, folded, same, mentions, ask };
   root.HosNames = api;
   if (typeof module === 'object' && module && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

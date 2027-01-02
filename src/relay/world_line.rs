@@ -12,6 +12,9 @@
 //! - **Waiting costs next to nothing.** Nobody holds a connection: the app asks for its place with a ticket
 //!   (world_line_api.rs) when it was told to, every few seconds at the front and once a minute far back.
 //! - **A turn is held** for somebody to say yes (a `game_join`), then the next one gets it.
+//! - **Whoever still gets the app holds no seat.** Somebody who stands in line on the website cannot say yes before their
+//!   app runs. They move up to the front and stand there for `app_minutes`, and everybody else goes in past them; once
+//!   their app asks they are next ([`Answer::Next`], 2027-01-01).
 //! - **A friend goes ahead** when somebody in the world brings them ([`WorldLine::bring`]) and the owner allows it, up
 //!   to a share of the places, so the rest of them always go to the line.
 //! - Who is in the world is read from the world itself once a second ([`run`]), so no way out of it can be missed.
@@ -67,6 +70,7 @@ pub struct Rules {
     pub turn_seconds: u32,
     pub turns: u32,
     pub kept_minutes: u32,
+    pub app_minutes: u32,
     pub idle_minutes_in_line: u32,
     pub idle_minutes_always: u32,
     pub idle_warning_seconds: u32,
@@ -99,6 +103,7 @@ impl OwnerRules for Rules {
         self.turn_seconds = self.turn_seconds.clamp(20, 900);
         self.turns = self.turns.clamp(1, 20);
         self.kept_minutes = self.kept_minutes.clamp(1, 60);
+        self.app_minutes = self.app_minutes.clamp(5, 1_440);
         self.idle_minutes_in_line = self.idle_minutes_in_line.min(1_440);
         self.idle_minutes_always = self.idle_minutes_always.min(1_440);
         self.idle_warning_seconds = self.idle_warning_seconds.clamp(20, 600);
@@ -145,6 +150,10 @@ struct Waiting {
     /// They had no badge when they asked last: they leave the line once the lock is turned on. Not known after a restart, and then they keep
     /// their place: the door looks anyway when it is their turn.
     unverified: bool,
+    /// They stand in line on the website and no app of theirs has asked yet: they are given no turn, and hold no seat.
+    getting_app: bool,
+    /// It was their turn first at that time, and their place is kept until then (`getting_app`).
+    next_until: Option<Instant>,
 }
 
 /// Somebody in the shared world.
@@ -215,6 +224,8 @@ pub enum Answer {
     /// It is their turn: `seconds` are left to say yes.
     Turn { seconds: u64, ticket: KeyId },
     Wait { place: Place, ticket: KeyId },
+    /// They would go in now, and still get the app: for `seconds` more they go in ahead of everybody who came after them.
+    Next { seconds: u64, again_s: u64, ticket: KeyId },
     /// The line itself is full.
     Full,
     /// Nobody new until that day (`Allowed::closed_until`): the month's traffic is nearly used up.
@@ -238,6 +249,7 @@ impl Answer {
             Answer::Wait { place: p, ticket } => json!({
                 "place": p.place, "of": p.of, "again_s": p.again_s, "minutes": p.minutes, "why": if p.address { "address" } else { "full" }, "friend": p.friend, "ticket": hex::encode(ticket),
             }),
+            Answer::Next { seconds, again_s, ticket } => json!({ "next": true, "seconds": seconds, "again_s": again_s, "ticket": hex::encode(ticket) }),
             Answer::Full => json!({ "full": true, "message": LINE_FULL }),
             Answer::Closed { until } => json!({ "closed": true, "until": humanity_protocol::calendar::date_string(*until), "message": CLOSED }),
             Answer::VerifiedOnly { owner, asked, days } => json!({ "verified_only": true, "owner": owner, "asked": asked, "days": days, "message": VERIFIED_ONLY }),
@@ -419,8 +431,13 @@ impl WorldLine {
         Answer::In
     }
 
-    /// Where `key` stands, taking a place at the end when they have none.
+    /// Where `key` stands, taking a place at the end when they have none. Their app asks, so they can go in.
     pub fn ask(&mut self, key: &str, address: &str, tier: Tier, now: Instant) -> Answer {
+        self.ask_from(key, address, tier, false, now)
+    }
+
+    /// [`Self::ask`], where the website may ask (`getting_app`), for somebody whose app has not asked yet.
+    pub fn ask_from(&mut self, key: &str, address: &str, tier: Tier, getting_app: bool, now: Instant) -> Answer {
         if self.inside.contains_key(key) {
             return Answer::In;
         }
@@ -429,11 +446,14 @@ impl WorldLine {
             return Answer::Closed { until };
         }
         let id = key_id(key);
-        if !self.waiting.contains_key(&id) && !self.stand(id, key_id(address), self.rules.members_go_ahead && tier.known(), now) {
+        let came_before = self.waiting.contains_key(&id);
+        if !came_before && !self.stand(id, key_id(address), self.rules.members_go_ahead && tier.known(), now) {
             return Answer::Full;
         }
         if let Some(w) = self.waiting.get_mut(&id) {
             w.unverified = tier < Tier::Verified;
+            // Once their app has asked it is there, whatever the website asks afterwards.
+            w.getting_app = getting_app && (w.getting_app || !came_before);
         }
         self.look(id, now)
     }
@@ -484,13 +504,20 @@ impl WorldLine {
     /// places in the world nobody is in while anybody waits, and who may have one whatever else is full: whoever
     /// holds a place, or a turn.
     pub fn connections(&self) -> (usize, HashSet<KeyId>) {
-        let kept = if self.waiting.is_empty() || self.people() == usize::MAX { 0 } else { self.people().saturating_sub(self.inside.len()) };
+        let kept = if !self.somebody_could_go_in() || self.people() == usize::MAX { 0 } else { self.people().saturating_sub(self.inside.len()) };
         (kept, self.inside.values().map(|i| i.id).chain(self.turns.iter().copied()).collect())
+    }
+
+    /// Whether anybody waits who could go in this moment. Whoever still gets the app needs no connection kept and puts
+    /// nobody out of the world who does nothing in it: else one person with a slow download did both for an hour.
+    fn somebody_could_go_in(&self) -> bool {
+        self.waiting.values().any(|w| !w.getting_app)
     }
 
     /// What Server Settings shows.
     pub fn status(&self) -> Value {
-        json!({ "rules": self.rules, "people_now": self.allowed.people, "room_now": self.room, "full": self.is_full, "in_world": self.inside.len(), "waiting": self.waiting.len(), "freed": self.freed.len() })
+        let getting_app = self.waiting.values().filter(|w| w.getting_app).count();
+        json!({ "rules": self.rules, "people_now": self.allowed.people, "room_now": self.room, "full": self.is_full, "in_world": self.inside.len(), "waiting": self.waiting.len() - getting_app, "getting_app": getting_app, "freed": self.freed.len() })
     }
 
     fn look(&mut self, id: KeyId, now: Instant) -> Answer {
@@ -518,7 +545,7 @@ impl WorldLine {
         let (mut ahead, mut before) = (0, 0);
         for other in self.order.range(..spot).map(|(_, who)| &self.waiting[who]).filter(|w| w.turn.is_none()) {
             ahead += 1;
-            if other.due >= now && !shut(&other.address) {
+            if other.due >= now && !other.getting_app && !shut(&other.address) {
                 before += 1;
             }
         }
@@ -527,6 +554,12 @@ impl WorldLine {
         let rank = here.iter().position(|w| *w == id).unwrap_or(0);
         let (place, of) = if shut_out { (rank + 1, here.len()) } else { (ahead + 1, self.waiting.len() - self.turns.len()) };
         let r = &self.rules;
+        let app = Duration::from_secs(u64::from(r.app_minutes) * 60);
+        if let Some(me) = self.waiting.get_mut(&id).filter(|me| me.getting_app && !shut_out && before < free) {
+            let until = *me.next_until.get_or_insert(now + app);
+            me.kept_until = until;
+            return Answer::Next { seconds: until.saturating_duration_since(now).as_secs(), again_s: u64::from(r.ask_last_seconds), ticket };
+        }
         if !shut_out && before < free {
             let seconds = u64::from(r.turn_seconds);
             if let Some(me) = self.waiting.get_mut(&id) {
@@ -539,7 +572,8 @@ impl WorldLine {
         let kept = Duration::from_secs((u64::from(r.kept_minutes) * 60).max(again_s * 3));
         let minutes = self.minutes(place, shut_out.then_some(address), now);
         if let Some(me) = self.waiting.get_mut(&id) {
-            (me.due, me.kept_until) = (now + Duration::from_secs(again_s * 2 + 5), now + kept);
+            let kept_until = if me.getting_app { me.next_until.unwrap_or(now + app) } else { now + kept };
+            (me.due, me.kept_until) = (now + Duration::from_secs(again_s * 2 + 5), kept_until);
         }
         Answer::Wait { place: Place { place, of, again_s, minutes, address: shut_out, friend }, ticket }
     }
@@ -579,7 +613,7 @@ impl WorldLine {
             return false;
         }
         let spot = self.last_spot(&address, !ahead);
-        self.put(id, spot, address, ticket, false, now);
+        self.put(id, spot, address, ticket, false, false, now);
         true
     }
 
@@ -591,12 +625,13 @@ impl WorldLine {
         (rest, mine.max(self.round[rest as usize]) + 1, self.came)
     }
 
-    fn put(&mut self, id: KeyId, spot: Spot, address: KeyId, ticket: KeyId, brought: bool, now: Instant) {
-        let kept_until = now + Duration::from_secs(u64::from(self.rules.kept_minutes) * 60);
+    fn put(&mut self, id: KeyId, spot: Spot, address: KeyId, ticket: KeyId, brought: bool, getting_app: bool, now: Instant) {
+        let minutes = if getting_app { self.rules.app_minutes } else { self.rules.kept_minutes };
+        let kept_until = now + Duration::from_secs(u64::from(minutes) * 60);
         self.order.insert(spot, id);
         self.here.entry(address).or_default().push(id);
         self.tickets.insert(ticket, id);
-        self.waiting.insert(id, Waiting { spot, address, ticket, due: now, kept_until, turn: None, turns: 0, brought, unverified: false });
+        self.waiting.insert(id, Waiting { spot, address, ticket, due: now, kept_until, turn: None, turns: 0, brought, unverified: false, getting_app, next_until: None });
     }
 
     fn leave_id(&mut self, id: &KeyId) {
@@ -670,7 +705,7 @@ impl WorldLine {
             }
         }
         let r = &self.rules;
-        let in_line = if self.waiting.is_empty() { 0 } else { r.idle_minutes_in_line };
+        let in_line = if self.somebody_could_go_in() { r.idle_minutes_in_line } else { 0 };
         let limit = [in_line, r.idle_minutes_always].into_iter().filter(|m| *m > 0).min();
         let warning = Duration::from_secs(u64::from(r.idle_warning_seconds));
         let mut quiet = Vec::new();
@@ -693,18 +728,18 @@ impl WorldLine {
 
     /// Everybody's place, for the database: digests and tickets, no key and no address. Empty when nobody waits.
     fn places(&self) -> String {
-        let all: Vec<_> = self.order.iter().map(|(spot, id)| (hex::encode(id), hex::encode(self.waiting[id].address), spot, hex::encode(self.waiting[id].ticket), self.waiting[id].brought)).collect();
+        let all: Vec<_> = self.order.iter().map(|(spot, id)| (hex::encode(id), hex::encode(self.waiting[id].address), spot, hex::encode(self.waiting[id].ticket), self.waiting[id].brought, self.waiting[id].getting_app)).collect();
         if all.is_empty() { String::new() } else { json!(all).to_string() }
     }
 
     /// The line as it stood before this server restarted. Everybody has the usual minutes to ask again.
     fn restore(&mut self, places: &str, now: Instant) {
-        let Ok(all) = serde_json::from_str::<Vec<(String, String, Spot, String, bool)>>(places) else { return };
+        let Ok(all) = serde_json::from_str::<Vec<(String, String, Spot, String, bool, bool)>>(places) else { return };
         let id = |s: &str| hex::decode(s).ok().and_then(|b| KeyId::try_from(b).ok());
-        for (who, address, spot, ticket, brought) in &all {
+        for (who, address, spot, ticket, brought, getting_app) in &all {
             if let (Some(who), Some(address), Some(ticket)) = (id(who), id(address), id(ticket)) {
                 self.came = self.came.max(spot.2);
-                self.put(who, *spot, address, ticket, *brought, now);
+                self.put(who, *spot, address, ticket, *brought, *getting_app, now);
             }
         }
         // The round being served is the one before the first who waits, of either kind.

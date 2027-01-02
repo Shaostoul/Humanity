@@ -321,7 +321,7 @@ impl Look {
 /// Windows' own answer: a phone's hotspot, or a connection the person marked as metered, is paid by the
 /// amount. No connection at all is not (the download then says so itself).
 #[cfg(windows)]
-fn metered() -> Option<bool> {
+pub(crate) fn metered() -> Option<bool> {
     use windows::Networking::Connectivity::{NetworkCostType, NetworkInformation};
     let cost = NetworkInformation::GetInternetConnectionProfile().and_then(|p| p.GetConnectionCost()).ok()?;
     let kind = cost.NetworkCostType().ok()?;
@@ -330,7 +330,7 @@ fn metered() -> Option<bool> {
 
 /// Linux and Mac have no answer every system gives alike, and the page says so.
 #[cfg(not(windows))]
-fn metered() -> Option<bool> {
+pub(crate) fn metered() -> Option<bool> {
     None
 }
 

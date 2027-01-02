@@ -28,6 +28,8 @@ pub mod range;
 /// Many attackers: how many one server step can bear (combat-on-two-rings.md B1). Test-only.
 #[cfg(test)]
 pub mod many;
+/// A place held or lost: who holds a street and a town (combat-on-two-rings.md B2).
+pub mod hold;
 
 use rand::RngExt;
 
