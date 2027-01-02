@@ -120,7 +120,7 @@ how some seventy places hand in their work, for less.
   class, the near things, the copies of the far homes, the ship's own floor and frame, then the bodies in the middle distance.
 - `src/renderer/in_view.rs`: each view asks, with the very matrix it draws with, which things can show; a mirror, a camera screen and
   a map tile so keep what THEY see. A thing is held in a sphere round every place its corners can be. Whatever is not certain
-  is drawn: a mesh of unknown size, people and animals near the eye (posed on the card), the sea, the ground, the air, the
+  is drawn: a mesh of unknown size, animals near the eye (posed on the card), the sea, the ground, the air, the
   clouds and the grass; what the wind can move is held in a sphere as much larger as the strongest wind can push it. Only the draw
   is left out: the list, its numbers, the shadows, the room probes and the last frame's places stay whole.
   What stands behind the player still throws its shadow in front of them and stands in the mirror: the shadow

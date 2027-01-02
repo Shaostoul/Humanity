@@ -551,6 +551,11 @@ mod tests {
              kept for the budget of docs/design/ship-network.md section 5, and a slice would count the meshes twice",
         ),
         (
+            "cpu.people_moved",
+            "everybody's movements between all the cores (engine/people_pose.rs, 2027-01-01), a share of cpu.animation, the \
+             Characters row; a row of its own would count it twice",
+        ),
+        (
             "cpu.look_build",
             "what the frame pays for near people's own meshes when their look changes (the look, \
              2026-11-09; engine/animation.rs): a finished mesh and a garment texture onto the GPU \

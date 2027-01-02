@@ -136,7 +136,7 @@ fn a_piece_lies_where_the_file_says() {
     let module = Evaluator::parse(&shader(Some(&rows))).expect("the part parses");
     let ev = Evaluator::new(&module);
     let at = |pattern: Pattern, q: [f32; 2], px: f32| {
-        let args = vec![Value::U32(0), Value::U32((tables_at + pattern as usize) as u32), v2(q[0], q[1]), Value::F32(half), Value::F32(px), mixed(0.4, 0.0, 0.0, 1.0), Value::Bool(false)];
+        let args = vec![Value::U32(0), Value::U32((tables_at + pattern as usize) as u32), v2(q[0], q[1]), Value::F32(half), Value::F32(px), mixed(&ev, 0.4, 0.0, 0.0, 1.0), Value::Bool(false)];
         let Value::Composite(piece) = ev.call("path_piece", args).expect("path_piece runs") else { panic!("a struct") };
         let Value::Composite(is) = &piece[2] else { panic!("a struct") };
         (piece[0].floats().unwrap()[0], piece[1].floats().unwrap()[0], three(&is[0]))
@@ -151,7 +151,7 @@ fn a_piece_lies_where_the_file_says() {
                 let own = [color, 3].map(|c| {
                     let pick = if c < 2 { v2(0.0, f32::from(c) * 0.3333) } else { v2(f32::from(c) - 1.0, 0.5) };
                     let there = (i.starts + y + round * i.every) * half * kind[STONE_ROWS][1];
-                    let Value::Composite(dye) = ev.call("path_dye", vec![mixed(there, 0.0, 0.0, 1.0), pick]).expect("path_dye runs") else { panic!("a struct") };
+                    let Value::Composite(dye) = ev.call("path_dye", vec![mixed(&ev, there, 0.0, 0.0, 1.0), pick]).expect("path_dye runs") else { panic!("a struct") };
                     three(&dye[0])
                 });
                 let like = |c: [f32; 3]| {

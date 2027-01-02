@@ -13604,6 +13604,45 @@ and lines are left out while the screen is open. Tests: `the_side_you_look_at_is
 
 ## BUG-946: the head of the inlet at Silverdale looks like wet sand (OPEN, found 2027-01-01)
 
+## BUG-NEW-29: entering the world takes about a minute at every start (OPEN, found 2027-01-01)
+
+**Seen:** Menus and settings, walking as a newcomer on build c7fdf26758: 82 s from "Enter World" to the first picture, on the second and third
+start as well. 66 s of it is one line of game.log, "25 PSOs compiled in 66.1s wall (729.0s serial sum)", with two other compiles beside it. The
+renderer's own runs that evening took 45 to 75 s for the same step.
+
+**How it grew:** the quickest start in the logs kept on this PC took 12 to 20 s on 2026-12-26 and 30 to 45 s on 2027-01-01. The logs come from different
+builds and a PC with other work on it, so they show the direction and not a measurement.
+
+**Cause:** not worked out yet. What is known: each pipeline of the big shader is compiled from the start at every boot (`src/renderer/pipeline.rs`,
+"Parallel PBR pipeline compile"), the source is 1.4 MB, and the same pipelines made a second time in one running game take 0.3 s.
+
+**To find out first:** how the time splits between our translation, the shader compiler and the graphics driver; which pipeline is dearest (the paved ground's, 66 s
+here); which pipelines the first picture needs at all. Nothing may be kept across runs before launch (the no-caches rule), so the first start itself has to get
+quick.
+
+## BUG-NEW-28: under a roof without walls the shade was nearly black at noon (found 2027-01-01, fix written, not seen in the game yet)
+
+**Seen:** by the Homes session on a walk at the ship's noon: the floor of the Commons' market, and the paving under the parasols on the town square, almost
+black beside white paving in full light. **Cause:** a place in the shade was lit by the ring's far side overhead and by the sunlit ground below it. A floor
+faces none of the ground, and a roof hides the far side, so nothing was left: the light the ground throws against the roof's underside ended there.
+**Fix:** what hangs over a place sends part of that light down again (`from_what_hangs_over`, 80-fragment-shared.wgsl; docs/design/ship-generator.md, rung 3f).
+
+## BUG-NEW-27: a hall of glass was black inside at noon (FIXED 2027-01-01, found 2027-01-01)
+
+**Seen:** the glass head of the station on the town square, at the ship's noon: the square in full sunshine, and behind the glass a floor and walls nearly black.
+**Cause:** a room's own light took the day in through its glass roof, its windows and its doors only. A wall that is glass from end to end counted as whole, and
+this hall has nothing else on any side. **Fix:** such a wall is one opening that passes what its glass does, cut where a room beside it begins or ends
+(`glass_walls` in `src/engine/room_gi.rs`, docs/design/room-gi.md "Windows and doorways"). Greenhouses and a house's wall of glass get their light the same way.
+Test: `a_hall_of_glass_has_the_day_in_it`. Not seen in the game yet.
+
+## BUG-NEW-26: everybody past the nearest sixteen was drawn even behind the eye (FIXED 2027-01-01, found 2027-01-01)
+
+Whoever is not skinned beforehand is sent to the graphics card region by region, straight from a list (`draw_skinned_middle`), and that
+list was never asked what is in view: the rest of the scene is (`src/renderer/in_view.rs`), and people near the eye were left out of
+the question on purpose, since they are posed on the card. So with a town behind you every one of them went through the card whole.
+Now each is held in a ball round their body (`BODY_BOUNDS`) and left out where no part of it can show. Their shadows and their
+reflections ask for themselves, as before. Test: `a_person_behind_the_eye_is_not_drawn_and_one_at_the_edge_is`.
+
 ## BUG-964: a Sun far out of the picture laid a grey haze over the night sky (FIXED 2027-01-01, found 2027-01-01)
 
 **Seen:** in a film still from behind the ship, 42 km off in the dark, the lower half of the sky was a grey-brown haze, the stars in it were weak and the petals had a purple

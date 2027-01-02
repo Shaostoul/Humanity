@@ -237,6 +237,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   // "1" makes the next picture say in the log whose the triangles are, once (renderer/triangles.rs).
   triangles: "0",
   cores_off: "0",
+  people_seldom: "1",
+  people_simpler: "1",
   // Only what is in view is drawn (2026-12-25, renderer/in_view.rs): "1" sends everything (the twin).
   draw_unseen: "0",
   // The HUD (2026-10-21): a sky vantage hides it ({"hud":"0"}) so the crosshair dot in the middle

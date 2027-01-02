@@ -43,6 +43,7 @@ fn the_shader_uses_the_formulas_tested_here() {
 /// WHERE A FACE'S OWN SHADE ENDS, ON THE CHEST (BUG-933). In the shade of a jaw 6 to 25 cm away skin stays as dark as it is, however much of
 /// its shade is told and however much the picture's, and in the open as light. Before, the share moved the place the picture was asked
 /// about, and the same chest got up to 0.7 of the light and then, a hair further on, none: dark islands with hard edges.
+/// Seen red on 2027-01-02: with what the told shade leaves over taken away.
 #[test]
 fn a_chest_below_a_jaw_is_shaded_evenly_where_the_told_shade_ends() {
     let light = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"));

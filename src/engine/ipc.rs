@@ -2040,7 +2040,14 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         crate::renderer::scene_share::hold_first(t.trim().parse().unwrap_or(crate::renderer::scene_share::PLAYED), false);
         log::info!("Showcase: depth_first -> {}", crate::renderer::scene_share::first());
     }
-    // MEASURING ONLY: {"cores_off":"0".."15"} (humanity_core::cores::off).
+    // MEASURING ONLY: {"people_seldom":"0"} moves everybody in every frame, {"people_simpler":"0"} draws everybody whole.
+    if let Some(v) = grab("people_seldom") {
+        state.animation.seldom = v.trim() != "0";
+    }
+    if let Some(v) = grab("people_simpler") {
+        state.animation.simpler = v.trim() != "0";
+    }
+    // MEASURING ONLY: {"cores_off":"0".."63"} (humanity_core::cores::off).
     if let Some(t) = grab("cores_off") {
         humanity_core::cores::OFF.store(t.trim().parse().unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
     }

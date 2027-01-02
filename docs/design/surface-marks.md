@@ -80,6 +80,9 @@ everything looks stunning."
 - **The town centres shine** (`shines`): from high up the streets glow unevenly, as a city does. All of the light is round the
   eight centres and along their own Main Streets, less than a third far from them, and there it differs from one stretch between
   two crossings to the next. The grass beside them does as the stones do.
+- **Only what shows is worked out** (2027-01-01). Of the stones near a spot the shader works out the light of the one that lies there, and
+  goes on to the next only where that one's edge lets it through; the average of a street's colors is asked once for a pixel. The
+  single stones had taken 3.9 ms of the card's 53 at the town square by day.
 - **Three distances, one light.** Near, each stone is drawn, never narrower than a pixel and as much dimmer. Further,
   where a square is smaller than a pixel, the pixel takes the average of its stones and a chance of being brighter or
   dimmer, less of it the more stones it holds, and none past about 100 m. Far, where a sidewalk is thinner than a pixel, the
