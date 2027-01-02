@@ -44,7 +44,7 @@ impl Room {
     }
 
     /// Where `n` more go, or None when they do not fit.
-    fn take(of: &mut [u32; 3], n: usize) -> Option<u32> {
+    pub(super) fn take(of: &mut [u32; 3], n: usize) -> Option<u32> {
         let at = of[1];
         let end = u32::try_from(n).ok().and_then(|n| at.checked_add(n)).filter(|&end| end <= of[2])?;
         of[1] = end;
@@ -70,6 +70,7 @@ impl Renderer {
         if !deltas.is_empty() {
             self.queue.write_buffer(&b.morphs, at as u64 * (room.targets * MORPH_DELTA_BYTES) as u64, bytemuck::cast_slice(&deltas));
         }
+        self.simpler_points(body, at, simpler_figures::points_of(vertices));
         Some((at, vertices.len() as u32))
     }
 
@@ -85,13 +86,21 @@ impl Renderer {
             self.queue.write_buffer(&b.regions.first()?.0, first as u64 * 4, bytemuck::cast_slice(&moved));
         }
         room.parts.push(Part { first, count: indices.len() as u32, vertex_base, vertex_count });
-        Some(WARDROBE_REGION + room.parts.len() - 1)
+        let region = WARDROBE_REGION + room.parts.len() - 1;
+        self.simpler_ask(body, region, vertex_base, indices);
+        Some(region)
     }
 
     /// Empty `body`'s wardrobe: nothing it named may be drawn again.
     pub fn skin_wardrobe_clear(&mut self, body: usize) {
-        if let Some(room) = self.skinning.as_mut().and_then(|sk| sk.bodies.get_mut(body)).and_then(|b| b.room.as_mut()) {
+        let Some(sk) = self.skinning.as_mut() else { return };
+        let round = sk.thinning.round();
+        let Some(b) = sk.bodies.get_mut(body) else { return };
+        if let Some(room) = b.room.as_mut() {
             room.clear();
+        }
+        if let Some(simpler) = b.simpler.as_mut() {
+            simpler.wardrobe_cleared(round);
         }
     }
 

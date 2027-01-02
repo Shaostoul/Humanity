@@ -410,11 +410,22 @@ fn the_motion_tracker_reads_speed_and_turn_from_positions_and_ignores_teleports(
 /// Seen red 2026-11-08 with the bodies taken in list order rather than by distance.
 #[test]
 fn the_nearest_bodies_take_the_near_places_up_to_the_cap() {
-    let tiers = Tiers { near_m: 15.0, middle_m: 40.0, near_cap: 2 };
+    let tiers = Tiers { near_m: 15.0, middle_m: 40.0, near_cap: 2, seldom: [(0.045, 0.06), (0.018, 0.12)], unseen_wait_s: 0.06, simpler_m: [0.003, 0.012], nobody_sees: 0.0005 };
     let got = assign(&[30.0, 3.0, 10.0, 5.0, 14.0], &tiers);
     assert_eq!(got, vec![DrawTier::Middle, DrawTier::Near, DrawTier::Middle, DrawTier::Near, DrawTier::Middle]);
     let got = assign(&[16.0, 2.0], &Tiers { near_cap: 9, ..tiers });
     assert_eq!(got, vec![DrawTier::Middle, DrawTier::Near]);
+}
+
+/// Somebody close by and seen never waits; the smaller in the picture the longer, and out of it at least a little. And a simpler figure is
+/// drawn only from where what it is off by is too small to see.
+#[test]
+fn the_smaller_somebody_is_in_the_picture_the_longer_they_wait_and_the_simpler_they_are() {
+    let tiers = Tiers { near_m: 15.0, middle_m: 40.0, near_cap: 16, seldom: [(0.045, 0.06), (0.018, 0.12)], unseen_wait_s: 0.06, simpler_m: [0.003, 0.012], nobody_sees: 0.0005 };
+    assert_eq!([0.5, 0.046, 0.044, 0.017].map(|tall| tiers.waits(tall, true)), [0.0, 0.0, 0.06, 0.12]);
+    assert_eq!([0.5, 0.044, 0.017].map(|tall| tiers.waits(tall, false)), [0.06, 0.06, 0.12]);
+    // A metre there takes half the picture's height, a seventh, a twentieth of it, a fiftieth.
+    assert_eq!([0.5, 0.15, 0.05, 0.02].map(|m| tiers.simpler(m)), [0, 1, 1, 2]);
 }
 
 /// Every shipped role map reads against the standard (MakeHuman's, SOMA's 30 joints, the test

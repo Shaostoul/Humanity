@@ -13604,6 +13604,14 @@ and lines are left out while the screen is open. Tests: `the_side_you_look_at_is
 
 ## BUG-946: the head of the inlet at Silverdale looks like wet sand (OPEN, found 2027-01-01)
 
+## BUG-NEW-26: everybody past the nearest sixteen was drawn even behind the eye (FIXED 2027-01-01, found 2027-01-01)
+
+Whoever is not skinned beforehand is sent to the graphics card region by region, straight from a list (`draw_skinned_middle`), and that
+list was never asked what is in view: the rest of the scene is (`src/renderer/in_view.rs`), and people near the eye were left out of
+the question on purpose, since they are posed on the card. So with a town behind you every one of them went through the card whole.
+Now each is held in a ball round their body (`BODY_BOUNDS`) and left out where no part of it can show. Their shadows and their
+reflections ask for themselves, as before. Test: `a_person_behind_the_eye_is_not_drawn_and_one_at_the_edge_is`.
+
 ## BUG-NEW-25: a Sun far out of the picture laid a grey haze over the night sky (FIXED 2027-01-01, found 2027-01-01)
 
 **Seen:** in a film still from behind the ship, 42 km off in the dark, the lower half of the sky was a grey-brown haze, the stars in it were weak and the petals had a purple

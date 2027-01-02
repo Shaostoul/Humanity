@@ -62,7 +62,7 @@ pub fn hold(one: bool) {
 }
 
 /// MEASURING ONLY: which steps are done on one core all the same: 1 the main scene, 2 the passes, 4 the far trees, 8 the lawns,
-/// and 16 puts back a wait for every pass so far before the effects (renderer/overlay_draw.rs).
+/// 16 puts back a wait for every pass so far before the effects (renderer/overlay_draw.rs), and 32 the people's movements.
 pub static OFF: AtomicU8 = AtomicU8::new(0);
 
 pub fn off(step: u8) -> bool {

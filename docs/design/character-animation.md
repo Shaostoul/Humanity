@@ -1180,6 +1180,35 @@ street: they look "very outside graphics wise compared to the rest of the ship";
 
 Not yet: lips that move with a person's voice, brows, and a head that turns to whoever it meets (a crew member's does, section 17).
 
+## 21. Many people at once (2027-01-01)
+
+Code: `src/engine/people_pose.rs`, `src/engine/animation.rs` (`draw_people`), `src/renderer/simpler_figures.rs`,
+`crates/humanity-animation/src/thin.rs`, `src/renderer/in_view.rs`. Numbers: `tiers` in `data/characters/characters.ron`.
+
+With a town out of doors, moving everybody took 10 to 17 ms of every picture on one core, nearly half of it the hair of the sixteen
+people nearest, and drawing them about 8 ms of the graphics card's time (measured 2027-01-01, town square, evening, highest graphics,
+the ship without its spine). Four things now keep that small, and none of them is meant to be seen:
+
+- **Everybody's movement is a piece of work of their own, shared between all the cores.** `draw_people` goes in three steps. One after
+  the other, everybody is made ready (`Ready`: their own mesh, their clothes, their shoes), since those share the wardrobe and the room
+  on the graphics card. Then `pose_everybody` moves them, each with their own `Figure` and nothing else to write to. Then they are
+  handed to the renderer in their order (`Posed`). Nothing goes by who was done first, so the picture is the same with one core and
+  with all: `everybody_moves_the_same_between_many_cores_as_on_one`.
+- **Who is far off or out of the picture moves less often.** Under 4.5 % of the picture's height (a grown-up 34 m off) somebody goes
+  0.06 s from one movement to the next, under 1.8 % (85 m) 0.12 s, and whoever is out of the picture 0.06 s, since only their shadow
+  may be in it. The next movement makes up for the whole time, their place goes on in every picture, and while a mirror is in sight
+  nobody counts as out of it. It is a reuse: the Dev page's switch moves everybody every time.
+- **Simpler figures far off.** Each region of the shared bodies and of the shared clothes gets two shorter lists of triangles over the
+  same points, made by folding away the points whose loss moves the surface least (a quadric error; Garland and Heckbert, 1997), on a
+  thread of its own as the body or the garment comes. They lie behind the wardrobe in the body's index buffer, so a simpler figure is
+  another range to draw: bones, sliders, materials and shadows know nothing of it. One is drawn where the distance it may be off by is
+  less than 0.7 of a dot on a screen of 1,440 rows.
+- **Who is out of the picture is not drawn.** Everybody past the sixteen nearest was sent whole even behind the eye; now they are asked
+  as everything else is (`InView::has_ball`). Shadows and mirrors ask for themselves.
+
+To see what each does: showcase `cores_off` 32, `people_seldom` 0, `people_simpler` 0, `draw_unseen` 1; the cost is
+`cpu.people_moved` inside `cpu.animation`.
+
 ## References
 
 - MotionBricks: README, model cards and ONNX guide, https://github.com/NVlabs/motionbricks; the

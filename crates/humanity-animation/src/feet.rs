@@ -86,9 +86,10 @@ pub trait Ground {
 }
 
 /// How much of the feet's work a body gets (plan 8.6 and 8.4).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum FootMode {
     /// The pose as the clip made it (rung 1): the rigs' A/B arm.
+    #[default]
     Off,
     /// Only the pelvis offset: the whole body raised or lowered onto the ground under its feet, no
     /// leg IK and no locking (the middle tier, and the simplified animation mode).

@@ -199,6 +199,8 @@ pub mod bounced_light_detail;
 pub mod scene_draw;
 /// The clothes of everybody past the near tier, each once behind the shared body (2026-12-25).
 pub mod skin_wardrobe;
+/// Fewer triangles over the same points for whoever is far off (2027-01-01).
+pub mod simpler_figures;
 /// Skinned bodies (character animation rung 1, 2026-11-08): compute skinning for near bodies,
 /// vertex-shader skinning for middle ones, and the pose palette both read.
 pub mod skinning;
