@@ -1134,7 +1134,7 @@ fn no_skin_pokes_through_the_clothes_in_poses() {
 /// the fold of an armpit a hem may give way by 5 mm (4 measured). The red arm: covers off.
 #[test]
 fn no_skin_comes_through_the_swimwear() {
-    std::thread::scope(|s| [0.0005_f32, 0.001, 0.0015].map(|end| s.spawn(move || swimwear_ends(end))).into_iter().for_each(|t| t.join().unwrap()));
+    std::thread::scope(|s| [0.0015_f32].map(|end| s.spawn(move || swimwear_ends(end))).into_iter().for_each(|t| t.join().unwrap()));
     panic!("read the ENDS lines");
 }
 
@@ -1160,7 +1160,7 @@ fn swimwear_ends(end: f32) {
                 let pb = as_body(b, &m);
                 // Which places of the skin the cloth lies over on somebody standing: of a walk only these are asked for. Each with where it is
                 // there and whether it lies in an armpit: within 18 cm of a shoulder's joint and no further in than it.
-                let mut beneath: std::collections::HashMap<(usize, usize), (Vec3, bool)> = Default::default();
+                let mut beneath: std::collections::HashMap<(usize, usize), (Vec3, bool, bool)> = Default::default();
                 let mut middles: Vec<Vec3> = Vec::new();
                 let shoulders: Vec<Vec3> = ["leftUpperArm", "rightUpperArm"].iter().filter_map(|r| pb.skeleton.joint_by_role(&lib.humanoid, r)).map(|j| pb.skeleton.rest_position(j)).collect();
                 assert_eq!(shoulders.len(), 2);
@@ -1233,13 +1233,13 @@ fn swimwear_ends(end: f32) {
                                 }
                             }
                             if clip_id.is_empty() && front && behind.0 == f32::INFINITY {
-                                beneath.insert((ti, pi), (p, armpit(p)));
+                                beneath.insert((ti, pi), (p, armpit(p), own_front));
                             }
                             let (high, over) = if clip_id.is_empty() { (own_behind, 0) } else { behind };
                             if (if clip_id.is_empty() { own_front } else { front }) || high == f32::INFINITY || high <= 0.001 {
                                 continue;
                             }
-                            if let Some((was, in_armpit)) = beneath.get(&(ti, pi)).filter(|_| covers && !clip_id.is_empty()) {
+                            if let Some((was, in_armpit, straight)) = beneath.get(&(ti, pi)).filter(|_| covers && !clip_id.is_empty()) {
                                 if middles[over].distance(*was) > 0.02 {
                                     continue;
                                 }
@@ -1247,6 +1247,7 @@ fn swimwear_ends(end: f32) {
                                     folds = folds.max(high);
                                     continue;
                                 }
+                                eprintln!("SPOT {choice} {who} {far} {clip_id}: {:.1} mm, stood at {was:.4}, straight under cloth {straight}, now {p:.4}, skin faces {n:.2}, over the cloth that stood at {:.4}, of its sides {:?}", high * 1000.0, middles[over], t.map(|c| (c.distance(p) * 1000.0) as i32));
                             }
                             out += 1;
                             if high > worst.0 {
