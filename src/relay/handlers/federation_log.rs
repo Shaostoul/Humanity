@@ -136,10 +136,16 @@ fn skip_frame(log: &str, seq: i64) -> String {
 // ── Sending ──────────────────────────────────────────────────────────────────────────────────
 
 /// Add `event` to the outbox and send it to every link that is caught up. `kind` names it in the
-/// outbox ("chat", "edit", "delete", "erase", "mod", "profile", "key_card", "object"); `author` and `stamp`
-/// say whose message it carries (so its words can be scrubbed); `not_to` is the link it came from,
-/// which is sent a skip instead. Returns its number (None when the outbox could not be written).
+/// outbox ("chat", "edit", "delete", "erase", "mod", "profile", "withdrawal", "key_card", "object"); `author`
+/// and `stamp` say whose message it carries (so its words can be scrubbed); `not_to` is the link it came
+/// from, which is sent a skip instead. Returns its number (None when the outbox could not be written, or
+/// there is nobody to tell). An erase takes the person's rows of every kind but "erase" and "withdrawal",
+/// which ask the linked servers to forget them (storage/account.rs): a new kind that holds a person belongs there.
 pub async fn publish(state: &Arc<RelayState>, kind: &str, author: &str, stamp: u64, not_to: &str, event: &Value) -> Option<i64> {
+    // What only takes a person back names them, and reaches nobody where no server was ever linked.
+    if matches!(kind, "erase" | "withdrawal") && !anyone_linked(state).await {
+        return None;
+    }
     let text = event.to_string();
     let log = log_id(state);
     let conns = state.federation_connections.read().await;
@@ -175,6 +181,11 @@ pub async fn publish(state: &Arc<RelayState>, kind: &str, author: &str, stamp: u
     Some(seq)
 }
 
+/// Whether another server is linked with this one, or was and may hold copies. Yes when it cannot be read.
+async fn anyone_linked(state: &RelayState) -> bool {
+    !state.federation_connections.read().await.is_empty() || state.db.fed_ever_linked().unwrap_or(true)
+}
+
 /// A link came up: it waits for nothing live until it says where it is in this server's log, and
 /// this server asks it where it left off in ITS log. Returns the link's queue counter, which its
 /// writer counts down.
@@ -182,6 +193,11 @@ pub async fn link_up(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<S
     let queued = Arc::new(AtomicUsize::new(0));
     if let Ok(mut outs) = state.fed.outs.lock() {
         outs.insert(peer.to_string(), LinkOut { sending: Sending::Waiting, queued: queued.clone() });
+    }
+    // Its place is kept from the first time it comes up, before anything numbered came from it (the same as
+    // no place to `place`): that it was linked once is what an erase asks (`anyone_linked`).
+    if let Ok(None) = state.db.fed_cursor(peer) {
+        let _ = state.db.set_fed_cursor(peer, "", 0);
     }
     ask(state, peer, tx).await;
     // And which of its posts in the rooms shared here this server does not hold (BUG-580).
@@ -738,7 +754,7 @@ pub async fn delete_message_by_id_in(state: &Arc<RelayState>, id: i64, requester
 /// scrub its words from the outbox, and when it was in a shared room, send the delete to the linked
 /// servers.
 pub(crate) async fn after_delete(state: &Arc<RelayState>, author: &str, stamp: u64, channel: Option<String>) {
-    let _ = state.db.fed_outbox_scrub(author, Some(stamp));
+    let _ = state.db.fed_outbox_scrub(author, stamp);
     if let Some(ch) = channel.filter(|ch| shared(state, ch)) {
         let event = json!({ "type": "fed_delete", "author": author, "channel": ch, "stamp": stamp });
         send_signed(state, "delete", author, stamp, &format!("fed_delete\n{author}\n{ch}\n{stamp}"), event).await;
@@ -750,10 +766,9 @@ pub fn posted_in_shared_rooms(state: &RelayState, key: &str) -> bool {
     state.db.posted_in_federated_rooms(key).unwrap_or(false)
 }
 
-/// `key`'s account here was erased: scrub its words from the outbox, and when it had posted in a
-/// shared room, remove its messages from the linked servers' copies.
+/// `key`'s account here was erased (its rows in the outbox with it, `delete_account_in`): when it had
+/// posted in a shared room, remove its messages from the linked servers' copies.
 pub async fn after_erase(state: &Arc<RelayState>, key: &str, posted_shared: bool) {
-    let _ = state.db.fed_outbox_scrub(key, None);
     if posted_shared {
         send_signed(state, "erase", "", 0, &format!("fed_erase\n{key}"), json!({ "type": "fed_erase", "author": key })).await;
     }

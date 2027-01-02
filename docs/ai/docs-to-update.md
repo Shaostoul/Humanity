@@ -704,3 +704,4 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2027-01-01, for the Claude Duet and Grok: the Money part shows what came in month by month (docs/design/money-page.md, "Month by month"). New to translate: the twelve
   `books.chart_*` lines in `data/i18n/en.json`; `books_admin.complete_since_hint` says more than it did, since every book asks for that day now. Guides that say only a coin's
   book can say "everything is listed since" can say every book.
+- 2027-01-02, for the Claude Duet and Grok: `privacy.erase_what_stays` in `data/i18n/en.json` has one sentence more (the request to the linked servers to take you off them waits for up to 7 days); the privacy notice says the same. New test on every push: `just verify-newcomer-web` (a newcomer joins our own server by the website, speaks, erases, and nothing of them is left); docs/ai/builds.md and the game-checks skill can name it.

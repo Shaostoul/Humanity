@@ -154,7 +154,8 @@ of which pages you read, or anything about you from other websites.
   closed and the proposals you made, and bug reports and reports you sent, without your name. Backups
   still hold your data until they run out, as in the table above. For 30 days the server also remembers
   that an account was erased (a scrambled fingerprint, never your key), so that a device of yours that
-  was off at the time cannot sign you up again by itself.
+  was off at the time cannot sign you up again by itself. And the request to the linked servers to take
+  you off them, which names your key, waits here for up to 7 days, so that one that was away gets it too.
 - **Decide who sees what:** you choose the rooms you post in, what your profile says and which parts
   only friends see, whether you are in the member list, whether others see you online, whether you get
   notifications, and whom you block.

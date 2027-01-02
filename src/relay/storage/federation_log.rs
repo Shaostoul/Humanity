@@ -10,7 +10,11 @@
 //! [`OUTBOX_ROWS_KEPT`] rows and [`OUTBOX_DAYS_KEPT`] days. A deleted message's frames, and those of one past its room's time
 //! (keep_time.rs), are SCRUBBED at once (their text replaced by
 //! nothing, the number kept), so a link that catches up later is never sent words their author or
-//! a moderator took back.
+//! a moderator took back. An erased account's are scrubbed whole, its profile copies, key cards and
+//! the key in the row with them (account.rs `delete_account_in`). What stays for the same days is what
+//! the linked servers must still hear: the request to take the account off theirs (written only where
+//! a server was ever linked), what took a credential back, a proposal and a closed vote, which stay
+//! here too, and a ban, which outlives an erase.
 //!
 //! THE CURSORS (`federation_cursors`) are this server's place in each linked server's outbox: the
 //! outbox's own random id (so a linked server whose database was replaced starts again from
@@ -102,7 +106,8 @@ impl Storage {
     }
 
     /// Drop the outbox rows past [`OUTBOX_ROWS_KEPT`] and older than [`OUTBOX_DAYS_KEPT`] days. Returns
-    /// how many.
+    /// how many. Run as frames are added, and by the expiry pass (expiry.rs): with the first alone a
+    /// quiet server, whose next 500 frames were a long time coming, kept its rows far past the days.
     pub fn fed_outbox_prune(&self) -> Result<usize, rusqlite::Error> {
         let cutoff = super::now_millis().saturating_sub(OUTBOX_DAYS_KEPT * 86_400_000) as i64;
         self.with_conn(|conn| {
@@ -115,21 +120,25 @@ impl Storage {
         })
     }
 
-    /// Scrub the frames carrying `author`'s words: all of them, or those of the message stamped
-    /// `stamp`. The rows and their numbers stay (a link is sent a skip for them). Returns how many.
-    pub fn fed_outbox_scrub(&self, author: &str, stamp: Option<u64>) -> Result<usize, rusqlite::Error> {
+    /// Scrub the frames carrying the words of `author`'s message stamped `stamp`. The rows and their
+    /// numbers stay (a link is sent a skip for them). Returns how many.
+    pub fn fed_outbox_scrub(&self, author: &str, stamp: u64) -> Result<usize, rusqlite::Error> {
         if author.is_empty() {
             return Ok(0);
         }
-        self.with_conn(|conn| match stamp {
-            Some(ts) => conn.execute(
+        self.with_conn(|conn| {
+            conn.execute(
                 "UPDATE federation_outbox SET frame = '', kind = 'scrubbed' WHERE author = ?1 AND stamp = ?2 AND kind IN ('chat', 'edit')",
-                params![author, ts as i64],
-            ),
-            None => conn.execute(
-                "UPDATE federation_outbox SET frame = '', kind = 'scrubbed' WHERE author = ?1 AND kind IN ('chat', 'edit')",
-                params![author],
-            ),
+                params![author, stamp as i64],
+            )
+        })
+    }
+
+    /// Whether a server is linked with this one, or was: this server's place in its log outlives the
+    /// link, and it may hold copies still.
+    pub fn fed_ever_linked(&self) -> Result<bool, rusqlite::Error> {
+        self.with_read_conn(|conn| {
+            conn.query_row("SELECT EXISTS(SELECT 1 FROM federated_servers) OR EXISTS(SELECT 1 FROM federation_cursors)", [], |r| r.get(0))
         })
     }
 
@@ -380,13 +389,16 @@ impl Storage {
             .unwrap_or_default()
     }
 
-    /// Whether `key` has a message here in a federated room (asked before an erase, so the linked
-    /// servers are told to remove their copies only when there are any).
+    /// Whether `key` has a message here in a federated room, or had one in the outbox's days: a row with
+    /// an author is a message's, its edit or its delete, and there is one only for a room that was shared
+    /// then, whatever it is now (asked before an erase, so the linked servers are told to remove their
+    /// copies only when there are any: the erase says it for the deletes too, whose rows it takes).
     pub fn posted_in_federated_rooms(&self, key: &str) -> Result<bool, rusqlite::Error> {
         self.with_conn(|conn| {
             conn.query_row(
                 "SELECT EXISTS(SELECT 1 FROM messages m JOIN channels c ON c.id = COALESCE(m.channel_id, 'global')
-                 WHERE m.from_key = ?1 AND m.msg_type = 'chat' AND c.federated = 1)",
+                 WHERE m.from_key = ?1 AND m.msg_type = 'chat' AND c.federated = 1)
+                 OR EXISTS(SELECT 1 FROM federation_outbox WHERE author = ?1)",
                 params![key],
                 |r| r.get::<_, bool>(0),
             )
@@ -448,7 +460,7 @@ mod tests {
         let rows = db.fed_outbox_after(a, 10).unwrap();
         assert_eq!(rows.iter().map(|r| r.seq).collect::<Vec<_>>(), vec![b, c]);
         assert_eq!(rows[1].not_to, "peer-b");
-        assert_eq!(db.fed_outbox_scrub("ann", Some(100)).unwrap(), 2);
+        assert_eq!(db.fed_outbox_scrub("ann", 100).unwrap(), 2);
         let rows = db.fed_outbox_after(0, 10).unwrap();
         assert_eq!((rows[0].kind.as_str(), rows[0].frame.as_str()), ("scrubbed", ""));
         assert_eq!(db.fed_outbox_bounds().unwrap(), (a, c));

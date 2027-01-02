@@ -6,6 +6,7 @@
 //!   - rooms' messages past their room's time, or the server's (`message_keep_minutes`: one year
 //!     unless the owner says otherwise, BUG-469; 0 = keep forever; pins always kept; keep_time.rs);
 //!     the rooms that keep a day or less are also cleaned every minute (handlers/keep_time.rs);
+//!   - the log linked servers catch up from, past its days and its rows (storage/federation_log.rs);
 //!   - erased accounts past their window or over the cap (storage/erased_accounts.rs);
 //!   - reports decided more than 90 days ago (storage/reports.rs; open reports are kept);
 //!   - the name, contact and statement of copyright reports decided more than 90 days ago,
@@ -71,6 +72,9 @@ impl Storage {
         let gone: usize = taken.iter().map(|t| t.removed).sum();
         if gone > 0 {
             tracing::info!("Messages: deleted {gone} past their room's time");
+        }
+        if let Err(e) = self.fed_outbox_prune() {
+            tracing::error!("Federation: the log linked servers catch up from could not be cleaned: {e}");
         }
         match self.erased_accounts_sweep(s.erased_accounts_ttl_days, s.erased_accounts_cap) {
             Ok((0, 0)) => {}
@@ -163,6 +167,22 @@ mod tests {
 
     fn fresh_db(tag: &str) -> Storage {
         Storage::open_temp_dir(&format!("expiry_{tag}"))
+    }
+
+    /// The log linked servers catch up from keeps its rows for its days and no longer, on a server too quiet for the
+    /// five hundred frames after which adding one cleans it.
+    ///
+    /// Seen red SEENRED.
+    #[test]
+    fn the_maintenance_pass_cleans_the_linked_servers_log() {
+        let db = fresh_db("fed_log");
+        let old = db.fed_outbox_append("key_card", "ann", 0, "", "{}").unwrap();
+        let new = db.fed_outbox_append("key_card", "bo", 0, "", "{}").unwrap();
+        let eight_days_ago = super::super::now_millis() as i64 - 8 * 86_400_000;
+        db.with_conn(|c| c.execute("UPDATE federation_outbox SET created_at = ?1 WHERE seq = ?2", params![eight_days_ago, old])).unwrap();
+        let _ = db.run_expiry_sweeps();
+        let left: Vec<i64> = db.fed_outbox_after(0, 10).unwrap().iter().map(|r| r.seq).collect();
+        assert_eq!(left, [new], "what the log still holds after the pass");
     }
 
     /// The pass the relay runs at start, every six hours and after a settings change culls

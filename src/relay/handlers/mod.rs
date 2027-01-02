@@ -21,6 +21,8 @@ pub mod federation_flow;
 /// The numbered log a server sends its links, the catch-up, and what edits, deletes and bans
 /// from a linked server do here (2026-10-22).
 pub mod federation_log;
+#[cfg(test)]
+mod erase_log_tests;
 /// Filling in a shared room's earlier history from a linked server (BUG-580, 2026-12-20).
 pub mod federation_history;
 #[cfg(test)]

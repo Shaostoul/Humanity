@@ -509,6 +509,22 @@ impl Storage {
             // Every other signed object of theirs (profiles, credentials, group requests...). The
             // copies linked servers already hold stay there (the dialogs say so).
             del("signed_objects", "DELETE FROM signed_objects WHERE author_fp = ?1 AND object_type NOT IN ('proposal_v1', 'vote_v1')", &[&author_fp]);
+            // Their rows in the log the linked servers catch up from (storage/federation_log.rs): what was said, their
+            // profile copies, their key card, the objects that went just above, and their key in every one. The numbers
+            // stay, and a link is sent a skip for each. An object that stays here (a closed vote, a proposal) stays there
+            // too, and so does one that takes a credential back: a server that was away would go on showing it as good. Only a message's row has its author beside the frame; whose the others are, the frame itself says.
+            let key_in_objects = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, hex::decode(key).unwrap_or_default());
+            del(
+                "linked_servers_log",
+                "UPDATE federation_outbox SET frame = '', kind = 'scrubbed', author = '', stamp = 0 WHERE ?1 <> '' AND CASE kind
+                     WHEN 'profile' THEN json_extract(frame, '$.public_key') = ?1
+                     WHEN 'key_card' THEN json_extract(frame, '$.card.key') = ?1
+                     WHEN 'object' THEN json_extract(frame, '$.author_public_key_b64') = ?2
+                         AND json_extract(frame, '$.object_type') NOT IN ('revocation_v1', 'withdrawal_v1')
+                         AND NOT EXISTS (SELECT 1 FROM signed_objects WHERE object_id = json_extract(frame, '$.object_id'))
+                     ELSE author = ?1 END",
+                &[&key, &key_in_objects],
+            );
             del("credentials", "DELETE FROM vc_index WHERE subject_did = ?1 OR issuer_did = ?1", &[&plot_owner]);
             del("trust_score", "DELETE FROM trust_scores WHERE did = ?1", &[&plot_owner]);
             del("ai_status", "DELETE FROM ai_status WHERE did = ?1", &[&plot_owner]);
@@ -640,6 +656,7 @@ impl Storage {
             OR EXISTS(SELECT 1 FROM block_lists WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM server_books WHERE author_key = ?1)
             OR EXISTS(SELECT 1 FROM key_cards WHERE public_key = ?1)
+            OR EXISTS(SELECT 1 FROM federation_outbox WHERE author = ?1)
             OR EXISTS(SELECT 1 FROM media_items WHERE uploader_key = ?1)
             OR EXISTS(SELECT 1 FROM media_licence_log WHERE set_by = ?1)
             OR EXISTS(SELECT 1 FROM media_picks WHERE picker_key = ?1)

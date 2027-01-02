@@ -909,7 +909,9 @@ pub async fn gossip_profile(
     // Numbered in the outbox (federation_log.rs), so a link that is down or paused gets it when it
     // catches up; the link it came from is sent a skip.
     let Ok(event) = serde_json::from_str::<serde_json::Value>(&json) else { return };
-    crate::relay::handlers::federation_log::publish(state, "profile", "", 0, exclude.unwrap_or(""), &event).await;
+    // A withdrawal has a kind of its own there: it must outlive the erase it comes with.
+    let kind = if profile_copy::is_withdrawal(copy) { "withdrawal" } else { "profile" };
+    crate::relay::handlers::federation_log::publish(state, kind, "", 0, exclude.unwrap_or(""), &event).await;
 }
 
 /// The `profile_gossip` frame carrying one signed copy, or None for an unsigned one (never sent).
