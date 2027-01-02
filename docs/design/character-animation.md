@@ -1183,7 +1183,7 @@ Not yet: lips that move with a person's voice, brows, and a head that turns to w
 ## 21. Many people at once (2027-01-01)
 
 Code: `src/engine/people_pose.rs`, `src/engine/animation.rs` (`draw_people`), `src/renderer/simpler_figures.rs`,
-`crates/humanity-animation/src/thin.rs`, `src/renderer/in_view.rs`. Numbers: `tiers` in `data/characters/characters.ron`.
+`crates/humanity-core/src/thin.rs`, `src/renderer/in_view.rs`. Numbers: `tiers` in `data/characters/characters.ron`.
 
 With a town out of doors, moving everybody took 10 to 17 ms of every picture on one core, nearly half of it the hair of the sixteen
 people nearest, and drawing them about 8 ms of the graphics card's time (measured 2027-01-01, town square, evening, highest graphics,

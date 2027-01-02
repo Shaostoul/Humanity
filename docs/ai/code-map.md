@@ -6,17 +6,17 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3120 Rust files (1,310,078 lines) under `src/` and `crates/*/src/`; 274 JavaScript files (155,924 lines) under `web/`.
+3120 Rust files (1,310,076 lines) under `src/` and `crates/*/src/`; 274 JavaScript files (155,924 lines) under `web/`.
 
 ## Folders
 
 - `crates/humanity-ai-engine/src/` (10 files)
 - `crates/humanity-ai-engine/src/llama/` (2 files): llama.cpp inside the engine: the brains' runtime (docs/design/embeddable-ai.md, 7.1; rung 2, 2026-11-09).
 - `crates/humanity-ai-protocol/src/` (2 files)
-- `crates/humanity-animation/src/` (49 files)
+- `crates/humanity-animation/src/` (47 files)
 - `crates/humanity-art/src/` (3 files)
 - `crates/humanity-big-part/src/` (1 files)
-- `crates/humanity-core/src/` (66 files)
+- `crates/humanity-core/src/` (68 files)
 - `crates/humanity-core/src/audio/` (12 files): Audio manager powered by kira.
 - `crates/humanity-core/src/ecs/` (4 files): ECS, thin wrapper around hecs::World with system scheduling.
 - `crates/humanity-core/src/frame_costs/` (2 files): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`).
@@ -195,7 +195,7 @@
 - `lashes.rs` (158): LASHES HAIR BY HAIR (2026-12-25, docs/design/bodies-from-bones.md, "Single hairs up close"). Main items: crosses, MOST_POINTS.
 - `layers.rs` (592): The shapes of what a person wears in layers (docs/design/bodies-from-bones.md, "Layers"; `data/characters/layers.ron`, read by `humanity_core::worn_layers`). Main items: Net, Slab, plate_size, sided, plate, SUIT_DRAWN_M.
 - `lean.rs` (132): A BODY LEANS INTO IT (operator, 2026-12-28: "movement looks unnatural/sudden. Main items: LeanDef, Lean.
-- `lib.rs` (112): humanity-animation: one body and one animation system for the player, the other players and the crew (docs/design/character-animation.md; its card is docs/crates/humanity-animation.md). Main items: parse_ron.
+- `lib.rs` (111): humanity-animation: one body and one animation system for the player, the other players and the crew (docs/design/character-animation.md; its card is docs/crates/humanity-animation.md). Main items: parse_ron.
 - `library.rs` (1282): The data files that make a character, read and tied together (plan section 9): Main items: Tint, Fallback, Wearer, Complexion, DressDef, DressChoice, CharactersDef, RegionDef (+13 more).
 - `look.rs` (3212): THE LOOK: each person's own shaped and dressed mesh (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: DetailsDef, DetailSliderDef, GarmentKind, GarmentDef, SkinDef, SuitDef, Garment, LookLibrary (+19 more).
 - `motion.rs` (84): Speed and turn rate read from where a body went (plan 8.5: "Speed and direction are not sent: they come from the interpolated positions, which feed the same locomotion solver the local player uses"). Main items: MotionTracker, wrap_angle.
@@ -212,10 +212,9 @@
 - `skin_light.rs` (396): HOW OPEN EACH PLACE OF A FACE IS (docs/design/bodies-from-bones.md, "Light on a face"). Main items: Told, reach, sees, cones, of, SELF_M, LOWER_M, EDGE.
 - `standing.rs` (532): HOW PEOPLE STAND WHEN THEY DO NOTHING (2026-12-25, docs/design/character-animation.md section 19). Main items: Standing, FeetAt, HipsAt, Breath, When, Way, Move, Stander (+5 more).
 - `strands.rs` (166): SINGLE HAIRS UP CLOSE (2026-12-25, docs/design/bodies-from-bones.md, "Single hairs up close"; the operator: "Hair is also a big one."). Main items: Which, Strands, Run, strands, RUN_PIECES, PART, MOST_HAIR_RUNS, MOST_RUNS.
-- `thin.rs` (180): SIMPLER FIGURES FAR OFF (2027-01-01, docs/design/character-system.md): fewer triangles over the same points. Main items: thinned.
 - `tiers.rs` (69): Which bodies are skinned how (plan section 8.4): the nearest, up to a budgeted count, are skinned once a frame by a compute pass (their skinned vertices then serve the depth, shadow and colour pass... Main items: Tiers, DrawTier, assign.
 - `wardrobe.rs` (277): THE SHARED WARDROBE (2026-12-25; docs/design/character-animation.md section 16): the clothes of everybody farther off than the near tier. Main items: SharedGarment, Outfit, SharedHair, is_shared, shared_garment, painted_hair, shared_hair_size, shared_hair (+1 more).
-- tests: `ghost_tests.rs`, `poses_tests.rs`, `standing_tests.rs`, `tests.rs`, `thin_tests.rs`
+- tests: `ghost_tests.rs`, `poses_tests.rs`, `standing_tests.rs`, `tests.rs`
 
 ## crates/humanity-art/src/
 
@@ -253,7 +252,7 @@
 - `hair_recipe.rs` (726): Hair as a recipe (docs/design/bodies-from-bones.md, "Hair"): `data/characters/hair.ron`, whose head explains every number for whoever edits it. Main items: HairRecipe, Sheet, Single, Strand, Lies, Far, HairMoves, Lashes (+15 more).
 - `i18n_texts.rs` (432): The longer texts in the person's language (2026-12-21, docs/design/words-i18n.md section 10): the dictionary, the help topics, the how-tos, the Library's documents, and any other words that live in... Main items: data, json, said, markdown, pairs.
 - `i18n.rs` (888): Every word a person reads in the app, by key, from `data/i18n/<language>.json` (the ELI5 mandate, docs/PRIORITIES.md TIER 3). Main items: fingerprint, t, on_signs, on_signs_in, t_in, t_dyn, t_marked, t_marked_dyn (+14 more).
-- `lib.rs` (177): humanity-core: the bottom of the stack, which every other crate of the workspace uses (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-core.md).
+- `lib.rs` (179): humanity-core: the bottom of the stack, which every other crate of the workspace uses (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-core.md).
 - `lod_registry.rs` (89): Per-ITEM-TYPE LOD category registry (v0.971 generalization of the vegetation rung-2a registry): every kind of thing with detail stages - vegetation, creatures, water, planet terrain - gets a row in... Main items: LodCategory, categories, category.
 - `look_data.rs` (555): THE LOOK'S DATA, read (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: BaseShared, BodyBase, DetailTargets, Binding, GarmentData, Span, DETAIL_UNIT_M.
 - `memory.rs` (81): How much memory this computer has, and how much of it is free right now, asked of the operating system on each call: Settings > AI's notices (ai/hardware.rs) and the server's room for connections (... Main items: Memory, now, now, now, own_mb, own_mb, own_mb.
@@ -285,6 +284,7 @@
 - `test_temp.rs` (305): Temporary files and folders for tests that delete themselves (BUG-159). Main items: TempPath, db, file, path, dir, retry_left_open, PREFIX.
 - `text_find.rs` (405): Finding words inside text in every writing system the app draws (2026-12-08; gap C12 of docs/design/mobile-pilot.md, "Searching inside direct messages and groups"). Main items: Folded, Query, Snippet, fold, snippet, MAX_MARKS.
 - `text.rs` (210): Cutting text without cutting a character in half (BUG-340, 2026-11-21). Main items: prefix, suffix, prefix_bytes, suffix_bytes, clip, ends, unspaced, wide (+2 more).
+- `thin.rs` (180): SIMPLER FIGURES FAR OFF (2027-01-01, docs/design/character-system.md): fewer triangles over the same points. Main items: thinned.
 - `turning.rs` (213): HOW A PERSON TURNS (BUG-165 and BUG-166, 2026-10-05): toward a heading at no more than a stated rate, speeding up into the turn and slowing out of it, so a turn never snaps and never swings past wh... Main items: TurnLimits, Turn, shortest, LOOK, BODY, MAX_STEP_S.
 - `uses.rs` (12): WHICH OF TWO SETS OF NUMBERS AN EFFECT USES (2026-12-26). Main items: Uses.
 - `utilities.rs` (552): Utility wiring -- connection ports + cables/conduit with REAL specs (v0.604). Main items: Utility, PortDir, Port, ConductorMaterial, Grade, ConduitType, CableVerdict, CableCheck (+12 more).
@@ -292,7 +292,7 @@
 - `weather_map.rs` (15): The live weather map's size (v0.874): an equirectangular grid of 1440 x 720 cells, a quarter of a degree each. Main items: WEATHER_MAP_W, WEATHER_MAP_H.
 - `words.rs` (222): The words a person reads, by key, for code both builds compile (2026-12-22). Main items: Segment, plain, segments, t_dyn, known, list_or, clauses, sentences (+5 more).
 - `worn_layers.rs` (270): What a person wears as a list of layers from the skin out (docs/design/bodies-from-bones.md, "Layers"): `data/characters/layers.ron`, whose head explains every number for whoever edits it. Main items: WornLayers, Fit, MaterialLook, Mount, WornLayer, Cut, Ply.
-- tests: `det_math_tests.rs`, `move_row_tests.rs`, `sealed_file_tests.rs`
+- tests: `det_math_tests.rs`, `move_row_tests.rs`, `sealed_file_tests.rs`, `thin_tests.rs`
 
 ## crates/humanity-core/src/audio/
 
@@ -2821,7 +2821,7 @@
 - `ship_shade_pictures.rs` (132): The ship's shade in a picture without the game: the camera's group with the shadow atlas in it, and one frame's view from the star (ship_shade.rs), for the snapshot tests of the leaves and the outs... Main items: Shades.
 - `ship_shade.rs` (147): THE SHADE OF THE SHIP'S OUTSIDE (2026-12-26, docs/design/sun-cascades.md section 6). Main items: ShipShadeAsk, Told, ShipShade, view_layout, view, row, told, SEEN_WITHIN (+1 more).
 - `side_view.rs` (70): A SIDE VIEW: the near scene drawn once more from somewhere else in the same frame, into textures of its own: a mirror's reflection ([`super::mirror`]) or a room's picture for the glossy things in i...
-- `simpler_figures.rs` (200): SIMPLER FIGURES FOR WHOEVER IS FAR OFF (2027-01-01, docs/design/character-animation.md section 21).
+- `simpler_figures.rs` (200): SIMPLER FIGURES FOR WHOEVER IS FAR OFF (2027-01-01, docs/design/character-animation.md section 21). Main items: thinner, points_of, LEVELS.
 - `skin_wardrobe.rs` (136): THE SHARED WARDROBE ON THE GPU (2026-12-25; `humanity_animation::look::wardrobe`; docs/design/character-animation.md section 16). Main items: WARDROBE_REGION.
 - `skinning.rs` (1558): SKINNED BODIES ON THE GPU (character animation rung 1, 2026-11-08; docs/design/character-animation.md section 2.2). Main items: SkinnedBody, Skinning, OwnPoolStats, morph_targets, morph_deltas, packed_deltas, MORPH_SLOTS, MORPH_DELTA_BYTES.
 - `sky_ambient.rs` (104): The light in the shade: what the megashader does with the sky's light, and what stands in for it where there is no sky. Main items: ambient_term, shadow_texel_m, AMBIENT_FLOOR.

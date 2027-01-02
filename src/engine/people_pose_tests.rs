@@ -1,4 +1,5 @@
-//! Everybody's movements between many cores are the movements of one, and who is far off or out of the picture goes on in theirs.
+//! Everybody's movements between many cores are the movements of one, and who is far off or out of the picture goes on in theirs; the simpler figures of who
+//! is far off have far fewer triangles.
 
 use super::*;
 use crate::engine::feet_ground::WorldGround;
@@ -139,5 +140,36 @@ fn who_is_far_off_or_behind_the_eye_moves_less_often() {
         assert!(seldom.iter().all(|n| (4..=16).contains(n)), "{why}: {seldom:?} of 48");
         let all = moved(cam, false, true);
         assert!(all.iter().all(|n| *n == 48), "{why}, with reuse off: {all:?} of 48");
+    }
+}
+
+/// WHO IS FAR OFF COSTS LESS: every shared body's first simpler figure has under two thirds of its triangles and the second under a third,
+/// all of them over points the whole body has. (That the surface stays where it was: humanity_core::thin.)
+#[test]
+fn the_shared_bodies_have_far_fewer_triangles_far_off() {
+    use crate::renderer::simpler_figures::{points_of, thinner, LEVELS};
+    let lib = library();
+    let off = lib.characters.tiers.simpler_m;
+    for b in &lib.bodies {
+        let all: Vec<_> = b.model.primitives.iter().flat_map(|p| p.vertices.iter().copied()).collect();
+        let points = points_of(&all);
+        let (mut whole, mut few, mut base) = (0usize, [0usize; LEVELS], 0u32);
+        for prim in &b.model.primitives {
+            let of: Vec<u32> = prim.indices.iter().map(|i| i + base).collect();
+            base += prim.vertices.len() as u32;
+            whole += of.len();
+            let lists = thinner(&points, &of, off);
+            let mut last = of.len();
+            let theirs: std::collections::HashSet<u32> = of.iter().copied().collect();
+            for (n, list) in few.iter_mut().zip(&lists) {
+                if let Some(list) = list {
+                    assert!(list.len() < last && list.iter().all(|i| theirs.contains(i)), "{}: fewer triangles, over the same points", b.choice);
+                    last = list.len();
+                }
+                *n += last;
+            }
+        }
+        println!("{}: {} triangles, then {} and {}", b.choice, whole / 3, few[0] / 3, few[1] / 3);
+        assert!(few[0] * 3 < whole * 2 && few[1] * 3 < whole, "{}: {} triangles, then {} and {}", b.choice, whole / 3, few[0] / 3, few[1] / 3);
     }
 }

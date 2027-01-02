@@ -81,7 +81,6 @@ pub mod skeleton;
 pub mod skin_light;
 pub mod standing;
 pub mod strands;
-pub mod thin;
 pub mod tiers;
 
 pub use clip::{Clip, ClipSet, SourceClip};

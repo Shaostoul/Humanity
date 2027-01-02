@@ -1,7 +1,7 @@
 //! SIMPLER FIGURES FOR WHOEVER IS FAR OFF (2027-01-01, docs/design/character-animation.md section 21).
 //!
 //! Everybody past the nearest few is the shared body and the shared clothes, and until now that was the whole of both for somebody
-//! four dots tall as well. Here each region of them gets lists of fewer triangles over the same points (`humanity_animation::thin`), behind
+//! four dots tall as well. Here each region of them gets lists of fewer triangles over the same points (`humanity_core::thin`), behind
 //! the wardrobe's room in the body's own index buffer. So a simpler figure is only another range to draw: the bones, the shape sliders, the
 //! materials and the shadows know nothing of it.
 //!
@@ -19,7 +19,7 @@ use super::skin_wardrobe::Room;
 use super::*;
 
 /// How many simpler figures there are besides the whole one.
-pub(super) const LEVELS: usize = 2;
+pub(crate) const LEVELS: usize = 2;
 /// A list has to be this much shorter than the one before it to be worth its room.
 const WORTH: f32 = 0.85;
 /// A point that goes with two bones about evenly shapes an elbow or a knee as it bends, so it is this much dearer to lose.
@@ -98,10 +98,10 @@ impl Thinning {
 }
 
 /// The shorter lists of `of`, each made from the one before; None where it would not be worth it.
-pub(super) fn thinner(points: &Points, of: &[u32], off_m: [f32; LEVELS]) -> [Option<Vec<u32>>; LEVELS] {
+pub(crate) fn thinner(points: &Points, of: &[u32], off_m: [f32; LEVELS]) -> [Option<Vec<u32>>; LEVELS] {
     let mut last = of.to_vec();
     off_m.map(|off| {
-        let list = humanity_animation::thin::thinned(&points.0, &last, off, &|p| points.1[p as usize]);
+        let list = humanity_core::thin::thinned(&points.0, &last, off, &|p| points.1[p as usize]);
         let worth = (list.len() as f32) < last.len() as f32 * WORTH;
         worth.then(|| {
             last.clone_from(&list);
@@ -111,7 +111,7 @@ pub(super) fn thinner(points: &Points, of: &[u32], off_m: [f32; LEVELS]) -> [Opt
 }
 
 /// A body's or a garment's points for `thinner`.
-pub(super) fn points_of(vertices: &[SkinnedVertex]) -> Points {
+pub(crate) fn points_of(vertices: &[SkinnedVertex]) -> Points {
     let dear = |v: &SkinnedVertex| {
         let most = v.weights.iter().copied().max().unwrap_or(0);
         if f32::from(most) < ALONE * f32::from(u16::MAX) {
