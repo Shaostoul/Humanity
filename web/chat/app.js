@@ -1339,6 +1339,7 @@ async function loadHistory() {
   } catch (e) {
     console.warn('Failed to draw history:', e);
   }
+  if (typeof roomDrawWaiting === 'function') roomDrawWaiting();
   // Reading the room back to its first post (BUG-552, chat-room-history.js): what lies before this
   // page, and the top of the list that says a page is coming, failed, or the start. After the lines,
   // so nothing about the top can keep them from being drawn (BUG-590: before the page's words had
@@ -1682,8 +1683,8 @@ async function handleMessage(msg) {
       break;
     }
     case 'chat_refused':
-      // A line that waited, refused for the relay's pace: it goes again (chat-outbox.js).
-      if (window.hosOutbox && hosOutbox.lineRefused(msg.timestamp, msg.reason)) break;
+      // A line that only came too soon counts down and goes again by itself (chat-outbox.js).
+      if (window.hosOutbox && hosOutbox.lineRefused(msg.timestamp, msg.reason, msg.wait_s)) break;
       // The server did not post one of my lines (relay ChatRefused, 2026-10-24).
       markLineNotSent(msg.timestamp, msg.reason, msg.limit);
       // A room's own limit (`channel_limit`, GitHub #85) is that room's, never mine everywhere.
@@ -2449,7 +2450,7 @@ async function sendMessage() {
     return;
   }
   ws.send(JSON.stringify(msg));
-  if (window.hosOutbox) hosOutbox.lineWentNow(Date.now());
+  if (window.hosOutbox) hosOutbox.lineWent(room, timestamp, msg, Date.now());
   draw();
   markLineSending(timestamp, content);
   emptied();

@@ -155,7 +155,9 @@ the desktop was shown as posted and never went; the website disabled the message
 - **A line that came too soon goes by itself** (2027-01-01, BUG-NEW). The relay's refusal names the seconds until it
   takes the same line: `chat_refused` with `wait_s`, for `too_fast` and for `new_account_wait` (an identity's first
   minute in public rooms). The app puts the line back first, counts down under it ("Sends by itself in 42 s") and
-  sends the same frame a second after that time. A refusal without `wait_s` is for good: "Not sent", with why.
+  sends the same frame a second after that time. A refusal without `wait_s` is for good: "Not sent", with why. The website does the same, and keeps a waiting
+  line for a room anyone reads in the tab's own storage (`humanity_lines_waiting`) until it went, so a reload does not lose it; older than ten minutes it
+  does not go by itself, and stands there "Not sent" with its words. A room drawn again shows the lines that wait.
   A command (`/users`) has no line to count down under, so the relay says its wait in words. A line the person writes while lines wait, or within the pace, waits behind them.
 - **Where:** native `src/gui/pages/chat/outbox.rs` (`keep_dm`, `keep_line`, `pump` every frame from
   `engine/frame_ws_poll.rs`, `on_answer` from `engine/put_answer.rs`), the send path in

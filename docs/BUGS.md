@@ -360,8 +360,8 @@ only when it had waited for the connection before.
 
 **Fix:** the answer to the line names the seconds (`chat_refused` with `wait_s`, `src/relay/handlers/chat_gate.rs`), and the server adds no sentence of its own. The
 desktop app keeps the line, counts down under it ("Sends by itself in 42 s") and sends it then; lines written meanwhile go after it
-(`src/gui/pages/chat/outbox.rs`). The website does the same in `web/chat/chat-outbox.js`, in a change of its own. Tests: `a_line_that_came_too_soon_is_told_when_it_will_be_taken_and_is_taken_then`,
-`a_newcomers_first_words_wait_out_the_seconds_named_and_go_by_themselves`. How it works: docs/design/chat-data-saving.md.
+(`src/gui/pages/chat/outbox.rs`). The website does the same in `web/chat/chat-outbox.js`, and keeps the line over a reload where anyone reads the room. Tests: `a_line_that_came_too_soon_is_told_when_it_will_be_taken_and_is_taken_then`,
+`a_newcomers_first_words_wait_out_the_seconds_named_and_go_by_themselves`, `chat-outbox-web.test.js`. How it works: docs/design/chat-data-saving.md.
 
 ## BUG-NEW-2: The place in line for the shared world was gone before the app was there (fixed 2027-01-01)
 
