@@ -14390,7 +14390,7 @@ names: "a cheaper choice says what share of the memory or the room one keeps, an
 
 **Cause:** the help window (`web/shared/shell.js`) had no largest height, and a box centered in a fixed layer grows out of it upward too, where no scroll reaches. Every topic longer than a screen had it, on a phone most of them.
 
-**Fix:** the window is never taller than the screen; its name and its button stay, and the words scroll between them, by keyboard too. Test 10 of `scripts/tests/settings-front-web.test.js` (the longest topic; seen red).
+**Fix:** the window is never taller than the screen; its name and its button stay, and the words scroll between them, by the arrow and page keys too. Test 10 of `scripts/tests/settings-front-web.test.js` (the longest topic; seen red).
 
 ## BUG-985: After bringing an account back in Settings, the box closed and nothing said that it had worked (fixed 2027-01-02)
 
@@ -14405,5 +14405,7 @@ names: "a cheaper choice says what share of the memory or the room one keeps, an
 **Seen (GitHub #285):** the chat's old entry form asked people to confirm that they are 18 or older. The window that makes the account since 2027-01-01, in the app and on the website, said nothing, and the privacy notice and the page for families said 13.
 
 **Cause:** the sentence stood in one page's own words, and the new window was written without it.
+
+**Found before it was live (2027-01-02):** the chat page did not load the file with the yes, so its old entry form could not let anyone in: "HosAge is not defined". `scripts/tests/erase-sign-up-again.test.js` said so, and takes the page's own list of files since.
 
 **Fix:** the operator chose 18, as a precaution while the game is being made. One number, `data/rules/age.json`, and one sentence, `rules.age_line`, at every way in and among the rules; whoever never said yes is asked once before the shared world, in the app and on the website. The privacy notice, the page for families, the first guide and the application as a digital public good say the same. Tests: `scripts/tests/age-line-web.test.js`, `world-line-web.test.js`, `src/gui/age_tests.rs`, `the_join_waits_for_the_world_and_its_ship`.

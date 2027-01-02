@@ -1809,7 +1809,7 @@ mod tests {
         } else {
             let err = p.error().expect("no ffmpeg means an error");
             assert!(err.contains(ffmpeg::ffmpeg_hint()), "the fix is named: {err}");
-            assert!(drawn.contains("Settings > Media"), "{drawn:?}");
+            assert!(drawn.contains("Settings > Sound > Media"), "{drawn:?}");
         }
         drop(p);
     }
