@@ -108,6 +108,10 @@ struct Outside {
     // 8: the armor's ribs and beams, how far apart, how deep, and the main ones. 9: how thick its plate is, how far from the hinge the
     // girders begin, how large its number's sign is, and which way round the ship is up.
     bare: array<vec4<f32>, 10>,
+    // The soft floodlights, three rows a drum. 0: where their ring stands, aft and out; the first lamp's place round the ship and how far from
+    // one to the next. 1: their light at the brightest place of a pool; in w what is left of it at the far end. 2: half a pool's width.
+    // Angles are radians.
+    floods: array<vec4<f32>, 12>,
     // For each letter of the name the first of its strokes, and how many it has.
     letters: array<vec4<f32>, 24>,
     strokes: array<vec4<f32>, 160>,

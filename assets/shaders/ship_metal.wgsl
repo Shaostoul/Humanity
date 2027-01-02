@@ -551,6 +551,54 @@ fn planet_on(way: vec3<f32>) -> vec3<f32> {
     return vec3<f32>(0.055, 0.070, 0.095) * pow(max(dot(way, down), 0.0), 9.0) * day;
 }
 
+// What of a light a plate sends to the eye, its first and second way along the face: a little dull light, and the sheen drawn wide across its
+// rolling lines. `way`: to the light, `falls`: how squarely it falls on the plate.
+fn off_steel(m: Metal, top: vec3<f32>, first: vec3<f32>, second: vec3<f32>, to_eye: vec3<f32>, way: vec3<f32>, falls: f32) -> vec3<f32> {
+    let halfway = normalize(way + to_eye);
+    let up = max(dot(halfway, top), 1.0e-3);
+    let off = vec2<f32>(dot(halfway, first) + m.leans.x * up, dot(halfway, second) + m.leans.y * up) / (m.rough * up);
+    let sheen = exp(-dot(off, off)) / (4.0 * m.rough.x * m.rough.y) * min(sqrt(falls / max(dot(top, to_eye), 0.05)), 2.0);
+    let tint = m.color + (vec3<f32>(1.0) - m.color) * pow(1.0 - max(dot(halfway, to_eye), 0.0), 5.0);
+    return m.color * 0.30 * falls + tint * sheen;
+}
+
+// THE SOFT FLOODLIGHTS (`floods` in data/ship/outside_lamps.ron): a ring of lamps that stands still behind a drum and shines low along the steel
+// toward the bow, while the drum turns through their pools. `at`: a place on the hull in the ship's plan; `drum`: its front end and its back end;
+// `ring`, `left` and `wide`: the rows of `ship.floods`; `j`: 0 for the nearest lamp, -1 and 1 for those beside it. xyz: the way to the
+// lamp; w: its light here, 1 at the brightest place of a pool.
+fn flood_from(at: vec3<f32>, drum: vec2<f32>, ring: vec4<f32>, left: f32, wide: f32, j: f32) -> vec4<f32> {
+    let here = atan2(at.z, at.y);
+    let lamp = ring.z + (round((here - ring.z) / ring.w) + j) * ring.w;
+    let along = clamp((drum.y - at.x) / (drum.y - drum.x), 0.0, 1.0);
+    let off = (here - lamp) / (wide * (0.55 + 0.45 * along));
+    let light = min(along / 0.05, 1.0) * mix(1.0, left, along) * exp2(-off * off);
+    return vec4<f32>(normalize(vec3<f32>(ring.x, ring.y * cos(lamp), ring.y * sin(lamp)) - at), light);
+}
+
+struct Flood {
+    way: vec3<f32>,
+    // Across its way and over pi, as `star_light` is used.
+    light: vec3<f32>,
+};
+
+// How many lamps to each side of the nearest light this place: -1 where none do. Simplified makes do with the nearest.
+fn floods_reach(s: Seen) -> i32 {
+    if (s.which.y == 0u || ship.floods[(s.which.y - 1u) * 3u].w == 0.0) {
+        return -1;
+    }
+    return select(0, 1, ship.bare[1].w > 0.5);
+}
+
+fn flood(s: Seen, n: vec3<f32>, j: i32) -> Flood {
+    let of_drum = s.which.y - 1u;
+    let light = ship.floods[of_drum * 3u + 1u];
+    let p = s.at + camera.view_pos.xyz - ship.now[0][3].xyz;
+    let at = vec3<f32>(dot(p, ship.now[0][0].xyz), dot(p, ship.now[0][1].xyz), dot(p, ship.now[0][2].xyz));
+    let from_lamp = flood_from(at, ship.drums[of_drum].xy, ship.floods[of_drum * 3u], light.w, ship.floods[of_drum * 3u + 2u].x, f32(j));
+    let way = (ship.now[0] * vec4<f32>(from_lamp.xyz, 0.0)).xyz;
+    return Flood(way, light.rgb * from_lamp.w / max(dot(n, way), 0.03) / PI);
+}
+
 // Bare metal in the star's light: a mirror drawn wide across its rolling lines, a little dull light, the petals and the planet in it, and
 // over it the sharp glint of the glass. `a` and `b`: what says how far a place is along its first way and its second.
 fn light_of_metal(m: Metal, s: Seen, n: vec3<f32>, shade: vec3<f32>, a: f32, b: f32) -> vec3<f32> {
@@ -567,17 +615,20 @@ fn light_of_metal(m: Metal, s: Seen, n: vec3<f32>, shade: vec3<f32>, a: f32, b: 
     let falls = max(dot(top, star), 0.0) * sunny;
     let halfway = normalize(star + to_eye);
     let up = max(dot(halfway, top), 1.0e-3);
-    let off = vec2<f32>(dot(halfway, first) + m.leans.x * up, dot(halfway, second) + m.leans.y * up) / (m.rough * up);
-    let sheen = exp(-dot(off, off)) / (4.0 * m.rough.x * m.rough.y) * min(sqrt(falls / max(dot(top, to_eye), 0.05)), 2.0);
     let grazing = pow(1.0 - max(dot(halfway, to_eye), 0.0), 5.0);
-    let tint = m.color + (vec3<f32>(1.0) - m.color) * grazing;
     // The star is half a degree wide in it from close by; where a pixel holds many plates, each leaning its own way, it is spread over them.
     let narrow = mix(9000.0, 640.0, smoothstep(0.02, 0.4, max(length(px), length(py))));
     let glass = m.coat * (0.04 + 0.96 * grazing) * narrow / 16.0 * pow(up, narrow) * sunny;
     let aft = dot(s.at + camera.view_pos.xyz - ship.now[0][3].xyz, ship.now[0][0].xyz);
     let mirrored = reflect(-to_eye, top);
     let around = light_of_leaves(normalize(top + 0.9 * mirrored), aft) + planet_on(mirrored);
-    return light * ((m.color * 0.30 * falls + tint * sheen + vec3<f32>(glass)) * shade + m.color * around) + m.glow;
+    var seen = light * ((off_steel(m, top, first, second, to_eye, star, falls) + vec3<f32>(glass)) * shade + m.color * around) + m.glow;
+    let reach = floods_reach(s);
+    for (var j = -reach; j <= reach; j += 1) {
+        let lamp = flood(s, n, j);
+        seen += lamp.light * off_steel(m, top, first, second, to_eye, lamp.way, max(dot(top, lamp.way), 0.0));
+    }
+    return seen;
 }
 
 // It, and where the ship is painted the paint on its plates: every weld and joint is seen through it, and every window, pipe and number
@@ -599,5 +650,10 @@ fn shown_metal(m: Metal, s: Seen, n: vec3<f32>, shade: vec3<f32>, a: f32, b: f32
     let aft = dot(s.at + camera.view_pos.xyz - ship.now[0][3].xyz, ship.now[0][0].xyz);
     var seen = light * (paint_lit(coat, n, ways[1], ways[0], to_eye, camera.true_sun.xyz, mirrored) * shade + coat.color * light_of_leaves(n, aft));
     seen = seen + m.glow + (0.22 * coat.color + coat.glow) * dark;
+    let reach = floods_reach(s);
+    for (var j = -reach; j <= reach; j += 1) {
+        let lamp = flood(s, n, j);
+        seen += lamp.light * paint_lit(coat, n, ways[1], ways[0], to_eye, lamp.way, vec3<f32>(0.0));
+    }
     return drawn(mix(bare, seen, m.plain), s);
 }

@@ -13,6 +13,7 @@ use crate::engine::big_leaves_fill::even;
 use crate::engine::ship_paint;
 use crate::renderer::camera::Camera;
 use crate::renderer::light::LUX_PER_UNIT;
+use crate::renderer::player_suns::black_body;
 use crate::renderer::ship_paint::Paint;
 use crate::renderer::ship_outside::{PetalLine, ShipOutside, Told, DRUMS, LETTERS, PARTS, PETAL_LINES, PETAL_ROWS, STROKES};
 
@@ -134,8 +135,31 @@ pub(crate) fn fill(o: &mut ShipOutside, made: &mut Option<MadeFor>, camera: &Cam
         [frames.ribs_m * long, frames.beams_m * long, frames.deep_m * long, frames.main_deep_m * long].map(|v| v as f32),
         [s.parts.armor.steel_m, frames.begins_m * long, frames.sign_m * long, numbers.up_deg.to_radians()].map(|v| v as f32),
     ];
+    for f in &s.parts.lamps.floods {
+        if let Some(r) = f.ring(ship, s.parts) {
+            told.floods[r.drum] = [
+                [r.x, r.r, r.first, r.step].map(|v| v as f32),
+                four(of_light(f.kelvin as f32, f.lx as f32 * floods_burn(s) / LUX_PER_UNIT), f.far_end),
+                [f.half_deg.to_radians() as f32, 0.0, 0.0, 0.0],
+            ];
+        }
+    }
     o.told = Some(told);
     petals(o, s);
+}
+
+/// How brightly the soft floodlights burn, 1 as their file says. They come up as the star goes: while it shines on the open leaves these light the
+/// hull far better. With the leaves put away they burn with the rest of the glow, as many times brighter by day.
+fn floods_burn(s: &Stand) -> f32 {
+    let open = s.leaves.iter().map(|l| l.film as f32).sum::<f32>() / s.leaves.len().max(1) as f32;
+    (1.0 - s.lit * open) * s.parts.look.glow_cd_m2(s.lit) / s.parts.look.glow_cd_m2(0.0)
+}
+
+/// So much light of this warmth, linear red, green and blue.
+fn of_light(kelvin: f32, much: f32) -> Color {
+    let [r, g, b] = black_body(kelvin);
+    let of = much / (0.2126 * r + 0.7152 * g + 0.0722 * b);
+    (r * of, g * of, b * of)
 }
 
 /// The lines across a petal of each row as the lotus stands now.

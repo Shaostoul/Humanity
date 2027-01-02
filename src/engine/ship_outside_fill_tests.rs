@@ -118,6 +118,91 @@ fn ship_outside_is_made_once_for_a_ship_that_stands_still() {
     assert!(o.told.is_none());
 }
 
+/// THE SOFT FLOODLIGHTS: a pool is as bright and as wide as the file says at both ends of its drum, its lamps stand on the leaves' posts, and the
+/// steel in it stays darker than the ship's own glow, wherever the eye is. They burn while no star shines on open leaves, and by day with the
+/// leaves put away as many times brighter as the glow.
+#[test]
+fn ship_outside_floodlights_lie_on_the_hull_as_the_file_says() {
+    let (parts, ship) = (parts(), ship());
+    let flood = &parts.lamps.floods[0];
+    let ring = flood.ring(&ship, &parts).expect("a ship with leaves");
+    assert_eq!((ring.drum, ring.x, ring.r), (1, 5460.0, parts.flower.hinge.out_m));
+    assert!((ring.step * f64::from(parts.flower.leaves) - std::f64::consts::TAU).abs() < 1.0e-9);
+
+    let module = wgpu::naga::front::wgsl::parse_str(&source()).unwrap();
+    let ev = Evaluator::new(&module);
+    let numbers = |v: Value| match v {
+        Value::Vector(all) => all.into_iter().map(|v| if let Value::F32(v) = v { v } else { panic!("{v:?}") }).collect::<Vec<f32>>(),
+        v => panic!("{v:?}"),
+    };
+    let on_hull = |x: f64, round: f64| DVec3::new(x, ship.hull_r * round.cos(), ship.hull_r * round.sin());
+    // The way to the nearest lamp and its light, at a place on the hull.
+    let (front, back) = ship.drums[ring.drum];
+    let from_lamp = |x: f64, round: f64| {
+        let wgsl = |v: &[f64]| Value::vec(&v.iter().map(|v| *v as f32).collect::<Vec<_>>());
+        let one = |v: f64| Value::F32(v as f32);
+        let args = vec![wgsl(&on_hull(x, round).to_array()), wgsl(&[front, back]), wgsl(&[ring.x, ring.r, ring.first, ring.step]), one(flood.far_end), one(flood.half_deg.to_radians()), one(0.0)];
+        let v = numbers(ev.call("flood_from", args).expect("flood_from runs"));
+        (Vec3::new(v[0], v[1], v[2]), v[3])
+    };
+    let half = flood.half_deg.to_radians();
+    for lamp in [0.0, 3.0, 12.0].map(|n| ring.first + n * ring.step) {
+        let (way, light) = from_lamp(back - 0.05 * (back - front), lamp);
+        assert!((0.96..=1.0).contains(&light), "{light}");
+        let to = (DVec3::new(ring.x, ring.r * lamp.cos(), ring.r * lamp.sin()) - on_hull(back - 0.05 * (back - front), lamp)).normalize().as_vec3();
+        assert!(way.distance(to) < 1.0e-3, "{way} {to}");
+        for (round, much) in [(0.0, 1.0), (half, 0.5), (-half, 0.5)] {
+            let (_, light) = from_lamp(front, lamp + round);
+            assert!((light - (flood.far_end * much) as f32).abs() < 2.0e-3, "{light}");
+        }
+    }
+
+    // At night, candela a square metre of steel in the brightest pool, for an eye anywhere over it.
+    let m = &parts.look.natural.metal;
+    let steel = Value::Composite(vec![
+        Value::vec(&[m.steel.0, m.steel.1, m.steel.2]),
+        Value::vec(&[0.0, 0.0]),
+        Value::vec(&[m.rough.0, m.rough.1]),
+        Value::F32(0.0),
+        Value::vec(&[0.0; 3]),
+        Value::F32(1.0),
+    ]);
+    let mut brightest = 0.0f32;
+    for k in 0..=8 {
+        let (way, light) = from_lamp(front + (back - front) * f64::from(k) / 8.0, ring.first);
+        let out = Vec3::new(0.0, ring.first.cos() as f32, ring.first.sin() as f32);
+        let (aft, across) = (Vec3::X, Vec3::X.cross(out));
+        for up in [1.0f32, 3.0, 8.0, 20.0, 45.0, 80.0].map(f32::to_radians) {
+            for round in (0..36).map(|i| (i as f32 * 10.0).to_radians()) {
+                let eye = out * up.sin() + (aft * round.cos() + across * round.sin()) * up.cos();
+                let of = |v: Vec3| Value::vec(&v.to_array());
+                let sent = numbers(ev.call("off_steel", vec![steel.clone(), of(out), of(across), of(aft), of(eye), of(way), Value::F32(way.dot(out).max(0.0))]).expect("off_steel runs"));
+                let lum = 0.2126 * sent[0] + 0.7152 * sent[1] + 0.0722 * sent[2];
+                brightest = brightest.max(flood.lx as f32 * light / way.dot(out).max(0.03) / std::f32::consts::PI * lum);
+            }
+        }
+    }
+    assert!(brightest > 0.3 && brightest < parts.look.glow_cd_m2(0.0), "{brightest} cd/m2");
+
+    // When they burn.
+    let camera = camera_at(Vec3::new(-7000.0, 2600.0, 8500.0), Vec3::new(1500.0, 0.0, 0.0), 55.0, 16.0 / 9.0);
+    let burns = |lit: f32, open: f64| {
+        let crowns = parts.flower.opened(open, 2.0);
+        let mut o = ShipOutside::default();
+        let stand = Stand { parts: &parts, ship: &ship, to_render: &[Pose::NONE; 3], leaves: &crowns, shut: 0.0, lit, star: Vec3::X, clock_s: 0.0, steady: false, layers: 2, paint: None, name: NAME };
+        fill(&mut o, &mut None, &camera, 0.5 / 1400.0, &stand);
+        let floods = o.told.expect("something to draw").floods;
+        assert!(floods[0] == [[0.0; 4]; 3] && floods[2..].iter().all(|f| *f == [[0.0; 4]; 3]), "the other drums have none yet");
+        let [r, g, b, _] = floods[1][1];
+        assert!(r > g && g > b || r == 0.0, "warm: {r} {g} {b}");
+        (0.2126 * r + 0.7152 * g + 0.0722 * b) * LUX_PER_UNIT
+    };
+    assert!((burns(0.0, 1.0) - flood.lx as f32).abs() < 1.0e-3);
+    assert!(burns(1.0, 1.0) < 1.0e-3, "the open leaves light her then");
+    let by_day = parts.look.glow_cd_m2(1.0) / parts.look.glow_cd_m2(0.0);
+    assert!((burns(1.0, 0.0) / (flood.lx as f32 * by_day) - 1.0).abs() < 1.0e-3);
+}
+
 /// Each side sees its own color and no other, a watcher behind sees white alone, and a flash is as long and as bright as the file says. With
 /// "reduce motion" (the clock under 0) it burns steadily.
 #[test]

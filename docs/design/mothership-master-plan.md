@@ -1749,7 +1749,7 @@ The distances are the sea's rule with no air in between: the square root of the 
 3. **Soft floodlights** on the hull, the drums' outer walls and the disc's back: planned in full below.
 4. **Docking lights.** The berths' green rows and the engines' red ones came with the paint below.
 
-**THE FLOODLIGHTS, worked out 2027-01-01, nothing of it built.** Asked for so that whoever flies in at nine sees the ship as well as whoever films her at twenty, and so that "it looks like a ship at night and not like a stage". Sums: `node floodlights.js` in [the study](../reference/research/2026-12-23-mothership-family/README.md), with the steel as the game's own shader draws it.
+**THE FLOODLIGHTS, worked out 2027-01-01; the first rung, the rear drum, is built the same day and not yet looked at in the game.** Asked for so that whoever flies in at nine sees the ship as well as whoever films her at twenty, and so that "it looks like a ship at night and not like a stage". Sums: `node floodlights.js` in [the study](../reference/research/2026-12-23-mothership-family/README.md), with the steel as the game's own shader draws it.
 
 *First, what lights the hull today,* with the disc kept to the star:
 
@@ -1779,8 +1779,8 @@ The distances are the sea's rule with no air in between: the square root of the 
 
 ```
 floods: [
-    (on: LeafPosts,                  lights: Hull, lx: 0.6, far_end: 0.35, half_deg: 8.0, kelvin: 3000),
-    (on: Masts(ring: 1, high_m: 150.0, turned: 0.5), lights: Hull, lx: 0.6, far_end: 0.35, half_deg: 8.0, kelvin: 3000),
+    (on: LeafPosts, lx: 0.6, far_end: 0.35, half_deg: 8.0, kelvin: 3000.0),
+    (on: Masts(ring: 1, high_m: 150.0, turned: 0.5), lx: 0.6, far_end: 0.35, half_deg: 8.0, kelvin: 3000.0),     // its rung comes next
 ],
 ```
 
@@ -1789,8 +1789,8 @@ floods: [
 | | |
 |---|---|
 | Graphics time | The shader works the lamps out by rule: for each point of the hull the three nearest, about 250 steps of arithmetic, no lamp list, no shadow maps. With the hull filling a picture of 2560 x 1440 about 0.1 ms on an RTX 4070, in the films' views 0.02. **The limit is 0.1 ms,** of 10 to 12 in all. Over it, two lamps a point instead of three |
-| Simplified setting | the same pools without the flames: a third of it |
-| Processor, memory, network | 64 bytes a ship; nothing is sent |
+| Simplified setting | the nearest lamp alone instead of three: a third of it |
+| Processor, memory, network | 48 bytes a drum; nothing is sent |
 | Aboard | 180 kW for both drums, a thousandth of the ship's ordinary power |
 
 *The rungs, each looked at in the game before the next:* (a) the rear drum from the leaves' posts, without one new part: in the Earth's shadow, in the bud, and from near by with the flashes counted, for plates of different tone run through a pool there; `gpu.ship_outside` before and after; (b) the masts and the bow drum; (c) the disc's back. Code: `leaves_and_armor/lamps.rs` and `outside.rs`, `src/engine/ship_outside_fill.rs`, `assets/shaders/ship_metal.wgsl`; the disc is drawn by the game's ordinary shader, so (c) uses its ordinary lamps.
