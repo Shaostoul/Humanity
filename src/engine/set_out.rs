@@ -22,6 +22,8 @@ use crate::renderer::RenderObject;
 
 /// How far you go before those near you are listed again, metres.
 const STEP_M: f32 = 8.0;
+/// What stands on the homes' own places in the halls is drawn from this near, metres: many homes, and each has a few.
+const HOMES_DRAWN_M: f32 = 45.0;
 /// Only those this near are looked at for the use key, metres: farther than anybody reaches.
 const AT_HAND_M: f32 = 6.0;
 /// Lower than this under the streets is the deck: what stands on one side of it is not seen from the other.
@@ -31,6 +33,8 @@ const UNDER_M: f32 = 4.0;
 pub(crate) struct SetOut {
     /// Those round where you were when they were listed, and a number that changes with the list.
     near: Vec<Shown>,
+    /// Those from here on stand on the homes' own places, and are drawn from less far.
+    homes_from: usize,
     number: u64,
     listed: Option<Listed>,
     drawn_m: f32,
@@ -98,10 +102,17 @@ impl SetOut {
             things.near(&floor, map, now.at, reach, |s| self.near.extend(placed(home, &things.rows[s.row].machine, &s)));
         }
         if let (Some(low), Some(moving)) = (crate::engine::ways_look::lowest(state), state.zone_view.moving()) {
-            for here in crate::engine::ways_look::sets_near(state, low, &moving.sets, now.at, reach) {
-                let stands = here.set.machines().map(|(kind, at, faces)| (kind, Stand { row: 0, foot: here.at(at), faces: faces + here.turned() }));
-                self.near.extend(stands.filter(|(_, s)| s.foot.distance(now.at) < reach).filter_map(|(kind, s)| placed(home, kind, &s)));
+            let sets = crate::engine::ways_look::sets_near(state, low, &moving.sets, now.at, reach);
+            let (homes, halls): (Vec<_>, Vec<_>) = sets.into_iter().partition(|h| h.home.is_some());
+            for (sets, reach) in [(halls, reach), (homes, HOMES_DRAWN_M + STEP_M)] {
+                self.homes_from = self.near.len();
+                for here in sets {
+                    let stands = here.set.machines().map(|(kind, at, faces)| (kind, Stand { row: 0, foot: here.at(at), faces: faces + here.turned() }));
+                    self.near.extend(stands.filter(|(_, s)| s.foot.distance(now.at) < reach).filter_map(|(kind, s)| placed(home, kind, &s)));
+                }
             }
+        } else {
+            self.homes_from = self.near.len();
         }
         if self.listed.as_ref().is_none_or(|l| l.ship != now.ship) {
             let missing: std::collections::BTreeSet<&str> = things.rows.iter().map(|r| r.machine.as_str()).filter(|m| !home.catalog.contains_key(*m)).collect();
@@ -185,9 +196,10 @@ pub(crate) fn footprints(state: &EngineState) -> impl Iterator<Item = Footprint>
 /// They into this frame's draw lists, in ship metres (engine/frame_floor.rs lays them on the ring's floor).
 pub(crate) fn push_render_objects(state: &EngineState, out: &mut Vec<RenderObject>, clear: &mut Vec<RenderObject>) {
     let (own, eye) = (&state.set_out, state.eye_home());
-    for t in &own.near {
+    for (n, t) in own.near.iter().enumerate() {
         let position = Vec3::from(t.placed.pos);
-        let (Some(kind), Some(fade)) = (own.kinds.get(&t.kind), fading_at(f64::from(position.distance(eye)), f64::from(own.drawn_m))) else { continue };
+        let drawn_m = if n < own.homes_from { own.drawn_m } else { HOMES_DRAWN_M };
+        let (Some(kind), Some(fade)) = (own.kinds.get(&t.kind), fading_at(f64::from(position.distance(eye)), f64::from(drawn_m))) else { continue };
         if !one_side(position.y, eye.y) {
             continue;
         }

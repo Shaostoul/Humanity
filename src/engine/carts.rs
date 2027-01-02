@@ -226,8 +226,8 @@ fn card(state: &EngineState, moving: &Moving, low: &Lowest, feet: Vec3, now: f64
         return made("cargo-hall", t("carts.hall"), tf("carts.hall_about", &[("n", &crane.holds())]), lines.into_iter().collect());
     }
     // And what fills another hall: its name and what it is for.
-    let here = ways_look::sets_near(state, low, &moving.sets, feet, 0.0).into_iter().next().filter(|_| low.holds(feet))?;
-    let id: &str = if here.berth.is_some() { "berth" } else { &here.set.id };
+    let here = ways_look::sets_near(state, low, &moving.sets, feet, 0.0).into_iter().find(|h| h.home.is_none_or(|(p, _)| !p.own) && low.holds(feet))?;
+    let id = here.home.map_or(&here.set.id, |(place, _)| &place.id);
     made(id, t_dyn(&format!("hall_sets.{id}")), t_dyn(&format!("hall_sets.{id}_about")).to_string(), Vec::new())
 }
 

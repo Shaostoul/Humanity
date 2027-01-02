@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3133 Rust files (1,313,680 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,251 lines) under `web/`.
+3133 Rust files (1,313,750 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,253 lines) under `web/`.
 
 ## Folders
 
@@ -657,9 +657,9 @@
 - `meets.rs` (53): WHAT HAPPENS WHERE TWO WAYS MEET: data/ways/meets.ron (its head says what every field means). Main items: Meet, Rule, Meets, MEETS_FILE.
 - `mod.rs` (85): THE WAYS OF THE SHIP (2026-12-31, docs/design/ship-network.md): every street, road, lane and tram line as one network. Main items: Ways, m_s, TOWN_AVENUE, AVENUE, STREET, TRAM, ROUND_TRAM, HALL_ROAD (+1 more).
 - `plan.rs` (68): THE LOWEST FLOOR AS A MAP SHOWS IT (2027-01-01, docs/design/ship-network.md step 1f): what lies on a plate of it, and its fire walls between their doors. Main items: Ground.
-- `sets.rs` (278): WHAT FILLS A HALL (2027-01-01, docs/design/ship-network.md section 4): data/ways/sets.ron. Main items: Is, Row, Set, Stands, Berths, Sets, Here, SETS_FILE.
+- `sets.rs` (304): WHAT FILLS A HALL (2027-01-01, docs/design/ship-network.md section 4): data/ways/sets.ron. Main items: Is, Row, Set, Stands, On, Place, Sets, Here (+1 more).
 - `smooth.rs` (206): SMOOTH BODIES (2027-01-01, docs/design/ship-network.md section 4): what no box is, a boat, a small craft, a cloth over a car, told by a few cuts across it in data/ways/things.ron and made into a me... Main items: Smooth.
-- `things.rs` (271): THE SHAPES OF WHAT MOVES AND STANDS ON THE LOWEST FLOOR (2027-01-01, docs/design/ship-network.md section 4): data/ways/things.ron's blocks, as meshes in the same paints as the halls (`halls::Halls:... Main items: Form, Block, Thing, Things, quarter, turn, a_box, THINGS_FILE.
+- `things.rs` (274): THE SHAPES OF WHAT MOVES AND STANDS ON THE LOWEST FLOOR (2027-01-01, docs/design/ship-network.md section 4): data/ways/things.ron's blocks, as meshes in the same paints as the halls (`halls::Halls:... Main items: Form, Block, Thing, Things, quarter, turn, a_box, THINGS_FILE.
 - `walk.rs` (225): ON FOOT OVER THE LOWEST FLOOR (2027-01-01, docs/design/ship-network.md step 1f): the line a person walks between two places down there, for the directions ("Guide me", route.rs). Main items: PLACE.
 - tests: `cargo_tests.rs`, `carts_tests.rs`, `goods_tests.rs`, `halls_tests.rs`, `loads_tests.rs`, `sets_tests.rs`, `tests.rs`, `walk_tests.rs`
 
@@ -1162,7 +1162,7 @@
 - `group_report.rs` (418): A report about a group reaches the group's creator (section 10j of docs/design/blocking-and-safe-mode.md, 2026-10-10): the desktop app's half that touches the app state, the socket and the server. Main items: Outgoing, target_for, start_finding, creator_found, creator_put, prepare, note_sent, refused (+10 more).
 - `grow_tower.rs` (224): THE GROW TOWER'S BODY (2026-12-22): a column of stacked sections standing on its reservoir under a cap, with a net cup for every plant it holds. Main items: Helix.
 - `guide.rs` (202): GUIDE ME (Maps increment 4, rung 3, 2026-12-22; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"): the game leads you to what you chose, a find on the Map ("Guide me") o... Main items: tick, push_line, push_strip.
-- `hall_sets.rs` (92): WHAT FILLS THE HALLS UNDER THE HOMES (2027-01-01, docs/design/ship-network.md section 4): the racks, pallets, loaders and painted floors of data/ways/sets.ron (crates/humanity-ship/src/ways/sets.rs... Main items: HallSets, push, walls.
+- `hall_sets.rs` (88): WHAT FILLS THE HALLS UNDER THE HOMES (2027-01-01, docs/design/ship-network.md section 4): the racks, pallets, loaders and painted floors of data/ways/sets.ron (crates/humanity-ship/src/ways/sets.rs... Main items: HallSets, push, walls.
 - `hedges.rs` (201): THE HEDGES' LEAVES, LAID ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.1). Main items: set_off, prepare, push_draws.
 - `held_light.rs` (190): A LIGHT YOU CARRY (2026-12-23, docs/design/lighting.md "A light you carry"). Main items: HeldLight, Carried, toggle, reread, lamp, HELD_LIGHTS_PATH.
 - `held.rs` (235): Hide and keep's frames and jobs in the desktop app (2026-11-20, docs/design/hide-and-keep.md rung 5): the GUI's side of src/net/held.rs. Main items: request_list, on_frame, note_reports_frame, on_private, hide_and_keep, legal_hold, destroy, export (+3 more).
@@ -1287,7 +1287,7 @@
 - `screens.rs` (1690): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a flat display placed in the 3D world. Main items: QuadGeom, ScreenQuad, ScreenIpc, IpcStage, Screens, Aimed, quad_from_placement, ray_hit_uv (+27 more).
 - `sea.rs` (65): THE SEA'S WAVES in the running game (2026-12-23; docs/design/sea-waves.md): which wind the sea near the eye stands under, the frame's order to the graphics card, and the same water's height for wha... Main items: run, rows, height_at.
 - `server_rules.rs` (151): A server's gameplay rules into the game (2026-11-21; docs/design/server-rules.md). Main items: on_welcome, on_game_message, forget.
-- `set_out.rs` (202): WHAT THE SHIP SETS OUT NEAR YOU (2027-01-01, docs/design/ship-network.md section 4): the benches, taps, bins and notice boards along the streets (data/ship/street_things.ron), and the machines and... Main items: SetOut, step, near, at_hand, number, footprints, push_render_objects.
+- `set_out.rs` (214): WHAT THE SHIP SETS OUT NEAR YOU (2027-01-01, docs/design/ship-network.md section 4): the benches, taps, bins and notice boards along the streets (data/ship/street_things.ron), and the machines and... Main items: SetOut, step, near, at_hand, number, footprints, push_render_objects.
 - `setting_preview.rs` (322): A SETTING SHOWN BEFORE IT IS CHOSEN (2027-01-01, docs/design/ui-system.md, "Lively controls"; the operator: "is there any way to show a live preview for settings that it is appropriate for?"). Main items: SettingPreview, shoots, begin, after_world.
 - `sfx.rs` (167): The game's one-shot sounds, played on the volume slider each belongs to (BUG-265, 2026-11-07). Main items: play_one, play_queued, play_from, play_made, play_click, wanted_volumes, sync_volumes, NOTICE_BUS.
 - `shared_build.rs` (1430): The pieces the server keeps, the game's side (ship homes increment 5, "building only on your own plot", 2026-10-05; docs/design/ship-homes-increment-5-plan.md sections 3.4 and 3.5). Main items: Gate, GateInput, Unbuild, SharedBuild, Ctx, ScreenView, zone_edge, not_in_a_corridor (+22 more).
@@ -3140,7 +3140,7 @@
 - `home-needle.js` (32): THE NEEDLE THAT POINTS HOME, on the website's Maps page (docs/design/home-needle.md, rung 1): while Earth, or Sol among the stars, Main items: place, words.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (29421): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (29423): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (628): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (302): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

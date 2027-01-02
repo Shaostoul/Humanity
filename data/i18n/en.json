@@ -18042,7 +18042,9 @@
     "town_goods": "Town goods store",
     "town_goods_about": "Carts bring goods here on pallets. The goods lift takes them up to the yard behind the shops, and the empty pallets come back down.",
     "town_workshop": "Town workshop",
-    "town_workshop_about": "Here the town mends its carts, keeps its stores and makes things for everybody. The benches on the streets come from here."
+    "town_workshop_about": "Here the town mends its carts, keeps its stores and makes things for everybody. The benches on the streets come from here.",
+    "yard": "A neighbour's yard",
+    "yard_about": "Each home has a yard by its pod, along the wall. This one's people keep their things here."
   },
   "held": {
     "action_held_destroy": "Destroy now",

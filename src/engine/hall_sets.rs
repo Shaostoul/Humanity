@@ -17,9 +17,6 @@ use crate::renderer::RenderObject;
 /// From how far a set is drawn, and from how far its shapes stay on the graphics card, metres along the floor.
 const SEEN_M: f32 = 140.0;
 const KEPT_M: f32 = 220.0;
-/// A home's berth is drawn this far round the ring, and half as far through the strips, whose walls hide the rest of it; it fades out over
-/// the last fifth.
-const BERTH_SEEN_M: f32 = 110.0;
 /// What is this near is in the way.
 const WALLS_M: f32 = 3.0;
 
@@ -60,11 +57,10 @@ pub(crate) fn push(state: &mut EngineState, out: &mut Vec<RenderObject>) {
     let _cost = humanity_core::frame_costs::stage("cpu.hall_sets");
     for here in seen {
         let set = here.set;
-        let of_a_home = here.berth.is_some();
-        if of_a_home && Vec3::new(here.off.x * 2.0, 0.0, here.off.z).length() > BERTH_SEEN_M {
+        let fade = here.home.map_or(0.0, |(place, _)| place.seen_m);
+        if fade > 0.0 && Vec3::new(here.off.x * 2.0, 0.0, here.off.z).length() > fade {
             continue;
         }
-        let fade = if of_a_home { BERTH_SEEN_M } else { 0.0 };
         if !own.drawn.contains_key(&set.id) {
             let meshes = ways.make(r, set.shapes(&halls, &moving.things), &halls).meshes;
             own.drawn.insert(set.id.clone(), Drawn { meshes, solids: set.solids(&moving.things) });

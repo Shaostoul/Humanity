@@ -32,22 +32,28 @@ fn filled(set: &Set, things: &Things, home: &MachineHome) -> Vec<Fills> {
     machines.chain(things).collect()
 }
 
-fn on_berths(sets: &Sets, set: &Set) -> bool {
-    sets.berths.deal.iter().any(|d| d.0 == set.id)
+/// Which place of the homes the set is dealt to.
+fn homes_place<'a>(sets: &'a Sets, set: &Set) -> Option<&'a Place> {
+    sets.homes.iter().find(|p| p.deal.iter().any(|d| d.0 == set.id))
 }
 
-/// A BERTH'S THINGS STAY ON IT, and off the strip people walk along the wall; the line round every home's berth is where its set stands, in the
-/// first hall, in any, and in the last, which is the others turned half round.
+/// WHAT STANDS ON THE HOMES' PLACES STAYS ON THEM: on a berth off the strip people walk along the wall; the line round every home's berth is
+/// where its set stands, in the first hall, in any, and in the last, which is the others turned half round; each pod wears its dress; and
+/// every set is dealt as often as the file says.
 #[test]
-fn hall_sets_on_berths_keep_to_the_berth() {
+fn hall_sets_keep_to_the_homes_places() {
     let (things, sets) = shipped();
     let home = MachineHome::load_ship(&data_dir()).expect("the ship's machines read");
-    let (wide, long) = sets.berths.size_m;
-    for set in sets.sets.iter().filter(|s| on_berths(&sets, s)) {
+    for set in &sets.sets {
+        let Some(place) = homes_place(&sets, set) else { continue };
+        let (wide, long) = place.size_m;
+        let from = if place.id == "berth" { Vec3::new(2.1, 0.0, 0.2) } else { Vec3::ZERO };
         for (id, lo, hi) in filled(set, &things, &home) {
-            assert!(lo.x > 2.1 && hi.x < wide - 0.2 && lo.z > 0.2 && hi.z < long - 0.2, "'{}': the {id} from {lo} to {hi} stands over the line", set.id);
+            assert!(lo.x > from.x && hi.x < wide - from.z && lo.z > from.z && hi.z < long - from.z, "'{}': the {id} from {lo} to {hi} stands over the edge", set.id);
         }
     }
+    let berth = sets.homes.iter().find(|p| p.id == "berth").expect("a berth");
+    let (wide, long) = berth.size_m;
     let halls = Halls::load(&data_dir()).expect("halls.ron");
     let ship = crate::ring_plots::world_ship(&data_dir()).expect("the world ship reads");
     let low = ship.lowest.clone().expect("its lowest floor");
@@ -64,7 +70,7 @@ fn hall_sets_on_berths_keep_to_the_berth() {
             let lines: Vec<Vec3> = shape[&yellow].0.iter().filter(|v| Some(v.uv) == paint && v.position[1].abs() < 0.2).map(|v| Vec3::from(v.position) + origin).collect();
             for row in halls::homes_beside(&low, hall).into_iter().flatten().filter(|r| low.is_home(*r, col)) {
                 let set = &sets.sets[0];
-                let here = sets.on_berth(&low, set, &low.halls[hall], plate, (row, col));
+                let here = berth.here(&low, set, hall, plate, (row, col));
                 let (a, b) = here.of((Vec3::ZERO, Vec3::new(wide, 0.0, long)));
                 for (x, z) in [(a.x, a.z), (b.x, a.z), (a.x, b.z), (b.x, b.z)] {
                     // (A plate beside the block's middle one leans: a hand's width.)
@@ -75,16 +81,40 @@ fn hall_sets_on_berths_keep_to_the_berth() {
         }
     }
     assert!(berths >= 8, "{berths} berths looked at");
-    for row in 0..70 {
-        for col in 0..60 {
-            *dealt.entry(sets.dealt(row, col).map_or("", |s| &s.id)).or_insert(0) += 1;
+    for place in &sets.homes {
+        dealt.clear();
+        for row in 0..70 {
+            for col in 0..60 {
+                *dealt.entry(place.dealt(row, col).unwrap_or_default()).or_insert(0) += 1;
+            }
+        }
+        let all: u32 = place.deal.iter().map(|d| d.1).sum();
+        for (id, share) in &place.deal {
+            let (got, wants) = (f64::from(*dealt.get(id.as_str()).unwrap_or(&0)), 4200.0 * f64::from(*share) / f64::from(all));
+            assert!((got / wants - 1.0).abs() < 0.25, "'{id}' is dealt {got} times of 4,200 and not about {wants:.0}");
         }
     }
-    let all: u32 = sets.berths.deal.iter().map(|d| d.1).sum();
-    for (id, share) in &sets.berths.deal {
-        let (got, wants) = (f64::from(*dealt.get(id.as_str()).unwrap_or(&0)), 4200.0 * f64::from(*share) / f64::from(all));
-        assert!((got / wants - 1.0).abs() < 0.25, "'{id}' is dealt {got} times of 4,200 and not about {wants:.0}");
+    // The ribs on a pod's refuge lie on its walls, on the fore side of a strip and on the aft one, and the yard ends before the pod.
+    let (pod, yard) = (sets.homes.iter().find(|p| p.id == "pod").expect("a pod"), sets.homes.iter().find(|p| p.id == "yard").expect("a yard"));
+    let set = sets.of("pod_dress").expect("its dress");
+    let ribs = things.of("pod_dress").expect("as a thing").blocks.iter().filter(|b| b.y == (0.0, 3.0)).flat_map(|b| b.boxes());
+    let ribs: Vec<(Vec3, Vec3)> = ribs.collect();
+    assert!(ribs.len() > 12, "{} ribs", ribs.len());
+    let mut pods = 0;
+    for (row, plate, corner) in low.pods_near(Vec3::new(low.strips[5][0] as f32, low.y as f32, low.floor.plate(7).z[0] as f32), 60.0) {
+        let Under::Cell(col) = low.under(plate) else { continue };
+        let cell = (low.cell_m().0 as f32, low.cell_m().1 as f32);
+        let [room, refuge] = [low.pod.room, low.pod.refuge].map(|b| if row % 2 == 1 { low.pod.turned(cell, b) } else { b }).map(|(a, b)| (corner + a, corner + b));
+        let here = pod.here(&low, set, row / 2, plate, (row, col));
+        for (a, b) in ribs.iter().map(|b| here.of(*b)) {
+            let out = (refuge.0 - b).max(a - refuge.1).with_y(f32::MIN).max_element();
+            assert!(out.abs() < 0.02 && b.y < refuge.1.y + 0.1, "row {row}: the rib from {a} to {b} is {out:.2} m off the refuge from {} to {}", refuge.0, refuge.1);
+        }
+        let (a, b) = yard.here(&low, set, row / 2, plate, (row, col)).of((Vec3::ZERO, Vec3::new(yard.size_m.0, 0.0, yard.size_m.1)));
+        assert!((room.0 - b).max(a - room.1).with_y(0.0).max_element() > 0.3, "row {row}: the yard from {a} to {b} reaches the pod from {} to {}", room.0, room.1);
+        pods += 1;
     }
+    assert!(pods >= 2, "{pods} pods looked at");
 }
 
 /// EVERY SET LEAVES ITS WAYS FREE: the walk along the fore wall, the road, the way across from the town's tram stop and the one to the
@@ -94,7 +124,7 @@ fn hall_sets_leave_their_ways_free() {
     let (things, sets) = shipped();
     let home = MachineHome::load_ship(&data_dir()).expect("the ship's machines read");
     let mut looked = 0;
-    for set in sets.sets.iter().filter(|s| !on_berths(&sets, s)) {
+    for set in sets.sets.iter().filter(|s| homes_place(&sets, s).is_none()) {
         for (id, lo, hi) in filled(set, &things, &home).iter().filter(|f| f.2.y > IN_THE_WAY_M.0 && f.1.y < IN_THE_WAY_M.1) {
             let what = format!("'{}': the {id} from {lo} to {hi}", set.id);
             assert!(lo.x > 3.5 && hi.x < 46.6, "{what} stands on the walk along the wall or on the road");
@@ -151,7 +181,7 @@ fn hall_sets_stand_under_no_home() {
         }
         let hall = low.halls[s.hall - 1];
         let mid = Vec3::new((hall[0] + hall[1]) as f32 * 0.5, low.y as f32, low.floor.plate(s.plate).middle() as f32);
-        let near = |p: Vec3, reach: f32| sets.near(&low, p, reach).filter(|h| h.berth.is_none()).count();
+        let near = |p: Vec3, reach: f32| sets.near(&low, p, reach).filter(|h| h.home.is_none()).count();
         assert_eq!(near(mid, 10.0), 1);
         // (Between its hall and the next one, and the next may be filled too.)
         assert_eq!(near(mid + Vec3::X * 37.0, 5.0), 0);
@@ -162,7 +192,7 @@ fn hall_sets_stand_under_no_home() {
 #[test]
 fn hall_sets_wrong_rows_are_named() {
     let (things, _) = shipped();
-    let set = |row: &str| format!("(sets: [(id: \"a\", rows: [{row}])], stand: [(set: \"a\", hall: 1, plate: 1)], berths: (fore: (0.0, 0.0), aft: (1.0, 1.0), size_m: (1.0, 1.0), deal: []))");
+    let set = |row: &str| format!("(sets: [(id: \"a\", rows: [{row}])], stand: [(set: \"a\", hall: 1, plate: 1)], homes: [])");
     Sets::from_ron(&set("(is: Thing(\"cup\"), at: [(1.0, 0.0, 1.0)], faces: 90.0)"), &things).expect("a good row");
     for (row, says) in [
         ("(is: Thing(\"no such thing\"), at: [(1.0, 0.0, 1.0)])", "no such thing"),

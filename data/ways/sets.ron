@@ -13,15 +13,18 @@
 //   stand    which set stands where: the hall by the number on its walls, and the plate of the floor, counted round the ring from Main
 //            Street (0 is Main Street itself, 1 the first home's, 5 the next avenue)
 //
-//   berths   what stands on the homes' own places for their craft, 21.5 by 30 m, as the yellow line in halls.ron runs round them. Every home
-//            but your own is dealt one of these sets, always the same. fore, aft: where a berth's corner is from the hall's (x, z), for the
-//            home on the hall's fore side and for the one on its aft side, whose set is turned half round; size_m: how big one is;
-//            deal: each set with how often it is dealt, "" being an empty berth. Their rows are told from the berth's corner: x away from
-//            the home's own strip, 0 to 21.5, z round the ring, 0 to 30
+//   homes    the places every home has down here, and what stands on them: each home is dealt one of these sets, always the same. Their rows
+//            are told from the place's own corner: x away from the home's own side, z round the ring
+//     on         Hall, the hall beside the home's strip; Strip, the strip its pod stands in
+//     fore, aft  where the corner is from the hall's or the strip's (x, z), for the home on the fore side and for the one on the aft side,
+//                whose set is turned half round; size_m: how big the place is
+//     seen_m     from how far round the ring it is seen
+//     own        on your own place too; left out, yours stays free for you
+//     deal       each set with how often it is dealt, "" being an empty place
 //
 // KEEP THE WAYS FREE. The tests say what stands in one (sets_tests.rs): along the fore wall to x 3.5, the road from x 46.6 on, across the
 // hall to z 8.6 and from z 50.3 on, and the loader's way between x 22.6 and 27.4. On a berth: inside its line, and nothing below x 2.1,
-// where people walk.
+// where people walk. In a yard: inside its size, for the cart winds past it.
 (
     sets: [
         // THE TOWN'S WORKSHOP, under the town hall and its square: the door at the foot of the town's tram stop opens into it. What a town
@@ -238,15 +241,98 @@
                 (is: Machine("bicycle_stand"), at: [(5.2, 0.0, 24.0)]),
             ],
         ),
+
+        // ---- THE HOMES' YARDS behind their pods, and the pods themselves ----
+        // Water kept for a bad day.
+        (
+            id: "yard_tanks",
+            rows: [
+                (is: Thing("water_tank"), at: [(1.25, 0.0, 2.6), (1.25, 0.0, 4.9), (1.25, 0.0, 7.2)], faces: 90.0),
+                (is: Thing("pallet_drums"), at: [(1.2, 0.0, 9.8)], faces: 90.0),
+                (is: Machine("water_drum"), at: [(0.5, 0.0, 11.2), (0.85, 0.0, 11.3), (0.6, 0.0, 11.65)]),
+            ],
+        ),
+        // What goes up to the garden, and comes down from it.
+        (
+            id: "yard_garden",
+            rows: [
+                (is: Thing("pallet_sacks"), at: [(1.1, 0.0, 2.2), (1.1, 0.0, 3.8)], faces: 90.0),
+                (is: Thing("pallet_planks"), at: [(1.1, 0.0, 15.6)], faces: 90.0),
+                (is: Thing("garden_tools"), at: [(0.01, 0.0, 6.9)], faces: 90.0),
+                (is: Thing("wheelbarrow"), at: [(2.0, 0.0, 9.6)], faces: 60.0),
+                (is: Thing("bed_frames"), at: [(1.3, 0.0, 12.2)]),
+            ],
+        ),
+        (
+            id: "yard_bench",
+            rows: [
+                (is: Machine("workbench"), at: [(0.55, 0.0, 4.0)], faces: 90.0),
+                (is: Machine("workshop_cabinet"), at: [(0.55, 0.0, 5.9)], faces: 270.0),
+                (is: Machine("rolling_stool"), at: [(1.6, 0.0, 4.3)]),
+                (is: Thing("cup"), at: [(0.65, 0.85, 4.5)]),
+                (is: Thing("wheel_stack"), at: [(0.6, 0.0, 8.0)]),
+                (is: Machine("bicycle_stand"), at: [(1.2, 0.0, 12.4)], faces: 90.0),
+            ],
+        ),
+        (
+            id: "yard_stores",
+            rows: [
+                (is: Machine("steel_shelf"), at: [(0.45, 0.0, 2.0), (0.45, 0.0, 2.95)], faces: 90.0),
+                (is: Machine("storage_crate"), at: [(0.5, 0.0, 4.2), (0.5, 0.17, 4.2), (0.5, 0.34, 4.2), (0.5, 0.0, 5.0), (0.5, 0.17, 5.0)], faces: 90.0),
+                (is: Machine("plywood_crate"), at: [(0.8, 0.0, 7.0), (0.8, 1.02, 7.0), (0.85, 0.0, 8.15), (1.95, 0.0, 7.1)]),
+                (is: Lot(["pallet_cartons", "pallet_crates", "pallet_cartons"], 1.0), at: [(1.1, 0.0, 10.6), (1.1, 0.0, 12.2)], faces: 90.0),
+            ],
+        ),
+        (
+            id: "yard_seat",
+            rows: [
+                (is: Machine("rug"), at: [(2.0, 0.0, 5.0)], faces: 90.0),
+                (is: Machine("street_bench"), at: [(0.6, 0.0, 5.0)], faces: 90.0),
+                (is: Machine("side_table"), at: [(1.9, 0.02, 5.0)], faces: 90.0),
+                (is: Machine("chair"), at: [(2.95, 0.02, 4.6), (2.95, 0.02, 5.4)], faces: 270.0),
+                (is: Thing("cup"), at: [(1.8, 0.48, 4.7), (2.0, 0.48, 5.3)]),
+                (is: Machine("bookshelf"), at: [(0.45, 0.0, 7.2)], faces: 90.0),
+                (is: Machine("bicycle_stand"), at: [(1.2, 0.0, 12.0)], faces: 90.0),
+            ],
+        ),
+        (
+            id: "yard_glass",
+            rows: [
+                (is: Thing("pane_rack"), at: [(1.3, 0.0, 4.2)], faces: 90.0),
+                (is: Thing("ladder"), at: [(0.01, 0.0, 9.6)], faces: 90.0),
+                (is: Thing("paint_tins"), at: [(1.0, 0.0, 12.6)]),
+                (is: Thing("pallet_planks"), at: [(1.1, 0.0, 15.4)], faces: 90.0),
+            ],
+        ),
+        (id: "pod_dress", rows: [(is: Thing("pod_dress"), at: [(0.0, 0.0, 0.0)])]),
     ],
-    berths: (
-        fore: (1.5, 12.0),
-        aft: (46.0, 42.0),
-        size_m: (21.5, 30.0),
-        deal: [
-            ("", 7), ("berth_car", 6), ("berth_craft_covered", 4), ("berth_craft", 3), ("berth_stores", 3), ("berth_friends", 3), ("berth_boat", 2), ("berth_mech", 2),
-        ],
-    ),
+    homes: [
+        // The berth in the hall, as the yellow line in halls.ron runs round it.
+        (
+            id: "berth",
+            on: Hall,
+            fore: (1.5, 12.0),
+            aft: (46.0, 42.0),
+            size_m: (21.5, 30.0),
+            seen_m: 110.0,
+            deal: [
+                ("", 7), ("berth_car", 6), ("berth_craft_covered", 4), ("berth_craft", 3), ("berth_stores", 3), ("berth_friends", 3), ("berth_boat", 2),
+                ("berth_mech", 2),
+            ],
+        ),
+        // The yard behind the home's pod, along the wall.
+        (
+            id: "yard",
+            on: Strip,
+            fore: (0.3, 18.0),
+            aft: (18.7, 37.0),
+            size_m: (6.0, 19.4),
+            seen_m: 75.0,
+            deal: [("", 3), ("yard_tanks", 2), ("yard_garden", 3), ("yard_bench", 2), ("yard_stores", 3), ("yard_seat", 2), ("yard_glass", 2)],
+        ),
+        // The pod itself: what is on its roof and its wall, and round its refuge. Told from the strip's corner.
+        (id: "pod", on: Strip, fore: (0.0, 0.0), aft: (19.0, 55.0), size_m: (9.5, 55.0), seen_m: 75.0, own: true, deal: [("pod_dress", 1)]),
+    ],
     stand: [
         (set: "town_workshop", hall: 19, plate: 1),
         (set: "town_goods", hall: 20, plate: 1),

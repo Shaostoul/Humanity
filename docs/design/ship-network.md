@@ -447,7 +447,7 @@ the rest when it is right. Checked against the code 2027-01-01; not yet looked a
   machines; none of it is sent to anybody or saved. To be measured in the first game that holds it. If the machines are dear there, the ones behind the walls go first.
 - **Next from the same file:** the other halls under the towns.
 
-### Furnishing: the homes' berths in use
+### Furnishing: the homes' berths and yards in use
 
 Every home has a berth in the hall under it, 21.5 by 30 m with a yellow line round it, and 16,005 of them lay bare. Checked against the code
 2027-01-01; not yet looked at in the game.
@@ -455,14 +455,19 @@ Every home has a berth in the hall under it, 21.5 by 30 m with a yellow line rou
 - **Seven ways to use one,** and one in four stands empty: a car under its cloth, a small craft on three legs, another under a cover, a mech being built in
   a frame with its second arm on trestles, a boat keel up that somebody paints, shelves of stores, and a corner with couches and a table to play table
   tennis at. They are sets of `data/ways/sets.ron` like the town's workshop, told from the berth's own corner.
-- **Dealt by lot** from the home's own place in the ring (`berths: deal`, each set with how often), so the same neighbour has the same thing today and
+- **Dealt by lot** from the home's own place in the ring (`homes: deal`, each set with how often), so the same neighbour has the same thing today and
   tomorrow on every computer, and nothing of it is sent or saved. Your own berth stays free: it is yours to fill.
+- **The yards behind the pods, too,** in the strips: water tanks, tools for the garden, a workbench, stores, a bench with a table, or panes for a glasshouse,
+  and three of 17 stand empty. Every pod, your own too, has ribs and a green band on its refuge with air bottles beside it, the pipes that feed it, and on its roof what
+  cools its machines; before, it was three grey boxes. A test drives the carts past all of it.
+- **A place more is a row more:** each of the three (`berth`, `yard`, `pod`) is a row of `homes` in `data/ways/sets.ron` with where it lies, how big it is, from how far
+  it is seen and what is dealt.
 - **Smooth shapes, new.** A boat is no box. A `smooth` row in `data/ways/things.ron` is a body told by a few cuts across it, each with its width, foot and top
   (`crates/humanity-ship/src/ways/smooth.rs`); a cloth is the same, hanging, with folds. Four to eight cuts make a boat, a cover or a craft.
-- **What it costs.** All berths with the same set share its shapes, so more homes cost no more memory. They are drawn to 110 m round the ring and 55 m
-  through the strips, where the walls hide the rest, and fade out over the last fifth. Nothing above the deck. To be measured in the first game that holds it.
+- **What it costs.** All berths with the same set share its shapes, so more homes cost no more memory. Berths are drawn to 110 m round the ring, yards
+  and pods to 75 m, and half as far along the ship, where the walls hide the rest; they fade out over the last fifth. Their machines are drawn to 45 m. Nothing above the deck. To be measured in the first game that holds it.
 - **The walk along the homes' wall stays free,** and a test says what stands over the line or in something else.
-- **Next:** a craft of the ship's own designs in place of the plain one (Ship design and films), and the player's own things on the player's own berth.
+- **Next:** a craft of the ship's own designs in place of the plain one (Ship design and films), and the player's own things on the player's own berth and in their yard.
 
 ### Furnishing: goods up into the town
 

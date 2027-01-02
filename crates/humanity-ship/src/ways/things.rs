@@ -48,6 +48,9 @@ pub struct Thing {
     pub blocks: Vec<Block>,
     #[serde(default)]
     pub smooth: Vec<Smooth>,
+    /// Nobody bumps into it by itself: it lies on something that stops you already, or is too slight to.
+    #[serde(default)]
+    pub bare: bool,
 }
 
 /// data/ways/things.ron.
@@ -91,7 +94,7 @@ impl Things {
 
 impl Block {
     /// It and all its likes, as boxes.
-    fn boxes(&self) -> Vec<(Vec3, Vec3)> {
+    pub fn boxes(&self) -> Vec<(Vec3, Vec3)> {
         let (lo, hi) = (Vec3::new(self.x.0, self.y.0, self.z.0), Vec3::new(self.x.1, self.y.1, self.z.1));
         let (times, x, y, z) = self.again.unwrap_or((1, 0.0, 0.0, 0.0));
         let mut out: Vec<(Vec3, Vec3)> = (0..times).map(|k| Vec3::new(x, y, z) * k as f32).map(|by| (lo + by, hi + by)).collect();

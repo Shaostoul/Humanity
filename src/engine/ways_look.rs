@@ -91,11 +91,11 @@ fn real_pods(state: &EngineState, low: &Lowest) -> HashSet<(usize, i64)> {
     zones.iter().filter_map(|z| of(&z.id)).collect()
 }
 
-/// The sets that stand within `reach` of `p`, but for the player's own berth, which is theirs to fill.
+/// The sets that stand within `reach` of `p`, but for what the player's own berth and yard are left free of: those are theirs to fill.
 pub(crate) fn sets_near<'a>(state: &EngineState, low: &'a Lowest, sets: &'a Sets, p: Vec3, reach: f32) -> Vec<Here<'a>> {
     let own = state.gui_state.build.ship_structure.as_ref().and_then(|s| s.home_plot()).and_then(|p| PlotKey::of(&p.id)).filter(|k| k.ring == 0);
     let own = own.and_then(|k| Some((k.row as usize, k.column(low.cols())?)));
-    sets.near(low, p, reach).filter(|h| h.berth.is_none() || h.berth != own).collect()
+    sets.near(low, p, reach).filter(|h| h.home.is_none_or(|(place, cell)| place.own || Some(cell) != own)).collect()
 }
 
 /// Which pieces are in sight of `eye`, the nearest first.
