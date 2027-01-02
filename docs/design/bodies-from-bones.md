@@ -145,6 +145,8 @@ Until now a person's skin was one flat colour, so a face had no lips, freckles, 
   over it. That colour is the face's. The photographed arms and lower legs beside it are brought to it as a whole
   (`matchLimbs` in `scripts/lib/skin-texture.js`, 2027-01-01): on the light pictures the shins have as little as 0.57 of the
   face's green, on the dark ones a man's arms are 1.7 times as light, so swimwear showed dark knees under plain thighs.
+- **The body shines less than the face** (2027-01-01, `body` in `data/materials/surface_finishes.ron`): a fifth of the face's oil, and a little
+  duller. With the face's oil all over, people in swimwear looked as if rubbed with oil. It goes over from one to the other down the neck.
 - **A look names an age** (`young`, `middle`, `old`), `none` for one plain colour, or nothing for the wearer's default
   (`characters.ron`'s `dress`: players young or middle, others all three). It never names a picture, so a new skin needs
   no new words over the network.
@@ -460,7 +462,7 @@ Code and data: `data/patterns/`, `crates/humanity-core/src/patterns.rs` (the for
 `crates/humanity-art/src/cloth.rs` (the painter), `src/engine/worn_patterns.rs`, `src/gui/pages/showroom/swimwear.rs`,
 `scripts/lib/cloth-plane.js`, `data/art/sewn_letters.ron`, `data/art/signs.ron`. The guide: [patterns.md](../user/creating/patterns.md).
 
-- **One form for the ship's paint and for cloth** (`docs/design/ship-looks.md`): a ground and layers, each of one kind. Cloth adds the kinds
+- **One form for the ship's paint and for cloth** (`docs/design/ship-looks.md` (planned)): a ground and layers, each of one kind. Cloth adds the kinds
   `Bands`, `Scales`, `Leaves`, `Stars`, `Brush` and `Mark`. A file says what it `suits`.
 - **The cloth is laid out flat** (`cloth-plane.js`), in metres round the body and over the floor, each triangle turned and never stretched, as far
   as that goes: lengths stay within a fifth. So a pattern runs straight over the side seams. Its joints are at the middle of the back, on the

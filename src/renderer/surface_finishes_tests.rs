@@ -390,6 +390,22 @@ fn pores_and_eyes_are_left_out_one_at_a_time() {
     assert!(relief.contains("if (material.finish[3].z + material.finish[4].z + material.finish[5].z <= 0.0) {"), "no depth, no work");
 }
 
+/// THE BODY SHINES LESS THAN THE FACE: below the neck skin has a small part of the face's oil and is duller, and the shader takes both out
+/// of the one number they travel in. Skin has no clear coat, though the same place holds a coat's.
+#[test]
+fn a_body_is_not_rubbed_with_oil() {
+    let dir = humanity_core::storage::data_dir();
+    let f = Finishes::parse(&std::fs::read_to_string(dir.join(FILE)).expect("the file is there")).expect("it reads");
+    let skin = f.finishes["skin"].pack(&Own { colour: [0.5, 0.35, 0.25], ..Own::default() });
+    let (oil, rough) = (skin[0][1].fract(), skin[0][1].floor() / 64.0);
+    assert!((0.05..0.4).contains(&oil) && (1.05..1.3).contains(&rough), "{oil} of the face's oil, {rough} times its roughness");
+    let relief = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-skin-relief.wgsl"));
+    for read in ["out.oil = mix(fract(material.finish[0].y), 1.0, head);", "out.rough = mix(floor(material.finish[0].y) / 64.0, 1.0, head);"] {
+        assert!(relief.contains(read), "the shader no longer reads {read}");
+    }
+    assert!(SHADER.contains("  g_coat = vec3<f32>(0.0);"), "skin takes its body's number for a clear coat");
+}
+
 /// Every finish a body or a garment names is in the file.
 #[test]
 fn every_finish_a_body_names_is_there() {

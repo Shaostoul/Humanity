@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3090 Rust files (1,304,888 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (155,430 lines) under `web/`.
+3090 Rust files (1,304,920 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (155,430 lines) under `web/`.
 
 ## Folders
 
@@ -2815,7 +2815,7 @@
 - `sun_glare.rs` (521): THE SUN'S GLARE, ON THE GPU (2026-10-21): how much of the disc each view can see, and the numbers the present pass adds the glare with. Main items: GlareParams, SunFrame, VisDisc, SunVisPass, with_glare, glare_for_view.
 - `sun_steps.rs` (57): THE SUN'S SHADOWS PAST THE NEAR VIEW (2026-12-23, docs/design/sun-cascades.md section 5). Main items: Step, steps, LEAST_TEXELS.
 - `surface_art.rs` (64): PICTURES THAT LIE ON A SURFACE, the graphics half (2026-12-24, docs/design/surface-marks.md): what crates/humanity-art draws, laid out as the shader reads it (assets/shaders/pbr/87-art.wgsl). Main items: pack, PICTURES.
-- `surface_finishes.rs` (459): FINISHES (2026-12-23, renderer roadmap rung 4, docs/design/surface-finishes.md): how a surface takes light past its colour and its gloss. Main items: Packed, Own, Dyed, Grain, Place, Relief, Finish, Finishes (+3 more).
+- `surface_finishes.rs` (475): FINISHES (2026-12-23, renderer roadmap rung 4, docs/design/surface-finishes.md): how a surface takes light past its colour and its gloss. Main items: Packed, Own, Dyed, Grain, Place, Body, Relief, Finish (+4 more).
 - `surface_marks.rs` (347): MARKS ON SURFACES, the graphics half (2026-12-23, docs/design/surface-marks.md): stains, scorches, prints and scuffs, drawn onto whatever lies under them by the surface shader itself (assets/shader... Main items: Shape, MarkKind, Mark, MarksLevel, Layer, SurfaceMarks, levels, level (+8 more).
 - `surface_relief.rs` (223): SURFACE RELIEF (2026-12-23, docs/design/surface-relief.md): stones, bark and the joints between bricks and boards are raised instead of painted on, and shade each other. Main items: Level, Kind, Relief, SurfaceRelief, levels, FILE, DEFAULT_LEVEL, GROUND_ROOM.
 - `surface.rs` (378): Surface + render-target LIFECYCLE: everything that creates, reconfigures, acquires or resizes the things a frame is drawn INTO. Main items: SurfaceError, next_texture, watch_device, gpu_lost, pretend_lost, kept_instance, kept_adapter, vsync_present_mode (+1 more).

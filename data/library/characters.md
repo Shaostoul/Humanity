@@ -1,5 +1,6 @@
 # Changing Characters in HumanityOS
 
+<!-- planned files: data/characters/bodies/mine.ron -->
 > **Checked against the code 2026-12-16:** the file list of `data/characters/`, the cosmetics
 > header, the walking-pace rows of `game.csv`, the log line and the code locations named at the end. **2026-12-26:** how
 > the look editor and the wardrobe open, `poses.ron` (`crates/humanity-animation/src/poses.rs`) and what clothes are made of.

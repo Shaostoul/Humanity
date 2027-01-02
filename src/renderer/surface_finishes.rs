@@ -140,6 +140,21 @@ impl Place {
     }
 }
 
+/// How the skin below the neck differs from the face's: how many times its oil (under once), and its roughness.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Body {
+    oil: f32,
+    rough: f32,
+}
+
+impl Body {
+    /// Both in one number, the roughness whole in steps of 1/64 (LOCKSTEP with `skin_here` in 88-skin-relief.wgsl).
+    fn number(self) -> f32 {
+        (self.rough * 64.0).round() + self.oil.min(0.99)
+    }
+}
+
 /// What a skin's picture is too coarse to hold (88-skin-relief.wgsl), and how its places differ. The first place is the lips,
 /// which have creases for pores.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -150,6 +165,7 @@ pub struct Relief {
     creases: Grain,
     middle: f32,
     elsewhere: f32,
+    body: Body,
     /// Blotches: how far apart, millimetres, and how much of green and blue light the blood takes more or less in them, how much
     /// more or less pigment there is, and how much more or less oil (shares).
     blotches: (f32, f32, f32, f32),
@@ -201,7 +217,7 @@ impl Finish {
                 let grain = |g: Grain, more| [g.apart, g.wide, g.deep, more];
                 let (apart, blood, pigment, oily) = r.blotches;
                 let mut all = rows(&[
-                    [1.0, 0.0, 0.0, r.places.len() as f32],
+                    [1.0, r.body.number(), 0.0, r.places.len() as f32],
                     far,
                     [oil_roughness, reflects, r.elsewhere, r.middle],
                     grain(r.pores, blood),
@@ -248,7 +264,7 @@ impl Finish {
                 let blotches = apart >= 1.0 && [blood, pigment, oily].into_iter().all(share);
                 let named = (1..=PLACES).contains(&r.places.len()) && r.places[0].id == "lips";
                 all(scatters, &|v| v > 0.0) && all(absorbs, &|v| v >= 0.0) && share(reflects) && share(oil) && oil_roughness > 0.0
-                    && [r.pores, r.lines, r.creases].into_iter().all(grain) && r.places.iter().all(place) && blotches && named && share(r.middle) && share(r.elsewhere)
+                    && [r.pores, r.lines, r.creases].into_iter().all(grain) && r.places.iter().all(place) && blotches && named && share(r.middle) && share(r.elsewhere) && (0.0..1.0).contains(&r.body.oil) && (0.5..=1.8).contains(&r.body.rough)
             }
             Self::Cloth { shine, own, rough } => share(shine) && share(own) && (0.3..=1.0).contains(&rough),
             Self::Coat { clear, roughness, reflects, .. } => share(clear) && share(roughness) && share(reflects),
