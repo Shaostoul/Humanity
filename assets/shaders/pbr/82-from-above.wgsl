@@ -3,17 +3,25 @@
 // drop of rain has to stop. It uses the shadow atlas, its table and SHADOW_VIEW_ROWS (00-bindings-vertex.wgsl)
 // and nothing else, so another module compiles this same file behind bindings of those names.
 
+// Which layer of the atlas a view lies in, by its rows' place: the Sun's wide view over a ring's deck begins an atlas's side and more
+// across, and lies in the second (renderer/wide_kept.rs).
+fn shadow_layer(rect: vec4<f32>) -> i32 {
+    return i32(rect.x >= 1.0);
+}
+
 // How many metres `q` lies behind the nearest thing toward the sky in the view whose rows start at `v`,
 // `o` metres off across the view (nothing there: far below 0), and how near the view's edge q is.
 fn behind_what(v: u32, q: vec3<f32>, o: vec2<f32>) -> vec2<f32> {
-    let rect = shadow_table[v + 4u];
+    var rect = shadow_table[v + 4u];
+    let layer = shadow_layer(rect);
+    rect.x = rect.x - f32(layer);
     let at = shadow_table[v].xyz * q.x + shadow_table[v + 1u].xyz * q.y + shadow_table[v + 2u].xyz * q.z + shadow_table[v + 3u].xyz;
     let size = f32(textureDimensions(shadow_atlas).x);
     let texel = -shadow_table[v + 5u].w;
     let px = (rect.xy + vec2<f32>(at.x * 0.5 + 0.5, 0.5 - at.y * 0.5) * rect.z) * size + vec2<f32>(o.x, -o.y) / texel;
     let lo = rect.xy * size + vec2<f32>(0.5);
     let hi = (rect.xy + vec2<f32>(rect.z)) * size - vec2<f32>(0.5);
-    let z = textureLoad(shadow_atlas, vec2<i32>(clamp(px, lo, hi)), 0, 0);
+    let z = textureLoad(shadow_atlas, vec2<i32>(clamp(px, lo, hi)), layer, 0);
     return vec2<f32>((at.z - select(z, 1.0e3, z >= 1.0)) * shadow_table[v + 6u].w, max(abs(at.x), abs(at.y)));
 }
 

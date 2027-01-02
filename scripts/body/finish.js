@@ -1,6 +1,7 @@
 // Both sides alike, our height, the tips of the chest and the place between the legs smoothed over (the doll rule), the helpers carried
 // along, and the result as one movement per base point. Then the checks, as numbers.
 'use strict';
+const { lend } = require('./relief.js'), { COVER_REGIONS } = require('../gen-makehuman-body.js');
 const D = require('./drape.js'),
   F = require('./fit-pose.js'),
   { T, NB } = require('./pose.js');
@@ -78,7 +79,7 @@ function fair(P, inside) {
 }
 /** `r`: the draped figure at rest (`P`) and as it lies on its source (`V`), from drape.js. What comes back: the figure (`S`), every base
  * point's movement (`delta`), and the height of the chest's tip (`tip`). */
-function finish(which, gender, r, say) {
+function finish(which, gender, r, say, bones) {
   const body = T.bodies[gender],
     P = Float64Array.from(r.P),
     tw = twins(body.P.slice(0, NB));
@@ -140,6 +141,12 @@ function finish(which, gender, r, say) {
   }
   const grMoved = R ? fair(S, groin) : [0, 0]; // (and between the legs)
   say(`${which} ${gender}: the two sides differed by at most ${(un * 1000).toFixed(1)} mm; size x${f.toFixed(3)}; the chest's tips: ${inside.size} points, moved ${tipMoved.map((x) => (x * 1000).toFixed(1)).join(" out, ")} along; between the legs at ${cr.toFixed(3)}: ${groin.size} points, moved ${grMoved.map((x) => (x * 1000).toFixed(1)).join(" out, ")} along`);
+  // the bones and muscles of a sculpted figure (relief.js)
+  if (bones) {
+    const theirs = Float64Array.from({ length: NB * 3 }, (_, i) => body.P[Math.floor(i / 3)][i % 3] + bones[i]);
+    const most = lend(S, theirs, D.TR, { region: (i) => COVER_REGIONS[T.regions[i]], twin: (i) => tw[i], tips: [c, [-c[0], c[1], c[2]]], between: cr });
+    say(`${which} ${gender}: bones and muscles lent, ${most.map((x) => (x * 1000).toFixed(1)).join(' to ')} mm`);
+  }
   // helpers
   const nb = body.P.length, out = new Float64Array(nb * 3);
   for (let i = 0; i < NB; i++) for (let k = 0; k < 3; k++) out[i * 3 + k] = S[i * 3 + k] - body.P[i][k];

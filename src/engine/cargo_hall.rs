@@ -145,7 +145,7 @@ impl Drawn {
             let mut shapes = halls::Shapes::new();
             for &(place, n) in &now {
                 if let Some(thing) = moving.things.of(store.look_stored(n, self.places.len())) {
-                    thing.stand(halls, self.places[place], &mut shapes);
+                    thing.stand(halls, self.places[place], 0, &mut shapes);
                 }
             }
             *chunk = (now, ways.make(r, shapes, halls).meshes);

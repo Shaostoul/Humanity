@@ -267,9 +267,10 @@ fn finish_light(p: vec3<f32>, flat_n: vec3<f32>, l: vec3<f32>, color: vec3<f32>,
 // ── LIGHT ON A FACE ── (2026-12-28; the operator: "closer to photorealistic looking".) Each place on a head is told which part of
 // the world it sees past the face's own nose and brows, the collar, the hat and the hair, as a cone (skin_light.rs says how).
 // A shadow picture has steps and shows the 6 mm faces a head is made of, and it is taken from one point, where aboard the light is
-// a strip half the sky long; the cone has neither. What is further off than SKIN_SELF still comes from the pictures.
-// LOCKSTEP with skin_light.rs: SELF_M, EDGE, `sees`; with animation.rs: SCALP_DEEP_M.
-const SKIN_SELF: f32 = 0.3;
+// a strip half the sky long; the cone has neither. What is further off than `skin_reach` still comes from the pictures.
+// LOCKSTEP with skin_light.rs: SELF_M, LOWER_M, `reach`, EDGE, `sees`; with animation.rs: SCALP_DEEP_M.
+const SKIN_SELF: f32 = 0.36;
+const SKIN_LOWER: f32 = 0.14;
 const SKIN_EDGE: f32 = 0.25;
 const SKIN_SCALP_M: f32 = 0.02;
 // The strip is taken as this many places along it, each beside its middle by turns.
@@ -286,6 +287,11 @@ var<private> g_cone_cos: f32 = -2.0;
 const SKIN_ALL: f32 = 0.85;
 // The light in a fold has been on skin before and is redder for it.
 var<private> g_fold: vec3<f32> = vec3<f32>(1.0);
+
+// How far toward a light the pictures are asked from for this place: past the whole head, which stands the further over it the lower it is.
+fn skin_reach() -> f32 {
+    return SKIN_SELF + (1.0 - g_cone.w) * SKIN_LOWER;
+}
 
 // Take up what a corner of a head's skin or of its eyes was told: whether it was.
 fn skin_told(told: vec4<f32>) -> bool {
@@ -310,7 +316,7 @@ fn skin_inside(told: vec4<f32>) -> f32 {
 const SKIN_BESIDE: f32 = 0.5;
 
 // How much of a light in the way `l` gets past the face to this place, by colour: under the skin it goes on into the shade, the
-// red furthest. For a light whose picture is asked about from SKIN_SELF on.
+// red furthest. For a light whose picture is asked about from `skin_reach` on.
 fn skin_cone(l: vec3<f32>) -> vec3<f32> {
     let edge = vec3<f32>(SKIN_EDGE) + g_soft;
     let seen = smoothstep(vec3<f32>(g_cone_cos) - edge, vec3<f32>(g_cone_cos) + edge, vec3<f32>(dot(g_cone.xyz, l)));

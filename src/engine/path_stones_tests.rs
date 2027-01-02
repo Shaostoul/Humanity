@@ -1317,7 +1317,7 @@ fn land(p: vec3<f32>, round: f32) -> vec3<f32> {
     if (abs(near.across) < half) {
         // Metres from the fore edge of the last street that crossed.
         let on = near.stretch + 40.0;
-        let paved = abs(near.crossing) < 3.0 || on < 8.0 || (on > 20.5 && on < 25.5) || (on > 36.0 && on < 44.5) || (on > 54.5 && on < 61.0) || on > 69.5;
+        let paved = abs(near.crossing) < 3.0 || on < 8.0 || (on > 18.3 && on < 25.5) || (on > 36.0 && on < 44.5) || (on > 54.5 && on < 63.1) || on > 69.5;
         let a = half - abs(near.across);
         return slab * select(band(a, 1.5, 1.85, 2.0, paved), band(a, 2.0, 2.85, 3.0, paved), near.own);
     }

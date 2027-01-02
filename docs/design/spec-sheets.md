@@ -120,6 +120,7 @@ not a sum of the game's, so it has no row until the game works it out.
 
 **The website mirrors each rung.** The generator does not run in a browser, so the app writes the sheet for it: the rows with their
 answers and the model, in `web/shared/sheets/`. After a change to the ship, `the_websites_sheet_is_the_apps` fails until they are written
-again (`HUMANITY_WRITE_SPEC_SHEETS=1 node scripts/lib-tests.js --crate humanity-systems the_websites_sheet`).
+again (`HUMANITY_WRITE_SPEC_SHEETS=1 node scripts/lib-tests.js --crate humanity-systems the_websites_sheet`); without a build on your
+own computer: the GitHub run that turned red over it keeps both files, `gh run download <run> -n website-sheets -D web/shared/sheets`).
 
 Out of scope: people's own uploaded models (custom uploads are off on our server), and prices.

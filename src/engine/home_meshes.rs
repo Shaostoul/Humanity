@@ -1488,7 +1488,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
     // Seen other than through the player's own eyes (the critic's F2, 2026-10-31): a camera post's
     // screen shows the world wherever the post stands and looks, and the Maps page draws the
     // ship's world or its plan from above, plants and all. While a camera screen's picture is live
-    // (`farm_seen_whole`) or the Maps page draws the world, the whole farm is looked at, as aboard
+    // (`seen_from_elsewhere`) or the Maps page draws the world, the whole farm is looked at, as aboard
     // was before the areas in sight: a camera renders later in the frame than this (frame_surfaces)
     // and at most one a frame, and the plan shows every plant of a level at once, so one rule
     // covers both without a second visibility test.
@@ -1499,7 +1499,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
     // off the frame on a worker and lands frames later, so a settle a frame sooner would show no
     // sooner.
     if state.aboard_station {
-        if farm_seen_whole(state) {
+        if seen_from_elsewhere(state) {
             crate::engine::stock_piles::settle_farm(
                 &mut state.game_world.world,
                 &mut state.data_store,
@@ -1604,10 +1604,10 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
 /// second is one being looked at.
 const CAMERA_FEED_LIVE: std::time::Duration = std::time::Duration::from_secs(1);
 
-/// Is the farm seen this frame other than through the player's own camera (2026-10-31, the
+/// Is the ship's world seen this frame other than through the player's own camera (2026-10-31, the
 /// critic's F2): a camera screen's picture live, or the Maps page drawing the ship's world (its
 /// world layer or a level's plan tiles, both of which draw the plants)?
-fn farm_seen_whole(state: &EngineState) -> bool {
+pub(crate) fn seen_from_elsewhere(state: &EngineState) -> bool {
     use crate::gui::pages::maps::world_layer::{world_layer_want, WorldLayerWant};
     let maps = state.gui_state.shell.active_page == crate::gui::GuiPage::Maps
         && matches!(world_layer_want(&state.gui_state.tools.maps), WorldLayerWant::Draw | WorldLayerWant::Plan);
@@ -1615,7 +1615,7 @@ fn farm_seen_whole(state: &EngineState) -> bool {
     seen_whole(renders, std::time::Instant::now(), maps)
 }
 
-/// `farm_seen_whole`'s rule on its parts (pure, so it is tested): the Maps page drawing the world,
+/// `seen_from_elsewhere`'s rule on its parts (pure, so it is tested): the Maps page drawing the world,
 /// or any camera screen whose last render is under `CAMERA_FEED_LIVE` old.
 pub(crate) fn seen_whole(camera_renders: impl IntoIterator<Item = Option<std::time::Instant>>, now: std::time::Instant, maps_drawn: bool) -> bool {
     maps_drawn || camera_renders.into_iter().flatten().any(|t| now.saturating_duration_since(t) < CAMERA_FEED_LIVE)

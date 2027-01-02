@@ -131,7 +131,8 @@ pub(crate) fn lamps(state: &EngineState) -> Vec<RoomLight> {
     let (stand, eye) = (stand(state), state.camera.effective_position());
     let mut lamps = round_the_figure(stage, stand, eye);
     let exposure = state.gpu.as_ref().map_or(1.0, |g| g.renderer.window_exposure());
-    let times = as_the_eye_needs(stage, front_lux(&lamps, stand, eye), exposure);
+    let skin = state.gui_state.player.appearance.skin_tone;
+    let times = as_the_eye_needs(stage, front_lux(&lamps, stand, eye), exposure) * opens_for(stage, crate::renderer::light::luminance(skin));
     lamps.iter_mut().for_each(|l| l.intensity *= times);
     lamps
 }
@@ -146,6 +147,13 @@ fn front_lux(lamps: &[RoomLight], (stand, up): (Vec3, Vec3), eye: Vec3) -> f32 {
         candela * way.dot(to.normalize_or_zero()).max(0.0) / to.length_squared().max(0.01)
     };
     lamps.iter().map(one).sum()
+}
+
+/// How many times brighter a figure is shown for its skin, which gives back `skin` of the light: as a photographer opens the lens for a dark
+/// face, by less than it is darker, so that dark skin is still seen to be dark.
+fn opens_for(stage: &Stage, skin: f32) -> f32 {
+    let (from, most) = stage.dark_skin;
+    (from / skin.max(1.0e-3)).max(1.0).powf(0.4).min(most.max(1.0))
 }
 
 /// How many times brighter the lamps have to be for a white shirt (it gives back 0.8 of the light) to be shown as bright as the stage asks,
@@ -233,6 +241,23 @@ mod tests {
         }
         let plain = look.exposure_for(7300.0) * lux * 0.8 / std::f32::consts::PI / LUX_PER_UNIT;
         assert!(plain < stage.white_shown * 0.1, "the lamps as written: {plain:.3}");
+    }
+
+    /// A DARK FACE IS LIT AS A PHOTOGRAPHER LIGHTS IT: brighter than a light one, never so much that it is no longer the darker of the two, and
+    /// a white shirt beside it stays below the screen's own white. The red arm is `most` 1: the darkest is not opened for.
+    #[test]
+    fn a_dark_face_is_shown_brighter_and_stays_dark() {
+        let stage = shipped();
+        let mut last = 0.0;
+        for skin in [0.03_f32, 0.05, 0.1, 0.18, 0.25, 0.4, 0.65] {
+            let times = opens_for(&stage, skin);
+            eprintln!("skin of {skin}: {times:.2} times");
+            assert!(times >= 1.0 && times * stage.white_shown < 1.0 && skin * times > last, "{skin}: {times}");
+            last = skin * times;
+        }
+        assert!(opens_for(&stage, 0.05) > 1.4 && opens_for(&stage, 0.3) == 1.0);
+        let none = Stage { dark_skin: (0.25, 1.0), ..stage };
+        assert_eq!(opens_for(&none, 0.05), 1.0);
     }
 
     /// YOU SEE YOUR CHARACTER'S FACE, whichever way you were looking when the screen opened, and look that way again when it
