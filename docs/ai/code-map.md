@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3237 Rust files (1,334,677 lines) under `src/` and `crates/*/src/`; 291 JavaScript files (158,385 lines) under `web/`.
+3237 Rust files (1,334,686 lines) under `src/` and `crates/*/src/`; 291 JavaScript files (158,385 lines) under `web/`.
 
 ## Folders
 
@@ -1714,7 +1714,7 @@
 - `tasks.rs` (1408): Tasks: the not-game surface. Main items: Kind, Chain, ChainStep, load_chains, task_from_server, take_board_list, ask_board_again, add_chain_task (+3 more).
 - `test_clicks.rs` (102): Test-only: a page drawn headlessly and clicked the way a person clicks it (memory feedback_ui_interactability: a control that is drawn is not yet a control that works). Main items: Draw, Kit.
 - `testing.rs` (387): Testing / QA, data-driven checklist of features the developer (Claude) wants the operator to verify. Main items: open_half, draw.
-- `title_begin.rs` (406): THE FIRST WINDOW, and the one after it (2027-01-01, docs/design/first-hour-2027-01.md, rows 33 to 35). Main items: First, join, join_in, WHERE.
+- `title_begin.rs` (415): THE FIRST WINDOW, and the one after it (2027-01-01, docs/design/first-hour-2027-01.md, rows 33 to 35). Main items: First, join, join_in, WHERE.
 - `title_language.rs` (136): The first window's languages (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md; the website's twin is the first step of its guide, web/chat/chat-onboarding.js). Main items: set_device_language_for_test, apply, preselect, draw, STEP, CARD_WIDTH.
 - `title_stay.rs` (91): The first run's offer of staying connected while the app is closed (2026-11-30, docs/design/mobile-pilot.md gap C1 (a); docs/design/notifications.md section 13). Main items: offered, after_identity, choose, draw, STEP.
 - `title.rs` (1100): Title screen / onboarding screen. Main items: set_version_for_snapshot, draw, recover_from_seed, leave_server_step, finish_onboarding, PROTECTED_SLUG, PHRASE_BOX_ID, FIRST_RUN_DONE.
