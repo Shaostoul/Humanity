@@ -2867,34 +2867,27 @@ pub(crate) fn draw_people(
                 finer: inputs.finer,
                 last: own.as_ref().map(|o| std::sync::Arc::clone(&o.mesh)),
             };
-            if !reuse {
-                // The reuse switch off: built again on the frame, every frame, so nothing drawn is
-                // older than this frame's look.
-                let _cost = humanity_core::frame_costs::stage("cpu.look_build");
-                arrived = job().here().or(arrived);
-            } else {
-                if building.as_ref().is_some_and(|b| person_build::stale(have, key, (b.key, b.whole))) {
-                    *building = None;
-                    in_flight = in_flight.saturating_sub(1);
-                }
-                let begin = match person_build::next(have, quick_key, key, building.as_ref().map(|b| (b.key, b.whole)), watched, *too_big) {
-                    Next::Wait => None,
-                    Next::Quick => Some((job().quick(), false)),
-                    Next::Whole => Some((job(), true)),
+            if building.as_ref().is_some_and(|b| person_build::stale(have, key, (b.key, b.whole))) {
+                *building = None;
+                in_flight = in_flight.saturating_sub(1);
+            }
+            let next = person_build::next(have, quick_key, key, building.as_ref().map(|b| (b.key, b.whole)), watched, *too_big, reuse);
+            // (Who is looked at does not wait for the others.)
+            let turn = watched || in_flight < lib.characters.look_threads.max(1);
+            if next == Next::Here || (next != Next::Wait && turn) {
+                let (job, whole) = if next == Next::Quick { (job().quick(), false) } else { (job(), true) };
+                let begun = if next == Next::Here { None } else {
+                    job.start(whole).map_err(|e| log::warn!("Characters: could not start a build worker ({e}); building {:?} on the frame", p.key)).ok()
                 };
-                // (Who is looked at does not wait for the others.)
-                if let Some((job, whole)) = begin.filter(|_| watched || in_flight < lib.characters.look_threads.max(1)) {
-                    match job.clone().start(whole) {
-                        Ok(b) => {
-                            *building = Some(b);
-                            in_flight += 1;
-                        }
-                        Err(e) => {
-                            // No thread to be had: built on the frame instead, as before workers.
-                            log::warn!("Characters: could not start a build worker ({e}); building {:?} on the frame", p.key);
-                            let _cost = humanity_core::frame_costs::stage("cpu.look_build");
-                            arrived = job.here().or(arrived);
-                        }
+                match begun {
+                    Some(b) => {
+                        *building = Some(b);
+                        in_flight += 1;
+                    }
+                    // The reuse switch is off, or there was no thread to be had.
+                    None => {
+                        let _cost = humanity_core::frame_costs::stage("cpu.look_build");
+                        arrived = job.here().or(arrived);
                     }
                 }
             }

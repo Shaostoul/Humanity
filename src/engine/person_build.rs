@@ -65,13 +65,13 @@ impl Job {
     }
 
     /// Begin it on a worker thread.
-    pub fn start(self, whole: bool) -> std::io::Result<Building> {
+    pub fn start(&self, whole: bool) -> std::io::Result<Building> {
         let (tx, rx) = std::sync::mpsc::channel();
         let stop = Arc::new(AtomicBool::new(false));
-        let (key, stopped) = (self.key(), Arc::clone(&stop));
+        let (key, stopped, job) = (self.key(), Arc::clone(&stop), self.clone());
         std::thread::Builder::new().name("look-build".into()).spawn(move || {
             let from = std::time::Instant::now();
-            if let Some(mesh) = self.make(&|| stopped.load(Ordering::Relaxed)) {
+            if let Some(mesh) = job.make(&|| stopped.load(Ordering::Relaxed)) {
                 let how = if whole { "on a worker" } else { "quickly on a worker" };
                 let _ = tx.send(Made { mesh: Arc::new(mesh), ms: from.elapsed().as_secs_f32() * 1000.0, how });
             }
@@ -119,6 +119,8 @@ pub(crate) enum Next {
     Wait,
     Quick,
     Whole,
+    /// The whole one, on this very frame: the reuse switch is off, so nothing drawn is older than this frame's look.
+    Here,
 }
 
 /// Whether what is `running` (its key, and whether it is a whole one) is no longer wanted by somebody who has the mesh `have` and should
@@ -128,8 +130,11 @@ pub(crate) fn stale(have: Option<u64>, whole: u64, running: (u64, bool)) -> bool
 }
 
 /// What comes next for them (`quick` is the same look's quick one; `running` is not `stale`). `watched`: they are looked at while their
-/// look changes. `too_big`: one there is no room for, which is not made again; the quick one may have room.
-pub(crate) fn next(have: Option<u64>, quick: u64, whole: u64, running: Option<(u64, bool)>, watched: bool, too_big: Option<u64>) -> Next {
+/// look changes. `reuse`: the switch. `too_big`: one there is no room for, which is not made again; the quick one may have room.
+pub(crate) fn next(have: Option<u64>, quick: u64, whole: u64, running: Option<(u64, bool)>, watched: bool, too_big: Option<u64>, reuse: bool) -> Next {
+    if !reuse {
+        return Next::Here;
+    }
     // (A quick one is waited for whatever they have chosen since: it is newer than what they have, or who drags a slider would see nothing.)
     if running.is_some() || have == Some(whole) || too_big == Some(quick) {
         return Next::Wait;
@@ -224,7 +229,7 @@ mod tests {
     /// Who is looked at sees something at once: their quick mesh, then the whole one, and then nothing more is made.
     #[test]
     fn a_click_shows_a_quick_body_and_then_the_whole_one() {
-        let next = |have, running| next(have, QUICK, WHOLE, running, true, None);
+        let next = |have, running| next(have, QUICK, WHOLE, running, true, None, true);
         assert_eq!(next(Some(9), None), Next::Quick);
         assert_eq!(next(Some(9), Some((QUICK, false))), Next::Wait);
         assert_eq!(next(Some(QUICK), None), Next::Whole);
@@ -235,8 +240,8 @@ mod tests {
     /// Everybody else gets the whole one at once: nobody watches them change.
     #[test]
     fn a_passer_by_is_built_once() {
-        assert_eq!(next(None, QUICK, WHOLE, None, false, None), Next::Whole);
-        assert_eq!(next(Some(WHOLE), QUICK, WHOLE, None, false, None), Next::Wait);
+        assert_eq!(next(None, QUICK, WHOLE, None, false, None, true), Next::Whole);
+        assert_eq!(next(Some(WHOLE), QUICK, WHOLE, None, false, None, true), Next::Wait);
     }
 
     /// While a slider is held, each quick mesh is waited for though the look has moved on, and a whole one is given up.
@@ -252,10 +257,18 @@ mod tests {
     #[test]
     fn too_big_a_mesh_is_tried_once() {
         for watched in [false, true] {
-            let next = |have, too_big| next(have, QUICK, WHOLE, None, watched, too_big);
+            let next = |have, too_big| next(have, QUICK, WHOLE, None, watched, too_big, true);
             assert_eq!(next(Some(9), Some(WHOLE)), Next::Quick);
             assert_eq!(next(Some(QUICK), Some(WHOLE)), Next::Wait);
             assert_eq!(next(Some(9), Some(QUICK)), Next::Wait);
+        }
+    }
+
+    /// With the reuse switch off everybody is built anew on every frame, whatever they have.
+    #[test]
+    fn with_reuse_off_a_body_is_built_on_every_frame() {
+        for (have, watched) in [(None, true), (Some(QUICK), true), (Some(WHOLE), true), (Some(WHOLE), false)] {
+            assert_eq!(next(have, QUICK, WHOLE, None, watched, None, false), Next::Here);
         }
     }
 

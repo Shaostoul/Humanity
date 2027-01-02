@@ -1481,13 +1481,6 @@ pub fn look_key(body: usize, inputs: &PersonInputs<'_>) -> u64 {
     h
 }
 
-/// Is a person's mesh to be built again this frame? When there is none, when it was built for
-/// another version of their look, and every frame with the reuse switch off (`reuse` false), so a
-/// mesh that smells stale is ruled in or out with one click.
-pub fn rebuild_due(have: Option<u64>, want: u64, reuse: bool) -> bool {
-    !reuse || have != Some(want)
-}
-
 /// A body shaped by a look's sliders: each base vertex's detail movement and its whole shaped place, and the skeleton in it.
 fn shape_body(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, shape: &[(usize, f32)], values: &BTreeMap<String, f32>) -> (Vec<Vec3>, Vec<Vec3>, Skeleton) {
     let nb = base.positions.len();
@@ -3219,9 +3212,6 @@ mod tests {
         let detail: BTreeMap<String, f32> = [("nose_hump".to_string(), 0.4)].into_iter().collect();
         let base = PersonInputs { shape: &[(1, 0.5)], detail: &detail, garments: &[3, 7], plates: &[], covers: true, soles: true, finer: Default::default() };
         let k = look_key(0, &base);
-        assert!(rebuild_due(None, k, true), "no mesh yet");
-        assert!(!rebuild_due(Some(k), k, true), "the same look, reuse on: kept");
-        assert!(rebuild_due(Some(k), k, false), "a mesh is built again every frame with reuse off");
         let mut other = detail.clone();
         other.insert("nose_hump".into(), 0.41);
         let changed = [
@@ -3237,7 +3227,7 @@ mod tests {
         ];
         for (i, c) in changed.iter().enumerate() {
             assert_ne!(*c, k, "input {i} changed and the key did not");
-            assert!(rebuild_due(Some(k), *c, true), "input {i} changed: built again");
+            assert_ne!(k, *c, "input {i} changed: another look");
         }
     }
 }
