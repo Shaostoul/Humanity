@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3099 Rust files (1,303,422 lines) under `src/` and `crates/*/src/`; 276 JavaScript files (156,152 lines) under `web/`.
+3101 Rust files (1,303,998 lines) under `src/` and `crates/*/src/`; 276 JavaScript files (156,152 lines) under `web/`.
 
 ## Folders
 
@@ -42,7 +42,7 @@
 - `crates/humanity-ship/src/ways/halls/` (2 files): WHAT STANDS ON THE LOWEST FLOOR, as shapes (2026-12-31, docs/design/ship-network.md section 4, step 1b): data/ways/halls.ron's parts, and...
 - `crates/humanity-systems/src/` (129 files)
 - `crates/humanity-systems/src/ai/` (4 files): AI system, behavior state machine for NPCs and creatures.
-- `crates/humanity-systems/src/combat/` (19 files): Combat system, damage processing, hit detection, death, status effects.
+- `crates/humanity-systems/src/combat/` (21 files): Combat system, damage processing, hit detection, death, status effects.
 - `crates/humanity-systems/src/construction/` (10 files): Construction system: blueprint placement, building progress, snap grid.
 - `crates/humanity-systems/src/crafting/` (10 files): Crafting system, recipe validation, crafting queue, and output production.
 - `crates/humanity-systems/src/crossing_tests/` (8 files): TESTS OF THE SHIP AND TERRAIN, TOGETHER WITH THE SIMULATION (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and n...
@@ -245,7 +245,7 @@
 - `debug.rs` (126): In-app debug console: captures log messages for display in an egui overlay. Main items: push_debug, drain_debug_log, draw_debug_console.
 - `det_math.rs` (296): DETERMINISTIC MATHS: the same bits on every computer (BUG-426, 2026-11-28). Main items: Float, exp, exp2, exp_m1, ln, ln_1p, log2, log10 (+19 more).
 - `dev_travel.rs` (368): Dev travel math (v0.791.x, Dev > Dev > Travel) - pure helpers for the teleport tool that lets the operator inspect any solar body up close. Main items: teleport_viewpoint, look_angles, look_dir, planet_spin_from_time, frame_lock_capture, frame_lock_ship_pos, format_multiplier, VIEW_DISTANCE_RADII.
-- `embedded_data.rs` (1980): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+329 more).
+- `embedded_data.rs` (1984): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+330 more).
 - `faces.rs` (432): THE WALL OF FACES (docs/design/bodies-from-bones.md, "A wall of faces"): `data/characters/faces.ron`, the made-up people the Avatar page offers to start from, one or a few mixed like a family. Main items: Faces, Face, Take.
 - `frame_costs.rs` (1539): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+39 more).
 - `hair_recipe.rs` (680): Hair as a recipe (docs/design/bodies-from-bones.md, "Hair"): `data/characters/hair.ron`, whose head explains every number for whoever edits it. Main items: HairRecipe, Sheet, Single, Strand, Lies, Far, HairMoves, Lashes (+14 more).
@@ -772,14 +772,15 @@
 - `effects.rs` (32): Status effects with duration, buffs, debuffs, damage-over-time. Main items: StatusEffect.
 - `hold.rs` (205): A PLACE HELD OR LOST (2027-01-01; docs/design/combat-on-two-rings.md, piece B2): who holds a street and a town, by how many stand there and for how long. Main items: Holds, Crowd, Hold, Hour, who, after_hours, hour_by_hour, town_who (+3 more).
 - `many.rs` (381): MANY ATTACKERS (2027-01-01; docs/design/combat-on-two-rings.md, piece B1): a measured answer to how many attackers one server step can bear. Main items: Many, Part, Counted, measure_all, FILE.
-- `mod.rs` (817): Combat system, damage processing, hit detection, death, status effects. Main items: Weapon, CombatSystem, faced_creature, faced_person, feet_of, can_be_struck, player_swing, TARGET_BODY_M (+2 more).
+- `mod.rs` (819): Combat system, damage processing, hit detection, death, status effects. Main items: Weapon, CombatSystem, faced_creature, faced_person, feet_of, can_be_struck, player_swing, TARGET_BODY_M (+2 more).
 - `places.rs` (266): HARM BY PLACE (2027-01-01; docs/design/combat-on-two-rings.md, piece P1): for a spot on the ship, whether guns fire there and whether a person may be hurt. Main items: Guns, Aliens, Hurt, Row, Places, Spot, HarmHere, harm_by_place (+2 more).
 - `range.rs` (382): A ROUND AT THE RANGE (2027-01-01; docs/design/combat-on-two-rings.md, piece R3): pick a gun off the rack, a lane, a distance; shots, hits and the time. Main items: Lane, Range, Pick, Try, Best, Refuse, Fired, Round (+4 more).
 - `shot.rs` (196): A SHOT IS A LINE (2027-01-01; docs/design/combat-on-two-rings.md, piece P2): from the muzzle, a direction and a seed, the first thing it meets among bodies, walls, shut doors and targets, with its... Main items: Body, Target, Met, Hit, Shot, first_hit, ball_along, body_along (+2 more).
 - `shots.rs` (163): HOW EACH GUN BEHAVES (2027-01-01; docs/design/combat-on-two-rings.md, piece R1): rounds a minute, magazine, time to reload, spread and kick, for every row of `data/equipment.csv` whose skill is mar... Main items: Range, Real, Measure, Gun, Shots, shipped_equipment, FILE, KEY (+1 more).
 - `targets.rs` (498): TARGETS (2027-01-01; docs/design/combat-on-two-rings.md, piece R2): plates that fall and stand up again, paper that counts rings, one that moves on a rail. Main items: Kind, Ring, Paper, Plate, Rail, Placed, Targets, Score (+5 more).
 - `wall.rs` (229): THE WALL BETWEEN THE SIDES (2027-01-01; docs/design/combat-on-two-rings.md, piece P3): a shot that crosses from the guns side of ring 1 to the quiet side ends at the line. Main items: Line, SideWall.
-- tests: `hold_tests.rs`, `many_tests.rs`, `places_tests.rs`, `range_tests.rs`, `shot_tests.rs`, `shots_tests.rs`, `targets_tests.rs`, `wall_tests.rs`
+- `ways_in.rs` (312): WAYS IN (2027-01-02; docs/design/combat-on-two-rings.md, piece B3): every street of the back ring has several ways in (street, tram tunnel, below, lifts); the other side closes and opens them. Main items: Side, Kind, WaysIn, Open, ways_of, open_count, open_from_outside, start (+7 more).
+- tests: `hold_tests.rs`, `many_tests.rs`, `places_tests.rs`, `range_tests.rs`, `shot_tests.rs`, `shots_tests.rs`, `targets_tests.rs`, `wall_tests.rs`, `ways_in_tests.rs`
 
 ## crates/humanity-systems/src/construction/
 
