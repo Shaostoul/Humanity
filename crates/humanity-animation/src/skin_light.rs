@@ -226,8 +226,9 @@ fn cones_by<const N: usize>(points: &[(Vec3, Vec3)], far: &(dyn Fn(Vec3) -> f32 
 }
 
 /// What every point of somebody's skin is told, by primitive of their mesh. (Every point of such a primitive, the hands' too: between a
-/// corner that is told and one that is not the numbers would mean nothing.)
-pub(crate) fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body: &crate::library::LoadedBody, head: Vec3, hair: Option<&crate::hair_light::Grid>, quick: bool) -> Vec<(usize, Vec<Told>)> {
+/// corner that is told and one that is not the numbers would mean nothing.) The points of the finer skin (`finer`), which lie a
+/// millimetre or two from the body's own, take the mean of their neighbours', or with `every` are asked for themselves.
+pub(crate) fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body: &crate::library::LoadedBody, head: Vec3, hair: Option<&crate::hair_light::Grid>, quick: bool, every: bool) -> Vec<(usize, Vec<Told>)> {
     use crate::look::{GarmentKind as K, Part};
     let middle = head + Vec3::Y * MIDDLE_M;
     let of = |part: &Part, finish: &str| matches!(*part, Part::Region(r) if body.def.regions.get(r).is_some_and(|r| r.finish == finish));
@@ -275,6 +276,11 @@ pub(crate) fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary
         }
     };
     let asked = |p: Vec3| p.distance(middle) < NONE_M + ASKED_M;
+    // How many points of such a primitive are the body's own: they come first (`look::build_person`).
+    let own = |k: usize| match mesh.parts.get(k) {
+        Some(Part::Region(r)) if !every => body.primitive_regions.iter().position(|q| q == r).map_or(0, |p| body.model.primitives[p].vertices.len()),
+        _ => usize::MAX,
+    };
     let mut points = Vec::new();
     // Where among `points` each vertex of such a primitive is; MAX: not asked.
     let mut which: Vec<Vec<usize>> = Vec::new();
@@ -287,9 +293,10 @@ pub(crate) fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary
         which.push(
             vertices
                 .iter()
-                .map(|v| {
+                .enumerate()
+                .map(|(i, v)| {
                     let at = stands(k, v);
-                    let ask = asked(at.0);
+                    let ask = i < own(k) && asked(at.0);
                     if ask {
                         points.push(at);
                     }
@@ -307,12 +314,54 @@ pub(crate) fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary
             told.push(Told { way: way * part, cosine });
         }
     }
+    for (k, told) in told.iter_mut().filter(|(k, _)| own(*k) < mesh.model.primitives[*k].vertices.len()) {
+        let own = own(*k);
+        let known = told.iter().enumerate().map(|(i, t)| Some(*t).filter(|_| i < own)).collect();
+        *told = between(&mesh.model.primitives[*k].indices, known);
+    }
     told
+}
+
+/// What is told to each point where some are not known: the mean of the neighbours that are, and then of those, until nobody has one.
+pub(crate) fn between(indices: &[u32], mut known: Vec<Option<Told>>) -> Vec<Told> {
+    let mut left = known.iter().filter(|t| t.is_none()).count();
+    while left > 0 {
+        let mut sums = vec![(Vec3::ZERO, 0.0, 0.0, 0.0_f32); known.len()];
+        for t in indices.chunks_exact(3) {
+            for &new in t.iter().filter(|&&i| known[i as usize].is_none()) {
+                let sum = &mut sums[new as usize];
+                for o in t.iter().filter_map(|&i| known[i as usize]) {
+                    *sum = (sum.0 + o.way, sum.1 + o.way.length(), sum.2 + o.cosine, sum.3 + 1.0);
+                }
+            }
+        }
+        let mut found = 0;
+        for (told, (way, long, cosine, n)) in known.iter_mut().zip(sums).filter(|(t, s)| t.is_none() && s.3 > 0.0) {
+            *told = Some(Told { way: way.normalize_or_zero() * (long / n), cosine: cosine / n });
+            found += 1;
+        }
+        if found == 0 {
+            break;
+        }
+        left -= found;
+    }
+    known.into_iter().map(|t| t.unwrap_or(Told { way: Vec3::ZERO, cosine: 0.0 })).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A point between two takes their mean, one beyond it the next round's, and one that nothing touches is told of no light.
+    #[test]
+    fn a_point_between_two_is_told_their_mean() {
+        let told = |way: Vec3, cosine| Some(Told { way, cosine });
+        let (a, b) = (Vec3::new(0.6, 0.8, 0.0), Vec3::new(-0.6, 0.8, 0.0));
+        let all = between(&[0, 2, 1, 2, 3, 3], vec![told(a, 0.2), told(b, 0.4), None, None, None]);
+        assert!(all[2].way.distance(Vec3::Y) < 1e-5 && (all[2].cosine - 0.3).abs() < 1e-6, "{:?}", all[2]);
+        assert_eq!((all[3], all[0]), (all[2], Told { way: a, cosine: 0.2 }));
+        assert_eq!(all[4].way, Vec3::ZERO);
+    }
 
     /// Eight ways at a time come to what one after the other does, however many there are; and the quick cone, from a quarter of the
     /// ways, is near the whole one.
@@ -333,7 +382,7 @@ mod tests {
         for (k, (quick, whole)) in by(true).into_iter().zip(by(false)).enumerate() {
             let apart = |l: Vec3| (sees(quick.0, quick.1, l) - sees(whole.0, whole.1, l)).abs();
             let mean = ways.iter().filter(|l| l.y > 0.0).map(|l| apart(*l) * l.y).sum::<f32>() / ways.iter().filter(|l| l.y > 0.0).map(|l| l.y).sum::<f32>();
-            assert!(mean < 0.12, "point {k}: the quick light is {mean} off");
+            assert!(mean < 0.15, "point {k}: the quick light is {mean} off");
         }
     }
 

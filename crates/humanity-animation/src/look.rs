@@ -2272,6 +2272,30 @@ pub fn build_person_unless(body: &LoadedBody, base: &BodyBase, look: &LookLibrar
     let mut strands = Vec::new();
     let mut hair_rig = None;
     let hair_first = first + if face.is_some() { crate::face::JOINTS } else { 0 };
+    // (Each garment's cloth by itself, so several at once.)
+    let sew = |gi: usize, gar: &Garment, finer: &crate::finer::ClothDef| {
+        let sewn = Sewn::new(gar, &placed[gi], hang.as_ref(), &legs);
+        let gone = |k: u32| left_out[gi].get(gar.data.drawn[k as usize].0 as usize) == Some(&true);
+        let verts: Vec<SkinnedVertex> = (0..gar.data.drawn.len()).map(|k| sewn.vertex(k, false)).collect();
+        let weld: Vec<u32> = gar.data.drawn.iter().map(|d| d.0).collect();
+        // (A shirt's hem goes round both legs too: of that shirt only what hangs on a leg swings. All of it was taken for a skirt
+        // at first, and its chest stayed as coarse as sewn: seen in the test, 2026-12-31.)
+        let swings = |k: u32| {
+            let v = &verts[k as usize];
+            matches!(gar.both_legs.get(weld[k as usize] as usize), Some(Some(_))) && hang.as_ref().is_some_and(|h| h.on_legs(v.joints, v.weights) != [0.0; 2])
+        };
+        let (top, legs) = gar.data.indices.split_at(gar.data.legs_from);
+        let mut pieces = [top, legs].map(|of| crate::finer::Piece {
+            verts: verts.clone(),
+            weld: weld.clone(),
+            tris: of.chunks_exact(3).map(|t| crate::finer::Tri { at: [t[0], t[1], t[2]], fine: !t.iter().any(|&k| swings(k)), drawn: !t.iter().any(|&k| gone(k)) }).collect(),
+        });
+        let added = crate::finer::finer_cloth(&mut pieces, placed[gi].len(), finer);
+        (pieces, added)
+    };
+    let worn: Vec<Option<&Garment>> = inputs.garments.iter().map(|&g| look.garments.get(g)).collect();
+    let all: Vec<usize> = (0..worn.len()).collect();
+    let mut sewn_cloth = crate::cores::few(&all, |&gi| worn[gi].filter(|g| g.grown.is_none() && g.is_cloth()).map(|gar| sew(gi, gar, &cloth_finer)));
     for (gi, &g) in inputs.garments.iter().enumerate() {
         let Some(gar) = look.garments.get(g) else { continue };
         if let Some(style) = gar.grown {
@@ -2321,28 +2345,13 @@ pub fn build_person_unless(body: &LoadedBody, base: &BodyBase, look: &LookLibrar
             }
             continue;
         }
-        let sewn = Sewn::new(gar, &placed[gi], hang.as_ref(), &legs);
-        let vertex = |k: usize, flip: bool| sewn.vertex(k, flip);
         let gone = |k: u32| left_out[gi].get(gar.data.drawn[k as usize].0 as usize) == Some(&true);
-        let n = gar.data.drawn.len();
-        let mut verts: Vec<SkinnedVertex> = (0..n).map(|k| vertex(k, false)).collect();
         // Cloth is made finer where its sides are long, and a suit or an outfit whose legs have a colour of their own is two parts.
         // (Hair and trims are flat cards, seen from both sides. Cloth that swings is kept as its swing stores it.)
         if gar.is_cloth() {
-            let weld: Vec<u32> = gar.data.drawn.iter().map(|d| d.0).collect();
-            // (A shirt's hem goes round both legs too: of that shirt only what hangs on a leg swings. All of it was taken for a skirt
-            // at first, and its chest stayed as coarse as sewn: seen in the test, 2026-12-31.)
-            let swings = |k: u32| {
-                let v = &verts[k as usize];
-                matches!(gar.both_legs.get(weld[k as usize] as usize), Some(Some(_))) && hang.as_ref().is_some_and(|h| h.on_legs(v.joints, v.weights) != [0.0; 2])
-            };
-            let (top, legs) = gar.data.indices.split_at(gar.data.legs_from);
-            let mut pieces = [top, legs].map(|of| crate::finer::Piece {
-                verts: verts.clone(),
-                weld: weld.clone(),
-                tris: of.chunks_exact(3).map(|t| crate::finer::Tri { at: [t[0], t[1], t[2]], fine: !t.iter().any(|&k| swings(k)), drawn: !t.iter().any(|&k| gone(k)) }).collect(),
-            });
-            let added = crate::finer::finer_cloth(&mut pieces, placed[gi].len(), &cloth_finer);
+            // (Made above with all the room there is: where less is left by now, made again.)
+            let fits = sewn_cloth[gi].take().filter(|(_, added)| *added <= cloth_finer.most_points);
+            let (pieces, added) = fits.unwrap_or_else(|| sew(gi, gar, &cloth_finer));
             if inputs.garments[gi..].iter().any(|&g| look.garments.get(g).is_some_and(|g| g.grown.is_some())) {
                 let mut seen = std::collections::HashSet::new();
                 let at = |p: &crate::finer::Piece, k: u32| (p.weld[k as usize], Vec3::from(p.verts[k as usize].position), Vec3::from(p.verts[k as usize].normal));
@@ -2361,10 +2370,13 @@ pub fn build_person_unless(body: &LoadedBody, base: &BodyBase, look: &LookLibrar
             }
             continue;
         }
+        let sewn = Sewn::new(gar, &placed[gi], hang.as_ref(), &legs);
+        let n = gar.data.drawn.len();
+        let mut verts: Vec<SkinnedVertex> = (0..n).map(|k| sewn.vertex(k, false)).collect();
         let mut indices: Vec<u32> = gar.data.indices.chunks_exact(3).filter(|t| !t.iter().any(|&k| gone(k))).flatten().copied().collect();
         if gar.def.two_sided {
             // The back of every card: its own vertices with the normal turned round, wound the other way.
-            verts.extend((0..n).map(|k| vertex(k, true)));
+            verts.extend((0..n).map(|k| sewn.vertex(k, true)));
             for i in (0..indices.len()).step_by(3) {
                 indices.extend_from_slice(&[indices[i] + n as u32, indices[i + 2] + n as u32, indices[i + 1] + n as u32]);
             }
