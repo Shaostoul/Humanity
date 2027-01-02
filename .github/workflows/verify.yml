@@ -312,8 +312,9 @@ jobs:
         with:
           node-version-file: .node-version
 
-      - name: Swap for the build, which at its peak needs more than the machine's 16 GB
-        if: ${{ !inputs.tests }}
+      # For a run of a few tests by name too (2027-01-02): without it the machine was lost twice, 50 minutes each time and no log
+      # ("The hosted runner lost communication with the server").
+      - name: Swap, for the build's peak and the tests that make whole ships need more than the machine's 16 GB
         run: |
           sudo fallocate -l 16G /swap-build
           sudo chmod 600 /swap-build
