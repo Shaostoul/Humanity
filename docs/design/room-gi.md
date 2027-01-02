@@ -647,9 +647,13 @@ A garden with no roof counts as the open air, and takes the light of the rooms r
 lights the ground before it. Open ground is a box too, but its sides send nothing back except where a wall or a
 building stands along them (`walls_of`). The dev request `{"windows_light":"0"}` makes the walls whole again.
 
+**A wall that is glass from end to end is one opening** (2027-01-01; `glass_walls` in `engine/room_gi.rs`), cut only where a room beside
+it begins or ends, and it passes what its glass does. A door in it has no opening of its own. Until then such walls were whole to the room's
+light and only their doors counted, so the glass hall on the square was black inside at noon.
+
 Left out: what stands outside a window (the house next door) does not hide the sky from it; a wall that
-is not square to the room has no openings; nor do a neighbour's rooms, or walls that are glass from end
-to end.
+is not square to the room has no openings; nor do a neighbour's rooms. The kick board at the foot of a greenhouse's glass
+counts as glass, and so does a solid door in a wall of glass, as if it were not there.
 
 **A hall that stands open to a garden** (2026-12-24): the Commons' mess hall has no wall over 6.8 m of its south side. The
 walk that finds a ship's rooms goes on through the gap, so hall and court were one room, over half of it under the open air. A
@@ -782,7 +786,8 @@ world with 0 panics.
   is left: that view covers only `sun_extent_m` either side of the camera (16 m on Full, 12 m on
   Simplified, `data/gui/shadow_levels.json`) and is off when Room light shadows or Sun shadows is
   Off, so beyond it (on a ring's deck, beyond the wide view's 128 m on Full), or with it off, the old disagreement returns.
-- **Glass walls are opaque to the probes.** A glass partition reflects its
+- **Glass walls that are not square to their room, or stand in the middle of it, are opaque to the probes** (the others are openings
+  since 2027-01-01). A glass partition reflects its
   `alpha * colour` and passes nothing to the room behind it. Windows and open
   doorways pass light since 2026-12-23 (section 3).
 - **Rooms are boxes.** An L-shaped room is its bounding box. A room wholly

@@ -195,9 +195,6 @@ impl Renderer {
         if !again && !pieces.smokes.is_empty() {
             let format = self.scene_format();
             self.smoke.ready(&self.device, &self.queue, format, pieces.smokes.len());
-        } else if !again && humanity_core::cores::off(16) {
-            // MEASURING ONLY: the wait as it was.
-            let _: &wgpu::Queue = &self.queue;
         }
         self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&self.lit_uniform(camera.uniforms())));
         let seen = self.particle_pool.view_group(&self.device, &self.queue, right, up, &camera.projection_matrix(), soft, &self.depth_view);

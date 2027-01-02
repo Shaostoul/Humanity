@@ -30,7 +30,7 @@ const SIZE = 512;
 const THICK = 0.0016, UNDER = -0.0050;
 /** The skin ends this far inside a hem, cut along a line of its own; nearer it stays, so no gap opens at the hem. Further in nothing may show
  * between the legs and at the chest in any pose: cloth is pulled straight there and bends otherwise than skin. */
-const HIDE_IN = 0.0025; // (At 4 mm the corner of a neckline still folded through in a crouch.)
+const HIDE_IN = 0.0015; // (At 4 mm the corner of a neckline still folded through in a crouch, at 2.5 a large thigh beside the hem; 1 mm showed 16 places on shorts.)
 /** A point this near a hem goes onto it, so that no slivers are cut. */
 const SNAP = 0.0008;
 /** The picture runs from the hem this far into the cloth; further in it is plain. */
@@ -86,7 +86,8 @@ function fineBody(src) {
   return { tris, fine, rows, last, places: rows.map((r) => placeRow(r, X)) };
 }
 
-function make(id, src, fb) {
+/** `worn`: where the base points lie on the figure people have. */
+function make(id, src, fb, worn) {
   const { X, joint } = src, cut = CUT[id], depth = fb.places.map((p, v) => (inTrunk(src, fb, v) ? cut(p) : -1)).map((d) => (Math.abs(d) < SNAP ? 0 : d));
   const points = [], at = new Map();
   const point = (key, row, f) => { if (!at.has(key)) { at.set(key, points.length); points.push({ row, f }); } return at.get(key); };
@@ -141,7 +142,11 @@ function make(id, src, fb) {
   const low = new Map(), lip = (i) => { if (!low.has(i)) low.set(i, put(i, UNDER, 0.01)); return low.get(i); };
   for (const [a, b] of hems) { const [x, y] = [lip(a), lip(b)]; faces.push({ part: 'hem', t: [b, a, x] }, { part: 'hem', t: [b, x, y] }); }
   // Left out of the body's drawing: every base point whose faces all lie well inside the hems.
-  const deep = X.map((_, v) => src.region(v) !== undefined), base = X.map((p, v) => (inTrunk(src, fb, v) ? cut(p) : -1));
+  // How far inside is measured from the hem itself on the figure people have: by the cuts' own numbers the skin ended up to a centimetre in,
+  // where they change unevenly from point to point, and came out there in a crouch (2027-01-01).
+  const line = hems.map((h) => h.map((i) => placeRow(points[i].row, worn)));
+  const away = (p) => line.reduce((m, [a, b]) => { const e = sub(b, a), q = sub(p, a), t = shape.clamp01(dot(q, e) / (dot(e, e) || 1)); return Math.min(m, len(sub(q, mul(e, t)))); }, 0.1);
+  const deep = X.map((_, v) => src.region(v) !== undefined), base = X.map((_, v) => Math.sign(depth[v]) * (src.region(v) === undefined ? 0.1 : away(worn[v])));
   for (const f of src.faces) if (f.some(([v]) => base[v] < HIDE_IN)) for (const [v] of f) deep[v] = false;
   const hidden = deep.flatMap((h, v) => (h ? [v] : []));
   // The faces beside them that reach in under the cloth are cut where it is that deep: how deep their corners lie.
@@ -165,11 +170,11 @@ function paint(u, v) {
 }
 
 function makeAll() {
-  const src = shape.source(), fb = fineBody(src), files = [], made = {};
+  const src = shape.source(), fb = fineBody(src), files = [], made = {}, { bodies: figures } = body.build(body.DEFAULT_SRC);
   let rows = '';
   const pic = shell.picture(paint, SIZE), { dds } = texture.encodeHalves(pic.colour, pic.coat, SIZE, false);
   for (const id of IDS) {
-    const g = make(id, src, fb), colour = shell.meanColour(g, pic.colour, SIZE);
+    const g = make(id, src, fb, figures[id === 'swimsuit' ? 'female' : 'male'].base.P0), colour = shell.meanColour(g, pic.colour, SIZE);
     files.push([`${DIR}/${id}.bin`, shell.bin(g)], [`${DIR}/${id}.dds`, dds]);
     rows += shell.row({ id, kind: 'Clothes', dir: DIR, size: SIZE, colour, covers: [], tags: ROWS[id].tags });
     made[id] = { points: g.points.length, triangles: g.faces.length, hidden: g.hidden.length };

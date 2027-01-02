@@ -29,6 +29,19 @@ make sure you inform the duet to update docs as you develop them."
 
 
 
+### 2027-01-01, livelier controls, and a setting shown before it is chosen (docs/design/ui-system.md, "Lively controls")
+
+What a person sees: new kinds of controls that other pages now use: two pictures with a line between them, cards to choose by looking, a slider with marks, a
+dial, colors to press, a sound level, a ring that fills, a switch whose light glides, a field to try the mouse speed in. A picture setting can be
+tried before it is chosen: the world you stand in, as it is and as it would be. All of them on the app's Testing page, Controls, and on the website's
+/widgets. The plain slider answers to Home and End everywhere, and stands still with Reduce motion on.
+
+- Done in the same change: ui-system.md, FEATURES.md, builds.md (pictures of website pages made on GitHub).
+- Out of date: nothing yet. The guides to Settings change with the new Settings page, which has its own entry when it lands; the words
+  `lively.*` in the other languages.
+
+### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
+
 ### 2027-01-01, bodies measured against people, and bones under the skin (branch claude/people-joined)
 What a person sees: women and men have faces of their own, hands, feet, wrists and arms as large as people's, shoulder blades, ribs, knees and
 shins, and on bare skin near them collarbones and the two cords of the neck. "Show the bare form" in Edit look shows an adult's body alone, smooth,
@@ -536,3 +549,4 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2027-01-01, nobody loses their account on the website (branch claude/keep-your-account; docs/FEATURES.md, "Coming back with the 24 words alone"): coming back asks for the 24 words and no longer for a name, on the website and in the app, and a taken name is said under the box before an account is made. Guides that tell a person to type their name beside the 24 words are out of date. For the Claude Duet, new words in every language: `names.new_taken`, `names.new_alike`, `front_door.welcome_unnamed`.
 - 2027-01-01, locking your account in the browser (branch claude/first-word; docs/design/first-hour-2027-01.md, point 5): "Protect Key" in Chat's account menu is now "Lock my account", its window "Lock your account in this browser", and its words say in two plain sentences what it is for. Guides that say "Protect Key" or "Key Protection" are out of date. For the Claude Duet, in every language: `identity.protect.title`, `off`, `off_state`, `lock_it`, `not_now`, `remove`, `remove_hint`, `removed`, `revert_hint`, `confirm_remove`, `chat.identity_menu.protect_key` and its hint, `passphrase.set_new_intro`, and new `chat_read.back`, `back_hint`, `picture`, `picture_hint`.
 - 2027-01-01, one window before the first word on the website (branch claude/first-word; docs/design/first-hour-2027-01.md, point 4): the guide no longer opens by itself (Help opens it), the question how visible to be no longer comes up at the first sign-in (Settings > Privacy has it), and a line over the message box stays until the 24 words are saved. Guides that walk a newcomer through the six steps on the website are out of date. For the Claude Duet: new `save_words.*`, new `names.will_be`; changed `front_door.welcome_name_note`, `onboarding.wizard.welcome` and `what` (the place is called HumanityOS everywhere); gone `privacy.web_modal_intro`, `web_modal_scope`, `web_level_set`, `identity.backup.missing_notice`.
+- 2027-01-01, many people at once cost less (branch claude/many-people; docs/design/character-animation.md, section 21): who is far off or out of the picture is moved less often and drawn with fewer triangles, and the numbers are in data/characters/characters.ron, "tiers" (seldom, unseen_wait_s, simpler_m, nobody_sees). Left out of date: docs/FEATURES.md, the row about people aboard.

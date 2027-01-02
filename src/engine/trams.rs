@@ -236,6 +236,7 @@ pub(crate) fn ceiling_over(state: &EngineState, eye: Vec3) -> Option<f32> {
 
 /// The cars as they stand, for telling a body's own motion from its ride's (engine/animation.rs): each as
 /// the box a body in it is in, and how far it went this step.
+#[derive(Default)]
 pub(crate) struct Rides(Vec<(Vec3, Vec3, Vec3)>);
 
 impl Rides {

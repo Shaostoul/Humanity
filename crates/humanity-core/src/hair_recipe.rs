@@ -127,6 +127,15 @@ pub struct HairMoves {
     pub rub: f32,
     pub air: f32,
     pub stir: f32,
+    pub coarse_m: f32,
+    pub fades_m: (f32, f32),
+}
+
+impl HairMoves {
+    /// How much of its swing hair keeps that is seen from `off_m` metres away: all of it near, none where it goes with the head alone.
+    pub fn swings(&self, off_m: f32) -> f32 {
+        1.0 - ((off_m - self.fades_m.0) / (self.fades_m.1 - self.fades_m.0).max(1.0e-3)).clamp(0.0, 1.0)
+    }
 }
 
 /// Lashes grown out of the lids' edges.

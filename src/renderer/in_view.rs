@@ -113,13 +113,20 @@ pub(super) fn nearest_m(bounds: [f32; 4], o: &RenderObject, eye: Vec3) -> f32 {
     held_in(bounds, false, o).map_or(0.0, |(c, r)| (c.distance(eye) - r).max(0.0))
 }
 
-/// Which objects of a list one view draws.
-pub(super) struct InView(Option<Vec<bool>>);
+/// Which objects of a list one view draws, and the sides it was asked with, for whoever is in no list. None: everything.
+pub(super) struct InView(Option<(Vec<bool>, [Vec4; 6])>);
 
 impl InView {
     /// Whether the view draws object `i`.
     pub(super) fn has(&self, i: usize) -> bool {
-        self.0.as_ref().is_none_or(|seen| seen.get(i).copied().unwrap_or(true))
+        self.0.as_ref().is_none_or(|(seen, _)| seen.get(i).copied().unwrap_or(true))
+    }
+
+    /// Whether the view may see anything of a ball: the people past the nearest, whom the card moves and who stand in no list
+    /// (renderer/skinning.rs `draw_skinned_middle`). Until 2027-01-01 each of them was drawn whole, behind the eye too.
+    pub(super) fn has_ball(&self, centre: Vec3, radius: f32) -> bool {
+        let radius = if AS_POINTS.load(Ordering::Relaxed) { 0.0 } else { radius };
+        self.0.as_ref().is_none_or(|(_, sides)| !centre.is_finite() || local_shadows::sphere_in(sides, centre, radius))
     }
 }
 
@@ -127,12 +134,12 @@ impl Renderer {
     /// Which of `objects` a pass drawing with `view_proj` has to draw. `count` names the live window's
     /// two lists for the Performance page: how many were sent, of how many.
     pub(super) fn in_view(&self, objects: &[RenderObject], view_proj: &[[f32; 4]; 4], who: SceneView, count: [&'static str; 2]) -> InView {
-        let seen: Option<Vec<bool>> = (!draws_unseen()).then(|| {
+        let seen = (!draws_unseen()).then(|| {
             let sides = sides(Mat4::from_cols_array_2d(view_proj));
-            objects.iter().map(|o| self.shows_in(&sides, o)).collect()
+            (objects.iter().map(|o| self.shows_in(&sides, o)).collect::<Vec<bool>>(), sides)
         });
         if who == SceneView::Main {
-            let sent = seen.as_ref().map_or(objects.len(), |s| s.iter().filter(|&&s| s).count());
+            let sent = seen.as_ref().map_or(objects.len(), |(s, _)| s.iter().filter(|&&s| s).count());
             humanity_core::frame_costs::set_count(count[0], sent as u64);
             humanity_core::frame_costs::set_count(count[1], objects.len() as u64);
         }
@@ -143,14 +150,14 @@ impl Renderer {
     pub(super) fn shows_in(&self, sides: &[Vec4; 6], o: &RenderObject) -> bool {
         // Neither is drawn at all; the loops skip them on their own.
         let (Some(mesh), Some(material)) = (self.meshes.get(o.mesh), self.materials.get(o.material)) else { return true };
-        // A body near the eye is posed on the card (renderer/skinning.rs) and its mesh does not say where
-        // its hands are, so people and animals are always drawn.
+        // A body near the eye is posed on the card (renderer/skinning.rs): its ball there is the whole person's, lying down or
+        // reaching up (`BODY_BOUNDS`), the one its shadow is asked with.
         let t = material.material_type;
         if AS_POINTS.load(Ordering::Relaxed) {
             let [x, y, z, _] = mesh.bounds;
             return may_show(sides, [x, y, z, 0.0], false, o);
         }
-        placed_by_shader(t) || mesh.prev_vertex_buffer.is_some() || may_show(sides, mesh.bounds, may_sway(t), o)
+        placed_by_shader(t) || may_show(sides, mesh.bounds, may_sway(t), o)
     }
 }
 

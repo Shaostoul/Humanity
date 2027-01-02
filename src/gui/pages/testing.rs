@@ -83,7 +83,7 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let issues = state.tools.qa_test_status.values().filter(|v| v.as_str() == "issue").count();
     let pending = total.saturating_sub(passed).saturating_sub(issues);
     ui.add_space(theme.spacing_sm);
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(tf("testing.total", &[("n", &total)])).color(theme.text_muted()));
         ui.label(RichText::new(tf("testing.passed_n", &[("n", &passed)])).color(theme.success()));
         ui.label(RichText::new(tf("testing.reported_n", &[("n", &issues)])).color(theme.danger()));
