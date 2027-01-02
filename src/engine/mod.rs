@@ -282,6 +282,8 @@ pub mod flights;
 pub(crate) mod moving_house;
 pub(crate) mod shared_room;
 pub(crate) mod photo_mode;
+/// The picture of you on Avatar: the Characters screen's stage lent to the drawing behind the page (2027-01-02).
+pub(crate) mod portrait;
 /// Out of one's body as a ghost (2026-12-26, docs/design/astral-projection.md): the flight, what pulls it back, and its body.
 pub(crate) mod astral;
 pub(crate) mod astral_thread;

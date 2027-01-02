@@ -1,0 +1,22 @@
+// THE PICTURE OF YOU ON AVATAR (src/engine/portrait.rs): the game draws your character, as you look and with what you wear,
+// behind the page, and keeps it as a picture. Read again for each picture, so a change here shows with your next change of
+// clothes. Its lamps are the Characters screen's (stage.ron beside this file).
+(
+    // How narrow the camera sees, degrees from top to bottom. A wide lens from near makes noses long; 24 is a portrait lens.
+    lens_deg: 24.0,
+    // How far round from straight in front of you the camera stands, degrees.
+    round_deg: 18.0,
+    // How much the picture shows from top to bottom, times your height: 1 is from the soles to the crown with nothing over.
+    shows: 1.14,
+    // How wide the picture is, times its height.
+    wide: 0.5,
+    // About how wide it is kept, in dots.
+    across: 480,
+    // How many frames it is drawn for, and for at least how long in seconds, before it is kept: edges and light settle.
+    frames: 20,
+    seconds: 0.5,
+    // Skin, hair and clothes are made before that begins. After so many seconds the picture is taken with what there is.
+    at_most_s: 12.0,
+    // A new picture waits until you have changed nothing for this long, in seconds.
+    still_s: 0.4,
+)

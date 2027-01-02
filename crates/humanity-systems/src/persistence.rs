@@ -429,6 +429,13 @@ pub fn slot_path(saves_dir: &Path, slot: &SaveSlot) -> PathBuf {
     }
 }
 
+/// Where the picture of a slot's character is kept (engine/portrait.rs): beside the save, under its name. A copy of a home being
+/// looked round has none.
+#[cfg(feature = "native")]
+pub fn picture_path(saves_dir: &Path, slot: &SaveSlot) -> Option<PathBuf> {
+    (!matches!(slot, SaveSlot::Shown { .. })).then(|| slot_path(saves_dir, slot).with_extension("png"))
+}
+
 /// One deployed vehicle in a save: what it is + where it stands.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VehicleSave {

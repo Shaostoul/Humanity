@@ -9,6 +9,8 @@
 //     title        its heading, a key of data/i18n/en.json (the words a person reads);
 //     hint         what it holds, in plain words, also a key of en.json;
 //     sections     its sections, top to bottom, each one of:
+//                    "picture"    you, standing, with Edit look under you; the section after it stands
+//                                 beside the picture where there is room;
 //                    "status"     your health, food, water, energy, and what you carry;
 //                    "equipment"  what you wear;
 //                    "pack"       your pack (the place list's You);
@@ -29,7 +31,7 @@
 //                  they ran past their column into the next.
 (
     columns: [
-        (title: "avatar.col_you", hint: "avatar.col_you_hint", sections: ["status", "equipment", "pack"]),
+        (title: "avatar.col_you", hint: "avatar.col_you_hint", sections: ["picture", "status", "equipment", "pack"]),
         (title: "avatar.col_quests", hint: "avatar.col_quests_hint", sections: ["quests", "fleet"]),
         (title: "avatar.col_skills", hint: "avatar.col_skills_hint", sections: ["skills"]),
     ],

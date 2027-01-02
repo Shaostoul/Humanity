@@ -1826,6 +1826,14 @@ pub(crate) fn garment_colour(lib: &CharacterLibrary, def: &humanity_animation::l
     }
 }
 
+/// Is `key` drawn with a body of their own that is finished, so that nothing of them changes by itself in the next frame? Also
+/// yes where nobody is given one (a body too big for the room there is, or bodies of one's own turned off).
+pub(crate) fn own_body_made(state: &EngineState, key: FigureKey) -> bool {
+    let rt = &state.animation;
+    let none_is_made = !rt.look_on || rt.fallback_only;
+    rt.figures.get(&key).is_some_and(|f| none_is_made || f.too_big.is_some() || f.own.is_some() && f.building.is_none() && f.pending.is_none())
+}
+
 /// Everyone to draw this frame.
 pub(crate) fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
     // People with no look of their own take varied shapes, unless the A/B (showcase

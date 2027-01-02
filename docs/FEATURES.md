@@ -3925,6 +3925,18 @@ The operator, 2026-12-19: "How about instead of just a menu we actually move all
 - Data: `data/gui/avatar.ron`
 - Tests: `avatar_tests.rs` (`the_banner_and_every_section_draw_at_his_tv`, `opening_play_at_a_section_shows_its_column_where_one_fits`, `a_character_chosen_in_the_banner_is_who_goes_in`, `the_homes_things_are_on_your_home_not_avatar`, `a_window_shows_as_many_columns_as_fit`), `escape_menu_tests.rs` `play_only_opens_its_hub_and_the_hubs_button_enters`; snapshots `avatar`, `avatar_page`, `phone_avatar`
 
+### The picture of you on Avatar (2027-01-02; not seen in the game yet)
+At the top of Avatar's You column you stand, as you look and with what you wear, your needs beside you (under you on a narrow phone) and **Edit look** under
+you, which comes back to the page when it closes. The game draws the picture behind the page: for about half a second the Characters screen's stage is
+lent to the drawing, your figure alone on it and the camera in front of you, and the middle of that is kept. A new one is made when your look or your clothes
+change, never while you go on changing them. It is also written beside the character's save, under the save's name with `.png`, so that the page has it before
+a world is loaded; it stays on this computer. Until there is one the page says when there will be.
+- Native: `src/engine/portrait.rs` (`begin`, `after_world`, `edit_look`), `src/gui/pages/avatar/picture.rs`, `Camera::lend` and `take_back`
+  (src/renderer/camera.rs), `persistence::picture_path`
+- Data: `data/showroom/portrait.ron` (the lens, how much it shows, how long it takes), the section `picture` in `data/gui/avatar.ron`
+- Web: none. The website's Avatar is an example filled from the game's files, and a browser has neither a character nor the game to draw one
+- Tests: `portrait::tests`, `avatar_tests.rs` (`you_stand_beside_your_needs`, `nobody_else_is_shown_as_you`, `edit_look_is_under_the_picture`)
+
 ### Skills on Avatar: the game's skill sheet and abilities leave Profile (2026-12-20)
 
 The skill sheet (every skill by family, its stage in words, what it lets you do, the next stage and

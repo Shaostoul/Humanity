@@ -48,6 +48,8 @@ test("the example's skills are every skill of the base set, by family", () => {
 
 test("the example's columns are the desktop's (data/gui/avatar.ron)", () => {
   const ron = parseRon(read("data", "gui", "avatar.ron"));
+  // The picture of you is the game's: it draws the character who is in the world.
+  for (const c of ron.columns) c.sections = c.sections.filter((s) => s !== "picture");
   assert.deepStrictEqual(
     built.avatar_layout.columns.map((c) => [c.title, c.sections]),
     ron.columns.map((c) => [c.title, c.sections]),

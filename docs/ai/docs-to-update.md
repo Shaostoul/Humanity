@@ -644,3 +644,6 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2027-01-01, for the Claude Duet and Grok: a page for what you earned, paid and sold (docs/FEATURES.md, "Your earnings"; docs/design/earnings.md). New to translate:
   `earnings` (170 lines), `nav.earnings`, `nav.earnings_hint`, `page_titles.earnings`, `page_meta.earnings`, and two kinds of income, `books.kind_memberships` and
   `books.kind_work` with their `_what` lines; the help topic `earnings` and a sentence on model numbers in the topic `stuff` (data/help/topics.json).
+- 2027-01-02, for the Claude Duet and Grok: the picture of you on Avatar (docs/FEATURES.md, "The picture of you on Avatar"). New to translate:
+  `avatar.picture`, `picture_hint`, `picture_none`, `picture_soon`, `edit_look`, `edit_look_hint` in `data/i18n/en.json`. A guide that says the look is changed only
+  through New character or look, or at a mirror, lacks the Edit look button under the picture (the help topic `avatar` says so now too).
