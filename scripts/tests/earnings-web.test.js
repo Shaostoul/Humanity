@@ -42,6 +42,23 @@ test('the newest stand first, and those without a day before them', async () => 
   for (const [year, want] of Object.entries(SAVED.order)) assert.deepEqual(R.ofYear(SAVED.items, year).map((e) => e.id[0]), want, year);
 });
 
+// Red with the wallets counted as one, with coins taking their place by the day they were moved, with the anniversary
+// itself counted as more than a year, with every piece's cost rounded on its own, and with a gift's gain told.
+test('coins that leave a wallet are those first acquired, and say what they had cost', async () => {
+  const R = await record();
+  const { items, values, origins, sums } = SAVED.coins;
+  assert.deepEqual(items.map((e) => { const v = R.value(e, SAVED.money); return v.lacks || v.cents; }), values);
+  assert.deepEqual(Object.fromEntries(R.origins(items, SAVED.money)), origins);
+  for (const [year, want] of Object.entries(sums)) assert.deepEqual(R.sums(items, year, SAVED.money), want, year);
+});
+
+// Red with what was written down for that day left out of account, and with the 31st itself counted to the year before.
+test('the end of a year asks once what was left unclaimed, where coins were earned', async () => {
+  const R = await record();
+  const B = await import(pathToFileURL(path.join(ROOT, 'web', 'shared', 'server-books.js')));
+  for (const [day, want] of Object.entries(SAVED.coins.year_end)) assert.deepEqual(R.yearEndOpen(SAVED.coins.items, B.parseDate(day), SAVED.money), want, day);
+});
+
 // Red with any 32 letters taken for an id.
 test('an id that is none is left out, and words are cut to their length', async () => {
   const R = await record();
@@ -56,7 +73,8 @@ test('an id that is none is left out, and words are cut to their length', async 
 // ── The page, in a headless browser, with an identity of the test's own ──
 
 const PW = require(path.join(ROOT, 'scripts', 'phone-web.js'));
-const SAYS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/i18n/en.json'), 'utf8')).earnings;
+const WORDS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/i18n/en.json'), 'utf8'));
+const SAYS = WORDS.earnings;
 let server = null, browser = null;
 const skip = require(path.join(ROOT, 'scripts', 'browser-webrtc.js')).findBrowser() ? false : 'no browser found here';
 test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
@@ -81,7 +99,7 @@ async function open(seed, width = 1280) {
 
 /** Does `steps` in order ([id] presses, [id, words] types, ['=words'] presses a button by its words) and tells what the page shows. */
 const DO = async (steps) => {
-  const wait = async (ok) => { for (let i = 0; i < 100 && !ok(); i++) await new Promise((r) => setTimeout(r, 50)); };
+  const wait = async (ok) => { for (let i = 0; i < 600 && !ok(); i++) await new Promise((r) => setTimeout(r, 50)); };
   const $ = (id) => document.getElementById(id);
   await wait(() => $('ea-open') && (!$('ea-open').hidden || !$('ea-locked').hidden));
   for (const [id, words] of steps) {
@@ -93,7 +111,7 @@ const DO = async (steps) => {
   const shown = (sel) => [...document.querySelectorAll(sel)].filter((e) => e.offsetParent).map((e) => e.textContent.replace(/\s+/g, ' ').trim());
   return {
     locked: !$('ea-locked').hidden, sums: shown('#ea-sums .n'), list: shown('#ea-list .entry'), says: shown('#ea-list > p'), lacks: shown('#ea-lacks')[0] || '',
-    unfinished: shown('#ea-unfinished')[0] || '', fields: shown('#ea-form label'), day: $('ea-day') ? $('ea-day').value : '', years: shown('#ea-years button'),
+    unfinished: shown('#ea-unfinished')[0] || '', gain: shown('#ea-gain')[0] || '', unknown: shown('#ea-gain-unknown')[0] || '', from: shown('#ea-from p'), yearEnd: shown('#ea-year-end p')[0] || '', fields: shown('#ea-form label'), day: $('ea-day') ? $('ea-day').value : '', years: shown('#ea-years button'),
     wide: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth), unhinted: [...document.querySelectorAll('#ea-open button, #ea-open input, #ea-open textarea')].filter((e) => !e.closest('[data-i18n-tip]')).length,
   };
 };
@@ -126,6 +144,31 @@ test('an entry counts as it is typed, and is there again when the page is opened
     assert.equal((await page(DO, [['=' + SAYS.keep], ['=' + SAYS.delete]])).sums[0], '$50.01', 'asked first');
     const gone = await page(DO, [['=' + SAYS.delete_yes]]);
     assert.deepEqual([gone.list, gone.sums[0]], [[], '$0']);
+  }
+});
+
+// Red with the lines under the open entry not painted again as it is typed, with the gain left out of the list, and with
+// "Nothing was left" kept without its 0.
+test('coins sold find the entry they came from, and the end of a year asks what was left unclaimed', { skip }, async () => {
+  for (const [seed, width] of [[3, 1280], [4, 412]]) {
+    const page = await open(seed, width);
+    const last = Number((await page(DO, [])).years[0]) - 1;
+    const fee = await page(DO, [['ea-add-in'], ['ea-day', `${last}-03-01`], ['ea-who', 'Example Launcher'], ['=' + WORDS.books.kind_commission], ['ea-amount', '1'], ['ea-unit', 'SOL'], ['ea-worth', '100']]);
+    assert.match(fee.yearEnd, /^Was a fee in coins left unclaimed on /);
+    const none = await page(DO, [['=' + SAYS.year_end_none]]);
+    assert.deepEqual([none.yearEnd, none.list[0], none.fields], ['', `${SAYS.unnamed}0 SOL${SAYS.tag_waiting}31 December ${last}`, []]);
+    const sale = await page(DO, [['ea-add-sold'], ['ea-day', `${last}-06-01`], ['ea-who', 'Example Exchange'], ['ea-amount', '0.4'], ['ea-unit', 'sol'], ['ea-worth', '51'], ['ea-cut', '1'], [`=${last}`]]);
+    assert.match(sale.from[0], /^0\.4 SOL came from Example Launcher on 1 March \d+, worth \$40 then\.$/);
+    assert.equal(sale.from[1], 'gain $10');
+    assert.match(sale.gain, /gain \$10\. Of that, .* gain \$0\.$/);
+    const more = await page(DO, [['ea-amount', '1.2']]);
+    assert.deepEqual([more.from.length, more.from[2].includes('0.2 SOL'), more.unknown], [3, true, SAYS.gain_unknown.one.replace('{{n}}', '1')]);
+    const done = await page(DO, [['ea-amount', '0.4'], ['=' + SAYS.done]]);
+    assert.ok(done.list.some((e) => /^Example Exchange\$51 \(0\.4 SOL\)soldgain \$10/.test(e)), done.list.join(' | '));
+    const moved = await page(DO, [['ea-add-sold'], ['=' + SAYS.kind_moved], ['ea-amount', '0.1'], ['ea-unit', 'SOL']]);
+    assert.deepEqual([moved.lacks, moved.fields.includes(SAYS.worth_sold), moved.fields.includes(SAYS.wallet_into)], [SAYS.lacks_wallets, false, true]);
+    const named = await page(DO, [['ea-into', 'Exchange']]);
+    assert.deepEqual([named.lacks, named.wide, named.unhinted], ['', 0, 0]);
   }
 });
 

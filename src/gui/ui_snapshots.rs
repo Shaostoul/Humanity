@@ -8827,6 +8827,25 @@ fn snapshot_earnings() {
     };
     render_page_png("earnings", 1280, 1300, page);
     render_page_png("earnings_phone", 412, 1900, page);
+    // Coins over two wallets and a year, with a sale open whose coins came from two entries.
+    let coins = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
+        if state.tools.earnings.items.is_empty() {
+            let saved = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/earnings-v1.json"));
+            let saved: serde_json::Value = serde_json::from_str(saved).unwrap();
+            let mut items: Vec<humanity_protocol::earnings::Entry> = serde_json::from_value(saved["coins"]["items"].clone()).unwrap();
+            for e in &mut items {
+                e.who = if e.wallet.trim().eq_ignore_ascii_case("launcher") { "Example Launcher" } else { "Example Exchange" }.into();
+            }
+            let open = items[5].id.clone();
+            state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+            state.profile.profile_public_key = "ab12cd34".into();
+            state.tools.earnings = crate::gui::earnings_store::Keep::in_memory_for("ab12cd34", items);
+            crate::gui::pages::earnings::open_for_test(Some(&open), Some("2027"));
+        }
+        crate::gui::pages::earnings::draw(ctx, theme, state);
+    };
+    render_page_png("earnings_coins", 1280, 1500, coins);
+    render_page_png("earnings_coins_phone", 412, 2300, coins);
 }
 
 /// A thing whose number a recall names, open (pages/stuff_recalls.rs), on a computer and on a phone. The recalls are

@@ -43,6 +43,7 @@
     #ea-form .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
     #ea-form label, #ea-form .label { display: block; margin: var(--space-xs) 0; font-size: var(--text-sm); color: var(--text-secondary); }
     #ea-form .hos-text { box-sizing: border-box; width: 100%; }
+    #ea-year-end { margin-bottom: var(--space-md); }
     #ea-form .tick { display: flex; align-items: center; gap: var(--space-sm); font-size: var(--text-base); }
     @media (max-width: 700px) { .sums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   </style>
@@ -74,11 +75,14 @@
     <div class="row" id="ea-years"></div>
     <div class="sums" id="ea-sums"></div>
     <p class="small" data-i18n="earnings.sums_note">In US dollars. What a service kept of a payment counts as paid.</p>
+    <p id="ea-gain" hidden></p>
+    <p class="wants" id="ea-gain-unknown" hidden></p>
     <p class="wants" id="ea-unfinished" aria-live="polite" hidden></p>
+    <div id="ea-year-end" hidden></div>
     <div class="row">
       <button type="button" id="ea-add-in" class="hos-button secondary" data-i18n="earnings.add_in" data-i18n-tip="earnings.add_in_hint" data-tip-desc="Starts an entry for money or coins you received.">Something came in</button>
       <button type="button" id="ea-add-cost" class="hos-button secondary" data-i18n="earnings.add_cost" data-i18n-tip="earnings.add_cost_hint" data-tip-desc="Starts an entry for something you paid for your work, such as a server or a tool.">You paid something</button>
-      <button type="button" id="ea-add-sold" class="hos-button secondary" data-i18n="earnings.add_sold" data-i18n-tip="earnings.add_sold_hint" data-tip-desc="Starts an entry for coins you sold, swapped or spent.">You sold coins</button>
+      <button type="button" id="ea-add-sold" class="hos-button secondary" data-i18n="earnings.add_coins" data-i18n-tip="earnings.add_coins_hint" data-tip-desc="Starts an entry for coins you sold, bought, or moved between your own wallets.">Coins sold, bought or moved</button>
     </div>
     <div class="hos-card" id="ea-form" hidden></div>
     <div id="ea-list"></div>

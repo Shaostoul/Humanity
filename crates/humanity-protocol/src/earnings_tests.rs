@@ -55,6 +55,34 @@ fn the_newest_stand_first_and_those_without_a_day_before_them() {
     }
 }
 
+/// The coins over two wallets and a year: the same list, worked out by hand, that the website is held to.
+fn coins() -> (serde_json::Value, Vec<Entry>) {
+    let all: serde_json::Value = serde_json::from_str(SAVED).unwrap();
+    let items: Vec<Entry> = serde_json::from_value(all["coins"]["items"].clone()).unwrap();
+    (all["coins"].clone(), items.into_iter().map(|e| e.clamped().unwrap()).collect())
+}
+
+#[test]
+fn coins_that_leave_a_wallet_are_those_first_acquired_and_say_what_they_had_cost() {
+    let (want, items) = coins();
+    let values: Vec<serde_json::Value> = items.iter().map(|e| e.cents("USD").map_or_else(|l| serde_json::json!(l.as_str()), |c| serde_json::json!(c))).collect();
+    assert_eq!(serde_json::json!(values), want["values"]);
+    let got: std::collections::BTreeMap<String, Origin> = origins(&items, "USD").into_iter().map(|(i, o)| (i.to_string(), o)).collect();
+    assert_eq!(serde_json::to_value(got).unwrap(), want["origins"]);
+    for (year, sum) in want["sums"].as_object().unwrap() {
+        assert_eq!(&serde_json::to_value(sums(&items, year, "USD")).unwrap(), sum, "{year}");
+    }
+}
+
+#[test]
+fn the_end_of_a_year_asks_once_what_was_left_unclaimed_where_coins_were_earned() {
+    let (want, items) = coins();
+    for (day, end) in want["year_end"].as_object().unwrap() {
+        let got = year_end_open(&items, parse_date(day).unwrap(), "USD").map(|(day, unit)| serde_json::json!({ "day": day, "unit": unit }));
+        assert_eq!(got.as_ref().unwrap_or(&serde_json::Value::Null), end, "{day}");
+    }
+}
+
 #[test]
 fn an_id_that_is_none_is_left_out_and_words_are_cut_to_their_length() {
     let whole = Entry { id: "a".repeat(32), who: "x".repeat(WHO_MAX + 9), why: "one\ntwo\u{7}".into(), zone: 99_999, ..Entry::default() };

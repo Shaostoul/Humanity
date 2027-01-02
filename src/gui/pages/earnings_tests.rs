@@ -31,6 +31,12 @@ impl Page {
         Page::with(serde_json::from_value(saved["items"].clone()).unwrap(), width)
     }
 
+    /// The coins over two wallets and a year.
+    fn coins(width: f32) -> Page {
+        let saved: serde_json::Value = serde_json::from_str(SAVED).unwrap();
+        Page::with(serde_json::from_value(saved["coins"]["items"].clone()).unwrap(), width)
+    }
+
     fn frame(&mut self, events: Vec<egui::Event>) -> Vec<egui::epaint::ClippedShape> {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(self.width, 4000.0))), events, ..Default::default() };
         let (theme, state) = (&self.theme, &mut self.state);
@@ -59,14 +65,14 @@ fn each_button_starts_an_entry_of_today_and_opens_it() {
     for (word, kind, unit, who) in [
         ("earnings.add_in", Kind::In, MONEY, "earnings.who_in"),
         ("earnings.add_cost", Kind::Cost, MONEY, "earnings.who_cost"),
-        ("earnings.add_sold", Kind::Sold, "", "earnings.who_sold"),
+        ("earnings.add_coins", Kind::Sold, "", "earnings.who_sold"),
     ] {
         let mut page = Page::with(Vec::new(), 1280.0);
         assert!(page.says(t("earnings.empty")));
         page.press(t_dyn(word));
         let e = page.state.tools.earnings.items[0].clone();
         assert_eq!((e.kind, e.unit.as_str(), e.day), (kind, unit, date_string(today_day())));
-        assert!(page.says(t_dyn(who)) && page.says(t("earnings.lacks_amount")), "{word}: open, and it says what it lacks");
+        assert!(page.says(t_dyn(who)) && page.says(t(if kind == Kind::Sold { "earnings.lacks_coins" } else { "earnings.lacks_amount" })), "{word}: open, and it says what it lacks");
     }
 }
 
@@ -75,12 +81,56 @@ fn a_year_shows_its_sums_and_its_entries_on_a_computer_and_a_phone() {
     for width in [1280.0, 390.0] {
         let mut page = Page::saved(width);
         open_for_test(None, Some("2027"));
-        for words in ["$170.01", "$20", "$35.09", "$21", "Example Launcher", "$50.01 (0.25 SOL)", t("earnings.lacks_worth")] {
+        for words in ["$170.01", "$20", "$34.59", "$21", "Example Launcher", "$50.01 (0.25 SOL)", t("earnings.lacks_worth")] {
             assert!(page.says(words), "{width}: {words}");
         }
         assert!(page.says(&tn("earnings.unfinished", 6, &[])), "{width}");
         open_for_test(None, Some("2026"));
         assert!(page.says("$110.50") && !page.says("Example Launcher"), "{width}: another year");
+    }
+}
+
+/// The entries nobody named stand as "No name yet", so the sales are told by what they brought.
+#[test]
+fn coins_sold_tell_their_gain_and_the_open_one_where_they_came_from() {
+    for width in [1280.0, 390.0] {
+        let mut page = Page::coins(width);
+        open_for_test(None, Some("2027"));
+        let (sum, long) = (gain_words(7567), gain_words(5000));
+        for words in ["gain $75.67", "gain $53.33", "loss $10", t("earnings.gift_gain"), "Launcher to Exchange"] {
+            assert!(page.says(words), "{width}: {words}");
+        }
+        assert!(page.says(&tf("earnings.gain_year", &[("sum", &sum), ("long", &long)])), "{width}");
+        let id = page.state.tools.earnings.items[6].id.clone();
+        open_for_test(Some(&id), Some("2027"));
+        assert!(page.says("0.2 SOL came from") && page.says(&tf("earnings.missing", &[("coins", &"0.05 SOL")])), "{width}: open");
+    }
+}
+
+#[test]
+fn a_coin_entry_changes_its_kind_and_asks_only_what_that_kind_needs() {
+    let mut page = Page::with(Vec::new(), 1280.0);
+    page.press(t("earnings.add_coins"));
+    assert!(page.says(t("earnings.worth_sold")) && page.says(t("earnings.cut")));
+    page.press(t("earnings.kind_moved"));
+    assert_eq!(page.state.tools.earnings.items[0].kind, Kind::Moved);
+    assert!(page.says(t("earnings.wallet_into")) && !page.says(t("earnings.cut")) && !page.says(t("earnings.who_sold")));
+    page.press(t("earnings.kind_waiting"));
+    assert!(page.says(t("earnings.who_waiting")) && !page.says(t("earnings.wallet")));
+}
+
+/// The last year brought a fee in coins: the page asks until an entry says what was left on its last day.
+#[test]
+fn the_end_of_a_year_asks_what_was_left_unclaimed_until_it_is_written_down() {
+    let last = humanity_core::text::prefix(&date_string(today_day()), 4).parse::<i32>().unwrap() - 1;
+    let end = if date_string(today_day()).ends_with("-12-31") { last + 1 } else { last };
+    let fee = Entry { id: "a".repeat(32), what: "commission".into(), day: format!("{end}-03-01"), amount: "1".into(), unit: "SOL".into(), worth: "100".into(), ..Entry::default() };
+    for (word, amount) in [("earnings.year_end_none", "0"), ("earnings.year_end_add", "")] {
+        let mut page = Page::with(vec![fee.clone()], 1280.0);
+        page.press(t_dyn(word));
+        let e = page.state.tools.earnings.items[1].clone();
+        assert_eq!((e.kind, e.day, e.unit.as_str(), e.amount.as_str()), (Kind::Waiting, format!("{end}-12-31"), "SOL", amount));
+        assert!(!page.says(t_dyn(word)), "{word}: asked once");
     }
 }
 

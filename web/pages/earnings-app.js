@@ -1,4 +1,4 @@
-// Earnings: what you earned, paid and sold, kept encrypted in this browser (docs/design/earnings.md, rung 1). The twin of
+// Earnings: what you earned, paid and sold, kept encrypted in this browser (docs/design/earnings.md, rungs 1 and 2). The twin of
 // src/gui/pages/earnings.rs: the same words by key, in the same order. The entries and the sums are /shared/earnings.js,
 // the encrypted list is /shared/sealed-list.js, and nothing here is ever sent.
 //
@@ -64,8 +64,35 @@ function showProblem() {
 
 /** What an entry still lacks, in words; '' once it counts. */
 function lacks(e) {
-  const v = E.value(e, E.MONEY);
-  return v.lacks ? t(`earnings.lacks_${v.lacks}`) : '';
+  const lack = E.value(e, E.MONEY).lacks;
+  return lack ? t(`earnings.lacks_${lack === 'amount' && E.OF_COINS.includes(e.kind) ? 'coins' : lack}`) : '';
+}
+
+/** "gain $25" or "loss $25". */
+const gainWords = (cents) => t(cents < 0 ? 'earnings.loss' : 'earnings.gain', { amount: dollars(Math.abs(cents)) });
+
+/** The name an entry goes by in the list: who it was with, or for coins moved from which wallet into which. */
+function nameOf(e) {
+  const wallet = (name) => name.trim() || t('earnings.unnamed_wallet');
+  return e.kind === 'moved' ? t('earnings.moved_row', { from: wallet(e.wallet), into: wallet(e.into) }) : e.who.trim() || t('earnings.unnamed');
+}
+
+/** Why the gain of coins that left is not known, as a line; null when it is, or when they were only moved. */
+function openPoint(e, o) {
+  if (o && o.missing) return el('p', 'small wants', t('earnings.missing', { coins: amountWords(o.missing, e.unit) }));
+  return o && o.gift && e.kind !== 'moved' ? el('p', 'small', t('earnings.gift_gain')) : null;
+}
+
+/** Where the coins of the open entry came from, a line for each part. */
+function paintFrom(e) {
+  const o = E.origins(store.items, E.MONEY).get(store.items.indexOf(e));
+  const lines = !o ? [] : o.pieces.map((p) => {
+    const source = store.items[p.from];
+    return el('p', 'small', t('earnings.came_from', { coins: amountWords(p.amount, e.unit), who: nameOf(source), day: dayWords(source.day), worth: dollars(p.cost) }));
+  });
+  if (o && o.gain !== null) lines.push(el('p', o.gain < 0 ? '' : 'came', gainWords(o.gain)));
+  if (o && o.pieces.length) lines.push(el('p', 'small', t('earnings.first_out')));
+  $('ea-from').replaceChildren(...lines, ...[openPoint(e, o)].filter(Boolean));
 }
 
 // ── A year and its entries ──
@@ -85,30 +112,58 @@ function paintSums() {
     card.append(el('span', 'small', t(`earnings.${name}`)), el('span', 'n', dollars(s[name])));
     return card;
   }));
+  $('ea-gain').textContent = t('earnings.gain_year', { sum: gainWords(s.gain), long: gainWords(s.gain_long) });
+  $('ea-gain').hidden = !s.gain && !s.gain_long;
+  $('ea-gain-unknown').textContent = window.i18n.tn('earnings.gain_unknown', s.gain_unknown);
+  $('ea-gain-unknown').hidden = !s.gain_unknown;
   $('ea-unfinished').textContent = window.i18n.tn('earnings.unfinished', s.unfinished);
   $('ea-unfinished').hidden = !s.unfinished;
+  paintYearEnd();
   return shown;
 }
 
-function row(e) {
+/** After a year that brought fees in coins: what was left unclaimed on its last day? Asked until an entry says so. */
+function paintYearEnd() {
+  const end = E.yearEndOpen(store.items, today(), E.MONEY);
+  $('ea-year-end').hidden = !end;
+  if (!end) return;
+  const write = (amount) => {
+    const e = fresh('waiting', end.day, { unit: end.unit, amount });
+    year = end.day.slice(0, 4);
+    open(amount ? null : e.id);
+  };
+  const line = el('div', 'row');
+  line.append(
+    button(t('earnings.year_end_add'), 'secondary', 'earnings.year_end_add_hint', () => write('')),
+    button(t('earnings.year_end_none'), 'secondary', 'earnings.year_end_none_hint', () => write('0')),
+  );
+  $('ea-year-end').replaceChildren(el('p', 'hos-alert', t('earnings.year_end', { day: dayWords(end.day) })), line);
+}
+
+function row(e, o) {
   const box = el('div', 'hos-card entry');
   const line = el('div', 'row');
-  line.append(button(e.who.trim() || t('earnings.unnamed'), 'ghost name', 'earnings.open_hint', () => open(e.id)));
+  line.append(button(nameOf(e), 'ghost name', 'earnings.open_hint', () => open(e.id)));
   const v = E.value(e, E.MONEY);
-  if (!v.lacks) line.append(el('span', '', e.unit === E.MONEY ? dollars(v.cents) : `${dollars(v.cents)} (${amountWords(e.amount, e.unit)})`));
+  const coins = amountWords(e.amount, e.unit);
+  if (!v.lacks) line.append(el('span', '', e.unit === E.MONEY ? dollars(v.cents) : v.cents ? `${dollars(v.cents)} (${coins})` : coins));
   const gift = e.kind === 'in' && e.gift;
-  line.append(el('span', { in: 'came', cost: 'small', sold: 'sold' }[e.kind], t(`earnings.tag_${gift ? 'gift' : e.kind}`)));
+  line.append(el('span', { in: 'came', sold: 'sold' }[e.kind] || 'small', t(`earnings.tag_${gift ? 'gift' : e.kind}`)));
+  if (o && o.gain !== null) line.append(el('span', o.gain < 0 ? 'small' : 'came', gainWords(o.gain)));
   if (e.kind === 'in' && e.what) line.append(el('span', 'small', t(kindKey(e.what))));
   if (E.yearOf(e)) line.append(el('span', 'small', dayWords(e.day)));
   box.append(line);
   if (v.lacks) box.append(el('p', 'small wants', lacks(e)));
+  const point = openPoint(e, o);
+  if (point) box.append(point);
   return box;
 }
 
 /** The sums and the list, without the open entry, which stands above. */
 function paint() {
   const shown = E.ofYear(store.items, paintSums()).filter((e) => e.id !== openId);
-  $('ea-list').replaceChildren(...shown.map(row));
+  const gone = E.origins(store.items, E.MONEY);
+  $('ea-list').replaceChildren(...shown.map((e) => row(e, gone.get(store.items.indexOf(e)))));
   if (!shown.length && !openId) $('ea-list').append(el('p', '', t('earnings.empty')));
 }
 
@@ -130,8 +185,13 @@ function changed(e) {
   const words = lacks(e);
   $('ea-lacks').textContent = words;
   $('ea-lacks').hidden = !words;
-  // Only what came in something else than the country's own money needs a value of that day.
-  for (const box of $('ea-form').querySelectorAll('[data-other]')) box.hidden = e.unit === '' || e.unit === E.MONEY;
+  paintFrom(e);
+  showOther(e);
+}
+
+/** Only coins, and what came in something else than the country's own money, need a value of that day and a wallet. */
+function showOther(e) {
+  for (const box of $('ea-form').querySelectorAll('[data-other]')) box.hidden = !E.OF_COINS.includes(e.kind) && (e.unit === '' || e.unit === E.MONEY);
 }
 
 /** A label over a field bound to `e[name]`. */
@@ -178,6 +238,17 @@ function kindField(e) {
   return box;
 }
 
+/** What happened to the coins: sold, bought, moved, or not claimed yet. */
+function coinKinds(e) {
+  const line = el('div', 'row');
+  line.append(...E.OF_COINS.map((kind) => {
+    const b = button(t(`earnings.kind_${kind}`), kind === e.kind ? 'secondary active' : 'secondary', `earnings.kind_${kind}_hint`, () => { e.kind = kind; drawForm(); changed(e); });
+    b.setAttribute('aria-pressed', String(kind === e.kind));
+    return b;
+  }));
+  return line;
+}
+
 function giftField(e) {
   const words = el('label', 'tick', null, 'earnings.gift_hint');
   const tick = el('input', 'hos-check');
@@ -216,38 +287,50 @@ function drawForm() {
   missing.id = 'ea-lacks';
   const end = el('div', 'row');
   end.id = 'ea-end';
-  const sold = e.kind === 'sold';
+  const from = el('div');
+  from.id = 'ea-from';
+  const coins = E.OF_COINS.includes(e.kind);
+  const moved = e.kind === 'moved';
+  form.append(el('p', '', t(coins ? 'earnings.add_coins' : `earnings.add_${e.kind}`)));
+  if (coins) form.append(coinKinds(e));
   form.append(
-    el('p', '', t(`earnings.add_${e.kind}`)),
     missing,
     two(field(e, 'day', 'earnings.day', 'earnings.day_hint', 'date'), field(e, 'time', 'earnings.time', 'earnings.time_hint', 'time')),
-    field(e, 'who', `earnings.who_${e.kind}`, `earnings.who_${e.kind}_hint`, 'text', E.WHO_MAX),
+    ...(moved ? [] : [field(e, 'who', `earnings.who_${e.kind}`, `earnings.who_${e.kind}_hint`, 'text', E.WHO_MAX)]),
     two(field(e, 'amount', 'earnings.amount', 'earnings.amount_hint'), field(e, 'unit', 'earnings.unit', 'earnings.unit_hint', 'text', 10)),
-    other(field(e, 'worth', sold ? 'earnings.worth_sold' : 'earnings.worth', 'earnings.worth_hint')),
   );
-  if (!sold) form.append(other(field(e, 'read_at', 'earnings.read_at', 'earnings.read_at_hint', 'text', E.WHO_MAX)));
-  if (e.kind !== 'cost') form.append(field(e, 'cut', 'earnings.cut', 'earnings.cut_hint'));
+  if (e.kind !== 'waiting') form.append(other(field(e, 'wallet', moved ? 'earnings.wallet_from' : 'earnings.wallet', 'earnings.wallet_hint')));
+  if (moved) form.append(field(e, 'into', 'earnings.wallet_into', 'earnings.wallet_hint'));
+  else form.append(other(field(e, 'worth', { sold: 'earnings.worth_sold', bought: 'earnings.worth_bought' }[e.kind] || 'earnings.worth', 'earnings.worth_hint')));
+  if (['in', 'cost', 'waiting'].includes(e.kind)) form.append(other(field(e, 'read_at', 'earnings.read_at', 'earnings.read_at_hint', 'text', E.WHO_MAX)));
+  if (e.kind === 'in' || e.kind === 'sold') form.append(field(e, 'cut', 'earnings.cut', 'earnings.cut_hint'));
   if (e.kind === 'in') form.append(kindField(e), giftField(e));
   form.append(
     field(e, 'proof', 'earnings.proof', 'earnings.proof_hint', 'text', E.WHO_MAX),
-    field(e, 'why', `earnings.why_${e.kind}`, 'earnings.why_hint', 'lines', E.LONG_MAX),
+    field(e, 'why', coins ? 'earnings.why_sold' : `earnings.why_${e.kind}`, 'earnings.why_hint', 'lines', E.LONG_MAX),
+    from,
     end,
   );
   drawEnd();
   const words = lacks(e);
   missing.textContent = words;
   missing.hidden = !words;
-  for (const box of form.querySelectorAll('[data-other]')) box.hidden = e.unit === '' || e.unit === E.MONEY;
+  paintFrom(e);
+  showOther(e);
 }
 
-/** Start an entry of today and open it. What is sold is coins, so its unit is theirs to write. */
-function add(kind) {
-  const day = dateString(today());
-  const e = E.clamped({ id: window.HosSealedList.newId(), kind, day, zone: zoneOn(day, ''), unit: kind === 'sold' ? '' : E.MONEY, created_at: now(), updated_at: now() });
+/** A new entry of `day` on the list, with what is known of it already. */
+function fresh(kind, day, known) {
+  const e = E.clamped({ id: window.HosSealedList.newId(), kind, day, zone: zoneOn(day, ''), ...known, created_at: now(), updated_at: now() });
   store.items.push(e);
-  year = null;
   save();
-  open(e.id);
+  return e;
+}
+
+/** Start an entry of today and open it. Which coins were sold is theirs to write. */
+function add(kind) {
+  year = null;
+  open(fresh(kind, dateString(today()), { unit: kind === 'sold' ? '' : E.MONEY }).id);
 }
 
 async function start() {

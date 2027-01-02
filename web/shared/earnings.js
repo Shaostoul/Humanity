@@ -1,12 +1,12 @@
 /**
  * Your earnings: what somebody earned, sold and paid, on their own device only (docs/design/earnings.md).
- * The website's twin of crates/humanity-protocol/src/earnings.rs: the entries, what a right one needs, and a year's
- * sums. Both are held to the same bytes and sums by scripts/tests/fixtures/earnings-v1.json.
+ * The website's twin of crates/humanity-protocol/src/earnings.rs: the entries, what a right one needs, a year's sums, and
+ * where coins that were sold had come from. Both are held to the same bytes and sums by scripts/tests/fixtures/earnings-v1.json.
  *
  * An entry is kept as the person typed it, half done too. One that is not right yet counts in no sum.
  */
 
-import { cents, isAmount, isCurrency, parseDate } from './server-books.js';
+import { cents, dateString, isAmount, isCurrency, parseDate } from './server-books.js';
 
 export const VERSION = 1;
 export const WHO_MAX = 120;
@@ -16,10 +16,12 @@ export const MONEY = 'USD';
 export const LONG_MAX = 500;
 
 /** Every field after `id` and `kind`, in the order both apps write them, with what it is while nobody filled it in. */
-const FIELDS = [['day', ''], ['time', ''], ['zone', 0], ['who', ''], ['what', ''], ['amount', ''], ['unit', ''], ['worth', ''],
-  ['read_at', ''], ['cut', ''], ['proof', ''], ['gift', false], ['why', '']];
+const FIELDS = [['day', ''], ['time', ''], ['zone', 0], ['who', ''], ['what', ''], ['amount', ''], ['unit', ''],
+  ['wallet', ''], ['into', ''], ['worth', ''], ['read_at', ''], ['cut', ''], ['proof', ''], ['gift', false], ['why', '']];
 const LONGEST = { who: WHO_MAX, read_at: WHO_MAX, proof: WHO_MAX, why: LONG_MAX };
-const KINDS = ['in', 'cost', 'sold'];
+const KINDS = ['in', 'cost', 'bought', 'sold', 'moved', 'waiting'];
+/** The kinds of entry that are about coins alone. */
+export const OF_COINS = ['sold', 'bought', 'moved', 'waiting'];
 
 /** Words kept: no control characters but line breaks where `lines`, at most `max` characters. */
 export function clean(text, max, lines) {
@@ -55,18 +57,23 @@ export function itemsOf(b) {
   return b.items.map((e) => clamped(e)).filter(Boolean);
 }
 
-const cutCents = (e) => (e.cut === '' ? 0 : cents(e.cut));
+const cutCents = (e) => (e.cut === '' || (e.kind !== 'in' && e.kind !== 'sold') ? 0 : cents(e.cut));
+/** A wallet's name as it is compared: capitals and the spaces around it make no other wallet. */
+const purse = (name) => name.trim().toLowerCase();
 
-/** What it comes to, `{ cents }` of the country's money, or `{ lacks }`: day, time, amount, worth or cut. */
+/** What it comes to, `{ cents }` of the country's money (0 for coins only moved), or `{ lacks }`: day, time, amount, wallets, worth or cut. */
 export function value(e, money) {
   if (parseDate(e.day) === null) return { lacks: 'day' };
   if (e.time !== '' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(e.time)) return { lacks: 'time' };
   let whole;
-  if (e.unit === money) {
+  if (e.unit === money && !OF_COINS.includes(e.kind)) {
     whole = cents(e.amount);
     if (whole === null) return { lacks: 'amount' };
   } else {
-    if (!isCurrency(e.unit) || !isAmount(e.amount)) return { lacks: 'amount' };
+    // Nothing was left unclaimed: worth writing down too.
+    if (e.kind === 'waiting' && e.amount === '0' && isCurrency(e.unit) && e.unit !== money) return { cents: 0 };
+    if (e.unit === money || !isCurrency(e.unit) || !isAmount(e.amount)) return { lacks: 'amount' };
+    if (e.kind === 'moved') return purse(e.wallet) === purse(e.into) ? { lacks: 'wallets' } : { cents: 0 };
     whole = cents(e.worth);
     if (whole === null) return { lacks: 'worth' };
   }
@@ -77,15 +84,97 @@ export function value(e, money) {
 /** Its year on the person's calendar; '' while it has no right day. */
 export const yearOf = (e) => (parseDate(e.day) === null ? '' : e.day.slice(0, 4));
 
+// Coins are counted in parts of a 1,000,000,000th, the 9 digits an amount may have after its dot.
+const PARTS = 1000000000n;
+const parts = (amount) => { const [whole, rest = ''] = amount.split('.'); return BigInt(whole) * PARTS + BigInt(rest.padEnd(9, '0')); };
+const inWords = (n) => `${n / PARTS}.${String(n % PARTS).padStart(9, '0')}`.replace(/\.?0+$/, '');
+/** What the first `n` of `whole` parts are worth, to the nearest cent: between two such numbers no cent is lost or made. */
+const share = (c, n, whole) => Number((2n * BigInt(c) * n + whole) / (2n * whole));
+const order = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0; };
+/** Where it stands in time. Without a time of day, what came in was there first thing, then coins were moved, and what left did so last. */
+const when = (e) => [e.day, e.time || ({ in: '', bought: '', moved: '24' }[e.kind] ?? '24:00'), e.created_at];
+/** Were coins that came on `from` held for more than a year when they left on `to`? The year begins on the day after. */
+const moreThanAYear = (from, to) => to > String(Number(from.slice(0, 4)) + 1).padStart(4, '0') + from.slice(4);
+
+/**
+ * Where the coins of every entry that sold, spent or moved some came from: a Map from the entry's place in the list to
+ * `{ pieces: [{ from, amount, brought, cost, long }], missing, gift, gain }`. In each wallet those first acquired leave
+ * first, whenever they were moved into it: the US tax office's own order where nobody said which coins were sold (its
+ * answer 86 on digital assets). `gain` is null for coins only moved, and while it cannot be known.
+ */
+export function origins(entries, money) {
+  const wallets = new Map();
+  const all = new Map();
+  const held = (e, name) => { const key = `${e.unit} ${purse(name)}`; if (!wallets.has(key)) wallets.set(key, []); return wallets.get(key); };
+  const place = (l) => [...when(entries[l.from]), l.from, l.at];
+  const put = (lots, more) => {
+    for (const lot of more) {
+      let at = lots.length;
+      while (at > 0 && order(place(lots[at - 1]), place(lot)) > 0) at -= 1;
+      lots.splice(at, 0, lot);
+    }
+  };
+  const steps = entries.map((e, i) => ({ e, i, v: value(e, money) })).filter(({ e, v }) => e.unit !== money && e.kind !== 'waiting' && !v.lacks)
+    .sort((a, b) => order([...when(a.e), a.i], [...when(b.e), b.i]));
+  for (const { e, i, v } of steps) {
+    const whole = parts(e.amount);
+    const lots = held(e, e.wallet);
+    if (e.kind === 'in' || e.kind === 'bought') { put(lots, [{ from: i, at: 0n, end: whole }]); continue; }
+    const net = v.cents - cutCents(e);
+    const origin = { pieces: [], missing: '', gift: false, gain: null };
+    const moved = [];
+    let gone = 0n;
+    while (gone < whole && lots.length) {
+      const lot = lots[0];
+      const left = lot.end - lot.at;
+      const took = whole - gone < left ? whole - gone : left;
+      const source = entries[lot.from];
+      const came = parts(source.amount), worth = value(source, money).cents;
+      origin.gift ||= source.gift;
+      origin.pieces.push({
+        from: lot.from,
+        amount: inWords(took),
+        brought: share(net, gone + took, whole) - share(net, gone, whole),
+        cost: share(worth, lot.at + took, came) - share(worth, lot.at, came),
+        long: moreThanAYear(source.day, e.day),
+      });
+      moved.push({ from: lot.from, at: lot.at, end: lot.at + took });
+      lot.at += took;
+      gone += took;
+      if (lot.at === lot.end) lots.shift();
+    }
+    if (gone < whole) origin.missing = inWords(whole - gone);
+    if (e.kind === 'moved') put(held(e, e.into), moved);
+    else if (gone === whole && !origin.gift) origin.gain = origin.pieces.reduce((n, p) => n + p.brought - p.cost, 0);
+    all.set(i, origin);
+  }
+  return all;
+}
+
+/** The last 31 December and the coin that year's last commission came in, `{ day, unit }`, when nobody wrote down yet what was left unclaimed that day; else null. */
+export function yearEndOpen(entries, today, money) {
+  const day = dateString(today);
+  const end = `${String(Number(day.slice(0, 4)) - (day.endsWith('-12-31') ? 0 : 1)).padStart(4, '0')}-12-31`;
+  const earned = entries.filter((e) => e.kind === 'in' && e.what === 'commission' && e.unit !== money && yearOf(e) === end.slice(0, 4)).sort((a, b) => order(when(a), when(b)));
+  return earned.length && !entries.some((e) => e.kind === 'waiting' && e.day === end) ? { day: end, unit: earned[earned.length - 1].unit } : null;
+}
+
 /** The sums of `year` ("2027") over the whole list, in cents. */
 export function sums(entries, year, money) {
-  const y = { came_in: 0, gifts: 0, paid: 0, sold: 0, unfinished: 0 };
+  const y = { came_in: 0, gifts: 0, paid: 0, sold: 0, gain: 0, gain_long: 0, gain_unknown: 0, unfinished: 0 };
+  for (const [i, o] of origins(entries, money)) {
+    if (yearOf(entries[i]) !== year || entries[i].kind === 'moved') continue;
+    if (o.gain === null) { y.gain_unknown += 1; continue; }
+    y.gain += o.gain;
+    y.gain_long += o.pieces.filter((p) => p.long).reduce((n, p) => n + p.brought - p.cost, 0);
+  }
   for (const e of entries) {
     if (yearOf(e) !== year && yearOf(e) !== '') continue;
     const v = value(e, money);
     if (v.lacks) { y.unfinished += 1; continue; }
-    y[e.kind === 'in' ? (e.gift ? 'gifts' : 'came_in') : e.kind === 'cost' ? 'paid' : 'sold'] += v.cents;
-    y.paid += cutCents(e);
+    const sum = { in: e.gift ? 'gifts' : 'came_in', cost: 'paid', sold: 'sold' }[e.kind];
+    if (sum) y[sum] += v.cents;
+    if (e.kind === 'in') y.paid += cutCents(e);
   }
   return y;
 }
@@ -96,6 +185,5 @@ export const years = (entries) => [...new Set(entries.map(yearOf).filter(Boolean
 /** The entries of `year`, the newest first; those without a day before them all. */
 export function ofYear(entries, year) {
   const key = (e) => [yearOf(e) === '' ? 1 : 0, e.day, e.time, e.created_at];
-  const order = (a, b) => { const x = key(a), y = key(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] < y[i] ? 1 : -1; return 0; };
-  return entries.filter((e) => yearOf(e) === year || yearOf(e) === '').sort(order);
+  return entries.filter((e) => yearOf(e) === year || yearOf(e) === '').sort((a, b) => order(key(b), key(a)));
 }

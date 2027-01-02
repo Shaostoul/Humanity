@@ -1,14 +1,14 @@
-//! Earnings: what you earned, paid and sold, kept encrypted on this device (2027-01-01, docs/design/earnings.md, rung 1).
+//! Earnings: what you earned, paid and sold, kept encrypted on this device (2027-01-01, docs/design/earnings.md, rungs 1 and 2).
 //! The entries and the sums are `humanity_protocol::earnings`, the file is src/gui/earnings_store.rs, and the website's
 //! twin is web/pages/earnings-app.js: the same words by key, in the same order.
 //!
 //! One column: a year's sums, three buttons that start an entry, the entry being written, then the year's list. The open
 //! entry stands above the list and not in it, so that changing its day never moves it out from under the cursor.
 
-use egui::{Frame, RichText, Stroke};
+use egui::{Color32, Frame, RichText, Stroke};
 use humanity_core::sealed_file::Problem;
 use humanity_protocol::calendar::{date_string, parse_date};
-use humanity_protocol::earnings::{of_year, sums, years, Entry, Kind, LONG_MAX, MONEY, SHORT_MAX, WHO_MAX};
+use humanity_protocol::earnings::{of_year, origins, sums, year_end_open, years, Entry, Kind, Lacks, Origin, LONG_MAX, MONEY, SHORT_MAX, WHO_MAX};
 use humanity_protocol::server_books::{amount_words, dollars};
 use std::cell::RefCell;
 
@@ -88,12 +88,14 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         widgets::alert(ui, theme, AlertKind::Error, &tf("earnings.not_saved", &[("why", why)]));
     }
     let year = draw_sums(ui, theme, &keep.items);
+    draw_year_end(ui, theme, &mut keep.items);
     ui.add_space(theme.spacing_sm);
     draw_add(ui, theme, &mut keep.items);
     ui.add_space(theme.spacing_sm);
     let now_open = with_local(|l| l.open.clone());
     if let Some(i) = keep.items.iter().position(|e| now_open.as_ref() == Some(&e.id)) {
-        if draw_open(ui, theme, &mut keep.items[i]) {
+        let told = origins(&keep.items, MONEY).get(&i).map(|o| came_from(theme, &keep.items, &keep.items[i], o)).unwrap_or_default();
+        if draw_open(ui, theme, &mut keep.items[i], &told) {
             keep.items.remove(i);
             open(None);
         }
@@ -133,10 +135,85 @@ fn draw_sums(ui: &mut egui::Ui, theme: &Theme, items: &[Entry]) -> String {
         ui.add_space(theme.spacing_xs);
     }
     small(ui, theme, t("earnings.sums_note"));
+    if s.gain != 0 || s.gain_long != 0 {
+        ui.add(egui::Label::new(tf("earnings.gain_year", &[("sum", &gain_words(s.gain)), ("long", &gain_words(s.gain_long))])).wrap());
+    }
+    if s.gain_unknown > 0 {
+        ui.label(RichText::new(tn("earnings.gain_unknown", s.gain_unknown as i64, &[])).color(theme.warning()));
+    }
     if s.unfinished > 0 {
         ui.label(RichText::new(tn("earnings.unfinished", s.unfinished as i64, &[])).color(theme.warning()));
     }
     year
+}
+
+/// "gain $25" or "loss $25".
+fn gain_words(cents: i64) -> String {
+    let amount = dollars(cents.abs());
+    if cents < 0 { tf("earnings.loss", &[("amount", &amount)]) } else { tf("earnings.gain", &[("amount", &amount)]) }
+}
+
+fn gain_color(theme: &Theme, cents: i64) -> Color32 {
+    if cents < 0 { theme.text_secondary() } else { theme.success() }
+}
+
+/// The name an entry goes by in the list: who it was with, or for coins moved from which wallet into which.
+fn name(e: &Entry) -> String {
+    let wallet = |name: &str| if name.trim().is_empty() { t("earnings.unnamed_wallet").to_string() } else { name.trim().to_string() };
+    match e.who.trim() {
+        _ if e.kind == Kind::Moved => tf("earnings.moved_row", &[("from", &wallet(&e.wallet)), ("into", &wallet(&e.into))]),
+        "" => t("earnings.unnamed").to_string(),
+        who => who.to_string(),
+    }
+}
+
+/// Why the gain of coins that left is not known; nothing when it is, or when they were only moved.
+fn open_point(theme: &Theme, e: &Entry, o: &Origin) -> Option<(String, Color32)> {
+    if !o.missing.is_empty() {
+        Some((tf("earnings.missing", &[("coins", &amount_words(&o.missing, &e.unit))]), theme.warning()))
+    } else {
+        (o.gift && e.kind != Kind::Moved).then(|| (t("earnings.gift_gain").to_string(), theme.text_secondary()))
+    }
+}
+
+/// Where the coins of an entry came from, a line for each part, for the open entry.
+fn came_from(theme: &Theme, items: &[Entry], e: &Entry, o: &Origin) -> Vec<(String, Color32)> {
+    let mut lines: Vec<_> = o
+        .pieces
+        .iter()
+        .map(|p| {
+            let source = &items[p.from];
+            let coins = amount_words(&p.amount, &e.unit);
+            let words = tf("earnings.came_from", &[("coins", &coins), ("who", &name(source)), ("day", &day_words(&source.day)), ("worth", &dollars(p.cost))]);
+            (words, theme.text_secondary())
+        })
+        .collect();
+    lines.extend(o.gain.map(|g| (gain_words(g), gain_color(theme, g))));
+    if !o.pieces.is_empty() {
+        lines.push((t("earnings.first_out").to_string(), theme.text_muted()));
+    }
+    lines.extend(open_point(theme, e, o));
+    lines
+}
+
+/// On the day after a year that brought fees in coins: what was left unclaimed on its last day? Asked until an entry says so.
+fn draw_year_end(ui: &mut egui::Ui, theme: &Theme, items: &mut Vec<Entry>) {
+    let Some((day, unit)) = year_end_open(items, today_day(), MONEY) else { return };
+    ui.add_space(theme.spacing_sm);
+    widgets::alert(ui, theme, AlertKind::Info, &tf("earnings.year_end", &[("day", &day_words(&day))]));
+    ui.horizontal_wrapped(|ui| {
+        let some = Button::secondary(t("earnings.year_end_add")).hint("earnings.year_end_add_hint").show(ui, theme);
+        let none = Button::secondary(t("earnings.year_end_none")).hint("earnings.year_end_none_hint").show(ui, theme);
+        if some || none {
+            let zone = zone_on(&day, "");
+            let amount = if none { "0".to_string() } else { String::new() };
+            let entry = Entry { unit, amount, ..new_entry(Kind::Waiting, day.clone(), zone, now_secs()) };
+            open(some.then(|| entry.id.clone()));
+            with_local(|l| l.year = Some(humanity_core::text::prefix(&day, 4).to_string()));
+            items.push(entry);
+        }
+    });
+    ui.add_space(theme.spacing_sm);
 }
 
 /// The three buttons: each puts an entry of today on the list and opens it.
@@ -145,7 +222,7 @@ fn draw_add(ui: &mut egui::Ui, theme: &Theme, items: &mut Vec<Entry>) {
         for (kind, word, hint) in [
             (Kind::In, "earnings.add_in", "earnings.add_in_hint"),
             (Kind::Cost, "earnings.add_cost", "earnings.add_cost_hint"),
-            (Kind::Sold, "earnings.add_sold", "earnings.add_sold_hint"),
+            (Kind::Sold, "earnings.add_coins", "earnings.add_coins_hint"),
         ] {
             if Button::secondary(t_dyn(word)).hint(hint).show(ui, theme) {
                 let day = date_string(today_day());
@@ -161,7 +238,10 @@ fn draw_add(ui: &mut egui::Ui, theme: &Theme, items: &mut Vec<Entry>) {
 
 /// What an entry still lacks, in words; nothing once it counts.
 fn lacks(e: &Entry) -> Option<&'static str> {
-    e.cents(MONEY).err().map(|l| t_dyn(&format!("earnings.lacks_{}", l.as_str())))
+    match e.cents(MONEY).err()? {
+        Lacks::Amount if e.of_coins() => Some(t("earnings.lacks_coins")),
+        l => Some(t_dyn(&format!("earnings.lacks_{}", l.as_str()))),
+    }
 }
 
 /// A label over a text box of the entry, each the whole width. The box's id is the entry's own, so the keyboard stays in it.
@@ -174,8 +254,8 @@ fn field(ui: &mut egui::Ui, theme: &Theme, id: &str, label: &'static str, value:
     r
 }
 
-/// The entry being written. True when Delete it was pressed.
-fn draw_open(ui: &mut egui::Ui, theme: &Theme, e: &mut Entry) -> bool {
+/// The entry being written, and where its coins came from. True when Delete it was pressed.
+fn draw_open(ui: &mut egui::Ui, theme: &Theme, e: &mut Entry, told: &[(String, Color32)]) -> bool {
     let before = e.clone();
     let mut gone = false;
     let card = Frame::NONE.fill(theme.bg_card()).stroke(Stroke::new(1.0_f32, theme.accent())).corner_radius(theme.border_radius).inner_margin(theme.card_padding);
@@ -185,9 +265,25 @@ fn draw_open(ui: &mut egui::Ui, theme: &Theme, e: &mut Entry) -> bool {
         let (title, who, who_hint, worth, why) = match e.kind {
             Kind::In => ("earnings.add_in", "earnings.who_in", "earnings.who_in_hint", "earnings.worth", "earnings.why_in"),
             Kind::Cost => ("earnings.add_cost", "earnings.who_cost", "earnings.who_cost_hint", "earnings.worth", "earnings.why_cost"),
-            Kind::Sold => ("earnings.add_sold", "earnings.who_sold", "earnings.who_sold_hint", "earnings.worth_sold", "earnings.why_sold"),
+            Kind::Bought => ("earnings.add_coins", "earnings.who_bought", "earnings.who_bought_hint", "earnings.worth_bought", "earnings.why_sold"),
+            Kind::Waiting => ("earnings.add_coins", "earnings.who_waiting", "earnings.who_waiting_hint", "earnings.worth", "earnings.why_sold"),
+            Kind::Sold | Kind::Moved => ("earnings.add_coins", "earnings.who_sold", "earnings.who_sold_hint", "earnings.worth_sold", "earnings.why_sold"),
         };
         ui.label(RichText::new(t_dyn(title)).color(theme.text_primary()));
+        if e.of_coins() {
+            ui.horizontal_wrapped(|ui| {
+                for (kind, word, hint) in [
+                    (Kind::Sold, "earnings.kind_sold", "earnings.kind_sold_hint"),
+                    (Kind::Bought, "earnings.kind_bought", "earnings.kind_bought_hint"),
+                    (Kind::Moved, "earnings.kind_moved", "earnings.kind_moved_hint"),
+                    (Kind::Waiting, "earnings.kind_waiting", "earnings.kind_waiting_hint"),
+                ] {
+                    if Button::tab(t_dyn(word), kind == e.kind).hint(hint).show(ui, theme) {
+                        e.kind = kind;
+                    }
+                }
+            });
+        }
         if let Some(words) = lacks(e) {
             ui.add(egui::Label::new(RichText::new(words).color(theme.warning())).wrap());
         }
@@ -196,18 +292,28 @@ fn draw_open(ui: &mut egui::Ui, theme: &Theme, e: &mut Entry) -> bool {
             field(&mut cols[0], theme, &id, "earnings.day", &mut e.day, 10, "earnings.day_hint");
             field(&mut cols[1], theme, &id, "earnings.time", &mut e.time, 5, "earnings.time_hint");
         });
-        field(ui, theme, &id, who, &mut e.who, WHO_MAX, who_hint);
+        if e.kind != Kind::Moved {
+            field(ui, theme, &id, who, &mut e.who, WHO_MAX, who_hint);
+        }
         ui.columns(2, |cols| {
             field(&mut cols[0], theme, &id, "earnings.amount", &mut e.amount, SHORT_MAX, "earnings.amount_hint");
             field(&mut cols[1], theme, &id, "earnings.unit", &mut e.unit, 10, "earnings.unit_hint");
         });
-        if !e.in_money(MONEY) && !e.unit.is_empty() {
-            field(ui, theme, &id, worth, &mut e.worth, SHORT_MAX, "earnings.worth_hint");
-            if e.kind != Kind::Sold {
+        if e.of_coins() || (!e.in_money(MONEY) && !e.unit.is_empty()) {
+            let wallet = if e.kind == Kind::Moved { "earnings.wallet_from" } else { "earnings.wallet" };
+            if e.kind != Kind::Waiting {
+                field(ui, theme, &id, wallet, &mut e.wallet, SHORT_MAX, "earnings.wallet_hint");
+            }
+            if e.kind == Kind::Moved {
+                field(ui, theme, &id, "earnings.wallet_into", &mut e.into, SHORT_MAX, "earnings.wallet_hint");
+            } else {
+                field(ui, theme, &id, worth, &mut e.worth, SHORT_MAX, "earnings.worth_hint");
+            }
+            if !matches!(e.kind, Kind::Sold | Kind::Bought | Kind::Moved) {
                 field(ui, theme, &id, "earnings.read_at", &mut e.read_at, WHO_MAX, "earnings.read_at_hint");
             }
         }
-        if e.kind != Kind::Cost {
+        if matches!(e.kind, Kind::In | Kind::Sold) {
             field(ui, theme, &id, "earnings.cut", &mut e.cut, SHORT_MAX, "earnings.cut_hint");
         }
         if e.kind == Kind::In {
@@ -221,6 +327,9 @@ fn draw_open(ui: &mut egui::Ui, theme: &Theme, e: &mut Entry) -> bool {
         ui.add(egui::TextEdit::multiline(&mut e.why).id(why_id).desired_rows(2).desired_width(f32::INFINITY).char_limit(LONG_MAX))
             .called(t_dyn(why))
             .hint("earnings.why_hint");
+        for (words, color) in told {
+            ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(*color)).wrap());
+        }
         ui.add_space(theme.spacing_sm);
         gone = draw_end(ui, theme);
     });
@@ -267,11 +376,13 @@ fn draw_end(ui: &mut egui::Ui, theme: &Theme) -> bool {
 
 /// The year's entries, the newest first, without the open one.
 fn draw_list(ui: &mut egui::Ui, theme: &Theme, items: &[Entry], year: &str, now_open: Option<&str>) {
-    let shown: Vec<&Entry> = of_year(items, year).into_iter().map(|i| &items[i]).filter(|e| now_open != Some(e.id.as_str())).collect();
+    let shown: Vec<usize> = of_year(items, year).into_iter().filter(|&i| now_open != Some(items[i].id.as_str())).collect();
+    let gone = origins(items, MONEY);
     if shown.is_empty() && now_open.is_none() {
         ui.label(RichText::new(t("earnings.empty")).color(theme.text_secondary()));
     }
-    for e in shown {
+    for i in shown {
+        let (e, origin) = (&items[i], gone.get(&i));
         widgets::card(ui, theme, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal_wrapped(|ui| {
@@ -279,19 +390,25 @@ fn draw_list(ui: &mut egui::Ui, theme: &Theme, items: &[Entry], year: &str, now_
                     Kind::In if e.gift => ("earnings.tag_gift", theme.success()),
                     Kind::In => ("earnings.tag_in", theme.success()),
                     Kind::Cost => ("earnings.tag_cost", theme.text_secondary()),
+                    Kind::Bought => ("earnings.tag_bought", theme.text_secondary()),
                     Kind::Sold => ("earnings.tag_sold", theme.info()),
+                    Kind::Moved => ("earnings.tag_moved", theme.text_secondary()),
+                    Kind::Waiting => ("earnings.tag_waiting", theme.text_secondary()),
                 };
-                let name = if e.who.trim().is_empty() { t("earnings.unnamed") } else { e.who.as_str() };
-                if Button::ghost(name).hint("earnings.open_hint").show(ui, theme) {
+                if Button::ghost(&name(e)).hint("earnings.open_hint").show(ui, theme) {
                     open(Some(e.id.clone()));
                 }
                 let amount = match e.cents(MONEY) {
                     Ok(c) if e.in_money(MONEY) => dollars(c),
+                    Ok(0) => amount_words(&e.amount, &e.unit),
                     Ok(c) => format!("{} ({})", dollars(c), amount_words(&e.amount, &e.unit)),
                     Err(_) => String::new(),
                 };
                 ui.label(RichText::new(amount).color(theme.text_primary()));
                 ui.label(RichText::new(t_dyn(tag)).size(theme.font_size_small).color(color));
+                if let Some(gain) = origin.and_then(|o| o.gain) {
+                    ui.label(RichText::new(gain_words(gain)).size(theme.font_size_small).color(gain_color(theme, gain)));
+                }
                 if e.kind == Kind::In && !e.what.is_empty() {
                     small(ui, theme, kind_words(&e.what).0);
                 }
@@ -301,6 +418,9 @@ fn draw_list(ui: &mut egui::Ui, theme: &Theme, items: &[Entry], year: &str, now_
             });
             if let Some(words) = lacks(e) {
                 ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(theme.warning())).wrap());
+            }
+            if let Some((words, color)) = origin.and_then(|o| open_point(theme, e, o)) {
+                ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(color)).wrap());
             }
         });
         ui.add_space(theme.spacing_xs);

@@ -52,7 +52,7 @@ impl Keep {
     }
 }
 
-/// A new entry of `day`, in the country's money until the person says otherwise. What is sold is coins, so its unit is theirs to write.
+/// A new entry of `day`, in the country's money until the person says otherwise. Which coins were sold is theirs to write.
 pub fn new_entry(kind: Kind, day: String, zone: i32, now: u64) -> Entry {
     let unit = if kind == Kind::Sold { String::new() } else { MONEY.to_string() };
     Entry { id: crate::gui::mine_tasks::new_id(), kind, day, zone, unit, created_at: now, updated_at: now, ..Entry::default() }

@@ -2,7 +2,7 @@
 
 Code: `crates/humanity-protocol/src/earnings.rs` (the entries and a year's sums), `src/gui/earnings_store.rs`,
 `src/gui/pages/earnings.rs`; `web/pages/earnings.html`, `web/pages/earnings-app.js`, `web/shared/earnings.js`, `web/shared/sealed-list.js`.
-Data: `data/donate/income_kinds.json` (the kinds of income, shared with a server's books). Status: **rung 1 built, 2027-01-01**. What the
+Data: `data/donate/income_kinds.json` (the kinds of income, shared with a server's books). Status: **rungs 1 and 2 built, 2027-01-01**. What the
 record holds comes from the dated finding `docs/reference/findings/2027-01-01-us-tax-records-for-a-free-software-maker.md`, Findings 1, 5 and 7.
 
 ## What it is
@@ -28,26 +28,46 @@ right yet counts in no sum, and the page says what it lacks.
 | Field | What it is |
 | --- | --- |
 | `id` | 32 hex, made on the device |
-| `kind` | `in` (something came in), `cost` (something was paid), `sold` (coins sold, swapped or spent) |
+| `kind` | `in` (something came in), `cost` (something was paid), and for coins `bought`, `sold` (or swapped), `moved` (from one of one's own wallets into another) and `waiting` (a fee that could be claimed and was not yet) |
 | `day`, `time`, `zone` | The day and, if known, the time on the person's own clock, and the minutes that clock stood ahead of UTC then, so that both times can be told |
 | `who` | The service, the shop, the payee. For a private giver no more than needed, and the field says so |
 | `what` | The kind of income, an id of `data/donate/income_kinds.json`. A coin's creator fee is a commission, as everywhere else in the app |
 | `amount`, `unit` | The whole amount, before the service's cut, as written ("0.25"), and of what ("USD", "SOL") |
-| `worth`, `read_at` | What it was worth that day in US dollars, and where that was read and when. Empty where the amount is dollars already |
-| `cut` | What the service kept, in US dollars. It counts as paid |
+| `wallet`, `into` | The person's own name for the wallet the coins are in, and for coins moved the one they went into. Never an address. Empty for somebody with one wallet |
+| `worth`, `read_at` | What it was worth that day in US dollars (for coins bought what was paid, fees included), and where that was read and when. Empty where the amount is dollars already |
+| `cut` | What the service kept, in US dollars. Of a payment it counts as paid; of a sale it makes the gain smaller |
 | `proof` | The number of the statement, the bill or the transfer |
 | `gift`, `why` | "Perhaps a gift", and why: what decides it is why the giver gave. For a cost, `why` is what it was for |
 
 Amounts of coins are kept as they are written, never as broken numbers, so that nothing is lost by rounding; the price used is the worth
 by the amount. A year is the person's own calendar's.
 
+## Where sold coins came from
+
+The rules are the US tax office's own, read on 2027-01-01 ("Frequently asked questions on digital asset transactions",
+<https://www.irs.gov/individuals/international-taxpayers/frequently-asked-questions-on-digital-asset-transactions>):
+
+- **Wallet by wallet, and in each the coins first acquired leave first**, whenever they were moved into it (answer 86). That order holds
+  where nobody said before the sale which coins were to go (answer 82); choosing them is not built, and the page says which order it used.
+- **Moving coins between one's own wallets is no sale** (answer 81). They take along the day they came and what they had cost. A fee paid
+  for it in coins is a small sale of its own (answer 97): an entry for what was paid, in that coin.
+- **What they had cost** is what they were worth when they came in (answer 59), or for coins bought the price with its fees (answer 56).
+- **More than a year** is counted from the day after they came (answer 50).
+- **Coins that came as a gift** have no gain here: what they had cost the giver decides (answer 76), which the record does not know.
+- **Nothing is guessed.** When the list does not say where some of the coins came from, the entry says how many and the gain stays open.
+
+Coins are counted in whole parts of a 1,000,000,000th, and every cent an entry was worth goes to one of its pieces, so nothing is lost
+or made by rounding.
+
 ## The rungs
 
 1. **The list, by hand. Built 2027-01-01**, both apps: the three entries, the year's sums (came in, perhaps gifts, paid, coins sold
    for), sealed on the device.
-2. **Coins.** What is sold finds the receipts it came from, the oldest first, and shows the gain or the loss. A fee that could be claimed
-   and was not gets an entry of its own, with a reminder on 31 December: when such a fee counts as received is open, so the record
-   holds both moments.
+2. **Coins. Built 2027-01-01**, both apps. What was sold or spent finds the entries it came from and shows the gain or the loss; the
+   year tells both, and how much of it is from coins held for more than a year. See "Where sold coins came from" below. A fee that
+   could be claimed and was not has an entry of its own. After a year that brought a commission in coins the page asks what was left
+   unclaimed on 31 December, until an entry says so ("Nothing was left" is one too): when such a fee counts as received is open, so the
+   record holds both moments.
 3. **"Save for my tax adviser".** One button: a table any spreadsheet opens, a page to read, and the proofs, in one folder. Until then
    the list lives on one device only, and the page cannot make a copy of it.
 4. **Proofs.** A statement or a receipt kept with its entry, sealed like the rest.
