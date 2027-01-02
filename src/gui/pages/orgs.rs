@@ -20,7 +20,7 @@ use humanity_protocol::org::{self, Act, Directory, Listing, OrgState, ReadRefusa
 use crate::gui::org_mail::{self, MailState, OutItem};
 use crate::gui::orgs_store::OrgStore;
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Hint};
+use crate::gui::widgets::{self, lively, picture_cards::{self, Card}, Hint};
 use crate::gui::GuiState;
 
 /// Which part of the page shows.
@@ -666,8 +666,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page: &mut OrgsPage) {
     ui.horizontal(|ui| {
         ui.label(RichText::new(t("orgs.title")).size(theme.font_size_title).color(theme.text_primary()));
+        // In none yet, the two large choices below say the same with pictures.
+        if page.store.as_ref().is_none_or(|s| s.ids().is_empty()) {
+            return;
+        }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            // Always reachable; signed out, they say why nothing can be signed yet.
             if widgets::Button::secondary(t("orgs.open_button")).hint("orgs.open_button_hint").show(ui, theme) {
                 page.view = View::Open;
                 page.out_text.clear();
@@ -682,7 +685,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, page: &mut 
     widgets::body_hint(ui, theme, t("orgs.intro"));
     if page.store.is_none() {
         ui.add_space(theme.spacing_md);
-        ui.label(RichText::new(t("orgs.sign_in_first")).color(theme.text_muted()));
+        crate::gui::locked::draw(ui, theme, state, t("orgs.sign_in_first"));
         return;
     }
     match page.store.as_ref().and_then(|s| s.problem().cloned()) {
@@ -736,7 +739,17 @@ fn draw_list(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mut Orgs
     draw_out_text(ui, theme, page);
     let ids = page.store.as_ref().map(OrgStore::ids).unwrap_or_default();
     if ids.is_empty() {
-        ui.label(RichText::new(t("orgs.none_yet")).color(theme.text_muted()));
+        // In none yet: two large things to do (web: HosSignIn.choice).
+        let card = |name, picture, note| Card { picture: lively::drawing(ui.ctx(), picture), name, note, tag: "", cost: "" };
+        let two = [
+            card(t("orgs.found_button"), "choice_org_start", t("orgs.found_note")),
+            card(t("orgs.invited_button"), "choice_org_invited", t("orgs.invited_note")),
+        ];
+        match picture_cards::press(ui, theme, "orgs_first", 250.0, 372.0, &two) {
+            Some(0) => page.view = View::Found,
+            Some(_) => page.view = View::Open,
+            None => {}
+        }
         return;
     }
     let me = page.store_for.clone();
@@ -803,6 +816,13 @@ fn directory_choice(ui: &mut egui::Ui, theme: &Theme, d: &mut Directory) {
 fn draw_open(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, page: &mut OrgsPage) {
     back_button(ui, theme, page);
     ui.label(RichText::new(t("orgs.open_title")).size(theme.font_size_heading).color(theme.accent()));
+    // Whoever invites somebody needs their key first: the step people could not find.
+    ui.label(RichText::new(t("orgs.your_key_step")).color(theme.text_primary()));
+    if widgets::Button::secondary(t("orgs.your_key")).hint("orgs.your_key_hint").show(ui, theme) {
+        ui.ctx().copy_text(state.profile.profile_public_key.clone());
+        page.status = t("orgs.copied").to_string();
+    }
+    ui.label(RichText::new(t("orgs.paste_step")).color(theme.text_primary()));
     widgets::form_row(ui, theme, t("orgs.paste"), |ui| {
         ui.add(egui::TextEdit::multiline(&mut page.paste).desired_width(480.0).desired_rows(5)).hint("orgs.paste_hint");
     });

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+<!-- The Library's shelf: A basket of brown mushrooms (never a red cap with white spots, which is poisonous) and berries on the forest floor. -->
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#1f4a3d"/><stop offset="1" stop-color="#6f9a5a"/></linearGradient><linearGradient id="basket" x2="0" y2="1"><stop stop-color="#c8924f"/><stop offset="1" stop-color="#7d4f26"/></linearGradient><radialGradient id="ray" cx="210" cy="0" r="190" gradientUnits="userSpaceOnUse"><stop stop-color="#fff3b8" stop-opacity="0.6"/><stop offset="1" stop-color="#fff3b8" stop-opacity="0"/></radialGradient></defs>
+<path fill="url(#sky)" d="M0 0h320v180H0z"/><g fill="#16352b"><path d="M22 0h20v150H22zM78 0h13v146H78zM262 0h24v150h-24zM226 0h12v140h-12z"/></g><path fill="url(#ray)" d="M0 0h320v180H0z"/><path fill="#2c5a34" d="M0 138q80-16 160-6t160-4v52H0z"/>
+<g stroke="#5fa24d" stroke-width="3" fill="none" stroke-linecap="round"><path d="M28 160q-4-26-20-34M28 160q0-30 6-40M28 160q8-24 24-30M294 164q-6-28-22-34M294 164q0-30 4-42M294 164q6-22 20-28"/></g>
+<path d="M104 104q0-66 56-66t56 66" stroke="#8f5e30" stroke-width="7" fill="none"/>
+<g><path fill="#f3e3c4" d="M118 78h16v34h-16zM182 82h14v30h-14z"/><path fill="#8a5327" d="M100 84q4-28 27-28t27 28q-27 8-54 0z"/><path fill="#c08a4f" opacity=".75" d="M108 76q4-14 17-15-9 6-11 15z"/><path fill="#d9a25a" d="M164 88q3-24 25-24t25 24q-25 7-50 0z"/></g>
+<g fill="#4b3f9c"><circle cx="146" cy="100" r="7"/><circle cx="159" cy="94" r="7"/><circle cx="160" cy="106" r="7"/><circle cx="172" cy="102" r="7"/></g><g fill="#b9b1ff"><circle cx="144" cy="97" r="1.800"/><circle cx="157" cy="91" r="1.800"/><circle cx="170" cy="99" r="1.800"/></g><path fill="#63ad4f" d="M206 104q20-18 34-6-12 16-34 6zM112 102q-20-14-32 0 14 12 32 0z"/>
+<path fill="url(#basket)" d="M92 104h136l-16 56H108z"/><path stroke="#5e3918" stroke-width="2" fill="none" d="M96 118h128M100 132h120M104 146h112M118 106l8 52M144 106l4 54M170 106v54M196 106l-6 52"/><path fill="#dba55e" d="M88 100h144v9H88z"/>
+</svg>

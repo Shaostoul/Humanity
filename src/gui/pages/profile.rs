@@ -2,14 +2,14 @@
 //!
 //! This module owns the SECTIONS, not a page. The one profile editor is the
 //! Profile page (`GuiPage::Profile`, `pages::profile_page`), whose section_nav renders these
-//! through [`draw_section_content`]. Sections are grouped by privacy level:
-//! - PRIVATE (red): Body & Measurements, Private Notes: kept on this device, encrypted with the
-//!   identity's key, never sent (gui/private_profile.rs, BUG-427, 2026-11-28)
-//! - PERSONAL (orange): Identity (your name and key, which everyone on a server you use sees),
-//!   Network Profile (the bio, pronouns, location, website and picture, saved with the profile on
-//!   the server: own_profile.rs; pronouns, location and website each with a Friends only box,
-//!   location ticked by default), Interests
-//! - PUBLIC (green): Social links (each link public or kept for friends), Streaming ("I'm live")
+//! through [`draw_section_content`]. Two groups since 2027-01-01, what others see first
+//! (docs/design/page-walk-2027-01.md: the page opened on measurements):
+//! - PUBLIC (green): You (the card others see, then your name and key, bio, pronouns, location,
+//!   website and picture, saved with the profile on the server: own_profile.rs; pronouns, location
+//!   and website each with a Friends only box, location ticked by default), Social links (each link
+//!   public or kept for friends), Streaming ("I'm live")
+//! - PRIVATE (red): Interests, Private Notes, Body & Measurements: kept on this device, encrypted
+//!   with the identity's key, never sent (gui/private_profile.rs, BUG-427, 2026-11-28)
 //!
 //! WHERE EACH BOX GOES (BUG-427, 2026-11-28). Until then the Identity section drew a Display Name
 //! box, a second Bio box and Pronouns, Location and Website boxes, the Network Profile a second
@@ -39,15 +39,13 @@
 pub enum ProfileSection {
     // Private (red)
     BodyMeasurements,
-    Identity,
     PrivateNotes,
-    // Personal (orange)
-    NetworkProfile,
     Interests,
     // v0.415.0: Quests section removed — live game quests render on the
     // top-level Quests page beside the learn-by-doing chains (the operator's
     // "one page, two kinds" model), not buried in Profile.
     // Public (green)
+    You,
     SocialLinks,
     Streaming,
 }
@@ -68,9 +66,8 @@ use humanity_core::i18n::t;
 pub fn draw_section_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     match state.profile.profile_section {
         ProfileSection::BodyMeasurements => draw_body_measurements(ui, theme, state),
-        ProfileSection::Identity => draw_identity(ui, theme, state),
+        ProfileSection::You => draw_you(ui, theme, state),
         ProfileSection::PrivateNotes => draw_private_notes(ui, theme, state),
-        ProfileSection::NetworkProfile => draw_network_profile(ui, theme, state),
         ProfileSection::Interests => draw_interests(ui, theme, state),
         // v0.415.0: Quests section retired — live game quests render on the
         // top-level Quests page beside the learn-by-doing chains.
@@ -83,25 +80,23 @@ pub fn draw_section_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
 pub fn section_id(section: ProfileSection) -> &'static str {
     match section {
         ProfileSection::BodyMeasurements => "body",
-        ProfileSection::Identity => "identity",
+        ProfileSection::You => "you",
         ProfileSection::PrivateNotes => "notes",
-        ProfileSection::NetworkProfile => "network",
         ProfileSection::Interests => "interests",
         ProfileSection::SocialLinks => "social",
         ProfileSection::Streaming => "streaming",
     }
 }
 
-/// Inverse of [`section_id`] — unknown ids fall back to BodyMeasurements.
+/// Inverse of [`section_id`]; an id nobody knows is You, where the page opens.
 pub fn section_from_id(id: &str) -> ProfileSection {
     match id {
-        "identity" => ProfileSection::Identity,
+        "body" => ProfileSection::BodyMeasurements,
         "notes" => ProfileSection::PrivateNotes,
-        "network" => ProfileSection::NetworkProfile,
         "interests" => ProfileSection::Interests,
         "social" => ProfileSection::SocialLinks,
         "streaming" => ProfileSection::Streaming,
-        _ => ProfileSection::BodyMeasurements,
+        _ => ProfileSection::You,
     }
 }
 
@@ -202,45 +197,21 @@ fn body_clothing(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     });
 }
 
-fn draw_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ui.label(RichText::new(t("settings.account.identity")).size(theme.font_size_title).color(theme.text_primary()));
-    ui.add_space(theme.spacing_md);
-
-    // Who you are to others: your name and your key, both shown to everyone on a server you use.
-    // Until 2026-11-28 this card also drew a Display Name box, a Bio box and Pronouns, Location
-    // and Website boxes that nothing saved (BUG-427): the name is set in Settings > Account, the
-    // bio and the other three are the Network Profile's, saved with the profile on the server.
-    widgets::card(ui, theme, |ui| {
-        let name = if state.profile.user_name.trim().is_empty() { state.profile.profile_name.clone() } else { state.profile.user_name.clone() };
-        widgets::form_row(ui, theme, humanity_core::i18n::t("profile.name_label"), |ui| {
-            crate::gui::widgets::emoji::label(ui, RichText::new(&name).color(theme.text_primary()));
-            ui.add_space(theme.spacing_sm);
-            if widgets::Button::secondary(humanity_core::i18n::t("profile.change_name")).hint("profile.change_name_hint").show(ui, theme) {
-                let account = crate::gui::SettingsCategory::Account;
-                state.go_to(crate::gui::history::Place::settings(account), crate::gui::How::From);
-            }
+/// You: the card others see, and beside it (under it on a narrow window) the boxes that change it. Two sections until
+/// 2027-01-01, Identity (the name and the key) and Network Profile.
+fn draw_you(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    ui.label(RichText::new(t("profile.you_title")).size(theme.font_size_title).color(theme.text_primary()));
+    ui.add_space(theme.spacing_sm);
+    if ui.available_width() >= 860.0 {
+        ui.columns(2, |cols| {
+            super::profile_card::draw(&mut cols[0], theme, state);
+            you_form(&mut cols[1], theme, state);
         });
-        ui.add(egui::Label::new(RichText::new(humanity_core::i18n::t("profile.name_where")).color(theme.text_muted()).size(theme.font_size_small)).wrap());
-
-        ui.add_space(theme.spacing_sm);
-        // Public key display
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(t("profile.public_key_label")).color(theme.text_secondary()));
-            let key_display = if state.profile.profile_public_key.is_empty() {
-                t("settings.account.no_key").to_string()
-            } else if state.profile.profile_public_key.len() > 16 {
-                format!("{}...{}", humanity_core::text::prefix(&state.profile.profile_public_key, 8), humanity_core::text::suffix(&state.profile.profile_public_key, 8))
-            } else {
-                state.profile.profile_public_key.clone()
-            };
-            // Monospace: read character by character when verifying an
-            // identity against another screen. Matches settings.rs.
-            ui.label(RichText::new(&key_display).monospace().color(theme.text_muted()).size(theme.font_size_small));
-            if widgets::secondary_button(ui, theme, t("common.copy")) {
-                ui.ctx().copy_text(state.profile.profile_public_key.clone());
-            }
-        });
-    });
+    } else {
+        super::profile_card::draw(ui, theme, state);
+        ui.add_space(theme.spacing_md);
+        you_form(ui, theme, state);
+    }
 }
 
 fn draw_private_notes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
@@ -266,7 +237,7 @@ pub(crate) fn bio_refusal(bio: &str) -> Option<String> {
     (n > max).then(|| humanity_core::i18n::tf("profile.bio_over_limit", &[("n", &n), ("limit", &max)]))
 }
 
-/// Under a Network Profile box: why the server would refuse what it holds (`own_profile::field_problem`),
+/// Under a box of You: why the server would refuse what it holds (`own_profile::field_problem`),
 /// in the danger colour, so the person sees it before and after a save sends the profile without it.
 fn problem_line(ui: &mut egui::Ui, theme: &Theme, field: &str, value: &str) {
     if let Some(why) = crate::gui::pages::own_profile::field_problem(field, value) {
@@ -274,15 +245,35 @@ fn problem_line(ui: &mut egui::Ui, theme: &Theme, field: &str, value: &str) {
     }
 }
 
-fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ui.label(RichText::new(t("profile.network_title")).size(theme.font_size_title).color(theme.text_primary()));
-    ui.add_space(theme.spacing_sm);
-    // Who sees it, in the website's Profile page's words (BUG-239, 2026-11-03): everyone on a server
-    // the person uses, and the linked servers' copy while they are listed.
-    ui.label(RichText::new(humanity_core::i18n::t("profile.network_seen_by")).color(theme.text_muted()).size(theme.font_size_small));
-    ui.add_space(theme.spacing_md);
-
+/// Your name, key, bio and the rest of what the card shows, and Save.
+fn you_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::card(ui, theme, |ui| {
+        ui.set_width(ui.available_width());
+        // Your name is changed in Settings > Account (until 2026-11-28 a Display Name box stood here that nothing saved,
+        // BUG-427).
+        widgets::form_row(ui, theme, t("profile.name_label"), |ui| {
+            widgets::emoji::label(ui, RichText::new(super::profile_card::name(state)).color(theme.text_primary()));
+            ui.add_space(theme.spacing_sm);
+            if widgets::Button::secondary(t("profile.change_name")).hint("profile.change_name_hint").show(ui, theme) {
+                let account = crate::gui::SettingsCategory::Account;
+                state.go_to(crate::gui::history::Place::settings(account), crate::gui::How::From);
+            }
+        });
+        widgets::form_row(ui, theme, t("profile.public_key_label"), |ui| {
+            let key = &state.profile.profile_public_key;
+            let short = match key.len() {
+                0 => t("settings.account.no_key").to_string(),
+                17.. => format!("{}...{}", humanity_core::text::prefix(key, 8), humanity_core::text::suffix(key, 8)),
+                _ => key.clone(),
+            };
+            // Monospace: read character by character against another screen, as in Settings.
+            ui.label(RichText::new(short).monospace().color(theme.text_muted()).size(theme.font_size_small));
+            if !key.is_empty() && widgets::secondary_button(ui, theme, t("common.copy")) {
+                ui.ctx().copy_text(key.clone());
+            }
+        });
+        ui.add_space(theme.spacing_sm);
+
         // The one bio (BUG-427, 2026-11-28: the Identity section had a second Bio box that saved
         // nowhere). Public: Save sends it with the profile, and the server asks this app to sign
         // the copy other servers keep (own_profile.rs).
@@ -300,19 +291,12 @@ fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         let bio_len = state.profile.profile_network_bio.trim().chars().count();
         let (count, count_color) = widgets::over_limit::count(bio_len, bio_max, 40, theme);
         ui.label(RichText::new(count).color(count_color).size(theme.font_size_small));
-        ui.add(egui::Label::new(RichText::new(humanity_core::i18n::t("profile.bio_where")).color(theme.text_muted()).size(theme.font_size_small)).wrap());
-
         problem_line(ui, theme, "bio", &state.profile.profile_network_bio);
 
         // Pronouns, location and website (moved here from the Identity section on 2026-11-28,
         // BUG-427, where nothing saved them): sent with every save, each with its Friends only
         // box, the website's lock on the same privacy map keys (own_profile.rs `FriendsOnly`).
         ui.add_space(theme.spacing_sm);
-        for words in [humanity_core::i18n::t("profile.fields_where"), humanity_core::i18n::t("profile.lock_defaults")] {
-            ui.add(egui::Label::new(RichText::new(words).color(theme.text_muted()).size(theme.font_size_small)).wrap());
-        }
-        // Who a friends-only field is kept for, in the website's words (one key, BUG-239).
-        widgets::glossary_words(ui, theme, humanity_core::i18n::t_marked("privacy.kept_for_friends"), theme.font_size_small, theme.text_muted());
         let fields = [
             ("pronouns", "profile.pronouns_label", &mut state.profile.profile_pronouns),
             ("location", "profile.location_label", &mut state.profile.profile_location),
@@ -352,24 +336,15 @@ fn draw_network_profile(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             ui.checkbox(&mut state.profile.profile_directory_listed, humanity_core::i18n::t("privacy.directory_label"))
                 .hint("privacy.directory_hint");
         }
-        widgets::glossary_words(
-            ui,
-            theme,
-            humanity_core::i18n::t_marked("privacy.directory_does"),
-            theme.font_size_small,
-            theme.text_muted(),
-        );
 
-        // Online status
+        // Who sees what, for whoever wants to know: closed, so the page opens on the person.
         ui.add_space(theme.spacing_sm);
-        let status_color = if state.servers.server_connected { theme.success() } else { theme.text_muted() };
-        let status_text = if state.servers.server_connected { t("title.online") } else { t("title.offline") };
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(t("tasks.status_label")).color(theme.text_secondary()));
-            let (dot_rect, _) = ui.allocate_exact_size(Vec2::splat(10.0), egui::Sense::hover());
-            ui.painter().circle_filled(dot_rect.center(), 5.0, status_color);
-            ui.label(RichText::new(status_text).color(status_color));
-        });
+        if widgets::cards::fold(ui, theme, "profile_who_sees", t("profile.who_sees"), "profile.who_sees_hint") {
+            let keys = ["profile.network_seen_by", "profile.name_where", "profile.fields_where", "profile.lock_defaults", "privacy.kept_for_friends", "privacy.directory_does"];
+            for key in keys {
+                widgets::glossary_words(ui, theme, humanity_core::i18n::t_marked_dyn(key), theme.font_size_small, theme.text_muted());
+            }
+        }
 
         // Save to server. Sends a `profile_update` over the chat WS (same shape the web
         // client sends + the relay's RelayMessage::ProfileUpdate). Gated on being

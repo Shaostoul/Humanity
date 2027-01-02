@@ -276,10 +276,10 @@ fn a_theme_is_put_on_kept_and_pasted() {
     page.press("My day");
     assert!(page.theme.is_light(), "back to the person's own");
 
-    let sent = ThemeFile::read(r##"{"humanityos_theme":1,"name":"Garden","by":"Ada","values":{"accent":"#44cc66","ground":{"file":"mine-1.png"},"no_such":1}}"##).expect("it reads");
+    let sent = ThemeFile::read(r##"{"humanityos_theme":1,"name":"Garden","by":"Ada","values":{"accent":"#44cc66","ground":{"file":"mine-1.png","strength":1},"no_such":1}}"##).expect("it reads");
     page.state.prefs.theme_page.themes.pasted = sent.text();
     page.press(t("theme_page.themes.use_pasted"));
-    assert_eq!(values_of(&page.theme).len(), 1, "only what it names differs from the look the app comes with");
+    assert_eq!(values_of(&page.theme).keys().collect::<Vec<_>>(), ["accent"], "only what it names, and not their own picture, differs from the look the app comes with");
     let said = page.state.prefs.theme_page.themes.said.clone().expect("it says what it did").0;
     assert!(["Garden", "Ada", "no_such", "ground.file"].iter().all(|w| said.contains(w)), "{said}");
     page.state.prefs.theme_page.themes.pasted = "hello".to_string();

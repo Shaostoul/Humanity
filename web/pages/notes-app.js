@@ -670,9 +670,9 @@ document.addEventListener('keydown', function(e) {
 
 // ── Open the record, then draw both tabs ──
 
-/** The page's three parts (the tabs and each tab's content), hidden until the record is open. */
+/** The page's parts (the tabs, a line about each and each tab's content), hidden until the record is open. */
 function showNotesParts(show) {
-  for (const id of ['journal-tabs', 'notes-content', 'log-content']) {
+  for (const id of ['journal-tabs', 'notes-content', 'log-content', 'hint-notes', 'hint-log']) {
     const el = document.getElementById(id);
     if (el) el.style.display = show ? '' : 'none';
   }
@@ -680,8 +680,8 @@ function showNotesParts(show) {
 
 /**
  * Open your notes: the identity this browser keeps, and the key they are kept under. Locked (no
- * identity opened here), the page says so and shows nothing to type into, so nothing is written
- * where it could not be kept.
+ * identity opened here), the page shows the way to sign in (/shared/sign-in.js) and nothing to type
+ * into, so nothing is written where it could not be kept.
  */
 async function openNotesStore() {
   showNotesParts(false);
@@ -695,7 +695,7 @@ async function openNotesStore() {
   } catch (e) {
     console.info('[notes] your notes are not open here:', e && e.message);
     store = null;
-    document.getElementById('notes-locked').hidden = false;
+    window.HosSignIn.show(document.getElementById('notes-locked'), { title: i18n.t('notes.title'), words: i18n.t('notes.signed_out'), picture: 'choice_write', page: 'nav.notes', open: openNotesStore });
     return;
   }
   showNotesParts(true);

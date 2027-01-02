@@ -16,6 +16,7 @@ pub mod model_view;
 pub mod pages;
 #[cfg(feature = "native")]
 pub mod fonts;
+#[cfg(feature = "native")] pub mod age; // how old one must be to join: one number, one sentence, one yes
 #[cfg(feature = "native")] pub mod glossary;
 #[cfg(feature = "native")] pub mod names; // what a page calls an item, a plant, a station or a kind that data names by its id
 /// The first five minutes: the short guided tour a new person meets after the
@@ -181,6 +182,7 @@ pub mod orgs_store; // the organisations an identity belongs to, encrypted on th
 pub mod private_profile; // the Profile's private sections, encrypted on this device, never sent (BUG-427)
 pub mod server_books; // a server's costs, income and history, and its owner's unpublished edits (docs/design/money-page.md)
 pub mod earnings_store; // your earnings: what you earned, paid and sold, encrypted on this device (docs/design/earnings.md)
+pub mod locked; // what a page shows while the account's key is locked, with the button that opens it
 pub mod stuff_store; // your stuff: what you own and where it is kept, encrypted on this device (docs/design/stuff.md)
 pub mod org_mail; // rung 2: an organisation's changes as sealed DMs to its members (engine/org_mail.rs sends)
 pub mod org_door; // rung 0: the organisation door, its passes, gate and rows (engine/org_door.rs talks to the relay)
@@ -591,7 +593,7 @@ pub struct GuiState {
 
     // ── Profile state ──
     // Body & Measurements: kept on this device, encrypted (`private_profile`, with the notes below).
-    // The Network Profile's pronouns, location and website, saved with the profile (own_profile.rs).
+    // Your pronouns, location and website (the Profile page's You), saved with the profile (own_profile.rs).
     /// Building and the construction editor (src/gui/areas/build.rs; docs/design/base-service.md, prep B).
     pub build: crate::gui::areas::build::BuildArea,
     /// Market, listings and Check a coin (src/gui/areas/market.rs; docs/design/base-service.md, prep B).

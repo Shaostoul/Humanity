@@ -157,6 +157,8 @@
         // over the message box stays until the 24 words are saved (chat-save-words.js).
         try {
           env.storage.setItem('humanity_name', name);
+          // The sentence over the box: joining is the yes (/shared/age.js).
+          if (env.age) env.age.yes();
           var ret = q['return'] || '/chat';
           // Only a page of this site: the welcome step must never send someone elsewhere.
           if (!/^\/[A-Za-z0-9_\-\/]*$/.test(ret) || ret.indexOf('//') === 0) ret = '/chat';
@@ -457,7 +459,7 @@
       });
       var reduce = doc.documentElement.hasAttribute('data-reduced-motion'); // shell.js: the person's choice, or the device's
       var page = createFrontDoor({
-        document: doc, fetch: function (u, i) { return win.fetch(u, i); }, storage: storage, session: session,
+        document: doc, fetch: function (u, i) { return win.fetch(u, i); }, storage: storage, session: session, age: win.HosAge,
         t: function (k, v) { return i18n ? i18n.t(k, v) : k; },
         hint: function (e, k) { if (i18n) i18n.hint(e, k); },
         // Each data file in the reader's language where it is translated, and a search's words apart.

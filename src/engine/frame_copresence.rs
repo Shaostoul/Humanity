@@ -78,9 +78,11 @@ pub(crate) fn run(state: &mut EngineState) {
                 has_ship: state.gui_state.build.ship_structure.is_some(),
                 slot_ready: crate::engine::save_slot::slot_ready(&state.gui_state),
                 in_line: crate::engine::world_line::holds(state),
+                old_enough: state.gui_state.said_old_enough(),
             };
             match crate::engine::home_plot::join_step(&gate) {
                 crate::engine::home_plot::JoinStep::Wait => {}
+                crate::engine::home_plot::JoinStep::AskAge => crate::engine::world_line::ask_age(state),
                 crate::engine::home_plot::JoinStep::RefuseOwnShip => {
                     // The world loaded on the legacy layout: no ship to stand on
                     // or to name. Say so under the HUD instead of joining.

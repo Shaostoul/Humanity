@@ -9,7 +9,7 @@ use egui::{Frame, Margin, RichText, CornerRadius, Stroke};
 use humanity_core::i18n::{t, t_marked, tf};
 use crate::gui::laws::{Jurisdiction, Nest, Rule};
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Hint};
+use crate::gui::widgets::{self, Hint, TouchField as _};
 use crate::gui::GuiState;
 
 /// How far a rule has been checked, in the person's language: the words of
@@ -194,6 +194,98 @@ fn rule_row(ui: &mut egui::Ui, theme: &Theme, r: &Rule, with_category: bool) {
     );
 }
 
+/// The warning, in one line that always stands there; the whole of it, the data file's own words, behind a press.
+fn warning(ui: &mut egui::Ui, theme: &Theme, whole: &str) {
+    widgets::alert(ui, theme, widgets::AlertKind::Warning, t("laws.warning"));
+    if !whole.is_empty() {
+        let name = RichText::new(t("laws.warning_more")).size(theme.font_size_small).color(theme.text_secondary());
+        egui::CollapsingHeader::new(name).id_salt("laws_warning").show(ui, |ui| small(ui, theme, whole, theme.text_secondary())).header_response.hint("laws.warning_more_hint");
+    }
+}
+
+/// Where the person lives, asked first and large (2027-01-01, docs/design/page-walk-2027-01.md: it stood under sixteen filters,
+/// and it is what decides everything below it). Once answered it is one quiet line: the place, and what it lies in.
+/// Chosen here or on How-to and kept for both; until then the page says so and opens on Earth.
+fn where_you_live(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, laws: &crate::gui::laws::Laws) {
+    let chosen = !laws.chosen(&state.prefs.settings.place).is_empty();
+    widgets::card(ui, theme, |ui| {
+        let mut ask = |ui: &mut egui::Ui| {
+            if !chosen {
+                ui.label(RichText::new(t("laws.where")).size(theme.font_size_title).color(theme.text_primary()));
+                ui.add_space(theme.spacing_xs);
+            }
+            if widgets::place_picker::show(ui, theme, laws, &mut state.prefs.settings.place) {
+                state.prefs.settings_dirty = true;
+            }
+            ui.add_space(theme.spacing_xs);
+            let line = match laws.chosen(&state.prefs.settings.place) {
+                "" => t("laws.place_none").to_string(),
+                place => laws.location_breadcrumb(place),
+            };
+            small(ui, theme, &line, theme.text_secondary());
+        };
+        if chosen || ui.available_width() < 560.0 {
+            return ask(ui);
+        }
+        ui.horizontal_top(|ui| {
+            let (rect, _) = ui.allocate_exact_size(egui::vec2(208.0, 117.0), egui::Sense::hover());
+            let round = CornerRadius::same(theme.border_radius as u8);
+            widgets::lively::drawing(ui.ctx(), "shelf_where_you_are").paint(ui.painter(), theme, rect, round, 1.0);
+            ui.add_space(theme.spacing_md);
+            ui.vertical(ask);
+        });
+    });
+}
+
+/// The search, and the filters behind one button: three kinds and every category of the data file. Choosing one closes them
+/// again; the button names what is on, and Show all takes it off.
+fn find(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, laws: &crate::gui::laws::Laws) {
+    const KINDS: [(&str, &str); 3] = [("laws.kind_all", "laws.kind_all_hint"), ("laws.kind_base", "laws.kind_base_hint"), ("laws.kind_real", "laws.kind_real_hint")];
+    let g = &mut state.governance;
+    // A category chosen in another language is no longer one of the list's.
+    if !laws.categories.contains(&g.laws_category) {
+        g.laws_category.clear();
+    }
+    ui.horizontal_wrapped(|ui| {
+        ui.add(egui::TextEdit::singleline(&mut g.laws_search).hint_text(t("laws.search_placeholder")).desired_width(280.0).touch(ui)).hint("laws.search_hint");
+        let kind = (g.laws_filter_tab > 0).then(|| t(KINDS[g.laws_filter_tab.min(2)].0));
+        let on: Vec<&str> = kind.into_iter().chain((!g.laws_category.is_empty()).then_some(g.laws_category.as_str())).collect();
+        let label = if on.is_empty() { t("laws.filter").to_string() } else { tf("laws.filter_on", &[("what", &on.join(t("common.list_separator")))]) };
+        let none = on.is_empty();
+        if widgets::Button::secondary(&label).hint("laws.filter_hint").show(ui, theme) {
+            g.laws_filters_open = !g.laws_filters_open;
+        }
+        if !none && widgets::Button::ghost(t("laws.show_all")).hint("laws.show_all_hint").show(ui, theme) {
+            (g.laws_filter_tab, g.laws_filters_open) = (0, false);
+            g.laws_category.clear();
+        }
+    });
+    if !g.laws_filters_open {
+        return;
+    }
+    ui.add_space(theme.spacing_xs);
+    ui.horizontal_wrapped(|ui| {
+        for (i, (label, hint)) in KINDS.into_iter().enumerate() {
+            if widgets::Button::tab(t(label), i == g.laws_filter_tab).hint(hint).show(ui, theme) {
+                (g.laws_filter_tab, g.laws_filters_open) = (i, false);
+            }
+        }
+    });
+    ui.horizontal_wrapped(|ui| {
+        if widgets::Button::tab(t("laws.all_categories"), g.laws_category.is_empty()).hint("laws.all_categories_hint").show(ui, theme) {
+            g.laws_category.clear();
+            g.laws_filters_open = false;
+        }
+        for cat in &laws.categories {
+            let active = g.laws_category == *cat;
+            if widgets::Button::tab(cat, active).hint("laws.category_hint").show(ui, theme) {
+                g.laws_category = if active { String::new() } else { cat.clone() };
+                g.laws_filters_open = false;
+            }
+        }
+    });
+}
+
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let laws = crate::gui::laws::install();
     ctx.root_ui(|root| egui::CentralPanel::default()
@@ -204,79 +296,12 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 widgets::glossary_words(ui, theme, t_marked("laws.intro"), theme.font_size_small, theme.text_muted());
                 ui.add_space(theme.spacing_sm);
 
-                if !laws.disclaimer.is_empty() {
-                    widgets::card(ui, theme, |ui| {
-                        ui.label(
-                            RichText::new(&laws.disclaimer)
-                                .color(theme.text_muted())
-                                .size(theme.font_size_small),
-                        );
-                    });
-                }
-
-                // Your place, chosen here or on How-to and kept for both; the breadcrumb shows the nest.
-                // Until it is chosen the page says so and opens on Earth.
-                widgets::card(ui, theme, |ui| {
-                    if widgets::place_picker::show(ui, theme, laws, &mut state.prefs.settings.place) {
-                        state.prefs.settings_dirty = true;
-                    }
-                    ui.add_space(theme.spacing_xs);
-                    let line = match laws.chosen(&state.prefs.settings.place) {
-                        "" => t("laws.place_none").to_string(),
-                        place => laws.location_breadcrumb(place),
-                    };
-                    ui.label(RichText::new(line).color(theme.text_secondary()).size(theme.font_size_small));
-                });
-                let place = laws.chosen(&state.prefs.settings.place).to_string();
-
+                warning(ui, theme, &laws.disclaimer);
                 ui.add_space(theme.spacing_sm);
-                // The kind tabs: what widgets::tab_bar draws, with each tab's own hint.
-                let kinds: [(&'static str, &'static str); 3] = [
-                    ("laws.kind_all", "laws.kind_all_hint"),
-                    ("laws.kind_base", "laws.kind_base_hint"),
-                    ("laws.kind_real", "laws.kind_real_hint"),
-                ];
-                ui.horizontal(|ui| {
-                    for (i, &(label, hint)) in kinds.iter().enumerate() {
-                        let active = i == state.governance.laws_filter_tab;
-                        if widgets::Button::tab(t(label), active).hint(hint).show(ui, theme) && !active {
-                            state.governance.laws_filter_tab = i;
-                        }
-                    }
-                });
-                // Category chips from the data file's own `categories` list
-                // (loaded since v0.496 but never surfaced until 2026-07-01).
-                // Click to filter to one category; click again to clear.
-                // A category chosen in another language is no longer one of the list's.
-                if !laws.categories.contains(&state.governance.laws_category) {
-                    state.governance.laws_category.clear();
-                }
-                if !laws.categories.is_empty() {
-                    ui.add_space(theme.spacing_xs);
-                    ui.horizontal_wrapped(|ui| {
-                        if widgets::Button::tab(t("laws.all_categories"), state.governance.laws_category.is_empty())
-                            .hint("laws.all_categories_hint")
-                            .show(ui, theme)
-                        {
-                            state.governance.laws_category.clear();
-                        }
-                        for cat in &laws.categories {
-                            let active = state.governance.laws_category == *cat;
-                            if widgets::Button::tab(cat, active).hint("laws.category_hint").show(ui, theme) {
-                                state.governance.laws_category = if active { String::new() } else { cat.clone() };
-                            }
-                        }
-                    });
-                }
-                ui.add_space(theme.spacing_xs);
-                ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new(t("laws.search"))
-                            .color(theme.text_secondary())
-                            .size(theme.font_size_small),
-                    );
-                    ui.text_edit_singleline(&mut state.governance.laws_search).hint("laws.search_hint");
-                });
+                where_you_live(ui, theme, state, laws);
+                let place = laws.chosen(&state.prefs.settings.place).to_string();
+                ui.add_space(theme.spacing_sm);
+                find(ui, theme, state, laws);
                 ui.add_space(theme.spacing_sm);
 
                 // What the category and the search let through. The kinds are two parts of the page, each
@@ -453,6 +478,27 @@ mod tests {
             let shapes = drawn(&mut state);
             assert_eq!((place(&shapes, &folder(laws, "earth")).is_some(), place(&shapes, base).is_some()), (real, ours), "tab {tab}");
         }
+    }
+
+    /// WHERE THEY LIVE IS ASKED FIRST (2027-01-01), over the search and every rule, the warning stands over it in one line, and no
+    /// filter is in the way until Filter is pressed. The button names the filter that is on. Once a place is chosen the
+    /// question is gone. Seen red 2027-01-01 with the rows of filters drawn whether open or not: "no category yet".
+    #[test]
+    fn where_they_live_is_asked_first_and_the_filters_wait() {
+        let laws = crate::gui::laws::install();
+        let mut state = GuiState::default();
+        let shapes = drawn(&mut state);
+        let top = |words: &str| place(&shapes, words).unwrap_or_else(|| panic!("not on the page: {words}")).top();
+        assert!(top(&t("laws.warning").chars().take(30).collect::<String>()) < top(t("laws.where")), "the warning");
+        assert!(top(t("laws.where")) < top(t("laws.filter")) && top(t("laws.filter")) < top(t("laws.real_title")), "then the question, then the rest");
+        assert!(place(&shapes, t("laws.all_categories")).is_none(), "no category yet");
+        state.governance.laws_filters_open = true;
+        assert!(place(&drawn(&mut state), t("laws.all_categories")).is_some(), "one press away");
+        (state.governance.laws_filters_open, state.governance.laws_category) = (false, laws.categories[0].clone());
+        state.prefs.settings.place = "kitsap".into();
+        let shapes = drawn(&mut state);
+        assert!(place(&shapes, &tf("laws.filter_on", &[("what", &laws.categories[0])])).is_some(), "the button names it");
+        assert!(place(&shapes, t("laws.show_all")).is_some() && place(&shapes, t("laws.where")).is_none(), "the way back, and no question once it is answered");
     }
 
     /// A search lays out what it found, wherever it is, and leaves out every folder it found nothing in.

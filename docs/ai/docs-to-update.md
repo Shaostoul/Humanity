@@ -27,6 +27,39 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-02, one must be 18 or older to join (GitHub #285, branch claude/write-step)
+- The number is `data/rules/age.json` alone. Any guide that tells how to join (`docs/user/locale/`, `docs/admin/`) may say "You must be 18 or older to join"; no guide may give another age.
+- **For the other languages:** eight new words: `rules.age_line`, and `line.age_title`, `age_body`, `age_yes`, `age_yes_hint`, `age_no`, `age_no_hint`, `out_age` (keep `{{age}}` as it is); `rules.published` has one more date;
+  the privacy notice (section Children) and the page for families changed too. `chat.login.age_lead`, `age_strong` and `age_after` are gone.
+
+### 2027-01-02, the help of Settings tells of the page as it is (GitHub #303, branch claude/write-step)
+- Settings opens on pictures; the part that was called Gameplay is **The game**. In the guides, 73 files still say "Settings > Gameplay" (62 of them in
+  `docs/user/skills/`): `grep -rlE "Settings ?(>|,) ?Gameplay" docs/user docs/admin data/skills`, and put The game in its place. Then `node scripts/build-library.js`.
+- Where a guide says Settings, Basics it is **Look and language**; Audio, Music and Media are under **Sound**; Data, Updates, AI and Credits under **This computer**;
+  on the website Security is under **Account**.
+- **For the other languages:** 36 English words changed with this (`settings.find.all`, `settings.link_device_how`, `settings.recovery.*`, and every word with "Settings > The game"
+  or "Settings > Sound > Music"), with the help topics settings, identity, recovery-phrase, notes and dev, and five how-tos of `humanityos/`.
+
+### 2027-01-01, the Workshop's benches as pictures (branch claude/workshop-benches)
+
+- Each bench of the Workshop is a card with a drawing, in the app and on the website, and a phone opens on the benches and not on the recipes.
+- Docs: `docs/user/` wherever it says how to find a recipe on a phone, `docs/user/every-page.md`. Nothing to translate.
+
+### 2027-01-01, Notes, Stuff, Organisations, Profile, the Library and Laws (branch claude/five-pages)
+
+- Website: Notes, Stuff, Organisations and Earnings show two large choices to somebody who is not signed in, "I am new here" and "I have an account",
+  and Chat then has a bar that leads back. App: a locked page has its own Unlock button, and with no account on that computer a
+  button "Make or restore an account" that opens Settings there.
+- Organisations opens on "Start an organisation" and "I was invited". Profile opens on **You**: a card of yourself as everyone or your friends see it.
+  The parts Identity and Network Profile are gone (both are You); Market and Organisations are no longer in Profile's list.
+- The Library opens on pictures of its shelves, over the page it always opened on; its filters are behind one button, Filter, which names the one
+  that is on. Laws asks "Where do you live?" first; its warning is one line with the whole text one press under it, and its kinds and
+  categories are behind Filter, beside the search.
+- The app's pages lie on our own galaxy, as the website's do; the Theme page, Panels and backgrounds, still has None.
+- Docs: `docs/user/` wherever it says Network Profile, Identity (the Profile page's part) or "Unlock your key first", `docs/user/every-page.md`, the help topics
+  of the Library and Laws, and `docs/FEATURES.md`'s Profile entry. To translate: `sign_in.*`, and what is new or changed in `library.*`, `laws.*`, `orgs.*`, `profile.*`,
+  `profile_form.bio_placeholder`, `notes.*`, `stuff.*`, `earnings.locked` and `earnings.signed_out` (the old translations of changed words were taken out, so a missing key is one to write).
+
 ### 2027-01-01, papers on the notice boards (docs/design/surface-marks.md, "Papers on the notice boards")
 
 The notice boards along the towns' avenues are full of papers: pictures and no words, a different set on each side, and a map of the

@@ -30,7 +30,7 @@ const HTML = fs.readFileSync(path.join(WEB, 'pages', 'stuff.html'), 'utf8').repl
 // Seen red 2026-12-22 on the website before it (HOS_WEB_DIR): "the shared page frame".
 test('the page has the shared frame and widgets, and nothing bold', () => {
   assert.match(HTML, /<main class="hos-page dense column" id="page-app">/, 'the shared page frame');
-  assert.match(HTML, /class="hos-alert" id="sf-locked"/, 'a locked list is the shared notice');
+  assert.match(HTML, /<section class="hos-sign-in" id="sf-locked" hidden>/, 'a locked list shows the way to open it (sign-in-web.test.js)');
   assert.equal([...HTML.matchAll(/class="hos-button secondary[^"]*" aria-pressed="(?:true|false)" data-filter=/g)].length, 4, 'the four filters');
   assert.doesNotMatch(HTML, /font-weight:\s*(500|600|700|800|bold)|\.sf button/, 'nothing bold, no button of its own');
 });

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+<!-- The Library's shelf: A green first-aid case, open, with a bandage, plasters and scissors. -->
+<defs><linearGradient id="wall" x2="0" y2="1"><stop stop-color="#dff1ea"/><stop offset="1" stop-color="#a9d2c5"/></linearGradient><linearGradient id="case" x2="0" y2="1"><stop stop-color="#2f9a62"/><stop offset="1" stop-color="#17633d"/></linearGradient><linearGradient id="roll" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#d7dfe2"/></linearGradient></defs>
+<path fill="url(#wall)" d="M0 0h320v180H0z"/><path fill="#8fb8ab" d="M0 142h320v38H0z"/><ellipse cx="160" cy="160" rx="126" ry="12" fill="#4b7a6c" opacity=".5"/>
+<path fill="#1b6e45" d="M74 24h172q10 0 10 10v56H64V34q0-10 10-10z"/><path fill="#cfeadd" d="M74 34h172v48H74z"/><rect x="134" y="36" width="52" height="44" rx="6" fill="#2f9a62"/><path fill="#fff" d="M154 42h12v10h10v12h-10v10h-12V64h-10V52h10z"/>
+<path fill="#e9eef0" d="M76 78h168v22H76z"/><path fill="#f4c9a4" d="M84 70l34-10 4 13-34 10z"/><path fill="#fbe3cb" d="M96 66l10-3 4 13-10 3z"/><path fill="#b9dff0" d="M206 56h28v36h-28z"/><path fill="#fff" d="M210 64h20v12h-20z"/><path fill="#3b7fa8" d="M212 48h16v9h-16z"/>
+<path fill="url(#case)" d="M56 90h208v58q0 10-10 10H66q-10 0-10-10z"/><path fill="#3fb477" d="M56 90h208v8H56z"/><path fill="#e7edf0" d="M140 92h40v12h-40z"/><path fill="#fff" d="M150 108h20v10h10v18h-10v10h-20v-10h-10v-18h10z"/>
+<g><ellipse cx="44" cy="150" rx="22" ry="20" fill="url(#roll)"/><ellipse cx="44" cy="150" rx="9" ry="8" fill="#c3ccd0"/><ellipse cx="44" cy="150" rx="4" ry="3.500" fill="#8c999f"/><path fill="#f3f7f8" d="M44 170h48v-7H52z"/></g>
+<g stroke="#9aa8b0" stroke-width="5" stroke-linecap="round" fill="none"><path d="M276 166l26-44M300 166l-24-42"/></g><g fill="none" stroke="#e0603c" stroke-width="5"><circle cx="271" cy="170" r="6"/><circle cx="305" cy="170" r="6"/></g>
+</svg>

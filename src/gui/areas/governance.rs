@@ -122,6 +122,8 @@ pub struct GovernanceArea {
     pub laws_search: String,
     /// Kind filter tab (0=All, 1=HumanityOS base, 2=Real laws).
     pub laws_filter_tab: usize,
+    /// Whether the rows of filters are open.
+    pub laws_filters_open: bool,
     /// Selected category chip on the Laws page ("" = all). Categories come from
     /// `data/laws/laws.json`'s own `categories` list (v0.661 -- loaded since
     /// v0.496 but never surfaced in the UI until now).
@@ -176,6 +178,7 @@ impl Default for GovernanceArea {
             votes_new_days: 7.0,
             laws_search: String::new(),
             laws_filter_tab: 0,
+            laws_filters_open: false,
             laws_category: String::new(),
             votes_filter_tab: 0,
         }

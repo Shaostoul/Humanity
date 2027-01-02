@@ -18,7 +18,8 @@ use crate::gui::screen_surface::find_text_in_shapes;
 pub(crate) fn ctx_and_theme() -> (egui::Context, Theme) {
     let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
-    let theme = crate::gui::theme::load_theme();
+    let mut theme = crate::gui::theme::load_theme();
+    theme.ground = Default::default(); // no picture behind the page: a box is known by its fill
     theme.apply_to_egui(&ctx);
     ctx.all_styles_mut(|s| s.animation_time = 0.0);
     (ctx, theme)

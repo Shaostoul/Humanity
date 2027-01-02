@@ -117,7 +117,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     small(ui, theme, t("earnings.private_note"));
     ui.add_space(theme.spacing_md);
     if !earnings_store::ready(state) {
-        widgets::alert(ui, theme, AlertKind::Info, t("earnings.locked"));
+        crate::gui::locked::draw(ui, theme, state, t("earnings.locked"));
         return;
     }
     let Some(proofs) = earnings_store::proofs(state) else { return };

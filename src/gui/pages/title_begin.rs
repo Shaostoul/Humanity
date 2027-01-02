@@ -58,6 +58,9 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
     ui.vertical_centered(|ui| {
         ui.add_space(theme.spacing_sm);
+        // How old one must be; joining under it is the yes (gui/age.rs).
+        ui.add(egui::Label::new(RichText::new(crate::gui::age::line()).size(theme.font_size_small).color(theme.text_primary())).wrap());
+        ui.add_space(theme.spacing_xs);
         // Who keeps the account, what brings it back, and how to lock it where others sit too. Files beside
         // the app can travel to another computer, so a passphrase keeps it there.
         let note = if files_beside_app(ui.ctx()) { t("onboarding.begin.kept_note_beside") } else { t("onboarding.begin.kept_note") };
@@ -163,6 +166,7 @@ pub(crate) fn join_in(store: &mut impl humanity_core::auto_unlock::SecretStore, 
     if !state.identity.has_account() {
         make_account(store, may, state);
     }
+    state.say_old_enough();
     state.prefs.settings_dirty = true;
     state.shell.onboarding_step = stay::after_identity(state);
 }

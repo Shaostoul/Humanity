@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+<!-- The website's Notes before anybody has signed in: a notebook open under a lamp, with a plan for a garden in it. -->
+<defs>
+<linearGradient id="wall" x2="0" y2="1"><stop stop-color="#16213b"/><stop offset="1" stop-color="#2b2a45"/></linearGradient>
+<linearGradient id="desk" x2="0" y2="1"><stop stop-color="#8a5a34"/><stop offset="1" stop-color="#4d2f1d"/></linearGradient>
+<radialGradient id="lamp" cx="235" cy="42" r="170" gradientUnits="userSpaceOnUse"><stop stop-color="#ffdf9a" stop-opacity=".85"/><stop offset=".35" stop-color="#ffb457" stop-opacity=".34"/><stop offset="1" stop-color="#ffb457" stop-opacity="0"/></radialGradient>
+<linearGradient id="left" x2="1"><stop stop-color="#f3ead6"/><stop offset=".86" stop-color="#fbf5e6"/><stop offset="1" stop-color="#cfc0a2"/></linearGradient>
+<linearGradient id="right" x2="1"><stop stop-color="#cfc0a2"/><stop offset=".13" stop-color="#fffaf0"/><stop offset="1" stop-color="#f6ecd6"/></linearGradient>
+</defs>
+<path fill="url(#wall)" d="M0 0h320v180H0z"/>
+<g fill="#101a30"><path d="M18 14h74v66H18z"/><path fill="#31508a" d="M22 18h32v27H22zM58 18h30v27H58zM22 49h32v27H22zM58 49h30v27H58z"/></g>
+<g fill="#dfe9ff"><circle cx="34" cy="27" r="1.1"/><circle cx="46" cy="38" r=".8"/><circle cx="70" cy="24" r="1"/><circle cx="81" cy="36" r=".8"/><circle cx="29" cy="60" r=".8"/><circle cx="72" cy="57" r="1"/></g>
+<path fill="url(#desk)" d="M0 98h320v82H0z"/>
+<path stroke="#a87346" stroke-opacity=".5" d="M0 99h320M0 126q90-5 180 1t140-3M0 154q120 7 210 0t110 2" fill="none"/>
+<path fill="url(#lamp)" d="M0 0h320v180H0z"/>
+<path d="M268 103V66l-26-30" stroke="#20242f" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="268" cy="104" rx="21" ry="6" fill="#171a23"/>
+<path d="M212 50l29-29 20 20-15 23z" fill="#d8642f"/><path d="M212 50l34 14-5 5-32-13z" fill="#fff1c4"/>
+<path d="M58 152L84 88q40-9 74 4 34-13 76-4l26 64q-56-9-102 4-46-13-100-4z" fill="#2a1a12" opacity=".45"/>
+<path d="M58 146L84 84q40-9 74 4v64q-46-13-100-6z" fill="url(#left)"/><path d="M260 146L234 84q-42-9-76 4v64q46-13 102-6z" fill="url(#right)"/>
+<path d="M60 142l26-58M158 90v60M258 142l-26-58" stroke="#b9a884" stroke-opacity=".55" fill="none"/>
+<g stroke="#4b6ea8" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M95 98q24-4 50 1M91 108q26-4 42-1M87 118q30-4 57 1M83 128q26-3 45-1"/></g>
+<g stroke-linecap="round" fill="none"><path d="M206 138q-3-20 1-34" stroke="#3f7d3a" stroke-width="3"/><path d="M176 138q32-6 64-1" stroke="#7a5334" stroke-width="2.5"/></g>
+<path d="M207 126q-17 0-21-13 17-2 21 13zM206 116q16-1 20-14-17-1-20 14z" fill="#57a34d"/>
+<g fill="#f5a62c"><circle cx="208" cy="99" r="9"/></g><circle cx="208" cy="99" r="4" fill="#6b3c16"/>
+<path d="M196 150l58-22 4 6-57 22-9 1z" fill="#e7b033"/><path d="M196 150l5 6-9 1z" fill="#f4dcb5"/><path d="M250 129.500l4-1.500 4 6-4 1.500z" fill="#d4587a"/>
+<path d="M28 104h30v22q0 12-15 12t-15-12z" fill="#3c8f93"/><ellipse cx="43" cy="104" rx="15" ry="4" fill="#5a3018"/><path d="M28 108q-11 0-9 9t11 7" stroke="#3c8f93" stroke-width="4" fill="none"/>
+<path d="M38 96q-5-8 1-14t0-13M48 96q-5-8 1-14" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>

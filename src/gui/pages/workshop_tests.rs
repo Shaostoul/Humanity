@@ -60,6 +60,22 @@ fn every_bench_is_in_one_part() {
     }
 }
 
+/// EACH BENCH HAS ITS DRAWING, the recycler too, whose recipes are made once a world is there; and a phone opens on them, not on a
+/// thousand recipes.
+#[test]
+fn each_bench_has_its_drawing_and_a_phone_opens_on_them() {
+    let mut state = demo_state();
+    for part in [Part::Home, Part::Colony] {
+        for station in benches(&state, part).iter().map(|b| Some(b.station.as_str())).chain([Some("recycler_0"), None]) {
+            let file = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/gui/pictures").join(format!("{}.svg", drawing_of(station)));
+            assert!(file.is_file(), "{station:?}: {file:?}");
+        }
+    }
+    let mut kit = Kit::new(draw);
+    kit.size.x = 412.0;
+    assert!(kit.drawn(&mut state, t("workshop.all")) && !kit.drawn(&mut state, "Carve Fishing Rod"), "the benches first");
+}
+
 /// Pressing a bench shows only its recipes and closes a recipe made elsewhere; a recipe of its own stays open.
 #[test]
 fn a_bench_shows_only_its_recipes() {

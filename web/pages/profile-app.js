@@ -172,7 +172,7 @@
       return linkWord('profile_links.why_' + key, vars);
     }
 
-    /** Both status lines (the Network Profile's and the Social links'): one save, said where it was
+    /** Both status lines (You's and the Social links'): one save, said where it was
      *  asked, in its tone ('good', 'warn' or 'bad'). */
     function setSyncStatus(text, tone) {
       ['sync-status', 'links-status'].forEach(function (id) {
@@ -428,6 +428,7 @@
     function renderLinks() {
       var list = document.getElementById('links-list');
       if (!list) return;
+      if (window.HosProfileCard) HosProfileCard.draw();
       while (list.firstChild) list.removeChild(list.firstChild);
       if (!pageLinks.length) {
         var none = document.createElement('p');

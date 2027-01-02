@@ -192,6 +192,33 @@ fn extremes(image: &ColorImage, pattern: bool) -> [Color32; 2] {
     if pattern { [at(0.0), at(1.0)] } else { [at(0.02), at(0.98)] }
 }
 
+/// What is read of a file: its picture, whether its colours are its own, and its [`extremes`].
+type Made = Result<(Arc<ColorImage>, bool, [Color32; 2]), String>;
+
+fn make(file: &str, px: u32, most: u32) -> Made {
+    let from = path(file);
+    if std::fs::metadata(&from).map_err(|e| e.to_string())?.len() > MOST_BYTES {
+        return Err("it is too large".to_string());
+    }
+    let (image, own_colours) = decode(file, &std::fs::read(&from).map_err(|e| e.to_string())?, px as f32, most)?;
+    let extremes = extremes(&image, GroundLook::is_pattern(file));
+    Ok((Arc::new(image), own_colours, extremes))
+}
+
+/// A test draws its pages in a context of its own, and every page lies on a picture of 3.7 million pixels that a test
+/// build takes seconds to read: here it is read once for the whole run.
+#[cfg(test)]
+fn make_for_tests(file: &str, px: u32, most: u32) -> Made {
+    static MADE: Mutex<Option<HashMap<(PathBuf, u32, u32, u64), Made>>> = Mutex::new(None);
+    let mut made = MADE.lock().unwrap_or_else(|e| e.into_inner());
+    let key = (path(file), px, most, ready::version());
+    made.get_or_insert_default().entry(key).or_insert_with(|| make(file, px, most)).clone()
+}
+#[cfg(test)]
+use make_for_tests as made_of;
+#[cfg(not(test))]
+use make as made_of;
+
 impl Files {
     fn of(ctx: &egui::Context) -> Files {
         ctx.data_mut(|d| d.get_temp_mut_or_default::<Files>(egui::Id::NULL).clone())
@@ -215,13 +242,10 @@ impl Files {
         drop(kept);
         let (ctx, file, put) = (ctx.clone(), file.to_string(), read.clone());
         let work = move || {
-            let made = std::fs::metadata(path(&file))
-                .map_err(|e| e.to_string())
-                .and_then(|m| if m.len() > MOST_BYTES { Err("it is too large".to_string()) } else { std::fs::read(path(&file)).map_err(|e| e.to_string()) })
-                .and_then(|bytes| decode(&file, &bytes, px as f32, most));
-            let made = match made {
-                Ok((image, own_colours)) => {
-                    let (size, extremes) = (Vec2::new(image.width() as f32, image.height() as f32), extremes(&image, pattern));
+            let made = match made_of(&file, px, most) {
+                Ok((image, own_colours, extremes)) => {
+                    let size = Vec2::new(image.width() as f32, image.height() as f32);
+                    let image = egui::ImageData::Color(image);
                     let how = if pattern { TextureOptions::LINEAR_REPEAT } else { TextureOptions::LINEAR };
                     Read::There(Ground { texture: ctx.load_texture(format!("ground:{file}"), image, how), size, own_colours, extremes })
                 }

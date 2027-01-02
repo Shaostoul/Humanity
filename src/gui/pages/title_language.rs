@@ -132,4 +132,4 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 #[cfg(test)]
 #[path = "title_language_tests.rs"]
-pub(super) mod tests;
+pub(crate) mod tests;

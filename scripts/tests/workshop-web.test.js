@@ -61,10 +61,11 @@ async function open(width = 1400, recipes = book.recipes) {
   await new Promise((done) => setTimeout(done, 5));
   assert.deepStrictEqual(wrong, [], "the page drew");
   const rows = (id) => byId(id).children.map((li) => li.children[0]);
-  const names = (id) => rows(id).map((r) => r.children[0].textContent);
+  const name = (r) => (r.children.find((c) => c.tag === "strong") || r.children[0]).textContent; // a bench's card starts with its picture
+  const names = (id) => rows(id).map(name);
   return {
     byId, names, resize: (w) => { document.documentElement.clientWidth = w; heard.resize(); },
-    press: (id, name) => { const row = rows(id).find((r) => r.children[0].textContent === name); assert.ok(row, `${name} is listed`); row.on.click(); },
+    press: (id, what) => { const row = rows(id).find((r) => name(r) === what); assert.ok(row, `${what} is listed`); row.on.click(); },
     shown: () => ["benches", "recipes", "making"].filter((c) => !byId(`ws-${c}`).hidden),
   };
 }
@@ -83,6 +84,18 @@ test("every bench is in one part, the shared machines in the colony's laboratory
   assert.strictEqual(here.length, book.recipes.filter((r) => r.station_id === "dock_printer_0").length);
   assert.ok(here.includes("Build Spacecraft Pod"));
   assert.strictEqual(page.byId("ws-bench").value, "dock_printer_0", "and a narrow window's list has it chosen, not nothing");
+});
+
+// Seen red 2027-01-01 with bench_loom.svg away: "Loom".
+test("each bench has its drawing", async () => {
+  const page = await open();
+  for (const part of ["home", "colony"]) {
+    page.byId("ws-part-" + part).on.click();
+    for (const li of page.byId("ws-bench-list").children) {
+      const [pic, name] = li.children[0].children, src = pic.children[0].src;
+      assert.ok(fs.existsSync(path.join(__dirname, "..", "..", src)), name.textContent + ": " + src);
+    }
+  }
 });
 
 test("a bench narrows the list and the kinds, and closes a recipe made elsewhere", async () => {
@@ -118,7 +131,7 @@ test("the columns stand as the app's do: three, two with the bench picked from a
   assert.deepStrictEqual(sideways.shown(), ["recipes", "making"]);
   assert.ok(!sideways.byId("ws-bench-row").hidden, "the bench is picked over the recipes");
   const phone = await open(412);
-  assert.deepStrictEqual(phone.shown(), ["recipes"]);
+  assert.deepStrictEqual(phone.shown(), ["benches"], "a phone opens on the benches' pictures, not on a thousand recipes (2027-01-01)");
   assert.strictEqual(phone.byId("game-panes").children.length, 3, "a button for each column");
   phone.press("recipe-list", "Carve Fishing Rod");
   assert.deepStrictEqual(phone.shown(), ["making"], "a recipe pressed opens");

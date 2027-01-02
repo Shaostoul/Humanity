@@ -636,6 +636,8 @@ async function connect(how) {
   localStorage.setItem('humanity_name', myName);
   // The server says who this key goes by here, which may be another name (chat-my-name.js).
   if (how === 'enter') nameEntered = myName;
+  // The sentence under the form: entering is the yes (/shared/age.js).
+  if (how === 'enter') HosAge.yes();
   // Entering after an erase is the person choosing to sign up again (BUG-135): only this
   // connect's first socket tells the server so (openSocket's `signUpAgain`).
   let erasedFlag = null;
@@ -862,6 +864,9 @@ function onIdentityConfirmed() {
     kpBtn.innerHTML = hosIcon('lock', 14) + ' ' + esc(i18n.t('identity.protect.button_on'));
     kpBtn.style.color = 'var(--success)';
   }
+
+  // Somebody who came from another page to sign in gets the way back to it (/shared/sign-in.js).
+  if (window.HosSignIn) HosSignIn.offerBack();
 
   // Request persistent storage to prevent browser eviction of keys.
   requestPersistentStorage();

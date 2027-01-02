@@ -15,7 +15,7 @@
     {
       "id": "open_data",
       "kind": "go",
-      "text": "Open Settings, Data.",
+      "text": "Open Settings, This computer, then Data.",
       "page": "settings",
       "section": "data",
       "cites": ["settings"]
@@ -87,7 +87,7 @@
     {
       "id": "default_home_on",
       "sign": "It says only your character is loaded now.",
-      "why": "Start every session from the default home is on (Settings, Gameplay).",
+      "why": "Start every session from the default home is on (Settings, The game).",
       "fix": "Turn it off, and the restored home is the one you play.",
       "cites": ["save_load"]
     }
@@ -121,7 +121,7 @@
       "note": "Its lines begin Restored (on disk, or with the home being loaded back into the game); with Start every session from the default home on, only the character is loaded now. As the code stood on 2026-10-23."
     }
   ],
-  "review": { "status": "verified", "hash": "1262a42d7fe511b0b59da5b33521eb43721992c955eefbe53cc4c28b2869ef47", "checked": "2026-10-24", "by": "two refutation passes (AI)", "person": null },
+  "review": { "status": "verified", "hash": "e6f988b3edf6ffba5a9b7fdd32eb2a4a341086275e5797214032b69afa24dffb", "checked": "2026-10-24", "by": "two refutation passes (AI)", "person": null },
   "written_by": "ai",
   "updated": "2026-10-23"
 }

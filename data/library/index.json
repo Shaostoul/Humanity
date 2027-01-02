@@ -285,7 +285,8 @@
           ]
         }
       ],
-      "section": "Learn"
+      "section": "Learn",
+      "picture": "shelf_where_you_are"
     },
     {
       "name": "Grow Food",
@@ -623,7 +624,8 @@
           "search": "my animals, dogs, cats, chickens, hens, goats, sheep, cows, pigs, horses, rabbits: sick, dying, died, dead, hurt, limping, not eating"
         }
       ],
-      "section": "Learn"
+      "section": "Learn",
+      "picture": "shelf_grow_food"
     },
     {
       "name": "Wild Food",
@@ -664,7 +666,8 @@
           ]
         }
       ],
-      "section": "Learn"
+      "section": "Learn",
+      "picture": "shelf_wild_food"
     },
     {
       "name": "Water",
@@ -788,7 +791,8 @@
           ]
         }
       ],
-      "section": "Learn"
+      "section": "Learn",
+      "picture": "shelf_water"
     },
     {
       "name": "Shelter and Power",
@@ -974,7 +978,8 @@
           ]
         }
       ],
-      "section": "Learn"
+      "section": "Learn",
+      "picture": "shelf_shelter_and_power"
     },
     {
       "name": "When Somebody Is Hurt",
@@ -1130,7 +1135,8 @@
           ]
         }
       ],
-      "section": "Learn"
+      "section": "Learn",
+      "picture": "shelf_when_somebody_is_hurt"
     },
     {
       "name": "Making and Repair",
@@ -1541,7 +1547,8 @@
           ]
         }
       ],
-      "section": "Learn"
+      "section": "Learn",
+      "picture": "shelf_making_and_repair"
     },
     {
       "name": "The Accord",
@@ -1563,7 +1570,8 @@
           ]
         }
       ],
-      "section": "The Accord"
+      "section": "The Accord",
+      "picture": "shelf_the_accord"
     },
     {
       "name": "Your Rights and Consent",
@@ -2085,7 +2093,8 @@
           ]
         }
       ],
-      "section": "About HumanityOS"
+      "section": "About HumanityOS",
+      "picture": "shelf_the_games_story"
     },
     {
       "name": "Creating Content",

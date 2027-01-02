@@ -24,7 +24,7 @@
 
 use std::collections::BTreeMap;
 
-use egui::{Color32, RichText, Ui};
+use egui::{RichText, Ui};
 use humanity_core::i18n::{t, t_dyn, tf, tn};
 use humanity_core::platform::device::{self, Capability};
 use humanity_ship::machines::MachineCatalog;
@@ -35,7 +35,7 @@ use crate::gui::kept_json::{KeptJson, KeptRon};
 use crate::gui::pages::crafting::{self, Scope};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::tint_section::{self, Tint};
-use crate::gui::widgets::{self, one_pane, Hint};
+use crate::gui::widgets::{self, lively, one_pane, picture_cards::{self, Card}, Hint};
 use crate::gui::{names, GuiState, How};
 
 /// The page's name in egui's memory (which column a narrow window shows).
@@ -47,6 +47,9 @@ const COLUMNS: [&str; 3] = ["benches", "recipes", "making"];
 /// The least height the columns can be used at, points: a heading, the pickers, the search box and a few rows. In a
 /// window with less (a phone held sideways, its keyboard up) the page scrolls.
 const LEAST_TALL: f32 = 320.0;
+
+/// The narrowest a bench's card is, points: two beside each other in the column, three on a phone (web: #ws-bench-list).
+const CARD: f32 = 104.0;
 
 /// Which of the page's parts is shown.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -205,11 +208,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // The bench chosen, when this part has it (a machine's file edited may move one to the other part).
     let bench = state.acting.craft_bench.clone().filter(|b| all.iter().any(|x| x.station == *b));
     let beside = layout.as_ref().map(|l| l.beside(ctx.content_rect().width())).unwrap_or_default();
-    // One column at a time: the recipes first, the page's main column.
+    // One column at a time: the benches' pictures first, not a thousand recipes (2027-01-01).
     let one = layout.as_ref().filter(|_| beside.is_empty()).and_then(|l| {
         let keys: Vec<(&str, &str)> = l.columns.iter().map(|c| (c.title.as_str(), c.hint.as_str())).collect();
         let widths: Vec<f32> = l.columns.iter().map(|c| c.least).collect();
-        one_pane::chosen_keys(ctx, theme, PAGE, &keys, &widths, l.place("recipes")).map(|i| &l.columns[i])
+        one_pane::chosen_keys(ctx, theme, PAGE, &keys, &widths, l.place("benches")).map(|i| &l.columns[i])
     });
     let chosen_before = state.acting.craft_selected;
     let reduce = state.prefs.settings.reduce_motion;
@@ -362,14 +365,18 @@ impl Body<'_> {
             widgets::alert(ui, theme, widgets::AlertKind::Info, t("workshop.no_world"));
         }
         ui.add_space(theme.spacing_sm);
-        // One bench needs no line for all of them.
-        if self.all.len() > 1 && bench_row(ui, theme, self.bench.is_none(), t("workshop.all"), self.all.iter().map(|b| b.recipes).sum(), None, "workshop.all_hint").clicked() {
-            *self.press = Some(Press::Bench(None));
-        }
-        for b in self.all {
-            if bench_row(ui, theme, self.bench == Some(b.station.as_str()), &b.name, b.recipes, b.standing.as_ref(), "workshop.bench_hint").clicked() {
-                *self.press = Some(Press::Bench(Some(b.station.clone())));
-            }
+        // One bench needs no card for all of them.
+        let every = (self.all.len() > 1).then(|| (None, t("workshop.all"), self.all.iter().map(|b| b.recipes).sum::<usize>(), ""));
+        let rows: Vec<_> = every.into_iter().chain(self.all.iter().map(|b| (Some(b.station.as_str()), b.name.as_str(), b.recipes, b.standing.as_ref().map_or("", |(_, words)| words.as_str())))).collect();
+        let counts: Vec<String> = rows.iter().map(|r| tn("workshop.recipes", r.2 as i64, &[])).collect();
+        let cards: Vec<Card> = rows
+            .iter()
+            .zip(&counts)
+            .map(|((station, name, _, standing), count)| Card { picture: lively::drawing(ui.ctx(), &drawing_of(*station)), name, note: count, tag: "", cost: standing })
+            .collect();
+        let chosen = rows.iter().position(|r| r.0 == self.bench).unwrap_or(0);
+        if let Some(at) = widgets::with_hint(ui, "workshop.bench_hint", |ui| picture_cards::pick(ui, theme, "workshop_benches", CARD, 2.0 * CARD, &cards, chosen)) {
+            *self.press = Some(Press::Bench(rows[at].0.map(str::to_string)));
         }
         ui.add_space(theme.spacing_md);
         if home {
@@ -413,32 +420,9 @@ fn scrolling<R>(ui: &mut Ui, id: &str, reduce: bool, add: impl FnOnce(&mut Ui) -
     widgets::fling::vertical(ui, id, reduce, egui::ScrollArea::vertical().auto_shrink([false, false]), add).inner
 }
 
-/// A bench: its name over how many recipes it has and how it stands, a row of the recipes' list's look. `hint`: a word key.
-fn bench_row(ui: &mut Ui, theme: &Theme, on: bool, name: &str, recipes: usize, standing: Option<&(Mood, String)>, hint: &'static str) -> egui::Response {
-    let count = tn("workshop.recipes", recipes as i64, &[]);
-    let row = crafting::row_frame(theme, on).show(ui, |ui| {
-        ui.set_width(ui.available_width());
-        ui.add(egui::Label::new(RichText::new(name).size(theme.font_size_body).color(theme.text_primary())).wrap());
-        ui.horizontal_wrapped(|ui| {
-            let small = |words: &str, c: Color32| RichText::new(words).size(theme.font_size_small).color(c);
-            ui.label(small(&count, theme.text_secondary()));
-            if let Some((mood, words)) = standing {
-                let c = match mood {
-                    Mood::Good => theme.success(),
-                    Mood::Bad => theme.warning(),
-                    Mood::Plain => theme.text_muted(),
-                };
-                ui.label(small(words, c));
-            }
-        });
-    });
-    let row = row.response.interact(egui::Sense::click()).hint(hint);
-    // What a screen reader says of it.
-    row.widget_info(|| {
-        let words = standing.map_or_else(|| count.clone(), |(_, s)| format!("{count}, {s}"));
-        egui::WidgetInfo::selected(egui::Role::Button, true, on, humanity_core::i18n::labelled(name, words))
-    });
-    row
+/// A bench's drawing, by what the recipes call it: smelter_0 is data/gui/pictures/bench_smelter.svg. None: every bench.
+fn drawing_of(station: Option<&str>) -> String {
+    station.map_or_else(|| "shelf_making_and_repair".to_string(), |s| format!("bench_{}", s.strip_suffix("_0").unwrap_or(s)))
 }
 
 #[cfg(test)]

@@ -15,7 +15,7 @@
     {
       "id": "see_pace",
       "kind": "go",
-      "text": "Open Settings, Gameplay.",
+      "text": "Open Settings, The game.",
       "page": "settings",
       "section": "gameplay",
       "cites": ["gameplay"]
@@ -30,7 +30,7 @@
     {
       "id": "open_data",
       "kind": "go",
-      "text": "Open Settings, Data.",
+      "text": "Open Settings, This computer, then Data.",
       "page": "settings",
       "section": "data",
       "cites": ["settings"]
@@ -84,7 +84,7 @@
     {
       "id": "back_to_app",
       "kind": "go",
-      "text": "Go back to HumanityOS and open Settings, Gameplay again.",
+      "text": "Go back to HumanityOS and open Settings, The game again.",
       "page": "settings",
       "section": "gameplay",
       "cites": ["gameplay"]
@@ -164,7 +164,7 @@
     {
       "key": "gameplay",
       "in_project": "src/gui/pages/settings_gameplay.rs",
-      "title": "Settings, Gameplay: each setting's levels and the chosen level's sentence",
+      "title": "Settings, The game: each setting's levels and the chosen level's sentence",
       "dated": "undated",
       "read": "2026-12-11",
       "quote": "A level's sentence with its numbers filled in: the walking pace's speeds come from",

@@ -455,7 +455,7 @@ async function start() {
     await store.load();
   } catch (e) {
     console.info('[earnings] not open here:', e && e.message);
-    $('ea-locked').hidden = false;
+    window.HosSignIn.show($('ea-locked'), { words: i18n.t('earnings.signed_out'), picture: 'choice_write', page: 'nav.earnings', open: start });
     return;
   }
   try {

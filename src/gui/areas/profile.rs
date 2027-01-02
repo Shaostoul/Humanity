@@ -57,9 +57,8 @@ pub struct ProfileArea {
     /// The links of the person whose profile card is open, as their server sent them
     /// (pages/profile_links.rs `take_viewed`), None until it answers.
     pub viewed_profile_links: Option<crate::gui::pages::profile_links::ViewedLinks>,
-    /// Which part the Profile page shows: a profile section id ("body", "identity", "notes", ...)
-    /// or a page it folds in ("market", "orgs"). Drives `profile::draw`'s delegate.
-    /// (`profile_section` is the profile part's own enum, set from this when it names one.)
+    /// Which part the Profile page shows, by its id ("you", "social", "body", ...).
+    /// (`profile_section` is the part's own enum, set from this on every draw.)
     pub active_profile_section: String,
     /// The person's own profile copy per server and the saves waiting (pages/own_profile.rs).
     pub own_profile: crate::gui::pages::own_profile::OwnProfile,
@@ -74,7 +73,7 @@ impl Default for ProfileArea {
             user_name: String::new(),
             profile_name: String::new(),
             profile_public_key: String::new(),
-            profile_section: ProfileSection::Identity,
+            profile_section: ProfileSection::You,
             profile_height: String::new(),
             profile_weight: String::new(),
             profile_eye_color: String::new(),
@@ -107,7 +106,7 @@ impl Default for ProfileArea {
             profile_skills: Vec::new(),
             profile_links: Default::default(),
             viewed_profile_links: None,
-            active_profile_section: "body".to_string(),
+            active_profile_section: "you".to_string(),
             own_profile: Default::default(),
             privacy_tiers_cache: Vec::new(),
         }

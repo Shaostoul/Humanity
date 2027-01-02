@@ -52,6 +52,23 @@
     .prof-small.warn { color: var(--warning); }
     .prof-small.bad { color: var(--danger); }
     .prof-small.good { color: var(--success); }
+    /* The card others see (profile_card.rs): a band in the accent or their banner, their picture over its edge, their words. */
+    .seen-ways { display: flex; gap: var(--space-xs); }
+    .seen-ways > .hos-button[aria-pressed="true"] { background: var(--accent); color: var(--text-on-accent); border-color: var(--accent); }
+    #seen-card { overflow: hidden; background: var(--bg-card); border: var(--line); border-radius: var(--radius); }
+    .seen-band { height: 84px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 65%, var(--bg-card)), color-mix(in srgb, var(--accent) 12%, var(--bg-card))); }
+    .seen-banner { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .seen-face { position: relative; display: flex; align-items: center; justify-content: center; width: 96px; height: 96px; margin: -48px 0 0 var(--space-lg); overflow: hidden;
+      border: 4px solid var(--bg-card); border-radius: 50%; background: var(--accent); color: var(--text-on-accent); font-size: 48px; line-height: 1; }
+    .seen-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .seen-words { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-sm) var(--space-lg) var(--space-lg); overflow-wrap: anywhere; }
+    .seen-words p { margin: 0; }
+    .seen-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-sm); font-size: var(--text-3xl); color: var(--text); }
+    .seen-name > small, .seen-line { font-size: var(--text-base); color: var(--text-secondary); }
+    .seen-bio { white-space: pre-wrap; color: var(--text); }
+    .seen-live { color: var(--danger); }
+    .seen-words .seen-none { color: var(--text-muted); }
+    .seen-links { display: flex; flex-wrap: wrap; gap: var(--space-sm) calc(var(--space-xl) * 1.5); margin-top: var(--space-xs); color: var(--text); }
     /* Two columns where the part is 760 wide or more (profile.rs draw_body_measurements), else one. */
     .prof-columns, .prof-column { display: flex; flex-direction: column; gap: var(--space-md); }
     #profile-main { container-type: inline-size; }
@@ -124,40 +141,30 @@
   <script src="/shared/defaults.js"></script>
   <script src="/shared/theme-values.js"></script>
   <script src="/shared/settings.js"></script>
-  <script src="/shared/eli5.js"></script>
   <!-- Which profile fields a save changed, for Chat to send on top of the server's copy (BUG-195). -->
   <script src="/shared/profile-changes.js?v=3"></script>
   <!-- The link sets and their rules, the twin of profile_links.rs (Social links, I'm live; 2026-11-29). -->
   <script src="/shared/profile-links.js?v=2"></script>
   <!-- The shared over-limit mirror for the bio (2026-10-24). -->
   <script src="/shared/over-limit.js?v=1"></script>
-  <div class="eli5-block">
-    <div class="eli5-simple" data-i18n="profile_form.help_simple">This is you! Set your name, picture, bio, and show off your skills.</div>
-    <div class="eli5-expert" data-i18n="profile_form.help_expert">Dilithium3 (ML-DSA-65) identity, derived from your 24-word recovery phrase, with profile data synced over WebSocket. Skills tab has 9 domains with 49 skills tracked by XP/level (10 pips per level, 50 max). Endorsements from other users. Profile data broadcasts to connected peers on save.</div>
-  </div>
-  <p class="page-hint" data-i18n="profile_form.page_hint">Your profile. Tell the world about yourself, your name, bio, skills, and how to reach you. Choose what's public and what stays private.</p>
   <div id="profile-app">
     <!-- ── Left sidebar ── -->
     <div id="profile-sidebar">
       <h1 data-i18n="nav.profile">Profile</h1>
-      <div class="hos-section-nav danger">
-        <div class="hos-section-nav-group" data-i18n="profile_form.group_private">PRIVATE</div>
-        <button type="button" class="prof-section-btn active" data-on-click="showTab('body')" data-tab="body" aria-current="true" data-i18n="profile_form.body_measurements" data-i18n-tip="profile_form.tab_body_hint" data-tip-desc="Opens Body &amp; Measurements: height, hair and clothing sizes, kept on this device only.">Body &amp; Measurements</button>
-        <!-- Personal details (was "Identity" until 2026-11-29): in the app, Identity is your name and
-             your key; these are real-world details kept on this device (operator, 2026-11-29). -->
-        <button type="button" class="prof-section-btn" data-on-click="showTab('personal-details')" data-tab="personal-details" data-i18n-tip="profile.personal_details_tab_hint" data-tip-desc="Opens Personal details: your legal name and other real-world details, kept only on this device. Your name on the network and your key are your identity, shown in the app's Profile under Identity."><span data-i18n="profile.personal_details">Personal details</span></button>
-        <button type="button" class="prof-section-btn" data-on-click="showTab('notes')" data-tab="notes" data-i18n="profile_form.private_notes" data-i18n-tip="profile_form.tab_notes_hint" data-tip-desc="Opens Private Notes: one box for anything you want to keep, on this device only.">Private Notes</button>
-      </div>
-      <div class="hos-section-nav accent">
-        <div class="hos-section-nav-group" data-i18n="profile_form.group_personal">PERSONAL</div>
-        <button type="button" class="prof-section-btn" data-on-click="showTab('profile')" data-tab="profile" data-i18n="profile_form.network_profile" data-i18n-tip="profile_form.tab_profile_hint" data-tip-desc="Opens Network Profile: the name, bio and pictures other people on a server see.">Network Profile</button>
-        <button type="button" class="prof-section-btn" data-on-click="showTab('interests')" data-tab="interests" data-i18n="profile_form.interests" data-i18n-tip="profile_form.tab_interests_hint" data-tip-desc="Opens Interests: what you like, can teach and want to learn, kept on this device only.">Interests</button>
-        <button type="button" class="prof-section-btn" data-on-click="showTab('skills')" data-tab="skills" data-i18n-tip="profile_form.tab_skills_hint" data-tip-desc="Opens Skills: the stage you have reached in each skill, and your practice."><span data-i18n="skills_page.title">Skills</span></button>
-      </div>
       <div class="hos-section-nav success">
         <div class="hos-section-nav-group" data-i18n="profile_form.group_public">PUBLIC</div>
+        <button type="button" class="prof-section-btn active" data-on-click="showTab('you')" data-tab="you" aria-current="true" data-i18n="profile.you_title" data-i18n-tip="profile_form.tab_you_hint" data-tip-desc="Opens You: your profile as others see it, and the boxes that change it.">You</button>
         <button type="button" class="prof-section-btn" data-on-click="showTab('social')" data-tab="social" data-i18n-tip="profile_form.tab_social_hint" data-tip-desc="Opens Social links: your accounts on other sites, and who may see each."><span data-i18n="profile_links.title">Social links</span></button>
         <button type="button" class="prof-section-btn" data-on-click="showTab('streaming')" data-tab="streaming" data-i18n-tip="profile_form.tab_streaming_hint" data-tip-desc="Opens Streaming: say you are live, and keep your stream titles and keys on this device."><span data-i18n="profile_links.streaming_title">Streaming</span></button>
+      </div>
+      <div class="hos-section-nav danger">
+        <div class="hos-section-nav-group" data-i18n="profile_form.group_private">PRIVATE</div>
+        <button type="button" class="prof-section-btn" data-on-click="showTab('interests')" data-tab="interests" data-i18n="profile_form.interests" data-i18n-tip="profile_form.tab_interests_hint" data-tip-desc="Opens Interests: what you like, can teach and want to learn, kept on this device only.">Interests</button>
+        <button type="button" class="prof-section-btn" data-on-click="showTab('skills')" data-tab="skills" data-i18n-tip="profile_form.tab_skills_hint" data-tip-desc="Opens Skills: the stage you have reached in each skill, and your practice."><span data-i18n="skills_page.title">Skills</span></button>
+        <!-- Personal details (was "Identity" until 2026-11-29): real-world details kept on this device (operator, 2026-11-29). -->
+        <button type="button" class="prof-section-btn" data-on-click="showTab('personal-details')" data-tab="personal-details" data-i18n-tip="profile.personal_details_tab_hint" data-tip-desc="Opens Personal details: your legal name and other real-world details, kept only on this device. Your name on the network and your key are your identity, shown in the app's Profile under Identity."><span data-i18n="profile.personal_details">Personal details</span></button>
+        <button type="button" class="prof-section-btn" data-on-click="showTab('notes')" data-tab="notes" data-i18n="profile_form.private_notes" data-i18n-tip="profile_form.tab_notes_hint" data-tip-desc="Opens Private Notes: one box for anything you want to keep, on this device only.">Private Notes</button>
+        <button type="button" class="prof-section-btn" data-on-click="showTab('body')" data-tab="body" data-i18n="profile_form.body_measurements" data-i18n-tip="profile_form.tab_body_hint" data-tip-desc="Opens Body &amp; Measurements: height, hair and clothing sizes, kept on this device only.">Body &amp; Measurements</button>
       </div>
       <button type="button" class="hos-button secondary full" data-on-click="saveAll()" data-i18n="profile_form.save_all" data-i18n-tip="profile_form.save_all_hint" data-tip-desc="Saves every part of this page on this device now. It also saves by itself a moment after you stop typing. Nothing is sent to a server.">Save All</button>
       <p id="save-status" role="status"></p>
@@ -167,7 +174,7 @@
     <div id="profile-main">
 
       <!-- ── Body & Measurements (Private) ── -->
-      <div class="prof-tab active" id="tab-body">
+      <div class="prof-tab" id="tab-body">
         <h2 class="prof-title" data-i18n="profile_form.body_measurements">Body &amp; Measurements</h2>
         <p class="prof-small" data-i18n="profile_form.body_where">Stored locally only, never transmitted without your explicit consent.</p>
         <div class="prof-columns">
@@ -297,7 +304,7 @@
             </div>
             <div class="hos-form-row">
               <label for="f-city" data-i18n="profile_form.city">City / Region</label>
-              <input type="text" class="hos-text" id="f-city" placeholder="Private location" data-i18n-placeholder="profile_form.city_example" data-i18n-tip="profile_form.city_hint" data-tip-desc="The town or area you live in. This is not the Location on your network profile. Kept on this device only.">
+              <input type="text" class="hos-text" id="f-city" placeholder="Private location" data-i18n-placeholder="profile_form.city_example" data-i18n-tip="profile_form.city_hint" data-tip-desc="The town or area you live in. This is not the Location on your profile. Kept on this device only.">
             </div>
             <div class="hos-form-row">
               <label for="f-country" data-i18n="profile_form.country">Country</label>
@@ -343,40 +350,38 @@
         <textarea class="hos-text prof-box" id="f-private-notes" rows="16" aria-label="Private Notes" data-i18n-aria-label="profile_form.private_notes" placeholder="Anything you want to remember..." data-i18n-placeholder="profile_form.private_notes_example" data-i18n-tip="profile_form.private_notes_hint" data-tip-desc="Anything you want to keep. It saves by itself a moment after you stop typing. Kept on this device only."></textarea>
       </div>
 
-      <!-- ── Network Profile (Personal) ──
-           This is the ONE profile editor (docs/UI-AUDIT.md section 5). The chat
-           client's old Edit-Profile modal was retired; every "edit profile" entry
-           point in chat now routes here. The fields below are the ones the relay
-           actually stores, and web/chat/chat-profile.js pushes them from the
-           shared `humanity_profile` localStorage object this page writes. One card, in
-           the order of profile.rs draw_network_profile. ── -->
-      <div class="prof-tab" id="tab-profile">
-        <!-- BUG-239 (2026-11-03): this said "Visible to people you follow and who follow you back
-             (friends)". The profile is seen by everyone on a server the person uses (the relay's
-             get_public_profile); only the fields kept for friends below are held back. -->
-        <h2 class="prof-title" data-i18n="profile_form.network_profile">Network Profile</h2>
-        <p class="prof-small" data-i18n="profile.network_seen_by">Everyone on a server you use can see this profile. While you are in the public member directory, the servers it is linked with keep a copy too, without what you keep for friends.</p>
-          <section class="hos-card" id="sync-card">
+      <!-- ── You (Public) ──
+           The ONE profile editor (docs/UI-AUDIT.md section 5): every "edit profile" entry point in chat comes here.
+           The fields are the ones the relay stores, and web/chat/chat-profile.js sends them from the shared
+           `humanity_profile` localStorage object this page writes. The card is profile-card.js; both are the twins of
+           profile_card.rs and profile.rs draw_you. ── -->
+      <div class="prof-tab active" id="tab-you">
+        <h2 class="prof-title" data-i18n="profile.you_title">You</h2>
+        <div class="prof-columns">
+          <div class="prof-column">
+            <div class="seen-ways">
+              <button type="button" class="hos-button secondary" data-seen-by="everyone" aria-pressed="true" data-i18n="profile.seen_by_everyone" data-i18n-tip="profile.seen_by_everyone_hint" data-tip-desc="Your profile as anyone on a server you use sees it.">Everyone sees</button>
+              <button type="button" class="hos-button secondary" data-seen-by="friends" aria-pressed="false" data-i18n="profile.seen_by_friends" data-i18n-tip="profile.seen_by_friends_hint" data-tip-desc="Your profile as your friends see it: with what you keep for friends.">Friends see</button>
+            </div>
+            <section id="seen-card" aria-live="off"></section>
+          </div>
+          <div class="prof-column">
+          <section class="hos-card">
             <!-- Shown, never kept here: the server holds the name and Settings changes it (2026-12-21, GitHub #87). -->
             <div class="hos-form-row">
               <span class="hos-form-words" data-i18n="profile.name_label">Name</span>
               <span id="network-name"></span>
               <a class="hos-button secondary" href="/settings#account" data-i18n="profile.change_name" data-i18n-tip="profile.change_name_hint" data-tip-desc="Opens Settings at Account, where you change the name people see.">Change name</a>
             </div>
-            <p class="prof-small" data-i18n="profile.name_where">Everyone on a server you use sees your name and your key. You change your name in Settings, under Account.</p>
             <div class="hos-form-row tall">
-              <label for="f-bio" data-i18n="profile.bio_label">Bio</label>
-              <textarea class="hos-text" id="f-bio" rows="3" placeholder="Tell people about yourself..." data-i18n-placeholder="profile_form.bio_example" aria-describedby="bio-count" data-i18n-tip="profile_form.bio_hint" data-tip-desc="A few words about you, up to 280 letters. Everyone on a server you use can read them."></textarea>
+              <label for="f-bio" data-i18n="profile.bio_label">About you</label>
+              <textarea class="hos-text" id="f-bio" rows="3" placeholder="A line or two about you..." data-i18n-placeholder="profile_form.bio_example" aria-describedby="bio-count" data-i18n-tip="profile_form.bio_hint" data-tip-desc="A few words about you, up to 280 letters. Everyone on a server you use can read them."></textarea>
             </div>
             <div class="bio-count" id="bio-count">0 / 280</div>
             <!-- Each with its Friends only box, as the app's. The defaults (2026-11-28): the desktop's
                  FRIENDS_ONLY_BY_DEFAULT, profile-app.js PRIVACY_DEFAULTS. Who sees one kept for friends
                  (BUG-239, 2026-11-03): whoever holds a friendship pass (the relay's
                  handle_profile_request checks the owner's pass, handlers/friend_passes.rs). -->
-            <p class="prof-small" data-i18n="profile.fields_where">Pronouns, location and website go with your profile too, each with its own Friends only choice.</p>
-            <p class="prof-small" data-i18n="profile.lock_defaults">A location starts as friends only; pronouns and a website start as public. Choose each once and the choice is kept.</p>
-            <p class="prof-small" data-i18n="profile.lock_public_note">Public: everyone on this server can see it, and the servers this one is linked with too while you are in the public member directory.</p>
-            <p class="prof-small"><span data-i18n="privacy.kept_for_friends">Kept for friends: only someone holding a <span data-term="friendship pass">friendship pass</span> from you sees it, on the server where you gave the pass. Your app gives one to each person you follow who follows you back, and with each contact request you send. Unfollow and Block take it back.</span></p>
             <div class="hos-form-row">
               <label for="f-pronouns" data-i18n="profile.pronouns_label">Pronouns</label>
               <input type="text" class="hos-text" id="f-pronouns" placeholder="e.g. he/him, she/her, they/them" data-i18n-placeholder="profile_form.pronouns_example" maxlength="64" data-i18n-tip="profile_form.pronouns_hint" data-tip-desc="How people should refer to you, such as she/her or they/them. Tick Friends only to keep them for friends.">
@@ -393,11 +398,11 @@
               <label class="prof-check"><input type="checkbox" class="hos-check" id="privacy-website" data-on-change="togglePrivacy('website')" data-i18n-tip="profile.friends_field_hint" data-tip-desc="Ticked: only people holding a friendship pass from you see this. Unticked: everyone on the server sees it."><span data-i18n="profile.friends_only">Friends only</span></label>
             </div>
             <div class="hos-form-row">
-              <label for="f-avatar-url" data-i18n="profile.avatar_label">Avatar URL</label>
+              <label for="f-avatar-url" data-i18n="profile.avatar_label">Picture (web address)</label>
               <input type="url" class="hos-text" id="f-avatar-url" placeholder="https://..." maxlength="512" data-i18n-tip="profile_form.avatar_url_hint" data-tip-desc="The web address of a picture for your profile, starting with https://. Everyone who sees your profile sees it.">
             </div>
             <div class="hos-form-row">
-              <label for="f-banner-url" data-i18n="profile_form.banner_url">Banner URL</label>
+              <label for="f-banner-url" data-i18n="profile_form.banner_url">Banner (web address)</label>
               <input type="url" class="hos-text" id="f-banner-url" placeholder="https://..." maxlength="512" data-i18n-tip="profile_form.banner_url_hint" data-tip-desc="The web address of a wide picture for the top of your profile, starting with https://. Everyone who sees your profile sees it.">
             </div>
             <!-- Unticked until the person ticks it (BUG-241, 2026-11-03): a server lists only a
@@ -405,19 +410,27 @@
                  choose. backfillFromCanonical ticks it when this browser's profile says so. -->
             <label class="prof-check" for="f-directory-listed"><input type="checkbox" class="hos-check" id="f-directory-listed" aria-describedby="directory-hint"
               data-i18n-tip="privacy.directory_hint" data-tip-desc="Lists you in this server's member directory, or takes you out of it. The words under the switch say what that shares and what it does not."><span data-i18n="privacy.directory_label">List me in the public member directory</span></label>
-            <!-- Settings > Privacy's words for the same switch (BUG-235, 2026-11-03). This said "join
-                 and chat without appearing in the member list at all", and the chat's people list
-                 still names an unlisted person: only the member directory leaves them out. -->
-            <p class="prof-small" id="directory-hint" data-i18n="privacy.directory_does">On: you are in this server's member directory and its search, and a signed copy of your profile (without what you keep for friends) is kept by this server and passed to the servers it is linked with, where anyone can look it up by your <span data-term="public key">public key</span>. Off: you are left out of the directory and its search, every linked server drops its copy, and looking up your key finds nothing. It is off until you turn it on. Off does not hide your name or your profile from the people on a server you use.</p>
-            <p class="prof-small" data-i18n="profile_form.sync_where">Your network profile (bio, pronouns, location, website, avatar, banner, social links, and the privacy choices above) is saved on this device and pushed to the relay by the Chat client. If a Chat tab is open it goes out immediately, otherwise it syncs the next time you connect.</p>
             <div class="prof-buttons">
-              <button type="button" class="hos-button primary" data-on-click="syncNetworkProfile()" data-i18n="profile_form.save_and_sync" data-i18n-tip="profile_form.save_and_sync_hint" data-tip-desc="Saves your network profile on this device and sends it to the server through Chat, where everyone on the server can see it.">Save &amp; Sync to Network</button>
+              <button type="button" class="hos-button primary" data-on-click="syncNetworkProfile()" data-i18n="profile_form.save_and_sync" data-i18n-tip="profile_form.save_and_sync_hint" data-tip-desc="Saves your profile on this device and sends it to the server through Chat, where everyone on the server can see it.">Save and show it</button>
               <span class="prof-small" id="sync-status" role="status"></span>
             </div>
+            <!-- Who sees what (BUG-239, BUG-235): closed, so the page opens on the person. -->
+            <details class="skill-how">
+              <summary data-i18n="profile.who_sees" data-i18n-tip="profile.who_sees_hint" data-tip-desc="Opens the words about who can see each part of your profile.">Who sees what</summary>
+              <p class="prof-small" data-i18n="profile.network_seen_by">Everyone on a server you use can see this profile. While you are in the public member directory, the servers it is linked with keep a copy too, without what you keep for friends.</p>
+              <p class="prof-small" data-i18n="profile.name_where">Everyone on a server you use sees your name and your key. You change your name in Settings, under Account.</p>
+              <p class="prof-small" data-i18n="profile.fields_where">Pronouns, location and website go with your profile too, each with its own Friends only choice.</p>
+              <p class="prof-small" data-i18n="profile.lock_defaults">A location starts as friends only; pronouns and a website start as public. Choose each once and the choice is kept.</p>
+              <p class="prof-small"><span data-i18n="privacy.kept_for_friends">Kept for friends: only someone holding a <span data-term="friendship pass">friendship pass</span> from you sees it, on the server where you gave the pass. Your app gives one to each person you follow who follows you back, and with each contact request you send. Unfollow and Block take it back.</span></p>
+              <p class="prof-small" id="directory-hint" data-i18n="privacy.directory_does">On: you are in this server's member directory and its search, and a signed copy of your profile (without what you keep for friends) is kept by this server and passed to the servers it is linked with, where anyone can look it up by your <span data-term="public key">public key</span>. Off: you are left out of the directory and its search, every linked server drops its copy, and looking up your key finds nothing. It is off until you turn it on. Off does not hide your name or your profile from the people on a server you use.</p>
+              <p class="prof-small" data-i18n="profile_form.sync_where">Everything on this page is saved on this device. What others see goes to the server through Chat: at once if Chat is open, otherwise the next time you open it.</p>
+            </details>
           </section>
+          </div>
+        </div>
       </div>
 
-      <!-- ── Interests (Personal) ── -->
+      <!-- ── Interests (Private) ── -->
       <div class="prof-tab" id="tab-interests">
         <!-- This said "Shared with friends to help match you"; nothing on this tab leaves the
              browser (saveAll keeps it in this page's own store; the chat sends none of it). -->
@@ -439,7 +452,7 @@
           </section>
       </div>
 
-      <!-- ── Skills (Personal; the website's own, web-native-parity.md) ── -->
+      <!-- ── Skills (Private; the website's own, web-native-parity.md) ── -->
       <div class="prof-tab" id="tab-skills">
         <h2 class="prof-title" data-i18n="skills_page.title">Skills</h2>
         <p class="prof-small" data-i18n="skills_page.web_intro">The same skills and stages as the game, for your real life: choose the stage you have reached in each skill and log your practice. It stays in this browser.</p>
@@ -457,7 +470,7 @@
               </div>
               <p class="prof-small" id="panel-domain-desc"></p>
               <details class="skill-how" id="skill-how" hidden>
-                <summary data-i18n="skills_page.how_title" data-i18n-tip="skills_page.how_hint" data-tip-desc="The rules that weigh each practice. Settings &gt; Gameplay &gt; Skill learning chooses how strong they are.">How practice counts</summary>
+                <summary data-i18n="skills_page.how_title" data-i18n-tip="skills_page.how_hint" data-tip-desc="The rules that weigh each practice. Settings &gt; The game &gt; Skill learning chooses how strong they are.">How practice counts</summary>
                 <div id="skill-how-rules"></div>
               </details>
               <div class="skill-grid" id="skill-grid"></div>
@@ -503,7 +516,7 @@
             <div id="links-list"></div>
             <div class="prof-buttons">
               <button type="button" class="hos-button primary" data-on-click="syncNetworkProfile()"
-                data-i18n-tip="profile_links.save_hint" data-tip-desc="Saves your links on this device and sends them to the server through Chat, the same way as your network profile."><span data-i18n="profile_links.save">Save and sync links</span></button>
+                data-i18n-tip="profile_links.save_hint" data-tip-desc="Saves your links on this device and sends them to the server through Chat, the same way as your profile."><span data-i18n="profile_links.save">Save and sync links</span></button>
               <span class="prof-small" id="links-status" role="status"></span>
             </div>
           </section>
@@ -657,6 +670,7 @@
     </div><!-- /#profile-main -->
   </div><!-- /#profile-app -->
 
-  <script src="/pages/profile-app.js?v=2026122312"></script>
+  <script src="/pages/profile-app.js?v=2027010101"></script>
+  <script src="/pages/profile-card.js?v=1"></script>
 </body>
 </html>
