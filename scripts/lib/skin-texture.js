@@ -216,6 +216,66 @@ function matchLimbs(colour, mean, body, size) {
   }
 }
 
+// The neck is brought to the plain colour from here up, wholly at first and not at all at the jaw, metres on the standing body.
+// On the dark pictures it was photographed in the jaw's shade, a quarter darker and half as red again as the face, so a red neck stood on a
+// yellower chest (measured 2027-01-01).
+const NECK = { from: 1.30, whole: 1.46, jaw: 1.55, wide: 0.16 };
+
+/** How far a place of the neck is brought to the plain colour: 0 from the jaw up, and on the chin, whose picture is the face's. */
+function neckAt(x, y, z = 0) {
+  if (y < NECK.from || y > NECK.jaw) return 0;
+  return (1 - smooth(NECK.whole, NECK.jaw, y)) * (1 - smooth(1.43, 1.46, y) * smooth(0.04, 0.065, z)) * (1 - smooth(0.12, NECK.wide, Math.abs(x)));
+}
+
+/**
+ * The parts whose own broad colour goes, all or some of the way (`share`), and how broad that is (millimetres on a face; the legs have half as many texels to the millimetre). The knees were
+ * photographed with a dark red middle, on the pale pictures a third less green than the shin: where the plain part ends above them it
+ * looked like a stain (seen 2027-01-01). Some of it stays: a knee is a little redder than a shin. `calm`: how much of the finer marks goes.
+ */
+const BROAD = [
+  { broad: 20, share: neckAt },
+  { broad: 4, calm: 0.45, share: (x, y) => (Math.abs(x) < 0.3 ? 0.8 * smooth(0.38, 0.45, y) * (1 - smooth(0.58, 0.62, y)) : 0) },
+];
+
+/** `from` blurred over about `r` texels where `there` is over 0 (three passes of a box each way), divided by the blurred `there` after. */
+function blurred(from, w, h, r) {
+  let a = from;
+  for (let pass = 0; pass < 3; pass++) for (const [n, step, lines, next] of [[w, 1, h, w], [h, w, w, 1]]) {
+    const out = new Float32Array(a.length);
+    for (let l = 0; l < lines; l++) {
+      let sum = 0;
+      for (let i = -r; i < n; i++) {
+        if (i + r < n) sum += a[l * next + (i + r) * step];
+        if (i - r - 1 >= 0) sum -= a[l * next + (i - r - 1) * step];
+        if (i >= 0) out[l * next + i * step] = sum / (2 * r + 1);
+      }
+    }
+    a = out;
+  }
+  return a;
+}
+
+/** Bring the broad colour of a part (`BROAD`) to the plain part's (`mean`): creases, moles and veins stay as they are. In place. */
+function matchBroad(colour, mean, body, size, part) {
+  const near = body.filter((t) => !t.face && t.at.some(([x, y, z]) => part.share(x, y, z) > 0));
+  if (!near.length) return;
+  const map = (of) => raster(near.map((t) => ({ uv: t.uv, at: t.at.map(([x, y, z = 0]) => of(x, y, z)) })), size, new Float32Array(size * size));
+  const [there, share] = [map(() => 1), map(part.share)], lin = texture.TO_LINEAR, r = Math.max(1, Math.round((part.broad / TEXEL_MM_2048) * (size / 2048)));
+  // (Only the corner of the picture the part lies in, and as far round it as the blur reaches.)
+  let [x0, y0, x1, y1] = [size, size, 0, 0];
+  for (let i = 0; i < there.length; i++) if (there[i] > 0) { const x = i % size, y = (i - x) / size; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const [w, h] = [x1 - x0 + 1, y1 - y0 + 1], at = (i) => (y0 + Math.floor(i / w)) * size + x0 + (i % w), cut = (of) => Float32Array.from({ length: w * h }, (_, i) => of(at(i)));
+  const mask = cut((i) => (there[i] > 0 ? 1 : 0)), all = blurred(mask, w, h, r), by = [0, 1, 2].map((k) => blurred(cut((i) => (there[i] > 0 ? lin[colour[i * 4 + k]] : 0)), w, h, r));
+  for (let i = 0; i < mask.length; i++) {
+    const t = at(i), on = share[t];
+    if (!mask[i] || on <= 0) continue;
+    for (let k = 0; k < 3; k++) {
+      const c = Math.max(lin[colour[t * 4 + k]], 1e-4), broad = Math.max(by[k][i] / all[i], 1e-4);
+      colour[t * 4 + k] = texture.toSrgb(Math.min(1, c * (mean[k] / broad) ** on * (broad / c) ** (on * (part.calm || 0))));
+    }
+  }
+}
+
 /** The skin as it is shipped, before it is encoded: { size, colour, normals, mean, slope }. `body`: triangles as { uv, at: [[x, y] x 3], face }. */
 function prepare({ id, picture, body }) {
   const img = texture.decodePng(Buffer.from(picture));
@@ -226,6 +286,7 @@ function prepare({ id, picture, body }) {
   const face = raster(body.filter((t) => t.face).map((t) => ({ uv: t.uv, at: [1, 1, 1] })), size, new Float32Array(size * size));
   const mean = faceMean(colour, face);
   matchLimbs(colour, mean, body, size);
+  for (const part of BROAD) matchBroad(colour, mean, body, size, part);
   const plain = raster(body.map((t) => ({ uv: t.uv, at: t.at.map(([x, y]) => plainAt(x, y)) })).filter((t) => Math.max(...t.at) > 0), size, new Float32Array(size * size));
   const lin = texture.TO_LINEAR;
   for (let i = 0; i < plain.length; i++) {
@@ -283,4 +344,4 @@ if (!isMainThread && parentPort && workerData === 'skin-texture') {
   });
 }
 
-module.exports = { prepare, relief, makeAll, plainAt, lightKept, evenLights, matchLimbs, fillGaps, AS_TALL, TEXEL_MM_2048 };
+module.exports = { prepare, relief, makeAll, plainAt, lightKept, evenLights, matchLimbs, matchBroad, neckAt, fillGaps, AS_TALL, TEXEL_MM_2048 };

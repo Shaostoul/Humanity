@@ -7,7 +7,8 @@ https://www.apache.org/licenses/LICENSE-2.0
 
 HumanityOS CHANGED the work. None of MHR's own files is here. From `lod1.npz` we took the base shape, its triangles
 and the 20 body shape directions, set them to our bodies' pose and proportions, moved the points of our own body
-(MakeHuman's base mesh, CC0) onto the surface that came out, made both sides alike and smoothed in places. The head,
+(MakeHuman's base mesh, CC0) onto the surface that came out, made both sides alike and smoothed in places. Bones and
+muscles, and for the man half of his fullness, come from Blender Studio's Human Base Meshes (CC0). The head,
 the hands, the feet and the bone lengths are not MHR's. MHR's rig, skin weights, expressions and pose corrections
 were not used.
 

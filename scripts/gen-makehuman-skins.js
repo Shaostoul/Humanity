@@ -85,7 +85,7 @@ function bodyTriangles(name) {
   const k = AS_TALL / tall;
   return out.map(({ uv, xyz, what }) => ({
     uv,
-    at: xyz.map((q) => [q[0] * k, q[1] * k]),
+    at: xyz.map((q) => [q[0] * k, q[1] * k, q[2] * k]),
     face: what === 'skin' && xyz.every((q) => q[2] * k > 0.06 && q[1] * k > 1.45),
   }));
 }

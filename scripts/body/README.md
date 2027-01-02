@@ -43,5 +43,7 @@ bodies with their sculpted detail. Not used: any rig.
 5. `finish.js`: both sides alike, our height, feet on the floor; the chest's tip and the place between the legs smoothed where a source
    has more there than a doll would (the rule: no such detail in any shape); MakeHuman's helper points carried along, so that clothes and
    joints follow. It prints the sizes and how well the triangles stand.
-6. `relief.js`, inside that step and for MHR alone (`bones` in `SOURCES`): the bones and muscles of the sculpted figure, as far as our points
+6. `toward.js`, inside that step: part of the way to the sculpted figure's fullness, on our own bones (`toward` in `SOURCES`; the man goes
+   halfway, the woman not at all). It reads that figure's list, as the next one does.
+7. `relief.js`, inside that step and for MHR alone (`bones` in `SOURCES`): the bones and muscles of the sculpted figure, as far as our points
    carry them (they lie 18 mm apart), at most 5 mm. It reads that figure's list, so after a change to it `fit.js blender` comes first.

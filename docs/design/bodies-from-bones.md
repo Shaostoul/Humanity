@@ -96,6 +96,15 @@ spine, ribs, belly, navel, kneecaps, shins, calves, the neck's tendons (`scripts
 carry it, so clothes, sliders and bones go on fitting. What is narrower still, collarbones and the cords of the neck, the finer skin makes
 ("Bones and cords under the skin" below).
 
+**The man, halfway to the sculpted one** (2027-01-02; seen in drawings of the clay form, not in the game yet). Beside Blender's figure ours was
+flat at the chest, the shoulders and the seat; the operator was asked whether he may go halfway towards it, and said yes. `scripts/body/toward.js` takes his
+flesh there and leaves his bones: a plain mean of the two would have lowered his hips by 2 cm and with them how he walks. So each point of the sculpted
+figure is first brought to where our joints are, by the bones it hangs on, and ours goes half the way to it. His joints stay where they were to half a
+millimetre; only the shoulders go out, by 6 mm each, and take their arms with them. Head, hands and feet keep their form, and so does the skin between the
+legs and the one point low on the back that the skeleton's root hangs on (5 mm there put a foot into the stairs). Round the chest 101 cm (before 92), the
+waist 77 (72), the hips 99 (96); from his volume about 69 kg at 1.73 m (63). His limbs are within 8 % of the survey's men. How far he goes is one number,
+`toward` in `scripts/body/fit.js`; the woman stays as she was.
+
 **To swap the body:**
 1. A new source: a reader for it in `scripts/body/sources.js` and a row in `fit.js`; then `node scripts/body/fit.js <name>`. Its licence
    first: a dated finding (`docs/reference/findings/`), for a slider's far end as much as for the body itself, and its words in `SHAPE`
