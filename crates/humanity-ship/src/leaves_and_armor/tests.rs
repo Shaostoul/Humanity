@@ -186,7 +186,6 @@ fn the_lamps_are_as_many_as_the_sums_have() {
         floor_r: 2322.389,
         hull_r: 2342.389,
         drums: vec![(0.0, 2670.0), (2750.0, 5420.0)],
-        spine: Some((40.0, 5470.0, 150.0)),
         disc: Some((5500.0, 5560.0, 2377.4)),
     };
     let all = it.lamps.lamps(&ship, &it, &it.flower.opened(1.0, 2.0), 0.0);
@@ -196,7 +195,6 @@ fn the_lamps_are_as_many_as_the_sums_have() {
     assert_eq!((n(&|l| matches!(l.hangs, Hangs::Leaf(..)) && l.cd < 200.0), n(&|l| matches!(l.hangs, Hangs::Leaf(..)) && l.cd == 200.0)), (780, 39));
     assert_eq!(n(&|l| matches!(l.hangs, Hangs::Petal(..))), 39);
     assert_eq!(n(&|l| l.hangs == Hangs::Still && [BOW, 2710.0, STERN].contains(&l.at.x)), 885);
-    assert_eq!(n(&|l| (l.at.y.hypot(l.at.z) - 153.0).abs() < 0.01), 440);
     // The docks: 8 piers' two edges with 14 green ones each, and the plate's 16 rows with 9; and 4 red ones round each of the 8 engines.
     assert_eq!((n(&|l| l.kind == LampKind::Green), n(&|l| l.kind == LampKind::Red)), (8 * 2 * 14 + 16 * 9, 32));
     assert!(lamps.iter().filter(|l| [LampKind::Green, LampKind::Red].contains(&l.kind)).all(|l| l.at.x > 5560.0 && l.at.y.hypot(l.at.z) < 2377.4));
@@ -258,7 +256,7 @@ fn a_file_that_does_not_read_is_told_and_takes_nothing_away() {
 #[test]
 fn the_still_rings_are_closed_and_stand_between_the_drums() {
     let it = shipped();
-    let ship = |gap: f64| ShipEdges { blocks: 64, floor_r: 2322.389, hull_r: 2342.389, drums: vec![(0.0, 2670.0), (2670.0 + gap, 5340.0 + gap)], spine: None, disc: None };
+    let ship = |gap: f64| ShipEdges { blocks: 64, floor_r: 2322.389, hull_r: 2342.389, drums: vec![(0.0, 2670.0), (2670.0 + gap, 5340.0 + gap)], disc: None };
     let hoops = it.hoops(&ship(80.0));
     let still: Vec<_> = hoops.iter().filter(|h| h.drum.is_none()).collect();
     assert_eq!((still.len(), hoops.len()), (40, 62));
@@ -291,7 +289,7 @@ fn the_still_rings_are_closed_and_stand_between_the_drums() {
 #[test]
 fn the_armors_rams_reach_from_open_to_shut() {
     let it = shipped();
-    let edges = ShipEdges { blocks: 64, floor_r: 2322.389, hull_r: 2342.389, drums: vec![(0.0, 2670.0), (2750.0, 5420.0)], spine: None, disc: None };
+    let edges = ShipEdges { blocks: 64, floor_r: 2322.389, hull_r: 2342.389, drums: vec![(0.0, 2670.0), (2750.0, 5420.0)], disc: None };
     let inner = it.ring.edges_m(edges.floor_r).0;
     let (scale, begins) = (it.armor.scale(edges.blocks), it.look.natural.armor.begins_m);
     for (n, row) in it.armor.rows.iter().enumerate() {

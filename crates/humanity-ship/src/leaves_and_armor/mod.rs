@@ -31,7 +31,7 @@ mod tests;
 
 pub use armor::{ArmorLotus, PetalLine, PetalRow};
 pub use flower::{Crown, Flower, Position, Row, Stands};
-pub use lamps::{Beat, DiscRows, Edge, Hangs, Lamp, LampKind, OutsideLamps, ShipEdges, Side};
+pub use lamps::{Beat, DiscRows, Edge, Flood, FloodRing, FloodsOn, Hangs, Lamp, LampKind, OutsideLamps, ShipEdges, Side};
 pub use letters::Letters;
 pub use look::{Color, HullLook, HullWear, OutsideLook, PetalsWear};
 pub use outside::{Bar, Hoop, Kind, SKIN_OFF_M};

@@ -28,7 +28,8 @@ Read this on another device while you work, such as your phone. It is in the Lib
 - **For the 3D world, a graphics card with a working driver.** The app's pages work on any
   computer. If the 3D world cannot run on yours, the app says so on the screen.
 - **A USB stick you can erase.** 8 GB or more is a safe size.
-- **An internet connection.** Linux Mint is a download of a few GB. The game is about 630 MB.
+- **An internet connection.** Linux Mint is a download of a few GB. The game is about 780 MB in all;
+  the installer says the size before it starts.
   Developing adds about 1.1 GB of code, plus the tools.
 - **Free disk space:** about 3 GB to play. About 25 GB to develop, because one build folder
   alone takes 8 to 10 GB.
@@ -131,7 +132,7 @@ What it does, in order:
 3. Installs the system packages the game needs, plus the development tools if you chose them
    (among them Node.js 26 and the GitHub CLI, `gh`). This is the only part that uses your
    password.
-4. Downloads the newest HumanityOS (about 630 MB) from the project's own server and installs it in
+4. Downloads the newest HumanityOS (it says the size first) from the project's own server and installs it in
    a folder named `Games/HumanityOS` in your Home folder. Then it adds HumanityOS to your menu.
 5. To develop, it also downloads the code into a folder named `Humanity` in your Home folder.
 6. It installs Rust, the language HumanityOS is written in, at the exact version the code asks for.

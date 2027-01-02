@@ -39,7 +39,7 @@
 //! folder refresh writes them at its first start, keeping a person's edits (crates/humanity-core/src/
 //! storage/refresh.rs); the program fingerprint covers them, so a release that changes one of them
 //! is a program release. Files only the 3D world reads (`world`) are skipped on a phone, which has no
-//! 3D world yet (scripts/lib/release-files.js PHONE_LEFT_OUT).
+//! 3D world yet (scripts/lib/release-files.js WORLD).
 //!
 //! WHERE FILES COME FROM: GitHub's raw file host at the release's tag ([`SOURCE`]), which serves every
 //! file of the tagged tree, gzipped for text, and answers ranges. The hash decides what is kept, so a
@@ -64,6 +64,13 @@ pub const UPDATE_APK_NAME: &str = "HumanityOS-android-arm64-update.apk";
 pub fn data_manifest_name(version: &str) -> String {
     format!("data-manifest-v{}.json", version.trim_start_matches('v'))
 }
+/// The list of `version`'s files kept in the updates folder `updates`, when it is there and reads: a
+/// package carries its own release's (scripts/lib/release-files.js `--copy-first`), worth what the program
+/// beside it is worth, and super::world_files keeps the signed one of a version an update brought.
+pub fn list_beside(updates: &Path, version: &str) -> Option<DataManifest> {
+    read_manifest(&std::fs::read(updates.join(data_manifest_name(version))).ok()?, version).ok()
+}
+
 /// The start of a staging folder's name in the updates folder: `data-<version>`.
 pub const STAGING_PREFIX: &str = "data-";
 /// The mark of a staging folder whose files have all arrived and been checked.
@@ -646,7 +653,7 @@ pub fn stage_keeping(tag: &str, program: &str, files: &[DataFile], keep_edits: &
 /// rename can stand while the bytes it named are lost, and a record emptied that way was taken for none).
 /// So a stop or a power cut leaves the old file or the new one, never half of one or an empty one.
 /// `every_record_write_is_synced_before_its_rename` holds it.
-fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(super) fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let tmp = PathBuf::from(format!("{}.tmp", path.display()));
     disk_write_synced(&tmp, bytes).map_err(|e| format!("{}: {e}", tmp.display()))?;
     disk_rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))?;

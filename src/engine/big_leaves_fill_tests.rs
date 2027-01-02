@@ -48,7 +48,7 @@ fn seen_from(eye: Vec3, open: f64) -> BigLeaves {
     (camera.yaw, camera.pitch) = (0.0, 0.0);
     let mut b = BigLeaves::default();
     let parts = parts();
-    fill(&mut b, &camera, 0.5 / 1400.0, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, crowns: &parts.flower.opened(open, 2.0), lit: 1.0, clock_s: 1.8e9, layers: 2 });
+    fill(&mut b, &camera, 0.5 / 1400.0, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, crowns: &parts.flower.opened(open, 2.0), lit: 1.0, clock_s: 1.8e9, layers: 2, paint: None });
     b
 }
 
@@ -68,7 +68,7 @@ fn of_leaves_one_sees_through_the_nearer_is_drawn_last() {
         let look = -eye.normalize();
         (camera.position, camera.yaw, camera.pitch, camera.fov_degrees) = (eye, look.x.atan2(-look.z), look.y.asin(), 70.0);
         let mut b = BigLeaves::default();
-        fill(&mut b, &camera, 0.5 / 1400.0, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, crowns: &crowns, lit: 1.0, clock_s: 0.0, layers: 2 });
+        fill(&mut b, &camera, 0.5 / 1400.0, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, crowns: &crowns, lit: 1.0, clock_s: 0.0, layers: 2, paint: None });
         let order: Vec<Leaf> = b.far_first.iter().map(|&(_, n)| b.leaves[n as usize]).collect();
         assert_eq!(order.len(), 39, "every leaf once, from {round} and {up}");
         for (n, first) in order.iter().enumerate() {
@@ -207,7 +207,7 @@ fn draw_leaves(parts: &LeavesAndArmor, name: &str, (wide, tall): (u32, u32), onl
         let group = shades.group(device, &held);
         let mut b = BigLeaves::default();
         let half_pixel = f64::from((lens.to_radians() / 2.0).tan()) / f64::from(tall);
-        fill(&mut b, &camera, half_pixel, &Stand { parts, ring_x: 0.0, to_render: z_up(), crowns: &parts.flower.opened(open, to), lit, clock_s: 5.0, layers: 2 });
+        fill(&mut b, &camera, half_pixel, &Stand { parts, ring_x: 0.0, to_render: z_up(), crowns: &parts.flower.opened(open, to), lit, clock_s: 5.0, layers: 2, paint: None });
         if let Some((crown, leaf)) = only {
             let own = (crown * parts.flower.leaves as usize + leaf) as f32;
             let first = b.leaves.iter().position(|l| l[3] == own).expect("the leaf is in view") as u32;

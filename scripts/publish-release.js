@@ -75,7 +75,7 @@ function mapPacks() {
  * added later by the operator's own step, is not among them). */
 function expectedAssets(tag) {
   return [
-    ...DESKTOP.flatMap(({ label, program }) => [`HumanityOS-${label}.tar.gz`, `HumanityOS-${label}.zip`, program]),
+    ...DESKTOP.flatMap(({ label, program }) => [`HumanityOS-${label}.tar.gz`, `HumanityOS-${label}.zip`, `HumanityOS-${label}-whole.zip`, program]),
     ...RELAYS.flatMap((label) => [`HumanityOS-relay-${label}`, `HumanityOS-relay-${label}.sha256`]),
     `HumanityOS-data-${tag}.tar.gz`,
     `data-manifest-${tag}.json`,

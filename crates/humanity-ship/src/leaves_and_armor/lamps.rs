@@ -18,6 +18,58 @@ pub struct OutsideLamps {
     pub by_day: f64,
     pub kinds: Vec<LampLook>,
     pub strings: Vec<LampString>,
+    pub floods: Vec<Flood>,
+}
+
+/// A ring of soft lamps that stands still behind a drum and lights its hull, low along the steel toward the bow.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Flood {
+    pub on: FloodsOn,
+    /// Their light on the steel at the brightest place of a pool, lux, and the share of it left at the far end of the drum.
+    pub lx: f64,
+    pub far_end: f64,
+    /// Half a pool's width at the far end, degrees round the ship; a little over half of that at the lamp.
+    pub half_deg: f64,
+    /// How warm their light is.
+    pub kelvin: f64,
+}
+
+/// What a ring of floodlights hangs on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum FloodsOn {
+    /// One on the post of each leaf of the largest crown, on the last still ring: they light the last drum.
+    LeafPosts,
+}
+
+/// Where a ring of floodlights stands: the drum it lights, how far aft and how far out, the first lamp's place round the ship and how far it is
+/// from one to the next, radians.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FloodRing {
+    pub drum: usize,
+    pub x: f64,
+    pub r: f64,
+    pub first: f64,
+    pub step: f64,
+}
+
+impl Flood {
+    /// None on a ship that has no such place.
+    pub fn ring(&self, ship: &ShipEdges, parts: &LeavesAndArmor) -> Option<FloodRing> {
+        match self.on {
+            FloodsOn::LeafPosts => {
+                let flower = &parts.flower;
+                let largest = (0..flower.crowns.len()).max_by(|a, b| flower.crowns[*a].long_m.total_cmp(&flower.crowns[*b].long_m))?;
+                Some(FloodRing {
+                    drum: ship.drums.len().checked_sub(1)?,
+                    x: *ship.still_rings(parts.ring.gap_m).last()?,
+                    r: flower.hinge.out_m,
+                    first: flower.theta(largest, 0),
+                    step: TAU / f64::from(flower.leaves),
+                })
+            }
+        }
+    }
 }
 
 /// What a lamp says.
@@ -114,7 +166,6 @@ pub enum Edge {
     LeafKeels,
     LeafEnds,
     PetalPoints,
-    SpineLines(u32),
     DiscEdges,
     /// One on the end of the large leaf that stands farthest to that side, and one on the still ring before the disc.
     Abeam(Side),
@@ -157,7 +208,6 @@ pub struct ShipEdges {
     /// Each drum from its front end to its back end, from bow to stern.
     pub drums: Vec<(f64, f64)>,
     /// From, to, and how far from the middle line its wall is.
-    pub spine: Option<(f64, f64, f64)>,
     pub disc: Option<(f64, f64, f64)>,
 }
 
@@ -240,13 +290,6 @@ impl OutsideLamps {
                     for (i, (a, b)) in ship.drums.iter().enumerate() {
                         for theta in parts.name_strips().iter().flat_map(|m| [m - half, m + half]) {
                             line(a + 60.0, b - 60.0, ship.hull_r + OFF_THE_WALL_M, theta, Hangs::Drum(i), &mut put);
-                        }
-                    }
-                }
-                Edge::SpineLines(n) => {
-                    if let Some((a, b, r)) = ship.spine {
-                        for q in 0..n {
-                            line(a, b, r + 3.0, (f64::from(q) + 0.5) / f64::from(n) * TAU, Hangs::Still, &mut put);
                         }
                     }
                 }
@@ -367,11 +410,19 @@ impl Checked for OutsideLamps {
         if !(self.every_m >= 5.0) || self.strings.iter().any(|s| s.every_m.is_some_and(|m| !(m >= 5.0))) {
             return Err("every_m must be 5 or more, or there would be more lamps than anybody can draw".into());
         }
-        if self.strings.iter().any(|s| s.cd.is_some_and(|c| !(c >= 0.0)) || matches!(s.along, Edge::SpineLines(0 | 361..))) {
-            return Err("a string's light must be 0 or more, and its lines 1 to 360".into());
+        if self.strings.iter().any(|s| s.cd.is_some_and(|c| !(c >= 0.0))) {
+            return Err("a string's light must be 0 or more".into());
         }
         if self.strings.iter().any(|s| matches!(s.along, Edge::DiscRows(r) if !(1..=360).contains(&r.count) || !(r.from_m >= 0.0 && r.to_m > r.from_m && r.to_m <= 10_000.0))) {
             return Err("rows on the disc: 1 to 360 of them, from the smaller distance to the larger".into());
+        }
+        for (i, f) in self.floods.iter().enumerate() {
+            if !(f.lx >= 0.0) || !(0.0..=1.0).contains(&f.far_end) || !(f.half_deg > 0.0 && f.half_deg <= 90.0) || !(1000.0..=12_000.0).contains(&f.kelvin) {
+                return Err(format!("floods: {:?} needs lx 0 or more, far_end 0 to 1, half_deg above 0 and at most 90, kelvin 1000 to 12000", f.on));
+            }
+            if self.floods[..i].iter().any(|o| o.on == f.on) {
+                return Err(format!("floods: {:?} once, for a drum has one ring of them", f.on));
+            }
         }
         Ok(())
     }

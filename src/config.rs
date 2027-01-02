@@ -952,6 +952,9 @@ pub struct AppConfig {
     /// How finely the ship's big petals are drawn (2026-12-26, engine/big_leaves.rs): a level's id.
     #[serde(default = "default_outside_detail")]
     pub outside_detail: String,
+    /// What the whole ship is painted in (2027-01-01, engine/ship_paint.rs): a file of data/patterns/, empty for the bare metal.
+    #[serde(default)]
+    pub ship_paint: String,
     /// The sea near the eye (2026-12-23, Settings > Graphics > Light and sky, renderer/clear_water.rs): a level id
     /// of data/water/clear_water.ron.
     #[serde(default = "default_clear_water")]
@@ -1082,9 +1085,8 @@ pub struct AppConfig {
     /// before the setting, and on a fresh install.
     #[serde(default)]
     pub update_signed_seen: bool,
-    /// The person's answer about the files an update leaves out because the install never had them
-    /// (2026-11-29, src/updater.rs `world_files`): "ask", "yes" or "not_now:<version>". "ask" in a
-    /// config from before, and on a fresh install.
+    /// How the game's world comes after a small first download (2027-01-01, src/updater/world_files.rs
+    /// `Choice`): "by_itself", "paused", or "any_line" (also on a connection paid by the amount).
     #[serde(default = "default_update_world_files")]
     pub update_world_files: String,
     /// The signed statements holding releases back that this app has read (2026-11-28, src/updater/hold.rs):
@@ -1538,7 +1540,7 @@ fn default_time_speed() -> f32 { humanity_systems::time::DEFAULT_TIME_SPEED }
 fn default_hours_per_day() -> u32 { humanity_systems::time::DEFAULT_HOURS_PER_DAY }
 fn default_days_per_year() -> u32 { humanity_systems::time::DEFAULT_DAYS_PER_YEAR }
 fn default_update_check_every() -> String { crate::updater::choices::check_every().default.clone() }
-fn default_update_world_files() -> String { "ask".to_string() }
+fn default_update_world_files() -> String { "by_itself".to_string() }
 fn default_garden_update_s() -> f32 { humanity_systems::farming::clock::DEFAULT_INTERVAL_S as f32 }
 // ── Vegetation LOD ceilings (v0.1109) ──────────────────────────────────────
 // The OUTER limit of each vegetation-LOD control, in ONE place, because the
@@ -2055,6 +2057,7 @@ impl AppConfig {
             surface_relief: state.prefs.settings.surface_relief.clone(),
             leaf_light: state.prefs.settings.leaf_light.clone(),
             outside_detail: state.prefs.settings.outside_detail.clone(),
+            ship_paint: state.prefs.settings.ship_paint.clone(),
             clear_water: state.prefs.settings.clear_water.clone(),
             screens_light: state.prefs.settings.screens_light,
             hdr_display: state.prefs.settings.hdr_display,
@@ -2096,7 +2099,7 @@ impl AppConfig {
             update_charging_only: state.updates.updater.charging_only,
             update_check_every: state.updates.updater.check_every.clone(),
             update_signed_seen: state.updates.updater.signed_seen,
-            update_world_files: state.updates.updater.world_files.clone(),
+            update_world_files: state.updates.updater.world.choice.key().to_string(),
             update_holds: state.updates.updater.holds.clone(),
             planet_surface_detail: state.prefs.settings.planet_surface_detail,
             real_waves: state.prefs.settings.real_waves,
@@ -2485,6 +2488,7 @@ impl AppConfig {
         state.prefs.settings.leaf_light = self.leaf_light.clone();
         let listed = crate::renderer::big_leaves::OUTSIDE_LEVELS.contains(&self.outside_detail.as_str());
         state.prefs.settings.outside_detail = kept_level("outside_detail", &self.outside_detail, listed, default_outside_detail);
+        state.prefs.settings.ship_paint = self.ship_paint.clone();
         state.prefs.settings.clear_water = self.clear_water.clone();
         let nits = crate::renderer::scene_target::hdr_display::limits();
         state.prefs.settings.screens_light = self.screens_light;
@@ -2529,7 +2533,7 @@ impl AppConfig {
         state.updates.updater.charging_only = self.update_charging_only;
         state.updates.updater.set_check_every(&self.update_check_every);
         state.updates.updater.signed_seen = self.update_signed_seen;
-        state.updates.updater.world_files = self.update_world_files.clone();
+        state.updates.updater.world.choice = crate::updater::world_files::Choice::of(&self.update_world_files);
         state.updates.updater.holds = self.update_holds.clone();
         state.prefs.settings.planet_surface_detail = self.planet_surface_detail;
         state.prefs.settings.real_waves = self.real_waves;

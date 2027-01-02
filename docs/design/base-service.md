@@ -1195,7 +1195,8 @@ The operator's answers (2026-12-14):
    since Crafting folded into Inventory on 2026-12-19),
    all in that one piece of work (CLAUDE.md, names).
 6. **Tools first:** "Yes, tools first". The first download holds HumanityOS without the game, and
-   Project Universe's data comes as a pack the first time the person presses Play (rung 3).
+   Project Universe's data comes after it (rung 3). Built 2027-01-01, by itself from the first start on
+   instead of from the first press of Play: [downloadable-packs.md](downloadable-packs.md) section 7.
 
 ## 10. What changes with it: documents, tools and words
 

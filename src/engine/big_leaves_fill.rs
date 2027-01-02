@@ -9,6 +9,7 @@ use humanity_ship::leaves_and_armor::{Color, LeavesAndArmor, PetalsWear, Stands}
 use crate::renderer::big_leaves::{BigLeaves, Leaf, Line, Told, ALL_LINES, CROWNS, LEVELS, LINES, PIECES, SLEEVE};
 use crate::renderer::camera::Camera;
 use crate::renderer::light::{luminance, LUX_PER_UNIT};
+use crate::renderer::ship_paint::Paint;
 
 /// How wide and deep a sleeve is, metres (study: flower.js), and its bands.
 const SLEEVE_HALF_M: f64 = 42.0;
@@ -31,6 +32,8 @@ pub(crate) struct Stand<'a> {
     pub clock_s: f64,
     /// How many layers are drawn (leaf_film.wgsl, leaf_wing.wgsl): 0 Simplified, 1 Detailed, 2 Full.
     pub layers: u8,
+    /// The paint the ship wears; None for what the file says it wears (outside_look.ron `wears`).
+    pub paint: Option<&'a Paint>,
 }
 
 fn four(c: [f32; 3], w: f32) -> [f32; 4] {
@@ -59,7 +62,8 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
 
     let last = std::mem::replace(&mut b.lines, vec![Line::default(); ALL_LINES]);
     let mut told = Told::default();
-    let bare = look.wears.petals == PetalsWear::Natural;
+    b.paint = s.paint.map(|p| Box::new(*p));
+    let bare = s.paint.is_none() && look.wears.petals == PetalsWear::Natural;
     let mut lines = Vec::with_capacity(crowns);
     for crown in 0..crowns {
         let stands = s.crowns[crown];
@@ -105,7 +109,7 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
     told.waves = [look.waves.every_s as f32, look.waves.long_m as f32, look.waves.least as f32, clock as f32];
     told.film = [film.pane_m as f32, film.strong_tape_m as f32, film.strip_m as f32, look.glow.clear_m as f32];
     // By day the star lights the backs.
-    told.parts = [flower.keel.tube_m as f32, look.glow.behind * (1.0 - s.lit), 0.0, 0.0];
+    told.parts = [flower.keel.tube_m as f32, look.glow.behind * (1.0 - s.lit), flower.hinge.out_m as f32, 0.0];
     let number = if bare { even(look.natural.film.number_lights) } else { numbers.on_leaf.color };
     told.number = four(rgb(number), 0.0);
     told.through = [look.goes_straight_on(), look.keeps_white, 0.0, 0.0];
@@ -116,7 +120,7 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
         [w.margin.from, w.margin.light_every_m, w.margin.light_round_m, w.grooves.every_m],
         [w.grooves.steep, w.grooves.leans, w.depth.0, w.depth.1],
         [w.near.scale_m, w.near.ridge_m, w.near.rivet_every_m, w.near.rivet_round_m],
-        [w.near.engraved_m, w.gold_from_ship, w.near.shimmer, f32::from(u8::from(bare))],
+        [w.near.engraved_m, w.gold_from_ship, w.near.shimmer, if s.paint.is_some() { 2.0 } else { f32::from(u8::from(bare)) }],
     ];
     let n = &look.natural.film;
     let folds = &n.folds;

@@ -714,6 +714,50 @@ fn draw_outside_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, h
     graphics_hint(ui, theme, hint, "outside_detail");
 }
 
+/// What the whole ship is painted in (2027-01-01, docs/design/ship-looks.md): her bare metal, then every file of data/patterns/ that suits
+/// a ship, read anew each second while this is on the screen, so one that somebody makes in Notepad is here at once.
+fn draw_ship_paint(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    use humanity_core::patterns::{Pattern, Suits};
+    type Listed = std::sync::Arc<Vec<(String, Result<Pattern, String>)>>;
+    ui.label(RichText::new(t("graphics.ship_paint")).color(theme.text_secondary()).strong());
+    let (now, kept) = (ui.input(|i| i.time), egui::Id::new("ship_paints_read"));
+    let read = ui.data(|d| d.get_temp::<(f64, Listed)>(kept)).filter(|(at, _)| humanity_core::reuse::enabled() && (0.0..1.0).contains(&(now - at)));
+    let (_, listed) = read.unwrap_or_else(|| {
+        let data = humanity_core::storage::data_dir();
+        let all = Pattern::all(&data).into_iter().map(|id| (id.clone(), Pattern::named(&data, &id)));
+        // One with a slip in it is listed too, with what is wrong.
+        let anew = (now, Listed::new(all.filter(|(_, p)| p.as_ref().map_or(true, |p| p.is_for(Suits::Ship))).collect()));
+        ui.data_mut(|d| d.insert_temp(kept, anew.clone()));
+        anew
+    });
+    crate::gui::widgets::fitted_grid("ship_paints", 2, ui).show(ui, |ui| {
+        let mut row = |id: &str, name: &str, says: Result<&str, &String>| {
+            let sel = state.prefs.settings.ship_paint == id;
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.ship_paint_choice_hint").clicked() && !sel {
+                state.prefs.settings.ship_paint = id.to_string();
+                state.prefs.settings_dirty = true;
+            }
+            match says {
+                Ok(says) => muted(ui, theme, says),
+                Err(wrong) => warn(ui, theme, wrong),
+            }
+            ui.end_row();
+        };
+        row("", t("graphics.ship_paint_bare"), Ok(t("graphics.ship_paint_bare_says")));
+        for (id, read) in listed.iter() {
+            match read {
+                Ok(p) => {
+                    let name = p.name.as_deref().unwrap_or_else(|| t_dyn(&format!("patterns.name.{id}")));
+                    row(id, name, Ok(p.says.as_deref().unwrap_or_else(|| t_dyn(&format!("patterns.says.{id}")))));
+                }
+                Err(wrong) => row(id, id, Err(wrong)),
+            }
+        }
+    });
+    graphics_hint(ui, theme, hint, "ship_paint");
+}
+
 /// Water surface (2026-12-23, renderer/clear_water.rs, docs/design/water-rendering.md section 2.7): whether the sea
 /// near the eye bends and mirrors what is there.
 fn draw_clear_water(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -1280,6 +1324,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         draw_surface_relief(ui, theme, state, hint);
         draw_leaf_light(ui, theme, state, hint);
         draw_outside_detail(ui, theme, state, hint);
+        draw_ship_paint(ui, theme, state, hint);
         draw_clear_water(ui, theme, state, hint);
         // Real waves (2026-12-23, engine/sea.rs): live; what is drawn and what holds a swimmer change together.
         if widgets::toggle(ui, theme, t("graphics.real_waves"), &mut state.prefs.settings.real_waves) {

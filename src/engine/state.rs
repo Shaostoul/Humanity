@@ -713,6 +713,8 @@ pub(crate) struct EngineState {
     /// animation rung 2b's follow-up, `door_anim::Swing`), parallel to door_panels: a door a hand
     /// opens swings away from whoever opened it, at the push's pace.
     pub(crate) door_swing: Vec<humanity_systems::door_anim::Swing>,
+    /// A picture script's own (`near_doors` in engine/ipc.rs): how far open every door near the camera is held, None for none.
+    pub(crate) near_doors: Option<f32>,
     pub(crate) door_panel_mesh: Option<usize>,
     pub(crate) door_slab_mat: Option<usize>,
     pub(crate) door_glass_mat: Option<usize>,
@@ -720,6 +722,8 @@ pub(crate) struct EngineState {
     pub(crate) door_pane_mats: std::collections::BTreeMap<u32, usize>,
     /// The materials of the leaves that say what they are made of, by their style (`door_anim::leaf_of`).
     pub(crate) door_leaf_mats: std::collections::BTreeMap<String, usize>,
+    /// The handwheels of the pressure doors, by their size in millimetres (`door_leaf::wheel_mesh`).
+    pub(crate) door_wheel_meshes: std::collections::BTreeMap<u32, usize>,
     /// Energy/nanowall door materials (v0.554): glowing green (open) / red (locked) energy field
     /// + a metallic semi-transparent nanowall. All render in the transparent pass.
     pub(crate) door_energy_open_mat: Option<usize>,

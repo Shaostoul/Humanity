@@ -46,8 +46,7 @@
         (kind: Amber, along: LeafKeels, every_m: Some(1000.0)),
         (kind: Amber, along: LeafEnds, cd: Some(200.0)),
         (kind: Amber, along: PetalPoints, cd: Some(200.0)),
-        // Four lines along the spine, and both edges of the disc.
-        (kind: White, along: SpineLines(4)),
+        // Both edges of the disc.
         (kind: White, along: DiscEdges),
         // THE DOCKS: each berth is a lane between two rows of green that run in toward the middle of the disc, one along the pier's edge and
         // one on the plate at the berth's other side. Bright enough to be seen from 50 km. And four red ones round every engine.
@@ -64,5 +63,17 @@
         (kind: Starboard, along: Abeam(Starboard)),
         (kind: Stern, along: DiscBack(150)),
         (kind: Flash, along: LeafEnds),
+    ],
+    // SOFT FLOODLIGHTS for when no star shines on her (the planet's shadow, the leaves put away for a jump): each row is a ring of warm lamps that
+    // stands still behind a drum and shines low along the steel toward the bow, so that the turning hull runs through their pools.
+    //   on: LeafPosts                one on the post of each large leaf: they light the rear drum
+    //   lx                           their light on the steel where a pool is brightest. 0.25 is a full Moon, 10 a street; keep the steel darker
+    //                                than the windows, or the ship looks like a stage
+    //   far_end                      the share of it left at the far end of the drum
+    //   half_deg                     half a pool's width there, degrees round the ship
+    //   kelvin                       how warm: 3000 is a warm white lamp, a smaller number is redder
+    // By day, with the leaves put away, they burn brighter with all the rest (`glow` in outside_look.ron).
+    floods: [
+        (on: LeafPosts, lx: 0.6, far_end: 0.35, half_deg: 8.0, kelvin: 3000.0),
     ],
 )

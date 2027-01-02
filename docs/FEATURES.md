@@ -1502,7 +1502,7 @@ Fibonacci backoff per public key to prevent spam.
 - Movement for a crowd (2026-12-23, docs/design/flood-defense.md sections 14, 16 and 21). The server works out what each person is sent on every processor core it has, and one person's step never waits for another's. The shared world's movement goes to each player as one message of bytes a beat, some 14 bytes for each mover: the 8 nearest whenever they move, the next about seven times a second and the rest twice, nothing about somebody who stands still, and the game draws whoever comes less often later and on a curve, so nobody is seen to stop and start (`src/relay/crowd/`, `crates/humanity-core/src/move_row.rs`, `src/net/sync.rs`, the numbers in `data/ship/shared_world.ron`). What goes to many players at once is one entry in the relay's queue (`game_interest.rs` `send_all`)
 - Each person's whole key goes over a connection once (2026-12-26, docs/design/flood-defense.md section 23): the server gives it a number the first time and sends the number after that, in every kind of message, to the desktop app and the website's chat. A chat line is about 200 letters and no longer 4,100, and movement no longer waits behind the chat. `crates/humanity-protocol/src/keys_once.rs`, `web/shared/keys-once.js`.
 - The shared world for verified people only (2026-12-28, docs/design/flood-defense.md section 15). On as shipped: whoever has no verified badge plays in their own world; one switch in Server Settings opens it to everybody.
-- Ask to be let in (2026-12-31, the same section). Whoever is not verified says on the Game page, in the app or on the website, where they found the server; the admins read name and answer in Server Settings (Waiting line) with "Mark verified" and "Take off the list" beside each, and whoever is let in hears it at once. `src/relay/world_asks.rs`, `src/relay/storage/asks_in.rs`, `src/gui/world_line.rs`, `web/shared/world-line.js`.
+- Ask to be let in (2026-12-31, the same section). Whoever is not verified says on the Game page, in the app or on the website, where they found the server; the admins read name and answer in Server Settings (Waiting line) with "Mark verified" and "Take off the list" beside each, and whoever is let in hears it at once. Since 2027-01-01 the front page, the Download page and the Game page (app and website) say before the download what anybody can do right away and that the shared world opens with a small group first, with the way to ask; that goes by itself once the owner opens the world to everybody. `src/relay/world_asks.rs`, `src/relay/storage/asks_in.rs`, `src/gui/world_line.rs`, `web/shared/world-line.js`, `web/shared/small-group.js`.
 
 - A connection that died quietly is noticed (2026-12-31, docs/design/flood-defense.md section 25). The app and the server each ask a line that went quiet whether anybody is still there, and close it when nothing comes back: the app dials again at once, and whoever shut their laptop leaves the list of who is here. `src/relay/still_there.rs`, `src/net/ws_client.rs`.
 - The shared world for verified people only (2026-12-28, docs/design/flood-defense.md section 15). On as shipped: whoever has no verified badge is told whom to write to and plays in their own world; one switch in Server Settings opens it to everybody.
@@ -3156,7 +3156,7 @@ steps). In testing on the operator's phone (2026-12-01: BUG-444 was found holdin
   key exists (`just android-signing-key`, `scripts/android-signing-key.sh`); else a test-signed
   workflow artifact. Tool comparison: `docs/reference/research/2026-11-14-android-build-tools/`.
 - Entry: `src/android.rs` (`android_main`; HOME and TMPDIR in the app's private folder; the APK's page
-  files, `scripts/lib/release-files.js --phone-list`, copied once per version; stdout and stderr to
+  files, `scripts/lib/release-files.js --first-list`, copied once per version; stdout and stderr to
   logcat).
 - Lifecycle: `src/engine/app_lifecycle.rs` (surface dropped on `suspended`, rebuilt on `resumed`;
   `Renderer::drop_surface` / `recreate_surface` in `src/renderer/surface.rs`).
@@ -3448,6 +3448,22 @@ window, and with a copy of the person's files, saves and messages made first.
 - Design: `docs/design/updater.md`, "Going back to the version before". The person's guide:
   `docs/user/getting-started.md`, "If HumanityOS will not open after an update". Checks: `trial_tests.rs`,
   `way_back_tests.rs`, `desktop_tests.rs`.
+
+### A small first download, and the game's world after it by itself (2027-01-01)
+From the release after v0.1601.0 on, the download is about 146 MB on Windows, 154 on a Mac with an Apple
+chip and 164 on Linux: the program, every page and tool, the words and their letters. The Download page and
+the Linux installer say the size the newest release really has. From the first start the app brings the
+game's world (about 620 MB, 936 files) by itself while the rest is used. A quiet line at the bottom and Settings > Updates say how much is left and about how
+long, with Pause and Go on; on a connection that is paid by the amount it asks first; on a full disk it
+says how much is missing; after a dropped connection it goes on where it stopped. Play pressed early says
+what is still to come and for how long, and opens the world by itself once the last file is here.
+"Everything in one file" (about 750 MB) stays as the second choice, for a stick or a computer without a
+good line, and whoever has it loads nothing more. Detail: docs/design/downloadable-packs.md section 7.
+- Native: src/updater/world_files.rs (what is missing, read packed out of the release's whole package by ranges, each file checked against the list that came with the program), src/gui/bottom_strip/world_files.rs (the line), src/engine/world_prep.rs (Play waits), src/updater.rs `step_world`
+- Release: scripts/lib/release-files.js (WORLD, `--copy-first`), .github/workflows/build-desktop.yml (two packages a computer), scripts/publish-release.js, scripts/vps/humanity-mirror-release
+- Web: web/pages/download-app.js (the small one is the button, everything in one file below it)
+- Kept choice: config.json `update_world_files` (`by_itself`, `paused`, `any_line`); how much still comes with an update: data/updater/large_download.json
+- Tests: src/updater/world_files_tests.rs, scripts/tests/release-files.test.js, scripts/tests/download-web.test.js, scripts/tests/mirror-release.test.js
 
 ### On Windows a small program starts first, and an update fetches a quarter of the size (2026-12-23)
 `HumanityOS.exe` is a small program with all the rest of HumanityOS packed behind it, in one file under the same
@@ -4356,8 +4372,8 @@ dropped connection, "Continue on mobile data" after a pause, a failure line and 
 views work without them. Settings > Data > Map packs downloads or removes them ahead of time with
 their size. Each pack must match data/maps/packs.json (size and SHA-256; a data file the APK's
 signature and every vouched update carry), checked when it arrives and whenever the Planet view
-reads it; the signed release manifest lists them too. The desktop's download keeps them (its 3D
-world uses them). The website's Maps page uses OpenStreetMap tiles, so nothing to mirror. Detail:
+reads it; the signed release manifest lists them too. On a computer they come with the
+game's world (its 3D ground uses them). The website's Maps page uses OpenStreetMap tiles, so nothing to mirror. Detail:
 docs/design/platforms.md S8.
 - Native: src/map_packs/ (catalog.rs, fetch.rs, ui.rs: the frame step), src/gui/pages/maps/planet_view/ (places.rs: the worker that reads and checks the packs; pack_offer.rs), src/gui/pages/settings/map_packs.rs
 - Release: scripts/gen-map-pack-catalog.js (data/maps/packs.json), scripts/lib/release-files.js OPTIONAL, scripts/make-release-manifest.js, scripts/publish-release.js, .github/workflows/build-desktop.yml (bundle-data uploads the packs)
@@ -4497,8 +4513,8 @@ sized for its 225 m end vaults.
   stair cell stands over each of their 210 stops (`gen_rules.ron`'s `trams`, `at_tram_stops`). Since
   the same day the plan also has the rest of the underside's ways (`underside_ways`, home-grid.md
   12.5 to 12.9): fire walls along both edges of every hangar hall, a tram line round the ring under
-  Street 19, a road through every hall, a one-way lane under each path without a tram, and at the
-  hub end a lift up the edge wall to each lift to the axis. They show on Maps' ship lineup; none is
+  Street 19, a road through every hall, and a one-way lane under each path without a tram.
+  They show on Maps' ship lineup; none is
   drawn in the world or can be used yet.
 - **The disc at the stern** (2026-12-19, one disc since 2026-12-20): one still disc past the last
   ring, 4,755 m across, 60 m deep and 30 m off it, the bow open (master plan 1.18: one disc a train, so one side
@@ -4517,7 +4533,8 @@ sized for its 225 m end vaults.
   ghost in front of it; played, and filmed into the pictures folder, from the Dev page's "Films of the ship" card. `crates/humanity-ship/src/flights.rs`,
   `src/engine/flights.rs`, `src/gui/flights.rs`; `node scripts/films.js` films them in a rig at the highest settings (`scripts/films.json`: the hour and
   the sky of each). Native only: the website has no 3D world to fly in
-- The ship's bare steel hull, its still rings, its lotus of armor and its lamps (2026-12-26 and 27, on main 2026-12-28): `data/ship/still_ring.ron`,
+- The ship's bare steel hull, its still rings, its lotus of armor, its lamps and the soft floodlights on its rear drum (2026-12-26 and 27, on main
+  2026-12-28; the floodlights 2027-01-01): `data/ship/still_ring.ron`,
   `armor_lotus.ron`, `outside_look.ron`, `outside_lamps.ron`, `letters.ron`, `crates/humanity-ship/src/leaves_and_armor/outside.rs`,
   `src/engine/ship_outside_fill.rs`, `src/renderer/ship_outside.rs`, `assets/shaders/ship_outside.wgsl`, `assets/shaders/ship_metal.wgsl`;
   pictures without the game: `just snapshot ship_outside`
@@ -4528,12 +4545,10 @@ sized for its 225 m end vaults.
   184 hatches and numbers a pilot can read from 70 km. Since 2026-12-28 for the night too: paint that glows, dark numbers on it,
   striped pier edges, green lamps along every berth (master plan 1.36). A list in `gen_rules.ron` (`discs.back`), so a new thing on
   the disc is a new row (`crates/humanity-ship/src/ship_gen/fittings.rs`). Not seen in the game yet; no ships at the berths.
-- **The spine and the bow mast** (2026-12-23, master plan 1.26): a still tube 300 m across down the
-  whole axis, with the hub, the bearings, the spokes and the lifts round it; and on its bow end a mast
-  785 m long through the middle of the mirror that will turn sunlight down the ship, the jump field's
-  dark far pole, and a glass observatory 50 m across on the tip (`head: Mast` in the order; sizes in
-  `gen_rules.ron`'s `spine` and `mast`). With the mast and the disc's cooling blades the ship is 6,770 m long. Compare ships has a
-  "Head" row: none, a mast or a locomotive. The mirror sends no light yet, and nobody can walk out there.
+- **The open middle** (2027-01-01, master plan 1.32): nothing stands on the axis of the ship you live in, from its glass front to
+  its disc, so that smaller colony ships can fly in. The spine, the bow mast with its mirror and observatory, the hub, the spokes and
+  the lifts to the axis (2026-12-23) are gone from the generator, the map and the spec sheet; the still ring holds the rings at their rims. With the
+  disc's cooling blades the ship is 5,950 m long, and 6,020 with the still ring that carries the armor at her bow. Compare ships has a "Head" row: none or a locomotive.
 - **The colony orders removed** (2026-12-19): the 10,000, 100,000 and 1,000,000 colony modules'
   order files are gone; the row of every size (Z, F9) shows the sector car, Drum 1 train and the
   steel ship. The generator's tests build the three colony sizes in code, so the master plan's

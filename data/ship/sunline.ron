@@ -21,7 +21,8 @@
 //                 nearer the axis, so a street's cross fronts and the disc's face have the day's own white light.
 //                 0 aims all of it straight down at the floors, as master plan 3.22.9 draws it, and such a wall
 //                 has only what the floor sends back.
-//   strip_half_m  half the lit strip's width in metres: the beam round the spine, 300 m in radius (master plan 1.26).
+//   strip_half_m  half the lit strip's width in metres: a beam down the open middle, 300 m in radius (master plan 1.26).
+//                 What a person sees shining there is not built yet (master plan 1.32).
 //                 It is why no shadow on the deck has a hard edge: it blurs by an eighth of how high the thing is
 //                 that casts it, 6 cm under a bench and 65 cm under a tree's crown.
 //
