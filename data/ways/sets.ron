@@ -16,8 +16,8 @@
 //   homes    the places every home has down here, and what stands on them: each home is dealt one of these sets, always the same. Their rows
 //            are told from the place's own corner: x away from the home's own side, z round the ring
 //     on         Hall, the hall beside the home's strip; Strip, the strip its pod stands in
-//     fore, aft  where the corner is from the hall's or the strip's (x, z), for the home on the fore side and for the one on the aft side,
-//                whose set is turned half round; size_m: how big the place is
+//     fore, aft  where the corner is (x, z), for the home on the fore side from the hall's or the strip's fore edge, and for the one on the
+//                aft side, whose set is turned half round, from its aft edge; size_m: how big the place is
 //     seen_m     from how far round the ring it is seen
 //     own        on your own place too; left out, yours stays free for you
 //     deal       each set with how often it is dealt, "" being an empty place
@@ -312,7 +312,7 @@
             id: "berth",
             on: Hall,
             fore: (1.5, 12.0),
-            aft: (46.0, 42.0),
+            aft: (9.0, 42.0),
             size_m: (21.5, 30.0),
             seen_m: 110.0,
             deal: [
@@ -325,13 +325,13 @@
             id: "yard",
             on: Strip,
             fore: (0.3, 18.0),
-            aft: (18.7, 37.0),
+            aft: (0.3, 37.0),
             size_m: (6.0, 19.4),
             seen_m: 75.0,
             deal: [("", 3), ("yard_tanks", 2), ("yard_garden", 3), ("yard_bench", 2), ("yard_stores", 3), ("yard_seat", 2), ("yard_glass", 2)],
         ),
         // The pod itself: what is on its roof and its wall, and round its refuge. Told from the strip's corner.
-        (id: "pod", on: Strip, fore: (0.0, 0.0), aft: (19.0, 55.0), size_m: (9.5, 55.0), seen_m: 75.0, own: true, deal: [("pod_dress", 1)]),
+        (id: "pod", on: Strip, fore: (0.0, 0.0), aft: (0.0, 55.0), size_m: (9.5, 55.0), seen_m: 75.0, own: true, deal: [("pod_dress", 1)]),
     ],
     stand: [
         (set: "town_workshop", hall: 19, plate: 1),

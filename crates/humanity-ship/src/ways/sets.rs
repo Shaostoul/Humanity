@@ -68,8 +68,8 @@ pub enum On {
 pub struct Place {
     pub id: String,
     pub on: On,
-    /// Its corner from the hall's or the strip's, x and z: of the home on the fore side, and of the one on the aft side, whose set is turned
-    /// half round and told from the far corner. And how big it is.
+    /// Its corner, x and z: of the home on the fore side from the hall's or the strip's fore edge, and of the one on the aft side from its
+    /// aft edge, whose set is turned half round and told from the far corner. And how big it is.
     pub fore: (f32, f32),
     pub aft: (f32, f32),
     pub size_m: (f32, f32),
@@ -104,7 +104,9 @@ impl Place {
         let aft = (cell.0 % 2 == usize::from(self.on == On::Strip)) != round;
         let (x, along) = if aft { self.aft } else { self.fore };
         let (x, along) = (f64::from(x), f64::from(along));
-        let (x, along) = if round { (space[1] - x, z[1] - along) } else { (space[0] + x, z[0] + along) };
+        // (From the edge its home is at: the halls at the ring's ends are cut off, so across them is not as far as across the others.)
+        let x = if aft == round { space[0] + x } else { space[1] - x };
+        let along = if round { z[1] - along } else { z[0] + along };
         let corner = Vec3::new(x as f32, low.y as f32, along as f32);
         Here { set, corner, half: aft != round, home: Some((self, cell)), off: Vec3::ZERO }
     }
