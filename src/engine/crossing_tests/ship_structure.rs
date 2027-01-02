@@ -74,7 +74,8 @@ fn a_ship_with_its_walls_elsewhere_is_come_into_and_said() {
 #[cfg(feature = "native")]
 #[test]
 fn another_ship_names_a_newer_version_only_when_there_is_one() {
-    use crate::engine::home_plot::{no_ship, refusal_now, ship_mismatch};
+    use crate::engine::home_plot::{no_ship, ship_mismatch};
+    use crate::gui::areas::world_people::refusal_now;
     use crate::updater::UpdateState as U;
     let there = U::Available { version: "9.0.0".into(), download_url: String::new(), release_notes: String::new(), asset_size: 1 };
     let t = humanity_core::i18n::t;

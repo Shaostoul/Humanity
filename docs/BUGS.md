@@ -14227,7 +14227,7 @@ your version of HumanityOS has". Every lamp moved after a release did the same.
 covers walls and doors: where only that differs, people come in and read once that others may seem to walk through a wall. Everything else may
 differ (`crates/humanity-ship/src/same_ship.rs`; docs/design/ship-homes-and-logistics.md, "The same ship"). It helps from the next release on: the
 game of v0.1601.0 still compares the old way. And the sentence for whoever stays out no longer sends them to an update that does not exist
-(`home_plot.rs` `refusal_now`). Tests: five in `same_ship_tests.rs`, two in `crossing_tests/ship_structure.rs`, and
+(`gui/areas/world_people.rs` `refusal_now`). Tests: five in `same_ship_tests.rs`, two in `crossing_tests/ship_structure.rs`, and
 `a_doorway_only_their_own_ship_shows_leads_into_no_closed_home`.
 ## BUG-969: a visitor's card offered to hand them things, and a home refused in Characters was refused without a word (fixed 2027-01-02)
 

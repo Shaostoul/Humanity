@@ -99,20 +99,6 @@ pub(crate) fn ship_mismatch() -> &'static str {
     i18n::t("shared_world.other_ship")
 }
 
-/// `sentence`, a refusal, as it is said now. Another ship is told by what the person can do about it: a newer version is there, or there
-/// is none yet and they wait. Only while nobody knows (no check yet, or no internet) does it say where to look. Pure.
-pub(crate) fn refusal_now<'a>(sentence: &'a str, updater: &crate::updater::UpdateState) -> &'a str {
-    use crate::updater::UpdateState as U;
-    if sentence != ship_mismatch() {
-        return sentence;
-    }
-    match updater {
-        U::Available { .. } | U::Downloading { .. } | U::Ready { .. } | U::Failed { .. } => i18n::t("shared_world.other_ship_newer"),
-        U::UpToDate => i18n::t("shared_world.other_ship_wait"),
-        U::Idle | U::Checking | U::Error(_) => sentence,
-    }
-}
-
 /// The sentence a player reads when the server has no ship at all (relay reason "no_ship").
 pub(crate) fn no_ship() -> &'static str {
     i18n::t("shared_world.no_ship")
@@ -788,7 +774,7 @@ pub(crate) fn refuse_shared_world(state: &mut EngineState, sentence: String, lea
     }
     forget_shared_world(state);
     state.copresence_refused = Some(state.gui_state.active_server_key());
-    let said = refusal_now(&sentence, &state.gui_state.updates.updater.state).to_string();
+    let said = crate::gui::areas::world_people::refusal_now(&sentence, &state.gui_state.updates.updater.state).to_string();
     state.gui_state.world_people.copresence_refused_note = Some(sentence);
     state.gui_state.shell.pending_notices.push(said);
 }
