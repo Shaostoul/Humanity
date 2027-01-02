@@ -6,13 +6,14 @@
 //   numbers   ink: a paint of halls.ron; tall_m, up_m: how tall, and their foot over the floor; every_m: the middle of the first and
 //             from one to the next along a home's cell (the wall's posts stand every 11 m from 10.82)
 //   boards    face and ink: paints; up_m: its foot over the floor; picture_m: how big a picture is; edge_m: round it; before_m: how far
-//             before the avenue it hangs; aft_m: its middle, from the hall's aft wall; rod: what it hangs from, and how high that is
+//             before the avenue it hangs; aft_m: its middle, from the hall's aft wall; rod: what it hangs from, and how high that is; number_m: how tall the hall's
+//             number on its back is, for who comes out of the avenue (no taller than the board)
 //   pictures  each drawn with a round brush `stroke` wide in a square from (0, 0), lower left, to (1, 1). `arrow` points up, and is
 //             turned for the other ways. Line: from point to point. Round: a middle, so far to the side and up, from one share
 //             of a turn to another, as the letters of data/ship/house_sign.ron, which the numbers are written with
 (
     numbers: (ink: "blue", tall_m: 1.7, up_m: 3.4, every_m: (16.3, 22.0)),
-    boards: (face: "blue", ink: "white", up_m: 4.6, picture_m: 0.72, edge_m: 0.14, before_m: 7.5, aft_m: 3.65, rod: ("zinc", 12.1)),
+    boards: (face: "blue", ink: "white", up_m: 4.6, picture_m: 0.72, edge_m: 0.14, before_m: 7.5, aft_m: 3.65, rod: ("zinc", 12.1), number_m: 1.2),
     stroke: 0.1,
     pictures: {
         "cargo": [

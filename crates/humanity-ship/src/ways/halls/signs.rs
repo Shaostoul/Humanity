@@ -41,6 +41,7 @@ pub struct Boards {
     pub before_m: f32,
     pub aft_m: f32,
     pub rod: (String, f32),
+    pub number_m: f32,
 }
 
 /// data/ways/signs.ron.
@@ -191,6 +192,10 @@ impl Signs {
                 let turned: Vec<Stroke> = self.pictures["arrow"].iter().map(|s| turn(s, *arrow)).collect();
                 self.picture(&mut b, &o.ink, &turned, from + right * (o.picture_m * 1.25), normal, o.picture_m);
             }
+            // Who comes out of the avenue reads on its back which hall this is.
+            let tall = (h - o.edge_m * 2.0).min(o.number_m);
+            let at = Vec3::new(x, o.up_m + (h - tall) * 0.5, z) - normal * (THICK_M * 0.5 + PROUD_M);
+            self.write(&mut b, &o.ink, &number, at, -normal, tall);
         }
         b.out
     }

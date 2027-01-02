@@ -465,10 +465,10 @@ pub fn block_of(low: &Lowest, n: i64) -> i64 {
     n.div_euclid(low.floor.per())
 }
 
-/// The plate a block's shapes are in the frame of.
+/// The plate a block's shapes are in the frame of: as many plates into every block, on both sides of Main Street, as blocks that look
+/// alike share their shapes ([`Key`]).
 pub fn middle(low: &Lowest, block: i64) -> i64 {
-    let p = plates(low, block);
-    (p.start + p.end) / 2
+    plates(low, block).start + low.floor.per() / 2
 }
 
 /// Where a piece's zero is, ship metres, the floor laid flat.

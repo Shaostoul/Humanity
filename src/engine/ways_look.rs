@@ -60,6 +60,8 @@ pub(crate) struct WaysLook {
     /// The signs of the halls in sight, by the hall and what its boards say, and what they were made from.
     signs: BTreeMap<(usize, Says, Stops), Piece>,
     signs_of: Option<Arc<Moving>>,
+    /// The mesh slots of both.
+    laid: HashSet<usize>,
     /// The mesh slots let go.
     free: Vec<usize>,
     frame: u64,
@@ -181,14 +183,18 @@ pub(crate) fn floor(state: &EngineState, p: Vec3) -> Option<(Vec3, Vec3)> {
     Some((Vec3::new(from, y - 0.5, p.z - ROUND_M), Vec3::new(to, y, p.z + ROUND_M)))
 }
 
-/// What stands in the way down there: fire walls, rails and posts, other homes' pods.
+/// What stands in the way down there: fire walls, rails and posts, other homes' pods. And there and up on the grass, the ring's ends.
 pub(crate) fn walls(state: &EngineState, p: Vec3) -> Vec<WallSegment> {
-    let Some(low) = lowest(state).filter(|l| l.holds(p)) else { return Vec::new() };
-    let real = real_pods(state, low);
-    match state.zone_view.halls() {
-        Some((halls, _)) => halls.walls_near(low, p, WALLS_M, |row, n| real.contains(&(row, low.floor.nearest(n)))),
-        None => low.walls_near(p, WALLS_M),
+    let Some(low) = lowest(state) else { return Vec::new() };
+    let mut out = low.ends_near(p, WALLS_M);
+    if low.holds(p) {
+        let real = real_pods(state, low);
+        out.extend(match state.zone_view.halls() {
+            Some((halls, _)) => halls.walls_near(low, p, WALLS_M, |row, n| real.contains(&(row, low.floor.nearest(n)))),
+            None => low.walls_near(p, WALLS_M),
+        });
     }
+    out
 }
 
 /// The pieces in sight, into the frame's list (frame_lists_home.rs).
@@ -216,6 +222,7 @@ pub(crate) fn push(state: &mut EngineState, out: &mut Vec<RenderObject>) {
             }
             may_make -= 1;
             let piece = ways.make(r, halls.shapes(&low, space, block, &key), &halls);
+            ways.laid.extend(piece.meshes.iter().map(|m| m.1));
             ways.pieces.insert(key.clone(), piece);
         }
         let Some(piece) = ways.pieces.get_mut(&key) else { continue };
@@ -230,6 +237,7 @@ pub(crate) fn push(state: &mut EngineState, out: &mut Vec<RenderObject>) {
             }
             may_make -= 1;
             let piece = ways.make(r, m.signs.shapes(&halls, &low, hall, block, &key.1, &key.2), &halls);
+            ways.laid.extend(piece.meshes.iter().map(|m| m.1));
             ways.signs.insert(key.clone(), piece);
         }
         let Some(piece) = ways.signs.get_mut(&key) else { continue };
@@ -243,6 +251,11 @@ pub(crate) fn push(state: &mut EngineState, out: &mut Vec<RenderObject>) {
 }
 
 impl WaysLook {
+    /// Whether `mesh` is a piece of a hall, a strip or their signs: five plates in the frame of one, which is the one its place is on.
+    pub(crate) fn is_laid(&self, mesh: usize) -> bool {
+        self.laid.contains(&mesh)
+    }
+
     /// The material of the row `of` of halls.ron's `made_of`.
     pub(crate) fn material(&self, of: usize) -> Option<usize> {
         self.materials.get(of).copied()
@@ -312,11 +325,12 @@ impl WaysLook {
     }
 
     fn let_go(&mut self, r: &mut Renderer, which: impl Fn(&Piece) -> bool) {
-        let free = &mut self.free;
+        let (free, laid) = (&mut self.free, &mut self.laid);
         let mut stays = |p: &mut Piece| {
             let goes = which(p);
             if goes {
                 for (_, slot) in &p.meshes {
+                    laid.remove(slot);
                     r.replace_mesh(*slot, Mesh::placeholder(&r.device));
                     free.push(*slot);
                 }

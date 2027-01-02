@@ -342,31 +342,31 @@ Budgets, to be measured at each rung; a rung that goes over is mended before the
 | Memory for the network | none, it is worked out | none |
 | Sent over the network | nothing for what moves; one short message when you send something | the same |
 
-**Measured 2027-01-01** on an RTX 4070 at 2560 x 1387 with everything at its best, the milliseconds of the graphics card for a whole frame, before the
-line and with it (the new bodies and menus of that day are in the second number too):
+**Measured 2027-01-01, 13:35 to 14:14**, on an RTX 4070 and an i7-8700K at 2560 x 1387, in a game that had run for two minutes or more:
+what one picture usually takes, in milliseconds, the whole frame.
 
-| Place | Before | With the line |
+| Place | Everything at its best | The simplest setting |
 |---|---|---|
-| Town square at noon | 49.8 | 47.7 |
-| Home 1's street | 28.2 | 32.4 |
-| The station's hall | 26.5 | 33.1 |
-| The tram's platform | 29.5 | 35.2 |
-| Riding the tram | 19.0 | 28.4 |
-| The halls, strips, lane and cargo hall | not there | 19 to 30 |
+| The homes' street over the line | 42.8 | 22.2 |
+| The hall at the town's stop | 39.2 | 21.6 |
+| Riding the tram | 46.8 | 22.8 |
+| The hall road under the town | 43.5 | 25.7 |
+| The cargo hall | 37.3 | 23.3 |
 
-So under the deck a frame costs **6 to 9 ms more than the 0.8 allowed**, and the halls' shapes take 13 to 31 MB instead of 4. Down there
-the game shows 25 to 38 pictures a second. What it is spent on that nobody down there can see:
+That is 21 to 27 pictures a second at its best and about 39 to 46 at its simplest. **The processor sets the pace in every one of these places**, above and
+below the deck alike, so the line is not what slows the game; but what is spent down there on things nobody sees is still waste:
 
-- the Sun's shadows, 2.0 to 3.4 ms, and the clouds, 1.5 ms in every place;
-- on the processor, the lawns over the deck, 5 to 6 ms, and by the town and your home the people up there, about 3 ms (and 2 ms of the graphics card);
-- by the town, the screen on the square, 4.4 ms of the processor's time, and while it is drawn the lawns and the people up there are worked out too
-  (since 2027-01-01 a screen over the deck is not drawn from under it, `before_you` in `src/engine/screens.rs`; not measured yet);
-- the lamps' shadows, 4.4 to 7.8 ms, are seen, and are the largest thing to make cheaper.
+- on the processor, at its best: the lawns over the deck, 5.9 to 8.4 ms; handing the frame to the graphics card, 3.4 to 6.4; the people, 3.5 near the
+  town; on the hall road screens 2.6 and pictures of rooms 2.5; what floats in the air, 1.4 to 1.8. (Some of it may be waiting for the card
+  and not work: it is booked to whoever asks next.)
+- on the graphics card, at its best: the scene, 8 to 15 ms (20 on the street); the lamps' shadows, 3.0 to 3.7 below the deck. **That is more
+  than the 0.8 allowed**, and it is the largest thing to make cheaper. The halls' shapes take 13 to 31 MB instead of 4.
+- since these were taken, 2027-01-01: a screen over the deck is not drawn from under it (`before_you` in `src/engine/screens.rs`), nor are the lawns
+  that nobody below can see. Not measured yet.
 
-**To be measured again:** a hung command of ours kept about one and a half processor cores busy all through that run (found 2027-01-01, 11:32). The
-processor's milliseconds and the pictures a second are too bad by an unknown amount; the graphics card's may be out too.
-
-The simplest setting is **not measured**: the run of that day was still at its best (`graphics_best` in the settings is laid over all others).
+**How to measure it again:** let the game run for two minutes before the first place counts. For its first ninety seconds it is still loading on up to
+ten of the computer's twelve threads, and the first three places of one run came out at 75 to 83 ms that way. And look for hung commands
+first: the numbers that stood here in the morning were taken beside one that held one and a half cores.
 
 - **Nothing below is drawn from above, and nothing above from below.** The closed-room rule the tram's halls use today
   (`src/engine/closed_rooms.rs`) took 12 of 20 ms off a frame there. The open halls are far longer, and need a limit of their own. A hall
@@ -422,6 +422,8 @@ With the rung that replaces it, in the same commit, no old name kept:
 4. Every home reaches a stop, a hall and a town. The check walks it from every home.
 5. Nothing that links the rings stands in the open middle.
 6. Every crate stands for something in the books, and nobody else can read whose it is.
+7. Every floor ends at something that stops a walker. At the two ends of a ring that is the plan's own glass front and steel wall
+   (`Lowest::ends_near`, on the lowest floor and up on the grass).
 
 ## 9. Not settled, and not for the operator
 
