@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3087 Rust files (1,302,709 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (155,544 lines) under `web/`.
+3087 Rust files (1,302,711 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (155,544 lines) under `web/`.
 
 ## Folders
 
@@ -2467,7 +2467,7 @@
 - `registration.rs` (89): Who may join (2026-12-25): whether new people can sign up (`registration.status`, `registration.open`) and a code that lets one person in while they can't (`registration.invite`). Main items: status, open, invite, command.
 - `servers.rs` (157): `system.servers`: every server the same people run, in one table (operator, 2027-01-01: "we'll likely need more domains and more VPS ... Main items: list.
 - `traffic.rs` (51): The registry's actions for the month's traffic (2026-12-23, traffic.rs): `traffic.status` and `traffic.set`. Main items: status, set, NUMBERS, SWITCHES.
-- `visitors.rs` (33): What a moderator does about a visitor they meet in the shared world (2027-01-01, src/relay/visitors.rs): `visitors.mute`, `visitors.send_out`, `visitors.keep_out`. Main items: mute, send_out, keep_out.
+- `visitors.rs` (33): What a moderator does about a visitor they meet in the shared world (2027-01-01, src/relay/visitors.rs): `members.visitor_mute`, `members.visitor_send_out`, `members.visitor_keep_out`. Main items: mute, send_out, keep_out.
 - `world_line.rs` (92): The registry's actions for the line for the shared world (2026-12-23, world_line.rs): `line.status` (the numbers in force, who is in and how many wait, and who asks to be let in) and `line.set`. Main items: let_in, ask_away, status, set, NUMBERS, SWITCHES.
 - `world.rs` (16): The registry's action on the shared world's clock: `world.day` sets its day (handlers/world_date.rs says what moves with it). Main items: day.
 - tests: `maintenance_tests.rs`, `registration_tests.rs`, `servers_tests.rs`, `tests.rs`

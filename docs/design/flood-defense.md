@@ -815,7 +815,7 @@ the owner. What a visitor is, all of it in `src/relay/visitors.rs`:
   all of them in line; and while only visitors wait for a visitor's place, only a visitor who does nothing is asked to make room. The limits for each
   address and each key (sections 3 and 15) are the same for everybody.
 - **A moderator has three buttons on their card** (Use in front of them, then the button): mute, send out (out now, back after `sent_out_minutes`, 60,
-  kept in memory alone), keep out (a game ban, which an admin lifts). Actions `visitors.mute`, `.send_out` and `.keep_out`; none works on somebody
+  kept in memory alone), keep out (a game ban, which an admin lifts). Actions `members.visitor_mute`, `members.visitor_send_out` and `members.visitor_keep_out`; none works on somebody
   who is verified.
 - **Verified meanwhile, they live here from then on**, where they stand, within ten seconds, and whoever sees them hears of it. They ask for it on
   the Game page, with the same form as below.

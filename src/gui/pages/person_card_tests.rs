@@ -139,7 +139,7 @@ fn a_moderator_finds_on_a_visitors_card_what_to_do() {
         gs.chat.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: role.into(), status: String::new() });
         assert_eq!((on_card(&mut gs, &ctx, &theme, &what), on_card(&mut gs, &ctx, &theme, t("visitors.send_out"))), (says, acts), "visitor {visitor}, role {role:?}");
     }
-    for action in ["visitors.mute", "visitors.send_out", "visitors.keep_out"] {
+    for (action, button) in [("members.visitor_mute", "visitors.mute"), ("members.visitor_send_out", "visitors.send_out"), ("members.visitor_keep_out", "visitors.keep_out")] {
         let (ctx, theme, mut gs) = adas();
         gs.world.giving.person.as_mut().unwrap().person.visitor = true;
         gs.profile.profile_public_key = "me".into();
@@ -147,7 +147,7 @@ fn a_moderator_finds_on_a_visitors_card_what_to_do() {
         (gs.chat.ws_client, gs.servers.server_url) = (Some(client), "http://127.0.0.1:1".into());
         gs.chat.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "me".into(), role: "mod".into(), status: String::new() });
         gs.servers.admin_console.asked = Some(Vec::new());
-        click(&ctx, &theme, &mut gs, t(action));
+        click(&ctx, &theme, &mut gs, t(button));
         assert_eq!(gs.servers.admin_console.asked, Some(vec![(action.to_string(), serde_json::json!({ "who": "c0de" }), None)]));
     }
 }

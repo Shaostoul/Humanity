@@ -271,7 +271,7 @@ async fn a_closed_world_is_for_staff_alone() {
 #[test]
 fn what_is_done_to_a_visitor_is_for_moderators() {
     let registry: Value = serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/admin/actions.json"))).unwrap();
-    for id in ["visitors.mute", "visitors.send_out", "visitors.keep_out"] {
+    for id in ["members.visitor_mute", "members.visitor_send_out", "members.visitor_keep_out"] {
         let action = registry["actions"].as_array().unwrap().iter().find(|a| a["id"] == id).unwrap_or_else(|| panic!("{id}"));
         assert_eq!(action["role"], "mod", "{id}");
     }

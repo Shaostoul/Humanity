@@ -33,9 +33,9 @@ enum Does {
 
 /// What a moderator can do about a visitor: the action, the button, its hint.
 const MODERATE: [(&str, &str, &str); 3] = [
-    ("visitors.mute", "visitors.mute", "visitors.mute_hint"),
-    ("visitors.send_out", "visitors.send_out", "visitors.send_out_hint"),
-    ("visitors.keep_out", "visitors.keep_out", "visitors.keep_out_hint"),
+    ("members.visitor_mute", "visitors.mute", "visitors.mute_hint"),
+    ("members.visitor_send_out", "visitors.send_out", "visitors.send_out_hint"),
+    ("members.visitor_keep_out", "visitors.keep_out", "visitors.keep_out_hint"),
 ];
 
 /// What the server said to one of those, as a notice: whoever was sent out is gone, and the card with them.
