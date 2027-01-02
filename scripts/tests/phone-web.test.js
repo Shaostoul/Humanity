@@ -153,9 +153,13 @@ test('whoever waits for a browser or a tab that broke is told', { timeout: 60000
   try {
     const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+    // Once the tab has answered, its process is there and in the list. Seen hanging without these two waits, 3 of 360 times on GitHub
+    // (run 53304792922): the list had no renderer yet, so none was ended and nobody was told.
+    assert.strictEqual(await PW.run(browser.cdp, sessionId, () => 1), 1);
+    const tabs = await PW.until(async () => (await browser.cdp('SystemInfo.getProcessInfo')).processInfo.filter((p) => p.type === 'renderer'), (list) => list.length);
     const asked = PW.run(browser.cdp, sessionId, () => new Promise(() => {}));
     // Its process is ended from outside: on Linux, Page.crash leaves it busy for minutes before it is gone (2027-01-02, Chrome 159).
-    for (const p of (await browser.cdp('SystemInfo.getProcessInfo')).processInfo) if (p.type === 'renderer') process.kill(p.id, 'SIGKILL');
+    for (const p of tabs) process.kill(p.id, 'SIGKILL');
     await assert.rejects(asked, /Runtime.evaluate: the tab broke/);
     await assert.rejects(browser.cdp('Browser.crash'), /Browser.crash: the browser ended/);
     await assert.rejects(browser.cdp('Browser.getVersion'), /Browser.getVersion: the browser ended/, 'and whoever asks afterwards');
