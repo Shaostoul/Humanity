@@ -13,7 +13,8 @@ fn lawns() -> Lawns {
 }
 
 /// A LAWN IS FROM ABOVE AS LIGHT AS IT IS SAID TO BE (`Lawn::from_above`, BUG-NEW-31): each row's own patch, looked at from three
-/// heights and four sides, ray by ray, its blades shaded as the shader does.
+/// heights and four sides, ray by ray, its blades shaded as the shader does. Within 8%, and 10% where ears stand over the blades:
+/// what is worked out leaves those out.
 #[test]
 fn a_patch_from_above_is_as_light_as_is_worked_out() {
     const N: usize = 96;
@@ -72,7 +73,7 @@ fn a_patch_from_above_is_as_light_as_is_worked_out() {
                     sum += nearest.iter().map(|(y, c)| if *y < 0.0 { 1.0 } else { c * own }).sum::<f32>() / (N * N) as f32;
                 }
                 let (seen, said) = (sum / 4.0, of.from_above(row, tall, up, &AS_IT_SAYS));
-                if (seen / said - 1.0).abs() >= 0.08 {
+                if (seen / said - 1.0).abs() >= if of.ears(row, EVEN, &AS_IT_SAYS) > 0 { 0.1 } else { 0.08 } {
                     off.push(format!("{} row {row}, up {up}: {seen:.3} light, and said to be {said:.3}", of.look));
                 }
                 looked += 1;
