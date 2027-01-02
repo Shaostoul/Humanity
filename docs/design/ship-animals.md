@@ -214,7 +214,8 @@ a loss, a gate left open.
   has a patch of its own a few metres wide, and the patches drift up and down the block in some two hours, 1.6 m from the fences.
 - **The budget:** the nearest 40 within 45 m are bent on the graphics card, as people are. Farther ones, to 220 m, stand still, head up or
   down, in a model of a thousand triangles, all of a kind in two draws.
-- **Not yet:** they do not step aside for you, make no sound, and there are no lambs, kids or calves among them.
+- **They let you through:** one you come within a step of walks aside, never through its fence, and goes back to its grass when you have gone.
+- **Not yet:** they make no sound, and there are no lambs, kids or calves among them.
 
 Rungs 1 and 2 need nothing drawn. Rung 3 was the ship generator's to draw and rung 5's building the
 Homesteads session's, each in a slot of theirs.

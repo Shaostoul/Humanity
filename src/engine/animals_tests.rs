@@ -71,3 +71,31 @@ fn animals_walk_as_far_as_they_are_taken_and_peck_when_they_stand() {
     m.step(hen, at + Vec3::X * 30.0, 1.2, dt);
     assert_eq!(m.doing.walked_m, before);
 }
+
+/// THE FLOCK LETS YOU THROUGH: an ewe you walk up to steps aside on her feet and no faster than she walks, never through her fence, and goes back to her
+/// grass when you have gone.
+#[test]
+fn animals_step_aside_for_you_and_go_back() {
+    let yard = ((-3.0, -20.0), (3.0, 20.0));
+    let ewe = || Stands { creature: "sheep".into(), key: 1, at: Vec3::ZERO, turn: Quat::IDENTITY, doing: Doing { low: 1.0, ..Default::default() } };
+    let (dt, mut a, mut was) = (1.0 / 60.0, Aside::default(), Vec3::ZERO);
+    for n in 0..1_800 {
+        // Somebody walks by from her right to her left, 40 cm before her, then is gone.
+        let feet = [Vec3::new(-6.0 + n as f32 * dt * 1.4, 0.0, 0.4)];
+        let mut s = ewe();
+        a.step(&mut s, 0.0, 1.4, yard, &feet, dt);
+        assert!(s.at.distance(was) <= SHY_PACE * dt + 1e-4, "she went {} m in a frame", s.at.distance(was));
+        assert!(s.at.x.abs() <= 3.0 && s.at.z.abs() <= 20.0, "she is out of her yard: {}", s.at);
+        if s.at.distance(was) > 2e-3 && n > 300 {
+            assert!(s.doing.walks > 0.0, "she slides at {n}");
+        }
+        was = s.at;
+        if n == 300 {
+            assert!(s.at.distance(feet[0]) > 0.9, "she stands in them: {} m", s.at.distance(feet[0]));
+        }
+    }
+    assert!(was.length() < 0.01 && a.walks == 0.0 && a.is == 0.0, "she came back to {was}");
+    let mut s = ewe();
+    a.step(&mut s, 0.0, 1.4, yard, &[], dt);
+    assert!(s.doing.low > 0.99, "and grazes");
+}

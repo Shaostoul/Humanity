@@ -46,6 +46,8 @@ pub struct Grazer {
     pub walks: f32,
     pub low: f32,
     pub turned: f32,
+    /// The ground it may step aside on: its cell inside the fences, from corner to corner.
+    pub yard: ((f32, f32), (f32, f32)),
 }
 
 /// When: the world's days, which say on which block, and the seconds everybody's clock shows.
@@ -121,6 +123,7 @@ impl Patch {
             walks: if (TURN_S..there + 0.1).contains(&t) { walks } else { 0.0 },
             low: down * (1.0 - looks),
             turned: looks * (dice(self.key, k as u64 ^ 0x33) * 2.0 - 1.0),
+            yard: ((0.0, 0.0), (0.0, 0.0)),
         }
     }
 }
@@ -164,6 +167,8 @@ impl Fields {
                         for (i, patch) in self.patches(place, share(n + 1) - share(n), longest).into_iter().enumerate() {
                             let mut g = patch.stands(kind(&herd.animals, share(n) + i as u32, heads), now.seconds);
                             g.at = (corner.x + g.at.0, z + g.at.1);
+                            let edge = longest * 0.5;
+                            g.yard = ((corner.x + edge, z + edge), (corner.x + self.cell.0 - edge, z + self.cell.1 - edge));
                             out.push(g);
                         }
                     }

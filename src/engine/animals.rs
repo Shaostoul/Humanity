@@ -43,6 +43,8 @@ pub(crate) struct Animals {
     kinds: HashMap<String, Kind>,
     moving: HashMap<hecs::Entity, Moving>,
     flocks: Option<Flocks>,
+    /// Those of the flock that have stepped aside for somebody.
+    aside: HashMap<u32, Aside>,
     /// This frame's far ones, by mesh and material: where each stands, its turn, how far off it is.
     far: BTreeMap<(usize, usize), Vec<(Vec3, Quat, f32)>>,
 }
@@ -129,6 +131,69 @@ impl Moving {
         let in_s = if body.low.down_s.0 < 3.0 { 0.28 } else { 1.3 };
         self.doing.low = toward(self.doing.low, low, in_s);
         self.doing.turned = toward(self.doing.turned, if low > 0.0 { 0.0 } else { self.looks }, in_s);
+    }
+}
+
+/// How near a person comes before an animal of the flock steps aside, metres from its nose or tail, and how fast it goes.
+const SHY_M: f32 = 1.5;
+const SHY_PACE: f32 = 1.3;
+
+/// How far an animal of the flock has stepped aside from where the clock has it, for the people near it.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+struct Aside {
+    by: Vec3,
+    yaw: f32,
+    /// How much it goes by this and not by the clock, 0 to 1, and how much it walks.
+    is: f32,
+    walks: f32,
+    walked_m: f32,
+}
+
+impl Aside {
+    /// The next `dt` seconds of `s`, `long` metres from nose to tail, in its `yard`, with people at `feet`. Gives it as it stands now.
+    fn step(&mut self, s: &mut Stands, yaw: f32, long: f32, yard: ((f32, f32), (f32, f32)), feet: &[Vec3], dt: f32) {
+        let within = long * 0.5 + SHY_M;
+        let mut to = Vec3::ZERO;
+        for f in feet {
+            let off = (s.at + to - *f) * Vec3::new(1.0, 0.0, 1.0);
+            let far = off.length();
+            if far < within {
+                // Straight away from them, or the way it looks when they stand in it.
+                to += off.try_normalize().unwrap_or(Vec3::new(yaw.sin(), 0.0, yaw.cos())) * (within - far);
+            }
+        }
+        let inside = (s.at + to).clamp(Vec3::new(yard.0 .0, s.at.y, yard.0 .1), Vec3::new(yard.1 .0, s.at.y, yard.1 .1));
+        let goes = inside - s.at - self.by;
+        // With somebody near it stands until it has a step to make, so that it does not shuffle while you walk by.
+        let gone = to == Vec3::ZERO;
+        let least = if gone || self.walks > 0.0 { 0.03 } else { 0.25 };
+        let way = if goes.length() > least { goes.clamp_length_max(SHY_PACE * dt) } else { Vec3::ZERO };
+        self.by += way;
+        if gone && way == Vec3::ZERO {
+            self.by -= self.by.clamp_length_max(0.05 * dt);
+        }
+        self.walked_m += way.length();
+        let toward = |now: f32, to: f32, in_s: f32| now + (to - now).clamp(-dt / in_s, dt / in_s);
+        self.walks = toward(self.walks, if way == Vec3::ZERO { 0.0 } else { 1.0 }, 0.25);
+        let aside = way != Vec3::ZERO || self.by.length() > 0.1;
+        if self.is == 0.0 {
+            self.yaw = yaw;
+        }
+        self.is = toward(self.is, if aside { 1.0 } else { 0.0 }, 0.8);
+        let round = std::f32::consts::TAU;
+        let turn = |from: f32, to: f32| (to - from + round * 0.5).rem_euclid(round) - round * 0.5;
+        if way != Vec3::ZERO {
+            self.yaw += turn(self.yaw, way.x.atan2(way.z)).clamp(-5.0 * dt, 5.0 * dt);
+        } else if s.doing.walks > 0.1 {
+            self.yaw += turn(self.yaw, yaw).clamp(-5.0 * dt, 5.0 * dt);
+        }
+        if self.is > 0.0 {
+            s.at += self.by;
+            s.turn = Quat::from_rotation_y(yaw + turn(yaw, self.yaw) * self.is);
+            s.doing.walked_m += self.walked_m;
+            s.doing.walks = s.doing.walks.max(self.walks);
+            s.doing.low *= 1.0 - self.walks;
+        }
     }
 }
 
@@ -316,8 +381,8 @@ fn living(state: &mut EngineState, dt: f32) -> Vec<Stands> {
     out
 }
 
-/// The animals of the ring's flocks round `eye`, where the days and the clock have them.
-fn grazing(state: &EngineState, eye: Vec3) -> Vec<Stands> {
+/// The animals of the ring's flocks round `eye`, where the days and the clock have them, or a step aside for who walks among them.
+fn grazing(state: &EngineState, eye: Vec3, aside: &mut HashMap<u32, Aside>, dt: f32) -> Vec<Stands> {
     let (Some(f), Some(ship)) = (&state.animals.flocks, state.gui_state.build.ship_structure.as_ref()) else { return Vec::new() };
     let (Some(floor), true) = (ship.floor.as_ref(), crate::engine::home_plot::aboard(state)) else { return Vec::new() };
     let time = state.data_store.get::<std::sync::Mutex<GameTime>>("game_time").and_then(|m| m.lock().ok().map(|t| (t.elapsed_seconds, t.seconds_per_day())));
@@ -325,16 +390,34 @@ fn grazing(state: &EngineState, eye: Vec3) -> Vec<Stands> {
     let seconds = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());
     let now = Now { days: elapsed / a_day.max(1.0), seconds };
     let near = f.fields.near(&f.herds, floor, now, ((eye.x, eye.z), SEEN_M), |c| state.animals.kinds.get(c).map_or(1.4, |k| k.long));
-    near.into_iter()
+    let mut feet: Vec<Vec3> = state.game_world.world.query::<(&humanity_core::ecs::components::Transform, &crate::net::sync::RemotePlayer)>().iter().map(|(t, _)| t.position).collect();
+    feet.push(crate::engine::creature_ground::player_feet(state));
+    let mut still: HashMap<u32, Aside> = HashMap::new();
+    let out = near
+        .into_iter()
         .filter(|g| state.animals.has(&g.creature))
-        .map(|g| Stands {
-            creature: g.creature,
-            key: FLOCK | u64::from(g.key),
-            at: Vec3::new(g.at.0, 0.0, g.at.1),
-            turn: Quat::from_rotation_y(g.yaw),
-            doing: Doing { walked_m: g.walked_m, walks: g.walks, low: g.low, turned: g.turned },
+        .map(|g| {
+            let mut s = Stands {
+                creature: g.creature,
+                key: FLOCK | u64::from(g.key),
+                at: Vec3::new(g.at.0, 0.0, g.at.1),
+                turn: Quat::from_rotation_y(g.yaw),
+                doing: Doing { walked_m: g.walked_m, walks: g.walks, low: g.low, turned: g.turned },
+            };
+            let long = state.animals.kinds[&s.creature].long;
+            let by = feet.iter().any(|f| (f.x - s.at.x).hypot(f.z - s.at.z) < long * 0.5 + SHY_M && (f.y - s.at.y).abs() < 2.0);
+            if let Some(mut a) = aside.get(&g.key).copied().or(by.then(Aside::default)) {
+                a.step(&mut s, g.yaw, long, g.yard, &feet, dt);
+                // Back on its own spot it goes by the clock again.
+                if by || a.is > 0.0 {
+                    still.insert(g.key, a);
+                }
+            }
+            s
         })
-        .collect()
+        .collect();
+    *aside = still;
+    out
 }
 
 /// Draw the animals round you. After the people, whose frame of skinning theirs joins.
@@ -345,7 +428,9 @@ pub(crate) fn draw(state: &mut EngineState, out: &mut Vec<RenderObject>, dt: f32
         return;
     }
     let eye = state.eye_home();
-    let mut all: Vec<(f32, Stands)> = living(state, dt).into_iter().chain(grazing(state, eye)).map(|s| (s.at.distance(eye), s)).filter(|(far, _)| *far < SEEN_M).collect();
+    let mut aside = std::mem::take(&mut state.animals.aside);
+    let mut all: Vec<(f32, Stands)> = living(state, dt).into_iter().chain(grazing(state, eye, &mut aside, dt)).map(|s| (s.at.distance(eye), s)).filter(|(far, _)| *far < SEEN_M).collect();
+    state.animals.aside = aside;
     all.sort_by(|a, b| a.0.total_cmp(&b.0));
     let renderer = &mut gpu!(state).renderer;
     let mut slots: HashMap<usize, usize> = HashMap::new();

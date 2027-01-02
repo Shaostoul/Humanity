@@ -31,6 +31,7 @@ fn ship_flock_stands_on_its_block_inside_its_fences() {
             let own = here.iter().filter(on).count();
             let heads = herd.animals.iter().map(|a| a.heads).sum::<f64>() / herd.flocks as f64;
             assert!(own as f64 > heads * 0.95 && own as f64 <= heads + 1.0, "{own} of {heads} on block {block}, day {days}");
+            assert!(here.iter().all(|g| g.at.0 >= g.yard.0 .0 && g.at.0 <= g.yard.1 .0 && g.at.1 >= g.yard.0 .1 && g.at.1 <= g.yard.1 .1), "each in its yard");
             assert!(here.iter().filter(|g| g.creature == "goat").count() > 10, "its goats walk with the sheep");
             assert_eq!(here, fields.near(&herds, &floor, now, (middle, 400.0), long), "everybody sees the same");
             // No two of one flock in one another.
