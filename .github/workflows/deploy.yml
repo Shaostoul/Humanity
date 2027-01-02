@@ -76,11 +76,7 @@ jobs:
         if: steps.plan.outputs.servers != '[]'
         continue-on-error: true
         timeout-minutes: 5
-        run: |
-          set -euo pipefail
-          node scripts/page-words.js --out page-words
-          printf '%s' "$GITHUB_SHA" > page-words/commit
-          tar -czf page-words.tar.gz -C page-words .
+        run: bash scripts/pack-page-words.sh page-words.tar.gz
 
       - name: Keep the word lists for the servers
         if: steps.words.outcome == 'success'
