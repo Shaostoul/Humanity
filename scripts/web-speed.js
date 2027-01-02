@@ -11,7 +11,8 @@
  * The pages come from this folder on 127.0.0.1, over HTTP/2 as the live server sends them (all files of a page at once, where the older way
  * hands out six at a time: the chat has 169), and every /api request answers 404, so two runs compare the website and nothing else.
  * A computer that is busy with something else makes every number larger, so a change is measured beside what was there before:
- * --against opens the page from both, in turn, and says the middle of the runs of each.
+ * --against opens the page from both, in turn, and says the middle of the runs of each. Scripts and styles come as the servers send them,
+ * without our comments (scripts/bare-web.js), where the scripts/ beside that web/ can make them.
  *
  *   node scripts/web-speed.js [--against <an older copy of web/>] [--pages front,chat,game,donate] [--langs en,es] [--runs 3]
  *                             [--kbs 400] [--wait 150] [--slow 4] [--large]
@@ -20,8 +21,9 @@
 'use strict';
 const http = require('node:http'), http2 = require('node:http2'), zlib = require('node:zlib'), fs = require('node:fs'), path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const PW = require('./phone-web.js');
+const PW = require('./phone-web.js'), BARE = require('./bare-web.js');
 
+const ROOT = path.resolve(__dirname, '..');
 const arg = (name, other) => { const i = process.argv.indexOf('--' + name); return i < 0 ? other : process.argv[i + 1]; };
 const PAGES = arg('pages', 'front,chat,game,donate').split(','), LANGS = arg('langs', 'en,es').split(',');
 const RUNS = Number(arg('runs', 3)), KBS = Number(arg('kbs', 400)), WAIT = Number(arg('wait', 150)), SLOW = Number(arg('slow', 4));
@@ -56,9 +58,9 @@ function packed(inner) {
  *  just joined. */
 const ADDRESS = { front: '/', chat: '/chat#joined', chat_read: '/chat/read' };
 
-/** In the page, before anything of it: writes down when it works. */
-const WATCH = `(() => { const t = setInterval(() => {
-  if (document.readyState === 'loading' || !window.i18n || !window.hosNavItems && !document.querySelector('nav, header')) return;
+/** In the page, before anything of it: writes down when it works: every script of its own has run, those marked `defer` too. */
+const WATCH = `(() => { let all = false; document.addEventListener('DOMContentLoaded', () => { all = true; }); const t = setInterval(() => {
+  if (!all || !window.i18n || !window.hosNavItems && !document.querySelector('nav, header')) return;
   if (i18n.t('common.close') === 'common.close' || i18n.getLanguage() !== (localStorage.getItem('humanity_language') || 'en')) return;
   window.__works = performance.now(); clearInterval(t);
 }, 10); })();`;
@@ -112,6 +114,8 @@ async function main() {
   else for (const web of [arg('against', ''), '']) {
     if (!web && sites.length === 1 && !arg('against', '')) break;
     if (web) process.env.HOS_WEB_DIR = web; else delete process.env.HOS_WEB_DIR;
+    const root = web ? path.dirname(path.resolve(web)) : ROOT, light = fs.mkdtempSync(path.join(require('./lib/scratch.js').dir(), 'hum-web-speed-light-'));
+    process.env.HOS_WEB_SENT = fs.existsSync(path.join(root, 'scripts', 'bare-web.js')) && BARE.make(light, root) ? light : '';
     const inner = await PW.serve(), front = packed(inner);
     await new Promise((r) => front.listen(0, '127.0.0.1', r));
     sites.push({ name: web ? 'before' : arg('against', '') ? 'now' : '', origin: `https://127.0.0.1:${front.address().port}`, inner, front });

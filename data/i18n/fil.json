@@ -408,9 +408,6 @@
     "loading_image": "Nilo-load ang larawan... {{file}}",
     "loading_profile": "Nilo-load ang profile...",
     "login": {
-      "age_after": "at sang-ayon kang maging magalang.",
-      "age_lead": "Kapag pumasok ka, kinukumpirma mong ikaw ay",
-      "age_strong": "18 taong gulang pataas",
       "checking": "Tinitingnan ang browser na ito...",
       "enter": "Pumasok",
       "erase_unfinished_note": "Hindi natapos ang pagbura sa account mo sa server na ito, kaya pindutin ang Pumasok at gamitin ulit ang Burahin ang account.",

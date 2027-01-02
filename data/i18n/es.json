@@ -860,9 +860,6 @@
     "loading_image": "Cargando imagen... {{file}}",
     "loading_profile": "Cargando perfil...",
     "login": {
-      "age_after": "y aceptas tratar a la gente con respeto.",
-      "age_lead": "Al entrar, confirmas que tienes",
-      "age_strong": "18 años o más",
       "checking": "Comprobando este navegador...",
       "enter": "Entrar",
       "erase_unfinished_note": "No se terminó de borrar tu cuenta en este servidor, así que presiona Entrar y usa Borrar cuenta otra vez.",

@@ -927,6 +927,12 @@ function renderMarked(marked) {
 
 const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
 
+/** Words with the values of data-i18n-vars="age=18" put in, as web/shared/i18n.js puts them in. */
+function withVars(marked, said) {
+  const vars = Object.fromEntries((said || '').split(',').map((one) => one.split('=').map((s) => s.trim())));
+  return marked.replace(/\{\{(\w+)\}\}/g, (as, name) => (vars[name] === undefined ? as : vars[name]));
+}
+
 /**
  * Check (and with write, fix) a page's static English against en.json.
  * Returns { problems: [{line, key, want, have}], out: the rewritten page }.
@@ -968,7 +974,7 @@ function htmlSync(src, en, write) {
       const end = ev.pos;
       const have = src.slice(start, end);
       if (!(key in en)) { problems.push({ line: ev.el.line, key, want: '(missing from en.json)', have }); return; }
-      const want = renderMarked(en[key]);
+      const want = renderMarked(withVars(en[key], ev.el.attrs['data-i18n-vars']));
       if (norm(have) !== norm(want)) {
         problems.push({ line: ev.el.line, key, want, have });
         if (write) edits.push([start, end, want]);

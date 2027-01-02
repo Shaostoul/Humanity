@@ -243,7 +243,7 @@ impl Renderer {
         self.nearest_first(&mut things[near..], objects, eye);
         let strands = self.strands_upload(Mat4::from_cols_array_2d(&uniform.view_proj));
         // Written down and finished on as many cores as are given, in the row's order (scene_share.rs).
-        self.hand_over_scene(view, &things, copies.then_some((near, objects.len())), grass.then_some(objects.len()), &strands, gpu_id);
+        self.hand_over_scene(view, &things, copies.then_some((near, objects.len())), grass.then_some(objects.len()), &strands, &seen, gpu_id);
         // A mirror's reflection pass, counted where it is drawn (renderer/mirror.rs; the mirror
         // probe reads the count, so a test counts real passes rather than reading a flag).
         if who == crate::renderer::gpu_costs::SceneView::Mirror {

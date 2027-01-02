@@ -23,16 +23,25 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const PAGE = path.join(ROOT, 'data', 'rules', 'page.json');
 const EN = path.join(ROOT, 'data', 'i18n', 'en.json');
-const HTML = path.join(process.env.HOS_WEB_DIR || path.join(ROOT, 'web'), 'pages', 'rules.html');
+/** How old one must be (data/rules/age.json), which this writes wherever the website says it. */
+const AGE = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'rules', 'age.json'), 'utf8')).to_join;
+const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
+const HTML = path.join(WEB, 'pages', 'rules.html');
+const WAYS_IN = ['pages/start.html', 'chat/index.html', 'shared/age.js'];
 const BEGIN = '<!-- rules:begin: written by scripts/gen-rules-html.js from data/rules/page.json and data/i18n/en.json; edit those, then run it -->';
 const END = '<!-- rules:end -->';
 
 /** en.json's words for `key`, with [[term]] marks shown as their words (the website's i18n.js marks
  *  them again where it runs). Throws on a missing key: the page must not show a key's name. */
 function wordsOf(en, key) {
+  return rawOf(en, key).replace(/\{\{age\}\}/g, String(AGE)).replace(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g, '$1');
+}
+
+/** As en.json has them. */
+function rawOf(en, key) {
   const v = key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), en);
   if (typeof v !== 'string') throw new Error('data/rules/page.json names ' + key + ', which data/i18n/en.json lacks');
-  return v.replace(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g, '$1');
+  return v;
 }
 
 // Quotes are escaped in words too, as scripts/i18n-web.js writes a key's words into static HTML.
@@ -52,12 +61,13 @@ function hrefOf(to) {
  *  punctuation (rules.rs `parts` does the same). */
 function parts(en, list) {
   let out = '';
+  const says = (key) => 'data-i18n="' + key + '"' + (rawOf(en, key).includes('{{age}}') ? ' data-i18n-vars="age=' + AGE + '"' : '');
   list.forEach((p, i) => {
     const key = typeof p === 'string' ? p : p.b || p.link;
     const w = wordsOf(en, key);
     if (i > 0 && !/^[,.;:)]/.test(w)) out += ' ';
-    if (typeof p === 'string') out += '<span data-i18n="' + key + '">' + text(w) + '</span>';
-    else if (p.b) out += '<span class="strong" data-i18n="' + key + '">' + text(w) + '</span>';
+    if (typeof p === 'string') out += '<span ' + says(key) + '>' + text(w) + '</span>';
+    else if (p.b) out += '<span class="strong" ' + says(key) + '>' + text(w) + '</span>';
     else {
       const href = hrefOf(p.to);
       out += '<a href="' + attr(href) + '"' + (href.startsWith('https://') ? ' target="_blank" rel="noopener"' : '') +
@@ -145,21 +155,30 @@ function rewrite(html, page, en) {
   return crlf ? out.replace(/\n/g, '\r\n') : out;
 }
 
+/** A page or script with the age, and the sentence it stands in, as they are today; throws where it says neither. */
+function withAge(source, name, en) {
+  const at = name.endsWith('.js') ? /const AGE = \d+;/ : /(data-i18n="rules\.age_line" data-i18n-vars=")age=\d+("[^>]*>)[^<]*</;
+  if (!at.test(source)) throw new Error('web/' + name + ' no longer says how old one must be');
+  return source.replace(at, (_all, a, b) => (name.endsWith('.js') ? 'const AGE = ' + AGE + ';' : a + 'age=' + AGE + b + text(wordsOf(en, 'rules.age_line')) + '<'));
+}
+
 function main() {
   const page = JSON.parse(fs.readFileSync(PAGE, 'utf8'));
   const en = JSON.parse(fs.readFileSync(EN, 'utf8'));
-  const html = fs.readFileSync(HTML, 'utf8');
-  const next = rewrite(html, page, en);
-  if (process.argv.includes('--check')) {
-    if (next.replace(/\r\n/g, '\n') !== html.replace(/\r\n/g, '\n')) {
-      console.error('web/pages/rules.html is not what data/rules/page.json and en.json make it: run node scripts/gen-rules-html.js');
-      process.exit(1);
-    }
-    console.log('web/pages/rules.html is current');
-    return;
+  const files = [['pages/rules.html', (s) => rewrite(s, page, en)], ...WAYS_IN.map((f) => [f, (s) => withAge(s, f, en)])];
+  const old = files.filter(([f, write]) => {
+    const at = path.join(WEB, f);
+    const was = fs.readFileSync(at, 'utf8');
+    const next = write(was);
+    if (next.replace(/\r\n/g, '\n') === was.replace(/\r\n/g, '\n')) return false;
+    if (!process.argv.includes('--check')) fs.writeFileSync(at, next);
+    return true;
+  }).map(([f]) => 'web/' + f);
+  if (old.length && process.argv.includes('--check')) {
+    console.error(old.join(', ') + ': not what data/rules and en.json make of them: run node scripts/gen-rules-html.js');
+    process.exit(1);
   }
-  if (next !== html) fs.writeFileSync(HTML, next);
-  console.log(next !== html ? 'web/pages/rules.html written' : 'web/pages/rules.html is current');
+  console.log(old.length ? old.join(', ') + ' written' : 'web/pages/rules.html and every way in are current');
 }
 
 if (require.main === module) main();

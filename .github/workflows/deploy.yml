@@ -68,24 +68,25 @@ jobs:
           chmod 600 ~/.ssh/vps
           node scripts/deploy-plan.js ~/.ssh/vps
 
-      # Each page's own words, a few KB instead of the whole list's 2 MB (scripts/page-words.js). Made here because the
-      # servers have no node; scripts/sync-web-root.sh puts them in place when `commit` is the commit it lays out.
-      # No step for them may hold up a deploy, here or below: without its list a page reads the whole one.
-      - name: Make each page's word list
-        id: words
+      # Each page's own words, a few KB instead of the whole list's 2 MB (scripts/page-words.js), and the website's scripts
+      # and styles without our comments (scripts/bare-web.js). Made here because the servers have no node;
+      # scripts/sync-web-root.sh puts them in place when `commit` is the commit it lays out. No step for them may hold
+      # up a deploy, here or below: without them the servers send what the repository holds.
+      - name: Pack the lighter website
+        id: light
         if: steps.plan.outputs.servers != '[]'
         continue-on-error: true
         timeout-minutes: 5
-        run: bash scripts/pack-page-words.sh page-words.tar.gz
+        run: bash scripts/pack-light-website.sh light-website.tar.gz
 
-      - name: Keep the word lists for the servers
-        if: steps.words.outcome == 'success'
+      - name: Keep the lighter website for the servers
+        if: steps.light.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 5
         uses: actions/upload-artifact@v4
         with:
-          name: page-words
-          path: page-words.tar.gz
+          name: light-website
+          path: light-website.tar.gz
           retention-days: 3
 
   build:
@@ -162,16 +163,16 @@ jobs:
           name: relay-${{ matrix.server.arch }}
           path: dist
 
-      - name: Fetch the pages' word lists
-        id: words
+      - name: Fetch the lighter website
+        id: light
         continue-on-error: true
         timeout-minutes: 5
         uses: actions/download-artifact@v4
         with:
-          name: page-words
+          name: light-website
 
-      - name: Copy the word lists to the server
-        if: steps.words.outcome == 'success'
+      - name: Copy the lighter website to the server
+        if: steps.light.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 5
         env:
@@ -183,7 +184,7 @@ jobs:
           printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/vps
           chmod 600 ~/.ssh/vps
           scp -i ~/.ssh/vps -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
-            page-words.tar.gz root@"$HOST":/opt/Humanity/target/page-words.tar.gz
+            light-website.tar.gz root@"$HOST":/opt/Humanity/target/light-website.tar.gz
 
       - name: Copy it to the server
         if: matrix.server.build

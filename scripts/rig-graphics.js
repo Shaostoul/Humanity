@@ -77,6 +77,7 @@ const PRIVATE_PATTERN =
 const NOT_VISUAL = new Set([
   "context_real",
   "completed_onboarding",
+  "said_old_enough",
   "concept_tour_seen",
   // The once-ever controls hint (2026-10-04): the operator's "already shown" must never be
   // mirrored into a rig, whose autopilot marks it shown itself.

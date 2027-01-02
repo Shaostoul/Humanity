@@ -61,8 +61,11 @@ Here is where HumanityOS stands:
   to anyone. Be aware the community server is public, like a town square:
   members can post and message each other. Each person chooses who may
   send them a request ("Who can reach me", in Settings > Safety) and can
-  block anyone, and the public server is not meant for children under 13
-  on their own (its privacy page says so). A family that wants a fully
+  block anyone. You must be 18 or older to join it, or to go into the
+  shared world of the game, where players meet: a precaution while the
+  game is still being made (its privacy page says so). The website, the
+  library, the tools you use by yourselves and your own world in the
+  game are open to the whole family. A family that wants a fully
   private space can run its own server, because the whole system is
   self-hostable, and then no stranger can reach it at all.
 - Everything is inspectable. The entire project is open source, under
