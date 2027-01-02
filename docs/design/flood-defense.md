@@ -820,6 +820,13 @@ the owner. What a visitor is, all of it in `src/relay/visitors.rs`:
 - **Verified meanwhile, they live here from then on**, where they stand, within ten seconds, and whoever sees them hears of it. They ask for it on
   the Game page, with the same form as below.
 
+**Their game offers them nothing they would be refused** where it can know: the map in the square says that homes are for people this server has verified
+instead of naming a key, and at a closed home there is nothing to press. Everything else they try is answered in words.
+
+**Looked at with the game itself (2027-01-01),** a visitor beside a verified person on a server of our own: in after two minutes from the start of the program,
+each sees the other walk, "Visitor" under the name, the chat both ways, the lift and the tram, a closed house stays closed, the three buttons, verified
+within seven seconds; five times out and in, two seconds out and five in; back twelve seconds after a lost line, on the same spot.
+
 There is no talking to those nearby in the world yet, so a visitor talks in the chat, where the rules are each channel's own.
 
 **Ask to be let in (2026-12-31).** The operator: "People can bother me directly to get verified. I mostly just want to know where they came

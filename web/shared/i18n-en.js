@@ -23993,6 +23993,7 @@ window.HOS_I18N_EN = {
     "stairs": "Stairs down to the work level",
     "taken": "{{address}}\nSomebody lives here",
     "town": "Town {{n}}",
+    "verified_only": "Homes are for people this server has verified.",
     "wait": {
       "one": "You can move again in {{n}} second",
       "other": "You can move again in {{n}} seconds"
@@ -28905,6 +28906,7 @@ window.HOS_I18N_EN = {
     "sign_line": "Come in and look around",
     "sign_title": "Open house",
     "title": "At your door",
+    "visitors_cannot": "Somebody's home, and it is closed. Visitors can't knock.",
     "you_knocked": "You knocked."
   },
   "home_look": {

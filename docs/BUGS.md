@@ -14102,3 +14102,15 @@ and a wishlist; the description that search engines and shared links show still 
 **Cause:** the page's first line was rewritten with the costs and the wishlist, and `page_meta.donate` is a line of its own that nobody thought of.
 
 **Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.
+
+## BUG-958: A visitor in the shared world was offered a home, and told "You knocked." (fixed 2027-01-01)
+
+**Seen:** in the first look at the newest game as a visitor beside a verified person. The map in the square said "Hold F at a free one to live there", though homes
+are for people the server has verified; at a closed home "You knocked." stood over "That is for people this server has verified"; and after
+a line that was lost for ten seconds the welcome for visitors was read out again.
+
+**Cause:** the server refuses a visitor rightly, but the map's words, the words at a gate and the welcome never asked whether one is a visitor.
+
+**Fix:** on the map a visitor reads that homes are for people this server has verified, and no key chooses one (`engine/floor_map.rs`); at a closed home
+they read that visitors can't knock (`engine/home_door.rs` `at_the_gate`); the welcome is read once for each arrival (`engine/world_line.rs`). Tests: in
+`floor_map_tests.rs` beside the other reasons no home can be chosen, and `a_visitor_is_offered_no_knock`.
