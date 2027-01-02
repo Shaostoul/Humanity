@@ -23,7 +23,7 @@ use glam::Vec3;
 use humanity_core::vertex::Vertex;
 use serde::{Deserialize, Serialize};
 
-use crate::det_math::{cos, sin};
+use crate::det_math::{cos, exp, sin};
 use crate::home_fence::{Chance, Mesh};
 
 /// The file, under data/.
@@ -46,6 +46,8 @@ const LIGHTER: f32 = 1.38;
 pub const EVEN: usize = 2;
 /// The most pieces a blade may have.
 const MOST_PIECES: u32 = 8;
+/// How light the foot of a blade is beside its tip: the shader's `LAWN_FOOT` (90-fragment-main.wgsl).
+pub const FOOT: f32 = 0.35;
 /// The bit of a vertex's packed colour by which the shader knows living leaf, which light shines through
 /// (humanity-terrain's `PlantOrgan::Leaf`).
 const LEAF: f32 = 524_288.0;
@@ -496,6 +498,48 @@ impl Lawn {
         Some([own, of(row + 1).unwrap_or(1.0), row.checked_sub(1).map_or(own, |before| of(before).unwrap_or(1.0))])
     }
 
+    /// Of how many pieces a blade of its row `row` is made, and how wide, metres. One that would bend and does not is wider, so that
+    /// there is as much leaf.
+    fn blade(&self, row: usize, how: &Making) -> (u32, f32) {
+        let of = &self.blades[row];
+        let pieces = if how.bent { of.pieces } else { 1 };
+        (pieces, of.wide_mm * 0.001 * how.wide * Blade::leaf(of.pieces, self.cut) / Blade::leaf(pieces, self.cut))
+    }
+
+    /// HOW LIGHT ITS ROW `row` IS FROM ABOVE, its blades in their light and the dark between them together, as a share of its ground's
+    /// colour: for an eye whose way there goes `up` metres up for each metre of it (1 straight over it), where the tallest blades are
+    /// `tall_m` high. To somebody standing on a lawn the blades hide the ground, and `light` and `between` are made for that; from a
+    /// roof it is mostly the ground that is seen, and every row has its own dark there, so each was a ring round the eye in squares
+    /// (BUG-NEW-31). Blades stand where they stand by chance, so what one leaves to see behind it is as light through a leafy tree.
+    pub fn from_above(&self, row: usize, tall_m: f32, up: f32, how: &Making) -> f32 {
+        /// Four of the ways they lean, each for the one beside it: the cosines of the middles of the four quarters of a half turn.
+        const WAYS: [f32; 4] = [0.923_88, 0.382_68, -0.382_68, -0.923_88];
+        const SLICES: u32 = 4;
+        let (of, up) = (&self.blades[row], up.clamp(0.05, 1.0));
+        let (pieces, wide) = self.blade(row, how);
+        let blades = self.count(row, EVEN, how) as f32 / (of.patch_m() * of.patch_m());
+        // The blade of middling height, leaning half as far as one may.
+        let high = (self.tall_cm.0 / self.tall_cm.1 + 1.0) * 0.5;
+        let (stands, leans) = (high * tall_m, self.lean * high * self.tall_m() * 0.5);
+        let level = (1.0 - up * up).sqrt();
+        let shows = WAYS.iter().map(|way| (leans * up + stands * way * level).abs()).sum::<f32>() / WAYS.len() as f32;
+        // How much leaf lies before a square metre of ground, a blade's whole width counted all the way up.
+        let leaf = blades * wide * shows / up;
+        let tint = self.tints.iter().map(|t| 0.2126 * t.0 + 0.7152 * t.1 + 0.0722 * t.2).sum::<f32>() / self.tints.len().max(1) as f32;
+        let (mut seen, mut left) = (0.0, 1.0);
+        // From the tips down, each slice before what is under it.
+        for (k, n) in (0..pieces).rev().flat_map(|k| (0..SLICES).rev().map(move |n| (k, n))) {
+            let (foot, tip) = (Blade::at(k, pieces, self.cut), Blade::at(k + 1, pieces, self.cut));
+            let t = (n as f32 + 0.5) / SLICES as f32;
+            let (at, width) = (foot.0 + (tip.0 - foot.0) * t, foot.2 + (tip.2 - foot.2) * t);
+            let past = exp(-leaf * width * (tip.0 - foot.0) / SLICES as f32);
+            // A blade's own light is 0.8 to 1 (`patch`).
+            seen += left * (1.0 - past) * of.light * 0.9 * tint * (FOOT + (1.0 - FOOT) * at);
+            left *= past;
+        }
+        seen + left * of.between.unwrap_or(1.0)
+    }
+
     /// How many ears a patch of its row `row` has, `full` of `FULL`: none where its blades are wider than a stalk would show.
     pub fn ears(&self, row: usize, full: usize, how: &Making) -> usize {
         let (Some(e), Some(of), Some(first)) = (&self.ears, self.blades.get(row), self.blades.first()) else { return 0 };
@@ -517,9 +561,7 @@ impl Lawn {
             ground(&mut out, side, darks.map(|d| d / (of.light * most)));
         }
         let count = self.count(row, full, how);
-        // One that would bend and does not is wider, so that there is as much leaf.
-        let pieces = if how.bent { of.pieces } else { 1 };
-        let wide = of.wide_mm * 0.001 * how.wide * Blade::leaf(of.pieces, self.cut) / Blade::leaf(pieces, self.cut);
+        let (pieces, wide) = self.blade(row, how);
         // Its own dice: the look's name, the row and the variant, mixed (FNV-1a).
         let name = format!("{}/{row}/{variant}", self.look);
         let mut chance = Chance(name.bytes().fold(0x811c_9dc5, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193)));

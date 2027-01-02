@@ -14228,3 +14228,20 @@ blades (`Blotches`, crates/humanity-ship/src/lawns.rs), which come to nothing ov
 that any two meet without a line.
 
 **Check:** `wide_patches_show_no_squares`. Not yet looked at in the game.
+
+## BUG-NEW-31: rings round you on a lawn seen from above, in steps along its patches
+
+**Found:** 2027-01-02, in Light and sky's look at the lawn beside home 1 from 20 m up, with BUG-NEW-30 mended: near by the lawn was a tenth
+darker than farther out (103 138 70 against 114 148 78), and the line between the two ran in steps along the patches of a metre.
+
+**Cause:** each distance has patches of its own, with a light for its blades and a dark for the ground between them that are made for
+somebody standing on the lawn, to whom the blades hide the ground. From above it is mostly the ground that is seen, and its dark is 0.75
+in one row, 0.9 in the next and none in the last. The mower's stripes ended at that line as well: a patch wider than one has none.
+
+**Fix:** `Lawn::from_above` (crates/humanity-ship/src/lawns.rs) works out how light a row's blades and the dark between them are together
+from any height, and a patch under an eye more than 2.5 m over it takes that out again, wholly from 9 m on (`evened`,
+src/engine/lawns.rs): every row is then as light as the ground. For somebody standing on the lawn nothing is changed. The stripes, and
+whatever else a wider patch cannot show, come to nothing before such a one takes over (`soon`).
+
+**Check:** `a_patch_from_above_is_as_light_as_is_worked_out` looks at every row's own patch ray by ray, `from_above_a_lawn_is_one_green` at a
+whole lawn from 20 m. Not yet looked at in the game.

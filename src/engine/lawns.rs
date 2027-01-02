@@ -55,7 +55,7 @@ use glam::{Quat, Vec3};
 use humanity_core::cores;
 use humanity_core::vertex::Vertex;
 use humanity_ship::gardens::{Mound, FADE_SHARE};
-use humanity_ship::lawns::{Kind, Lawn, Lawns, Making, Planted, Visitors, AT_THE_EDGE, EVEN, FULL, PATCH_M, VARIANTS};
+use humanity_ship::lawns::{Kind, Lawn, Lawns, Making, Planted, Stripes, Visitors, AT_THE_EDGE, EVEN, FULL, PATCH_M, VARIANTS};
 use humanity_ship::ship_looks::{Look, ShipLooks};
 use humanity_terrain::grass::{
     grass_clump_gain, grass_detail_for, grass_height_field, grass_layer_on, GRASS_BLADES_PER_TILLER, GRASS_COVER_MAX, GRASS_COVER_MIN, GRASS_FIELD_RAD,
@@ -179,6 +179,38 @@ impl Ground {
 fn told(wide: f32, over: f32) -> f32 {
     let wider = (over - 1.0).clamp(0.0, 1.0);
     1.0 - wider * (1.0 - ((wide / over - 3.0) / 9.0).clamp(0.0, 1.0))
+}
+
+/// From how high over a lawn its rows are made alike in light, and from where wholly, metres (`evened`): over a person's own
+/// eyes, and on a roof.
+const OVER_IT_M: (f32, f32) = (2.5, 9.0);
+
+/// What makes a patch as light from above as the ground itself is, whatever its row (BUG-NEW-31): 1 for somebody standing on the
+/// lawn, for whom the rows' own light is made. `drawn` are the rows that share its place, each with its fade (`levels_in`), `tall_m`
+/// how high it stands there, the eye `high_m` over it and `away` from it.
+fn evened(of: &Lawn, drawn: &[Option<(usize, f32)>; 2], tall_m: f32, (high_m, away): (f32, f32), how: &Making) -> f32 {
+    let t = ((high_m - OVER_IT_M.0) / (OVER_IT_M.1 - OVER_IT_M.0)).clamp(0.0, 1.0);
+    if t <= 0.0 {
+        return 1.0;
+    }
+    // What is there of each while one gives way to the other, and the ground's own where nothing follows.
+    let (mut light, mut there) = (0.0, 0.0);
+    for &(row, fade) in drawn.iter().flatten() {
+        let share = if fade > 0.0 { fade } else { 1.0 + fade };
+        light += share * of.from_above(row, tall_m, high_m / away.max(0.1), how);
+        there += share;
+    }
+    light += (1.0_f32 - there).max(0.0);
+    1.0 + t * t * (3.0 - 2.0 * t) * (1.0 / light.max(0.3) - 1.0)
+}
+
+/// What the next row's patches are to one that will give way to them: how wide they are, and how soon, 0 to 1: from 0.6 of the
+/// way to where they begin. Until then it has gone over to showing what they can show, so that nothing ends at a line.
+type Soon = Option<(f32, f32)>;
+
+fn soon(reaches: &[(usize, f32)], nth: usize, away: f32, of: &Lawn) -> Soon {
+    let (reach, &(next, _)) = (reaches[nth].1, reaches.get(nth + 1)?);
+    Some((of.blades[next].patch_m(), ((away / reach - 0.6) / (1.0 - FADE_SHARE - 0.6)).clamp(0.0, 1.0)))
 }
 
 /// A ground something grows on: which row of the file, and from where to where, ship metres.
@@ -772,6 +804,7 @@ impl Grown {
             }),
             Grows::Blades(nth) => {
                 let (row, reach) = reaches[nth];
+                let Some(how) = self.grass.map(|g| g.making()) else { return };
                 let wide = of.blades[row].patch_m();
                 // From where the row before it begins to give way.
                 let near = nth.checked_sub(1).map_or(0.0, |n| reaches[n].1);
@@ -781,8 +814,10 @@ impl Grown {
                     if wide <= PATCH_M && covered(cell.at, 0.1) || in_a_heap(cell.at, wide * -0.72) {
                         return;
                     }
-                    if let Some((_, fade)) = levels_in(away, reaches).into_iter().flatten().find(|(r, _)| *r == row) {
-                        let (full, variant, copy) = cell.patch(area, of, row);
+                    let drawn = levels_in(away, reaches);
+                    if let Some((_, fade)) = drawn.into_iter().flatten().find(|(r, _)| *r == row) {
+                        let (full, variant, mut copy) = cell.patch(area, of, row, soon(reaches, nth, away, of));
+                        copy.tint *= evened(of, &drawn, copy.stretch.y, (cell.eye_m, away), &how);
                         out.entry(Part::Patch { lawn: area.lawn, row, full, variant }).or_default().push(put(copy, fade));
                     }
                 });
@@ -972,7 +1007,7 @@ impl<'a> Walk<'a> {
                     continue;
                 }
                 for ix in some {
-                    let cell = Cell { at: Vec3::new(area.lo.x + wide * (ix as f32 + 0.5), area.hi.y + LIFT_M, z), size: (wide, deep) };
+                    let cell = Cell { at: Vec3::new(area.lo.x + wide * (ix as f32 + 0.5), area.hi.y + LIFT_M, z), size: (wide, deep), eye_m: eye.y - area.hi.y };
                     let away = (cell.at - eye).length();
                     if away >= reach.0 && away <= reach.1 && seen(cell.at.x, 1) {
                         each(&cell, away, &|copy, fade| CopyInstance::new(turn * copy.at + off, turn * copy.turn, copy.tint.to_array(), fade).stretched(copy.stretch));
@@ -1015,6 +1050,8 @@ struct Copied {
 struct Cell {
     at: Vec3,
     size: (f32, f32),
+    /// How high over it the eye is, metres.
+    eye_m: f32,
 }
 
 impl Cell {
@@ -1024,8 +1061,8 @@ impl Cell {
         lattice_hash(x.wrapping_add(n.wrapping_mul(7919)), z.wrapping_add(n.wrapping_mul(104_729)))
     }
 
-    /// Which patch of the row `row` of `of` fills it, how full and which variant, and how it lies.
-    fn patch(&self, area: &Area, of: &Lawn, row: usize) -> (usize, u32, Copied) {
+    /// Which patch of the row `row` of `of` fills it, how full and which variant, and how it lies, the next row's patches as `soon` as that.
+    fn patch(&self, area: &Area, of: &Lawn, row: usize, soon: Soon) -> (usize, u32, Copied) {
         let side = of.blades[row].patch_m();
         // At the edge of its ground the patch that leans over neither of two of its sides (`AT_THE_EDGE`), turned so that they lie there.
         let at_edge = self.at_the_edge(area);
@@ -1039,14 +1076,17 @@ impl Cell {
         // Its high stands and low ones; a low one is a dry one, by the planet's sum (`grass_senescence`).
         let stand = grass_height_field(lat, lon);
         let tall = of.tall_m() * stand / HIGHEST * stubble;
+        let (next, soon) = soon.unwrap_or((side, 0.0));
         let over = self.size.0.max(self.size.1);
+        let over = over + (next - over).max(0.0) * soon;
         let own = told(STANDS_M, over);
         let dry = of.dry.map_or(Vec3::ONE, |d| Vec3::ONE.lerp(d.tint.into(), DRY * (1.0 - own) + ((1.0 - stand) * 0.8).max(0.0) * own));
         let stretch = if quarters % 2 == 0 { Vec3::new(wide, tall, deep) } else { Vec3::new(deep, tall, wide) };
-        // The mower's stripes, along x, where a patch is no wider than one.
-        let mown = of.stripes.filter(|s| self.size.1 <= s.wide_m * 1.1).map_or(1.0, |s| if (self.at.z / s.wide_m).floor() as i64 % 2 == 0 { 1.0 + s.light } else { 1.0 - s.light });
+        // The mower's stripes, along x, where a patch is no wider than one; they come to nothing before one that is.
+        let fades = |s: &Stripes| if next > s.wide_m * 1.1 { 1.0 - soon } else { 1.0 };
+        let mown = of.stripes.filter(|s| self.size.1 <= s.wide_m * 1.1).map_or(0.0, |s| fades(&s) * if (self.at.z / s.wide_m).floor() as i64 % 2 == 0 { s.light } else { -s.light });
         let dealt = 1.0 + 0.12 * (self.dice(1) - 0.5) / over.max(1.0);
-        let tint = area.ground.at(self.at.x, self.at.z, over) * dry * (of.blades[row].light * of.lightest() * mown * dealt);
+        let tint = area.ground.at(self.at.x, self.at.z, over) * dry * (of.blades[row].light * of.lightest() * (1.0 + mown) * dealt);
         let turn = Quat::from_rotation_y(quarters as f32 * std::f32::consts::FRAC_PI_2);
         let variant = if at_edge.contains(&true) { AT_THE_EDGE } else { ((self.dice(2) * VARIANTS as f32) as u32).min(VARIANTS - 1) };
         (full, variant, Copied { at: self.at, turn, stretch, tint })

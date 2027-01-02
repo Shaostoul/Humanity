@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3125 Rust files (1,311,352 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,262 lines) under `web/`.
+3125 Rust files (1,311,563 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,262 lines) under `web/`.
 
 ## Folders
 
@@ -522,7 +522,7 @@
 - `house_sign.rs` (295): A HOUSE NUMBER BY EVERY GATE (2026-12-25, docs/design/ship-homes-and-logistics.md question 19, 9): a small board on a post beside each home's front walk, with the home's number and its address on it. Main items: HouseSign, Line, Letter, Stroke, Standing, Set, Signs, HOUSE_SIGN_FILE (+1 more).
 - `indoors.rs` (199): WHERE A HOME'S HOUSE IS on its plot (docs/design/who-may-come-in.md, section 4). Main items: Indoors, Way, ShippedHouse, MOST_BOXES.
 - `joined.rs` (493): A HOME FOR TWO (2026-12-25, docs/design/joined-homes.md, rung 2): the room two homes back to back share. Main items: Joined, SharedRoom, Roof, Lamp, Piece, Half, FloorBox, Behind (+19 more).
-- `lawns.rs` (768): LAWNS: THE GRASS AND THE FLOWERS THAT GROW ON A GROUND (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lawns, Visitors, Visitor, Flier, Lawn, Stripes, Ears, Planted (+13 more).
+- `lawns.rs` (810): LAWNS: THE GRASS AND THE FLOWERS THAT GROW ON A GROUND (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lawns, Visitors, Visitor, Flier, Lawn, Stripes, Ears, Planted (+14 more).
 - `layout.rs` (186): Ship layout, data-driven definitions loaded from RON files. Main items: Direction, RoomType, ShipClass, DoorDef, RoomDef, DeckDef, ShipDef, ShipLayout.
 - `levels.rs` (197): The LEVELS of a ship (Maps increment 3, "into the ship, deck by deck", docs/design/maps-zoom-to-anything.md section 5.7): the floors a person can be on aboard, from the bodies standing in it, so th... Main items: ShipLevel, level_name, standing_bodies, body_on_level, ship_levels, levels_of, level_at, by_ordinal (+3 more).
 - `lib.rs` (267): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
@@ -1187,7 +1187,7 @@
 - `keybind_capture.rs` (213): Keybind CAPTURE step (Settings > Controls, 2026-08-12), extracted from lib.rs's raw winit keyboard arm per the monolith ratchet. Main items: handle_keybind_capture.
 - `lasting_snow.rs` (122): SNOW CAPS (2026-12-26, docs/design/snow.md): hands the planet's lasting snow to the shader and to the ground under your feet. Main items: Caps, rows, run.
 - `launch_focus.rs` (440): Launch-focus policy: does this boot deserve the foreground? Main items: launch_audio, open_audio_on_click, launch_in_background, launch_show, quiet_asked, show_window_behind, show_window_behind_as, show_window_behind.
-- `lawns.rs` (1124): THE GRASS AND THE FLOWERS ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Heap, Lay, Block, growing, lay, materials, under, set_off (+3 more).
+- `lawns.rs` (1164): THE GRASS AND THE FLOWERS ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Heap, Lay, Block, growing, lay, materials, under, set_off (+3 more).
 - `leaf_kinds.rs` (101): THE LEAVES' PICTURES, FROM THEIR NUMBERS TO THE CARD (2026-12-25). Main items: prepare.
 - `leaf_lights.rs` (63): WHICH LEAVES GLOW, FOR THE SHADER (2026-12-26, docs/design/surface-marks.md "Plants that glow"): `leaf_lights` in data/plants_visual.ron as the table assets/shaders/pbr/88-leaf-light.wgsl reads: ho... Main items: table, lit, MOST.
 - `lending.rs` (336): BORROWING WHAT SOMEBODY HAD IN THEIR HANDS WHEN THEY WENT DOWN, IN THE GAME (2026-12-23; docs/design/game-modes.md, section 7.7, rung G3). Main items: Over, Mine, Says, two_hand_grips, goes_to, hands_word, could_take, on_game_message (+4 more).

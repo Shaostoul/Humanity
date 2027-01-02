@@ -12,6 +12,73 @@ fn lawns() -> Lawns {
     Lawns::load(&data()).expect("data/ship/lawns.ron")
 }
 
+/// A LAWN IS FROM ABOVE AS LIGHT AS IT IS SAID TO BE (`Lawn::from_above`, BUG-NEW-31): each row's own patch, looked at from three
+/// heights and four sides, ray by ray, its blades shaded as the shader does.
+#[test]
+fn a_patch_from_above_is_as_light_as_is_worked_out() {
+    const N: usize = 96;
+    let light = |c: Vec3| c.dot(Vec3::new(0.2126, 0.7152, 0.0722));
+    let mut looked = 0;
+    for of in lawns().lawns.iter().filter(|l| !l.blades.is_empty()) {
+        for row in 0..of.blades.len() {
+            let (side, tall) = (of.blades[row].patch_m(), of.tall_m());
+            let (vs, is) = of.patch(row, EVEN, 0, &AS_IT_SAYS);
+            for up in [0.5_f32, 0.8, 1.0] {
+                let level = (1.0 - up * up).sqrt();
+                let mut sum = 0.0;
+                for quarter in 0..4 {
+                    let (s, c) = (quarter as f32 * std::f32::consts::FRAC_PI_2 + 0.4).sin_cos();
+                    // Each corner where the eye's own ray through it meets the ground; the patch goes on past its sides.
+                    let to = |v: &Vertex| {
+                        let y = v.position[1] * tall;
+                        Vec3::new(v.position[0] - c * level / up * y, y, v.position[2] - s * level / up * y)
+                    };
+                    let mut nearest = vec![(-1.0_f32, 0.0_f32); N * N];
+                    for t in is.chunks_exact(3) {
+                        let v = [0, 1, 2].map(|k| &vs[t[k] as usize]);
+                        let p = v.map(to);
+                        let packed = v[0].uv[0] as u32;
+                        let colour = light(Vec3::new((packed >> 8 & 255) as f32 / 255.0, (packed & 255) as f32 / 255.0, v[0].uv[1]));
+                        let leaf = v[0].uv[0] >= LEAF;
+                        let whole = (p[1].x - p[0].x) * (p[2].z - p[0].z) - (p[2].x - p[0].x) * (p[1].z - p[0].z);
+                        if whole.abs() < 1e-12 {
+                            continue;
+                        }
+                        let cell = |v: f32| ((v / side + 0.5) * N as f32 - 0.5) as i64;
+                        let (x0, x1) = (p.iter().map(|q| q.x).fold(f32::MAX, f32::min), p.iter().map(|q| q.x).fold(f32::MIN, f32::max));
+                        let (z0, z1) = (p.iter().map(|q| q.z).fold(f32::MAX, f32::min), p.iter().map(|q| q.z).fold(f32::MIN, f32::max));
+                        for iz in cell(z0) - 1..=cell(z1) + 1 {
+                            for ix in cell(x0) - 1..=cell(x1) + 1 {
+                                let at = |i: i64| ((i as f32 + 0.5) / N as f32 - 0.5) * side;
+                                let (x, z) = (at(ix), at(iz));
+                                let share = |a: Vec3, b: Vec3| ((b.x - a.x) * (z - a.z) - (x - a.x) * (b.z - a.z)) / whole;
+                                let w = [share(p[1], p[2]), share(p[2], p[0]), share(p[0], p[1])];
+                                // The ground is the patch's own and no more; what leans out comes back in on the other side.
+                                if w.iter().any(|w| *w < 0.0) || !leaf && (ix < 0 || iz < 0 || ix >= N as i64 || iz >= N as i64) {
+                                    continue;
+                                }
+                                let y = w[0] * p[0].y + w[1] * p[1].y + w[2] * p[2].y;
+                                let slot = &mut nearest[iz.rem_euclid(N as i64) as usize * N + ix.rem_euclid(N as i64) as usize];
+                                if y > slot.0 {
+                                    *slot = (y, colour * if leaf { FOOT + (1.0 - FOOT) * y / tall } else { 1.0 });
+                                }
+                            }
+                        }
+                    }
+                    // Where a row has no dark of its own, the ground's colour shows: 1, as the patch's own colours are shares of `lightest`.
+                    let own = of.blades[row].light * of.lightest();
+                    sum += nearest.iter().map(|(y, c)| if *y < 0.0 { 1.0 } else { c * own }).sum::<f32>() / (N * N) as f32;
+                }
+                let (seen, said) = (sum / 4.0, of.from_above(row, tall, up, &AS_IT_SAYS));
+                println!("{} row {row}, up {up}: seen {seen:.3}, said {said:.3}", of.look);
+                assert!((seen / said - 1.0).abs() < 0.08, "{} row {row}, up {up}: {seen} light, and said to be {said}", of.look);
+                looked += 1;
+            }
+        }
+    }
+    assert!(looked > 30, "{looked} looks");
+}
+
 /// EVERY GREEN GROUND HAS ITS GRASS. Each lawn grows on a drawn row of looks.ron, and each row drawn as a lawn has
 /// one, or it would be a flat sheet close by; the Commons', the town square's and the mall's gardens, every
 /// homestead's open grass and the strips along the streets are laid in ground that something grows on.

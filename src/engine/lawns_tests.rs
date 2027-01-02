@@ -653,7 +653,7 @@ fn wide_patches_show_no_squares() {
             wide_rows += 1;
             let wide = of.blades[row].patch_m();
             let side = (100.0 / wide) as usize;
-            let tint = |i: usize, k: usize| light(Cell { at: lo + Vec3::new(10.0 + wide * i as f32, 0.0, 10.0 + wide * k as f32), size: (wide, wide) }.patch(&area, of, row).2.tint);
+            let tint = |i: usize, k: usize| light(Cell { at: lo + Vec3::new(10.0 + wide * i as f32, 0.0, 10.0 + wide * k as f32), size: (wide, wide), eye_m: 1.7 }.patch(&area, of, row, None).2.tint);
             for (i, k) in (1..side).flat_map(|i| (1..side).map(move |k| (i, k))) {
                 let (here, beside, before) = (tint(i, k), tint(i - 1, k), tint(i, k - 1));
                 for other in [beside, before] {
@@ -684,6 +684,67 @@ fn wide_patches_show_no_squares() {
         }
     }
     assert!(wide_rows > 4, "{wide_rows} rows of wide patches");
+}
+
+/// A LAWN SEEN FROM A ROOF HAS NO RINGS AND NO SQUARES (BUG-NEW-31): from 20 m over it every patch, its blades and the dark between them
+/// together, is as light as the ground it lies on, whatever its distance and with the mower's stripes gone before the patches are too
+/// wide for them; and for somebody standing on it nothing is changed.
+#[test]
+fn from_above_a_lawn_is_one_green() {
+    let light = |c: Vec3| c.dot(Vec3::new(0.2126, 0.7152, 0.0722));
+    let looks = ShipLooks::load(&data()).expect("data/ship/looks.ron");
+    for look in ["mown_lawn", "meadow"] {
+        let mut g = grown(look, Vec3::new(-70.0, 0.0, -70.0), Vec3::new(70.0, 0.0, 70.0));
+        g.grass = Some(ULTRA);
+        let (ground, how) = (Ground::of(looks.of(look)), ULTRA.making());
+        let lay = g.lay.as_ref().expect("it grows");
+        let reaches = lay.sort(&lay.lawns.lawns[lay.areas[0].lawn], ULTRA.far_m).reaches;
+        // By how far off in metres: the lightest, the darkest and the mean patch there.
+        let look_from = |high: f32| {
+            let eye = Vec3::new(0.0, high, 0.0);
+            let mut rings: BTreeMap<usize, Vec<f32>> = BTreeMap::new();
+            for (part, copies) in g.groups(eye, AS_IT_IS, &|_, _| true) {
+                let Part::Patch { lawn, row, .. } = part else { continue };
+                let of = &lay.lawns.lawns[lawn];
+                for c in copies {
+                    let [x, y, z, fade] = c.pos_fade;
+                    let away = (Vec3::new(x, y, z) - eye).length();
+                    let tint = Vec3::new(c.tint[0], c.tint[1], c.tint[2]);
+                    assert!(tint.max_element() < 1.0, "{look}: a patch {away} m off is {tint}, and the shader takes no more than 1");
+                    // Of two that share a place, the one that is going, with what is there of both.
+                    if fade > 0.0 || away > 60.0 {
+                        continue;
+                    }
+                    let up = (high / away).min(1.0);
+                    let next = reaches.iter().position(|r| r.0 == row).and_then(|n| reaches.get(n + 1)).map(|r| r.0);
+                    let tall = of.tall_m() * 0.8;
+                    let both = (1.0 + fade) * of.from_above(row, tall, up, &how) - fade * next.map_or(1.0, |n| of.from_above(n, tall, up, &how));
+                    let own = light(tint) / (of.blades[row].light * of.lightest()) / light(ground.at(x, z, of.blades[row].patch_m()));
+                    rings.entry((away / 2.0) as usize * 2).or_default().push(own * both);
+                }
+            }
+            rings.into_iter().filter(|(_, v)| v.len() > 30).map(|(m, v)| (m, v.iter().sum::<f32>() / v.len() as f32, v)).collect::<Vec<_>>()
+        };
+        let above = look_from(20.0);
+        assert!(above.len() > 12, "{look}: {} rings", above.len());
+        for (m, mean, v) in &above {
+            println!("{look}, 20 m up, {m} m off: {mean:.3}, {:.3} to {:.3}", v.iter().copied().fold(f32::MAX, f32::min), v.iter().copied().fold(0.0, f32::max));
+            // A meadow is thick here and thin there, and dry in places, which is its own.
+            assert!(look == "meadow" || (mean - 1.0).abs() < 0.06, "{look}: {m} m off it is {mean} as light as its ground");
+        }
+        for pair in above.windows(2) {
+            assert!(look == "meadow" || (pair[0].1 / pair[1].1 - 1.0).abs() < 0.04, "{look}: a ring between {} and {} m, {} beside {}", pair[0].0, pair[1].0, pair[0].1, pair[1].1);
+        }
+    }
+    let lawns = Lawns::load(&data()).expect("data/ship/lawns.ron");
+    let of = &lawns.lawns[lawns.lawns.iter().position(|l| l.look == "mown_lawn").expect("the mown lawn")];
+    let standing = evened(of, &[Some((2, 0.0)), None], 0.07, (1.7, 15.0), &ULTRA.making());
+    assert_eq!(standing, 1.0, "somebody standing on it sees what was made for them");
+    // Its stripes: whole at half the way, gone where the wider patches begin.
+    let reaches = of.reaches(ULTRA.far_m);
+    let (wide, late) = soon(&reaches, 2, reaches[2].1 * 0.9, of).expect("a row after it");
+    assert!(wide > 1.5 && late == 1.0, "the next patches are {wide} m wide, and {late} of the way there");
+    assert_eq!(soon(&reaches, 2, reaches[2].1 * 0.5, of), Some((wide, 0.0)));
 }
 
 /// A PATCH AND THE ONE THAT TAKES ITS PLACE ARE TOGETHER AS THICK AS ONE, run in the shader's own function: with `t` of the closing
@@ -736,6 +797,7 @@ fn the_shader_knows_a_patch() {
     assert_eq!(crate::renderer::pipeline::shader_class(BLADES.0), crate::renderer::pipeline::ShaderClass::Grass);
     assert!(BLADES.1 > 0.5);
     let wgsl = crate::renderer::shader_loader::assembled_pbr_source();
+    assert!(wgsl.contains(&format!("const LAWN_FOOT: f32 = {};", humanity_ship::lawns::FOOT)), "how light a blade's foot is differs");
     for line in [
         "return material.params.z >= 22.5 && material.params.z < 23.5 && material.params.w > 0.5;",
         "if (is_lawn()) { return lawn_sway(lawn_stands(vpos, vuv_x, g_inst_data.w), t); }",
