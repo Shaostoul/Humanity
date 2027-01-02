@@ -647,10 +647,15 @@ impl Track<'_> {
     /// How long a person counts on from stepping onto stop `a`'s platform to stepping out at `b`, seconds:
     /// half the time between two cars, the hops with the stands between, and the doors.
     pub fn trip_s(&self, a: usize, b: usize) -> f64 {
+        self.round_s() / f64::from(self.line.cars.max(1)) * 0.5 + self.ride_s(a, b) + self.line.running.doors_s
+    }
+
+    /// How long the ride from stop `a` to stop `b` is, with the stands between, seconds.
+    pub fn ride_s(&self, a: usize, b: usize) -> f64 {
         let r = &self.line.running;
         let (lo, hi) = (a.min(b), a.max(b));
         let hops: f64 = self.stops_m.get(lo..=hi).unwrap_or_default().windows(2).map(|w| r.hop_s(w[1] - w[0])).sum();
-        self.round_s() / f64::from(self.line.cars.max(1)) * 0.5 + hops + hi.saturating_sub(lo + 1) as f64 * r.stand_s + r.doors_s
+        hops + hi.saturating_sub(lo + 1) as f64 * r.stand_s
     }
 
     /// Where a person boards at stop `stop`, for each door of a car: on the platform before it, and in the

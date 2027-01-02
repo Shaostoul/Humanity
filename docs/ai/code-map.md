@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3116 Rust files (1,309,476 lines) under `src/` and `crates/*/src/`; 274 JavaScript files (155,910 lines) under `web/`.
+3119 Rust files (1,309,924 lines) under `src/` and `crates/*/src/`; 274 JavaScript files (155,910 lines) under `web/`.
 
 ## Folders
 
@@ -40,6 +40,7 @@
 - `crates/humanity-ship/src/town_life/` (8 files): A TOWN'S PEOPLE THROUGH THE DAY (2026-12-23, docs/design/crowd-simulation.md, "One town's day"): who is on a town square at a moment, whe...
 - `crates/humanity-ship/src/ways/` (23 files): THE WAYS OF THE SHIP (2026-12-31, docs/design/ship-network.md): every street, road, lane and tram line as one network.
 - `crates/humanity-ship/src/ways/halls/` (2 files): WHAT STANDS ON THE LOWEST FLOOR, as shapes (2026-12-31, docs/design/ship-network.md section 4, step 1b): data/ways/halls.ron's parts, and...
+- `crates/humanity-ship/src/ways/halls/signs/` (2 files): WHERE AM I, AND WHICH WAY (2027-01-01, docs/design/ship-network.md step 1f): every hall's number on its walls, and before every avenue a...
 - `crates/humanity-systems/src/` (129 files)
 - `crates/humanity-systems/src/ai/` (4 files): AI system, behavior state machine for NPCs and creatures.
 - `crates/humanity-systems/src/combat/` (19 files): Combat system, damage processing, hit detection, death, status effects.
@@ -64,7 +65,7 @@
 - `src/assets/` (5 files): Asset manager, loads and caches game data with hot-reload support.
 - `src/base/` (10 files): The base service: `HumanityOS --background` (docs/design/base-service.md; rung 0, the skeleton, 2026-12-15).
 - `src/config/` (8 files): Persistent configuration for the native desktop app.
-- `src/engine/` (425 files): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
+- `src/engine/` (426 files): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
 - `src/engine/crossing_tests/` (26 files): TESTS OF THE CRATES BELOW, TOGETHER WITH THE ENGINE (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and needed be...
 - `src/engine/mcp/` (6 files): The dev MCP endpoint (2026-10-22): the running game serves the Model Context Protocol on 127.0.0.1, so an AI session drives and inspects...
 - `src/engine/screens/` (10 files): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a...
@@ -574,7 +575,7 @@
 - `structure.rs` (1302): Structural building pieces (v0.583): the data-driven registry for every NON-machine, NON-wall buildable element -- stairs, ramps, ladders, elevators, teleporters, train platforms, roads, ... Main items: StructureKind, MeshShape, GuardSpec, HandrailSpec, StructureType, ZoneType, ZoneFiller, NarrowFiller (+31 more).
 - `sunline.rs` (343): `data/ship/sunline.ron`: THE SUNLINE, the generated ship's own light (master plan 3.2 and 3.13; docs/design/ship-generator.md section 9, rung 3). Main items: Level, Roof, Sunline, Light, SUNLINE_FILE, MOST_SKY, CLEAR_ROOF.
 - `test_homes.rs` (71): THE TEST HOMES (2026-12-18, the ship generator's goal 3): the two-storey homestead and the bit of the seed ship round it, frozen in tests/fixtures/homes/ when the seed ship and its homes were delet... Main items: ship_with_columns, one_of_each_kind, two_storey_homestead, two_storey_ship_unassembled, two_storey_ship, TWO_STOREY_KIND, TWO_STOREY_HOUSEHOLDS, TWO_STOREY_HOMESTEAD_RON (+1 more).
-- `tram.rs` (796): THE TRAM'S TIMETABLE (home-grid.md section 12.6 and section 15 rung 7): where every car of a line is at a moment, and whether its doors are open, from the moment alone. Main items: TramStop, StopHead, StopRoom, TramLine, Car, Bench, Weighs, Motor (+12 more).
+- `tram.rs` (801): THE TRAM'S TIMETABLE (home-grid.md section 12.6 and section 15 rung 7): where every car of a line is at a moment, and whether its doors are open, from the moment alone. Main items: TramStop, StopHead, StopRoom, TramLine, Car, Bench, Weighs, Motor (+12 more).
 - `transit.rs` (226): Transit links (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"): the jumps aboard that are not walking. Main items: TransitLink, links_of, link_at.
 - `wall_collision.rs` (1806): First-person wall + door collision for the home_structure (v0.556). Main items: SegmentKind, WallSegment, NearWalls, door_panel_segment, wall_segments, wall_segments_with_shell_cuts, sight_segments_with_shell_cuts, ship_wall_segments (+12 more).
 - `wall_paintings.rs` (204): PAINTINGS ON THE WALLS (2026-12-26, docs/design/home-grid.md section 13.7, "Murals"): where an outside wall is bare enough for one, and which hangs there. Main items: BareWall, Hung, hang, hang_at_home, hang_picked, seed.
@@ -646,7 +647,7 @@
 - `carts.rs` (625): THE CARTS THAT GO ROUND THE HOMES' PODS (2027-01-01, docs/design/ship-network.md section 3.2 and step 1c): where each one is at a moment. Main items: Hold, Rolls, Shelf, Waits, Carts, Moving, Which, Stop (+6 more).
 - `check.rs` (50): WHETHER THE WAYS FIT TOGETHER (docs/design/ship-network.md section 2.5): what `Ways::load` asks of the three files before a ship is made from them, so somebody who edits one hears what is wrong wit...
 - `goods.rs` (308): GOODS UP INTO THE TOWN (2027-01-01, docs/design/ship-network.md section 4): data/ways/goods.ron. Main items: Yard, Lift, Mover, Parts, Goods, Pallet, Moment, GOODS_FILE.
-- `halls.rs` (983): WHAT STANDS ON THE LOWEST FLOOR, as shapes (2026-12-31, docs/design/ship-network.md section 4, step 1b): data/ways/halls.ron's parts, and what `super::lowest` works out: the walls with their doors,... Main items: Made, MadeOf, On, Across, Round, Form, Only, Part (+18 more).
+- `halls.rs` (989): WHAT STANDS ON THE LOWEST FLOOR, as shapes (2026-12-31, docs/design/ship-network.md section 4, step 1b): data/ways/halls.ron's parts, and what `super::lowest` works out: the walls with their doors,... Main items: Made, MadeOf, On, Across, Round, Form, Only, Part (+18 more).
 - `kinds.rs` (156): THE KINDS OF WAY: data/ways/kinds.ron (its head says what every field means). Main items: Level, Traffic, Way, Band, LampsAlong, TramKind, Kind, Kinds (+1 more).
 - `lay.rs` (71): WHERE THE WAYS LIE ROUND A RING: data/ways/ring.ron (its head says what every field means). Main items: At, Laid, RingWays, RING_FILE.
 - `loads.rs` (74): WHAT MAY GO WHERE (2027-01-01, docs/design/ship-network.md section 2.7): data/ways/loads.ron. Main items: Class, Loads, LOADS_FILE.
@@ -661,8 +662,13 @@
 
 ## crates/humanity-ship/src/ways/halls/
 
-- `signs.rs` (346): WHERE AM I, AND WHICH WAY (2027-01-01, docs/design/ship-network.md step 1f): every hall's number on its walls, and before every avenue a board over the road with a picture of a crate, one of a tram... Main items: Numbers, Boards, Limits, Signs, Arrow, Says, Stops, Leads (+1 more).
+- `signs.rs` (351): WHERE AM I, AND WHICH WAY (2027-01-01, docs/design/ship-network.md step 1f): every hall's number on its walls, and before every avenue a board over the road with a picture of a crate, one of a tram... Main items: Numbers, Boards, Limits, Signs, Arrow, Says, Stops, Leads (+1 more).
 - tests: `signs_tests.rs`
+
+## crates/humanity-ship/src/ways/halls/signs/
+
+- `stops.rs` (226): THE SIGNS OF A TRAM STOP (2027-01-01, docs/design/ship-network.md section 4): the line as a map on the wall, with where you are on it and how many minutes it is to each other stop, and boards that... Main items: Room, Corners, What, StopSign, StopSigns, OnMap.
+- tests: `stops_tests.rs`
 
 ## crates/humanity-systems/src/
 
@@ -1068,7 +1074,7 @@
 - `editor.rs` (2229): The construction (build) editor's viewport logic: picking, placing, dragging and duplicating rooms, walls, machines, lights and structures under the cursor, plus undo, redo and autosave. Main items: light_ring_under_cursor, editor_snapshot, editor_restore, arms_autosave, construction_history_tick, history_start_from, history_checkpoint, history_undo (+47 more).
 - `effects_row.rs` (1219): The effects row: every effect in the game on a stand along the first street outside the home (2026-12-22, docs/design/visual-effects.md section 3a). Main items: EffectsRow, doors, measured, now, reload, reload_effects, look_again, frame (+6 more).
 - `effects.rs` (581): What starts each effect in the game (2026-12-22, docs/design/visual-effects.md, block 1). Main items: When, Ground, Effects, reload, note_ground, ground, frames, frame (+9 more).
-- `engine_boot.rs` (730): `EngineState::boot`: everything the app keeps between frames, built with or without the view's GPU (the headless sim runner, increment 4, 2026-11-15; docs/design/headless-sim-runner.md). Main items: BootOptions, work_beside_the_data.
+- `engine_boot.rs` (731): `EngineState::boot`: everything the app keeps between frames, built with or without the view's GPU (the headless sim runner, increment 4, 2026-11-15; docs/design/headless-sim-runner.md). Main items: BootOptions, work_beside_the_data.
 - `event_loop.rs` (328): The app's event loop and what wakes it (base service piece 1e, 2026-12-15: split from the tray's window code, notifications rung 2 part 2, when the game stopped hiding in the tray: its close button... Main items: Hidden, Posted, event_loop, event_loop_android, wake, posted, focused, closed_by_another_program (+3 more).
 - `eye_plate.rs` (299): THE PLATE UNDER THE EYE (docs/design/ship-generator.md section 11, 2026-12-23; the operator: "Let's make every plot assignable."): the ring's floor is flat plates, each turned a little from the nex... Main items: step, ring_seconds, over, of_station, turn_with.
 - `eyes.rs` (113): THE EYES OF WHOEVER STANDS NEAR (2026-12-25, docs/design/surface-finishes.md): everybody has an iris of their own, and the shader is told where their lids lie, so a near person's eyes have material... Main items: Eyes, iris_of, number_of_key.
@@ -1100,7 +1106,7 @@
 - `frame_house_power.rs` (173): The home's power and world-scale flight (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: switched-on lights drawing their wattage through one power... Main items: run.
 - `frame_hud_voice.rs` (162): The performance counters, voice keys and the updater (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: the FPS counter and the F2 overlay's frame-ti... Main items: run.
 - `frame_keys.rs` (897): The frame's keyboard input (the file-size split, step 1, 2026-11-14): the window's `KeyboardInput` event, moved out of `window_event` in src/lib.rs as it was. Main items: run, is_go_back.
-- `frame_lists_home.rs` (472): The home's draw lists (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: the frame's draw lists taken from `EngineState::draw_bufs` (into `FrameVars`... Main items: run.
+- `frame_lists_home.rs` (473): The home's draw lists (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: the frame's draw lists taken from `EngineState::draw_bufs` (into `FrameVars`... Main items: run.
 - `frame_lists_world.rs` (482): The world's draw lists (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: deployed vehicles, the barn's visible storage, and the game time and weather b... Main items: run.
 - `frame_load_screens.rs` (172): The network, loading and the in-world screens (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: the network pump (`engine::frame_net`), the page ope... Main items: run.
 - `frame_lock.rs` (977): The camera's frame lock to a planet: its altitude bands (surface walking below 10 km, co-rotation to 100 km, inertial flight by 1,000 km) and the sun, cloud and god-ray numbers that follow from it. Main items: surface_band_ceiling_m, in_surface_band, ground_radius_m, current_planet_spin, sun_azimuth, ground_anchor, cloud_ground_params, godray_scale (+15 more).
@@ -1213,7 +1219,7 @@
 - `mine_tasks.rs` (152): Tasks of my own: the desktop's half that touches the app and the sockets (docs/design/tasks.md rung 1, 2026-11-02, fixing BUG-217). Main items: ensure, add, change, delete, flush, screens_dm.
 - `miniatures.rs` (527): SMALL THINGS MADE OF PARTS (2026-12-26, docs/design/surface-marks.md, "Living lines"): an engine, a coach or a piece of track, as boxes and turned shapes in data/marks/living.ron, and the meshes th... Main items: Axis, Part, Shape, Shapes, shapes.
 - `mirrors.rs` (496): MIRRORS: the engine's side of the planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorQuad, Active, Pane, Mirrors, Probe, start_probe, glass_box, eye_home (+13 more).
-- `mod.rs` (679): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
+- `mod.rs` (680): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
 - `move_check.rs` (741): The game's half of the relay's speed check (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"; the relay's half is src/relay/handlers/move_check.rs). Main items: Correction, ScriptedWalk, WalkPose, ClientMoves, declare, teleport_rearm, teleporter_tick, teleport_landing (+13 more).
 - `movie.rs` (919): MOVIE MODE: record the live view to a video file, frame-exact (2026-09-30, the clip maker, `scripts/make-clips.js`). Main items: Key, RecordSpec, Recorder, Incoming, ease, pose_at, descend_mps, ffmpeg_args (+13 more).
 - `moving_house.rs` (105): MOVING INTO ANOTHER HOUSE (2026-12-22, docs/design/home-grid.md section 13.6, rung 6): the Home page's "Move into this house", done. Main items: poll, stand, settle.
@@ -1301,9 +1307,10 @@
 - `snow_field.rs` (376): HOW SNOW LIES (2026-12-26, docs/design/snow.md): its height over the ground at any place, the holes feet leave in it, and the squares its surface is made of. Main items: Waves, Foot, SnowRules, Holes, SquareId, Under, Made, squares (+1 more).
 - `snow.rs` (209): SNOW YOU SINK INTO (2026-12-26, docs/design/snow.md): on a planet where snow lies deep enough (engine/frame_ground_cover.rs says how deep), the ground round you wears a surface of its own that high... Main items: Snow, push_render_objects, FILE.
 - `splash.rs` (128): The splash: the first picture in the window, drawn before the window is shown (BUG-029, finished 2026-12-10). Main items: window_icon, show_window, draw.
-- `state.rs` (1429): `EngineState`, everything the native app keeps between frames (renderer, camera, ECS world, GUI state, audio, planets, home meshes), plus the build editor's grab, hover and undo types. Main items: GrowSpot, ConstructionGrab, GizmoRole, HoverGizmo, ObjectGrab, ConstructionGizmoGrab, Gpu, EngineState (+4 more).
+- `state.rs` (1431): `EngineState`, everything the native app keeps between frames (renderer, camera, ECS world, GUI state, audio, planets, home meshes), plus the build editor's grab, hover and undo types. Main items: GrowSpot, ConstructionGrab, GizmoRole, HoverGizmo, ObjectGrab, ConstructionGizmoGrab, Gpu, EngineState (+4 more).
 - `stock_piles.rs` (1009): Visible storage (2026-09-26; the gameplay arc's step 4). Main items: kind_for_class, stored_volumes, unit_counts, assign_kinds, pile_positions, rack_slots, crate_footprint, in_storage_room (+23 more).
 - `stones.rs` (256): THE DRY-STONE WALLS' STONES, ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.1). Main items: set_off, prepare, place.
+- `stop_signs.rs` (128): THE SIGNS OF THE TRAM STOP YOU ARE IN (2027-01-01, docs/design/ship-network.md section 4): the map of the line, on which the trams go along as they do outside, and the boards that lead to them, to... Main items: StopSigns, push.
 - `storey_probe.rs` (226): What the dev IPC reports of the walk between storeys (ship homes increment 7, 2026-10-21). Main items: room_json, lifts_json, cars_now, frame_json, done_json, parse_face.
 - `street_art.rs` (167): CHALK AND PAINT ON THE SHIP'S STREETS (2026-12-24, docs/design/surface-marks.md, "Chalk and paint"): suns, houses, a hopscotch, as children leave them on a quiet road, sprayed words and flowers, an... Main items: Laid, StreetArt.
 - `street_grass.rs` (368): GRASS BESIDE THE SHIP'S STREETS (2026-12-24, docs/design/surface-marks.md, "Glowing grass"): real blades on the strips along every street of every ring, whose tips glow after dark and brighten wher... Main items: Walks, StreetGrass, NearStreet, streets_near, dice.

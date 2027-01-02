@@ -545,6 +545,7 @@ impl EngineState {
             ways: Default::default(),
             carts: Default::default(),
             hall_sets: Default::default(),
+            stop_signs: Default::default(),
             goods: Default::default(),
             town_life: Default::default(),
             floor_map: Default::default(),

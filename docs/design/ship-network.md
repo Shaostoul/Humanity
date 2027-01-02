@@ -411,6 +411,22 @@ is still bare is [ship-inside.md](ship-inside.md). Checked against the code 2027
   shadows before more is added.
 - **Where nothing may stand** is checked by the tests: front walks, gates, berths, lamps, the mouths of streets, the hedges, and the line where the floor bends.
 
+### Furnishing: the tram stops
+
+Their halls and the lifts' foot were long bare corridors with a few chairs (Homes and gardens' walk of 2027-01-01 counts them among its ten
+worst places). Since that day:
+
+- **The line is a map on the wall** of all three rooms of a stop: every stop where it lies along the line, its pictures (a tree for a green, a star
+  where the ring ends in glass, the town hall), a red ring where you are, and how many minutes the ride to each other stop takes. The trams go along
+  it as they do outside, by the same clock. On the platform aft lies on the map where it lies for who stands there.
+- **Boards with pictures and arrows** lead to the trams, the lifts and the stair, one before you whichever way you walk, and each door has its own
+  picture over it. At the foot they say which hall is behind the door, by its number.
+- **One list for every stop:** `stops` in `data/ways/signs.ron`, as every stop is built from one file. Where the stops lie, how long a ride takes
+  and which hall is behind the door is worked out (`crates/humanity-ship/src/ways/halls/signs/stops.rs`).
+- **What it costs.** One draw for all the signs of the stop you are in, and one for each tram on each of its three maps (`src/engine/stop_signs.rs`).
+  Nothing where no stop is within 60 m, and nothing is sent.
+- **Not there yet:** a sign on the glass head on the square, which is over the deck, where these paints are not loaded.
+
 ### Furnishing: one hall filled as it is used
 
 "The hall itself is a fine building with nothing in it" (the session that leads the ship's work, 2027-01-01, of the tram's picture): one hall is filled first, and

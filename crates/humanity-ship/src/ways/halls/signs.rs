@@ -15,6 +15,8 @@ use crate::ways::loads::Loads;
 use crate::ways::lowest::{Lowest, Side, Under, LANE_DOOR_M};
 use crate::ways::{HALL_ROAD, LANE};
 
+pub mod stops;
+
 pub const SIGNS_FILE: &str = "ways/signs.ron";
 /// How far the paint lies before what it is on.
 const PROUD_M: f32 = 0.008;
@@ -70,6 +72,8 @@ pub struct Signs {
     pub letters: BTreeMap<char, Letter>,
     pub stroke: f32,
     pub pictures: BTreeMap<String, Vec<Stroke>>,
+    /// What hangs in a tram stop.
+    pub stops: stops::StopSigns,
     /// The digits, from house_sign.ron, with the letters above.
     #[serde(skip)]
     digits: Option<HouseSign>,
@@ -79,7 +83,7 @@ pub struct Signs {
 }
 
 /// Which way an arrow points for who reads it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Arrow {
     Left,
     Right,
@@ -111,6 +115,7 @@ impl Signs {
         for p in ["cargo", "tram", "arrow"] {
             s.pictures.get(p).ok_or_else(|| format!("data/{SIGNS_FILE}: no picture '{p}'"))?;
         }
+        s.stops.check(halls, &s.pictures)?;
         if s.numbers.every_m.1 < 1.0 || s.numbers.tall_m <= 0.0 || s.boards.picture_m <= 0.0 || s.limits.size_m <= 0.0 {
             return Err(format!("data/{SIGNS_FILE}: a size that is no size"));
         }
@@ -261,7 +266,8 @@ impl Signs {
     fn tall_in_the_ring(&self, text: &str) -> f32 {
         let within = 2.0 * (RING - self.stroke * 0.5) * 0.92;
         // The corners of what is written lie on that circle.
-        (within / (1.0 + self.long(text).powi(2)).sqrt()).min(0.34)
+        let long = self.long(text);
+        (within / (1.0 + long * long).sqrt()).min(0.34)
     }
 
     /// How long `text` is, as a share of how tall.

@@ -330,6 +330,7 @@ pub(crate) mod home_sign;
 pub(crate) mod shown_home;
 pub(crate) mod set_out;
 pub(crate) mod hall_sets;
+pub(crate) mod stop_signs;
 pub(crate) mod goods;
 /// Waiting for a place in a server's shared world (docs/design/flood-defense.md section 15).
 pub(crate) mod world_line;

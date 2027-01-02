@@ -30,7 +30,7 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 - **Size:** 35,937 lines in 105 files, 1,981 of them in 9 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 89, `test-support` 19, `wasm` 5.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, art, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 2,147, engine 1,325, systems 668, renderer 222, ship 177, net 128, relay 117, animation 53, base 22, terrain 21, first 7, art 1.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, art, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 2,147, engine 1,326, systems 668, renderer 222, ship 177, net 128, relay 117, animation 53, base 22, terrain 21, first 7, art 1.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 427 tests, and this runs exactly them, checked against every test's name:
 
@@ -47,7 +47,7 @@ just test-lib --crate humanity-core
 | `i18n::tf` | 272 | gui 207, engine 39, ship 18, net 7, renderer 1 |
 | `storage::data_dir` | 234 | gui 118, engine 38, systems 28, renderer 21, relay 12, ship 11, net 3, base 2, terrain 1 |
 | `hot_reload::data_store::DataStore` | 197 | systems 110, engine 80, gui 4, net 1, relay 1, ship 1 |
-| `reuse::enabled` | 176 | engine 85, gui 59, renderer 25, systems 4, relay 2, ship 1 |
+| `reuse::enabled` | 177 | engine 86, gui 59, renderer 25, systems 4, relay 2, ship 1 |
 | `ecs::components` | 108 | systems 71, engine 33, gui 1, net 1, relay 1, ship 1 |
 | `embedded_data::load_data_or_embedded` | 98 | systems 30, engine 21, renderer 17, gui 15, net 6, relay 4, ship 4, terrain 1 |
 | `i18n::t_dyn` | 97 | gui 72, engine 17, ship 5, net 1, relay 1, systems 1 |

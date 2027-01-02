@@ -6803,6 +6803,11 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Code: `crates/humanity-ship/src/street_things.rs` (what stands near a place), `src/engine/set_out.rs` (drawn, solid, sat on), `src/engine/shown_home.rs` (`make_bodies`, `seat_looked_at`)
 - Tests: `crates/humanity-ship/src/street_things_tests.rs`
 
+**The tram line as a map on the wall, with the trams moving on it, and signs to them (2027-01-01, docs/design/ship-network.md section 4).** In every tram stop's hall, on its platform and at the lifts' foot hangs the whole line: where you are, every stop with its picture and the minutes to it, and the trams where they are this moment. Boards with pictures and arrows, no words to read, lead to the trams, the lifts, the stair and the hall behind the door.
+- Data: `stops` in `data/ways/signs.ron`
+- Code: `crates/humanity-ship/src/ways/halls/signs/stops.rs` (the shapes), `src/engine/stop_signs.rs` (drawn, and the trams on the map)
+- Tests: `crates/humanity-ship/src/ways/halls/signs/stops_tests.rs`, `src/engine/stop_signs.rs`
+
 **One hall filled as it is really used: the town's workshop (2027-01-01, docs/design/ship-network.md section 4, not seen in the game yet).** The operator: "We need to finish fully furnishing everything with rooms, logistics, machines, piping, etc." Hall 19 under the town hall, where the town's tram stop opens: a cart being mended on a lift table, benches with tools, four runs of pallet shelves, a loader at its charging post, lockers, a kitchen counter, tables and couches to sit at, and the machines that make the benches and stalls for the streets above. Solid to walk into, its seats sat on with the use key, its name on a card when you walk in.
 - Data: `data/ways/sets.ron` (every set, row by row, and where each stands), `data/ways/things.ron` (racks, loader, pallet truck, lift table, crane on a post, cup, painted floor); words `hall_sets.*`
 - Code: `crates/humanity-ship/src/ways/sets.rs` (the rows, their shapes and what stands in the way), `src/engine/hall_sets.rs` (drawn and solid), `src/engine/set_out.rs` (its machines and seats)
