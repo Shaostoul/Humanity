@@ -3220,7 +3220,7 @@ fn hair_is_told_how_much_light_reaches_it() {
 /// under every throat.
 #[test]
 fn told_skin_asks_the_shadow_pictures_past_its_own_head() {
-    use humanity_animation::skin_light::{of, reach, LOWER_M, SELF_M};
+    use humanity_animation::skin_light::{reach, LOWER_M, SELF_M};
     let lib = read_library(&repo_data()).unwrap();
     let look = lib.look.as_ref().unwrap();
     for choice in ["female", "male"] {
@@ -3230,7 +3230,7 @@ fn told_skin_asks_the_shadow_pictures_past_its_own_head() {
         let skin = |k: &usize| matches!(m.parts[*k], Part::Region(_));
         let crown = (0..m.parts.len()).filter(skin).flat_map(|k| &m.model.primitives[k].vertices).map(|v| v.position[1]).fold(f32::MIN, f32::max);
         let (mut least, mut lowest, mut many) = (f32::MAX, f32::MAX, 0);
-        for (k, told) in of(&m, look, &lib.bodies[bi], head) {
+        for (k, told) in humanity_animation::light::of(&m, look, &lib.bodies[bi], Some(head), false, None).skin {
             for (v, t) in m.model.primitives[k].vertices.iter().zip(&told).filter(|(_, t)| t.way.length() > 0.01) {
                 least = least.min(v.position[1] + reach(t.way.length()) - crown);
                 lowest = lowest.min(v.position[1]);
@@ -3242,6 +3242,57 @@ fn told_skin_asks_the_shadow_pictures_past_its_own_head() {
     }
     let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"));
     assert!(shader.contains(&format!("const SKIN_SELF: f32 = {SELF_M};")) && shader.contains(&format!("const SKIN_LOWER: f32 = {LOWER_M};")));
+}
+
+/// A CLICK IN THE LOOK EDITOR SHOWS A QUICK BODY FIRST (2027-01-01, `engine::person_build`), and it is the same person: the same parts, as
+/// tall, on fewer points; the light on their head near the whole one's, and where another shirt was put on, the light they had, point
+/// for point. And one look is built the same every time, on however many cores: what is kept is what would be built.
+#[test]
+fn a_quick_body_is_the_same_person() {
+    use humanity_animation::skin_light::sees;
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let bi = body_index(&lib, "female");
+    let b = &lib.bodies[bi];
+    let detail: std::collections::BTreeMap<String, f32> = [("weight".to_string(), 0.3)].into();
+    let make = |ids: &[&str], quick: bool, last: Option<&PersonMesh>| {
+        let worn = garments(&lib, ids);
+        let finer = if quick { humanity_animation::finer::Asked::default().quick() } else { Default::default() };
+        let inputs = PersonInputs { shape: &[], detail: &detail, garments: &worn, plates: &[], covers: true, soles: true, finer };
+        crate::engine::person_build::person_mesh(b, b.base.as_ref().unwrap(), look, &lib.humanoid, &inputs, look_key(bi, &inputs), last, &|| false).expect("nobody stops it")
+    };
+    let (shirt, other) = (["skinsuit", "hair_wavy", "eyebrow005", "female_casualsuit02"], ["skinsuit", "hair_wavy", "eyebrow005", "female_casualsuit01"]);
+    let (whole, again, quick) = (make(&shirt, false, None), make(&shirt, false, None), make(&shirt, true, None));
+    let bits = |m: &PersonMesh| -> Vec<u32> {
+        let of = |v: &humanity_core::vertex::SkinnedVertex| v.position.iter().chain(&v.normal).chain(&v.uv).map(|x| x.to_bits()).collect::<Vec<_>>();
+        m.model.primitives.iter().flat_map(|p| p.vertices.iter().flat_map(of).chain(p.indices.iter().copied())).collect()
+    };
+    assert!(bits(&whole) == bits(&again), "the same look was built twice, and not the same");
+    assert_eq!((&quick.parts, quick.feet.is_some()), (&whole.parts, whole.feet.is_some()));
+    assert!(quick.key != whole.key && quick.model.vertex_count() < whole.model.vertex_count());
+    let tall = |m: &PersonMesh| m.model.primitives.iter().flat_map(|p| &p.vertices).map(|v| v.position[1]).fold(f32::MIN, f32::max);
+    assert!((tall(&quick) - tall(&whole)).abs() < 0.005, "{} and {} m tall", tall(&quick), tall(&whole));
+    // What each place of the skin's picture was told.
+    let told = |m: &PersonMesh| -> std::collections::HashMap<(u32, u32, bool), humanity_animation::skin_light::Told> {
+        let place = |v: &humanity_core::vertex::SkinnedVertex| (v.uv[0].to_bits(), v.uv[1].to_bits(), v.position[0] < 0.0);
+        m.light.skin.iter().flat_map(|(k, t)| m.model.primitives[*k].vertices.iter().map(place).zip(t.iter().copied())).collect()
+    };
+    let (all, few) = (told(&whole), told(&quick));
+    let ways: Vec<Vec3> = (0..40).map(|i| { let (a, y) = (i as f32 * 2.4, (i as f32 + 0.5) / 40.0); Vec3::new(a.cos() * (1.0 - y * y).sqrt(), y, a.sin() * (1.0 - y * y).sqrt()) }).collect();
+    let light = |t: &humanity_animation::skin_light::Told, l: Vec3| sees(t.way.normalize_or(Vec3::Y), t.cosine, l);
+    let apart: Vec<f32> = few.iter().filter_map(|(at, t)| Some((t, all.get(at)?))).filter(|(t, _)| t.way.length() > 0.5).map(|(t, u)| ways.iter().map(|l| (light(t, *l) - light(u, *l)).abs()).sum::<f32>() / 40.0).collect();
+    let mean = apart.iter().sum::<f32>() / apart.len() as f32;
+    eprintln!("{} points: the quick light is {mean:.3} off", apart.len());
+    assert!(apart.len() > 500 && mean < 0.12, "{} points, {mean} off", apart.len());
+    let changed = make(&other, true, Some(&whole));
+    let (now, mut kept) = (told(&changed), 0);
+    for (at, t) in &now {
+        if let Some(was) = all.get(at) {
+            assert_eq!(t, was, "a point of the skin was told anew");
+            kept += 1;
+        }
+    }
+    assert!(kept > 2000 && kept * 10 > now.len() * 9, "{kept} of {} points kept their light", now.len());
 }
 
 /// TOP AND TROUSERS HAVE A COLOUR EACH (`dyes.ron`): every outfit with a colour for its legs is drawn in two parts that meet at
