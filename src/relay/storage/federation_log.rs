@@ -11,8 +11,10 @@
 //! (keep_time.rs), are SCRUBBED at once (their text replaced by
 //! nothing, the number kept), so a link that catches up later is never sent words their author or
 //! a moderator took back. An erased account's are scrubbed whole, its profile copies, key cards and
-//! the key in the row with them (account.rs `delete_account_in`); only the request to the linked
-//! servers to take it off theirs stays, for the same days, where a server was ever linked.
+//! the key in the row with them (account.rs `delete_account_in`). What stays for the same days is what
+//! the linked servers must still hear: the request to take the account off theirs (written only where
+//! a server was ever linked), what took a credential back, a proposal and a closed vote, which stay
+//! here too, and a ban, which outlives an erase.
 //!
 //! THE CURSORS (`federation_cursors`) are this server's place in each linked server's outbox: the
 //! outbox's own random id (so a linked server whose database was replaced starts again from
@@ -387,15 +389,16 @@ impl Storage {
             .unwrap_or_default()
     }
 
-    /// Whether `key` has a message here in a federated room, or deleted one that a linked server may
-    /// still have to be told of (asked before an erase, so the linked servers are told to remove
-    /// their copies only when there are any: the erase says it for the deletes, whose rows it takes).
+    /// Whether `key` has a message here in a federated room, or had one in the outbox's days: a row with
+    /// an author is a message's, its edit or its delete, and there is one only for a room that was shared
+    /// then, whatever it is now (asked before an erase, so the linked servers are told to remove their
+    /// copies only when there are any: the erase says it for the deletes too, whose rows it takes).
     pub fn posted_in_federated_rooms(&self, key: &str) -> Result<bool, rusqlite::Error> {
         self.with_conn(|conn| {
             conn.query_row(
                 "SELECT EXISTS(SELECT 1 FROM messages m JOIN channels c ON c.id = COALESCE(m.channel_id, 'global')
                  WHERE m.from_key = ?1 AND m.msg_type = 'chat' AND c.federated = 1)
-                 OR EXISTS(SELECT 1 FROM federation_outbox WHERE author = ?1 AND kind = 'delete')",
+                 OR EXISTS(SELECT 1 FROM federation_outbox WHERE author = ?1)",
                 params![key],
                 |r| r.get::<_, bool>(0),
             )

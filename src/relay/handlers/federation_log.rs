@@ -194,6 +194,11 @@ pub async fn link_up(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<S
     if let Ok(mut outs) = state.fed.outs.lock() {
         outs.insert(peer.to_string(), LinkOut { sending: Sending::Waiting, queued: queued.clone() });
     }
+    // Its place is kept from the first time it comes up, before anything numbered came from it (the same as
+    // no place to `place`): that it was linked once is what an erase asks (`anyone_linked`).
+    if let Ok(None) = state.db.fed_cursor(peer) {
+        let _ = state.db.set_fed_cursor(peer, "", 0);
+    }
     ask(state, peer, tx).await;
     // And which of its posts in the rooms shared here this server does not hold (BUG-580).
     crate::relay::handlers::federation_history::start(state, peer, tx);

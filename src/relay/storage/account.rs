@@ -512,7 +512,7 @@ impl Storage {
             // Their rows in the log the linked servers catch up from (storage/federation_log.rs): what was said, their
             // profile copies, their key card, the objects that went just above, and their key in every one. The numbers
             // stay, and a link is sent a skip for each. An object that stays here (a closed vote, a proposal) stays there
-            // too. Only a message's row has its author beside the frame; whose the others are, the frame itself says.
+            // too, and so does one that takes a credential back: a server that was away would go on showing it as good. Only a message's row has its author beside the frame; whose the others are, the frame itself says.
             let key_in_objects = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, hex::decode(key).unwrap_or_default());
             del(
                 "linked_servers_log",
@@ -520,6 +520,7 @@ impl Storage {
                      WHEN 'profile' THEN json_extract(frame, '$.public_key') = ?1
                      WHEN 'key_card' THEN json_extract(frame, '$.card.key') = ?1
                      WHEN 'object' THEN json_extract(frame, '$.author_public_key_b64') = ?2
+                         AND json_extract(frame, '$.object_type') NOT IN ('revocation_v1', 'withdrawal_v1')
                          AND NOT EXISTS (SELECT 1 FROM signed_objects WHERE object_id = json_extract(frame, '$.object_id'))
                      ELSE author = ?1 END",
                 &[&key, &key_in_objects],

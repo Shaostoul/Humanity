@@ -1,7 +1,7 @@
 //! An erased account and the log the linked servers catch up from (storage/federation_log.rs). Found 2027-01-02 by
 //! the newcomer who joins a server of our own, speaks and erases (scripts/tests/newcomer-real-server.test.js).
 use crate::relay::handlers::account_erase::{carry_out, ErasedBy};
-use crate::relay::handlers::federation_log::publish;
+use crate::relay::handlers::federation_log::{link_down, link_up, publish};
 use crate::relay::handlers::{federation, key_cards};
 use crate::relay::relay::{FederatedConnection, RelayState};
 use crate::relay::storage::Storage;
@@ -47,7 +47,7 @@ fn object(kp: &DilithiumKeypair, kind: &str) -> Object {
 }
 
 /// Everything a person's stay leaves in the log: what they said, edited and deleted, their profile's copy, their key
-/// card, a proposal (which stays after an erase) and another object (which does not).
+/// card, a proposal and a credential taken back (which stay after an erase) and another object (which does not).
 async fn a_stay(st: &Arc<RelayState>, seed: u8, name: &str) -> String {
     let kp = DilithiumKeypair::from_seed(&[seed; 32]);
     let key = hex::encode(kp.public_key());
@@ -64,7 +64,7 @@ async fn a_stay(st: &Arc<RelayState>, seed: u8, name: &str) -> String {
     federation::gossip_profile(st, &key, &copy, 3, "aa", None).await;
     let card = KeyCard { v: 1, key: key.clone(), kyber: "kyber".into(), at: 4, sig: "sig".into() };
     key_cards::gossip_card(st, &card, None).await;
-    for kind in ["proposal_v1", "note_v1"] {
+    for kind in ["proposal_v1", "revocation_v1", "note_v1"] {
         let o = object(&kp, kind);
         assert!(st.db.put_signed_object(&o, None).unwrap(), "test setup: the {kind} is kept");
         federation::gossip_signed_object(st, &o, None).await;
@@ -73,8 +73,9 @@ async fn a_stay(st: &Arc<RelayState>, seed: u8, name: &str) -> String {
 }
 
 /// AN ERASE TAKES THE PERSON OUT OF THE LOG THE LINKED SERVERS CATCH UP FROM. What stays names them for a reason: the
-/// proposal, which stays here and there; their own withdrawal of the profile's copy; and the request to take their
-/// messages off, sent although their only message left was one they had deleted. Somebody else's rows are untouched.
+/// proposal, which stays here and there; the credential they took back, which a server that was away would go on
+/// showing as good; their own withdrawal of the profile's copy; and the request to take their messages off, sent
+/// although no message of theirs is left here. Somebody else's rows are untouched.
 ///
 /// Seen red SEENRED.
 #[tokio::test]
@@ -82,15 +83,16 @@ async fn an_erase_takes_the_person_out_of_the_linked_servers_log() {
     let st = fresh_state();
     let _up = link_a_server(&st).await;
     let (ann, bo) = (a_stay(&st, 7, "Ann").await, a_stay(&st, 8, "Bo").await);
-    let all = ["chat", "edit", "delete", "profile", "key_card", "object", "object"];
+    let all = ["chat", "edit", "delete", "profile", "key_card", "object", "object", "object"];
     assert_eq!(rows_naming(&st, &ann), all, "test setup: what a stay leaves");
     federation::gossip_profile(&st, &ann, &withdrawal(), 6, "bb", None).await;
 
     let receipt = carry_out(&st, &ann, "Ann", ErasedBy::Themselves).await;
     assert!(receipt.iter().any(|(part, n)| part == "linked_servers_log" && *n == 6), "the receipt counts them: {receipt:?}");
-    assert_eq!(rows_naming(&st, &ann), ["object", "withdrawal", "erase"], "what is left of Ann in the log");
-    let kept: Vec<Value> = st.db.fed_outbox_after(0, 100).unwrap().iter().filter(|r| r.kind == "object").map(|r| serde_json::from_str(&r.frame).unwrap()).collect();
-    assert_eq!(kept.iter().filter(|o| o["object_type"] == "proposal_v1").count(), 2, "both proposals are still to be sent");
+    assert_eq!(rows_naming(&st, &ann), ["object", "object", "withdrawal", "erase"], "what is left of Ann in the log");
+    let to_send: Vec<String> = st.db.fed_outbox_after(0, 100).unwrap().iter().filter(|r| r.kind == "object")
+        .map(|r| serde_json::from_str::<Value>(&r.frame).unwrap()["object_type"].as_str().unwrap().to_string()).collect();
+    assert_eq!(to_send, ["proposal_v1", "revocation_v1", "proposal_v1", "revocation_v1", "note_v1"], "Ann's two, then Bo's three");
     assert_eq!(rows_naming(&st, &bo), all, "Bo's rows are as they were");
 }
 
@@ -104,11 +106,28 @@ async fn an_erase_leaves_no_request_where_no_server_was_ever_linked() {
     let ann = a_stay(&st, 7, "Ann").await;
     federation::gossip_profile(&st, &ann, &withdrawal(), 6, "bb", None).await;
     carry_out(&st, &ann, "Ann", ErasedBy::Themselves).await;
-    assert_eq!(rows_naming(&st, &ann), ["object"], "only the proposal, which stays here too, still names Ann");
+    assert_eq!(rows_naming(&st, &ann), ["object", "object"], "only the proposal and the credential taken back still name Ann");
 
     let st = fresh_state();
-    st.db.set_fed_cursor("peer_b", "their-log", 1).unwrap();
+    let (tx, _up) = tokio::sync::mpsc::unbounded_channel();
+    link_up(&st, "peer_b", &tx).await; // it only listened: nothing numbered ever came from it
+    link_down(&st, "peer_b");
     let ann = a_stay(&st, 7, "Ann").await;
     carry_out(&st, &ann, "Ann", ErasedBy::Themselves).await;
-    assert_eq!(rows_naming(&st, &ann), ["object", "erase"], "a server linked before is still asked");
+    assert_eq!(rows_naming(&st, &ann), ["object", "object", "erase"], "a server linked before is still asked");
+}
+
+/// THE COPIES OF A ROOM THAT IS SHARED NO MORE ARE ASKED BACK TOO: no message here is in a shared room, but the log
+/// still says that one went out.
+///
+/// Seen red SEENRED.
+#[tokio::test]
+async fn an_erase_reaches_the_copies_of_a_room_that_is_shared_no_more() {
+    let st = fresh_state();
+    let _up = link_a_server(&st).await;
+    let cy = "c1".repeat(40);
+    st.db.register_name("Cy", &cy).unwrap();
+    publish(&st, "chat", &cy, 1, "", &json!({ "type": "federated_chat", "from_key": cy, "content": "hello" })).await;
+    carry_out(&st, &cy, "Cy", ErasedBy::Themselves).await;
+    assert_eq!(rows_naming(&st, &cy), ["erase"], "the linked server is asked to take Cy's line off");
 }
