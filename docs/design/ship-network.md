@@ -444,7 +444,7 @@ Nothing came to the town before: the carts serve the homes alone. Checked agains
   The mover waits for whoever stands in its way, on that person's own screen (`src/engine/goods.rs`).
 - **It carries goods alone.** Its doors open only where its platform is, and nobody can step in: people have the two lifts on the square. So no floor needs a hole.
 - **What it costs.** Nothing farther than 90 m away. In the yard about 50 draws and in the hall about 20, no lamps of its own. To be measured in the first game that holds it.
-- **The yard's guard gun and the attack there** keep their lines: 1.9 m stay free between the lift and the stands.
+- **The yard's guard gun and the attack there** keep their lines: 2.1 m stay free between the lift and the stands.
 - **Next:** the goods on the mall's shelves go up and down with what comes (Homes and gardens), and the other seven towns, one line each in `data/ways/goods.ron`.
 
 ### Rung 3: from ring to ring, to the disc, and out
