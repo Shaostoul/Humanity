@@ -403,7 +403,7 @@ async function openBrowser() {
 /** Evaluate `fn(...args)` in the page, each of `args` as JSON, its value back. Until 2027-01-02 only the first went along: a
  *  test that handed over two, the second what to wait for, never waited. */
 async function run(cdp, sessionId, fn, ...args) {
-  const r = await cdp('Runtime.evaluate', { expression: `(${fn.toString()})(${args.map((a) => JSON.stringify(a)).join(', ')})`, returnByValue: true, awaitPromise: true }, sessionId);
+  const r = await cdp('Runtime.evaluate', { expression: `(${fn.toString()})(${args.map((a) => String(JSON.stringify(a))).join(', ')})`, returnByValue: true, awaitPromise: true }, sessionId);
   if (r.exceptionDetails) throw new Error(`in the page: ${r.exceptionDetails.text} ${(r.exceptionDetails.exception || {}).description || ''}`);
   return r.result.value;
 }

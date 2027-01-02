@@ -50,6 +50,7 @@ test('what is run in a page gets every value it is handed', async () => {
   const got = await PW.run(inPage, 's', (a, b, c) => [a, b, c].map(String).join(' '), 2, null, 'end');
   assert.equal(got, '2 null end', '2, null and the end: ' + got);
   assert.equal(await PW.run(inPage, 's', (a) => String(a)), 'undefined', 'and nothing when it is handed nothing');
+  assert.equal(await PW.run(inPage, 's', (a, b) => a + ' ' + b, undefined, undefined), 'undefined undefined', 'or two times nothing');
 });
 
 test('a page asked for by name is opened and held, on the list or not', () => {
