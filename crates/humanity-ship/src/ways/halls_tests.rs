@@ -37,13 +37,37 @@ fn halls_the_shipped_file_fits() {
     assert!((75.0..150.0).contains(&lux), "{lux} lux in the halls");
 }
 
+/// THE DECK DOES NOT HIDE THE HALLS' CEILING (BUG-NEW): its plate lies over the ceiling, and the walls reach up to it. The deck was drawn
+/// down to the girders' feet, so the halls had a flat dark slab over them in place of their girders, ribs and ducts.
+#[test]
+fn halls_the_ceiling_is_under_the_decks_plate() {
+    let (low, halls) = shipped();
+    let (plan, ..) = crate::ring_plots::world_plan(&data_dir()).unwrap_or_else(|e| panic!("{e}"));
+    // How high over the halls' floor the plate is, on the plane, whose y 0 is LEVEL_M over the grass.
+    let plate = plan
+        .parts
+        .iter()
+        .filter(|p| p.role == "deck")
+        .map(|p| match p.shape {
+            crate::ship_gen::Shape::Ring { r_out, .. } => (low.floor.radius_m - r_out - crate::ship_gen::LEVEL_M - low.y) as f32,
+            _ => panic!("the deck is a ring"),
+        })
+        .fold(f32::MAX, f32::min);
+    let ceilings: Vec<&Part> = halls.parts.iter().filter(|p| p.of == "ceiling").collect();
+    assert!(!ceilings.is_empty(), "the halls have a ceiling");
+    for p in ceilings {
+        assert!(p.y.0 < plate - 0.02 && p.y.1 > plate, "a ceiling {:?} over the floor, and the deck's plate at {plate}", p.y);
+    }
+    assert!(halls.wall.top_m > plate, "the walls reach the plate: {} and {plate}", halls.wall.top_m);
+}
+
 /// WHAT IS WRONG IN THE FILE IS SAID BY NAME.
 #[test]
 fn halls_that_do_not_fit_are_refused_by_name() {
     let text = std::fs::read_to_string(data_dir().join(HALLS_FILE)).expect("halls.ron");
     for (from, to, says) in [
         ("(of: \"ceiling\", on", "(of: \"cieling\", on", "cieling"),
-        ("y: (14.2, 14.3)", "y: (14.3, 14.2)", "ends under where it begins"),
+        ("y: (14.1, 14.3)", "y: (14.3, 14.1)", "ends under where it begins"),
         ("z: At(0.9, 50.4)", "z: At(50.4, 0.9)", "no length round the ring"),
         ("lumens: 20000.0),\n        (of: \"dark\"", "lumens: 20000.0),\n        (of: \"dark\", lumens: 5.0", "is no Lamp"),
     ] {
@@ -127,6 +151,34 @@ fn halls_floors_meet_at_the_joints() {
         let (end, next) = (edge(block, false), edge(block + 1, true));
         let gap = (end.0 - next.0) * end.1;
         assert!(gap.abs() < 0.02 && (end.1 - next.1).abs() < 0.02, "block {block} ends {gap} m from the next, {} m over it", end.1 - next.1);
+    }
+}
+
+/// BLOCKS THAT LOOK ALIKE SHARE THEIR SHAPES (BUG-NEW-3), so the shapes made for one have to fit the other: on both sides of Main Street,
+/// whose blocks are counted from below zero.
+#[test]
+fn halls_a_piece_fits_every_block_it_is_used_for() {
+    let (low, halls) = shipped();
+    for space in [Space::Hall(16), Space::Strip(16), Space::Hall(low.halls.len() - 1)] {
+        let mut made: Vec<(Key, i64, Shapes)> = Vec::new();
+        let (mut shared, mut across) = (0, 0);
+        for block in -12..12 {
+            let key = halls.key(&low, space, block, |_, _| false);
+            let shapes = halls.shapes(&low, space, block, &key);
+            let Some((_, first, was)) = made.iter().find(|(k, ..)| *k == key) else {
+                made.push((key, block, shapes));
+                continue;
+            };
+            shared += 1;
+            across += usize::from(*first < 0 && block >= 0);
+            assert_eq!(was.keys().collect::<Vec<_>>(), shapes.keys().collect::<Vec<_>>());
+            for (a, b) in was.values().zip(shapes.values()) {
+                assert_eq!(a.0.len(), b.0.len());
+                let off = a.0.iter().zip(&b.0).map(|(v, w)| Vec3::from(v.position).distance(Vec3::from(w.position))).fold(0.0, f32::max);
+                assert!(off < 0.002, "{space:?}: the shapes of block {first} are {off} m off in block {block}");
+            }
+        }
+        assert!(shared > 0 && across > 0, "{space:?}: {shared} blocks share their shapes, {across} over Main Street");
     }
 }
 

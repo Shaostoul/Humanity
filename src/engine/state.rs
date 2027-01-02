@@ -834,6 +834,10 @@ pub(crate) struct EngineState {
     pub(crate) ways: crate::engine::ways_look::WaysLook,
     /// The carts that go round the homes' pods down there (engine/carts.rs).
     pub(crate) carts: crate::engine::carts::CartsAboard,
+    /// What fills the halls, on the graphics card (engine/hall_sets.rs).
+    pub(crate) hall_sets: crate::engine::hall_sets::HallSets,
+    /// The goods lift near the player (engine/goods.rs).
+    pub(crate) goods: crate::engine::goods::GoodsAboard,
     /// The people of the town square in sight (engine/town_life.rs).
     pub(crate) town_life: crate::engine::town_life::TownLife,
     /// A rig draws what a closed room hides (engine/closed_rooms.rs).
@@ -1023,6 +1027,8 @@ pub(crate) struct EngineState {
     pub(crate) home_signs: crate::engine::home_sign::HomeSigns,
     /// The real rooms of the open home near you, on their way or standing (engine/shown_home.rs).
     pub(crate) shown_homes: crate::engine::shown_home::ShownHomes,
+    /// The benches, taps, bins and notice boards along the streets near you (engine/set_out.rs, 2027-01-01).
+    pub(crate) set_out: crate::engine::set_out::SetOut,
     /// Live screenshot command counter (v0.639): monotonic per session, names
     /// `debug/screenshot_N.png` so repeated requests never collide.
     pub(crate) screenshot_counter: u32,

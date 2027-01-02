@@ -115,6 +115,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         crate::engine::home_sign::push_render_objects(state, &mut f.all_objects);
         // And what stands in the one nearest to you.
         crate::engine::shown_home::push_render_objects(state, &mut f.all_objects, &mut f.transparent_objects);
+        // And the benches and the rest along the streets.
+        crate::engine::set_out::push_render_objects(state, &mut f.all_objects, &mut f.transparent_objects);
     }
     // Deep snow round you (engine/snow.rs), before the pieces use up where the planet is drawn.
     if !showroom {

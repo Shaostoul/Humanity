@@ -12,7 +12,8 @@ be `Bare`. **Checked against the code 2026-12-22:** the homesteads' five gardens
 Main Street, the files behind the ship's air and its yard, and the bead pipe. **2026-12-23:** what to do if
 the ship loses its air. **2026-12-26:** the homes on both sides of Main Street, the spine and the bow mast,
 `homes.ron`, `street_lamps.ron`, `lamps.ron` and `sunline.ron`, a lamp's `lumens`, and the settings
-quoted from `gen_rules.ron`, `drums.ron`, `looks.ron` and `homestead.ron`.
+quoted from `gen_rules.ron`, `drums.ron`, `looks.ron` and `homestead.ron`. **2027-01-01:** the benches along the streets,
+`street_things.ron`.
 
 This guide shows you how to change your own home in HumanityOS (move a wall, add a door or a window,
 name a room) and explains how the ship around it works. You do not need any programming experience.
@@ -369,6 +370,21 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   (Avenue 1, Avenue 2 and on). Each column makes the ship slower to read. `stand` is how many homes (`homes`, 12) and
   how many parks and commons (`shared`, 6) stand whole, with their rooms, lamps, doors and gardens, the nearest to where
   you are; the others are copies you see from outside. More of them cost more each frame.
+- **`data/ship/street_things.ron`**: the benches along every street and avenue, and the taps, bins and notice boards. Each row
+  is one thing, set out again and again: `machine` (a row of `data/machines/catalog.ron`, so any machine or piece of furniture
+  can stand there), `on` (`town_avenue`, `avenue` or `street`), `across_m` (how far its middle is from the street's edge),
+  `faces` (degrees), `at_m` (where along, one number for each) and, if it is not to stand everywhere, `every`: `(2, 0)` is every
+  second stretch. Save the file while the game runs and the street changes. On the avenues keep them where the planted strips
+  are paved (`openings_m` in `data/ways/kinds.ron`), or they stand in the flowers.
+- **`data/ways/sets.ron`**: what fills the halls under the homes. A set is everything in one cell of a hall, 55 by 55 m, as rows
+  measured from its corner: `Machine("workbench")` is any row of `data/machines/catalog.ron`, `Thing("loader")` is a few blocks
+  out of `data/ways/things.ron`, and `Lot([...], 0.8)` fills that share of the places with any of the things it names. `at` is
+  where (across, up, along), `faces` which way (degrees; things turn by quarters alone) and `again` repeats a row:
+  `(6, 2.8, 0.0, 0.0)` is six in all, each 2.8 m farther across. `stand` says which set stands in which hall (the number on its
+  walls). Save the file while the game runs and the hall changes. Keep the painted ways free, so a cart and a person get through.
+- **`data/ways/goods.ron`**: the goods lift up into the town: how often a pallet comes, how fast the lift and the mover go, where the
+  stands are, and what is on the pallets (`brings`: each kind as it comes, and then as it is unpacked). `stand` says under which
+  towns there is one.
 - **`data/ship/street_lamps.ron`**: the lamp posts along every street and avenue, Main Street among them, which burn from the
   evening to dawn. `light` has the light's `colour`, its `lumens` (how much light one lamp gives, the number on a
   lamp's box: 4,800) and `reach_m`, past which it gives nothing. `post` has the post's height and sizes, its
@@ -648,7 +664,9 @@ on the Maps page's **Compare ships** view. Its sections:
   file in `data/homes/shipped/`, or `None` to leave those cells soil). Its door must be on the side
   that faces Main Street, its far side round (z = its depth). Nobody can claim one: no start in
   `data/homes/starts.ron` offers its kind.
-- `stack`: what lies under the grass: `deck_m` (soil and the deck), `underside_m` (the open space
+- `stack`: what lies under the grass: `deck_m` (soil and the deck), `girders_m` (how much of that, at
+  its foot, is open girders you see from below; keep the ceiling in `data/ways/halls.ron` just under
+  the plate they carry), `underside_m` (the open space
   under the homes, 13 m, a proposal), `floor_zone_m` (the tanks over the hull) and `hangar_m` (how
   long each hangar under the homes is along the ship, 55 m: one under each pair of facing homes,
   0 for one open hall).

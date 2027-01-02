@@ -9,12 +9,14 @@
 pub mod cargo;
 pub mod carts;
 pub mod check;
+pub mod goods;
 pub mod halls;
 pub mod kinds;
 pub mod lay;
 pub mod lowest;
 pub mod meets;
 pub mod plan;
+pub mod sets;
 pub mod things;
 pub mod walk;
 

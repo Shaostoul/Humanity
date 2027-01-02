@@ -13848,6 +13848,40 @@ game goes through (`spawnGame`, scripts/lib/game-launch.js) and by `just launch-
 folder since 2026-12-31, no longer look like the operator's game (`isOperatorGame`, scripts/lib/machine-guard.js). Tests:
 `scripts/tests/give-way.test.js`. How it is meant: docs/ai/game-boots.md.
 
+## BUG-NEW: the halls under the homes had a flat dark slab for a ceiling (FIXED 2027-01-01)
+
+**Seen** in the game on 2027-01-01, in the first build with the whole line in it: no girders, ribs or ducts over the halls and the strips, except in one
+stretch beside Main Street, which stood too low (BUG-NEW-3). It had been so since the halls were first drawn.
+
+**Cause:** the generator drew the deck as one body down to the clear height of the underside, 13.0 m over the floor. That is where the girders'
+feet are, so the deck's flat underside hid all that hangs between there and the plate, 14.2 m up. `data/ways/halls.ron` was written for the plate.
+
+**Fix:** `data/ship/gen_rules.ron`'s stack says how deep the open girders are (`girders_m`, 1.2 m, a part of `deck_m`). The deck's body ends at the
+plate; the halls' and strips' air, the fire walls and what hangs reach up to it. The clear height stays 13 m. Tests:
+`halls_the_ceiling_is_under_the_decks_plate`, and the underside's own in `ship_gen/tests.rs`.
+
+## BUG-NEW-2: nothing stopped a walker at the two ends of the ring (FIXED 2027-01-01)
+
+**Found** by reading, while every place aboard was being walked through on paper: the glass front and the steel wall at a ring's ends were drawn and
+stopped nobody, on the grass and on the lowest floor. Past them there is no floor.
+
+**Fix:** the walk asks the ship's plan where its rings end (`Lowest::close_ends`, `ends_near` in `ways/lowest.rs`) and is stopped by the same faces
+that are drawn, at both ends of every ring, on both floors. Test: `ways_the_rings_ends_stop_a_walker`.
+
+## BUG-NEW-3: past Main Street the halls stood up to 2 m in the ground, and their pipes ended in the air (FIXED 2027-01-01)
+
+**Seen** by the Orchestrator in a picture of the tram over a hall: the pipes, the air ducts and the girders broke off at the avenue, and went on lower behind
+it. Measured in the picture, the whole piece of hall behind it leaned 1.4 degrees too much and began 2 m too low: its doors were half under the floor, and
+what one saw as its floor was the hull's.
+
+**Cause:** two things. A hall is drawn in pieces of five plates, made in the frame of the one in the middle, but the frame put each mesh on the plate its
+own middle was over (`frame_floor.rs`), which is the next one for a piece counted from the other end, and for whatever stands at one end alone (an
+avenue's signs and paint). And the middle plate was worked out with a division that rounds toward zero, so the blocks below zero had another middle than the
+blocks above, though both share their shapes.
+
+**Fix:** a piece of the halls goes by the plate its place is on (`WaysLook::is_laid`), and every block's middle is as many plates in
+(`ways/halls.rs`, `middle`). Tests: `frame_floor_a_piece_of_the_halls_lies_where_it_was_made_for`, `halls_a_piece_fits_every_block_it_is_used_for`.
+
 ## BUG-925: Whoever sent a burst of messages lost the next one, even the request to enter the shared world (fixed 2027-01-01)
 
 **Seen:** in the checks where two players meet (`just verify-copresence --plots`), the 129th player to join one relay got no answer: not to its
@@ -13992,3 +14026,4 @@ moved its boxes. A lamp under the ceiling at the far end was then outside its ow
 
 **Fix:** each room says how it is turned, its lamps are asked and sent as they hang in its own box, and a deep far room's box is taller by what its ends
 rise (`src/renderer/room_turn.rs`). Test: `a_room_on_another_plate_keeps_its_lamps_and_its_corners`.
+

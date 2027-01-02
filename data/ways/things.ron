@@ -250,5 +250,264 @@
             (of: "yellow", x: (-0.325, -0.305), y: (1.45, 1.75), z: (-0.71, 0.71)),
             (of: "white", x: (-0.305, -0.30), y: (1.50, 1.70), z: (-0.60, 0.20)),
         ]),
+
+        // ---- WHAT FILLS A HALL (data/ways/sets.ron). Each looks along z, its front, as the machines of the catalog do. ----
+
+        // SHELVES FOR PALLETS: six bays side by side, 16.9 m long and 1.1 m deep, each with room for three pallets on the floor and on two
+        // pairs of beams over it, 1.75 m apart. A pallet stands on the beams at y 1.75 and 3.50.
+        (id: "pallet_racks", blocks: [
+            (of: "blue", x: (-8.45, -8.35), y: (0.0, 5.3), z: (-0.54, -0.44), again: (7, 2.8, 0.0, 0.0)),
+            (of: "blue", x: (-8.45, -8.35), y: (0.0, 5.3), z: (0.44, 0.54), again: (7, 2.8, 0.0, 0.0)),
+            (of: "blue", x: (-8.42, -8.38), y: (0.4, 0.44), z: (-0.44, 0.44), again: (7, 2.8, 0.0, 0.0)),
+            (of: "blue", x: (-8.42, -8.38), y: (2.6, 2.64), z: (-0.44, 0.44), again: (7, 2.8, 0.0, 0.0)),
+            (of: "blue", x: (-8.42, -8.38), y: (4.9, 4.94), z: (-0.44, 0.44), again: (7, 2.8, 0.0, 0.0)),
+            (of: "yellow", x: (-8.35, 8.35), y: (1.62, 1.75), z: (-0.53, -0.48), again: (2, 0.0, 1.75, 0.0)),
+            (of: "yellow", x: (-8.35, 8.35), y: (1.62, 1.75), z: (0.48, 0.53), again: (2, 0.0, 1.75, 0.0)),
+            // What a fork would hit first has a guard.
+            (of: "stripes", x: (-8.50, -8.30), y: (0.0, 0.40), z: (0.55, 0.60), again: (7, 2.8, 0.0, 0.0)),
+            (of: "stripes", x: (-8.50, -8.30), y: (0.0, 0.40), z: (-0.60, -0.55), again: (7, 2.8, 0.0, 0.0)),
+        ]),
+
+        // THE LOADER: two forks on a mast, a seat under a frame that holds what falls, a weight behind.
+        (id: "loader", blocks: [
+            (of: "yellow", x: (-0.52, 0.52), y: (0.18, 0.62), z: (-0.75, 0.55)),
+            (of: "dark", x: (-0.52, 0.52), y: (0.18, 0.95), z: (-1.15, -0.75)),
+            (of: "yellow", x: (-0.42, 0.42), y: (0.62, 1.00), z: (-0.75, -0.05)),
+            (of: "dark", x: (-0.24, 0.24), y: (1.00, 1.10), z: (-0.58, -0.12)),
+            (of: "dark", x: (-0.24, 0.24), y: (1.10, 1.52), z: (-0.66, -0.58)),
+            (of: "dark", x: (-0.50, -0.44), y: (0.95, 2.08), z: (-0.95, -0.89), mirror: true),
+            (of: "dark", x: (-0.50, -0.44), y: (0.62, 2.08), z: (0.42, 0.48), mirror: true),
+            (of: "dark", x: (-0.50, -0.45), y: (2.05, 2.10), z: (-0.95, 0.48), again: (6, 0.19, 0.0, 0.0)),
+            (of: "dark", x: (-0.03, 0.03), y: (0.62, 1.15), z: (0.22, 0.28), as: RoundY),
+            (of: "dark", x: (-0.17, 0.17), y: (1.15, 1.18), z: (0.08, 0.42), as: RoundY),
+            (of: "steel", x: (-0.40, -0.30), y: (0.10, 2.20), z: (0.62, 0.74), mirror: true),
+            (of: "dark", x: (-0.30, 0.30), y: (2.10, 2.20), z: (0.64, 0.72)),
+            (of: "dark", x: (-0.45, 0.45), y: (0.14, 0.55), z: (0.74, 0.80)),
+            (of: "steel", x: (-0.32, -0.20), y: (0.05, 0.10), z: (0.80, 1.90), mirror: true),
+            (of: "rubber", x: (-0.56, -0.36), y: (0.0, 0.56), z: (0.00, 0.56), as: RoundX, mirror: true),
+            (of: "rubber", x: (-0.54, -0.38), y: (0.0, 0.42), z: (-0.98, -0.56), as: RoundX, mirror: true),
+            (of: "lamp", x: (-0.49, -0.41), y: (1.86, 1.94), z: (0.48, 0.50), mirror: true),
+            (of: "stop_lamp", x: (-0.46, -0.36), y: (0.80, 0.88), z: (-1.165, -1.15), mirror: true),
+        ]),
+
+        // A PALLET TRUCK, pulled by hand.
+        (id: "pallet_truck", blocks: [
+            (of: "yellow", x: (-0.27, -0.11), y: (0.07, 0.13), z: (0.0, 1.15), mirror: true),
+            (of: "yellow", x: (-0.27, 0.27), y: (0.07, 0.42), z: (-0.16, 0.0)),
+            (of: "dark", x: (-0.07, 0.07), y: (0.42, 0.56), z: (-0.26, -0.10), as: RoundY),
+            (of: "dark", x: (-0.02, 0.02), y: (0.50, 1.16), z: (-0.25, -0.21)),
+            (of: "rubber", x: (-0.19, 0.19), y: (1.16, 1.20), z: (-0.25, -0.21), as: RoundX),
+            (of: "rubber", x: (-0.09, -0.02), y: (0.0, 0.20), z: (-0.30, -0.10), as: RoundX, mirror: true),
+            (of: "rubber", x: (-0.23, -0.15), y: (0.0, 0.08), z: (1.00, 1.08), as: RoundX, mirror: true),
+        ]),
+
+        // A TABLE THAT LIFTS what is mended on it to where your hands are: what stands on it stands at y 0.52.
+        (id: "lift_table", blocks: [
+            (of: "dark", x: (-0.60, 0.60), y: (0.0, 0.08), z: (-1.05, 1.05)),
+            (of: "rubber", x: (-0.50, 0.50), y: (0.08, 0.44), z: (-0.92, 0.92)),
+            (of: "steel", x: (-0.68, 0.68), y: (0.44, 0.52), z: (-1.15, 1.15)),
+            (of: "stripes", x: (-0.69, 0.69), y: (0.445, 0.515), z: (1.15, 1.16)),
+            (of: "stripes", x: (-0.69, 0.69), y: (0.445, 0.515), z: (-1.16, -1.15)),
+        ]),
+        // The post its button is on.
+        (id: "lift_post", blocks: [
+            (of: "yellow", x: (-0.04, 0.04), y: (0.0, 0.95), z: (-0.04, 0.04)),
+            (of: "red", x: (-0.03, 0.03), y: (0.95, 0.99), z: (-0.03, 0.03), as: RoundY),
+        ]),
+
+        // A CRANE ON A POST: its arm reaches 3.2 m along z, and holds half a tonne.
+        (id: "post_crane", blocks: [
+            (of: "dark", x: (-0.30, 0.30), y: (0.0, 0.03), z: (-0.30, 0.30)),
+            (of: "yellow", x: (-0.11, 0.11), y: (0.03, 3.70), z: (-0.11, 0.11), as: RoundY),
+            (of: "yellow", x: (-0.07, 0.07), y: (3.42, 3.62), z: (0.11, 3.20)),
+            (of: "stripes", x: (-0.08, 0.08), y: (3.41, 3.63), z: (3.20, 3.22)),
+            (of: "red", x: (-0.12, 0.12), y: (3.10, 3.40), z: (2.10, 2.44)),
+            (of: "zinc", x: (-0.015, 0.015), y: (2.20, 3.10), z: (2.255, 2.285)),
+            (of: "dark", x: (-0.05, 0.05), y: (2.06, 2.20), z: (2.22, 2.32)),
+        ]),
+
+        // A WHEEL TAKEN OFF, lying on its side.
+        (id: "wheel_off", blocks: [
+            (of: "rubber", x: (-0.15, 0.15), y: (0.0, 0.12), z: (-0.15, 0.15), as: RoundY),
+            (of: "steel", x: (-0.07, 0.07), y: (0.12, 0.13), z: (-0.07, 0.07), as: RoundY),
+        ]),
+
+        // A CUP, half full.
+        (id: "cup", blocks: [
+            (of: "white", x: (-0.040, 0.040), y: (0.0, 0.092), z: (-0.040, 0.040), as: RoundY),
+            (of: "wood", x: (-0.034, 0.034), y: (0.092, 0.0925), z: (-0.034, 0.034), as: RoundY),
+            (of: "white", x: (0.038, 0.062), y: (0.062, 0.072), z: (-0.006, 0.006)),
+            (of: "white", x: (0.038, 0.062), y: (0.022, 0.032), z: (-0.006, 0.006)),
+            (of: "white", x: (0.056, 0.064), y: (0.022, 0.072), z: (-0.006, 0.006)),
+        ]),
+
+        // A WALL THAT STANDS BY ITSELF, 18 m long, with a rail on top and a skirting a boot can hit.
+        (id: "screen_wall", blocks: [
+            (of: "panel", x: (-9.0, 9.0), y: (0.0, 2.8), z: (-0.05, 0.05)),
+            (of: "crate", x: (-9.0, 9.0), y: (0.0, 0.18), z: (-0.06, 0.06)),
+            (of: "steel", x: (-9.02, 9.02), y: (2.8, 2.86), z: (-0.07, 0.07)),
+            (of: "steel", x: (-9.04, -8.96), y: (0.0, 2.8), z: (-0.07, 0.07), again: (7, 3.0, 0.0, 0.0)),
+        ]),
+
+        // A POST THAT CHARGES WHAT DRIVES.
+        (id: "charger", blocks: [
+            (of: "white", x: (-0.16, 0.16), y: (0.0, 1.50), z: (-0.12, 0.12)),
+            (of: "green", x: (-0.11, 0.11), y: (1.05, 1.35), z: (0.12, 0.13)),
+            (of: "dark", x: (-0.05, 0.05), y: (0.70, 0.85), z: (0.12, 0.19)),
+            (of: "rubber", x: (-0.012, 0.012), y: (0.10, 0.72), z: (0.16, 0.184)),
+        ]),
+
+        // THE PAINT ON A WORKSHOP'S FLOOR, told from the hall's corner as sets.ron does: the ways to keep free, and where things under
+        // work stand.
+        (id: "workshop_floor", blocks: [
+            (of: "white", x: (3.5, 3.6), y: (-0.008, 0.0), z: (8.7, 50.3)),
+            (of: "white", x: (3.5, 22.6), y: (-0.008, 0.0), z: (8.6, 8.7)),
+            (of: "white", x: (27.4, 46.6), y: (-0.008, 0.0), z: (8.6, 8.7)),
+            (of: "white", x: (22.5, 22.6), y: (-0.008, 0.0), z: (8.7, 50.3)),
+            (of: "white", x: (27.4, 27.5), y: (-0.008, 0.0), z: (8.7, 50.3)),
+            (of: "white", x: (46.5, 46.6), y: (-0.008, 0.0), z: (8.7, 50.3)),
+            (of: "white", x: (3.5, 22.6), y: (-0.008, 0.0), z: (50.3, 50.4)),
+            (of: "white", x: (27.4, 46.6), y: (-0.008, 0.0), z: (50.3, 50.4)),
+            // The bay under the crane, and the trolley's.
+            (of: "yellow", x: (7.8, 11.2), y: (-0.008, 0.0), z: (13.9, 14.0), again: (2, 0.0, 0.0, 4.4)),
+            (of: "yellow", x: (7.8, 7.9), y: (-0.008, 0.0), z: (14.0, 18.3), again: (2, 3.3, 0.0, 0.0)),
+            (of: "yellow", x: (12.6, 15.4), y: (-0.008, 0.0), z: (13.9, 14.0), again: (2, 0.0, 0.0, 3.4)),
+            (of: "yellow", x: (12.6, 12.7), y: (-0.008, 0.0), z: (14.0, 17.3), again: (2, 2.7, 0.0, 0.0)),
+            // Where the loader and the pallet trucks stand.
+            (of: "track", x: (19.3, 22.5), y: (-0.008, -0.003), z: (9.3, 16.6)),
+        ]),
+
+        // ---- GOODS UP INTO THE TOWN (data/ways/goods.ron). Its doors look along z. ----
+
+        // THE LIFT'S HOUSE IN THE YARD: three walls of panels, a door with a red lamp down each side (goods alone), its machine on the roof.
+        (id: "goods_head", blocks: [
+            (of: "panel", x: (-0.95, -0.85), y: (0.0, 2.60), z: (-0.85, 0.80), mirror: true),
+            (of: "panel", x: (-0.95, 0.95), y: (0.0, 2.60), z: (-0.95, -0.85)),
+            (of: "crate", x: (-0.97, -0.95), y: (0.0, 0.25), z: (-0.97, 0.80), mirror: true),
+            (of: "steel", x: (-0.97, -0.72), y: (0.0, 2.60), z: (0.80, 0.94), mirror: true),
+            (of: "steel", x: (-0.72, 0.72), y: (1.95, 2.60), z: (0.80, 0.94)),
+            (of: "stripes", x: (-0.90, -0.78), y: (0.10, 1.70), z: (0.94, 0.95), mirror: true),
+            (of: "stop_lamp", x: (-0.75, -0.73), y: (0.15, 1.85), z: (0.94, 0.955), mirror: true),
+            (of: "green", x: (-0.22, 0.22), y: (2.16, 2.40), z: (0.94, 0.95)),
+            (of: "lamp", x: (-0.60, 0.60), y: (2.02, 2.06), z: (0.94, 0.97)),
+            (of: "dark", x: (-1.02, 1.02), y: (2.60, 2.70), z: (-1.02, 1.10)),
+            (of: "steel", x: (-0.45, 0.45), y: (2.70, 3.10), z: (-0.60, 0.10)),
+            (of: "dark", x: (-0.38, 0.38), y: (2.78, 3.02), z: (0.10, 0.12)),
+            (of: "zinc", x: (-0.95, -0.72), y: (-0.005, 0.004), z: (0.80, 1.40), mirror: true),
+            (of: "stripes", x: (-0.72, 0.72), y: (-0.005, 0.004), z: (0.95, 1.10)),
+        ]),
+        // ITS SHAFT IN THE HALL: closed below, and over that an open frame, so that one sees what goes up, to the deck 14.1 m over the floor.
+        (id: "goods_foot", blocks: [
+            (of: "panel", x: (-0.95, -0.85), y: (0.0, 2.60), z: (-0.85, 0.80), mirror: true),
+            (of: "panel", x: (-0.95, 0.95), y: (0.0, 2.60), z: (-0.95, -0.85)),
+            (of: "crate", x: (-0.97, -0.95), y: (0.0, 0.25), z: (-0.97, 0.80), mirror: true),
+            (of: "steel", x: (-0.97, -0.72), y: (0.0, 2.60), z: (0.80, 0.94), mirror: true),
+            (of: "steel", x: (-0.72, 0.72), y: (1.95, 2.60), z: (0.80, 0.94)),
+            (of: "stripes", x: (-0.90, -0.78), y: (0.10, 1.70), z: (0.94, 0.95), mirror: true),
+            (of: "stop_lamp", x: (-0.75, -0.73), y: (0.15, 1.85), z: (0.94, 0.955), mirror: true),
+            (of: "green", x: (-0.22, 0.22), y: (2.16, 2.40), z: (0.94, 0.95)),
+            (of: "lamp", x: (-0.60, 0.60), y: (2.02, 2.06), z: (0.94, 0.97)),
+            (of: "steel", x: (-0.95, -0.85), y: (2.60, 14.10), z: (-0.95, -0.85), mirror: true),
+            (of: "steel", x: (-0.95, -0.85), y: (2.60, 14.10), z: (0.84, 0.94), mirror: true),
+            (of: "steel", x: (-0.95, 0.95), y: (4.50, 4.58), z: (-0.94, -0.88), again: (5, 0.0, 2.0, 0.0)),
+            (of: "steel", x: (-0.95, 0.95), y: (4.50, 4.58), z: (0.87, 0.93), again: (5, 0.0, 2.0, 0.0)),
+            (of: "steel", x: (-0.94, -0.88), y: (4.50, 4.58), z: (-0.85, 0.84), again: (5, 0.0, 2.0, 0.0), mirror: true),
+            // The mesh round it, as uprights a hand does not go through, up to where nobody reaches.
+            (of: "zinc", x: (-0.80, -0.79), y: (2.60, 4.50), z: (-0.915, -0.905), again: (17, 0.1, 0.0, 0.0)),
+            (of: "zinc", x: (-0.80, -0.79), y: (2.60, 4.50), z: (0.895, 0.905), again: (17, 0.1, 0.0, 0.0)),
+            (of: "zinc", x: (-0.915, -0.905), y: (2.60, 4.50), z: (-0.75, -0.74), again: (16, 0.0, 0.0, 0.1), mirror: true),
+            // The rails it runs on.
+            (of: "zinc", x: (-0.84, -0.80), y: (0.0, 14.10), z: (-0.04, 0.04), mirror: true),
+            (of: "zinc", x: (-0.95, -0.72), y: (-0.005, 0.004), z: (0.80, 1.40), mirror: true),
+            (of: "stripes", x: (-0.72, 0.72), y: (-0.005, 0.004), z: (0.95, 1.10)),
+        ]),
+        // ITS DOOR, told from its upper edge: it rolls up.
+        (id: "goods_door", blocks: [
+            (of: "zinc", x: (-0.74, 0.74), y: (-0.145, 0.0), z: (-0.02, 0.02), again: (13, 0.0, -0.15, 0.0)),
+            (of: "steel", x: (-0.74, 0.74), y: (-1.95, 0.0), z: (-0.01, 0.01)),
+        ]),
+        // WHAT GOES UP AND DOWN in it, told from the floor on it.
+        (id: "goods_platform", blocks: [
+            (of: "steel", x: (-0.78, 0.78), y: (-0.10, 0.0), z: (-0.82, 0.80)),
+            (of: "dark", x: (-0.80, -0.74), y: (-0.30, 0.50), z: (-0.14, 0.14), mirror: true),
+            (of: "yellow", x: (-0.78, 0.78), y: (-0.12, -0.10), z: (-0.82, 0.80)),
+        ]),
+
+        // THE MOVER: low enough to go under a pallet on its stand. It goes along its length and sideways, on wheels with rollers in them.
+        (id: "mover", blocks: [
+            (of: "yellow", x: (-0.46, 0.46), y: (0.06, 0.24), z: (-0.30, 0.30)),
+            (of: "dark", x: (-0.47, 0.47), y: (0.05, 0.10), z: (-0.31, 0.31)),
+            (of: "dark", x: (-0.40, 0.40), y: (0.24, 0.26), z: (-0.26, 0.26)),
+            (of: "rubber", x: (-0.40, -0.22), y: (0.0, 0.18), z: (-0.315, -0.24), as: RoundZ, mirror: true),
+            (of: "rubber", x: (-0.40, -0.22), y: (0.0, 0.18), z: (0.24, 0.315), as: RoundZ, mirror: true),
+            (of: "lamp", x: (-0.20, 0.20), y: (0.15, 0.18), z: (0.30, 0.305)),
+            (of: "stop_lamp", x: (-0.20, 0.20), y: (0.15, 0.18), z: (-0.305, -0.30)),
+            (of: "drives", x: (0.46, 0.465), y: (0.15, 0.18), z: (-0.22, 0.22)),
+            (of: "drives", x: (-0.465, -0.46), y: (0.15, 0.18), z: (-0.22, 0.22)),
+        ]),
+        // ITS PLATE, told from its top.
+        (id: "mover_plate", blocks: [
+            (of: "steel", x: (-0.40, 0.40), y: (-0.03, 0.0), z: (-0.26, 0.26)),
+            (of: "zinc", x: (-0.25, -0.19), y: (-0.14, -0.03), z: (-0.03, 0.03), as: RoundY, mirror: true),
+        ]),
+        // A STAND FOR A PALLET: two rails on feet, and the mover goes in between them. A pallet stands on it at y 0.34.
+        (id: "pallet_stand", blocks: [
+            (of: "green", x: (-0.60, 0.60), y: (0.28, 0.34), z: (-0.42, -0.33)),
+            (of: "green", x: (-0.60, 0.60), y: (0.28, 0.34), z: (0.33, 0.42)),
+            (of: "green", x: (-0.58, -0.50), y: (0.0, 0.28), z: (-0.42, -0.34), mirror: true),
+            (of: "green", x: (-0.58, -0.50), y: (0.0, 0.28), z: (0.34, 0.42), mirror: true),
+            (of: "dark", x: (-0.62, -0.46), y: (0.0, 0.01), z: (-0.45, -0.31), mirror: true),
+            (of: "dark", x: (-0.62, -0.46), y: (0.0, 0.01), z: (0.31, 0.45), mirror: true),
+            // What stops it at the far end.
+            (of: "green", x: (0.60, 0.64), y: (0.28, 0.44), z: (-0.42, 0.42)),
+        ]),
+
+        // PALLETS HALF UNPACKED, and one that is: boxes folded flat on it, tied with a band.
+        (id: "pallet_cartons_half", blocks: [
+            (of: "wood", x: (-0.60, 0.60), y: (0.0, 0.10), z: (-0.40, -0.30), again: (3, 0.0, 0.0, 0.35)),
+            (of: "wood", x: (-0.60, 0.60), y: (0.10, 0.144), z: (-0.40, 0.40)),
+            (of: "carton", x: (-0.59, -0.005), y: (0.144, 0.474), z: (-0.39, -0.005), mirror: true),
+            (of: "carton", x: (-0.59, -0.005), y: (0.144, 0.474), z: (0.005, 0.39), mirror: true),
+            (of: "carton", x: (0.005, 0.59), y: (0.479, 0.809), z: (-0.39, -0.005)),
+        ]),
+        (id: "pallet_crates_half", blocks: [
+            (of: "wood", x: (-0.60, 0.60), y: (0.0, 0.10), z: (-0.40, -0.30), again: (3, 0.0, 0.0, 0.35)),
+            (of: "wood", x: (-0.60, 0.60), y: (0.10, 0.144), z: (-0.40, 0.40)),
+            (of: "green", x: (-0.595, -0.005), y: (0.144, 0.404), z: (-0.395, -0.005), again: (2, 0.0, 0.28, 0.0)),
+            (of: "green", x: (0.005, 0.595), y: (0.144, 0.404), z: (-0.395, -0.005)),
+            (of: "green", x: (-0.595, -0.005), y: (0.144, 0.404), z: (0.005, 0.395), mirror: true),
+            (of: "dark", x: (-0.585, 0.585), y: (0.404, 0.424), z: (-0.385, 0.385)),
+        ]),
+        (id: "pallet_sacks_half", blocks: [
+            (of: "wood", x: (-0.60, 0.60), y: (0.0, 0.10), z: (-0.40, -0.30), again: (3, 0.0, 0.0, 0.35)),
+            (of: "wood", x: (-0.60, 0.60), y: (0.10, 0.144), z: (-0.40, 0.40)),
+            (of: "sack", x: (-0.57, -0.02), y: (0.144, 0.284), z: (-0.38, 0.38), mirror: true),
+            (of: "sack", x: (-0.55, 0.55), y: (0.294, 0.434), z: (-0.39, -0.01)),
+        ]),
+        (id: "pallet_empty", blocks: [
+            (of: "wood", x: (-0.60, 0.60), y: (0.0, 0.10), z: (-0.40, -0.30), again: (3, 0.0, 0.0, 0.35)),
+            (of: "wood", x: (-0.60, 0.60), y: (0.10, 0.144), z: (-0.40, 0.40)),
+            (of: "carton", x: (-0.52, 0.50), y: (0.144, 0.155), z: (-0.37, 0.36), again: (9, 0.0, 0.014, 0.0)),
+            (of: "blue", x: (-0.03, 0.03), y: (0.144, 0.276), z: (-0.38, 0.37)),
+        ]),
+
+        // THE STORE in the hall that the mover goes in and out of: a white house 8 m long with a curtain of rubber strips at its near end.
+        (id: "goods_store", blocks: [
+            (of: "white", x: (-1.60, -1.50), y: (0.0, 3.20), z: (-4.00, 4.00), mirror: true),
+            (of: "white", x: (-1.60, 1.60), y: (0.0, 3.20), z: (3.90, 4.00)),
+            (of: "white", x: (-1.60, 1.60), y: (3.20, 3.30), z: (-4.00, 4.00)),
+            (of: "blue", x: (-1.61, -1.60), y: (2.30, 2.70), z: (-4.00, 4.00), mirror: true),
+            (of: "crate", x: (-1.62, -1.60), y: (0.0, 0.25), z: (-4.00, 4.00), mirror: true),
+            (of: "white", x: (-1.60, -0.78), y: (0.0, 3.20), z: (-4.00, -3.90), mirror: true),
+            (of: "white", x: (-0.78, 0.78), y: (2.00, 3.20), z: (-4.00, -3.90)),
+            (of: "stripes", x: (-0.90, -0.78), y: (0.0, 2.00), z: (-4.01, -4.00), mirror: true),
+            (of: "rubber", x: (-0.78, -0.585), y: (0.02, 2.00), z: (-3.96, -3.95), again: (8, 0.195, 0.0, 0.0)),
+            (of: "rubber", x: (-0.69, -0.50), y: (0.02, 2.00), z: (-3.945, -3.935), again: (7, 0.195, 0.0, 0.0)),
+            (of: "lamp", x: (-0.50, 0.50), y: (2.10, 2.16), z: (-4.03, -4.00)),
+            (of: "green", x: (-0.25, 0.25), y: (2.35, 2.75), z: (-4.01, -4.00)),
+            (of: "steel", x: (-1.10, 1.10), y: (3.30, 4.10), z: (0.60, 2.60)),
+            (of: "dark", x: (-0.95, 0.95), y: (3.42, 3.98), z: (0.58, 0.60)),
+            (of: "steel", x: (-0.25, 0.25), y: (4.10, 13.00), z: (1.35, 1.85)),
+        ]),
     ],
 )

@@ -18112,6 +18112,12 @@
     "title": "Reports about your groups",
     "you_created": "You created this group: remove them from the group's member list."
   },
+  "hall_sets": {
+    "town_goods": "Town goods store",
+    "town_goods_about": "Carts bring goods here on pallets. The goods lift takes them up to the yard behind the shops, and the empty pallets come back down.",
+    "town_workshop": "Town workshop",
+    "town_workshop_about": "Here the town mends its carts, keeps its stores and makes things for everybody. The benches on the streets come from here."
+  },
   "held": {
     "action_held_destroy": "Destroy now",
     "action_held_export": "Export",
@@ -25623,6 +25629,11 @@
     "too_much_none": "Every level takes more than that on this card; the smallest is the safest.",
     "download": "Download the {{level}} textures ({{size}})",
     "download_hint": "Download these garment textures from the project's releases on GitHub. The download is checked against the checksum published with it (a short code worked out from the file) before anything is installed, and if it stops it carries on from where it stopped next time."
+  },
+  "goods": {
+    "lift": "Goods lift",
+    "lift_about": "It brings the town what the ship makes, and takes down what is empty. It carries goods alone. For people there are the lifts on the square.",
+    "next": "The next pallet comes up in {{time}}"
   },
   "graphics": {
     "night_sight": "Colours fade in the dark",
