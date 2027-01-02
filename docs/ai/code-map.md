@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3091 Rust files (1,302,087 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (153,511 lines) under `web/`.
+3091 Rust files (1,302,092 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (153,511 lines) under `web/`.
 
 ## Folders
 
@@ -170,7 +170,7 @@
 
 ## crates/humanity-animation/src/
 
-- `animals.rs` (286): ANIMALS THAT STAND, WALK, PECK AND GRAZE (2027-01-01; docs/design/ship-animals.md, rung 4): a body is a plain model and a row of data/livestock/bodies.ron with its bones. Main items: Bodies, Body, Bone, Leg, Low, Doing, Bound, FILE.
+- `animals.rs` (291): ANIMALS THAT STAND, WALK, PECK AND GRAZE (2027-01-01; docs/design/ship-animals.md, rung 4): a body is a plain model and a row of data/livestock/bodies.ron with its bones. Main items: Bodies, Body, Bone, Leg, Low, Doing, Bound, FILE.
 - `brows.rs` (120): BROWS HAIR BY HAIR (2026-12-28, docs/design/bodies-from-bones.md, "Single hairs up close"). Main items: brows, MOST_POINTS.
 - `clip.rs` (284): Clips: an imported animation sampled from its keys (`SourceClip`, on the rig it was made for) and a clip baked onto a body (`Clip`, uniform frames on the body's skeleton, what plays). Main items: SourceClip, Clip, ClipSet.
 - `cloth_moves.rs` (438): CLOTHES THAT MOVE (docs/design/bodies-from-bones.md, "Clothes that move"). Main items: ClothMoves, ClothRig, ClothState.
