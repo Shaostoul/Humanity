@@ -25,6 +25,10 @@
     // outside or from a larger one of them.
     ways_through: ["civic_mall", "square", "town-foyer"],
 
+    // The board over the way down to the trams, on every stop's glass head: its foot's middle and the way it faces, measured as the head
+    // is in data/ship/tram_stop.ron, from the corner of the place the stop is under. Over the middle one of its three doors.
+    trams: (at: (39.72, 2.2, 13.925), faces: (-1.0, 0.0), icon: "steps", colour: (52, 104, 168)),
+
     // Which picture on which colour: the first row that has the room's id, else the first that has its kind. An icon is a file of
     // data/gui/icons, by its name. A room in no row has its name alone.
     pictures: [

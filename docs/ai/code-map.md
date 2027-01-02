@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3085 Rust files (1,300,759 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (153,508 lines) under `web/`.
+3085 Rust files (1,300,798 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (153,511 lines) under `web/`.
 
 ## Folders
 
@@ -1060,7 +1060,7 @@
 - `crowd_walk.rs` (576): THE DEV CROWD WALKING SOMEWHERE (crowd navigation rung 1, 2026-11-13; docs/design/crowd-navigation.md, section 10.1): the `crowd` verb's walking stand-ins on the navigation mesh, through doors, rou... Main items: NavWalker, CrowdWalk, load_params, can_walk_here, make_walkers, door_actors, refresh_furniture, furniture_walls_near (+1 more).
 - `death_pack.rs` (473): The engine's half of the Death setting (2026-10-04; the rules and the arithmetic are `systems::death_pack`, the design docs/design/death-and-your-pack.md). Main items: PackEngine, BodyAt, FallSite, after_tick, dev_die, pack_notice, spot_for_death, aboard_landing (+12 more).
 - `dm.rs` (1094): Native DM glue for the sealed-sender v2 protocol (2026-08-23). Main items: open_verify_dm, ensure_dm_store, dm_preview_text, dm_display_name, rebuild_dm_sidebar, reload_dm_channel, keep_scratch_note, load_scratchpad (+27 more).
-- `door_signs.rs` (298): THE NAMES OVER THE DOORS of the shared places, drawn (2027-01-01): a small board over each door near you that says which room is behind it, a picture beside the word. Main items: Look, DoorSigns, reload, frame, push_render_objects, FILE.
+- `door_signs.rs` (315): THE NAMES OVER THE DOORS of the shared places, drawn (2027-01-01): a small board over each door near you that says which room is behind it, a picture beside the word. Main items: Look, DoorSigns, reload, frame, push_render_objects, FILE.
 - `doors.rs` (321): The doors' easing, a step of the simulation (the headless sim runner's increment 3, 2026-11-15; docs/design/headless-sim-runner.md, the inversions). Main items: tick.
 - `drive_sound.rs` (121): What moves under the homes, heard (2027-01-01, docs/design/ship-network.md): the freight carts, the cargo hall's crane and lifter and the trams each hum as softly as `data/ways/sounds.ron` says, fr... Main items: Runs, DriveSound, frame.
 - `drone.rs` (46): The mining drone's engine half (first-hour audit S5, 2026-10-12): the Settings > Gameplay > Mining drone mode into the DataStore, the Mining panel's Repair and Cancel into the drone system, and wha... Main items: bridge_gui.
@@ -3088,7 +3088,7 @@
 - `home-needle.js` (32): THE NEEDLE THAT POINTS HOME, on the website's Maps page (docs/design/home-needle.md, rung 1): while Earth, or Sol among the stars, Main items: place, words.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (29198): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (29201): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (628): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (302): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

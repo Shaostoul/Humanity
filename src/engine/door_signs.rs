@@ -43,7 +43,18 @@ pub(crate) struct Look {
     board: (u8, u8, u8),
     words: (u8, u8, u8),
     ways_through: Vec<String>,
+    trams: Trams,
     pictures: Vec<Picture>,
+}
+
+/// The board over the way down to the trams: no room is behind those doors, only the lifts and the stair.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Trams {
+    at: (f32, f32, f32),
+    faces: (f32, f32),
+    icon: String,
+    colour: (u8, u8, u8),
 }
 
 /// The picture of some rooms, by their ids or their kinds.
@@ -118,15 +129,21 @@ fn near(ship: &ShipStructure, eye: Vec3, look: &Look) -> (Vec<Says>, Vec<Hung>) 
         if off(eye.x, corner.x, z.body.width).hypot(off(eye.z, corner.z, z.body.depth)) > look.show_within_m {
             continue;
         }
-        for s in signs(&z.body, look.hang()) {
-            let out = Vec3::new(s.faces.0, 0.0, s.faces.1);
-            let at = corner + Vec3::from(s.at) + out * look.off_wall_m;
+        let mut hang = |at: (f32, f32, f32), faces: (f32, f32), says: &dyn Fn() -> Says| {
+            let at = corner + Vec3::from(at) + Vec3::new(faces.0, 0.0, faces.1) * look.off_wall_m;
             let far = at.distance(eye);
             if far < look.show_within_m {
-                let room = &z.body.zones[s.room];
-                let says = Says { words: room_words(&z.id, &room.id, &room.label), picture: look.picture(room).map(|p| (p.icon.clone(), p.colour)) };
-                found.push((far, says, at, Quat::from_rotation_y(s.faces.0.atan2(s.faces.1))));
+                found.push((far, says(), at, Quat::from_rotation_y(faces.0.atan2(faces.1))));
             }
+        };
+        for s in signs(&z.body, look.hang()) {
+            let room = &z.body.zones[s.room];
+            let picture = || look.picture(room).map(|p| (p.icon.clone(), p.colour));
+            hang(s.at, s.faces, &|| Says { words: room_words(&z.id, &room.id, &room.label), picture: picture() });
+        }
+        if ship.trams.iter().any(|line| ship.tram_places(line).iter().any(|over| over.id == z.id)) {
+            let t = &look.trams;
+            hang(t.at, t.faces, &|| Says { words: humanity_core::i18n::t("door_signs.trams").to_string(), picture: Some((t.icon.clone(), t.colour)) });
         }
     }
     found.sort_by(|a, b| a.0.total_cmp(&b.0));
