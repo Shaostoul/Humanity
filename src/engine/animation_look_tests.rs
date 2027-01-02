@@ -2568,13 +2568,13 @@ fn another_makers_figure_is_that_makers_body() {
     let look = lib.look.as_ref().unwrap();
     let mut wrong = Vec::new();
     for (choice, figure, want) in [
-        ("female", "", [75.6_f32, 60.5, 94.3]),
-        ("male", "", [90.3, 72.3, 96.7]),
-        ("female", "figure_makehuman", [81.0, 65.3, 94.6]),
+        ("female", "", [78.1_f32, 60.5, 94.3]),
+        ("male", "", [91.8, 72.3, 96.7]),
+        ("female", "figure_makehuman", [83.0, 65.3, 94.6]),
         // (His hips at 0.84 m, where hips are: below them it only gets wider, down to the thighs.)
-        ("male", "figure_makehuman", [93.3, 74.7, 94.6]),
-        ("female", "figure_blender", [83.5, 63.0, 96.5]),
-        ("male", "figure_blender", [107.2, 82.0, 101.5]),
+        ("male", "figure_makehuman", [94.3, 74.7, 94.6]),
+        ("female", "figure_blender", [86.7, 63.0, 96.5]),
+        ("male", "figure_blender", [108.8, 82.0, 101.5]),
     ] {
         let b = &lib.bodies[body_index(&lib, choice)];
         let detail = humanity_core::player_look::with_figure(&Default::default(), figure);

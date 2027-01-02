@@ -12,7 +12,7 @@
     // without   sliders it does not see: under the bust one measures the ribs, whatever hangs over them
     tapes: [
         (slider: "m_neck_circ", how: Around("neck", "head", (0.1, 0.9), Least, ["neck", "head"])),
-        (slider: "m_bust_circ", how: Level([8473, 1801], ["torso"])),
+        (slider: "m_bust_circ", how: Level([8451, 1779], ["torso"])),
         (slider: "m_underbust_circ", how: Level([10724, 4072], ["torso"]), without: ["breast_size", "breast_larger", "breast_firmness", "breast_trans", "breast_dist", "breast_point", "breast_volume_vert", "asym_breast_1"]),
         (slider: "m_waist_circ", how: LevelAround("spine", "chest", (0.6, 1.8), Least, ["torso", "hips"])),
         (slider: "m_hips_circ", how: LevelAround("leftUpperLeg", "chest", (-0.5, 0.3), Most, ["torso", "hips", "thighs"])),

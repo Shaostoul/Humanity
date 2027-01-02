@@ -99,7 +99,7 @@
         tread_margin_m: 0.035,
         // How far ahead of its toe tips a swinging foot reads the ground, so its lift rises before
         // the next step instead of popping up at the riser.
-        swing_ahead_m: 0.12,
+        swing_ahead_m: 0.14,
         // The most a frame spends on full foot solves (ms): the nearest bodies get the full solve,
         // as many as this buys at what one has been costing on this machine (about 12 microseconds
         // on the operator's i7-8700K, so all 16 near bodies), the rest of the near tier the pelvis

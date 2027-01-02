@@ -378,7 +378,7 @@ function build(src, other) {
     if (faceRegion[i] === 'skin' && doms.every((b) => /^(head|neck)/.test(b)) && f.v.every((vi) => hairAt(base[vi]))) faceRegion[i] = 'hair';
   });
 
-  // Hands, feet, wrists, ankles and arms of the sizes measured people have: a little of MakeHuman's own shapes (scripts/body/limbs.json), on our
+  // Hands, feet, wrists, ankles, arms and heads of the sizes measured people have: a little of MakeHuman's own shapes (scripts/body/limbs.json), on our
   // figure alone. In decimetres, as the base is; the joints go along, as they do with any shape.
   const limbs = (g) => {
     const d = base.map(() => [0, 0, 0]);
@@ -976,7 +976,7 @@ function sourceNote(files, bodies) {
     '',
     ...moves.GENDERS.map((g) => `- \`scripts/body/moves/${PEOPLE}-${g}.bin\` \`${sha(fs.readFileSync(moves.fileOf(PEOPLE, g)))}\``),
     '',
-    'Hands, feet, wrists, ankles and arms then take a little of these shapes of MakeHuman\'s (CC0 as well), as much as',
+    'Hands, feet, wrists, ankles, arms, the head and her chest then take a little of these shapes of MakeHuman\'s (CC0 as well), as much as',
     '`scripts/body/limbs.json` says, so they have the sizes measured people have:',
     '',
     ...Object.entries(LIMBS.files).map(([name, s]) => `- \`targets/${name}.target\` \`${s}\``),

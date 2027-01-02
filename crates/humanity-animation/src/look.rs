@@ -1989,11 +1989,22 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         }
     }
     let of_skin = |vi: u32| raw(vi).extend(cut_off.get(vi as usize).copied().unwrap_or(-1.0));
-    // What is known of every place: that, then for each bone that shows through bare skin where the place lies beside it (`near_skin`).
-    // (A body as made has its points too far apart for a bone.)
-    let bones: Vec<&crate::near_skin::Line> = body.bones.iter().filter(|l| finer.passes > 1 && l.bare(&finer_here)).collect();
-    let mut told: Vec<Vec<Vec4>> = vec![(0..(nb + blends.len()) as u32).map(of_skin).collect()];
-    told.extend(bones.iter().map(|l| (0..nb + blends.len()).map(|vi| l.field.get(vi).copied().unwrap_or(Vec4::ZERO)).collect()));
+    // What is known of every place: that; then, for what lies close under the skin (`near_skin`), where the place is on the body as made and
+    // whether it is bare (1) or not (0), which way it faces there, and how it lies to each of the lines.
+    // (A body drawn as made has its points too far apart for a bone.)
+    let bones: &[crate::near_skin::Line] = if finer.passes > 1 { &body.bones } else { &[] };
+    let faces = if bones.is_empty() { Vec::new() } else { facing(body, base) };
+    let known = |k: usize, vi: u32| -> Vec4 {
+        let v = vi as usize;
+        match k {
+            0 => of_skin(vi),
+            1 => base.positions.get(v).map_or(Vec4::ZERO, |&p| Vec3::from(p).extend(f32::from(u8::from(is_finer(Some(vi)))))),
+            2 => faces.get(v).map_or(Vec4::ZERO, |n| n.extend(0.0)),
+            _ => bones[k - 3].field.get(v).copied().unwrap_or(Vec4::ZERO),
+        }
+    };
+    let lists = if bones.is_empty() { 1 } else { 3 + bones.len() };
+    let mut told: Vec<Vec<Vec4>> = (0..lists).map(|k| (0..(nb + blends.len()) as u32).map(|vi| known(k, vi)).collect()).collect();
     let mut has: std::collections::HashMap<usize, std::collections::BTreeSet<u32>> = Default::default();
     g0 = 0;
     for (piece, region) in pieces.iter().zip(&regions_of) {
@@ -2001,9 +2012,8 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             if (w as usize) < nb {
                 has.entry(*region).or_default().insert(w);
             } else if let Some(f) = base.follow.get(g0 + i) {
-                told[0][w as usize] = f.iter().map(|&(vi, share)| of_skin(vi) * share).sum();
-                for (l, t) in bones.iter().zip(&mut told[1..]) {
-                    t[w as usize] = f.iter().filter_map(|&(vi, share)| Some(*l.field.get(vi as usize)? * share)).sum();
+                for (k, t) in told.iter_mut().enumerate() {
+                    t[w as usize] = f.iter().map(|&(vi, share)| known(k, vi) * share).sum();
                 }
             }
         }
@@ -2023,19 +2033,25 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             crate::seams::Seam::new(a, b, on.into_iter().map(raw))
         })
         .collect();
-    let near = |told: &[Vec<Vec4>], w: usize| bones.iter().zip(&told[1..]).any(|(l, t)| t.get(w).is_some_and(|&f| l.near(f)));
+    let near = |told: &[Vec<Vec4>], w: usize| told.get(1).is_some_and(|t| t[w].w > 0.0) && bones.iter().zip(&told[3..]).any(|(l, t)| l.near(t[w], 3.0));
     let places = crate::finer::finer(&mut pieces, nb + blends.len(), &finer, &mut told, &near);
-    let was_at = told.remove(0);
-    // THE BONES CLOSE UNDER THE SKIN lift it, now that it is fine enough for them. (What is left in `told` is theirs.)
+    let was_at = std::mem::take(&mut told[0]);
+    // WHAT LIES CLOSE UNDER THE SKIN lifts it, now that it is fine enough. (Measured anew for each place: between two points far apart the way to
+    // a line is no straight one, and the ridge came out in steps.)
     if !bones.is_empty() {
         let (out, names) = (faced(&pieces, places), &body.model.morph_names);
         let shows: Vec<f32> = bones.iter().map(|l| l.shows(names, inputs.shape)).collect();
         for piece in &mut pieces {
             for (v, &w) in piece.verts.iter_mut().zip(&piece.weld) {
                 let w = w as usize;
-                let lift: f32 = bones.iter().zip(&told).zip(&shows).filter_map(|((l, t), s)| Some(l.lift(*t.get(w)?) * s)).sum();
+                let (p, n) = (told[1][w], told[2][w].truncate().normalize_or_zero());
+                let bare = p.w * crate::near_skin::past_the_hem(was_at[w].w);
+                if bare <= 0.0 {
+                    continue;
+                }
+                let lift: f32 = bones.iter().enumerate().filter(|(k, l)| l.near(told[3 + k][w], 6.0)).map(|(k, l)| l.lift(l.at(p.truncate(), n)) * shows[k]).sum();
                 if lift != 0.0 {
-                    v.position = (Vec3::from(v.position) + out[w].normalize_or_zero() * lift * crate::near_skin::past_the_hem(was_at[w].w)).to_array();
+                    v.position = (Vec3::from(v.position) + out[w].normalize_or_zero() * lift * bare).to_array();
                 }
             }
         }

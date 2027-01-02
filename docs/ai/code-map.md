@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3061 Rust files (1,295,871 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,662 lines) under `web/`.
+3061 Rust files (1,295,897 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,662 lines) under `web/`.
 
 ## Folders
 
@@ -195,10 +195,10 @@
 - `lean.rs` (132): A BODY LEANS INTO IT (operator, 2026-12-28: "movement looks unnatural/sudden. Main items: LeanDef, Lean.
 - `lib.rs` (111): humanity-animation: one body and one animation system for the player, the other players and the crew (docs/design/character-animation.md; its card is docs/crates/humanity-animation.md). Main items: parse_ron.
 - `library.rs` (1282): The data files that make a character, read and tied together (plan section 9): Main items: Tint, Fallback, Wearer, Complexion, DressDef, DressChoice, CharactersDef, RegionDef (+13 more).
-- `look.rs` (3125): THE LOOK: each person's own shaped and dressed mesh (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: DetailsDef, DetailSliderDef, GarmentKind, GarmentDef, SkinDef, SuitDef, Garment, LookLibrary (+19 more).
+- `look.rs` (3141): THE LOOK: each person's own shaped and dressed mesh (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: DetailsDef, DetailSliderDef, GarmentKind, GarmentDef, SkinDef, SuitDef, Garment, LookLibrary (+19 more).
 - `motion.rs` (84): Speed and turn rate read from where a body went (plan 8.5: "Speed and direction are not sent: they come from the interpolated positions, which feed the same locomotion solver the local player uses"). Main items: MotionTracker, wrap_angle.
 - `muscles.rs` (217): How a person's skin moves when a muscle grows or shrinks (docs/design/bodies-from-bones.md, rung 1), worked out once for each body when the library loads: for each value a look can carry (`BodyReci... Main items: MuscleMoves, Placer, muscle_moves.
-- `near_skin.rs` (164): BONES CLOSE UNDER THE SKIN (docs/design/bodies-from-bones.md, "Bones and muscles under the skin"): a collarbone is 12 to 15 mm wide and the body's points lie 18 mm apart, so it cannot be a shape of... Main items: Line, lines, past_the_hem, of.
+- `near_skin.rs` (172): WHAT LIES CLOSE UNDER THE SKIN (docs/design/bodies-from-bones.md, "Bones and cords under the skin"): a collarbone is 12 to 15 mm wide and the body's points lie 18 mm apart, so it cannot be a shape... Main items: Line, lines, past_the_hem.
 - `over_skirt.rs` (225): A TOP AND THE SKIRT UNDER IT SHARE THE ROOM. Main items: over, share.
 - `pose.rs` (153): Poses: a transform per joint, blended, carried up the hierarchy into model space, and written as the pose palette the GPU skins with (plan section 2.2). Main items: Trs, Pose, morph_rows, nlerp, blend_into, blend_toward, model_matrices, palette_rows (+5 more).
 - `poses.rs` (440): POSES FOR PHOTOGRAPHS (2026-12-24, docs/design/camera-blur.md section 4): a person standing still in a way somebody wrote down, such as waving or doing a handstand. Main items: Three, PoseDef, Still, HandDef, Shape, Rests, Side, Held (+8 more).

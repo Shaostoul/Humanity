@@ -8,8 +8,9 @@
     passes: 2,
     // The longest side left as it is after the first time, millimetres.
     longest_mm: 10.0,
-    // Where: what no clothes cover. The head, the hands and the feet have enough points already.
-    regions: ["torso", "hips", "upper_arms", "forearms", "thighs", "shins"],
+    // Where: what no clothes cover. The head, the hands and the feet have enough points already. (The neck for its cords, which are
+    // narrower than the body's points lie apart: `bones` in recipes/person.ron.)
+    regions: ["neck", "torso", "hips", "upper_arms", "forearms", "thighs", "shins"],
     // The most points it adds to one person; past that the longest sides go first. Everybody's mesh has room for the most
     // anyone can wear, and who wears nothing there has this much of it free.
     most_points: 18000,
