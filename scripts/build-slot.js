@@ -451,9 +451,27 @@ function sccacheClear() {
   return left && after ? 1 : 0;
 }
 
+/** `just measuring 10 [who]`, `just measuring off`, or alone to ask: no compile begins on this PC while somebody measures the game
+ *  (hos-build-slot.rs, `measuring`). This names the one who asks, by its checkout's folder, and the game that is open. */
+function measuring([when, ...name], { exe = paths(mainRoot()).exe, games = require("./lib/machine-guard.js").listInstances } = {}) {
+  const ask = (...args) => spawnSync(exe, ["--measuring", ...args], { encoding: "utf8", windowsHide: true, timeout: 90_000 });
+  if (!/measuring/.test(ask().stdout || "")) {
+    console.error(`build slot: nothing would wait, because ${exe} is missing or older than this command. Run \`just build-slot\` in ${mainRoot()}.`);
+    return 1;
+  }
+  const open = when && when !== "off" ? games().find((p) => !/\s--headless(\s|$)/.test(p.cmd || "")) : null;
+  const r = ask(...(when ? [when, name.join(" ") || path.basename(HERE_ROOT), ...(open ? [String(open.pid)] : [])] : []));
+  process.stdout.write(r.stdout || "");
+  process.stderr.write(r.stderr || "");
+  // Alone it only asks, and "nobody" is an answer like the other.
+  return when ? r.status : 0;
+}
+
 function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   switch (cmd) {
+    case "measuring":
+      return measuring(rest);
     case "install": {
       const on = rest.includes("--sccache");
       const offFlag = rest.includes("--no-sccache");
@@ -514,7 +532,7 @@ function main() {
       return 0;
     }
     default:
-      console.error("usage: node scripts/build-slot.js install [--sccache|--no-sccache] | check | ensure | status | sccache-status | sccache-clear | build --out <exe> [--sccache] | uninstall");
+      console.error("usage: node scripts/build-slot.js install [--sccache|--no-sccache] | check | ensure | status | measuring [<minutes> [who] | off] | sccache-status | sccache-clear | build --out <exe> [--sccache] | uninstall");
       return 2;
   }
 }
@@ -528,4 +546,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { mainRoot, paths, sourceHash, configText, compile, inspect, verdict, install, sccacheClear, sccachePort, sccacheServerUp, sccacheWaitStopped, MARKER, SCCACHE_LINE };
+module.exports = { measuring, mainRoot, paths, sourceHash, configText, compile, inspect, verdict, install, sccacheClear, sccachePort, sccacheServerUp, sccacheWaitStopped, MARKER, SCCACHE_LINE };

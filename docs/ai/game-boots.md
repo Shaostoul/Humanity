@@ -342,6 +342,8 @@ or more is logged (`[WorldPrep] a page frame ...`) with the two frames' longest 
 drawing; the judge calls a reactive app's wait IDLE and anything else SLOW with its stretch named,
 fails a page frame before Play over 100 ms in one stretch, long gaps past 5% of the frames while
 the world is built and any one of them past 300 ms, and prints the slowest of each with its cause.
+**Before you measure picture times, run `just measuring 10`** (minutes, 20 at most), with the game already open: no new compile begins on this PC until then, until the game closes, or until `just measuring off`.
+It names what is still compiling; wait until `just measuring` names nothing, then measure (2027-01-01, docs/ai/builds.md: two compiles had turned 73 ms a picture into 94 to 126).
 Read those lines before guessing where a hitch went. While picture times are being measured start no command, not even a small one:
 each start froze the game for 110 to 210 ms (2026-12-26, docs/design/concurrency-roadmap.md); `usual` leaves such pictures out. A worker thread of the world's build starts
 with `world_build::build_thread()` (off the frame's core; below normal while polite); a big upload
