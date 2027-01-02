@@ -68,6 +68,23 @@ jobs:
           chmod 600 ~/.ssh/vps
           node scripts/deploy-plan.js ~/.ssh/vps
 
+      # Each page's own words, a few KB instead of the whole list's 2 MB (scripts/page-words.js). Made here because the
+      # servers have no node; scripts/sync-web-root.sh puts them in place when `commit` is the commit it lays out.
+      - name: Make each page's word list
+        if: steps.plan.outputs.servers != '[]'
+        run: |
+          set -euo pipefail
+          node scripts/page-words.js --out page-words
+          printf '%s' "$GITHUB_SHA" > page-words/commit
+          tar -czf page-words.tar.gz -C page-words .
+
+      - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.servers != '[]'
+        with:
+          name: page-words
+          path: page-words.tar.gz
+          retention-days: 3
+
   build:
     name: Build the relay for ${{ matrix.kind.arch }} (on GitHub, not the server)
     needs: plan
@@ -141,6 +158,23 @@ jobs:
         with:
           name: relay-${{ matrix.server.arch }}
           path: dist
+
+      - name: Fetch the pages' word lists
+        uses: actions/download-artifact@v4
+        with:
+          name: page-words
+
+      - name: Copy the word lists to the server
+        env:
+          HOST: ${{ matrix.server.name }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/vps
+          chmod 600 ~/.ssh/vps
+          scp -i ~/.ssh/vps -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+            page-words.tar.gz root@"$HOST":/opt/Humanity/target/page-words.tar.gz
 
       - name: Copy it to the server
         if: matrix.server.build

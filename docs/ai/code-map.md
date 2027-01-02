@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3162 Rust files (1,319,406 lines) under `src/` and `crates/*/src/`; 286 JavaScript files (157,413 lines) under `web/`.
+3162 Rust files (1,319,406 lines) under `src/` and `crates/*/src/`; 286 JavaScript files (157,449 lines) under `web/`.
 
 ## Folders
 
@@ -3162,7 +3162,7 @@
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
 - `i18n-en.js` (29848): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
-- `i18n.js` (628): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
+- `i18n.js` (678): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+21 more).
 - `icons.js` (302): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).
@@ -3231,7 +3231,7 @@
 - `server-operator.js` (241): Who runs this server (2026-11-30), for the website's privacy page and rules page. Main items: t, el, load, operatorOf, isEmpty, isSaid, longLines, contactNode (+8 more).
 - `server-strip.js` (447): ── server-strip.js ─────────────────────────────────────────────────────── Main items: say, stripLabel, linkedOrigin, samePagePath, switchLinks, protectedHidesServers, mountServerStrip.
 - `settings.js` (328): How the website looks, as the person chose it on the Theme page (/theme; the text size also in Settings > Main items: load, save, hexToRgb, aFile, lookOf, applyText, comfortable, applyLines (+12 more).
-- `shell.js` (5224): HumanityOS Shared Shell, Nav + Footer Main items: toStartPage, errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl (+116 more).
+- `shell.js` (5210): HumanityOS Shared Shell, Nav + Footer Main items: toStartPage, errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl (+116 more).
 - `ship-find.js` (308): FIND AND DIRECTIONS ABOARD for the web Maps page's ship plan (Maps increment 4, rungs 1 and 2, Main items: dist3, search, quickest, directions, distanceWords, walkWords, legWords, legsWords (+7 more).
 - `ship-plan.js` (210): The ship's PLAN for the web Maps page (Maps increment 3, "into the ship, deck by deck", Main items: storeyIndex, wallInStorey, bodyOnLevel, levelAt, resolve, wallsAt, roomsOn, roomIsNamed (+4 more).
 - `site-pages.js` (56): Written by scripts/gen-page-meta.js from data/site/page_meta.json and data/gui/navigation.json; edit those, not this file.

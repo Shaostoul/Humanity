@@ -4,14 +4,16 @@
  * language ready). The web twin of crates/humanity-core/src/i18n.rs: the same files, the same
  * keys, the same {{name}} placeholders and the same [[term]] glossary marks.
  *
- * ENGLISH IS HERE AT ONCE. web/shared/i18n-en.js (generated from
- * data/i18n/en.json by `node scripts/gen-i18n.js`) sets window.HOS_I18N_EN; a
- * page that loads it and this file before its own script can call i18n.t()
+ * A PAGE'S OWN WORDS ARE HERE AT ONCE (2027-01-02, docs/design/words-i18n.md section
+ * 13). /shared/words/en/<page>.js, made from the page's own scripts by
+ * scripts/page-words.js, sets window.HOS_I18N_EN to the few hundred words the page
+ * uses; a page that loads it and this file before its own script can call i18n.t()
  * while it builds. A person who chose another language has its words here at once
- * too (2026-12-21): this file, loaded by a page's own <script>, reads that one
- * language file before the page's scripts run (`preload`), so a page that builds
+ * too (2026-12-21): this file, loaded by a page's own <script>, reads the same words
+ * of that language before the page's scripts run (`preload`), so a page that builds
  * with i18n.t() builds in their language. Someone reading English fetches none of
- * it. Choosing a language later fetches it, and `languagechange` fires when it
+ * it. A word the list turns out to lack is never shown as a key: the whole list
+ * (web/shared/i18n-en.js, every word of both apps) is read then, once (`whole`). Choosing a language later fetches it, and `languagechange` fires when it
  * arrives so a page can redraw. Any key a language lacks shows the English words; a
  * key English lacks shows the key (scripts/tests/i18n-web.test.js fails the build on
  * any key written in a page that en.json does not have).
@@ -64,6 +66,7 @@
   var strings = {};
   var currentLang = DEFAULT_LANG;
   var loaded = null; // the code of the language `strings` holds, once one is read
+  var page = null; // { name, all }: this page has its own list, with every key that begins with one of `all`
 
   function resolve(obj, key) {
     var parts = String(key).split('.');
@@ -238,17 +241,61 @@
   function lookup(key) {
     var val = resolve(strings, key);
     if (typeof val !== 'string') val = resolve(fallback, key);
+    if (typeof val !== 'string' && whole(key)) return lookup(key);
     return typeof val === 'string' ? val : undefined;
   }
 
-  async function fetchLang(code) {
+  /** What `text` says, or null: a server may answer a page where it has no such file. */
+  function parsed(text) {
+    try { return text ? JSON.parse(text) : null; } catch (_) { return null; }
+  }
+
+  /** A file of this site, read in step with the page: its text, or null. */
+  function readNow(address) {
     try {
-      var resp = await fetch('/data/i18n/' + code + '.json');
+      var req = new XMLHttpRequest();
+      req.open('GET', address, false);
+      req.send();
+      return req.status === 200 ? req.responseText : null;
+    } catch (_) { return null; }
+  }
+
+  /** The page's list lacks `key` (or the page has none): every word of both apps takes its place, read in step
+   *  with the page, once. True when it did. `?for=` names the word, for whoever looks why it was read. A key under
+   *  a beginning the list has whole does not exist, and nothing is read for it. */
+  function whole(key) {
+    if (!page || page.all.some(function (b) { return String(key).indexOf(b) === 0; })) return false;
+    page = null;
+    var text = readNow('/shared/i18n-en.js' + (key ? '?for=' + encodeURIComponent(key) : ''));
+    if (!text) return false;
+    // The file is a script, and a page may not run text as one: its two lists are read out of it.
+    text.replace(/\r/g, '').replace(/^window\.(HOS_I18N_EN|HOS_I18N_LANGUAGES) = ([\s\S]*?);$/gm, function (_all, name, json) {
+      window[name] = parsed(json) || window[name];
+      return '';
+    });
+    var english = currentLang === DEFAULT_LANG;
+    fallback = window.HOS_I18N_EN || fallback;
+    var own = english ? null : parsed(readNow('/data/i18n/' + currentLang + '.json'));
+    strings = own ? current(own, fallback) : english ? fallback : strings;
+    return true;
+  }
+
+  async function fetchJson(address) {
+    try {
+      var resp = await fetch(address);
       if (!resp.ok) return null;
       return await resp.json();
     } catch (_) {
       return null;
     }
+  }
+
+  /** A language's words that still say what the English says: this page's list of them, else all there are. */
+  async function wordsOf(code) {
+    var own = page && await fetchJson('/shared/words/' + code + '/' + page.name + '.json');
+    if (own) return own;
+    var all = await fetchJson('/data/i18n/' + code + '.json');
+    return all && current(all, fallback);
   }
 
   /** Which of `codes` (the language files' codes: 'en', 'es', a future 'pt-BR')
@@ -303,13 +350,10 @@
    *  words as they load. Only for a person who chose another language, and only from the page's own
    *  <script> tag; one the shell adds loads through `load`. English stays when it cannot be read. */
   function preload(lang) {
-    try {
-      var req = new XMLHttpRequest();
-      req.open('GET', '/data/i18n/' + lang + '.json', false);
-      req.send();
-      if (req.status !== 200) return;
-      strings = current(JSON.parse(req.responseText), fallback);
-    } catch (_) { return; }
+    var own = page && parsed(readNow('/shared/words/' + lang + '/' + page.name + '.json'));
+    var all = own ? null : parsed(readNow('/data/i18n/' + lang + '.json'));
+    if (!own && !all) return;
+    strings = own || current(all, fallback);
     currentLang = loaded = lang;
     markPage();
     // The markup holds English: translate it once it is all there.
@@ -406,7 +450,7 @@
 
   var i18n = {
     /**
-     * Load a language (English is already here when i18n-en.js loaded first).
+     * Load a language (the page's English is already here).
      * @param {string} [lang] - Language code (e.g. 'es'), kept in this browser for every page. Without
      *   one: the language kept, and nothing is kept anew, so 'humanity_language' says that somebody chose.
      */
@@ -415,7 +459,7 @@
       lang = lang || storedLanguage();
 
       if (Object.keys(fallback).length === 0) {
-        var en = (typeof window !== 'undefined' && window.HOS_I18N_EN) || await fetchLang(DEFAULT_LANG);
+        var en = (typeof window !== 'undefined' && window.HOS_I18N_EN) || await fetchJson('/data/i18n/' + DEFAULT_LANG + '.json');
         if (en) fallback = en;
       }
 
@@ -423,8 +467,8 @@
         strings = fallback;
         loaded = lang;
       } else if (lang !== loaded) {
-        var data = await fetchLang(lang);
-        strings = data ? current(data, fallback) : fallback;
+        var data = await wordsOf(lang);
+        strings = data || fallback;
         if (!data) lang = DEFAULT_LANG;
         loaded = lang;
       }
@@ -468,7 +512,7 @@
 
     /** True when English (and so every language) has the key. */
     has(key) {
-      return typeof resolve(fallback, key) === 'string';
+      return typeof resolve(fallback, key) === 'string' || (whole(key) && this.has(key));
     },
 
     /** Give an element its plain-language hover hint by key (shell.js shows
@@ -614,7 +658,13 @@
     }
   };
 
-  // English at once, when the generated table loaded first.
+  // English at once: the page's own list, else every word there is (a test that loaded them, or a server without
+  // the pages' lists).
+  if (typeof document !== 'undefined' && document.currentScript) {
+    page = window.HOS_I18N_PAGE || { name: '', all: [] };
+    if (!window.HOS_I18N_EN) whole('');
+    else if (!window.HOS_I18N_PAGE) page = null;
+  }
   if (typeof window !== 'undefined' && window.HOS_I18N_EN) {
     fallback = window.HOS_I18N_EN;
     strings = fallback;

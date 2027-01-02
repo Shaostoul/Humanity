@@ -1,6 +1,6 @@
 /* ── Words ──
  * Every word this page shows comes from data/i18n/ by key, through
- * /shared/i18n.js, which tasks.html loads (with its English, i18n-en.js) before
+ * /shared/i18n.js, which tasks.html loads (with the page's own words) before
  * this file; a test that runs this file loads the same two first
  * (scripts/tests/erase-sign-up-again.test.js). */
 

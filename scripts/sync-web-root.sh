@@ -20,6 +20,25 @@ mkdir -p "$DST"
 # Chat client (its own dir, deletions tracked - stale chat JS is a live bug).
 rsync -a --delete "$SRC/web/chat/" "$DST/chat/"
 rsync -a "$SRC/web/shared/" "$DST/shared/"
+# Each page's own words (scripts/page-words.js, docs/design/words-i18n.md section 13). The deploy makes them
+# on GitHub and brings them as target/page-words.tar.gz, since the live servers have no node; `commit` in
+# there is the commit they were made from. A computer with node makes them itself. With neither they go: a
+# page without its own list reads the whole one (web/shared/i18n-en.js), slower and complete.
+WORDS="$DST/shared/words"
+rm -rf "$WORDS.new"
+mkdir -p "$WORDS.new"
+packed="$SRC/target/page-words.tar.gz"
+made_from="$(tar -xzOf "$packed" ./commit 2>/dev/null || true)"
+if [ -n "$made_from" ] && [ "$made_from" = "$(git -C "$SRC" rev-parse HEAD 2>/dev/null || true)" ]; then
+  tar -xzf "$packed" -C "$WORDS.new" --exclude=./commit
+elif command -v node >/dev/null 2>&1 && node "$SRC/scripts/page-words.js" --out "$WORDS.new"; then
+  :
+else
+  echo "The pages' own word lists could not be made here: every page reads the whole list"
+  rm -rf "$WORDS.new"
+fi
+rm -rf "$WORDS"
+if [ -d "$WORDS.new" ]; then mv "$WORDS.new" "$WORDS"; fi
 rsync -a "$SRC/assets/" "$DST/assets/"
 
 # Orphaned pages from retired designs. The pages copy below has no --delete

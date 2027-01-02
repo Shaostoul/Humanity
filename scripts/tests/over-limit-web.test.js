@@ -91,7 +91,7 @@ test('the profile bio is a soft limit: marked past 280, and a save past it is re
   const bio = html.match(/<textarea [^>]*id="f-bio"[^>]*>/);
   assert.ok(bio, 'the bio box');
   assert.doesNotMatch(bio[0], /maxlength/, 'no maxlength cutting a paste');
-  for (const src of ['/shared/over-limit.js', '/shared/i18n.js', '/shared/i18n-en.js']) assert.ok(html.includes('<script src="' + src), src + ' is loaded');
+  for (const src of ['/shared/over-limit.js', '/shared/i18n.js', '/shared/words/en/profile.js']) assert.ok(html.includes('<script src="' + src), src + ' is loaded');
   assert.ok(html.includes('/shared/over-limit.css'));
   assert.match(html, /window\.hosOverLimit\(bio, BIO_MAX\)/, 'the bio box shows its excess');
   assert.match(html, /var len = Array\.from\(bio\.value\)\.length;/, 'the count is in characters');

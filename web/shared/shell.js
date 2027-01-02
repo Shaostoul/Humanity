@@ -231,10 +231,24 @@
   //  - glossary.js self-loads /data/glossary.json and scans the DOM for
   //    [data-term] elements (it also watches for later additions), so loading
   //    it is enough.
-  //  - i18n.js does NOT self-init (it exposes load()/setLanguage() only), so we
-  //    call i18n.load() once it is present, reading the saved `humanity_language`
+  //  - i18n.js does NOT say it is ready by itself (it exposes load()/setLanguage()), so we
+  //    call i18n.load(), reading the saved `humanity_language`
   //    preference. This sets <html lang>/<dir> and fires `languagechange` early,
   //    before page content that listens for it renders.
+  // What this file has to measure, it measures in one go just before the page is painted. Measured on the spot it made the browser lay
+  // the whole page out four times while it started, 1.3 seconds on a slow phone (traced 2027-01-02, docs/design/words-i18n.md 13).
+  var measures = [], measuring = false;
+  function beforePaint(fn) {
+    if (measures.indexOf(fn) < 0) measures.push(fn);
+    if (measuring) return;
+    measuring = true;
+    requestAnimationFrame(function () {
+      var now = measures;
+      measures = [];
+      measuring = false;
+      now.forEach(function (measure) { measure(); });
+    });
+  }
   function loadSharedModule(src, onload) {
     var sc = document.createElement('script');
     sc.src = src;
@@ -246,27 +260,13 @@
   // A Show / Hide eye beside every passphrase, PIN and token box (2026-11-22; the desktop app's
   // twin is src/gui/widgets/secret_field.rs).
   if (!window.HosSecretField) loadSharedModule('/shared/secret-field.js');
-  if (!window.i18n) {
-    // English first (generated from data/i18n/en.json), so i18n.t() has every
-    // word the moment i18n.js runs. A page that builds with i18n.t() loads both
-    // itself, before its own script (web/shared/i18n.js says how). Chained, not
-    // side by side: two added scripts run in whichever order they arrive.
-    var loadI18n = function () {
-      loadSharedModule('/shared/i18n.js', function () {
-        // Apply the stored language as early as possible. Falls back to English
-        // inside i18n.load() when a language file is missing, so this never throws.
-        try {
-          if (window.i18n && typeof window.i18n.load === 'function') {
-            window.i18n.load().catch(function () {});
-          }
-        } catch (e) { /* non-fatal */ }
-      });
-    };
-    if (window.HOS_I18N_EN) loadI18n();
-    else loadSharedModule('/shared/i18n-en.js', loadI18n);
-  } else if (typeof window.i18n.load === 'function') {
-    window.i18n.load().catch(function () {});
-  }
+  // Every page of ours loads its own words and i18n.js before this file (scripts/tests/i18n-before-page-web.test.js);
+  // a front page an operator wrote may not, and gets them here. The language somebody chose is laid over the English,
+  // which stays where that language's file cannot be read.
+  var chosenLanguage = function () {
+    if (window.i18n && typeof window.i18n.load === 'function') window.i18n.load().catch(function () {});
+  };
+  if (window.i18n) chosenLanguage(); else loadSharedModule('/shared/i18n.js', chosenLanguage);
 
   // ── Extra accessibility toggles applier (site-wide) ──
   // Two choices have no dedicated module: "Hold the changing colors still" (the Theme page) and
@@ -2229,7 +2229,7 @@
     if (corners) navCornersTop(outer, lit);
     // The phone's one-row bar ends with the chat button (bar.rs BUTTON_ROOM): it opens the Chat page.
     else if (navTopBar() === 'menu' && !HOS_IN_CHAT_BOX) outer.appendChild(chatButtonEl('bar'));
-    navBarFit(outer);
+    beforePaint(navFitNow);
     navCornersApply(lit);
     navPartsStrip();
   }
@@ -2306,6 +2306,9 @@
     document.documentElement.setAttribute('data-topbar', navTopBar());
     if (navRealmsOn()) document.documentElement.setAttribute('data-realms', 'on');
     else document.documentElement.removeAttribute('data-realms');
+    beforePaint(navFitNow);
+  }
+  function navFitNow() {
     var bar = document.querySelector('.hub-nav .hos-bar');
     if (bar) navBarFit(bar);
   }
@@ -4595,7 +4598,7 @@
       panel.setAttribute('aria-label', navWord('help.page_title'));
       document.body.appendChild(panel);
 
-      place();
+      beforePaint(place);
       window.addEventListener('resize', place);
       // Again once the page is read: the server strip, a script after this one, is on it by then.
       document.addEventListener('DOMContentLoaded', place);
@@ -5028,7 +5031,7 @@
         muteBtn.textContent = word(key);
         muteBtn.setAttribute('data-tip-desc', word(hint));
       }
-      syncHeight();
+      beforePaint(syncHeight);
       clearTimeout(expiry);
       if (mute && Number.isInteger(mute.until)) expiry = setTimeout(applyMute, Math.min((mute.until - now) * 1000 + 500, 2147483647));
       if (strip.hidden) closeMenu();
