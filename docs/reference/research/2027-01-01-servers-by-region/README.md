@@ -49,6 +49,27 @@ A month, in the host's own currency, with two disks. "Few" and "no" are the stoc
 - **Not read:** Rackzar (Johannesburg) refused the reader, and was left alone. Sakura Internet, a Japanese host: the addresses tried did not exist.
 - OVHcloud's numbers are from its public price list, the one its order page reads, compared with its pages. A card on a page shows the cheapest place, which can be lower than the city meant here.
 
+### Two more, which the operator looked at
+
+The operator, 2027-01-01, asked about these two. Both stand in the United States, and neither host has machines elsewhere.
+
+| Host and machine | Cores | Memory | Line | The first year | After it | People today | *Once built, an ESTIMATE* |
+|---|---|---|---|---|---|---|---|
+| DreamHost, Enhanced, 480 GB of disk | 12 | 64 GB | **not published** | $349 by the month, or $289 a month paid by the year | **not published** for this one; its smaller one goes from $119.99 to $165 | 1,400 | 4,800 by its cores, 3,800 if its line is 1 Gbit/s |
+| Namecheap, 2 x EPYC 7313, 7.7 TB of disk | 32 | 128 GB | 1 Gbit/s | $170.24 a month, $2,042.93 paid at once | $283.74 a month, $3,404.88 a year | 1,400 | 3,800 |
+
+- **Is the line the limit at Namecheap? For the estimate, yes.** Its 32 cores would carry 12,800 people, a line of 1 Gbit/s 3,800: two thirds of the cores would
+  have nothing to do. Today, no: what we promise, 1,400 people in one place, fits through 1 Gbit/s and needs 3 cores on either machine.
+- **Neither holds one full mothership** (section 4): that needs 36 to 45 cores and a line of 5 Gbit/s. With everybody spread over their homes, half of 1 Gbit/s is enough
+  for some 8,900 of them.
+- **For a person, once built:** Namecheap 4.5 cents in the first year and 7.5 after it. OVHcloud's 16 cores in the same region, $325 with 3 Gbit/s, are 5 cents and stay so,
+  and carry 6,400. So the cheap first year buys cores that the line can't use.
+- **To ask before anybody rents either:** whether any port may be used, UDP too (calls need it), and what "protection" does to a game; at DreamHost also the line's speed, which
+  processor it is, and the price after the first term. DreamHost's traffic has no limit, but it may slow a server down while it looks at an unusual rise.
+- **How they were read.** DreamHost: its own page, with each choice of memory, disk and term pressed. Namecheap's page refuses to be read by a program, so it was left alone: its
+  numbers are the operator's own reading, and a [list of such servers](https://www.cloudspress.com/best/amd-epyc-dedicated-servers/) has the same two prices. That its
+  servers stand in Phoenix is what a search shows of its own page.
+
 ## 2. People
 
 **Measured** ([flood-defense.md](../../../design/flood-defense.md), sections 14, 21 and 22). The server ran on GitHub's shared 4-core machines, with test walkers that all keep moving, which is harder than real people.
