@@ -671,7 +671,7 @@
             machine: "bunk",
             room: "gs-barracks",
             offset: (16.8, 0.0, 20.0),
-            rotation: 0.0,
+            rotation: 180.0,
             zone: "town-centre",
         ),
         (
@@ -687,7 +687,7 @@
             machine: "bunk",
             room: "gs-barracks",
             offset: (16.8, 0.0, 23.0),
-            rotation: 0.0,
+            rotation: 180.0,
             zone: "town-centre",
         ),
         (
@@ -703,7 +703,7 @@
             machine: "bunk",
             room: "gs-barracks",
             offset: (16.8, 0.0, 26.0),
-            rotation: 0.0,
+            rotation: 180.0,
             zone: "town-centre",
         ),
         (
@@ -719,7 +719,7 @@
             machine: "bunk",
             room: "gs-barracks",
             offset: (16.8, 0.0, 29.0),
-            rotation: 0.0,
+            rotation: 180.0,
             zone: "town-centre",
         ),
         (
@@ -735,7 +735,7 @@
             machine: "bunk",
             room: "gs-barracks",
             offset: (16.8, 0.0, 32.0),
-            rotation: 0.0,
+            rotation: 180.0,
             zone: "town-centre",
         ),
         // THE SHIP'S CAMERAS (2026-12-23, the operator: "Could we setup a livestream of the town center

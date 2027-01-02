@@ -38,9 +38,10 @@ pub(crate) struct ReadPart {
 pub(crate) fn take_finer(state: &EngineState, types: &HashMap<String, String>, placements: &mut [PlacedMachine]) {
     let Some(rows) = state.gui_state.homes.home_machines.as_ref().map(|h| &h.catalog) else { return };
     for p in placements {
-        let finer = types.get(&p.id).and_then(|ty| rows.get(ty)?.finer_model.as_ref());
-        if let Some(m) = finer.filter(|m| state.asset_manager.resolve_model_path(m).is_file()) {
+        let Some(row) = types.get(&p.id).and_then(|ty| rows.get(ty)) else { continue };
+        if let Some(m) = row.finer_model.as_ref().filter(|m| state.asset_manager.resolve_model_path(m).is_file()) {
             p.model = Some(m.clone());
+            p.model_yaw = row.finer_yaw;
         }
     }
 }

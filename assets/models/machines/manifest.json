@@ -418,8 +418,8 @@
       "bytes": 574264
     },
     "hospital_bed": {
-      "script": "13a4b0260c55a222",
-      "triangles": 12204,
+      "script": "8c626bc88032db39",
+      "triangles": 13388,
       "px": 1024,
       "pictures": [
         "base",
@@ -437,7 +437,7 @@
         1.007
       ],
       "blender": "5.3.1",
-      "bytes": 920836
+      "bytes": 969268
     },
     "irrigation_system": {
       "script": "0a5d251f253a385d",

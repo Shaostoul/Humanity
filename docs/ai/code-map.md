@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3081 Rust files (1,299,996 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (153,508 lines) under `web/`.
+3081 Rust files (1,300,004 lines) under `src/` and `crates/*/src/`; 270 JavaScript files (153,508 lines) under `web/`.
 
 ## Folders
 
@@ -524,7 +524,7 @@
 - `lib.rs` (267): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
 - `lifts.rs` (269): The ship's ELEVATORS as plain data (v0.590, ship homes increment 7): each one aboard with its key, its base, its turn, its type and the STOPS its shaft spans, read from the ship's zones. Main items: LiftKey, Lift, WayUp, ways_up, floor_openings, lifts, LANDING_DOOR_REACH_M, ELEVATOR_SPEED_M_S.
 - `lock_types.rs` (120): Lock TYPES registry (v0.570): the data-driven catalog of locks a door (or wall) can carry, loaded from `data/blueprints/lock_types.ron`. Main items: LockType, LockInteraction, DefeatMethod, LockState, lock_types, lock_type.
-- `machines.rs` (6515): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427). Main items: MachineStat, MachinePower, MachineDef, MirrorDef, FuelBurn, CameraPose, ScreenDef, MachineStorage (+55 more).
+- `machines.rs` (6525): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427). Main items: MachineStat, MachinePower, MachineDef, MirrorDef, FuelBurn, CameraPose, ScreenDef, MachineStorage (+55 more).
 - `moves.rs` (448): Moving aboard the shared ship (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale", and its section 5.10): how fast the relay lets a person go, how a game says a... Main items: SharedWorldRules, MovingRules, DeliveryRules, Pace, HomeRules, MoveDecl, floor_distance, feet_y (+9 more).
 - `near_ground.rs` (182): THE GROUND ROUND YOU WHERE NOTHING STANDS (2027-01-01, docs/design/home-grid.md section 13.8; the operator: "I want people a chance to explore everywhere."). Main items: Laid, Cover, NearGround, Piece, laid, REACH_M, PASTURE.
 - `neighbours.rs` (1344): NEIGHBOURS (increment 2 of docs/design/ship-homes-and-logistics.md, "Meet in the Commons"). Main items: Neighbour, NeighbourView, MadeView, GardenLines, glass_drawn, set_glass_drawn, views_made, views_alone (+8 more).
@@ -1189,7 +1189,7 @@
 - `look_textures.rs` (135): THE GARMENTS' TEXTURES (character animation's "the look", 2026-11-09; BC7 and the slot pool 2026-11-10; docs/design/character-animation.md section 16): each worn garment's texture read off the fram... Main items: Loaded, tick, class_for, read.
 - `looks.rs` (110): What is done to the finished picture this frame (2026-12-22, docs/design/visual-effects.md, blocks 6 and 7): the look a person chose or an effect puts on it for a moment, what is warm for the heat... Main items: finish, dev_verb.
 - `low_impact.rs` (556): LOW IMPACT: the game a verification rig boots while the operator is using his PC (2026-10-22). Main items: Spec, simplest, parse, spec, both, on, window, holds_pin (+17 more).
-- `machine_models.rs` (228): THE HOME'S MODEL FILES, read for one build of its machines' bodies (`home_meshes::build_machine_bodies`): each file once, several at a time. Main items: ReadModel, ReadPart, Bodies, ModelMaterial, take_finer, part_key, keep_materials, part_mesh (+1 more).
+- `machine_models.rs` (229): THE HOME'S MODEL FILES, read for one build of its machines' bodies (`home_meshes::build_machine_bodies`): each file once, several at a time. Main items: ReadModel, ReadPart, Bodies, ModelMaterial, take_finer, part_key, keep_materials, part_mesh (+1 more).
 - `machine_speed.rs` (81): The Settings > Gameplay > Machine speed level into what the refinery, the printers, the rolling mill and the recycler make (docs/design/ore-to-parts.md rungs 2 to 4, 2026-12-22) and what a smith's... Main items: bridge_gui.
 - `mailbox.rs` (180): The sealed-sender mailbox of the server we are on, page by page and live (10n N7 and 10o O1 of docs/design/blocking-and-safe-mode.md, 2026-10-10): the `dm_fetch` that goes out once per connection,... Main items: begin_fetch, on_resync, on_batch, on_new.
 - `map_cut.rs` (69): THE CUTAWAY for the Maps page (Maps increment 3, docs/design/maps-zoom-to-anything.md 5.7): picking a level on the map cuts everything above it away, hull, roof, ceilings and upper storeys, so the... Main items: map_level, map_cuts, map_level_meshes, inside_lists.
@@ -1538,7 +1538,7 @@
 - `camera.rs` (107): The viewer's camera: fitted to the model, turned, moved and zoomed by the person, exactly as docs/design/model-viewer.md ("Camera and controls") gives it, so the website's (web/shared/model-view.js... Main items: Orbit, FOV_Y_DEG, TURN_PER_POINT, ZOOM_PER_POINT.
 - `gpu.rs` (536): The viewer's GPU half (docs/design/model-viewer.md): an egui paint callback. Main items: Gpu, Paint.
 - `inspect_view.rs` (298): The model inspector's view (docs/design/model-inspector.md, rung 1): the lines drawn over the model ([`overlay`]: the origin's axes with up and front named, every empty's own axes, the bounds, the... Main items: Look, overlay, panel.
-- `inspect.rs` (831): The model inspector (docs/design/model-inspector.md): everything the game will do with a 3D model, read from the file before the game does it. Main items: Conventions, EmptyRule, SizeRule, NameRule, LodRule, ScaleRule, Tolerance, NodeKind (+18 more).
+- `inspect.rs` (828): The model inspector (docs/design/model-inspector.md): everything the game will do with a 3D model, read from the file before the game does it. Main items: Conventions, EmptyRule, SizeRule, NameRule, LodRule, ScaleRule, Tolerance, NodeKind (+18 more).
 - `load.rs` (855): Reading a 3D file into a [`Model`]: `.glb` (binary glTF 2.0) and `.stl` (binary or ASCII), as docs/design/model-viewer.md says. Main items: Alpha, Wrap, Sampling, Tex, Material, Image, Draw, Bounds (+26 more).
 - `mod.rs` (437): The 3D model viewer (docs/design/model-viewer.md): a `.glb` or `.stl` file, fetched when the person presses View in 3D, read on a worker, drawn with the app's own GPU, turned and zoomed with the mo... Main items: Viewer, view_in_3d, close_label, no_graphics, view_tip, fetch, fetch_failed, preferred_canvas (+4 more).
 - tests: `inspect_tests.rs`, `tests.rs`

@@ -47,6 +47,9 @@ for k in range(4):
 for x in (-1, 1):
     for y in (-1, 1):
         m.cyl("rubber", 0.026, 0.034, (x * (W / 2 - 0.040), y * 0.420, 0.452), "z", 24, 0.005)
+        # What carries each board: an arm out of the upper frame, and a post up its inner side.
+        m.box("paint_light", (0.150, 0.040, 0.046), (x * (W / 2 - 0.100), y * 0.330, 0.462), 0.006)
+        m.box("paint_light", (0.022, 0.040, 0.290), (x * (W / 2 - 0.066), y * 0.330, 0.600), 0.005)
 
 # The side rails, two a side, down to the frame.
 for y in (-1, 1):

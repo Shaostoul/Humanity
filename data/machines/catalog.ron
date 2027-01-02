@@ -1740,6 +1740,7 @@
             auto_recipe: None,
             container_type: None,
             model: Some("assets/models/machines/loom/loom.glb"), // scripts/blender/models/loom.py
+            model_yaw: 180.0,
         ),
         "medicine_cabinet": (
             shape: "box",
@@ -1754,6 +1755,7 @@
             auto_recipe: None,
             container_type: None,
             model: Some("assets/models/machines/medicine_cabinet/medicine_cabinet.glb"), // scripts/blender/models/medicine_cabinet.py
+            model_yaw: 180.0,
             finer_model: Some("models/packs/simready-medical/cabinet_for_drugs_a01/cabinet_for_drugs_a01.glb"),
         ),
         "mixer_tap": (
@@ -2497,6 +2499,7 @@
             auto_recipe: None,
             container_type: None,
             model: Some("assets/models/machines/stores_hatch/stores_hatch.glb"), // scripts/blender/models/stores_hatch.py
+            model_yaw: 180.0,
         ),
         "stove": (
             shape: "box",
