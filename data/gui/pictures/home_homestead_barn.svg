@@ -35,7 +35,9 @@
 <rect x="55.2" y="57.6" width="271.2" height="326.4" fill="#93cd78"/>
 <rect x="0" y="0" width="55.2" height="408" fill="#79bb62"/>
 <rect x="55.2" y="384" width="285.6" height="24" fill="#79bb62"/>
-<rect x="55.2" y="0" width="285.6" height="19.2" fill="#79bb62"/>
+<rect x="55.2" y="0" width="196.8" height="19.2" fill="#79bb62"/>
+<rect x="252" y="0" width="68.4" height="10.8" fill="#a9d790"/>
+<rect x="339.6" y="0" width="68.4" height="10.8" fill="#a9d790"/>
 <rect x="356.4" y="220.8" width="16.2" height="172.8" fill="#7a5638" rx="3"/>
 <rect x="390" y="285.6" width="10.8" height="108" fill="#7a5638" rx="3"/>
 <rect x="408" y="252" width="156" height="156" fill="#93cd78"/>
