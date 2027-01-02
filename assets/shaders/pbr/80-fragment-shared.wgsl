@@ -783,10 +783,13 @@ const RING_GROUND_M: f32 = 1.5;
 // WHAT HANGS OVER A PLACE SENDS LIGHT DOWN TOO (2027-01-01). A roof without walls, a parasol and a crown take the ring's far side from
 // the floor under them, and that is a fifth of what the sunlit ground sends up: with nothing else the market's floor was black at
 // noon beside white paving. The same ground lights their undersides, and they send this much of it on (white plaster 0.8, a parasol
-// 0.6, boards 0.35, leaves 0.25 with what comes through them). How much of the ground there is in the sunline's light is asked at
-// four spots on a disc as wide as the thing mostly sees from its height: 7 m under a ceiling 3 m up, 1 m under a bench.
-const RING_UNDER: f32 = 0.4;
-const RING_UNDER_WIDE: f32 = 2.3;
+// 0.6, boards 0.35, leaves 0.25 with what comes through them). How much of the ground that the thing over the place sees lies in the
+// sunline's light is asked at four spots (16 where no frame is laid over the last), spread as it sees the ground from its height:
+// as many within that height round the place as further out.
+const RING_UNDER: f32 = 0.5;
+// What hangs at least this far over a place hides as much of the overhead as it takes up from there, by its height: a parasol a third,
+// though it stands over an eighth of the 4 m disc. Under what is lower (a bench) the shade near things says it (near_shade).
+const RING_HANGS_M: f32 = 1.0;
 // What the place last asked about gets so, for each unit the ground sends up over the whole floor's average.
 var<private> g_under: vec3<f32> = vec3<f32>(0.0);
 fn from_what_hangs_over(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
@@ -843,6 +846,9 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>, every: u32) -
     let border = rect.w + 1.0 / f32(textureDimensions(shadow_atlas).x);
     let lo = rect.xy + vec2<f32>(border);
     let hi = rect.xy + vec2<f32>(rect.z - border);
+    // (Grass does not ask; nothing over it, only beside that: as if 3 m up.)
+    let hangs = select(-1.0, behind_what(v, p + lean * 0.5, vec2<f32>(0.0)).x, every == 1u);
+    let high = select(3.0, min(hangs, 8.0), hangs > RING_HANGS_M);
     var seen = vec2<f32>(0.0);
     for (var side = 0u; side < 2u; side = side + 1u) {
         // A surface facing straight up sees none of the ground, one facing straight down none of
@@ -860,7 +866,8 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>, every: u32) -
         var spots = 0.0;
         for (var k = start; k < 8u; k = k + every) {
             let a = f32(k) * 2.3999632 + turn;
-            let d = sqrt((f32(k) + 0.5) / 8.0) * RING_DISC_M;
+            let share = (f32(k) + 0.5) / 8.0;
+            let d = select(sqrt(share) * RING_DISC_M, high * sqrt(share / (1.0 - share)), side == 0u && hangs > RING_HANGS_M);
             let o = centre + along * (cos(a) * d) + across * (sin(a) * d);
             if (dot(o, n) <= 0.0) {
                 continue;
@@ -884,18 +891,17 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>, every: u32) -
         // (Grass asks nothing more: half of the ground round it, of the average colour.)
         var lit = vec3<f32>(0.5);
         if (every == 1u) {
-            // (Nothing straight over it, only beside that: 3 m.)
-            let hangs = behind_what(v, p, vec2<f32>(0.0)).x;
-            let wide = RING_UNDER_WIDE * select(3.0, clamp(hangs, 0.3, 4.0), hangs > 0.1);
+            let asks = select(16u, 4u, taa_hashed());
             var open = 0.0;
-            for (var k = 0u; k < 4u; k = k + 1u) {
+            for (var k = 0u; k < asks; k = k + 1u) {
                 let a = f32(k) * 2.3999632 + turn;
-                let q = (along * cos(a) + across * sin(a)) * (sqrt((f32(k) + 0.5) / 4.0) * wide) + up * (RING_GROUND_M - deep);
+                let share = (f32(k) + 0.5) / f32(asks);
+                let q = (along * cos(a) + across * sin(a)) * (high * sqrt(share / (1.0 - share))) + up * (RING_GROUND_M - deep);
                 let c = at + shadow_table[v].xyz * q.x + shadow_table[v + 1u].xyz * q.y + shadow_table[v + 2u].xyz * q.z;
                 let uv = rect.xy + vec2<f32>(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5) * rect.z;
                 open = open + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv, lo, hi), layer, c.z);
             }
-            lit = open * 0.25 * ring_ground(ring_ground_first(v), p, along, -across, vec3<f32>(0.0), max(deep, 3.0));
+            lit = open / f32(asks) * ring_ground(ring_ground_first(v), p, along, -across, vec3<f32>(0.0), max(deep, 3.0));
         }
         g_under = lit * (covered * RING_UNDER);
     }
