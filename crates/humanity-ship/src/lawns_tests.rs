@@ -38,8 +38,10 @@ fn a_patch_from_above_is_as_light_as_is_worked_out() {
                         let v = [0, 1, 2].map(|k| &vs[t[k] as usize]);
                         let p = v.map(to);
                         let packed = v[0].uv[0] as u32;
-                        let colour = light(Vec3::new((packed >> 8 & 255) as f32 / 255.0, (packed & 255) as f32 / 255.0, v[0].uv[1]));
                         let leaf = v[0].uv[0] >= LEAF;
+                        let red = (packed >> 8 & 255) as f32 / 255.0;
+                        // The ground's are three darks, its own first (`Lawn::darks`), and no colour.
+                        let colour = if leaf { light(Vec3::new(red, (packed & 255) as f32 / 255.0, v[0].uv[1])) } else { red };
                         let whole = (p[1].x - p[0].x) * (p[2].z - p[0].z) - (p[2].x - p[0].x) * (p[1].z - p[0].z);
                         if whole.abs() < 1e-12 {
                             continue;

@@ -536,8 +536,8 @@ impl Lawn {
             let t = (n as f32 + 0.5) / SLICES as f32;
             let (at, width) = (foot.0 + (tip.0 - foot.0) * t, foot.2 + (tip.2 - foot.2) * t);
             let past = exp(-leaf(tip.0 - foot.0, tip.1 - foot.1) * width / SLICES as f32);
-            // A blade's own light is 0.8 to 1 (`patch`).
-            seen += left * (1.0 - past) * of.light * 0.9 * tint * (FOOT + (1.0 - FOOT) * at);
+            // A blade's own light is 0.8 to 1 (`patch`), and how dark it is below goes by the height of the tallest.
+            seen += left * (1.0 - past) * of.light * 0.9 * tint * (FOOT + (1.0 - FOOT) * at * high);
             left *= past;
         }
         seen + left * of.between.unwrap_or(1.0)
