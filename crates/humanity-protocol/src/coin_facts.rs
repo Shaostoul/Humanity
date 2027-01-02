@@ -24,6 +24,7 @@
 mod accounts;
 mod answers;
 mod price;
+pub use price::Trading;
 #[cfg(test)]
 mod tests;
 

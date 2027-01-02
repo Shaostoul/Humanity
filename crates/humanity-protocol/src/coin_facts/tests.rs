@@ -960,6 +960,39 @@ fn a_coin_in_its_first_sale_has_the_price_of_that_sale() {
     assert_eq!(other.told().answer("price"), list(&[NO_POOL]));
 }
 
+/// The trades are read where the price is told from: in the pool with the most money, or in the first sale. Red with the first
+/// pool taken whatever lies in it, and with the coins of a place looked for under the older coin program.
+#[test]
+fn the_trades_are_read_where_the_price_is_told_from() {
+    let known = known();
+    let checked = |chain: &Chain| {
+        let mut check = Check::new(&known, chain.address);
+        check.give_largest(chain.largest.clone());
+        while !check.wants().is_empty() {
+            for at in check.wants() {
+                check.give(at, chain.accounts.get(&at).map_or(Seen::Nothing, |a| Seen::There(a.clone())));
+            }
+        }
+        check
+    };
+    let read = |chain: &Chain| checked(chain).trading();
+    let (mut chain, holds) = trading(&Trades::new());
+    let first = read(&chain).expect("a place");
+    assert_eq!((first.at, first.place), (written(&pump().1.2), crate::coin_trades::Place { coins: written(&holds.0), sol: written(&holds.1), itself: false }));
+    let dollars = known.price.dollars.as_ref().expect("one is named");
+    assert_eq!(first.dollars, Some(crate::coin_trades::Place { coins: written(&dollars.sol), sol: written(&dollars.usdc), itself: false }));
+    let another = derived(&[b"another"], &person(7)).expect("one");
+    let (vault, _) = Trades { coins: 10_000, lamports: 51_000_000_000, ..Trades::new() }.put(&mut chain, another);
+    chain.largest = Largest::Are(vec![(vault, 10_000)]);
+    assert_eq!(read(&chain).expect("a place").at, written(&another));
+    assert_eq!(read(&trading(&Trades { lamports: 1, ..Trades::new() }).0), None, "no price, no chart");
+
+    // A real coin's pool keeps its coins where the rule for a first sale's says, so the rule is the right one.
+    let real = checked(&Chain::saved("pump-fee-to-github.json"));
+    let at = real.trading().expect("a place");
+    assert_eq!(at.place.coins, written(&real.coins_of(&key(&at.at).expect("its address"))));
+}
+
 /// Empty, tiny, made up or impossible: there is no price then, never a zero and never a guess.
 #[test]
 fn numbers_that_make_no_price_are_not_known() {
