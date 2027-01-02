@@ -293,10 +293,12 @@ fn buttons_work_mid_garden() {
         bits.iter().map(|b| state.homes.crops.iter().find(|c| c.entity_bits == *b).and_then(|c| c.tower_id.clone())).collect();
     assert_eq!(groups.len(), 1, "every crop in it is from one group: {groups:?}");
 
-    // A tile on screen, clicked on its coloured square (a Wheat tile's square carries a "W"; the
-    // words under it are selectable labels, which keep a press for themselves): its card opens
-    // below its group's grid.
-    let tile = find(&f.output, "W").expect("a Wheat tile on screen");
+    // A tile on screen, clicked on its picture (Wheat's, by data/garden/plant_icons.json; the words
+    // under it are selectable labels, which keep a press for themselves): its card opens below its
+    // group's grid.
+    let pictures = crate::gui::item_pictures::Pictures::now(&ctx);
+    let wheat = pictures.plant("Wheat").expect("a plant has a picture").picture;
+    let tile = find(&f.output, wheat).expect("a Wheat tile on screen");
     let [down, up] = click(tile.center());
     draw(&ctx, &theme, &state, mid, None, down);
     draw(&ctx, &theme, &state, mid, None, up);
