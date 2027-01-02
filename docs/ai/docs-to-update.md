@@ -27,6 +27,11 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-02, one must be 18 or older to join (GitHub #285, branch claude/write-step)
+- The number is `data/rules/age.json` alone. Any guide that tells how to join (`docs/user/locale/`, `docs/admin/`) may say "You must be 18 or older to join"; no guide may give another age.
+- **For the other languages:** eight new words: `rules.age_line`, and `line.age_title`, `age_body`, `age_yes`, `age_yes_hint`, `age_no`, `age_no_hint`, `out_age` (keep `{{age}}` as it is);
+  the privacy notice (section Children) and the page for families changed too. `chat.login.age_lead`, `age_strong` and `age_after` are gone.
+
 ### 2027-01-02, the help of Settings tells of the page as it is (GitHub #303, branch claude/write-step)
 - Settings opens on pictures; the part that was called Gameplay is **The game**. In the guides, 73 files still say "Settings > Gameplay" (62 of them in
   `docs/user/skills/`): `grep -rlE "Settings ?(>|,) ?Gameplay" docs/user docs/admin data/skills`, and put The game in its place. Then `node scripts/build-library.js`.

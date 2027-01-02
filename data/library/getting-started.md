@@ -106,7 +106,8 @@ rows for the Steam Deck, Chromebooks and consoles, with its sources:
 1. **Open it.** Visit [united-humanity.us](https://united-humanity.us) in a browser, or
    download the desktop app or the Android app from the site.
 2. **Say who you are.** In the app's first window, type the name people will see and press
-   **Join the community**. The website makes your account the first time you open the chat. There is no
+   **Join the community**. You must be 18 or older to join: joining says that you are, and nobody
+   asks for a date of birth. The website makes your account the first time you open the chat. There is no
    sign-up form, no email, and no password stored on any server: your account is a key your
    own device makes and keeps. (You can also lock that key with a passphrase, in
    Settings > Account.) Have an account already? Press **I have an account already** and

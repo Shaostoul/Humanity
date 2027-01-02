@@ -671,7 +671,9 @@ section 6):
   among them: "It does not check anyone's age, and no setting can make an app, or the people in it,
   safe." and "No regulator or outside body has reviewed HumanityOS under any children's privacy or
   online safety law. Our dated research notes are public."
-- The privacy policy: the service is for a general audience and not meant for children under 13; a
+- The privacy policy: a person must be 18 or older to join, or to enter the game's shared world (since
+  2027-01-02, a precaution while the game is being made; `data/rules/age.json`). Every way in says so, and
+  whoever joins says that they are; reading and the tools a person uses alone are open to everyone. A
   parent can have a child's data erased.
 - Conduct: the rules of the project's own server, https://united-humanity.us/rules (source
   `web/pages/rules.html`), open with "Respect every person. No harassment, hate speech, doxxing or
@@ -695,8 +697,9 @@ section 6):
 > pictures or files shown from non-friends, public rooms hidden, calls always through the server, and
 > adding a friend, joining a group or voice room, or changing the settings needs the PIN. Nothing
 > about the setup is sent to any server. The app says on screen what the setup does not do, and that
-> no regulator or outside body has reviewed it. The service is for a general audience and not meant
-> for children under 13; a parent can ask an admin to erase what a server holds about a child.
+> no regulator or outside body has reviewed it. A person must be 18 or older
+> to join, and every way in says so; reading and the tools a person uses alone are open to everyone.
+> A parent can ask an admin to erase what a server holds about a child.
 > Conduct: the project's code of conduct
 > (https://github.com/Shaostoul/Humanity/blob/main/CODE_OF_CONDUCT.md) covers contributors and members
 > alike, in the GitHub repository, the Discord and the project's server: it applies the server's

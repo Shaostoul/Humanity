@@ -14359,3 +14359,11 @@ names: "a cheaper choice says what share of the memory or the room one keeps, an
 **Cause:** the line stood inside the box for the 24 words, and the same press that wrote it closed the box (`restore_phrase`, `src/gui/pages/settings.rs`).
 
 **Fix:** the line stays below the button once the box is closed, with the start and end of the account's key. Test: `a_restored_account_says_so_once_the_box_is_closed`.
+
+## BUG-NEW-4: How old one must be to join was said on one way in, left out on the other, and given as 13 elsewhere (fixed 2027-01-02)
+
+**Seen (GitHub #285):** the chat's old entry form asked people to confirm that they are 18 or older. The window that makes the account since 2027-01-01, in the app and on the website, said nothing, and the privacy notice and the page for families said 13.
+
+**Cause:** the sentence stood in one page's own words, and the new window was written without it.
+
+**Fix:** the operator chose 18, as a precaution while the game is being made. One number, `data/rules/age.json`, and one sentence, `rules.age_line`, at every way in and among the rules; whoever never said yes is asked once before the shared world, in the app and on the website. The privacy notice, the page for families, the first guide and the application as a digital public good say the same. Tests: `scripts/tests/age-line-web.test.js`, `world-line-web.test.js`, `src/gui/age_tests.rs`, `the_join_waits_for_the_world_and_its_ship`.

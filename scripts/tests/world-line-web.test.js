@@ -47,6 +47,8 @@ test("a place and a time are said as the desktop app says them", () => {
 // What the made-up server answers, in order; `asked` is every request the page made of it. While `held`, a look at one's place gets its answer
 // later: on a busy computer two seconds pass before the test has read what the card says.
 const MOCK = `(() => {
+  // (Most of these people said long ago that they are old enough.)
+  try { if (window.info && window.info.never_said) localStorage.removeItem('humanity_old_enough'); else localStorage.setItem('humanity_old_enough', '99'); } catch (e) { /* about:blank */ }
   window.asked = []; window.answers = []; window.signed = true; window.rang = 0; window.held = false; window.allowed = 0;
   if (window.Notification) Notification.requestPermission = () => { window.allowed += 1; return Promise.resolve('default'); };
   const real = window.fetch.bind(window);
@@ -97,6 +99,31 @@ async function pageAt(at, info) {
   }, [words, answers, signed !== false]);
   return { run, card, until, press };
 }
+
+// GitHub #285 (2027-01-02). Seen red 2027-01-02 without the question: still waiting for "Are you 18 or older?".
+test('whoever has an account and never said that they are old enough is asked once, before the line', { skip }, async () => {
+  const age = { age: JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'rules', 'age.json'), 'utf8')).to_join };
+  const { run, card, until, press } = await pageAt('/game', { name: 'Ours', never_said: true });
+  await until(EN.stand);
+  await press(EN.stand, []);
+  const said = await until(fill(EN.age_title, age));
+  assert.ok(said.includes(fill(EN.age_body, age)), said);
+  await press(EN.age_no, []);
+  await until(fill(EN.out_age, age));
+  assert.deepEqual(await run(() => [window.asked, localStorage.getItem('humanity_old_enough')]), [[], null], 'No sends nothing and keeps nothing');
+
+  await press(EN.stand, []);
+  await until(fill(EN.age_title, age));
+  await press(fill(EN.age_yes, age), [[200, { place: 3, of: 4, again_s: 60, minutes: null, why: 'full', ticket: 'ab'.repeat(16) }], [204, {}]]);
+  await until('You are number 3 of 4 in line');
+  assert.equal(await run(() => localStorage.getItem('humanity_old_enough')), String(age.age), 'the yes is kept in this browser');
+  await press(EN.leave, [[204, {}]]);
+  await until(EN.out_left);
+  // Not a second time.
+  await press(EN.stand, [[200, { full: true }]]);
+  await until(EN.out_full);
+  assert.ok(!(await card()).includes(fill(EN.age_title, age)));
+});
 
 test('a place is taken, moves, and becomes a turn; a missed turn and leaving are said', { skip }, async () => {
   const { run, card, until, press } = await pageAt('/game', { name: 'Ours' });

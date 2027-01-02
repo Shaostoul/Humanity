@@ -942,9 +942,6 @@ window.HOS_I18N_EN = {
     "loading_image": "Loading image… {{file}}",
     "loading_profile": "Loading profile…",
     "login": {
-      "age_after": "and agree to be respectful.",
-      "age_lead": "By entering, you confirm you are",
-      "age_strong": "18 years or older",
       "checking": "Checking this browser…",
       "enter": "Enter",
       "erase_unfinished_note": "The erase of your account on this server did not finish, so press Enter and use Erase account again.",
@@ -19803,6 +19800,7 @@ window.HOS_I18N_EN = {
     }
   },
   "rules": {
+    "age_line": "You must be {{age}} or older to join. By joining, you say that you are.",
     "appeal_after": "There is no fixed deadline and no limit on asking twice. If a moderator cannot explain a decision in terms of a rule on this page, the decision is wrong.",
     "appeal_banned": "you cannot connect at all, so no in-app route can work. Open an issue on GitHub instead. It is public, which cuts both ways: it means an appeal cannot be quietly ignored, and it means you should not put private details in it:",
     "appeal_banned_lead": "If you are banned",
@@ -24711,6 +24709,12 @@ window.HOS_I18N_EN = {
       "other": "About {{n}} minutes"
     },
     "address": "Everyone at your internet address shares a part of the places, and that part is taken. This is your place among the people at your address: you go in when one of them leaves.",
+    "age_body": "The shared world, where you meet other players, is for people who are {{age}} or older. Only your yes is kept, and only on this device.",
+    "age_no": "No",
+    "age_no_hint": "The shared world then stays closed to you. Your own world, every page and every tool stay open.",
+    "age_title": "Are you {{age}} or older?",
+    "age_yes": "Yes, I am {{age}} or older",
+    "age_yes_hint": "Takes you on, and you are not asked again. Your yes stays on this device and is sent nowhere.",
     "as_a_visitor": "Anybody can come into the shared world, where you meet other players, and look round as a visitor. Everybody there can see that you are one. To have a home and build, ask to be verified once you are in.",
     "ask": "Ask to be let in",
     "ask_begin": "Ask to be let in",
@@ -24758,6 +24762,7 @@ window.HOS_I18N_EN = {
     "next_over": "Your place was used, or its time ran out. If you are not in the shared world yet, you can take a new one.",
     "next_title": "You are next",
     "number": "You are number {{place}} of {{of}} in line",
+    "out_age": "The shared world is for people who are {{age}} or older. Your own world, every page and every tool stay open to you.",
     "out_closed": "The shared world takes nobody new until {{date}}: this server has nearly used up its traffic for the month and keeps the rest for the chat and the website.",
     "out_full": "The line for the shared world is full right now. Try again in a few minutes.",
     "out_left": "You left the line for the shared world.",

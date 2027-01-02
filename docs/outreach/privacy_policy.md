@@ -1,6 +1,6 @@
 # Privacy: what this server keeps about you
 
-*Last changed 1 January 2027. This page covers the server at united-humanity.us, its website, and
+*Last changed 2 January 2027. This page covers the server at united-humanity.us, its website, and
 what the HumanityOS app sends.*
 
 HumanityOS is free, open-source software. There are no ads, nothing is sold, nobody is paid for your
@@ -186,9 +186,14 @@ else sees something", which see your IP address when your device contacts them.
 
 ## Children
 
-HumanityOS is for a general audience and is not meant for children under 13. If you are a parent
-and believe your child has used it, message an admin and we will erase what the server holds about
-them.
+You must be 18 or older to join, and to go into the shared world, where players meet. We chose that
+as a precaution while the game is still being made. Reading the website, the tools you use by
+yourself and your own world in the game are open to everyone.
+
+Nobody is asked for a date of birth, and we cannot check anyone's age: whoever joins says that they
+are old enough. Only that yes is kept, on your own device, and it is not sent to us. If you are a
+parent and believe your child has joined, message an admin and we will erase what the server holds
+about them.
 
 ## What is not right yet
 

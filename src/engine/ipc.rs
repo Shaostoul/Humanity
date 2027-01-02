@@ -5578,6 +5578,8 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
     // A rig, not a new player: no first-entry controls hint over its captures
     // (gui/first_steps.rs, first-hour audit 2026-10-04).
     state.gui_state.shell.controls_hint_shown = true;
+    // And nobody sits there to say how old they are (gui/age.rs).
+    state.gui_state.say_old_enough();
     state.gui_state.build.showroom_active = false;
     state.gui_state.build.construction_active = false;
     let enter = req.get("enter").and_then(|v| v.as_bool()).unwrap_or(true);

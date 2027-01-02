@@ -40,6 +40,7 @@
  * Attributes: data-i18n (the text, glossary marks become [data-term] spans),
  * data-i18n-title, data-i18n-placeholder, data-i18n-aria-label, data-i18n-alt,
  * data-i18n-tip (the plain-language hint: data-tip-desc), data-i18n-tip-title.
+ * data-i18n-vars="age=18" fills the {{age}} of the element's own words.
  *
  * IN SCRIPT:
  *   i18n.t('calculator.title')                     // "Calculator"
@@ -424,6 +425,16 @@
     for (var i = 0; i < list.length; i++) fn(list[i]);
   }
 
+  /** "age=18, of=3" as values for fillVars. */
+  function varsOf(said) {
+    var out = {};
+    (said || '').split(',').forEach(function (one) {
+      var at = one.indexOf('=');
+      if (at > 0) out[one.slice(0, at).trim()] = one.slice(at + 1).trim();
+    });
+    return out;
+  }
+
   /** Translate every [data-i18n*] element in `root` (the whole document when
    *  omitted). Safe to call again: it only sets what the key says. */
   function apply(root) {
@@ -431,7 +442,7 @@
     if (!root) return;
     each(root, '[data-i18n]', function (el) {
       var m = lookup(el.getAttribute('data-i18n'));
-      if (m !== undefined) fillMarked(el, m);
+      if (m !== undefined) fillMarked(el, m, varsOf(el.getAttribute('data-i18n-vars')));
     });
     ATTRS.forEach(function (pair) {
       each(root, '[' + pair[0] + ']', function (el) {

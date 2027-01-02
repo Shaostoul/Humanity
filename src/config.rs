@@ -303,6 +303,9 @@ pub struct AppConfig {
     pub context_real: bool,
     #[serde(default)]
     pub completed_onboarding: bool,
+    /// The age they said they have reached, by joining or before a shared world; 0: nothing said yet (gui/age.rs).
+    #[serde(default)]
+    pub said_old_enough: u8,
     /// v0.198.0: whether the user has seen the post-identity Onboarding
     /// concept tour. Defaults to `true` via serde so pre-v0.198 configs
     /// (where the user has been using the app for a while) don't get
@@ -1944,6 +1947,7 @@ impl AppConfig {
             // see "real mode" if they read the config.
             context_real: true,
             completed_onboarding: state.shell.onboarding_complete,
+            said_old_enough: state.shell.said_old_enough,
             concept_tour_seen: state.shell.concept_tour_seen,
             controls_hint_shown: state.shell.controls_hint_shown,
             first_minutes: state.shell.first_minutes.clone(),
@@ -2275,6 +2279,7 @@ impl AppConfig {
         }
         // v0.197.0: context_real removed from GuiState — apply step skipped.
         state.shell.onboarding_complete = self.completed_onboarding;
+        state.shell.said_old_enough = self.said_old_enough;
         state.shell.concept_tour_seen = self.concept_tour_seen;
         state.shell.controls_hint_shown = self.controls_hint_shown;
         state.shell.first_minutes = self.first_minutes.clone();

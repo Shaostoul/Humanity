@@ -99,6 +99,13 @@
         if (now.asked) parts.push(el('p', '', t('line.asked'))); else parts.push.apply(parts, askForm());
         if (said) parts.push(el('p', '', said));
         parts.push(button('line.try_again', stand));
+      } else if (kind === 'age') {
+        // Asked once, of whoever has an account without having said it (/shared/age.js).
+        const age = { age: HosAge.age };
+        const yes = button('line.age_yes', function () { HosAge.yes(); now = null; stand(); });
+        yes.textContent = t('line.age_yes', age);
+        parts.push(el('strong', '', t('line.age_title', age)), el('p', '', t('line.age_body', age)), yes,
+          button('line.age_no', function () { now = null; said = t('line.out_age', age); draw(); }));
       } else if (shut && !kind) {
         parts.push(el('p', '', t('line.out_shut')));
       } else {
@@ -192,6 +199,7 @@
       said = '';
       const auth = window.getPqSignedAuth ? await window.getPqSignedAuth('world_line') : null;
       if (!auth) { said = t('line.web_no_account'); draw(); return; }
+      if (!HosAge.said()) { now = { kind: 'age' }; draw(); return; }
       // Asked for here, on a click, and only from somebody who wants to be told.
       if (!small && window.Notification && Notification.permission === 'default') Notification.requestPermission();
       try {

@@ -891,7 +891,10 @@ fn recovery_phrase(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // without it a first-time native user can never get a seed.
         widgets::glossary_words(ui, theme, t_marked("settings.account.no_identity_note"), theme.font_size_small, theme.text_muted());
         ui.add_space(theme.spacing_xs);
+        // How old one must be; making the account under it is the yes (gui/age.rs).
+        ui.label(RichText::new(crate::gui::age::line()).size(theme.font_size_small).color(theme.text_primary()));
         if widgets::Button::primary(t("settings.account.generate")).hint("settings.account.generate_hint").show(ui, theme) {
+            state.say_old_enough();
             let seed = crate::net::identity::generate_new_seed();
             state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
             // Derive Dilithium+Kyber + reconnect to advertise it.
