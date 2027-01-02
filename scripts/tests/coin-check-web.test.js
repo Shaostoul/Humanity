@@ -63,7 +63,7 @@ async function open(answer, { example = '', closed = false, known = async () => 
     return els[id];
   };
   el('coin-check').hidden = /id="coin-check" hidden/.test(page);
-  const asked = [], copied = [], on = {};
+  const asked = [], copied = [], on = {}, past = [];
   let start;
   // A clock the test moves: what waits a second or more waits for that.
   let now = Date.now(), waits = [];
@@ -79,6 +79,8 @@ async function open(answer, { example = '', closed = false, known = async () => 
       querySelectorAll: () => [], querySelector: () => null, documentElement: new El('html'),
     },
     dispatchEvent() {}, addEventListener() {}, CustomEvent: class {},
+    // What the coin traded for is a part of its own (coin-prices.js, held by coin-prices-web.test.js).
+    CoinPrices: { show: (place, coin) => past.push([place, coin]) },
     fetch: async (url, init) => {
       if (url === '/data/coins/known_programs.json') { const file = await known(); return { ok: !!file, json: async () => file }; }
       asked.push([url, JSON.parse(init.body)]);
@@ -112,7 +114,7 @@ async function open(answer, { example = '', closed = false, known = async () => 
     await settle();
   };
   const hide = async (hidden) => { window.document.hidden = hidden; on.visibilitychange(); await settle(); };
-  return { el, asked, copied, later, hide, check, shown, settle, seen, document: window.document, why: () => el('coin-why').text, press };
+  return { el, asked, past, copied, later, hide, check, shown, settle, seen, document: window.document, why: () => el('coin-why').text, press };
 }
 
 const answering = (result) => async () => ({ status: 200, body: JSON.stringify({ result }) });
@@ -280,6 +282,8 @@ test('the coin shown is read again each minute while somebody can see it, and on
   const pool = told.answers.find((a) => a.look_up).look_up;
   const find = (from, text) => (from.text === text ? from : from.children.map((c) => find(c, text)).find(Boolean));
   const [notice, copy] = [say(told.notice.say), say('common.copy')].map((text) => find(p.el('coin-report'), text));
+  const chart = new El('chart');
+  p.past[0][0].appendChild(chart); // what coin-prices.js draws there
   p.el('coin-address').value = 'half an addr'; // being typed, and nobody's business
   await p.later(59);
   assert.strictEqual(p.asked.length, 1);
@@ -294,6 +298,8 @@ test('the coin shown is read again each minute while somebody can see it, and on
   const time = new Date(at).toLocaleString();
   assert.ok(p.shown().includes(say('coin_facts.price_is_dollars', price)) && p.shown().includes(say('coin_check.read_at', { time })));
   assert.ok(find(p.el('coin-report'), say(told.notice.say)) === notice && find(p.el('coin-report'), say('common.copy')) === copy, 'what did not change is the same element');
+  assert.deepStrictEqual(p.past.map(([place, coin]) => [place === p.past[0][0], coin]), [[true, HOS], [true, HOS]], 'its chart is asked for again too, in its place');
+  assert.ok(chart.parentNode === p.past[0][0] && p.past[0][0].children[0] === chart, 'and the report leaves it alone');
   await copy.on.click();
   assert.deepStrictEqual([p.copied, copy.text], [[SYSTEM], say('common.copied')], 'the pool it was read from last');
   await p.later(2);

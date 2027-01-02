@@ -61,8 +61,9 @@ always says beside it:
 - **Dollars** come from a large pool of SOL against USDC, a row of the same file (`price.dollars`): two more accounts in the
   same question, no other service. If it does not answer, holds too little or makes no sense, SOL stands alone and the
   page says so. The website's own SOL price could not serve: each reader's browser asks CoinGecko for it.
-- **Not shown**: a change over a day, a market value, what somebody's coins are worth, a colour for up or down, a chart (see
-  [the finding on where one could come from](../reference/findings/2026-12-23-a-price-chart-for-any-coin.md)).
+- **What it traded for** stands over the answers as a chart since 2027-01-01, where the server's owner named a Solana server
+  ([price-chart.md](price-chart.md)). The value of all coins is a choice there, and its hint says that nobody could sell them all for that.
+- **Not shown**: a change over a day, what somebody's coins are worth, a colour for up or down.
 
 Only Pump.fun's first sale and PumpSwap's pools against SOL can be read. Anything else is "Not known here", never zero and
 never a guess, and so are empty or impossible numbers, a pool whose accounts are not its own, and a coin whose amounts are

@@ -173,7 +173,7 @@ words. The coin part of the Money page draws the same facts for the address its 
 - **A price since 2026-12-23**, against the first plan. The operator: "Why not show the current price of the coin?" No
   source forbids it: rule 14's "or price" in the finding is marked as a judgement. It is one plain row, the same for every
   coin, and never stands alone: beside it are the money really in the pool, the time, the pool's own address, and that
-  it can fall to nothing. No change over a day, no market value, no chart yet ([coin-check.md](coin-check.md)).
+  it can fall to nothing. No change over a day. Since 2027-01-01 a chart stands there too ([price-chart.md](price-chart.md)).
 - **It opens on an example, HOS** (2026-12-23). The operator: "I figure we default to me and explaining what people are
   looking at. Then they can click to search a new CA and the data for the CA comes up." The finding's rules still hold:
   the answers are worked out as for any other coin (14), the line above the box says who earns from the example and
