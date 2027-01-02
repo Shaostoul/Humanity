@@ -24209,7 +24209,7 @@
     "mirror_hint": "Our own copy of the code, on our own server.",
     "privacy": "Privacy",
     "privacy_hint": "Opens the privacy page: what this server keeps about you, for how long, and how to erase it.",
-    "toggle": "Toggle footer",
+    "toggle": "Links and version",
     "toggle_hint": "Shows or hides the links at the foot of the page, and the app's version."
   },
   "page_titles": {

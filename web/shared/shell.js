@@ -4234,7 +4234,7 @@
   // footer needs overflow:visible so the absolute toggle can peek above it
   footerEl.style.overflow = 'visible';
   footerEl.innerHTML =
-    '<button class="footer-toggle" id="footer-toggle" data-i18n-aria-label="footer.toggle" aria-label="Toggle footer" data-i18n-tip="footer.toggle_hint" data-tip-desc="Shows or hides the links at the foot of the page, and the app\'s version." aria-expanded="' + !footerFolded + '">' + (footerFolded ? '▲' : '▼') + '</button>' +
+    '<button class="footer-toggle" id="footer-toggle" data-i18n-aria-label="footer.toggle" aria-label="Links and version" data-i18n-tip="footer.toggle_hint" data-tip-desc="Shows or hides the links at the foot of the page, and the app\'s version." aria-expanded="' + !footerFolded + '">' + (footerFolded ? '▲' : '▼') + '</button>' +
     '<div class="footer-content" id="footer-content">' +
       // The licence (2026-11-14, LICENSING.md): the code AGPL-3.0-or-later, the Library and docs CC BY-SA
       // 4.0, the data CC0 (it was CC0 for everything before). The name span is what the desktop app

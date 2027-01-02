@@ -362,18 +362,23 @@ fn realm_chapters(ui: &mut egui::Ui, theme: &Theme, mode: NavDisplayMode, menu: 
 /// (the data's corners, so a moved corner moves its button). Each is its realm's colour with its icon
 /// and word in the corners' ink, the icon on the side its corner stands, at the screen's edge; the
 /// realm listed is in its corner's bright shade (13.26), its word underlined and an outline round it;
-/// under the pointer or the keyboard, the hover outline. A finger and a quarter tall, half the width each. Returns the realm pressed.
+/// under the pointer or the keyboard, the hover outline. A finger and a quarter tall, half the width each, or one below
+/// the other over the whole width where a word has no room in half of it (large letters, 2027-01-02). Returns the realm pressed.
 fn realm_grid(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, menu: &Menu, focus: bool) -> Option<String> {
     use crate::gui::navigation::Corner;
     let lit = corners::lit(menu, state);
     let gap = theme.spacing_sm;
-    let w = ((ui.available_width() - gap) / 2.0).max(1.0);
     let h = theme.touch_target * 1.25;
     let font = FontId::proportional(theme.font_size_heading);
+    let (icon, pad) = (theme.nav_icon_size * 1.2, theme.spacing_lg);
+    let full = ui.available_width().max(1.0);
+    let widest = menu.realms.iter().map(|r| ui.painter().layout_no_wrap(t_dyn(&r.label).to_string(), font.clone(), egui::Color32::PLACEHOLDER).size().x).fold(0.0, f32::max);
+    let abreast = if widest + icon + theme.spacing_md + 2.0 * pad <= (full - gap) / 2.0 { 2 } else { 1 };
+    let w = ((full + gap) / abreast as f32 - gap).max(1.0);
     let mut pressed = None;
-    for row in [[Corner::TopLeft, Corner::TopRight], [Corner::BottomLeft, Corner::BottomRight]] {
-        let (line, _) = ui.allocate_exact_size(Vec2::new(w * 2.0 + gap, h), Sense::hover());
-        for (k, corner) in row.into_iter().enumerate() {
+    for row in [Corner::TopLeft, Corner::TopRight, Corner::BottomLeft, Corner::BottomRight].chunks(abreast) {
+        let (line, _) = ui.allocate_exact_size(Vec2::new(full, h), Sense::hover());
+        for (k, &corner) in row.iter().enumerate() {
             let Some((ri, r)) = menu.realms.iter().enumerate().find(|(_, r)| r.corner == corner) else { continue };
             let rect = Rect::from_min_size(egui::pos2(line.left() + k as f32 * (w + gap), line.top()), Vec2::new(w, h));
             let words = t_dyn(&r.label);
@@ -397,8 +402,6 @@ fn realm_grid(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, menu: &Menu, f
             } else if is_lit {
                 p.rect_stroke(rect, radius, Stroke::new(theme.nav_active_border_width, ink), egui::StrokeKind::Inside);
             }
-            let icon = theme.nav_icon_size * 1.2;
-            let pad = theme.spacing_lg;
             let g = p.layout_no_wrap(words.to_string(), font.clone(), ink);
             let gs = g.size();
             let (icon_x, word_x) = if corner.left() {

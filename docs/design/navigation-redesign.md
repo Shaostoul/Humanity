@@ -1763,7 +1763,8 @@ the pages in order of use.
    colours (`prefs.rs` `realms_on`; shell.js `navRealmsOn`):
    - **The Menu page** opens on the realm of the page under it, with the four realms above its list as
      buttons in the corners' order, two by two: Life top left, System top right, Play bottom left,
-     Society bottom right (the data's corners). Each button is in its realm's colour, its icon on the
+     Society bottom right (the data's corners); one below the other where a word has no room in half
+     the width (large letters, 2027-01-02). Each button is in its realm's colour, its icon on the
      side its corner stands and its word in the corners' white ink. The realm listed is lit: full
      colour, a white outline, its word underlined. The others are dimmed, as unlit corners are. (Since
      13.26: the listed one in its bright shade, the others in their own colour.) A
