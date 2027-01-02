@@ -164,10 +164,16 @@ test("the ship's plan leaves nothing of the map's words and controls, and closin
     const seen = await PW.run(browser.cdp, sessionId, async () => {
       const shown = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0);
       const now = () => ({ words: document.getElementById('maps-controls-words').textContent, lit: [...document.querySelectorAll('[data-map-view].active')].map((b) => b.dataset.mapView), foot: shown('#map-footer'), zoom: shown('#map-controls'), columns: shown('.maps-side'), plan: shown('#ship-plan') });
-      const press = async (view) => { document.querySelector('[data-map-view="' + view + '"]').click(); await new Promise((r) => setTimeout(r, 900)); return now(); };
+      // The map zooms to the view that was asked for, frame by frame: on a busy computer that took longer than the 0.9 seconds this waited
+      // (2027-01-01). So it waits for the view itself, and then for two drawn frames.
+      const there = async (view) => {
+        for (const end = Date.now() + 20000; document.getElementById('page-app').dataset.view !== view && Date.now() < end;) await new Promise((r) => setTimeout(r, 50));
+        for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r));
+      };
+      const press = async (view) => { document.querySelector('[data-map-view="' + view + '"]').click(); await there(view); return now(); };
       const out = { fromSystem: await press('ship'), galaxy: await press('galaxy'), fromGalaxy: await press('ship') };
       document.getElementById('ship-plan-close').click();
-      await new Promise((r) => setTimeout(r, 300));
+      await there('galaxy');
       return { ...out, closed: now() };
     });
     const plan = { words: EN.controls_ship, lit: ['ship'], foot: false, zoom: false, columns: false, plan: true };
