@@ -926,7 +926,7 @@ person's language.
 - *Checked by:* two games on one server show the same step, door and clock at every tenth of a second from the
   warning to the end, and somebody who comes in half way shows the same.
 
-*5b. The attackers walk on the server (built 2026-12-23).* It keeps the walls, floors, furniture and doors of the place that is attacked, read from
+*5b. The attackers walk on the server (built 2026-12-23; since 2027-01-01 it also knows the goods lift in the yard and what stands along the streets, `and_in_the_open` in ai/ship_ground.rs).* It keeps the walls, floors, furniture and doors of the place that is attacked, read from
 the ship it already loads, and where everybody's feet are. A door that is not held opens there by the same rule as
 in the game.
 
@@ -1335,7 +1335,7 @@ and its lines of `data/effects_when.ron` to them. The welding of a broken door p
 is hit asks the same count of flashes (`src/renderer/flash_guard.rs`) before it gets lighter.
 
 **Nobody has listened to the sounds yet.** They were made from numbers and checked by measurement alone: how loud,
-how long, how deep. Each can be turned up or down, or heard, in Settings > Audio > Sound levels.
+how long, how deep. Each can be turned up or down, or heard, in Settings > Sound > Sound levels.
 
 It needs one thing from the sound engine: game sounds have no place in the world yet
 ([audio-engine.md](audio-engine.md) section 6), so until that is built the side a blow came from is shown

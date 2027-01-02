@@ -45,6 +45,9 @@ use crate::gui::server_books::Published;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
 
+#[path = "money_months.rs"]
+pub(crate) mod months;
+
 /// How many bars a side of a book shows before "Show more", how many payments a bar shows at a time, and
 /// how many holdings.
 const BARS_AT_A_TIME: usize = 25;
@@ -264,7 +267,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, p: &Published, today: i64, view: &
         part(ui, theme, |ui| now(ui, theme, &p.books));
     }
     for book in in_order(&p.books) {
-        part(ui, theme, |ui| one_book(ui, theme, &p.books, book, today, view));
+        part(ui, theme, |ui| one_book(ui, theme, p, book, today, view));
     }
     // Whose words these are, and what this app did and did not check.
     let day = crate::net::household::date_words(p.at / 1000);
@@ -301,7 +304,8 @@ fn now(ui: &mut egui::Ui, theme: &Theme, b: &Books) {
 }
 
 /// One book: its title, its note at its full size above every figure, then its two sides and what is held.
-fn one_book(ui: &mut egui::Ui, theme: &Theme, b: &Books, book: &Book, today: i64, view: &mut View) {
+fn one_book(ui: &mut egui::Ui, theme: &Theme, p: &Published, book: &Book, today: i64, view: &mut View) {
+    let b = &p.books;
     ui.add(egui::Label::new(RichText::new(&book.title).size(theme.font_size_heading).color(theme.text_primary())).wrap());
     let note = book.note_for(language());
     if !note.is_empty() {
@@ -309,8 +313,12 @@ fn one_book(ui: &mut egui::Ui, theme: &Theme, b: &Books, book: &Book, today: i64
         ui.add(egui::Label::new(RichText::new(note).size(theme.font_size_body).color(theme.text_primary())).wrap());
     }
     if !book.coin.is_empty() {
-        coin_book(ui, theme, b, book, today, view);
+        coin_book(ui, theme, p, book, today, view);
         return;
+    }
+    if !book.complete_since.is_empty() {
+        ui.add_space(theme.spacing_xs);
+        small(ui, theme, &tf("books.complete_since", &[("day", &day_words(&book.complete_since))]));
     }
     let sides = [Way::Out, Way::In].map(|way| (way, group(b, &book.id, way, today)));
     let held = held(b, &book.id, today);
@@ -320,7 +328,7 @@ fn one_book(ui: &mut egui::Ui, theme: &Theme, b: &Books, book: &Book, today: i64
     }
     for (way, g) in &sides {
         if !g.bars.is_empty() {
-            side(ui, theme, b, book, *way, g, today, view);
+            side(ui, theme, p, book, *way, g, today, view);
         }
     }
     if !held.is_empty() {
@@ -329,8 +337,10 @@ fn one_book(ui: &mut egui::Ui, theme: &Theme, b: &Books, book: &Book, today: i64
 }
 
 /// A coin's book, under its note: that none of it is the server's money, which wallets it counts, since
-/// when it is complete, the coin's own facts, then one bar for each kind of line and what is held.
-fn coin_book(ui: &mut egui::Ui, theme: &Theme, b: &Books, book: &Book, today: i64, view: &mut View) {
+/// when it is complete, the coin's own facts, what came in month by month, then one bar for each kind of line
+/// and what is held.
+fn coin_book(ui: &mut egui::Ui, theme: &Theme, p: &Published, book: &Book, today: i64, view: &mut View) {
+    let b = &p.books;
     // The page's own words start a paragraph of their own after the owner's.
     ui.add_space(theme.spacing_xl);
     let mut say = |words: &str| {
@@ -348,6 +358,7 @@ fn coin_book(ui: &mut egui::Ui, theme: &Theme, b: &Books, book: &Book, today: i6
     if bars.is_empty() && held.is_empty() {
         small(ui, theme, t("books.empty_book"));
     }
+    months::show(ui, theme, p, book, view);
     let list = format!("{}/coin", book.id);
     for x in bars.iter().take(view.shown(&list, BARS_AT_A_TIME)) {
         coin_bar(ui, theme, b, book, x, view);
@@ -383,18 +394,21 @@ fn coin_bar(ui: &mut egui::Ui, theme: &Theme, b: &Books, book: &Book, x: &CoinBa
 /// answers Check a coin gives (coin_check.rs), for the address the owner entered.
 fn coin_facts(_ui: &mut egui::Ui, _theme: &Theme, _book: &Book) {}
 
-/// The costs, or the income, of one book: its sums, then its bars.
+/// The costs, or the income, of one book: its sums, what came in month by month, then its bars.
 #[allow(clippy::too_many_arguments)]
-fn side(ui: &mut egui::Ui, theme: &Theme, b: &Books, book: &Book, way: Way, g: &Group, today: i64, view: &mut View) {
+fn side(ui: &mut egui::Ui, theme: &Theme, p: &Published, book: &Book, way: Way, g: &Group, today: i64, view: &mut View) {
     ui.add_space(theme.spacing_md);
     let any = g.bars.iter().any(|x| !x.entries.is_empty());
     ui.label(RichText::new(t(if way == Way::Out { "books.costs" } else { "books.income" })).size(theme.font_size_body).strong().color(theme.text_primary()));
     small(ui, theme, &sums_words(g.month, g.total, any));
+    if way == Way::In {
+        months::show(ui, theme, p, book, view);
+    }
     ui.add_space(theme.spacing_xs);
     let list = format!("{}/{}", book.id, if way == Way::In { "in" } else { "out" });
     let shown = view.shown(&list, BARS_AT_A_TIME);
     for x in g.bars.iter().take(shown) {
-        bar(ui, theme, b, book, way, g, x, today, view);
+        bar(ui, theme, &p.books, book, way, g, x, today, view);
         ui.add_space(theme.spacing_xs);
     }
     more(ui, theme, view, &list, g.bars.len(), BARS_AT_A_TIME);

@@ -53,7 +53,7 @@ impl Woodwork {
 
     /// `stood`'s planks where they stand in its garden; none of a piece the file does not have.
     pub fn of(&self, stood: &Stood) -> Vec<Piece> {
-        let (s, c) = stood.turn.to_radians().sin_cos();
+        let (s, c) = crate::det_math::sin_cos(stood.turn.to_radians());
         let planks = self.pieces.get(&stood.piece).map(Vec::as_slice).unwrap_or_default();
         planks
             .iter()

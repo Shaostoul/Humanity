@@ -125,6 +125,8 @@ game_actions! {
     ShipLook => "ship_look",
     /// The walk-up creature editor (Dev play mode and cheats only).
     CreatureEditor => "creature_editor",
+    /// Edit look: to the figure looked at before, and back (gui/pages/showroom/figures.rs).
+    CompareBodies => "compare_bodies",
     // The construction editor
     Undo => "undo",
     Redo => "redo",
@@ -153,7 +155,7 @@ game_actions! {
     ShowNames => "show_names",
     /// Paste a clipboard image on the Chat page.
     PasteImage => "paste_image",
-    /// Held: talk in a call in push-to-talk or push-to-mute (Settings > Audio > Voice).
+    /// Held: talk in a call in push-to-talk or push-to-mute (Settings > Sound).
     PushToTalk => "push_to_talk",
     // Diagnostics and developer tools
     PerfOverlay => "perf_overlay",

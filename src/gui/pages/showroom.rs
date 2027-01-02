@@ -24,6 +24,7 @@ use crate::gui::{GuiState, LauncherWhere};
 
 mod edit;
 mod faces;
+mod figures;
 mod rows;
 mod typed;
 
@@ -218,11 +219,17 @@ fn nobody_yet(state: &GuiState) -> bool {
 fn new_character(state: &mut GuiState) {
     state.player.launcher_who.clear();
     state.player.launcher_selected_world.clear();
-    state.player.character_name = t("characters.default_name").to_string();
+    state.player.character_name = name_for_new(state);
     state.player.appearance = state.player.characters.faces.as_ref().and_then(|f| f.anybody(faces::fresh_seed())).unwrap_or_default();
     state.player.outfit = Default::default();
     state.player.appearance_dirty = true;
     state.player.outfit_dirty = true;
+}
+
+/// What somebody new is called until they change it: the name the person chose for themselves (the first window's,
+/// 2027-01-01: everybody began as the same "Wanderer"), or the plain one for who chose none.
+pub(crate) fn name_for_new(state: &GuiState) -> String {
+    display_name(&state.profile.user_name)
 }
 
 /// WHO column: the hint, then one card per local character (its name, and the home it lives in)
@@ -408,10 +415,13 @@ fn display_name(name: &str) -> String {
 /// A color of the look: the skin's, the hair's or the eyes'.
 fn draw_color(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tint: edit::Tint) {
     let look = &mut state.player.appearance;
-    let (words, hint_key, colour) = match tint {
-        edit::Tint::Skin => (t("characters.skin"), "characters.skin_hint", &mut look.skin_tone),
-        edit::Tint::Hair => (t("characters.hair"), "characters.hair_hint", &mut look.hair_color),
-        edit::Tint::Eyes => (t("characters.eyes"), "characters.eyes_hint", &mut look.eye_color),
+    let (of, words, hint_key, colour) = match tint {
+        edit::Tint::Skin => ("skin", t("characters.skin"), "characters.skin_hint", &mut look.skin_tone),
+        edit::Tint::Hair => ("hair", t("characters.hair"), "characters.hair_hint", &mut look.hair_color),
+        edit::Tint::Eyes => ("eyes", t("characters.eyes"), "characters.eyes_hint", &mut look.eye_color),
+        // (Nobody who looks younger than an adult wears it.)
+        edit::Tint::Swim if !humanity_core::player_look::grown_up(&look.body_type, &look.skin_age, look.height_scale, &look.detail) => return,
+        edit::Tint::Swim => ("swim", t("characters.swim"), "characters.swim_hint", &mut look.swim_color),
     };
     ui.add_space(theme.spacing_sm);
     ui.horizontal(|ui| {
@@ -420,6 +430,13 @@ fn draw_color(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tint: edit
             state.player.appearance_dirty = true;
         }
     });
+    // Those that living people have: what is picked freely is easily paler and greyer than anybody's.
+    if let Some(real) = state.player.characters.real_colors.get(of).filter(|r| !r.is_empty()) {
+        if let Some(one) = rows::swatches(ui, theme, real, *colour, of) {
+            *colour = one;
+            state.player.appearance_dirty = true;
+        }
+    }
 }
 
 /// The body (2026-11-09): one of the bodies data/characters/characters.ron lists (a female and a
@@ -439,6 +456,7 @@ fn draw_body_type(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         }
     });
+    figures::draw(ui, theme, state);
 }
 
 /// The height in metres (character animation rung 2a, 2026-11-09): the chosen body's own height
@@ -593,7 +611,7 @@ fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, of: impl
     state.player.characters.sizes_shown = true;
     // The hair's sliders are for the styles grown from the recipe.
     let grown = state.player.characters.grown_hair.contains(&state.player.appearance.hair_style);
-    let blocks: Vec<_> = all.into_iter().filter(|b| of(&b.group) && (grown || b.group != humanity_core::player_look::HAIR)).collect();
+    let blocks: Vec<_> = all.into_iter().filter(|b| of(&b.group) && b.group != humanity_core::player_look::FIGURE && (grown || b.group != humanity_core::player_look::HAIR)).collect();
     if blocks.is_empty() {
         return;
     }

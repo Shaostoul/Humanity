@@ -18,7 +18,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
-  <link rel="stylesheet" href="/shared/game-example.css?v=4">
+  <link rel="stylesheet" href="/shared/game-example.css?v=5">
   <!-- .view-toggle, the joined buttons that choose the part. -->
   <link rel="stylesheet" href="/shared/list-views.css">
   <style>
@@ -65,18 +65,12 @@
 <body>
 <script src="/shared/events.js?v=1"></script>
 <script src="/shared/icons.js"></script>
-<script src="/shared/i18n-en.js"></script>
+<script src="/shared/words/en/workshop.js"></script>
 <script src="/shared/i18n.js"></script>
 <script src="/shared/shell.js" data-active="play"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
-<script src="/shared/eli5.js"></script>
-<div class="eli5-block">
-  <div class="eli5-simple" data-i18n="workshop.eli5_simple">Every recipe in the game: what it takes and what it makes. The game itself runs in the desktop app.</div>
-  <div class="eli5-expert" data-i18n="workshop.eli5_expert">A read-only mirror of the desktop's Workshop page: its columns from data/gui/workshop.json, its recipes from data/recipes.json, which scripts/gen-recipes-json.js writes from the game's recipes, its rock, its printers and its rolling mill. Nothing is made or saved here.</div>
-</div>
-
 <main id="game-page">
   <div class="game-title">
     <h1 data-i18n="nav.workshop">Workshop</h1>
@@ -87,13 +81,10 @@
     </div>
   </div>
 
-  <!-- The banner: what this example is, and the download. -->
-  <section id="game-banner" class="game-tint tint-magenta">
-    <div class="game-tint-title" data-i18n="workshop.example_title">An example of the Workshop</div>
-    <p data-i18n="workshop.example_lead">Every recipe in the game, to look up. In the desktop app you make them here: at your home's own benches, or on the big machines the whole colony shares. The game runs there, not in a browser.</p>
-    <div class="game-banner-row">
-      <a class="game-get" href="/download" data-i18n="game_example.download" data-i18n-tip="game_example.download_hint" data-tip-desc="Opens the download page for the free desktop app, where the game runs.">Get the desktop app</a>
-    </div>
+  <!-- What the page is, in one line, and the app. -->
+  <section id="game-banner">
+    <p data-i18n="workshop.example_lead">Every recipe in the game, to look up. In the desktop app you make them here.</p>
+    <a class="game-get" href="/download" data-i18n="game_example.download" data-i18n-tip="game_example.download_hint" data-tip-desc="Opens the download page for the free desktop app, where the game runs.">Get the desktop app</a>
   </section>
 
   <nav id="game-panes" hidden></nav>
@@ -103,8 +94,8 @@
       <h2></h2>
       <div class="game-tint tint-yellow">
         <p class="game-note" id="ws-lead"></p>
-        <p class="game-note" data-i18n="workshop.no_money">Nothing aboard is bought or sold. Things are printed, shared and recycled.</p>
         <ul id="ws-bench-list" class="ws-list"></ul>
+        <p class="game-note" data-i18n="workshop.no_money">Nothing aboard is bought or sold. Things are printed, shared and recycled.</p>
         <p class="game-note" id="ws-note"></p>
       </div>
     </section>

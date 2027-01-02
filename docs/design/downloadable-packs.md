@@ -48,7 +48,7 @@ worked out again from anything, and removing it changes what the app does.
   (an HTTP `Range` request), hashing on from where it stopped.
 - **Storage:** unpacked into `<id>.installing/`, then renamed to `<data>/music/packs/<id>/`, so a pack is
   never half-installed where the music reads it.
-- **Choosing:** Settings > Audio > Instruments: each family with its size, Download, Remove, progress.
+- **Choosing:** Settings > Sound > Instruments: each family with its size, Download, Remove, progress.
 - **Without it:** each part of the score plays the best instrument installed, else its synthesised
   voice from `data/music/parts.ron`.
 
@@ -254,7 +254,7 @@ Written plans:
   | today | | 750 MB, 10 min at 10 Mbit/s | the same |
   | 1. Two parts | Chat and the tools from the small download. The world comes by itself from the first start: a quiet line with what is left and how long, Pause, and a question first on a metered line. Play pressed early says the same and opens by itself when all is there | planned 141 MB, 2 min; built on GitHub 2027-01-01: Windows 146, Mac (Apple chip) 154, Linux 164 | planned 750 MB, behind the pages; built: Windows 766, Mac 774, Linux 784 |
   | 2. Only what is used | Files nothing reads leave the download and stay in the repository (the list below): 90 MB of plants' files | the same | about 530 MB instead of 620 |
-  | 3. In the order of a newcomer's way | The title screen and one's look, then Town 1, then the rest while playing. The order is a data file; each step opens only when a game run has shown that it reads nothing missing | 141 MB | measured in this rung; about half is the aim |
+  | 3. In the order of a newcomer's way | The title screen and one's look, then Town 1, then the rest while playing. The order is a data file; each step opens only when a game run has shown that it reads nothing missing. `scripts/read-order.js` says what a run read and when, from the "last read" time the computer keeps for each file: `mark` the folder before the run, `list` it after, with the steps' times | 141 MB | measured in this rung; about half is the aim |
   | 4. Letters right after | **Built 2027-01-01.** Chinese, Japanese and Korean (15.6 MB packed) and three rare scripts (sign writing, Tangut, Duployan shorthand: 3.8 MB) come by themselves as the first of all files (`first_to_come` in data/updater/large_download.json). Until then the computer's own letters are used, and the app's own take over without a restart. Simpler than the plan, which fetched them only once such a text was on the screen: on a line of 10 Mbit/s they take a quarter of a minute. On a Linux computer without such letters a small file draws them for that long (1.2 MB, [typography.md](typography.md)). The phone app carries them | 19 MB less: about 127 MB for Windows (worked out, not yet built) | |
 
   **Files that could be smaller without looking worse** (measured 2027-01-01; MB in the package):

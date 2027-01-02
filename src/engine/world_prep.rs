@@ -126,7 +126,7 @@ fn world_possible() -> bool {
 }
 
 /// Whether files of the game's world are still to come: nothing is built from half of them.
-fn files_wait(state: &EngineState) -> bool {
+pub(crate) fn files_wait(state: &EngineState) -> bool {
     state.gui_state.updates.updater.world.waiting()
 }
 

@@ -199,12 +199,12 @@ pub(crate) struct ChatVideos {
     /// the chat draws it under a context of its own (gui/screen_surface.rs, with a set of its own).
     frame: u64,
     /// The chat videos' volume (0 to 1, on top of the app's) and Mute: one for them all (one plays at
-    /// a time), Mute for this run. A video starting fresh starts at Settings > Audio's start volume
+    /// a time), Mute for this run. A video starting fresh starts at Settings > Sound's start volume
     /// (humanity_core::audio::start_volume: my last volume, or a set one), and a moved volume bar is
     /// the last volume, kept across restarts (2026-11-06).
     pub volume: f32,
     pub muted: bool,
-    /// The "Volume settings" mark beside the volume bar was pressed: Settings > Audio opens
+    /// The "Volume settings" mark beside the volume bar was pressed: Settings > Sound opens
     /// (`chat::follow_volume_settings_link`, which has the app's state).
     pub(crate) open_volume_settings: bool,
     /// The poster pictures asked for, by the video's address (rung 2: memory only, under the reuse
@@ -572,7 +572,7 @@ impl ChatVideos {
         self.problems.remove(url);
         let mut view = VideoView::default();
         view.start_at = self.stills.get(url).map_or(0.0, |s| s.place_s);
-        // A video starting fresh starts at Settings > Audio's start volume (2026-11-06).
+        // A video starting fresh starts at Settings > Sound's start volume (2026-11-06).
         self.volume = humanity_core::audio::start_volume::start_volume();
         view.volume = self.volume;
         view.muted = self.muted;
@@ -816,7 +816,7 @@ struct Asked {
     mute: bool,
     volume: Option<f32>,
     window: bool,
-    /// The mark beside the volume bar: Settings > Audio's video volume choices (2026-11-06).
+    /// The mark beside the volume bar: Settings > Sound's video volume choices (2026-11-06).
     settings: bool,
 }
 
@@ -938,7 +938,7 @@ fn under_picture(ui: &mut egui::Ui, theme: &Theme, videos: &ChatVideos, url: &st
             if !in_window && widgets::Button::ghost(t("chat_video.full_window")).size(small).hint("chat_video.full_window_hint").show(ui, theme) {
                 asked.window = true;
             }
-            // Settings > Audio's video volume choices, a small mark beside the bar (2026-11-06).
+            // Settings > Sound's video volume choices, a small mark beside the bar (2026-11-06).
             if video_view::volume_settings_mark(ui, theme) {
                 asked.settings = true;
             }

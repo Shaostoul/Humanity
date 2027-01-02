@@ -17,7 +17,7 @@
  * is made only to a regulator's https:// home page from the built-in data file, and a mailto: only
  * for an address that is plainly an email address.
  *
- * Needs /shared/i18n-en.js and /shared/i18n.js loaded first (the words are by key).
+ * Needs the page's words and /shared/i18n.js loaded first (the words are by key).
  */
 (function () {
   'use strict';

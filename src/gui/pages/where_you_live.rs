@@ -6,7 +6,7 @@
 //!   Homestead (a family of three).", the household sub-choice for the live save, and where to go
 //!   to live somewhere else. It replaced "Home Design" (Family or Solo, one setting per install),
 //!   which stopped doing anything when Wave 0 made the household file follow the save.
-//! - The Home page (`draw_home_line`): the same line, read only.
+//! - Home, under Game (`draw_home_line`): the same line, read only.
 //! - Characters (Play), for lane 2B: the new-home row's choice (`draw_choice`, with `draft_choice`
 //!   for its Enter bar) and a server's card (`draw_server`), drawn from the server's `game_home`
 //!   answer.
@@ -150,6 +150,7 @@ pub(crate) fn refused_words(why: HomeRefusal, wait_s: Option<u32>) -> String {
         HomeRefusal::BunkFree => "where_you_live.refused_bunk_free",
         HomeRefusal::NoBunk => "where_you_live.refused_no_bunk",
         HomeRefusal::NotOpen => "where_you_live.refused_not_open",
+        HomeRefusal::Visitor => "where_you_live.refused_visitor",
     })
     .to_string()
 }
@@ -800,19 +801,19 @@ pub fn draw_settings_section(ui: &mut egui::Ui, theme: &Theme, state: &GuiState)
 
 /// [`draw_settings_section`] over a given starts file and hint mode.
 pub(crate) fn draw_settings_section_with(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, starts: &Starts) {
-    ui.label(RichText::new(t("where_you_live.heading")).color(theme.text_secondary()).strong());
-    ui.add_space(theme.spacing_xs);
     let active = humanity_systems::persistence::live_save::active_home();
     ui.label(RichText::new(live_in_line(starts, &active.start, &active.household)).color(theme.text_primary()));
     let start = start_of(starts, &active.start);
     if start.households.len() > 1 {
+        use crate::gui::pages::settings::levels::{self, Level};
         let current = starts.household(&start.id, &active.household).id.clone();
-        if let Some(h) = household_radios(ui, theme, start, &current) {
+        let all: Vec<Level> = start.households.iter().map(|h| Level::new(h.id.as_str(), h.name.as_str(), "")).collect();
+        let says = [t("where_you_live.takes_effect")];
+        if let Some(h) = levels::plain(ui, theme, hint, "household", t("where_you_live.who_lives_here"), "where_you_live.household_hint", &all, &current, &says) {
             set_household(&h);
         }
-        widgets::setting_hint(ui, theme, hint, t("where_you_live.takes_effect"));
     }
-    widgets::setting_hint(ui, theme, hint, t("where_you_live.elsewhere"));
+    ui.add_space(theme.spacing_sm);
 }
 
 /// Where a guest lives in the shared world they are in: nowhere yet, and why.
@@ -824,7 +825,7 @@ pub(crate) fn guest_lines(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     say(ui, theme, t("where_you_live.guest_own_home"), theme.text_muted());
 }
 
-/// The Home page's "Where you live" card: the same line as Settings, read only. To a guest, whose home is put away: that
+/// The "Where you live" card of Home, under Game (your_home.rs), beside Household: the same line as Settings, read only. To a guest, whose home is put away: that
 /// they are one, and why (2026-12-27: newcomers on a server whose homes are closed read "In this world you live in a Homestead").
 pub fn draw_home_line(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     draw_home_line_with(ui, theme, starts(), state);

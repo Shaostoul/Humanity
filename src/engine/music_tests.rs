@@ -350,7 +350,7 @@ fn with_reuse_off_an_edited_mood_reaches_the_playing_score() {
 }
 
 /// AN INSTALL OR A REMOVAL REACHES THE PLAYING MUSIC AT THE NEXT PHRASE (BUG-266): the score
-/// playing, the install generation moves (Settings > Audio > Instruments finished an install), and a
+/// playing, the install generation moves (Settings > Sound > Instruments finished an install), and a
 /// new score built from what is installed now takes over at a phrase, not after the music has been
 /// let go for 30 s. RED first (2026-11-07) against the old runtime (a score kept until let go: the
 /// rebuild on a new install generation taken out): "not reached in 1200 frames" (one piece only).

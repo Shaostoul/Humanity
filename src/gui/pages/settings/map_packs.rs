@@ -27,8 +27,9 @@ fn small(ui: &mut egui::Ui, theme: &Theme, color: Color32, text: impl Into<Strin
 /// The subsection, drawn inside Settings > Data's card. A phone is asked of the device (the Android
 /// build, or this thread's phone preview: the seam review, 2026-12-09, found the phone sweep drew the
 /// desktop's subsection, its Wi-Fi setting never measured, because this asked `cfg!` alone).
-pub(super) fn draw_map_packs(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
+pub(super) fn draw_map_packs(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut on_wifi = state.prefs.settings.map_packs_on_wifi;
+    let hint = state.prefs.settings.hint_display;
     let phone = humanity_core::platform::device::phone();
     #[cfg(test)]
     let drawn_here = PACKS_HERE.with(|here| match here.borrow_mut().as_mut() {
@@ -83,9 +84,7 @@ pub(crate) fn packs_sample() -> MapPacksUi {
 /// never on mobile data, and its download carries the packs).
 pub(crate) fn draw_section(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, packs: &mut MapPacksUi, on_wifi: &mut bool, phone: bool) {
     packs.shown = true;
-    ui.add_space(theme.spacing_lg);
-    crate::gui::widgets::named_rows::heading(ui, theme, t("map_packs.title"));
-    widgets::setting_hint(ui, theme, hint, t("map_packs.about"));
+    widgets::body_hint(ui, theme, t("map_packs.about"));
     if let Some(e) = &packs.load_error {
         small(ui, theme, theme.danger(), tf("map_packs.load_error", &[("detail", e)]));
     }

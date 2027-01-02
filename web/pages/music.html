@@ -20,6 +20,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/list-views.css">
   <style>
     /* The Music page's web mirror, version 2 (docs/design/music-page.md section 19): the desktop
        page's tabs, Explore's cards, the Written music list and its details, and the favourites kept
@@ -40,11 +41,6 @@
     .mp-label .hos-text, .mp-label .hos-select { width: 232px; max-width: 100%; min-height: 30px; font-size: var(--text-base); }
     #mp-code { flex: 0 1 28rem; width: auto; font-family: var(--font-mono, monospace); }
     #mp-msg { min-height: 1.4em; }
-    /* The app's transport bar, greyed: it plays nothing here. */
-    #mp-transport { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin: var(--space-sm) 0; }
-    #mp-transport button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: var(--line); border-radius: var(--radius); background: var(--bg-card); color: var(--text); }
-    #mp-transport button.main { width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--accent); color: var(--text-on-accent); }
-    #mp-transport button:disabled { opacity: var(--off-solid); cursor: default; }
     /* The cards 358 across, as many as fit (explore.rs CARD_W), each name at the heading size. */
     .mp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--space-sm); }
     .mp-cards .hos-card { display: grid; align-content: start; gap: 2px; font-size: var(--text-sm); color: var(--text); }
@@ -71,7 +67,7 @@
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
-<script src="/shared/i18n-en.js"></script>
+<script src="/shared/words/en/music.js"></script>
 <script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="music"></script>
@@ -96,22 +92,11 @@
     <button type="button" role="tab" class="hos-button ghost" id="mp-tab-yours" aria-controls="mp-panel-yours" data-i18n="music_page.tab_yours" data-i18n-tip="music_page.tab_yours_hint" data-tip-desc="Your favourites, the music for each mood, share codes and audio files.">Your music</button>
   </div>
   <section id="mp-panel-now-playing" role="tabpanel" aria-labelledby="mp-tab-now-playing">
-    <div class="transport" id="mp-transport" role="group" aria-label="Music controls" data-i18n-aria-label="music_page.web_transport">
-      <button type="button" disabled data-icon="previous" aria-label="Previous" data-i18n-aria-label="music_page.t_prev" data-i18n-tip="music_page.t_prev_hint" data-tip-desc="Plays the item before this one again: the last one in what you heard from your list."></button>
-      <button type="button" disabled data-icon="play" class="main" aria-label="Play" data-i18n-aria-label="music_page.t_play" data-i18n-tip="music_page.t_play_hint" data-tip-desc="Turns the music on, everywhere: on every page and in the world."></button>
-      <button type="button" disabled data-icon="next" aria-label="Next" data-i18n-aria-label="music_page.t_next" data-i18n-tip="music_page.t_next_hint" data-tip-desc="Plays the next item in Up next, or the station when Up next is empty. The same for written pieces, composed pieces and stations."></button>
-      <button type="button" disabled data-icon="shuffle" aria-label="Shuffle: off" data-i18n-aria-label="music_page.t_shuffle_off" data-i18n-tip="music_page.t_shuffle_off_hint" data-tip-desc="Up next plays in order. Press to play it in a random order."></button>
-      <button type="button" disabled data-icon="repeat" aria-label="Repeat: off" data-i18n-aria-label="music_page.t_repeat_off" data-i18n-tip="music_page.t_repeat_off_hint" data-tip-desc="Each item plays once; after Up next, the station. Press to repeat the whole list."></button>
-      <button type="button" disabled data-icon="heart" aria-label="Like" data-i18n-aria-label="music_page.t_like" data-i18n-tip="music_page.like_hint" data-tip-desc="Keeps this piece, with every change you made to it, in your favourites with a name made for you. Rename it under Your music. Nothing leaves this computer."></button>
-      <button type="button" disabled data-icon="up-next" aria-label="Up next" data-i18n-aria-label="music_page.t_up_next" data-i18n-tip="music_page.t_up_next_hint" data-tip-desc="Shows or hides the list of what plays after this: move items, play one now, or remove it."></button>
-      <button type="button" disabled data-icon="speaker" aria-label="Silence the music" data-i18n-aria-label="music_page.t_mute" data-i18n-tip="music_page.t_mute_hint" data-tip-desc="Turns the Music Volume down to nothing. Press again to bring it back."></button>
+    <div class="hos-empty" data-page="page_music">
+      <img src="/data/gui/pictures/page_music.svg" alt="">
+      <p data-i18n="music_page.web_empty_words">HumanityOS writes its own music while you play: one tune for a garden in the morning, another for a night watch. It plays in the app, not on this website yet.</p>
+      <a class="hos-button primary" href="/download" data-i18n="music_page.web_listen_app" data-i18n-tip="music_page.web_listen_app_hint" data-tip-desc="Opens the Download page, where you get the app. Its Music page plays everything you see here.">Listen in the app</a>
     </div>
-    <p class="muted" data-i18n="music_page.web_transport_note">These are the desktop app's music controls, along the bottom of its Music page: previous, play or pause, next, shuffle, repeat, like, Up next and the volume, with a seek bar above them. They work there; this website plays no music yet.</p>
-    <h2 class="mp-title" data-i18n="music_page.what_plays">What plays</h2>
-    <p class="line" data-i18n="music_page.web_what_plays">In the desktop app this page is the one place that chooses what the music plays: let the game choose, or your own genre, mood and seed, played on every page and in the world until you choose again. Settings &gt; Music there sets only how the music sounds.</p>
-    <p class="line" data-i18n="music_page.web_listen">The desktop app plays the music here: what plays, its tuning, the piano roll and the mixer. Choose a genre and a mood under Explore and a written piece under Written music to see what each is; the app plays them.</p>
-    <p id="mp-tune-note" class="line" data-i18n="music_page.web_tune">In the desktop app the Tune card also sets the tuning (A = 432 Hz by default, or 440, for everything the page plays, written pieces and every sound style included), the swing (where the off-beats fall) and the intensity (how much is going on).</p>
-    <p class="line" data-i18n="music_page.web_why">The music is composed live by the app's own engine, which runs in the desktop app; the website cannot play it yet. This is the order we are building in, not a law, a patent or a platform rule: a later step compiles the music engine for the browser.</p>
   </section>
   <section id="mp-panel-explore" role="tabpanel" aria-labelledby="mp-tab-explore" hidden>
     <h2 class="mp-title" data-i18n="music_page.genres_title">Genres</h2>
@@ -162,6 +147,7 @@
     <ul id="mp-list" class="mp-list"></ul>
   </section>
 </main>
-<script src="/pages/music-app.js?v=2026122311"></script>
+<script src="/shared/empty-page.js"></script>
+<script src="/pages/music-app.js?v=2027010103"></script>
 </body>
 </html>

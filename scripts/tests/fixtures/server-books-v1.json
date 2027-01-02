@@ -1636,21 +1636,6 @@
    "id": "coin"
   },
   {
-   "why": "a day everything is listed since, in a book of no coin",
-   "change": [
-    {
-     "list": "books",
-     "id": "garden",
-     "set": {
-      "complete_since": "2026-10-01"
-     }
-    }
-   ],
-   "code": "coin_book",
-   "list": "book",
-   "id": "garden"
-  },
-  {
    "why": "everything listed since a day to come",
    "change": [
     {
@@ -2154,6 +2139,18 @@
      "id": "e-6",
      "set": {
       "name": "🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱"
+     }
+    }
+   ]
+  },
+  {
+   "why": "a day everything is listed since, in a book of no coin",
+   "change": [
+    {
+     "list": "books",
+     "id": "garden",
+     "set": {
+      "complete_since": "2026-10-01"
      }
     }
    ]

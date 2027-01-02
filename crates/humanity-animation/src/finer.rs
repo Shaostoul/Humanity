@@ -12,6 +12,7 @@
 //! skinned differently would part as soon as the person moves. Copies of one point (a seam of the picture, two parts of the
 //! body) share one `weld` number, and so one place and one set of bones.
 
+#[cfg(test)]
 use std::collections::HashMap;
 
 use glam::{Vec3, Vec4};
@@ -63,11 +64,21 @@ pub struct Asked {
     /// The most points there is room for beside what they wear: a mesh past its room is not drawn at all, and the shared
     /// body stands in for it.
     pub room: usize,
+    /// Only to be shown until the whole one is there (`quick`).
+    pub quick: bool,
+}
+
+impl Asked {
+    /// For one that is shown until the whole one is there: no room for any more points, and the light from fewer ways. (Cloth is evened all the same, or a shirt
+    /// on a large chest would change its shape when the whole one comes.)
+    pub fn quick(self) -> Self {
+        Self { room: 0, quick: true, ..self }
+    }
 }
 
 impl Default for Asked {
     fn default() -> Self {
-        Self { times: 1.0, room: usize::MAX }
+        Self { times: 1.0, room: usize::MAX, quick: false }
     }
 }
 
@@ -184,12 +195,15 @@ pub(crate) fn bones_of(parts: &[([u16; 4], [u16; 4], f32)]) -> ([u16; 4], [u16; 
 /// Old points keep their places in each part's list, new ones follow them; a new point's normal is a mean, to be worked out again.
 /// How many places there are afterwards. `told`: something known of every place (where it was on the mesh as made, and a number), or nothing: a new
 /// point takes the middle of its two.
-pub fn finer(pieces: &mut [Piece], welds: usize, def: &FinerDef, told: &mut Vec<Vec4>) -> usize {
-    finer_from(pieces, welds, 0.0, def, told)
+pub fn finer(pieces: &mut [Piece], welds: usize, def: &FinerDef, told: &mut [Vec<Vec4>], near: Near) -> usize {
+    finer_from(pieces, welds, 0.0, def, told, near)
 }
 
+/// Whether a place, by what is told of each, lies where the skin has to be finer still: there the longest side is half as long.
+pub type Near<'a> = &'a dyn Fn(&[Vec<Vec4>], usize) -> bool;
+
 /// The same, where the first time too leaves the sides no longer than `first` (metres).
-fn finer_from(pieces: &mut [Piece], welds: usize, first: f32, def: &FinerDef, told: &mut Vec<Vec4>) -> usize {
+fn finer_from(pieces: &mut [Piece], welds: usize, first: f32, def: &FinerDef, told: &mut [Vec<Vec4>], near: Near) -> usize {
     let mut places: Vec<Vec3> = vec![Vec3::ZERO; welds];
     for p in pieces.iter() {
         for (v, &w) in p.verts.iter().zip(&p.weld) {
@@ -199,29 +213,34 @@ fn finer_from(pieces: &mut [Piece], welds: usize, first: f32, def: &FinerDef, to
     let before: usize = pieces.iter().map(|p| p.verts.len()).sum();
     for pass in 0..def.passes {
         let longest = if pass == 0 { first } else { def.longest_mm * 0.001 };
-        let mut sides: HashMap<(u32, u32), Side> = HashMap::new();
-        for p in pieces.iter() {
-            for t in &p.tris {
-                let w = t.at.map(|k| p.weld[k as usize]);
-                for k in 0..3 {
-                    let s = sides.entry(key(w[k], w[(k + 1) % 3])).or_default();
-                    if s.triangles < 2 {
-                        s.across[s.triangles as usize] = w[(k + 2) % 3];
-                    }
-                    s.triangles += 1;
-                    s.fine += u32::from(t.fine);
-                    s.wanted |= t.fine && t.drawn;
+        // Every side once, in the order they come, so one look is built the same every time; and the three of each triangle.
+        let all = pieces.iter().map(|p| p.tris.len()).sum::<usize>();
+        let mut number: crate::cells::Map<(u32, u32), u32> = crate::cells::Map::with_capacity_and_hasher(all * 2, Default::default());
+        let mut sides: Vec<((u32, u32), Side)> = Vec::with_capacity(all * 2);
+        let mut three: Vec<[u32; 3]> = Vec::with_capacity(all);
+        for (t, w) in pieces.iter().flat_map(|p| p.tris.iter().map(move |t| (t, t.at.map(|k| p.weld[k as usize])))) {
+            three.push([0, 1, 2].map(|k| {
+                let at = key(w[k], w[(k + 1) % 3]);
+                let i = *number.entry(at).or_insert_with(|| {
+                    sides.push((at, Side::default()));
+                    sides.len() as u32 - 1
+                });
+                let s = &mut sides[i as usize].1;
+                if s.triangles < 2 {
+                    s.across[s.triangles as usize] = w[(k + 2) % 3];
                 }
-            }
+                s.triangles += 1;
+                s.fine += u32::from(t.fine);
+                s.wanted |= t.fine && t.drawn;
+                i
+            }));
         }
-        // In one order whatever the map's, so one look is built the same every time.
-        let mut wanted: Vec<(u32, u32)> = sides.iter().filter(|(k, s)| s.wanted && k.0 != k.1 && places[k.0 as usize].distance(places[k.1 as usize]) > longest).map(|(k, _)| *k).collect();
-        wanted.sort_unstable();
+        let long = |k: &(u32, u32)| places[k.0 as usize].distance(places[k.1 as usize]) * if near(told, k.0 as usize) || near(told, k.1 as usize) { 2.0 } else { 1.0 };
+        let mut wanted: Vec<u32> = (0..sides.len() as u32).filter(|&i| { let (k, s) = &sides[i as usize]; s.wanted && k.0 != k.1 && long(k) > longest }).collect();
         // (A side on a seam of the picture makes a point in each of its copies: counted from the points there are.)
         let room = (before + def.most_points).saturating_sub(pieces.iter().map(|p| p.verts.len()).sum());
         if wanted.len() > room {
-            let long = |k: &(u32, u32)| places[k.0 as usize].distance_squared(places[k.1 as usize]);
-            wanted.sort_by(|a, b| long(b).total_cmp(&long(a)));
+            wanted.sort_by_cached_key(|&i| std::cmp::Reverse(long(&sides[i as usize].0).to_bits()));
             wanted.truncate(room);
             wanted.sort_unstable();
         }
@@ -231,20 +250,18 @@ fn finer_from(pieces: &mut [Piece], welds: usize, first: f32, def: &FinerDef, to
         // The new points' places, from the old ones.
         let inner = |s: &Side| s.triangles == 2 && s.fine == 2;
         let mut made: Vec<Vec3> = Vec::with_capacity(wanted.len());
-        for k in &wanted {
+        for &i in &wanted {
+            let (k, s) = &mut sides[i as usize];
             let (a, b) = (places[k.0 as usize], places[k.1 as usize]);
-            let s = sides.get_mut(k).expect("it was found there");
             s.split = Some((places.len() + made.len()) as u32);
             made.push(if inner(s) { (a + b) * 0.375 + (places[s.across[0] as usize] + places[s.across[1] as usize]) * 0.125 } else { (a + b) * 0.5 });
         }
-        if told.len() == places.len() {
-            told.extend(wanted.iter().map(|k| (told[k.0 as usize] + told[k.1 as usize]) * 0.5).collect::<Vec<_>>());
+        for of in told.iter_mut().filter(|of| of.len() == places.len()) {
+            of.extend(wanted.iter().map(|&i| sides[i as usize].0).map(|k| (of[k.0 as usize] + of[k.1 as usize]) * 0.5).collect::<Vec<_>>());
         }
         // The old points': only where every side at one is split and inside the surface, so its edge stays where it was.
         let mut round: Vec<(Vec3, u32, bool)> = vec![(Vec3::ZERO, 0, true); places.len()];
-        let mut order: Vec<_> = sides.iter().collect();
-        order.sort_unstable_by_key(|(k, _)| **k);
-        for (k, s) in order {
+        for (k, s) in &sides {
             for (a, b) in [(k.0, k.1), (k.1, k.0)] {
                 let r = &mut round[a as usize];
                 r.0 += places[b as usize];
@@ -259,28 +276,42 @@ fn finer_from(pieces: &mut [Piece], welds: usize, first: f32, def: &FinerDef, to
                 *at = *at * (1.0 - share * *n as f32) + *sum * share;
             }
         }
+        let old = places.len() as u32;
         places = moved;
         places.extend(made);
-        let mut bones: HashMap<u32, ([u16; 4], [u16; 4])> = HashMap::new();
+        let mut bones: Vec<Option<([u16; 4], [u16; 4])>> = vec![None; wanted.len()];
+        let mut three = three.into_iter();
         for p in pieces.iter_mut() {
-            let mut middles: HashMap<(u32, u32), u32> = HashMap::new();
+            // A new point's first copy in this part, by its number, and the others: on a seam of the picture it has two.
+            let mut copy: Vec<((u32, u32), u32)> = vec![((u32::MAX, 0), 0); wanted.len()];
+            let mut others: crate::cells::Map<(u32, u32), u32> = Default::default();
             let mut tris = Vec::with_capacity(p.tris.len() * 4);
-            for t in std::mem::take(&mut p.tris) {
+            for (t, sides_of) in std::mem::take(&mut p.tris).into_iter().zip(three.by_ref()) {
                 let [a, b, c] = t.at;
-                let mut middle = |a: u32, b: u32| -> Option<u32> {
-                    let weld = sides.get(&key(p.weld[a as usize], p.weld[b as usize]))?.split?;
-                    Some(*middles.entry(key(a, b)).or_insert_with(|| {
-                        let (va, vb) = (p.verts[a as usize], p.verts[b as usize]);
-                        let (joints, weights) = *bones.entry(weld).or_insert_with(|| both_bones(&va, &vb));
-                        let normal = (Vec3::from(va.normal) + Vec3::from(vb.normal)).normalize_or_zero().to_array();
-                        let uv = [(va.uv[0] + vb.uv[0]) * 0.5, (va.uv[1] + vb.uv[1]) * 0.5];
-                        p.verts.push(SkinnedVertex { position: places[weld as usize].to_array(), normal, uv, joints, weights });
-                        p.weld.push(weld);
-                        p.verts.len() as u32 - 1
-                    }))
+                let mut middle = |a: u32, b: u32, side: u32| -> Option<u32> {
+                    let weld = sides[side as usize].1.split?;
+                    let (n, between) = ((weld - old) as usize, key(a, b));
+                    let first = copy[n].0;
+                    let is_there = if first == between { Some(copy[n].1) } else { others.get(&between).copied() };
+                    if is_there.is_some() {
+                        return is_there;
+                    }
+                    let (va, vb) = (p.verts[a as usize], p.verts[b as usize]);
+                    let (joints, weights) = *bones[n].get_or_insert_with(|| both_bones(&va, &vb));
+                    let normal = (Vec3::from(va.normal) + Vec3::from(vb.normal)).normalize_or_zero().to_array();
+                    let uv = [(va.uv[0] + vb.uv[0]) * 0.5, (va.uv[1] + vb.uv[1]) * 0.5];
+                    let is = p.verts.len() as u32;
+                    p.verts.push(SkinnedVertex { position: places[weld as usize].to_array(), normal, uv, joints, weights });
+                    p.weld.push(weld);
+                    if first.0 == u32::MAX {
+                        copy[n] = (between, is);
+                    } else {
+                        others.insert(between, is);
+                    }
+                    Some(is)
                 };
                 let mut put = |at: [u32; 3]| tris.push(Tri { at, ..t });
-                divide([a, b, c], [middle(a, b), middle(b, c), middle(c, a)], &mut put);
+                divide([a, b, c], [middle(a, b, sides_of[0]), middle(b, c, sides_of[1]), middle(c, a, sides_of[2])], &mut put);
             }
             p.tris = tris;
             for (v, &w) in p.verts.iter_mut().zip(&p.weld) {
@@ -316,7 +347,7 @@ fn divide([a, b, c]: [u32; 3], middles: [Option<u32>; 3], put: &mut impl FnMut([
 /// keeps its room. `sewn`: its points on the body as made. A hem, and cloth as long as sewn, stay as they are.
 pub fn even(points: &mut [Vec3], sewn: &[Vec3], tris: &[[u32; 3]], steps: u32) {
     let n = points.len();
-    let mut sides: HashMap<(u32, u32), u32> = HashMap::new();
+    let mut sides: crate::cells::Map<(u32, u32), u32> = Default::default();
     for t in tris {
         for k in 0..3 {
             *sides.entry(key(t[k], t[(k + 1) % 3])).or_default() += 1;
@@ -366,7 +397,7 @@ pub fn finer_cloth(pieces: &mut [Piece], points: usize, def: &ClothDef) -> usize
     let count = |p: &[Piece]| p.iter().map(|p| p.verts.len()).sum::<usize>();
     let before = count(pieces);
     let long = def.longest_mm * 0.001;
-    let places = finer_from(pieces, points, long, &FinerDef { passes: MOST_PASSES, longest_mm: def.longest_mm, regions: Vec::new(), most_points: def.most_points, cloth: def.clone() }, &mut Vec::new());
+    let places = finer_from(pieces, points, long, &FinerDef { passes: MOST_PASSES, longest_mm: def.longest_mm, regions: Vec::new(), most_points: def.most_points, cloth: def.clone() }, &mut [], &|_, _| false);
     // (A face that is not to be finer swings, and is kept as its swing stores it: no normal can be told from that.)
     let mut out = vec![Vec3::ZERO; places];
     let mut kept = vec![false; places];
@@ -432,7 +463,7 @@ mod tests {
         let mut last = made.0;
         for passes in 1..=3 {
             let mut p = [block()];
-            finer(&mut p, 6, &def(passes), &mut Vec::new());
+            finer(&mut p, 6, &def(passes), &mut [], &|_, _| false);
             assert_eq!(p[0].tris.len(), 8 * 4usize.pow(passes), "each time four triangles of one");
             let (worst, open) = sharpest(&p[0]);
             assert!(worst < last * 0.9, "pass {passes}: the sharpest turn went from {last:.1} to {worst:.1} degrees");
@@ -454,7 +485,7 @@ mod tests {
         };
         let mut p = [part(0, true), part(2, false)];
         let coarse = p[1].tris.len();
-        finer(&mut p, 15, &def(1), &mut Vec::new());
+        finer(&mut p, 15, &def(1), &mut [], &|_, _| false);
         assert_eq!(p[0].tris.len(), 8 * 4);
         assert!(p[1].tris.len() > coarse && p[1].tris.len() < coarse * 4, "the triangles at the line are cut there: {}", p[1].tris.len());
         // Every point on the line is in both parts, at one place, on the same bones.
@@ -486,22 +517,22 @@ mod tests {
         // One side twice as long as the others: with room for one point it is that one.
         p[0].verts[0].position[0] = 0.3;
         let sides = 12;
-        assert_eq!(finer(&mut p, 6, &FinerDef { most_points: 1, ..def(1) }, &mut Vec::new()), 7);
+        assert_eq!(finer(&mut p, 6, &FinerDef { most_points: 1, ..def(1) }, &mut [], &|_, _| false), 7);
         assert!(p[0].verts[6].position[0] > 0.1, "the long ones first: {:?}", p[0].verts[6].position);
         assert_eq!((p[0].tris.len(), sharpest(&p[0]).1), (10, 0), "two triangles cut in two, and no hole");
         let mut p = [block()];
-        finer(&mut p, 6, &FinerDef { most_points: 40, ..def(3) }, &mut Vec::new());
+        finer(&mut p, 6, &FinerDef { most_points: 40, ..def(3) }, &mut [], &|_, _| false);
         assert!(p[0].verts.len() == 46 && p[0].verts.len() > 6 + sides, "one time whole, the next as far as there is room: {}", p[0].verts.len());
         assert_eq!(sharpest(&p[0]).1, 0, "no hole");
         let mut p = [block()];
         p[0].tris.iter_mut().for_each(|t| t.fine = false);
-        assert_eq!(finer(&mut p, 6, &def(2), &mut Vec::new()), 6);
+        assert_eq!(finer(&mut p, 6, &def(2), &mut [], &|_, _| false), 6);
         assert_eq!(p[0].verts.len(), 6);
     }
 
     #[test]
     fn the_file_reads_and_a_wrong_one_says_what_is_wrong() {
-        let known: Vec<String> = ["torso", "hips", "upper_arms", "forearms", "thighs", "shins"].map(String::from).to_vec();
+        let known: Vec<String> = ["neck", "torso", "hips", "upper_arms", "forearms", "thighs", "shins"].map(String::from).to_vec();
         let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/characters/finer.ron")).expect("is there");
         assert!(FinerDef::read(&text, &known).expect("reads").passes > 0);
         let wrong = |from: &str, to: &str| FinerDef::read(&text.replace(from, to), &known).expect_err("refused");
@@ -512,7 +543,7 @@ mod tests {
     #[test]
     fn a_person_gets_what_settings_ask_for_and_no_more_than_their_room() {
         let file = FinerDef { passes: 2, longest_mm: 10.0, regions: Vec::new(), most_points: 18_000, cloth: ClothDef::default() };
-        let of = |times: f32, room: usize| file.of(Asked { times, room });
+        let of = |times: f32, room: usize| file.of(Asked { times, room, quick: false });
         assert_eq!(file.of(Asked::default()), file, "1 is what the file says");
         assert_eq!(of(0.0, 9_999_999).passes, 0, "0 is the body as made");
         let twice = of(2.0, 9_999_999);
@@ -522,7 +553,7 @@ mod tests {
         assert_eq!(of(3.0, 20_000).most_points, 20_000, "what they wear leaves this much");
         assert_eq!(of(f32::NAN, 9_999_999), file);
         let off = FinerDef { passes: 0, ..file.clone() };
-        assert_eq!(off.of(Asked { times: 3.0, room: 9 }).passes, 0, "a file that turns it off stays off");
+        assert_eq!(off.of(Asked { times: 3.0, room: 9, quick: false }).passes, 0, "a file that turns it off stays off");
     }
 
     /// A ball of cloth, as coarse as a garment over a large chest: `n` points round and half as many from top to bottom.

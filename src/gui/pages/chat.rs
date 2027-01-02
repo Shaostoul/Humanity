@@ -141,7 +141,7 @@ pub(crate) use video_dock::draw_video_dock;
 pub(crate) mod video_poster;
 
 /// A chat video's "Volume settings" link was pressed (inline_video.rs, `ChatVideos::open_volume_settings`):
-/// open Settings > Audio, where the choice of what volume a new video starts at is (2026-11-06). The
+/// open Settings > Sound, where the choice of what volume a new video starts at is (2026-11-06). The
 /// main loop asks after the video window each frame, and the page asks as it starts, which is what
 /// catches a press on a wall screen showing the chat (it draws with its own `ChatVideos` swapped in).
 pub(crate) fn follow_volume_settings_link(state: &mut GuiState) {
@@ -1026,26 +1026,15 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                             // DMs need the seed for the post-quantum key. The
                             // unlock button routes to the SAME passphrase/PIN
                             // modal (it draws over everything, world included).
-                            let identity_locked = state.identity.identity_keys.is_none()
-                                && !state.identity.encrypted_private_key.is_empty();
-                            if identity_locked {
+                            if state.identity.locked() {
                                 ui.add_space(theme.spacing_xs);
                                 ui.label(
                                     RichText::new(t("chat.page.panel_locked"))
                                     .color(theme.warning())
                                     .size(theme.font_size_small),
                                 );
-                                let (btn_label, target_mode) = match state.identity.auto_unlock_mode {
-                                    humanity_core::auto_unlock::AutoUnlockMode::KeychainPin
-                                        if !state.identity.pin_encrypted_seed.is_empty() =>
-                                    {
-                                        (t("chat.page.unlock_pin"), crate::gui::PassphraseMode::PinUnlock)
-                                    }
-                                    _ => (t("chat.page.unlock_passphrase"), crate::gui::PassphraseMode::Unlock),
-                                };
-                                if ui.button(btn_label).hint("chat.page.unlock_hint").clicked() {
-                                    state.identity.passphrase_needed = true;
-                                    state.identity.passphrase_mode = target_mode;
+                                if ui.button(widgets::passphrase_modal::open_label(state)).hint("chat.page.unlock_hint").clicked() {
+                                    widgets::passphrase_modal::ask_to_open(state);
                                 }
                             } else if state.identity.identity_keys.is_none() {
                                 ui.add_space(theme.spacing_xs);
@@ -1275,17 +1264,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
         && !state.identity.passphrase_needed;
 
     if let Some(id) = switch_to {
-        state.chat.chat_active_channel = id.clone();
-        state.chat.chat_reply_to = None; // a reply belongs to the conversation it was started in
-        // Full switch, mirroring the Chat page (v0.779): CLEAR the shared
-        // message vec so the re-fetched history doesn't append older messages
-        // after newer live ones (nothing re-sorts on this path), and clear the
-        // channel's unread dot like opening it on the Chat page does.
-        state.chat.chat_messages.clear();
-        state.chat.history_fetched = false;
-        if let Some(c) = state.chat.chat_channels.iter_mut().find(|c| c.id == id) {
-            c.unread = false;
-        }
+        switch_channel(state, id);
     }
     if let Some(key) = open_dm {
         // SAME open path as the Chat page's DM row click (draw_dm_section):
@@ -1804,8 +1783,39 @@ fn draw_click_to_load(ui: &mut egui::Ui, theme: &Theme, row_bg: Color32, indent:
     attach_view::draw_ask_box(ui, theme, row_bg, indent, &first, &tf("chat.page.picture_ask_why", &[("host", &host)]))
 }
 
+/// The panel in the world goes to the public channel `id`.
+fn switch_channel(state: &mut GuiState, id: String) {
+    state.chat.chat_reply_to = None; // a reply belongs to the conversation it was started in
+    // Full switch, mirroring the Chat page (v0.779): CLEAR the shared
+    // message vec so the re-fetched history doesn't append older messages
+    // after newer live ones (nothing re-sorts on this path), and clear the
+    // channel's unread dot like opening it on the Chat page does.
+    state.chat.chat_messages.clear();
+    state.chat.history_fetched = false;
+    if let Some(c) = state.chat.chat_channels.iter_mut().find(|c| c.id == id) {
+        c.unread = false;
+    }
+    state.chat.chat_active_channel = id;
+}
+
+/// The panel in the world opens with `words` in its box, for the person to send or to change: in a public channel, never in a private
+/// conversation left open. Something already typed there stays as it is, where it is.
+pub(crate) fn open_in_world_with(state: &mut GuiState, words: String) {
+    state.chat.chat_input_active = true;
+    state.chat.chat_input_focus_pending = true;
+    if !state.chat.chat_input.trim().is_empty() {
+        return;
+    }
+    let at = &state.chat.chat_active_channel;
+    if ["dm:", "p2pgroup:", "group:"].iter().any(|private| at.starts_with(private)) {
+        switch_channel(state, humanity_protocol::chat_access::MAIN_CHANNEL.to_string());
+    }
+    state.shell.ingame_chat_mode = crate::gui::IngameChatMode::Channels;
+    state.chat.chat_input = words;
+}
+
 /// Get the viewer's own role by matching their public key in the user list.
-fn viewer_role(state: &GuiState) -> String {
+pub(crate) fn viewer_role(state: &GuiState) -> String {
     if state.profile.profile_public_key.is_empty() {
         return String::new();
     }

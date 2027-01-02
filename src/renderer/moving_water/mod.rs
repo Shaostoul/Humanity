@@ -28,6 +28,7 @@ use humanity_core::embedded_data::load_data_or_embedded;
 use self::flight::Fall;
 use self::fountain::{Fountains, Playback, Setup, FILE};
 use super::camera::Camera;
+use super::hand_in::TakesWork;
 use super::Renderer;
 
 /// Farther off than this a jet is thinner than a dot of the picture, metres.
@@ -554,7 +555,8 @@ impl Renderer {
 
 impl MovingWater {
     /// The rooms in sight, the nearest first, each with its water: how far off, which, and the part of the picture it is in.
-    fn halls_seen(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, eye: &draw::Eye) -> Vec<(f32, usize, [u32; 4])> {
+    /// The bare queue only for a room new in sight: reaching for it waits for every pass so far (renderer/hand_in.rs).
+    fn halls_seen(&mut self, device: &wgpu::Device, queue: &impl TakesWork, eye: &draw::Eye) -> Vec<(f32, usize, [u32; 4])> {
         // Twice as wide cells as the design where a pool's are (Settings > Graphics > Effects).
         let wider = (self.cell_m / 0.025).clamp(0.7, 4.0);
         let Some(kit) = &self.room_kit else { return Vec::new() };
@@ -568,7 +570,7 @@ impl MovingWater {
         for (_, n, _) in &seen {
             let h = &self.halls[*n];
             if self.rooms.iter().all(|r| r.id != h.id) {
-                self.rooms.push(HallWater { id: h.id, def: h.def.clone(), wider, room: room::Room::new(device, queue, &kit.steps, &h.def, wider, &h.now), blocks: draw::Blocks::new(device) });
+                self.rooms.push(HallWater { id: h.id, def: h.def.clone(), wider, room: room::Room::new(device, queue.bare(), &kit.steps, &h.def, wider, &h.now), blocks: draw::Blocks::new(device) });
             }
         }
         seen

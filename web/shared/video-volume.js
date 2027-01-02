@@ -1,11 +1,11 @@
 /* shared/video-volume.js: what volume a video starts at on the website (2026-11-06), the twin of
- * the desktop app's Settings > Audio > Videos (crates/humanity-core/src/audio/start_volume.rs).
+ * the desktop app's Settings > Sound > Videos (crates/humanity-core/src/audio/start_volume.rs).
  *
  * The operator: "Let's add the toggle option maintain last used volume setting between app resets
  * or don't. Another could be all videos start at custom % volume. So I could set them at say 5% for
  * every new video I start because, not everyone balances audio the same."
  *
- * Settings > Audio & Video > Videos keeps the choice in this browser (the shared preferences,
+ * Settings > Sound > Videos keeps the choice in this browser (the shared preferences,
  * `humanity_settings`): 'video-start' is 'last' (each new video starts where the last video's
  * volume was left, kept across visits) or 'set' (every new video starts at 'video-start-pct'
  * percent). The last volume is kept under its own key, `hos_video_last_volume`. This file listens,

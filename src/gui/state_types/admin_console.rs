@@ -61,6 +61,12 @@ pub struct AdminConsoleState {
     /// `traffic.*`'s view (src/relay/traffic.rs `status`).
     pub traffic: Option<serde_json::Value>,
     pub traffic_status: (bool, String),
+    /// `system.servers`'s rows (src/relay/admin/servers.rs), and what each of the others told this app itself: None, it
+    /// tells us nothing (server_settings/all_servers.rs).
+    pub servers: Option<serde_json::Value>,
+    pub servers_status: (bool, String),
+    pub servers_told: HashMap<String, Option<crate::gui::RelayAdminStats>>,
+    pub servers_asked: HashMap<String, Receiver<Result<crate::gui::RelayAdminStats, String>>>,
     /// `homes.*`'s view (src/relay/admin/homes.rs): `{rules}`, and the panel's typed numbers.
     pub homes: Option<serde_json::Value>,
     pub homes_status: (bool, String),
@@ -124,6 +130,10 @@ impl Default for AdminConsoleState {
             line_status: (true, String::new()),
             traffic: None,
             traffic_status: (true, String::new()),
+            servers: None,
+            servers_status: (true, String::new()),
+            servers_told: HashMap::new(),
+            servers_asked: HashMap::new(),
             homes: None,
             homes_status: (true, String::new()),
             homes_drafts: HashMap::new(),

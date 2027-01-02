@@ -12,7 +12,8 @@
 use egui::RichText;
 
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{with_hint, Hint};
+use crate::gui::pages::settings::levels::{self, Level};
+use crate::gui::widgets::with_hint;
 use crate::gui::{widgets, GuiState, HintDisplay};
 use humanity_core::i18n::{t, t_dyn, tf, tn};
 use humanity_systems::time;
@@ -32,62 +33,50 @@ pub fn day_in_real_time(hours: u32, speed: f32) -> String {
 }
 
 
-/// Draw the Time section. Marks the settings dirty when anything changes.
+/// Draw the Time card's rows. Marks the settings dirty when anything changes.
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
-    crate::gui::widgets::named_rows::heading(ui, theme, t("settings.time.title"));
-    ui.add_space(theme.spacing_xs);
-    widgets::setting_hint(ui, theme, hint, t("settings.time.speed_desc"));
-    ui.horizontal_wrapped(|ui| {
-        // Each preset carries the key of its name (`settings.time.preset.<slug>`): the systems
-        // crate keeps no words for a person to read.
-        for (speed, key) in time::TIME_SPEED_PRESETS {
-            let selected = (state.prefs.settings.time_speed - speed).abs() < f32::EPSILON;
-            let label = tf("settings.time.preset_label", &[("name", &t_dyn(key)), ("speed", &speed)]);
-            if ui.radio(selected, RichText::new(label).color(theme.text_primary())).hint("settings.time.preset_hint").clicked() && !selected {
-                state.prefs.settings.time_speed = speed;
-                state.prefs.settings_dirty = true;
-            }
+    // Each preset carries the key of its name (`settings.time.preset.<slug>`): the systems
+    // crate keeps no words for a person to read.
+    let named = |(speed, key): (f32, &str)| tf("settings.time.preset_label", &[("name", &t_dyn(key)), ("speed", &speed)]);
+    let presets: Vec<Level> = time::TIME_SPEED_PRESETS.into_iter().enumerate().map(|(i, p)| Level::new(i.to_string(), named(p), "")).collect();
+    let now = time::TIME_SPEED_PRESETS.iter().position(|(s, _)| (state.prefs.settings.time_speed - s).abs() < f32::EPSILON);
+    let now = now.map(|i| i.to_string()).unwrap_or_default();
+    if let Some(to) = levels::plain(ui, theme, hint, "time_speed", t("settings.time.speed"), "settings.time.preset_hint", &presets, &now, &[t("settings.time.preset_hint")]) {
+        if let Some((speed, _)) = to.parse::<usize>().ok().and_then(|i| time::TIME_SPEED_PRESETS.get(i)) {
+            state.prefs.settings.time_speed = *speed;
+            state.prefs.settings_dirty = true;
         }
-    });
+    }
     let mut speed = state.prefs.settings.time_speed;
     let custom = with_hint(ui, "settings.time.custom_speed_hint", |ui| {
         widgets::labeled_slider(ui, theme, t("settings.time.custom_speed"), &mut speed, time::MIN_TIME_SPEED..=time::MAX_TIME_SPEED)
     });
+    widgets::setting_hint(ui, theme, hint, t("settings.time.custom_speed_hint"));
     if custom {
         state.prefs.settings.time_speed = time::clamp_time_speed(speed);
         state.prefs.settings_dirty = true;
     }
-    ui.label(
-        RichText::new(tf(
-            "settings.time.day_takes",
-            &[("time", &day_in_real_time(state.prefs.settings.hours_per_day, state.prefs.settings.time_speed))],
-        ))
-        .size(theme.font_size_small)
-        .color(theme.text_secondary()),
-    );
-
-    ui.add_space(theme.spacing_sm);
-    widgets::setting_hint(ui, theme, hint, t("settings.time.hours_desc"));
     let mut hours = state.prefs.settings.hours_per_day as f32;
     let hours_changed = with_hint(ui, "settings.time.hours_hint", |ui| {
         widgets::labeled_slider(ui, theme, t("settings.time.hours"), &mut hours, time::MIN_HOURS_PER_DAY as f32..=time::MAX_HOURS_PER_DAY as f32)
     });
+    widgets::setting_hint(ui, theme, hint, t("settings.time.hours_desc"));
     if hours_changed {
         state.prefs.settings.hours_per_day = time::clamp_hours_per_day(hours.round() as u32);
         state.prefs.settings_dirty = true;
     }
-
-    ui.add_space(theme.spacing_sm);
-    widgets::setting_hint(ui, theme, hint, t("settings.time.days_desc"));
     let mut days = state.prefs.settings.days_per_year as f32;
     let days_changed = with_hint(ui, "settings.time.days_hint", |ui| {
         widgets::labeled_slider(ui, theme, t("settings.time.days"), &mut days, time::MIN_DAYS_PER_YEAR as f32..=time::MAX_DAYS_PER_YEAR as f32)
     });
+    widgets::setting_hint(ui, theme, hint, t("settings.time.days_desc"));
     if days_changed {
         state.prefs.settings.days_per_year = time::clamp_days_per_year(days.round() as u32);
         state.prefs.settings_dirty = true;
     }
-    ui.add_space(theme.spacing_lg);
+    // What the speed and the hours come to together.
+    let day = day_in_real_time(state.prefs.settings.hours_per_day, state.prefs.settings.time_speed);
+    ui.label(RichText::new(tf("settings.time.day_takes", &[("time", &day)])).size(theme.font_size_small).color(theme.text_secondary()));
 }
 
 #[cfg(test)]

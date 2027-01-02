@@ -1,0 +1,36 @@
+// SIGNS OF USE (2027-01-01, docs/design/surface-marks.md, "Signs of use"): what people leave on the paving round the things
+// that stand there. By machine (data/machines/catalog.ron), each row a mark of data/marks/kinds.ron. Save this file and it
+// shows at once. On grass nothing of it lies.
+//
+// at        where, from the middle of the thing's foot: to its left as you stand before it and look at it turned round, that
+//           is toward its own right-hand side, and out before its front, metres
+// spread    how far to either side of that it may lie
+// many      how many such marks there may be, and
+// chance    how likely each of them is there, 0 to 1. Where the thing stands deals it, so it is the same for everybody
+// strength  how plain they are, 0 to 1
+// both      the same again behind it, for what is used from both sides
+{
+    "street_bench": [
+        (kind: "worn", at: (-0.52, 0.46), spread: (0.05, 0.04), strength: 0.9),
+        (kind: "worn", at: (0.02, 0.48), spread: (0.07, 0.04), chance: 0.7, strength: 0.7),
+        (kind: "worn", at: (0.53, 0.46), spread: (0.05, 0.04), strength: 0.9),
+        (kind: "scuff", at: (0.0, 0.42), spread: (0.70, 0.10), many: 4, chance: 0.6, strength: 0.7),
+        (kind: "crumbs", at: (0.0, 0.34), spread: (0.72, 0.18), many: 5, chance: 0.5),
+        (kind: "coffee", at: (0.0, 0.40), spread: (0.70, 0.12), chance: 0.35, strength: 0.7),
+    ],
+    "street_bins": [
+        (kind: "worn", at: (0.0, 0.52), spread: (0.12, 0.05), strength: 0.7),
+        (kind: "drip", at: (0.0, 0.30), spread: (0.40, 0.10), many: 4, chance: 0.6, strength: 0.8),
+        (kind: "crumbs", at: (0.0, 0.34), spread: (0.45, 0.16), many: 3, chance: 0.6),
+    ],
+    "drinking_tap": [
+        (kind: "worn", at: (0.0, 0.55), spread: (0.04, 0.03)),
+        (kind: "water", at: (0.03, 0.27), spread: (0.05, 0.04), chance: 0.9, strength: 0.85),
+        (kind: "water_spot", at: (0.0, 0.36), spread: (0.26, 0.20), many: 7, chance: 0.7, strength: 0.8),
+    ],
+    "notice_board": [
+        (kind: "worn", at: (-0.34, 0.72), spread: (0.10, 0.08), strength: 0.8, both: true),
+        (kind: "worn", at: (0.30, 0.78), spread: (0.10, 0.08), strength: 0.9, both: true),
+        (kind: "scuff", at: (0.0, 0.70), spread: (0.60, 0.16), many: 3, chance: 0.5, strength: 0.6, both: true),
+    ],
+}

@@ -39,6 +39,41 @@
     .outline-bar .fold { flex: 1 1 320px; }
     .fold-body { max-width: calc(var(--text-sm) * 60); margin: 0; }
 
+    /* Real homes, one large (2027-01-01; the app's src/gui/pages/home_plans.rs): its picture, its four tanks and its two
+       presses in a card, the others small under it to pick from. All of it on one screen of a computer. */
+    .plans-line { margin: 0 0 var(--space-sm); color: var(--text-secondary); }
+    .plan-large { display: flex; flex-wrap: wrap; gap: var(--space-md) var(--space-lg); margin-bottom: var(--space-md); }
+    .plan-view { position: relative; flex: 0 1 auto; width: min(58%, max(300px, calc((100vh - 366px) * 660 / 434))); }
+    .plan-view img { display: block; width: 100%; aspect-ratio: 660 / 434; object-fit: contain; border-radius: var(--radius); }
+    .plan-view img.photo { object-fit: cover; }
+    .plan-views { position: absolute; top: var(--space-sm); left: var(--space-sm); display: flex; gap: var(--space-xs); padding: 2px; background: var(--bg-card); border-radius: var(--radius); }
+    .plan-views[hidden] { display: none; }
+    .plan-words { flex: 1 1 320px; min-width: 0; }
+    .plan-words h2 { margin: 0; font-size: var(--text-3xl); font-weight: var(--text-weight); color: var(--text); }
+    .plan-words p { margin: 0; }
+    .plan-words .line { color: var(--text-secondary); }
+    .plan-tanks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm) var(--space-md); max-width: 560px; margin: var(--space-sm) 0 var(--space-xs); }
+    .plan-tank { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
+    .plan-tank .much { display: block; font-size: var(--text-sm); color: var(--text-secondary); }
+    /* The app's widgets/level.rs tank: filling from the bottom, with quarter marks on its side. */
+    .tank { position: relative; flex: none; height: clamp(calc(var(--touch-target) * 1.2), calc(12vh - var(--touch-target) * 0.75), calc(var(--touch-target) * 4)); aspect-ratio: 2 / 3; overflow: hidden; border: 1.5px solid var(--border); border-radius: 18% / 12%; background: var(--slider-track); }
+    .tank i { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--full, 0) * 100%); background: var(--ink); }
+    .tank::after { content: ''; position: absolute; left: 0; bottom: 0; width: 22%; height: 75%; background: repeating-linear-gradient(to top, transparent 0 calc(33.33% - 1px), var(--border) calc(33.33% - 1px) 33.33%); }
+    /* A television, read from further off: larger words beside the larger tanks. */
+    @media (min-width: 1600px) and (min-height: 1100px) { .plan-tanks { max-width: 760px; } .plan-tank { font-size: var(--text-xl); } .plan-tank .much { font-size: var(--text-base); } }
+    .tank.food { --ink: var(--success); } .tank.water { --ink: var(--info); } .tank.power { --ink: var(--warning); } .tank.air { --ink: var(--section-cyan); }
+    .plan-buttons { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: var(--space-sm) 0 var(--space-xs); }
+    .plan-books { flex: 1 1 100%; }
+    .plan-books p { margin: 0 0 var(--space-xs); }
+    .plan-books ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: var(--space-xs) var(--space-lg); margin: 0; padding-left: 1.6rem; }
+    .plan-pick { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-md); margin-bottom: var(--space-lg); }
+    .plan-pick button { flex: 0 1 clamp(110px, calc(14vh * 660 / 434), 30%); padding: 0; border: 0; background: none; color: var(--text-secondary); font: inherit; cursor: pointer; }
+    .plan-pick img { display: block; width: 100%; aspect-ratio: 660 / 434; margin-bottom: var(--space-xs); border-radius: var(--radius); }
+    .plan-pick button:hover img { outline: var(--line-edge) var(--line-style) var(--accent); }
+    .plan-pick button[aria-pressed="true"] { color: var(--text); }
+    .plan-pick button[aria-pressed="true"] img { outline: 3px solid var(--accent); }
+    @media (max-width: 768px) { .plan-view { width: 100%; } .plan-pick { justify-content: center; } }
+
     .req { margin-top: var(--space-sm); }
     .req .qty { color: var(--text); }
     .req .why { display: block; color: var(--text-muted); }
@@ -52,7 +87,7 @@
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
-<script src="/shared/i18n-en.js"></script>
+<script src="/shared/words/en/home.js"></script>
 <script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="home"></script>
@@ -63,6 +98,34 @@
 
 <main id="page-app" class="hos-page">
   <h1 data-i18n="realm.home_plans">Home plans</h1>
+  <section id="h-plans" hidden>
+    <p class="plans-line" data-i18n="home_plans.line">Every home has a small house, four greenhouses, hens and a garden. You look down on them here, with the street along the bottom.</p>
+    <div class="hos-card plan-large">
+      <div class="plan-view">
+        <div class="plan-views" id="h-views" hidden></div>
+        <img id="h-picture" alt="">
+      </div>
+      <div class="plan-words">
+        <h2 id="h-name"></h2>
+        <p class="line" id="h-line"></p>
+        <p id="h-people"></p>
+        <div class="plan-tanks" id="h-tanks"></div>
+        <p class="words" data-i18n="home_plans.rest">Where a tank is not full, the ship gives the rest.</p>
+        <div class="plan-buttons">
+          <a class="hos-button primary" href="/download" data-i18n="home_plans.walk" data-i18n-tip="home_plans.walk_web_hint" data-tip-desc="You walk through a house in the free desktop app. This opens its download page.">Walk through it</a>
+          <button type="button" class="hos-button secondary" id="h-real" aria-expanded="false" aria-controls="h-books" data-i18n="home_plans.real" data-i18n-tip="home_plans.real_hint" data-tip-desc="Opens the books about building a real house, in the order you need them.">Build it for real</button>
+        </div>
+        <p class="words" data-i18n="home_plans.walk_web">You walk through houses in the free desktop app.</p>
+      </div>
+      <div class="plan-books" id="h-books" hidden>
+        <p data-i18n="home_plans.books">Read these one after the other:</p>
+        <ol id="h-book-list"></ol>
+      </div>
+    </div>
+    <div class="plan-pick" id="h-list"></div>
+  </section>
+  <details class="fold" id="o-worksheet">
+  <summary data-i18n="home_plans.worksheet" data-i18n-tip="home_plans.worksheet_hint" data-tip-desc="Opens the sums behind a home: its food, water, power and air, what comes back and what is still missing.">How a home makes what it needs, in numbers</summary>
   <div class="group"><h2 id="o-title"></h2><span class="note" id="o-summary"></span></div>
   <p class="words" id="o-subtitle"></p>
   <div class="outline-bar">
@@ -82,8 +145,9 @@
     <div class="group"><h2 data-i18n="home.cannot_title">What one home cannot close</h2></div>
     <p class="words" id="o-cannot-note"></p>
   </section>
+  </details>
 </main>
 
-<script src="/pages/home-app.js?v=2026122220"></script>
+<script src="/pages/home-app.js?v=2027010105"></script>
 </body>
 </html>

@@ -106,3 +106,17 @@ impl Default for WorldPeopleArea {
         }
     }
 }
+
+/// `sentence`, a refusal, as it is said now. Another ship is told by what the person can do about it: a newer version is there, or there
+/// is none yet and they wait. Only while nobody knows (no check yet, or no internet) does it say where to look. Pure.
+pub fn refusal_now<'a>(sentence: &'a str, updater: &crate::updater::UpdateState) -> &'a str {
+    use crate::updater::UpdateState as U;
+    if sentence != humanity_core::i18n::t("shared_world.other_ship") {
+        return sentence;
+    }
+    match updater {
+        U::Available { .. } | U::Downloading { .. } | U::Ready { .. } | U::Failed { .. } => humanity_core::i18n::t("shared_world.other_ship_newer"),
+        U::UpToDate => humanity_core::i18n::t("shared_world.other_ship_wait"),
+        U::Idle | U::Checking | U::Error(_) => sentence,
+    }
+}

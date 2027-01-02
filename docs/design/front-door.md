@@ -783,5 +783,5 @@ is for somebody who does. They are two jobs, so two pages:
   who chose the light theme or larger text sees the page in its standard look for that moment.
 - **What anybody can do right away, and what not yet, stands over "Get the game"** (2027-01-01), in the words of the Download and the Game page:
   the shared world opens with a small group first, with the way to ask (flood-defense.md section 15). One small request after the page is
-  drawn takes that sentence away on a server whose world is open to everybody.
+  drawn puts the sentence there that is true of this server: visitors may look round, it is closed for now, or none where everybody may come in.
 - **The privacy page is linked in plain sight** at the end of the page (privacy-notice.md), and on /start as before.

@@ -53,7 +53,7 @@ async function open(width, who) {
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/stuff` }, sessionId);
   await PW.run(browser.cdp, sessionId, async () => {
-    const wait = async (ok) => { for (let i = 0; i < 80 && !ok(); i++) await new Promise((r) => setTimeout(r, 100)); }, $ = (id) => document.getElementById(id);
+    const wait = async (ok) => { for (let i = 0; i < 1200 && !ok(); i++) await new Promise((r) => setTimeout(r, 100)); }, $ = (id) => document.getElementById(id);
     await wait(() => $('sf-open') && !$('sf-open').hidden);
     const type = (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); };
     for (const [name, place, lent] of [['Cordless drill', 'Garage, shelf 3', 'Marcus'], ['Rice', 'Pantry', '']]) {

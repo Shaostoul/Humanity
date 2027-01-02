@@ -29,6 +29,9 @@ pub mod calendar;
 /// keeps of what rang and of the reminder chosen for each organisation's event, read strictly.
 /// web/shared/calendar-remind.js is its twin.
 pub mod calendar_remind;
+/// A price over time, as candles or as a line (2027-01-01, docs/design/price-chart.md): what is known of each
+/// stretch of time and the sums of drawing it. web/shared/candles.js is its twin.
+pub mod candles;
 /// Chat access levels (2026-11-02, docs/design/chat-access.md): who can read and who can post in
 /// each channel, the ranks, and the one-link rule below Verified. Shared by the relay and the
 /// desktop app; web/shared/chat-access.js is its twin.
@@ -37,6 +40,9 @@ pub mod chat_access;
 /// docs/design/coin-check.md): which accounts to read, what their bytes say, and which sentence each fact is.
 /// Read by the server; the apps draw its sentences. No network and no verdict.
 pub mod coin_facts;
+/// What the blockchain tells of a coin's trades (docs/design/price-chart.md, rung 2): a transaction read as a trade, and
+/// trades put into candles. Read by the server. No network, and never who traded.
+pub mod coin_trades;
 pub mod did;
 pub mod encoding;
 pub mod error;
@@ -74,6 +80,9 @@ pub mod market_payloads;
 pub mod moderation;
 pub mod merkle_disclosure;
 pub mod object;
+/// An open question (2027-01-01, docs/design/votes-with-choices.md): a vote with answers of its own and no last day,
+/// who leads it and what is decided. web/shared/pq-object.js writes the same bytes.
+pub mod open_votes;
 /// Organisations (2026-11-14, docs/design/organisations.md): the founding, the signed log of
 /// changes and its fold, the directory and the audit log. web/shared/org-log.js is its twin.
 pub mod org;
@@ -99,11 +108,17 @@ pub mod profile_copy;
 /// and when a "streaming live now" badge shows. Shared by the relay and the desktop app;
 /// web/shared/profile-links.js is its twin.
 pub mod profile_links;
+/// Your earnings: the entries of what somebody earned, sold and paid, and a year's sums (2027-01-01,
+/// docs/design/earnings.md). Kept on their own device only.
+pub mod earnings;
 pub mod puzzle;
 /// Recovery through trusted people (2026-10-21): Shamir pieces of the recovery phrase sealed to
 /// trusted people, the one-time key a new device asks with, and the code that names an ask.
 /// Shared by the relay and the desktop app; web/shared/recovery.js is its twin.
 pub mod recovery;
+/// Recalled products by the number on their label (2027-01-01, docs/design/real-products.md, rung 2): what the
+/// server makes of the US agency's list, and how a device looks a number up in it, at home.
+pub mod recalls;
 /// Checking that the project's release keys made a release (moved from the app's release_update on
 /// 2026-11-02): the desktop updater checks a download by it, and the server checks a signed pair by
 /// it before the website marks that release Signed (docs/design/front-door.md, section 3.1).

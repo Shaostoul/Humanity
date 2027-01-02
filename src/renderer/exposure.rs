@@ -339,6 +339,8 @@ pub struct Eyes {
     pub night_pin: Option<bool>,
     /// Dev pin (showcase `eye_own`): whether it closes down on bright things by itself, and opens for dark ones.
     pub own_pin: Option<[bool; 2]>,
+    /// The widest open eye of an off-screen view in the last second, and how long ago it looked ([`Eyes::widest`]).
+    views: Cell<(f32, f32)>,
     /// The last frame was a view of the world (not a page).
     seeing: Cell<bool>,
     /// How the world was drawn last frame (Settings > Graphics > Ship look); another way is a cut.
@@ -353,7 +355,7 @@ impl Eyes {
     }
 
     pub fn new(device: &wgpu::Device, meter: MeterPass) -> Self {
-        Self { meter, look: Look::read(), window: Eye::new(device), viewing: None, pin: None, gradual: true, stops: 0.0, white: Default::default(), falls: Falls::default(), takes_white: true, white_pin: None, night: Default::default(), loses_colour: true, night_pin: None, own_pin: None, seeing: Cell::new(false), drawn_as: 0 }
+        Self { meter, look: Look::read(), window: Eye::new(device), viewing: None, pin: None, gradual: true, stops: 0.0, white: Default::default(), falls: Falls::default(), takes_white: true, white_pin: None, night: Default::default(), loses_colour: true, night_pin: None, own_pin: None, views: Cell::new((0.0, 0.0)), seeing: Cell::new(false), drawn_as: 0 }
     }
 
     pub fn window(&self) -> &Eye {
@@ -381,6 +383,12 @@ impl Eyes {
             own: [from, keeps, left, nits],
             dark: if opens { self.look.own.dark.told(exposure, used_to) } else { [0.0; 4] },
         }
+    }
+
+    /// How far the widest open eye there is now is open: the window's, or a camera screen's that looks into a darker place. What
+    /// this one does not see, nobody does.
+    pub fn widest(&self) -> f32 {
+        self.window.exposure().max(self.views.get().0)
     }
 
     /// The numbers it follows (`data/lighting/exposure.ron`).
@@ -452,6 +460,9 @@ impl Renderer {
     /// number that changes when the same world is suddenly drawn another way.
     pub fn eyes_begin_frame(&mut self, dt: f32, gradual: bool, stops: f32, drawn_as: u32) -> f32 {
         self.eyes.seeing.set(true);
+        // A camera screen draws its picture every few frames, not every one.
+        let (widest, ago) = self.eyes.views.get();
+        self.eyes.views.set(if ago < 1.0 { (widest, ago + dt.max(0.0)) } else { (0.0, 0.0) });
         if std::mem::replace(&mut self.eyes.drawn_as, drawn_as) != drawn_as {
             self.eyes.cut();
         }
@@ -473,6 +484,9 @@ impl Renderer {
         let mut eye = eye.unwrap_or_else(|| Eye::new(&self.device));
         eye.begin_frame(&self.eyes.look, dt, self.eyes.stops, self.eyes.pin, eases(self.eyes.gradual));
         let e = eye.exposure();
+        if e >= self.eyes.views.get().0 {
+            self.eyes.views.set((e, 0.0));
+        }
         self.eyes.viewing = Some(eye);
         e
     }

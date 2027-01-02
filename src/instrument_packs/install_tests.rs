@@ -1,5 +1,5 @@
 //! Installing an instrument pack from a server on this computer (127.0.0.1, never the internet),
-//! the way Settings > Audio > Instruments does it: downloaded, checked against the catalog's
+//! the way Settings > Sound > Instruments does it: downloaded, checked against the catalog's
 //! SHA-256, unpacked beside the others, removed cleanly; a damaged download refused with nothing
 //! installed and nothing left behind.
 //!

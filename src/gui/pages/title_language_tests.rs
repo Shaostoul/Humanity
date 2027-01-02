@@ -14,7 +14,7 @@
 use super::*;
 use crate::gui::theme::Theme;
 
-fn headless() -> (egui::Context, Theme) {
+pub(crate) fn headless() -> (egui::Context, Theme) {
     let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
@@ -23,7 +23,7 @@ fn headless() -> (egui::Context, Theme) {
 }
 
 /// One headless frame of the title screen at a phone's size, the strip under it as on the screen.
-fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
+pub(crate) fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
     frame_at(egui::vec2(412.0, 915.0), ctx, theme, state, events).0
 }
 
@@ -40,7 +40,7 @@ fn frame_at(size: egui::Vec2, ctx: &egui::Context, theme: &Theme, state: &mut Gu
 }
 
 /// Where the text drawn is exactly `text`.
-fn exactly(shapes: &[egui::epaint::ClippedShape], text: &str) -> Option<egui::Rect> {
+pub(crate) fn exactly(shapes: &[egui::epaint::ClippedShape], text: &str) -> Option<egui::Rect> {
     fn walk(shape: &egui::Shape, text: &str, found: &mut Option<egui::Rect>) {
         match shape {
             egui::Shape::Text(t) if t.galley.text() == text => *found = Some(t.galley.rect.translate(t.pos.to_vec2())),
@@ -67,14 +67,14 @@ fn tap(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, pos: egui::Pos2
 }
 
 /// Tap the words `text` where the last frame drew them.
-fn tap_text(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, text: &str) {
+pub(crate) fn tap_text(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, text: &str) {
     let out = frame(ctx, theme, state, Vec::new());
     let at = exactly(&out.shapes, text).unwrap_or_else(|| panic!("{text:?} is not drawn")).center();
     tap(ctx, theme, state, at);
 }
 
 /// A brand-new first run, on a device that names no language this app has.
-fn first_run() -> GuiState {
+pub(crate) fn first_run() -> GuiState {
     set_device_language_for_test(None);
     humanity_core::i18n::set_language("en");
     let mut state = GuiState::default();
@@ -82,17 +82,16 @@ fn first_run() -> GuiState {
     state
 }
 
-/// The first thing a new person sees is the language step, before the welcome (and before the
-/// storage chooser on a fresh computer).
+/// The first thing a new person sees is the one window, its languages above every word that has to be read.
 #[test]
-fn a_new_first_run_starts_at_the_language_step() {
+fn a_new_first_run_starts_with_the_languages() {
     let mut state = first_run();
-    assert_eq!(state.shell.onboarding_step, STEP, "a new first run does not start at the language step");
+    assert_eq!(state.shell.onboarding_step, STEP, "a new first run does not start at the first window");
     let (ctx, theme) = headless();
     let out = frame(&ctx, &theme, &mut state, Vec::new());
-    assert!(exactly(&out.shapes, t("onboarding.language_title")).is_some(), "the step's heading is not drawn");
-    assert!(exactly(&out.shapes, t("onboarding.language_untranslated")).is_some(), "the line about untranslated words is not drawn");
-    assert!(exactly(&out.shapes, "HumanityOS").is_none(), "the welcome is drawn before the language was chosen");
+    let name = exactly(&out.shapes, t("front_door.welcome_name_label")).expect("the name is asked for in the same window");
+    let japanese = exactly(&out.shapes, "日本語").expect("the languages are not drawn");
+    assert!(japanese.bottom() < name.top(), "the name is asked for above the languages");
 }
 
 /// Every language file is offered, each by its own name: the list is the files', not the code's.
@@ -109,14 +108,14 @@ fn every_language_file_is_offered_by_its_own_name() {
     assert!(langs.iter().any(|(_, n)| *n == "Español") && langs.iter().any(|(_, n)| *n == "日本語"), "the names are the languages' own");
 }
 
-/// EVERY LANGUAGE AND CONTINUE SHOW, AND THE WARNING UNDER THEM (2026-12-28). In each language, in a
+/// EVERY LANGUAGE AND JOIN SHOW, AND THE WARNING UNDER THEM (2026-12-28). In each language, in a
 /// window of 1280 x 720 points, one of 960 x 540 (1920 x 1080 with everything at 200%) and on a
 /// phone, the card stands above the unfinished-software warning, and every language's name and
-/// Continue show in full with nothing scrolled. Before, one language stood under another and the
+/// Join show in full with nothing scrolled. Before, one language stood under another and the
 /// card was centred on the whole window: with twelve of them it lay over the warning's words
 /// (translation_fit_tests.rs: "Türkçe" over "Programa sin terminar").
 #[test]
-fn every_language_and_continue_show_above_the_warning() {
+fn every_language_and_join_show_above_the_warning() {
     let mut wrong = Vec::new();
     for size in [egui::vec2(1280.0, 720.0), egui::vec2(960.0, 540.0), egui::vec2(412.0, 915.0)] {
         for (code, _) in humanity_core::i18n::languages() {
@@ -136,7 +135,7 @@ fn every_language_and_continue_show_above_the_warning() {
                 wrong.push(format!("{at}: the card {card:?} leaves the room above the warning {room:?}"));
             }
             let names = humanity_core::i18n::languages().into_iter().map(|(_, name)| name);
-            for words in names.chain([t("onboarding.language_continue")]) {
+            for words in names.chain([t("front_door.welcome_join")]) {
                 if !wholly_shown(&out.shapes, words, room.intersect(card)) {
                     wrong.push(format!("{at}: {words:?} is not all shown"));
                 }
@@ -177,21 +176,23 @@ fn a_longer_list_of_languages_stands_in_rows() {
     }
 }
 
-/// A tap applies the language at once (the step's own words change with it), and Continue keeps
-/// it: saved with the settings, then the welcome.
+/// A tap applies the language at once (the window's own words change with it), and Join keeps it:
+/// saved with the settings.
 #[test]
-fn a_tapped_language_is_applied_and_continue_saves_it() {
+fn a_tapped_language_is_applied_and_join_saves_it() {
     let mut state = first_run();
     let (ctx, theme) = headless();
     tap_text(&ctx, &theme, &mut state, "Español");
     assert_eq!(humanity_core::i18n::language(), "es", "the tapped language is not the one in use");
     assert_eq!(state.prefs.settings.language, "es", "the setting does not hold the tapped language");
     let out = frame(&ctx, &theme, &mut state, Vec::new());
-    assert!(exactly(&out.shapes, "Elige tu idioma").is_some(), "the step's heading is not in the chosen language");
+    assert!(t("front_door.welcome_join") != "Join the community" && exactly(&out.shapes, t("front_door.welcome_join")).is_some(), "the window's button is not in the chosen language");
 
-    tap_text(&ctx, &theme, &mut state, t("onboarding.language_continue"));
-    assert_eq!(state.shell.onboarding_step, 0, "Continue does not go on to the welcome");
-    assert!(state.prefs.settings_dirty, "Continue does not save the choice");
+    state.profile.user_name = "Ada".into();
+    crate::gui::pages::own_name::first_run::answered(&mut state, serde_json::json!({ "refused": null }));
+    tap_text(&ctx, &theme, &mut state, t("front_door.welcome_join"));
+    assert_ne!(state.shell.onboarding_step, STEP, "Join does not go on");
+    assert!(state.prefs.settings_dirty, "Join does not save the choice");
     assert_eq!(crate::config::AppConfig::from_gui_state(&state).language, "es", "the saved settings do not carry the language");
     humanity_core::i18n::set_language("en");
 }
@@ -234,14 +235,12 @@ fn the_device_language_is_preselected_once() {
     humanity_core::i18n::set_language("en");
 }
 
-/// The welcome goes back to the language step, and its "What is protected, and what is not" opens
-/// the page in a window over the setup, never leaving it.
+/// "What is protected, and what is not" opens the page in a window over the first one, never leaving it.
 #[test]
-fn the_welcome_goes_back_to_the_language_and_opens_what_is_protected_over_the_setup() {
+fn what_is_protected_opens_over_the_first_window() {
     let mut state = first_run();
     state.shell.active_page = crate::gui::GuiPage::Title;
     state.tools.library = crate::gui::load_library(std::path::Path::new("data")).sections;
-    state.shell.onboarding_step = 0;
     let (ctx, theme) = headless();
     tap_text(&ctx, &theme, &mut state, t("onboarding.protected_link"));
     assert_eq!(state.shell.active_page, crate::gui::GuiPage::Title, "the link left the setup");
@@ -254,6 +253,5 @@ fn the_welcome_goes_back_to_the_language_and_opens_what_is_protected_over_the_se
     frame(&ctx, &theme, &mut state, Vec::new());
     tap(&ctx, &theme, &mut state, egui::pos2(1.0, 450.0));
     assert_eq!(crate::gui::bottom_strip::setup_window_slug(&ctx), None, "a tap beside the window did not close it");
-    tap_text(&ctx, &theme, &mut state, t("onboarding.back"));
-    assert_eq!(state.shell.onboarding_step, STEP, "Back on the welcome does not go to the language step");
+    assert_eq!(state.shell.onboarding_step, STEP, "the window under it went on by itself");
 }

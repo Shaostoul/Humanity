@@ -19,7 +19,9 @@
   <!-- /page-meta -->
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/shared/theme.css">
-  <link rel="stylesheet" href="/shared/sections.css?v=1">
+  <link rel="stylesheet" href="/shared/sections.css?v=2027010131">
+  <link rel="stylesheet" href="/shared/list-views.css">
+  <link rel="stylesheet" href="/shared/candle-chart.css">
   <style>
     /* The app's Theme page (src/gui/pages/theme_page/): the parts at the side, a strip of samples that stays
        in view, then the open part. Its rows are Settings' (shared/sections.css). */
@@ -129,7 +131,7 @@
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
-<script src="/shared/i18n-en.js"></script>
+<script src="/shared/words/en/theme.js"></script>
 <script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="theme"></script>
@@ -210,6 +212,11 @@
           </svg>
           <p><strong style="color:var(--success)" data-i18n="theme_page.charts.good">Good</strong><strong style="color:var(--warning)" data-i18n="theme_page.charts.careful">Careful</strong><strong style="color:var(--danger)" data-i18n="theme_page.charts.wrong">Wrong</strong><strong style="color:var(--info)" data-i18n="theme_page.charts.a_note">Note</strong></p>
         </div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.charts.price">A price over time</h2>
+        <p class="theme-small" data-i18n="theme_page.charts.price_note">A made-up price, as the pages with prices show them.</p>
+        <div id="price-sample"></div>
       </div>
       <div class="hos-card">
         <h2 data-i18n="theme_page.charts.maps">Map colors</h2>
@@ -627,7 +634,7 @@
             <span data-i18n="theme_page.web.font_size_hint">How large everything on the website is: words, buttons and the space between them. 100% is the size it comes in.</span>
           </div>
           <div class="theme-set">
-            <input type="range" class="hos-slider" id="look-sizePercent" data-look="sizePercent" data-unit="%" aria-labelledby="lbl-look-sizePercent" min="100" max="200" step="10" data-i18n-tip="theme_page.web.font_size_hint" data-tip-desc="How large everything on the website is: words, buttons and the space between them. 100% is the size it comes in.">
+            <input type="range" class="hos-slider" id="look-sizePercent" data-look="sizePercent" data-unit="%" aria-labelledby="lbl-look-sizePercent" min="100" max="200" step="5" data-i18n-tip="theme_page.web.font_size_hint" data-tip-desc="How large everything on the website is: words, buttons and the space between them. 100% is the size it comes in.">
             <span class="setting-value"></span>
           </div>
         </div>
@@ -670,6 +677,7 @@
 <script src="/shared/hold-confirm.js?v=2026122451"></script>
 <script src="/pages/theme-share.js?v=4"></script>
 <script src="/pages/theme-panels.js"></script>
-<script src="/pages/theme-app.js?v=20"></script>
+<script src="/pages/theme-app.js?v=21"></script>
+<script type="module" src="/pages/theme-price.js"></script>
 </body>
 </html>

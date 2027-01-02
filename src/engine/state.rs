@@ -720,6 +720,8 @@ pub(crate) struct EngineState {
     pub(crate) door_pane_mats: std::collections::BTreeMap<u32, usize>,
     /// The materials of the leaves that say what they are made of, by their style (`door_anim::leaf_of`).
     pub(crate) door_leaf_mats: std::collections::BTreeMap<String, usize>,
+    /// The handwheels of the pressure doors, by their size in millimetres (`door_leaf::wheel_mesh`).
+    pub(crate) door_wheel_meshes: std::collections::BTreeMap<u32, usize>,
     /// Energy/nanowall door materials (v0.554): glowing green (open) / red (locked) energy field
     /// + a metallic semi-transparent nanowall. All render in the transparent pass.
     pub(crate) door_energy_open_mat: Option<usize>,
@@ -834,6 +836,10 @@ pub(crate) struct EngineState {
     pub(crate) ways: crate::engine::ways_look::WaysLook,
     /// The carts that go round the homes' pods down there (engine/carts.rs).
     pub(crate) carts: crate::engine::carts::CartsAboard,
+    /// What fills the halls, on the graphics card (engine/hall_sets.rs).
+    pub(crate) hall_sets: crate::engine::hall_sets::HallSets,
+    /// The goods lift near the player (engine/goods.rs).
+    pub(crate) goods: crate::engine::goods::GoodsAboard,
     /// The people of the town square in sight (engine/town_life.rs).
     pub(crate) town_life: crate::engine::town_life::TownLife,
     /// A rig draws what a closed room hides (engine/closed_rooms.rs).
@@ -1012,6 +1018,8 @@ pub(crate) struct EngineState {
     pub(crate) moves: crate::engine::move_check::ClientMoves,
     /// The Maps page's world layer: its textures and when it last rendered (engine/map_view.rs).
     pub(crate) map_view: crate::engine::map_view::MapViewGpu,
+    /// What a setting would bring, drawn behind a page (engine/setting_preview.rs).
+    pub(crate) setting_preview: crate::engine::setting_preview::SettingPreview,
     /// The pieces the server keeps: ranks, each frame's seq, builds waiting for an answer (engine/shared_build.rs).
     pub(crate) shared_build: crate::engine::shared_build::SharedBuild,
     /// The packs left where the player fell: this frame's body frames, the mesh and the
@@ -1027,6 +1035,8 @@ pub(crate) struct EngineState {
     pub(crate) door_signs: crate::engine::door_signs::DoorSigns,
     /// The real rooms of the open home near you, on their way or standing (engine/shown_home.rs).
     pub(crate) shown_homes: crate::engine::shown_home::ShownHomes,
+    /// The benches, taps, bins and notice boards along the streets near you (engine/set_out.rs, 2027-01-01).
+    pub(crate) set_out: crate::engine::set_out::SetOut,
     /// Live screenshot command counter (v0.639): monotonic per session, names
     /// `debug/screenshot_N.png` so repeated requests never collide.
     pub(crate) screenshot_counter: u32,

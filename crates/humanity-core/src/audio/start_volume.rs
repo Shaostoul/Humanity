@@ -4,7 +4,7 @@
 //! everyone balances audio the same."
 //!
 //! One choice for every video the app plays (a video posted in chat, the Media page's player, a
-//! video on an in-world screen), in Settings > Audio, saved in the config:
+//! video on an in-world screen), in Settings > Sound, saved in the config:
 //!
 //! - **My last volume** (the default): a new video starts where the last video's volume was left,
 //!   kept across restarts. Moving any video's volume bar sets it ([`note_volume`]).

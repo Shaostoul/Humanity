@@ -65,7 +65,7 @@ async function bars(touch, sizes) {
   for (const s of sizes) {
     await size(s);
     out.push(await PW.run(browser.cdp, sessionId, async () => {
-      for (let i = 0; i < 80 && !document.querySelector('.hos-part'); i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 1200 && !document.querySelector('.hos-part'); i++) await new Promise((r) => setTimeout(r, 100));
       // A page hears of its new size with the next frame it draws, which on a busy computer came after the 400 ms (2026-12-31).
       await Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), new Promise((r) => setTimeout(r, 15000))]);
       await new Promise((r) => setTimeout(r, 400));
@@ -148,7 +148,7 @@ async function lines(mode, show) {
   await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: "localStorage.setItem('humanity_settings', JSON.stringify({ hint_display: '" + mode + "', nav_display_mode: '" + show + "' }))" }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/settings` }, sessionId);
   const spots = await PW.run(browser.cdp, sessionId, async () => {
-    for (let i = 0; i < 80 && !document.querySelector('.hos-corners-bottom .hos-corner'); i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 1200 && !document.querySelector('.hos-corners-bottom .hos-corner'); i++) await new Promise((r) => setTimeout(r, 100));
     // Its letters in place first: a column is as wide as its longest name asks.
     await document.fonts.ready;
     await new Promise((r) => setTimeout(r, 600));
@@ -175,7 +175,7 @@ async function lines(mode, show) {
 }
 
 test('an icon under the pointer says its name, then what it does, on one line out of its own row', { skip }, async () => {
-  const [icons, named] = [await lines('full', 'icon'), await lines('full', 'both')], all = icons.concat(named);
+  const [icons, named] = [await lines('always', 'icon'), await lines('always', 'both')], all = icons.concat(named);
   assert.ok(!icons.some((p) => p.named) && named.filter((p) => p.named).length === named.filter((p) => p.column).length - 1, 'the names under every icon but the question mark, or under none');
   assert.ok(all.filter((p) => p.column).length > 20 && all.filter((p) => !p.column).length >= 8, 'the columns\' icons and the bars\' controls: ' + all.length);
   for (const p of all) {
@@ -250,7 +250,7 @@ async function named(lang, sizes) {
     await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/profile` }, sessionId);
     await PW.settled(browser.cdp, sessionId);
     out.push(Object.assign({ who: [lang, width, height, px].join(' ') }, await PW.run(browser.cdp, sessionId, async () => {
-      for (let i = 0; i < 80 && !document.querySelector('.hos-corners-bottom .hos-corner'); i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 1200 && !document.querySelector('.hos-corners-bottom .hos-corner'); i++) await new Promise((r) => setTimeout(r, 100));
       await new Promise((r) => setTimeout(r, 600));
       const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, right: r.right, bottom: r.bottom }; };
       const cols = [...document.querySelectorAll('.hos-col')];
@@ -310,7 +310,7 @@ test('the question mark calls in moving colours with its word, and the sky goes 
     await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
     return PW.run(browser.cdp, sessionId, async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      for (let i = 0; i < 80 && !(document.querySelector('.hos-corner-names') && document.querySelector('#hos-corners-ground .hos-space img')); i++) await wait(100);
+      for (let i = 0; i < 1200 && !(document.querySelector('.hos-corner-names') && document.querySelector('#hos-corners-ground .hos-space img')); i++) await wait(100);
       await wait(500);
       const mark = document.querySelector('.hos-corner-names'), word = mark.querySelector('.hos-corner-under'), box = (e) => e.getBoundingClientRect();
       const m = box(mark), w = box(word), bar = document.getElementById('hos-corners-ground');
@@ -340,7 +340,7 @@ test('the question mark shows every name at once, none over another', { skip }, 
     await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
     const out = await PW.run(browser.cdp, sessionId, async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      const until = async (f) => { for (let i = 0; i < 60 && !f(); i++) await wait(100); return f(); };
+      const until = async (f) => { for (let i = 0; i < 1200 && !f(); i++) await wait(100); return f(); };
       const names = () => document.querySelectorAll('.hos-every-name > *').length;
       const mark = await until(() => document.querySelector('.hos-corner-names'));
       await wait(600);
@@ -358,11 +358,12 @@ test('the question mark shows every name at once, none over another', { skip }, 
       const icons = [...document.querySelectorAll('.hos-col .hos-corner-page')].filter((e) => e.offsetHeight).map((e) => ({ name: e.getAttribute('data-tip'), says: e.getAttribute('data-tip-desc'), mark: e === mark, at: box(e) }));
       const bars = [...document.querySelectorAll('.hos-band, .hos-corner')].filter((e) => e.offsetWidth && !e.closest('.hos-col')).map((e) => ({ name: e.getAttribute('data-tip'), at: box(e) }));
       const gone = [];
-      mark.click(); gone.push(names());
-      key('Slash', true); gone.push(names() > 0);
-      key('Escape'); gone.push(names());
-      mark.click(); gone.push(names() > 0);
-      document.body.click(); gone.push(names());
+      const shows = async (want) => { await until(() => names() > 0 === want); gone.push(names() > 0); };
+      mark.click(); await shows(false);
+      key('Slash', true); await shows(true);
+      key('Escape'); await shows(false);
+      mark.click(); await shows(true);
+      document.body.click(); await shows(false);
       return { before, seen, icons, bars, gone, wide: document.documentElement.clientWidth, high: innerHeight };
     });
     await browser.cdp('Target.closeTarget', { targetId });
@@ -371,7 +372,7 @@ test('the question mark shows every name at once, none over another', { skip }, 
   const over = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1.5 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1.5;
   for (const p of all) {
     assert.equal(p.before, 0, p.who + ': nothing before it is pressed');
-    assert.deepEqual(p.gone, [0, true, 0, true, 0], p.who + ': the question mark, its key, Escape, the question mark, a press on the page');
+    assert.deepEqual(p.gone, [false, true, false, true, false], p.who + ': the question mark, its key, Escape, the question mark, a press on the page');
     assert.ok(p.icons.length >= 28, p.who + ': the columns: ' + p.icons.length);
     for (const i of p.icons) {
       const l = p.seen.find((s) => s.line && Math.abs(s.at[1] - i.at[1]) < 1 && s.at[0] < p.wide / 2 === i.at[0] < p.wide / 2 && s.name === (p.show === 'icon' || i.mark ? i.name : ''));
@@ -399,7 +400,7 @@ test('a name several buttons have shows once, and none hides the rooms', { skip 
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/chat#joined` }, sessionId);
   await PW.settled(browser.cdp, sessionId);
   const p = await PW.run(browser.cdp, sessionId, async () => {
-    const until = async (f) => { for (let i = 0; i < 80 && !f(); i++) await new Promise((r) => setTimeout(r, 100)); return f(); };
+    const until = async (f) => { for (let i = 0; i < 1200 && !f(); i++) await new Promise((r) => setTimeout(r, 100)); return f(); };
     const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('chat-screen').style.display = 'flex';
@@ -447,8 +448,8 @@ test('one key does one thing: ? the names, F1 the help, one Escape closes', { sk
     const panel = document.getElementById('hos-help-panel');
     const open = async (key, code, shiftKey) => {
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code, shiftKey: !!shiftKey, bubbles: true, cancelable: true }));
-      // The first press loads the names' script.
-      for (let i = 0; i < 20 && !names(); i++) await new Promise((r) => setTimeout(r, i < 5 || !window.HosEveryName ? 50 : 0));
+      // The first press of ? loads the names' script. No other key brings them: a moment for what would come.
+      for (let i = 0; i < (key === '?' ? 2400 : 5) && !names(); i++) await new Promise((r) => setTimeout(r, 50));
       return [names() && 'names', getComputedStyle(panel).display !== 'none' && 'help'].filter(Boolean).join(' and ');
     };
     const out = {};

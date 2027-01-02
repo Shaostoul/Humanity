@@ -110,7 +110,7 @@ fn things_that_meet_are_one() {
     for l in &left {
         let tracks = Tracks::near((g, f), &net, &ways, l, eye, 80.0);
         for shift in [0.0, 1.3, 2.9] {
-            let all: Vec<_> = tracks.each(5.0, shift).collect();
+            let all: Vec<_> = tracks.each(5.0, shift, f64::INFINITY).collect();
             for (i, s, n, left) in &all {
                 let t = &tracks.stretches[*i];
                 assert!(*s > -1.0e-9 && *s <= t.long_m + 1.0e-9 && (*left - (*n as f64 * 5.0 + shift)).abs() < 1.0e-9);
@@ -127,4 +127,61 @@ fn things_that_meet_are_one() {
         }
     }
     assert!(met > 0, "no two ways meet here");
+}
+
+/// NOTHING NEAR IS MISSED: what is looked for only within a reach of the eye is everything that is within it, over the ground and up in
+/// the air, and it is a small part of what lies on the streets there.
+#[test]
+fn what_is_near_is_found_without_asking_for_the_rest() {
+    let (plan, ways, net, left) = laid();
+    let (g, f) = (&plan.rings[0].grid, &floor_of(&plan));
+    let x = g.round_path_x(g.pairs / 2);
+    let (mut asked, mut whole, mut seen, mut edge) = (0, 0, 0, 0);
+    for (along, round, up) in [(x + 3.0, 5.0, 1.7), (x + 3.0, 31.0, 1.7), (x - 21.0, 2.0, 1.7), (x + 17.0, 75.0, 0.2), (x + 2.0, 12.0, 9.0), (x + 4.0, -40.0, 1.7)] {
+        let eye = eye_at(g, f, along, round, up);
+        for l in &left {
+            let tracks = Tracks::near((g, f), &net, &ways, l, eye, 30.0);
+            for reach in [3.0, 9.0, 18.0, 29.0] {
+                let off = |(i, s, ..): &(usize, f64, i64, f64)| tracks.at(*i, *s).map_or(f64::MAX, |on| on.at.distance(eye));
+                let all: Vec<_> = tracks.each(0.37, 0.11, f64::INFINITY).collect();
+                let part: Vec<_> = tracks.each(0.37, 0.11, reach).collect();
+                (asked, whole) = (asked + part.len(), whole + all.len());
+                let near: Vec<_> = all.into_iter().filter(|o| off(o) < reach).collect();
+                assert_eq!(near, part.into_iter().filter(|o| off(o) < reach).collect::<Vec<_>>(), "within {reach} m of {along}, {round}, {up} m up");
+                seen += near.len();
+                edge += near.iter().filter(|o| off(o) > reach - 0.2).count();
+            }
+        }
+    }
+    println!("asked {asked} of {whole}, {seen} near, {edge} of them at the edge");
+    assert!(seen > 1_000 && edge > 20, "{seen} are near, {edge} at the edge of it");
+    assert!(asked * 2 < whole, "{asked} of {whole} are asked where they are");
+}
+
+/// A PLATE'S TURN, KEPT, GIVES THE SAME GROUND as the floor does when it is asked for each spot; the next plate's would not.
+#[test]
+fn a_kept_plate_is_the_floors_own() {
+    let (plan, ..) = laid();
+    let (g, f) = (&plan.rings[0].grid, &floor_of(&plan));
+    let eye = eye_at(g, f, g.round_path_x(g.pairs / 2) + 3.0, 5.0, 1.7);
+    let (mut plates, mut apart) = (std::collections::BTreeSet::new(), 0.0f64);
+    for kind in [Street::Main, Street::Avenue, Street::Round, Street::MainCrossing, Street::Crossing] {
+        for street in streets_near(g, f, kind, eye, 60.0) {
+            let last = Cell::new(None);
+            for k in 0..=400 {
+                for across in [0.0, 0.7, 3.1] {
+                    let before: Option<Flat> = last.get();
+                    let along = street.long_m * f64::from(k) / 400.0;
+                    let (at, turned) = street.ground(along, across);
+                    let (on, plate) = street.on_plate(along, across, &last);
+                    assert!(on.distance(at) < 1.0e-9, "{kind:?}, {along} m along: {on} and not {at}");
+                    let (up, _) = street.ways(turned);
+                    assert!(plate.up.distance(up) < 1.0e-12 && plate.round.distance(DVec3::new(0.0, turned.sin(), turned.cos())) < 1.0e-12);
+                    plates.insert((turned * 1.0e9) as i64);
+                    apart = apart.max(before.map_or(0.0, |b| b.up.distance(up)));
+                }
+            }
+        }
+    }
+    assert!(plates.len() > 5 && apart > 1.0e-4, "{} plates, at most {apart} turned from the one before", plates.len());
 }

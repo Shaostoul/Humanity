@@ -539,7 +539,7 @@ lugar, viene después.
 - **Error: meterte al agua por un perro o por un remo que se cayó.** En lugar de eso, lanza algo
   que flote.
 
-<!-- made_from b3da05 How the game models it -->
+<!-- made_from 62c8fa How the game models it -->
 ## Cómo lo representa el juego
 
 El juego tiene agua sobre la que puedes estar de pie y botes que puedes construir, pero no hay
@@ -555,7 +555,7 @@ flotabilidad ni navegación en bote.
   alcance. Los botones Viajar y “Aterrizar en la superficie” de la página Trucos (funcionan en el
   modo de juego Desarrollo, con “Trucos activados” marcado) dejan los dos el modo de vuelo
   activado, y la línea que está debajo de la brújula lo dice (“VUELO x1 - con gravedad [F9 para
-  flotar]”). Hasta que presiones F9 dos veces, o desmarques Modo de vuelo en la página Trucos,
+  caminar]”). Hasta que presiones F9, o desmarques Modo de vuelo en la página Trucos,
   nadas a 5 metros por segundo. Nada de tu propia densidad, de tu ropa ni de un chaleco salvavidas
   cambia cómo flotas. El código del juego llama a este subir y bajar con las olas su *buoyancy
   float* (flotación), pero es un piso que sigue las olas dibujadas, no un cálculo de qué flota.

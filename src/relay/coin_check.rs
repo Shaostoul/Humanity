@@ -28,11 +28,11 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use base64::Engine;
 use humanity_core::reuse;
-use humanity_protocol::coin_facts::{self, Account, Check, Key, KnownPrograms, Largest, Report, Seen};
+use humanity_protocol::coin_facts::{self, Account, Check, Key, KnownPrograms, Largest, Report, Seen, Trading};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::sync::Semaphore;
-use tokio::time::{timeout_at, Instant};
+use tokio::time::{timeout, timeout_at, Instant};
 
 use crate::relay::relay::RelayState;
 
@@ -71,6 +71,11 @@ pub struct Solana {
 }
 
 impl Solana {
+    /// The server asked, when it is one the owner named. Old prices take more questions than a public one answers (coin_trades.rs).
+    pub(super) fn owners_own(&self) -> Option<&str> {
+        self.owners.then_some(self.url.as_str())
+    }
+
     pub(super) fn at(url: &str, owners: bool) -> Self {
         Solana { url: url.into(), owners, places: Semaphore::new(AT_ONCE), kept: Kept::default() }
     }
@@ -89,7 +94,7 @@ pub struct Asked {
 
 /// Why there is no answer.
 #[derive(Debug)]
-enum Trouble {
+pub(super) enum Trouble {
     /// The question itself is wrong. Solana was not asked.
     Question(&'static str),
     /// Solana did not answer, or not with anything readable.
@@ -111,21 +116,33 @@ impl IntoResponse for Trouble {
 
 /// `POST /api/v2/coin/check`: `{"address": "..."}`, answered `{"result": <the report>}`.
 pub async fn answer(State(state): State<Arc<RelayState>>, Json(asked): Json<Asked>) -> Response {
-    let solana = &state.solana;
-    let Ok(Ok(_turn)) = tokio::time::timeout(A_TURN, solana.places.acquire()).await else {
-        return Trouble::Unreachable("Many people are asking at once. Try again in a minute.".into()).into_response();
-    };
-    match tokio::time::timeout(A_TURN, check(solana, &asked.address)).await {
-        Ok(Ok(report)) => Json(json!({ "result": report })).into_response(),
-        Ok(Err(trouble)) => trouble.into_response(),
-        Err(_) => Trouble::Unreachable("Solana took too long to answer.".into()).into_response(),
+    match told(&state.solana, &asked.address).await {
+        Ok(told) => Json(json!({ "result": told.report })).into_response(),
+        Err(trouble) => trouble.into_response(),
     }
+}
+
+/// What was read of a coin.
+#[derive(Debug, Clone)]
+pub(super) struct Told {
+    /// As both apps draw it.
+    report: Value,
+    /// Where its trades are read (coin_trades.rs).
+    pub trading: Option<Trading>,
+}
+
+/// The coin at `address`, when its turn comes.
+pub(super) async fn told(solana: &Solana, address: &str) -> Result<Told, Trouble> {
+    let Ok(Ok(_turn)) = timeout(A_TURN, solana.places.acquire()).await else {
+        return Err(Trouble::Unreachable("Many people are asking at once. Try again in a minute.".into()));
+    };
+    timeout(A_TURN, check(solana, address)).await.unwrap_or_else(|_| Err(Trouble::Unreachable("Solana took too long to answer.".into())))
 }
 
 /// The reports of the last minute, by coin.
 // reuse: site: a coin's report is kept for a minute; with the switch off every check asks Solana again.
 #[derive(Debug, Default)]
-struct Kept(Mutex<HashMap<Key, (Instant, Value)>>);
+struct Kept(Mutex<HashMap<Key, (Instant, Told)>>);
 
 /// Whether a report from `then` may still be told at `now`.
 pub(super) fn still_told(then: Instant, now: Instant, reuse: bool) -> bool {
@@ -133,26 +150,26 @@ pub(super) fn still_told(then: Instant, now: Instant, reuse: bool) -> bool {
 }
 
 impl Kept {
-    fn of(&self, coin: &Key) -> Option<Value> {
+    fn of(&self, coin: &Key) -> Option<Told> {
         let kept = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        kept.get(coin).filter(|(then, _)| still_told(*then, Instant::now(), reuse::enabled())).map(|(_, report)| report.clone())
+        kept.get(coin).filter(|(then, _)| still_told(*then, Instant::now(), reuse::enabled())).map(|(_, told)| told.clone())
     }
 
-    fn keep(&self, coin: Key, report: &Value) {
+    fn keep(&self, coin: Key, told: &Told) {
         if !reuse::enabled() {
             return;
         }
         let mut kept = self.0.lock().unwrap_or_else(|e| e.into_inner());
         kept.retain(|_, (then, _)| still_told(*then, Instant::now(), true));
         if kept.len() < MOST_KEPT {
-            kept.insert(coin, (Instant::now(), report.clone()));
+            kept.insert(coin, (Instant::now(), told.clone()));
         }
     }
 }
 
 /// The launch sites and trading pools known by name: the server's own data/coins/known_programs.json,
 /// or the copy built in when it has none that reads. Read at the first check.
-fn known_programs() -> &'static KnownPrograms {
+pub(super) fn known_programs() -> &'static KnownPrograms {
     static KNOWN: OnceLock<KnownPrograms> = OnceLock::new();
     KNOWN.get_or_init(|| {
         let data = humanity_core::storage::data_dir();
@@ -164,13 +181,13 @@ fn known_programs() -> &'static KnownPrograms {
 }
 
 /// What Solana says about the coin at `address`, as the report both apps draw. Called with a place held.
-async fn check(node: &Solana, address: &str) -> Result<Value, Trouble> {
+async fn check(node: &Solana, address: &str) -> Result<Told, Trouble> {
     let coin = coin_facts::key(address).ok_or(Trouble::Question("That is not a Solana address."))?;
     if let Some(kept) = node.kept.of(&coin) {
         return Ok(kept);
     }
-    let report = read(node, coin).await?;
-    let told = serde_json::to_value(&report).map_err(|e| Trouble::Unreachable(e.to_string()))?;
+    let (report, trading) = read(node, coin).await?;
+    let told = Told { report: serde_json::to_value(&report).map_err(|e| Trouble::Unreachable(e.to_string()))?, trading };
     // One with a gap is asked for again by the next person.
     if report.whole {
         node.kept.keep(coin, &told);
@@ -178,7 +195,7 @@ async fn check(node: &Solana, address: &str) -> Result<Value, Trouble> {
     Ok(told)
 }
 
-async fn read(node: &Solana, coin: Key) -> Result<Report, Trouble> {
+async fn read(node: &Solana, coin: Key) -> Result<(Report, Option<Trading>), Trouble> {
     const NO_ANSWER: &str = "Solana did not answer. Try again in a minute.";
     let start = Instant::now();
     let read_at = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_millis() as u64);
@@ -203,7 +220,8 @@ async fn read(node: &Solana, coin: Key) -> Result<Report, Trouble> {
             _ => vec![Seen::NotRead; wants.len()],
         };
     }
-    check.report(read_at).ok_or_else(|| Trouble::Unreachable(NO_ANSWER.into()))
+    let report = check.report(read_at).ok_or_else(|| Trouble::Unreachable(NO_ANSWER.into()))?;
+    Ok((report, check.trading()))
 }
 
 /// What is at each of these addresses, in their order. All in one question unless there are over a hundred.
@@ -251,7 +269,7 @@ fn list(v: &Value) -> impl Iterator<Item = &Value> {
 }
 
 /// One question to Solana: its `result`, or why there is none.
-async fn rpc(url: &str, method: &str, params: Value) -> Result<Value, Trouble> {
+pub(super) async fn rpc(url: &str, method: &str, params: Value) -> Result<Value, Trouble> {
     let mut got = post(url, method, &json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params })).await?;
     if let Some(error) = got.get("error") {
         let why = error["message"].as_str().unwrap_or("Solana gave no reason.").to_string();

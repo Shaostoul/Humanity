@@ -108,10 +108,22 @@ pub struct PutDownAsk {
     pub to: Option<Person>,
 }
 
+/// Where a person stands in the window: their two sides and the top of their head, each from 0 (left, top) to 1.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Stands {
+    pub left: f32,
+    pub right: f32,
+    pub top: f32,
+}
+
 /// The card of a person one has turned to.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PersonCard {
     pub person: Person,
+    /// Where they stood in the window when the card was opened: the card stands beside that, and stays there.
+    pub stands: Option<Stands>,
+    /// Its second face: what one carries, to choose something to give.
+    pub choosing: bool,
     /// How many of the backpack's stack in this slot are to be given, where that is not all of them.
     pub amounts: std::collections::BTreeMap<usize, u32>,
 }

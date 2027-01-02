@@ -84,7 +84,7 @@
             ], thickness: Some(0.1), layers: []),
             (a: (31.0, 39.0), b: (31.0, 42.0), height: 2.75, material: 3, openings: [], thickness: Some(0.1), layers: []),
             (a: (31.0, 39.0), b: (29.0, 39.0), height: 2.75, material: 3, openings: [
-                (kind: Door, at: 0.8, width: 1.1, sill: 0.0, height: 2.3, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                (kind: Door, at: 0.85, width: 0.95, sill: 0.0, height: 2.3, style: "open", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
             ], thickness: Some(0.1), layers: []),
             // Upstairs. The front wall: the balcony's door and a window either side.
             (a: (34.0, 34.05), b: (29.0, 34.05), base: 3.0, height: 3.0, material: 3, openings: [

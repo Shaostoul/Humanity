@@ -12,6 +12,8 @@
 .coin-facts .means{color:var(--text-secondary)}
 .coin-facts .coin-facts-notice{border:var(--line);border-radius:var(--radius-lg);background:var(--bg-secondary);padding:var(--space-lg);margin-bottom:var(--space-xl)}
 .coin-facts .coin-facts-ticker{margin:0;font-size:var(--text-xl);font-weight:700}
+/* When the prices under a coin's name were read from: the chart's own small words. */
+.coin-facts-past .means{margin:var(--space-sm) 0 0;font-size:var(--text-sm)}
 .coin-facts-known{font-weight:400;font-size:var(--text-sm);color:var(--text-secondary);border:var(--line);border-radius:var(--pill-radius);padding:0 var(--space-md)}
 /* A notice of two paragraphs is one text with an empty line in it. */
 .coin-facts .coin-facts-notice{white-space:pre-line}

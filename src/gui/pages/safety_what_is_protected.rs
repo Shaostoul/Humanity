@@ -20,21 +20,23 @@ use crate::gui::GuiState;
 
 /// The section, drawn first on Settings > Safety (after the protected setup's line, while that is
 /// on), online or not: the page is the project's, not a server's.
-pub(crate) fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: egui::Color32) {
-    widgets::subsection_header(ui, theme, accent, t("protected_page.heading"), "");
-    widgets::card(ui, theme, |ui| {
-        ui.set_min_width(ui.available_width());
-        widgets::body_hint(ui, theme, t("protected_page.body"));
-        ui.add_space(theme.spacing_sm);
-        let pressed = ui.scope(|ui| widgets::Button::secondary(t("protected_page.open")).hint("protected_page.open_hint").show(ui, theme));
-        #[cfg(test)]
-        tests::record_button(pressed.response.rect);
-        if pressed.inner {
+pub(crate) fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    widgets::card_wide(ui, theme, |ui| {
+        let mut pressed = false;
+        widgets::settings_row(ui, theme, t("protected_page.heading"), |ui| {
+            let shown = ui.scope(|ui| widgets::Button::secondary(t("protected_page.open")).hint("protected_page.open_hint").show(ui, theme));
+            #[cfg(test)]
+            tests::record_button(shown.response.rect);
+            pressed = shown.inner;
+        });
+        widgets::setting_hint(ui, theme, state.prefs.settings.hint_display, t("protected_page.body"));
+        if pressed {
             let ctx = ui.ctx().clone();
             // Outside the first run this opens the Library on the page (bottom_strip.rs).
             crate::gui::bottom_strip::open_library_doc(&ctx, state, super::title::PROTECTED_SLUG, "protected_page.body");
         }
     });
+    ui.add_space(theme.spacing_sm);
 }
 
 #[cfg(test)]

@@ -375,6 +375,7 @@ async function loadChat(opts = {}) {
   run("chat/chat-social.js");
   run("chat/chat-groups-p2p.js");
   run("chat/chat-ui.js");
+  run("chat/chat-voice-sound.js");
   run("chat/chat-voice-rooms.js");
   run("chat/chat-voice-calls.js");
   run("chat/chat-voice-modal.js");
@@ -952,10 +953,11 @@ test("the privacy explanation carries 10e's sentence", async () => {
   assert.ok(m, "10e gives the sentence");
   const want = m[1].charAt(0).toUpperCase() + m[1].slice(1);
   assert.equal(report.REPORT_PRIVACY_SENTENCE, want);
-  // Settings > Privacy says it since 2027-01-01: the window that asked at the first sign-in is gone.
+  // Settings > Privacy says it since 2027-01-01 (the window that asked at the first sign-in is gone), in its first
+  // paragraph, as the app's page does: "A direct message you send ...", once and not again under it.
   const settings = fs.readFileSync(path.join(WEB, "pages", "settings.html"), "utf8");
   const section = settings.slice(settings.indexOf('id="sec-privacy"'));
-  assert.ok(section.slice(0, section.indexOf("</section>")).includes(want), "the privacy explanation");
+  assert.ok(section.slice(0, section.indexOf("</section>")).includes(want.replace(/^Any /, "A ")), "the privacy explanation");
   // The page loads the shared words before crypto.js, and the dialog after Block.
   const index = fs.readFileSync(path.join(WEB, "chat", "index.html"), "utf8");
   const at = (s) => index.indexOf(s);

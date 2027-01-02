@@ -269,7 +269,7 @@ fn snapshot_settings_music() {
         state.prefs.settings.music.genre = "electro_swing".to_string();
         theme.apply_to_egui(ctx);
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::settings_music::draw(ui, theme, state, theme.nav_dev()));
+            egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::settings_music::draw(ui, theme, state));
         }));
     });
 }

@@ -8,7 +8,7 @@
     // Dark pages, light ones, or 'system': as the device is set.
     theme: 'dark',
     // The size of everything, in percent of the browser's own text size, 100 to 200, as the app's (the top
-    // bar's size button, shell.js; Settings > Basics; the Theme page).
+    // bar's size button, shell.js; Settings > Look and language; the Theme page).
     sizePercent: 100,
     // The Theme page (/theme)
     menuIconSize: 20,
@@ -30,9 +30,9 @@
     timestamp_zone: 'local',
     // Layout
     compact: false,
-    // The hint mode (2026-10-22): 'full' | 'hover' | 'off', as the desktop app's
-    // Settings > Basics; shell.js applies it as <html data-hints>.
-    hint_display: 'full',
+    // A setting's words (2027-01-01): 'asked' (behind its ?) | 'always' | 'off', as the desktop app's
+    // Settings > Look and language; shell.js applies it as <html data-hints>.
+    hint_display: 'asked',
     // Notifications
     'notif-dm': true,
     'notif-group': true,
@@ -66,14 +66,12 @@
     'focus-ring': false,
     'aria-enhanced': false,
     // Audio/Video devices
-    'mic-device': '',
     'mic-gain': '100',
     'speaker-device': '',
     'speaker-vol': '100',
-    'camera-device': '',
     'video-quality': '720',
     // What volume a video starts at (2026-11-06; web/shared/video-volume.js): 'last' or 'set', and
-    // the set volume in percent, as the desktop app's Settings > Audio > Videos.
+    // the set volume in percent, as the desktop app's Settings > Sound > Videos.
     'video-start': 'last',
     'video-start-pct': '100',
     // Security

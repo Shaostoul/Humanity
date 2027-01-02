@@ -244,6 +244,7 @@ fn refusal_words(code: &str) -> &'static str {
         "not_in_game" => "fleet.why_not_in_world",
         "not_a_store" | "entity_not_found" => "fleet.why_not_a_store",
         "too_many" => "fleet.why_too_many",
+        "visitor" => "fleet.why_visitor",
         _ => "fleet.why_not_recorded",
     })
 }

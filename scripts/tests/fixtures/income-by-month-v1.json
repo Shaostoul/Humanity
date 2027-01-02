@@ -1,0 +1,1099 @@
+{
+ "about": "What came in, month by month (docs/design/money-page.md, \"Month by month\"), invented numbers and names, every sum worked out by hand. Held by crates/humanity-protocol/src/server_books_month_tests.rs and scripts/tests/money-by-month.test.js, and the pictures of the chart are drawn from `books`. A case's `in` holds its payments: day, name, amount, currency, its worth in dollars that day, and the day it was corrected.",
+ "written": "2026-12-22",
+ "books": {
+  "books": [
+   {
+    "id": "town",
+    "title": "Running the example server",
+    "counts_for_server": true,
+    "complete_since": "2026-01-01"
+   },
+   {
+    "id": "talks",
+    "title": "The example owner's workshops",
+    "note": "A separate thing the owner does. None of it is part of running this server."
+   },
+   {
+    "id": "coin",
+    "title": "The example owner's sample coin",
+    "note": "SMPL is a sample coin that somebody else made. The example owner gets a small commission when it is traded. That money is their own, and is kept apart from what this server costs and receives. Nothing is promised about the coin.",
+    "coin": "SMPL",
+    "covers": "Every wallet the example owner uses"
+   }
+  ],
+  "items": [
+   {
+    "id": "r-host",
+    "book": "town",
+    "name": "The computer it runs on",
+    "paid_to_or_by": "Example hosting",
+    "in_or_out": "out",
+    "amount": "24",
+    "currency": "USD",
+    "every": "month",
+    "next_due": "2027-01-03"
+   },
+   {
+    "id": "r-name",
+    "book": "town",
+    "name": "The address",
+    "paid_to_or_by": "Example names",
+    "in_or_out": "out",
+    "amount": "18",
+    "currency": "USD",
+    "every": "year",
+    "next_due": "2027-03-09"
+   },
+   {
+    "id": "r-pledge",
+    "book": "town",
+    "name": "Monthly pledges",
+    "paid_to_or_by": "Example pledges",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "46",
+    "currency": "USD",
+    "every": "month",
+    "next_due": "2027-01-05"
+   }
+  ],
+  "entries": [
+   {
+    "id": "m-1",
+    "book": "town",
+    "date": "2026-01-05",
+    "name": "An example payment",
+    "paid_to_or_by": "Example pledges",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "18",
+    "currency": "USD"
+   },
+   {
+    "id": "m-2",
+    "book": "town",
+    "date": "2026-02-05",
+    "name": "An example payment",
+    "paid_to_or_by": "Example pledges",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "18",
+    "currency": "USD"
+   },
+   {
+    "id": "m-3",
+    "book": "town",
+    "date": "2026-03-05",
+    "name": "An example payment",
+    "paid_to_or_by": "Example pledges",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "22",
+    "currency": "USD"
+   },
+   {
+    "id": "m-4",
+    "book": "town",
+    "date": "2026-04-05",
+    "name": "An example payment",
+    "paid_to_or_by": "Example pledges",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "22",
+    "currency": "USD"
+   },
+   {
+    "id": "m-5",
+    "book": "town",
+    "date": "2026-05-05",
+    "name": "An example payment",
+    "paid_to_or_by": "Example pledges",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "26",
+    "currency": "USD"
+   },
+   {
+    "id": "m-6",
+    "book": "town",
+    "date": "2026-06-05",
+    "name": "An example payment",
+    "paid_to_or_by": "Example pledges",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "31",
+    "currency": "USD"
+   },
+   {
+    "id": "m-7",
+    "book": "town",
+    "date": "2026-07-05",
+    "name": "An example payment",
+    "paid_to_or_by": "Example pledges",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "31",
+    "currency": "USD"
+   },
+   {
+    "id": "m-8",
+    "book": "town",
+    "date": "2026-08-05",
+    "name": "An example payment",
+    "paid_to_or_by": "Example pledges",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "35",
+    "currency": "USD"
+   },
+   {
+    "id": "m-9",
+    "book": "town",
+    "date": "2026-09-05",
+    "name": "An example payment",
+    "paid_to_or_by": "Example pledges",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "38",
+    "currency": "USD"
+   },
+   {
+    "id": "m-10",
+    "book": "town",
+    "date": "2026-10-05",
+    "name": "An example payment",
+    "paid_to_or_by": "Example pledges",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "41",
+    "currency": "USD"
+   },
+   {
+    "id": "m-11",
+    "book": "town",
+    "date": "2026-11-05",
+    "name": "An example payment",
+    "paid_to_or_by": "Example pledges",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "41",
+    "currency": "USD"
+   },
+   {
+    "id": "m-12",
+    "book": "town",
+    "date": "2026-12-05",
+    "name": "An example payment",
+    "paid_to_or_by": "Example pledges",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "46",
+    "currency": "USD"
+   },
+   {
+    "id": "m-13",
+    "book": "town",
+    "date": "2026-04-20",
+    "name": "An example payment",
+    "paid_to_or_by": "Example videos",
+    "in_or_out": "in",
+    "kind": "ads",
+    "amount": "6.4",
+    "currency": "USD"
+   },
+   {
+    "id": "m-14",
+    "book": "town",
+    "date": "2026-06-20",
+    "name": "An example payment",
+    "paid_to_or_by": "Example videos",
+    "in_or_out": "in",
+    "kind": "ads",
+    "amount": "9.15",
+    "currency": "USD"
+   },
+   {
+    "id": "m-15",
+    "book": "town",
+    "date": "2026-07-20",
+    "name": "An example payment",
+    "paid_to_or_by": "Example videos",
+    "in_or_out": "in",
+    "kind": "ads",
+    "amount": "12.3",
+    "currency": "USD"
+   },
+   {
+    "id": "m-16",
+    "book": "town",
+    "date": "2026-09-20",
+    "name": "An example payment",
+    "paid_to_or_by": "Example videos",
+    "in_or_out": "in",
+    "kind": "ads",
+    "amount": "14.05",
+    "currency": "USD"
+   },
+   {
+    "id": "m-17",
+    "book": "town",
+    "date": "2026-10-20",
+    "name": "An example payment",
+    "paid_to_or_by": "Example videos",
+    "in_or_out": "in",
+    "kind": "ads",
+    "amount": "11.7",
+    "currency": "USD"
+   },
+   {
+    "id": "m-18",
+    "book": "town",
+    "date": "2026-11-20",
+    "name": "An example payment",
+    "paid_to_or_by": "Example videos",
+    "in_or_out": "in",
+    "kind": "ads",
+    "amount": "17.6",
+    "currency": "USD"
+   },
+   {
+    "id": "m-19",
+    "book": "town",
+    "date": "2026-07-28",
+    "name": "An example payment",
+    "paid_to_or_by": "Example shop",
+    "in_or_out": "in",
+    "kind": "commission",
+    "amount": "3.25",
+    "currency": "USD"
+   },
+   {
+    "id": "m-20",
+    "book": "town",
+    "date": "2026-08-28",
+    "name": "An example payment",
+    "paid_to_or_by": "Example shop",
+    "in_or_out": "in",
+    "kind": "commission",
+    "amount": "4.6",
+    "currency": "EUR",
+    "usd_then": "5.1"
+   },
+   {
+    "id": "m-21",
+    "book": "town",
+    "date": "2026-09-28",
+    "name": "An example payment",
+    "paid_to_or_by": "Example shop",
+    "in_or_out": "in",
+    "kind": "commission",
+    "amount": "4.4",
+    "currency": "USD"
+   },
+   {
+    "id": "m-22",
+    "book": "town",
+    "date": "2026-11-28",
+    "name": "An example payment",
+    "paid_to_or_by": "Example shop",
+    "in_or_out": "in",
+    "kind": "commission",
+    "amount": "12.75",
+    "currency": "USD"
+   },
+   {
+    "id": "m-23",
+    "book": "town",
+    "date": "2026-12-15",
+    "name": "An example payment",
+    "paid_to_or_by": "Example shop",
+    "in_or_out": "in",
+    "kind": "commission",
+    "amount": "21.5",
+    "currency": "USD"
+   },
+   {
+    "id": "m-24",
+    "book": "town",
+    "date": "2026-01-14",
+    "name": "An example payment",
+    "paid_to_or_by": "Example tips",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "10",
+    "currency": "USD"
+   },
+   {
+    "id": "m-25",
+    "book": "town",
+    "date": "2026-03-09",
+    "name": "An example payment",
+    "paid_to_or_by": "Example tips",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "25",
+    "currency": "USD"
+   },
+   {
+    "id": "m-26",
+    "book": "town",
+    "date": "2026-06-03",
+    "name": "An example payment",
+    "paid_to_or_by": "Example tips",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "5",
+    "currency": "USD"
+   },
+   {
+    "id": "m-27",
+    "book": "town",
+    "date": "2026-06-19",
+    "name": "An example payment",
+    "paid_to_or_by": "Example tips",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "15",
+    "currency": "USD"
+   },
+   {
+    "id": "m-28",
+    "book": "town",
+    "date": "2026-09-30",
+    "name": "An example payment",
+    "paid_to_or_by": "Example tips",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "50",
+    "currency": "USD"
+   },
+   {
+    "id": "m-29",
+    "book": "town",
+    "date": "2026-12-12",
+    "name": "An example payment",
+    "paid_to_or_by": "Example tips",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "12",
+    "currency": "USD"
+   },
+   {
+    "id": "m-30",
+    "book": "talks",
+    "date": "2026-03-16",
+    "name": "An example payment",
+    "paid_to_or_by": "Example hall",
+    "in_or_out": "in",
+    "kind": "other",
+    "amount": "40",
+    "currency": "USD"
+   },
+   {
+    "id": "m-31",
+    "book": "talks",
+    "date": "2026-04-16",
+    "name": "An example payment",
+    "paid_to_or_by": "Example hall",
+    "in_or_out": "in",
+    "kind": "other",
+    "amount": "40",
+    "currency": "USD"
+   },
+   {
+    "id": "m-32",
+    "book": "talks",
+    "date": "2026-06-16",
+    "name": "An example payment",
+    "paid_to_or_by": "Example hall",
+    "in_or_out": "in",
+    "kind": "other",
+    "amount": "60",
+    "currency": "USD"
+   },
+   {
+    "id": "m-33",
+    "book": "talks",
+    "date": "2026-07-16",
+    "name": "An example payment",
+    "paid_to_or_by": "Example hall",
+    "in_or_out": "in",
+    "kind": "other",
+    "amount": "55",
+    "currency": "USD"
+   },
+   {
+    "id": "m-34",
+    "book": "talks",
+    "date": "2026-05-23",
+    "name": "An example payment",
+    "paid_to_or_by": "Example prints",
+    "in_or_out": "in",
+    "kind": "commission",
+    "amount": "15",
+    "currency": "USD"
+   },
+   {
+    "id": "m-35",
+    "book": "talks",
+    "date": "2026-07-23",
+    "name": "An example payment",
+    "paid_to_or_by": "Example prints",
+    "in_or_out": "in",
+    "kind": "commission",
+    "amount": "20",
+    "currency": "USD"
+   },
+   {
+    "id": "m-36",
+    "book": "coin",
+    "date": "2026-08-11",
+    "name": "An example payment",
+    "paid_to_or_by": "Example launchpad",
+    "in_or_out": "in",
+    "kind": "commission",
+    "amount": "0.42",
+    "currency": "SOL"
+   },
+   {
+    "id": "m-37",
+    "book": "coin",
+    "date": "2026-09-02",
+    "name": "An example payment",
+    "paid_to_or_by": "Example launchpad",
+    "in_or_out": "in",
+    "kind": "commission",
+    "amount": "0.6",
+    "currency": "SOL"
+   },
+   {
+    "id": "m-38",
+    "book": "coin",
+    "date": "2026-09-25",
+    "name": "An example payment",
+    "paid_to_or_by": "Example launchpad",
+    "in_or_out": "in",
+    "kind": "commission",
+    "amount": "0.5",
+    "currency": "SOL"
+   },
+   {
+    "id": "m-39",
+    "book": "coin",
+    "date": "2026-09-26",
+    "name": "An example payment",
+    "paid_to_or_by": "Example launchpad",
+    "in_or_out": "in",
+    "kind": "commission",
+    "amount": "5",
+    "currency": "SOL",
+    "corrected": "2026-09-27"
+   },
+   {
+    "id": "m-40",
+    "book": "coin",
+    "date": "2026-11-04",
+    "name": "An example payment",
+    "paid_to_or_by": "Example launchpad",
+    "in_or_out": "in",
+    "kind": "commission",
+    "amount": "0.750000001",
+    "currency": "SOL"
+   },
+   {
+    "id": "m-41",
+    "book": "coin",
+    "date": "2026-12-03",
+    "name": "An example payment",
+    "paid_to_or_by": "Example launchpad",
+    "in_or_out": "in",
+    "kind": "commission",
+    "amount": "0.2",
+    "currency": "SOL"
+   },
+   {
+    "id": "m-42",
+    "book": "coin",
+    "date": "2026-11-18",
+    "name": "An example payment",
+    "paid_to_or_by": "Example launchpad",
+    "in_or_out": "in",
+    "kind": "commission",
+    "amount": "30",
+    "currency": "USD"
+   },
+   {
+    "id": "m-out",
+    "book": "talks",
+    "date": "2026-02-02",
+    "name": "An example payment",
+    "paid_to_or_by": "Example hall",
+    "in_or_out": "out",
+    "amount": "75",
+    "currency": "USD"
+   },
+   {
+    "id": "m-sold",
+    "book": "coin",
+    "date": "2026-10-09",
+    "name": "",
+    "paid_to_or_by": "",
+    "in_or_out": "in",
+    "amount": "0.3",
+    "currency": "SOL",
+    "coin_amount": "100000",
+    "held_after": "400000"
+   }
+  ],
+  "holdings": []
+ },
+ "charts": {
+  "town": [
+   {
+    "currency": "USD",
+    "months": [
+     "2026-01",
+     "2026-02",
+     "2026-03",
+     "2026-04",
+     "2026-05",
+     "2026-06",
+     "2026-07",
+     "2026-08",
+     "2026-09",
+     "2026-10",
+     "2026-11",
+     "2026-12"
+    ],
+    "so_far": true,
+    "kinds": [
+     "tips",
+     "ads",
+     "commission"
+    ],
+    "lines": [
+     {
+      "who": "Example pledges",
+      "names": 1,
+      "months": [
+       "18",
+       "18",
+       "22",
+       "22",
+       "26",
+       "31",
+       "31",
+       "35",
+       "38",
+       "41",
+       "41",
+       "46"
+      ]
+     },
+     {
+      "who": "Example tips",
+      "names": 1,
+      "months": [
+       "10",
+       "0",
+       "25",
+       "0",
+       "0",
+       "20",
+       "0",
+       "0",
+       "50",
+       "0",
+       "0",
+       "12"
+      ]
+     },
+     {
+      "who": "Example videos",
+      "names": 1,
+      "months": [
+       "0",
+       "0",
+       "0",
+       "6.4",
+       "0",
+       "9.15",
+       "12.3",
+       "0",
+       "14.05",
+       "11.7",
+       "17.6",
+       null
+      ]
+     },
+     {
+      "who": "Example shop",
+      "names": 1,
+      "months": [
+       "0",
+       "0",
+       "0",
+       "0",
+       "0",
+       "0",
+       "3.25",
+       "5.1",
+       "4.4",
+       "0",
+       "12.75",
+       "21.5"
+      ]
+     }
+    ],
+    "together": [
+     "28",
+     "18",
+     "47",
+     "28.4",
+     "26",
+     "60.15",
+     "46.55",
+     "40.1",
+     "106.45",
+     "52.7",
+     "71.35",
+     "79.5"
+    ]
+   }
+  ],
+  "talks": [
+   {
+    "currency": "USD",
+    "months": [
+     "2026-03",
+     "2026-04",
+     "2026-05",
+     "2026-06",
+     "2026-07"
+    ],
+    "so_far": false,
+    "kinds": [
+     "other",
+     "commission"
+    ],
+    "lines": [
+     {
+      "who": "Example hall",
+      "names": 1,
+      "months": [
+       "40",
+       "40",
+       null,
+       "60",
+       "55"
+      ]
+     },
+     {
+      "who": "Example prints",
+      "names": 1,
+      "months": [
+       null,
+       null,
+       "15",
+       null,
+       "20"
+      ]
+     }
+    ],
+    "together": [
+     "40",
+     "40",
+     "15",
+     "60",
+     "75"
+    ]
+   }
+  ],
+  "coin": [
+   {
+    "currency": "SOL",
+    "months": [
+     "2026-08",
+     "2026-09",
+     "2026-10",
+     "2026-11",
+     "2026-12"
+    ],
+    "so_far": true,
+    "kinds": [
+     "commission"
+    ],
+    "lines": [
+     {
+      "who": "Example launchpad",
+      "names": 1,
+      "months": [
+       "0.42",
+       "1.1",
+       null,
+       "0.750000001",
+       "0.2"
+      ]
+     }
+    ],
+    "together": [
+     "0.42",
+     "1.1",
+     null,
+     "0.750000001",
+     "0.2"
+    ]
+   },
+   {
+    "currency": "USD",
+    "months": [
+     "2026-11"
+    ],
+    "so_far": false,
+    "kinds": [
+     "commission"
+    ],
+    "lines": [
+     {
+      "who": "Example launchpad",
+      "names": 1,
+      "months": [
+       "30"
+      ]
+     }
+    ],
+    "together": [
+     "30"
+    ]
+   }
+  ]
+ },
+ "cases": [
+  {
+   "why": "listed since a day inside a month: that month is not all listed, the next one is",
+   "complete_since": "2026-02-10",
+   "written": "2026-05-20",
+   "in": [
+    [
+     "2026-01-31",
+     "A",
+     "5"
+    ],
+    [
+     "2026-05-02",
+     "A",
+     "7"
+    ]
+   ],
+   "months": [
+    "2026-01",
+    "2026-02",
+    "2026-03",
+    "2026-04",
+    "2026-05"
+   ],
+   "so_far": true,
+   "lines": [
+    [
+     "A",
+     1,
+     [
+      "5",
+      null,
+      "0",
+      "0",
+      "7"
+     ]
+    ]
+   ],
+   "together": [
+    "5",
+    null,
+    "0",
+    "0",
+    "7"
+   ]
+  },
+  {
+   "why": "a month that is not over is not a month with nothing",
+   "complete_since": "2026-01-01",
+   "written": "2026-03-31",
+   "in": [
+    [
+     "2026-01-09",
+     "A",
+     "5"
+    ]
+   ],
+   "months": [
+    "2026-01",
+    "2026-02"
+   ],
+   "so_far": false,
+   "lines": [
+    [
+     "A",
+     1,
+     [
+      "5",
+      "0"
+     ]
+    ]
+   ],
+   "together": [
+    "5",
+    "0"
+   ]
+  },
+  {
+   "why": "over the turn of a year, and a payment dated the day after",
+   "complete_since": "2025-11-01",
+   "written": "2026-01-31",
+   "in": [
+    [
+     "2025-12-31",
+     "A",
+     "0.05"
+    ],
+    [
+     "2026-02-01",
+     "A",
+     "1.5"
+    ],
+    [
+     "2025-11-30",
+     "B",
+     "2"
+    ]
+   ],
+   "months": [
+    "2025-11",
+    "2025-12",
+    "2026-01",
+    "2026-02"
+   ],
+   "so_far": true,
+   "lines": [
+    [
+     "B",
+     1,
+     [
+      "2",
+      "0",
+      null,
+      null
+     ]
+    ],
+    [
+     "A",
+     1,
+     [
+      "0",
+      "0.05",
+      null,
+      "1.5"
+     ]
+    ]
+   ],
+   "together": [
+    "2",
+    "0.05",
+    null,
+    "1.5"
+   ]
+  },
+  {
+   "why": "a corrected line is not there, alone in its month or not",
+   "complete_since": "",
+   "written": "2026-06-01",
+   "in": [
+    [
+     "2026-01-09",
+     "A",
+     "70",
+     "USD",
+     "",
+     "2026-01-10"
+    ],
+    [
+     "2026-01-09",
+     "A",
+     "7"
+    ],
+    [
+     "2026-03-09",
+     "A",
+     "9",
+     "USD",
+     "",
+     "2026-03-10"
+    ]
+   ],
+   "months": [
+    "2026-01"
+   ],
+   "so_far": false,
+   "lines": [
+    [
+     "A",
+     1,
+     [
+      "7"
+     ]
+    ]
+   ],
+   "together": [
+    "7"
+   ]
+  },
+  {
+   "why": "nothing that stands",
+   "complete_since": "2026-01-01",
+   "written": "2026-06-01",
+   "in": [
+    [
+     "2026-01-09",
+     "A",
+     "70",
+     "USD",
+     "",
+     "2026-01-10"
+    ]
+   ],
+   "none": true
+  },
+  {
+   "why": "nine names: the two that came to least share the last line, and the others stay in the order they first paid",
+   "complete_since": "",
+   "written": "2026-06-01",
+   "in": [
+    [
+     "2026-01-02",
+     "I",
+     "1"
+    ],
+    [
+     "2026-01-03",
+     "H",
+     "2"
+    ],
+    [
+     "2026-01-04",
+     "G",
+     "3"
+    ],
+    [
+     "2026-01-05",
+     "F",
+     "4"
+    ],
+    [
+     "2026-01-06",
+     "E",
+     "5"
+    ],
+    [
+     "2026-01-07",
+     "D",
+     "6"
+    ],
+    [
+     "2026-01-08",
+     "C",
+     "7"
+    ],
+    [
+     "2026-01-09",
+     "B",
+     "8"
+    ],
+    [
+     "2026-02-01",
+     "A",
+     "9"
+    ],
+    [
+     "2026-02-02",
+     "H",
+     "0.5"
+    ]
+   ],
+   "months": [
+    "2026-01",
+    "2026-02"
+   ],
+   "so_far": false,
+   "lines": [
+    [
+     "G",
+     1,
+     [
+      "3",
+      null
+     ]
+    ],
+    [
+     "F",
+     1,
+     [
+      "4",
+      null
+     ]
+    ],
+    [
+     "E",
+     1,
+     [
+      "5",
+      null
+     ]
+    ],
+    [
+     "D",
+     1,
+     [
+      "6",
+      null
+     ]
+    ],
+    [
+     "C",
+     1,
+     [
+      "7",
+      null
+     ]
+    ],
+    [
+     "B",
+     1,
+     [
+      "8",
+      null
+     ]
+    ],
+    [
+     "A",
+     1,
+     [
+      null,
+      "9"
+     ]
+    ],
+    [
+     "",
+     2,
+     [
+      "3",
+      "0.5"
+     ]
+    ]
+   ],
+   "together": [
+    "36",
+    "9.5"
+   ]
+  }
+ ]
+}

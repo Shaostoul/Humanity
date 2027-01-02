@@ -76,6 +76,8 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if state.gpu.as_ref().is_some_and(|g| g.renderer.world_built()) {
         // First which homes stand round you, whose gardens the plants are planned for.
         crate::engine::shown_home::step(state);
+        crate::engine::set_out::step(state);
+        crate::engine::board_papers::step(state);
         crate::engine::surroundings::step(state);
         crate::engine::home_meshes::rebuild_plant_meshes(state);
         // And whether the picture of coming aboard a shared world can go (engine/arriving.rs).

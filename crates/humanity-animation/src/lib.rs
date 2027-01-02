@@ -43,8 +43,10 @@
 //! with the reuse switch off, every few seconds (`engine::animation`).
 
 pub mod animals;
+pub(crate) mod cells;
 pub mod clip;
 pub mod cloth_moves;
+pub mod cores;
 pub mod cuts;
 pub mod dyes;
 pub mod ease;
@@ -63,6 +65,7 @@ pub mod hair;
 pub mod hair_light;
 pub mod hair_moves;
 pub mod layers;
+pub mod light;
 pub mod brows;
 pub mod lashes;
 pub mod lean;
@@ -70,6 +73,7 @@ pub mod library;
 pub mod look;
 pub mod motion;
 pub mod muscles;
+pub mod near_skin;
 mod over_skirt;
 pub mod pose;
 pub mod seams;
@@ -80,6 +84,7 @@ pub mod sizes;
 pub mod skeleton;
 pub mod skin_light;
 pub mod standing;
+pub mod steps;
 pub mod strands;
 pub mod tiers;
 

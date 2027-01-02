@@ -262,8 +262,8 @@ const ROUTE_FEATURES: &[(&str, Feature)] = &[
     // ── Web push.
     ("/api/push", Feature::Push),
     ("/api/vapid-public-key", Feature::Push),
-    // ── Check a coin: asking Solana.
-    ("/api/v2/coin/check", Feature::CoinCheck),
+    // ── Check a coin: asking Solana, what it is and what it traded for.
+    ("/api/v2/coin", Feature::CoinCheck),
 ];
 
 /// True when `path` is `prefix` itself or something below it, on a path-segment
@@ -511,7 +511,7 @@ pub const WS_ALWAYS_ON: &[&str] = &[
     // public and signed: handing one out discloses nothing a person has not published.
     "key_card_request", "key_cards",
     // Outbound notifications (server -> client echoes of state changes).
-    "message_deleted", "messages_expired", "pin_added", "pin_removed", "pins_sync", "reactions_sync",
+    "message_deleted", "messages_expired", "room_more", "pin_added", "pin_removed", "pins_sync", "reactions_sync",
     "channel_list", "channel_update", "profile_data", "announcements",
 ];
 
@@ -519,6 +519,8 @@ pub const WS_ALWAYS_ON: &[&str] = &[
 mod tests {
     use super::*;
     use humanity_ship::home_cells::plain_address;
+
+    mod visitors;
 
     #[test]
     fn a_feature_the_settings_do_not_name_is_on() {
@@ -619,6 +621,7 @@ mod tests {
         assert_eq!(route_feature("/api/push/subscribe"), Some(Feature::Push));
         assert_eq!(route_feature("/api/vapid-public-key"), Some(Feature::Push));
         assert_eq!(route_feature("/api/v2/coin/check"), Some(Feature::CoinCheck));
+        assert_eq!(route_feature("/api/v2/coin/prices"), Some(Feature::CoinCheck));
     }
 
     #[test]
@@ -1332,8 +1335,13 @@ mod tests {
 
     /// The rule for who may enter the shared world, as an owner sets it in Server Settings.
     fn verified_only(state: &crate::relay::relay::RelayState, on: bool) {
+        open_to(state, if on { "verified" } else { "everybody" });
+    }
+
+    /// Who may enter the shared world, as the owner sets it (world_line.rs `Who`).
+    fn open_to(state: &crate::relay::relay::RelayState, who: &str) {
         use crate::relay::owner_rules::OwnerRules;
-        let rule = [("verified_only".to_string(), serde_json::json!(on))].into_iter().collect();
+        let rule = [("who".to_string(), serde_json::json!(who))].into_iter().collect();
         state.line().rules = crate::relay::world_line::Rules::change(&state.db, &rule).unwrap();
     }
 
@@ -1352,7 +1360,7 @@ mod tests {
     #[test]
     fn a_new_servers_shared_world_is_for_verified_people() {
         use crate::relay::owner_rules::OwnerRules;
-        assert!(crate::relay::world_line::Rules::from_file().verified_only);
+        assert_eq!(crate::relay::world_line::Rules::from_file().who, crate::relay::world_line::Who::Verified);
     }
 
     /// ONLY VERIFIED PEOPLE COME IN: whoever sends the join straight away is refused all the same, is told whom to write to, and is
@@ -1383,7 +1391,7 @@ mod tests {
 
         // A restart reads the rule and the badges from the database again.
         let after = crate::relay::world_line::WorldLine::load(&state.db, std::time::Instant::now());
-        assert!(after.rules.verified_only);
+        assert_eq!(after.rules.who, crate::relay::world_line::Who::Verified);
         *state.line() = after;
         let mia = people.iter_mut().find(|(_, _, name)| *name == "Mia").unwrap();
         assert_eq!(enters(&mut mia.0, "Mia").await, Err("Olive".to_string()), "after a restart");
@@ -6011,7 +6019,7 @@ mod tests {
         let checks = |v: &Value| game_payload(v).filter(|g| g["type"] == "game_pieces_check");
         let none = serde_json::json!({ "can_edit_ship": false, "take_down_any": false });
 
-        crate::relay::handlers::shared_build::send_checks(&state).await;
+        crate::relay::handlers::shared_build::send_checks(&state, None).await;
         let c = next_frame_with(&mut ann, checks).await.expect("Ann's check");
         let near = frames_within(where_stands(&state, &ann_key).await, 250.0);
         assert!(near.contains("zone:commons") && near.contains(&second_frame), "the Commons and {second} are in view of r0-33-0's door: {near:?}");
@@ -6023,7 +6031,7 @@ mod tests {
         assert_eq!(b["ranks"], none);
 
         state.db.set_role(&ann_key, "shipwright").expect("the rank given");
-        crate::relay::handlers::shared_build::send_checks(&state).await;
+        crate::relay::handlers::shared_build::send_checks(&state, None).await;
         let c = next_frame_with(&mut ann, checks).await.expect("Ann's next check");
         let given = serde_json::json!({ "can_edit_ship": true, "take_down_any": false });
         assert_eq!(c["ranks"], given, "a rank given mid-session reaches the next check / left: {} / right: {given}", c["ranks"]);
@@ -6032,7 +6040,7 @@ mod tests {
         assert_eq!(answer(&mut ann, 2).await["type"], "game_built", "her wall in the Commons is kept");
 
         state.db.set_role(&ann_key, "verified").expect("the rank taken away");
-        crate::relay::handlers::shared_build::send_checks(&state).await;
+        crate::relay::handlers::shared_build::send_checks(&state, None).await;
         let c = next_frame_with(&mut ann, checks).await.expect("the check after");
         assert_eq!(c["ranks"], none, "taken away: {c}");
         assert_eq!(c["frames"]["zone:commons"], 1, "the Commons at its one change: {c}");

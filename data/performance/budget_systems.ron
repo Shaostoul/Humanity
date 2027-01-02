@@ -127,7 +127,7 @@
         // gpu.shadow_near and gpu.shadow_local: the shadow atlas (2026-11-10, renderer/local_shadows.rs),
         // the near sun view and the room lights' faces; gpu.shadow_wide: its view over a ring's deck; gpu.shadow_ship: over the whole ship, and gpu.shadow_ship_leaves: its
         // nearest leaves.
-        sources: ["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide", "gpu.shadow_ship", "gpu.shadow_ship_leaves", "gpu.open_sky", "gpu.shadow_local", "gpu.shadow_kept", "gpu.shadow_partial"],
+        sources: ["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide", "gpu.shadow_ship", "gpu.shadow_ship_leaves", "gpu.open_sky", "gpu.shadow_local", "gpu.shadow_cull", "gpu.shadow_kept", "gpu.shadow_partial"],
         locked: false,
         base_frac: 0.12,
         color: "chart_5",
@@ -446,7 +446,8 @@
         id: "cpu_standing",
         display: "Homes, lawns and lamp posts",
         category: "cpu",
-        sources: ["cpu.standing.lawns", "cpu.standing.homes", "cpu.standing.posts", "cpu.standing.order"],
+        // With what stands along the streets (engine/set_out.rs), the papers on its notice boards (engine/board_papers.rs), in a filled hall (engine/hall_sets.rs) and the goods lift (engine/goods.rs).
+        sources: ["cpu.standing.which", "cpu.standing.lawns", "cpu.standing.homes", "cpu.standing.posts", "cpu.standing.order", "cpu.set_out", "cpu.board_papers", "cpu.hall_sets", "cpu.goods"],
         locked: false,
         base_frac: 0.01,
         color: "chart_6",

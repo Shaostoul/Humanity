@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="/shared/list-views.css">
   <link rel="stylesheet" href="/shared/money-view.css">
   <link rel="stylesheet" href="/shared/coin-facts.css">
+  <link rel="stylesheet" href="/shared/candle-chart.css">
   <style>
     /* Donate as the app draws it (src/gui/pages/donate.rs): the shared widgets (theme.css), and here only
        what this page has of its own. Nothing is bold. */
@@ -80,6 +81,23 @@
     .giving-line > .amount { flex: none; text-align: right; }
     .giving-line.sum { color: var(--accent); }
     .giving-line.first { border-top: var(--line); }
+    /* A wish opened into its parts (/pages/donate-parts.js): one picture beside what it would change, then cards. */
+    #giving-parts > h2 { scroll-margin-top: calc(var(--space-xl) * 3); }
+    #giving-parts > h2:focus { outline: none; }
+    .wish-top { display: grid; gap: var(--space-lg); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); align-items: start; }
+    .wish-whole { width: 100%; max-width: 480px; height: auto; border-radius: var(--radius); }
+    .wish-side { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); }
+    .wish-change { display: flex; gap: var(--space-sm); }
+    .wish-line { margin: 0 0 var(--space-xs); color: var(--text-secondary); }
+    .wish-change > .hos-icon { flex: none; color: var(--accent); }
+    #page-app .wish-part { margin-top: var(--space-lg); }
+    .wish-cards { display: grid; gap: var(--space-sm); margin: var(--space-sm) 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); }
+    .wish-cases { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.75rem), 1fr)); }
+    .wish-cards .hos-button, .wish-side .hos-button { max-width: 100%; white-space: normal; text-align: left; }
+    .wish-links { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+    .wish-picture { width: 100%; height: auto; border-radius: var(--radius); }
+    .wish-less { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); width: 100%; padding-top: var(--space-sm); border-top: var(--line); }
+    .wish-check .hos-icon { color: var(--success); margin-right: var(--space-xs); vertical-align: middle; }
     #page-app .donate-jump { margin-top: var(--space-sm); }
     .faq-item { margin-bottom: var(--section-gap); }
     .faq-item > .faq-a { color: var(--text-secondary); white-space: pre-line; overflow-wrap: anywhere; } /* paragraphs, and a long address */
@@ -111,7 +129,7 @@
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
-<script src="/shared/i18n-en.js"></script>
+<script src="/shared/words/en/donate.js"></script>
 <script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="donate"></script>
@@ -167,6 +185,7 @@
        a server near you. Filled by /pages/donate-giving.js; each is left out while it has nothing to show. -->
   <section class="donate-section" id="giving-steps" hidden></section>
   <section class="donate-section" id="giving-wishes" hidden></section>
+  <section class="donate-section" id="giving-parts" hidden></section>
   <section class="donate-section" id="giving-servers" hidden></section>
 
   <!-- The addresses the connected server's owner set. -->
@@ -238,6 +257,7 @@
 
 <script src="/shared/qrcode.js"></script>
 <script src="/shared/coin-facts.js"></script>
+<script type="module" src="/shared/coin-prices.js"></script>
 <script src="/shared/coin-check.js"></script>
 <script src="/pages/donate-app.js"></script>
 </body>

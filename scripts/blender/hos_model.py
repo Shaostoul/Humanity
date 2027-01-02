@@ -225,7 +225,7 @@ class Model:
     def _finish(self, surface, bevel=0.0, segs=None):
         segs = segs or (2 if bevel < 0.006 else 3)  # a small edge is a pixel or two: two steps round it
         o = bpy.context.object
-        if "clear" in SURFACES.get(surface, {}):
+        if "clear" in SURFACES.get(surface, {}) or SURFACES.get(surface, {}).get("apart"):
             self.clear.append(o)
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
         side = list(o.dimensions)
@@ -245,6 +245,14 @@ class Model:
         bpy.ops.mesh.primitive_cube_add(size=1, location=at)
         bpy.context.object.scale = size
         return self._finish(surface, bevel, segs)
+
+    def face(self, surface, wide, tall, at, side=-1):
+        """An upright flat face with one picture's room on it, `side` -1 looking out at the front, 1 at the back: a
+        picture put on its surface fills it from corner to corner, upright. Its surface is one that stands `apart`
+        (surfaces.json), so that it keeps a material of its own in the .glb."""
+        bpy.ops.mesh.primitive_plane_add(size=1, location=at, rotation=(math.radians(90), 0, 0 if side < 0 else math.pi))
+        bpy.context.object.scale = (wide, tall, 1)
+        return self._finish(surface)
 
     def cut(self, o, size, at):
         """Take a box out of the part `o`: a worktop's hole for its bowl, an oven's mouth."""
@@ -595,7 +603,7 @@ class Model:
         if glass:
             # One mesh, its clear parts keeping their own materials, "clear" how solid each looks.
             for m in glass.data.materials:
-                m.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = SURFACES[m.name]["clear"]
+                m.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = SURFACES[m.name].get("clear", 1.0)
             o.select_set(True)
             glass.select_set(True)
             bpy.context.view_layer.objects.active = o
@@ -620,7 +628,7 @@ class Model:
         world.node_tree.nodes["Background"].inputs[1].default_value = 0.55
         extra = []
         for key in {p.active_material.name for p in self.clear}:
-            self.mats[key].node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = SURFACES[key]["clear"]
+            self.mats[key].node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = SURFACES[key].get("clear", 1.0)
 
         def plain(name, rgb, rough):
             m = bpy.data.materials.new(name)

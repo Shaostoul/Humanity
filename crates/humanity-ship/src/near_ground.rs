@@ -123,7 +123,7 @@ impl NearGround {
             for col in 0..self.columns {
                 let corner = floor.cell_corner(row_x, col).as_vec3();
                 let off = [-round, 0.0, round].map(|way| past(corner.z, around, at.1 + way)).into_iter().fold(f32::MAX, f32::min);
-                if off.hypot(past(x, along, at.0)) > REACH_M || stands.contains(&(row as u64, col)) {
+                if crate::det_math::hypot(off, past(x, along, at.0)) > REACH_M || stands.contains(&(row as u64, col)) {
                     continue;
                 }
                 let cell = (corner.x, corner.z, corner.x + along, corner.z + around);
