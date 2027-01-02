@@ -1285,7 +1285,7 @@ fn snapshot_chat_muted_server() {
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_audio_settings() {
     render_page_png("audio_settings", 960, 1100, |ctx, theme, state| {
-        settings_panel(ctx, theme, state, crate::gui::pages::settings::draw_audio_content);
+        settings_panel(ctx, theme, state, crate::gui::pages::settings::sound::draw_audio_content);
     });
 }
 
@@ -1309,7 +1309,7 @@ fn snapshot_instruments_settings() {
     render_page_png("instruments_settings", 960, 1400, |ctx, theme, state| {
         settings_panel(ctx, theme, state, |ui, theme, state| {
             let hint = state.prefs.settings.hint_display;
-            crate::gui::pages::settings::instruments::draw_instruments(ui, theme, hint, theme.info(), &mut packs.lock().unwrap());
+            crate::gui::pages::settings::instruments::draw_instruments(ui, theme, hint, &mut packs.lock().unwrap());
         });
     });
 }
@@ -1336,7 +1336,7 @@ fn snapshot_sound_levels() {
         settings_panel(ctx, theme, state, |ui, theme, state| {
             let hint = state.prefs.settings.hint_display;
             let mut s = section.lock().unwrap();
-            crate::gui::pages::settings::sound_levels::draw(ui, theme, &mut s, hint, theme.info());
+            crate::gui::pages::settings::sound_levels::draw(ui, theme, &mut s, hint);
         });
     });
 }
@@ -1461,7 +1461,7 @@ fn snapshot_settings_find() {
     fn snapshot_audio_settings_hints_off() {
     render_page_png("audio_settings_hints_off", 960, 1100, |ctx, theme, state| {
         state.prefs.settings.hint_display = crate::gui::HintDisplay::Off;
-        settings_panel(ctx, theme, state, crate::gui::pages::settings::draw_audio_content);
+        settings_panel(ctx, theme, state, crate::gui::pages::settings::sound::draw_audio_content);
     });
 }
 
@@ -1470,7 +1470,7 @@ fn snapshot_settings_find() {
     fn snapshot_audio_settings_hints_hover() {
     render_page_png("audio_settings_hints_hover", 960, 1100, |ctx, theme, state| {
         state.prefs.settings.hint_display = crate::gui::HintDisplay::Asked;
-        settings_panel(ctx, theme, state, crate::gui::pages::settings::draw_audio_content);
+        settings_panel(ctx, theme, state, crate::gui::pages::settings::sound::draw_audio_content);
     });
 }
 

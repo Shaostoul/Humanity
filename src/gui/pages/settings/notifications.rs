@@ -163,6 +163,23 @@ pub(crate) fn mute_choices(ui: &mut egui::Ui) -> Option<u64> {
     chosen
 }
 
+/// How wide the example notice is, in points.
+const EXAMPLE_WIDE: f32 = 320.0;
+
+/// A notice of a made-up message, in the words a real one has for this choice (`decide::words`).
+fn example(ui: &mut egui::Ui, theme: &Theme, show: Show) {
+    let message = n::decide::Candidate { kind: "dm".into(), sender: t("notifications.example_name").into(), text: t("notifications.example_text").into(), ..Default::default() };
+    let (title, body) = n::decide::words(n::data::get(), &message, show);
+    egui::Frame::NONE.fill(theme.bg_secondary()).stroke(egui::Stroke::new(1.0_f32, theme.border())).corner_radius(theme.border_radius as u8).inner_margin(theme.spacing_md).show(ui, |ui| {
+        ui.set_width(EXAMPLE_WIDE - 2.0 * theme.spacing_md);
+        ui.vertical(|ui| {
+            ui.label(RichText::new("HumanityOS").size(theme.font_size_small).color(theme.text_muted())); // i18n-exempt: the app's name
+            ui.label(RichText::new(title).strong().color(theme.text_strong()));
+            ui.label(RichText::new(body).color(theme.text_secondary()));
+        });
+    });
+}
+
 /// Settings > Notifications.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: Color32) {
     let hint = state.prefs.settings.hint_display;
@@ -180,14 +197,29 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
         dirty |= with_hint(ui, "notifications.desktop_hint", |ui| widgets::toggle(ui, theme, t("notifications.desktop"), &mut s.desktop));
         widgets::setting_hint(ui, theme, hint, t("notifications.desktop_hint"));
 
-        ui.label(RichText::new(t("notifications.show")).color(theme.text_primary()));
-        let before = s.show;
-        for choice in Show::ALL {
-            let (label, choice_hint) = show_words(choice);
-            ui.radio_value(&mut s.show, choice, RichText::new(t(label)).color(theme.text_primary())).hint(choice_hint);
-        }
-        dirty |= s.show != before;
+        widgets::named_rows::heading(ui, theme, t("notifications.show"));
         widgets::setting_hint(ui, theme, hint, t("notifications.show_hint"));
+        let before = s.show;
+        let choices = |ui: &mut egui::Ui, show: &mut Show| {
+            for choice in Show::ALL {
+                let (label, choice_hint) = show_words(choice);
+                ui.radio_value(show, choice, RichText::new(t(label)).color(theme.text_primary())).hint(choice_hint);
+            }
+        };
+        // Beside a notice as it will be, which follows the choice.
+        if ui.available_width() < 2.0 * EXAMPLE_WIDE {
+            choices(ui, &mut s.show);
+            ui.add_space(theme.spacing_sm);
+            example(ui, theme, s.show);
+        } else {
+            ui.horizontal_top(|ui| {
+                ui.vertical(|ui| choices(ui, &mut s.show));
+                ui.add_space(theme.spacing_xl);
+                example(ui, theme, s.show);
+            });
+        }
+        ui.add_space(theme.spacing_md);
+        dirty |= s.show != before;
 
         dirty |= with_hint(ui, "notifications.sound_hint", |ui| widgets::toggle(ui, theme, t("notifications.sound"), &mut s.sound));
         widgets::setting_hint(ui, theme, hint, t("notifications.sound_hint"));
@@ -195,39 +227,40 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accen
         // Sounds (rung 3): one row per kind that notifies, its sound or None, with Play.
         let file = n::data::get();
         let mut preview = None;
-        ui.label(RichText::new(t("notifications.sounds_heading")).color(theme.text_primary()));
-        widgets::setting_hint(ui, theme, hint, t("notifications.sounds_note"));
-        ui.add_enabled_ui(s.sound, |ui| {
-            for kind in file.kinds.iter().filter(|k| k.built) {
-                let current = s.sound_of(file, &kind.id).map(str::to_string);
-                let shown = current.as_deref().and_then(|id| file.sounds.iter().find(|x| x.id == id)).map_or(t("notifications.sound_none"), |x| t_dyn(&x.label));
-                let mut picked: Option<String> = None;
-                widgets::form_row(ui, theme, t_dyn(&kind.label), |ui| {
-                    egui::ComboBox::from_id_salt(("notify_sound_combo", kind.id.as_str()))
-                        .selected_text(shown)
-                        .show_ui(ui, |ui| {
-                            for snd in &file.sounds {
-                                if ui.selectable_label(current.as_deref() == Some(snd.id.as_str()), t_dyn(&snd.label)).hint("notifications.sound_kind_hint").clicked() {
-                                    picked = Some(snd.id.clone());
+        widgets::fold::show(ui, theme, &mut state.prefs.settings.folds, "notice_sounds", t("notifications.sounds_heading"), t("notifications.sounds_says"), |ui| {
+            widgets::body_hint(ui, theme, t("notifications.sounds_note"));
+            ui.add_enabled_ui(s.sound, |ui| {
+                for kind in file.kinds.iter().filter(|k| k.built) {
+                    let current = s.sound_of(file, &kind.id).map(str::to_string);
+                    let shown = current.as_deref().and_then(|id| file.sounds.iter().find(|x| x.id == id)).map_or(t("notifications.sound_none"), |x| t_dyn(&x.label));
+                    let mut picked: Option<String> = None;
+                    widgets::form_row(ui, theme, t_dyn(&kind.label), |ui| {
+                        egui::ComboBox::from_id_salt(("notify_sound_combo", kind.id.as_str()))
+                            .selected_text(shown)
+                            .show_ui(ui, |ui| {
+                                for snd in &file.sounds {
+                                    if ui.selectable_label(current.as_deref() == Some(snd.id.as_str()), t_dyn(&snd.label)).hint("notifications.sound_kind_hint").clicked() {
+                                        picked = Some(snd.id.clone());
+                                    }
                                 }
+                                if ui.selectable_label(current.is_none(), t("notifications.sound_none")).hint("notifications.sound_kind_hint").clicked() {
+                                    picked = Some(n::settings::NO_SOUND.to_string());
+                                }
+                            })
+                            .response
+                            .hint("notifications.sound_kind_hint");
+                        ui.add_enabled_ui(current.is_some(), |ui| {
+                            if widgets::Button::secondary(t("notifications.sound_play")).hint("notifications.sound_play_hint").show(ui, theme) {
+                                preview = current.clone();
                             }
-                            if ui.selectable_label(current.is_none(), t("notifications.sound_none")).hint("notifications.sound_kind_hint").clicked() {
-                                picked = Some(n::settings::NO_SOUND.to_string());
-                            }
-                        })
-                        .response
-                        .hint("notifications.sound_kind_hint");
-                    ui.add_enabled_ui(current.is_some(), |ui| {
-                        if widgets::Button::secondary(t("notifications.sound_play")).hint("notifications.sound_play_hint").show(ui, theme) {
-                            preview = current.clone();
-                        }
+                        });
                     });
-                });
-                if let Some(id) = picked {
-                    s.set_sound(file, &kind.id, &id);
-                    dirty = true;
+                    if let Some(id) = picked {
+                        s.set_sound(file, &kind.id, &id);
+                        dirty = true;
+                    }
                 }
-            }
+            });
         });
         if preview.is_some() {
             state.updates.notify.preview_sound = preview;

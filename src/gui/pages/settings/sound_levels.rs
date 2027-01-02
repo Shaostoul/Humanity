@@ -144,16 +144,16 @@ fn matches(row: &SoundRow, words: &str) -> bool {
 
 /// Draw Settings > Audio > Sound levels with the state kept in egui's memory (`KEPT_ID`), as the
 /// Settings page does. True when a level changed (the caller saves the settings).
-pub(crate) fn draw_kept(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, accent: egui::Color32) -> bool {
+pub(crate) fn draw_kept(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay) -> bool {
     let id = egui::Id::unique(KEPT_ID);
     let mut s = ui.ctx().data(|d| d.get_temp::<SoundLevelsUi>(id)).unwrap_or_default();
-    let dirty = draw(ui, theme, &mut s, hint, accent);
+    let dirty = draw(ui, theme, &mut s, hint);
     ui.ctx().data_mut(|d| d.insert_temp(id, s));
     dirty
 }
 
 /// Draw Settings > Audio > Sound levels from `s`. True when a level changed.
-pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, s: &mut SoundLevelsUi, hint: HintDisplay, accent: egui::Color32) -> bool {
+pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, s: &mut SoundLevelsUi, hint: HintDisplay) -> bool {
     let now = ui.ctx().input(|i| i.time);
     let stale = s.list.as_ref().is_none_or(|(at, _)| now - at >= REBUILD_EVERY_S || now < *at);
     if stale || !humanity_core::reuse::enabled() {
@@ -161,8 +161,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, s: &mut SoundLevelsUi, hint
     }
     let rows = s.list.as_ref().map(|(_, r)| r.clone()).unwrap_or_default();
     let mut dirty = false;
-    widgets::subsection_header(ui, theme, accent, t("sound_levels.title"), "");
-    widgets::card(ui, theme, |ui| {
+    ui.scope(|ui| {
         // "dB" is marked for its glossary card (data/glossary.json, "decibel").
         widgets::glossary_note(ui, theme, "sound_levels.note");
         ui.add_space(theme.spacing_sm);
@@ -227,6 +226,11 @@ fn draw_row(ui: &mut egui::Ui, theme: &Theme, s: &mut SoundLevelsUi, name: &str,
         });
     });
     changed
+}
+
+/// Ask for the sound `id` to be heard once, as the Play of its row does.
+pub(crate) fn hear(ctx: &egui::Context, id: &str) {
+    ctx.data_mut(|d| d.get_temp_mut_or_default::<SoundLevelsUi>(egui::Id::unique(KEPT_ID)).preview = Some(id.to_string()));
 }
 
 /// Per frame (the engine's audio stage): play the sound the Settings page's Play asked for (kept in

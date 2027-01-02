@@ -20,6 +20,9 @@ pub mod thunder;
 
 #[cfg(feature = "native")]
 pub mod sounds;
+/// How loud what the app plays is right now (Settings > Sound, 2027-01-01).
+#[cfg(feature = "native")]
+pub mod output_meter;
 
 #[cfg(feature = "native")]
 use std::collections::HashMap;
@@ -91,9 +94,7 @@ impl AudioManager {
     /// startup - the engine stores Option<AudioManager> and skips play
     /// calls when None.
     pub fn try_new() -> Result<Self, String> {
-        let manager = kira::AudioManager::<kira::DefaultBackend>::new(
-            kira::AudioManagerSettings::default(),
-        )
+        let manager = kira::AudioManager::<kira::DefaultBackend>::new(output_meter::settings())
         .map_err(|e| format!("audio device init failed: {e}"))?;
         Ok(Self::with_manager(manager))
     }
@@ -106,7 +107,7 @@ impl AudioManager<kira::backend::mock::MockBackend> {
     /// tests (they run on machines with no sound card, and must never make a sound): what
     /// `one_shot` and `preview` answer is what the app plays at. The app never builds one.
     pub fn without_device() -> Self {
-        let manager = kira::AudioManager::<kira::backend::mock::MockBackend>::new(kira::AudioManagerSettings::default())
+        let manager = kira::AudioManager::<kira::backend::mock::MockBackend>::new(output_meter::settings())
             .expect("kira's mock backend opens no device and cannot fail");
         Self::with_manager(manager)
     }

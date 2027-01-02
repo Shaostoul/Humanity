@@ -79,6 +79,8 @@ pub mod recovery_net;
 /// Settings > Audio > "Sound levels" (2026-11-06): the person's own level for each shipped sound,
 /// with Play and Reset; `play_preview` is the engine's half of Play.
 pub(crate) mod sound_levels;
+/// Settings > Sound > Audio (2027-01-01): how loud each kind of sound is, and the microphone.
+pub(crate) mod sound;
 /// Settings > Updates (moved here 2026-11-27, when the phone app began updating itself): "Look for
 /// updates", what the updater has to say in the update line's own words, and the version picker.
 mod updates;
@@ -250,7 +252,7 @@ fn draw_section(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState, cat:
         }
         SettingsCategory::Notifications => draw_notifications_content(ui, theme, state),
         SettingsCategory::Wallet => draw_wallet_content(ui, theme, state),
-        SettingsCategory::Audio => draw_audio_content(ui, theme, state),
+        SettingsCategory::Audio => sound::draw_audio_content(ui, theme, state),
         SettingsCategory::Music => crate::gui::pages::settings_music::draw(ui, theme, state, accent),
         SettingsCategory::Graphics => graphics::draw_graphics_content(ui, theme, state),
         SettingsCategory::Gameplay => draw_gameplay_content(ui, theme, state),
@@ -1685,14 +1687,13 @@ pub(crate) fn draw_wallet_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
 /// (humanity_core::audio::start_volume), edited here; true when it changed (the caller saves).
 /// Two choices and a slider, not a third "full" choice: full is the set volume at 100% (the
 /// module's doc says why).
-fn video_start_choices(ui: &mut egui::Ui, theme: &Theme, hint: crate::gui::HintDisplay, accent: Color32) -> bool {
+fn video_start_choices(ui: &mut egui::Ui, theme: &Theme, hint: crate::gui::HintDisplay) -> bool {
     use humanity_core::audio::start_volume::{self as start, StartAt};
     use humanity_core::i18n::t;
     use crate::gui::widgets::with_hint;
     let (mut at, mut set) = start::choice();
     let mut changed = false;
-    widgets::subsection_header(ui, theme, accent, t("settings.videos"), "");
-    widgets::card(ui, theme, |ui| {
+    ui.scope(|ui| {
         widgets::settings_row(ui, theme, t("settings.video_start"), |ui| {
             for (choice, label, hint_key) in [
                 (StartAt::Last, t("settings.video_start_last"), "settings.video_start_last_hint"),
@@ -1721,247 +1722,6 @@ fn video_start_choices(ui: &mut egui::Ui, theme: &Theme, hint: crate::gui::HintD
         start::set_choice(at, set);
     }
     changed
-}
-
-pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    use humanity_core::i18n::t;
-    use crate::gui::widgets::{with_hint, Hint};
-    let hint = state.prefs.settings.hint_display;
-    let accent = section_accent(SettingsCategory::Audio, theme);
-    widgets::subsection_header(ui, theme, accent, t("settings.audio.volumes"), "");
-    widgets::card(ui, theme, |ui| {
-        if widgets::labeled_slider(ui, theme, t("settings.audio.master"), &mut state.prefs.settings.master_volume, 0.0..=1.0) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.audio.master_desc"));
-        if widgets::labeled_slider(ui, theme, t("settings.audio.music"), &mut state.prefs.settings.music_volume, 0.0..=1.0) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.audio.music_desc"));
-        if widgets::labeled_slider(ui, theme, t("settings.audio.sfx"), &mut state.prefs.settings.sfx_volume, 0.0..=1.0) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.audio.sfx_desc"));
-        // Interface sounds (v0.1112): button clicks and other UI feedback ride
-        // their own "ui" bus, so they can be quieted or silenced without
-        // touching game SFX. The toggle is the master switch; the slider is the
-        // level. Answers "clicking makes a sound even if I don't click anything
-        // is fairly loud" - the click is now gentle by default and fully
-        // adjustable here.
-        if widgets::toggle(ui, theme, t("settings.audio.ui_sounds"), &mut state.prefs.settings.ui_sounds_enabled) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.audio.ui_sounds_desc"));
-        if widgets::labeled_slider(ui, theme, t("settings.audio.ui_volume"), &mut state.prefs.settings.ui_volume, 0.0..=1.0) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.audio.ui_volume_desc"));
-        // Notifications (2026-11-07, BUG-265; docs/design/loudness.md rung 4): every notice's chime
-        // rides its own bus, so the clicks above can go silent without silencing a notice.
-        if with_hint(ui, "settings.notifications_volume_hint", |ui| widgets::labeled_slider(ui, theme, t("settings.notifications_volume"), &mut state.prefs.settings.notifications_volume, 0.0..=1.0)) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.notifications_volume_hint"));
-        // Even out loudness (2026-11-06, docs/design/loudness.md): every sound at its kind's
-        // loudness (humanity_core::audio::levels). Words by key, its hint its description.
-        if with_hint(ui, "settings.even_loudness_hint", |ui| widgets::toggle(ui, theme, t("settings.even_loudness"), &mut state.prefs.settings.even_loudness)) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.even_loudness_hint"));
-    });
-    // Sound levels (2026-11-06; settings/sound_levels.rs): each shipped sound's own level, on top
-    // of Even out loudness, with Play and Reset.
-    if sound_levels::draw_kept(ui, theme, hint, accent) {
-        state.prefs.settings_dirty = true;
-    }
-    // What volume a new video starts at (2026-11-06; humanity_core::audio::start_volume): every
-    // video the app plays, in chat, on the Files page and on a screen in the world.
-    if video_start_choices(ui, theme, hint, accent) {
-        state.prefs.settings_dirty = true;
-    }
-    // Instruments (2026-11-06, music.md rung 6): the recorded instruments the music plays.
-    instruments::draw_instruments(ui, theme, hint, accent, &mut crate::instrument_packs::ui::shared());
-    // Voice (v0.485). Device selectors + a mic loopback test (toggle) with a live
-    // level meter, so you can confirm capture + playback and pick devices. The
-    // full in-app voice transport is being built in phases.
-    widgets::subsection_header(ui, theme, accent, t("settings.audio.voice"), "");
-    widgets::card(ui, theme, |ui| {
-        // Enumerate audio devices once (cpal enumeration is slow, and the active
-        // test repaints at 60fps, so never enumerate per frame). Refresh on demand.
-        if !state.prefs.audio_devices_loaded {
-            state.prefs.audio_input_devices = crate::net::voice::list_input_devices();
-            state.prefs.audio_output_devices = crate::net::voice::list_output_devices();
-            state.prefs.audio_devices_loaded = true;
-        }
-        let in_devs = state.prefs.audio_input_devices.clone();
-        let out_devs = state.prefs.audio_output_devices.clone();
-        // Mark settings dirty on a device pick so the choice persists to
-        // config.json (the combos alone never set the dirty flag, so a
-        // device selection silently failed to save; wiring-audit fix).
-        let mut dev_changed = false;
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(t("settings.audio.input")).size(theme.font_size_small).color(theme.text_secondary()));
-            egui::ComboBox::from_id_salt("audio_in_dev")
-                .selected_text(if state.prefs.audio_input_device.is_empty() { t("settings.audio.system_default").to_string() } else { state.prefs.audio_input_device.clone() })
-                .show_ui(ui, |ui| {
-                    if ui.selectable_value(&mut state.prefs.audio_input_device, String::new(), t("settings.audio.system_default")).hint("settings.audio.input_default_hint").changed() {
-                        dev_changed = true;
-                    }
-                    for d in &in_devs {
-                        if ui.selectable_value(&mut state.prefs.audio_input_device, d.clone(), d).hint("settings.audio.input_device_hint").changed() {
-                            dev_changed = true;
-                        }
-                    }
-                })
-                .response
-                .hint("settings.audio.input_hint");
-        });
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(t("settings.audio.output")).size(theme.font_size_small).color(theme.text_secondary()));
-            egui::ComboBox::from_id_salt("audio_out_dev")
-                .selected_text(if state.prefs.audio_output_device.is_empty() { t("settings.audio.system_default").to_string() } else { state.prefs.audio_output_device.clone() })
-                .show_ui(ui, |ui| {
-                    if ui.selectable_value(&mut state.prefs.audio_output_device, String::new(), t("settings.audio.system_default")).hint("settings.audio.output_default_hint").changed() {
-                        dev_changed = true;
-                    }
-                    for d in &out_devs {
-                        if ui.selectable_value(&mut state.prefs.audio_output_device, d.clone(), d).hint("settings.audio.output_device_hint").changed() {
-                            dev_changed = true;
-                        }
-                    }
-                })
-                .response
-                .hint("settings.audio.output_hint");
-        });
-        if dev_changed {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.audio.devices_desc"));
-        if widgets::Button::ghost(t("settings.audio.refresh")).hint("settings.audio.refresh_hint").show(ui, theme) {
-            state.prefs.audio_devices_loaded = false;
-        }
-
-        // ── Input processing (v0.488): gain, noise filter, transmit mode ──
-        ui.add_space(theme.spacing_sm);
-        // Mic gain, 0-200% (100% = unchanged). Stored as a 0.0..=2.0 multiplier.
-        let mut gain_pct = state.calls.voice_gain * 100.0;
-        if widgets::labeled_slider(ui, theme, t("settings.audio.gain"), &mut gain_pct, 0.0..=200.0) {
-            state.calls.voice_gain = (gain_pct / 100.0).clamp(0.0, 2.0);
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, t("settings.audio.gain_desc"));
-
-        // Noise filter mode.
-        ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(t("settings.audio.noise_filter")).size(theme.font_size_small).color(theme.text_secondary()));
-        ui.horizontal_wrapped(|ui| {
-            for m in crate::net::voice::VoiceFilterMode::ALL {
-                let selected = state.calls.voice_filter_mode == m;
-                // Each choice's words say "No AI" or "AI" (the AI rule: only RNNoise is AI).
-                if ui.selectable_label(selected, t(m.label_key())).hint(m.hint_key()).clicked() && !selected {
-                    state.calls.voice_filter_mode = m;
-                    state.prefs.settings_dirty = true;
-                }
-            }
-        });
-        widgets::setting_hint(ui, theme, hint, humanity_core::i18n::t(state.calls.voice_filter_mode.hint_key()));
-
-        // Echo cancelling (2026-12-02): ours on the desktop; on a phone, the phone's own.
-        if crate::net::voice::OWN_ECHO_CANCELLER {
-            if widgets::toggle(ui, theme, humanity_core::i18n::t("settings.voice_echo_cancel"), &mut state.calls.voice_echo_cancel) {
-                state.prefs.settings_dirty = true;
-            }
-            widgets::setting_hint(ui, theme, hint, humanity_core::i18n::t("settings.voice_echo_cancel_hint"));
-        } else {
-            widgets::setting_hint(ui, theme, hint, humanity_core::i18n::t("settings.voice_echo_cancel_phone"));
-        }
-
-        // Transmit mode.
-        ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(t("settings.audio.transmit")).size(theme.font_size_small).color(theme.text_secondary()));
-        ui.horizontal_wrapped(|ui| {
-            use crate::net::voice::VoiceTransmitMode;
-            for m in VoiceTransmitMode::ALL {
-                let selected = state.calls.voice_transmit_mode == m;
-                if ui.selectable_label(selected, t(m.label_key())).hint(m.hint_key()).clicked() && !selected {
-                    state.calls.voice_transmit_mode = m;
-                    state.prefs.settings_dirty = true;
-                }
-            }
-        });
-        widgets::setting_hint(ui, theme, hint, t(state.calls.voice_transmit_mode.hint_key()));
-
-        // Push key binding (push-to-talk / push-to-mute only): the keymap's push_to_talk, armed
-        // here as on the Controls page (the raw winit handler takes the key, so it can bind
-        // CapsLock and read it in-game; settings_controls.rs).
-        if state.calls.voice_transmit_mode.uses_key() {
-            ui.add_space(theme.spacing_xs);
-            super::settings_controls::push_key_row(ui, theme, state);
-        }
-
-        // Activation threshold (voice-activated only). Stored 0.0..=1.0, shown as %.
-        if state.calls.voice_transmit_mode == crate::net::voice::VoiceTransmitMode::VoiceActivated {
-            let mut vad_pct = state.calls.voice_vad_threshold * 100.0;
-            if widgets::labeled_slider(ui, theme, t("settings.audio.threshold"), &mut vad_pct, 0.0..=30.0) {
-                state.calls.voice_vad_threshold = (vad_pct / 100.0).clamp(0.0, 1.0);
-                state.prefs.settings_dirty = true;
-            }
-            widgets::setting_hint(ui, theme, hint, t("settings.audio.threshold_desc"));
-        }
-
-        ui.add_space(theme.spacing_sm);
-        widgets::body_hint(ui, theme, t("settings.audio.test_note"));
-        ui.add_space(theme.spacing_xs);
-
-        // Toggle button. While active it gets an animated RGB border (same channeling
-        // color as the nav) so it is unmistakably live, and the section repaints so
-        // the meter stays live.
-        let active = state.calls.mic_test_active;
-        let label = if active { t("settings.audio.test_stop") } else { t("settings.audio.test_start") };
-        let btn = ui.horizontal(|ui| widgets::Button::secondary(label).hint("settings.audio.test_hint").active(active).show(ui, theme));
-        if active {
-            let time = ui.ctx().input(|i| i.time) as f32;
-            let col = crate::gui::pages::escape_menu::channeling_color(theme, time, false, theme.accent());
-            ui.painter().rect_stroke(
-                btn.response.rect.expand(2.0),
-                egui::CornerRadius::same(theme.border_radius as u8),
-                egui::Stroke::new(2.0_f32, col),
-                egui::StrokeKind::Outside,
-            );
-            ui.ctx().request_repaint();
-        }
-        if btn.inner {
-            state.calls.mic_test_active = !state.calls.mic_test_active;
-        }
-
-        // Live mic level meter + status.
-        ui.add_space(theme.spacing_xs);
-        let lvl = state.calls.mic_meter.clamp(0.0, 1.0);
-        let (rect, _) = ui.allocate_exact_size(
-            egui::vec2(ui.available_width().min(280.0), 10.0),
-            egui::Sense::hover(),
-        );
-        ui.painter().rect_filled(rect, egui::CornerRadius::same(2), theme.bg_card());
-        if lvl > 0.001 {
-            let fill = egui::Rect::from_min_size(rect.min, egui::vec2(rect.width() * lvl, rect.height()));
-            let col = if lvl > 0.7 { theme.danger() } else { theme.success() };
-            ui.painter().rect_filled(fill, egui::CornerRadius::same(2), col);
-        }
-        let status = crate::net::voice::mic_status();
-        if !status.is_empty() {
-            ui.label(RichText::new(status).size(theme.font_size_small).color(theme.text_secondary()));
-        }
-        // While the test runs, show whether the transmit gate is open right now,
-        // so push-to-talk / voice-activated modes are visibly working.
-        if state.calls.mic_test_active {
-            let (txt, col) = if crate::net::voice::is_transmitting() {
-                (t("settings.audio.transmitting"), theme.success())
-            } else {
-                (t("settings.audio.silent"), theme.text_muted())
-            };
-            ui.label(RichText::new(txt).size(theme.font_size_small).color(col));
-        }
-    });
 }
 
 /// Settings > Gameplay (v0.791): survival tuning + which home design loads.
@@ -2121,6 +1881,15 @@ pub(crate) fn draw_controls_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
             state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.controls.invert_y_desc"));
+        // Somewhere to try both, turning exactly as in the game.
+        {
+            use crate::gui::widgets::{look_field, with_hint};
+            let s = &state.prefs.settings;
+            let look = look_field::Look { speed: s.mouse_sensitivity, invert_y: s.invert_y, fov: s.fov, how: t("lively.field_how") };
+            let size = Vec2::new(ui.available_width().min(560.0), 200.0);
+            with_hint(ui, "settings.controls.try_hint", |ui| look_field::show(ui, theme, "settings_mouse", size, &look));
+            ui.add_space(theme.spacing_md);
+        }
         // Aim assist on in-world screens (2026-11-06, docs/design/in-world-screens.md): on by
         // default; the cone's range is data/gui/screens.json's.
         {
