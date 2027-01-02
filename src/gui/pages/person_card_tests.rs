@@ -163,6 +163,8 @@ fn a_moderator_finds_on_a_visitors_card_what_to_do() {
 }
 
 /// IT OPENS WITH WHO THEY ARE and four things to do, and nothing of what one carries. "Give something" turns it over, Back turns it back.
+///
+/// Seen red 2027-01-02 with a Back that does nothing.
 #[test]
 fn it_opens_with_who_they_are_and_the_things_only_behind_give() {
     let (ctx, theme, mut gs) = met();
@@ -178,6 +180,8 @@ fn it_opens_with_who_they_are_and_the_things_only_behind_give() {
 }
 
 /// WHO THEY ARE HERE: whoever looks after the server, and a friend, are said to be that. Somebody of whom neither is true is not.
+///
+/// Seen red 2027-01-02 with a friend for whoever one follows: "following them alone does not make a friend".
 #[test]
 fn it_says_who_looks_after_the_server_and_who_is_a_friend() {
     let (ctx, theme, mut gs) = met();
@@ -197,6 +201,8 @@ fn it_says_who_looks_after_the_server_and_who_is_a_friend() {
 
 /// SAY HELLO opens the chat with a hello in its box, and sends nothing. It goes to a public channel, never into a private conversation
 /// that was left open, and never over something already typed.
+///
+/// Seen red 2027-01-02 with the private conversation left open: the hello stood in "dm:b0b".
 #[test]
 fn a_hello_is_written_in_public_and_not_sent() {
     let main = humanity_protocol::chat_access::MAIN_CHANNEL;
@@ -213,6 +219,8 @@ fn a_hello_is_written_in_public_and_not_sent() {
 
 /// IT STANDS BESIDE THE PERSON, never over them: on the side with more room, and whole in the window. Where neither side has room, at the
 /// foot of the window, under their face.
+///
+/// Seen red 2027-01-02 with the side that has less room.
 #[test]
 fn it_stands_beside_the_person() {
     let window = Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 720.0)).shrink(AWAY);
@@ -232,6 +240,8 @@ fn it_stands_beside_the_person() {
 
 /// TURNED OVER IT IS AS TALL AS ITS LIST, wherever it stands: at the foot of a phone's window, and beside somebody whose head is low
 /// in the picture, all of it is in the window and the list takes its share of it.
+///
+/// Seen red 2027-01-02 with the room there was a frame ago: "219 tall with forty things, 219 before".
 #[test]
 fn its_list_is_as_tall_at_the_foot_of_the_window() {
     for (size, stands) in [(Vec2::new(412.0, 915.0), None), (Vec2::new(1280.0, 900.0), Some(Stands { left: 0.4, right: 0.5, top: 0.8 }))] {

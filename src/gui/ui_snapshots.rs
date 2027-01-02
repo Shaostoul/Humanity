@@ -4514,6 +4514,8 @@ fn snapshot_wip_details_setup() {
         crate::gui::bottom_strip::open_details_for_snapshot(ctx, state);
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
         crate::gui::pages::title::draw(ctx, theme, state);
+        // As lib.rs ends each frame: without it the window opened stood behind the card in the picture.
+        crate::gui::layers::arrange(ctx);
     });
     crate::gui::pages::title::set_version_for_snapshot(None);
 }
