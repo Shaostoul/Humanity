@@ -25,7 +25,7 @@ household permits, low impact). The native app is the source of truth; the websi
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `gui/pages/maps/overlays.rs` 470 of 470, `gui/pages/chat/left_panel.rs` 1,899 of 1,900, `gui/pages/maps/sky_events.rs` 464 of 465, `gui/pages/maps/time_bar.rs` 249 of 250, `gui/pages/maps/ship_view.rs` 408 of 410, `gui/pages/maps/mod.rs` 351 of 355, `gui/pages/maps/planet_view.rs` 430 of 435, `gui/pages/maps/search.rs` 236 of 240, `gui/pages/maps/scene.rs` 142 of 145, `gui/pages/maps/bodies.rs` 347 of 355, `gui/pages/chat/composer.rs` 663 of 680, `gui/pages/maps/galaxy_view.rs` 370 of 380, `gui/pages/maps/body_list.rs` 355 of 365, `gui/pages/maps/you_layer.rs` 267 of 275, `gui/pages/chat/rows.rs` 1,116 of 1,150, `gui/widgets/level_picker.rs` 155 of 160, `gui/pages/chat/p2p_groups.rs` 545 of 565, `gui/pages/maps/labels.rs` 154 of 160, `gui/pages/chat/p2p_group_load.rs` 288 of 300, `gui/pages/maps/orbits.rs` 278 of 290, `gui/pages/chat.rs` 2,708 of 2,830, `gui/pages/construction.rs` 4,059 of 4,250, `gui/pages/maps/diagram.rs` 114 of 120, `gui/state_types.rs` 1,734 of 1,850, `gui/loaders.rs` 1,544 of 1,650, `gui/pages/maps/night_sky.rs` 247 of 265, `gui/pages/maps/world_layer.rs` 134 of 145, `gui/mod.rs` 995 of 1,079, `gui/pages/maps/camera.rs` 480 of 540, `gui/pages/maps/stations.rs` 109 of 125, `gui/pages/maps/directions.rs` 168 of 195, `engine/frame_ws_poll.rs` 1,539 of 1,800, `gui/pages/maps/system_view.rs` 653 of 790, `gui/pages/maps/belts.rs` 318 of 385, `gui/pages/chat/modals.rs` 1,154 of 1,550, `gui/pages/maps/controls.rs` 93 of 125, `gui/pages/chat/right_panel.rs` 351 of 600.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 298.
 - **May use** (the plan): core, first, protocol, ship, terrain, systems, relay, net, renderer, music, ai-protocol; through those, also art. **Uses today** (references in non-test code): core 2,121, net 718, protocol 290, systems 290, ship 288, renderer 175, relay 128, music 108, terrain 36, ai-protocol 17, first 15.
-- **May be used by** (the plan): engine, base, app, big-part. **Used today by:** engine 859, base 88.
+- **May be used by** (the plan): engine, base, app, big-part. **Used today by:** engine 861, base 88.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 3,666 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -53,7 +53,7 @@ just test-lib --crate humanity-engine gui:: config:: notifications:: links:: log
 | `engine::block::is_blocked_person` | 6 | engine 6 |
 | `gui::layers::Layer` | 6 | engine 6 |
 
-And 512 more items, 693 references (`node scripts/crate-cards.js --interface humanity-gui` lists them all).
+And 513 more items, 695 references (`node scripts/crate-cards.js --interface humanity-gui` lists them all).
 <!-- end generated -->
 
 ## Rules

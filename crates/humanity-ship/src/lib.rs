@@ -129,6 +129,7 @@ pub mod lock_types;
 pub mod moves;
 pub mod neighbours;
 /// The ground round you of every cell of the ring where nothing stands: the homes not open yet, the towns to come, the pasture.
+pub mod door_signs;
 pub mod near_ground;
 pub mod woodwork;
 /// Where a point is in the ship: aboard or not (its bounds), and whose air it breathes (a home's

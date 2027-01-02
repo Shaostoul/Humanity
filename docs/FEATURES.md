@@ -6674,6 +6674,11 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Native: `crates/humanity-ship/src/near_ground.rs` (`NearGround::round`), `src/engine/near_ground.rs` (`covers`, `lay`), `src/engine/surroundings.rs` (asked again as you walk), `src/engine/plot_gardens.rs` (`work_out`)
 - Tests: `near_ground_covers_every_cell_nothing_stands_on`, `near_ground_lays_a_town_to_come_in_both_its_rows`, `near_ground_has_the_colours_of_the_rings_floor`
 
+**A name over every door of the town, the mall and the Commons (2027-01-01).** One had to walk into six like doors to find the tool shop. Now a small board over each says which room is behind it, with a picture on a colour of its own, in the language the app is in. Nothing is said on the way out into a hall or the square, a door between two rooms says both, and doors side by side into one room share one sign.
+- Data: `data/ship/door_signs.ron` (size, colours, each room's picture, the rooms one passes through), read live; the names are the rooms' own (`ship_rooms` in `data/i18n/en.json`)
+- Native: `crates/humanity-ship/src/door_signs.rs` (which door has one), `src/engine/door_signs.rs` (at most 32 near you, one picture, a draw each)
+- Tests: `door_signs_name_the_rooms_somebody_looks_for`, `door_signs_say_nothing_on_the_way_out`, `door_signs_hang_on_their_walls_and_look_out_of_the_room_they_name`, `door_signs_have_a_picture_for_every_room`
+
 **Benches, tables and things to play on in the parks (2027-01-01).** The ring's parks were a lawn with trees at its edges. Now a path leads from the street to a paved place with a picnic table, there are four benches, and a climbing frame, a beam to balance along and posts to hop over stand on the grass. Each is a few planks in a text file, and a garden's plan says which stand in it, so any garden can have them; they are in the one mesh of a garden's boards and cost no draw of their own. They are to look at so far: one walks through them, and a seat is not sat on yet.
 - Data: `data/homes/woodwork.ron` (the pieces, plank by plank), `woodwork` in `data/homes/gardens/*.ron`
 - Native: `crates/humanity-ship/src/woodwork.rs`, `src/engine/plot_gardens.rs` (`row_boxes`)

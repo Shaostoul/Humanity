@@ -1021,6 +1021,8 @@ pub(crate) struct EngineState {
     pub(crate) giving: crate::engine::giving::Giving,
     /// The boards at the gates of the open houses near you (engine/home_sign.rs, 2026-12-25).
     pub(crate) home_signs: crate::engine::home_sign::HomeSigns,
+    /// The names over the doors of the shared places (engine/door_signs.rs, 2027-01-01).
+    pub(crate) door_signs: crate::engine::door_signs::DoorSigns,
     /// The real rooms of the open home near you, on their way or standing (engine/shown_home.rs).
     pub(crate) shown_homes: crate::engine::shown_home::ShownHomes,
     /// Live screenshot command counter (v0.639): monotonic per session, names
