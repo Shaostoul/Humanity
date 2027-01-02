@@ -47,6 +47,7 @@ pub mod attacks;
 pub mod channels;
 pub mod federation;
 pub mod flood;
+pub mod giving;
 pub mod homes;
 pub mod maintenance;
 pub mod members;
@@ -425,6 +426,11 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("maintenance.wipe_all", |s, c, i| boxed(maintenance::wipe_all(s, c, i))),
     ("maintenance.names_cleanup", |s, c, i| boxed(maintenance::names_cleanup(s, c, i))),
     ("operator.set", |s, c, i| boxed(operator::set(s, c, i))),
+    ("giving.wish", |s, c, i| boxed(giving::wish(s, c, i))),
+    ("giving.step", |s, c, i| boxed(giving::step(s, c, i))),
+    ("giving.line", |s, c, i| boxed(giving::line(s, c, i))),
+    ("giving.remove", |s, c, i| boxed(giving::remove(s, c, i))),
+    ("giving.as_shipped", |s, c, i| boxed(giving::as_shipped(s, c, i))),
     ("registration.status", |s, c, i| boxed(registration::status(s, c, i))),
     ("registration.open", |s, c, i| boxed(registration::open(s, c, i))),
     ("registration.invite", |s, c, i| boxed(registration::invite(s, c, i))),

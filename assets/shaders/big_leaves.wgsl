@@ -450,9 +450,13 @@ fn as_one_reads(s: Seen, bow_side: bool) -> array<vec2<f32>, 2> {
     return array<vec2<f32>, 2>(vec2<f32>(select(1.0, -1.0, bow_side), 0.0), vec2<f32>(0.0, -1.0));
 }
 
-// The planet below, as polished gold mirrors it from this height: a disc 17 degrees wide, white and blue where the star lights it.
+// The planet beside the ship, as polished gold mirrors it from this height: a disc 17 degrees wide, white and blue where the star lights
+// it. (Where it stands is the camera's row: it goes round the ship once a day.)
 fn planet_in(way: vec3<f32>, rough: f32) -> vec3<f32> {
-    let down = normalize((leaves.now * vec4<f32>(0.0, -1.0, 0.0, 0.0)).xyz);
+    if (camera.planet_light[0].w <= 0.0) {
+        return vec3<f32>(0.0);
+    }
+    let down = camera.planet_light[0].xyz;
     let on = smoothstep(0.985 - 0.35 * rough, 0.992, dot(way, down));
     let day = clamp(0.5 + 0.5 * dot(-down, camera.true_sun.xyz) + 1.6 * dot(way - down, camera.true_sun.xyz), 0.0, 1.0);
     return vec3<f32>(0.30, 0.38, 0.52) * on * day;

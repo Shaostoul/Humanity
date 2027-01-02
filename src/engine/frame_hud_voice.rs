@@ -146,6 +146,8 @@ pub(crate) fn run(state: &mut EngineState) {
     }
 
     // Poll updater for background thread results
+    let needed = crate::gui::bottom_strip::world_files::line_is_needed(&state.gui_state, state.world_loaded);
+    state.gui_state.updates.updater.world.give_way(needed);
     if state.gui_state.updates.updater.poll() {
         // An update just became available -- show toast
         state.gui_state.updates.update_toast_visible = true;

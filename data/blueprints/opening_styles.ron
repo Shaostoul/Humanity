@@ -27,7 +27,7 @@
 // shutter at closing time"). At other hours it opens for whoever comes near. quiet: true makes no sound.
 //
 // leaf: what it is made of. Its colour (linear red, green, blue), metallic, roughness (0.3 or less: smooth, lacquered), its sunk
-// fields (from and to, as parts of its height), a shutter's slats and its handle (metres). Without one it is a slab of metal.
+// fields (from and to, as parts of its height), a shutter's slats, a gate's boards (width and gap) and its handle (metres). Without one it is a slab of metal.
 //
 // clamped: what makes a leaf a pressure door's, metres: how many clamps hold each long side and how far they go back, its handwheel (how
 // far its rim is from its middle, how high it sits, its paint) and the steel frame round it. fields are then the plate between its ribs.
@@ -35,7 +35,8 @@
 // wheel: it is heavy and a wheel holds it shut: the seconds the wheel turns, the seconds the leaf then swings, and the turns.
 //
 // WHICH KIND GOES WHERE (the operator, 2026-12-29: "Awesome!"):
-//   a home's front door, a side door, a gate    swing    falls shut behind you
+//   a home's front door, a side door            swing    falls shut behind you
+//   a garden gate, the hens' run                gate     boards with gaps between them; falls shut behind you, so the hens stay in
 //   a room in a home                            room     stays as you leave it
 //   a shop, a cafe, a hall, a workshop          shutter  up by day, down at night
 //   a home's own way for crates (its pod)       roll     a roller door, shut until somebody opens it: never a shutter, a home is private
@@ -48,6 +49,8 @@
         leaf: Some((color: (0.055, 0.115, 0.105), metallic: 0.0, roughness: 0.30, fields: [(0.10, 0.40), (0.50, 0.94)], handle_m: Some(0.95)))),
     (id: "room", anchors: ["door_swing_handle"], hand: Some((reach_m: 0.40, touch_m: 0.42, swing_rate: 1.0, sprint_mps: 5.5, stays: true)),
         leaf: Some((color: (0.33, 0.185, 0.085), metallic: 0.0, roughness: 0.30, fields: [(0.09, 0.30), (0.36, 0.42), (0.50, 0.94)], handle_m: Some(0.95)))),
+    (id: "gate", anchors: ["door_swing_handle"], hand: Some((reach_m: 0.40, touch_m: 0.42, swing_rate: 1.0, sprint_mps: 5.5)),
+        leaf: Some((color: (0.36, 0.20, 0.088), metallic: 0.0, roughness: 0.75, boards: Some((0.12, 0.015)), handle_m: Some(0.95)))),
     (id: "shutter", stands_open: Some((6.0, 22.0)), quiet: true,
         leaf: Some((color: (0.36, 0.38, 0.41), metallic: 0.55, roughness: 0.38, slat_m: 0.11))),
     (id: "roll",

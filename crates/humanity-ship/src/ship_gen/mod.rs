@@ -305,7 +305,7 @@ pub struct SharedCell {
     /// The home design a cell of this kind is drawn with where it stands beside the drawn homes
     /// (data/homes/shipped/<design>.ron, built into the exe so every computer and the relay make the
     /// same plots): a plot of the design's kind, which no start offers, so nobody claims it
-    /// (crates/humanity-ship/src/ring_plots.rs). None leaves its cells the deck's soil.
+    /// (crates/humanity-ship/src/ring_plots.rs). None: `GenRules::bare_design`.
     #[serde(default)]
     pub design: Option<String>,
 }
@@ -630,6 +630,10 @@ pub struct GenRules {
     pub air: AirRules,
     pub discs: DiscRules,
     pub locomotive: LocomotiveRules,
+    /// The home design a cell among the drawn homes has with nothing built on it yet: a kept row's, or a shared one's whose kind
+    /// names none (`SharedCell::design`). Without one nobody can walk there.
+    #[serde(default)]
+    pub bare_design: Option<String>,
     /// The rows without homes.
     pub kept_rows: Vec<KeptRow>,
     /// The rows that are grass for the herds, from the disc's end: data/ship/animal_sections.ron's, which `GenData::load`

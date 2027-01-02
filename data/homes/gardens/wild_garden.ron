@@ -23,7 +23,11 @@
     // Tall grass and flowers, but for what is mown: round the kitchen beds, along the walk and up to the house.
     floor: Some("meadow"),
     ground: [
-        (look: "mown_lawn", from: (0.0, 23.6), to: (34.0, 34.0)),
+        (look: "mown_lawn", from: (0.0, 23.6), to: (33.1, 34.0)),
+        // The line to the garden behind: flowers, and between them the way through.
+        (look: "street_strip", from: (33.1, 23.6), to: (34.0, 26.7)),
+        (look: "mown_lawn", from: (33.1, 26.7), to: (34.0, 28.3)),
+        (look: "street_strip", from: (33.1, 28.3), to: (34.0, 34.0)),
     ],
     beds: [
         // The kitchen beds, near the door.

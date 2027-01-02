@@ -962,13 +962,18 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        `a_wall_that_faces_along_the_ship_has_its_share_of_the_strips_light`.
      - The light of the strip's length and of the ring overhead comes through leaves too (2026-12-25, lighting.md 2.4e).
      - **Not yet:** a room's windows still take the strip as the one point overhead.
-   - **3g, the Sun in through the open bow. Not built.** The world ship's front is glass, so by day real
-     sunlight falls through it on part of the floor, and the Sun moves that patch along the ring. The deck's
-     own light and Earth's are all that is there now. Planned: from a point along the Sun's direction to the
-     bow's opening, lit where the way there stays clear of the floor and the disc at the stern, with an edge as
-     soft as the Sun is wide (0.00465 of the distance); under the roof, less by its glass and ribs. Things in
-     that patch need shadows from the Sun as well as from the deck's light: a second near view, drawn only while
-     the Sun comes in. Whether it shines by the ship's night too is the operator's to say.
+   - **3g, the Sun in through the open bow: nothing left to draw** (2027-01-01). The ship holds the disc at its
+     stern at the Sun, always (operator, 2026-12-24), so no sunlight comes down the open middle or through the
+     front wall by day or by night. Everything outside the rings stands in the disc's shade, which the ship's own
+     shade draws ([sun-cascades.md](sun-cascades.md) section 6). The disc's own back has the whole Sun on it. The bow
+     at the Sun (one of F11's four ways to point) sends no sunlight in.
+     - **Earth lights the rest** (2026-12-25, `src/renderer/planet_light.rs`): the sunlight it sends back falls on whatever
+       of the ship's outside faces it, about 580 lux on the bow at the ship's noon, when Earth's whole day side is
+       before it, a third of that at six and at eighteen, and none at its midnight; as blue as was
+       measured, and soft, since Earth is 17 degrees wide from there. The gold of the leaves mirrors it where it stands.
+       Earth's shadow takes the Sun from the disc's back round the ship's midnight (BUG-883), near an equinox and never
+       in June or December.
+     - **Not yet:** shadows of Earth's light on the hull itself, and the Moon's light.
    - **Acceptance:** `far-side-up` shows every plot round the ring, about 7 x 11 pixels each, a
      green garden with a pale strip of house and greenhouses, thin streets, neighbouring plots
      differing in tone, faint gutter lines; crisp, never black, no moiré, no visible tiling; window

@@ -3887,7 +3887,7 @@ pub(crate) fn render_door_panels(
         let m = humanity_systems::door_anim::panel_motion(&p.style, open, p.size.x, p.size.y);
         // A leaf that slides away is gone once open, into its wall; a greenhouse's hangs in front of the
         // glass and is still there to see.
-        if (m.hidden && p.glazed.is_none()) || !drawn {
+        if (m.hidden && !p.glazed.is_some_and(|g| g.hangs)) || !drawn {
             continue;
         }
         let hinge_rot = Quat::from_rotation_y(m.hinge * state.door_swing.get(di).map_or(1.0, |s| s.side));
@@ -3945,7 +3945,7 @@ pub(crate) fn render_door_panels(
                 opaque.push(RenderObject {
                     fade: 0.0,
                     position: from + rot * piece.foot,
-                    rotation: rot,
+                    rotation: rot * glam::Quat::from_rotation_z(piece.tilt),
                     scale: piece.size,
                     mesh,
                     material: if piece.of == humanity_systems::door_leaf::Of::Leaf { material } else { slab_mat },

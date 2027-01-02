@@ -37,7 +37,7 @@ const TONE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/sha
 const SHIP_SHADE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/09-ship-shade.wgsl"));
 const SHIP_VIEW: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/ship_view.wgsl"));
 const SHADE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/leaves_shade.wgsl"));
-const SHARED: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"));
+pub(super) const SHARED: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"));
 
 /// LOCKSTEP with the shader: the pieces a leaf is long and wide, how many crowns there is room for.
 pub const PIECES: usize = 64;

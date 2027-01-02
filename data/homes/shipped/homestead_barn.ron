@@ -30,6 +30,8 @@
     trunk: (30.65, 39.5),
     berth: Some((from: (-1.0, 27.4), to: (-3.5, 15.9), gap: 1.5)),
     body: (
+        // Its fences are of timber boards, until its person picks a look on the page Home.
+        finishes: {"fence": "boards"},
         width: 34.0,
         depth: 55.0,
         height: 5.0,
@@ -238,11 +240,11 @@
                 (kind: Door, at: 5.5, width: 1.2, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
             ], thickness: Some(0.1), layers: []),
             (a: (5.05, 54.95), b: (21.0, 54.95), height: 4.0, material: 11, openings: [], thickness: Some(0.1), layers: []),
-            // The line between the garden and the grass, the same strip: each is a place of its own, and everybody steps over it.
-            (a: (0.0, 34.0), b: (13.0, 34.0), height: 0.03, material: 2, openings: [], thickness: Some(0.2), layers: [], divides: true),
+            // The line between the garden and the grass, an oak board in the ground: each is a place of its own, and everybody steps over it.
+            (a: (0.0, 34.0), b: (13.0, 34.0), height: 0.03, material: 3, openings: [], thickness: Some(0.08), layers: [], divides: true),
             // ---- THE HENS' RUN (a wooden fence, 2 m) ----
             (a: (13.0, 34.0), b: (13.0, 39.0), height: 2.0, material: 3, openings: [
-                (kind: Door, at: 2.0, width: 1.0, sill: 0.0, height: 1.9, style: "swing", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
+                (kind: Door, at: 2.0, width: 1.0, sill: 0.0, height: 1.9, style: "gate", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
             ], thickness: Some(0.06), layers: [], part: Fence),
             (a: (13.0, 34.0), b: (21.0, 34.0), height: 2.0, material: 3, openings: [], thickness: Some(0.06), layers: [], part: Fence),
             // Its lamp posts, each lamp at its head (`lights`).

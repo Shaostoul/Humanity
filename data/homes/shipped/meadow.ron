@@ -1,0 +1,43 @@
+// THE SHIPPED DEFAULT of a cell with nothing built on it yet (docs/design/home-grid.md section 17.6, 2027-01-01).
+// Compiled into the exe (crates/humanity-core/src/embedded_data.rs `shipped_home_design`) and never written by the
+// game: data/ship/gen_rules.ron `bare_design` names it, and every such cell among the homes is drawn as it
+// (crates/humanity-ship/src/ring_plots.rs). Nobody claims one. To change every one, edit this file and rebuild.
+//
+// HumanityOS cell design: the MEADOW. The row kept free for the stream, and the cells where a stair, a ramp or an
+// air shaft will come up, are grass until those are built, and everybody walks over them from the gardens to the
+// next street. Without it the ground there could be seen and not walked on: a person was stopped at the
+// garden's edge by nothing they could see.
+//
+// The park's metres (data/homes/shipped/park.ron): x runs along the ship's axis (34 m), z round the floor (55 m), its
+// front the z = 55 side, or its own street's where no cross path runs past. Open all round. What grows there is its garden
+// plan, data/homes/gardens/open_meadow.ron: tall grass with flowers, and a mown way across.
+(
+    kind: "meadow",
+    door: (17.0, 55.0),
+    body: (
+        width: 34.0,
+        depth: 55.0,
+        height: 5.0,
+        shell_material: 1,
+        roof_material: 4,
+        open_roof: true,
+        open_shell: [
+            (a: (0.0, 55.0), b: (34.0, 55.0), height: 0.0, material: 2),
+            (a: (34.0, 55.0), b: (34.0, 0.0), height: 0.0, material: 2),
+            (a: (34.0, 0.0), b: (0.0, 0.0), height: 0.0, material: 2),
+            (a: (0.0, 0.0), b: (0.0, 55.0), height: 0.0, material: 2),
+        ],
+        walls: [],
+        shell_thickness: None,
+        lights: [],
+        spawn: None,
+        structures: [],
+        road_nodes: [],
+        road_edges: [],
+        zones: [
+            (id: "meadow-green", type_id: "room_garden", origin: (0.0, 0.0, 0.0), size: (34.0, 3.0, 55.0), label: "Meadow", room_type: Some("garden")),
+        ],
+        rail_nodes: [],
+        rail_edges: [],
+    ),
+)

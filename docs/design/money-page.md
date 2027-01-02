@@ -38,7 +38,7 @@ From the top, a visitor sees:
    bar for each company or way of giving (next section), then what is held.
 3. **A coin's book**, last of all. Its notice first, then the coin checker's facts about it, then what its
    owner gets from it, buys, sells, pays to have posted about it, and holds. Its own part, with its own
-   totals: never between the ways to give and the goal, and with nothing from the roadmap in it (finding).
+   totals: never between the ways to give and what giving goes to (the monthly steps and the wishlist, [funding.md](funding.md)), and with nothing from the roadmap in it (finding).
 4. **Whose words these are**: the owner typed and signed them, on this day, with this key; the app checked the
    signature, and HumanityOS has not checked the figures.
 
@@ -232,8 +232,8 @@ paragraphs; no code holds them. The Donate page's question about HOS (`data/dona
 >
 > Holding HOS doesn't give you a share of HumanityOS, or any claim on its money. You don't need it to have a say,
 > either: Shaostoul listens to everyone, coin or no coin. Nothing is promised about the coin, or about how he will
-> use the money. He may buy or sell HOS at any time without saying so first. He doesn't control its price, which
-> can fall to nothing.
+> use the money. He may buy or sell HOS at any time without saying so first. Its price is set by the people who buy
+> and sell it, and he is one of them. A few big holders can move it a lot, and it can fall to nothing.
 
 In Chinese, for the same book's note in that language (the sentences of the Chinese Donate page):
 

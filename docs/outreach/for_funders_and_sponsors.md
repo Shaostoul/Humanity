@@ -166,9 +166,6 @@ No promises, only honest possibilities. Substantial support could mean:
   finish a language is one of the clearest things money would buy, because
   language is one of the biggest barriers between these tools and the
   people who need them most
-- hardware for testing on the cheap, old, low-power devices real people
-  actually own, above all the inexpensive Android phones the new phone app
-  is built for
 - real-world pilot programs: taking the tools to actual households and
   communities and measuring what changes
 

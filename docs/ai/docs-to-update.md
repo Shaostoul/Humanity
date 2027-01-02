@@ -27,6 +27,40 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2027-01-01, what anybody can do right away, said before the download (branch claude/before-you-download)
+- The front page, the Download page and the Game page, on the website and in the app, say that with the desktop app you can play in your own world, chat and
+  use every tool right away, and that the shared world opens with a small group first, with a link "How to ask to be let in". On the website's Game page
+  the card "The shared world" now starts with how to ask; in the app the link opens the question on the Game page itself.
+- It goes by itself once the server's owner lets everybody in (Server Settings, Waiting line, "Only verified people may enter").
+- Docs: `docs/user/` on getting started and on the Game page, `docs/user/every-page.md`, the help topics of Download and Game, `docs/admin/` on the waiting line.
+### 2027-01-01, the ship points its disc at the Sun (docs/design/world-frames-and-coordinates.md, ship-generator.md 3g)
+What a person sees: the great disc at the ship's stern faces the Sun always, the rings ride in its shade, and Earth goes round the ship once a
+day in place of lying under the floor. Earth lights the hull from outside, brightest at the ship's noon. Aboard, the compass names BOW and STERN. F11's
+card chooses which way the ship points: the disc at the Sun, the bow at the Sun, the floor at the planet, or the same way always.
+- Done in the same change: world-frames-and-coordinates.md, ship-generator.md, FEATURES.md.
+- Out of date: any guide or picture that has Earth under the ship's floor, sunlight that crosses the deck once a day, or N, E, S and W aboard;
+  the F11 card's new words in the other languages.
+### 2027-01-01, every world has one calendar (docs/design/game-clock.md, "One calendar per world")
+A new home begins on today's date, or on the one written beside the other choices on Characters > A new home. The sky, the season, the
+weather and the outdoor crops follow that date; the clock line on the screen shows it instead of "Day 12"; a field crop out of its season
+says on its card when it grows again; the days the game is closed count on it; an admin can set a server's date (Shared world clock, app
+and website). To bring up to date: whatever guide or help says a world begins in spring or shows "Day N" (grep `docs/user`, `data/help`),
+the guide to starting a home (the date it begins), the server owner's guide to the shared world's clock (its date), and the gardening
+guides (a winter start: plant under a roof first; the season's row on a crop's card). The Earth leans by its real tilt since the same
+day: the noon Sun stands low in December and high in June, days are short and long with it, and a solar panel on the ground gives less in
+winter. A guide that calls the days equally long on a planet's ground, or a panel's yield the same all year, is out of date; aboard the
+ship the day is twelve hours all year, as it was.
+### 2027-01-01, small windows (branch claude/small-windows)
+- Chat in a narrow window on a computer (under 720 points) shows one column at a time, as on a phone: the messages first, the rooms behind the arrow, the
+  people behind the person sign. "Choose your privacy" is no longer cut off. In the world the needs and the quest stand under the clock and the power.
+- Docs: `docs/user/` on Chat, where it describes three columns.
+### 2027-01-01, people shift their weight, Edit look is lit like the place behind it, and no clothes in the colour of skin (branch claude/other-leg)
+What a person sees: everybody who stands, their own figure too, moves their weight to the other leg every 25 to 70 seconds and keeps their
+feet where they are. In Edit look the lamps follow how bright the backdrop is, so the figure is well lit before all of them. People who did
+not choose their clothes never wear a shirt, trousers or a skirt close to the colour of their own skin. Out of date: `docs/FEATURES.md`, the
+lines on ways of standing (one leg for good), on Edit look's lamps and on the colours of clothes. Right already:
+`docs/design/character-animation.md`, `docs/design/bodies-from-bones.md`, `docs/user/creating/characters.md`.
+
 ### 2027-01-01, the ship hangs still on the Maps page (branch claude/still-map)
 - On Maps the whole ship stands still in the view and its rings turn. Before, your home stood still and the ship and the Sun went round it every 97 seconds.
 - After you drag the map or press "Stop following" near the ship, the view stays beside the ship as it flies, instead of losing it.
@@ -166,6 +200,14 @@ Shirts, coat and jumper lie better over a large chest, and trousers no longer co
 paragraph "The bodies are MakeHuman's (CC0)" (and the heights in it); `docs/user/creating/characters.md`, the lines on the sliders, on the
 suit under the clothes, on the files of our own (add `swimwear.ron`) and on `clothes`. Right already: `docs/design/bodies-from-bones.md`,
 the finding and the notices.
+
+### 2027-01-01, meadows behind the last gardens, a gate for the hens (branch claude/stream-meadow)
+- A row of the ring kept free for the stream, and the places where a stair or a ramp will come up one day, are open meadows now: tall grass with flowers
+  and a mown way, and people walk over them to the next street. They are in the ship's search as "Meadow" with their address.
+- Every kind of garden has flowers along the line to the garden behind. The line between a garden and its own grass is an oak board in the ground.
+- The hens' run has a garden gate of boards with narrow gaps. "Garden gate" is a new kind of door in the building editor.
+- The station's glass head on the square has glass doors, and they open for everybody who comes near.
+- Docs: `docs/user/creating/ship-and-home.md` (the styles of a door: `gate`; `bare_design` in `data/ship/gen_rules.ron`), any guide with a walk through the gardens.
 
 ### 2027-01-01, room for many people behind one address (branch local/three)
 - Server Settings, Flood defense has a new switch, "Room for many people behind one address", off as shipped: for a server whose people sit
@@ -442,5 +484,15 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2027-01-01, the Governance page is called Votes and lives at https://united-humanity.us/votes: `docs/outreach/dpg-application.md` still links the old address, and so do lines of `data/i18n/de.json`, `fr.json`, `ja.json` and `ru.json` (for the Duet). Dated findings stay as they are.
 - 2027-01-01, the refuge at the foot of the home's lift has a real pressure door (branch claude/ship-details; docs/design/ship-life-support.md 13.9): steel, with an orange handwheel on both sides that turns before the door swings. Guides that describe the refuge can say so. One new line to translate, for the building editor's list of doors: `construction.door_style.pressure`. The 3D model of the ship on https://united-humanity.us/colony and on the app's spec sheet now shows the leaves, the armor and the still rings.
 - 2027-01-01, the ship has no spine any more (branch claude/no-spine; docs/design/mothership-master-plan.md 1.32): nothing stands in her middle from the glass front to the disc, so the bow mast, its mirror, the glass observatory, the hub between the rings, the spokes and the lifts to the axis are gone too, and she is 6.0 km long and 919 million tonnes. Texts for everybody that still tell of a spine, a mast or an observatory need it taken out.
+- 2027-01-01, for the Claude Duet and Grok: the Donate page was rewritten, in the app and on the website (docs/design/funding.md, its top): 27 new or changed
+  lines under `donate` in `data/i18n/en.json`, the four short lines in `data/donate/methods.json`, and two answers in `data/donate/faq.json`. The coin's answer
+  comes first: Spanish and Chinese show the English until theirs is made again. It no longer says that Shaostoul doesn't control the price, and it says that the
+  commission reaches him in SOL and works a bit like an affiliate link. The Chinese note for the coin's book in `docs/design/money-page.md` follows it.
+  Guides that call the page's first part "the maintainer on Patreon" can say that the four ways stand side by side.
+- 2027-01-01, for the Claude Duet and Grok: the Donate page has monthly steps, a wishlist and "A server near you" in place of one goal (docs/design/funding.md,
+  "What giving goes to"). New to translate: `donate_goal` (52 lines) and `giving_admin` (80 lines) in `data/i18n/en.json`, `server_settings.topics.giving`, and the
+  texts of `data/donate/steps.json` and `data/donate/wishlist.json`. **Never translate `cite` in steps.json**: it is the line MIT asks for, word for word. Guides
+  that speak of a goal of $100,000 a year, or of a "funding goal", can say "what it costs each month" instead.
 - 2027-01-01, the lowest floor is a place you can walk, ride and drive through (docs/FEATURES.md, "The lowest floor, one line complete"; docs/design/ship-network.md): your pod has a roller door into a yard, a hall road and a lane lead to the cargo hall and to the foot of the town's tram stop, and the tram hangs 9 m under the deck with a view into the halls. `docs/user/getting-started.md` says "ride the tram" and nothing about the floor under the homes; `docs/outreach/since-last-update.md` names the pod and the first tram only.
 - 2027-01-01, the whole ship can be painted (branch claude/ship-looks; docs/design/ship-looks.md): Settings > Graphics has "The ship's paint", bare metal first and then every text file of `data/patterns/` that suits a ship, the lagoon as the first; clothes will use the same files. Guides that say how the ship looks from outside, and the modders' guide beyond its line in docs/user/creating/ship-and-home.md. Seven new lines to translate, `graphics.ship_paint` and after it, `patterns.name` and `patterns.says`.
+- 2027-01-01, the first download is small now, from the next release on (docs/design/downloadable-packs.md section 7): about 146 MB on Windows (154 on a Mac, 164 on Linux) with the program, the pages and the tools, and the game's world, about 620 MB, comes by itself once the app runs, on a quiet line with Pause. Play waits for it and says how long. Everything in one file stays a second choice on the Download page. **Only once a release after v0.1601.0 is out** (until then the download is the whole game, about 750 MB): texts that still say the download holds the whole game, or name its size, are to be changed (`docs/user/`, the guides, the welcome pages). New lines to translate: `world_files.*`, `download.world_after`, `download.whole`, `download.whole_hint` and `download.from_github`; eight lines `app_update.left_out_*` are gone.

@@ -17,13 +17,13 @@
 //! and grass (`streets`), where the strips stand open, and the whole looks they are drawn in (data/ship/looks.ron), so the two are one street.
 //!
 //! WHAT EACH CELL SHOWS. A home's cell the model home its plot is (`home_variety::model_of`, by the plot's own
-//! name), the same as stands there when it stands whole; a park or commons the design it has there
-//! (`ring_plots::shared_cell_faces`).
+//! name), the same as stands there when it stands whole; a park, a commons or the meadow where nothing is built yet the design
+//! it has there (`ring_plots::design_of`, `shared_cell_faces`). The herds' grass alone is bare ground.
 
 use crate::drums::FarPlots;
 use crate::home_cells::PlotKey;
 use crate::home_variety::{model_of, seed_of};
-use crate::ring_plots::{shared_cell_faces, CellDesign, PLOT_KIND};
+use crate::ring_plots::{design_of, shared_cell_faces, CellDesign, PLOT_KIND};
 use crate::ship_gen::sizing::RingGrid;
 use crate::ship_gen::{CellKind, GenRules, WaysRound};
 use crate::ship_looks::ShipLooks;
@@ -159,7 +159,7 @@ impl PlotFloor {
             };
             let (picture, turned) = match kind {
                 CellKind::Home => ((PLOT_KIND, homes.map(|n| model_of(ship, &id, n))), row % 2 == 1),
-                CellKind::Shared(k) => match shared_cell_faces(grid, rules, deal.designs, k, row, col) {
+                CellKind::Shared(_) | CellKind::Kept(_) => match design_of(rules, deal.designs, kind).and_then(|k| shared_cell_faces(grid, rules, deal.designs, k, row, col)) {
                     Some((d, turned)) => ((d.kind.as_str(), None), turned),
                     None => continue,
                 },
@@ -168,7 +168,7 @@ impl PlotFloor {
                     Some(place) => ((place.as_str(), Some(row as usize % 2)), false),
                     None => continue,
                 },
-                CellKind::Grass(_) | CellKind::Kept(_) => continue,
+                CellKind::Grass(_) => continue,
             };
             // Past the most there is room for, a new picture's cells stand bare.
             let n = pictures.iter().position(|(k, m)| (k.as_str(), *m) == picture).or_else(|| {
@@ -447,8 +447,8 @@ mod tests {
     /// the middle of every park and shared place `ring_plots` stands on the ring is on a bare cell,
     /// and no other cell with a design is bare; every home's plot stands on the cell it is named by
     /// (2026-12-23), and every home's cell shows the model home its plot is dealt, every model shown
-    /// somewhere; every park its own design; and the cells of the ways (stairs,
-    /// ramps, shafts), which have no design, are bare.
+    /// somewhere; every park its own design; and the cells of the ways (stairs, ramps, shafts) and the rows
+    /// kept free, which have nothing built on them yet, the open meadow.
     #[test]
     fn plot_floor_shows_a_home_on_every_cell_but_the_shared_ones() {
         let (drums, d, plan) = steel_ship();
@@ -515,14 +515,17 @@ mod tests {
                         same += 1;
                     }
                 }
-                CellKind::Shared(k) => assert_eq!(shows.map(|(kind, _)| kind), shared_cell_faces(g, &d.rules, &designs, k, row, col).map(|(c, _)| c.kind.clone()), "({row}, {col})"),
-                CellKind::Grass(_) | CellKind::Kept(_) => {
+                CellKind::Shared(_) | CellKind::Kept(_) => {
+                    let k = design_of(&d.rules, &designs, holds).unwrap_or_else(|| panic!("({row}, {col}) has no design"));
+                    assert_eq!(shows.map(|(kind, _)| kind), shared_cell_faces(g, &d.rules, &designs, k, row, col).map(|(c, _)| c.kind.clone()), "({row}, {col})");
+                }
+                CellKind::Grass(_) => {
                     assert_eq!(shows, None, "({row}, {col}) is grass");
                     grass += 1;
                 }
             }
         }
-        assert_eq!(grass, g.grass + g.kept, "every cell of the herds' grass and of the kept rows is bare ground");
+        assert_eq!(grass, g.grass, "every cell of the herds' grass is bare ground");
         assert_eq!((each.len(), same), (recipe.models, ids.len()), "every model stands somewhere, and every plot of the ship's was looked at");
     }
 

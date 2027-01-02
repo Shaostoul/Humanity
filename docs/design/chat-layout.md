@@ -195,7 +195,8 @@ More twice (once in each row) and the message box sharing its row with five butt
    small style (one line, cut short, the whole of it in the room's information on a tap), and one
    menu button at the right holding Copy link, Switch server, the room's information and its
    notification setting. The server strip and the Rooms back row fold into it on a phone; a desktop
-   keeps them as they are.
+   keeps them as they are. (**Checked against the code 2027-01-01:** the app shows this one-column
+   layout in a computer's window under 720 points wide too, `phone::one_column`.)
 2. **No duplicate More.** On a phone the secondary row's More and the primary row's More are one:
    the primary row keeps its More, the secondary row shows only the tabs that fit and scrolls
    sideways for the rest (the egui ScrollArea the page's tab rows already use), or folds into the
