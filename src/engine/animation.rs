@@ -672,6 +672,7 @@ pub(crate) struct AnimationRuntime {
     /// The clothes of everybody past the near tier (engine::shared_clothes).
     wardrobe: crate::engine::shared_clothes::Wardrobe,
     /// The last few meshes of who is looked at while their look changes (`engine::person_build`).
+    // reuse: site: nothing is kept, and each is built again on every frame.
     kept_meshes: person_build::Kept,
     /// Those clothes' A/B (showcase `shared_clothes` 0): painted on the shared body, as they were until 2026-12-25.
     pub(crate) clothes_on: bool,
