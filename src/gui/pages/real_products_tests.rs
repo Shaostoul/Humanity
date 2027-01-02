@@ -117,7 +117,7 @@ fn i_own_one_puts_the_product_on_the_stuff_list_with_its_number() {
     frame(&mut state, vec![]);
     let shapes = frame(&mut state, vec![]);
     let own = t("market.real.own");
-    let mut buttons: Vec<egui::Pos2> = shapes.iter().filter_map(|s| find_text_in_shapes(std::slice::from_ref(s), own)).map(|r| r.center()).collect();
+    let mut buttons: Vec<egui::Pos2> = shapes.iter().filter_map(|s| find_text_in_shapes(std::slice::from_ref(s), own)).map(|r| r.rect.center()).collect();
     buttons.sort_by(|a, b| a.y.total_cmp(&b.y));
     let at = buttons[nth]; // one card to a row on so narrow a page
     let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
