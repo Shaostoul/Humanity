@@ -261,7 +261,7 @@ The operator, 2027-01-01: "We could transport a giant mech that weighs 100 tons.
 |---|---|---|---|---|---|
 | **People** | hanging tram | 10 t | 24 t | 1.5 x 2.2 m, through its doors | 72 km/h |
 | **Goods** | the same beam, a goods car | 30 t | 40 t | one sea box, 2.44 x 2.59 x 6.06 m | 72 km/h |
-| **Heavy** | the lowest floor, on a flat carrier with 24 driven wheels | 150 t | 185 t | 6 m wide, 7.3 m high on its deck of 1.2 m | 5 km/h loaded |
+| **Heavy** | the lowest floor, on a flat carrier with 24 driven wheels (planned) | 150 t | 185 t | 6 m wide, 7.3 m high on its deck of 1.2 m | 5 km/h loaded |
 | **Walking by itself** | the lowest floor | 100 t | | 6 m wide, 8.5 m high | 5 km/h |
 | **On the grass** | streets | 5 t | | a cart, a car, an ambulance | 25 km/h |
 
@@ -279,8 +279,10 @@ The operator, 2027-01-01: "We could transport a giant mech that weighs 100 tons.
 - **Who waits for whom.** The 2,259 boxes a day never come under the homes (section 3.1). In a hall a carrier takes the road's two lanes, 7.3 m, and the
   carts' track beside them waits: the clock gives each carrier its stretch, from crossing to crossing, before it sets off. From one crossing to the next, 228 m, takes 165 s at 5 km/h, and a cart loses no more than that.
   Two carriers never meet, for the second is given its stretch when the first has left it.
-- **One small file** (planned, `data/ways/loads.ron`): each class with its load, height, width and speed and the kinds of way it may use. Vehicles, doors, lifts and "Guide me" read it, and a sign
-  at each way says what fits: a height, a width and a weight.
+- **One small file,** `data/ways/loads.ron` (since 2027-01-01): each class with its load, height, width and speed and the kinds of way it may use. Nobody can allow there what doesn't go through: a class
+  higher or wider than its way is refused by name (`crates/humanity-ship/src/ways/loads.rs`). White signs with a red ring say how high and how heavy: over every door into a lane (4.4 m, 40 t), and on
+  the lowest row of the boards over the hall roads (8.5 m, 185 t). Those boards hung 4.6 m over the road, and hang at 8.7 m now. Vehicles, lifts and "Guide me" read the file when there
+  are vehicles that don't fit everywhere (planned).
 
 ## 3. What moves, and how much
 

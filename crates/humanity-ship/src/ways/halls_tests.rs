@@ -247,3 +247,25 @@ fn halls_are_walked_into_from_a_pod_and_from_a_tram_stop() {
     let held = walk(&[(foot.x + 7.0, foot.z + 7.0), (foot.x + 13.0, foot.z + 7.0)]);
     assert!(held.x < foot.x + 8.6, "beside the stop's door they walk through its wall, to {held:?}");
 }
+
+/// A HALL'S ROAD IS AS HIGH AS ITS SIGNS SAY: nothing of the hall stands on the two lanes or hangs over them lower than that, and nor do the
+/// boards with the signs themselves.
+#[test]
+fn halls_nothing_hangs_over_the_road_lower_than_its_signs_say() {
+    let (low, halls) = shipped();
+    let signs = signs::Signs::load(&data_dir(), &halls).unwrap_or_else(|e| panic!("{e}"));
+    let clear = low.road.clear_m as f32;
+    assert!(signs.boards.up_m >= clear, "the boards hang {} m over the road, and say {clear}", signs.boards.up_m);
+    let [a, b] = low.halls[low.middle_hall];
+    let (wide, long) = ((b - a) as f32, low.cell_m().1 as f32);
+    let from = wide - low.road.wide_m() as f32;
+    let lanes = [from, from + low.road.across.iter().filter(|b| b.runs.is_some()).map(|b| b.to_m as f32).fold(0.0, f32::max)];
+    let mut looked = 0;
+    for p in halls.parts.iter().filter(|p| p.on.iter().any(|on| matches!(on, On::Hall | On::HallLane | On::HallTram))) {
+        for (lo, hi) in boxes(p, wide, long).into_iter().filter(|(lo, hi)| lo.x < lanes[1] && hi.x > lanes[0]) {
+            assert!(hi.y < 0.02 || lo.y >= clear, "{} from {lo} to {hi} is in the way of what is {clear} m high", p.of);
+            looked += 1;
+        }
+    }
+    assert!(looked > 20, "{looked} looked at");
+}

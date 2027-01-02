@@ -413,7 +413,8 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   size, the seam width, roughness and metallic. The roof's steel is `dark_bronze_steel`, and its
   bars are `roof_bar_steel`. The running game reads it again when you save.
 - **`data/ways/`**: the streets, roads, lanes and tram lines of the ship, as one network (`docs/design/ship-network.md`), in three
-  files that say at their heads what every field means. `kinds.ron` has a row for each kind of way: what lies across it, band by
+  files that say at their heads what every field means. `loads.ron` says what may go where, from people to a mech of
+  100 t, and the signs at the ways follow it. `kinds.ron` has a row for each kind of way: what lies across it, band by
   band from one edge to the other (`to_m` is where a band ends, in metres, `look` its row of `looks.ron`; leave it out and what
   lies under it shows), who may use each band, how fast they go, and for the tram how it runs and how big its car is.
   `town_avenue` are the eight streets along the ring that have a town centre, Main Street among them, `avenue` the other 56
