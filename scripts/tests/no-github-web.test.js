@@ -61,8 +61,8 @@ const px = (p) => (process.platform === 'win32' ? p.replace(/\\/g, '/').replace(
 test("every deploy writes the Claude tab's /dev-info/ files, valid JSON whatever the commit's subject says", () => {
   const sh = read('scripts/sync-web-root.sh').replace(/\r\n/g, '\n');
   const start = sh.indexOf('mkdir -p "$DST/dev-info"');
-  const end = sh.indexOf('echo "web root synced', start);
-  assert.ok(start > 0 && end > start, 'the deploy writes /dev-info/');
+  const end = sh.indexOf('\nfi\n', sh.indexOf('docs/PRIORITIES.md', start)) + 4;
+  assert.ok(start > 0 && end > start + 4, 'the deploy writes /dev-info/');
   const tmp = fs.mkdtempSync(path.join(require('../lib/scratch.js').dir(), 'hos-devinfo-'));
   const src = path.join(tmp, 'src');
   const dst = path.join(tmp, 'dst');

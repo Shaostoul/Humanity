@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3202 Rust files (1,326,598 lines) under `src/` and `crates/*/src/`; 288 JavaScript files (157,979 lines) under `web/`.
+3202 Rust files (1,326,598 lines) under `src/` and `crates/*/src/`; 288 JavaScript files (157,982 lines) under `web/`.
 
 ## Folders
 
@@ -3228,7 +3228,7 @@
 - `other-devices.js` (35): This account's other devices, for the words under Unfollow and Block (2026-11-29, BUG-437). Main items: others, note.
 - `over-limit.js` (69): Characters past a field's limit, shown as they are typed: the part within the limit as usual, Main items: mirrorOf, hosOverLimit.
 - `own-fingerprint.js` (92): own-fingerprint.js: a person's OWN key fingerprint, in words (2026-11-21, the owner branch's Main items: words, hintOn, fill, showOnSettings.
-- `page-guide.js` (161): ── page-guide.js ───────────────────────────────────────── Main items: place, route, kept, keep, wanted, el, button, build (+3 more).
+- `page-guide.js` (164): ── page-guide.js ───────────────────────────────────────── Main items: place, route, kept, keep, wanted, el, button, build (+4 more).
 - `person-color.js` (57): The colour of each person's name and picture on the website (2026-12-25). The operator, of #global: "I feel Main items: hueOf, hueOfKey, hueOfLine, ink, style.
 - `person-controls.js` (144): ── person-controls.js ──────────────────────────────────────────────────── Main items: lower, controlsFrom, mb, isDefault, readAll, get, set, levelOf (+2 more).
 - `phrase-cover.js` (202): ── phrase-cover.js ───────────────────────────────────────────────────────── Main items: say, cover, words, code.
