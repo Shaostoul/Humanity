@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3202 Rust files (1,326,598 lines) under `src/` and `crates/*/src/`; 288 JavaScript files (157,979 lines) under `web/`.
+3202 Rust files (1,326,621 lines) under `src/` and `crates/*/src/`; 288 JavaScript files (157,979 lines) under `web/`.
 
 ## Folders
 
@@ -1688,7 +1688,7 @@
 - `settings_garden.rs` (52): Settings > Gameplay > Garden updates (2026-10-31, docs/design/farm-clock.md rung 2, `systems::farming::clock`). Main items: draw.
 - `settings_music.rs` (116): Settings > Music (docs/design/music.md, sections 7a, 10, 11 and 15): how the game's live music sounds. Main items: draw.
 - `settings_time.rs` (104): Settings > Gameplay > Time: the one game clock's three settings (2026-09-27, decision-briefs.md Brief 6, `systems::time`). Main items: day_in_real_time, draw.
-- `settings.rs` (3099): Settings panel with sidebar navigation and category content panels. Main items: IdentityOnDevice, section_name, draw, folded, build_link_qr_texture, restore_from_phrase, recover_failed, identity_on_device (+24 more).
+- `settings.rs` (3104): Settings panel with sidebar navigation and category content panels. Main items: IdentityOnDevice, section_name, draw, folded, build_link_qr_texture, restore_from_phrase, recover_failed, identity_on_device (+24 more).
 - `ship_stores.rs` (191): THE SHIP'S STORES (docs/design/ship-stores.md): the window a home's stores hatch opens (its walk-up card, pages/hud.rs) and a crew member who hands things out (gui/talk/card.rs). Main items: Shelf, shelves, draw.
 - `showroom.rs` (892): The character picker and the look editor: one stage with your character turning on it, in three modes: 0 = the picker: WHO you go in as (a column on the left), and one Enter bar along the bottom th... Main items: Drawn, who_width, drawn, stage_shift, shift_for, draw, name_for_new, rebalance_shares (+1 more).
 - `studio_live.rs` (91): Go Live, on the Studio page's state: what a broadcast would send and where, and why there can be none. Main items: SENDS_TO.
