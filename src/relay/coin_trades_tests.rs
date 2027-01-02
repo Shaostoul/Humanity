@@ -165,6 +165,16 @@ async fn the_answer_says_why_there_is_no_chart() {
     assert_eq!(ask(off, week).await.0, 403);
 }
 
+/// A server that follows as many coins as it may says so of the next one, and goes on telling of those it follows. Red with that
+/// answer left out.
+#[tokio::test]
+async fn a_full_server_says_so() {
+    let mut b = Bench::new("coin-prices-full", THEN).await;
+    b.reader.rules.coins = 1;
+    let why = |address: &str| prices(&b.db, &b.reader.rules, &Asked { address: address.into(), range: DAY, step: 300 }, &b.trading, THEN).unwrap()["why"].clone();
+    assert_eq!((why("Another"), why(COIN)), (json!("full"), json!("reading")));
+}
+
 /// The answer holds what was asked for: that stretch, in that step or one that fits what there is.
 #[tokio::test]
 async fn the_answer_holds_the_stretch_that_was_asked_for() {

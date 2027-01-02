@@ -54,7 +54,8 @@ terms this program cannot meet.
 
 1. **From the day somebody first looks at a coin: every trade.** Once a minute the server asks for the pool's new transactions and reads each.
 2. **The time before: one price for each hour or day**, about five questions each.
-3. **HOS's whole past can be read once, trade by trade.**
+3. **The whole past of a coin with few trades could be read once, trade by trade,** and would then have candles from its first day. Not built: HOS alone
+   had 82,410 trades in its first six days, and reading those takes about as many days at half of a free plan's questions.
 
 It takes a Solana server of the owner's own (`SOLANA_RPC_URL`); a free plan is enough. Without one a server shows the price of now and no chart, and says so.
 
