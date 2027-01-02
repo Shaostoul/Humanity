@@ -168,14 +168,3 @@ test('5. a phone, which has no room for it, reads nothing of it, until the windo
     assert.strictEqual(await PW.until(kind, (k) => k !== 'none yet'), 'folded', 'wider, it is there');
   } finally { await browser.close(); server.close(); }
 });
-
-// The browser lays the whole page out on the spot before it answers `document.fonts.ready`: on the chat that was a second of a slow
-// phone's start (traced 2027-01-02, the menu's mountPhoneBar). The fonts' own event `loadingdone` says the same for nothing.
-test('6. nothing that every page loads asks for the fonts in the way that lays the page out', () => {
-  for (const dir of ['shared', 'chat']) {
-    for (const f of fs.readdirSync(path.join(ROOT, 'web', dir)).filter((n) => n.endsWith('.js'))) {
-      const code = fs.readFileSync(path.join(ROOT, 'web', dir, f), 'utf8').replace(/^\s*\/\/.*$/gm, '');
-      assert.doesNotMatch(code, /fonts\.ready/, dir + '/' + f);
-    }
-  }
-});

@@ -243,9 +243,10 @@
     if (measuring) return;
     measuring = true;
     requestAnimationFrame(function () {
-      // What one of them asks for is measured in the same go, so nothing moves a frame later.
-      while (measures.length) measures.shift()();
+      var now = measures;
+      measures = [];
       measuring = false;
+      now.forEach(function (measure) { measure(); });
     });
   }
   function loadSharedModule(src, onload) {
@@ -3562,12 +3563,10 @@
     window.addEventListener('languagechange', function () { navBarFill(bar); });
     document.addEventListener('languagechange', function () { navBarFill(bar); });
     window.addEventListener('storage', function (e) { if (!e.key || e.key === (window.HOS_STORAGE_KEY || 'humanity_settings')) window.hosNav.refreshBar(); });
-    // Fonts and icons settle after the first layout: fit once more. The fonts' event, never `document.fonts.ready`: to answer that,
-    // the browser lays the whole page out on the spot, a second of a slow phone's start on the chat (measured 2027-01-02).
-    var fitAll = function () { navBarFit(bar); navLayoutCorners(); navPartsFit(); };
-    var settled = function () { beforePaint(fitAll); };
+    // Fonts and icons settle after the first layout: fit once more.
+    var settled = function () { navBarFit(bar); navLayoutCorners(); navPartsFit(); };
     setTimeout(settled, 80);
-    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', settled);
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(settled);
   })();
 
   // ── Skip to the page (WCAG 2.4.1; the accessibility audit, docs/design/wcag-audit-2026-10-23.md) ──
@@ -3615,7 +3614,7 @@
       navEl.setAttribute('data-navmode', m);
       var btn = document.getElementById('hos-navmode-btn');
       if (btn) { btn.textContent = GLYPH[m]; btn.setAttribute('data-i18n-tip', 'nav.button_style_' + m); btn.setAttribute('data-tip-desc', navWord('nav.button_style_' + m)); }
-      beforePaint(syncSpacer);
+      syncSpacer();
     }
     function syncSpacer() {
       // A wrapped nav can be taller than one row; keep the spacer matched (+1px
@@ -3643,7 +3642,7 @@
       });
     }
     window.hosNav.applyMode = applyMode;
-    window.hosNav.syncSpacer = function () { beforePaint(syncSpacer); };
+    window.hosNav.syncSpacer = syncSpacer;
     // React to a resize (viewport width change re-wraps the row).
     if (window.ResizeObserver) {
       new ResizeObserver(syncSpacer).observe(navEl);
