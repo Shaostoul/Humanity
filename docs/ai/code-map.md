@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3081 Rust files (1,300,706 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (155,357 lines) under `web/`.
+3081 Rust files (1,300,932 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (155,357 lines) under `web/`.
 
 ## Folders
 
@@ -778,7 +778,7 @@
 - `shots.rs` (163): HOW EACH GUN BEHAVES (2027-01-01; docs/design/combat-on-two-rings.md, piece R1): rounds a minute, magazine, time to reload, spread and kick, for every row of `data/equipment.csv` whose skill is mar... Main items: Range, Real, Measure, Gun, Shots, shipped_equipment, FILE, KEY (+1 more).
 - `targets.rs` (498): TARGETS (2027-01-01; docs/design/combat-on-two-rings.md, piece R2): plates that fall and stand up again, paper that counts rings, one that moves on a rail. Main items: Kind, Ring, Paper, Plate, Rail, Placed, Targets, Score (+5 more).
 - `wall.rs` (229): THE WALL BETWEEN THE SIDES (2027-01-01; docs/design/combat-on-two-rings.md, piece P3): a shot that crosses from the guns side of ring 1 to the quiet side ends at the line. Main items: Line, SideWall.
-- `ways_in.rs` (196): WAYS IN (2027-01-02; docs/design/combat-on-two-rings.md, piece B3): every street of the back ring has several ways in (street, tram tunnel, below, lifts); the other side closes and opens them. Main items: Side, Kind, WaysIn, Open, ways_of, open_count, start, other_side (+4 more).
+- `ways_in.rs` (312): WAYS IN (2027-01-02; docs/design/combat-on-two-rings.md, piece B3): every street of the back ring has several ways in (street, tram tunnel, below, lifts); the other side closes and opens them. Main items: Side, Kind, WaysIn, Open, ways_of, open_count, open_from_outside, start (+7 more).
 - tests: `hold_tests.rs`, `many_tests.rs`, `places_tests.rs`, `range_tests.rs`, `shot_tests.rs`, `shots_tests.rs`, `targets_tests.rs`, `wall_tests.rs`, `ways_in_tests.rs`
 
 ## crates/humanity-systems/src/construction/
