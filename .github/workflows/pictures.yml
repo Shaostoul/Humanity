@@ -89,7 +89,8 @@ jobs:
           git fetch -q --depth 1 origin main
           mkdir before
           git archive FETCH_HEAD web | tar -x -C before
-          node scripts/web-speed.js --against "$PWD/before/web" --pages "$(IFS=,; echo "${asked[*]}")" --langs en,es --runs 5 --large
+          node scripts/trial/make.js ../var
+          for v in A B C D E; do echo "variant $v"; node scripts/web-speed.js --against "$PWD/../var/$v/web" --pages chat --langs en --runs 7; done
 
       - uses: actions/upload-artifact@v4
         if: always()
