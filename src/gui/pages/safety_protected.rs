@@ -109,16 +109,14 @@ fn pin_fields(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, preset: &P
 }
 
 /// The section, drawn last on Settings > Safety.
-pub(crate) fn draw_protected_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: egui::Color32) {
+pub(crate) fn draw_protected_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if !crate::engine::protected::ensure_preset(state) {
         // Without the preset there are no words to show it with. The reason is in the log only:
         // a parser's message on screen would be words the preset did not choose (10h, "Words").
         return;
     }
     let Some(preset) = state.chat.protected.preset.clone() else { return };
-    widgets::subsection_header(ui, theme, accent, &preset.name, "");
-    widgets::card(ui, theme, |ui| {
-        ui.set_min_width(ui.available_width());
+    widgets::card_titled(ui, theme, state.prefs.settings.hint_display, &preset.name, &preset.summary, |ui| {
         if state.chat.protected.setup.on {
             draw_on(ui, theme, state, &preset);
         } else {
@@ -127,8 +125,6 @@ pub(crate) fn draw_protected_section(ui: &mut egui::Ui, theme: &Theme, state: &m
                     if widgets::Button::primary(&preset.button).show(ui, theme) {
                         crate::engine::protected::begin(state);
                     }
-                    ui.add_space(theme.spacing_xs);
-                    widgets::body_hint(ui, theme, &preset.summary);
                 }
                 Some(SetupStep::Read) => draw_read(ui, theme, state, &preset),
                 Some(SetupStep::ChoosePin) => draw_choose_pin(ui, theme, state, &preset),

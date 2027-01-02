@@ -64,14 +64,14 @@ pub struct ProfileArea {
     /// The person's own profile copy per server and the saves waiting (pages/own_profile.rs).
     pub own_profile: crate::gui::pages::own_profile::OwnProfile,
     pub privacy_tiers_cache: Vec<crate::gui::pages::privacy::PrivacyTier>, // reuse: site: read again with it off (privacy::tiers_kept)
-    pub privacy_tier_selection: String,
-    pub privacy_tier_prompt_open: bool,
 }
 
 impl Default for ProfileArea {
     fn default() -> Self {
         Self {
-            user_name: "Player".to_string(),
+            // Nobody is called anything until they say so: the first window's box is empty (it said "Player", in red,
+            // until 2027-01-01), and an account brought back takes the name its server knows it by.
+            user_name: String::new(),
             profile_name: String::new(),
             profile_public_key: String::new(),
             profile_section: ProfileSection::Identity,
@@ -110,8 +110,6 @@ impl Default for ProfileArea {
             active_profile_section: "body".to_string(),
             own_profile: Default::default(),
             privacy_tiers_cache: Vec::new(),
-            privacy_tier_selection: String::new(),
-            privacy_tier_prompt_open: false,
         }
     }
 }

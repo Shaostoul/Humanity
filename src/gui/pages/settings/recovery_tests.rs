@@ -87,7 +87,7 @@ fn settings_account_has_recovery_right_after_security() {
 #[test]
 fn the_words_are_for_people_and_the_three_parts_are_there() {
     let mut state = GuiState::default();
-    let t = drawn(&mut state, |ui, theme, state| draw(ui, theme, state, theme.info()));
+    let t = drawn(&mut state, |ui, theme, state| draw(ui, theme, state));
     let all = all_text(&t);
     for word in [
         "Shamir", "Kyber", "DID", "signed_object", "signed object", "key_rotation", "recovery_share", "guardian",

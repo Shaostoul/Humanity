@@ -1,4 +1,4 @@
-# How loud each kind of sound plays with Settings > Audio > "Even out loudness" on.
+# How loud each kind of sound plays with Settings > Sound > "Even out loudness" on.
 # Read by crates/humanity-core/src/audio/levels.rs; the design, the sources for every number and
 # the honest limits are in docs/design/loudness.md.
 #

@@ -1,4 +1,4 @@
-//! The memory each installed set of instruments takes while its parts play, for Settings > Audio >
+//! The memory each installed set of instruments takes while its parts play, for Settings > Sound >
 //! Instruments (2026-11-14, docs/design/music.md section 23, "Memory"): the same honesty CLAUDE.md
 //! asks of a graphics setting ("say what it actually changes and what it costs"), for music.
 //!

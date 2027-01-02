@@ -584,7 +584,7 @@ pub fn draw_screen(
                                 if widgets::compact_button(ui, theme, label, ButtonVariant::Secondary) {
                                     actions.sound = true;
                                 }
-                                // Its own volume (2026-11-06): it starts at Settings > Audio's start
+                                // Its own volume (2026-11-06): it starts at Settings > Sound's start
                                 // volume; a move is the last volume the next video starts at.
                                 let (bar, _rect) = crate::gui::widgets::video_view::track_bar_at(ui, theme, "screen_volume", view.volume, crate::gui::widgets::video_view::VOLUME_BAR_WIDTH, view.sound_on, crate::gui::widgets::video_view::TrackReport::Live, "video.volume_hint");
                                 #[cfg(test)]
@@ -696,7 +696,7 @@ pub struct VideoProvider {
     /// sounding on every boot. Not saved: a fresh boot is quiet again.
     sound_on: bool,
     /// The clip's own volume, 0 to 1, on top of the master and sound-effects sliders and the
-    /// distance (2026-11-06): a clip that opens starts at Settings > Audio's start volume
+    /// distance (2026-11-06): a clip that opens starts at Settings > Sound's start volume
     /// (humanity_core::audio::start_volume, my last volume or a set one); the strip's bar moves it.
     volume: f32,
     /// The Open picker while it is up.
@@ -792,7 +792,7 @@ impl VideoProvider {
                 if self.want_playing {
                     p.play();
                 }
-                // A clip that opens is a new video: it starts at the start volume (Settings > Audio).
+                // A clip that opens is a new video: it starts at the start volume (Settings > Sound).
                 self.volume = humanity_core::audio::start_volume::start_volume();
                 log::info!(
                     "[Screens] video {:?} opened from {} ({}x{}, {:.2} s, audio: {})",

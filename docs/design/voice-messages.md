@@ -114,7 +114,7 @@ operator's adb session):
 4. **Playing through the phone's speaker** at the app's volume.
 5. **A message recorded on the phone plays on the desktop and in Chrome, Firefox and Safari 18.4**,
    and one recorded in each browser plays on the phone.
-6. **A real microphone on the desktop** (and the input device chosen in Settings > Audio).
+6. **A real microphone on the desktop** (and the input device chosen in Settings > Sound).
 
 ## 6. Left out of rung 1, on purpose
 

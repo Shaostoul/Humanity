@@ -219,7 +219,7 @@ cargo check --features native
 node scripts/warnings-ratchet.js relay              # config is native-only, but run it before any Rust push
 just test-lib survives_a_restart
 just lints                                           # the two settings lints, i18n_lint, the theme lints
-just snapshot settings_full                          # the whole page as a picture; needs a GPU
+just snapshot settings_parts                         # every part of the page as a picture; needs a GPU
 ```
 
 `just snapshot` needs a GPU: without one each page is skipped with a note and the run still exits

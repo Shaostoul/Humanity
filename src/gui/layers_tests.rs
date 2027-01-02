@@ -388,13 +388,6 @@ fn cases() -> Vec<Case> {
             decide: true,
         },
         Case {
-            name: "the privacy choice",
-            open: |s| s.profile.privacy_tier_prompt_open = true,
-            draw: |c, t, s| crate::gui::pages::privacy::draw_privacy_tier_modal(c, t, s),
-            is_open: |s| s.profile.privacy_tier_prompt_open,
-            decide: true,
-        },
-        Case {
             name: "the death screen",
             open: |s| s.world.player_death_cause = Some("a fall".into()),
             draw: |c, t, s| crate::gui::pages::hud::draw_death_screen(c, t, s),

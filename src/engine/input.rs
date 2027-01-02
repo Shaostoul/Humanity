@@ -304,26 +304,23 @@ mod tests {
     }
 
     /// THE WINDOWS THAT NEEDED ALT HELD (2026-10-04, the first-hour audit's
-    /// F2): the ship's stores' window, the first-connect "Choose your
-    /// privacy" window and a pinned machine card (whose Fill, Take and Stores
-    /// buttons sit under it) all have buttons, and the captured-mouse rule
+    /// F2): the ship's stores' window and a pinned machine card (whose Fill, Take and Stores
+    /// buttons sit under it) have buttons, and the captured-mouse rule
     /// counted none of them, so the cursor stayed grabbed and the camera turned
     /// under it until the player held Alt, which nothing on screen mentions.
     /// Each now frees the cursor and stops mouse-look, the way a page does.
     ///
     /// Red, run on the rule before this (both rules with the terms they had):
-    /// "the vendor window must free the cursor" (as it was then), the first of the three it
+    /// "the vendor window must free the cursor" (as it was then), the first of those it
     /// checks; that rule had no term for the other two either.
     #[test]
-    fn the_stores_privacy_and_pinned_card_windows_free_the_cursor() {
+    fn the_stores_and_pinned_card_windows_free_the_cursor() {
         let mut stores = in_world();
         stores.acting.stores_open = true;
-        let mut privacy = in_world();
-        privacy.profile.privacy_tier_prompt_open = true;
         let mut pinned = in_world();
         pinned.build.machine_labels.push(a_label());
         pinned.build.selected_machine = Some(0);
-        for (what, g) in [("the stores window", &stores), ("the privacy window", &privacy), ("the pinned machine card", &pinned)] {
+        for (what, g) in [("the stores window", &stores), ("the pinned machine card", &pinned)] {
             assert!(cursor_free_for(g, false), "{what} must free the cursor");
             assert!(!mouse_look_allowed(g, false), "{what} must stop the camera turning under the pointer");
         }
@@ -360,9 +357,6 @@ mod tests {
         cases.push(expanded_in_world());
         let mut g = in_world();
         g.acting.stores_open = true;
-        cases.push(g);
-        let mut g = in_world();
-        g.profile.privacy_tier_prompt_open = true;
         cases.push(g);
         let mut g = in_world();
         g.build.machine_labels.push(a_label());

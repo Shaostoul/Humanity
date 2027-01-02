@@ -1,4 +1,4 @@
-//! The "Size of everything" setting (Settings > Basics, and Theme > Text): ONE scale for the whole desktop app (BUG-225).
+//! The "Size of everything" setting (Settings > Look and language, and Theme > Text): ONE scale for the whole desktop app (BUG-225).
 //!
 //! `settings.font_size` is a percent of the app's designed size, from 100 to 200 (WCAG 1.4.4,
 //! "resize text", asks that text can reach 200% with nothing lost). It is egui's ZOOM FACTOR on
@@ -136,25 +136,31 @@ pub fn before_frame(ctx: &Context, input: &mut RawInput, percent: &mut f32, keys
     (*percent - before).abs() > f32::EPSILON
 }
 
-/// The size of everything row of Settings > Basics and Theme > Text: its words, a slider from 100% to 200%, the value as a
+/// The size of everything row of Settings > Look and language and Theme > Text: its words, a slider from 100% to 200%, the value as a
 /// percent, and the row's plain-language hint. Returns true when the setting changed, for the
 /// caller to save. The size is kept back while the pointer is held (see the module notes).
 pub fn setting_row(ui: &mut egui::Ui, theme: &Theme, percent: &mut f32) -> bool {
+    use crate::gui::widgets::marked_slider::{self, Look, Mark};
     use crate::gui::widgets::{self, with_hint};
     use humanity_core::i18n::t;
     let held_id = egui::Id::unique("font_size_while_held");
     let mut shown: f32 = ui.data(|d| d.get_temp(held_id)).unwrap_or(*percent);
-    with_hint(ui, "settings.font_size_desc", |ui| {
-        widgets::settings_row(ui, theme, t("settings.font_size"), |ui| {
-            // Room for the value so the slider never paints over it (as `labeled_slider` does).
-            const VALUE_RESERVE: f32 = 56.0;
-            widgets::custom_slider_capped(ui, theme, &mut shown, MIN_PERCENT..=MAX_PERCENT, VALUE_RESERVE);
-            ui.label(RichText::new(format!("{:.0}%", shown)).color(theme.text_muted()).size(theme.font_size_small));
-        });
+    let name = t("settings.font_size");
+    let marks = [100.0, 125.0, 150.0, 175.0, 200.0].map(|at| (at, written(at)));
+    let marks: Vec<Mark> = marks.iter().map(|(at, name)| Mark { at: *at, name }).collect();
+    let mut rail = egui::Rect::NOTHING;
+    widgets::settings_row(ui, theme, name, |ui| {
+        let look = Look { range: MIN_PERCENT..=MAX_PERCENT, step: 1.0, marks: &marks, best: None, say: &written, width: ui.available_width().min(460.0), name };
+        rail = with_hint(ui, "settings.font_size_desc", |ui| marked_slider::show(ui, theme, "size_of_everything", &mut shown, &look)).rect;
     });
     let held = ui.input(|i| i.pointer.any_down());
     if held && (shown - *percent).abs() > f32::EPSILON {
         ui.data_mut(|d| d.insert_temp(held_id, shown));
+        // How big it will be, before the whole page grows under the hand.
+        let size = theme.font_size_body * zoom_for(shown) / zoom_for(*percent);
+        egui::Tooltip::always_open(ui.ctx().clone(), ui.layer_id(), held_id.with("sample"), egui::PopupAnchor::ParentRect(rail)).show(|ui| {
+            ui.label(RichText::new(t("settings.font_size_sample")).size(size).color(theme.text_primary()));
+        });
         return false;
     }
     ui.data_mut(|d| d.remove::<f32>(held_id));

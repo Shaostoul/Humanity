@@ -1,4 +1,4 @@
-//! The state behind Settings > Audio > Instruments, and the frame step that acts on its buttons:
+//! The state behind Settings > Sound > Instruments, and the frame step that acts on its buttons:
 //! the star catalog's request-and-thread pattern (the section sets a request, [`tick`], called once
 //! a frame by the engine, which owns the data folder, starts the work).
 //!

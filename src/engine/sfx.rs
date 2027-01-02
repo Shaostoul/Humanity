@@ -5,7 +5,7 @@
 //!
 //! - `EngineState::pending_sfx`: sounds raised by actions (a door, a pickup, a gather), each a
 //!   catalogue id with a fallback path. Each plays on ITS CATALOGUE BUS (`data/sounds.toml`'s
-//!   `bus`), the same bus Settings > Audio > Sound levels' Play uses, so Play and the game agree.
+//!   `bus`), the same bus Settings > Sound > Sound levels' Play uses, so Play and the game agree.
 //!   Before, every one of them played on the sound-effects bus whatever its catalogue said: with
 //!   the UI Volume at 0 a notice's chime still sounded and its Play was silent.
 //! - `EngineState::pending_notice_sfx`: a notice's sound (engine/notify.rs). It plays on the
@@ -26,7 +26,7 @@ use humanity_core::audio::AudioManager;
 
 use crate::engine::state::EngineState;
 
-/// The bus a notice's sound plays on: Settings > Audio's Notifications volume.
+/// The bus a notice's sound plays on: Settings > Sound's Notifications volume.
 pub(crate) const NOTICE_BUS: &str = "notifications";
 
 /// Play the catalogued sound `id` once (its file from the catalogue, else `fallback`, under the
@@ -137,7 +137,7 @@ pub(crate) fn play_click(state: &mut EngineState) {
     }
 }
 
-/// The Settings > Audio volumes as the mixer takes them: master, music, sound effects, interface,
+/// The Settings > Sound volumes as the mixer takes them: master, music, sound effects, interface,
 /// notifications, ambience (Settings > Music's Ambience Volume).
 pub(crate) fn wanted_volumes(state: &EngineState) -> [f32; 6] {
     let s = &state.gui_state.prefs.settings;

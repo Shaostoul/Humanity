@@ -106,10 +106,11 @@
         "chat.controls",
         "settings.account",
         "settings.recovery",
+        "settings.front",
+        "settings.groups",
         "settings.sections",
         "settings.web.basics",
         "settings.web.account",
-        "settings.web.page",
         "settings.web.security",
         "settings.web.notif"
       ],
