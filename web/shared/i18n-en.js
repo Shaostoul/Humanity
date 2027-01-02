@@ -15483,6 +15483,9 @@ window.HOS_I18N_EN = {
     "wishes_plain": "What is bought is used to build HumanityOS. It does not become yours, nothing in the game is given for it, and wishes may change.",
     "wishes_title": "Wishlist"
   },
+  "door_signs": {
+    "trams": "Trams"
+  },
   "download": {
     "alternativeto_badge": "HumanityOS on AlternativeTo",
     "alternativeto_badge_tip": "Opens the HumanityOS page on AlternativeTo, a site where people look for apps to use instead of the ones they have. You can like it or leave a review there.",
