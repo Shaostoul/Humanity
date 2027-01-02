@@ -37,13 +37,37 @@ fn halls_the_shipped_file_fits() {
     assert!((75.0..150.0).contains(&lux), "{lux} lux in the halls");
 }
 
+/// THE DECK DOES NOT HIDE THE HALLS' CEILING (BUG-958): its plate lies over the ceiling, and the walls reach up to it. The deck was drawn
+/// down to the girders' feet, so the halls had a flat dark slab over them in place of their girders, ribs and ducts.
+#[test]
+fn halls_the_ceiling_is_under_the_decks_plate() {
+    let (low, halls) = shipped();
+    let (plan, ..) = crate::ring_plots::world_plan(&data_dir()).unwrap_or_else(|e| panic!("{e}"));
+    // How high over the halls' floor the plate is, on the plane, whose y 0 is LEVEL_M over the grass.
+    let plate = plan
+        .parts
+        .iter()
+        .filter(|p| p.role == "deck")
+        .map(|p| match p.shape {
+            crate::ship_gen::Shape::Ring { r_out, .. } => (low.floor.radius_m - r_out - crate::ship_gen::LEVEL_M - low.y) as f32,
+            _ => panic!("the deck is a ring"),
+        })
+        .fold(f32::MAX, f32::min);
+    let ceilings: Vec<&Part> = halls.parts.iter().filter(|p| p.of == "ceiling").collect();
+    assert!(!ceilings.is_empty(), "the halls have a ceiling");
+    for p in ceilings {
+        assert!(p.y.0 < plate - 0.02 && p.y.1 > plate, "a ceiling {:?} over the floor, and the deck's plate at {plate}", p.y);
+    }
+    assert!(halls.wall.top_m > plate, "the walls reach the plate: {} and {plate}", halls.wall.top_m);
+}
+
 /// WHAT IS WRONG IN THE FILE IS SAID BY NAME.
 #[test]
 fn halls_that_do_not_fit_are_refused_by_name() {
     let text = std::fs::read_to_string(data_dir().join(HALLS_FILE)).expect("halls.ron");
     for (from, to, says) in [
         ("(of: \"ceiling\", on", "(of: \"cieling\", on", "cieling"),
-        ("y: (14.2, 14.3)", "y: (14.3, 14.2)", "ends under where it begins"),
+        ("y: (14.1, 14.3)", "y: (14.3, 14.1)", "ends under where it begins"),
         ("z: At(0.9, 50.4)", "z: At(50.4, 0.9)", "no length round the ring"),
         ("lumens: 20000.0),\n        (of: \"dark\"", "lumens: 20000.0),\n        (of: \"dark\", lumens: 5.0", "is no Lamp"),
     ] {
@@ -130,6 +154,34 @@ fn halls_floors_meet_at_the_joints() {
     }
 }
 
+/// BLOCKS THAT LOOK ALIKE SHARE THEIR SHAPES (BUG-960), so the shapes made for one have to fit the other: on both sides of Main Street,
+/// whose blocks are counted from below zero.
+#[test]
+fn halls_a_piece_fits_every_block_it_is_used_for() {
+    let (low, halls) = shipped();
+    for space in [Space::Hall(16), Space::Strip(16), Space::Hall(low.halls.len() - 1)] {
+        let mut made: Vec<(Key, i64, Shapes)> = Vec::new();
+        let (mut shared, mut across) = (0, 0);
+        for block in -12..12 {
+            let key = halls.key(&low, space, block, |_, _| false);
+            let shapes = halls.shapes(&low, space, block, &key);
+            let Some((_, first, was)) = made.iter().find(|(k, ..)| *k == key) else {
+                made.push((key, block, shapes));
+                continue;
+            };
+            shared += 1;
+            across += usize::from(*first < 0 && block >= 0);
+            assert_eq!(was.keys().collect::<Vec<_>>(), shapes.keys().collect::<Vec<_>>());
+            for (a, b) in was.values().zip(shapes.values()) {
+                assert_eq!(a.0.len(), b.0.len());
+                let off = a.0.iter().zip(&b.0).map(|(v, w)| Vec3::from(v.position).distance(Vec3::from(w.position))).fold(0.0, f32::max);
+                assert!(off < 0.002, "{space:?}: the shapes of block {first} are {off} m off in block {block}");
+            }
+        }
+        assert!(shared > 0 && across > 0, "{space:?}: {shared} blocks share their shapes, {across} over Main Street");
+    }
+}
+
 /// THE LAMPS AND THE RAILS NEAR SOMEBODY are the ones the pieces show: a body at the road's edge in home 1's hall has lamps over
 /// it and is held by the rail.
 #[test]
@@ -194,4 +246,27 @@ fn halls_are_walked_into_from_a_pod_and_from_a_tram_stop() {
     assert!((out.x - foot.x - 13.0).abs() < 0.05, "from the stop's foot they come to {out:?}, {} m out", out.x - foot.x);
     let held = walk(&[(foot.x + 7.0, foot.z + 7.0), (foot.x + 13.0, foot.z + 7.0)]);
     assert!(held.x < foot.x + 8.6, "beside the stop's door they walk through its wall, to {held:?}");
+}
+
+/// A HALL'S ROAD IS AS HIGH AS ITS SIGNS SAY: nothing of the hall stands on the two lanes or hangs over them lower than that, and nor do the
+/// boards with the signs themselves.
+#[test]
+fn halls_nothing_hangs_over_the_road_lower_than_its_signs_say() {
+    let (low, halls) = shipped();
+    let signs = signs::Signs::load(&data_dir(), &halls).unwrap_or_else(|e| panic!("{e}"));
+    let clear = low.road.clear_m as f32;
+    assert!(signs.boards.up_m >= clear, "the boards hang {} m over the road, and say {clear}", signs.boards.up_m);
+    let [a, b] = low.halls[low.middle_hall];
+    let (wide, long) = ((b - a) as f32, low.cell_m().1 as f32);
+    let from = wide - low.road.wide_m() as f32;
+    // (The rail between the road and the carts' track stands a hand's breadth into the lane beside it.)
+    let lanes = [from, from - 0.15 + low.road.across.iter().filter(|b| b.runs.is_some()).map(|b| b.to_m as f32).fold(0.0, f32::max)];
+    let mut looked = 0;
+    for p in halls.parts.iter().filter(|p| p.on.iter().any(|on| matches!(on, On::Hall | On::HallLane | On::HallTram))) {
+        for (lo, hi) in boxes(p, wide, long).into_iter().filter(|(lo, hi)| lo.x < lanes[1] && hi.x > lanes[0]) {
+            assert!(hi.y < 0.02 || lo.y >= clear, "{} from {lo} to {hi} is in the way of what is {clear} m high", p.of);
+            looked += 1;
+        }
+    }
+    assert!(looked > 20, "{looked} looked at");
 }

@@ -12,12 +12,28 @@ pub struct SunCascades {
     /// write to the setting, so a rig A/B never changes what the player's
     /// own config says and "auto" can always put it back.
     pub shadows_pin: Option<bool>,
+    /// Nobody is anywhere the Sun shines this frame (engine/closed_rooms.rs `nobody_sees_over`).
+    pub unseen: bool,
 }
 
 impl SunCascades {
     /// Whether the sun shadow maps render this frame: the setting unless a
     /// showcase pin overrides it.
     pub fn shadows_on(&self, setting: bool) -> bool {
-        self.shadows_pin.unwrap_or(setting)
+        !self.unseen && self.shadows_pin.unwrap_or(setting)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// UNDER THE DECK NO SHADOWS OF THE SUN'S ARE DRAWN, whatever the setting, and up in the open they are as set.
+    #[test]
+    fn sun_shadows_are_not_drawn_where_nobody_sees_them() {
+        let with = |shadows_pin, unseen| SunCascades { shadows_pin, unseen };
+        assert!(with(None, false).shadows_on(true) && with(Some(true), false).shadows_on(false));
+        assert!(!with(None, true).shadows_on(true) && !with(Some(true), true).shadows_on(true));
+        assert!(!with(None, false).shadows_on(false));
     }
 }

@@ -18,6 +18,8 @@ design and films, **Light** is Light and sky, **Effects** is Effects and street 
 - **The town is furnished but not plumbed.** Its rooms have tables, beds, counters and shelves. In no public building is there one toilet, washbasin,
   water pipe or air duct, and the only cables are the cameras'.
 - **Rooms you look into from the street are bare.** Neighbours' homes and the commons in the neighbourhoods are drawn without any furniture or machines.
+- **Where no home is open yet, gardens have no lawn and no front walk:** on the whole second ring, and on the first past the open homes, its seven other
+  towns included.
 - **About 430 plots a ring are bare ground:** the public stairs, the ramps and the air shafts are counted by the generator, but have no design.
 - **Goods reach homes, not the town.** The carts serve the shelves of the homes. The cargo hall has a lift for crates, but its shaft ends at the ceiling:
   nothing comes out above, in the shops, the food hall or the mess halls.
@@ -29,6 +31,7 @@ design and films, **Light** is Light and sky, **Effects** is Effects and street 
 |---|---|---|---|---|---|
 | **Your home** | One person's life, and food for nearly all of it | 16,005 plots of 34 x 55 m; 3,003 open; five plans (`data/homes/shipped/`) | House, four glass houses, garden, coop, about 60 machines (`data/machines/home_cell.ron`), lamps, lift | Signs of use; the pipes and cables between its machines need a look in the game | Homes |
 | **The neighbours' homes** | The same | 12 stand whole near you, the rest are seen from outside | Rooms, lamps, doors, gardens | All furniture and machines (`neighbours.rs` draws them without) | Homes |
+| **The gardens of homes nobody can have yet** | The same as the neighbours' | About 13,000 on the first ring and all 16,005 of the second | House, glass houses, trees, the street with its paintings and trains | Lawn and paved front walk: beside the street the ground is flat green. Only the twelve nearest homes get them, and the twelve are chosen among the 3,003 open ones alone. Missing, not planned | Ways the choosing, Homes the gardens |
 | **Parks** | Rest, play, a shared orchard | About 430; four stand near Main Street | Orchard, lawn, allotments, low walls, three lamps | Benches, a pond, things to play on, a tap for the beds, a place for tools | Homes |
 | **Neighbourhood commons** | Meals, laundry, parcels, first aid, tools within five minutes of every home | About 215; two stand near Main Street | Building, lamps, green with fruit trees and beds | Every table, stove, washer, locker and cable | Homes |
 | **Public stair** | The way down for everybody, over each tram stop | About 215, 160 of them over stops | Nothing: no design. Only the three stops of the running tram have a stair and lifts | The stair house: stair, two lifts, lamps, sign | Ways, Homes |
@@ -72,7 +75,7 @@ Eight a ring. The first stands on Main Street; the seven others are copies of it
 
 | Place | For | Stands today | Missing | Who |
 |---|---|---|---|---|
-| **The second ring** | 16,005 homes more | Its homes are drawn; nobody lives there | Everything above, from the same rows | Ways, Homes |
+| **The second ring** | 16,005 homes more | Its homes, streets, trees and trains are drawn; nobody lives there | Everything above, from the same rows, the lawns and front walks first (found by Effects, 2027-01-01). It is to be the ring with the aliens (operator, 2026-12-28), on the same plan as the first; how an overrun street looks is not designed, and comes on top of a finished one | Ways, Homes |
 | **Three still rings** | Hold what turns; the way from ring to ring | Their shape | The track, the cars, the rooms ([rung 3](ship-network.md)) | Ship, Ways |
 | **The disc** | Docks, yard, tanks, engines, repair bay | Its outside: eight piers, 16 cranes, 16 tanks, eight banks of engines, the bay with its door | Any inside: nobody can go in | Ship |
 | **The middle** | Being planned anew by Ship | | | Ship |
@@ -98,7 +101,8 @@ drawing and one test, and its rows fill every place of its kind at once. Each sa
    ring from the town's edge, the mall's yard lies over the next hall, and the plan of the barracks wants that yard for its stair. *Who:* Ways the lift and
    the pallets, Homes the shelves.
 
-**After them:** the stair house, the ramp and the air shaft (three designs, 430 bare plots); the water and air plant, in a hall the tram passes
+**After them:** the lawns and front walks wherever you stand (the twelve nearest homes chosen among all, not among the open ones), which has to be there before
+anybody is sent to another town or to the second ring; the stair house, the ramp and the air shaft (three designs, 430 bare plots); the water and air plant, in a hall the tram passes
 ([home-grid.md 10.2](home-grid.md) proposes the ground under the air shafts and the towns); signs of use everywhere; the herds; then rung 2 of the network, which makes one line into all of them.
 
 **What holds them up:** the halls cost more per frame than their plan allows today ([ship-network.md, section 5](ship-network.md)). Pieces 1 to 3

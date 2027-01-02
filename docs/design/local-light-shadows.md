@@ -97,7 +97,7 @@ the project's floor is an RX 580 (256 GB/s, about a third of the 4070's raster r
 | Face size | 512 for the top two, 256 for the next two, 128 for the rest | 256, 128 |
 | Near sun tile | 2048 over 32 m (1.6 cm texels) | 1024 over 24 m (2.3 cm texels) |
 | Atlas | 4096 square, 64 MB | 2048 square, 16 MB |
-| Its second layer (rung 2): a small map for each near lamp | 160 lamps, 64 MB | 40 lamps, 16 MB |
+| Its second layer (rung 2): a small map for each near lamp, and since 2027-01-01 the Sun's wide view | 152 lamps, 64 MB | 40 lamps, 16 MB |
 | GPU: the faces | under 1 ms at the homestead (depth only, a few hundred draws) | about 1 ms |
 | GPU: the near sun tile | under 0.3 ms | under 0.5 ms |
 | GPU: sampling in the scene pass | 16 comparisons a shadowed light a pixel: under 0.6 ms at 2560 x 1440 | 4 comparisons: about 0.5 ms at 1080p |
@@ -206,11 +206,24 @@ Off.
    swaying classes and the middle tier's shadow pool: section 10), and the main scene pass going
    GPU-driven (not built).
 2. **A small map kept for every near lamp** (built 2026-12-23, section 10): the walls, doors and furniture round
-   each of the 160 nearest lamps (40 on Simplified) in the atlas's second layer, drawn again in turn, so no
+   each of the 152 nearest lamps (40 on Simplified) in the atlas's second layer, drawn again in turn, so no
    lamp shines through a wall. The rung was first written as cached depth under the few budgeted lamps, to raise
    their number to 16 or 32; since the graphics card draws the casters itself (rung 1c), a face costs so little
    that all lamps can have one, and what was missing was any shadow at all from the ninth lamp on.
 2b. **Softer with distance** (built 2026-12-23, section 10): PCSS with the size each lamp is drawn at.
+2d. **The sharp maps kept too** (begun 2027-01-01): a lamp that stands still over things that stand still need not draw its faces again every frame.
+   In the halls under the homes they cost 3.3 to 4.7 ms on the RTX 4070 (`gpu.shadow_local`, [ship-network.md](ship-network.md) section 5) and as much on the
+   town's square; the small kept maps 0.9 to 1.7.
+   - **What stands still** is a book of each thing's shape and place (`src/renderer/standing.rs`, built): the same for 20 frames. Bodies, swaying plants, carts,
+     trams and doors under way move, and so does whatever the book does not know yet.
+   - **The count first** (built): `shadow.lamp_faces` and `shadow.lamp_faces_moving`, how many faces are drawn and how many have something in them that moves; with
+     `shadow.lamp_triangles_still` and `shadow.lamp_triangles_moving`. The cull's compute pass has a timer of its own, `gpu.shadow_cull`: these say whether the rest pays.
+   - **A layer of its own** (planned): a fixed place for each sharp lamp, +64 MB on Full, +16 MB on Simplified, with what stands still and nothing else, drawn again
+     when its surroundings are others (`Round`), when its faces change their size, and the oldest in turn. Glass and film the same, in a second layer of the
+     transmittance atlas. A lamp with nothing moving in its light is looked up there; for one with something moving the depth is laid over into the first
+     layer, and only what moves is drawn on top.
+   - **Nothing dearer than now** (planned): at most one lamp's place is drawn anew a frame, and until its turn comes it is drawn as today. Shown by a walk down Main
+     Street. With reuse off everything is drawn every frame. A test counts the drawings in a hall where nothing moves.
 3. **Line lights (strips) and area lights**: shadowed from sample points along the strip, then the
    PCSS penumbra of the strip's length. Until then a strip of up to 3 m has a small kept map taken from its
    middle, and a longer one lights without shadows.
@@ -259,7 +272,7 @@ Off.
   path. The classic views' cameras share ONE buffer (a slot each, one upload a frame), and a view
   with no classic caster and no skinned body binds nothing classic. Showcase `shadow_fast` "0" is
   the red twin; the picture is the same (below).
-- **Costs**: `gpu.shadow_near`, `gpu.shadow_local`, `cpu.shadow_near`, `cpu.shadow_local`,
+- **Costs**: `gpu.shadow_near`, `gpu.shadow_local`, `gpu.shadow_cull` (since 2027-01-01 by itself), `cpu.shadow_near`, `cpu.shadow_local`,
   `vram.shadow_atlas`, on the Performance page's Shadows row and under the Settings control. The
   log line (`[Shadows] cpu this frame`) splits `cpu.shadow_local` into culling, uploads, the near
   bodies' skinning (which moved into this stage: the atlas needs this frame's vertices, so it is not
@@ -858,7 +871,8 @@ stopped it (`slab_blocks_light`).
 **What is built** (`src/renderer/kept_lamps.rs`, `kept_light_visibility` in `00-bindings-vertex.wgsl`).
 
 - The atlas has a second layer of the same size. A lamp has a slot in it: six faces of 128 texels, three by two. A
-  4096 layer has room for 160 lamps, a 2048 one for 40.
+  4096 layer has room for 160 lamps, a 2048 one for 40. (Since 2027-01-01 152 on Full: the Sun's wide view has the
+  layer's last corner, `src/renderer/wide_kept.rs`.)
 - The lamps are the nearest, by how far the eye stands outside each one's light, none past 200 m. A lamp keeps its
   slot until another is 2 m nearer. It is known by its place in the home to the centimetre, so a home that
   moves in the frame's space (off the ship that space moves with you) keeps its maps; one that turns does not.
@@ -951,6 +965,22 @@ the card (`right_shape` in `shadow_cull.wgsl`) alike. A shape no view of this fr
 
 **Tests**: `a_thing_casts_with_one_of_its_two_shapes`, `what_has_no_plainer_shape_casts_as_it_is` (plainer_shapes.rs),
 `the_card_casts_with_the_shape_the_processor_names` (shadow_gpu_tests.rs), `each_garden_mesh_knows_its_plainer_one` (plot_gardens.rs).
+
+### Built: by day a lamp's shadows end where nobody sees them (2027-01-01, before rung 2d)
+
+**What was wrong.** A lamp's sharp shadows went to where it still gives 2 lux, by day as by night. An eye closed for noon sees nothing of 2 lux, and yet
+the lamps' shadows cost as much on the town's square at noon as at night: 3.8 of 51.7 ms, and 4.7 in home 1's garden (RTX 4070, highest graphics).
+
+**What is built** (`src/renderer/least_light.rs`). They end where what the lamp still gives would be seen as less than `least_seen` of white
+(data/gui/shadow_levels.json, a thousandth) by the eye as far as it is open now, if that is more than the level's own lux: 32 lux at noon, so a post lamp's
+shadows go a little over 3 m. In a room, in a hall and by night it is the level's own 2. A camera screen that looks into a darker place has an eye of its own, and the widest open
+one counts. Fewer lamps are then in view at all and their faces hold less. The small kept maps go as far as ever: they are what stops a lamp at a wall.
+
+- **In steps** of half a doubling, down at once and up with slack, so the lamps' reach stands still while the eye only trembles: what rung 2d will keep stays true.
+- **The red twin**: showcase `lamp_least` "0", the level's own lux whatever the eye sees.
+- **Measured**: LEAST_LIGHT_MEASURED, in the next build.
+
+**Tests** (`src/renderer/least_light_tests.rs`): `a_lamps_shadows_end_sooner_by_day_and_nowhere_else`, `the_least_light_goes_in_steps_with_slack`.
 
 ### Tried and left out: rays to the lamps (2026-12-27, rung 6)
 

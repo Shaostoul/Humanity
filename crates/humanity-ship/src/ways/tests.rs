@@ -68,8 +68,8 @@ fn ways_fit_where_they_are_laid() {
         }
     }
     for k in w.kinds.kinds.iter().filter(|k| k.level == Level::Lowest) {
-        // A metre for the beams and the rails under the cars' floor.
-        assert!(k.clear_m > 0.0 && w.ring.hung_m + 1.0 + k.clear_m <= lowest_m + 1e-6, "{}: {} m clear under what hangs {} m down", k.id, k.clear_m, w.ring.hung_m);
+        // (Under a tram's floor are only the car's own 0.2 m and a little sway: it hangs from above.)
+        assert!(k.clear_m > 0.0 && w.ring.hung_m + 0.3 + k.clear_m <= lowest_m + 1e-6, "{}: {} m clear under what hangs {} m down", k.id, k.clear_m, w.ring.hung_m);
         assert!(w.ring.door_m.1 < lowest_m - stack.deck_m, "a door in the fire wall is lower than the wall");
     }
 }
@@ -79,6 +79,44 @@ fn lowest() -> (ShipStructure, std::sync::Arc<Lowest>) {
     let ship = world_ship(&data_dir()).unwrap_or_else(|e| panic!("{e}"));
     let low = ship.lowest.clone().expect("the world ship has a lowest floor");
     (ship, low)
+}
+
+/// NOBODY WALKS OUT OF THE RING (BUG-959): at both ends of every ring, on the lowest floor and up on the grass, a body that walks or
+/// runs at the end stays on the floor, at a walk's steps and at the longest of a slow computer's; and no place stands in the wall.
+#[test]
+fn ways_the_rings_ends_stop_a_walker() {
+    use crate::wall_collision::{resolve, EYE_HEIGHT_M, PLAYER_RADIUS};
+    let (ship, low) = lowest();
+    let (plan, ..) = world_plan(&data_dir()).expect("the world ship generates");
+    assert_eq!(low.ends.len(), plan.rings.len() * 2, "two ends a ring");
+    for (ring, ends) in plan.rings.iter().zip(low.ends.chunks(2)) {
+        let (x0, x1) = (ring.x0 - low.floor.origin_x, ring.x1 - low.floor.origin_x);
+        for (x, aft) in ends.iter().flat_map(|e| [(e.under_m, e.aft), (e.over_m, e.aft)]) {
+            assert!(x >= x0 && x <= x1 && if aft { x1 - x } else { x - x0 } < 3.0, "{} ends at {x0} and {x1}, and stops a walker at {x}", ring.id);
+        }
+        for e in ends {
+            let out = if e.aft { 1.0f32 } else { -1.0 };
+            for (face, floor_y) in [(e.under_m as f32, low.y as f32), (e.over_m as f32, 0.0)] {
+                for (step, z) in [(0.02, 30.0), (0.3, -700.0), (1.5, 2_000.0)] {
+                    let mut at = Vec3::new(face - out * 4.0, floor_y + EYE_HEIGHT_M, z);
+                    for _ in 0..(8.0 / step) as usize {
+                        at = resolve(at, at + Vec3::new(out * step, 0.0, step * 0.25), PLAYER_RADIUS, &[], &low.ends_near(at, 12.0));
+                    }
+                    assert!((face - at.x) * out >= PLAYER_RADIUS - 0.01, "a walk with steps of {step} m at {} on the floor at {floor_y} ends at {}, past {face}", ring.id, at.x);
+                    assert!(at.z > z + 1.0, "it slides along the wall: {} from {z}", at.z);
+                }
+            }
+        }
+    }
+    // Nothing one may walk into stands in an end or past it.
+    for z in ship.zones.iter().filter(|z| (low.y as f32 - 0.1..20.0).contains(&z.origin.1)) {
+        for e in &low.ends {
+            let x = if z.origin.1 < -2.0 { e.under_m } else { e.over_m } as f32;
+            assert!(!(z.origin.0 + 0.01..z.origin.0 + z.body.width - 0.01).contains(&x), "{} stands in the ring's end at {x}", z.id);
+        }
+    }
+    let middle = Vec3::new(0.0, EYE_HEIGHT_M, 0.0);
+    assert!(low.ends_near(middle, 12.0).is_empty(), "nothing in the way at home 1");
 }
 
 /// THE LOWEST FLOOR IS WHERE THE PLAN HAS IT: 37 halls and 36 strips, a tram under Main Street and every fourth avenue and a

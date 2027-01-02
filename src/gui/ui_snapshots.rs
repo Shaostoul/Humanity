@@ -3038,7 +3038,7 @@ pub(crate) fn shipped_garment_arts() -> (Vec<crate::gui::garment_textures::Garme
         }
     };
     add(12, "Clothes", 1024, 2048);
-    add(4, "Clothes", 1024, 1024);
+    add(5, "Clothes", 1024, 1024);
     add(2, "Hat", 1024, 2048);
     add(10, "Hair", 1024, 2048);
     add(6, "Shoes", 1024, 1024);
@@ -3071,7 +3071,7 @@ pub(crate) fn shipped_garment_plan(compressed: bool) -> crate::gui::garment_text
 /// `the_snapshot_shows_the_shipped_own_pool_plan` holds these equal to the plan the engine works out
 /// from the library (`engine::animation::own_pool_plan`), so the picture cannot drift from it (the
 /// GUI's tests may not reach the engine to work it out here: scripts/crate-layers.json).
-pub(crate) const SHIPPED_OWN_POOL: (u64, u32) = (167_185_040, 17);
+pub(crate) const SHIPPED_OWN_POOL: (u64, u32) = (167_195_648, 17);
 
 fn shipped_mesh_plan() -> crate::gui::garment_textures::MeshPlan {
     crate::gui::garment_textures::MeshPlan { bytes: SHIPPED_OWN_POOL.0, people: SHIPPED_OWN_POOL.1 }
@@ -8311,8 +8311,9 @@ fn snapshot_library_things_phone_entry() {
 // snapshot_votes is a hand-written test above (needs injected proposal
 // state to show the real feed; the bare macro version rendered an empty page).
 
-/// Check a coin open on the Donate page with a whole report below it, on a wide window and on a phone,
-/// each as tall as the page is then: the report kept for the tests (tests/fixtures/coins/reports/).
+/// Check a coin open on the Donate page with a whole report below it, as tall as the page is then: the
+/// report kept for the tests (tests/fixtures/coins/reports/). On a phone that part alone, because the whole
+/// page with it is taller than a picture may be (8192 dots).
 fn check_a_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
         let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests/fixtures/coins/reports").join(report);
@@ -8320,7 +8321,11 @@ fn check_a_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
         state.market.coin_check.address = report.address.clone();
         state.market.coin_check.told = Some(Ok(report));
         crate::gui::pages::coin_check::open(ctx, state); // told already, so nobody is asked
-        crate::gui::pages::donate::draw(ctx, theme, state);
+        if phone {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::coin_check::section(ui, theme, state)));
+        } else {
+            crate::gui::pages::donate::draw(ctx, theme, state);
+        }
     };
     if phone {
         render_page_png_covered(name, px.0, px.1, 200.0, PHONE_BARS, frame);

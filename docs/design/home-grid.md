@@ -421,7 +421,8 @@ the 5 m deck and the 2 m floor zone are judgement, `gen_rules.ron`'s `stack`):
  radius    what                                                gravity
  2,322     topside: grass, homes, greenhouses, paths           1.000 g
  2,322-27  the deck, 5 m: 1.2 m of soil and drainage, the deck
-           plate, 3.5 m of trusses with every main line in them
+           plate, 3.5 m of trusses with every main line in them;
+           the last 1.2 m is open girders, seen from below
  2,291     the underside's ceiling                             1.002 g
  2,291-304 the underside, 13 m clear
  2,304     the underside's floor                               1.008 g

@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::tram::{Car, Running};
+use crate::tram::{Car, Motor, Running, Weighs};
 
 pub const KINDS_FILE: &str = "ways/kinds.ron";
 
@@ -64,6 +64,8 @@ pub struct LampsAlong {
 #[serde(deny_unknown_fields)]
 pub struct TramKind {
     pub running: Running,
+    pub weighs: Weighs,
+    pub motor: Motor,
     pub car: Car,
 }
 
@@ -116,6 +118,10 @@ impl Kind {
             return wrong("its lamps stand 1 m apart at least and give some light".into());
         }
         if let Some(t) = &self.tram {
+            if !(t.weighs.empty_t > 0.0 && t.weighs.load_t >= 0.0) {
+                return wrong(format!("its cars weigh something: {:?}", t.weighs));
+            }
+            t.motor.validate().or_else(|e| wrong(format!("motor: {e}")))?;
             if t.running.speed_m_s > super::m_s(self.speed_kmh) + 0.01 {
                 return wrong(format!("its cars go {} m/s, faster than its {} km/h", t.running.speed_m_s, self.speed_kmh));
             }
