@@ -350,7 +350,6 @@ last item was closed by the one clock (v0.1395.0).
 
 Report bugs at https://github.com/Shaostoul/Humanity/issues
 
-## BUG-957: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
 ## BUG-948: Only after the download did anybody read that the shared world lets in verified people only (fixed 2027-01-01)
 
 **Seen:** on a walk through the website as a newcomer. The front page, the Download page and the Game page said to get the app, 750 MB, and nothing of it;
@@ -14102,3 +14101,17 @@ and a wishlist; the description that search engines and shared links show still 
 **Cause:** the page's first line was rewritten with the costs and the wishlist, and `page_meta.donate` is a line of its own that nobody thought of.
 
 **Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.
+
+## BUG-NEW: a website test whose browser started late never ended, and the whole run stood still without a word (fixed 2027-01-01)
+
+**Seen:** on a busy PC `chat-read-files-web` and `newcomer-way-back-web` never ended, and nothing said which files the run waited for. Four more
+(`page-guide-web`, `websites-look-web`, `maps-look-web`, `site-footer-web`) were red with nothing wrong on their pages.
+
+**Cause:** a test that gave up while its browser was still starting had nobody left to close that browser, and an open browser holds its program
+open. Node's `--test-timeout` is for each test, not for the file (tried: 60 s with a limit of 10). The four waited a fixed time, or counted some
+seconds and then went on without what they waited for.
+
+**Fix:** a browser holds the program only while somebody waits for its answer, and ends with it; one that breaks says so (`scripts/phone-web.js`).
+`just rig-tests` names and stops a file that has not ended after 20 minutes, 10 on GitHub (`scripts/lib/test-file-limit.js`). `PW.until` waits for a
+state, and every counted wait of the website's tests now has two minutes. Tests, each seen red first: three in `phone-web.test.js`, one in
+`rig-tests-turn.test.js`.

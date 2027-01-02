@@ -106,8 +106,8 @@ async function shown(device, list) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/download` }, sessionId);
   const ready = () => !!document.querySelector('#dl-this .dl-get') && window.asked.some((a) => a.endsWith('/releases/manifest.json'));
   for (let i = 0; ; i++) {
-    try { if (await PW.run(browser.cdp, sessionId, ready)) break; } catch (e) { if (i > 100) throw e; }
-    if (i > 100) throw new Error('the page never drew this device');
+    try { if (await PW.run(browser.cdp, sessionId, ready)) break; } catch (e) { if (i > 1200) throw e; }
+    if (i > 1200) throw new Error('the page never drew this device');
     await new Promise((r) => setTimeout(r, 100));
   }
   return PW.run(browser.cdp, sessionId, async () => {

@@ -14,9 +14,12 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
+const { spawn } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
 const PW = require(path.join(ROOT, 'scripts', 'phone-web.js'));
+const PLAT = require(path.join(ROOT, 'scripts', 'lib', 'platform.js'));
+const { findBrowser } = require(path.join(ROOT, 'scripts', 'browser-webrtc.js'));
 const LIST = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'lib', 'phone-path.json'), 'utf8'));
 
 function get(port, url) {
@@ -116,4 +119,66 @@ test('the test browser and every process it starts run below normal priority', a
   } finally {
     await browser.close();
   }
+});
+
+// Seen red 2027-01-01, each on the code of that day: the first "never ended" (two test files on a busy PC did not either), the
+// other two waited until the test's own limit.
+test('a browser nobody is waiting for any more lets the program end, and ends with it', { timeout: 120000 }, async (t) => {
+  if (!findBrowser()) return t.skip('no Chrome or Edge on this machine');
+  // Opened and forgotten, as by a test that gave up while its browser was still starting.
+  const child = spawn(process.execPath, ['-e', `require(${JSON.stringify(path.join(ROOT, 'scripts', 'phone-web.js'))}).openBrowser().then((b) => b.cdp('SystemInfo.getProcessInfo')).then((i) => console.log(i.processInfo[0].id))`], { stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
+  let said = '';
+  child.stdout.on('data', (b) => { said += b; });
+  const ended = await new Promise((r) => { const late = setTimeout(() => r(false), 60000); child.on('exit', () => { clearTimeout(late); r(true); }); });
+  if (!ended) PLAT.killTree(child.pid);
+  assert.ok(ended, 'never ended');
+  const there = () => { try { process.kill(Number(said), 0); return true; } catch { return false; } };
+  assert.ok(Number(said) > 0, 'it had a browser: ' + said);
+  for (let i = 0; i < 100 && there(); i++) await new Promise((r) => setTimeout(r, 100));
+  assert.ok(!there(), 'its browser is still running');
+});
+
+test('whoever waits for a browser or a tab that broke is told', { timeout: 60000 }, async (t) => {
+  if (!findBrowser()) return t.skip('no Chrome or Edge on this machine');
+  const browser = await PW.openBrowser();
+  try {
+    const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+    const asked = PW.run(browser.cdp, sessionId, () => new Promise(() => {}));
+    browser.cdp('Page.crash', {}, sessionId).catch(() => {});
+    await assert.rejects(asked, /Runtime.evaluate: the tab broke/);
+    await assert.rejects(browser.cdp('Browser.crash'), /Browser.crash: the browser ended/);
+    await assert.rejects(browser.cdp('Browser.getVersion'), /Browser.getVersion: the browser ended/, 'and whoever asks afterwards');
+  } finally { await browser.close(); }
+});
+
+test('until waits for the state, not for a time, and gives the last one when it never comes', async () => {
+  const says = (...list) => { let i = 0; return async () => { const a = list[Math.min(i++, list.length - 1)]; if (a instanceof Error) throw a; return a; }; };
+  const quick = { every: 1, limit: 60 };
+  assert.strictEqual(await PW.until(says(0, 0, new Error('between two loads'), 3)), 3);
+  assert.strictEqual(await PW.until(says('in passing', 'no', 'yes'), (v) => v !== 'no', { every: 1 }), 'yes', 'a state in passing is none');
+  assert.strictEqual(await PW.until(says('no'), (v) => v === 'yes', quick), 'no', 'it never came: what was there last');
+  await assert.rejects(PW.until(says(new Error('in the page: broken')), Boolean, quick), /in the page: broken/);
+  await assert.rejects(PW.until(says(new Error('Runtime.evaluate: the browser ended'))), /the browser ended/, 'and nobody waits for a browser that is gone');
+});
+
+// Seen red 2027-01-01 with 62 of them, 2 to 60 seconds long, most of which went on without what they waited for.
+test('a website test waits at least two minutes for what it asks about', () => {
+  const short = [];
+  for (const f of fs.readdirSync(__dirname).filter((n) => n.endsWith('.test.js') && n !== 'phone-web.test.js')) {
+    const text = fs.readFileSync(path.join(__dirname, f), 'utf8');
+    if (!/phone-web\.js|openBrowser/.test(text)) continue;
+    const lines = text.split(/\r?\n/);
+    lines.forEach((line, i) => {
+      const next = lines.slice(i, i + 6).join(' ');
+      // Counted in the loop's head, or in its body.
+      const loop = line.match(/for \(let (\w+) = 0;([^;]*);/);
+      const tries = loop && Number(((loop[2].trim() ? loop[2] : next).match(new RegExp(`\\b${loop[1]} [<>] (\\d+)`)) || [])[1]);
+      const pause = Number((next.match(/(?:setTimeout\(\w+, |wait\()(\d+)\)/) || [])[1]);
+      // Three or fewer let something settle; they wait for no state.
+      const ms = tries > 3 ? tries * pause : Number((line.match(/end = Date\.now\(\) \+ (\d+)/) || [])[1]);
+      if (ms < 120000) short.push(`${f}:${i + 1} gives up after ${ms / 1000} s`);
+    });
+  }
+  assert.deepStrictEqual(short, [], 'use PW.until (scripts/phone-web.js), which waits for the state and says when it never came');
 });

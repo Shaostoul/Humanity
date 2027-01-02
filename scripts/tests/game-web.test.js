@@ -47,7 +47,7 @@ test("the server's own answer stands large, and a silent server says so", { skip
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/game` }, sessionId);
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   const until = async (words) => {
-    for (const end = Date.now() + 15000; ;) {
+    for (const end = Date.now() + 120000; ;) {
       const said = await run(() => { const c = document.querySelector('.gp-large'); return c ? c.innerText : ''; }).catch(() => '');
       if (said.includes(words)) return said;
       if (Date.now() > end) assert.fail(`never said ${JSON.stringify(words)}: ${said}`);

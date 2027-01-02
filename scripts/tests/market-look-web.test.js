@@ -70,7 +70,7 @@ async function open(width, ...first) {
   await browser.cdp('Page.enable', {}, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/market` }, sessionId);
-  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 80 && (document.querySelectorAll('#market-categories button').length < 5 || DIRECTORY.loading || marketSession?.state.status !== 'no_identity'); i++) await new Promise((r) => setTimeout(r, 100)); });
+  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 1200 && (document.querySelectorAll('#market-categories button').length < 5 || DIRECTORY.loading || marketSession?.state.status !== 'no_identity'); i++) await new Promise((r) => setTimeout(r, 100)); });
   for (const fn of first) await PW.run(browser.cdp, sessionId, fn);
   return (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
 }
@@ -123,7 +123,7 @@ test("the groups' names follow the reader's language, and still narrow the lists
     await window.i18n.setLanguage('zh');
     loadMarketCategories();
     const rows = () => [...document.querySelectorAll('#market-categories button')];
-    for (let i = 0; i < 100 && !rows().some((b) => b.dataset.group === 'Growing' && b.textContent !== 'Growing'); i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 1200 && !rows().some((b) => b.dataset.group === 'Growing' && b.textContent !== 'Growing'); i++) await new Promise((r) => setTimeout(r, 100));
     const names = (sel) => [...document.querySelectorAll(sel)].map((e) => e.textContent), row = (w) => rows().find((b) => b.dataset.group === w);
     showMarketSection('marketplace');
     const out = { food: row('Food').textContent, option: [...document.getElementById('listing-category').options].slice(0, 1).map((o) => [o.value, o.textContent])[0], badge: document.querySelector('#market-listings-grid .hos-badge').textContent };
@@ -177,7 +177,7 @@ test('the listings: signed out, signed in, sorted, yours, and one opened', { ski
     closeListingForm();
     document.querySelector('[data-open="a"]').click();
     const box = document.getElementById('listing-detail'); // its reviews come with a second answer
-    for (let i = 0; i < 100 && ![...box.querySelectorAll('button')].some((b) => b.textContent === 'Submit review'); i++) await new Promise((f) => setTimeout(f, 100));
+    for (let i = 0; i < 1200 && ![...box.querySelectorAll('button')].some((b) => b.textContent === 'Submit review'); i++) await new Promise((f) => setTimeout(f, 100));
     r.open = [document.getElementById('listing-list').offsetHeight, box.querySelector('h1').textContent, [...box.querySelectorAll('h2')].map((h) => h.textContent), [...box.querySelectorAll('button')].map((b) => b.textContent)];
     handleMarketMessage({ type: 'listing_deleted', id: 'a' }); r.gone = [document.getElementById('listing-list').offsetHeight > 0, names().includes('Oak table')];
     return r;
