@@ -555,6 +555,15 @@ impl Lay {
         out.into_iter().collect()
     }
 
+    /// What the grounds of `of` have in common, its blades drawn out to `far_m`.
+    fn sort<'a>(&'a self, of: &'a Lawn, far_m: f32) -> Sort<'a> {
+        let reaches = of.reaches(far_m);
+        let blooms: Vec<Bloom> = of.flowers.iter().enumerate().filter_map(|(n, g)| Some(Bloom { n: n as i32, plant: self.plant(&g.flower)?, grows: g })).collect();
+        let farthest = [reaches.last().map_or(0.0, |r| r.1), if blooms.is_empty() { 0.0 } else { self.lawns.flowers_to_m.2 }, if of.planted.is_some() { self.lawns.plants_to_m.2 } else { 0.0 }];
+        let tallest = blooms.iter().filter_map(|b| Some(self.nth(b.plant)?.tall_m() * b.grows.size.1)).fold(of.tall_m(), f32::max);
+        Sort { reaches, blooms, farthest: farthest.into_iter().fold(0.0, f32::max), tallest }
+    }
+
     /// Which of `plants` is `id`.
     fn plant(&self, id: &str) -> Option<usize> {
         self.plants.keys().position(|k| k == id)
@@ -631,14 +640,18 @@ impl Grown {
         let Some(lay) = self.lay.as_ref().filter(|_| !self.off) else { return out };
         let Some(grass) = self.grass.filter(Grass::on) else { return out };
         let comes = lay.lawns.visitors.as_ref().filter(|v| (v.hours.0..v.hours.1).contains(&self.now.0));
-        let grounds: Vec<Near> = lay.areas.iter().filter_map(|area| self.near(lay, area, grass, from, stands, in_view)).collect();
+        // What the grounds of one lawn have in common, once for each lawn: asked again for every ground of the ship, near or far, it was
+        // 3 ms of every picture (2027-01-01).
+        let lawns: Vec<Sort> = lay.lawns.lawns.iter().map(|of| lay.sort(of, grass.far_m)).collect();
+        let heaped: Vec<&Area> = lay.areas.iter().filter(|a| a.heap.is_some()).collect();
+        let grounds: Vec<Near> = lay.areas.iter().filter_map(|area| self.near(area, &lawns[area.lawn], &heaped, (from, stands, in_view))).collect();
         // Every piece of every walk, in the order one thread takes them: a ground's bed, its flowers, each row of its blades.
         let mut pieces: Vec<(Walks, (usize, usize))> = Vec::new();
         for (n, g) in grounds.iter().enumerate() {
             let of = &lay.lawns.lawns[g.area.lawn];
             let bed = of.planted.as_ref().map(|p| (Grows::Bed, p.apart_cm * 0.01, lay.lawns.plants_to_m.2));
-            let flowers = (!g.blooms.is_empty()).then_some((Grows::Flowers, PATCH_M, lay.lawns.flowers_to_m.2));
-            let rows = g.reaches.iter().enumerate().map(|(nth, &(row, reach))| (Grows::Blades(nth), of.blades[row].patch_m(), reach));
+            let flowers = (!g.of.blooms.is_empty()).then_some((Grows::Flowers, PATCH_M, lay.lawns.flowers_to_m.2));
+            let rows = g.of.reaches.iter().enumerate().map(|(nth, &(row, reach))| (Grows::Blades(nth), of.blades[row].patch_m(), reach));
             for (grows, side, reach) in bed.into_iter().chain(flowers).chain(rows) {
                 let some = g.walk.about(side, reach).div_ceil(cells.max(1));
                 pieces.extend((0..some).map(|k| (Walks::Ground(n, grows), (k, some))));
@@ -676,29 +689,22 @@ impl Grown {
     }
 
     /// The ground `area` with all its walks share; None when all of it is farther off than anything on it is drawn.
-    fn near<'a>(&'a self, lay: &'a Lay, area: &'a Area, grass: Grass, from: Vec3, stands: Stands<'a>, in_view: InView<'a>) -> Option<Near<'a>> {
-        let of = &lay.lawns.lawns[area.lawn];
-        let reaches = of.reaches(grass.far_m);
-        let (flowers_m, plants_m) = (lay.lawns.flowers_to_m, lay.lawns.plants_to_m);
-        let blooms: Vec<Bloom> = of.flowers.iter().enumerate().filter_map(|(n, g)| Some(Bloom { n: n as i32, plant: lay.plant(&g.flower)?, grows: g })).collect();
-        let farthest = [reaches.last().map_or(0.0, |r| r.1), if blooms.is_empty() { 0.0 } else { flowers_m.2 }, if of.planted.is_some() { plants_m.2 } else { 0.0 }];
-        let farthest = farthest.into_iter().fold(0.0, f32::max);
-        let tallest = blooms.iter().filter_map(|b| Some(lay.nth(b.plant)?.tall_m() * b.grows.size.1)).fold(of.tall_m(), f32::max);
-        let walk = Walk::on(area, tallest, from, stands, in_view, farthest)?;
+    fn near<'a>(&'a self, area: &'a Area, of: &'a Sort<'a>, heaped: &[&Area], (from, stands, in_view): (Vec3, Stands<'a>, InView<'a>)) -> Option<Near<'a>> {
+        let walk = Walk::on(area, of.tallest, from, stands, in_view, of.farthest)?;
         let on_it = |b: &&Block| {
             let round = b.size.length() * 0.5;
             b.at.cmpge(area.lo - round).all() && b.at.cmple(area.hi + round).all()
         };
         let blocks: Vec<&Block> = self.blocks.iter().filter(on_it).collect();
         // And the round beds heaped on it.
-        let beside = |a: &&Area| a.lawn != area.lawn && a.lo.cmple(area.hi + 0.1).all() && a.hi.cmpge(area.lo - 0.1).all();
-        let heaps: Vec<(Vec3, f32)> = lay.areas.iter().filter(|a| a.heap.is_some()).filter(beside).filter_map(|a| a.heap.map(|(at, m)| (at, m.r))).collect();
-        Some(Near { area, reaches, blooms, walk, blocks, heaps })
+        let beside = |a: &&&Area| a.lawn != area.lawn && a.lo.cmple(area.hi + 0.1).all() && a.hi.cmpge(area.lo - 0.1).all();
+        let heaps: Vec<(Vec3, f32)> = heaped.iter().filter(beside).filter_map(|a| a.heap.map(|(at, m)| (at, m.r))).collect();
+        Some(Near { area, of, walk, blocks, heaps })
     }
 
     /// One piece of one walk over the ground `g`: `part` is which, of how many.
     fn walked(&self, lay: &Lay, g: &Near, grows: Grows, part: (usize, usize), comes: Option<&Visitors>, found: &mut Found) {
-        let Near { area, reaches, blooms, walk, blocks, heaps } = g;
+        let Near { area, of: Sort { reaches, blooms, .. }, walk, blocks, heaps } = g;
         let (flowers_m, plants_m) = (lay.lawns.flowers_to_m, lay.lawns.plants_to_m);
         let of = &lay.lawns.lawns[area.lawn];
         let Found { groups: out, visits } = found;
@@ -860,12 +866,20 @@ struct Found {
     visits: Vec<(f32, usize, Vec<CopyInstance>)>,
 }
 
-/// A ground near the eye, and what all its walks share.
-struct Near<'a> {
-    area: &'a Area,
+/// What all the grounds of a lawn have in common.
+struct Sort<'a> {
     /// Its rows of blades that are drawn, and how far each.
     reaches: Vec<(usize, f32)>,
     blooms: Vec<Bloom<'a>>,
+    /// How far anything on it is drawn, and how high the tallest of it stands, metres.
+    farthest: f32,
+    tallest: f32,
+}
+
+/// A ground near the eye, and what all its walks share.
+struct Near<'a> {
+    area: &'a Area,
+    of: &'a Sort<'a>,
     walk: Walk<'a>,
     /// The raised beds on it, and the round ones: where, and how far round.
     blocks: Vec<&'a Block>,
