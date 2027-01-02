@@ -81,7 +81,7 @@
     return order.map(function(name) {
       var mine = [];
       cats.forEach(function(c, ci) {
-        if (name === null || c.section === name) mine.push(ci);
+        if (name === null ? !c.section : c.section === name) mine.push(ci);
       });
       var shelfOrder = orderByTitle(mine.map(function(ci) { return cats[ci].name; }), suggested);
       return {
