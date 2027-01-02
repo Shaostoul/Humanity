@@ -7,7 +7,7 @@
 // 2. Evened (`even`), so that lengths stay as they are on the body: each triangle is turned, never stretched, and the points go where their
 //    triangles agree best.
 //
-//   plane(faces, P) -> { corners: [{ i, a, h, side, hem }], faces }   a corner is a point of the cloth on one side of a joint;
+//   plane(faces, P) -> { corners: [{ i, a, h, side, hem }], faces, top }   top: how high the side line goes, to the armhole or the waist; a corner is a point of the cloth on one side of a joint;
 //   side: metres from the side line (behind it +), hem: metres to the nearest edge of the cloth.
 
 const sub = (a, b) => a.map((x, i) => x - b[i]), len = (a) => Math.hypot(...a);
@@ -113,6 +113,10 @@ function plane(cloth, P) {
   const first = levels.map((l) => l.h < CROTCH && l.sides[0][0].open && l.sides[1][0].open).lastIndexOf(true) + 1, S0 = front.slice(first).find((x) => x !== null);
   const fill = (l) => { const o = l.map((x, i) => (i < first ? null : x)), k = o.findIndex((x) => x !== null); for (let i = k - 1; i >= 0; i--) o[i] = o[i + 1]; for (let i = 1; i < n; i++) if (o[i] === null) o[i] = o[i - 1]; return o; };
   const round = fill(whole), shut = (i) => front[i] !== null;
+  // How high the side line goes: to the armhole, or the waist. (Under a chest a level or two can look open; an armhole is a hand high.)
+  let topmost = first;
+  for (let i = first; i < n && i - topmost < 8; i++) if (shut(i)) topmost = i;
+  const top = levels[topmost].h;
   const corners = [], seen = new Map();
   const corner = (v, behind, sign) => {
     // (Within 4 mm of the middle a point belongs to its face's side: behind, the joint is there.)
@@ -133,15 +137,16 @@ function plane(cloth, P) {
     return corners.length - 1;
   };
   let faces = cloth.map((t, ti) => { const sign = t.reduce((s, v) => s + P[v][0], 0) >= 0 ? 1 : -1; return t.map((v) => corner(v, back[ti], sign)); });
-  // In front and behind meet at the side line: one corner there, if both say the same place.
+  // In front and behind meet at the side line: one corner there, if both say about the same place (under a chest up to some centimetres apart,
+  // which `even` shares out; over a shoulder and between the legs it is a hand and more, and there the joint stays).
   const same = corners.map((_, i) => i), twins = new Map(), seam = new Set();
-  corners.forEach((c, i) => { const k = `${c.i} ${Math.sign(c.a)}`, j = twins.get(k); if (j === undefined) twins.set(k, i); else if (Math.abs(corners[j].a - c.a) < 0.02) { corners[j].a = (corners[j].a + c.a) / 2; same[i] = j; seam.add(j); } });
+  corners.forEach((c, i) => { const k = `${c.i} ${Math.sign(c.a)}`, j = twins.get(k); if (j === undefined) twins.set(k, i); else if (Math.abs(corners[j].a - c.a) < (c.h < top + STEP ? 0.08 : 0.02)) { corners[j].a = (corners[j].a + c.a) / 2; same[i] = j; seam.add(j); } });
   const kept = corners.flatMap((_, i) => (same[i] === i ? [i] : [])), place = new Map(kept.map((i, k) => [i, k]));
   faces = faces.map((t) => t.map((i) => place.get(same[i])));
   const out = kept.map((i) => corners[i]);
   even(out, faces, P);
   // The side line: where front and back met, as one smooth line by height.
-  const line = [...seam].map((i) => corners[i]).filter((c) => c.h > lo + 0.01).sort((a, b) => a.h - b.h);
+  const line = [...seam].map((i) => corners[i]).filter((c) => c.h > lo + 0.01 && c.h < top + STEP).sort((a, b) => a.h - b.h);
   const sideAt = (h) => { let [w, s] = [0, 0]; for (const c of line) { const k = Math.exp(-(((c.h - h) / 0.05) ** 2)); w += k; s += k * Math.abs(c.a); } return w > 1e-9 ? s / w : Math.abs((h < line[0].h ? line[0] : line.at(-1)).a); };
   const table = Array.from({ length: n + 4 }, (_, i) => sideAt(lo + (i - 1) * STEP));
   const edges = new Map();
@@ -152,7 +157,7 @@ function plane(cloth, P) {
     c.side = Math.abs(c.a) - (table[k] + (table[k + 1] - table[k]) * (f - k));
     c.hem = Math.min(...hems.map(([v, w]) => { const u = sub(P[w], P[v]), q = sub(P[c.i], P[v]), l = u[0] ** 2 + u[1] ** 2 + u[2] ** 2, s = l ? Math.min(1, Math.max(0, (q[0] * u[0] + q[1] * u[1] + q[2] * u[2]) / l)) : 0; return len(q.map((x, i) => x - s * u[i])); }));
   }
-  return { corners: out, faces };
+  return { corners: out, faces, top };
 }
 
 /** Move the corners so that lengths are those on the body (Liu and others 2008, "as rigid as possible"), held lightly where they were. */
