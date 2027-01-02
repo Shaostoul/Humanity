@@ -12,7 +12,7 @@
 (`src/gui/pages/market_directory.rs`, v0.1141.0) with publishing in-app and the website's Directory
 mirror (`src/gui/pages/market_publish.rs`, v0.1143.0, both 2026-08-15). Step 4, provider
 verification, is not built: `schemas/provider.toml` carries a self-declared `verification` block and
-says the mechanism is "a later increment". Step 5 (wallet pay, escrow) is not built.
+says the mechanism is "a later increment". Step 5 (escrow) is not built.
 
 **Numbers are decimal text (BUG-517, 2026-12-13).** A price's `amount` and `amount_max`, a
 location's `lat`, `lon` and `radius_km` (and the schemas' variant `price_amount` and shipping
@@ -67,8 +67,7 @@ excludes half the point.
 
 **Settlement is directory-only to launch** (operator decision, 2026-08-12).
 The directory LISTS offerings and shows a price and a way to reach the
-provider; buyer and seller settle however they like (cash in person, the
-built-in Solana wallet peer-to-peer, or the provider's own checkout link). We
+provider; buyer and seller settle however they like (cash in person, or the provider's own checkout link). We
 move no money and custody no funds.
 
 This is not a limitation, it is a liability firewall: a marketplace that
@@ -81,17 +80,13 @@ But the schema is built to GROW into it. Every offering carries a `settlement`
 block whose only mode today is `directory`. Two addon modes slot in later with
 NO schema migration:
 
-1. `wallet` - a "Pay with wallet" action using the existing Solana wallet;
-   buyer signs and sends directly to the provider's address. Non-custodial, so
-   still not a money transmitter. (Note: the map found web wallet USDC send is
-   currently broken by a name mismatch - `wallet-app.js:394` calls `sendToken`,
-   `wallet.js` exports `sendSPLToken` - fix that before wiring this mode.)
+1. (`wallet`, paying with the built-in Solana wallet, went with that wallet on 2027-01-01: `wallet.md`.)
 2. `escrow` - full order state, refunds, dispute resolution. This is the
    money-transmitter line; do not cross it without legal review. `dispute_v1`
    objects already exist to build on.
 
 The operator's frame: directory is CORE (the game had a trade system on it
-until 2026-12-24, and has none now), wallet-pay and marketplace are ADDONS layered on top, not rewrites.
+until 2026-12-24, and has none now), a marketplace is an ADDON layered on top, not rewrites.
 
 ## The shared-taxonomy spine (the load-bearing decision)
 
@@ -259,7 +254,7 @@ change the next time it asks for the list.
    rejects malformed rows, riding `POST /api/v2/objects`.
 3. **The Market views**: storefront + cross-provider + category, as queries.
 4. **Provider verification** (the trust layer) before inviting real providers.
-5. Only then: wallet-pay addon (fix the USDC bug first), then - with legal
+5. Only then - with legal
    review - escrow.
 
 Federation replication is NOT on this ladder: it is a separate track

@@ -71,8 +71,8 @@ impl HelpRegistry {
     /// author listed them. Empty when nobody has written help for this screen,
     /// so the caller renders keys only instead of an empty prose section.
     ///
-    /// `page_name` is the `GuiPage` variant name (e.g. "Wallet"). Resolution:
-    ///   1. `native_pages["Wallet"]` if present, for screens whose name is not
+    /// `page_name` is the `GuiPage` variant name (e.g. "Market"). Resolution:
+    ///   1. `native_pages["Market"]` if present, for screens whose name is not
     ///      the web route (GuiPage::Homes is the web's "/home" page);
     ///   2. otherwise the derived route "/" + lowercased name, which already
     ///      hits for most pages ("Chat" -> "/chat", "Studio" -> "/studio").

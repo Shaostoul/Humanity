@@ -1,7 +1,7 @@
 /**
  * Humanity Network, client-side identity cryptography (inlined).
  * The identity is one 32-byte seed, which /shared/key-store.js (window.HosKey) keeps: every key is
- * derived from it under its own label, the wallet's included (web/shared/wallet.js).
+ * derived from it under its own label.
  */
 function bufToHex(buf) {
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -45,18 +45,10 @@ async function getOrCreateIdentity() {
   return identityOf(seed);
 }
 
-// ── The Solana wallet key ──
-// Removed 2026-11-19: extractSolanaKeypair exported THIS identity key's private half (the seed
-// itself) as the Solana keypair, so a wallet key handed to any wallet tool handed over the whole
-// identity and every past private message (docs/reference/research/2026-11-16-pqc-review/). The
-// wallet's key is now derived from the seed under its own label: web/shared/wallet.js
-// walletKeyFromSeed, and exportSolanaKeypair for the 64-byte form wallet tools import.
-
 // ── Identity Export/Import ──
 
-// The identity IS the 32-byte seed: Dilithium3 and Kyber768 derive from it (pq.js), and so, since
-// 2026-11-19, does the Solana wallet's Ed25519 key, under its own label (web/shared/wallet.js
-// walletKeyFromSeed). Until 2026-12-22 a browser with Ed25519 in WebCrypto kept a second copy of the
+// The identity IS the 32-byte seed: Dilithium3 and Kyber768 derive from it (pq.js).
+// Until 2026-12-22 a browser with Ed25519 in WebCrypto kept a second copy of the
 // seed inside an Ed25519 key in IndexedDB, which "Lock my account" left readable (BUG-621).
 
 /** The standard 48-byte Ed25519 PKCS8 around a 32-byte seed, as the seed has always been kept and hashed. */
@@ -384,8 +376,7 @@ async function importIdentityBackup(parsed, passphrase) {
 // Full-PQ identity (Dilithium3 id+signing, Kyber768 DM)
 // ══════════════════════════════════════════════════════════════════════════════
 // Both keys derive deterministically from the SAME 32-byte BIP39 seed (see pq.js),
-// byte-identical to the relay/native (KAT-locked). The Solana wallet's key is derived from the
-// seed under its own label (web/shared/wallet.js). DMs are pure ML-KEM-768 (see "Full-PQ DM" below).
+// byte-identical to the relay/native (KAT-locked). DMs are pure ML-KEM-768 (see "Full-PQ DM" below).
 let myDilithiumPublicHex = null;   // hex of the 1952-byte ML-DSA-65 public key, THE chat identity (full-PQ)
 let myDilithiumSecret = null;      // Uint8Array secret key (in-memory only)
 // Full-PQ DM: Kyber768 (ML-KEM-768), derived from the SAME seed.

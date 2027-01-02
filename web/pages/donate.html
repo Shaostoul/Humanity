@@ -5,11 +5,11 @@
   <meta name=viewport content="width=device-width, initial-scale=1.0">
   <title data-i18n="donate.page_title">Donate, HumanityOS</title>
   <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
-  <meta name="description" data-i18n-content="page_meta.donate" content="Ways to help HumanityOS with money, with your time, or with something you made. See what it costs each month, and what is on the wishlist.">
+  <meta name="description" data-i18n-content="page_meta.donate" content="Ways to help HumanityOS: with money, with your time, or with something you made. See what it costs each month and what is on the wishlist.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HumanityOS">
   <meta property="og:title" data-i18n-content="donate.page_title" content="Donate, HumanityOS">
-  <meta property="og:description" data-i18n-content="page_meta.donate" content="Ways to help HumanityOS with money, with your time, or with something you made. See what it costs each month, and what is on the wishlist.">
+  <meta property="og:description" data-i18n-content="page_meta.donate" content="Ways to help HumanityOS: with money, with your time, or with something you made. See what it costs each month and what is on the wishlist.">
   <meta property="og:url" content="https://united-humanity.us/donate">
   <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
   <meta property="og:image:width" content="1200">
@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="/shared/theme.css">
   <link rel="stylesheet" href="/shared/list-views.css">
   <link rel="stylesheet" href="/shared/money-view.css">
+  <link rel="stylesheet" href="/shared/coin-facts.css">
   <style>
     /* Donate as the app draws it (src/gui/pages/donate.rs): the shared widgets (theme.css), and here only
        what this page has of its own. Nothing is bold. */
@@ -197,6 +198,41 @@
        after every way to give and what giving goes to. /money opens the page here. Left out while there are none. -->
   <section class="donate-section money-part" id="money" hidden></section>
 
+  <!-- Check a coin (docs/design/coin-check.md): under the Money part and on every server, books or none. Closed
+       until it is pressed (/shared/coin-check.js); the desktop's is src/gui/pages/coin_check.rs. -->
+  <section class="donate-section money-part" id="check-a-coin">
+    <button class="money-bar" id="coin-bar" type="button" aria-expanded="false" aria-controls="coin-check" data-i18n-tip="coin_check.tab_hint" data-tip-desc="Shows what the blockchain says about any coin: who can make more of it, freeze it, or take a fee from it.">
+      <span class="money-words"><span class="money-name" data-i18n="coin_check.title">Check a coin</span><span data-i18n="coin_check.bar">For any coin on Solana: who can change it, and who gets its fees.</span></span>
+    </button>
+    <div id="coin-check" hidden>
+    <div class="hos-card coin-facts">
+      <p data-i18n="coin_check.intro">Paste a coin's address to see what the <span data-term="Solana">Solana</span> <span data-term="blockchain">blockchain</span> says about who can change it. These are facts, not advice: there is no score here.</p>
+      <p id="coin-line" data-i18n="coin_check.maker">Shaostoul, who makes HumanityOS, earns from one coin: HOS, a meme coin somebody else made and named after HumanityOS. He gets a commission on every trade in it that goes through Pump.fun, and holds some. It is checked here in the same way as every other coin.</p>
+      <form id="coin-form">
+        <label for="coin-address" data-i18n="coin_check.address">The coin's address</label>
+        <div class="coin-row">
+          <input id="coin-address" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste the coin's address" data-i18n-placeholder="coin_check.address_placeholder" data-i18n-tip="coin_check.address_hint" data-tip-desc="The long line of letters and numbers that names one coin on Solana, also called its mint address or contract address. Copy it from wherever you came across the coin.">
+          <button class="hos-button primary" id="coin-go" type="submit" data-i18n="coin_check.check" data-i18n-tip="coin_check.check_hint" data-tip-desc="Asks your server to read this coin from the blockchain, and shows what it found. Nothing is bought, sold or sent, and it needs no wallet.">Check</button>
+        </div>
+        <div class="coin-row">
+          <button class="hos-button secondary" id="coin-another" type="button" data-i18n="coin_check.another" data-i18n-tip="coin_check.another_hint" data-tip-desc="Empties the box and puts the cursor in it, ready for you to paste the address of any other coin. The answers below stay until you check it.">Check another coin</button>
+        </div>
+      </form>
+      <p id="coin-example" style="display:none" data-i18n="coin_check.example">This coin is only an example. You can check any other: press &quot;Check another coin&quot;, paste its address and press Check.</p>
+      <p id="coin-why" role="status"></p>
+    </div>
+    <div class="hos-card" id="coin-told" style="display:none">
+      <div class="coin-facts"><p id="coin-example-told" style="display:none" data-i18n="coin_check.example_told">You are looking at an example of a check, done on one coin. Each heading below asks one question about the coin, such as who can change it, and the answer stands under it. Your server read the answers from the Solana blockchain, a public record that anybody can read.</p></div>
+      <div class="coin-facts"><p id="coin-fresh" data-i18n="coin_check.kept_fresh">While you look at this, it is read again about once a minute.</p></div>
+      <div id="coin-report"></div>
+      <div class="coin-row">
+        <button class="hos-button secondary" id="coin-instead" type="button" style="display:none" data-i18n="coin_check.check_that" data-i18n-tip="coin_check.check_that_hint" data-tip-desc="Checks the coin this address holds, instead of the address itself.">Check that coin</button>
+        <a class="hos-button secondary" href="/bugs" data-i18n="coin_check.report" data-i18n-tip="coin_check.report_hint" data-tip-desc="Opens the Bugs page, where you can say which coin it was and what is wrong.">Report a wrong answer</a>
+      </div>
+    </div>
+    </div>
+  </section>
+
   <!-- Charities the maintainer personally supports (curated, data-driven; hidden while the list is empty) -->
   <div class="donate-section" id="charities-section" hidden>
     <h2 data-i18n="donate.charities">Charities I support</h2>
@@ -219,6 +255,8 @@
 </main>
 
 <script src="/shared/qrcode.js"></script>
+<script src="/shared/coin-facts.js"></script>
+<script src="/shared/coin-check.js"></script>
 <script src="/pages/donate-app.js"></script>
 </body>
 </html>

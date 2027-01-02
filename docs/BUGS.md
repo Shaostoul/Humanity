@@ -9938,9 +9938,9 @@ he noticed the "2+ hour task".
 ## BUG-541: the desktop Wallet's Send button recorded a payment it never sent (FIXED 2026-12-17, found 2026-12-17)
 
 - **Found by**: GitHub issue 24 (the cloud project's docs pass); `docs/design/wallet.md`'s table, checked 2026-12-11, had already described it.
-- **Seen**: on the desktop Wallet page (`src/gui/pages/wallet.rs`), pressing Send in the send form put a made-up line (`signature: "tx_<n>"`, direction "Sent") at the top of the history, took the amount off the balance shown and cleared the form. Nothing was built, signed or sent over the Solana network, and only the button's hint said so. It could not be reached yet (the desktop fetches no balance, so `wallet_balance` stays 0 and the button stayed disabled), but the first change that filled in the balance would have made the page show money as sent that was not. The website's wallet (`web/shared/wallet.js` `sendSOL`) really sends.
+- **Seen**: on the desktop Wallet page (`src/gui/pages/wallet.rs` (removed)), pressing Send in the send form put a made-up line (`signature: "tx_<n>"`, direction "Sent") at the top of the history, took the amount off the balance shown and cleared the form. Nothing was built, signed or sent over the Solana network, and only the button's hint said so. It could not be reached yet (the desktop fetches no balance, so `wallet_balance` stays 0 and the button stayed disabled), but the first change that filled in the balance would have made the page show money as sent that was not. The website's wallet (`web/shared/wallet.js` (removed) `sendSOL`) really sends.
 - **Fix (2026-12-17)**: the form is gone and the card in its place says the desktop app cannot send SOL yet and names the website's Wallet page on this app's server (the website chat's address there with `/wallet` for `/chat`, the official server's when none is set), which sends from this same wallet. The form's state (`wallet_send_to`, `wallet_send_amount` in `src/gui/areas/market.rs`) and the nine words only it used went with it; `wallet.send_to_hint` stays for the website's own form. The form's fixed-width fields were the page's four phone faults, so the Wallet page now fits a phone (`tests/fixtures/phone-path-budget.txt`, 4 to 0). Real sending on the desktop is the wallet design's phase 2, still to build (`docs/design/wallet.md`).
-- **Held by**: `src/gui/pages/wallet_tests.rs`: `the_wallet_never_shows_a_payment_as_sent_that_it_did_not_send` takes the old form's steps wherever the page draws them (an address into "Recipient address", an amount into the "0.0" field, then Send) and fails if anything was recorded as sent or taken off the balance; `the_send_card_says_where_sending_works` fails unless the card names the website's Wallet page. Seen red 2026-12-17 against the tree as the issue found it: "the page recorded a payment it never sent: 1 line(s) in the history, 4 SOL shown", and the send card drew the form's words ("To:", "Recipient address", "Amount:") where the website's page should be named.
+- **Held by**: `src/gui/pages/wallet_tests.rs` (removed): `the_wallet_never_shows_a_payment_as_sent_that_it_did_not_send` takes the old form's steps wherever the page draws them (an address into "Recipient address", an amount into the "0.0" field, then Send) and fails if anything was recorded as sent or taken off the balance; `the_send_card_says_where_sending_works` fails unless the card names the website's Wallet page. Seen red 2026-12-17 against the tree as the issue found it: "the page recorded a payment it never sent: 1 line(s) in the history, 4 SOL shown", and the send card drew the form's words ("To:", "Recipient address", "Amount:") where the website's page should be named.
 
 ## BUG-542: words on clickable things took the click: the Notes list's notes and the switches' words (FIXED 2026-12-18, found 2026-12-18)
 
@@ -10641,9 +10641,9 @@ he noticed the "2+ hour task".
 
 - **Found by**: the Chinese translation, keying the wallet's words.
 - **What showed**: Wallet > Stake SOL, after its confirm, alerted "Staking transaction submitted! It may take a few minutes to activate." Nothing was sent: no money moves, and no stake ever appears.
-- **Cause**: `web/shared/wallet.js` `stakeSOL` only prepared (its own comment: "Returning the prepared data so the UI can confirm before sending"; `status: 'prepared'`); `web/pages/wallet-app.js` `window.stakeSOL` took the answer for a sent transaction's hash.
+- **Cause**: `web/shared/wallet.js` (removed) `stakeSOL` only prepared (its own comment: "Returning the prepared data so the UI can confirm before sending"; `status: 'prepared'`); `web/pages/wallet-app.js` (removed) `window.stakeSOL` took the answer for a sent transaction's hash.
 - **Fix**: the Stake form says at its top that staking from the page is not built yet, that nothing is sent and that no SOL leaves the wallet, and the button says the same. Unstake says its own at once; before, it asked for a three-second hold first. The half-made `stakeSOL` and the words for a sent stake are gone, and the page's introduction no longer offers staking. The words come back with a transaction that is really made, signed and sent, its signature shown.
-- **Held by**: `scripts/tests/wallet-api-web.test.js`, seen red on the old page: a confirm, then `wallet.stake_submitted`, with no transaction.
+- **Held by**: `scripts/tests/wallet-api-web.test.js` (removed), seen red on the old page: a confirm, then `wallet.stake_submitted`, with no transaction.
 
 ## BUG-620: the Rules page tells a muted person to message an admin, and the server refused that message (FIXED 2026-12-22, found 2026-12-21)
 
@@ -10801,7 +10801,7 @@ he noticed the "2+ hour task".
 - **Found by**: the four-corners lane, reading the page before moving it into the app's look (web-native-parity.md rung 4). Measured from a page on the live site. The rest under "Cause" was found while fixing it.
 - **Seen**: only the address and the SOL price could appear. The desktop's send card (`wallet.send_not_built`) sends people to this page to pay.
 - **Nobody lost money by it**: nothing could be sent.
-- **Cause**, in `web/shared/wallet.js`, `web/pages/wallet-app.js` and `wallet-qrcode-loader.js`:
+- **Cause**, in `web/shared/wallet.js` (removed), `web/pages/wallet-app.js` (removed) and `wallet-qrcode-loader.js`:
   - Solana's public servers answer 403 "Access forbidden" to any request with an `Origin` header, which every browser sends. The network chosen in Settings was read by nothing, and a "custom" one could never work, since the site's own policy (CSP) refuses it.
   - A payment was tried on Solana without a place for its signature, and Solana answers "failed to deserialize transaction", so none ever got past the try.
   - Where a wallet keeps a token was worked out without the check that the address is off the curve, so it was wrong for about half of all wallets. The names of NFTs were looked for the same wrong way, and their pictures are refused by the CSP.
@@ -10810,7 +10810,7 @@ he noticed the "2+ hour task".
   - Max wrote "1,234.5" into a box that takes no commas, so the amount came out empty. Validators' stakes were divided by a billion twice. The QR script was asked for at an address that is not served.
   - The trade form asked `quote-api.jup.ag/v6`, which has closed.
 - **Fix**:
-  - The page asks its own server, and the server asks Solana (`src/relay/api_v2_solana.rs`): seven named questions, and four steps of a payment, never whatever a page sends. The old balance route, which nothing called, and its file in `crates/humanity-protocol` are gone.
+  - The page asks its own server, and the server asks Solana (`src/relay/api_v2_solana.rs` (removed)): seven named questions, and four steps of a payment, never whatever a page sends. The old balance route, which nothing called, and its file in `crates/humanity-protocol` are gone.
   - A payment is built, tried, signed on the person's device, sent, and followed until it is confirmed, refused, too late, or not known. "Nothing was sent" is said only when that is certain. The confirm box shows the whole address. An address nobody can hold the key to is refused. NFTs can be sent too.
   - **A second reader went through it before it landed** and found 13 faults, fixed in the same change. The worst: the form could be changed while the server was asked, so that the box showed one payment and Confirm sent another; a second press on Review could pay twice; "you can send it again" was said on the word of a Solana server that might be behind; closing the page lost sight of a payment; one very long question could hold the relay's processor for minutes; and USDC received was missing from the history.
   - **Then it read the fixes, and found seven more**, fixed too: an answer cut off on its way was taken for an end, so "nothing was sent" was said of a payment that was; Confirm signed with whichever wallet the browser held by then, not the one in the box; a browser out of room kept no record of a payment and could pay it twice; "you can send it again" was said of a payment older than the server's memory; the box could say nothing of an account that Confirm then opened; it did not name the network, nor an NFT's own address. And one person's slow questions could hold up another's look at their payment.
@@ -10819,10 +10819,10 @@ he noticed the "2+ hour task".
   - **Passing payments on is off until a server's owner turns it on** (`wallet_payments` in `data/server-config.json`), because in some places it may need a licence: docs/reference/findings/2026-12-22-passing-on-payments.md. Where it is off, the Send tab says so.
   - **Trading is gone**: Jupiter's terms leave out the United States and ask for every wallet to be watched (docs/reference/findings/2026-12-22-jupiter-trades.md). The Swap tab and the Wallet Guide say so.
   - Design: docs/design/wallet.md.
-- **Held by**: `scripts/tests/wallet-payments-web.test.js` and `src/relay/api_v2_solana_tests.rs`, which share their payments (`scripts/tests/fixtures/wallet-payments.json`). `scripts/tests/wallet-page-web.test.js` presses the page's own buttons. Each was seen failing with one part of the code taken out at a time: 85 parts of the page and, on GitHub, 41 of the server.
+- **Held by**: `scripts/tests/wallet-payments-web.test.js` (removed) and `src/relay/api_v2_solana_tests.rs` (removed), which share their payments (`scripts/tests/fixtures/wallet-payments.json` (removed)). `scripts/tests/wallet-page-web.test.js` (removed) presses the page's own buttons. Each was seen failing with one part of the code taken out at a time: 85 parts of the page and, on GitHub, 41 of the server.
 - **Checked against the real Solana, unsigned and unsent**: on 2026-12-22 its mainnet dry-ran a payment of SOL, of USDC, and of USDC to someone with no account for it, each built by this code, and accepted all three. Nine exchanges' published wallets had their USDC where this code says. In a browser, against a stand-in server, every way a payment can end was seen on the page.
 - **Not checked**: a payment with real money, which is the owner's to make.
-- **Once it works for people** (a server that passes payments on, and a real payment made): take the notice of what the Wallet cannot do yet out of the Wallet Guide (`data/wallet/guide.json`).
+- **Once it works for people** (a server that passes payments on, and a real payment made): take the notice of what the Wallet cannot do yet out of the Wallet Guide (`data/wallet/guide.json` (removed)).
 
 ## BUG-637: the website's Files page hung its empty middle and right panes a third of the way down the page (FIXED 2026-12-21, found 2026-12-21)
 
@@ -11103,12 +11103,12 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   what each transaction moved), each 2 to 6 seconds on Solana's public servers. One limit of 12 seconds covers them
   all (`A_TURN`), and when it ran out the rows already in hand were thrown away. The rule that rows go out without
   amounts when Solana is busy sat inside that limit, so it never came to it.
-- **Fix**: `history` in `src/relay/api_v2_solana.rs` asks for the two lists at the same time and waits for the amounts
+- **Fix**: `history` in `src/relay/api_v2_solana.rs` (removed) asks for the two lists at the same time and waits for the amounts
   until 10 of the 12 seconds are gone (`AMOUNTS_BY`). A row whose amount did not come says so ("Not loaded", where it
   said "Other"), and the page offers "Try again", as it does when nothing came.
-- **Held by**: `bug_672_a_slow_solana_leaves_the_history_its_rows` in `src/relay/api_v2_solana_tests.rs`, and "a history
+- **Held by**: `bug_672_a_slow_solana_leaves_the_history_its_rows` in `src/relay/api_v2_solana_tests.rs` (removed), and "a history
   that did not come, or came without some amounts, can be asked for again" in
-  `scripts/tests/wallet-page-web.test.js`. Each part of the change was seen red without it.
+  `scripts/tests/wallet-page-web.test.js` (removed). Each part of the change was seen red without it.
 - **Not cured**: Solana's public servers stay slow. A server with a Solana server of its own (`SOLANA_RPC_URL`) is quicker.
 
 ## BUG-673: one data file the game cannot read emptied the whole home, and nothing on the screen said why (FIXED 2026-12-22, found 2026-12-22)
@@ -11147,9 +11147,9 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: the history asked Solana for the contents of ten transactions in one question. Its public servers count
   ten of those in ten seconds for one address, and of ten asked for at once they told nine or seven and refused the
   rest ("Too many requests for a specific RPC call"). Before BUG-672 such a row said "Other", so nobody could tell.
-- **Fix**: a history is the eight newest transactions (`HISTORY_ROWS` in `src/relay/api_v2_solana.rs`). Eight came
+- **Fix**: a history is the eight newest transactions (`HISTORY_ROWS` in `src/relay/api_v2_solana.rs` (removed)). Eight came
   whole five times out of five.
-- **Held by**: `bug_674_every_row_of_a_history_comes_with_its_amount` in `src/relay/api_v2_solana_tests.rs`, seen red
+- **Held by**: `bug_674_every_row_of_a_history_comes_with_its_amount` in `src/relay/api_v2_solana_tests.rs` (removed), seen red
   with ten.
 - **Not cured**: the limit is for the whole server, so two people looking within ten seconds share it: the second one's
   rows say "Not loaded" until "Try again". A server with a Solana server of its own (`SOLANA_RPC_URL`) has no such limit.
@@ -14182,3 +14182,12 @@ arrived, since the date in a vote is its voter's own claim; what a linked server
 the voter's. And the place where signed things are handed in (src/relay/api_v2_objects.rs, `vote_refusal` in storage/open_votes.rs) now says no in
 words instead of storing a vote that does not count. Tests: `a_late_vote_does_not_count`, `a_vote_that_would_not_count_is_turned_away_in_words`
 (src/relay/storage/open_votes_tests.rs).
+
+## BUG-NEW: A search result for the Donate page said nothing of giving time, or of what the money is for (fixed 2027-01-01)
+
+**Seen:** by Grok on the live page (issue 282). The page opens with "with money, with your time, or with something you made", and shows the monthly costs
+and a wishlist; the description that search engines and shared links show still named money and things made only.
+
+**Cause:** the page's first line was rewritten with the costs and the wishlist, and `page_meta.donate` is a line of its own that nobody thought of.
+
+**Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.

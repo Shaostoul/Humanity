@@ -1,5 +1,5 @@
 {
-  "_about": "What the Wallet's coin checker (docs/design/wallet.md, \"Checking a coin\") knows by name: launch sites whose creator-fee records it can read, and trading pools it can name in the list of largest accounts. An address not listed here is shown as an address, never guessed at. Each one was read from the site's or pool's own public source on 2026-12-22 and seen on the blockchain that day.",
+  "_about": "What Check a coin (docs/design/coin-check.md) knows by name: launch sites whose creator-fee records it can read, and trading pools it can name in the list of largest accounts. An address not listed here is shown as an address, never guessed at. Each one was read from the site's or pool's own public source on 2026-12-22 and seen on the blockchain that day.",
   "launch_sites": [
     {
       "name": "Pump.fun",

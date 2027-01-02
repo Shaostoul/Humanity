@@ -15,8 +15,8 @@
 //!   node scripts/lib-tests.js --crate humanity-engine write_the_rust_envelope --ignored
 //!   node scripts/pq-cross-fixtures.mjs
 //!
-//! These tests pin today's envelope and change nothing in it. Nothing here depends on the Ed25519
-//! (wallet) key: both identities come from `[byte; 32]` through the Dilithium3 and Kyber768 labels.
+//! These tests pin today's envelope and change nothing in it. Nothing here depends on an
+//! Ed25519 key: both identities come from `[byte; 32]` through the Dilithium3 and Kyber768 labels.
 
 use super::*;
 

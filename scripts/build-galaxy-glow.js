@@ -345,21 +345,20 @@ function writePng(rgb /* Uint8Array W*H*3 */) {
   ihdr[10] = 0; // compression
   ihdr[11] = 0; // filter
   ihdr[12] = 0; // interlace
-  // Scanlines: filter byte 0 (None) + raw RGB. Level-9 deflate does well on
-  // the mostly-dark, smooth glow data.
+  // Scanlines: filter byte 0 (None) + raw RGB; shrink() below picks each row's filter.
   const raw = Buffer.alloc(H * (1 + W * 3));
   for (let yy = 0; yy < H; yy++) {
     const o = yy * (1 + W * 3);
     raw[o] = 0;
     Buffer.from(rgb.buffer, yy * W * 3, W * 3).copy(raw, o + 1);
   }
-  const idat = zlib.deflateSync(raw, { level: 9 });
-  return Buffer.concat([
+  const idat = zlib.deflateSync(raw, { level: 1 });
+  return require('./lib/png.js').shrink(Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     pngChunk('IHDR', ihdr),
     pngChunk('IDAT', idat),
     pngChunk('IEND', Buffer.alloc(0)),
-  ]);
+  ]));
 }
 
 // ── GAIA DENSITY MODE (star ladder rung 3a, v0.804) ─────────────────────────

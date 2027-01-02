@@ -122,6 +122,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             }
         }
 
+        // The letters a small first download left for later are here: write with them.
+        if state.gui_state.updates.updater.world.take_letters() {
+            crate::gui::fonts::letters_came(ctx);
+        }
         // Drain any freshly-decoded chat images into egui textures.
         state.gui_state.chat.image_cache.poll(ctx);
         // An Add to Media upload carries on whatever page is open.

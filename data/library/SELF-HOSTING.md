@@ -751,13 +751,11 @@ That choice lives in the `features` block of `data/server-config.json`:
   "live_video": true,
   "federation": true,
   "push": true,
-  "wallet": true,
-  "wallet_payments": false
+  "coin_check": true
 }
 ```
 
-**Every feature is on unless you switch it off, except `wallet_payments`,** which
-is off until you switch it on (below the table). A server with no `features`
+**Every feature is on unless you switch it off.** A server with no `features`
 block at all, or one that is missing a key, uses those defaults. Change a feature
 and restart the relay.
 
@@ -773,18 +771,11 @@ and restart the relay.
 | `live_video` | Live video fanout | `/api/live` and `/ws/live/*` |
 | `federation` | Talking to peer servers | `/api/federation/*`, and no outbound connections to peers are made at startup |
 | `push` | Web push notifications | `/api/push/*`, `/api/vapid-public-key` |
-| `wallet` | Asking Solana for the Wallet page: a wallet's balances, history, stakes and NFTs, and what can be read about any coin ("Check a coin") | `/api/v2/solana/read` |
-| `wallet_payments` | Passing on to Solana the payments people make and sign on their own devices. **Off by default** | `/api/v2/solana/pay`; the Wallet page then says why nothing can be sent |
+| `coin_check` | Asking Solana what can be read about a coin ("Check a coin" on the Donate page) | `/api/v2/coin/check`; the page then says that this server does not offer it |
 
-**Before you turn `wallet_payments` on:** your server would never hold anyone's money or
-keys, but in some places passing payments on for other people may need a licence. What was
-found, and what was not looked into, is in
-`docs/reference/findings/2026-12-22-passing-on-payments.md`. It is not legal advice, and the
-decision is yours. Nobody has made a real payment through this yet: `docs/design/wallet.md`, "Before an
-owner turns payments on", says what to try first. Both features ask Solana's public servers. Those let one address ask only so much, and
-all your people share your server's address, so on a busy server the Wallet page will at
-times say that Solana did not answer. `SOLANA_RPC_URL` in `.env` names another Solana server,
-one of your own or a provider's. Only with one does "Check a coin" list which accounts hold the most of a coin:
+"Check a coin" asks Solana's public servers. Those let one address ask only so much, and all your people share
+your server's address, so on a busy server it will at times say that Solana did not answer. `SOLANA_RPC_URL` in `.env` names another Solana server,
+one of your own or a provider's. Only with one does it list which accounts hold the most of a coin:
 Solana's public servers refuse that question.
 
 Three things worth knowing:
