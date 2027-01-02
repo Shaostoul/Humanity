@@ -1,7 +1,9 @@
 # Ship looks: what the mothership wears, for people to vote on
 
-Code and data: nothing in the game yet. The drawings: `docs/reference/research/2027-01-01-ship-looks/` (`painter.js`, `looks.js`,
-`draw.js`). What a look will replace: `data/ship/outside_look.ron`, `assets/shaders/big_leaves.wgsl`, `ship_outside.wgsl`.
+Code and data: `data/patterns/lagoon.ron` (the first of the ten), `crates/humanity-core/src/patterns.rs`, `src/engine/ship_paint.rs`,
+`assets/shaders/ship_paint.wgsl`. The drawings of all ten: `docs/reference/research/2027-01-01-ship-looks/` (`painter.js`, `looks.js`,
+`draw.js`). What a look is laid over: `data/ship/outside_look.ron`, `assets/shaders/big_leaves.wgsl`, `ship_outside.wgsl`.
+Checked against the code 2027-01-02.
 
 **Asked for 2027-01-01.** "should we keep the default appearance on the main mothership or change the various aspects? Like, the petals now
 look like they're the base material. But what if people want the butterfly ones or whatever? ... We could start with 10 versions you create
@@ -73,7 +75,17 @@ the form is enough for ten looks, and an eleventh needs no code. A file is 1 to 
   Lines in a look are bent, of different widths, or soft; each look is checked for it at the four distances before it ships.
 - **Nothing flashes.** What moves takes seconds near by and minutes from afar. Glow is steady, as with the glowing paint of the streets, never a pulse.
 - **Levels:** the setting "The ship's outside" (Simplified, Detailed, Full) says how fine the layers go. Goal at Full: not over 1.5 ms of
-  graphics time a frame with a petal filling the screen; petals and hull take 0.1 to 0.7 ms today.
+  graphics time a frame on top of the bare ship, with a petal filling the screen.
+- **What it costs, measured in the game on 2027-01-02** (RTX 4070, 2560 by 1440, Full, the painter as it was that night): the whole ship by day 1.5 ms
+  for the petals against 1.2 bare, by night 1.5 against 0.5; a few petals with their numbers 4.3 against 2.1; one petal filling the picture, from 300
+  metres down to a hand's breadth, 6 to 8.5 against about 1.7. So near by it was four to five times over the goal. The card changes its clock by up
+  to three times between two places, so such numbers are compared with a pass beside them that stays the same (`gpu.ship_outside`).
+- **What makes it cheap since then:** petals are painted nearest first, so one behind another costs nothing; a cell layer works out the points round
+  a place once, in rows of four, and its borders only where it has a piece to draw; the nets of light are worked out three waves at a time, and one
+  far larger than the picture is left out; drops look at four squares instead of nine. On GitHub's software driver, which knows only how much is
+  worked out, a picture in the middle of a coral bed takes about half as long (`names="every_look"` prints the time of each picture). **Not yet
+  measured on a real card.**
+- **The solar cells behind the ink** count only by their share. Strip by strip they drew even bands over a painted petal near its foot.
 
 ### One form for the ship and for clothes
 
@@ -115,7 +127,9 @@ solar cells on the inner part of each petal is not worked out.
 
 1. This page and the drawings. **Done 2027-01-01.**
 2. **The lagoon, fully, in the game,** beside the bare ship: the same four distances, same place and hour, and what it costs. It comes first
-   because water is what was asked for by name and because it is the hardest: it moves, has depth and goes down to the millimetre.
+   because water is what was asked for by name and because it is the hardest: it moves, has depth and goes down to the millimetre. **Looked at in the
+   game on 2027-01-02:** right at every distance, by day and by night. Open: what it costs after the painter was made cheaper, and whether the even
+   bands near the foot are gone.
 3. The other nine, one at a time, each with its four pictures.
 4. The choice in the app: one list with the bare ship first, in Settings > Graphics beside "The ship's outside". The vote and the gallery are App and website pages'.
 5. People's own looks: the same file, tried out in one's own game, then handed in.
