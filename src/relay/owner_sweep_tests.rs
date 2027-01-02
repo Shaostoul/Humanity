@@ -246,10 +246,10 @@ fn the_owner_passes_the_chat_send_and_dm_gates() {
     let (_, stranger) = keypair(ADMIN);
     let mut failed = Vec::new();
 
-    // handlers/chat_rate.rs allow: bots and admins are not limited; a member's second line in the
+    // handlers/chat_rate.rs take: bots and admins are not limited; a member's second line in the
     // same second waits (the control).
     let twice = |key: &str, role: &str| {
-        rt.block_on(crate::relay::handlers::chat_rate::allow(&st, key, role)) && rt.block_on(crate::relay::handlers::chat_rate::allow(&st, key, role))
+        (0..2).all(|_| rt.block_on(crate::relay::handlers::chat_rate::take(&st, key, role)).is_ok())
     };
     if twice(&member, "") {
         failed.push("the control: a member's second line in a second waits".into());

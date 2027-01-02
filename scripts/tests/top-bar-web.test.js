@@ -44,7 +44,7 @@ async function open(where, width, name) {
   const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank', browserContextId });
   const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
   await browser.cdp('Page.enable', {}, sessionId);
-  const kept = name ? { humanity_onboarding_done: '1', humanity_name: name, humanity_key: 'x' } : {};
+  const kept = name ? { humanity_name: name, humanity_key: 'x' } : {};
   await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `if (window.top === window) localStorage.clear(); Object.entries(${JSON.stringify(kept)}).forEach(([k, v]) => localStorage.setItem(k, v));` }, sessionId);
   const size = (w, height = 900) => browser.cdp('Emulation.setDeviceMetricsOverride', { width: w, height, deviceScaleFactor: 1, mobile: false }, sessionId);
   await size(width);

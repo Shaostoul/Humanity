@@ -345,14 +345,14 @@ function chatPage(stored) {
   return { ctx, storage, sent, storageListeners, lines };
 }
 
-test("5. The chat tells its server the presence choice on connect and at once when Settings changes it; its chooser sets both switches", async () => {
+test("5. The chat tells its server the presence choice on connect and at once when Settings changes it", async () => {
   // Never chosen: nothing is said (the server keeps a new account hidden).
   const fresh = chatPage({});
-  await fresh.ctx.reassertPrivacyTier();
+  fresh.ctx.sendPresenceChoice();
   assert.deepEqual(fresh.sent, [], "never chosen: nothing sent");
   // The switch alone, set in Settings, with no level ever picked.
   const page = chatPage({ humanity_hide_presence: "0" });
-  await page.ctx.reassertPrivacyTier();
+  page.ctx.sendPresenceChoice();
   assert.deepEqual(page.sent, [{ type: "privacy_update", hide_presence: false }], "the switch alone, with no level");
   // Settings changes it in another tab: the chat's server hears it at once.
   page.storage.setItem("humanity_hide_presence", "1");
@@ -360,20 +360,11 @@ test("5. The chat tells its server the presence choice on connect and at once wh
   assert.deepEqual(page.sent.slice(1), [{ type: "privacy_update", hide_presence: true }], "a change in Settings reaches the chat's server at once");
   for (const f of page.storageListeners) f({ key: "humanity_unrelated" });
   assert.equal(page.sent.length, 2, "another key changing sends nothing");
-  // The chooser's level: both switches, as Settings sets them, and its words by key.
+  // app.js calls this at every sign-in: each server is told again.
   page.sent.length = 0;
-  await page.ctx.applyPrivacyTier("balanced");
-  assert.deepEqual(page.sent, [{ type: "privacy_update", hide_presence: false }], "Balanced: seen online");
-  assert.equal(page.storage.getItem("humanity_hide_presence"), "0");
-  assert.equal(JSON.parse(page.storage.getItem("humanity_profile")).privacy.directory, "unlisted", "Balanced: not in the directory");
-  assert.equal(page.storage.getItem("humanity_privacy_tier"), "balanced");
-  assert.deepEqual(page.lines, [fill("privacy.web_level_set", { level: plain(en("privacy.tier_balanced_name")) })], "the level named in its words");
-  // app.js calls the chooser on every sign-in: with a level chosen it asks nothing, and each
-  // connect tells the server again.
-  page.sent.length = 0;
-  await page.ctx.maybeShowPrivacyTierModal();
-  await page.ctx.maybeShowPrivacyTierModal();
-  assert.deepEqual(page.sent, [{ type: "privacy_update", hide_presence: false }, { type: "privacy_update", hide_presence: false }], "every connect tells the server");
+  page.ctx.sendPresenceChoice();
+  page.ctx.sendPresenceChoice();
+  assert.deepEqual(page.sent, Array(2).fill({ type: "privacy_update", hide_presence: true }), "every connect tells the server");
 });
 
 // ── 6. The relay's words and frame ───────────────────────────────────────
@@ -585,7 +576,7 @@ test("9. Off until chosen: the Profile page and the levels write \"listed\" or \
   // The levels write the word too: Open lists, Balanced and Private write "unlisted".
   for (const [tier, w] of [["open", "listed"], ["balanced", "unlisted"], ["private", "unlisted"]]) {
     const chat = chatPage({});
-    await chat.ctx.applyPrivacyTier(tier);
+    P.applyTier(chat.storage, TIERS.tiers.find((t) => t.id === tier), chat.ctx.HosProfileChanges);
     assert.equal(JSON.parse(chat.storage.getItem("humanity_profile")).privacy.directory, w, tier + " writes \"" + w + "\"");
     assert.equal(P.directoryListed(chat.storage), w === "listed", tier + ": the box reads it back");
   }

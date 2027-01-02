@@ -9,7 +9,7 @@ use egui::{Frame, Margin, RichText, CornerRadius, Stroke};
 use humanity_core::i18n::{t, t_marked, tf};
 use crate::gui::laws::{Jurisdiction, Nest, Rule};
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Hint};
+use crate::gui::widgets::{self, Hint, TouchField as _};
 use crate::gui::GuiState;
 
 /// How far a rule has been checked, in the person's language: the words of
@@ -247,7 +247,7 @@ fn find(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, laws: &crate::gu
         g.laws_category.clear();
     }
     ui.horizontal_wrapped(|ui| {
-        ui.add(egui::TextEdit::singleline(&mut g.laws_search).hint_text(t("laws.search_placeholder")).desired_width(280.0)).hint("laws.search_hint");
+        ui.add(egui::TextEdit::singleline(&mut g.laws_search).hint_text(t("laws.search_placeholder")).desired_width(280.0).touch(ui)).hint("laws.search_hint");
         let kind = (g.laws_filter_tab > 0).then(|| t(KINDS[g.laws_filter_tab.min(2)].0));
         let on: Vec<&str> = kind.into_iter().chain((!g.laws_category.is_empty()).then_some(g.laws_category.as_str())).collect();
         let label = if on.is_empty() { t("laws.filter").to_string() } else { tf("laws.filter_on", &[("what", &on.join(t("common.list_separator")))]) };

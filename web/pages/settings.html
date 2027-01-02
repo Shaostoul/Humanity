@@ -814,6 +814,7 @@
            do (the same keys as the desktop app's Settings > Privacy, src/gui/pages/privacy.rs) and
            what none of them hides. -->
       <p class="section-desc" data-i18n="privacy.intro">Direct messages are <span data-term="e2ee">end-to-end encrypted</span> whatever you choose here, and the server keeps no record of who you message. A direct message you send carries your signature, so the person you sent it to can prove to others that you wrote it. The choices below decide what other people can see about you.</p>
+      <p class="section-desc" data-i18n="privacy.web_modal_signed">Any direct message you send carries your signature, so the person you sent it to can prove to others that you wrote it.</p>
 
       <!-- BUG-237 (2026-11-03): the levels and both switches, as the desktop app's Settings >
            Privacy has them (src/gui/pages/privacy.rs draw_privacy_content), drawn and wired by
@@ -1441,12 +1442,12 @@
         </div>
       </div>
 
-      <h2 class="settings-group-title" data-i18n="settings.web.security.protection">Key Protection</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.security.protection">Account lock</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong data-i18n="settings.web.security.passphrase_lock">Passphrase</strong>
-            <span data-i18n="settings.web.security.passphrase_lock_hint">Locks the key in this browser with a passphrase. To set, change or remove it, open Chat, then your account menu, then Protect Key.</span>
+            <span data-i18n="settings.web.security.passphrase_lock_hint">Locks your account in this browser with a passphrase. To set, change or remove it, open Chat, then your account menu, then Lock my account.</span>
           </div>
           <span id="key-protection-status" style="font-size:0.8rem;color:var(--text-muted);"><span data-i18n="settings.web.security.checking">Checking…</span></span>
         </div>
@@ -1942,8 +1943,8 @@
 <!-- strict-json.js: the strict readers of signed JSON both apps share (BUG-517). -->
 <script src="/shared/strict-json.js?v=2026121301"></script>
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-<script src="/shared/key-store.js?v=9"></script>
-<script src="/chat/crypto.js?v=2026122506"></script>
+<script src="/shared/key-store.js?v=2027010123"></script>
+<script src="/chat/crypto.js?v=2027010123"></script>
 <!-- Dilithium identity bridge for relay REST auth (Inc5c-tail, v0.277.2). -->
 <!-- `pq.js` installs window.pqDeriveIdentity + window.pqSignMessage; -->
 <!-- `pq-relay-auth.js` installs window.getPqSignedAuth used by vault sync. -->

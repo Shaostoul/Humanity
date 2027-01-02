@@ -107,5 +107,5 @@ test('4. Chat loads it and offers the way back', () => {
   const html = fs.readFileSync(path.join(WEB, 'chat', 'index.html'), 'utf8'), app = fs.readFileSync(path.join(WEB, 'chat', 'app.js'), 'utf8');
   assert.ok(html.indexOf('/shared/sign-in.js') > 0 && html.indexOf('/shared/sign-in.js') < html.indexOf('/chat/app.js'));
   const confirmed = app.slice(app.indexOf('function onIdentityConfirmed()'));
-  assert.ok(confirmed.indexOf('HosSignIn.offerBack()') > 0 && confirmed.indexOf('HosSignIn.offerBack()') < confirmed.indexOf('myIdentity.isNew'));
+  assert.ok(confirmed.indexOf('HosSignIn.offerBack()') > 0 && confirmed.indexOf('HosSignIn.offerBack()') < confirmed.indexOf('drawSaveWords()'));
 });

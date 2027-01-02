@@ -13,6 +13,13 @@ hold an unclothed, plainly non-sexual figure of an adult? The operator asks: "Is
 **Today's rule stays until the operator changes it:** nobody is drawn barer than in a swimsuit, and a child is always in ordinary clothes
 ([bodies-from-bones.md](../../design/bodies-from-bones.md)). This finding changes nothing in the app.
 
+**Decided by the operator, 1 January 2027: "Separate download".** If an anatomy lesson is built, it is a download of its own, which the person
+chooses. The app itself holds no full figure and no switch for one, and its swimwear rule stays. Nothing is built or scheduled yet.
+
+**The bare form is not meant by this.** That is the clay study the operator asked for on the same day, to judge the shape of the body (Edit look,
+Body, "Show the bare form"; in work on that day, not yet in the app). It is smooth and featureless, in one clay color, shows adults only, is
+never saved, and only the person themself sees it. It is the "smooth clay figure without details" in the table below.
+
 ## Short answer
 
 **No, an "over 18" click is not the step.** The laws read here on age checks are about sexual material, and a schoolbook figure is not
@@ -25,7 +32,7 @@ Show it / Not now." **The stores are the harder part:** a hidden switch counts f
 | --- | --- | --- |
 | A smooth clay figure without details | An adult's whole body in a lesson, in a neutral stance, with the parts named | Any unclothed figure of somebody under 18, or a body slider that can make one |
 | Muscles, organs and bones | The same figure's files in the public source, with a sentence on what they are for | Poses, lighting, camera or words that make it sexual |
-| Swimwear, as today | A version for schools, where the school turns the lesson on | An unclothed body for a player's character, or in chat or multiplayer |
+| Swimwear, as today | A version for schools, where the school turns the lesson on | An unclothed body for a player's character, or in chat or multiplayer (the bare form, seen only by the person themself, is not meant) |
 | | | A hidden switch that the store was not told about |
 | | | Collecting IDs or birthdays for a lesson |
 
