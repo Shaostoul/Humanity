@@ -14093,6 +14093,19 @@ file against that list, so a difference would show at once.
 
 **Fix:** a file shows by its name; a picture is a button that puts it there, as the chat loads none before it is pressed. "I already have an account" leads to the box for the 24 words. Test: `scripts/tests/chat-read-files-web.test.js`.
 
+## BUG-NEW-2: a setting changed on the website jumped back at a later sign-in (FIXED 2027-01-01, found 2027-01-01)
+
+- **What a person saw:** with two devices on one account, a theme, a color or the text size chosen on the Settings page was the old
+  one again after the chat had been opened, and the phone took the computer's text size and speaker.
+- **Why** (`web/chat/app.js`, "User Data Sync"): a change was noticed by taking over `localStorage.setItem` on the chat page only. Settings
+  and Theme are pages of their own, so what was changed there was never marked as newer, and the other device's copy was laid over
+  it by the clock. Firefox ignores such a takeover altogether. Nine of the eleven things it named no longer exist.
+- **Mended:** only the settings travel, without what belongs to one device (text size, speaker, loudness, microphone's loudness). Every
+  sign-in and every change fetches the server's copy and lays the two together setting by setting: what was changed here since the
+  last copy stands, everything else comes from there. A copy counts as carried once the server says it is kept, which it no longer
+  says when its database failed (`msg_handlers.rs`).
+- **Checked:** `scripts/tests/sync-sealed-web.test.js`, two devices, both open at once, a line that breaks; each seen red.
+
 ## BUG-NEW: The website's Settings chose a microphone, a camera, a speaker and a loudness that no call used (FIXED 2027-01-01)
 
 **Seen:** while Settings > Sound got its dial: Settings on the website kept the microphone, the camera, the speaker, "Input Gain" and "Output

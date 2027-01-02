@@ -30,6 +30,7 @@
 
   function save(settings) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    window.dispatchEvent(new CustomEvent('hos-settings')); // the chat carries it to the person's other devices
   }
 
   function hexToRgb(hex) {
