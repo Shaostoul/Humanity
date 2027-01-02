@@ -279,6 +279,39 @@ pub fn card(ui: &mut Ui, theme: &Theme, add_contents: impl FnOnce(&mut Ui)) {
         });
 }
 
+/// A [`card`] as wide as the room there is, whatever is in it: for a page of rows, whose ? stand at their ends, so that no
+/// two cards have another width (Settings).
+pub fn card_wide(ui: &mut Ui, theme: &Theme, add_contents: impl FnOnce(&mut Ui)) {
+    card(ui, theme, |ui| {
+        ui.set_min_width(ui.available_width());
+        add_contents(ui);
+    });
+}
+
+/// A [`card_wide`] under its own name, with `says` behind the ? beside it (empty: none). The space after it is the
+/// same after every one, so a page of them has one rhythm.
+pub fn card_titled(ui: &mut Ui, theme: &Theme, mode: super::HintDisplay, title: &str, says: &str, add_contents: impl FnOnce(&mut Ui)) {
+    card_wide(ui, theme, |ui| {
+        let words = ui.label(RichText::new(title).size(theme.font_size_heading).color(theme.text_strong()));
+        named_rows::note(ui, title, words.rect);
+        if says.is_empty() {
+            named_rows::take_last(ui);
+            ui.add_space(theme.spacing_sm);
+        } else {
+            setting_hint(ui, theme, mode, says);
+        }
+        add_contents(ui);
+    });
+    ui.add_space(theme.spacing_sm);
+}
+
+/// [`setting_hint`] for words with terms of the glossary in them: each opens its card.
+pub fn setting_hint_marked(ui: &mut Ui, theme: &Theme, mode: super::HintDisplay, key: &'static str) {
+    setting_more::show(ui, theme, mode, humanity_core::i18n::t_dyn(key), None, |ui| {
+        glossary_words(ui, theme, humanity_core::i18n::t_marked_dyn(key), theme.font_size_small, theme.text_secondary());
+    });
+}
+
 /// A `card` that acts as one big button: whole-surface click sense, hand
 /// cursor + accent border on hover. Returns the Response so callers branch
 /// on `.clicked()`. (Web mirror: `.card.clickable` gets the same treatment.)
@@ -791,14 +824,14 @@ fn labelled_row(ui: &mut Ui, theme: &Theme, label: &str, switch: bool, add_contr
     // buttons beside a 200-point label ran past a phone's edge, and every row after it in Settings
     // was laid out that much wider).
     if settings_row_stacks(ui, theme) {
-        // The words leave the end of their line to the setting's ?.
-        let words = ui
+        let words = row_words(ui, theme, label, switch);
+        // The control leaves the end of its line to the setting's ?.
+        let control = ui
             .scope(|ui| {
-                ui.set_max_width(ui.available_width() - setting_more::room(ui));
-                row_words(ui, theme, label, switch)
+                ui.set_max_width((ui.available_width() - setting_more::room(ui)).max(1.0));
+                ui.horizontal_wrapped(|ui| hint::with_name(ui, label, add_control)).response.rect
             })
             .inner;
-        let control = ui.horizontal_wrapped(|ui| hint::with_name(ui, label, add_control)).response.rect;
         named_rows::note(ui, label, words.rect.union(control));
         return words;
     }

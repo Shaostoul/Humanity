@@ -692,6 +692,10 @@ fn resolve_call(f: &SrcFile, path: &[String], declared: &HashSet<String>) -> Opt
             return Some(file);
         }
     }
+    // `super::folded`: a function of that module itself.
+    if matches!(path[0].as_str(), "self" | "super") && rest.len() == 1 {
+        return file_of_module(&base);
+    }
     None
 }
 

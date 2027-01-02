@@ -502,6 +502,9 @@ pub(crate) fn draw_picture_look(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
         changed |= widgets::with_hint(ui, "graphics.picture_look_strength_hint", |ui| {
             widgets::labeled_slider(ui, theme, t("graphics.picture_look_strength"), &mut s.picture_look_strength, 0.0..=1.0)
         });
+        if let Some(hint) = hint {
+            graphics_hint(ui, theme, hint, "picture_look_strength");
+        }
     }
     state.prefs.settings_dirty |= changed;
 }

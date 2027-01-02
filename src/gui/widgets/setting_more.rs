@@ -17,10 +17,15 @@ const SIZE: f32 = 18.0;
 const BARS: f32 = 18.0;
 const BARS_GAP: f32 = 7.0;
 
+/// How big the place to press is: a finger's size on a phone, and there at the end of the line, under each other.
+fn finger(ui: &Ui) -> f32 {
+    SIZE.max(super::touch::min(ui).x)
+}
+
 /// What a row leaves free at its end for the ?, where its control would else reach the edge (a phone).
 pub(crate) fn room(ui: &Ui) -> f32 {
     if super::hint::mode(ui.ctx()) == HintDisplay::Asked {
-        SIZE + ui.spacing().item_spacing.x
+        finger(ui) + ui.spacing().item_spacing.x
     } else {
         0.0
     }
@@ -60,8 +65,12 @@ fn asked(ui: &mut Ui, theme: &Theme, row: Option<named_rows::NamedRow>, tip: &st
         Some(name) => ui.make_persistent_id(("hos_setting_more", name)),
         None => ui.next_auto_id().with("hos_setting_more"),
     };
-    let size = Vec2::splat(SIZE.max(super::touch::min(ui).x.min(36.0)));
+    let size = Vec2::splat(finger(ui));
     let place = match &row {
+        // For a finger: at the edge, level with the control, which leaves it the room ([`room`]). Beside a name alone it is as ever.
+        Some(row) if size.x > SIZE && row.rect.height() > size.y * 0.8 => {
+            Rect::from_min_size(egui::pos2(ui.max_rect().right() - size.x, row.rect.bottom() - size.y), size)
+        }
         Some(row) => {
             // Beside the row's last thing, or at the edge where the row goes up to it; level with its first line.
             let right = ui.max_rect().right() - size.x;
@@ -112,7 +121,8 @@ fn asked(ui: &mut Ui, theme: &Theme, row: Option<named_rows::NamedRow>, tip: &st
         ui.painter().rect_filled(edge, 1.0, theme.accent().gamma_multiply(0.7));
         ui.add_space(theme.spacing_sm);
     } else {
-        button.on_hover_text(tip);
+        // Under the pointer, and while the keyboard is on it.
+        super::hint::show_words(button, tip);
         ui.add_space(theme.spacing_xs);
     }
 }

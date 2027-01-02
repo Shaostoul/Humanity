@@ -302,9 +302,10 @@ fn privacy_toggles_mark_settings_dirty() {
     for (field, file, anchor) in checks {
         let src = read(file);
         let start = src.find(anchor).unwrap_or_else(|| panic!("{anchor} present in {file}"));
-        let body = &src[start..(start + 4000).min(src.len())];
+        let body = &src[start..];
+        // Where it is set (`&mut`): the privacy level's line above it reads it too.
         let idx = body
-            .find(field)
+            .find(&format!("&mut state.prefs.settings.{field}"))
             .unwrap_or_else(|| panic!("{field} should be rendered in {file}'s privacy section"));
         // Window is wide enough to span the toggle's hover-text string
         // between the binding and the dirty-flag assignment.

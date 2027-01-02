@@ -51,6 +51,10 @@ fn flick(page: GuiPage, reduce: bool) -> (f32, Vec<f32>) {
     let mut state = GuiState::default();
     state.prefs.settings.reduce_motion = reduce;
     state.go(page, How::Replace);
+    // Settings opens on its nine pictures, which fit a phone: a long part of it is what is flicked.
+    if page == GuiPage::Settings {
+        state.go_to(crate::gui::Place::settings(crate::gui::SettingsCategory::Graphics), How::Replace);
+    }
     let mut t = 0.0;
     let mut tick = |events: Vec<egui::Event>| -> egui::FullOutput {
         t += 0.05;
@@ -90,7 +94,7 @@ fn flick(page: GuiPage, reduce: bool) -> (f32, Vec<f32>) {
     (top - held, ys)
 }
 
-/// SETTINGS, THE LONGEST PAGE, KEEPS SCROLLING AFTER A FLICK (2026-12-01; the operator, after the
+/// SETTINGS, ITS LONGEST PART, KEEPS SCROLLING AFTER A FLICK (2026-12-01; the operator, after the
 /// Menu's fling on his phone: standard on every long list, Settings first). The list follows the
 /// finger 1:1 and goes on after the lift, slowing, unless Reduce motion is on, when it stops where
 /// the finger let go. Seen red 2026-12-01 against Settings' own egui ScrollArea: "the list follows

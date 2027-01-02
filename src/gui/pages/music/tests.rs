@@ -137,7 +137,7 @@ fn there_is_one_genre_control_and_no_settings_page_draws_one() {
 fn settings_music_texts(state: &mut GuiState) -> Vec<String> {
     let theme = crate::gui::theme::load_theme();
     let out = frame(egui::vec2(1100.0, 3000.0), Vec::new(), |ctx| {
-        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::settings_music::draw(ui, &theme, state, theme.nav_dev())));
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::settings_music::draw(ui, &theme, state)));
     });
     texts(&out)
 }

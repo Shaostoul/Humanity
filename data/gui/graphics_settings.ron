@@ -255,6 +255,7 @@
         (id: "hdr_white_nits", cost: [Gpu(["gpu.hdr_display"])]),
         // What a camera blurs (2026-12-23, renderer/camera_blur.rs): off costs nothing. The two share their memory.
         (id: "picture_look", cost: [Gpu(["gpu.present"])]),
+        (id: "picture_look_strength", cost: [Free("graphics.free.shader_number")]),
         (id: "depth_of_field", cost: [Gpu(["gpu.depth_of_field"]), Memory(["vram.camera_blur"])]),
         (id: "motion_blur", cost: [Gpu(["gpu.motion_blur"]), Memory(["vram.camera_blur"])]),
         (id: "motion_blur_strength", cost: [Gpu(["gpu.motion_blur"])]),

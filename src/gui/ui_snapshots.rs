@@ -6734,7 +6734,8 @@ fn snapshot_settings_ai() {
     crate::gui::pages::settings::ai::reset_for_snapshot();
     crate::gui::pages::settings::ai::open_licence_for_snapshot("granite-4-0-1b");
     render_page_png("settings_ai", 1100, 2300, |ctx, theme, state| {
-        settings_panel(ctx, theme, state, |ui, theme, state| crate::gui::pages::settings::ai::draw(ui, theme, state, theme.nav_dev()));
+        crate::gui::widgets::fold::open_all(ctx, true);
+        settings_panel(ctx, theme, state, |ui, theme, state| crate::gui::pages::settings::ai::draw(ui, theme, state));
     });
     crate::gui::pages::settings::ai::reset_for_snapshot();
     crate::ai::paths::set_test_root(None);
@@ -6766,7 +6767,8 @@ fn snapshot_settings_ai_installed() {
     crate::gui::pages::settings::ai::reset_for_snapshot();
     crate::gui::pages::settings::ai::confirm_remove_all_for_snapshot();
     render_page_png("settings_ai_installed", 1100, 1900, |ctx, theme, state| {
-        settings_panel(ctx, theme, state, |ui, theme, state| crate::gui::pages::settings::ai::draw(ui, theme, state, theme.nav_dev()));
+        crate::gui::widgets::fold::open_all(ctx, true);
+        settings_panel(ctx, theme, state, |ui, theme, state| crate::gui::pages::settings::ai::draw(ui, theme, state));
     });
     crate::gui::pages::settings::ai::reset_for_snapshot();
     crate::ai::paths::set_test_root(None);
@@ -6779,7 +6781,8 @@ fn snapshot_settings_ai_installed() {
 fn snapshot_settings_ai_low_memory() {
     crate::ai::hardware::set_pretend_free_mb(Some(1536));
     render_page_png("settings_ai_low_memory", 1100, 1600, |ctx, theme, state| {
-        settings_panel(ctx, theme, state, |ui, theme, state| crate::gui::pages::settings::ai::draw(ui, theme, state, theme.nav_dev()));
+        crate::gui::widgets::fold::open_all(ctx, true);
+        settings_panel(ctx, theme, state, |ui, theme, state| crate::gui::pages::settings::ai::draw(ui, theme, state));
     });
     crate::ai::hardware::set_pretend_free_mb(None);
 }
@@ -6871,7 +6874,7 @@ fn snapshot_settings_recovery() {
     render_page_png("settings_recovery", 960, 900, |ctx, theme, state| {
         state.profile.profile_public_key = "07".repeat(1952);
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            crate::gui::pages::settings::recovery::draw(ui, theme, state, theme.info())
+            crate::gui::pages::settings::recovery::draw(ui, theme, state)
         });
     });
 }

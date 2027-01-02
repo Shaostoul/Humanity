@@ -96,7 +96,6 @@ fn settings_lists_packs_sizes_and_licences() {
     let shown = draw(&mut p, vec![vec![]]);
     let text = all(&shown);
     for want in [
-        t("instrument_packs.title").to_string(),
         t("instrument_packs.pack.core").to_string(),
         t("instrument_packs.core_status").to_string(),
         t("instrument_packs.pack.keys").to_string(),

@@ -4063,7 +4063,7 @@ The operator: "Let's make sure the first server we have setup, via united-humani
 - Native: `src/gui/server_rules.rs` (the effective level), `src/engine/server_rules.rs` (welcome, `game_rules`, forgotten on leaving), `src/gui/pages/gameplay_rules_admin.rs` (the admin panel), `src/gui/pages/settings_gameplay.rs` (greyed while joined)
 - Web: `web/chat/chat-game-admin.js` (Gameplay rules), `web/chat/app.js` (`window.gameplayRules`)
 - Data: `data/gameplay/presets.json`, `data/gameplay/levels.json` (`personal`), `data/admin/ops_registry.json`
-- Tests: `a_joined_game_reads_the_servers_levels_and_leaving_gives_the_persons_back`, `a_joined_games_systems_play_the_servers_levels_and_leaving_gives_the_persons_back`, `a_new_server_plays_forgiving_and_an_admins_rules_persist`, `an_admins_change_reaches_the_games_and_a_member_changes_nothing`, `in_a_servers_world_the_page_shows_its_rules_greyed`, `the_panel_shows_the_servers_rules_and_a_pick_becomes_the_update`, `every_ruled_setting_has_a_realistic_level`
+- Tests: `a_joined_game_reads_the_servers_levels_and_leaving_gives_the_persons_back`, `a_joined_games_systems_play_the_servers_levels_and_leaving_gives_the_persons_back`, `a_new_server_plays_forgiving_and_an_admins_rules_persist`, `an_admins_change_reaches_the_games_and_a_member_changes_nothing`, `in_a_servers_world_the_page_shows_its_rules_and_no_choice`, `the_panel_shows_the_servers_rules_and_a_pick_becomes_the_update`, `every_ruled_setting_has_a_realistic_level`
 
 ### The inventory's sections (Play's columns since 2026-12-19; the Inventory page until then)
 **In columns** (2026-12-19, docs/design/top-menu-and-game-pages.md section 8, the operator: "I was
