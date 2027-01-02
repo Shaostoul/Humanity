@@ -7247,12 +7247,14 @@ leg, the hands open, breathing: at ease, arms folded, a hand on the hip, hands b
 talking with small gestures when somebody faces them. The fighter's stance is for fights. From a text file
 (`data/characters/standing.ron`). Code: `crates/humanity-animation/src/standing.rs`, `stands` in `src/engine/animation.rs`,
 `Animator::stand_as`. They walk with open hands too (`hands` in `clips.ron`, `ease.rs`).
-- Crate: `crates/humanity-animation/src/look.rs` (`LookLibrary`, `build_person`, `look_key`,
-  `rebuild_due`), `library.rs` (`dress_for`, wearers' `dress`), `feet.rs` (`FootRig::with_soles`)
+- Crate: `crates/humanity-animation/src/look.rs` (`LookLibrary`, `build_person`, `look_key`),
+  `light.rs` (the light told to hair and head), `cores.rs` (one piece of work over several cores), `steps.rs` (the steps of a build in
+  the log), `library.rs` (`dress_for`, wearers' `dress`), `feet.rs` (`FootRig::with_soles`)
 - Core: `crates/humanity-core/src/look_data.rs` (the binary readers, `GarmentData::place`),
   `player_look.rs` (`detail`, `wear`, `eyes`, `LookIds`, `clean_detail`, `clean_wear`, `look_due`),
   `cosmetics.rs` (`model`, `covers`), `Appearance::{detail, brows, lashes}`
-- Native: `src/engine/animation.rs` (own meshes built on `look_threads` worker threads, garment
+- Native: `src/engine/person_build.rs` (a quick mesh at once, then the whole one; what is built next, given up and kept),
+  `src/engine/animation.rs` (own meshes built on `look_threads` worker threads, garment
   materials, their slots in the garment texture pools and their release after 30 s unworn, the fringe pass), `src/engine/look_textures.rs` (a garment's DDS read off the frame, its levels for the setting, decoded where there is no block compression), `src/renderer/texture_pool.rs` (`SlotPool`, `create_texture_pool`, `texture_pool_write`, `set_material_pool_slot`), `src/renderer/bc7.rs` (the DDS reader and the BC7 decoder), `src/gui/garment_textures.rs` (the levels, `plan_for`, `pool_shapes`, `effective`, `source`, the notices, the section's state and `tick`), `src/gui/garment_textures/packs.rs` (the compiled-in pack catalog, `packs_dir`), `src/gui/pages/settings/garments.rs` (the levels with their memory and downloads, Remove, the notices, the own-mesh pool's memory), `src/instrument_packs/install.rs` (the resumable download), `scripts/gen-makehuman-look.js --pack` and `--check-pack` (the 2K pack), `scripts/lib/ustar.js`, `src/renderer/mesh_pool.rs` (`MeshPool`: the own-mesh pool's books, `next_step`, `pack_step`), `src/renderer/skinning.rs`
   (`skin_create_own_pool`, `skin_own_next_step`, `skin_own_place`, `skin_own_pack`, `skin_release_body`), `src/renderer/patch_arena.rs` (`RangeAlloc`, shared with the pool), `src/renderer/materials.rs` (`add_character_material`,
   `add_material_like`, types 25 textured and 26 hair), `assets/shaders/pbr/90-fragment-main.wgsl`
