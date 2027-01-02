@@ -15,6 +15,11 @@
 //! - **every door opens**, for somebody who stands before it.
 //!
 //! The message names the home and the room.
+//!
+//! Seen red 2027-01-01 on the homes as they were (run 53266933156), 24 findings: "homestead with home_cell.ron: Command center
+//! and stair down (room-command): nobody can get into it from the front door" and the trunk, "nobody can reach into it", in all
+//! five homes, each with the door nobody can open, and the courtyard house's courtyard with its two gateways. The last of the
+//! 24 was no room: the ledge over the foot of the tower's stair, which is why a narrow part of a room is left out (`NARROW_M`).
 
 use crate::crowd_nav::{Footprint, NavInput, NavMesh};
 use crate::door_panels::{panel_placements, PanelPlacement};
@@ -28,7 +33,8 @@ use crate::wall_collision::{door_panel_segment, wall_segments_with_shell_cuts, P
 use glam::Vec2;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// A room as narrow as this, metres, is reached into through its door and not walked into.
+/// A room as narrow as this, metres, is reached into through its door and not walked into. A part as narrow of a room with a
+/// wider one is looked at with that one: a landing's ledge over the foot of its stair is seen across the well, and no more.
 const NARROW_M: f32 = 1.5;
 /// Somebody stands this far before a door's middle, or a stair's first step, metres.
 const BEFORE_M: f32 = 0.45;
@@ -143,7 +149,9 @@ fn problems(name: &str, design: &HomeDesign, home: Option<&MachineHome>) -> (Vec
         rooms.entry(crate::house_move::room_of(&z.id)).or_default().push(z);
     }
     for (id, areas) in &rooms {
-        let floor: Vec<Piece> = areas.iter().filter_map(|z| stands(z)).collect();
+        let wide = |z: &&&Zone| z.size.0 >= NARROW_M && z.size.2 >= NARROW_M;
+        let any_wide = areas.iter().any(|z| wide(&z));
+        let floor: Vec<Piece> = areas.iter().filter(|z| !any_wide || wide(z)).filter_map(|z| stands(z)).collect();
         let beside = |p: &PanelPlacement, z: &Zone| {
             let (x, y) = (p.center.x.clamp(z.origin.0, z.origin.0 + z.size.0), p.center.z.clamp(z.origin.2, z.origin.2 + z.size.2));
             body.storey_of_y(p.center.y) == body.storey_of_zone(z) && Vec2::new(x, y).distance(Vec2::new(p.center.x, p.center.z)) < 0.2
@@ -153,7 +161,7 @@ fn problems(name: &str, design: &HomeDesign, home: Option<&MachineHome>) -> (Vec
                 continue;
             }
             "nobody can get into it from the front door"
-        } else if areas.iter().any(|z| z.size.0 >= NARROW_M && z.size.2 >= NARROW_M) {
+        } else if any_wide {
             "there is no floor free to stand on in it"
         } else if doors.iter().any(|p| areas.iter().any(|z| beside(p, z)) && opened(p)) {
             continue;
