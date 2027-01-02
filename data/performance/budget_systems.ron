@@ -446,7 +446,8 @@
         id: "cpu_standing",
         display: "Homes, lawns and lamp posts",
         category: "cpu",
-        sources: ["cpu.standing.lawns", "cpu.standing.homes", "cpu.standing.posts", "cpu.standing.order"],
+        // With what stands along the streets (engine/set_out.rs), in a filled hall (engine/hall_sets.rs) and the goods lift (engine/goods.rs).
+        sources: ["cpu.standing.lawns", "cpu.standing.homes", "cpu.standing.posts", "cpu.standing.order", "cpu.set_out", "cpu.hall_sets", "cpu.goods"],
         locked: false,
         base_frac: 0.01,
         color: "chart_6",
