@@ -7,11 +7,13 @@
     // How often. 0: the body as made. The first time splits every triangle, the next ones only sides that are still long.
     passes: 2,
     // The longest side left as it is after the first time, millimetres.
-    longest_mm: 10.0,
+    // (10 until 2027-01-01: with the neck a man in swim shorts asked for 29,000 points, and had them only here and there.)
+    longest_mm: 12.0,
     // Where: what no clothes cover. The head, the hands and the feet have enough points already. (The neck for its cords, which are
     // narrower than the body's points lie apart: `bones` in recipes/person.ron.)
     regions: ["neck", "torso", "hips", "upper_arms", "forearms", "thighs", "shins"],
     // The most points it adds to one person; past that the longest sides go first. Everybody's mesh has room for the most
     // anyone can wear, and who wears nothing there has this much of it free.
-    most_points: 18000,
+    // (18000 until 2027-01-01, when the neck came to it: it took its points from the rest of a bare body.)
+    most_points: 24000,
 )

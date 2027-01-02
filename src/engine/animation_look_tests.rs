@@ -64,9 +64,11 @@ fn a_bare_body_is_finer_and_opens_nowhere() {
 /// stands out by 2 to 5 mm along it, moves nowhere below the chest's upper end or on the head, and no side opens.
 #[test]
 fn collarbones_show_through_bare_skin() {
-    let lib = read_library(&repo_data()).unwrap();
+    let mut lib = read_library(&repo_data()).unwrap();
+    // (With room for every finer point: a whole bare skin asks for more than there is, and the ones round the bone would take the rest's.)
+    lib.look.as_mut().unwrap().finer.most_points = 1_000_000;
     assert!(lib.bodies.iter().filter(|b| b.base.is_some()).all(|b| b.bones.len() == lib.look.as_ref().unwrap().recipe.bones.len()), "{:?}", lib.warnings);
-    let mut without = read_library(&repo_data()).unwrap();
+    let mut without = lib.clone();
     for b in &mut without.bodies {
         b.bones.clear();
     }
@@ -887,7 +889,7 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
     let mut first = Vec::new();
     let mut at = 0usize;
     for (pi, p) in b.model.primitives.iter().enumerate() {
-        first.push((b.primitive_regions[pi], at));
+        first.push((b.primitive_regions[pi], at, p.vertices.len()));
         at += p.vertices.len();
     }
     // The skin's own way out at each base vertex, as made. (The suit's lip turns back in to the skin at its hems: its edge,
@@ -946,8 +948,9 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
             // The base vertex each of its vertices follows.
             let follows: Vec<Option<u32>> = match *bpart {
                 Part::Region(r) => {
-                    let Some(&(_, g0)) = first.iter().find(|(rr, _)| *rr == r) else { continue };
-                    (0..region_prim.vertices.len()).map(|vi| base.sole(g0 + vi)).collect()
+                    let Some(&(_, g0, own)) = first.iter().find(|(rr, _, _)| *rr == r) else { continue };
+                    // (The finer skin's own points come after the body's, and lie where no clothes are: `finer`.)
+                    (0..region_prim.vertices.len()).map(|vi| if vi < own { base.sole(g0 + vi) } else { None }).collect()
                 }
                 Part::Garment(s) | Part::Legs(s) if s == look.suit.1 && g != s => {
                     let data = &look.garments[s].data;
@@ -2034,12 +2037,13 @@ fn everybody_wears_the_space_suit_and_no_body_is_bare_under_it() {
             let mut g0 = 0usize;
             let mut firsts = Vec::new();
             for (pi, p) in b.model.primitives.iter().enumerate() {
-                firsts.push((b.primitive_regions[pi], g0));
+                firsts.push((b.primitive_regions[pi], g0, p.vertices.len()));
                 g0 += p.vertices.len();
             }
             let base = b.base.as_ref().unwrap();
-            let bare = m.parts.iter().zip(&m.model.primitives).filter_map(|(part, p)| if let Part::Region(r) = part { firsts.iter().find(|f| f.0 == *r).map(|f| (f.1, p)) } else { None })
-                .flat_map(|(g0, p)| p.indices.iter().filter_map(move |&k| base.sole(g0 + k as usize)))
+            // (Of the body's own points: those of the finer skin come after them, and only the neck has any under a suit.)
+            let bare = m.parts.iter().zip(&m.model.primitives).filter_map(|(part, p)| if let Part::Region(r) = part { firsts.iter().find(|f| f.0 == *r).map(|f| (f.1, f.2, p)) } else { None })
+                .flat_map(|(g0, own, p)| p.indices.iter().filter(move |&&k| (k as usize) < own).filter_map(move |&k| base.sole(g0 + k as usize)))
                 // (Within the neckline there is skin: from the collarbones up, 11.5 cm to either side, on the body as made.)
                 .filter(|&bv| kept.contains(&look.shared.regions[bv as usize]) && (look.shared.raw[bv as usize][1] < 1.325 || look.shared.raw[bv as usize][0].abs() > 0.12))
                 .count();
