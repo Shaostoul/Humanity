@@ -78,7 +78,7 @@ fn name_and_join(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool
     let mut both = |ui: &mut egui::Ui| {
         // A name may hold emoji: drawn as the pack's pictures (docs/design/emoji.md rung 5).
         let name = widgets::emoji::text_box::show_sized(
-            egui::TextEdit::singleline(&mut state.profile.user_name).touch(ui).vertical_align(egui::Align::Center).layouter(&mut widgets::emoji::text_box::one_line),
+            egui::TextEdit::singleline(&mut state.profile.user_name).touch(ui).align(egui::Align2::LEFT_CENTER).layouter(&mut widgets::emoji::text_box::one_line),
             ui,
             Vec2::new(width, 30.0),
         )
