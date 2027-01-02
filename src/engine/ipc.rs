@@ -2018,7 +2018,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         crate::renderer::scene_share::hold_first(t.trim().parse().unwrap_or(crate::renderer::scene_share::PLAYED), false);
         log::info!("Showcase: depth_first -> {}", crate::renderer::scene_share::first());
     }
-    // MEASURING ONLY: {"cores_off":"0".."31"} (humanity_core::cores::off).
+    // MEASURING ONLY: {"cores_off":"0".."15"} (humanity_core::cores::off).
     if let Some(t) = grab("cores_off") {
         humanity_core::cores::OFF.store(t.trim().parse().unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
     }
