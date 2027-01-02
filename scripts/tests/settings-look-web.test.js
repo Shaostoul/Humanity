@@ -101,8 +101,9 @@ test('the sliders, text boxes and buttons are the shared ones, and the sliders a
   for (const old of ['setting-range', 'setting-input', 'btn-danger', 'tc-reset', 'privacy-apply"', 'btn-reset']) {
     assert.ok(!PAGE.includes('class="' + old.replace(/"$/, '') + '"'), 'no ' + old + ' left');
   }
-  const sliders = (PAGE.match(/<input type="range"[^>]*>/g) || []);
-  assert.ok(sliders.length >= 4, 'the sliders');
+  // The loudness of everything is a dial (shared/lively.js), drawn round its own slider.
+  const sliders = (PAGE.replace(/<div class="hos-dial"[^>]*><input type="range"[^>]*>/g, '').match(/<input type="range"[^>]*>/g) || []);
+  assert.ok(sliders.length >= 3 && /class="hos-dial"/.test(PAGE), 'the sliders and the dial');
   for (const s of sliders) assert.match(s, /class="hos-slider"/, 'a shared slider: ' + s.slice(0, 60));
   assert.ok(!/accent-color/.test(PAGE), 'no browser slider coloured by hand');
   const widgets = PAGE.indexOf('src="/shared/widgets.js');
