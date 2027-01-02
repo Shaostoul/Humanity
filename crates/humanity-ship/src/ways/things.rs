@@ -98,29 +98,47 @@ impl Thing {
         self.blocks.iter().flat_map(Block::boxes).collect()
     }
 
+    /// The box of all that is in the way of somebody walking, leaving out what hangs over their head and what lies flat on the floor.
+    pub fn stops(&self) -> Option<(Vec3, Vec3)> {
+        self.bounds().into_iter().filter(|(lo, hi)| lo.y < 1.9 && hi.y > 0.05).reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)))
+    }
+
     /// Its meshes, by what they are made of.
     pub fn shapes(&self, halls: &Halls) -> Shapes {
         let mut out = Shapes::new();
-        self.stand(halls, Vec3::ZERO, &mut out);
+        self.stand(halls, Vec3::ZERO, 0, &mut out);
         out
     }
 
-    /// It standing at `at`, put among what `out` has.
-    pub fn stand(&self, halls: &Halls, at: Vec3, out: &mut Shapes) {
+    /// It standing at `at`, turned so many quarters round as `turn` does, put among what `out` has.
+    pub fn stand(&self, halls: &Halls, at: Vec3, turned: u32, out: &mut Shapes) {
         for b in &self.blocks {
             let (slot, colour) = halls.goes_in(&b.of);
             let (v, ix) = out.entry(slot).or_default();
             for (lo, hi) in b.boxes() {
+                let (lo, hi) = turn(lo, hi, turned);
                 let (lo, hi) = (lo + at, hi + at);
-                match b.form {
-                    Form::Box => block(v, ix, colour, lo, hi),
-                    Form::RoundX => round(v, ix, colour, lo, hi, 0),
-                    Form::RoundY => round(v, ix, colour, lo, hi, 1),
-                    Form::RoundZ => round(v, ix, colour, lo, hi, 2),
+                match (b.form, turned % 2) {
+                    (Form::Box, _) => block(v, ix, colour, lo, hi),
+                    (Form::RoundX, 0) | (Form::RoundZ, 1) => round(v, ix, colour, lo, hi, 0),
+                    (Form::RoundY, _) => round(v, ix, colour, lo, hi, 1),
+                    (Form::RoundX | Form::RoundZ, _) => round(v, ix, colour, lo, hi, 2),
                 }
             }
         }
     }
+}
+
+/// A box round the foot of a thing that is turned `quarters` of a turn: one quarter takes what looked along z to x, as a yaw of 90 does.
+pub fn turn(lo: Vec3, hi: Vec3, quarters: u32) -> (Vec3, Vec3) {
+    let one = |p: Vec3| match quarters % 4 {
+        0 => p,
+        1 => Vec3::new(p.z, p.y, -p.x),
+        2 => Vec3::new(-p.x, p.y, -p.z),
+        _ => Vec3::new(-p.z, p.y, p.x),
+    };
+    let (a, b) = (one(lo), one(hi));
+    (a.min(b), a.max(b))
 }
 
 /// A box made of `of`, put among what `out` has.
@@ -212,9 +230,12 @@ mod tests {
         things.check(&halls).unwrap();
         // What a machine of the cargo hall lifts hangs under its own height; as low as it ever comes, that is over the floor too.
         let cargo = crate::ways::cargo::Cargo::load(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), &halls, &things).expect("cargo.ron");
+        // The goods lift's door is told from its upper edge, and its platform stands in a pit as deep as its own frame.
+        let goods = crate::ways::goods::Goods::load(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), &things).expect("goods.ron");
+        let of_the_lift = |id: &str| [(&goods.parts.door, goods.door_at.0), (&goods.parts.platform, 0.3)].into_iter().find(|p| p.0 == id).map(|p| p.1);
         let over = |id: &str| cargo.stores.iter().filter(|s| [&s.machine.carriage, &s.machine.forks].into_iter().any(|m| m == id)).map(|s| s.lowest_m()).fold(f32::MAX, f32::min);
         for t in &things.things {
-            let up = Some(over(&t.id)).filter(|m| *m < f32::MAX).unwrap_or(0.0);
+            let up = Some(over(&t.id)).filter(|m| *m < f32::MAX).or(of_the_lift(&t.id)).unwrap_or(0.0);
             for (v, ix) in t.shapes(&halls).values() {
                 assert!(ix.len() < 9000, "'{}' has {} triangles", t.id, ix.len() / 3);
                 for k in ix.chunks(3) {

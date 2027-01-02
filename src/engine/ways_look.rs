@@ -262,7 +262,7 @@ impl WaysLook {
     }
 
     /// Start again when the file or the ship is another.
-    fn made_for(&mut self, r: &mut Renderer, halls: &Arc<Halls>, low: &Arc<Lowest>, looks: &ShipLooks) {
+    pub(crate) fn made_for(&mut self, r: &mut Renderer, halls: &Arc<Halls>, low: &Arc<Lowest>, looks: &ShipLooks) {
         if self.of.as_ref().is_some_and(|(h, l)| Arc::ptr_eq(h, halls) && Arc::ptr_eq(l, low)) {
             return;
         }

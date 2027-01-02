@@ -1,0 +1,47 @@
+// HumanityOS THE THINGS ALONG THE STREETS (2027-01-01; docs/design/ship-network.md section 4): benches to rest on, taps to drink from,
+// bins, notice boards, set out by rule along every street and every avenue of the ship's rings, as the lamps are (street_lamps.ron).
+// Read by crates/humanity-ship/src/street_things.rs; the running game reads it again when it changes, so a new number here shows on the
+// street at once.
+//
+// EACH ROW is one thing, again and again along one kind of street:
+//   machine    what it is: a row of data/machines/catalog.ron. Its size, its model, its seats and its name are that row's. A row this
+//              app has no machine for stands nowhere (the game's log says so).
+//   on         which streets: "town_avenue", "avenue" or "street", as in data/ways/kinds.ron
+//   across_m   its middle, metres from the street's edge: across the same bands as in kinds.ron
+//   faces      which way its front looks, degrees. Along an avenue 180 is toward the edge the metres are counted from and 0 toward the
+//              other; along a street 90 is toward the lane from its fore grass, 270 from its aft grass
+//   at_m       its middle, metres along. An avenue's are counted from the fore edge of each street that crosses it (0 to 74), a
+//              street's from where each block of four homes begins (0 to 220)
+//   every      (so many, which): in every so many-th stretch or block alone, counted from the ring's fore end and from Main Street.
+//              Leave it out for all of them
+//
+// KEEP WAYS FREE. On an avenue the things stand where its planted strips are paved (`openings_m` in kinds.ron), off the sidewalk, and
+// out of every front walk; on a street in the grass beside homes, clear of their hedges, out of their berths and gates. The tests say
+// which one is in the way (crates/humanity-ship/src/street_things_tests.rs).
+(
+    // How far off they are still drawn, metres.
+    drawn_m: 90.0,
+    rows: [
+        // ---- THE TOWNS' AVENUES, Main Street first. A bench under the trees on either side, twice between two streets, bins at the
+        // corners, a tap by the gates, and a notice board beside the town hall's door and across from it. ----
+        (machine: "street_bench", on: "town_avenue", across_m: 2.43, faces: 180.0, at_m: [19.3, 62.1]),
+        (machine: "street_bench", on: "town_avenue", across_m: 9.07, faces: 0.0, at_m: [19.3, 62.1]),
+        (machine: "street_bins", on: "town_avenue", across_m: 2.43, faces: 180.0, at_m: [7.3]),
+        (machine: "street_bins", on: "town_avenue", across_m: 9.07, faces: 0.0, at_m: [7.3]),
+        (machine: "drinking_tap", on: "town_avenue", across_m: 2.43, faces: 180.0, at_m: [55.0]),
+        (machine: "drinking_tap", on: "town_avenue", across_m: 9.07, faces: 0.0, at_m: [55.0], every: (2, 1)),
+        (machine: "notice_board", on: "town_avenue", across_m: 2.43, faces: 180.0, at_m: [37.1], every: (2, 0)),
+
+        // ---- THE OTHER AVENUES. Their strips are too narrow for a bench. ----
+        (machine: "street_bins", on: "avenue", across_m: 1.72, faces: 180.0, at_m: [7.3], every: (2, 0)),
+        (machine: "street_bins", on: "avenue", across_m: 5.78, faces: 0.0, at_m: [7.3], every: (2, 1)),
+        (machine: "drinking_tap", on: "avenue", across_m: 1.72, faces: 180.0, at_m: [55.0], every: (2, 1)),
+
+        // ---- THE STREETS BETWEEN THE HOMES. A bench beside a lamp every 55 m or so, on one side and then the other. ----
+        (machine: "street_bench", on: "street", across_m: 0.66, faces: 90.0, at_m: [46.3, 156.6]),
+        (machine: "street_bench", on: "street", across_m: 5.38, faces: 270.0, at_m: [63.0, 176.7]),
+        (machine: "street_bins", on: "street", across_m: 0.60, faces: 90.0, at_m: [155.0]),
+        (machine: "street_bins", on: "street", across_m: 5.40, faces: 270.0, at_m: [64.7]),
+        (machine: "drinking_tap", on: "street", across_m: 5.40, faces: 270.0, at_m: [1.5]),
+    ],
+)

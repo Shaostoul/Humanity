@@ -68,8 +68,8 @@ fn ways_fit_where_they_are_laid() {
         }
     }
     for k in w.kinds.kinds.iter().filter(|k| k.level == Level::Lowest) {
-        // A metre for the beams and the rails under the cars' floor.
-        assert!(k.clear_m > 0.0 && w.ring.hung_m + 1.0 + k.clear_m <= lowest_m + 1e-6, "{}: {} m clear under what hangs {} m down", k.id, k.clear_m, w.ring.hung_m);
+        // (Under a tram's floor are only the car's own 0.2 m and a little sway: it hangs from above.)
+        assert!(k.clear_m > 0.0 && w.ring.hung_m + 0.3 + k.clear_m <= lowest_m + 1e-6, "{}: {} m clear under what hangs {} m down", k.id, k.clear_m, w.ring.hung_m);
         assert!(w.ring.door_m.1 < lowest_m - stack.deck_m, "a door in the fire wall is lower than the wall");
     }
 }
