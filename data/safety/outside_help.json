@@ -7,7 +7,7 @@
     "docs/reference/findings/2026-12-28-emergency-numbers-22-countries-and-a-second-look.md"
   ],
   "fields": {
-    "researched": "The day the oldest numbers here were checked, which the app shows. The first 18 countries: 2026-10-09. Hong Kong, Macao, Mainland China, Singapore and Taiwan: 2026-12-23. The 14 from Argentina to Venezuela: 2026-12-25, but El Salvador's 132 and 913: 2026-12-28. The last 15, Austria to Ukraine: 2026-12-28.",
+    "researched": "The day the oldest numbers here were checked, which the app shows. The first 18 countries: 2026-10-09. Hong Kong, Macao, Mainland China, Singapore and Taiwan: 2026-12-23. The 14 from Argentina to Venezuela: 2026-12-25, but El Salvador's 132 and 913: 2026-12-28, and on the government's own pages 2027-01-01. The last 15, Austria to Ukraine: 2026-12-28.",
     "findings": "The dated documents that quote the pages, in the same order.",
     "emergency": "The number to show first when someone is in danger right now.",
     "also": "Optional. Other numbers an official source named, with what each is for.",
@@ -257,10 +257,13 @@
         { "number": "913", "for": "fire" }
       ],
       "child_report": null,
-      "note": "132 and 913 are from newspapers and the UN refugee agency. We could not read a government page that gives them.",
+      "note": "The newest government page we could read that gives 132 is from February 2020. The government's newspaper still gave it in December 2026.",
       "source": [
         "https://www.gov.uk/foreign-travel-advice/el-salvador/getting-help",
         "https://travel.gc.ca/destinations/el-salvador",
+        "https://www.proteccioncivil.gob.sv/2026/07/31/sistema-nacional-de-proteccion-civil-activa-amplio-dispositivo-para-resguardar-a-la-poblacion-durante-las-fiestas-agostinas-31-julio-2026/",
+        "https://proteccioncivil.gob.sv/reduccion-de-accidentes-de-transito-y-rescates-destacan-menor-conducta-de-exposicion-al-riesgo-30-diciembre-2019/",
+        "https://rree.gob.sv/cancilleria-continua-apoyando-las-acciones-del-gabinete-de-salud-ampliado-para-prevenir-el-covid-19/",
         "https://diarioelsalvador.com/depais/gobierno-despliega-a-20925-personas-para-cubrir-emergencias-de-salud/891227",
         "https://help.unhcr.org/elsalvador/donde-encontrar-ayuda/numeros-de-telefonos-de-emergencia/",
         "https://www.elsalvador.com/noticias/nacional/emergencias-proteccion-civil-bomberos-cruz-roja-salvadorena-polvora-quemados-por-prevencion-de-accidentes/1310333/2026/"
