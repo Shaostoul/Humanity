@@ -89,7 +89,8 @@ pub fn fall(points: &mut [Vec3], sewn: &[Vec3], tris: &[[u32; 3]], share: &[f32]
         let [a, b, c] = t.map(|k| points[k as usize]);
         t.iter().for_each(|&k| faces[k as usize] += (b - a).cross(c - a));
     }
-    for (v, p) in points.iter_mut().enumerate() {
+    // (What is none of this cloth, an outfit's trousers under its shirt, stays where it is.)
+    for (v, p) in points.iter_mut().enumerate().filter(|(v, _)| faces[*v] != Vec3::ZERO) {
         // (The back of a shirt and its inner sides face the other way.)
         let front = (faces[v].normalize_or_zero().z * 2.0 + 0.5).clamp(0.0, 1.0) * share[v];
         if front > 0.0 {
@@ -133,5 +134,21 @@ mod tests {
         let mut behind = now.clone();
         fall(&mut behind, &sewn, &back, &share, 0.8);
         assert_eq!(behind, now);
+    }
+
+    /// AN OUTFIT'S TROUSERS STAY WHERE THEY ARE (2027-01-02): points that are none of the cloth that falls, below its hem, were moved half as
+    /// far forward as the hem had gone, and under a very large chest the backs of a man's ankles stood 3 cm out of his trousers.
+    #[test]
+    fn what_is_below_the_hem_does_not_fall() {
+        let chest = |x: f32, y: f32| (0.15f32.powi(2) - x.powi(2) - (y - 0.95).powi(2)).max(0.0).sqrt();
+        let ((mut sewn, tris), (mut now, _)) = (sheet(|_, _| 0.0), sheet(chest));
+        let ankle = Vec3::new(0.02, 0.16, -0.02);
+        sewn.push(ankle);
+        now.push(ankle);
+        let hem = now[25].z;
+        fall(&mut now, &sewn, &tris, &vec![1.0; sewn.len()], 0.8);
+        eprintln!("the hem goes {:.3} m forward, the ankle {:.3}", now[25].z - hem, now[now.len() - 1].z - ankle.z);
+        assert!(now[25].z > 0.02);
+        assert_eq!(now[now.len() - 1], ankle);
     }
 }
