@@ -475,7 +475,7 @@ pub(crate) fn nameplate_labels(world: &hecs::World, home: crate::engine::state::
                 t.position.z,
             )),
             name,
-            activity: if player.person.visitor { i18n::t("visitors.label").to_string() } else { String::new() },
+            activity: if player.person.visitor { humanity_core::i18n::t("visitors.label").to_string() } else { String::new() },
             working: false,
         });
     }
