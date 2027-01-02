@@ -99,14 +99,51 @@ fn skin_of(mesh: &PersonMesh, last: &PersonMesh) -> Vec<(usize, Vec<Told>)> {
         if !found.iter().flatten().any(|t| t.way != Vec3::ZERO) {
             return None;
         }
-        Some((k, crate::skin_light::between(&q.indices, found)))
+        Some((k, neighbours(&q.indices, found)))
     })
     .collect()
+}
+
+/// What is told to each point where some are not known: the mean of the neighbours that are, and then of those, until nobody has one.
+fn neighbours(indices: &[u32], mut known: Vec<Option<Told>>) -> Vec<Told> {
+    let mut left = known.iter().filter(|t| t.is_none()).count();
+    while left > 0 {
+        let mut sums = vec![(Vec3::ZERO, 0.0, 0.0, 0.0_f32); known.len()];
+        for t in indices.chunks_exact(3) {
+            for &new in t.iter().filter(|&&i| known[i as usize].is_none()) {
+                let sum = &mut sums[new as usize];
+                for o in t.iter().filter_map(|&i| known[i as usize]) {
+                    *sum = (sum.0 + o.way, sum.1 + o.way.length(), sum.2 + o.cosine, sum.3 + 1.0);
+                }
+            }
+        }
+        let mut found = 0;
+        for (told, (way, long, cosine, n)) in known.iter_mut().zip(sums).filter(|(t, s)| t.is_none() && s.3 > 0.0) {
+            *told = Some(Told { way: way.normalize_or_zero() * (long / n), cosine: cosine / n });
+            found += 1;
+        }
+        if found == 0 {
+            break;
+        }
+        left -= found;
+    }
+    known.into_iter().map(|t| t.unwrap_or(Told { way: Vec3::ZERO, cosine: 0.0 })).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A point between two takes their mean, one beyond it the next round's, and one that nothing touches is told of no light.
+    #[test]
+    fn a_point_between_two_is_told_their_mean() {
+        let told = |way: Vec3, cosine| Some(Told { way, cosine });
+        let (a, b) = (Vec3::new(0.6, 0.8, 0.0), Vec3::new(-0.6, 0.8, 0.0));
+        let all = neighbours(&[0, 2, 1, 2, 3, 3], vec![told(a, 0.2), told(b, 0.4), None, None, None]);
+        assert!(all[2].way.distance(Vec3::Y) < 1e-5 && (all[2].cosine - 0.3).abs() < 1e-6, "{:?}", all[2]);
+        assert_eq!((all[3], all[0]), (all[2], Told { way: a, cosine: 0.2 }));
+        assert_eq!(all[4].way, Vec3::ZERO);
+    }
 
     /// Hair whose points are not the same ones is told what lay at the same place; other hair is told nothing of it.
     #[test]

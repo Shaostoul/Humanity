@@ -3291,7 +3291,7 @@ fn a_quick_body_is_the_same_person() {
     let mut off: Vec<f32> = all.iter().filter_map(|(at, t)| Some((t, each.get(at)?))).filter(|(t, u)| t != u && t.way.length() > 0.5).map(|(t, u)| ways.iter().map(|l| (light(t, *l) - light(u, *l)).abs()).sum::<f32>() / 40.0).collect();
     off.sort_by(f32::total_cmp);
     let (mean, most) = (off.iter().sum::<f32>() / off.len().max(1) as f32, off.get(off.len() * 19 / 20).copied().unwrap_or(0.0));
-    eprintln!("{} finer points: their light is {mean:.3} off, one in twenty more than {most:.3}", off.len());
+    eprintln!("{} of {} points take the mean of others: their light is {mean:.3} off, one in twenty more than {most:.3}", off.len(), all.len());
     assert!(off.len() > 300 && mean < 0.05 && most < 0.15, "{} finer points, {mean} off, one in twenty {most}", off.len());
     let changed = make(&other, true, Some(&whole));
     let (now, mut kept) = (told(&changed), 0);

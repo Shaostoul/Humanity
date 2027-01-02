@@ -194,40 +194,52 @@ impl<const N: usize> Seen<N> {
 /// The cones of these points (each with the way it faces), among what is solid, what is cloth and what is hair, as `far` from each as that says.
 /// `quick`: from fewer ways, for a mesh that is shown until the whole one is there.
 pub fn cones(points: &[(Vec3, Vec3)], far: &(dyn Fn(Vec3) -> f32 + Sync), solid: Vec<Triangle>, cloth: Vec<Triangle>, hair: &[(Triangle, f32)], quick: bool) -> Vec<(Vec3, f32)> {
-    cones_in(points, far, solid, cloth, crate::hair_light::Grid::new(hair, &[]).as_ref(), quick)
+    Scene::new(solid, cloth, crate::hair_light::Grid::new(hair, &[]).as_ref()).cones(points, far, quick)
 }
 
-/// The same with the hair laid out before.
-fn cones_in(points: &[(Vec3, Vec3)], far: &(dyn Fn(Vec3) -> f32 + Sync), solid: Vec<Triangle>, cloth: Vec<Triangle>, hair: Option<&crate::hair_light::Grid>, quick: bool) -> Vec<(Vec3, f32)> {
-    if quick { cones_by::<QUICK_WAYS>(points, far, solid, cloth, hair) } else { cones_by::<WAYS>(points, far, solid, cloth, hair) }
+/// What may stand between a point and the light: skin and cloth in trees of boxes, hair in its grid.
+struct Scene<'a> {
+    solid: Boxes,
+    cloth: Boxes,
+    hair: Option<&'a crate::hair_light::Grid>,
 }
 
-fn cones_by<const N: usize>(points: &[(Vec3, Vec3)], far: &(dyn Fn(Vec3) -> f32 + Sync), solid: Vec<Triangle>, cloth: Vec<Triangle>, hair: Option<&crate::hair_light::Grid>) -> Vec<(Vec3, f32)> {
-    let (cloth, boxes) = crate::cores::both(|| Boxes::new(cloth), || Boxes::new(solid));
-    let ways: [Vec3; N] = crate::hair_light::ways();
-    crate::steps::done("head sorted");
-    crate::cores::each(points, |&(p, n)| {
-        let mut seen = Seen::<N>::new();
-        let (from, far) = (p + n * OFF_M, far(p));
-        for way in ways {
-            let faces = n.dot(way);
-            if faces > 0.0 {
-                let hidden = boxes.anything(from, way, far) || cloth.anything(p + way * CLOTH_M, way, far - CLOTH_M);
-                let mut left = if hidden { 0.0 } else { 1.0 };
-                if left > 0.0 {
-                    left = hair.map_or(1.0, |h| h.left(p, way, false));
+impl<'a> Scene<'a> {
+    fn new(solid: Vec<Triangle>, cloth: Vec<Triangle>, hair: Option<&'a crate::hair_light::Grid>) -> Self {
+        let (cloth, solid) = crate::cores::both(|| Boxes::new(cloth), || Boxes::new(solid));
+        Scene { solid, cloth, hair }
+    }
+
+    fn cones(&self, points: &[(Vec3, Vec3)], far: &(dyn Fn(Vec3) -> f32 + Sync), quick: bool) -> Vec<(Vec3, f32)> {
+        if quick { self.by::<QUICK_WAYS>(points, far) } else { self.by::<WAYS>(points, far) }
+    }
+
+    fn by<const N: usize>(&self, points: &[(Vec3, Vec3)], far: &(dyn Fn(Vec3) -> f32 + Sync)) -> Vec<(Vec3, f32)> {
+        let ways: [Vec3; N] = crate::hair_light::ways();
+        crate::cores::each(points, |&(p, n)| {
+            let mut seen = Seen::<N>::new();
+            let (from, far) = (p + n * OFF_M, far(p));
+            for way in ways {
+                let faces = n.dot(way);
+                if faces > 0.0 {
+                    let hidden = self.solid.anything(from, way, far) || self.cloth.anything(p + way * CLOTH_M, way, far - CLOTH_M);
+                    let mut left = if hidden { 0.0 } else { 1.0 };
+                    if left > 0.0 {
+                        left = self.hair.map_or(1.0, |h| h.left(p, way, false));
+                    }
+                    // Light comes from above more than from below.
+                    seen.put(way, left, faces * (0.25 + 0.75 * way.y.max(0.0)));
                 }
-                // Light comes from above more than from below.
-                seen.put(way, left, faces * (0.25 + 0.75 * way.y.max(0.0)));
             }
-        }
-        seen.cone()
-    })
+            seen.cone()
+        })
+    }
 }
 
 /// What every point of somebody's skin is told, by primitive of their mesh. (Every point of such a primitive, the hands' too: between a
 /// corner that is told and one that is not the numbers would mean nothing.) The points of the finer skin (`finer`), which lie a
-/// millimetre or two from the body's own, take the mean of their neighbours', or with `every` are asked for themselves.
+/// millimetre or two from the body's own, take the mean of their neighbours' where those agree (`between`), or with `every` are all
+/// asked for themselves.
 pub(crate) fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body: &crate::library::LoadedBody, head: Vec3, hair: Option<&crate::hair_light::Grid>, quick: bool, every: bool) -> Vec<(usize, Vec<Told>)> {
     use crate::look::{GarmentKind as K, Part};
     let middle = head + Vec3::Y * MIDDLE_M;
@@ -276,91 +288,123 @@ pub(crate) fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary
         }
     };
     let asked = |p: Vec3| p.distance(middle) < NONE_M + ASKED_M;
-    // How many points of such a primitive are the body's own: they come first (`look::build_person`).
-    let own = |k: usize| match mesh.parts.get(k) {
-        Some(Part::Region(r)) if !every => body.primitive_regions.iter().position(|q| q == r).map_or(0, |p| body.model.primitives[p].vertices.len()),
-        _ => usize::MAX,
-    };
-    let mut points = Vec::new();
-    // Where among `points` each vertex of such a primitive is; MAX: not asked.
-    let mut which: Vec<Vec<usize>> = Vec::new();
-    let mut told: Vec<(usize, Vec<Told>)> = Vec::new();
+    // The body's own points have their places in the skin's picture; those made between them have others.
+    let place = |v: &humanity_core::vertex::SkinnedVertex| (v.uv[0].to_bits(), v.uv[1].to_bits());
+    let mut own: crate::cells::Map<(u32, u32), ()> = Default::default();
+    if !every {
+        own.extend(body.model.primitives.iter().flat_map(|p| &p.vertices).map(|v| (place(v), ())));
+    }
+    // Every point that is asked for, once for all its copies (two parts of the skin meet along a line, and there both are told the same),
+    // and whether it is one of the body's own. Where among them each vertex of such a primitive is; MAX: not asked.
+    let mut points: Vec<(Vec3, Vec3)> = Vec::new();
+    let mut first: Vec<bool> = Vec::new();
+    let mut there: crate::cells::Map<([u32; 3], [u32; 3]), u32> = Default::default();
+    let mut which: Vec<(usize, Vec<u32>)> = Vec::new();
     for (k, _) in mesh.parts.iter().enumerate().take(mesh.model.primitives.len()).filter(|(_, part)| skin(part)) {
         let vertices = &mesh.model.primitives[k].vertices;
         if !vertices.iter().any(|v| share(Vec3::from(v.position)) > 0.0) {
             continue;
         }
-        which.push(
-            vertices
-                .iter()
-                .enumerate()
-                .map(|(i, v)| {
-                    let at = stands(k, v);
-                    let ask = i < own(k) && asked(at.0);
-                    if ask {
-                        points.push(at);
-                    }
-                    if ask { points.len() - 1 } else { usize::MAX }
-                })
-                .collect(),
-        );
-        told.push((k, Vec::with_capacity(vertices.len())));
+        let mut number = |v: &humanity_core::vertex::SkinnedVertex| {
+            let at = stands(k, v);
+            if !asked(at.0) {
+                return u32::MAX;
+            }
+            let i = *there.entry((at.0.to_array().map(f32::to_bits), at.1.to_array().map(f32::to_bits))).or_insert_with(|| {
+                points.push(at);
+                first.push(false);
+                points.len() as u32 - 1
+            });
+            first[i as usize] |= every || own.contains_key(&place(v));
+            i
+        };
+        which.push((k, vertices.iter().map(&mut number).collect()));
     }
-    let cones = cones_in(&points, &|p| reach(share(p)), solid, cloth, hair, quick);
-    for ((k, told), at) in told.iter_mut().zip(&which) {
-        for (v, &i) in mesh.model.primitives[*k].vertices.iter().zip(at) {
-            let part = share(stands(*k, v).0);
-            let (way, cosine) = cones.get(i).copied().unwrap_or((Vec3::Y, 0.0));
-            told.push(Told { way: way * part, cosine });
-        }
-    }
-    for (k, told) in told.iter_mut().filter(|(k, _)| own(*k) < mesh.model.primitives[*k].vertices.len()) {
-        let own = own(*k);
-        let known = told.iter().enumerate().map(|(i, t)| Some(*t).filter(|_| i < own)).collect();
-        *told = between(&mesh.model.primitives[*k].indices, known);
-    }
-    told
+    let scene = Scene::new(solid, cloth, hair);
+    crate::steps::done("head sorted");
+    let triangles: Vec<[u32; 3]> = which
+        .iter()
+        .flat_map(|(k, at)| mesh.model.primitives[*k].indices.chunks_exact(3).map(move |t| [0, 1, 2].map(|c| at[t[c] as usize])))
+        .filter(|t| !t.contains(&u32::MAX))
+        .collect();
+    let cones = between(&points, first, &triangles, &|of| scene.cones(of, &|p| reach(share(p)), quick));
+    let told = |k: usize, v: &humanity_core::vertex::SkinnedVertex, i: u32| {
+        let (way, cosine) = cones.get(i as usize).copied().unwrap_or((Vec3::Y, 0.0));
+        Told { way: way * share(stands(k, v).0), cosine }
+    };
+    which.into_iter().map(|(k, at)| (k, mesh.model.primitives[k].vertices.iter().zip(at).map(|(v, i)| told(k, v, i)).collect())).collect()
 }
 
-/// What is told to each point where some are not known: the mean of the neighbours that are, and then of those, until nobody has one.
-pub(crate) fn between(indices: &[u32], mut known: Vec<Option<Told>>) -> Vec<Told> {
-    let mut left = known.iter().filter(|t| t.is_none()).count();
-    while left > 0 {
-        let mut sums = vec![(Vec3::ZERO, 0.0, 0.0, 0.0_f32); known.len()];
-        for t in indices.chunks_exact(3) {
-            for &new in t.iter().filter(|&&i| known[i as usize].is_none()) {
-                let sum = &mut sums[new as usize];
-                for o in t.iter().filter_map(|&i| known[i as usize]) {
-                    *sum = (sum.0 + o.way, sum.1 + o.way.length(), sum.2 + o.cosine, sum.3 + 1.0);
-                }
+/// How far apart the cones round a point may be for it to take their mean: what the cosine between its way and theirs lacks of 1, and
+/// how much their own cosines differ from its.
+const AGREE: (f32, f32) = (0.03, 0.08);
+
+/// The cone at each of `points`: `ask`ed for the `first` of them, and then for those the triangles join to them, the mean where all round
+/// it agree, or asked for too (at a crease, in the shade of a lock of hair), until all have one.
+fn between(points: &[(Vec3, Vec3)], first: Vec<bool>, triangles: &[[u32; 3]], ask: &dyn Fn(&[(Vec3, Vec3)]) -> Vec<(Vec3, f32)>) -> Vec<(Vec3, f32)> {
+    let mut cones = vec![(Vec3::ZERO, 0.0); points.len()];
+    let mut known = vec![false; points.len()];
+    let mut due: Vec<u32> = (0..points.len() as u32).filter(|&i| first[i as usize]).collect();
+    loop {
+        for (&i, cone) in due.iter().zip(ask(&due.iter().map(|&i| points[i as usize]).collect::<Vec<_>>())) {
+            (cones[i as usize], known[i as usize]) = (cone, true);
+        }
+        let left: Vec<[u32; 3]> = triangles.iter().filter(|t| t.iter().any(|&i| !known[i as usize])).copied().collect();
+        let (all, now) = (&left, &known);
+        let pairs = || all.iter().flat_map(|t| t.iter().flat_map(move |&a| t.iter().map(move |&b| (a as usize, b as usize)))).filter(move |&(a, b)| !now[a] && now[b]);
+        let mut round: crate::cells::Map<usize, (Vec3, f32, f32, bool)> = Default::default();
+        for (a, b) in pairs() {
+            let sum = round.entry(a).or_insert((Vec3::ZERO, 0.0, 0.0, true));
+            (sum.0, sum.1, sum.2) = (sum.0 + cones[b].0, sum.1 + cones[b].1, sum.2 + 1.0);
+        }
+        for sum in round.values_mut() {
+            (sum.0, sum.1) = (sum.0.normalize_or_zero(), sum.1 / sum.2);
+        }
+        for (a, b) in pairs() {
+            if let Some(sum) = round.get_mut(&a) {
+                sum.3 &= sum.0.dot(cones[b].0) > 1.0 - AGREE.0 && (sum.1 - cones[b].1).abs() < AGREE.1;
             }
         }
-        let mut found = 0;
-        for (told, (way, long, cosine, n)) in known.iter_mut().zip(sums).filter(|(t, s)| t.is_none() && s.3 > 0.0) {
-            *told = Some(Told { way: way.normalize_or_zero() * (long / n), cosine: cosine / n });
-            found += 1;
+        due.clear();
+        let alone = round.is_empty();
+        for (a, (way, cosine, _, agree)) in round {
+            if agree {
+                (cones[a], known[a]) = ((way, cosine), true);
+            } else {
+                due.push(a as u32);
+            }
         }
-        if found == 0 {
-            break;
+        if alone {
+            // (What no triangle joins to one that is known is asked for by itself.)
+            due.extend((0..points.len() as u32).filter(|&i| !known[i as usize]));
+            if due.is_empty() {
+                return cones;
+            }
         }
-        left -= found;
+        due.sort_unstable();
     }
-    known.into_iter().map(|t| t.unwrap_or(Told { way: Vec3::ZERO, cosine: 0.0 })).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// A point between two takes their mean, one beyond it the next round's, and one that nothing touches is told of no light.
+    /// Between two that agree a point takes their mean and is not asked for, and so the next one; between two that do not it is asked
+    /// for, as is one that no triangle has.
     #[test]
-    fn a_point_between_two_is_told_their_mean() {
-        let told = |way: Vec3, cosine| Some(Told { way, cosine });
-        let (a, b) = (Vec3::new(0.6, 0.8, 0.0), Vec3::new(-0.6, 0.8, 0.0));
-        let all = between(&[0, 2, 1, 2, 3, 3], vec![told(a, 0.2), told(b, 0.4), None, None, None]);
-        assert!(all[2].way.distance(Vec3::Y) < 1e-5 && (all[2].cosine - 0.3).abs() < 1e-6, "{:?}", all[2]);
-        assert_eq!((all[3], all[0]), (all[2], Told { way: a, cosine: 0.2 }));
-        assert_eq!(all[4].way, Vec3::ZERO);
+    fn a_point_is_asked_for_where_those_round_it_do_not_agree() {
+        let at = |x: f32| (Vec3::new(x, 0.0, 0.0), Vec3::Y);
+        let points: Vec<_> = (0..7).map(|k| at(k as f32)).collect();
+        let first = vec![true, true, true, false, false, false, false];
+        let asked = std::cell::RefCell::new(Vec::new());
+        let ask = |of: &[(Vec3, Vec3)]| -> Vec<(Vec3, f32)> {
+            asked.borrow_mut().extend(of.iter().map(|p| p.0.x as usize));
+            of.iter().map(|p| (Vec3::Y, if p.0.x < 2.0 { 0.1 + 0.02 * p.0.x } else { 0.9 })).collect()
+        };
+        // (3 between 0 and 1, 4 beyond it, 5 between 1 and 2, 6 alone.)
+        let cones = between(&points, first, &[[0, 1, 3], [3, 4, 4], [1, 2, 5]], &ask);
+        assert_eq!(*asked.borrow(), vec![0, 1, 2, 5, 6]);
+        assert!((cones[3].1 - 0.11).abs() < 1e-5 && (cones[4].1 - 0.11).abs() < 1e-5 && cones[5].1 == 0.9, "{cones:?}");
     }
 
     /// Eight ways at a time come to what one after the other does, however many there are; and the quick cone, from a quarter of the
