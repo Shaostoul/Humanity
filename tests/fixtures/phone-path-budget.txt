@@ -5,7 +5,6 @@
 2 page_apps
 2 page_crafting
 2 page_identity
-1 page_maps
 1 page_market
 1 page_notes
 1 page_quests
