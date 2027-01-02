@@ -140,7 +140,7 @@ the ship itself is made); the plain one is the ship as the game's own code draws
 3. **Ready-made votes.** The list, the button, and the five first votes with the ten looks as a second question.
 4. **Questions by everybody.** "New proposal" offers "A question with answers of your own": 2 to 12 lines of words, and
    those who run the server can take one down, saying why.
-5. **People's own looks.** A look is a list of up to 12 layers in a text file, 1 to 5 KB (`docs/design/ship-looks.md`, on its way).
+5. **People's own looks.** A look is a list of up to 12 layers in a text file, 1 to 5 KB (`docs/design/ship-looks.md` (planned), on its way).
    Somebody sends theirs, signed; the app draws its picture; it joins a question whose answers may grow. Needs: looks that
    the game can draw, room for more than 12 answers (a search, the newest, the most liked), and a way to take down what
    breaks the rules. Planned once the ten looks are in the game.
