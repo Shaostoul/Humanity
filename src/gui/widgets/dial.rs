@@ -56,7 +56,7 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, value: &mu
     let id = Id::unique(("hos_dial", id_salt));
     let (min, max) = (*look.range.start(), *look.range.end());
     let (rect, _) = ui.allocate_exact_size(Vec2::splat(look.size), Sense::hover());
-    let mut resp = super::hint::apply_pending(ui, ui.interact(rect, id, Sense::click_and_drag()));
+    let mut resp = super::hint::apply_pending(ui, ui.interact(rect, id, Sense::click_and_drag())); // hint-exempt: the caller's hint is waiting, and apply_pending puts it on
     let center = rect.center();
     let wide = (look.size * 0.055).clamp(4.0, 10.0);
     let r = look.size / 2.0 - wide - 4.0;

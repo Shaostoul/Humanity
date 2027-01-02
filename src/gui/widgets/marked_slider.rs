@@ -75,7 +75,7 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, value: &mu
     let (over, under) = (small + 14.0, if look.marks.iter().any(|m| !m.name.is_empty()) { small + 8.0 } else { 2.0 });
     let rail_room = (2.0 * r + 6.0).max(super::touch::min(ui).y);
     let (rect, _) = ui.allocate_exact_size(Vec2::new(look.width, over + rail_room + under), Sense::hover());
-    let mut resp = super::hint::apply_pending(ui, ui.interact(rect, id, Sense::click_and_drag()));
+    let mut resp = super::hint::apply_pending(ui, ui.interact(rect, id, Sense::click_and_drag())); // hint-exempt: the caller's hint is waiting, and apply_pending puts it on
     let (left, long) = (rect.left() + r, (rect.width() - 2.0 * r).max(1.0));
     let share = |v: f32| ((v - min) / (max - min).max(f32::EPSILON)).clamp(0.0, 1.0);
     let before = *value;
