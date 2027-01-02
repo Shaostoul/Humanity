@@ -311,10 +311,8 @@ impl Pattern {
             return Err(format!("\"{name}\" is no pattern's name: letters, figures, _ and -"));
         }
         let file = format!("{PATTERNS}/{name}.ron");
-        match std::fs::read_to_string(data_dir.join(&file)) {
-            Ok(text) => Self::from_ron(&file, &text),
-            Err(e) => embedded_data::get_embedded(&file).ok_or_else(|| format!("{file}: {e}")).and_then(|t| Self::from_ron(&file, t)),
-        }
+        let text = embedded_data::read_data_or_embedded(data_dir, &file).ok_or_else(|| format!("{file} is not there, or cannot be read"))?;
+        Self::from_ron(&file, &text)
     }
 
     /// Every pattern there is, by its name, from A to Z.
