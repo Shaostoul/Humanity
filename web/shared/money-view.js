@@ -206,6 +206,7 @@ class Page {
     const day = dayWords(dateString(Math.floor(this.p.at / 86400000)));
     out.push(el('p', 'money-small', t('books.whose_words', { day })), el('p', 'money-small', t('books.signed_with', { key: this.p.author.slice(0, 16) })));
     this.box.replaceChildren(...out);
+    this.box.querySelectorAll('.named-lines').forEach((chart) => chart.fit());
     if (this.pressed) {
       const back = this.box.querySelector(`[data-money-key="${CSS.escape(this.pressed)}"]`);
       if (back) back.focus({ preventScroll: true });

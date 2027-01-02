@@ -73,6 +73,11 @@ test('the Money part draws them on a computer and on a phone, and its table says
   for (const width of [1280, 412]) {
     const p = await H.open('/donate', width, { answer: await H.signed(FIX.books) });
     await p.until('the charts', () => document.querySelectorAll('#money .named-lines svg').length === 3);
+    // Pressing something draws the part again, charts and all, before anybody sees it: nothing below a chart jumps, and a link to
+    // one bar lands on it. Red with the charts left to come a moment later.
+    const again = await p.run(() => { document.querySelector('#money button.money-bar').click(); return document.querySelectorAll('#money .named-lines svg').length; });
+    assert.equal(again, 3, 'at once');
+    await p.run(() => document.querySelector('#money button.money-bar').click());
     // Nothing of a table until it is asked for.
     assert.equal(await p.run(() => document.querySelectorAll('#money table').length), 0);
     await p.run(() => { for (let n = 0; n < 3; n++) document.querySelector('.money-months > .hos-button[aria-expanded="false"]').click(); });

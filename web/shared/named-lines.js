@@ -72,18 +72,20 @@ function mark(x, y, r, line) {
   return g;
 }
 
-/** The graph, which draws itself as wide as there is room, again whenever that changes. */
+/** The graph, which draws itself as wide as there is room, again whenever that changes. `box.fit()` draws it
+ *  at once, for a page that was just put together: what stands below it does not jump then. */
 export function namedLines(g) {
   const box = document.createElement('div');
   box.className = 'named-lines';
   box.setAttribute('role', 'img');
   box.setAttribute('aria-label', g.label);
   let wide = 0;
-  new ResizeObserver(() => {
+  box.fit = () => {
     if (!box.clientWidth || box.clientWidth === wide) return;
     wide = box.clientWidth;
     draw(box, g, wide);
-  }).observe(box);
+  };
+  new ResizeObserver(box.fit).observe(box);
   return box;
 }
 

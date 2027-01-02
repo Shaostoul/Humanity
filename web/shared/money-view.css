@@ -71,7 +71,7 @@
 .named-line .mark { fill: var(--line-color); }
 .named-line .rim { fill: var(--bg-card); }
 .named-lines-told {
-  position: absolute; top: var(--space-md); z-index: 1; padding: var(--space-xs) var(--space-sm); width: max-content; max-width: 100%; box-sizing: border-box;
+  position: absolute; top: var(--space-md); padding: var(--space-xs) var(--space-sm); width: max-content; max-width: 100%; box-sizing: border-box;
   border: var(--line); border-radius: var(--radius); background: var(--bg-secondary); color: var(--text); white-space: pre-line; overflow-wrap: anywhere; pointer-events: none;
 }
 .money-months { margin: var(--space-sm) 0; }

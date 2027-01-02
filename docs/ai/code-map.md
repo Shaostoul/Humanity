@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3127 Rust files (1,311,476 lines) under `src/` and `crates/*/src/`; 284 JavaScript files (156,864 lines) under `web/`.
+3127 Rust files (1,311,476 lines) under `src/` and `crates/*/src/`; 284 JavaScript files (156,867 lines) under `web/`.
 
 ## Folders
 
@@ -3146,8 +3146,8 @@
 - `mine-tasks.js` (487): ── mine-tasks.js ───────────────────────────────────────────────────────── Main items: clean, newId, gone, clampRecord, rank, wins, isNote, noteTexts (+10 more).
 - `model-inspect.js` (557): ── model-inspect.js ─────────────────────────────────────────────────────── Main items: multiply, compose, nodeMatrix, asBytes, base64Bytes, dataUri, plainName, emptyRule (+15 more).
 - `model-view.js` (1882): ── model-view.js ────────────────────────────────────────────────────────── Main items: fill, thousands, oneDecimal, sizeWords, isModelFile, modelError, asBytes, numbers (+35 more).
-- `money-view.js` (511): money-view.js: the Money part of the Donate page (docs/design/money-page.md, 2026-12-22): what running a Main items: today, dayWords, monthWords, monthSoFar, compareWords, shareWords, itemAmount, itemWhen (+12 more).
-- `named-lines.js` (184): named-lines.js: a few lines of readings that each count, one for a month say (2027-01-01, the Money part's Main items: roundTop, apart, runs, mark, namedLines, draw, cut.
+- `money-view.js` (512): money-view.js: the Money part of the Donate page (docs/design/money-page.md, 2026-12-22): what running a Main items: today, dayWords, monthWords, monthSoFar, compareWords, shareWords, itemAmount, itemWhen (+12 more).
+- `named-lines.js` (186): named-lines.js: a few lines of readings that each count, one for a month say (2027-01-01, the Money part's Main items: roundTop, apart, runs, mark, namedLines, draw, cut.
 - `names.js` (175): ── names.js ──────────────────────────────────────────────────────────────── Main items: settled, tidy, everyAlphabet, zeroOf, marksInReason, check, reservedKey, reserved (+3 more).
 - `notes-store.js` (392): ── notes-store.js ──────────────────────────────────────────────────────── Main items: hex, bundle, clampNote, clampEntry, merged, body, listsOf, idbReq (+12 more).
 - `notices.js` (164): notices.js: the pop-up notices, a short line that says something happened ("Copied", "Could not Main items: holder, room, place, drop.
