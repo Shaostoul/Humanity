@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3105 Rust files (1,304,549 lines) under `src/` and `crates/*/src/`; 276 JavaScript files (156,318 lines) under `web/`.
+3105 Rust files (1,304,568 lines) under `src/` and `crates/*/src/`; 276 JavaScript files (156,318 lines) under `web/`.
 
 ## Folders
 
@@ -2052,7 +2052,7 @@
 
 ## src/gui/pages/testing/
 
-- `controls.rs` (304): Testing > Controls (2027-01-01, docs/design/ui-system.md, "Lively controls"): every lively control side by side, at work on something harmless, so that they can be judged in one look and tried by h... Main items: PICTURES.
+- `controls.rs` (306): Testing > Controls (2027-01-01, docs/design/ui-system.md, "Lively controls"): every lively control side by side, at work on something harmless, so that they can be judged in one look and tried by h... Main items: PICTURES.
 
 ## src/gui/pages/theme_page/
 
@@ -2225,7 +2225,7 @@
 - `unavailable.rs` (127): A BUTTON THAT CANNOT BE USED HERE, AND SAYS WHY (2026-12-10). Main items: Look, show, set_open.
 - `update_card.rs` (275): The update card (docs/design/front-door.md, section 3): one release as a small card, the version and the date, its headline (up to five lines, never fewer than three lines' room, so a row's cards l... Main items: Update, parse_releases, is_release_page, date_text, headline, now_ms, grid.
 - `video_view.rs` (610): A video played in the app: fetched first to a temporary copy on a worker, then played by the app's own player (`crate::media::VideoPlayer`: AV1 video in WebM or MP4, and on Windows an ordinary MP4... Main items: SoundPlace, VideoView, TrackReport, sound_lost_words, cannot_play_words, clock, small_picture, track_bar (+3 more).
-- `view_toggle.rs` (298): Table or cards: one list, two ways to see it (operator, 2026-10-30, of the Home page's animals: "we could add a multiview list to it. Main items: ListView, Picture, Choice, show, show_choices, remembered, set_remembered.
+- `view_toggle.rs` (315): Table or cards: one list, two ways to see it (operator, 2026-10-30, of the Home page's animals: "we could add a multiview list to it. Main items: ListView, Picture, Choice, show, show_choices, remembered, set_remembered.
 - `waveform.rs` (359): A sound's picture (2026-10-19, the Media page's middle pane for a sound or a song): the whole track's waveform, the part already played in the accent colour and the rest muted, the play position as... Main items: Analysis, Builder, band_edges_hz, seek_fraction, show, BUCKETS, BANDS, FFT (+3 more).
 - `web_view.rs` (877): The web view: draws a readable [`Page`] in egui with clickable links, back/forward history, an editable URL row, and an "open in system browser" escape hatch for pages the readable web cannot show. Main items: ViewStatus, WebViewResponse, WebViewState.
 - `window_fit.rs` (165): Every window fits the visible area (2026-11-23, the phone; android/README.md, "What the code does differently on a phone"). Main items: Fitted, small, room, constrain_rect, SMALL.
