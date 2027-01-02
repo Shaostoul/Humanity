@@ -177,7 +177,7 @@ computer has everything else development needs.
 |---|---|---|
 | Builds, `just check`, `just test-lib`, `just lints`, `just verify`, the relay's test battery | Works | The build slot waits for memory there since 2026-11-20 |
 | `just launch-bg`, the test rigs, `just verify-runtime` | Works, through Vulkan | The window cannot be hidden on Linux, so it shows on your screen ([../design/cross-platform-dev.md](../design/cross-platform-dev.md), step 4: only the message is built) |
-| The node tests of the tooling | Works | Proved on every push: `verify.yml`, job "dev tooling (node rig tests, Linux)" |
+| The node tests of the tooling | Works | Proved on every push: `verify.yml`, the two jobs "dev tooling, half 1" and "half 2" |
 | The fast shader compiler (DXC) | Not needed | It is DirectX 12's compiler, and Linux draws with Vulkan. `just launch-bg` still runs `scripts/dxc-beside-exe.js`, which looks for `dxcompiler.dll`, finds none and prints a `WARNING: shader compiler` line saying the game will use FXC. **On Linux that warning is harmless:** the game never uses FXC there. |
 | How a scene looks, and frame times | Different | The picture comes from Vulkan, not DirectX 12. A bug that only DirectX 12 shows needs a Windows computer |
 | The share guard (`just share-guard`) | No | A PowerShell script that protects the operator's own PC |

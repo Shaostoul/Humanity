@@ -7,7 +7,8 @@
 //   node scripts/rig-tests.js            run them all (one `node --test` with every file, as before)
 //   node scripts/rig-tests.js maps-look-web page-guide-web   only these (a name, or the path of a test file)
 //   node scripts/rig-tests.js --list     print the files it would run, one a line, and stop
-//   node scripts/rig-tests.js --test-reporter=dot   any other --flag is handed to node --test
+//   node scripts/rig-tests.js --test-reporter=dot   any other --flag is handed to node --test;
+//                                        --test-shard=1/2 runs every other file (GitHub's two halves, verify.yml)
 //
 // ONE WHOLE BATCH AT A TIME on this computer, below normal priority (2026-12-23: two batches side by
 // side took 5 of the 12 threads for 40 minutes while the operator edited a video, and starved a game).

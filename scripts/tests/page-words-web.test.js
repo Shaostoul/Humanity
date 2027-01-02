@@ -29,6 +29,10 @@ const en = {};
 
 /** Before anything of the page: every key it asks for is written down, and nothing it does leaves the page. */
 const LISTEN = `(() => {
+  window.alert = () => {}; window.confirm = () => false; window.prompt = () => null; window.print = () => {};
+  window.open = () => null;
+  // A frame in the page (the chat's box on Files) has a list of its own and the same sessionStorage: it writes down nothing.
+  if (window !== top) return;
   // What was asked and pressed outlives a press that leads away or loads the page anew.
   window.__asked = new Set(JSON.parse(sessionStorage.__asked || '[]'));
   addEventListener('pagehide', () => { sessionStorage.__asked = JSON.stringify([...window.__asked]); });
@@ -40,8 +44,6 @@ const LISTEN = `(() => {
       if (was) made[name] = function (...a) { for (const x of a) if (typeof x === 'string' && /^[a-z]\\w*(\\.\\w+)+$/.test(x)) window.__asked.add(x); return was.apply(this, a); };
     }
   } });
-  window.alert = () => {}; window.confirm = () => false; window.prompt = () => null; window.print = () => {};
-  window.open = () => null;
 })();`;
 
 /** In the page: what it asked for, and every text that looks like a key. */

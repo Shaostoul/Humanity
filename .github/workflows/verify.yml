@@ -433,10 +433,16 @@ jobs:
   # here: BUG-574, scripts/lib/node-pin.js), as the other jobs on Node 22 or newer.
   # No cargo cache: the rig tests compile only standalone rustc programs (the build slot, lints),
   # cold from this checkout every run.
+  # In two halves side by side, every other file each (2027-01-02): in one job they took 17 minutes on a calm
+  # machine and were stopped at 25 on a crowded one. More tests mean a third part here, not a higher limit.
   tooling-linux:
     if: ${{ !inputs.tests }}
-    name: dev tooling (node rig tests, Linux)
+    name: dev tooling, half ${{ matrix.half }} (node rig tests, Linux)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -461,5 +467,5 @@ jobs:
           ffmpeg -hide_banner -encoders | grep -q libvorbis
           npm ci --no-audit --no-fund
 
-      - name: Every node rig test (just rig-tests)
-        run: node scripts/rig-tests.js
+      - name: Every other node rig test (just rig-tests)
+        run: node scripts/rig-tests.js --test-shard=${{ matrix.half }}/2
