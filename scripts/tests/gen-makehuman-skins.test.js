@@ -13,7 +13,7 @@ const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const bc7 = require("../lib/bc7.js");
-const { plainAt, prepare, relief, lightKept, evenLights, AS_TALL, TEXEL_MM_2048 } = require("../lib/skin-texture.js");
+const { plainAt, prepare, relief, lightKept, evenLights, matchBroad, AS_TALL, TEXEL_MM_2048 } = require("../lib/skin-texture.js");
 const { toSrgb, TO_LINEAR } = require("../lib/garment-texture.js");
 
 const ROOT = path.join(__dirname, "..", "..");
@@ -154,6 +154,26 @@ test("the shipped skins' arms and legs begin in the plain part's colour", () => 
       assert.ok(share.every((s) => s > 0.9 && s < 1.1), `${r.id}: ${what} are ${share.map((s) => s.toFixed(2)).join(" ")} of the plain colour`);
     }
   }
+});
+
+// A knee was photographed with a dark red middle: under plain thighs it looked like a stain.
+test("the broad colour of a knee goes most of the way to the plain colour, and the marks in it stay", () => {
+  const size = 256, lin = TO_LINEAR, mean = [0.6, 0.4, 0.3], plain = mean.map(toSrgb);
+  // A leg of half a metre laid flat over the picture, with a red stain 6 cm across at the knee and a fine mark in the middle of it.
+  const at = (u, v) => [0.05 + u * 0.2, 0.25 + v * 0.5, 0.05], corner = (u, v) => ({ uv: [u, v], at: at(u, v) });
+  const body = [[corner(0, 0), corner(1, 0), corner(1, 1)], [corner(0, 0), corner(1, 1), corner(0, 1)]].map((t) => ({ uv: t.map((c) => c.uv), at: t.map((c) => c.at), face: false }));
+  const colour = new Uint8Array(size * size * 4).fill(255), o = (x, y) => (y * size + x) * 4;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const stain = Math.hypot(x - 128, y - 128) < 40, mark = x === 128;
+    plain.forEach((c, k) => { colour[o(x, y) + k] = Math.round(c * (stain ? [0.9, 0.7, 0.7][k] : 1) * (mark ? 0.8 : 1)); });
+  }
+  const was = Uint8Array.from(colour), green = (of, x, y) => lin[of[o(x, y) + 1]] / mean[1];
+  matchBroad(colour, mean, body, size, { broad: 30, calm: 0.45, share: () => 0.8 });
+  const [before, after] = [green(was, 140, 128), green(colour, 140, 128)];
+  assert.ok(before < 0.55 && after > 0.85 && after < 1, `the stain's green was ${before.toFixed(2)} of the plain colour's and is ${after.toFixed(2)}`);
+  const mark = green(colour, 128, 128) / after;
+  assert.ok(mark > 0.7 && mark < 0.85, `the mark is ${mark.toFixed(2)} of the skin beside it`);
+  assert.deepEqual([...colour.slice(o(20, 20), o(20, 20) + 3)], [...was.slice(o(20, 20), o(20, 20) + 3)], "plain skin stays as it is");
 });
 
 // Lips on a mid brown skin are a little lighter or darker than the cheek, never chalk: the six dark pictures
