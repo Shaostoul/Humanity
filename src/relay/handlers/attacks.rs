@@ -48,6 +48,8 @@ use humanity_systems::ai::{self, AISystem, CreatureGround, ShipGround};
 use humanity_systems::equipment::EquipmentRegistry;
 use humanity_systems::harm::{self, Harm};
 use humanity_systems::hit_feel::{self, Hit};
+use humanity_systems::combat::hold::{self, Hold, Holds};
+use humanity_systems::combat::hold_live::{self, Live, Maps};
 use humanity_systems::combat::places::{self, harm_by_place, Hurt, Places, Spot};
 use humanity_systems::people_blows::{self, People, Rules, Stands};
 use humanity_systems::{combat, livestock::CreatureRegistry, time::EARTH_DAY_S};
@@ -81,6 +83,8 @@ const LET_GO_S: f32 = 1.0;
 /// How often how things stand is saved, seconds, and the row they are saved in, beside the world's.
 const SAVED_EVERY_S: f32 = 30.0;
 const SAVED_AS: &str = "ship_attacks";
+/// Hold of ring 2, saved beside the attacks.
+const HOLD_SAVED_AS: &str = "ship_hold";
 /// How long it takes a door to be all the way open or shut, seconds, and more.
 const SETTLED_S: f32 = 5.0;
 /// How often the owner's settings are read, seconds.
@@ -138,6 +142,14 @@ pub struct ShipAttacks {
     floor: Option<Floor>,
     /// Each ring's map, for the towns.
     rings: Vec<RingMap>,
+    /// Who holds each ring 2 street (data/combat/hold.ron).
+    hold_rules: Hold,
+    hold: Live,
+    /// Ring 2's ship x minus the same row on ring 1.
+    ring2_shift: f64,
+    /// Hold last sent, so a clock that only runs down is not sent again.
+    hold_sent: Live,
+    hold_since_s: f32,
     /// How fast somebody can run at each walking pace (data/game.csv), m/s.
     runs: BTreeMap<String, f32>,
     pub level: Level,
@@ -228,6 +240,11 @@ impl ShipAttacks {
         let (walls, furniture, doors) = ground.counts();
         tracing::info!("Attacks: the ship has {walls} walls, {furniture} pieces of furniture and {doors} doors in their way");
         let systems: Vec<Box<dyn System>> = vec![Box::new(AttackSystem::default()), Box::new(AISystem::new()), Box::new(combat::CombatSystem::new())];
+        let hold_rules = load_data_or_embedded(data_dir, hold::FILE, Hold::from_ron).unwrap_or_else(|e| {
+            tracing::error!("Attacks: hold.ron was not read, so ring 2 stays as it starts: {e}");
+            Hold::from_ron(humanity_core::embedded_data::COMBAT_HOLD_RON.as_bytes()).expect("the built-in hold.ron")
+        });
+        let hold = Live::start(&hold_rules);
         ShipAttacks {
             data,
             world,
@@ -242,6 +259,11 @@ impl ShipAttacks {
             }),
             floor: ship.floor,
             rings: ship.rings.clone(),
+            hold_rules,
+            hold,
+            ring2_shift: hold_live::ring2_shift(ship),
+            hold_sent: Live { streets: Vec::new() },
+            hold_since_s: 0.0,
             runs: load_data_or_embedded(data_dir, "game.csv", run_speeds).unwrap_or_default(),
             level: Level::default(),
             fighting: Fighting::default(),
@@ -298,7 +320,9 @@ impl ShipAttacks {
 
     /// Is there nothing to do: nobody on, and nothing under way, broken or hurt?
     pub fn idle(&self) -> bool {
-        self.people.is_empty() && self.with(|a| a.now.is_none() && a.broken.is_empty() && a.hurt.is_empty() && a.ask.is_none())
+        self.people.is_empty()
+            && self.with(|a| a.now.is_none() && a.broken.is_empty() && a.hurt.is_empty() && a.ask.is_none())
+            && !self.hold.going_back(&self.hold_rules)
     }
 
     /// Everybody's body here is where they are now; whoever has gone has none, and no part in it.
@@ -409,7 +433,33 @@ impl ShipAttacks {
             self.struck.push(people_blows::Blow { hurts, ..b });
         }
         let blows = self.look(dt);
+        self.step_hold(here, dt);
         self.words(dt, &blows)
+    }
+
+    /// Count who stands on each ring 2 street and update hold. Ring 1 stays held.
+    fn step_hold(&mut self, here: &[Here], dt: f32) {
+        let people: Vec<(Vec3, bool)> = here.iter().map(|h| (feet(h.eye), h.away)).collect();
+        let bodies = hold_live::bodies_of(&self.world, &people);
+        let maps = Maps {
+            floor: self.floor.as_ref(),
+            rings: &self.rings,
+            homes: &self.homes,
+            ring2_shift: self.ring2_shift,
+        };
+        let crowds = hold_live::crowds(&self.hold_rules, &maps, &bodies);
+        hold_live::step(&self.hold_rules, &mut self.hold, &crowds, dt);
+    }
+
+    fn hold_told(&self) -> Value {
+        let towns: Vec<&str> = (1..=self.hold_rules.towns)
+            .map(|t| match hold_live::town_who(&self.hold_rules, &self.hold, t) {
+                Holds::People => "people",
+                Holds::Aliens => "aliens",
+                Holds::Neither => "neither",
+            })
+            .collect();
+        json!({ "streets": self.hold.streets, "towns": towns })
     }
 
     /// Where each gun hangs that somebody has their hands on, and the feet of everybody it could reach. How far is asked
@@ -592,7 +642,17 @@ impl ShipAttacks {
             Worth::Soon => self.since_s >= NUMBERS_EVERY_S,
             Worth::Nothing => false,
         };
-        say(None, ("told", send.then(|| json!(told))), news.iter().filter(|(whom, _)| whom.is_none()).map(|(_, n)| n).collect(), Vec::new());
+        self.hold_since_s += dt;
+        let hold_moved = self.hold != self.hold_sent;
+        let send_hold = hold_moved && (send || self.hold_since_s >= NUMBERS_EVERY_S);
+        let mut told_json = send.then(|| json!(told));
+        if send_hold {
+            // Hold rides with `told` when that goes out, and on its own when only hold moved.
+            if told_json.is_none() {
+                told_json = Some(json!(self.sent));
+            }
+        }
+        say(None, ("told", told_json), news.iter().filter(|(whom, _)| whom.is_none()).map(|(_, n)| n).collect(), Vec::new());
         if send {
             (self.sent, self.since_s) = (told, 0.0);
         }
@@ -609,6 +669,15 @@ impl ShipAttacks {
             if !near.is_empty() {
                 words.push(Word { to: Some(p.key.clone()), message: json!({ "type": "game_struck", "blows": near }) });
             }
+        }
+        if send_hold {
+            if let Some(first) = words.iter_mut().find(|w| w.to.is_none()) {
+                first.message["hold"] = self.hold_told();
+            } else {
+                words.insert(0, Word { to: None, message: json!({ "type": "game_attack", "hold": self.hold_told() }) });
+            }
+            self.hold_sent = self.hold.clone();
+            self.hold_since_s = 0.0;
         }
         words
     }
@@ -628,7 +697,13 @@ impl ShipAttacks {
 
     /// How it stands, for somebody who has just come in.
     pub fn welcome(&self) -> Value {
-        json!({ "told": self.with(|a| Told::of(a)) })
+        json!({ "told": self.with(|a| Told::of(a)), "hold": self.hold_told() })
+    }
+
+    /// Hold of a ring 2 street, for tests.
+    #[cfg(test)]
+    pub(crate) fn hold_street(&self, town: u8, street: u16) -> f64 {
+        self.hold.street(town, street)
     }
 
     pub fn save_to_db(&self, db: &Storage) -> Result<(), String> {
@@ -636,19 +711,30 @@ impl ShipAttacks {
         // Nobody's part in it outlives them being here, and a body's number means nothing after a restart.
         now.people.clear();
         let json = serde_json::to_string(&now).map_err(|e| format!("serialize: {e}"))?;
-        db.save_game_world(SAVED_AS, &json, 0.0, 0).map_err(|e| format!("save: {e}"))
+        db.save_game_world(SAVED_AS, &json, 0.0, 0).map_err(|e| format!("save: {e}"))?;
+        let hold = serde_json::to_string(&self.hold).map_err(|e| format!("hold: {e}"))?;
+        db.save_game_world(HOLD_SAVED_AS, &hold, 0.0, 0).map_err(|e| format!("hold save: {e}"))
     }
 
     /// As it was when the server stopped, with one that was under way over (`attacks::after_a_stop`).
     pub fn restore_from_db(&mut self, db: &Storage) {
-        let saved = match db.load_game_world(SAVED_AS) {
+        match db.load_game_world(SAVED_AS) {
+            Ok(Some(s)) => match serde_json::from_str::<Attacks>(&s.snapshot_json) {
+                Ok(saved) => attacks::restore(&self.data, &attacks::after_a_stop(saved, self.data.get::<Ways>(attacks::WAYS_KEY))),
+                Err(e) => tracing::warn!("Attacks: how they stood could not be read: {e}"),
+            },
+            Ok(None) => {}
+            Err(e) => tracing::warn!("Attacks: how they stood could not be read: {e}"),
+        }
+        let saved_hold = match db.load_game_world(HOLD_SAVED_AS) {
             Ok(Some(s)) => s.snapshot_json,
             Ok(None) => return,
-            Err(e) => return tracing::warn!("Attacks: how they stood could not be read: {e}"),
+            Err(e) => return tracing::warn!("Attacks: hold could not be read: {e}"),
         };
-        match serde_json::from_str::<Attacks>(&saved) {
-            Ok(saved) => attacks::restore(&self.data, &attacks::after_a_stop(saved, self.data.get::<Ways>(attacks::WAYS_KEY))),
-            Err(e) => tracing::warn!("Attacks: how they stood could not be read: {e}"),
+        match serde_json::from_str::<Live>(&saved_hold) {
+            Ok(hold) if hold.streets.len() == self.hold_rules.towns as usize => self.hold = hold,
+            Ok(_) => tracing::warn!("Attacks: saved hold is not this ship's towns"),
+            Err(e) => tracing::warn!("Attacks: hold could not be read: {e}"),
         }
     }
 }

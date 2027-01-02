@@ -65,6 +65,74 @@ fn a_restart_ends_one_under_way() {
     }
 }
 
+/// Feet on ring 2, town `town`, street `street`.
+fn on_hold_street(town: u8, street: u16) -> Vec3 {
+    let ship = shipped();
+    let homes = humanity_ship::at_home::Homes::of(ship);
+    let maps = humanity_systems::combat::hold_live::Maps::of(ship, &homes);
+    humanity_systems::combat::hold_live::feet_on(&maps, town, street).expect("a ring 2 street")
+}
+
+/// A RING 2 STREET CHANGES HOLD AS PEOPLE STAND THERE, on the server step.
+///
+/// RED 2027-01-02 with hold_street always 0: standing never raised the street.
+#[test]
+fn a_ring_2_street_changes_hold_as_people_stand_there() {
+    let mut s = ship();
+    let start = s.hold_street(1, 5);
+    let feet = on_hold_street(1, 5);
+    let here: Vec<Here> = (1..=4).map(|n| Here { eye: feet + Vec3::Y * EYE_HEIGHT_M + Vec3::Z * (n as f32), ..someone(n) }).collect();
+    for _ in 0..3 {
+        s.step(&here, 3600.0);
+    }
+    assert!(s.hold_street(1, 5) > start, "standing raised town 1 street 5 from {start} to {}", s.hold_street(1, 5));
+    assert_eq!(s.hold_street(1, 6), start, "the next street, nobody on it");
+}
+
+/// HOLD IS SAVED WITH THE SHIP AND READ BACK AFTER A RESTART.
+///
+/// RED 2027-01-02 with restore leaving hold at the start.
+#[test]
+fn hold_is_saved_and_read_back_with_the_ship() {
+    let db = Storage::open_temp("ship_hold");
+    let mut s = ship();
+    let feet = on_hold_street(1, 5);
+    let here: Vec<Here> = (1..=4).map(|n| Here { eye: feet + Vec3::Y * EYE_HEIGHT_M + Vec3::Z * (n as f32), ..someone(n) }).collect();
+    for _ in 0..3 {
+        s.step(&here, 3600.0);
+    }
+    let raised = s.hold_street(1, 5);
+    assert!(raised > 0.0, "the street was raised before the save");
+    s.save_to_db(&db).expect("saved");
+    let mut after = ship();
+    after.restore_from_db(&db);
+    assert!((after.hold_street(1, 5) - raised).abs() < 1e-9, "restart kept hold {raised}, got {}", after.hold_street(1, 5));
+}
+
+/// THE SERVER SENDS HOLD with how the attack stands.
+///
+/// RED 2027-01-02 with welcome carrying no hold.
+#[test]
+fn the_server_sends_hold() {
+    let s = ship();
+    let hold = &s.welcome()["hold"];
+    assert!(hold["streets"].is_array(), "welcome carries hold: {}", s.welcome());
+}
+
+/// RING 1 STAYS HELD: people standing on ring 1 do not move ring 2 hold.
+///
+/// RED 2027-01-02 with every body counted on ring 2.
+#[test]
+fn people_on_ring_1_do_not_change_ring_2_hold() {
+    let mut s = ship();
+    let start = s.hold_street(1, 5);
+    let here = [someone(1), someone(2)];
+    for _ in 0..3 {
+        s.step(&here, 3600.0);
+    }
+    assert_eq!(s.hold_street(1, 5), start, "ring 1 standing left ring 2 as it started");
+}
+
 /// Feet on ring 2, past the first ring's aft end, `dx` metres apart along x. Ring 1 is where the mall stands, and there
 /// nobody is hurt by a person (combat-on-two-rings.md section 2).
 fn on_ring_2(dx: f32) -> [Vec3; 2] {

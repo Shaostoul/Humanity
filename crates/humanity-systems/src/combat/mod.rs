@@ -30,6 +30,8 @@ pub mod range;
 pub mod many;
 /// A place held or lost: who holds a street and a town (combat-on-two-rings.md B2).
 pub mod hold;
+/// Live hold: the bodies on each ring 2 street, and the hold that follows (after B2).
+pub mod hold_live;
 /// Ways in: every street of the back ring has several, and the other side closes and opens them (combat-on-two-rings.md B3).
 pub mod ways_in;
 
