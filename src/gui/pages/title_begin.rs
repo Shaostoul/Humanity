@@ -86,7 +86,7 @@ fn name_box(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> (bool, bo
             size,
         )
         .response
-        .clone()
+        .response
         .labelled_by(label.id)
         .hint("front_door.welcome_name_hint");
         entered = name.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));

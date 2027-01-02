@@ -363,7 +363,7 @@ fn realm_chapters(ui: &mut egui::Ui, theme: &Theme, mode: NavDisplayMode, menu: 
 /// and word in the corners' ink, the icon on the side its corner stands, at the screen's edge; the
 /// realm listed is in its corner's bright shade (13.26), its word underlined and an outline round it;
 /// under the pointer or the keyboard, the hover outline. A finger and a quarter tall, half the width each, or one below
-/// the other over the whole width where a word has no room in half of it (large letters, 2027-01-02). Returns the realm pressed.
+/// the other over the whole width where a word has no room in half of it (large letters, 2027-01-01). Returns the realm pressed.
 fn realm_grid(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, menu: &Menu, focus: bool) -> Option<String> {
     use crate::gui::navigation::Corner;
     let lit = corners::lit(menu, state);

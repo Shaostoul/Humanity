@@ -613,7 +613,7 @@ fn a_phone_with_the_corners_opens_the_menu_on_the_four_realms() {
     assert!(drawn(&ctx, Id::unique(("menu_realm_button", "life"))).is_none(), "and no realm buttons");
 }
 
-/// WITH LARGE LETTERS THE FOUR REALMS STAND ONE BELOW THE OTHER (2027-01-02; the website cut them to "G..." and "S...", here
+/// WITH LARGE LETTERS THE FOUR REALMS STAND ONE BELOW THE OTHER (2027-01-01; the website cut them to "G..." and "S...", here
 /// the words ran out of their buttons): on a phone at twice the size each word is inside its own button, and on one at the
 /// plain size they stay two by two.
 #[test]

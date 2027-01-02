@@ -12,8 +12,8 @@
 //! NOTHING CONNECTS WITHOUT THE PERSON'S YES ([`answer`]). Not now, or the dialog's close, forgets
 //! the link. Join adds the server to the person's saved servers and switches to it, as the Chat
 //! page's Add server and a server row's click do (`GuiState::switch_to_server`). During the first
-//! run (no identity yet) Join puts the address into the server step instead, where Connect is the
-//! person's next tap, so the first run's own order (server, then identity) is kept.
+//! run (no identity yet) Join chooses the server at once and dials nothing: the one first window
+//! names it, and the chat connects to it once the person is in (2027-01-01).
 
 use egui::RichText;
 
