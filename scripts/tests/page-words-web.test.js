@@ -9,6 +9,9 @@
 //  4. Where a server has no lists, a page reads the whole one and has every word.
 //
 // PAGES=donate,chat node --test ... walks only those.
+//
+// Seen red 2027-01-02 while the lists were being made: "MISSING WORD: chat_box.button is not in the list of /maps", avatar.col_you on /avatar,
+// workshop.col_benches on /workshop, mining.rock.metallic on /your-home; each was a way of naming a word that page-words.js did not know yet.
 
 'use strict';
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');

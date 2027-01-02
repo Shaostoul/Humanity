@@ -680,12 +680,17 @@ neither serves no lists, and its pages read the whole one, as all did before.
 (`--against <folder>`); `gh workflow run pictures.yml --ref <branch> -f web="front donate" -f speed=true`
 does it on a machine that does nothing else. Measured there on 2027-01-02 at 400 KB a second, 150 ms to
 the server and back and a processor four times slower, the middle of five first visits, until the
-page's words and buttons work (the same commit's website before and after, run 53279944482):
+page's words and buttons work (main's website before, and this one; over HTTP/2 as the live server sends
+them; run 53281998990):
 
 | Page | English, before | now | Spanish, before | now |
 |---|---|---|---|---|
-| Front page | 3.7 s | 1.4 s | 6.4 s | 1.4 s |
-| Chat, as somebody new meets it (reading) | 2.6 s | 1.1 s | 5.2 s | 1.2 s |
-| Game | 4.1 s | 1.5 s | 6.7 s | 1.5 s |
-| Donate | 2.7 s | 1.2 s | 5.3 s | 1.3 s |
+| Front page | 3.7 s | 1.3 s | 6.3 s | 1.5 s |
+| Chat, as somebody new meets it (reading) | 2.6 s | 1.0 s | 5.2 s | 1.1 s |
+| Chat, for somebody who has joined | 5.8 s | 4.4 s | 8.3 s | 4.9 s |
+| Game | 4.1 s | 1.4 s | 6.7 s | 1.5 s |
+| Donate | 2.6 s | 1.1 s | 5.3 s | 1.3 s |
+
+The chat itself is not under two seconds yet: it is 171 files and 1.4 MB, which takes 3.5 seconds to send
+at that speed whatever the words weigh. What it still needs is to load less before it starts.
 
