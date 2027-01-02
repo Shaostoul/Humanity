@@ -8,7 +8,8 @@
  *   loaded  everything the page asked for at the start has come
  *   KB      what came over the line, packed as the live server packs it
  *
- * The pages come from this folder on 127.0.0.1, and every /api request answers 404, so two runs compare the website and nothing else.
+ * The pages come from this folder on 127.0.0.1, over HTTP/2 as the live server sends them (all files of a page at once, where the older way
+ * hands out six at a time: the chat has 169), and every /api request answers 404, so two runs compare the website and nothing else.
  * A computer that is busy with something else makes every number larger, so a change is measured beside what was there before:
  * --against opens the page from both, in turn, and says the middle of the runs of each.
  *
@@ -17,7 +18,8 @@
  *   node scripts/web-speed.js --site https://united-humanity.us     the same on a live server, which is only read
  */
 'use strict';
-const http = require('node:http'), zlib = require('node:zlib');
+const http = require('node:http'), http2 = require('node:http2'), zlib = require('node:zlib'), fs = require('node:fs'), path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const PW = require('./phone-web.js');
 
 const arg = (name, other) => { const i = process.argv.indexOf('--' + name); return i < 0 ? other : process.argv[i + 1]; };
@@ -25,10 +27,15 @@ const PAGES = arg('pages', 'front,chat,game,donate').split(','), LANGS = arg('la
 const RUNS = Number(arg('runs', 3)), KBS = Number(arg('kbs', 400)), WAIT = Number(arg('wait', 150)), SLOW = Number(arg('slow', 4));
 
 /** In front of the pages' own server: what is text goes out packed, as nginx does it. Each answer is made once and kept, so what this
- *  computer needs to make it is in no number but the first. */
+ *  computer needs to make it is in no number but the first. HTTP/2 wants a certificate: one for this run alone, which the browser is told to
+ *  take. */
 function packed(inner) {
-  const kept = new Map();
-  return http.createServer((req, res) => {
+  const kept = new Map(), dir = fs.mkdtempSync(path.join(require('./lib/scratch.js').dir(), 'hum-web-speed-'));
+  const made = spawnSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=localhost', '-keyout', 'key.pem', '-out', 'cert.pem'], { cwd: dir, encoding: 'utf8', env: { ...process.env, MSYS_NO_PATHCONV: '1' } });
+  if (made.status !== 0) throw new Error('openssl made no certificate: ' + (made.stderr || made.error));
+  const own = { key: fs.readFileSync(path.join(dir, 'key.pem')), cert: fs.readFileSync(path.join(dir, 'cert.pem')) };
+  fs.rmSync(dir, { recursive: true, force: true });
+  return http2.createSecureServer({ ...own, allowHTTP1: true }, (req, res) => {
     const had = kept.get(req.url);
     if (had) { res.writeHead(had[0], had[1]); res.end(had[2]); return; }
     http.get({ host: '127.0.0.1', port: inner.address().port, path: req.url }, (from) => {
@@ -63,6 +70,7 @@ async function once(browser, origin, page, lang) {
   const say = (method, params) => browser.cdp(method, params || {}, sessionId);
   await PW.emulate(browser.cdp, sessionId, 412, 915);
   await say('Page.enable');
+  await say('Security.setIgnoreCertificateErrors', { ignore: origin.startsWith('https://127.0.0.1') });
   await say('Network.enable');
   // The language chosen, and the computer's own fonts opened: a browser started a moment ago spends more than a second of a
   // slowed processor on opening Windows' font files (traced 2027-01-02), which a phone in use has done long before.
@@ -106,7 +114,7 @@ async function main() {
     if (web) process.env.HOS_WEB_DIR = web; else delete process.env.HOS_WEB_DIR;
     const inner = await PW.serve(), front = packed(inner);
     await new Promise((r) => front.listen(0, '127.0.0.1', r));
-    sites.push({ name: web ? 'before' : arg('against', '') ? 'now' : '', origin: `http://127.0.0.1:${front.address().port}`, inner, front });
+    sites.push({ name: web ? 'before' : arg('against', '') ? 'now' : '', origin: `https://127.0.0.1:${front.address().port}`, inner, front });
   }
   const browser = await PW.openBrowser();
   const middle = (list) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
