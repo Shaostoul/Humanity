@@ -45,6 +45,50 @@
       "blender": "5.3.1",
       "bytes": 718508
     },
+    "animal_hen": {
+      "script": "dab5ccb80a500c23",
+      "triangles": 8330,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.226,
+        0.418,
+        0.449
+      ],
+      "row_size_m": [
+        0.22,
+        0.43,
+        0.46
+      ],
+      "blender": "5.3.1",
+      "bytes": 971952
+    },
+    "animal_sheep": {
+      "script": "74674745d89e393c",
+      "triangles": 9458,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.49,
+        0.937,
+        1.363
+      ],
+      "row_size_m": [
+        0.56,
+        0.96,
+        1.33
+      ],
+      "blender": "5.3.1",
+      "bytes": 1105968
+    },
     "battery_bank": {
       "script": "1305f59a31763165",
       "triangles": 8668,

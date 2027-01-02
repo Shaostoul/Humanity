@@ -278,6 +278,9 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if saved(crate::engine::effects_row::FILE) {
         crate::engine::effects_row::reload(state);
     }
+    if saved(humanity_animation::animals::FILE) {
+        crate::engine::animals::reload(state);
+    }
     if saved(crate::engine::door_signs::FILE) {
         crate::engine::door_signs::reload(state);
     }

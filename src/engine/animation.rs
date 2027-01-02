@@ -838,6 +838,7 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
                 }
             } else {
                 gpu!(state).renderer.skin_clear_bodies();
+                state.animals.forget_bent();
                 rt.gpu_bodies = lib.bodies.iter().enumerate().map(|(i, b)| gpu!(state).renderer.skin_register_body(&b.model, room(&lib, i))).collect();
                 for (b, &gpu) in lib.bodies.iter().zip(&rt.gpu_bodies) {
                     log::info!(

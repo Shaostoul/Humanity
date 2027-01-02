@@ -1,0 +1,292 @@
+//! THE ANIMALS, DRAWN (2027-01-01; docs/design/ship-animals.md, rung 4): each kind with a row in data/livestock/bodies.ron has
+//! its model, bent on the graphics card by the bones of that row (`humanity_animation::animals` works out the pose). They walk
+//! as far as the simulation takes them, stop, peck or graze, and look round. A kind without a row, and every kind until its
+//! model is read, stays the boxes of engine/frame_lists_world.rs.
+//!
+//! COST (stated before it was built): a body near you is one more compute skinning of its corners, as a person's, and one draw;
+//! `MOST_BENT` at most, the nearest. Farther ones stand still in one mesh they share. Read once, on a thread. Nothing sent or saved.
+
+use std::collections::HashMap;
+use std::sync::mpsc::{Receiver, TryRecvError};
+
+use glam::Mat4;
+use humanity_animation::animals::{Bodies, Body, Doing, FILE};
+use humanity_animation::pose;
+use humanity_core::skin_data::{SkinJointData, SkinnedModelData, SkinnedPrimitiveData};
+use humanity_core::vertex::{SkinnedVertex, Vertex};
+
+use crate::engine::frame_prelude::*;
+use crate::renderer::model_materials::{model_look, ModelLook};
+
+/// Within this far an animal is bent and moves, and past `SEEN_M` it is not drawn.
+const BENT_M: f32 = 45.0;
+const SEEN_M: f32 = 220.0;
+const MOST_BENT: usize = 40;
+/// Marks an animal's rows in the pose palette, so that no person's key is the same.
+const PALETTE: u64 = 0xA41A_0000_0000_0000;
+
+/// The animals' models and what each animal is doing.
+#[derive(Default)]
+pub(crate) struct Animals {
+    reading: Option<Receiver<Result<Vec<Read>, String>>>,
+    asked: bool,
+    kinds: HashMap<String, Kind>,
+    moving: HashMap<hecs::Entity, Moving>,
+}
+
+/// A kind as it comes off the disk.
+struct Read {
+    body: Body,
+    vertices: Vec<Vertex>,
+    indices: Vec<u32>,
+    look: Option<ModelLook>,
+}
+
+/// A kind ready to draw.
+struct Kind {
+    body: Body,
+    model: SkinnedModelData,
+    material: usize,
+    /// It standing, for those too far off to see it move.
+    still: usize,
+    /// Its body on the card, once asked for; gone when the people's are made anew.
+    bent: Option<usize>,
+}
+
+/// What one animal was doing at the last frame.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Moving {
+    at: Vec3,
+    yaw: f32,
+    doing: Doing,
+    /// Seconds until it lifts or lowers its head, and which it does.
+    until_s: f32,
+    down: bool,
+    /// Where it looks, -1 to 1, and its own dice.
+    looks: f32,
+    dice: u32,
+}
+
+impl Moving {
+    fn new(at: Vec3, yaw: f32, dice: u32) -> Self {
+        Self { at, yaw, doing: Doing::default(), until_s: 0.0, down: false, looks: 0.0, dice: dice | 1 }
+    }
+
+    fn chance(&mut self) -> f32 {
+        self.dice ^= self.dice << 13;
+        self.dice ^= self.dice >> 17;
+        self.dice ^= self.dice << 5;
+        (self.dice >> 8) as f32 / (1 << 24) as f32
+    }
+
+    /// The next `dt` seconds of an animal of `body` that the simulation has put at `at`, turned to `yaw`.
+    fn step(&mut self, body: &Body, at: Vec3, yaw: f32, dt: f32) {
+        let went = (at - self.at) * Vec3::new(1.0, 0.0, 1.0);
+        self.at = at;
+        // One that is somewhere else at once did not walk there.
+        let went = if went.length() > 1.0 { 0.0 } else { went.length() };
+        let pace = went / dt.max(1e-3);
+        let walks = if pace > body.stride_m * 0.1 { 1.0 } else { 0.0 };
+        let toward = |now: f32, to: f32, in_s: f32| now + (to - now).clamp(-dt / in_s, dt / in_s);
+        self.doing.walked_m += went;
+        self.doing.walks = toward(self.doing.walks, walks, 0.25);
+        // It turns on its feet, and does not spin.
+        let round = std::f32::consts::TAU;
+        let off = (yaw - self.yaw + round * 0.5).rem_euclid(round) - round * 0.5;
+        self.yaw += off.clamp(-3.5 * dt, 3.5 * dt);
+        self.until_s -= dt;
+        if self.until_s <= 0.0 {
+            self.down = !self.down;
+            let (from, to) = if self.down { body.low.down_s } else { body.low.up_s };
+            self.until_s = from + (to - from) * self.chance();
+            self.looks = if self.chance() < 0.6 { self.chance() * 2.0 - 1.0 } else { 0.0 };
+        }
+        // Its head is up while it walks any distance.
+        let low = if self.down && walks == 0.0 { 1.0 } else { 0.0 };
+        let in_s = if body.low.down_s.0 < 3.0 { 0.28 } else { 1.3 };
+        self.doing.low = toward(self.doing.low, low, in_s);
+        self.doing.turned = toward(self.doing.turned, if low > 0.0 { 0.0 } else { self.looks }, in_s);
+    }
+}
+
+impl Animals {
+    /// Whether animals of `creature` have a body of their own, and are no boxes.
+    pub fn has(&self, creature: &str) -> bool {
+        self.kinds.contains_key(creature)
+    }
+
+    /// The bodies on the card were cleared with the people's: they are asked for again.
+    pub fn forget_bent(&mut self) {
+        self.kinds.values_mut().for_each(|k| k.bent = None);
+    }
+}
+
+/// Read data/livestock/bodies.ron and its models again (the file was saved).
+pub(crate) fn reload(state: &mut EngineState) {
+    (state.animals.asked, state.animals.reading) = (false, None);
+}
+
+/// Every kind of the file with its model, from `data_dir`.
+fn read(data_dir: &std::path::Path, divisor: u32) -> Result<Vec<Read>, String> {
+    let all = humanity_core::embedded_data::load_text_or_embedded(data_dir, FILE, Bodies::parse)?;
+    let assets = crate::assets::AssetManager::new(data_dir.to_path_buf());
+    let of = |body: Body| match assets.parse_gltf_model(&body.model, true) {
+        Ok((mesh, mut parts)) if !parts.is_empty() => {
+            let look = model_look(parts.swap_remove(0).pictures, divisor);
+            Some(Read { body, vertices: mesh.vertices, indices: mesh.indices, look })
+        }
+        Ok(_) => None,
+        Err(why) => {
+            log::warn!("Animals: {}: {why}; it stays boxes", body.creature);
+            None
+        }
+    };
+    Ok(all.bodies.into_iter().filter_map(of).collect())
+}
+
+/// A plain model bound to the bones of `body`, as the skinning takes it.
+fn bound(body: &Body, vertices: &[Vertex], indices: &[u32]) -> SkinnedModelData {
+    let joints = (0..body.joints()).map(|j| {
+        let at = body.joint_at(j);
+        let parent = body.joint_of(j);
+        let from = parent.map_or(Vec3::ZERO, |p| body.joint_at(p));
+        SkinJointData {
+            name: format!("{j}"),
+            parent,
+            translation: (at - from).to_array(),
+            rotation: [0.0, 0.0, 0.0, 1.0],
+            scale: [1.0; 3],
+            inverse_bind: Mat4::from_translation(-at).to_cols_array_2d(),
+            outer: None,
+        }
+    });
+    let corner = |v: &Vertex| {
+        let (joints, weights) = body.bind(v.position.into());
+        SkinnedVertex { position: v.position, normal: v.normal, uv: v.uv, joints, weights }
+    };
+    let skin = SkinnedPrimitiveData { material: body.creature.clone(), vertices: vertices.iter().map(corner).collect(), indices: indices.to_vec(), morphs: Vec::new() };
+    SkinnedModelData { joints: joints.collect(), primitives: vec![skin], ..Default::default() }
+}
+
+/// Take in what the thread has read, or start it.
+fn ready(state: &mut EngineState) {
+    if !state.animals.asked {
+        state.animals.asked = true;
+        let (told, heard) = std::sync::mpsc::channel();
+        let data_dir = state.data_dir.clone();
+        std::thread::spawn(move || {
+            let _ = told.send(read(&data_dir, 1));
+        });
+        state.animals.reading = Some(heard);
+    }
+    let Some(heard) = &state.animals.reading else { return };
+    let read = match heard.try_recv() {
+        Ok(read) => read,
+        Err(TryRecvError::Empty) => return,
+        Err(TryRecvError::Disconnected) => Err("the reading stopped".to_string()),
+    };
+    state.animals.reading = None;
+    let kinds = match read {
+        Ok(kinds) => kinds,
+        // As with any data file: what stood stays.
+        Err(why) => return log::warn!("Animals: data/{FILE}: {why}"),
+    };
+    state.animals.kinds.retain(|c, _| kinds.iter().any(|k| k.body.creature == *c));
+    for k in kinds {
+        let renderer = &mut gpu!(state).renderer;
+        let old = state.animals.kinds.remove(&k.body.creature);
+        let material = match &k.look {
+            Some(look) => renderer.set_model_material(old.as_ref().map(|o| o.material), look),
+            None => renderer.add_material_typed([0.6, 0.5, 0.4, 1.0], 0.0, 0.9, 0.0),
+        };
+        let mesh = Mesh::from_vertices(&renderer.device, &k.vertices, &k.indices);
+        let model = bound(&k.body, &k.vertices, &k.indices);
+        let still = match &old {
+            Some(o) => {
+                renderer.replace_mesh(o.still, mesh);
+                o.still
+            }
+            None => renderer.add_mesh(mesh),
+        };
+        // Bent by new bones: bound anew on the card.
+        let bent = old.filter(|o| o.model == model).and_then(|o| o.bent);
+        log::info!("Animals: {} has its model, {} corners, {} bones", k.body.creature, k.vertices.len(), k.body.joints());
+        state.animals.kinds.insert(k.body.creature.clone(), Kind { body: k.body, model, material, still, bent });
+    }
+}
+
+/// An animal to draw this frame: its kind, who it is, where its feet are, how it is turned, and what it does.
+struct Stands {
+    creature: String,
+    key: u64,
+    at: Vec3,
+    turn: Quat,
+    doing: Doing,
+}
+
+/// The animals of the world, each a frame further, and laid out to be drawn.
+fn living(state: &mut EngineState, dt: f32) -> Vec<Stands> {
+    use humanity_core::ecs::components::{Creature, Dead, Transform};
+    let all: Vec<(hecs::Entity, String, Vec3, Quat, f32, [f32; 3], Option<f32>)> = state
+        .game_world
+        .world
+        .query::<(hecs::Entity, &Creature, &Transform, Option<&Dead>, Option<&humanity_systems::ai::Raider>)>()
+        .iter()
+        .filter(|(_, c, .., raider)| raider.is_none() && state.animals.has(&c.def_id))
+        .map(|(e, c, tf, dead, _)| (e, c.def_id.clone(), tf.position, tf.rotation, c.body_side, c.tint, dead.map(|d| d.since)))
+        .collect();
+    let mut moving = std::mem::take(&mut state.animals.moving);
+    moving.retain(|e, _| all.iter().any(|a| a.0 == *e));
+    let out = all
+        .into_iter()
+        .map(|(e, creature, at, rotation, side, tint, dead)| {
+            let ahead = rotation * Vec3::Z;
+            let yaw = ahead.x.atan2(ahead.z);
+            let m = moving.entry(e).or_insert_with(|| Moving::new(at, yaw, e.id().wrapping_mul(0x9E37_79B9)));
+            if dead.is_none() {
+                m.step(&state.animals.kinds[&creature].body, at, yaw, dt);
+            }
+            // It leans into a blow, and falls on its side when it dies (engine/hit_feel.rs).
+            let now = crate::engine::hit_feel::body(state, e, side, tint, dead);
+            let turn = now.lean * Quat::from_rotation_y(m.yaw) * now.roll;
+            Stands { creature, key: u64::from(e.id()), at: at + Vec3::Y * now.up_m, turn, doing: m.doing }
+        })
+        .collect();
+    state.animals.moving = moving;
+    out
+}
+
+/// Draw the animals round you. After the people, whose frame of skinning theirs joins.
+pub(crate) fn draw(state: &mut EngineState, out: &mut Vec<RenderObject>, dt: f32) {
+    ready(state);
+    if state.animals.kinds.is_empty() {
+        return;
+    }
+    let eye = state.eye_home();
+    let mut all: Vec<(f32, Stands)> = living(state, dt).into_iter().map(|s| (s.at.distance(eye), s)).filter(|(far, _)| *far < SEEN_M).collect();
+    all.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let renderer = &mut gpu!(state).renderer;
+    let mut slots: HashMap<usize, usize> = HashMap::new();
+    for (n, (far, s)) in all.into_iter().enumerate() {
+        let Some(kind) = state.animals.kinds.get_mut(&s.creature) else { continue };
+        let mut put = |mesh| out.push(RenderObject { position: s.at, rotation: s.turn, scale: Vec3::ONE, mesh, material: kind.material, fade: 0.0 });
+        if n >= MOST_BENT || far > BENT_M {
+            put(kind.still);
+            continue;
+        }
+        let body = *kind.bent.get_or_insert_with(|| renderer.skin_register_body(&kind.model, (0, 0)));
+        let rows: Vec<[f32; 4]> = kind.body.pose(s.doing).iter().flat_map(pose::affine_rows).collect();
+        let model = pose::affine_rows(&Mat4::from_rotation_translation(s.turn, s.at));
+        let index = renderer.skin_push_palette(PALETTE | s.key, model, &[[0.0; 4]; pose::MORPH_SLOTS as usize * 3], &rows);
+        let slot = slots.entry(body).or_insert(0);
+        renderer.skin_near(body, *slot, index).into_iter().for_each(&mut put);
+        *slot += 1;
+    }
+    if !slots.is_empty() {
+        renderer.skin_submit();
+    }
+}
+
+#[cfg(test)]
+#[path = "animals_tests.rs"]
+mod tests;

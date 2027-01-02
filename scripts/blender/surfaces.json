@@ -57,6 +57,18 @@
     "orange_peel": { "color": [0.855, 0.216, 0.009], "rough": 0.45 },
     "leaf_green": { "color": [0.107, 0.296, 0.04], "rough": 0.6 },
     "bread_crust": { "color": [0.515, 0.195, 0.042], "rough": 0.75 },
-    "petal_white": { "color": [0.922, 0.905, 0.839], "rough": 0.7 }
+    "petal_white": { "color": [0.922, 0.905, 0.839], "rough": 0.7 },
+    "feather_russet": {"color":[0.28,0.088,0.03],"rough":0.78},
+    "feather_gold": {"color":[0.44,0.185,0.055],"rough":0.72},
+    "feather_brown": {"color":[0.135,0.046,0.02],"rough":0.8},
+    "feather_black": {"color":[0.02,0.023,0.022],"rough":0.52},
+    "hen_red": {"color":[0.46,0.02,0.016],"rough":0.55,"bump":{"size_m":[0.003,0.003,0.003],"height_m":0.0006}},
+    "beak_horn": {"color":[0.5,0.34,0.14],"rough":0.4},
+    "leg_horn": {"color":[0.56,0.36,0.085],"rough":0.55,"bump":{"size_m":[0.004,0.004,0.004],"height_m":0.0005}},
+    "claw": {"color":[0.24,0.17,0.1],"rough":0.45},
+    "eye_amber": {"color":[0.52,0.17,0.015],"rough":0.1},
+    "eye_black": {"color":[0.006,0.006,0.006],"rough":0.06},
+    "fleece": {"color":[0.6,0.53,0.41],"rough":0.95,"bump":{"size_m":[0.014,0.014,0.014],"height_m":0.006}},
+    "sheep_black": {"color":[0.03,0.026,0.024],"rough":0.62,"bump":{"size_m":[0.004,0.004,0.004],"height_m":0.0006}}
   }
 }

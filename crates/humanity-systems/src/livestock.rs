@@ -638,12 +638,15 @@ impl System for LivestockSystem {
 
         // Graze amble: ease each animal toward a slowly-orbiting target around
         // its anchor. The two incommensurate frequencies trace a lissajous
-        // loop, so the herd drifts naturally instead of circling. The dead
+        // loop, so the herd drifts naturally instead of circling. The target
+        // goes on in steps (STAND_S), each animal's at its own moment: it walks
+        // there, stops, and has time to peck or graze (2027-01-01). The dead
         // stay where they fell (v0.760); AI-driven creatures (hostiles) are
         // the AISystem's to move, not this amble's (v0.761). A predator
         // within FLEE_RADIUS overrides the amble: run directly away at
         // double speed - no more grazing while being eaten (v0.762).
         const FLEE_RADIUS: f32 = 12.0;
+        const STAND_S: f32 = 8.0;
         for (c, tf, dead, ai) in world.query_mut::<(
             &Creature,
             &mut Transform,
@@ -666,7 +669,8 @@ impl System for LivestockSystem {
                 }
                 continue;
             }
-            let t = self.t * 0.22 + c.phase;
+            let own = c.phase * 2.3;
+            let t = (((self.t + own) / STAND_S).floor() * STAND_S - own) * 0.22 + c.phase;
             let target = c.anchor
                 + Vec3::new(crate::det_math::sin(t), 0.0, crate::det_math::cos(t * 0.63 + 1.7)) * c.range;
             let to = target - tf.position;

@@ -42,6 +42,7 @@
 //! written to disk (plan section 8.7); the engine rebuilds the library when the files change and,
 //! with the reuse switch off, every few seconds (`engine::animation`).
 
+pub mod animals;
 pub mod clip;
 pub mod cloth_moves;
 pub mod cuts;
