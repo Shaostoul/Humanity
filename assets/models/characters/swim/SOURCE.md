@@ -15,7 +15,7 @@ cut from: MakeHuman's base mesh, CC0 (`../makehuman/SOURCE.md` has the record an
 - `assets/models/characters/swim/swimsuit.bin` `b27314d16c29665039f2ffeeeb7dede610d2cf38628ae558e7032d46075f0caf`
 - `assets/models/characters/swim/swimsuit.dds` `3a6c14820b4a5112f7129d0f35e35b2e8c7b23dd16541d5f2e79847080e18808`
 - `assets/models/characters/swim/swimsuit.plan.ron` `9845f626608dbb7bb3276a26d867643842c417c5d59f06c27f5b02a948f70321`
-- `assets/models/characters/swim/swim_shorts.bin` `84bfdd48206cfc69ed662647f2e709b1e214df76ff9912ddb47fc2f46472f2c4`
-- `assets/models/characters/swim/swim_shorts.dds` `356ea4fbdeb90fcecd9388fe3309d27907f0d3104e3a344314e83345ab14045b`
-- `assets/models/characters/swim/swim_shorts.plan.ron` `044b587c5c4b2a3399820af8fd0d88e7ca8e6e12d117859266e51532861cc8f9`
-- `data/characters/swimwear.ron` `0eaa278d3c95676b6f3f1c1fe1e66ff9ba667d8015d4abcf573ef69e4ed72d86`
+- `assets/models/characters/swim/swim_shorts.bin` `2f2c7d3a2a201569feb2c755b1996f59ddecbe6a85727d595dd9ccefc8f7b6da`
+- `assets/models/characters/swim/swim_shorts.dds` `bd18f92943614df3670a8784e50000d16510bd7b0220ebda8d75e2e4394b1d65`
+- `assets/models/characters/swim/swim_shorts.plan.ron` `d10337b438cd921ecde7f652ceab580667d6774ca1989404e7a59fefc347a363`
+- `data/characters/swimwear.ron` `7ced6501da8d3ea2ce92e8c8ac74eaf9493d58c72b302fe76b063171e94c8c5b`

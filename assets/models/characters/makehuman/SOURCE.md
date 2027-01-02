@@ -65,7 +65,7 @@ Every point then goes where the figure "mhr" puts it: one movement a point, Huma
 fitting MakeHuman's points to a better figure's surface (`scripts/body/README.md`, with that figure's source and licence).
 
 - `scripts/body/moves/mhr-female.bin` `0ce73f2815653b2a6d46a73223f2151cb537b72ebf6de8659435ab4ec0590b46`
-- `scripts/body/moves/mhr-male.bin` `8a0170a7055315a7c25fd3852fad4327e7c5b0c4dd14b9d009b02c90e1744549`
+- `scripts/body/moves/mhr-male.bin` `ec8c36bf0d8d165fd73ccb498ea2226716f9d9f513ebb3b43cff72909c2ea3ba`
 
 Hands, feet, wrists, ankles, arms, the head and her chest then take a little of these shapes of MakeHuman's (CC0 as well), as much as
 `scripts/body/limbs.json` says, so they have the sizes measured people have:
@@ -111,7 +111,7 @@ not on the machine.
 - `makehuman_female.gltf` `f30b9771a59f34ee41cf2cc74303fbddce987be53ba9c66f43db64f20574037a`
 - `makehuman_female.bin` `4e4a565609af170cbd24a8261862588ae64968f11e150ab8f875820550b92bc1`
 - `makehuman_female.base.bin` `672351bbb4ea1497610a4a9caa839e13d0a871d233823ab2b8a089a924779a79`
-- `makehuman_male.gltf` `e0b93958d3fbddb286fcb9fc78b7c6c1399cbc602f136c6dc09d0c5603c4e28d`
-- `makehuman_male.bin` `ed929e054800aab850c543ed4ff7436f88bbad1f771ea03b217967c50f02f44b`
-- `makehuman_male.base.bin` `55eec78af4cb2649267cc595d709532ee8ed46bed736bedb0be7332b9b4cb3f8`
+- `makehuman_male.gltf` `00c6585001b1b70175b581d747e14acfca7e9a0353c048634196f8723ef672e9`
+- `makehuman_male.bin` `92d0193f10674d0f313bc0979f4d656ba74b430e175085f5b8d4a53f96d378f0`
+- `makehuman_male.base.bin` `d8376ade9fa725cd6389311bc49449539f0fc2c33d83e32dc5ed3776d35c7776`
 - `makehuman_base.bin` `e54ed678e7d4cc27132aeafe18b9837d05a2820c0f166dca3bb32bf4dd9bd887`

@@ -1,10 +1,10 @@
 // Both sides alike, our height, the tips of the chest and the place between the legs smoothed over (the doll rule), the helpers carried
 // along, and the result as one movement per base point. Then the checks, as numbers.
 'use strict';
-const { lend } = require('./relief.js'), { COVER_REGIONS } = require('../gen-makehuman-body.js');
+const { lend } = require('./relief.js'), { toward } = require('./toward.js'), { COVER_REGIONS } = require('../gen-makehuman-body.js');
 const D = require('./drape.js'),
   F = require('./fit-pose.js'),
-  { T, NB } = require('./pose.js');
+  { T, NB, CHILD } = require('./pose.js');
 const twins = (P) => {
   const key = (x, y, z) => `${Math.round(x * 500)},${Math.round(y * 500)},${Math.round(z * 500)}`, m = new Map();
   P.forEach((p, i) => { const k = key(...p); (m.get(k) || m.set(k, []).get(k)).push(i); });
@@ -77,9 +77,46 @@ function fair(P, inside) {
   }
   return [out, along];
 }
-/** `r`: the draped figure at rest (`P`) and as it lies on its source (`V`), from drape.js. What comes back: the figure (`S`), every base
- * point's movement (`delta`), and the height of the chest's tip (`tip`). */
-function finish(which, gender, r, say, bones) {
+/** Every base point's movement where the skin is at `S`: the points that carry clothes and the joints go with the skin near them. */
+function carried(body, S) {
+  const nb = body.P.length, out = new Float64Array(nb * 3);
+  for (let i = 0; i < NB; i++) for (let k = 0; k < 3; k++) out[i * 3 + k] = S[i * 3 + k] - body.P[i][k];
+  const cell = 0.05, grid = new Map(), gk = (p) => p.map((x) => Math.floor(x / cell)).join();
+  for (let i = 0; i < NB; i++) { const k = gk(body.P[i]); (grid.get(k) || grid.set(k, []).get(k)).push(i); }
+  const jointSet = new Set(Object.entries(T.groups).filter(([k]) => k.startsWith('joint')).flatMap(([, v]) => v));
+  for (let i = NB; i < nb; i++) {
+    const p = body.P[i], X = p.map((x) => Math.floor(x / cell)), l = [];
+    for (let r = 1; r <= 5 && l.length < 24; r++) {
+      l.length = 0;
+      for (let a = -r; a <= r; a++)
+        for (let b = -r; b <= r; b++)
+          for (let d = -r; d <= r; d++)
+            for (const j of grid.get(`${X[0] + a},${X[1] + b},${X[2] + d}`) || []) {
+              const q = body.P[j];
+              if (Math.abs(p[0]) > 0.004 && q[0] * p[0] < 0) continue;
+              l.push([Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), j]);
+            }
+    }
+    l.sort((a, b) => a[0] - b[0]);
+    const near = jointSet.has(i) ? l.filter((e) => e[0] < l[0][0] * 1.8 + 0.01) : l.slice(0, 10);
+    let w = 0;
+    const m = [0, 0, 0];
+    for (const [d, j] of near) {
+      const x = jointSet.has(i) ? 1 / (d + 0.01) : 1 / (d * d + 1e-6);
+      w += x;
+      for (let k = 0; k < 3; k++) m[k] += out[j * 3 + k] * x;
+    }
+    for (let k = 0; k < 3; k++) out[i * 3 + k] = m[k] / w;
+    if (Math.abs(p[0]) < 0.004 && !jointSet.has(i)) out[i * 3] = 0;
+  }
+  return out;
+}
+/** Where each joint is, all points having moved by `delta`. */
+const jointsAt = (body, delta) => T.jointVerts.map((l) => [0, 1, 2].map((k) => l.reduce((s, v) => s + body.P[v][k] + delta[v * 3 + k], 0) / l.length));
+/** `r`: the draped figure at rest (`P`) and as it lies on its source (`V`), from drape.js; `bones`: the movements of the sculpted figure whose bones
+ * and muscles it shows, `part`: how far it goes towards that one (toward.js). What comes back: the figure (`S`), every base point's movement
+ * (`delta`), and the height of the chest's tip (`tip`). */
+function finish(which, gender, r, say, bones, part = 0) {
   const body = T.bodies[gender],
     P = Float64Array.from(r.P),
     tw = twins(body.P.slice(0, NB));
@@ -144,41 +181,14 @@ function finish(which, gender, r, say, bones) {
   // the bones and muscles of a sculpted figure (relief.js)
   if (bones) {
     const theirs = Float64Array.from({ length: NB * 3 }, (_, i) => body.P[Math.floor(i / 3)][i % 3] + bones[i]);
+    if (part) {
+      const skeleton = { names: T.joints, parents: T.parents, weights: T.weights, child: (j) => (CHILD[T.joints[j]] ? T.joints.indexOf(CHILD[T.joints[j]]) : undefined) };
+      toward(S, theirs, skeleton, { ours: jointsAt(body, carried(body, S)), theirs: jointsAt(body, bones) }, part);
+    }
     const most = lend(S, theirs, D.TR, { region: (i) => COVER_REGIONS[T.regions[i]], twin: (i) => tw[i], tips: [c, [-c[0], c[1], c[2]]], between: cr });
     say(`${which} ${gender}: bones and muscles lent, ${most.map((x) => (x * 1000).toFixed(1)).join(' to ')} mm`);
   }
-  // helpers
-  const nb = body.P.length, out = new Float64Array(nb * 3);
-  for (let i = 0; i < NB; i++) for (let k = 0; k < 3; k++) out[i * 3 + k] = S[i * 3 + k] - body.P[i][k];
-  const cell = 0.05, grid = new Map(), gk = (p) => p.map((x) => Math.floor(x / cell)).join();
-  for (let i = 0; i < NB; i++) { const k = gk(body.P[i]); (grid.get(k) || grid.set(k, []).get(k)).push(i); }
-  const jointSet = new Set(Object.entries(T.groups).filter(([k]) => k.startsWith('joint')).flatMap(([, v]) => v));
-  for (let i = NB; i < nb; i++) {
-    const p = body.P[i], X = p.map((x) => Math.floor(x / cell)), l = [];
-    for (let r = 1; r <= 5 && l.length < 24; r++) {
-      l.length = 0;
-      for (let a = -r; a <= r; a++)
-        for (let b = -r; b <= r; b++)
-          for (let d = -r; d <= r; d++)
-            for (const j of grid.get(`${X[0] + a},${X[1] + b},${X[2] + d}`) || []) {
-              const q = body.P[j];
-              if (Math.abs(p[0]) > 0.004 && q[0] * p[0] < 0) continue;
-              l.push([Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), j]);
-            }
-    }
-    l.sort((a, b) => a[0] - b[0]);
-    const near = jointSet.has(i) ? l.filter((e) => e[0] < l[0][0] * 1.8 + 0.01) : l.slice(0, 10);
-    let w = 0;
-    const m = [0, 0, 0];
-    for (const [d, j] of near) {
-      const x = jointSet.has(i) ? 1 / (d + 0.01) : 1 / (d * d + 1e-6);
-      w += x;
-      for (let k = 0; k < 3; k++) m[k] += out[j * 3 + k] * x;
-    }
-    for (let k = 0; k < 3; k++) out[i * 3 + k] = m[k] / w;
-    if (Math.abs(p[0]) < 0.004 && !jointSet.has(i)) out[i * 3] = 0;
-  }
-  return { S, delta: out, tip: c[1] };
+  return { S, delta: carried(body, S), tip: c[1] };
 }
 /** how well the triangles stand: the sharpest corner, folds over, the widest turn between neighbours, against today's */
 function check(P) {
