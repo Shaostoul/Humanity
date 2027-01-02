@@ -243,7 +243,7 @@ server operator cannot read your private messages.
 - `[done]` <!-- locked_keys shield --> Set a passphrase, and your key is locked on your device until you
   type it. In the app you choose how to open it: with the passphrase every time, with a short PIN, or by
   letting this device remember you. On the website your key lies open in your browser until you choose
-  Protect Key in Chat; from then on it locks itself when you close the page.
+  Lock my account in Chat; from then on it locks itself when you close the page.
 - `[done]` <!-- recovery_phrase lifebuoy --> When you make your account you get 24 words. Write them on
   paper and keep them safe: they bring your account back on any device. Nobody else can do that for you.
   If you lose your devices and the words too, the account is gone, unless you chose trusted people who

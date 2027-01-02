@@ -504,7 +504,7 @@ mod tests {
 
     #[test]
     fn the_file_reads_and_a_wrong_one_says_what_is_wrong() {
-        let known: Vec<String> = ["torso", "hips", "upper_arms", "forearms", "thighs", "shins"].map(String::from).to_vec();
+        let known: Vec<String> = ["neck", "torso", "hips", "upper_arms", "forearms", "thighs", "shins"].map(String::from).to_vec();
         let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/characters/finer.ron")).expect("is there");
         assert!(FinerDef::read(&text, &known).expect("reads").passes > 0);
         let wrong = |from: &str, to: &str| FinerDef::read(&text.replace(from, to), &known).expect_err("refused");

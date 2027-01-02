@@ -220,6 +220,26 @@ ship` pushes only to `origin`; the local `forge` remote is
 setup no longer applies: a pull mirror refuses pushes). Health: `just brief`'s MIRROR row. It once
 vanished for eight weeks unseen: `docs/admin/forgejo-setup.md`.
 
+## The www address (on both servers since 2027-01-01)
+
+`www.<domain>` sends people on to the address without www, the page kept, with and without HTTPS. Nothing of the site is served under it. Both servers
+have the two blocks of `scripts/nginx/humanity.conf` (public.guide, which has no front door on port 443, with `listen 443 ssl` in the place of
+`listen 127.0.0.1:8443 ssl proxy_protocol`), and both certificates name www.
+
+**A new server asks for it by itself.** `scripts/provision-vps.sh` puts `www.<domain>` on the certificate as soon as it points where `chat.<domain>`
+points. Where it does not, it says so and goes on; add the record and run it again. So with a new domain three records are made at once, all to the same
+address: the domain, `chat` and `www` (and `turn` where the server forwards calls).
+
+**By hand, on a server that runs,** the record comes first (before it the whole order fails, and the old certificate stays as it is), then the certificate
+with EVERY name it has now, or it loses one (`certbot certificates` lists them):
+
+```bash
+certbot certonly --webroot -w /var/www/letsencrypt --cert-name <domain> --expand -d <domain> -d chat.<domain> -d www.<domain>
+systemctl reload nginx
+```
+
+Between the two, whoever has been on the site before and types www gets a warning that no browser lets them past, so do them right after each other.
+
 ## The server's copy of each release (the mirror)
 
 united-humanity.us keeps its own copy of each release at <https://united-humanity.us/releases/>
@@ -321,7 +341,8 @@ could withhold a hold from an app that never saw it.
 ## What a download carries beside the program (one list, 2026-11-10)
 
 **One list, `scripts/lib/release-files.js`,** makes the platform bundles
-(`HumanityOS-<platform>.zip`/`.tar.gz`), the data archive (`HumanityOS-data-<tag>.tar.gz`) and the
+(`HumanityOS-<platform>-whole.zip`, and `HumanityOS-<platform>.zip`/`.tar.gz`, the small first download
+without the game's world, since 2027-01-01: docs/design/downloadable-packs.md section 7), the data archive (`HumanityOS-data-<tag>.tar.gz`) and the
 per-file data manifest (`data-manifest-<tag>.json`). It takes `data/`, `assets/icons`, `shaders`,
 `models`, `textures` and `audio`, and `LICENSE`, `LICENSING.md`, `LICENSES.md`, `CREDITS.md` and
 `THIRD-PARTY-NOTICES.txt`, less its left-out rules, each with its reason in that file: today the audio
