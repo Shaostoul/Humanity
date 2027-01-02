@@ -213,6 +213,9 @@ The section list itself (`SECTIONS`) and each section's controls are code.
   (`every_theme_color_token_has_editor_row`, `every_theme_size_token_has_editor_row`) fails when a
   token in theme.rs has no row on the Theme page.
 - **No settings save can touch the identity** (identity_file.rs; `skip_serializing`).
+- **Every ? belongs to a setting with a name** (`settings/one_line_tests.rs`), so a sentence never stands alone under a control and a
+  screen reader never says "about this setting" about nothing. Draw the words with `widgets::setting_hint` right after the named
+  row, or put them on the card (`widgets::card_titled`).
 - **Words by key** (`t("settings.…")`), and a control has a hint (CLAUDE.md, "One word source").
   Many older rows in settings.rs still write English in the code (the section names in `SECTIONS`,
   "Theme colors"), held by the `tests/i18n_lint.rs` budget.
@@ -234,6 +237,17 @@ Snapshots: `tests/snapshots/settings_*.png` (`settings_front`, `settings_parts`,
 
 **Built so far, app and website:** steps 1, 2 and 6, and steps 3 and 4 in the app (the website has no graphics). **Still to come:** the
 pictures of the rows when no world is open (step 5).
+
+**One line a setting, in every part (2027-01-01, app and website).** Every part now reads the same way: cards with a title, in a card
+one line a setting (its name, the control, a ? that opens its words), and what few people need (replace your identity, files on the
+computer, map packs, the reserved keys, each group of keys, each AI feature) behind a line that opens, with a few words on what is in
+it. A choice out of a few stands side by side, or in a list where it has no room; each choice's words stand behind the ?. No sentence
+stands alone: it is a setting's or a card's words, or it says how something stands now. Code: `widgets/setting_more.rs`,
+`widgets/fold.rs`, `widgets/mod.rs` (`card_titled`), `pages/settings/levels.rs`; the website: `web/shared/shell.js` (the ?),
+`details.hos-fold` in `web/shared/theme.css`, `.view-toggle` in `web/shared/list-views.css`. The test
+`settings/one_line_tests.rs` draws every part on a computer and on a phone with everything open, and fails for a ? that belongs to no
+setting and for two things with one id. The privacy level is one line too: pressing one sets both switches at once (until then three
+cards and a button on the website), and the lit one is always what the switches say now.
 
 **How the measuring works (step 4, 2027-01-01):** "Measure here" really sets each of the three, one after the other, with the
 frame limit off, because a choice changes some sixty settings and some (how finely the ground is built, which textures are
