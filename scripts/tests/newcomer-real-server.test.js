@@ -150,8 +150,8 @@ function holdsNow(marks) {
 test('a newcomer reads the age, joins by the chat\'s entry form, speaks, erases the account, and the server keeps nothing of them', { skip, timeout: 600000 }, async () => {
   // The way the welcome step leads somebody who says they have an account, and who then finds they have not.
   await page.cdp('Page.navigate', { url: `${server.httpUrl}/chat#restore` });
-  await seen('the window for the 24 words', () => !!document.querySelector('#restore-identity-overlay button'));
-  assert.ok(await named('#restore-identity-overlay', 'common.cancel', 'cancel'), 'that window has a Cancel');
+  await seen('the window for the 24 words', () => !!document.querySelector('#login-restore-overlay button'));
+  assert.ok(await named('#login-restore-overlay', 'common.cancel', 'cancel'), 'that window has a Cancel');
   await press('[data-test=cancel]');
 
   const form = await seen('the entry form with how old one must be', (age) => {
