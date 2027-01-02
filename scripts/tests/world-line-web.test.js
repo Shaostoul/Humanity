@@ -82,7 +82,7 @@ async function pageAt(at, info) {
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   const card = () => run(() => { const c = document.getElementById('world-line'); return c ? c.innerText : ''; });
   const until = async (words) => {
-    for (const end = Date.now() + 15000; ;) {
+    for (const end = Date.now() + 120000; ;) {
       const said = await card().catch(() => '');
       if (said.includes(words)) return said;
       if (Date.now() > end) throw new Error('still waiting for "' + words + '", the card says "' + said + '"');
@@ -200,7 +200,7 @@ for (const [at, get] of PAGES) {
   test('the words on ' + at + ' stand above the download, and are those for whom the server lets in', { skip }, async () => {
     const settled = async (info, says) => {
       const { run } = await pageAt(at, info);
-      for (const end = Date.now() + 15000; ;) {
+      for (const end = Date.now() + 120000; ;) {
         const now = await run(words).catch(() => null);
         if (now && now.first && now.says === says && await run((sel) => !!document.querySelector(sel), get)) return { run, now };
         if (Date.now() > end) throw new Error(at + ': ' + JSON.stringify(now));

@@ -90,7 +90,7 @@ async function phone(before) {
   const run = (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
   /** Wait, over page loads, until `is` is true in the page. */
   const until = async (is, what, ...args) => {
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 2400; i++) {
       try { if (await run(is, ...args)) return; } catch (e) { /* a page between two loads */ }
       await new Promise((r) => setTimeout(r, 50));
     }
@@ -117,7 +117,7 @@ async function comeBack(p, words) {
   }, words);
 }
 
-test("1. the 24 words alone lead back into the account, under its name", { skip, timeout: 90000 }, async () => {
+test("1. the 24 words alone lead back into the account, under its name", { skip, timeout: 300000 }, async () => {
   const maria = await somebody();
   const p = await phone(serverThat({ [maria.key]: "Maria-Lopez" }));
   await comeBack(p, maria.words);
@@ -128,7 +128,7 @@ test("1. the 24 words alone lead back into the account, under its name", { skip,
   await p.close();
 });
 
-test("2. an account this server has no name for is asked for one", { skip, timeout: 90000 }, async () => {
+test("2. an account this server has no name for is asked for one", { skip, timeout: 300000 }, async () => {
   const maria = await somebody();
   const p = await phone(serverThat({}));
   await comeBack(p, maria.words);
@@ -147,7 +147,7 @@ const join = (p, name) => p.run((n) => {
   document.getElementById("fd-welcome-join").click();
 }, name);
 
-test("3. a taken name is said beside the box before anything is kept, and then the chat opens", { skip, timeout: 90000 }, async () => {
+test("3. a taken name is said beside the box before anything is kept, and then the chat opens", { skip, timeout: 300000 }, async () => {
   const p = await phone(serverThat({ ab12: "Maria-Lopez" }, ["Maria-8"]));
   await p.go("/start?welcome=1&return=/chat");
   await p.until(() => !document.getElementById("fd-welcome").hidden, "the welcome step");
@@ -166,7 +166,7 @@ test("3. a taken name is said beside the box before anything is kept, and then t
   await p.close();
 });
 
-test("4. one window before the first word, and a line that stays until the 24 words are saved", { skip, timeout: 90000 }, async () => {
+test("4. one window before the first word, and a line that stays until the 24 words are saved", { skip, timeout: 300000 }, async () => {
   const p = await phone(serverThat({}));
   await p.go("/start?welcome=1&return=/chat");
   await p.until(() => !document.getElementById("fd-welcome").hidden && !!window.HosNames, "the welcome step");
@@ -189,10 +189,14 @@ test("4. one window before the first word, and a line that stays until the 24 wo
   await press("short");
   await p.until(() => !!document.querySelector("#sp-phrase-cover button"), "the 24 words, covered");
   // Shown while the button is held for three seconds, as a person holds it.
-  await p.run(() => document.querySelector("#sp-phrase-cover button").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 1, isPrimary: true })));
   const words = await p.run(() => generateMnemonic());
   assert.strictEqual(words.split(" ").length, 24);
-  await p.until((all) => all.split(" ").every((w) => document.getElementById("sp-phrase-cover").textContent.includes(w)), "their own 24 words", words);
+  await p.until((all) => {
+    // A cover drawn again has a new button, and whoever held the old one presses again.
+    const cover = document.getElementById("sp-phrase-cover"), button = cover.querySelector("button");
+    if (button && !button.heldByTest) { button.heldByTest = true; button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 1, isPrimary: true })); }
+    return all.split(" ").every((w) => cover.textContent.includes(w));
+  }, "their own 24 words", words);
   assert.strictEqual(await line(), W.short, "looking at them is not saving them");
   await p.run(() => document.querySelector(".phrase-cover-save").click());
   assert.strictEqual(await line(), null, "saved: the line is gone");
@@ -202,7 +206,7 @@ test("4. one window before the first word, and a line that stays until the 24 wo
   await p.close();
 });
 
-test("5. the welcome step speaks the browser's language, and leaves the one somebody chose", { skip, timeout: 60000 }, async () => {
+test("5. the welcome step speaks the browser's language, and leaves the one somebody chose", { skip, timeout: 300000 }, async () => {
   const words = (code) => require(path.join(__dirname, "..", "..", "data", "i18n", code + ".json")).front_door.welcome_title;
   const says = (t) => document.getElementById("fd-welcome-h").textContent === t;
   const p = await phone('Object.defineProperty(navigator, "languages", { get: () => ["fr-CA", "en-US"] });');

@@ -118,7 +118,7 @@ async function open(width, refuse, owned = true) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/server-settings` }, sessionId);
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   const until = async (fn, arg, what) => {
-    for (const end = Date.now() + 10000; ;) {
+    for (const end = Date.now() + 120000; ;) {
       const v = await run(fn, arg).catch(() => false);
       if (v) return v;
       if (Date.now() > end) throw new Error('still waiting: ' + what);

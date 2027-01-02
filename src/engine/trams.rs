@@ -415,6 +415,21 @@ pub(crate) fn runs(state: &EngineState) -> Vec<Runs> {
     ship.tram_tracks().iter().flat_map(|t| t.cars(now).map(|(at, c)| ("tram".to_string(), at, c.speed_m_s as f32)).collect::<Vec<_>>()).collect()
 }
 
+/// For a rig's probe (engine/ipc.rs): each line's stops, with every spot on the platform and the one behind it in a car
+/// that stands there, and its cars now: each one's middle, the stop it stands at, and whether its doors let people through.
+pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
+    let now = state.trams.now_s();
+    let v = |p: Vec3| serde_json::json!([p.x, p.y, p.z]);
+    let tracks = ship(state).map(|s| s.tram_tracks()).unwrap_or_default();
+    let line = |t: &Track| {
+        let boards = |stop: usize| t.boards_at(stop).into_iter().map(|(on, inside)| serde_json::json!([v(on), v(inside)])).collect::<Vec<_>>();
+        let stops: Vec<_> = t.line.calls_at.iter().enumerate().map(|(i, id)| serde_json::json!({ "id": id, "boards": boards(i) })).collect();
+        let cars: Vec<_> = t.cars(now).map(|(at, c)| serde_json::json!({ "at": v(at), "stop": c.at, "next": c.next, "open": c.lets_out() })).collect();
+        serde_json::json!({ "stops": stops, "cars": cars })
+    };
+    serde_json::json!({ "lines": tracks.iter().map(line).collect::<Vec<_>>(), "in_tram": state.gui_state.world.in_tram.is_some() })
+}
+
 /// The ways and cars in sight, into the frame's draw lists (frame_lists_home.rs).
 pub(crate) fn push(state: &mut EngineState, opaque: &mut Vec<RenderObject>, clear: &mut Vec<RenderObject>) {
     let eye = state.camera.effective_position();

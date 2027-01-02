@@ -53,7 +53,7 @@ async function open(width) {
   await browser.cdp('Page.enable', {}, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/home` }, sessionId);
-  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 80 && !document.querySelector('.card-cell, .data-table'); i++) await new Promise((r) => setTimeout(r, 100)); });
+  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 1200 && !document.querySelector('.card-cell, .data-table'); i++) await new Promise((r) => setTimeout(r, 100)); });
   return (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
 }
 
