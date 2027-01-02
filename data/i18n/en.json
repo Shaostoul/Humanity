@@ -335,6 +335,7 @@
     "off": "The owner of this server turned Check a coin off. Another HumanityOS server may offer it.",
     "part_known": "Partly known",
     "past": {
+      "before": "Before then it looked up one price for each hour or day, back to {{since}}. They are joined by a thin line, because what lay between them is not known.",
       "full": "This server already follows as many coins as it can, so it reads no past prices of this one. A place becomes free when nobody has looked at one of them for a while.",
       "no_server": "This server reads no past prices. That takes a Solana server of its owner's choice, and none is named here.",
       "reading": "Your server is reading this coin's latest trades now. The chart comes in a minute or two, and grows from then on.",

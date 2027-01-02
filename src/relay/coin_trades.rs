@@ -48,12 +48,14 @@ const A_PAGE: usize = 1_000;
 const MOST_LISTED: usize = 10 * A_PAGE;
 /// Single prices no further apart than this are joined by a line.
 const APART: i64 = 2 * 3_600;
-const DAY: i64 = 86_400;
+pub(super) const DAY: i64 = 86_400;
+/// And where a look goes back further than a week, for which one price a day is looked up (coin_past.rs).
+const DAYS_APART: i64 = DAY + 2 * 3_600;
 
 /// Read the trades of the coins people look at, for as long as the server runs.
 pub async fn run(state: Arc<RelayState>) {
     let Some(rules) = coin_check::known_programs().trades.clone().filter(|_| state.solana.owners_own().is_some()) else { return };
-    let mut reader = Reader { rules, day: 0, asked: 0 };
+    let mut reader = Reader { rules, day: 0, asked: 0, rests_until: 0 };
     let mut every = tokio::time::interval(ROUND);
     every.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
@@ -78,6 +80,8 @@ pub(super) struct Reader {
     /// The day, counted from 1970, and the questions of that day.
     pub day: i64,
     pub asked: u32,
+    /// Until when no past is looked up, after Solana's server did not answer.
+    pub rests_until: i64,
 }
 
 impl Reader {
@@ -102,10 +106,11 @@ impl Reader {
                 tracing::error!("The prices of a coin could not be kept: {e}");
             }
         }
+        self.past(node, db, &coins, now).await;
     }
 
     /// One question to Solana, in its turn.
-    async fn ask(&mut self, node: &Solana, method: &str, params: Value) -> Result<Value, Trouble> {
+    pub(super) async fn ask(&mut self, node: &Solana, method: &str, params: Value) -> Result<Value, Trouble> {
         let url = node.owners_own().filter(|_| self.asked < self.rules.a_day).ok_or_else(|| Trouble::Unreachable("as much as the data file allows was asked today".into()))?;
         self.asked += 1;
         tokio::time::sleep(Duration::from_secs_f64(1.0 / self.rules.a_second.max(0.1))).await;
@@ -113,13 +118,13 @@ impl Reader {
     }
 
     /// The transactions at an address, the newest first, from `with` on.
-    async fn list(&mut self, node: &Solana, at: &str, mut with: Value) -> Result<Vec<Listed>, Trouble> {
+    pub(super) async fn list(&mut self, node: &Solana, at: &str, mut with: Value) -> Result<Vec<Listed>, Trouble> {
         with["commitment"] = "confirmed".into();
         let answer = self.ask(node, "getSignaturesForAddress", json!([at, with])).await?;
         listed(&answer).ok_or_else(|| Trouble::Unreachable("a list that could not be read".into()))
     }
 
-    async fn transaction(&mut self, node: &Solana, signature: &str, place: &Place) -> Result<Said, Trouble> {
+    pub(super) async fn transaction(&mut self, node: &Solana, signature: &str, place: &Place) -> Result<Said, Trouble> {
         let how = json!({ "encoding": "json", "commitment": "confirmed", "maxSupportedTransactionVersion": 1 });
         Ok(said(&self.ask(node, "getTransaction", json!([signature, how])).await?, place))
     }
@@ -200,7 +205,7 @@ impl Reader {
 
     /// What one SOL was worth when this transaction was written down: the last trade before it in the pool dollars come from.
     /// None where none of the few before it can be read.
-    async fn sol(&mut self, node: &Solana, db: &Storage, trading: &Trading, then: &Listed) -> Result<Option<f64>, Trouble> {
+    pub(super) async fn sol(&mut self, node: &Solana, db: &Storage, trading: &Trading, then: &Listed) -> Result<Option<f64>, Trouble> {
         let slot = then.at.div_euclid(KEPT_STEP) * KEPT_STEP;
         if let Ok(Some(worth)) = db.sol_dollars(slot) {
             return Ok(Some(worth));
@@ -229,7 +234,8 @@ pub struct Asked {
 }
 
 /// `POST /api/v2/coin/prices`: `{"address": "...", "range": 604800, "step": 3600}`, answered
-/// `{"result": {"series": <candles::Series>, "since": <the first moment known>, "coins": <how many there are>}}`, or `{"result": {"why": "..."}}`:
+/// `{"result": {"series": <candles::Series>, "since": <the first moment known>, "each": <from when its trades were read, or null>,
+/// "coins": <how many there are>}}`, or `{"result": {"why": "..."}}`:
 /// `no_server` (the owner named no Solana server), `no_price` (nowhere known here to read one), `full` (as many coins are followed
 /// as this server can) and `reading` (the first trades are being read).
 pub async fn answer(State(state): State<Arc<RelayState>>, Json(asked): Json<Asked>) -> Response {
@@ -264,10 +270,20 @@ fn prices(db: &Storage, rules: &TradesRead, asked: &Asked, trading: &Trading, no
     let age = (now - since).max(0);
     let step = if candles::offered(asked.step, asked.range, age) { asked.step } else { candles::fitting(asked.range, age) };
     let from = if asked.range == 0 { since } else { (now - asked.range).max(since) };
-    let series = db.coin_series(coin, from.div_euclid(step) * step, APART)?.gathered(step);
-    Ok(json!({ "series": series, "since": since, "coins": trading.coins }))
+    let long = now - from;
+    let mut series = db.coin_series(coin, from.div_euclid(step) * step, if long > 7 * DAY + 3_600 { DAYS_APART } else { APART })?.gathered(step);
+    // No more single prices than the chart has room for.
+    let mut last = i64::MIN;
+    series.prices.retain(|(at, _)| {
+        let keeps = at.saturating_sub(last) >= long / 400;
+        if keeps {
+            last = *at;
+        }
+        keeps
+    });
+    Ok(json!({ "series": series, "since": since, "each": db.coin_read_since(coin)?, "coins": trading.coins }))
 }
 
 #[cfg(test)]
 #[path = "coin_trades_tests.rs"]
-mod tests;
+pub(super) mod tests;

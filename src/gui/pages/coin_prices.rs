@@ -19,7 +19,7 @@ use serde_json::{json, Value};
 
 use super::coin_check::AGAIN;
 use crate::gui::theme::Theme;
-use crate::gui::widgets::candle_chart::{self, Chart, Look};
+use crate::gui::widgets::candle_chart::{self, moment_words, Chart, Look};
 
 const WAIT: Duration = Duration::from_secs(30);
 /// How soon to ask again while the server reads a coin's first trades.
@@ -31,6 +31,8 @@ pub struct Past {
     pub series: Series,
     /// The first moment anything is known of, Unix seconds.
     pub since: i64,
+    /// From when every trade was read; before that there are single prices.
+    pub each: Option<i64>,
     /// How many of the coin there are.
     pub coins: f64,
 }
@@ -157,6 +159,7 @@ pub(super) fn show(ui: &mut Ui, theme: &Theme, prices: &mut CoinPrices, server: 
         ui.label(RichText::new(words).size(theme.font_size_body).color(theme.text_primary()));
     };
     let age = prices.age(now);
+    let offset = |at: i64| super::calendar::zone_offset(at * 1_000);
     let mut another = false;
     match &prices.told {
         None => line(ui, t("chart.waiting")),
@@ -171,11 +174,15 @@ pub(super) fn show(ui: &mut Ui, theme: &Theme, prices: &mut CoinPrices, server: 
                 age,
                 coins: past.coins,
                 money: &|number| format!("${number}"),
-                offset: &|at| super::calendar::zone_offset(at * 1_000),
+                offset: &offset,
             };
             another = candle_chart::show(ui, theme, "coin_prices", &mut prices.look, &chart);
-            let since = super::chat::format_timestamp(past.since.max(0) as u64 * 1_000);
-            ui.label(RichText::new(tf("coin_check.past.since", &[("time", &since)])).size(theme.font_size_small).color(theme.text_muted()));
+            let each = past.each.unwrap_or(past.since);
+            let mut from = tf("coin_check.past.since", &[("time", &moment_words(each, &offset))]);
+            if past.since < each {
+                from = format!("{from} {}", tf("coin_check.past.before", &[("since", &moment_words(past.since, &offset))]));
+            }
+            ui.label(RichText::new(from).size(theme.font_size_small).color(theme.text_muted()));
         }
     }
     if another {

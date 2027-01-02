@@ -8467,12 +8467,17 @@ fn check_a_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
         let report: humanity_protocol::coin_facts::Report = serde_json::from_str(&std::fs::read_to_string(path).expect("the kept report")).expect("it parses");
         // A made-up week of prices, always the same.
         let end = 1_798_761_600;
-        let week = crate::gui::pages::coin_prices::Past { series: humanity_protocol::candles::made_up(3_600, 168, end), since: end - 168 * 3_600, coins: 1_000_000.0 };
+        let week = crate::gui::pages::coin_prices::Past { series: humanity_protocol::candles::made_up(3_600, 168, end), since: end - 168 * 3_600, each: Some(end - 168 * 3_600), coins: 1_000_000.0 };
         state.market.coin_check.prices = crate::gui::pages::coin_prices::CoinPrices::told(&report.address, Ok(week));
         state.market.coin_check.address = report.address.clone();
         state.market.coin_check.told = Some(Ok(report));
         crate::gui::pages::coin_check::open(ctx, state); // told already, so nobody is asked
-        crate::gui::pages::donate::draw(ctx, theme, state);
+        if phone {
+            // The page above it is taller than a picture can be.
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::coin_check::section(ui, theme, state)));
+        } else {
+            crate::gui::pages::donate::draw(ctx, theme, state);
+        }
     };
     if phone {
         render_page_png_covered(name, px.0, px.1, 200.0, PHONE_BARS, frame);
@@ -8484,8 +8489,8 @@ fn check_a_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_check_a_coin() {
-    check_a_coin("check_a_coin", (1280, 4600), false, "pump-fee-to-github.json");
-    check_a_coin("check_a_coin_rules", (1280, 4800), false, "dollar-newer.json");
+    check_a_coin("check_a_coin", (1280, 5600), false, "pump-fee-to-github.json");
+    check_a_coin("check_a_coin_rules", (1280, 5800), false, "dollar-newer.json");
 }
 
 #[test]

@@ -26,6 +26,8 @@ pub(super) struct Solana {
     /// Transactions, the oldest first (coin_trades_tests.rs): when, the accounts it touches, and what is told of it. Null is
     /// one that is listed and not there yet.
     pub trades: Mutex<Vec<(i64, [String; 3], Value)>>,
+    /// When its newest block was written down (coin_past_tests.rs). None keeps no blocks.
+    pub newest_block: Mutex<Option<i64>>,
     /// Answers about accounts until it was asked this often, then no more.
     accounts_answered: Mutex<Option<usize>>,
     /// Refuses the largest accounts, as Solana's public servers do.
@@ -41,7 +43,19 @@ fn numbered(signature: &str) -> usize {
     signature.trim_start_matches('t').parse().unwrap()
 }
 
+/// The number of the newest block.
+const NEWEST: i64 = 50_000_000;
+
 impl Solana {
+    /// When a block was written down: one every 0.21 seconds since about a day, and every 0.4 before. Every seventh number has
+    /// none.
+    fn written(&self, number: i64) -> Option<i64> {
+        let newest = (*self.newest_block.lock().unwrap())?;
+        let back = (NEWEST - number) as f64;
+        let fast = back.min(400_000.0);
+        (number % 7 != 0 && number <= NEWEST).then(|| newest - (fast * 0.21 + (back - fast) * 0.4) as i64)
+    }
+
     pub fn asked(&self, method: &str) -> usize {
         self.heard.lock().unwrap().iter().filter(|(m, _)| m == method).count()
     }
@@ -67,7 +81,16 @@ impl Solana {
                 Some(json!({ "value": [{ "address": pool, "amount": "191680145271956", "decimals": 6 }, { "address": COIN, "amount": "5", "decimals": 6 }] }))
             }
             "getSignaturesForAddress" => {
-                let number = |name: &str| params[1][name].as_str().map(numbered);
+                // After a transaction, or after the first one of a block ("b5").
+                let number = |name: &str| {
+                    params[1][name].as_str().map(|signature| match signature.strip_prefix('b') {
+                        Some(block) => {
+                            let at = self.written(block.parse().unwrap()).unwrap();
+                            self.trades.lock().unwrap().iter().filter(|t| t.0 < at).count()
+                        }
+                        None => numbered(signature),
+                    })
+                };
                 let (before, until) = (number("before").unwrap_or(usize::MAX), number("until"));
                 let trades = self.trades.lock().unwrap();
                 let listed = trades.iter().enumerate().rev()
@@ -76,6 +99,9 @@ impl Solana {
                     .map(|(n, t)| json!({ "signature": format!("t{n}"), "blockTime": t.0, "err": null }));
                 Some(listed.collect())
             }
+            "getSlot" => self.newest_block.lock().unwrap().map(|_| json!(NEWEST)),
+            "getBlockTime" => self.written(params[0].as_i64().unwrap()).map(Value::from),
+            "getBlock" => self.written(params[0].as_i64().unwrap()).map(|at| json!({ "blockTime": at, "signatures": [format!("b{}", params[0]), "another"] })),
             "getTransaction" => Some(self.trades.lock().unwrap()[numbered(params[0].as_str().unwrap())].2.clone()),
             _ => None,
         }

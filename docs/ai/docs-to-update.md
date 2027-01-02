@@ -529,5 +529,5 @@ Single hairs (Off, Some, Full; Full as it ships).
   `earnings` (170 lines), `nav.earnings`, `nav.earnings_hint`, `page_titles.earnings`, `page_meta.earnings`, and two kinds of income, `books.kind_memberships` and
   `books.kind_work` with their `_what` lines; the help topic `earnings` and a sentence on model numbers in the topic `stuff` (data/help/topics.json).
 - 2027-01-01, for the Claude Duet and Grok: a price over time as candles or a line (docs/FEATURES.md; docs/design/price-chart.md). New to translate: `chart` (49 lines) and
-  `theme_page.charts.price`, `price_note`, `price_of` in `data/i18n/en.json`, and `coin_check.past` (5 lines): the chart stands in "Check a coin" on the Donate page.
+  `theme_page.charts.price`, `price_note`, `price_of` in `data/i18n/en.json`, and `coin_check.past` (6 lines): the chart stands in "Check a coin" on the Donate page.
   The help topic of the Donate page says so already; a guide that tells of "Check a coin" may name the chart.

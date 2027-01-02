@@ -101,6 +101,19 @@ pub struct TradesRead {
     /// Coins followed at once, and for how many days after somebody last looked at one.
     pub coins: usize,
     pub days: i64,
+    /// The time before; without it none is looked up.
+    #[serde(default)]
+    pub past: PastRead,
+}
+
+/// How far back single prices are looked up, from before a coin's trades were read.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct PastRead {
+    /// One price for each of so many hours, and before that for each of so many days, both counted from today.
+    pub hours: i64,
+    pub days: i64,
+    /// Moments looked up at a time, for all coins together.
+    pub a_round: usize,
 }
 
 /// How a coin's price is worked out from the place it trades.

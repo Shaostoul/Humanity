@@ -91,6 +91,7 @@ pub mod coin_check;
 #[cfg(test)]
 mod coin_check_tests;
 /// The trades of the coins people look at, read from Solana once a minute (2027-01-01, docs/design/price-chart.md).
+pub mod coin_past;
 pub mod coin_trades;
 /// Recalled products by the numbers on their labels, for the Stuff page (2027-01-01, docs/design/real-products.md).
 pub mod recalls;

@@ -7,16 +7,16 @@ use crate::relay::coin_check_tests::{relay, relay_with, stand_in, Solana as Stan
 use crate::relay::features::{Feature, Features};
 
 /// What the tests share: the stand-in, a reader of it, and the coin looked at once.
-struct Bench {
-    chain: Arc<StandIn>,
+pub(in crate::relay) struct Bench {
+    pub chain: Arc<StandIn>,
     node: Solana,
-    db: Storage,
-    reader: Reader,
-    trading: Trading,
+    pub db: Storage,
+    pub reader: Reader,
+    pub trading: Trading,
 }
 
 impl Bench {
-    async fn new(tag: &str, now: i64) -> Bench {
+    pub async fn new(tag: &str, now: i64) -> Bench {
         let chain = Arc::new(StandIn::default());
         let node = Solana::at(&stand_in(chain.clone()).await, true);
         let db = Storage::open_temp(tag);
@@ -24,13 +24,13 @@ impl Bench {
         let mut trading = coin_check::told(&node, COIN).await.unwrap().trading.expect("a place");
         trading.place.more = (0.0, 0.0);
         db.look_at_coin(COIN, &serde_json::to_string(&trading).unwrap(), now, 2, 30 * DAY).unwrap();
-        let rules = TradesRead { a_second: 1e4, a_day: 1_000, a_round: 5, coins: 2, days: 30 };
-        Bench { chain, node, db, reader: Reader { rules, day: 0, asked: 0 }, trading }
+        let rules = TradesRead { a_second: 1e4, a_day: 1_000, a_round: 5, coins: 2, days: 30, past: Default::default() };
+        Bench { chain, node, db, reader: Reader { rules, day: 0, asked: 0, rests_until: 0 }, trading }
     }
 
     /// A transaction that touches `listed` and both accounts of a place: what these held before and after, in the
     /// smallest units, of which one holds ten to the `digits`.
-    fn change(&self, at: i64, listed: &str, place: &Place, coins: (u64, u64, u32), money: (u64, u64, u32)) {
+    pub fn change(&self, at: i64, listed: &str, place: &Place, coins: (u64, u64, u32), money: (u64, u64, u32)) {
         let held = |coins_now: u64, money_now: u64| {
             json!([
                 { "accountIndex": 1, "uiTokenAmount": { "amount": coins_now.to_string(), "decimals": coins.2 } },
@@ -51,26 +51,26 @@ impl Bench {
     }
 
     /// Somebody sold one SOL for 150 dollars, in the pool that dollars come from.
-    fn sol_is_150(&self, at: i64) {
+    pub fn sol_is_150(&self, at: i64) {
         let pool = self.trading.dollars.as_ref().expect("one is named");
         self.change(at, "a pool", pool, (100_000_000_000, 101_000_000_000, 9), (15_000_000_000, 14_850_000_000, 6));
     }
 
-    async fn round(&mut self, now: i64) {
+    pub async fn round(&mut self, now: i64) {
         self.reader.round(&self.node, &self.db, now).await;
     }
 
-    fn series(&self) -> candles::Series {
+    pub fn series(&self) -> candles::Series {
         self.db.coin_series(COIN, 0, APART).unwrap()
     }
 }
 
-fn near(got: f64, wanted: f64) {
+pub(in crate::relay) fn near(got: f64, wanted: f64) {
     assert!((got / wanted - 1.0).abs() < 1e-3, "{got} is not {wanted}");
 }
 
 /// The start of five minutes.
-const THEN: i64 = 1_798_761_600;
+pub(in crate::relay) const THEN: i64 = 1_798_761_600;
 
 /// Each trade once, in dollars as SOL was worth then, and the next round goes on where this one ended.
 /// Red with the newest transaction not remembered (everything asked again) and with SOL's dollars left out.
@@ -185,10 +185,32 @@ async fn the_answer_holds_the_stretch_that_was_asked_for() {
     assert!(series.candles[1].traded.is_some());
 }
 
+/// With a week of hours and two months of days looked up before: a look at the week has each hour, a longer one no more than it
+/// has room for, and none is left with holes. The answer tells from when every trade was read. Red with a day's distance not
+/// allowed for in a longer look, and with every price sent.
+#[tokio::test]
+async fn the_time_before_has_no_holes_and_fits() {
+    let mut b = Bench::new("coin-prices-past", THEN).await;
+    b.sol_is_150(THEN - 5);
+    b.trade(THEN + 10, 0.1);
+    b.round(THEN + 60).await;
+    let back = (0..168).map(|n| n * 3_600).chain((7..60).map(|n| n * DAY));
+    back.for_each(|back| b.db.keep_coin_past(COIN, THEN - back, Some((THEN - back - 100, 0.5))).unwrap());
+    for (range, many) in [(7 * DAY, 168), (30 * DAY, 84 + 23), (365 * DAY, 53 + 42)] {
+        let asked = Asked { address: COIN.into(), range, step: 3_600 };
+        let got = prices(&b.db, &b.reader.rules, &asked, &b.trading, THEN + 60).unwrap();
+        assert_eq!((&got["each"], &got["since"]), (&json!(THEN + 10), &json!(THEN - 59 * DAY - 100)));
+        let series: candles::Series = serde_json::from_value(got["series"].clone()).unwrap();
+        assert!(series.sound());
+        assert!(series.prices.len().abs_diff(many) <= 2, "{range}: {} prices", series.prices.len());
+        assert!(series.prices.windows(2).all(|w| w[1].0 - w[0].0 <= series.apart), "{range}: a hole");
+    }
+}
+
 /// A coin somebody looks at is read once a minute, any other four times an hour, and never more than is allowed in a day.
 #[tokio::test]
 async fn no_more_is_asked_than_the_data_file_allows() {
-    let coin = |looked_at: i64, asked_at: i64| Followed { coin: "c".into(), trading: String::new(), looked_at, asked_at, newest: None, read_to: None };
+    let coin = |looked_at: i64, asked_at: i64| Followed { coin: "c".into(), trading: String::new(), looked_at, asked_at, newest: None, read_to: None, past_from: None };
     for (looked_at, asked_at, is_due) in [(THEN, THEN - 59, false), (THEN, THEN - 60, true), (THEN - 600, THEN - 60, false), (THEN - 600, THEN - 900, true)] {
         assert_eq!(due(&coin(looked_at, asked_at), THEN), is_due, "{} and {}", THEN - looked_at, THEN - asked_at);
     }

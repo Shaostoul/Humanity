@@ -9,12 +9,15 @@
 //     earns from the coin above it, and nothing stands past the edge. The server is asked for the coin and a stretch of time.
 //  2. Where there is no chart one line says why, and of a coin with no known price the part is not there.
 //  3. The first prices come by themselves once the server has read them; prices that do not come later leave the older ones.
-//  4. Another coin gets a chart of its own.
+//  4. From when every trade was read is told, and from when single prices before that were looked up.
+//  5. Prices looked up one by one are dots where there is room for them, else a thin line; one that stands alone keeps its dot.
+//  6. Another coin gets a chart of its own.
 //
 // Runs the page in a headless browser and skips, saying so, where there is none. CI has one. Each was seen red on a copy of
 // web/ (HOS_WEB_DIR): 1 with
 // the chart's place under the answers, 2 with the part never hidden, 3 without asking again soon and with every answer taken in,
-// 4 with the chart kept when the coin changes.
+// 4 with the second sentence left out, 5 with a dot for every
+// price, 6 with the chart kept when the coin changes.
 
 'use strict';
 const test = require('node:test');
@@ -56,7 +59,11 @@ async function open(width, past) {
       if (window.past.why) return say(window.past);
       const { from, gathered, madeUp } = await import('/shared/candles.js');
       const now = Math.floor(Date.now() / 1000), all = madeUp(body.step < 3600 ? body.step : 3600, 168, now);
-      return say({ series: gathered(body.range ? from(all, now - body.range) : all, body.step), since: now - 168 * 3600, coins: 1000000 });
+      if (window.past.hours) { // single prices, so many hours of them and one alone
+        const prices = Array.from({ length: window.past.hours }, (_, n) => [now - (window.past.hours - n + 1) * 3600, 1 + n % 5]);
+        return say({ series: { step: body.step, candles: [], known: [], prices: [[prices[0][0] - 9 * 3600, 2], ...prices], apart: 7200 }, since: prices[0][0] - 9 * 3600, each: null, coins: 1000000 });
+      }
+      return say({ series: gathered(body.range ? from(all, now - body.range) : all, body.step), since: now - 168 * 3600, each: now - (window.past.each || 168) * 3600, coins: 1000000 });
     };
   })()`;
   await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source }, sessionId);
@@ -134,6 +141,29 @@ test('the first prices come by themselves, and prices that do not come later lea
     await run.until((before) => window.asked.length >= before && !document.querySelector('.candle-chart').hasAttribute('aria-busy'), before);
     assert.deepStrictEqual([await run(drawn), await run(line), await run(() => document.querySelector('.candle-chart').offsetParent !== null)], [true, '', true], why);
   }
+});
+
+test('from when every trade was read is told, and from when single prices before that were looked up', { skip }, async () => {
+  const run = await open(1280, {});
+  await run.until(drawn);
+  const said = () => document.querySelector('.coin-facts-past .means').textContent;
+  const before = (await run(() => window.i18n.t('coin_check.past.before'))).split('{{')[0];
+  assert.ok(!(await run(said)).includes(before));
+  await run(() => { window.past = { each: 24 }; CoinPrices.show(document.querySelector('.coin-facts-past'), window.asked[0].address); });
+  await run.until((before) => document.querySelector('.coin-facts-past .means').textContent.includes(before), before);
+  const now = Math.floor(Date.now() / 1000), day = (at) => `${new Date(at * 1000).getDate()} `;
+  const words = await run(said);
+  assert.ok(words.includes(`since ${day(now - 86400)}`) && words.includes(`back to ${day(now - 168 * 3600)}`), words);
+});
+
+test('prices looked up one by one are dots where there is room, else a thin line, and one alone keeps its dot', { skip }, async () => {
+  const run = await open(1280, { hours: 20 });
+  await run.until(drawn);
+  const count = () => run(() => ['circle.dot:not([r="4"])', 'path.between'].map((sel) => document.querySelectorAll(`.coin-facts-past .candle-plot ${sel}`).length));
+  assert.deepStrictEqual(await count(), [21, 19]);
+  await run(() => { window.past = { hours: 140 }; CoinPrices.show(document.querySelector('.coin-facts-past'), window.asked[0].address); });
+  await run.until(() => document.querySelectorAll('.coin-facts-past .candle-plot path.between').length === 139);
+  assert.deepStrictEqual(await count(), [1, 139]);
 });
 
 test('another coin gets a chart of its own', { skip }, async () => {

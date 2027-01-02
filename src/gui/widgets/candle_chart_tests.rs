@@ -225,3 +225,16 @@ fn a_finger_going_up_leaves_the_chart_alone() {
         assert_eq!(chart.view() != before, kept, "{by:?}");
     }
 }
+
+/// Prices looked up one by one are dots where there is room for them, else a thin line; one that stands alone keeps its dot.
+/// Red with a dot for every price.
+#[test]
+fn single_prices_are_dots_where_there_is_room() {
+    let dots = |hours: i64| {
+        let first = END - hours * 3_600;
+        let prices = std::iter::once((first - 9 * 3_600, 2.0)).chain((0..hours).map(|n| (first + n * 3_600, 1.0 + (n % 5) as f64))).collect();
+        let mut drawn = Drawn::of(Series { step: 3_600, prices, apart: 7_200, ..Series::default() }, 900.0);
+        drawn.settled().iter().filter(|s| matches!(&s.shape, egui::Shape::Circle(c) if c.radius == 2.5)).count()
+    };
+    assert_eq!((dots(20), dots(140)), (21, 1));
+}

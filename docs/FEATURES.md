@@ -2221,13 +2221,13 @@ own recovery phrase's words in a row is stopped. **An admin erases another perso
 A bar on the Donate page, under the Money part (on the Wallet page until 2027-01-01): paste any Solana coin's address and read, in plain words, who can make more of it,
 freeze it, rename it, take it back, charge a fee on every transfer or stop them all, who gets its creator fee and who
 can change that, how many there are, which accounts hold the most, and what it trades for with the money really behind
-that price. A chart shows what it traded for since the server first read it, as candles or a line, with every gap shown as one
-(docs/design/price-chart.md). It opens on an example (HOS, with the notice of who earns from it), and what is shown is read again about
+that price. A chart shows what it traded for, as candles or a line from the day the server first read it and as single prices for the year before, with every
+gap shown as one (docs/design/price-chart.md). It opens on an example (HOS, with the notice of who earns from it), and what is shown is read again about
 once a minute. Facts with what each does not rule out: no score, no link to trade, the same for everybody, and "not known" for whatever could not be read. It needs
 no key and no unlocking. The largest accounts and the chart show only on a server whose owner named a Solana server of their
 own (`SOLANA_RPC_URL`). Design: docs/design/coin-check.md.
 - Reading: `crates/humanity-protocol/src/coin_facts.rs` and `coin_facts/`; launch sites, pools, the example, where dollar figures come from and who here earns from a coin: `data/coins/known_programs.json`
-- Relay: `src/relay/coin_check.rs` (`POST /api/v2/coin/check`), `src/relay/coin_trades.rs` (`POST /api/v2/coin/prices`)
+- Relay: `src/relay/coin_check.rs` (`POST /api/v2/coin/check`), `src/relay/coin_trades.rs` (`POST /api/v2/coin/prices`), `src/relay/coin_past.rs` (the time before)
 - Native: `src/gui/pages/coin_check.rs`, `src/gui/widgets/coin_facts.rs`, `src/gui/pages/coin_prices.rs`
 - Web: `web/shared/coin-facts.js`, `web/shared/coin-facts.css`, `web/shared/coin-check.js`, `web/shared/coin-prices.js`, `web/pages/donate.html`
 

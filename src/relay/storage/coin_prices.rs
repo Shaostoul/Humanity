@@ -1,10 +1,11 @@
 //! What coins traded for, as this server read it from Solana (docs/design/price-chart.md, rung 2): candles of five
 //! minutes, the stretches every trade of which was read, and single prices where there were too many trades to read.
 //!
-//! Five tables (created in storage/mod.rs). `coin_followed` holds the coins whose trades are read, with when somebody last
+//! Six tables (created in storage/mod.rs). `coin_followed` holds the coins whose trades are read, with when somebody last
 //! looked at each, and never who: nothing here says that a person asked. A coin nobody looked at for the days its data file
 //! names goes, with everything kept of it, so the tables stay as small as the number of coins a server follows.
-//! `sol_dollars` says what one SOL was worth, for every coin alike.
+//! `sol_dollars` says what one SOL was worth, and `past_blocks` which block was written down just before a moment of the past
+//! (relay/coin_past.rs), both for every coin alike.
 
 use humanity_protocol::candles::{Candle, Series};
 use humanity_protocol::coin_trades::KEPT_STEP;
@@ -20,7 +21,8 @@ pub(super) const TABLES: &str = "
         looked_at INTEGER NOT NULL,
         asked_at  INTEGER NOT NULL,
         newest    TEXT,
-        read_to   INTEGER
+        read_to   INTEGER,
+        past_from INTEGER
     ) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS coin_candles (
         coin TEXT NOT NULL, at INTEGER NOT NULL,
@@ -30,6 +32,7 @@ pub(super) const TABLES: &str = "
     CREATE TABLE IF NOT EXISTS coin_known (coin TEXT NOT NULL, from_at INTEGER NOT NULL, to_at INTEGER NOT NULL, PRIMARY KEY (coin, from_at)) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS coin_prices (coin TEXT NOT NULL, at INTEGER NOT NULL, price REAL NOT NULL, PRIMARY KEY (coin, at)) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS sol_dollars (at INTEGER PRIMARY KEY, price REAL NOT NULL);
+    CREATE TABLE IF NOT EXISTS past_blocks (moment INTEGER PRIMARY KEY, number INTEGER NOT NULL, at INTEGER NOT NULL, signature TEXT NOT NULL);
 ";
 /// Everything kept of one coin.
 const OF_A_COIN: [&str; 4] = ["coin_followed", "coin_candles", "coin_known", "coin_prices"];
@@ -46,6 +49,8 @@ pub struct Followed {
     /// The newest transaction read, and until when everything is.
     pub newest: Option<String>,
     pub read_to: Option<i64>,
+    /// How far back single prices were looked up (coin_past.rs); 0 when its first day was reached.
+    pub past_from: Option<i64>,
 }
 
 /// What one reading adds to what is kept of a coin.
@@ -86,9 +91,9 @@ impl Storage {
     /// The coins followed, the one looked at last first.
     pub fn followed_coins(&self) -> rusqlite::Result<Vec<Followed>> {
         self.with_conn(|conn| {
-            conn.prepare("SELECT coin, trading, looked_at, asked_at, newest, read_to FROM coin_followed ORDER BY looked_at DESC, coin")?
+            conn.prepare("SELECT coin, trading, looked_at, asked_at, newest, read_to, past_from FROM coin_followed ORDER BY looked_at DESC, coin")?
                 .query_map([], |r| {
-                    Ok(Followed { coin: r.get(0)?, trading: r.get(1)?, looked_at: r.get(2)?, asked_at: r.get(3)?, newest: r.get(4)?, read_to: r.get(5)? })
+                    Ok(Followed { coin: r.get(0)?, trading: r.get(1)?, looked_at: r.get(2)?, asked_at: r.get(3)?, newest: r.get(4)?, read_to: r.get(5)?, past_from: r.get(6)? })
                 })?
                 .collect()
         })
@@ -158,6 +163,43 @@ impl Storage {
                 params![coin],
                 |r| r.get(0),
             )
+        })
+    }
+
+    /// The first moment from which its trades were read.
+    pub fn coin_read_since(&self, coin: &str) -> rusqlite::Result<Option<i64>> {
+        self.with_conn(|conn| conn.query_row("SELECT MIN(from_at) FROM coin_known WHERE coin = ?1", params![coin], |r| r.get(0)))
+    }
+
+    /// Keep that the past of a coin was looked up back to `from`, and the price found there. A coin that went meanwhile stays
+    /// gone.
+    pub fn keep_coin_past(&self, coin: &str, from: i64, price: Option<(i64, f64)>) -> rusqlite::Result<()> {
+        self.with_conn(|conn| {
+            let tx = conn.unchecked_transaction()?;
+            let there = tx.execute("UPDATE coin_followed SET past_from = ?2 WHERE coin = ?1", params![coin, from])? > 0;
+            if let Some((at, price)) = price.filter(|_| there) {
+                tx.execute("INSERT OR REPLACE INTO coin_prices (coin, at, price) VALUES (?1, ?2, ?3)", params![coin, at, price])?;
+            }
+            tx.commit()
+        })
+    }
+
+    /// The block found for a moment: when it was written down, and its first transaction.
+    pub fn past_block(&self, moment: i64) -> rusqlite::Result<Option<(i64, String)>> {
+        self.with_conn(|conn| conn.query_row("SELECT at, signature FROM past_blocks WHERE moment = ?1", params![moment], |r| Ok((r.get(0)?, r.get(1)?))).optional())
+    }
+
+    /// The numbers and times of the two blocks kept that are nearest to `at`, the nearest first.
+    pub fn past_blocks_near(&self, at: i64) -> rusqlite::Result<Vec<(i64, i64)>> {
+        self.with_conn(|conn| {
+            conn.prepare("SELECT number, at FROM past_blocks ORDER BY ABS(at - ?1) LIMIT 2")?.query_map(params![at], |r| Ok((r.get(0)?, r.get(1)?)))?.collect()
+        })
+    }
+
+    /// Keep the block found for a moment: its number and time, and its first transaction.
+    pub fn keep_past_block(&self, moment: i64, block: (i64, i64), signature: &str) -> rusqlite::Result<()> {
+        self.with_conn(|conn| {
+            conn.execute("INSERT OR REPLACE INTO past_blocks (moment, number, at, signature) VALUES (?1, ?2, ?3, ?4)", params![moment, block.0, block.1, signature]).map(drop)
         })
     }
 
