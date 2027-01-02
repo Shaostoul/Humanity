@@ -1084,11 +1084,6 @@ const TROUSERS_UNDER: [(f32, f32); 2] = [(1.0, 2.0), (0.75, 3.0)];
 /// edge shows least (measured 2027-01-01 on women and men as made, large and strong, in five poses, at 7, 8, 9, 10, 11, 12.5 and 14 mm).
 const TUCKED: f32 = 0.5;
 
-/// The line the skin ends on under a hem of swimwear lies this much deeper than the skin round it, metres, and so as deep as the hem is turned in. At
-/// 3 mm under the cloth a corner beside the throat came over it by 2 mm in a crouch: the cloth's triangle there bends between three bones, and the
-/// skin under it goes with the mean of them (2027-01-01).
-const END_DEEPER_M: f32 = 0.002;
-
 /// Beside a hem of swimwear the skin goes with the cloth's bones this far out of it, less and less, metres.
 const GOES_WITH_M: f32 = 0.012;
 
@@ -2192,11 +2187,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         // centimetres in, and between the legs of somebody who sat or climbed such a triangle stood before the cloth (2027-01-01).
         if were_at.iter().any(|p| p.w > 0.0) {
             let deep: Vec<f32> = were_at.iter().map(|p| p.w).collect();
-            let before = verts.len();
             let Cut { more: _, less, made } = cut_along(&mut verts, &indices, &deep);
-            for v in &mut verts[before..] {
-                v.position = (Vec3::from(v.position) - Vec3::from(v.normal).normalize_or_zero() * END_DEEPER_M).to_array();
-            }
             were_at.extend(made.iter().map(|&(a, b, f)| were_at[a as usize].lerp(were_at[b as usize], f)).collect::<Vec<_>>());
             indices = less;
         }
