@@ -2073,6 +2073,9 @@ from above, and that picture shows from 15 m off: nearer than that the floor is 
   draw but one for the `pasture` look. The blades count within the lawns' budget (13.7), which is that of a lawn all round you.
 - **Not in it**: the trees and crops of a town's place to come, and a board that says what comes there.
 
+**The parks** have a path, benches, a table and things to play on since the same day: pieces of timber (data/homes/woodwork.ron), which a garden's
+plan places (`woodwork`). To come: that they stop who walks into them, and that one sits on the benches.
+
 ## 14. What this changes elsewhere
 
 Each in its own lane's files, sent through the orchestrator (2026-12-20):

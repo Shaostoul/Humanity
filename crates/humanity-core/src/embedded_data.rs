@@ -421,6 +421,8 @@ pub const HOMES_FINISHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_RO
 pub const HOMES_STONES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/stones.ron"));
 pub const HOMES_CLEAR_VESSELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/clear_vessels.ron"));
 pub const HOMES_JOINED_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/joined.ron"));
+/// What is built of timber in parks and gardens (crates/humanity-ship/src/woodwork.rs).
+pub const HOMES_WOODWORK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/woodwork.ron"));
 pub const SHIP_LAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/lawns.ron"));
 /// Where newcomers arrive in a shared world (crates/humanity-ship/src/arrivals.rs).
 pub const SHIP_NEWCOMERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/newcomers.ron"));
@@ -940,6 +942,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "homes/example.ron" => Some(HOMES_EXAMPLE_RON),
         "homes/finishes.ron" => Some(HOMES_FINISHES_RON),
         "homes/stones.ron" => Some(HOMES_STONES_RON),
+        "homes/woodwork.ron" => Some(HOMES_WOODWORK_RON),
         "homes/clear_vessels.ron" => Some(HOMES_CLEAR_VESSELS_RON),
         "homes/joined.ron" => Some(HOMES_JOINED_RON),
         "ship/lawns.ron" => Some(SHIP_LAWNS_RON),
@@ -1672,6 +1675,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "homes/stones.ron",
     "homes/clear_vessels.ron",
     "homes/joined.ron",
+    "homes/woodwork.ron",
     "ship/lawns.ron",
     "ship/newcomers.ron",
     "homes/gardens/commons_court.ron",

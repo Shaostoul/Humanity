@@ -653,13 +653,20 @@ pub fn bed_boxes(beds: &[Bed]) -> Vec<TurnedBox> {
     beds.iter().filter(|b| b.machine.is_some()).map(|b| (b.pos, b.yaw_deg, b.size)).collect()
 }
 
-/// What holds up plan `plan`'s trained rows (`gardens::TrainedRow`): their timber and their wires, on
-/// the floor or the raised ground each piece is over, in the plan's metres.
+/// What holds up plan `plan`'s trained rows (`gardens::TrainedRow`) and its benches and things to play on
+/// (`GardenPlan::woodwork`): their timber, and the rows' wires, on the floor or the raised ground each piece is over, in the plan's metres.
 pub fn row_boxes(data_dir: &std::path::Path, plan: &str) -> (Vec<TurnedBox>, Vec<TurnedBox>) {
     let Some(plan) = GardenPlan::load(data_dir, plan) else { return Default::default() };
     let stand = |p: humanity_ship::gardens::Piece| (Vec3::new(p.at.0, plan.height_at((p.at.0, p.at.2)) + p.at.1, p.at.2), p.rotation, p.size);
     let of = |pieces: fn(&humanity_ship::gardens::TrainedRow) -> Vec<humanity_ship::gardens::Piece>| plan.rows.iter().flat_map(pieces).map(stand).collect();
-    (of(humanity_ship::gardens::TrainedRow::timber), of(humanity_ship::gardens::TrainedRow::wires))
+    let mut timber: Vec<TurnedBox> = of(humanity_ship::gardens::TrainedRow::timber);
+    if !plan.woodwork.is_empty() {
+        match humanity_ship::woodwork::Woodwork::load(data_dir) {
+            Ok(all) => timber.extend(plan.woodwork.iter().flat_map(|w| all.of(w)).map(stand)),
+            Err(e) => log::warn!("plot gardens: the parks' benches are not drawn: {e}"),
+        }
+    }
+    (timber, of(humanity_ship::gardens::TrainedRow::wires))
 }
 
 /// The look of the soil in a bed, a row of data/ship/looks.ron.

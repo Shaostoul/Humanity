@@ -1742,6 +1742,66 @@
             model: Some("assets/models/machines/loom/loom.glb"), // scripts/blender/models/loom.py
             model_yaw: 180.0,
         ),
+        "market_shelf_fresh": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of fresh food",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/market_shelf_fresh/market_shelf_fresh.glb"), // scripts/blender/models/market_shelf_fresh.py
+            model_yaw: 180.0,
+        ),
+        "market_shelf_grain": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of flour, grain and bread",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/market_shelf_grain/market_shelf_grain.glb"), // scripts/blender/models/market_shelf_grain.py
+            model_yaw: 180.0,
+        ),
+        "market_shelf_jars": (
+            shape: "box",
+            size: (0.920, 2.438, 0.615),
+            color: (0.6, 0.6, 0.6),
+            label: "Shelf of jars and tins",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "open storage",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: Some("dry_goods_crate"),
+            model: Some("assets/models/machines/market_shelf_jars/market_shelf_jars.glb"), // scripts/blender/models/market_shelf_jars.py
+            model_yaw: 180.0,
+        ),
         "medicine_cabinet": (
             shape: "box",
             size: (0.719, 1.001, 0.749),

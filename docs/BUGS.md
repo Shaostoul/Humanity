@@ -14111,3 +14111,13 @@ and a wishlist; the description that search engines and shared links show still 
 **Cause:** a garden's ground and its grass are laid for the two dozen homes that stand as themselves, and for no others. The picture of every other home shows from 15 m off, so nearer than that only the ring's own floor is there. The free rows behind the glass front hold no home, so no plot is made of them at all.
 
 **Fix:** the ground of every cell within 92 m of you that does not stand is laid with the gardens' (crates/humanity-ship/src/near_ground.rs), and again each dozen metres you walk. `near_ground_covers_every_cell_nothing_stands_on` holds it.
+
+## BUG-NEW-2: the medbay, the barracks and the shops' counters are grey boxes
+
+**Status:** fixed 2027-01-01 (branch claude/bare-places).
+
+**Symptom:** for who has not downloaded the Medical Bay pack, the medbay's beds, cabinets, screens and stools are plain boxes; the barracks' ten bunks, the counters of the shops and the looms are boxes for everybody.
+
+**Cause:** the first four rows of data/machines/catalog.ron named the download's models and nothing else; the other three had none.
+
+**Fix:** seven models of our own in the app. The download's stand in their place once it is installed (`MachineDef::finer_model`, src/engine/machine_models.rs `take_finer`).

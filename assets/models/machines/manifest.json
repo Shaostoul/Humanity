@@ -504,6 +504,72 @@
       "blender": "5.3.1",
       "bytes": 1027840
     },
+    "market_shelf_fresh": {
+      "script": "f00089ce05149213",
+      "triangles": 23108,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "row_size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "blender": "5.3.1",
+      "bytes": 1692872
+    },
+    "market_shelf_grain": {
+      "script": "0c3277a93acde3c6",
+      "triangles": 16348,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "row_size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "blender": "5.3.1",
+      "bytes": 1488888
+    },
+    "market_shelf_jars": {
+      "script": "65bc29343da680e9",
+      "triangles": 16516,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "row_size_m": [
+        0.92,
+        2.438,
+        0.615
+      ],
+      "blender": "5.3.1",
+      "bytes": 1575152
+    },
     "market_stall": {
       "script": "def7a31fd1c768d1",
       "triangles": 13276,
