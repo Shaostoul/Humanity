@@ -53,7 +53,8 @@ changed, the next beat tells them anew of the people it is about.
 
 ## 3. Blocking and reporting somebody without a name
 
-Face them, press E (the Use key) and use the two buttons on their card.
+Face them, press E (the Use key) and use the two buttons on their card. (Checked against the code 2027-01-02: the card stands beside the
+person and opens with who they are and four things to do: say hello, give something, block, report.)
 
 - **Block** puts the code on your list of blocked people, and the key too if you know it. The first time your game learns that a code and a
   key are one person, because they showed you their name, what you did last with either holds for both. The list under Safety shows one line
