@@ -2917,7 +2917,7 @@ pub(crate) fn draw_people(
             && body.base.is_some()
             && (tier[i] == DrawTier::Near || matches!(p.key, FigureKey::Me | FigureKey::Showroom));
         let mut own_key = None;
-        if let (true, Some(look), Some(base)) = (wants_own, lib.look.as_ref(), body.base.as_ref()) {
+        if let (true, Some(look)) = (wants_own, lib.look.as_ref()) {
             *away_s = 0.0;
             let garments = lib.dress_for(bi, p.wearer, figure_seed(p.key), &p.dress, &model_of);
             let plates = lib.plates_for(&p.dress, &model_of);
