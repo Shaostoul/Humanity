@@ -157,7 +157,7 @@ pub fn show(ui: &mut Ui, theme: &Theme, state: &mut GuiState, width: f32, ask: &
             _ => (Picture::Waiting, Picture::Waiting),
         },
     };
-    let salt = ("hos_setting_preview", want.names());
+    let salt = egui::Id::unique(("hos_setting_preview", want.names()));
     super::hint::with_hint(ui, "lively.preview_hint", |ui| {
         before_after::show_kept(ui, theme, salt, size, &Side { picture: now, name: ask.now }, &Side { picture: other, name: ask.other })
     });

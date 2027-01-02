@@ -138,8 +138,6 @@ pub(crate) const PICTURES: [&str; 5] = [
 pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let before = ui.ctx().data(|d| d.get_temp::<Set>(kept_at())).unwrap_or_default();
     let mut set = before;
-    let pictures = &mut state.chat.image_cache;
-    let mut picture = |path: &str| lively::shipped(pictures, &format!("gui/pictures/settings/{path}.webp"));
 
     ui.add_space(theme.spacing_md);
     touches::heading_ground(ui, theme, "testing_ground", |ui| {
@@ -149,6 +147,8 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     heading(ui, theme, t("lively.preview_title"), t("lively.preview_about"));
     try_out(ui, theme, state, &mut set.tried);
+    let pictures = &mut state.chat.image_cache;
+    let mut picture = |path: &str| lively::shipped(pictures, &format!("gui/pictures/settings/{path}.webp"));
 
     heading(ui, theme, t("lively.before_after"), t("lively.before_after_about"));
     let wide = ui.available_width().min(640.0);
