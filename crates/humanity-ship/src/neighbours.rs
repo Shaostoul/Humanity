@@ -919,7 +919,8 @@ mod tests {
         let view = neighbour_view(&ship);
         let others: Vec<&Plot> = ship.standing_neighbours();
         let parks = others.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some()).count();
-        assert!(others.len() - parks >= 10 && parks == 6, "the homes that stand and the ring's parks: {} and {parks}", others.len() - parks);
+        let few = ship.stand.expect("the shipped ship says how many").shared;
+        assert!(others.len() - parks >= 10 && parks == few, "the homes that stand and what the ring shares: {} and {parks}", others.len() - parks);
         for p in &others {
             let street = ship.zone_index(&p.door.zone).unwrap_or_else(|| panic!("{}'s street {}", p.id, p.door.zone));
             let cuts: Vec<ShellCut> = view.zone_cuts(street).collect();
@@ -1156,7 +1157,9 @@ mod tests {
         // And all are drawn: each plot carries its share of the geometry (a homestead's walls,
         // rooms and doors are hundreds of vertices; a park's low edge walls about two hundred).
         let m = away.generate_meshes();
-        for p in away.standing_neighbours() {
+        // (A meadow has no wall at all, and is its ground.)
+        let walled = |p: &&&Plot| HomeDesign::built_in_ref(&p.kind).is_none_or(|d| d.body.open_shell.iter().any(|s| s.height > 0.0));
+        for p in away.standing_neighbours().iter().filter(walled) {
             let (lo, hi) = p.aabb();
             let n = wall_points(&m).into_iter().filter(|q| inside_xz(*q, lo, hi)).count();
             let least = if crate::ring_plots::shared_cell_plot(&p.id).is_some() { 100 } else { 300 };

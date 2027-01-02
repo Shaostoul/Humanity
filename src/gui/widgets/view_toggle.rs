@@ -115,9 +115,16 @@ pub fn show_choices(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, ch
     let radius = theme.pill_radius.min(height / 2.0).round().clamp(0.0, 255.0) as u8;
     let painter = ui.painter().clone();
     painter.rect_filled(outer, egui::CornerRadius::same(radius), theme.bg_secondary());
+    // The light under the chosen segment, which glides to another that is pressed (widgets/lively.rs).
+    let (from, wide) = (widths.iter().take(*chosen).sum::<f32>(), widths.get(*chosen).copied().unwrap_or_default());
+    let from = outer.left() + super::lively::toward(ui.ctx(), theme, base.with("from"), from, 0.22);
+    let lit = Rect::from_min_size(Pos2::new(from, outer.top()), Vec2::new(super::lively::toward(ui.ctx(), theme, base.with("wide"), wide, 0.22), height));
     let mut changed = false;
     let mut x = outer.left();
     let last = choices.len().saturating_sub(1);
+    let hovered = painter.add(egui::Shape::Noop);
+    super::lively::glow(&painter, lit, egui::CornerRadius::same(radius), theme.accent(), 8.0, 0.30);
+    painter.rect_filled(lit, egui::CornerRadius::same(radius), theme.accent());
     for (k, v) in choices.iter().enumerate() {
         let rect = Rect::from_min_size(Pos2::new(x, outer.top()), Vec2::new(widths[k], height));
         x += widths[k];
@@ -128,12 +135,12 @@ pub fn show_choices(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, ch
         let left = if k == 0 { radius } else { 0 };
         let right = if k == last { radius } else { 0 };
         let corners = egui::CornerRadius { nw: left, sw: left, ne: right, se: right };
-        if on {
-            painter.rect_filled(rect, corners, theme.accent());
-        } else if resp.hovered() {
-            painter.rect_filled(rect, corners, theme.bg_tertiary());
+        if !on && resp.hovered() {
+            painter.set(hovered, egui::Shape::rect_filled(rect, corners, theme.hover_over(theme.bg_secondary())));
         }
-        let ink = if on { theme.text_on_accent() } else if resp.hovered() { theme.text_primary() } else { theme.text_secondary() };
+        // The words take the light's ink as it comes over them.
+        let under = (rect.intersect(lit).width() / rect.width().max(1.0)).clamp(0.0, 1.0);
+        let ink = if resp.hovered() { theme.text_primary() } else { theme.text_secondary() }.lerp_to_gamma(theme.text_on_accent(), under);
         let icon_rect = Rect::from_min_size(Pos2::new(rect.left() + pad.x, rect.center().y - icon / 2.0), Vec2::splat(icon));
         paint_icon(&painter, v.picture, icon_rect, ink);
         let text_pos = Pos2::new(rect.left() + pad.x + icon_room(v.picture), rect.center().y - galleys[k].size().y / 2.0);

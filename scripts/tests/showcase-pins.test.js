@@ -79,8 +79,10 @@ test("a sweep on copied settings goes back to those, not to the defaults", () =>
 
 // The sky's date (2026-12-22, BUG-666): {"sky_date":"2026-12-08"} holds the Moon where it stood that day.
 // Unreleased, every view after it in a sweep would be taken under that day's Sun.
-test("the sky's date is released to the real one", () => {
-  assert.strictEqual(STICKY_PIN_RESETS.sky_date, "auto", `sky_date resets to auto: ${STICKY_PIN_RESETS.sky_date}`);
+// Since 2026-12-24 it goes back to one fixed day, an equinox, and not to today's: a view of the ground
+// would else be lit by a high Sun in June and a low one in December.
+test("the sky's date is released to the views' own day", () => {
+  assert.strictEqual(STICKY_PIN_RESETS.sky_date, "2026-03-21", `sky_date resets to the equinox: ${STICKY_PIN_RESETS.sky_date}`);
   assert.strictEqual(holdsStickyPin({ sky_date: "2026-12-08" }), true, "a view that names a date holds a sticky pin");
 });
 // The HUD pin (2026-10-21): {"hud":"0"} hides the HUD and its crosshair dot for a sky capture

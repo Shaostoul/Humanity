@@ -272,15 +272,11 @@ pub(crate) struct EngineState {
     /// "it's turning the planet but I can't get it to affect the homestead".
     /// DVec3::ZERO until the first frame propagates it.
     pub(crate) station_world_pos: glam::DVec3,
-    /// The station's ATTITUDE: body-to-world rotation, nadir-pointing by
-    /// default. This is the field whose absence caused the frozen lighting.
-    ///
-    /// A station has no radial that turns on its own, so with no attitude the
-    /// hull kept a fixed heading while it swept its orbit, and the sun sat at
-    /// exactly the same angle on the deck forever. Orbital POSITION cannot
-    /// help: the sun is 1 AU away, so a full geosynchronous circle moves the
-    /// sun direction by 0.03 degrees. Under LVLH this quaternion turns once
-    /// per orbit, which is what sweeps sunlight across the deck.
+    /// The station's ATTITUDE: body-to-world rotation
+    /// (`station::orbit::attitude_round_earth`): since 2026-12-25 the disc at
+    /// its stern at the Sun and Earth's north up. (Before the rings had a day
+    /// of their own the floor pointed at Earth, for the turn that gave them one:
+    /// orbital POSITION cannot, the sun being 1 AU away.)
     ///
     /// The renderer consumes it by rotating the WORLD into the hull frame
     /// (see `station_to_hull` in lib.rs) rather than by rotating the hull's
@@ -339,7 +335,7 @@ pub(crate) struct EngineState {
     /// dt-jittered) that read as constant world flicker + swimming
     /// shorelines (operator report). One cached value, zero straddle.
     /// EARTH's turn: every other body turns by its own catalog rotation
-    /// (`planet_build::body_world_rot`, 2026-10-21).
+    /// (`cosmos::body_world_rot`, 2026-10-21).
     pub(crate) current_spin: f64,
     /// THIS frame's clock (the headless sim runner's increment 3, 2026-11-15): the step the sim
     /// runs on (`dt`), the uncapped real step, the counters' true step, and the real clock every
@@ -1016,6 +1012,8 @@ pub(crate) struct EngineState {
     pub(crate) moves: crate::engine::move_check::ClientMoves,
     /// The Maps page's world layer: its textures and when it last rendered (engine/map_view.rs).
     pub(crate) map_view: crate::engine::map_view::MapViewGpu,
+    /// What a setting would bring, drawn behind a page (engine/setting_preview.rs).
+    pub(crate) setting_preview: crate::engine::setting_preview::SettingPreview,
     /// The pieces the server keeps: ranks, each frame's seq, builds waiting for an answer (engine/shared_build.rs).
     pub(crate) shared_build: crate::engine::shared_build::SharedBuild,
     /// The packs left where the player fell: this frame's body frames, the mesh and the
@@ -1161,10 +1159,6 @@ pub(crate) struct EngineState {
     /// a sweep default - a frozen clock makes every "does it move" gate
     /// unfalsifiable.
     pub(crate) anim_clock_pin: Option<f32>,
-    /// Dev/showcase pin for the sky's date, in seconds since J2000.0 (None = the real date now). Set by
-    /// showcase_request {"sky_date":"2026-12-08"|"auto"}, read by `frame_clock` alone, into the frame's
-    /// clock. So a view of the Moon's ground is lit the same on every day it is taken (BUG-666).
-    pub(crate) sky_date_pin: Option<f64>,
     /// Dev/showcase request for an ocean disaster event pin (ABYSSAL rung 2):
     /// showcase_request {"ocean_event":"tsunami"|"rogue"|"maelstrom"|
     /// "hurricane"|"off"}, optional "ocean_event_bearing" in radians in the

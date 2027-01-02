@@ -64,6 +64,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     let water_label = crate::engine::water_tools::label(state);
     let full_output = state.egui_ctx.run_pass(raw_input, |ctx| {
         crate::gui::attack_alert::begin(ctx, alert);
+        crate::gui::widgets::lively::set_still(ctx, state.gui_state.prefs.settings.reduce_motion);
         // (The `GuiPage::Profile` alias that forwarded to the Real page was normalised here until
         // 2026-11-27, when the alias went and the Real page took the name Profile: there is one
         // Profile page and nothing to normalise. A page draw still may not steer the app: the
@@ -170,12 +171,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // (head center at +0.55, radius 0.17 -- see the crew render
         // pass). clear() also empties the HUD when crew despawn on
         // leaving the world; a query on an empty world is free.
-        // Where the compass's N goes: true north, aboard too.
-        state.gui_state.world.compass_north_yaw = humanity_ship::station::compass_north_yaw(
-            state.camera.surface_mode,
-            state.station_ride,
-            state.station_world_rot,
-        );
+        // North on the ground, the bow and the stern aboard.
+        state.gui_state.world.compass = humanity_ship::station::Compass::of(state.camera.surface_mode, state.station_ride);
         // The crew's and other players' names
         // (engine::net_route::nameplate_labels).
         state.gui_state.world.crew_labels = crate::engine::net_route::nameplate_labels(
