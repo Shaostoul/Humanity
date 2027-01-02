@@ -135,7 +135,7 @@ mod tests {
     fn a_name_goes_as_the_line_comes() {
         assert_eq!(plain(-5.0), 0.0);
         assert_eq!(plain(0.0), 0.0);
-        assert!(plain(10.0) > 0.4 && plain(10.0) < 0.6);
+        assert!(plain(CLEAR / 2.0) > 0.4 && plain(CLEAR / 2.0) < 0.6);
         assert_eq!(plain(80.0), 1.0);
     }
 
