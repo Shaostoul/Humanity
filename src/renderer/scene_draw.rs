@@ -65,7 +65,8 @@ impl Renderer {
     /// object (shadow casters, the transparent list, an off-screen view) carries its own model.
     pub(super) fn upload_object_uniforms_motion<'a>(&self, objects: impl Iterator<Item = &'a RenderObject>, motion: Option<(bool, usize)>) {
         const ALIGN: usize = 256;
-        let mut staging: Vec<u8> = Vec::with_capacity(ALIGN * 1024);
+        // Room for all of them at once (the lists know their length): growing to it moved the whole block five times a view.
+        let mut staging: Vec<u8> = Vec::with_capacity(ALIGN * objects.size_hint().0.min(MAX_OBJECTS));
         for (i, obj) in objects.enumerate() {
             if i >= MAX_OBJECTS {
                 break;
