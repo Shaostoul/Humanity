@@ -38,14 +38,7 @@ async function visit(address, before = '') {
     for (const type of ['mousePressed', 'mouseReleased']) await browser.cdp('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 }, sessionId);
   };
   /** Until `ok` says something other than false or nothing, in whichever page the press led to. */
-  run.until = async (ok, arg) => {
-    for (let i = 0; i < 150; i++) {
-      const got = await run(ok, arg).catch(() => null);
-      if (got) return got;
-      await new Promise((r) => setTimeout(r, 100));
-    }
-    return null;
-  };
+  run.until = (ok, arg) => PW.until(() => run(ok, arg));
   return run;
 }
 const cards = (id) => {
