@@ -5,7 +5,8 @@
 use super::{own_profile, profile_links};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, view_toggle::{self, Choice, Picture}};
-use crate::gui::{person_color, GuiState};
+use crate::gui::pages::chat::person_color;
+use crate::gui::GuiState;
 use egui::{pos2, vec2, Color32, Rect, RichText, Sense, Vec2};
 use humanity_core::i18n::t;
 
