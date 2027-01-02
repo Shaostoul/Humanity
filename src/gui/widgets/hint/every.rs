@@ -34,7 +34,7 @@ const MIDDLE: f32 = 260.0;
 /// The widest a name stands before "…".
 const NAME_MOST: f32 = 240.0;
 /// Rows of names under or over a row of icons that stand closer than their names are long: on the page, past a bar.
-const ROWS: usize = 4;
+const ROWS: usize = 6;
 const BAR_ROWS: usize = 8;
 /// How far a bar's name moves along at a time until it finds a free place.
 const STEP: f32 = 8.0;

@@ -34,9 +34,9 @@ const HTML = fs.readFileSync(path.join(WEB, 'pages', 'market.html'), 'utf8').rep
 const GROUPS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'market', 'categories.json'), 'utf8')).categories;
 
 // Seen red 2026-12-22 on the website before it (HOS_WEB_DIR): "the shared page frame".
-test("the page has the shared frame, the app's two tabs, one list of categories and no box over it", () => {
+test("the page has the shared frame, the app's three tabs, one list of categories and no box over it", () => {
   assert.match(HTML, /<div id="page-app" class="hos-page dense">/, 'the shared page frame');
-  assert.deepEqual([...HTML.matchAll(/id="market-nav-(\w+)"/g)].map((m) => m[1]), ['directory', 'marketplace'], "the app's two tabs");
+  assert.deepEqual([...HTML.matchAll(/id="market-nav-(\w+)"/g)].map((m) => m[1]), ['directory', 'marketplace', 'real'], "the app's three tabs");
   assert.equal([...HTML.matchAll(/id="market-categories"/g)].length, 1, 'one list of categories');
   assert.doesNotMatch(HTML, /role="dialog"|category-filter/, 'no box over the page, no second list');
   const css = (HTML.match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1].replace(/\/\*[\s\S]*?\*\//g, '');

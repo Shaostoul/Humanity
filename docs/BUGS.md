@@ -14170,6 +14170,19 @@ file against that list, so a difference would show at once.
 
 **Fix:** a file shows by its name; a picture is a button that puts it there, as the chat loads none before it is pressed. "I already have an account" leads to the box for the 24 words. Test: `scripts/tests/chat-read-files-web.test.js`.
 
+## BUG-965: A vote sent after a proposal's last day was counted (fixed 2027-01-01)
+
+**Seen** (reading the code for votes with choices): the server wrote down every vote that reached it, whether the proposal was open or not. One
+sent a week after the last day changed the result, and one sent before the first day counted too. Its sender was told "recorded" either way, and so
+was somebody whose vote was not counted at all. Nobody is known to have done it: both apps hide the buttons once voting is over, so it took a
+program of one's own.
+
+**Fix:** `index_vote` (src/relay/storage/governance.rs) counts a vote only while voting is open. What comes here directly is judged by when it
+arrived, since the date in a vote is its voter's own claim; what a linked server passes on, by that date, since it may come late through no fault of
+the voter's. And the place where signed things are handed in (src/relay/api_v2_objects.rs, `vote_refusal` in storage/open_votes.rs) now says no in
+words instead of storing a vote that does not count. Tests: `a_late_vote_does_not_count`, `a_vote_that_would_not_count_is_turned_away_in_words`
+(src/relay/storage/open_votes_tests.rs).
+
 ## BUG-956: A search result for the Donate page said nothing of giving time, or of what the money is for (fixed 2027-01-01)
 
 **Seen:** by Grok on the live page (issue 282). The page opens with "with money, with your time, or with something you made", and shows the monthly costs
@@ -14179,7 +14192,7 @@ and a wishlist; the description that search engines and shared links show still 
 
 **Fix:** `page_meta.donate` says all three ways, the costs and the wishlist; `web/pages/donate.html` carries it in both tags.
 
-## BUG-965: A visitor in the shared world was offered a home, and told "You knocked." (fixed 2027-01-01)
+## BUG-966: A visitor in the shared world was offered a home, and told "You knocked." (fixed 2027-01-01)
 
 **Seen:** in the first look at the newest game as a visitor beside a verified person. The map in the square said "Hold F at a free one to live there", though homes
 are for people the server has verified; at a closed home "You knocked." stood over "That is for people this server has verified"; and after
@@ -14190,7 +14203,7 @@ a line that was lost for ten seconds the welcome for visitors was read out again
 **Fix:** on the map a visitor reads that homes are for people this server has verified, and no key chooses one (`engine/floor_map.rs`); at a closed home
 they read that visitors can't knock (`engine/home_door.rs` `at_the_gate`); the welcome is read once for each arrival (`engine/world_line.rs`). Tests: in
 `floor_map_tests.rs` beside the other reasons no home can be chosen, and `a_visitor_is_offered_no_knock`.
-## BUG-966: a website test whose browser started late never ended, and the whole run stood still without a word (fixed 2027-01-01)
+## BUG-967: a website test whose browser started late never ended, and the whole run stood still without a word (fixed 2027-01-01)
 
 **Seen:** on a busy PC `chat-read-files-web` and `newcomer-way-back-web` never ended, and nothing said which files the run waited for. Four more
 (`page-guide-web`, `websites-look-web`, `maps-look-web`, `site-footer-web`) were red with nothing wrong on their pages.
@@ -14203,7 +14216,7 @@ seconds and then went on without what they waited for.
 `just rig-tests` names and stops a file that has not ended after 20 minutes, 10 on GitHub (`scripts/lib/test-file-limit.js`). `PW.until` waits for a
 state, and every counted wait of the website's tests now has two minutes. Tests, each seen red first: three in `phone-web.test.js`, one in
 `rig-tests-turn.test.js`.
-## BUG-NEW: a shop's new name shut everybody out of the shared world (fixed 2027-01-02)
+## BUG-968: a shop's new name shut everybody out of the shared world (fixed 2027-01-02)
 
 **Seen:** the servers' ship had new names for some shops, and nobody with the released game (v0.1601.0) could come in: "this server's ship is not the one
 your version of HumanityOS has". Every lamp moved after a release did the same.
@@ -14216,7 +14229,7 @@ differ (`crates/humanity-ship/src/same_ship.rs`; docs/design/ship-homes-and-logi
 game of v0.1601.0 still compares the old way. And the sentence for whoever stays out no longer sends them to an update that does not exist
 (`home_plot.rs` `refusal_now`). Tests: five in `same_ship_tests.rs`, two in `crossing_tests/ship_structure.rs`, and
 `a_doorway_only_their_own_ship_shows_leads_into_no_closed_home`.
-## BUG-NEW-2: a visitor's card offered to hand them things, and a home refused in Characters was refused without a word (fixed 2027-01-02)
+## BUG-969: a visitor's card offered to hand them things, and a home refused in Characters was refused without a word (fixed 2027-01-02)
 
 **Seen:** in the first look at the newest game as a visitor beside a verified person. The visitor's card had "Give" beside everything one carries, though
 a visitor can pick nothing up. And a visitor who chose a home in Characters and then played on never read that the server had said no.

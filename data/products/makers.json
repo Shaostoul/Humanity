@@ -1,0 +1,11 @@
+{
+  "_comment": "The makers on the Market's shelf of real products, from A to Z (docs/design/real-products.md). Each has a file beside this one, <maker>.json. To add one: write its file and its name here.",
+  "makers": [
+    "cooler_master",
+    "corsair",
+    "fractal_design",
+    "framework",
+    "lian_li",
+    "phanteks"
+  ]
+}

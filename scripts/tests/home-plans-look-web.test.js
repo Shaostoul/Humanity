@@ -53,7 +53,7 @@ async function open(width) {
   await browser.cdp('Page.enable', {}, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/home` }, sessionId);
-  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 1200 && !document.querySelector('.card-cell, .data-table'); i++) await new Promise((r) => setTimeout(r, 100)); });
+  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 1200 && !document.querySelector('#o-loops .card-cell, #o-loops .data-table'); i++) await new Promise((r) => setTimeout(r, 100)); document.getElementById('o-worksheet').open = true; }); // behind a press since 2027-01-01
   return (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
 }
 
@@ -66,9 +66,9 @@ test("the title, the group and a card have the app's sizes and colours, every lo
     return {
       size: Object.fromEntries(['sm', 'base', 'xl', '3xl'].map((n) => [n, token(`font-size:var(--text-${n})`)[0]])),
       hues: ['text', 'warning', 'success'].map((n) => token(`color:var(--${n})`)[1]),
-      title: at('h1'), group: at('#o-title'), name: at('.card-name'), pill: at('.status-badge'), demand: at('.labelled .clamp-3'),
+      title: at('h1'), group: at('#o-title'), name: at('#o-loops .card-name'), pill: at('.status-badge'), demand: at('.labelled .clamp-3'),
       group_hue: hue('#o-title'), cannot: hue('#o-cannot h2'), closes: hue('.status-badge.tone-success'),
-      cards: [...document.querySelectorAll('.card-cell')].map((c) => [c.querySelector('.card-name').textContent, c.querySelector('.status-badge').textContent, parseInt(c.querySelector('.card-meta').textContent, 10)]),
+      cards: [...document.querySelectorAll('#o-loops .card-cell')].map((c) => [c.querySelector('.card-name').textContent, c.querySelector('.status-badge').textContent, parseInt(c.querySelector('.card-meta').textContent, 10)]),
       ids: document.querySelectorAll('.gid').length,
     };
   });

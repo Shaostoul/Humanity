@@ -278,6 +278,8 @@ pub struct RelayState {
     pub features: crate::relay::features::Features,
     /// The Solana server that Check a coin asks (coin_check.rs).
     pub solana: crate::relay::coin_check::Solana,
+    /// The US agency's list of recalled products, as it is handed on (recalls.rs).
+    pub recalls: crate::relay::recalls::Kept,
     /// Server-authoritative game world state.
     pub game_world: crate::relay::world_lock::WorldLock,
     /// The attacks on the shared world's ship, once their task runs (handlers/attacks.rs). Never take the
@@ -483,6 +485,7 @@ impl RelayState {
             server_config,
             features,
             solana: crate::relay::coin_check::Solana::from_env(),
+            recalls: Default::default(),
             game_world: crate::relay::world_lock::WorldLock::new(game_world),
             attacks: Default::default(),
             attack_pictures: Default::default(),

@@ -343,6 +343,14 @@ pub async fn post_object(
                 Err(e) => IngestError::BadSignature(e.to_string()),
             });
         }
+        // A vote that would not be counted is refused, in words, instead of being stored and called
+        // recorded (2027-01-01): too early, too late, no such answer, or nobody who joined here.
+        if let Some(words) = state_blocking.db.vote_refusal(&object, crate::relay::storage::now_millis() as i64) {
+            return Err(match object.verify_signature() {
+                Ok(()) => IngestError::KeptOut(words),
+                Err(e) => IngestError::BadSignature(e.to_string()),
+            });
+        }
         // Single authoritative verify happens INSIDE put_signed_object; a bad
         // signature returns Err here and nothing is written.
         match state_blocking.db.put_signed_object(&object, None) {
