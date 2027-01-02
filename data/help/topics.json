@@ -8,7 +8,6 @@
         "Your identity on HumanityOS is a cryptographic keypair generated on your device the first time you open the chat. No sign-up: no username, no password, no email.",
         "The key is <strong>self-custody</strong>: only you have it. Losing it means losing access, so back it up with the 24-word recovery phrase in Settings.",
         "<strong>Your name</strong> is what other people see beside your messages. Change it in Settings > Account, or by typing /nick and the new name in a room, up to five times a day. It can be written in any alphabet, one alphabet to a name, with numbers, - and _, up to 24 characters; a space becomes a dash. A name that could be taken for somebody else's on that server is refused, with the reason. Your older messages show the new name too, and your old name stays yours, so nobody else can take it.",
-        "Your wallet is made from the same recovery phrase, under a label of its own, so one phrase backs up both, yet the wallet's key is never your identity's.",
         "<strong>Look someone up</strong>, on the People page (in the desktop app and on the website): type someone's DID (their identity's address, starting did:hum:) and press Look up or Enter to see what the server knows of it: its public key, its trust score and what makes it up, the credentials issued to it, and whether it says it is an AI.",
         "You can move between servers, reinstall the app, or switch devices: enter your recovery phrase and you are yourself again."
       ]
@@ -23,16 +22,6 @@
         "<strong>Friends:</strong> two people who follow each other are friends at once, with nothing to accept. A request from somebody you do not follow waits under Requests in Settings > Safety (on the website, the Safety button under your name in the chat), where you press Accept or Ignore.",
         "<strong>Block</strong>, in a message's menu, on a person's profile or in your conversation with them, hides everything from somebody. They are not told. Every device you use with the same recovery phrase blocks them too, also one you set up later. Settings > Safety lists the people you blocked, by the name they had then, with Unblock beside each. Anyone you blocked before the end of December 2026 has to be blocked once more.",
         "<strong>In the game</strong>, only your friends see your name over your head, until you choose otherwise in Settings > Safety, in the row Your name in the world. To everybody else you are \"Somebody\". To block or report a person there, face them, press E, and press <strong>Block</strong> or <strong>Report</strong> on the card that opens. It works for somebody whose name you cannot see too."
-      ]
-    },
-    "wallet": {
-      "title": "The wallet",
-      "body": [
-        "Your Solana wallet is made from your recovery phrase, under a label of its own, so you do not set one up separately and exporting the wallet's key never hands over your identity.",
-        "On the website, the Wallet page shows your address, your SOL and USDC balances and your newest payments. It sends SOL and USDC where the server's owner has turned payments on; elsewhere its Send tab says so. It does not trade one coin for another, and you cannot stake there: the Swap and Stake tabs say so. In the desktop app, the Wallet page shows the same wallet's address and its QR code; it cannot send yet, and says so, pointing to the website's Wallet page, which sends from the same wallet.",
-        "To be paid, copy your wallet address and give it to the person paying you.",
-        "<strong>Check a coin</strong> stands beside Wallet in the desktop app, and is the last tab on the website. Paste any coin's address and press <strong>Check</strong> to read what the Solana blockchain says about it: whether somebody can make more of it, freeze it, rename it, take it back, or charge a fee on transfers or stop them, who gets the creator fee, and what it is trading for, with how much money is really behind that price. It needs no wallet and shows nothing of yours. These are facts, not advice: there is no score, and any coin can lose all its value. It opens on an example, the coin HOS, and says there what the maker of HumanityOS earns from it.",
-        "You are responsible for your keys. Back up your recovery phrase. Money sent to an address whose key you have lost cannot be recovered."
       ]
     },
     "federation": {
@@ -83,7 +72,7 @@
       "body": [
         "Your recovery phrase is 24 words. Your account's keys are worked out from them, so the 24 words are the one backup of your account: write them on paper, in order, and keep the paper somewhere safe.",
         "Do not photograph them. Do not keep them in cloud storage unless it is encrypted. Never type them into a page you did not open yourself, and never tell them to anyone, however they ask: nobody from HumanityOS will ever ask for them.",
-        "Anyone who has your recovery phrase can be you: sign in as you, send messages as you and use your wallet.",
+        "Anyone who has your recovery phrase can be you: sign in as you and send messages as you.",
         "Lost this device? Install HumanityOS on another one and choose Restore from recovery phrase. Lost the paper too? Recovery through trusted people (Settings > Account in the desktop app, /recovery on the website) lets friends you chose beforehand help you put it back. Set it up while you still have your device."
       ]
     },
@@ -248,7 +237,8 @@
         "HumanityOS is free and has no ads. If you want to support it, this page shows the ways.",
         "You can give to the maintainer directly, which is not tax-deductible. You can also give something you made. The page answers common questions at the bottom, including what the HOS coin on Pump.fun is: a meme coin someone else made, which pays the maintainer a small commission on every trade. Buying it is not the way to give: almost all of that money goes to whoever sells the coin.",
         "Where a server's owner has published its books, the page also has a Money part: what running that server costs and what comes in. The button near the top, See what it costs and what comes in, goes down to it, and on a server's website the address /money opens it. A server that has published nothing shows no Money part.",
-        "In the Money part, In an ordinary month compares what comes in with what goes out. Each company or way of giving is a bar: open it to see what is coming up, then press All payments to see every payment. A line that was corrected stays on the page, marked. The owner typed and signed these figures, and HumanityOS has not checked them."
+        "In the Money part, In an ordinary month compares what comes in with what goes out. Each company or way of giving is a bar: open it to see what is coming up, then press All payments to see every payment. A line that was corrected stays on the page, marked. The owner typed and signed these figures, and HumanityOS has not checked them.",
+        "<strong>Check a coin</strong> stands under the Money part, on every server. Press it to open it. Paste any coin's address and press <strong>Check</strong> to read what the Solana blockchain says about it: whether somebody can make more of it, freeze it, rename it, take it back, or charge a fee on transfers or stop them, who gets the creator fee, and what it is trading for, with how much money is really behind that price. It shows nothing of yours. These are facts, not advice: there is no score, and any coin can lose all its value. It opens on an example, the coin HOS, and says there what the maker of HumanityOS earns from it."
       ]
     },
     "server-books": {
@@ -405,7 +395,7 @@
     "settings": {
       "title": "Settings",
       "body": [
-        "Everything you can change about this app. The parts are listed down the side: account, basics (text size, language, hints, times and Reduce motion), notifications, wallet, sound and music, graphics, gameplay, controls, privacy, safety, AI, your data, updates and credits. Pick one and the page scrolls to it. How the app looks is on the Theme page: the button at the top opens it. (The website has fewer parts; the game's are desktop only.)",
+        "Everything you can change about this app. The parts are listed down the side: account, basics (text size, language, hints, times and Reduce motion), notifications, sound and music, graphics, gameplay, controls, privacy, safety, AI, your data, updates and credits. Pick one and the page scrolls to it. How the app looks is on the Theme page: the button at the top opens it. (The website has fewer parts; the game's are desktop only.)",
         "Account holds your identity: change the name other people see, back up your recovery phrase, lock this device with a passphrase, and set up recovery through trusted people.",
         "In the desktop app, Notifications decides whether the HumanityOS icon shows beside the clock, whether HumanityOS keeps running in the background after you close the game, and whether it stays connected while closed; Account decides what starts when you sign in to this computer and how long your identity stays unlocked.",
         "In the desktop app, Gameplay decides how hard the game is. Its <strong>Attacks</strong> row decides whether something sometimes tries to break into a shared part of the ship: Off, Drills only (practice, with crew in bright tops as the attackers), Few (how a new game starts) or Normal. <strong>Hold a drill now</strong> starts one in a minute. The <strong>Fighting</strong> row decides whether you mend a broken door and treat the crew who were hurt in one go (Forgiving, how a new game starts) or step by step, each with its reason (Realistic). Your home is never the target, a warning always comes first, and you do not have to go. A gun guards the mall's yard: during an attack, stand at its cabinet, inside by the goods door, and press the Use key (E) to switch it on, then again to aim it yourself.",
@@ -711,10 +701,6 @@
     ],
     "/theme": [
       "theme"
-    ],
-    "/wallet": [
-      "wallet",
-      "identity"
     ],
     "/watch": [
       "watch"

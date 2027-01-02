@@ -9,7 +9,7 @@
 //! composite (public domain; see scripts/build-earth-albedo.js for the full
 //! provenance + the exact file format written).
 //!
-//! File format ("HOSALB1", all little-endian):
+//! File format ("HOSALB1", all little-endian; ours ship packed without loss, `packed_grid`):
 //!   bytes 0..7   magic b"HOSALB1"
 //!   bytes 7..11  u32 width   (longitude samples; wraps around)
 //!   bytes 11..15 u32 height  (latitude samples; clamps at the poles)
@@ -44,7 +44,7 @@ use super::planet_heightmap::{dir_to_latlon_deg, latlon_bilinear_tap};
 pub const ALBEDO_MAGIC: &[u8; 7] = b"HOSALB1";
 
 /// Header size in bytes: magic(7) + width(4) + height(4).
-const HEADER_LEN: usize = 15;
+pub(crate) const HEADER_LEN: usize = 15;
 
 /// sRGB byte -> linear f32, the exact IEC 61966-2-1 transfer curve.
 /// Public so tests (and the build script's documented mirror) can verify
@@ -123,11 +123,9 @@ impl PlanetAlbedo {
         Ok(Self { width, height, rgb: payload.to_vec() })
     }
 
-    /// Load an albedo file from disk.
+    /// Load an albedo file from disk, packed (as ours ship, packed_grid.rs) or plain.
     pub fn load(path: &Path) -> Result<Self, String> {
-        let bytes = std::fs::read(path)
-            .map_err(|e| format!("read {}: {e}", path.display()))?;
-        Self::from_bytes(&bytes)
+        Self::from_bytes(&super::packed_grid::read(path)?)
     }
 
     pub fn width(&self) -> u32 { self.width }

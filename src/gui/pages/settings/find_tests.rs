@@ -176,7 +176,7 @@ fn every_setting_and_section_is_found_by_its_name() {
     assert!(exact(&out, t("settings.find.none")), "it says so: {:?}", texts(&out));
     p.click(at(&out, t("settings.find.all")).expect("the way back").center());
     let out = p.draw(2, 0.0);
-    assert!(exact(&out, section_name(SettingsCategory::Wallet)) && !p.state.prefs.settings.find.searching(), "the sections again");
+    assert!(exact(&out, section_name(SettingsCategory::Audio)) && !p.state.prefs.settings.find.searching(), "the sections again");
 }
 
 /// EVERY SECTION LISTED IS ON THE PAGE: pressed in the list, its title comes into sight. Credits was

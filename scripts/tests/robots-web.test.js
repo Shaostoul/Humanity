@@ -63,10 +63,10 @@ test("1. robots.txt keeps every crawler off the API, the uploads and a person's 
     "/api/messages?channel=global", "/api/front-door", "/api/profile/abc", "/api/files/file/3",
     "/uploads/a.png", "/ws", "/releases/HumanityOS-windows-x64.exe",
     "/chat", "/chat/index.html", "/settings", "/settings.html", "/people", "/recovery", "/profile?key=ab",
-    "/notes", "/wallet", "/server-settings", "/ops", "/dev", "/dev.html", "/bugs", "/widgets",
+    "/notes", "/server-settings", "/ops", "/dev", "/dev.html", "/bugs", "/widgets",
   ];
   for (const u of off) assert.strictEqual(allowed(RULES, u), false, u + " must be off limits");
-  const on = ["/", "/library", "/library.html", "/how-to", "/devlog", "/devlog.html", "/wallet-guide", "/roadmap", "/files/12", "/data/library/index.json", "/shared/theme.css", "/sitemap.xml"];
+  const on = ["/", "/library", "/library.html", "/how-to", "/devlog", "/devlog.html", "/roadmap", "/files/12", "/data/library/index.json", "/shared/theme.css", "/sitemap.xml"];
   for (const u of on) assert.strictEqual(allowed(RULES, u), true, u + " must be open");
   assert.match(ROBOTS, /^Sitemap: https:\/\/united-humanity\.us\/sitemap\.xml$/m, "the Sitemap line");
   assert.ok(RULES.length > 5, "the * group was read");

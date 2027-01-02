@@ -146,19 +146,19 @@ struct Pace {
 
 /// AT EVERY PACE THE SERVER SENDS AT, a figure goes where the person went and as evenly: near people to a few
 /// centimetres; those at the second pace to a hand's breadth; the ones far off, who turn on the spot at a run between
-/// two updates, to less than a step. No figure ever stands still waiting for news of somebody who runs.
+/// two updates, to less than a step; and those who have more than 120 people nearer to you, and more than 400, to a few. No figure ever stands still waiting for news of somebody who runs.
 ///
 /// "AS SMOOTH AS NOW": until 2026-12-24 every move of the nearest 30 was sent on, and a row every 0.25 s about the rest.
 /// Drawn by the code of then, these same walks were up to 0.033 m off with a step changing by up to 5.4 m/s in a frame,
-/// and the rest 0.95 m and 15.3 m/s (run 51536252019). So nobody may move less evenly now than the nearest did then.
+/// and the rest 0.95 m and 15.3 m/s (run 51536252019). So none of the nearest 120 may move less evenly now than the nearest did then. Those
+/// behind hundreds of people are drawn from a row every 1.2 or 2.4 s: whoever turns round at a run is some metres off for a moment there.
 #[test]
 fn a_figure_goes_where_the_person_went_at_every_pace() {
     let rules = ron::from_str::<World>(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/shared_world.ron"))).unwrap().delivery;
     let paces: Vec<f64> = rules.paces.iter().map(|p| f64::from(p.every_s)).chain([f64::from(rules.others_every_s)]).collect();
-    assert_eq!(paces.len(), 3);
+    assert_eq!(paces.len(), 5);
     let drawn: Vec<Drawn> = paces.iter().map(|pace| worst(*pace)).collect();
-    for ((pace, w), off_m) in paces.iter().zip(drawn).zip([0.05, 0.20, 0.90]) {
-        let jerk_mps = 5.4;
+    for ((pace, w), (off_m, jerk_mps)) in paces.iter().zip(drawn).zip([(0.05, 5.4), (0.20, 5.4), (0.90, 5.4), (2.5, 7.5), (10.5, 9.0)]) {
         assert!(w.off_m <= off_m, "a row every {pace} s: {} m from the way they went", w.off_m);
         assert!(w.jerk_mps <= jerk_mps, "a row every {pace} s: the step changed by {} m/s in one frame", w.jerk_mps);
         assert_eq!(w.dry, 0, "a row every {pace} s: stood waiting for news of somebody who walks");
@@ -195,6 +195,37 @@ fn coming_near_and_going_far_change_nothing_one_can_see() {
     let behind = |from: f64, to: f64| speeds.iter().filter(|(t, _)| (from..to).contains(t)).map(|(_, s)| f64::from(WALK - s) * FRAME).sum::<f64>() / f64::from(WALK);
     assert!((behind(8.0, 28.0) + 0.6).abs() < 0.03, "near, they are drawn as near to now as anybody: {} s", behind(8.0, 28.0));
     assert!((behind(28.0, 37.0) - 0.6).abs() < 0.03, "and far, that much later again: {} s", behind(28.0, 37.0));
+}
+
+/// OUT OF A CROWD OF HUNDREDS TO YOUR SIDE: somebody who was drawn from a row every 2.4 s comes nearer and is sent oftener and oftener. They
+/// are drawn walking a quarter faster at the most, never jump, and by the time they are among the nearest few dozen they are drawn no
+/// further behind than anybody there.
+#[test]
+fn somebody_comes_out_of_a_big_crowd_without_a_jump() {
+    const WALK: f32 = 1.4;
+    let (mut sys, mut world, data) = (NetSyncSystem::new(), hecs::World::new(), DataStore::new());
+    let (mut last, mut speeds, mut next, mut behind) = (None, Vec::new(), 0.0, 0.0);
+    for n in 0..(40.0 / FRAME) as usize {
+        let t = n as f64 * FRAME;
+        let pace: f64 = [(12.0, 2.4), (18.0, 1.2), (26.0, 0.6)].iter().find(|(until, _)| t < *until).map_or(0.133, |p| p.1);
+        if t >= next {
+            next = t + pace;
+            sys.queue_messages(vec![NetMessage::PositionUpdate {
+                player_id: 7, position: [WALK * t as f32, 0.0, 0.0], rotation: [0.0, 0.0, 0.0, 1.0], velocity: [WALK, 0.0, 0.0], timestamp: 5.0 + t, stance: Default::default(), doing: Default::default(), next_in_s: pace as f32,
+            }]);
+        }
+        sys.tick(&mut world, FRAME as f32, &data);
+        for (at, _) in world.query_mut::<(&Transform, &RemotePlayer)>() {
+            if let Some(before) = last.replace(at.position).filter(|_| t > 3.0) {
+                speeds.push((t, (at.position - before).x / FRAME as f32));
+            }
+            behind = t - f64::from(at.position.x / WALK);
+        }
+    }
+    for (t, speed) in &speeds {
+        assert!((WALK * 0.95..WALK * 1.3).contains(speed), "at {t:.2} s they were drawn at {speed} m/s");
+    }
+    assert!(behind < 0.4, "near, they are drawn {behind} s behind");
 }
 
 /// NOTHING IS SENT ABOUT SOMEBODY WHO STANDS, so the first word after ten quiet seconds is that they walk: they are

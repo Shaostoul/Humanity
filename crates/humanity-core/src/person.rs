@@ -14,6 +14,9 @@ pub struct Person {
     pub name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
+    /// Nobody who runs the server has verified them: they look round and change nothing (src/relay/visitors.rs).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub visitor: bool,
 }
 
 #[cfg(feature = "native")]

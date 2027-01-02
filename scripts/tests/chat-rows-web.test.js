@@ -644,6 +644,21 @@ test("a room's line asks the server about an @name it does not know, and a priva
   assert.deepEqual(asked(), ["bob"], "a room's line, which the server has");
 });
 
+// 2027-01-01 (the relay's room_pace.rs): in a crowd a room shows as many lines as one can read, and says how many more there were.
+test("a busy room says how many lines there were besides, in that room only", async () => {
+  const c = loadChat();
+  vm.runInContext("activeChannel = 'global'", c.ctx);
+  const notes = () => c.drawn.filter((row) => /app-line/.test(row.className)).length;
+  const more = (channel, count) => c.fn("handleMessage")({ type: "room_more", channel, count });
+  await more("help", 7);
+  await more("global", 0);
+  await more("global", "many");
+  assert.equal(notes(), 0);
+  await more("global", 23);
+  assert.equal(notes(), 1);
+  assert.match(require("./words.js").t("chat.room_more", { count: 23 }), /^23 more messages/);
+});
+
 test("each row hooks its expanded pill and its menu with what it may offer", () => {
   const c = loadChat();
   c.add("Ann", ANN, "hello", T0);

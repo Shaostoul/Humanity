@@ -33,6 +33,8 @@ const FONT_DIR = path.join(ROOT, 'data', 'fonts', 'noto');
 const OUT = path.join(ROOT, 'data', 'fonts', 'scripts.json');
 const CJK_FOLDER = 'noto-cjk';
 const CJK_FILE = 'NotoSansCJK-Regular.ttc';
+// The letters of it that are there from the first second (scripts/first-letters.js).
+const CJK_FIRST = 'noto-cjk-first/NotoSansCJK-First.otf';
 
 // Scripts no row answers for: Noto Sans (the main face) draws Latin, Cyrillic and Greek, and the CJK
 // collection draws Chinese, Japanese and Korean.
@@ -153,6 +155,7 @@ function cjkPart() {
     '  "cjk": {',
     `    "folder": ${JSON.stringify(CJK_FOLDER)},`,
     `    "file": ${JSON.stringify(CJK_FILE)},`,
+    `    "first": ${JSON.stringify(CJK_FIRST)},`,
     `    "scripts": ${JSON.stringify(CJK_SCRIPTS)},`,
     `    "ranges": ${JSON.stringify(CJK_RANGES)},`,
     '    "faces": [',
