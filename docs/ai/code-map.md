@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3221 Rust files (1,331,770 lines) under `src/` and `crates/*/src/`; 288 JavaScript files (158,017 lines) under `web/`.
+3221 Rust files (1,331,783 lines) under `src/` and `crates/*/src/`; 288 JavaScript files (158,017 lines) under `web/`.
 
 ## Folders
 
@@ -1038,7 +1038,7 @@
 
 - `identity_file.rs` (285): THE IDENTITY IN ITS OWN FILE (2026-12-01, after BUG-443). Main items: Identity, Read, path_beside, read_at, save_at, save_from_state, kept_copies, offer (+2 more).
 - `identity_kept.rs` (165): AN IDENTITY NEVER VANISHES WITHOUT A COPY (BUG-443, 2026-12-01). Main items: KEPT_FILE.
-- `keybinds_file.rs` (334): THE KEY FILES (2026-12-08): the game's default keys and the person's own, both plain text that Notepad edits and the running game reads again when saved. Main items: Read, person_path, defaults_path, is_key_file_change, read, load_at_boot, reload, apply_changes (+13 more).
+- `keybinds_file.rs` (337): THE KEY FILES (2026-12-08): the game's default keys and the person's own, both plain text that Notepad edits and the running game reads again when saved. Main items: Read, person_path, defaults_path, is_key_file_change, read, load_at_boot, reload, apply_changes (+13 more).
 - tests: `identity_file_tests.rs`, `keybinds_file_tests.rs`, `person_files_tests.rs`, `settings_patch_tests.rs`, `stand_in_tests.rs`
 
 ## src/engine/
@@ -1191,7 +1191,7 @@
 - `home_pillar.rs` (81): THE PILLAR OVER YOUR OWN HOME (docs/design/claim-staff.md, rung 1, 2026-12-31): tall smoke lit from inside that you, and nobody else, see over your home, so that it can be found from afar: the ring... Main items: HomePillar, tick.
 - `home_plot.rs` (4542): Your home on the shared ship (increment 1b of docs/design/ship-homes-and-logistics.md). Main items: PlotBox, HomeMove, WelcomeHome, WelcomeContext, OtherKind, JoinGate, JoinStep, ServerFollow (+84 more).
 - `home_probe.rs` (103): The home's air, water and power as the HUD reads them, for the dev IPC's recorder (the `home_systems` block of `debug/remote_players_done.json`, engine/ipc.rs) and the dev MCP's `game_home_state` t... Main items: json.
-- `home_reload.rs` (482): The home live (hot reload rung 3, 2026-12-12): save the home's design, the ship file or the household's machines, and the home is rebuilt around you, where you stand, without a restart. Main items: HomeFiles, Saved, Did, Outcome, HomeReload, read_saved, waits, poll (+4 more).
+- `home_reload.rs` (486): The home live (hot reload rung 3, 2026-12-12): save the home's design, the ship file or the household's machines, and the home is rebuilt around you, where you stand, without a restart. Main items: HomeFiles, Saved, Did, Outcome, HomeReload, read_saved, waits, poll (+4 more).
 - `home_reuse.rs` (144): THE HOME'S REUSES AND THE REUSE SWITCH (2026-11-13; CLAUDE.md, the reuse rule; `humanity_core::reuse`). Main items: StockKey, home_rebuild_due, garden_full_rebuild_due, stock_layout_kept, model_material_kept, frame, HOME_REUSE_OFF_REBUILD_S, GARDEN_REUSE_OFF_REBUILD_S.
 - `home_sign.rs` (302): THE SIGN AT THE GATE OF AN OPEN HOUSE (docs/design/who-may-come-in.md, section 7): a folding board on the strip before a home that everybody may come into, with an open door and "Open house" on bot... Main items: SignLook, HomeSigns, color, fitted, reload, frame, push_render_objects, near_you (+1 more).
 - `home_spawn.rs` (1071): The home's machines as ECS entities: each machine's power and water roles and islands, the feed taps tying the home's power to the ship's bus, and the home's sealed air space. Main items: spawn_home_power_entities, respawn_home_power_entities, spawn_home_power_entities_for, spawn_shared_machines, mark_the_bead_pipe, own_home_air_m3, spawn_home_feed_taps, home_metabolic_kcal (+2 more).
@@ -2838,7 +2838,7 @@
 - `lightning.rs` (316): A FLASH OF LIGHTNING, as the picture has it (2026-12-23, docs/design/lightning.md). Main items: Strip, Flash, FlashPass, Lightning, COLOR, NEAREST_M.
 - `line.rs` (254): World-space thin-line renderer (v0.262.20). Main items: LineVertex, push_circle, push_circle_3d, push_polyline, build_line_pipeline.
 - `lit_air.rs` (600): AIR THAT HOLDS LIGHT, the graphics half (2026-12-23, docs/design/lit-air.md): dust in a sunbeam, fog round a lamp, smoke over a fire (assets/shaders/lit_air.wgsl, lit_air_through.wgsl). Main items: AirLevel, Haze, Plume, AirNow, LitAir, parse_levels, levels, level (+3 more).
-- `local_shadows.rs` (3089): SHADOWS FROM ROOM LIGHTS AND THE SUN NEAR YOU, RUNG 1 (2026-11-10; docs/design/local-light-shadows.md, the plan of record). Main items: ShadowLevel, FaceTest, AtlasView, FromAbove, ShadowStats, FastRun, CasterList, LocalShadows (+51 more).
+- `local_shadows.rs` (3095): SHADOWS FROM ROOM LIGHTS AND THE SUN NEAR YOU, RUNG 1 (2026-11-10; docs/design/local-light-shadows.md, the plan of record). Main items: ShadowLevel, FaceTest, AtlasView, FromAbove, ShadowStats, FastRun, CasterList, LocalShadows (+51 more).
 - `material_bind_groups.rs` (236): GROUP 3 BIND GROUPS: the entry lists that hand the shader its albedo and the engine-global texture set, and the ONE place a binding may be added.
 - `materials.rs` (500): Material registry: everything that creates, textures or rewrites the `Material` slots the render passes bind at group 2 (uniforms) and group 3 (albedo + the engine-global texture set). Main items: MATERIAL_TYPE_SCREEN, MATERIAL_TYPE_CHARACTER, MATERIAL_TYPE_HAIR, MATERIAL_TYPE_SNOW, HAIR_CUTOFF.
 - `mesh_pool.rs` (506): THE OWN-MESH POOL (2026-11-10, the look's follow-up; docs/design/character-animation.md section 16): each near person's own shaped and dressed mesh lives in ranges of a few GPU buffers allocated ON... Main items: MeshClass, Held, Refusal, Side, Step, MeshPool, VERTEX_BYTES, INDEX_BYTES.

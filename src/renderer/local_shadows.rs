@@ -1209,6 +1209,9 @@ pub struct LocalShadows {
     /// Which mesh is which batch this frame (by mesh id; u32::MAX = none), cleared after each frame
     /// for the entries it set. Reuse: scratch memory only, nothing in it outlives the frame.
     batch_scratch: Vec<u32>,
+    /// The list of the casters, emptied after each frame: its room alone is kept. Grown from nothing each time, it was moved a dozen
+    /// times a picture, in blocks of up to some megabytes (2027-01-02).
+    casters_room: Vec<Caster>,
     /// Last frame's shadowed lights (the hysteresis; empty with reuse off).
     prev: Vec<(i32, i32, i32)>,
     pub stats: ShadowStats,
@@ -1290,6 +1293,7 @@ impl LocalShadows {
             partial_off: false,
             batch_scratch: Vec::new(),
             prev: Vec::new(),
+            casters_room: Vec::new(),
             stats: ShadowStats::default(),
             last_log: None,
             split_avg: [0.0; 6],
@@ -1577,7 +1581,7 @@ impl Renderer {
         // ── 2. The casters near enough to matter: inside the near sun view or a picked light's reach,
         //       in render space with their bounding spheres. ──
         let near_cost = frame_costs::stage("cpu.shadow_near");
-        let mut casters: Vec<Caster> = Vec::new();
+        let mut casters = std::mem::take(&mut self.local_shadows.casters_room);
         // The GPU-driven path's arena: with reuse off it forgets every mesh now, so each is copied in
         // again this frame (shadow_gpu, THE REUSE SWITCH).
         let gpu_on = path == shadow_gpu::DrawPath::Gpu;
@@ -2606,6 +2610,8 @@ impl Renderer {
             partial_draws,
         };
         self.local_shadows.stats = stats;
+        casters.clear();
+        self.local_shadows.casters_room = casters;
         publish(stats);
         for (avg, &us) in self.local_shadows.split_avg.iter_mut().zip(&split_us) {
             *avg += (us as f32 - *avg) * 0.05;
