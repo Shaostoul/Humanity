@@ -11447,7 +11447,7 @@
         "uncommon": "Poco común"
       },
       "seasons": {
-        "fall": "Otoño",
+        "autumn": "Otoño",
         "spring": "Primavera",
         "summer": "Verano",
         "winter": "Invierno"
@@ -13720,9 +13720,6 @@
     "condition": "Tipo de clima",
     "effect_strength": "Fuerza del efecto",
     "event": "suceso: {{event}}",
-    "floor_at_planet": "Apuntar el piso hacia el planeta",
-    "floor_at_planet_off": "Se mantiene un rumbo fijo respecto a las estrellas. El sol entonces nunca se mueve por la cubierta, así que la iluminación deja de seguir el reloj; esto es lo que hacía la casa antes de v0.1225.",
-    "floor_at_planet_on": "Apunta al nadir, como vuelan las estaciones tripuladas reales: el piso mira a la Tierra y el casco da una vuelta por órbita, así que el sol cruza la cubierta y la casa autosuficiente tiene un amanecer.",
     "fog": "Densidad de niebla / polvo",
     "fog_note": "Multiplica la extinción que un clima de Niebla, Tormenta de arena, Nieve, Tormenta o Lluvia le agrega al aire. 0 desactiva por completo la niebla del clima y deja la perspectiva aérea del aire despejado.",
     "hold_clock": "Mantener quieto el reloj",
@@ -17176,7 +17173,7 @@
     "chat_empty": "Todavía no hay mensajes: saluda (Enter abre el chat).",
     "chat_offline": "{{channel}} - sin conexión",
     "chat_sign_in": "Inicia sesión (Configuración > Cuenta > Desbloquear llave) para unirte al chat.",
-    "clock": "Día {{day}} {{time}} {{season}}",
+    "clock": "{{date}} {{time}} {{season}}",
     "compass": {
       "e": "E",
       "n": "N",
@@ -40173,7 +40170,7 @@
           "uncommon": "f68179"
         },
         "seasons": {
-          "fall": "f63738",
+          "autumn": "f63738",
           "spring": "43be5a",
           "summer": "f6a116",
           "winter": "cedc26"
@@ -42446,9 +42443,6 @@
       "condition": "a32092",
       "effect_strength": "55c6f3",
       "event": "c45ce2",
-      "floor_at_planet": "3db01d",
-      "floor_at_planet_off": "2a20e3",
-      "floor_at_planet_on": "073389",
       "fog": "481065",
       "fog_note": "558861",
       "hold_clock": "808e9a",
@@ -45902,7 +45896,7 @@
       "chat_empty": "1e2abe",
       "chat_offline": "bb285e",
       "chat_sign_in": "ceffd0",
-      "clock": "30387f",
+      "clock": "3e302c",
       "compass": {
         "e": "0bf040",
         "n": "0c011a",

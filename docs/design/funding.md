@@ -61,7 +61,8 @@
 >   the wish's `parts`: what it would change for HumanityOS, each part with why it is that one, its maker's
 >   page, its price with the shop and the day it was read, and one cheaper choice or two with what each loses; the
 >   cases to choose from; what was looked up so that it all fits, and what nobody has looked up yet. The card
->   and the top say what the parts add up to, and no sum is typed. It stays a wish: it says "please send no
+>   and the top say what the parts add up to, and no sum is typed. Every card says that it is a real
+>   product, and a line that its maker has nothing to do with HumanityOS (finding of 2027-01-01, real makers' products). It stays a wish: it says "please send no
 >   parts", asks "What would you do differently?" with a button to the chat, and no link pays us. The pictures
 >   are drawn by `scripts/gen-pc-pictures.js`, the cases to one scale from their makers' measurements. To read
 >   the prices again: open each `shop_link`, write the price and the new day in `read`, and run the script.

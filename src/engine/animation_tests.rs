@@ -32,8 +32,8 @@ fn the_shipped_character_data_reads_whole() {
     let ways = lib.standing.as_ref().expect("people can stand").ways.len();
     for b in &lib.bodies {
         assert!(!b.stand_in, "{} is standing in", b.choice);
-        // clips.ron's, and every way of standing on either leg.
-        assert_eq!(b.clips.clips.len(), 18 + ways * 2, "{}", b.choice);
+        // clips.ron's, and every way of standing on its four sides: either foot in front, the weight on either leg.
+        assert_eq!(b.clips.clips.len(), 18 + ways * humanity_animation::standing::Sides::ALL.len(), "{}", b.choice);
         assert_eq!(b.primitive_regions.len(), b.model.primitives.len());
         for id in ["guard", "stand", "walk", "jog", "sprint", "turn_left", "turn_right", "crouch_walk", "sit_idle", "jump_air"] {
             assert!(b.clips.index(id).is_some(), "{}: {id}", b.choice);

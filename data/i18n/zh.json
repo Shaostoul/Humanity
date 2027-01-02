@@ -11346,7 +11346,7 @@
         "uncommon": "少见"
       },
       "seasons": {
-        "fall": "秋季",
+        "autumn": "秋季",
         "spring": "春季",
         "summer": "夏季",
         "winter": "冬季"
@@ -13566,9 +13566,6 @@
     "condition": "天气状况",
     "effect_strength": "效果强度",
     "event": "事件：{{event}}",
-    "floor_at_planet": "让地板朝向行星",
-    "floor_at_planet_off": "相对星空保持固定朝向。这样太阳永远不会扫过甲板，光照也就不再跟随时钟。v0.1225 之前，家就是这样的。",
-    "floor_at_planet_on": "对地定向，真实的载人空间站就是这样飞行的：地板朝向地球，船体每绕轨道一圈就转一圈，所以阳光会扫过甲板，家园也能看到日出。",
     "fog": "雾 / 沙尘密度",
     "fog_note": "按倍数调整雾、沙尘暴、雪、风暴或雨让空气变浑浊的程度。0 会完全关闭天气造成的雾，只保留晴朗空气中远处景物自然变淡的效果。",
     "hold_clock": "让时钟停住",
@@ -16892,7 +16889,7 @@
     "chat_empty": "还没有消息，打个招呼吧（按 Enter 打开聊天）。",
     "chat_offline": "{{channel}} - 离线",
     "chat_sign_in": "登录（设置 > 账号 > 解锁密钥）即可加入聊天。",
-    "clock": "第 {{day}} 天 {{time}} {{season}}",
+    "clock": "{{date}} {{time}} {{season}}",
     "compass": {
       "e": "东",
       "n": "北",
@@ -39656,7 +39653,7 @@
           "uncommon": "f68179"
         },
         "seasons": {
-          "fall": "f63738",
+          "autumn": "f63738",
           "spring": "43be5a",
           "summer": "f6a116",
           "winter": "cedc26"
@@ -41876,9 +41873,6 @@
       "condition": "a32092",
       "effect_strength": "55c6f3",
       "event": "c45ce2",
-      "floor_at_planet": "3db01d",
-      "floor_at_planet_off": "2a20e3",
-      "floor_at_planet_on": "073389",
       "fog": "481065",
       "fog_note": "558861",
       "hold_clock": "808e9a",
@@ -45202,7 +45196,7 @@
       "chat_empty": "1e2abe",
       "chat_offline": "bb285e",
       "chat_sign_in": "ceffd0",
-      "clock": "30387f",
+      "clock": "3e302c",
       "compass": {
         "e": "0bf040",
         "n": "0c011a",

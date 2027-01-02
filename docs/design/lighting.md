@@ -345,8 +345,9 @@ the pixel alone, which left a quarter of the contrast too: seen from the street,
 light the ground does. That is right, but a screen shows it as black, where a person there sees ribs and bolts: the cells that look at the
 roof have opened. So by day what is under `own.dark.below` (0.25) times what the eye is used to is lifted by half of what it lacks
 (`keeps` 0.5 of every halving is left), at most 2.5 times (`most`). It goes by the dark things round a spot, as above, so the sky beside a
-beam puts no rim on it and a rib stays darker than its plate. Black space is no dark thing: it counts for nothing, and a spot is lifted
-the less the brighter it is itself, not at all at three times where it begins (2026-12-26). It begins where the eye is used to 300 nits and is in full from 1,500
+beam puts no rim on it and a rib stays darker than its plate. A spot is lifted the less the brighter it is itself, not at all at 1.2 times
+where it begins; and what is darker than the spot itself counts for nothing, black space or paint (2027-01-01: each of the twelve looks that
+met a dark number on a lit wall printed a pale copy of it, up to 27 steps of 255 beside it; seen in a hall under the homes). It begins where the eye is used to 300 nits and is in full from 1,500
 (`by_day`): out of doors by day. In rooms and under the stars nothing is lifted, nor are the stars.
 
 **And under a street's lamps** (`at_night`, 2026-12-26). In a lit square at 20:00 the palest face in a row sent back five times the light of the

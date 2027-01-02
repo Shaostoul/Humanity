@@ -13,6 +13,11 @@
         (round: 155.0, up: 2.4, away: 1.9, lumens: 4500.0, colour: (0.95, 0.97, 1.0)),
         (round: -150.0, up: 1.9, away: 2.0, lumens: 3000.0, colour: (1.0, 0.96, 0.92)),
     ],
+    // All of them together get brighter or dimmer with what stands behind the figure, as a photographer sets them: in front of something that
+    // glows the eye closes and the figure would be a dark shape, in front of something dark it would be washed out. So a white shirt facing
+    // you is always shown this bright (1 is the screen's own white), and the lamps get at most so many times dimmer or brighter for it.
+    white_shown: 0.6,
+    brighter: (0.1, 500.0),
     // How far a lamp's light goes, metres.
     reach_m: 9.0,
     // How far from the figure the camera starts, and how near and how far the wheel takes it, metres.
