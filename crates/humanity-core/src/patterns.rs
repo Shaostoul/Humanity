@@ -457,7 +457,7 @@ fn shipped(name: &str) -> bool {
 pub fn written(light: [f32; 3]) -> String {
     let [r, g, b] = light.map(|v| {
         let v = v.clamp(0.0, 1.0);
-        ((if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 }) * 255.0).round() as u8
+        ((if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * crate::det_math::powf(v, 1.0 / 2.4) - 0.055 }) * 255.0).round() as u8
     });
     format!("#{r:02x}{g:02x}{b:02x}")
 }
