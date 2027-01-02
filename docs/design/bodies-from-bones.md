@@ -421,7 +421,7 @@ to click are `real_colors` in `data/characters/characters.ron`). A body is judge
 - **The cut is a formula** (`CUT`: above 0 is cloth, 0 its hem), and the cloth is cut along it, so a hem is a line and not steps of faces.
 - **The skin ends 1.5 mm inside the hem,** and covers no region whole. A region that is covered whole is drawn as made, not finer, and his
   chest above his shorts would be. The file lists the points whose faces all lie that far in (`hidden`), and for the faces a line 1.5 mm
-  inside the hem crosses how far in their corners lie (`under`): `look.rs` cuts the skin along that line (and lays its end 2 mm deeper) once it is as fine as it
+  inside the hem crosses how far in their corners lie (`under`): `look.rs` cuts the skin along that line once it is as fine as it
   gets. Left out by whole faces only, skin reached 2 cm in, and between the legs of somebody who crouched, sat or climbed it stood before
   the cloth (2027-01-01). What is left of it lies 8 mm under the cloth (`TUCKED`).
 - **The skin beside a hem goes with the cloth's bones** (`GoesWith`), all of it under the hem and a millimetre out of it, none 12 mm out. With

@@ -54,7 +54,7 @@ buildable piece with its files), then organising and voting, then the market, an
   one person, one vote. **2026-12-08:** the operator chose one member, one vote with no money in it
   (2026-11-30, question 8); organisation decisions are being designed and reviewed, not built (O1).
 - **The market** works on a phone (6 layout faults in the app, none on the website); payment stays
-  outside the app. **Money** (the wallet is a Solana cryptocurrency wallet) is out of scope for the
+  outside the app. **Money** is out of scope for the
   pilot.
 - **The website is today's lighter door for prepaid phones**: about 3.3 MB on a first visit when
   this was written, about 1 MB since both servers began compressing scripts and styles on
@@ -626,10 +626,8 @@ v0.1589.0.
 
 ## 4. Money (last, briefly)
 
-The Wallet page is a Solana cryptocurrency wallet (swaps, staking, NFTs; FEATURES "Wallet and
-Funding"); the market records a sale and moves no money. Neither replaces a local money service.
-Anything that moves money carries laws and platform rules (iPhone apps from an individual may not
-carry the wallet, platforms.md), so it starts with a dated finding
+The market records a sale and moves no money, and the Solana wallet was removed on 2027-01-01 (wallet.md).
+Anything that moves money carries laws and platform rules (platforms.md), so it starts with a dated finding
 ([findings README](../reference/findings/README.md)), after chat, organising and the market.
 Nothing started by 2026-12-08.
 

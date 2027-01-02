@@ -121,6 +121,7 @@ alone gets Legal hold, Destroy now, Export and Restore.
 | Security | What keeps the server safe from outside and from inside, a line each (2.3.4); for experts how many can be connected (`flood.rs` `room`, 2026-12-31), the exact numbers of the protection against attacks and each tier's allowance | `server_settings/security.rs`, `joining.rs`, `flood.rs` |
 | Backups | The backups and Back up now, and what is not in them; the second copy somewhere else, Try whether it works, where it goes; for experts how the second copy is doing in numbers and whose backups this server keeps | `draw_backups_admin`, `server_settings/continuous_backup.rs` |
 | Traffic, Waiting line | Their numbers and switches, each with its unit in words (`server_settings/numbers.rs`) | `server_settings/traffic.rs`, `world_line.rs` |
+| All our servers | Every server the same people run (data/admin/servers.json), a row each: whether it answers, people in, version, disk, memory, certificate, names, last backup, and under the table what is wrong, a sentence each. The server asked looks at the others from outside (`system.servers`, src/relay/admin/servers.rs); what one tells only its own admins the app asks it for itself, and the website leads to that server's page | `server_settings/all_servers.rs` |
 | Channels | The channels as people see them, one open at a time (2.3.1). The website's Channels panel is still one table | `server_settings/channels.rs` |
 | Name and welcome, What the server keeps | Server-wide settings: name, description, how long rooms and mailboxes keep things, room for files, and for experts organisations' notes and how long an erased account is remembered (one part, "Server policy", until 2026-12-25) | `draw_name`, `draw_files_space`, `draw_keep_rooms`, `draw_keep_mail`, `draw_keep_org_mail`, `draw_erased` |
 | Files page | One line pointing to the Files page's Admin place | (files/admin.rs) |
@@ -408,7 +409,7 @@ think of. Just gotta make it tech illiterate friendly is the main thing." That i
 | People | Roles | admins | Roles; Upload limits per role (for experts) |
 | People | Muted and banned | moderators | Muted users; Banned users and Game world bans (admins) |
 | The ship | Homes | admins | Homes on the ship; letting one home go |
-| The ship | Waiting line | admins | The line for the shared world (its finer numbers for experts) |
+| The ship | Waiting line | admins | Who may enter the shared world, and the line for it (its finer numbers for experts) |
 | The ship | Rules of the game | admins | Gameplay rules; Shared world clock and Fleet supply (for experts) |
 | The server | Name and welcome | admins | Server name; Server description |
 | The server | What the server keeps | admins | Rooms' keep time; DM mailbox; Upload disk cap; the way to the Files page's Admin place; Organisation updates and Erased accounts (for experts) |

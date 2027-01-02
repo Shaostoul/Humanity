@@ -1,8 +1,8 @@
-//! WHAT THE BLOCKCHAIN SAYS ABOUT A COIN, DRAWN (2026-12-22, docs/design/wallet.md, "Checking a coin").
+//! WHAT THE BLOCKCHAIN SAYS ABOUT A COIN, DRAWN (2026-12-22, docs/design/coin-check.md).
 //!
 //! The server reads the coin and answers with a report (`humanity_protocol::coin_facts`): questions, their
 //! answers and what each means, every sentence by its key. This draws one, wherever a coin's facts belong:
-//! the Wallet's coin checker first, and any page that shows a coin after it.
+//! Check a coin first, and any page that shows a coin after it.
 //!
 //! The coin's short name stands over its address with a "$" before it, as people write one: the coin's own
 //! claim, which the server made fit to stand alone (`Report::ticker`).

@@ -27,7 +27,6 @@
     "account": "settings.find.words.in_account",
     "basics": "settings.find.words.in_basics",
     "notifications": "settings.find.words.in_notifications",
-    "wallet": "settings.find.words.in_wallet",
     "audio": "settings.find.words.in_audio",
     "music": "settings.find.words.in_music",
     "graphics": "settings.find.words.in_graphics",

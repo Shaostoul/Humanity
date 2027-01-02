@@ -93,6 +93,8 @@ const BOOTS_THE_GAME = [
   "scripts/verify-phone-start.js",
 ];
 const NOT_A_RIG = {
+  "scripts/deploy-plan.js":
+    "boots nothing: it asks git what changed since the commit a server runs, and HumanityOS is only the name of the two files beside that server's program",
   "scripts/lib/give-way.js": "`just launch-bg`, a look at the fresh build (the recipe asks check-fresh-exe.js first), and the watch beside a rig's game; it judges nothing",
   "scripts/lib/platform.js":
     "boots nothing: it lists and ends processes; its one spawn is the PowerShell that watches for programs by name (watchProcesses), and HumanityOS is only a name it looks for",

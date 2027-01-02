@@ -8,7 +8,7 @@ the fleet ledger `src/relay/handlers/fleet_ledger.rs`. **Data:** `data/ship/stor
 **Related:** [economy_model.md](economy_model.md) (the principles),
 [ship-homes-and-logistics.md](ship-homes-and-logistics.md) (the fleet ledger's design),
 [crafting.md](crafting.md), [market-directory.md](market-directory.md) (the Market between real
-people), [wallet.md](wallet.md) (the real Solana wallet).
+people).
 
 ## 1. The decision
 

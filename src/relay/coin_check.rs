@@ -1,28 +1,51 @@
-//! The Wallet's coin checker, the part that asks Solana (2026-12-22, step 4 of
-//! docs/design/money-page.md; docs/design/wallet.md, "Checking a coin").
+//! Check a coin, the part that asks Solana (2026-12-22, step 4 of docs/design/money-page.md;
+//! docs/design/coin-check.md).
 //!
 //! A person names any coin; this server asks Solana for the accounts that say who can change it, and
 //! `humanity_protocol::coin_facts` reads them. It asks for nothing that depends on who is asking, so
-//! everybody gets the same answer, and like every other question here it is neither logged nor kept
-//! beyond the minute below. What Solana does not answer is handed on as not known.
+//! everybody gets the same answer, and a question is neither logged nor kept beyond the minute below.
+//! What Solana does not answer is handed on as not known. It is the only thing this server asks Solana.
+//!
+//! **Why not straight from the page.** Solana's public servers answer 403 "Access forbidden" to any
+//! request that carries an `Origin` header, and every browser sends one (BUG-636). Solana sees this
+//! server's address and never the person's; the address asked about travels in the body, never in the link.
 //!
 //! **What one check costs:** two questions about accounts. Where the server's owner named a Solana server
 //! of their own (`SOLANA_RPC_URL`), one more about the largest accounts, which Solana's free public ones
 //! refuse to everybody, and up to two about what those are. The price is worked out from the same answers.
-//! Two checks are with Solana at a time (`Places`), and a whole answer is kept for a minute, so a coin that many people look up at
-//! once is asked about once.
+//!
+//! **What a stranger can make it do** is bounded: a question is at most [`LARGEST_QUESTION`] long, two
+//! checks are with Solana at a time, none for longer than [`A_TURN`], and a whole answer is kept for a
+//! minute, so a coin that many people look up at once is asked about once.
 
 use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::Json;
 use base64::Engine;
 use humanity_core::reuse;
 use humanity_protocol::coin_facts::{self, Account, Check, Key, KnownPrograms, Largest, Report, Seen};
+use serde::Deserialize;
 use serde_json::{json, Value};
+use tokio::sync::Semaphore;
 use tokio::time::{timeout_at, Instant};
 
-use super::api_v2_solana::{list, rpc, Node, Trouble, MOST_ACCOUNTS};
+use crate::relay::relay::RelayState;
+
+/// The largest answer read from Solana: a hundred accounts of 16 KB, in base64, are a little over 2 MB.
+const LARGEST_ANSWER: usize = 4 * 1024 * 1024;
+/// Solana's own limit for one question about several accounts.
+const MOST_ACCOUNTS: usize = 100;
+/// The longest question taken, in bytes: an address is at most 44 letters.
+pub const LARGEST_QUESTION: usize = 1024;
+/// How long a check may wait for its place, and how long it may then hold it.
+const A_TURN: Duration = Duration::from_secs(12);
+/// How many checks are with Solana at once, for everyone together.
+const AT_ONCE: usize = 2;
 
 /// How much of each account is read. A coin with every rule there is takes under two of the 16 KB; of a
 /// longer one the report says that it was not read to its end.
@@ -35,10 +58,74 @@ const READ_BY: Duration = Duration::from_secs(10);
 const KEPT_FOR: Duration = Duration::from_secs(60);
 const MOST_KEPT: usize = 200;
 
+/// The Solana server this relay asks, the places there, and the reports of the last minute.
+/// `SOLANA_RPC_URL` names a server of the owner's choice: Solana's public ones limit how much one address
+/// may ask, and do not answer everything.
+#[derive(Debug)]
+pub struct Solana {
+    url: String,
+    /// Whether the server's owner named it.
+    owners: bool,
+    places: Semaphore,
+    kept: Kept,
+}
+
+impl Solana {
+    pub(super) fn at(url: &str, owners: bool) -> Self {
+        Solana { url: url.into(), owners, places: Semaphore::new(AT_ONCE), kept: Kept::default() }
+    }
+
+    pub fn from_env() -> Self {
+        let own = std::env::var("SOLANA_RPC_URL").ok().filter(|u| !u.trim().is_empty());
+        Self::at(own.as_deref().unwrap_or("https://api.mainnet-beta.solana.com"), own.is_some())
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Asked {
+    address: String,
+}
+
+/// Why there is no answer.
+#[derive(Debug)]
+enum Trouble {
+    /// The question itself is wrong. Solana was not asked.
+    Question(&'static str),
+    /// Solana did not answer, or not with anything readable.
+    Unreachable(String),
+    /// Solana answered no, in its own words.
+    Refused(String),
+}
+
+impl IntoResponse for Trouble {
+    fn into_response(self) -> Response {
+        let (status, error, message) = match self {
+            Trouble::Question(m) => (StatusCode::BAD_REQUEST, "bad_question", m.to_string()),
+            Trouble::Unreachable(m) => (StatusCode::BAD_GATEWAY, "solana_unreachable", m),
+            Trouble::Refused(m) => (StatusCode::UNPROCESSABLE_ENTITY, "solana_refused", m),
+        };
+        (status, Json(json!({ "error": error, "message": message }))).into_response()
+    }
+}
+
+/// `POST /api/v2/coin/check`: `{"address": "..."}`, answered `{"result": <the report>}`.
+pub async fn answer(State(state): State<Arc<RelayState>>, Json(asked): Json<Asked>) -> Response {
+    let solana = &state.solana;
+    let Ok(Ok(_turn)) = tokio::time::timeout(A_TURN, solana.places.acquire()).await else {
+        return Trouble::Unreachable("Many people are asking at once. Try again in a minute.".into()).into_response();
+    };
+    match tokio::time::timeout(A_TURN, check(solana, &asked.address)).await {
+        Ok(Ok(report)) => Json(json!({ "result": report })).into_response(),
+        Ok(Err(trouble)) => trouble.into_response(),
+        Err(_) => Trouble::Unreachable("Solana took too long to answer.".into()).into_response(),
+    }
+}
+
 /// The reports of the last minute, by coin.
 // reuse: site: a coin's report is kept for a minute; with the switch off every check asks Solana again.
 #[derive(Debug, Default)]
-pub(super) struct Kept(Mutex<HashMap<Key, (Instant, Value)>>);
+struct Kept(Mutex<HashMap<Key, (Instant, Value)>>);
 
 /// Whether a report from `then` may still be told at `now`.
 pub(super) fn still_told(then: Instant, now: Instant, reuse: bool) -> bool {
@@ -77,21 +164,21 @@ fn known_programs() -> &'static KnownPrograms {
 }
 
 /// What Solana says about the coin at `address`, as the report both apps draw. Called with a place held.
-pub(super) async fn check(node: &Node, address: &str) -> Result<Value, Trouble> {
+async fn check(node: &Solana, address: &str) -> Result<Value, Trouble> {
     let coin = coin_facts::key(address).ok_or(Trouble::Question("That is not a Solana address."))?;
-    if let Some(kept) = node.coins.of(&coin) {
+    if let Some(kept) = node.kept.of(&coin) {
         return Ok(kept);
     }
     let report = read(node, coin).await?;
     let told = serde_json::to_value(&report).map_err(|e| Trouble::Unreachable(e.to_string()))?;
     // One with a gap is asked for again by the next person.
     if report.whole {
-        node.coins.keep(coin, &told);
+        node.kept.keep(coin, &told);
     }
     Ok(told)
 }
 
-async fn read(node: &Node, coin: Key) -> Result<Report, Trouble> {
+async fn read(node: &Solana, coin: Key) -> Result<Report, Trouble> {
     const NO_ANSWER: &str = "Solana did not answer. Try again in a minute.";
     let start = Instant::now();
     let read_at = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_millis() as u64);
@@ -147,7 +234,7 @@ fn there(account: &Value) -> Option<Account> {
 }
 
 /// The accounts that hold the most of the coin.
-async fn largest(node: &Node, coin: &Key) -> Largest {
+async fn largest(node: &Solana, coin: &Key) -> Largest {
     if !node.owners {
         return Largest::NotOffered;
     }
@@ -157,4 +244,43 @@ async fn largest(node: &Node, coin: &Key) -> Largest {
     let Some(value) = got["value"].as_array() else { return Largest::NotRead };
     let one = |held: &Value| Some((coin_facts::key(held["address"].as_str()?)?, held["amount"].as_str()?.parse().ok()?));
     value.iter().map(one).collect::<Option<Vec<_>>>().map_or(Largest::NotRead, Largest::Are)
+}
+
+fn list(v: &Value) -> impl Iterator<Item = &Value> {
+    v.as_array().into_iter().flatten()
+}
+
+/// One question to Solana: its `result`, or why there is none.
+async fn rpc(url: &str, method: &str, params: Value) -> Result<Value, Trouble> {
+    let mut got = post(url, method, &json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params })).await?;
+    if let Some(error) = got.get("error") {
+        let why = error["message"].as_str().unwrap_or("Solana gave no reason.").to_string();
+        return Err(Trouble::Refused(why));
+    }
+    Ok(got["result"].take())
+}
+
+/// Send `body` to Solana and read its answer, no longer than [`LARGEST_ANSWER`]. `method` is for the
+/// log alone, which never names a coin.
+async fn post(url: &str, method: &str, body: &Value) -> Result<Value, Trouble> {
+    let trouble = |why: String| {
+        tracing::warn!("Solana did not answer {method}: {why}");
+        Trouble::Unreachable("Solana did not answer. Try again in a minute.".into())
+    };
+    let client = humanity_protocol::http_client::client_builder()
+        .timeout(Duration::from_secs(12))
+        .build()
+        .map_err(|e| trouble(e.without_url().to_string()))?;
+    let mut response = client.post(url).json(body).send().await.map_err(|e| trouble(e.without_url().to_string()))?;
+    if !response.status().is_success() {
+        return Err(trouble(format!("status {}", response.status())));
+    }
+    let mut text = Vec::new();
+    while let Some(piece) = response.chunk().await.map_err(|e| trouble(e.without_url().to_string()))? {
+        if text.len() + piece.len() > LARGEST_ANSWER {
+            return Err(trouble("an answer over 4 MB".into()));
+        }
+        text.extend_from_slice(&piece);
+    }
+    serde_json::from_slice(&text).map_err(|e| trouble(e.to_string()))
 }

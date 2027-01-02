@@ -22,7 +22,7 @@ record of a direction. Rebuilt 2026-12-11 (this page used to list one file).
 | [model-pipeline.md](model-pipeline.md) | The GLB model pipeline as of v0.734; the current how-to is [docs/dev/adding-3d-models.md](../dev/adding-3d-models.md). |
 | [offline_playable_no_combat_milestone.md](offline_playable_no_combat_milestone.md) | The offline, no-combat milestone; its loop shipped, its CLI crate never existed. |
 | [offline_world_loop_scaffold.md](offline_world_loop_scaffold.md) | The offline world loop's split; the headless runner that exists is [headless-sim-runner.md](../design/headless-sim-runner.md). |
-| [crypto_exchange.md](crypto_exchange.md) | The March 2026 payment layer; its key derivation is superseded (see its banner and [wallet.md](../design/wallet.md)). |
+| [crypto_exchange.md](crypto_exchange.md) | The March 2026 payment layer; superseded, and the wallet was removed on 2027-01-01 (see its banner and [wallet.md](../design/wallet.md)). |
 
 ## Superseded
 

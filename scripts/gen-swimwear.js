@@ -86,19 +86,40 @@ function fineBody(src) {
   return { tris, fine, rows, last, places: rows.map((r) => placeRow(r, X)) };
 }
 
-/** `worn`: where the base points lie on the figure people have. */
+/** The cuts are lines on the raw base figure, and waves on the one people have, whose points lie otherwise by a few millimetres each: the
+ * neckline showed them (2027-01-01). So each place takes what the straightest field through the 4 cm round it says, measured on that figure. */
+function straight(cuts, places) {
+  const CELL = 0.04, WIDE = 0.018, cell = (p) => p.map((x) => Math.floor(x / CELL)), grid = new Map();
+  places.forEach((p, v) => { if (cuts[v] === null) return; const k = cell(p).join(); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(v); });
+  return cuts.map((f, v) => {
+    if (f === null || Math.abs(f) > 0.05) return f;
+    const p = places[v], c = cell(p), A = Array.from({ length: 4 }, () => [0, 0, 0, 0, 0]);
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) for (const q of grid.get([c[0] + i, c[1] + j, c[2] + k].join()) || []) {
+      const d = sub(places[q], p), l = len(d);
+      if (l > CELL || Math.sign(places[q][0]) * Math.sign(p[0]) < 0 && Math.abs(p[0]) > CELL) continue;
+      const w = Math.exp(-((l / WIDE) ** 2)), e = [1, d[0] / WIDE, d[1] / WIDE, d[2] / WIDE];
+      for (let a = 0; a < 4; a++) { for (let b = 0; b < 4; b++) A[a][b] += w * e[a] * e[b]; A[a][4] += w * e[a] * cuts[q]; }
+    }
+    for (let a = 1; a < 4; a++) A[a][a] += 0.02 * A[0][0];
+    for (let a = 0; a < 4; a++) { const row = A[a].map((x) => x / A[a][a]); A[a] = row; for (let b = 0; b < 4; b++) if (b !== a) { const t = A[b][a]; A[b] = A[b].map((x, i) => x - t * row[i]); } }
+    return A[0][4];
+  });
+}
+
+/** `worn`: where the base points lie on the figure people have, on which the cloth is cut. */
 function make(id, src, fb, worn) {
-  const { X, joint } = src, cut = CUT[id], depth = fb.places.map((p, v) => (inTrunk(src, fb, v) ? cut(p) : -1)).map((d) => (Math.abs(d) < SNAP ? 0 : d));
+  const { X, joint } = src, cut = CUT[id], own = fb.places.map((p, v) => (inTrunk(src, fb, v) ? cut(p) : null));
+  const even = worn ? straight(own, fb.rows.map((r) => placeRow(r, worn))) : own, depth = even.map((d) => d ?? -1).map((d) => (Math.abs(d) < SNAP ? 0 : d));
   const points = [], at = new Map();
   const point = (key, row, f) => { if (!at.has(key)) { at.set(key, points.length); points.push({ row, f }); } return at.get(key); };
-  const own = (v) => point(`${v}`, fb.last(v), Math.max(0, depth[v]));
+  const whole = (v) => point(`${v}`, fb.last(v), Math.max(0, depth[v]));
   const cloth = [];
   for (const t of fb.fine) {
     if (t.every((v) => depth[v] <= 0)) continue;
     const poly = [];
     t.forEach((a, i) => {
       const b = t[(i + 1) % 3];
-      if (depth[a] >= 0) poly.push(own(a));
+      if (depth[a] >= 0) poly.push(whole(a));
       if (depth[a] * depth[b] >= 0) return;
       const [lo, hi] = a < b ? [a, b] : [b, a], k = depth[lo] / (depth[lo] - depth[hi]);
       poly.push(point(`${lo}-${hi}`, combine([[fb.last(lo), 1 - k], [fb.last(hi), k]]), 0));

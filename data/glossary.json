@@ -1067,7 +1067,7 @@
     "public key": {
       "term": "Public Key",
       "category": "crypto",
-      "definition": "The half of your key that is safe to show anyone; the other half, your private key, stays secret on your device. In HumanityOS your public key is the long code that names your account on every server, and apps use it to check that a message or post really came from you. In Chat, open someone's profile and click their key to copy it; your wallet address is a separate key.",
+      "definition": "The half of your key that is safe to show anyone; the other half, your private key, stays secret on your device. In HumanityOS your public key is the long code that names your account on every server, and apps use it to check that a message or post really came from you. In Chat, open someone's profile and click their key to copy it.",
       "link": "https://en.wikipedia.org/wiki/Public-key_cryptography"
     },
     "identity": {
@@ -1105,41 +1105,11 @@
       "definition": "Holding your own cryptographic keys rather than entrusting them to a third party. Gives full control over assets and identity but requires personal responsibility for key security.",
       "link": ""
     },
-    "custodial": {
-      "term": "Custodial",
-      "category": "crypto",
-      "definition": "A service where a third party holds and manages your cryptographic keys on your behalf (like a bank holding your money). Convenient but introduces counterparty risk.",
-      "link": ""
-    },
-    "noncustodial": {
-      "term": "Non-Custodial",
-      "category": "crypto",
-      "definition": "A wallet or service where only you hold the private keys. No third party can access, freeze, or move your funds. Requires safeguarding your own recovery phrase or key file.",
-      "link": ""
-    },
     "solana": {
       "term": "Solana",
       "category": "crypto",
       "definition": "A high-performance blockchain supporting up to 65,000 transactions per second with ~400ms block times. Uses Proof of Stake with Proof of History for ordering. HumanityOS's chosen chain.",
       "link": "https://en.wikipedia.org/wiki/Solana_(blockchain_platform)"
-    },
-    "spl token": {
-      "term": "SPL Token",
-      "category": "crypto",
-      "definition": "Solana Program Library token standard, equivalent to Ethereum's ERC-20. Defines how fungible and non-fungible tokens are created and transferred on the Solana blockchain.",
-      "link": ""
-    },
-    "staking": {
-      "term": "Staking",
-      "category": "crypto",
-      "definition": "Locking cryptocurrency in a network to support blockchain operations (validation, security). Stakers earn rewards proportional to their stake. Helps secure Proof of Stake networks.",
-      "link": "https://en.wikipedia.org/wiki/Proof_of_stake"
-    },
-    "validator": {
-      "term": "Validator",
-      "category": "crypto",
-      "definition": "A node that participates in blockchain consensus by verifying transactions and proposing new blocks. Validators stake tokens as collateral and earn rewards for honest behavior.",
-      "link": "https://en.wikipedia.org/wiki/Proof_of_stake"
     },
     "transaction": {
       "term": "Transaction",
@@ -1264,51 +1234,6 @@
       "term": "USDC",
       "category": "crypto",
       "definition": "A stablecoin (token) pegged to the US Dollar. 1 USDC = $1. Issued by Circle. Good for storing value without price volatility."
-    },
-    "gas_fee": {
-      "term": "Gas Fee",
-      "category": "crypto",
-      "definition": "The small cost paid to the network for processing your transaction. On Solana, this is about $0.0003 per transaction."
-    },
-    "block_confirmation": {
-      "term": "Block Confirmation",
-      "category": "crypto",
-      "definition": "When the network verifies your transaction and adds it to the permanent record. On Solana, this happens in about 0.4 seconds."
-    },
-    "wallet_address": {
-      "term": "Wallet Address",
-      "category": "crypto",
-      "definition": "Your public identifier on the blockchain. A long string of letters and numbers. Safe to share. Like an email address for money."
-    },
-    "on_ramp": {
-      "term": "On-Ramp",
-      "category": "crypto",
-      "definition": "A service that lets you buy crypto with regular money (USD, EUR, etc.). Examples: Coinbase, MoonPay."
-    },
-    "off_ramp": {
-      "term": "Off-Ramp",
-      "category": "crypto",
-      "definition": "A service that lets you sell crypto for regular money and withdraw to your bank account."
-    },
-    "dex": {
-      "term": "DEX",
-      "category": "crypto",
-      "definition": "Decentralized Exchange. A platform for swapping tokens directly from your wallet, without an intermediary holding your funds. Jupiter is a DEX aggregator."
-    },
-    "cex": {
-      "term": "CEX",
-      "category": "crypto",
-      "definition": "Centralized Exchange. A company that holds your funds while you trade. Examples: Coinbase, Kraken, Binance. You trust them with your money."
-    },
-    "slippage": {
-      "term": "Slippage",
-      "category": "crypto",
-      "definition": "The difference between the expected price of a swap and the actual price when it executes. Usually very small (under 1%)."
-    },
-    "lamports": {
-      "term": "Lamports",
-      "category": "crypto",
-      "definition": "The smallest unit of SOL. 1 SOL = 1 billion lamports. Like how 1 dollar = 100 cents, but much smaller."
     },
     "relay": {
       "term": "Relay",
@@ -2649,16 +2574,6 @@
       "category": "crypto",
       "definition": "Text that has not been encrypted, readable by anyone who handles it along the way. HumanityOS warns you before sending a private message as plaintext, which only happens when the recipient's encryption key is not available."
     },
-    "mainnet": {
-      "term": "Mainnet",
-      "category": "crypto",
-      "definition": "The live blockchain network, where tokens hold real value and transactions are permanent. Anything you do there costs real money."
-    },
-    "testnet": {
-      "term": "Testnet / Devnet",
-      "category": "crypto",
-      "definition": "Practice copies of a blockchain network where the tokens are free and worthless. Solana runs two of them, Devnet and Testnet, so you can try things without risking anything."
-    },
     "blockchain": {
       "term": "Blockchain",
       "category": "crypto",
@@ -2676,11 +2591,6 @@
       "definition": "A token deliberately held at a steady value, usually one US dollar, instead of rising and falling like most cryptocurrencies. It is what people use to hold value on a blockchain without riding the price swings.",
       "link": "https://en.wikipedia.org/wiki/Stablecoin"
     },
-    "swap": {
-      "term": "Swap",
-      "category": "crypto",
-      "definition": "Trading one token straight for another from your own wallet, with no company holding your money in between. The price can move slightly between pressing the button and the trade completing, which is what slippage tolerance allows for."
-    },
     "creator_fee": {
       "term": "Creator fee",
       "category": "crypto",
@@ -2690,18 +2600,6 @@
       "term": "Trading pool",
       "category": "crypto",
       "definition": "A store of two coins on a blockchain, such as a new coin and SOL, that a program trades from, so anybody can buy or sell at any time without waiting for another person. The price follows from how much of each is in it: buying a coin pushes its price up, and selling pushes it down. The money in the pool is all there is to pay everybody who sells there, and whoever put it in can often take it out again."
-    },
-    "smart_contract": {
-      "term": "Smart Contract",
-      "category": "crypto",
-      "definition": "A program stored on a blockchain that runs exactly as written whenever someone calls it, with no company in the middle. Swapping tokens and staking work by calling one.",
-      "link": "https://en.wikipedia.org/wiki/Smart_contract"
-    },
-    "proof_of_stake": {
-      "term": "Proof of Stake",
-      "category": "crypto",
-      "definition": "The method a blockchain uses to decide who adds the next block: computers put their own coins up as a deposit and lose them if they cheat. It replaces the electricity-hungry mining that older chains use.",
-      "link": "https://en.wikipedia.org/wiki/Proof_of_stake"
     },
     "ciphertext": {
       "term": "Ciphertext",
@@ -2847,7 +2745,7 @@
     "wallet": {
       "term": "Wallet",
       "category": "crypto",
-      "definition": "Where your coins are kept track of. A crypto wallet is really a key: whoever holds the key can move the coins. Your HumanityOS wallet key is made from your recovery phrase and stays on your device, so nobody else can move what is in it, and if you lose both the device and the phrase, nobody can get it back for you.",
+      "definition": "Where your coins are kept track of. A crypto wallet is really a key: whoever holds the key can move the coins. HumanityOS has no wallet of its own. Whoever keeps coins needs one from somebody else, and if its key is lost, nobody can get the coins back.",
       "link": "https://en.wikipedia.org/wiki/Cryptocurrency_wallet"
     },
     "verified_member": {

@@ -807,6 +807,7 @@ function nothingRan(runs, args) {
 async function main() {
   // What the build and the tests write goes into one folder outside the system's temp folder, deleted at the end.
   require("./lib/scratch.js").strict("lib-tests");
+  require("./lib/measuring.js").wait("lib-tests");
   const programs = buildTestPrograms();
   for (const p of programs) BUILT_STAMPS.set(p.exe, exeStamp(p.exe));
   try {

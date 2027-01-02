@@ -11,7 +11,7 @@
 
 **Checked against the code 2026-12-16.** Layer 1 is as described (`scripts/sync-web-root.sh`, the
 `*.github.io` banner in `web/shared/shell.js`), Layer 2 stays declined, and **Layer 3 is done**: the
-second server is public.guide, provisioned from `ops/vps/node.env.public.guide` with the same
+second server is public.guide, set up from its entry in `data/admin/servers.json` with the same
 `scripts/provision-vps.sh`, and it shares #global and #announcements with united-humanity.us by
 federation ([federation-live-check.md](federation-live-check.md)). So the "second relay" role below
 is live, not waiting. Detection is still `.github/workflows/uptime.yml`.
@@ -91,20 +91,11 @@ switching nameservers back at any time.
 - Pick a provider with no shared failure domain with Namecheap: Hetzner
   (CX22, ~4.5 EUR/mo, Falkenstein/Helsinki), OVH, or Racknerd all fit. Any
   Debian 12 x64 box with 2 GB RAM works (the relay idles at ~20 MB RSS).
-- Boot Debian 12, add the operator SSH key, then from this repo:
-  1. Copy `ops/vps/node.env.united-humanity.us` (the main server's settings) to
-     `/opt/Humanity/node.env` on the box and change its domain lines (this is the
-     domain-parametric seam built 2026-08-11; for a pure mirror, a subdomain like
-     `mirror.united-humanity.us` or a sibling domain both work). Keep its
-     `HUMANITY_SSH_KEYS=ops/vps/operator-pubkeys.txt` line: since 2026-11-28 the script
-     adds the operator's keys only when that line asks for them, and refuses to
-     start without a domain and a mail address. Add the mail line on the box by
-     hand (`echo 'HUMANITY_CERT_MAIL=<address>' >> /opt/Humanity/node.env`): it is a
-     personal address and stays out of the repo. Commit the new server's file,
-     without that line, beside it as `ops/vps/node.env.<server>`.
-  2. Run `scripts/provision-vps.sh`. It installs nginx, certs, the relay,
-     backups, and the assertions; it is idempotent and fetches the prebuilt
-     relay binary (sha256-verified) instead of compiling.
+- Boot Debian 13 with the keys of `ops/vps/operator-pubkeys.txt`, write the server's entry in
+  `data/admin/servers.json`, point its names to it, then `just add-server <name>`
+  (docs/ai/release.md, "Our servers: one list"). It runs `scripts/provision-vps.sh` there,
+  which installs nginx, certs, the relay, backups, and the assertions; that is idempotent and
+  fetches the prebuilt relay binary (sha256-verified) instead of compiling.
 - Roles, in order of ambition:
   a. STATIC MIRROR + off-site backup target now (rsync the web root +
      receive the DB backup pulls, so backups stop being Windows-PC-only).
@@ -126,7 +117,7 @@ switching nameservers back at any time.
   outages. DNS flips at Namecheap are NOT worth it mid-outage (slow TTL,
   manual, and their panel may be part of the maintenance).
 - Detection: the uptime workflow (.github/workflows/uptime.yml) probes
-  every ~15 min from GitHub's network and is how both 2026-08 outages were
+  every server of data/admin/servers.json every ~15 min from GitHub's network and is how both 2026-08 outages were
   pinned to the minute. Its red runs are the signal; the session AI arms a
   recovery watch and re-runs the failed deploy legs when the box returns.
 

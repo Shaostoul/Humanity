@@ -126,7 +126,7 @@ fn fresh(page: GuiPage, width: f32) -> Bench {
 
 /// The list of one-column pages here is docs/PAGES.md's.
 ///
-/// Seen red 2026-12-24 with Wallet taken out of `one_column`: "Wallet: one_column and docs/PAGES.md disagree".
+/// Seen red 2026-12-24 with a page taken out of `one_column`: "one_column and docs/PAGES.md disagree".
 #[test]
 fn the_one_column_pages_are_the_listed_ones() {
     let doc = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/docs/PAGES.md")).expect("docs/PAGES.md");

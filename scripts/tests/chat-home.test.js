@@ -289,7 +289,7 @@ test("the wire is starts.rs's: ask, choose and read the answer by its own names"
   assert.deepEqual(Object.keys(notOffered).sort(), Object.keys(FIELDS.StartOffer).sort(), "a start's are StartOffer's");
   for (const [k, f] of Object.entries(FIELDS.HomeAnswer)) assert.equal(f.optional, !["plot", "starts"].includes(k), `${k} is left out when empty: ${f.optional}`);
   assert.deepEqual(MADE_UP.map((s) => [s.id, s.offered]), [["cabin", true], ["apartment", false], ["homestead", true]], "the made-up server's starts read by the reader that reads data/homes/starts.ron");
-  assert.deepEqual(rustRefusals(), ["holds_one", "full", "not_offered", "no_ship", "again", ...MOVES_ONLY, "not_open"]);
+  assert.deepEqual(rustRefusals(), ["holds_one", "full", "not_offered", "no_ship", "again", ...MOVES_ONLY, "not_open", "visitor"]);
 
   const page = loadPage();
   assert.deepEqual(page.sock.sent, [{ type: HOME_REQUEST }], "opening the window asks with HOME_REQUEST, nothing else");
@@ -614,6 +614,7 @@ test("each refusal shows the server's own sentence, word for word", () => {
     no_ship: {},
     again: {},
     not_open: { starts: offers },
+    visitor: { starts: offers },
   };
   assert.deepEqual(Object.keys(shapes), REFUSALS, "every refusal in starts.rs is tried");
   for (const refused of REFUSALS) {
@@ -662,7 +663,9 @@ test("in Chinese the window says the refusals and this ship's own starts in Chin
   starts.push({ id: "own", name: "Our own hall", sentence: "The operator wrote this.", offered: true, why_not: "", free: 1 });
   for (const refused of REFUSALS) {
     page.answer(answer({ starts, refused, message: "The server's English." }));
-    assert.equal(page.status(), zh("zh.json").where_you_live["refused_" + refused], refused + " in Chinese");
+    // A sentence nobody has translated yet stands in English, and never as the key.
+    const words = zh("zh.json").where_you_live["refused_" + refused] || (refused === "visitor" && zh("en.json").where_you_live.refused_visitor);
+    assert.equal(page.status(), words, refused + " in Chinese");
   }
   await new Promise((r) => setTimeout(r, 0));
   const words = zh("zh/homes/starts.ron.json").words;

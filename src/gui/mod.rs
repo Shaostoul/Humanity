@@ -347,9 +347,9 @@ pub struct ServerInfo {
     /// The rules its shared world plays by: Peaceful or Combat, and the preset (2026-12-23).
     #[serde(default)]
     pub rules: Option<crate::relay::storage::GameplayRules>,
-    /// Its shared world lets in verified people only, for now (2027-01-01).
+    /// Who may enter its shared world (2027-01-01); none where it has none.
     #[serde(default)]
-    pub world_verified_only: bool,
+    pub world_for: Option<crate::relay::world_line::Who>,
 }
 
 /// The WHERE half of a Play pairing (docs/design/play-characters.md): which
@@ -401,7 +401,7 @@ pub enum GuiPage {
     Market,
     /// Profile, your own page (called `Real` in code until 2026-11-27, renamed to what people see):
     /// one page with a section_nav sidebar folding in the profile's sections (body, identity,
-    /// notes, network, interests, skills, social links, streaming) plus Wallet, Market and
+    /// notes, network, interests, skills, social links, streaming) plus Market and
     /// Organisations. pages/profile.rs.
     Profile,
     // v0.1147: GuiPage::Civilization removed (its Mission Dashboard lives in the Humanity tab; docs/PAGES.md).
@@ -410,7 +410,6 @@ pub enum GuiPage {
     Music, // explore, tune, keep, export and see the game's music (docs/design/music-page.md)
     Notes,
     Calendar,
-    Wallet,
     /// Stuff (2026-12-10, docs/design/stuff.md): the things you own in real life, how many and where
     /// each is kept, encrypted on this device; the page the Stuff category opens. pages/stuff.rs.
     Stuff,
@@ -589,7 +588,7 @@ pub struct GuiState {
     // The Network Profile's pronouns, location and website, saved with the profile (own_profile.rs).
     /// Building and the construction editor (src/gui/areas/build.rs; docs/design/base-service.md, prep B).
     pub build: crate::gui::areas::build::BuildArea,
-    /// Market, listings and wallet (src/gui/areas/market.rs; docs/design/base-service.md, prep B).
+    /// Market, listings and Check a coin (src/gui/areas/market.rs; docs/design/base-service.md, prep B).
     pub market: crate::gui::areas::market::MarketArea,
 
     // ── NPC walk-up talk (v0.797, operator: "I can't interact with NPCs at all") ──
@@ -615,8 +614,6 @@ pub struct GuiState {
 
 
 
-
-    // ── Wallet state ──
 
     // ── Crafting state ──
 
@@ -783,8 +780,6 @@ impl GuiState {
             Some(s) => s.clone(),
             None => return,
         };
-        // The wallet's address, from its own key under its own label (src/net/identity.rs).
-        self.market.wallet_address = keys.wallet_address();
         match keys.pq_identity() {
             Ok(pq) => {
                 self.profile.profile_public_key = pq.dilithium_hex;
