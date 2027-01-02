@@ -1999,6 +1999,9 @@ fn fs_surface(in: VertexOutput) -> FragOut {
 // An entry and pipelines of their own (ShaderClass::People), the only ones that keep HAS_FINISHES. While people were drawn by
 // fs_surface, every wall carried their skin, cloth and hair, and an empty square took 2.4 ms longer for it.
 
+// How much of the light and dark painted into an older hairstyle's picture is drawn. LOCKSTEP with scripts/lib/garment-texture.js.
+const HAIR_PAINTED: f32 = 0.45;
+
 // Where a character pack's colour lies for a place on the garment: its left half.
 fn character_uv(uv: vec2<f32>) -> vec2<f32> {
     return vec2<f32>(clamp(fract(uv.x), 0.002, 0.998) * 0.5, uv.y);
@@ -2146,10 +2149,10 @@ fn fs_people(in: VertexOutput) -> FragOut {
                 }
                 out_alpha = ch_col.a;
             }
-            // The person's hair colour laid over the strands' light and dark (params2.w is the
-            // texture's mean luminance, so the average is the colour chosen).
+            // The person's hair colour laid over the strands' light and dark (params2.w is the light the picture is divided by, so the
+            // average is the colour chosen). The older hairstyles' pictures have shine painted in: less than half of it stays.
             let ch_luma = dot(ch_col.rgb, vec3<f32>(0.2126, 0.7152, 0.0722));
-            albedo = material.base_color.rgb * clamp(ch_luma / max(material.params2.w, 0.005), 0.0, 3.0);
+            albedo = material.base_color.rgb * clamp(pow(max(ch_luma, 1.0e-5) / max(material.params2.w, 1.0e-4), select(HAIR_PAINTED, 1.0, material.params2.y > 1.5)), 0.0, 3.0);
             if (in.edges.x > 0.25) {
                 albedo = hair_tone(albedo, in.uv.y, 0.5);
             }

@@ -29,6 +29,7 @@
 
 'use strict';
 const texture = require('./garment-texture.js');
+const { raster } = texture;
 
 // How much lies between the lightest and the darkest of the fine shade, in millimetres, and the most
 // a texel's shade counts for (natural-log units).
@@ -57,33 +58,6 @@ const LIMBS = [
   // The arms and the hands: on the dark pictures of men they are up to 1.7 times as light as the face.
   { beside: (x, y) => y > 0.60 && Math.abs(x) > 0.27 && Math.abs(x) < 0.35, on: (x, y) => (y > 0.60 ? smooth(0.16, 0.20, Math.abs(x)) : 0), lighter: (x, y) => (y > 0.60 ? smooth(0.16, 0.20, Math.abs(x)) : 0) },
 ];
-
-/**
- * Lay a value given at each corner over the picture: for every triangle, `at` (three values) is
- * interpolated into the texels it covers, the largest winning, half a texel beyond its edges too.
- */
-function raster(tris, size, out) {
-  for (const { uv, at } of tris) {
-    const [a, b, c] = uv.map(([u, v]) => [u * size - 0.5, v * size - 0.5]);
-    const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-    if (Math.abs(area) < 1e-9) continue;
-    const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]) - 1)), x1 = Math.min(size - 1, Math.ceil(Math.max(a[0], b[0], c[0]) + 1));
-    const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]) - 1)), y1 = Math.min(size - 1, Math.ceil(Math.max(a[1], b[1], c[1]) + 1));
-    // A texel's worth of each corner's weight, so edges reach half a texel out.
-    const reach = (p, q) => 0.75 * Math.hypot(q[0] - p[0], q[1] - p[1]) / Math.abs(area);
-    const ra = reach(b, c), rb = reach(c, a), rc = reach(a, b);
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const wb = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / area;
-      const wc = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / area;
-      const wa = 1 - wb - wc;
-      if (wa < -ra || wb < -rb || wc < -rc) continue;
-      const v = Math.max(0, wa) * at[0] + Math.max(0, wb) * at[1] + Math.max(0, wc) * at[2];
-      const i = y * size + x;
-      if (v > out[i]) out[i] = Math.min(1, v);
-    }
-  }
-  return out;
-}
 
 /**
  * Fill every texel no triangle covers from the skin nearest it (pull and push: the covered texels are
