@@ -582,10 +582,12 @@ fn draw_camera_blur(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint
     state.prefs.settings_dirty |= changed;
     // Photo mode opens over the world, so its button takes you there.
     let key = state.prefs.keybinds.key_words(humanity_core::input::bindings::GameAction::PhotoMode);
-    if widgets::Button::secondary(&tf("graphics.photo_mode", &[("key", &key)])).hint("graphics.photo_mode_hint").disabled(!state.world.world_entered).show(ui, theme) {
-        state.world.photo.asked = true;
-        state.enter_world();
-    }
+    widgets::settings_row(ui, theme, t("controls.action.photo_mode"), |ui| {
+        if widgets::Button::secondary(&tf("graphics.photo_mode", &[("key", &key)])).hint("graphics.photo_mode_hint").disabled(!state.world.world_entered).show(ui, theme) {
+            state.world.photo.asked = true;
+            state.enter_world();
+        }
+    });
     graphics_hint(ui, theme, hint, "photo_mode");
 }
 
@@ -1236,8 +1238,7 @@ fn group_sky(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
     // the Download button stands in for it.
     if state.prefs.settings.sky_milkyway_glow {
         ui.add_space(theme.spacing_xs);
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(t("graphics.sky_glow_tier")).color(theme.text_secondary()).size(theme.font_size_small));
+        widgets::settings_row(ui, theme, t("graphics.sky_glow_tier").trim_end_matches(':'), |ui| {
             let std_sel = state.prefs.settings.sky_glow_tier != "ultra";
             if ui.selectable_label(std_sel, RichText::new(t("graphics.sky_glow_standard")).size(theme.font_size_small)).hint("settings.graphics.glow_standard_hint").clicked() && !std_sel {
                 state.prefs.settings.sky_glow_tier = "standard".to_string();

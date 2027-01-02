@@ -526,16 +526,23 @@ slider's rainbow edge is the one thing that moves by itself; with Reduce motion 
 as their settings are and as they would be with `change` (settings by their names in config.json), a line between.
 
 - **It is the game's own frame, not a model of one.** While the page shows it, `src/engine/setting_preview.rs` draws the
-  world behind the page for some twenty frames each way, keeps a picture of both, and stops. So any setting the
+  world behind the page for some twenty frames each way, keeps a picture of both, draws it as it is once more, and stops. So any setting the
   drawing reads can be shown: add its name to `lendable!` in `src/gui/widgets/setting_preview.rs`.
 - **The person's settings are never changed by it.** The other choice is lent to the drawing and taken back before the
   page is drawn; a save meanwhile keeps their own.
-- **Cost.** Nothing before and after. While it draws, each frame costs what a frame of the game costs there; what one
-  preview took is in the log (`[SettingPreview]`).
+- **Cost.** Nothing before and after. While it draws, each frame costs what a frame of the game costs there. Measured
+  2027-01-01 on Main Street by day on the highest graphics (RTX 4070, 2560x1387, 50 to 57 ms a frame): both pictures are
+  there after 2.3 to 2.9 s, for plants and how far you see after 6.3 to 6.8 s, and the third drawing takes half as long
+  again. Several on one page are drawn one after the other. What one took is in the log (`[SettingPreview]`).
+- **Why a third time.** A place is never twice the same: grass sways, steam rises, the computer does something else. What the
+  first and the third drawing differ by is the place's own doing, and only what goes beyond it is the setting's.
 - **Frames a second.** Under the two pictures it says about how many frames a second each way would give here: a frame's
-  work on the processor or on the graphics card, whichever is longer, measured while the two were drawn. Where the card
-  has no timers it says nothing. `Shown::frame_ms` is the number, for a page that wants it in other words.
-- **Where the two look the same** from where the person stands, it says so. Where no world is loaded, the pictures
+  work on the processor or on the graphics card, whichever is longer, the middle one of the last half of the frames.
+  Where the two times of now are further from each other than the other way is from them, it says that both run about
+  equally fast. Where the card has no timers it says nothing. `Shown::speed` has it, for a page that wants it in other words.
+- **Where the two look the same** from where the person stands, it says so: when no more than twice as many pieces of the
+  picture (16 by 16 dots, by their color) differ as between the two drawings of now. In a close-up the pieces are compared by
+  how sharp they are, since smooth edges change single dots and no color. Where no world is loaded, the pictures
   `data/gui/pictures/settings/<setting>/<choice>.webp` stand in, and it says so too.
 - How many frames, which settings need more, and which are shown dot for dot, twice as large (smooth edges):
   `data/gui/setting_previews.ron`.

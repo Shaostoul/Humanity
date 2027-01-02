@@ -1,8 +1,8 @@
 //! Settings > Safety (step B of docs/design/blocking-and-safe-mode.md, section 10c, 2026-10-09):
 //! first, What is protected, and what is not (2026-12-08), drawn by safety_what_is_protected.rs,
 //! whose button opens the short page about it in the Library; then "Who can reach me", one row per kind of contact the server checks
-//! (Messages, Voice messages, Calls, Gifts, Your name in the world: `ReachKind::ALL`) with the audiences each takes in plain words and a line under each saying what the current choice
-//! means; "People I choose" (10c-ii), the person's friends, each once with three ticks
+//! (Messages, Voice messages, Calls, Gifts, Your name in the world: `ReachKind::ALL`) with the audiences each takes in plain words, what a choice means behind its ?
+//! (one line a setting since 2027-01-01, docs/design/settings-page.md, section 7); "People I choose" (10c-ii), the person's friends, each once with three ticks
 //! (Message, Call, Give); the Requests list (also in Chat, under DMs), where a request can
 //! also be blocked; Reports about your groups (10j), drawn by safety_group_reports.rs; Warnings
 //! (step F, 10g), the "Warnings on messages" switch; Blocked people (step C, 10d), each with the
@@ -27,127 +27,81 @@ use egui::RichText;
 use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
+use crate::gui::pages::settings::levels::{self, Level};
 use crate::gui::widgets;
 use crate::gui::GuiState;
 use crate::net::reach::{Audience, FriendTicks, ReachKind, ReachSettings};
 
-/// The section's content, drawn inside its tinted band by `pages::settings::draw`. `accent` is
-/// the band's colour, which the subsection headers wear.
-pub(crate) fn draw_safety_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: egui::Color32) {
+/// The section's content, drawn by `pages::settings::draw`: one line a setting, its words behind the ?
+/// (docs/design/settings-page.md, section 7).
+pub(crate) fn draw_safety_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // Step G: the protected setup's always-visible line, first on the page while it is on (10h).
     super::safety_protected::draw_status_line(ui, theme, state);
     // What is protected, and what is not (2026-12-08, gap F3): the short page in plain words, first,
     // online or not (safety_what_is_protected.rs).
-    super::safety_what_is_protected::draw_section(ui, theme, state, accent);
-    widgets::subsection_header(
-        ui,
-        theme,
-        accent,
-        t("chat.my_code.who_can_reach"),
-        t("safety.reach_intro"),
-    );
-    if !crate::engine::dm::ensure_dm_store(state) {
-        widgets::body_hint(
-            ui,
-            theme,
-            t("safety.reach_offline"),
-        );
-        // The warnings switch and the block list are this device's, not a server's, so they are
-        // shown offline too.
-        draw_warnings_switch(ui, theme, state, accent);
-        draw_blocked_people(ui, theme, state, accent);
-        super::safety_protected::draw_protected_section(ui, theme, state, accent);
-        super::safety_content_policy::draw_section(ui, theme, state, accent);
-        return;
-    }
-    let server_said = crate::engine::reach::current(state);
+    super::safety_what_is_protected::draw_section(ui, theme, state);
+    let hint = state.prefs.settings.hint_display;
+    let here = crate::engine::dm::ensure_dm_store(state);
+    let server_said = if here { crate::engine::reach::current(state) } else { None };
     let shown = server_said.unwrap_or_default();
-
-    // Where the rows' values came from, and whether a change is still on its way.
-    let note = match state.chat.reach.asked {
-        Some((_, at)) if at.elapsed() < crate::engine::reach::REACH_ANSWER_WAIT => {
-            ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
-            Some(t("safety.reach_saving"))
-        }
-        Some(_) => Some(t("safety.reach_unconfirmed")),
-        None if server_said.is_none() => Some(t("safety.reach_defaults")),
-        None => None,
-    };
-    if let Some(note) = note {
-        ui.label(RichText::new(note).size(theme.font_size_small).color(theme.warning()));
-    }
-    if !state.chat.reach.status.is_empty() {
-        ui.label(RichText::new(&state.chat.reach.status).size(theme.font_size_small).color(theme.warning()));
-    }
-    ui.add_space(theme.spacing_sm);
-
     let mut clicked: Option<(ReachKind, Audience)> = None;
-    for kind in ReachKind::ALL {
-        let current = shown.get(kind);
-        widgets::card(ui, theme, |ui| {
-            ui.set_min_width(ui.available_width());
-            widgets::subsection_label(ui, theme, kind.label());
-            ui.horizontal_wrapped(|ui| {
-                for audience in Audience::ALL.into_iter().filter(|a| kind.takes(*a)) {
-                    let active = current == audience;
-                    // Offline, a click says to connect (engine/reach.rs `ask`) rather than
-                    // greying the choices out, so the page still reads plainly.
-                    if widgets::Button::secondary(audience.label()).active(active).show(ui, theme) && !active {
-                        clicked = Some((kind, audience));
-                    }
-                }
-            });
-            ui.add_space(theme.spacing_xs);
-            widgets::body_hint(ui, theme, current.meaning(kind));
-            if kind == ReachKind::Name {
-                widgets::body_hint(ui, theme, t("safety.name_limits"));
+    widgets::card_titled(ui, theme, hint, t("chat.my_code.who_can_reach"), t("safety.reach_intro"), |ui| {
+        // The rest of the page is this device's, not a server's, so it is shown offline too.
+        if !here {
+            widgets::body_hint(ui, theme, t("safety.reach_offline"));
+            return;
+        }
+        // Where the rows' values came from, and whether a change is still on its way.
+        let note = match state.chat.reach.asked {
+            Some((_, at)) if at.elapsed() < crate::engine::reach::REACH_ANSWER_WAIT => {
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
+                Some(t("safety.reach_saving"))
             }
-        });
-        ui.add_space(theme.spacing_sm);
-    }
+            Some(_) => Some(t("safety.reach_unconfirmed")),
+            None if server_said.is_none() => Some(t("safety.reach_defaults")),
+            None => None,
+        };
+        for line in note.into_iter().chain((!state.chat.reach.status.is_empty()).then_some(state.chat.reach.status.as_str())) {
+            ui.label(RichText::new(line).size(theme.font_size_small).color(theme.warning()));
+        }
+        for kind in ReachKind::ALL {
+            // Offline, a click says to connect (engine/reach.rs `ask`) rather than greying the choices out.
+            let all: Vec<Level> = Audience::ALL
+                .into_iter()
+                .filter(|a| kind.takes(*a))
+                .map(|a| Level::new(a.wire(), a.label(), a.meaning(kind)).hinted(&format!("reach.meaning.{}.{}", kind.wire(), a.wire())))
+                .collect();
+            let limits = if kind == ReachKind::Name { t("safety.name_limits") } else { "" };
+            if let Some(to) = levels::plain(ui, theme, hint, kind.wire(), kind.label(), "safety.reach_intro", &all, shown.get(kind).wire(), &[limits]) {
+                clicked = Audience::ALL.into_iter().find(|a| a.wire() == to).map(|a| (kind, a));
+            }
+        }
+    });
     if let Some((kind, audience)) = clicked {
         crate::engine::reach::ask(state, kind, audience);
     }
+    if here {
+        draw_chosen_list(ui, theme, state, shown);
+        widgets::card_titled(ui, theme, hint, t("safety.requests"), t("safety.requests_intro"), |ui| draw_requests_list(ui, theme, state));
+        // 10j: reports members of a group I created sent me (safety_group_reports.rs).
+        super::safety_group_reports::draw_section(ui, theme, state);
+    }
 
-    draw_chosen_list(ui, theme, state, accent, shown);
-
-    widgets::subsection_header(
-        ui,
-        theme,
-        accent,
-        t("safety.requests"),
-        t("safety.requests_intro"),
-    );
-    widgets::card(ui, theme, |ui| {
-        ui.set_min_width(ui.available_width());
-        draw_requests_list(ui, theme, state);
-    });
-    // 10j: reports members of a group I created sent me (safety_group_reports.rs).
-    super::safety_group_reports::draw_section(ui, theme, state, accent);
-
-    draw_warnings_switch(ui, theme, state, accent);
-    draw_blocked_people(ui, theme, state, accent);
-    super::safety_protected::draw_protected_section(ui, theme, state, accent);
+    draw_warnings_switch(ui, theme, state);
+    draw_blocked_people(ui, theme, state);
+    super::safety_protected::draw_protected_section(ui, theme, state);
     // What is not allowed, and how to report it: the content policy, last (safety_content_policy.rs).
-    super::safety_content_policy::draw_section(ui, theme, state, accent);
+    super::safety_content_policy::draw_section(ui, theme, state);
 }
 
 /// Settings > Safety > Warnings (step F of docs/design/blocking-and-safe-mode.md, 10g): the
 /// "Warnings on messages" switch, On by default and saved with the other settings (AppConfig
 /// `warnings_on_messages`, through `settings_dirty`), and the plain account of what the warnings
 /// and the recovery-phrase guard do and cannot do (6.5).
-pub(crate) fn draw_warnings_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: egui::Color32) {
-    widgets::subsection_header(
-        ui,
-        theme,
-        accent,
-        t("safety.warnings"),
-        t("safety.warnings_intro"),
-    );
-    widgets::card(ui, theme, |ui| {
-        ui.set_min_width(ui.available_width());
+pub(crate) fn draw_warnings_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    widgets::card_wide(ui, theme, |ui| {
         let mut on = state.prefs.settings.warnings_on_messages;
-        if widgets::toggle(ui, theme, t("safety.warnings_switch"), &mut on) {
+        if widgets::with_hint(ui, "safety.warnings_switch_help", |ui| widgets::toggle(ui, theme, t("safety.warnings_switch"), &mut on)) {
             if on {
                 state.prefs.settings.warnings_on_messages = true;
                 state.prefs.settings_dirty = true;
@@ -156,35 +110,18 @@ pub(crate) fn draw_warnings_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 crate::engine::protected::perform(state, crate::net::protected::ProtectedAction::WarningsOff);
             }
         }
-        widgets::body_hint(
-            ui,
-            theme,
-            t("safety.warnings_on_off"),
-        );
-        widgets::body_hint(
-            ui,
-            theme,
-            t("safety.links_note"),
-        );
-        widgets::body_hint(
-            ui,
-            theme,
-            t("safety.encrypted_note"),
-        );
-        widgets::body_hint(
-            ui,
-            theme,
-            t("safety.phrase_note"),
-        );
+        let says = [t("safety.warnings_intro"), t("safety.warnings_on_off"), t("safety.links_note"), t("safety.encrypted_note"), t("safety.phrase_note")];
+        levels::words(ui, theme, state.prefs.settings.hint_display, &[], "", &says);
     });
+    ui.add_space(theme.spacing_sm);
 }
 
 /// "People I choose" (10c-ii): each friend (someone we have given a pass, or a mutual follow
 /// still owed one) once, with three ticks, Message, Call and Give. Changing a tick re-issues
 /// the pass they hold from us to allow exactly what is ticked (engine/reach.rs `set_tick`).
-/// Above the list, one line saying when the ticks count and, directly under it, one saying
-/// which rows use them now, built from the person's settings as the server last said them
-/// (`shown`), so the ticks never look as though they decide a row set to "Friends".
+/// It stands closed, and the line under its name says which rows use the ticks now, built from the
+/// person's settings as the server last said them, so the ticks never look as though they decide a
+/// row set to "Friends"; opened, it first says when they count.
 /// The rows of "People I choose": each person once (net/dm_store.rs `people_to_choose`: everyone
 /// holding a pass from us and every mutual follow; someone whose pass my other device withdrew,
 /// 10m R3, only while still a mutual follow, 10n N6), sorted by name, with their ticks (the choice,
@@ -214,25 +151,19 @@ pub(crate) fn chosen_rows(state: &GuiState) -> Vec<(String, String, FriendTicks,
     friends
 }
 
-fn draw_chosen_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: egui::Color32, shown: ReachSettings) {
-    widgets::subsection_header(
-        ui,
-        theme,
-        accent,
-        t("reach.audience.chosen"),
-        t("safety.chosen_intro"),
-    );
+fn draw_chosen_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, shown: ReachSettings) {
     if state.chat.dm_store.is_none() {
         return;
     }
     let friends = chosen_rows(state);
 
     let mut toggled: Option<(String, ReachKind, bool)> = None;
-    widgets::card(ui, theme, |ui| {
-        ui.set_min_width(ui.available_width());
-        // The two lines above the list (10c-ii): when the ticks count, then which rows use them now.
+    // The line under its name says which rows use the ticks now, also while it is closed.
+    let in_use = crate::net::reach::chosen_in_use_line(&shown);
+    super::settings::folded(ui, theme, state, "safety_chosen", t("reach.audience.chosen"), &in_use, |ui, _| {
+        // When the ticks count (10c-ii), and what one does.
+        widgets::body_hint(ui, theme, t("safety.chosen_intro"));
         widgets::body_hint(ui, theme, crate::net::reach::chosen_ticks_note());
-        widgets::body_hint(ui, theme, &crate::net::reach::chosen_in_use_line(&shown));
         ui.add_space(theme.spacing_xs);
         if friends.is_empty() {
             widgets::body_hint(
@@ -334,16 +265,9 @@ pub(crate) fn draw_requests_list(ui: &mut egui::Ui, theme: &Theme, state: &mut G
 /// Settings > Safety > Blocked people (step C of docs/design/blocking-and-safe-mode.md, 10d): each
 /// person by the member list's name (or the start of their key), the date they were blocked, and
 /// Unblock. The list is this identity's on this device, so it is the same on every server.
-pub(crate) fn draw_blocked_people(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, accent: egui::Color32) {
-    widgets::subsection_header(
-        ui,
-        theme,
-        accent,
-        t("safety.blocked"),
-        t("safety.blocked_intro"),
-    );
-    widgets::card(ui, theme, |ui| {
-        ui.set_min_width(ui.available_width());
+pub(crate) fn draw_blocked_people(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    let says = format!("{}\n\n{}", t("safety.blocked_intro"), t("safety.blocked_limits"));
+    widgets::card_titled(ui, theme, state.prefs.settings.hint_display, t("safety.blocked"), &says, |ui| {
         crate::engine::block::ensure_block_list(state);
         // What this device could not read of the list, before the people it knows of.
         if let Some(list) = &state.chat.block_list {
@@ -382,11 +306,6 @@ pub(crate) fn draw_blocked_people(ui: &mut egui::Ui, theme: &Theme, state: &mut 
             crate::engine::block::unblock_listed(state, &id);
         }
     });
-    widgets::body_hint(
-        ui,
-        theme,
-        t("safety.blocked_limits"),
-    );
 }
 
 /// The day a block was made, `YYYY-MM-DD` (UTC).
@@ -414,7 +333,7 @@ mod tests {
             let (ctx, theme) = (crate::gui::headless::context(), crate::gui::theme::load_theme());
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 900.0))), ..Default::default() };
             let full = ctx.run_pass(input, |ctx| {
-                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_blocked_people(ui, &theme, state, theme.info())));
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_blocked_people(ui, &theme, state)));
             });
             let mut out = String::new();
             full.shapes.iter().for_each(|c| walk(&c.shape, &mut out));

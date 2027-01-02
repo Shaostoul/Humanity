@@ -293,7 +293,9 @@ pub fn card_wide(ui: &mut Ui, theme: &Theme, add_contents: impl FnOnce(&mut Ui))
 pub fn card_titled(ui: &mut Ui, theme: &Theme, mode: super::HintDisplay, title: &str, says: &str, add_contents: impl FnOnce(&mut Ui)) {
     card_wide(ui, theme, |ui| {
         let words = ui.label(RichText::new(title).size(theme.font_size_heading).color(theme.text_strong()));
-        named_rows::note(ui, title, words.rect);
+        // As tall as a line of settings, so the ? stands level with the middle of the larger words.
+        let high = words.rect.height().min(ui.spacing().interact_size.y);
+        named_rows::note(ui, title, egui::Rect::from_center_size(words.rect.center(), Vec2::new(words.rect.width(), high)));
         if says.is_empty() {
             named_rows::take_last(ui);
             ui.add_space(theme.spacing_sm);

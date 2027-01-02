@@ -159,6 +159,9 @@ pub(crate) fn section_name(cat: SettingsCategory) -> &'static str {
 
 /// How wide the page's column is at most, in points: three pictures side by side (front.rs).
 const COLUMN: f32 = 1290.0;
+/// On a screen lower than this (a phone turned sideways), in points, the top of an open part scrolls away with it: with the
+/// keyboard up it would leave the box being typed in no room (phone_path_tests.rs).
+const LOW: f32 = 700.0;
 /// How wide "Find a setting" is beside the title.
 const FIND_WIDE: f32 = 320.0;
 
@@ -183,9 +186,15 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
             ui.scope_builder(egui::UiBuilder::new().max_rect(column), |ui| {
                 // Which part is open, before the head: a press in it shows from the next frame on.
                 let group = (!state.prefs.settings.front).then(|| groups::of(state.prefs.settings.category));
-                head(ui, theme, state, group, narrow);
-                ui.add_space(theme.spacing_md);
-                if state.prefs.settings.find.searching() {
+                // Measured without the keyboard: nothing may move to another place as it comes up.
+                let away = crate::gui::visible_area::covered(ctx);
+                let low = ctx.content_rect().height() + away.top + away.bottom < LOW;
+                let rides = low && group.is_some() && !state.prefs.settings.find.searching();
+                if !rides {
+                    head(ui, theme, state, group, narrow);
+                    ui.add_space(theme.spacing_md);
+                }
+                if !rides && state.prefs.settings.find.searching() {
                     hear_all(ui, theme, state);
                     find::results(ui, theme, state);
                     return;
@@ -196,8 +205,17 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
                     widgets::fling::vertical(ui, "settings_front", reduce, ScrollArea::vertical(), |ui| front::show(ui, theme, state, narrow));
                     return;
                 };
-                parts(ui, theme, state, group);
-                widgets::fling::vertical(ui, &format!("settings_scroll_{}", group.id), reduce, ScrollArea::vertical(), |ui| draw_group(ui, theme, state, group));
+                if !rides {
+                    parts(ui, theme, state, group);
+                }
+                widgets::fling::vertical(ui, &format!("settings_scroll_{}", group.id), reduce, ScrollArea::vertical(), |ui| {
+                    if rides {
+                        head(ui, theme, state, Some(group), narrow);
+                        ui.add_space(theme.spacing_md);
+                        parts(ui, theme, state, group);
+                    }
+                    draw_group(ui, theme, state, group)
+                });
             });
         }));
 }
@@ -259,7 +277,6 @@ fn parts(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, group: &groups:
 
 /// One section's rows.
 fn draw_section(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState, cat: SettingsCategory) {
-    let accent = section_accent(cat, theme);
     match cat {
         SettingsCategory::Account => draw_account_content(ui, theme, state),
         SettingsCategory::Basics => {
@@ -274,7 +291,7 @@ fn draw_section(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState, cat:
         SettingsCategory::Gameplay => draw_gameplay_content(ui, theme, state),
         SettingsCategory::Controls => draw_controls_content(ui, theme, state),
         SettingsCategory::Privacy => draw_privacy_content(ui, theme, state),
-        SettingsCategory::Safety => crate::gui::pages::safety::draw_safety_content(ui, theme, state, accent),
+        SettingsCategory::Safety => crate::gui::pages::safety::draw_safety_content(ui, theme, state),
         SettingsCategory::Media => draw_media_content(ui, theme, state),
         SettingsCategory::Ai => ai::draw(ui, theme, state),
         SettingsCategory::Data => draw_data_content(ui, theme, state),
@@ -302,7 +319,8 @@ fn draw_group(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState, group:
             heading = ui.label(RichText::new(section_name(*cat)).size(theme.font_size_title).color(accent).strong()).rect;
             ui.add_space(theme.spacing_sm);
         }
-        draw_section(ui, theme, state, *cat);
+        // Each section has ids of its own: Sound's "Music" and Music's "Music" are two settings.
+        ui.push_id(("settings_section", i), |ui| draw_section(ui, theme, state, *cat));
         section_rects.push((*cat, heading));
         rows.extend(widgets::named_rows::take(ui.ctx()).into_iter().map(|r| (*cat, r)));
     }
@@ -375,20 +393,23 @@ const SECTION_HOLD_FRAMES: u8 = 30;
 /// drawing, and the person's first touch or scroll lets go of it at once. A setting pressed in "Find a
 /// setting" is held the same way, by its own row.
 fn jump_to_section(ui: &mut egui::Ui, state: &mut GuiState, section_rects: &[(SettingsCategory, egui::Rect)]) {
-    /// The section, the setting in it when one was asked for, and the frames left.
-    type Hold = (SettingsCategory, Option<String>, u8);
+    /// The section, the setting in it when one was asked for, the frames left, and what the keyboard was in.
+    type Hold = (SettingsCategory, Option<String>, u8, Option<egui::Id>);
+    let keys_in = ui.ctx().memory(|m| m.focused());
     let id = egui::Id::unique("settings_section_hold");
     let fresh = if ui.ctx().will_discard() { None } else { state.prefs.settings.scroll_to_section.take() };
     if let Some(target) = fresh {
         let setting = state.prefs.settings.find.jump_begins(target, ui.input(|i| i.time));
-        ui.ctx().data_mut(|d| d.insert_temp::<Hold>(id, (target, setting, SECTION_HOLD_FRAMES)));
+        ui.ctx().data_mut(|d| d.insert_temp::<Hold>(id, (target, setting, SECTION_HOLD_FRAMES, keys_in)));
     }
-    let Some((target, setting, left)) = ui.ctx().data(|d| d.get_temp::<Hold>(id)) else { return };
+    let Some((target, setting, left, was_in)) = ui.ctx().data(|d| d.get_temp::<Hold>(id)) else { return };
     // Not on the frame the jump is asked for: the tap that chose a section (the narrow section box,
     // whose press and release a phone can hand over in one frame) is not the person scrolling away.
     let person = fresh.is_none()
         && ui.input(|i| i.pointer.any_pressed() || i.events.iter().any(|e| matches!(e, egui::Event::MouseWheel { .. })));
-    if person || left == 0 {
+    // A box being typed in goes above a phone's keyboard, not back under it.
+    let typing = keys_in.is_some() && keys_in != was_in;
+    if person || typing || left == 0 {
         ui.ctx().data_mut(|d| d.remove::<Hold>(id));
         return;
     }
@@ -398,7 +419,7 @@ fn jump_to_section(ui: &mut egui::Ui, state: &mut GuiState, section_rects: &[(Se
         ui.scroll_to_rect_animation(rect, Some(egui::Align::TOP), egui::style::ScrollAnimation::none());
     }
     ui.ctx().request_repaint();
-    ui.ctx().data_mut(|d| d.insert_temp::<Hold>(id, (target, setting, left - 1)));
+    ui.ctx().data_mut(|d| d.insert_temp::<Hold>(id, (target, setting, left - 1, was_in)));
 }
 
 /// Build a scannable QR texture for a device-link payload (widgets/qr.rs, which My code's QR shares).

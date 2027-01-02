@@ -1516,7 +1516,7 @@ fn snapshot_settings_find() {
             state.chat.dm_store = Some(store);
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            crate::gui::pages::safety::draw_safety_content(ui, theme, state, theme.info())
+            crate::gui::pages::safety::draw_safety_content(ui, theme, state)
         });
     });
 }
@@ -1537,7 +1537,7 @@ fn snapshot_settings_find() {
             state.chat.block_list = Some(list);
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            crate::gui::pages::safety::draw_blocked_people(ui, theme, state, theme.info())
+            crate::gui::pages::safety::draw_blocked_people(ui, theme, state)
         });
     });
 }
@@ -1580,7 +1580,7 @@ fn snapshot_protected_read() {
             state.chat.protected.step = Some(crate::net::protected::SetupStep::Read);
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            crate::gui::pages::safety_protected::draw_protected_section(ui, theme, state, theme.info())
+            crate::gui::pages::safety_protected::draw_protected_section(ui, theme, state)
         });
     });
 }
@@ -1598,7 +1598,7 @@ fn snapshot_protected_pin() {
             state.chat.protected.line = state.chat.protected.preset.as_ref().unwrap().pin_rule();
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            crate::gui::pages::safety_protected::draw_protected_section(ui, theme, state, theme.info())
+            crate::gui::pages::safety_protected::draw_protected_section(ui, theme, state)
         });
     });
 }
@@ -1616,7 +1616,7 @@ fn snapshot_protected_review() {
             state.chat.chat_channels.push(ChatChannel { id: "lounge".into(), name: "lounge".into(), voice_enabled: true, voice_joined: true, ..Default::default() });
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            crate::gui::pages::safety_protected::draw_protected_section(ui, theme, state, theme.info())
+            crate::gui::pages::safety_protected::draw_protected_section(ui, theme, state)
         });
     });
 }
@@ -1633,7 +1633,7 @@ fn snapshot_safety_protected_on() {
             protected_fixture(state, true);
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            crate::gui::pages::safety::draw_safety_content(ui, theme, state, theme.info())
+            crate::gui::pages::safety::draw_safety_content(ui, theme, state)
         });
     });
 }
@@ -2468,7 +2468,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
             state.chat.dm_store = Some(store);
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
-            crate::gui::pages::safety_group_reports::draw_section(ui, theme, state, theme.info())
+            crate::gui::pages::safety_group_reports::draw_section(ui, theme, state)
         });
     });
 }

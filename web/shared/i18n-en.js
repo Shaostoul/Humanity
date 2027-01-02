@@ -24665,6 +24665,8 @@ window.HOS_I18N_EN = {
     "preview_same": "From where you stand you cannot see a difference.",
     "preview_shadows": "Shadows",
     "preview_speed": "About {{now}} frames a second as it is now, {{other}} the other way, here on this computer.",
+    "preview_speed_alike": "Both run about equally fast here.",
+    "preview_speed_wait": "Measuring how fast each way runs...",
     "preview_title": "A setting, tried out",
     "preview_water": "Water",
     "ring": "A ring that fills",

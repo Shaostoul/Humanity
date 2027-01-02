@@ -431,11 +431,13 @@ they did; its "Save Settings" button is gone. Sound opens on a dial for everythi
 of sound has a Play; the size of everything is a slider with marks that shows a line in the new size while it is held; Controls has a field
 to try the mouse speed in; Notifications shows an example notice. In the app, "Measure here" under Smooth, Balanced and Beautiful tries each for a few seconds
 in the person's world and writes the frames a second on the cards; a graphics setting opened in the world shows the place both ways,
+and says under it whether the two look the same from there and how fast each runs, where that can be told;
 and four small bars at the end of its line say what it costs. On the website the microphone and the camera chosen in Settings are
 now the ones a call uses. In every part, what few people need stands behind a line that opens (linking a device, restoring, replacing
 your identity, tip addresses, map packs, the data folder, each group of keys, each AI feature, what everyone on a server can always
 see). The privacy level is one line, and pressing Private, Balanced or Open sets both switches at once: the button "Use this privacy
-level" is gone from Settings (the app's first window still has it).
+level" is gone from Settings (the app's first window still has it). Safety, in the app, reads the same way: one line for each way people
+can reach you, "People I choose" behind a line that opens, and what each choice means behind its ?.
 
 - Done in the same change: settings-page.md, ui-system.md (the hint modes), adding-a-setting.md, how-to-procedure.md, one how-to.
 - Out of date: every guide or help card that says "Settings, then <section>" still leads there by the Find box, but the section now

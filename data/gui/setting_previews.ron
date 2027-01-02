@@ -1,8 +1,8 @@
 // THE LIVE PREVIEW OF A SETTING (2027-01-01; src/engine/setting_preview.rs, src/gui/widgets/setting_preview.rs): the
-// world you stand in, drawn as it is now and as it would be, with a line between the two. This says how the two are
-// drawn. Read again each time a preview is drawn.
+// world you stand in, drawn as it is now and as it would be, with a line between the two; and once more as it is now, to
+// know what the place does by itself. This says how they are drawn and compared. Read again each time a preview is drawn.
 (
-    // How many frames each way is drawn for before it is kept: smooth edges, the eye and the grass need some to settle.
+    // How many frames each of the three is drawn for before it is kept: smooth edges, the eye and the grass need some to settle.
     frames: 20,
     // And for at least this long, in seconds.
     seconds: 0.5,
@@ -13,10 +13,14 @@
     // Settings about single dots: the middle of the view is shown, this many times as large.
     close_up: ["anti_aliasing", "sharpening", "film_blur", "render_scale"],
     close_up_by: 2,
-    // Two dots are the same when no color differs by more than this (of 255); the two pictures are the same when
-    // fewer dots than this share differ. Then the preview says so.
-    same_step: 12,
+    // The two are compared by pieces of 16 by 16 dots. A piece is another when its color differs by more than this (of 255),
+    // and in a close-up when its dots differ from their neighbours by so much more or less.
+    same_step: 10.0,
+    same_step_close: 2.0,
+    // The preview says the two look the same when no more of the pieces differ than this share of them, or than so many times
+    // what differs between two pictures of the same: grass and steam move by themselves.
     same_share: 0.002,
+    same_by_itself: 2.0,
     // "Measure here" under Smooth, Balanced and Beautiful: each is set for so long before its frames are counted, in seconds
     // (the ground, the plants and the textures have to be there), and then they are counted for so long.
     choice_settle_s: 4.0,

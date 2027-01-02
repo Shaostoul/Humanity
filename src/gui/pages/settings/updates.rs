@@ -184,7 +184,7 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     ui.add_space(theme.spacing_md);
 
     // Version picker: a desktop can put any listed version in place; the phone app cannot go back.
-    widgets::card_with_header(ui, theme, t("app_update.versions"), |ui| {
+    widgets::card_titled(ui, theme, state.prefs.settings.hint_display, t("app_update.versions"), "", |ui| {
         if phone {
             ui.label(RichText::new(t("app_update.versions_phone")).color(theme.text_muted()));
             return;

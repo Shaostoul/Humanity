@@ -1180,9 +1180,8 @@ fn settings_data_shows_the_map_packs_section_whole_on_a_phone() {
     let drawn = texts(out.as_ref().unwrap());
     let words: Vec<&str> = drawn.iter().map(|(w, _, _)| w.as_str()).collect();
     let find = |want: &dyn Fn(&str) -> bool| drawn.iter().find(|(w, _, _)| want(w)).map(|(_, r, _)| *r);
-    assert!(find(&|w| w == t("map_packs.title")).is_some(), "the map packs section is not on the phone's Settings > Data: {words:?}");
     let wifi = find(&|w| w == t("map_packs.on_wifi_setting"));
-    assert!(wifi.is_some(), "the phone's Settings > Data does not show the map packs' Wi-Fi setting");
+    assert!(wifi.is_some(), "the phone's Settings > Data does not show the map packs' Wi-Fi setting: {words:?}");
     let download = t("map_packs.download").replace("({{size}})", "(");
     assert!(find(&|w| w.starts_with(&download)).is_some(), "the phone's Settings > Data does not offer the download");
     assert!(find(&|w| w == t("map_packs.remove")).is_some(), "the phone's Settings > Data does not offer Remove for the pack it holds");

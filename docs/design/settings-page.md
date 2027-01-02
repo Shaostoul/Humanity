@@ -259,7 +259,8 @@ change by themselves then. Code: `src/gui/choice_measure.rs`, `src/engine/choice
 
 **A picture in each graphics row (step 5, 2027-01-01):** in the world, the opened row of a setting that can be seen (26 of them,
 `setting_preview::KEYS`) shows the place you stand in, as it is now and the other way: the least of its levels, off for on, or
-what it is in Smooth. Several can be open; the engine draws them one after the other. The everyday five have theirs beside them.
+what it is in Smooth. Several can be open; the engine draws them one after the other, each a third time to know what the place
+does by itself (docs/design/ui-system.md, "Lively controls"). The everyday five have theirs beside them.
 With "Always" the rows have no pictures: that is for reading. **The four bars** after the ? say what the setting takes now
 (under 0.05 ms none; from 0.05, 0.5, 1.5 and 4 ms one to four; or the card's memory). Only what the engine measures of that
 setting alone counts: one that shares its pass with others has no bars, for they would say of one what belongs to ten. Code:
