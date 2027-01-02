@@ -372,7 +372,7 @@ fn the_streets_lie_where_the_ship_has_them() {
     }
 }
 
-/// The bands a kind of street is laid in: from, to, and the look (data/ship/streets.ron); none is the ring's own grass.
+/// The bands a kind of street is laid in: from, to, and the look (data/ways/kinds.ron); none is the ring's own grass.
 fn bands(kind: Street, g: &RingGrid) -> Vec<(f32, f32, String)> {
     let s = the_streets();
     let way = match kind {
@@ -384,7 +384,7 @@ fn bands(kind: Street, g: &RingGrid) -> Vec<(f32, f32, String)> {
     s.laid(way, kind.wide(g)).iter().map(|b| (b.from as f32, b.to as f32, b.look.map_or(String::new(), |l| looks[l].to_string()))).collect()
 }
 
-/// EVERYTHING LIES ON WHAT IT IS MEANT FOR, as data/ship/streets.ron lays the streets: the stones and the lines on the
+/// EVERYTHING LIES ON WHAT IT IS MEANT FOR, as data/ways/kinds.ron lays the streets: the stones and the lines on the
 /// sidewalks, along the edges of the lane that walkers and carts share, the grass in the planted strips, and the drawings on the
 /// roads, between the painted lines.
 /// Seen red (2026-12-25), with a strip moved 15 cm in the file: "a strip of drawings from 1.9 to 3.65 m across a Avenue
@@ -1278,7 +1278,7 @@ fn snapshot_glow_stones() {
 /// What the eye sees of a ring's floor with `buffer`'s stones (light in the render's units): `how` is how it looks round
 /// and down, its height and the ring's radius; the picture's size, what falls on the ground over pi and the strength of a
 /// lamp beside the eye; and the ring's ends. Eight looks a pixel, as the game's frames add up. The land is laid in the
-/// streets' own bands (data/ship/streets.ron), with the colors of data/ship/looks.ron.
+/// streets' own bands (data/ways/kinds.ron), with the colors of data/ship/looks.ron.
 pub(in crate::engine) fn run(gpu: &crate::renderer::test_gpu::Gpu, buffer: &[[f32; 4]], how: &[[f32; 4]; 3], size: (u32, u32)) -> Vec<[f32; 4]> {
     let src = shader(None)
         + "
@@ -1317,7 +1317,7 @@ fn land(p: vec3<f32>, round: f32) -> vec3<f32> {
     if (abs(near.across) < half) {
         // Metres from the fore edge of the last street that crossed.
         let on = near.stretch + 40.0;
-        let paved = abs(near.crossing) < 3.0 || on < 8.0 || (on > 20.5 && on < 25.5) || (on > 36.0 && on < 44.5) || (on > 54.5 && on < 61.0) || on > 69.5;
+        let paved = abs(near.crossing) < 3.0 || on < 8.0 || (on > 18.3 && on < 25.5) || (on > 36.0 && on < 44.5) || (on > 54.5 && on < 63.1) || on > 69.5;
         let a = half - abs(near.across);
         return slab * select(band(a, 1.5, 1.85, 2.0, paved), band(a, 2.0, 2.85, 3.0, paved), near.own);
     }

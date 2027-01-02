@@ -39,14 +39,14 @@ fn distances_and_light_are_said_in_units_that_fit() {
 }
 
 /// A page and the words on it, each with where it stands.
-struct Page {
+pub(in crate::gui::pages::maps) struct Page {
     ctx: egui::Context,
     theme: Theme,
-    state: GuiState,
+    pub state: GuiState,
 }
 
 impl Page {
-    fn new() -> Self {
+    pub fn new() -> Self {
         let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
@@ -56,7 +56,7 @@ impl Page {
         Self { ctx, theme, state }
     }
 
-    fn frame(&mut self, events: Vec<egui::Event>) -> Vec<(String, Rect)> {
+    pub fn frame(&mut self, events: Vec<egui::Event>) -> Vec<(String, Rect)> {
         fn walk(shape: &Shape, found: &mut Vec<(String, Rect)>) {
             match shape {
                 Shape::Text(t) => found.push((t.galley.text().to_string(), t.galley.rect.translate(t.pos.to_vec2()))),
@@ -80,7 +80,7 @@ impl Page {
         self.frame(Vec::new()).into_iter().rfind(|(w, _)| w.starts_with(start.trim_end()) && w.contains('\n'))
     }
 
-    fn press(&mut self, at: Pos2) {
+    pub fn press(&mut self, at: Pos2) {
         let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
         self.frame(vec![egui::Event::PointerMoved(at)]);
         self.frame(vec![button(true)]);

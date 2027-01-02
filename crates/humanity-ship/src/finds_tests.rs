@@ -32,7 +32,7 @@ fn shipped() -> Shipped {
 }
 
 fn list(s: &Shipped) -> Vec<Find> {
-    finds(&FindInputs { ship: &s.ship, rooms: &s.rooms, things: &s.things, hangars: &s.hangars })
+    finds(&FindInputs { ship: &s.ship, rooms: &s.rooms, things: &s.things, hangars: &s.hangars, cargo_hall: s.ship.lowest.as_ref().and_then(|l| crate::ways::cargo::entrance(&data(), l)) })
 }
 
 fn find<'a>(l: &'a [Find], id: &str) -> &'a Find {
@@ -153,9 +153,9 @@ fn a_park_or_a_commons_is_found_by_its_kind_never_as_a_home() {
         assert_eq!(words_of_place(&s, &place), want, "a walk's legs name {} the same", p.id);
         assert!(!l.iter().any(|f| f.id == format!("home:{}", p.id)), "{} is no home", p.id);
     }
-    let on_main = parks.iter().filter(|p| p.door.zone == ring_plots::SPINE_ID).count();
+    let on_main = parks.iter().filter(|p| p.door.zone == ring_plots::SPINE_ID && !p.id.starts_with("meadow")).count();
     let asked = format!("{} {main_street}", humanity_core::i18n::t_dyn("ship_gen.shared.park"));
-    assert_eq!((on_main, search(&l, &asked, None, 50).iter().filter(|f| f.id.starts_with("plot:")).count()), (6, 4), "six places open on Main Street, and {asked} finds the four parks of them");
+    assert_eq!((on_main, search(&l, &asked, None, 50).iter().filter(|f| f.id.starts_with("plot:")).count()), (6, 4), "six places open on Main Street beside the meadows, and {asked} finds the four parks of them");
     let homes = l.iter().filter(|f| f.kind == FindKind::Home).count();
     assert_eq!(homes, s.ship.plots.len() - parks.len(), "one home a home's plot");
     let park_word = humanity_core::i18n::t_dyn("ship_gen.shared.park").to_lowercase();
@@ -233,7 +233,7 @@ fn your_own_things_are_found_where_they_stand() {
     let theirs: Vec<&str> = l.iter().filter(|f| f.kind == FindKind::Lift && f.id.starts_with("lift:pod-") && !f.id.starts_with("lift:pod-r0-32-0/")).map(|f| f.id.as_str()).collect();
     assert!(theirs.is_empty(), "a neighbour's lift is theirs: {theirs:?}");
     let away = s.ship.put_home_away().expect("your home put away");
-    let guest = finds(&FindInputs { ship: &away, rooms: &[], things: &s.things, hangars: &[] });
+    let guest = finds(&FindInputs { ship: &away, rooms: &[], things: &s.things, hangars: &[], cargo_hall: None });
     let theirs: Vec<&str> = guest.iter().filter(|f| matches!(f.kind, FindKind::Thing | FindKind::Store) && !f.goal.as_ref().is_some_and(|g| g.0.starts_with("zone:"))).map(|f| f.name.as_str()).collect();
     assert!(theirs.is_empty(), "a guest's own things are not aboard: {theirs:?}");
     assert!(guest.iter().any(|f| f.kind == FindKind::Thing), "the ship's still are");

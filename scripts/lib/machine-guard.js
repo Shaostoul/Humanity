@@ -131,12 +131,12 @@ const isOperatorApp = (name) => OPERATOR_APPS.includes(String(name || "").toLowe
 /// it, and a behaviour rig runs beside it in low impact instead of closing it. What is his and
 /// what is a development copy is decided by the path, the way the PC share guard decides it
 /// (scripts/pc-share-guard.ps1 Test-DevProcess): a copy under a .probe-rig folder, a worktree, a
-/// target folder or a temp folder (the rigs' throwaway relays, the storeys sandbox, the tests'
-/// rigs), or the shipped-assets rig, is a development copy and still holds every rig (one booted
+/// target folder, a temp folder or the scripts' own one (lib/scratch.js: the rigs' throwaway relays,
+/// the tests' rigs), or the shipped-assets rig, is a development copy and still holds every rig (one booted
 /// development instance at a time). Anything else (C:\Humanity\HumanityOS.exe, a
 /// v<version>_HumanityOS.exe archive, an installed copy) is his. A path nobody may read is NOT his:
 /// erring loud, it holds every rig.
-const DEV_COPY_PATH = /\\\.probe-rig|\\\.claude\\worktrees\\|\\target\\(debug|release)\\|\\temp\\|\\tmp\\|HumanityOS-probe-rig/i;
+const DEV_COPY_PATH = /\\\.probe-rig|\\\.claude\\worktrees\\|\\target\\(debug|release)\\|\\temp\\|\\tmp\\|\\HumanityScratch\\|HumanityOS-probe-rig/i;
 const isOperatorGame = (p) => !!p && isGameName(p.name) && !!p.exe && !DEV_COPY_PATH.test(String(p.exe).replace(/\//g, "\\"));
 
 /// The build tools among WATCHED: everything watched that is not the game. One

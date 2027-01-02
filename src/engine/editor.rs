@@ -485,7 +485,7 @@ pub(crate) fn cursor_ray(state: &EngineState) -> (Vec3, Vec3) {
     let sz = gpu_ref!(state).window.inner_size();
     let (eye, way) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
     let depth = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone).map_or(0.0, |b| b.depth);
-    let Some(there) = state.home_frame().apart(active_zone_origin(state).z + depth * 0.5) else { return (eye, way) };
+    let Some(there) = state.home_frame().apart(active_zone_origin(state) + Vec3::Z * depth * 0.5) else { return (eye, way) };
     let back = there.back();
     (back.point(eye.as_dvec3()).as_vec3(), back.turn.as_quat() * way)
 }

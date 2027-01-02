@@ -44,8 +44,6 @@
     {"path":"/theme","name":"nav.theme","icon":"palette","about":"page_meta.theme"},
     {"path":"/stuff","name":"nav.stuff","icon":"box","about":"page_meta.stuff"},
     {"path":"/tasks","name":"nav.tasks","icon":"tasklist","about":"page_meta.tasks"},
-    {"path":"/wallet","name":"nav.wallet","icon":"coin","about":"page_meta.wallet"},
-    {"path":"/wallet-guide","about":"page_meta.wallet_guide"},
     {"path":"/watch","name":"nav.watch","icon":"video","about":"page_meta.watch"},
     {"path":"/websites","name":"nav.websites","icon":"website","about":"page_meta.websites"},
     {"path":"/chat","name":"nav.chat","icon":"chat","about":"page_meta.chat"},

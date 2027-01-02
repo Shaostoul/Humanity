@@ -44,6 +44,11 @@ its scale table is still useful), [cosmos-architecture.md](cosmos-architecture.m
 (storeys, being built now), [habitat-generation.md](habitat-generation.md) (spines and
 drums: the multi-kilometre ships), [voxel-terrain.md](voxel-terrain.md) (caves).
 
+**The page opens quiet (2027-01-01, [page-walk-2027-01.md](page-walk-2027-01.md)):** the time bar is the date and "Change the time", which
+brings its other buttons and the slider; off the game's clock, Live and the speed stand there too. Sky events are a layer of
+`data/maps/layers.ron`, off until asked for, and nothing looks for them while it is off. The details' column is there once a body is chosen.
+Checked against the code 2027-01-01 (`time_bar.rs`, `system_view.rs`, `mod.rs`; test `the_map_opens_quiet_and_gives_each_part_when_asked`).
+
 ## 0. In short
 
 One map, one camera, one zoom: from the Sun's whole family down to the ship you live
@@ -105,7 +110,7 @@ is CPU-projected through `project_to_screen` (cosmos.rs:381) and painted with eg
   Sun is placed and lights things from its real direction (`src/lib.rs:11204`).
 - The station is propagated every frame from the game clock (`src/lib.rs:3379-3394`,
   `station::orbit::propagate` with `over_its_longitude`), giving `station_world_pos`
-  (Earth-centred metres) and `station_world_rot` (LVLH attitude).
+  (Earth-centred metres) and `station_world_rot` (its attitude: until 2026-12-25 LVLH, now the disc at the Sun).
 - `engine::ipc::render_view_onto` (`src/engine/ipc.rs:2011`) renders the world from ANY
   camera into any display-format texture: the hi-res screenshot uses it with
   `ViewPasses::Everything`, the in-world camera screens with `ViewPasses::SceneOnly` at
@@ -119,10 +124,9 @@ is CPU-projected through `project_to_screen` (cosmos.rs:381) and painted with eg
 - `label_placer.rs` already declutters star and street names on the other views.
 
 **Two engine facts the map must not contradict.**
-- The game has no axial tilt (`src/renderer/sky_frame.rs:31`): Earth spins about world
-  +Y by `planet_spin_from_time`. A map that drew Earth with its real 23.4 degree tilt
-  would show the synchronous ship hanging over the wrong place. The map must use the
-  engine's spin, and gets the tilt for free the day the engine has it.
+- Earth leans by its real 23.4 degrees since 2026-12-24 (`cosmos::earth_equator`), and the
+  synchronous ship's orbit leans with its equator. The map uses the engine's own turn
+  (`cosmos::body_world_rot`), so its rings and globes lean the same way.
 - BUG-140 (FIXED 2026-10-21, v0.1534.0; see its entry in `docs/BUGS.md`): the orbit model
   mapped the ecliptic into the world with a reflection, so the planets went round the Sun the
   wrong way. It is a rotation now, held to JPL Horizons; the Moon's node and perigee turn at
@@ -266,9 +270,11 @@ cursor-anchored, as today, over 10 m to 1e14 m (the clamp at 149,600 km goes).
   your rooms or on the plan on the same floor (`Aboard`); only "Stop following" lets the
   ship go on without the camera (2027-01-01: each of them did, so a drag on the plan lost the
   plan at once).
-- **Frame.** At ship scale the default frame is the ship's LVLH frame, so Earth stays
-  below the ship the way residents see it from the deck; beyond near space it is
-  inertial (the stars hold still).
+- **Frame.** At ship scale the default frame is the ship's own, so the ship lies the same way on the
+  map at any hour and what is round it is where residents see it from the deck; beyond near space it is
+  inertial (the stars hold still). Switchable. (Checked against the code 2027-01-01: the ship holds its
+  disc at the Sun, so Earth goes round it once a day instead of staying below, and the opening view looks
+  past the hull at Earth wherever it is, from the side the Sun lights, `opening.rs`.)
 - **The hull hangs still and its rings turn** (`axes`, `gui/pages/maps/camera.rs`, 2027-01-01).
   The home's own frame (`MapSelf::ship_rot`) goes round with its ring every 97 seconds, and the
   map was drawn in it: the Sun, Earth and the ship itself circled your home. The feed now
@@ -354,8 +360,8 @@ glass roofs with the gardens under them, lights, the neighbours' homes, and the 
 own build, all from the same draw lists the game uses, lit by the real Sun with Earth
 behind. Every edit to the ship regrows it on the map next frame (the hull is rebuilt by
 `rebuild_hull` already). When the ship passes through Earth's shadow it goes dark, as it
-really would (the game has no axial tilt, so a synchronous ship in the ecliptic plane
-crosses the shadow every day); a **Map light** toggle adds a fill light for the map
+really would (Earth leans, so a synchronous ship crosses the shadow each night only in the
+weeks round an equinox; the rest of the year it passes north or south of it); a **Map light** toggle adds a fill light for the map
 render only (section 7, decision 4). Beyond ~60 km the ship is an icon on its orbit line
 with its name.
 
@@ -484,7 +490,7 @@ What changes:
   (~3533); `src/lib.rs` is at 16,468 of its 16,700-line budget, so only call lines go
   there.
 - **The camera** (new `src/gui/pages/maps/camera.rs`): anchor plus f64 offset, 10 m to
-  1e14 m, follow, LVLH frame at ship scale, Home and "Back to me", fly-to.
+  1e14 m, follow, the ship's frame at ship scale, Home and "Back to me", fly-to.
 - **Opens on you.** Opening the page from the game sets follow on and the anchor to
   your ship at a distance that frames the whole hull with Earth behind it (about 1.5
   times the hull's length or breadth, whichever is more), from the side the Sun lights; by
@@ -1176,6 +1182,11 @@ Files: `scripts/fetch-body-maps.js`, `data/planets/*.ron` and `*_albedo.bin`,
 Proof: a close vantage per body; memory with every body loaded at once under a stated cap.
 
 ### Increment 6: one sky clock
+
+**The clock is built (2026-12-24):** `humanity_systems::time::sky_seconds`, the world's own date
+([game-clock.md](game-clock.md), "The calendar"), is what every body is placed by and what this page's
+Live and "Days from today" count from. Still to do here: a scrubbed date moving the world layer, and
+the lint.
 
 The eleven wall-clock sites become one `sky_seconds(state)` in `crates/humanity-systems/src/time.rs`,
 which the map can override while it is open, so a scrubbed date moves the real globes

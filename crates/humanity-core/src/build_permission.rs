@@ -154,6 +154,8 @@ pub enum Why {
     PermitOnlyToComeIn,
     /// A shared space (`zone:*`), and the sender lacks the `can_edit_ship` rank.
     ShipRank,
+    /// The sender is a visitor on this server (the relay's visitors.rs), who builds nothing anywhere.
+    Visitor,
     /// A code this game does not know (a newer server). Never sent.
     #[serde(other)]
     Unknown,
@@ -161,7 +163,7 @@ pub enum Why {
 
 impl Why {
     /// Every code the relay sends.
-    pub const ALL: [Why; 10] = [
+    pub const ALL: [Why; 11] = [
         Why::NotYourPlot,
         Why::NotYourPiece,
         Why::Guest,
@@ -172,6 +174,7 @@ impl Why {
         Why::PermitWithdrawn,
         Why::PermitOnlyToComeIn,
         Why::ShipRank,
+        Why::Visitor,
     ];
 
     /// The code as it goes on the wire.
@@ -187,6 +190,7 @@ impl Why {
             Why::PermitWithdrawn => "permit_withdrawn",
             Why::PermitOnlyToComeIn => "permit_only_to_come_in",
             Why::ShipRank => "ship_rank",
+            Why::Visitor => "visitor",
             Why::Unknown => "unknown",
         }
     }

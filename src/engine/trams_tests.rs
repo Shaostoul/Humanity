@@ -1,5 +1,6 @@
 use super::*;
 use crate::engine::footing::{ElevatorCars, Footing};
+use humanity_ship::ways::halls::{Halls, On, Round};
 
 fn ship() -> ShipStructure {
     humanity_ship::ring_plots::world_ship(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the world ship")
@@ -160,10 +161,26 @@ fn the_board_on_each_platform() {
     }
 }
 
+/// A CAR SWAYS A LITTLE under way, never more than the gap at a platform's edge, and hangs still where it stands.
+#[test]
+fn a_tram_sways_softly_and_hangs_still_at_a_stop() {
+    let mut most = 0.0f32;
+    for k in 0..4000 {
+        let now = 1.8e9 + f64::from(k) * 0.05;
+        let (turn, by) = sway(now, 20.0, 20.0, 2.8);
+        // Its floor's edge, and its roof by the slot.
+        let moved = |p: Vec3| (turn * p + by - p).length();
+        most = most.max(moved(Vec3::new(9.0, 0.0, 1.3)));
+        assert!(moved(Vec3::Y * 2.8) < 1e-5, "it turns about the slot");
+        assert_eq!(sway(now, 0.0, 20.0, 2.8), (Quat::IDENTITY, Vec3::ZERO));
+    }
+    assert!((0.008..0.02).contains(&most), "its floor moves {most} m at the most");
+}
+
 /// WHAT IS DRAWN IS WHAT IS THERE. The car's sides, but not its doorways, stand where the walk stops at
 /// them; nothing of the car reaches past a platform's edge, the tunnel's walls or its roof.
 #[test]
-fn the_car_fits_its_tunnel_and_its_doorways_are_clear() {
+fn the_car_fits_its_way_and_its_doorways_are_clear() {
     let ship = ship();
     let tracks = ship.tram_tracks();
     let c = &tracks[0].line.car;
@@ -188,19 +205,63 @@ fn the_car_fits_its_tunnel_and_its_doorways_are_clear() {
     let last = *tracks[0].stops_m.last().unwrap() as f32;
     let platforms = tracks[0].platforms(&ship);
     assert_eq!(platforms.len(), 3, "{platforms:?}");
-    // Every place the car can be, as a box in the tunnel's own metres (from the platform's edge).
-    let (lo, hi) = (Vec3::new(-c.length_m * 0.5, -0.34, -edge - c.width_m * 0.5), Vec3::new(last + c.length_m * 0.5, c.height_m + 0.12, -GAP_M));
-    for (of, a, b) in tram_look::tunnel((-OVERRUN_M, last + OVERRUN_M), &platforms, c, GAP_M) {
+    // Every place the car can be, as a box in the way's own metres (from the platform's edge).
+    let (lo, hi) = (Vec3::new(-c.length_m * 0.5, -0.17, -edge - c.width_m * 0.5), Vec3::new(last + c.length_m * 0.5, c.height_m + 0.12, -GAP_M));
+    for (of, a, b) in tram_look::way((-OVERRUN_M, last + OVERRUN_M), c, GAP_M) {
         assert!(a.cmplt(b).all(), "{of:?}: {a:?} to {b:?}");
         assert!(a.cmpge(hi).any() || b.cmple(lo).any(), "{of:?} from {a:?} to {b:?} stands in the car's way");
+        // Nothing stands under it: it hangs free, and all there is of its way is over its roof.
+        assert!(a.y > hi.y, "{of:?} from {a:?} to {b:?} is not over the car's roof");
         for &(from, to) in &platforms {
-            assert!(b.y <= 0.0 || a.y >= 2.9 || b.z <= -5.9 || b.x <= from + 1e-3 || a.x >= to - 1e-3, "{of:?} from {a:?} to {b:?} walls off a platform");
+            assert!(b.y <= 0.0 || a.y >= 2.7 || b.z <= -2.8 || b.x <= from + 1e-3 || a.x >= to - 1e-3, "{of:?} from {a:?} to {b:?} walls off a platform");
         }
     }
-    for (of, (v, _)) in &tram_look::module(c, GAP_M).0 {
-        let in_the_way = v.iter().any(|v| v.position[1] > -0.34 && v.position[1] < c.height_m + 0.12 && v.position[2] > lo.z && v.position[2] < hi.z);
-        assert!(!in_the_way, "the tunnel's {of:?} stands in the car's way");
+    // It goes through whole halls and strips by turns, a platform in every strip it stops in, and nothing that repeats there
+    // is in a car's way or a platform's.
+    let low = ship.lowest.as_ref().expect("the lowest floor");
+    let mut spans = spans(low, &tracks[0]);
+    spans.sort_by(|a, b| a.1.total_cmp(&b.1));
+    assert!(spans.windows(2).all(|w| w[0].0 != w[1].0 && (w[0].2 - w[1].1).abs() < 0.01), "{spans:?}");
+    assert!(spans.first().is_some_and(|s| s.0 == 1) && spans.last().is_some_and(|s| s.0 == 1), "{spans:?}");
+    for (from, to) in platforms.iter().map(|(a, b)| (a + tracks[0].from.x, b + tracks[0].from.x)) {
+        // (Its aft end goes 10 cm into the fire wall, which is thicker than that.)
+        assert!(spans.iter().any(|s| s.0 == 1 && s.1 <= from + 0.11 && s.2 >= to), "the platform from {from} to {to} m stands in no strip");
     }
+    for (what, parts, on_platform) in [("hall", tram_look::over_hall(55.0, c, GAP_M), false), ("strip", tram_look::over_strip(19.0, c, GAP_M), true)] {
+        for (of, (v, _)) in &parts.0 {
+            for p in v.iter().map(|v| v.position) {
+                assert!(p[1] > hi.y, "a {what}'s {of:?} hangs lower than the car's roof: {p:?}");
+                assert!(!(on_platform && p[1] > -0.04 && p[2] > -0.05), "a strip's {of:?} stands on the platform: {p:?}");
+            }
+        }
+    }
+    // What the car hangs by goes through the slot, and runs in the beam between its plates, its coils over it.
+    let mid = tram_look::mid_m(c, GAP_M);
+    let beam: Vec<_> = tram_look::way((-OVERRUN_M, last + OVERRUN_M), c, GAP_M).into_iter().filter(|(_, a, b)| b.x - a.x > 1.0).collect();
+    for p in body.0[&Stuff::Dark].0.iter().map(|v| Vec3::from(v.position)).filter(|p| p.y > hi.y + 0.01) {
+        let p = p + Vec3::Z * mid;
+        for (of, a, b) in &beam {
+            let inside = p.y > a.y && p.y < b.y && p.z > a.z && p.z < b.z;
+            assert!(!inside, "the car's sled at {p:?} is in the beam's {of:?} from {a:?} to {b:?}");
+        }
+    }
+    let top = body.0[&Stuff::Dark].0.iter().map(|v| v.position[1]).fold(0.0, f32::max);
+    let coils = beam.iter().find(|(of, _, _)| *of == Stuff::Copper).expect("a motor");
+    assert!(top < coils.1.y && top > tram_look::beam_m(c), "the sled ends {top} m up, under the coils at {} and in the beam from {}", coils.1.y, tram_look::beam_m(c));
+    // THE PIPES STEP OVER IT: data/ways/halls.ron says where the beam hangs, and what runs round the ring under the ceiling goes high enough.
+    let halls = Halls::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("halls.ron");
+    let o = halls.over_trams;
+    let plate = low.floor.plate(low.floor.plate_at(f64::from(tracks[0].from.z))).z;
+    assert!((plate[1] - f64::from(tracks[0].from.z) - f64::from(o.line_m)).abs() < 1e-3, "over_trams.line_m: the tram's middle is at z {} in the plate to {}", tracks[0].from.z, plate[1]);
+    let (under, over) = beam.iter().fold((f32::MAX, 0.0f32), |(u, t), (_, a, b)| (u.min(a.y), t.max(b.y)));
+    let floor = (low.hung_y - low.y) as f32;
+    assert!(o.under_m > floor + over, "what steps over the beam lies {} m up, and the beam's top is {}", o.under_m, floor + over);
+    for part in halls.parts.iter().filter(|p| p.z == Round::Whole && p.y.1 > floor + under && p.y.0 < floor + over && p.y.0 > 1.0) {
+        let crosses = part.on.iter().any(|on| matches!(on, On::HallTram | On::StripTram));
+        assert!(!crosses || part.steps_over, "{} from {} to {} m goes through the tram's beam", part.of, part.y.0, part.y.1);
+    }
+    // As high over the lowest floor as the plan hangs it.
+    assert!((f64::from(tracks[0].from.y) - low.hung_y).abs() < 1e-3, "data/ship/tram_stop.ron and data/ways/ring.ron do not agree how far down the trams run");
 }
 
 /// A RIDE IS COUNTED WHEN THE TRAM SETS OFF WITH YOU IN IT (2026-12-27, a guest's first steps): not on stepping in, not again on

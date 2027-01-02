@@ -134,6 +134,14 @@ pub mod ops_registry;
 /// `crate::gui::Place` spellings they have always used. See `gui/loaders.rs`.
 mod loaders;
 pub use loaders::*;
+/// What giving goes to on the connected server: its owner's steps and wishlist, or the shipped ones.
+#[cfg(feature = "native")]
+pub mod giving;
+/// The Donate page's own files (`data/donate/`).
+#[cfg(feature = "native")]
+mod donate_data;
+#[cfg(feature = "native")]
+pub use donate_data::*;
 mod organize;
 pub use organize::*;
 /// The active relay connection: park, unpark, Disconnect, an erased account. See `gui/connections.rs`.
@@ -185,6 +193,8 @@ pub(crate) mod ui_snapshots;
 mod translation_fit_tests;
 #[cfg(all(test, feature = "native"))]
 mod page_flash_tests;
+#[cfg(all(test, feature = "native"))]
+mod page_walk_tests;
 /// Contexts that draw with no painter, for the tests (egui 0.36's unapplied-texture check).
 #[cfg(all(test, feature = "native"))]
 pub(crate) mod headless;
@@ -253,7 +263,7 @@ impl GuiState {
     /// sent to; a result from a server we are no longer connected to is DISCARDED
     /// (where tips go is money-routing data -- showing server A's addresses while
     /// connected to server B sends a person's tip to the wrong operator). A
-    /// matching result always REPLACES both fields, so a server whose funding is
+    /// matching result always REPLACES the list, so a server whose funding is
     /// disabled/absent clears any previously-shown list instead of inheriting it.
     pub fn apply_server_funding(&mut self, from_url: &str, funding: Option<&serde_json::Value>) {
         if from_url != self.servers.server_url.trim_end_matches('/') {
@@ -261,12 +271,6 @@ impl GuiState {
         }
         self.governance.donate_funding_server = from_url.to_string();
         self.governance.donate_addresses_server = funding.map(DonateAddress::from_funding_json).unwrap_or_default();
-        self.governance.donate_funding_goal = funding.and_then(|f| {
-            f.get("goal_usd").and_then(|v| v.as_f64()).filter(|g| *g > 0.0).map(|goal| {
-                let label = f.get("goal_label").and_then(|v| v.as_str()).unwrap_or("").to_string();
-                (goal, label)
-            })
-        });
     }
 }
 
@@ -339,12 +343,15 @@ pub struct ServerInfo {
     pub owner_key: String,
     /// Donation config, present only when the server has `funding.enabled: true`
     /// in its `server-config.json` (the relay omits the field entirely otherwise).
-    /// Shape: `{"enabled":true,"goal_usd":...,"addresses":[{"network","type","value","label"}]}`.
+    /// Shape: `{"enabled":true,"addresses":[{"network","type","value","label"}]}`.
     #[serde(default)]
     pub funding: Option<serde_json::Value>,
     /// The rules its shared world plays by: Peaceful or Combat, and the preset (2026-12-23).
     #[serde(default)]
     pub rules: Option<crate::relay::storage::GameplayRules>,
+    /// Who may enter its shared world (2027-01-01); none where it has none.
+    #[serde(default)]
+    pub world_for: Option<crate::relay::world_line::Who>,
 }
 
 /// The WHERE half of a Play pairing (docs/design/play-characters.md): which
@@ -396,7 +403,7 @@ pub enum GuiPage {
     Market,
     /// Profile, your own page (called `Real` in code until 2026-11-27, renamed to what people see):
     /// one page with a section_nav sidebar folding in the profile's sections (body, identity,
-    /// notes, network, interests, skills, social links, streaming) plus Wallet, Market and
+    /// notes, network, interests, skills, social links, streaming) plus Market and
     /// Organisations. pages/profile.rs.
     Profile,
     // v0.1147: GuiPage::Civilization removed (its Mission Dashboard lives in the Humanity tab; docs/PAGES.md).
@@ -405,7 +412,6 @@ pub enum GuiPage {
     Music, // explore, tune, keep, export and see the game's music (docs/design/music-page.md)
     Notes,
     Calendar,
-    Wallet,
     /// Stuff (2026-12-10, docs/design/stuff.md): the things you own in real life, how many and where
     /// each is kept, encrypted on this device; the page the Stuff category opens. pages/stuff.rs.
     Stuff,
@@ -584,7 +590,7 @@ pub struct GuiState {
     // The Network Profile's pronouns, location and website, saved with the profile (own_profile.rs).
     /// Building and the construction editor (src/gui/areas/build.rs; docs/design/base-service.md, prep B).
     pub build: crate::gui::areas::build::BuildArea,
-    /// Market, listings and wallet (src/gui/areas/market.rs; docs/design/base-service.md, prep B).
+    /// Market, listings and Check a coin (src/gui/areas/market.rs; docs/design/base-service.md, prep B).
     pub market: crate::gui::areas::market::MarketArea,
 
     // ── NPC walk-up talk (v0.797, operator: "I can't interact with NPCs at all") ──
@@ -610,8 +616,6 @@ pub struct GuiState {
 
 
 
-
-    // ── Wallet state ──
 
     // ── Crafting state ──
 
@@ -778,8 +782,6 @@ impl GuiState {
             Some(s) => s.clone(),
             None => return,
         };
-        // The wallet's address, from its own key under its own label (src/net/identity.rs).
-        self.market.wallet_address = keys.wallet_address();
         match keys.pq_identity() {
             Ok(pq) => {
                 self.profile.profile_public_key = pq.dilithium_hex;

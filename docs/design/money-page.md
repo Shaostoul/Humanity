@@ -7,8 +7,8 @@
 (`web/shared/server-books.js`, `server-books-edit.js`, `books-desk.js`, `money-view.js`,
 `web/pages/server-settings-books.js`) and `/money` (`web/pages/money.html`). Not built: the CSV reader,
 and the place in the coin's book where the coin checker's facts will be drawn is there but empty. Step 4, the coin
-checker, is built, a piece of its own whose details are in [wallet.md](wallet.md), "Checking a coin"
-(`src/relay/api_v2_solana.rs`, `web/pages/wallet-app.js`, `src/gui/pages/wallet.rs`). The finding behind the coin's part:
+checker, is built: a bar of its own under the Money part since 2027-01-01 ([coin-check.md](coin-check.md);
+`src/relay/coin_check.rs`, `src/gui/pages/coin_check.rs`, `web/shared/coin-check.js`). The finding behind the coin's part:
 [`2026-12-22-publishing-coin-income-and-a-coin-checker.md`](../reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md);
 what it changed here is marked "finding".
 
@@ -38,7 +38,7 @@ From the top, a visitor sees:
    bar for each company or way of giving (next section), then what is held.
 3. **A coin's book**, last of all. Its notice first, then the coin checker's facts about it, then what its
    owner gets from it, buys, sells, pays to have posted about it, and holds. Its own part, with its own
-   totals: never between the ways to give and the goal, and with nothing from the roadmap in it (finding).
+   totals: never between the ways to give and what giving goes to (the monthly steps and the wishlist, [funding.md](funding.md)), and with nothing from the roadmap in it (finding).
 4. **Whose words these are**: the owner typed and signed them, on this day, with this key; the app checked the
    signature, and HumanityOS has not checked the figures.
 
@@ -153,7 +153,7 @@ which column is which.
 
 ## The coin checker
 
-In the Wallet, "Check a coin": paste a coin's address and see facts from the blockchain, in plain
+Under the Money part, "Check a coin": paste a coin's address and see facts from the blockchain, in plain
 words. The coin part of the Money page draws the same facts for the address its owner entered.
 
 | Question | Where the answer is |
@@ -173,7 +173,7 @@ words. The coin part of the Money page draws the same facts for the address its 
 - **A price since 2026-12-23**, against the first plan. The operator: "Why not show the current price of the coin?" No
   source forbids it: rule 14's "or price" in the finding is marked as a judgement. It is one plain row, the same for every
   coin, and never stands alone: beside it are the money really in the pool, the time, the pool's own address, and that
-  it can fall to nothing. No change over a day, no market value, no chart yet (wallet.md, "Checking a coin").
+  it can fall to nothing. No change over a day, no market value, no chart yet ([coin-check.md](coin-check.md)).
 - **It opens on an example, HOS** (2026-12-23). The operator: "I figure we default to me and explaining what people are
   looking at. Then they can click to search a new CA and the data for the CA comes up." The finding's rules still hold:
   the answers are worked out as for any other coin (14), the line above the box says who earns from the example and
@@ -184,7 +184,7 @@ words. The coin part of the Money page draws the same facts for the address its 
   HOS is checked, its full notice is shown. Both come from the data that holds the notice, not from code.
 - **The coin's name is its own claim**: anybody can make a coin with any name, and the page says so.
 - **Our server asks Solana, never the reader's browser**, through a new kind of `Read` in
-  `api_v2_solana.rs`. The answer is worked out on the server from fixed account layouts.
+  `coin_check.rs`. The answer is worked out on the server from fixed account layouts.
 - **The largest accounts need a Solana server of the owner's own** (`SOLANA_RPC_URL`). Solana's free public
   servers have that question switched off and say they are not meant for public sites (finding, read
   2026-12-22). Without one, the row says "not available on this server". No provider's terms have been
@@ -194,7 +194,7 @@ words. The coin part of the Money page draws the same facts for the address its 
 - Launch sites are rows of data where the layout allows it.
 
 **Built 2026-12-22** as the table says. The coin part of the Money page draws a report with the same two pieces as
-the Wallet (`src/gui/widgets/coin_facts.rs`, `web/shared/coin-facts.js`). HOS is named in words and in one row of data
+"Check a coin" (`src/gui/widgets/coin_facts.rs`, `web/shared/coin-facts.js`). HOS is named in words and in one row of data
 (`disclosures`, `data/coins/known_programs.json`), never in a rule: the line above the box says that the maker of this
 app earns from it, and checking it shows the coin's full notice first. The example, the coin's short name over its address,
 the price and the reading again each minute came on 2026-12-23.
@@ -232,8 +232,8 @@ paragraphs; no code holds them. The Donate page's question about HOS (`data/dona
 >
 > Holding HOS doesn't give you a share of HumanityOS, or any claim on its money. You don't need it to have a say,
 > either: Shaostoul listens to everyone, coin or no coin. Nothing is promised about the coin, or about how he will
-> use the money. He may buy or sell HOS at any time without saying so first. He doesn't control its price, which
-> can fall to nothing.
+> use the money. He may buy or sell HOS at any time without saying so first. Its price is set by the people who buy
+> and sell it, and he is one of them. A few big holders can move it a lot, and it can fall to nothing.
 
 In Chinese, for the same book's note in that language (the sentences of the Chinese Donate page):
 

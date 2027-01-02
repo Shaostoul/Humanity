@@ -69,6 +69,7 @@
     hair: '<path class="f" d="M6,14 C6,9 10,8 14,8 L34,8 C38,8 42,9 42,14 L42,20 L6,20 Z"/><path d="M8,20 L8,38 M16,20 L16,38 M24,20 L24,38 M32,20 L32,38 M40,20 L40,38"/>',
     hammer: '<rect class="c" x="10.8" y="9.6" width="26.4" height="9.6" rx="1" fill="currentColor" stroke="none"/><line x1="26.4" y1="19.2" x2="38.4" y2="40.8" stroke-width="5.8"/>',
     hash: '<line x1="19" y1="6" x2="14" y2="42"/><line x1="34" y1="6" x2="29" y2="42"/><line x1="8" y1="17" x2="42" y2="17"/><line x1="6" y1="31" x2="40" y2="31"/>',
+    headset: '<path class="f" d="M10,16 H38 A4,4 0 0 1 42,20 V32 A4,4 0 0 1 38,36 H31 L27,31 A4,4 0 0 0 21,31 L17,36 H10 A4,4 0 0 1 6,32 V20 A4,4 0 0 1 10,16 Z"/><path d="M12,16 C12,8 36,8 36,16"/><line x1="15" y1="23" x2="21" y2="23"/><line x1="27" y1="23" x2="33" y2="23"/>',
     'heart-filled': '<path d="M24.0,17.3 L24.1,16.7 L24.5,15.1 L25.7,13.1 L27.7,11.0 L30.5,9.7 L33.7,9.3 L37.0,10.2 L39.8,12.2 L41.7,15.1 L42.4,18.4 L41.7,21.8 L39.8,25.2 L37.0,28.3 L33.7,31.3 L30.5,34.0 L27.7,36.7 L25.7,39.0 L24.5,40.9 L24.1,42.1 L24.0,42.5 L23.9,42.1 L23.5,40.9 L22.3,39.0 L20.3,36.7 L17.5,34.0 L14.3,31.3 L11.0,28.3 L8.2,25.2 L6.3,21.8 L5.6,18.4 L6.3,15.1 L8.2,12.2 L11.0,10.2 L14.3,9.3 L17.5,9.7 L20.3,11.0 L22.3,13.1 L23.5,15.1 L23.9,16.7 Z" fill="currentColor"/>',
     heart: '<path class="f" d="M24,40 L6,24 A10,10 0 0 1 24,12 A10,10 0 0 1 42,24 Z" fill="none"/>',
     'helmet-seal': '<image href="/data/gui/icons/helmet-seal.webp" width="48" height="48" preserveAspectRatio="xMidYMid slice" clip-path="circle(24px at 24px 24px)"/>',

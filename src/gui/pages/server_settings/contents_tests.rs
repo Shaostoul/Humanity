@@ -336,12 +336,14 @@ fn whole_server(role: &str) -> (Shown, std::sync::mpsc::Receiver<String>) {
     p.state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[1; 32]);
     let base = p.state.servers.server_url.clone();
     p.state.governance.books.server.clone_from(&base);
+    p.state.governance.giving.server.clone_from(&base);
     p.state.governance.books.shown = crate::gui::server_books::Shown::Nothing;
     if crate::net::roles::is_owner_role(role) {
         // The books' editor wants books; who is signed in stays the person of this role.
         let me = p.state.profile.profile_public_key.clone();
         super::super::books::tests::owner_with_sample(&mut p.state);
         p.state.profile.profile_public_key = me;
+        p.state.governance.donate_giving = crate::gui::load_donate_giving(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
     }
     super::super::continuous_backup::answered(json!({ "stream": { "state": "up_to_date", "words": "" }, "config": { "enabled": false }, "host": { "senders": [] } }));
     let console = &mut p.state.servers.admin_console;
@@ -349,7 +351,7 @@ fn whole_server(role: &str) -> (Shown, std::sync::mpsc::Receiver<String>) {
     console.homes = Some(json!({ "rules": { "open": true, "map": true, "away_days": 30 } }));
     console.operator.server = base;
     console.operator.view = Some(Ok(super::super::operator::sample(true)));
-    console.line = Some(json!({ "in_world": 3, "waiting": 0, "rules": { "people": 200, "staff_go_ahead": true } }));
+    console.line = Some(json!({ "in_world": 3, "waiting": 0, "rules": { "who": "verified", "people": 200, "staff_go_ahead": true } }));
     console.traffic = Some(json!({ "used_gb": 12.0, "rules": { "allowance_gb": 3000, "begins_on": 1 }, "ends": "2027-01-01" }));
     console.flood = Some(json!({ "attack": { "on": false }, "slots": {}, "counts": {}, "settings": { "attack": "auto", "allowances": { "new": {}, "member": {} } } }));
     console.federation = Some(json!({ "peers": [], "channels": [{ "id": "garden", "name": "garden", "federated": true, "can_federate": true }], "own_key": "cd".repeat(32), "local_room_guaranteed": true }));

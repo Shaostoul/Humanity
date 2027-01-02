@@ -95,7 +95,7 @@ impl QuadGeom {
 
     /// A screen of the home's as it is drawn this frame: on its own plate of the ring's floor, in render space.
     pub(crate) fn drawn(&self, home: &HomeFrame) -> QuadGeom {
-        let (turn, step) = home.standing_at(self.middle().z);
+        let (turn, step) = home.standing_at(self.middle());
         QuadGeom { origin: turn * self.origin + step, u_axis: turn * self.u_axis, v_axis: turn * self.v_axis, normal: turn * self.normal }
     }
 }
@@ -1011,6 +1011,19 @@ pub(crate) fn update(state: &mut EngineState) {
     }
 }
 
+/// The way from the eye to a screen whose middle is at `middle` (ship metres), and how far it is: None for one past `FRAME_RANGE_M`, one
+/// behind the lens, and one over the deck while the eye is in the closed space under it (`rooms`, closed_rooms.rs). The last since
+/// 2027-01-01: the square's screen was drawn for a person in the hall 18 m under it, 4.4 ms of the processor's time a frame, and
+/// while any camera's screen is drawn all that stands on the deck is made ready too.
+fn before_you(middle: Vec3, home: &HomeFrame, cam: Vec3, fwd: Vec3, rooms: Option<&crate::engine::closed_rooms::ClosedRooms>) -> Option<(Vec3, f32)> {
+    if rooms.is_some_and(|r| !r.reached(middle, 0.0)) {
+        return None;
+    }
+    let to = home.to_render(middle) - cam;
+    let dist = to.length();
+    (dist <= FRAME_RANGE_M && to.dot(fwd) > 0.0).then_some((to, dist))
+}
+
 /// Draw the pages of the surfaces that matter this frame into their
 /// textures: the nearest `MAX_FRAMES_PER_TICK` within `FRAME_RANGE_M` and in
 /// front of the camera, plus the hovered one and any dev-IPC target. Of the
@@ -1048,10 +1061,9 @@ pub(crate) fn frame_surfaces(state: &mut EngineState, lists: &SceneDrawLists) {
     let tan_half_v = (state.camera.fov_degrees.to_radians() * 0.5).tan();
     let aspect = state.camera.aspect.max(0.1);
     let mut on_screen = vec![false; state.screens.surfaces.len()];
+    let rooms = crate::engine::closed_rooms::around_the_eye(state);
     for q in &state.screens.quads {
-        let to = home.to_render(q.geom.middle()) - cam;
-        let dist = to.length();
-        if dist <= FRAME_RANGE_M && to.dot(fwd) > 0.0 {
+        if let Some((to, dist)) = before_you(q.geom.middle(), &home, cam, fwd, rooms.as_ref()) {
             ranked.push((q.surface, dist));
             let radius = (q.geom.u_axis + q.geom.v_axis).length() * 0.5;
             if let Some(v) = on_screen.get_mut(q.surface) {
@@ -1297,6 +1309,31 @@ mod tests {
 
     fn close(a: Vec3, b: Vec3) -> bool {
         (a - b).length() < 1.0e-4
+    }
+
+    /// NO SCREEN IS DRAWN FOR SOMEBODY UNDER THE DECK IT STANDS ON: from the hall under the town each of its screens is out, near as it is
+    /// and looked at; from the square the same ones are in. And one down there is drawn from down there.
+    #[test]
+    fn a_screen_over_the_deck_is_not_drawn_for_an_eye_under_it() {
+        use crate::engine::closed_rooms::ClosedRooms;
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, None).expect("the shipped ship");
+        let things = humanity_systems::grow_machines::load_home(&data.join("machines/home_cell.ron")).expect("the shipped machines");
+        let placed = things.placements(&std::collections::HashMap::new(), Some(&ship.zone_rects()));
+        let screen = placed.iter().find(|p| p.id == "square_screen_1").expect("the square has its screen");
+        let middle = Vec3::new(screen.pos.0, screen.top_y - 0.6, screen.pos.2);
+        let home = HomeFrame::at(Vec3::ZERO);
+        // The same eye twice, 4 m beside the screen in plan: in the hall 18 m down, and on the square.
+        for (y, drawn) in [(-16.3, false), (1.7, true)] {
+            let eye = Vec3::new(middle.x + 4.0, y, middle.z + 1.0);
+            let rooms = ClosedRooms::around(&ship, eye);
+            assert_eq!(rooms.is_some(), !drawn, "{eye} is under the deck or not");
+            let toward = (middle - eye).normalize();
+            assert_eq!(before_you(middle, &home, eye, toward, rooms.as_ref()).is_some(), drawn, "from {eye} the screen at {middle}");
+            assert!(before_you(middle, &home, eye, toward, None).is_some(), "it is near enough, and looked at");
+            let beside = eye + Vec3::new(3.0, 0.0, 0.0);
+            assert!(before_you(beside, &home, eye, Vec3::X, rooms.as_ref()).is_some(), "a screen beside the eye is drawn");
+        }
     }
 
     /// A page is drawn on the main screen or on a wall screen framed this tick, and only then

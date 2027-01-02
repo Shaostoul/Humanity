@@ -17,7 +17,6 @@ fn inputs(pos: DVec3, vel: DVec3, rot: DQuat) -> FeedInputs<'static> {
         hull: None,
         hull_rot: rot,
         aboard_bounds: Some((Vec3::new(-50.0, -10.0, -50.0), Vec3::new(950.0, 90.0, 550.0))),
-        spin: 1.25,
         sun: DVec3::new(1.4e11, 0.0, -5.0e10),
         riding: true,
         aboard: true,
@@ -52,12 +51,12 @@ fn the_feed_copies_the_frames_pose_and_never_recomputes_it() {
         3600.0,
         86_400.0,
     );
-    let rot = orbit::attitude(&def.attitude, pos, vel);
+    let rot = orbit::attitude_round_earth(&def.attitude, pos, vel, 843_782_400.0);
     let me = build(&inputs(pos, vel, rot));
     assert_eq!(me.ship_pos_m, pos, "the ship's position is the frame's, bit for bit");
     assert_eq!(me.ship_vel_mps, vel);
     assert_eq!(me.ship_rot, rot, "the ship's attitude is the frame's, bit for bit");
-    assert_eq!((me.earth_spin_rad, me.sun_pos_m), (1.25, DVec3::new(1.4e11, 0.0, -5.0e10)), "Earth's spin and the Sun are the engine's");
+    assert_eq!(me.sun_pos_m, DVec3::new(1.4e11, 0.0, -5.0e10), "the Sun is the engine's");
 
     let off_pos = pos + DVec3::new(1000.0, 0.0, 0.0);
     let off_rot = rot * DQuat::from_rotation_y(3.0_f64.to_radians());
@@ -135,7 +134,7 @@ fn out_beside_the_ship_you_ride_and_are_not_aboard() {
 fn opening_the_page_frames_you_and_requests_come_after() {
     let def = humanity_ship::station::default_home();
     let (pos, vel) = orbit::propagate(&def.orbit, orbit::MU_EARTH, orbit::REAL_SECONDS_PER_DAY, 0.0, 86_400.0);
-    let rot = orbit::attitude(&def.attitude, pos, vel);
+    let rot = orbit::attitude_round_earth(&def.attitude, pos, vel, 843_782_400.0);
     let mut maps = MapsState::default();
     maps.live = false;
     frame_update(&mut maps, build(&inputs(pos, vel, rot)), false, false);

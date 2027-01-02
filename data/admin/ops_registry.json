@@ -450,7 +450,7 @@
       "what": "Turns on a donations section (goal, label, crypto addresses, sponsor links) that clients show on the Donate page.",
       "where": "config-file",
       "audience": "owner",
-      "how": "Edit the 'funding' object in data/server-config.json ({enabled, goal_usd, goal_label, addresses, sources}), restart the relay (data/server-config.json:8-64; src/relay/api.rs:1562-1565; native consumption src/gui/mod.rs:63,152,244)."
+      "how": "The monthly steps and the wishlist: Server settings, Goal and wishlist, in the app, or the giving.* actions under Every admin action on the website. The server's own addresses: edit the 'funding' object in data/server-config.json ({enabled, addresses, sources}) and restart the relay."
     },
     {
       "name": "Publish the owner key (informational)",
@@ -531,10 +531,10 @@
     },
     {
       "name": "Ask another Solana server (SOLANA_RPC_URL)",
-      "what": "Which server the Wallet page's questions about the real Solana network go to (default Solana's own public one). The practice networks keep their own.",
+      "what": "Which server Check a coin asks about a coin (default Solana's own public one).",
       "where": "config-file",
       "audience": "owner",
-      "how": "SOLANA_RPC_URL=https://... in /opt/Humanity/.env, restart (src/relay/api_v2_solana.rs, Nodes)."
+      "how": "SOLANA_RPC_URL=https://... in /opt/Humanity/.env, restart (src/relay/coin_check.rs, Solana)."
     },
     {
       "name": "Choose which websites may call this server (ALLOWED_ORIGINS)",

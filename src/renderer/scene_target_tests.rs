@@ -207,7 +207,12 @@ fn the_present_shows_light_through_the_one_curve() {
 ///
 /// THE MEAN: in blocks of 64 columns (4,096 px each, a noise floor of about
 /// 0.008 code) the dithered mean code is within 0.1 of the exact code of the
-/// ramp, and the whole-ramp mean within 0.1 of the undithered one. Near
+/// ramp, and the whole-ramp mean within 0.1 of the undithered one. A card that
+/// is a program (Mesa's, on GitHub) has 0.2 where it writes into an sRGB
+/// picture, which a card may round by up to 0.6 of a code: it was 0.156 off on
+/// 2027-01-01. A real card passed with 0.1 on 2026-09-27 (docs/design/hdr-scene-target.md; its number was
+/// not written down), and noise off its middle, the fault looked for, moves the
+/// mean by half a code. Near
 /// black the narrowed noise costs at most 0.08 (present.wgsl, THE ENDS).
 #[cfg(feature = "native")]
 #[test]
@@ -270,7 +275,8 @@ fn the_dither_breaks_every_band_of_a_dark_ramp_and_keeps_the_mean() {
                 worst = (d, b);
             }
         }
-        assert!(worst.0 < 0.1, "{format:?}: the dithered mean is off by {:.3} code in block {}", worst.0, worst.1);
+        let room = if srgb && gpu.info.device_type == wgpu::DeviceType::Cpu { 0.2 } else { 0.1 };
+        assert!(worst.0 < room, "{format:?}: the dithered mean is off by {:.3} code in block {}, the limit here is {room}", worst.0, worst.1);
         let shift = (mean(&dithered, 0, w as usize) - mean(&plain, 0, w as usize)).abs();
         assert!(shift < 0.1, "{format:?}: the dither moved the ramp's mean by {shift:.3} code");
         println!(
@@ -697,9 +703,49 @@ fn a_dark_roof_over_a_sunlit_square_is_no_black_shape() {
     }
 }
 
+/// A DARK NUMBER PAINTED ON A LIT WALL IS NOT PRINTED ROUND ITSELF (2027-01-01, present.wgsl `own_share`) on a real device: an even wall round it
+/// is one shade all over, by day and under lamps, from a wall in the shade to one well lit. Seen in the game in a hall under the homes: a ring
+/// of pale copies of an "18", worked out at up to 27 steps of 255.
+#[cfg(feature = "native")]
+#[test]
+fn a_dark_number_has_no_pale_copies_round_it() {
+    let Some(gpu) = device() else {
+        println!("no GPU adapter; skipping the number on the wall");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let look = super::super::exposure::curve::Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("it reads");
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut present = PresentPass::new(device, format);
+    present.set_dither(queue, false);
+    let n = 256u32;
+    let paint = |x: u32, y: u32| (124..131).contains(&x) && (100..150).contains(&y);
+    for used_to in [4.0, 4000.0] {
+        let exposure = look.exposure_for(used_to);
+        let dark = look.own.dark.told(exposure, used_to);
+        present.set_seen(queue, Seen { dark, ..Seen::PLAIN });
+        for wall in [0.3f32, 0.6, 0.8, 1.0, 1.5, 2.0] {
+            for darker in [1.5f32, 2.0, 5.0, 12.0] {
+                let light: Vec<[f32; 4]> = (0..n * n)
+                    .map(|i| {
+                        let l = dark[0] * wall / if paint(i % n, i / n) { darker } else { 1.0 };
+                        [l, l, l, 1.0]
+                    })
+                    .collect();
+                let scene = SceneTarget::new(device, &present, n, n);
+                upload_f16(queue, &scene, &light, n, n);
+                let got = present_and_read(device, queue, &present, &scene, format);
+                let at = |i: u32| got[(i * 4 + 1) as usize];
+                let marked = (0..n * n).filter(|&i| !paint(i % n, i / n) && at(i).abs_diff(at(0)) > 1).count();
+                assert_eq!(marked, 0, "used to {used_to} nits, a wall {wall} times where it begins, paint {darker} times darker");
+            }
+        }
+    }
+}
+
 /// THE SEA HAS NO CIRCLE INSIDE EARTH'S EDGE (2026-12-26, present.wgsl `own_share`) on a real device: a sea a little darker than the
 /// eye is used to is shown the same to the bit beside black space as far from it, and a shaded sea is still lifted right up to it.
-/// Seen red with black space counted as a thing in the shade.
+/// Seen red with what is darker than the sea counted.
 #[cfg(feature = "native")]
 #[test]
 fn the_sea_has_no_circle_inside_earths_edge() {

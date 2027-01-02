@@ -160,7 +160,9 @@ pub mod drums;
 /// data/ship/looks.ron: how each material of the generated ships is drawn in the zone view's
 /// materials look (goal 2, 2026-12-18: welded plates, glass panes, grass and soil, water).
 pub mod ship_looks;
-/// data/ship/streets.ron: what lies across a street, its sidewalks, its road and its grass (home-grid.md 12.2).
+/// The network of streets, roads, lanes and tram lines: its kinds, where they lie and where they meet (docs/design/ship-network.md).
+pub mod ways;
+/// data/ways/kinds.ron: what lies across a street, its sidewalks, its road and its grass (home-grid.md 12.2).
 pub mod streets;
 /// The trees along the towns' streets: which garden plans, and where they stand.
 pub mod street_trees;
@@ -171,6 +173,8 @@ pub mod ship_model;
 pub mod house_sign;
 /// data/ship/street_lamps.ron: the lamps along every street of a ring (ship generator rung 3g).
 pub mod street_lamps;
+/// data/ship/street_things.ron: benches, taps, bins and notice boards along every street (docs/design/ship-network.md section 4).
+pub mod street_things;
 /// data/ship/barracks.ron: bunks for good and in an emergency (docs/design/home-grid.md section 11.7).
 pub mod barracks;
 /// data/ship/pasture_fence.ron: the fence and gates round the herds' grass (docs/design/ship-animals.md, rung 3).

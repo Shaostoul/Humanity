@@ -45,6 +45,8 @@
     var store = null;
     try { store = window.localStorage; } catch (e) { store = null; }
     if (!storageCardWanted(granted, store)) return;
+    // Until the 24 words are saved, the line over the message box says the same (chat-save-words.js).
+    if (window.HosKey && !window.HosKey.backups().length) return;
     var messages = document.getElementById('messages');
     if (!messages || !messages.parentNode || document.getElementById('storage-card')) return;
     var card = document.createElement('div');

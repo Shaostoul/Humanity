@@ -1,0 +1,135 @@
+// HumanityOS THE KINDS OF WAY (2026-12-31; docs/design/ship-network.md section 2.2): every street, road, lane and tram
+// line of the ship is one row here. Where each kind is laid is data/ways/ring.ron; what happens where two meet is
+// data/ways/meets.ron. Read by crates/humanity-ship/src/ways. Save this file and the ship shows it a few seconds later.
+//
+//   id          what ring.ron, meets.ron and the code call it
+//   name        the word for it on signs and the map: a key of data/i18n/en.json
+//   level       where it lies: Grass (the streets among the homes), Hung (under the deck, over the halls) or Lowest
+//               (the floor 18 m down)
+//   across      what lies across it, band by band, from one edge to the other:
+//                 to_m   where the band ends, metres from the way's edge. It begins where the one before it ends.
+//                 look   what it is made of: a row of data/ship/looks.ron. Leave it out and what lies under it shows.
+//                 open   what lies there instead where the planted strips stand open (`openings_m`).
+//                 takes  who may use it: Feet, Cart, Car
+//                 runs   which way they go on it, for a lane of one direction: On (the way its numbers go up: round the
+//                        ring with the plots, along it aft) or Back
+//               How wide a street is comes from the ring: a town centre's `path_m` in data/ship/shared_places.ron, and
+//               `path_min_m` in data/ship/gen_rules.ron; the other avenues share what the ring has left (7.5 m each).
+//               A street takes up to nine bands, and all the streets together up to four different looks.
+//   openings_m  where the planted strips of a way along the ship stand open, metres along from the fore edge of each
+//               street that crosses it, (from, to), over and over with the streets. Up to six.
+//   clear_m     how high it is kept free over it, metres. What hangs over it stays above that, and the signs at it say it
+//               (signs.ron, with the weight from loads.ron).
+//   speed_kmh   the fastest anything goes on it
+//   goes_first  who has the way where two meet: the higher
+//   lamps       along it: one every `every_m`, each giving `lumens`
+//   tram        what runs on it, for a tram line:
+//                 running  speed_m_s, its fastest: 20 m/s is 72 km/h, reached only between stops far apart. push_m_s2,
+//                          its hardest start and stop: 1.2, a city tram's, so a standing rider keeps their feet. A
+//                          motor too weak for its weight starts more gently than that (weighs, motor).
+//                          stand_s, how long it stands at a stop, of which doors_s to open and again to shut, and
+//                          shut_s shut before it moves.
+//                 weighs   tonnes: empty_t, the car itself; load_t, the most it carries. The timetable is a full car's.
+//                 motor    the long motor in the beam. thrust_kn, its push for as long as it runs, in kilonewtons:
+//                          30 start a car of 25 t at 1.2. power_kw, the most power it takes, which counts at high speed.
+//                          boost, how many times that it gives for a short while, and boost_s, for how long at most
+//                          before its coils are hot, seconds.
+//                 car      metres: its length, width and height inside, its two doors a side (their middles from the
+//                          car's, and how wide each opens) and how thick its sides are. The platforms' doors stand
+//                          opposite (data/ship/tram_stop.ron): move both together.
+(
+    kinds: [
+        // ---- ON THE GRASS ----
+        // THE EIGHT STREETS WITH A TOWN CENTRE, Main Street among them, which run along the ship: 11.5 m wide, counted
+        // round the ring the way the homes go up. A sidewalk on both sides, because gates and doors open onto it from
+        // both; a planted strip beside each, where the lamps stand; and a road of two lanes. The curbs are pale stone,
+        // flush with the ground, so nothing on wheels or feet meets a step. What is painted on the road, a line down its
+        // middle too, is no band. The strips stand open so that two wheelchairs can pass one another there and nobody
+        // walks round a bed to a gate: at the crossing itself, before the gates of the parks and commons (23 and 57 m)
+        // and the town centre's doors (40, 43, 59.5 and 71 m). A bench stands in a bay beside two of them
+        // (18.4 to 20.2 and 61.2 to 63 m, data/ship/street_things.ron).
+        (
+            id: "town_avenue", name: "ways.kinds.avenue", level: Grass, speed_kmh: 25.0, goes_first: 20,
+            across: [
+                (to_m: 2.0, look: "street_sidewalk", takes: [Feet]),
+                (to_m: 2.85, look: "street_strip", open: "street_sidewalk"),
+                (to_m: 3.0, look: "street_curb"),
+                (to_m: 8.5, look: "street_road", takes: [Cart, Car]),
+                (to_m: 8.65, look: "street_curb"),
+                (to_m: 9.5, look: "street_strip", open: "street_sidewalk"),
+                (to_m: 11.5, look: "street_sidewalk", takes: [Feet]),
+            ],
+            openings_m: [(0.0, 8.0), (18.3, 25.5), (36.0, 44.5), (54.5, 63.1), (69.5, 74.0)],
+        ),
+        // THE OTHER 56 STREETS ALONG THE SHIP, 7.5 m wide: the same, narrower. Two of the narrow carts that run up here
+        // (about 1.2 m wide) pass one another; an ambulance takes the middle.
+        (
+            id: "avenue", name: "ways.kinds.avenue", level: Grass, speed_kmh: 25.0, goes_first: 20,
+            across: [
+                (to_m: 1.5, look: "street_sidewalk", takes: [Feet]),
+                (to_m: 1.85, look: "street_strip", open: "street_sidewalk"),
+                (to_m: 2.0, look: "street_curb"),
+                (to_m: 5.5, look: "street_road", takes: [Cart, Car]),
+                (to_m: 5.65, look: "street_curb"),
+                (to_m: 6.0, look: "street_strip", open: "street_sidewalk"),
+                (to_m: 7.5, look: "street_sidewalk", takes: [Feet]),
+            ],
+            openings_m: [(0.0, 8.0), (18.3, 25.5), (36.0, 44.5), (54.5, 63.1), (69.5, 74.0)],
+        ),
+        // THE STREETS ROUND THE RING between two rows of homes, 6 m wide, from the fore edge: one lane that walkers and
+        // carts share, and grass by the gardens on both sides, where the lamps stand.
+        (
+            id: "street", name: "ways.kinds.street", level: Grass, speed_kmh: 25.0, goes_first: 10,
+            across: [
+                (to_m: 1.0),
+                (to_m: 5.0, look: "street_road", takes: [Feet, Cart, Car]),
+                (to_m: 6.0),
+            ],
+        ),
+
+        // ---- UNDER THE DECK ----
+        // THE TRAM ALONG THE RING (home-grid.md section 12.6): two tracks, 5.9 m before the cars' sway.
+        (
+            id: "tram", name: "ways.kinds.tram", level: Hung, speed_kmh: 72.0, goes_first: 90,
+            across: [(to_m: 5.9)],
+            tram: Some((
+                running: (speed_m_s: 20.0, push_m_s2: 1.2, stand_s: 25.0, doors_s: 2.0, shut_s: 1.0),
+                // 80 people, or 20 in power armor of up to 500 kg each.
+                weighs: (empty_t: 14.0, load_t: 10.0),
+                motor: (thrust_kn: 35.0, power_kw: 800.0, boost: 1.8, boost_s: 20.0),
+                car: (length_m: 18.0, width_m: 2.65, height_m: 2.4, doors_at_m: [-4.5, 4.5], door_width_m: 1.6, side_m: 0.08),
+            )),
+        ),
+        // THE TRAM ROUND THE RING, in the middle hall under the towns' street: two tracks and a platform on either side.
+        // Going round the ring changes your weight: 10 m/s would be 14% more one way and 13% less the other.
+        (
+            id: "round_tram", name: "ways.kinds.tram", level: Hung, speed_kmh: 25.0, goes_first: 80,
+            across: [(to_m: 14.0)],
+        ),
+
+        // ---- ON THE LOWEST FLOOR ----
+        // THE ROAD ROUND THE RING IN EVERY HALL, along its aft edge: the track of the carts that stop at the homes' yards,
+        // beside the yards' doors, and two lanes. Together they are the 7.3 m a walking machine needs by itself. 25 km/h is 9% heavier one way and 9% lighter the
+        // other; the planning rule is 10% at most. The carts' track is the last band: the yards open onto it.
+        (
+            id: "hall_road", name: "ways.kinds.hall_road", level: Lowest, clear_m: 8.5, speed_kmh: 25.0, goes_first: 40,
+            across: [
+                (to_m: 2.85, look: "deck_road", takes: [Car], runs: Some(Back)),
+                (to_m: 5.7, look: "deck_road", takes: [Car], runs: Some(On)),
+                (to_m: 7.3, look: "deck_track", takes: [Feet, Cart]),
+            ],
+            lamps: Some((every_m: 9.0, lumens: 9000.0)),
+        ),
+        // A LANE ALONG THE RING, under each avenue that has no tram: one way, each the other way from the last, 12 feet
+        // wide, as an industrial street's is, and a footway beside it that carts share. Along the ring your weight never changes, so
+        // the road sets the speed.
+        (
+            id: "lane", name: "ways.kinds.lane", level: Lowest, clear_m: 4.4, speed_kmh: 40.0, goes_first: 30,
+            across: [
+                (to_m: 3.66, look: "deck_road", takes: [Car], runs: Some(On)),
+                (to_m: 7.46, look: "deck_track", takes: [Feet, Cart]),
+            ],
+            lamps: Some((every_m: 9.0, lumens: 9000.0)),
+        ),
+    ],
+)

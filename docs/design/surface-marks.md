@@ -74,7 +74,7 @@ everything looks stunning."
 - **Three widths of street**, as the ship lays them ([home-grid.md](home-grid.md), 12.2): a town's own Main Street with a
   sidewalk of 2 m on both sides (`Main`), the other 56 streets along the ring with 1.5 m (`Avenue`), and the streets round
   the ring, one lane that walkers and carts share, with stones along both its edges (`Round`). A test reads the ship's own
-  `data/ship/streets.ron` and refuses a stone, a line or a drawing that lies on anything it is not meant for.
+  `data/ways/kinds.ron` and refuses a stone, a line or a drawing that lies on anything it is not meant for.
 - **Towns differ, and run into each other.** Each ring has eight towns, and each is dealt a pattern by its number,
   never its neighbor's. The colors belong to the streets.
 - **The town centres shine** (`shines`): from high up the streets glow unevenly, as a city does. All of the light is round the
@@ -192,6 +192,8 @@ down they swell brighter and fade again over a few seconds.
   place comes from its own square of ground, so everybody sees the same ones and nothing is sent
   (`src/engine/street_grass.rs`). The blades are the planet's (one shared tuft drawn many times,
   `src/renderer/grass_draw.rs`) and follow the same settings for grass: cover, detail and distance.
+  No tuft stands on the front walk of a home: the gardens keep one list of them (`plot_gardens::front_walks`), and the tufts on them are taken
+  away when they are looked up (`Walks`, 2027-01-01).
 - **Up to five plants** (`plants`, 2026-12-26), each with a leaf, a height and a glow of its own by the name of a color: green,
   violet, turquoise, orange and pink. They grow in patches a few steps long, the same for everybody, and never change color.
 - **How they glow**: a row of `glows` in `data/plants_visual.ron`: brightness, how much brighter a step makes them, how far from the

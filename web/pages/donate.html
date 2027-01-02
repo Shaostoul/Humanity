@@ -5,11 +5,11 @@
   <meta name=viewport content="width=device-width, initial-scale=1.0">
   <title data-i18n="donate.page_title">Donate, HumanityOS</title>
   <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
-  <meta name="description" data-i18n-content="page_meta.donate" content="Ways to support HumanityOS: give money to the maintainer directly, or give something you made.">
+  <meta name="description" data-i18n-content="page_meta.donate" content="Ways to help HumanityOS: with money, with your time, or with something you made. See what it costs each month and what is on the wishlist.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HumanityOS">
   <meta property="og:title" data-i18n-content="donate.page_title" content="Donate, HumanityOS">
-  <meta property="og:description" data-i18n-content="page_meta.donate" content="Ways to support HumanityOS: give money to the maintainer directly, or give something you made.">
+  <meta property="og:description" data-i18n-content="page_meta.donate" content="Ways to help HumanityOS: with money, with your time, or with something you made. See what it costs each month and what is on the wishlist.">
   <meta property="og:url" content="https://united-humanity.us/donate">
   <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
   <meta property="og:image:width" content="1200">
@@ -18,7 +18,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/list-views.css">
   <link rel="stylesheet" href="/shared/money-view.css">
+  <link rel="stylesheet" href="/shared/coin-facts.css">
   <style>
     /* Donate as the app draws it (src/gui/pages/donate.rs): the shared widgets (theme.css), and here only
        what this page has of its own. Nothing is bold. */
@@ -35,7 +37,9 @@
     .donate-section[hidden], .donate-card[hidden] { display: none; }
     .donate-section > h2 + .hos-card, .donate-section > h2 + div, .donate-section > .donate-note { margin-top: var(--space-sm); }
     #page-app .donate-note { margin-bottom: var(--space-sm); }
-    #page-app .donate-note, #page-app .donate-small { font-size: var(--text-sm); color: var(--text-muted); }
+    /* Read from across a room: the body size, one tone under the page's own words. */
+    #page-app .donate-note { color: var(--text-secondary); }
+    #page-app .donate-small { font-size: var(--text-sm); color: var(--text-secondary); }
     /* A card as wide as what it says, one under the other. */
     .donate-card { width: fit-content; max-width: 100%; box-sizing: border-box; margin-bottom: var(--space-sm); }
     .donate-card.wide { width: auto; }
@@ -43,21 +47,65 @@
     .donate-head > div { min-width: 0; }
     /* paint_icon: a circle in the service's own colour, its letters white in both themes. */
     .donate-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #ffffff; font-size: 12px; } /* theme-exempt: on the service's own dark colour in both themes */
-    .donate-kind { font-size: var(--text-sm); color: var(--text-muted); }
     .donate-about { font-size: var(--text-sm); color: var(--text-secondary); }
-    .donate-card .hos-badge { margin: var(--space-xs) 0; }
-    .donate-card .hos-badge.no { background: var(--text-muted); }
     .donate-do { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); margin-top: var(--space-xs); }
     .donate-url { min-width: 0; font-family: var(--font-mono, monospace); color: var(--info); overflow-wrap: anywhere; }
-    .donate-url.small { font-size: var(--text-sm); }
     .donate-url.address { color: var(--text); }
     .donate-qr svg { width: 120px; height: 120px; box-sizing: border-box; margin-top: var(--space-sm); padding: 6px; border-radius: var(--radius); background: #ffffff; /* a camera needs dark on white */ }
-    .goal-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-sm); margin-top: var(--space-sm); color: var(--text-secondary); }
-    .goal-amount { font-size: var(--text-3xl); color: var(--accent); }
+    /* What giving goes to (/pages/donate-giving.js, src/gui/pages/giving.rs): monthly steps, wishlist, servers. */
+    .giving-steps, .giving-wishes, .giving-servers { display: grid; gap: var(--space-sm); margin: var(--space-sm) 0; }
+    /* At most --across cards to a row; an opened step is a row of its own under the whole row (dense). */
+    .giving-steps { --gap: var(--space-sm); grid-auto-flow: dense; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(17rem, (100% - (var(--across) - 1) * var(--gap)) / var(--across))), 1fr)); }
+    .giving-lines { grid-column: 1 / -1; }
+    .giving-wishes { grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); }
+    .giving-servers { grid-template-columns: repeat(auto-fill, minmax(max(10rem, (100% - 2 * var(--space-sm)) / 3), 1fr)); }
+    .giving-step, .giving-wish, .giving-server { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); }
+    .giving-step { align-items: stretch; }
+    /* A host's name and town go on a second line in a narrow card, and start where the card's words do. */
+    .giving-server .hos-button { max-width: 100%; white-space: normal; text-align: left; padding-left: 0; }
+    .giving-open { display: flex; align-items: center; gap: var(--space-sm); min-height: 24px; margin-top: auto; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-align: left; cursor: pointer; }
+    .giving-open::before { content: '\25BC' / ''; flex: none; font-size: 8px; line-height: 1; transform: rotate(-90deg); }
+    .giving-open[aria-expanded="true"]::before { transform: none; }
+    @media (pointer: coarse) { .giving-open { min-height: var(--touch-target); } }
+    .giving-name, .giving-head { display: flex; align-items: center; gap: var(--space-sm); }
+    .giving-name .hos-icon, .giving-head .hos-icon { flex: none; color: var(--accent); }
+    .giving-wish.got .hos-icon, #page-app .giving-came { color: var(--success); }
+    .giving-amount { font-size: var(--text-3xl); color: var(--accent); }
+    .giving-price { font-size: var(--text-xl); color: var(--accent); }
+    #page-app .giving-wish-name { font-size: var(--text-base); }
+    #page-app .giving-people, #page-app .giving-came { font-size: var(--text-sm); }
+    .giving-head .status-badge:not(.tone-neutral) { --tone: var(--accent); }
+    .giving-lines > p, .giving-lines > a { margin-top: var(--space-sm); }
+    .giving-line { display: flex; justify-content: space-between; gap: var(--space-md); padding: var(--space-xs) 0; }
+    .giving-line > .amount { flex: none; text-align: right; }
+    .giving-line.sum { color: var(--accent); }
+    .giving-line.first { border-top: var(--line); }
     #page-app .donate-jump { margin-top: var(--space-sm); }
     .faq-item { margin-bottom: var(--section-gap); }
-    .faq-item > .faq-a { font-size: var(--text-sm); color: var(--text-secondary); }
-    .transparency { font-size: var(--text-sm); color: var(--text-muted); }
+    .faq-item > .faq-a { color: var(--text-secondary); white-space: pre-line; overflow-wrap: anywhere; } /* paragraphs, and a long address */
+    .donate-licence { font-size: var(--text-sm); color: var(--text-secondary); }
+    /* What a life needs, as pictures under the page's first words (data/donate/page.json); its room is kept until they come. */
+    .donate-needs { min-height: 3.75rem; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-sm) var(--space-xl); margin: var(--space-md) 0; padding: 0; list-style: none; }
+    .donate-needs li { display: grid; justify-items: center; gap: var(--space-xs); color: var(--text); }
+    .donate-needs .hos-icon { color: var(--accent); }
+    /* The ways to give money: one size, four beside each other, two by two on a phone. */
+    #ways-section { container-type: inline-size; }
+    .donate-ways { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); margin: var(--space-sm) 0; }
+    @container (max-width: 42rem) {
+      .donate-ways { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #page-app .donate-way > h3 { font-size: var(--text-base); } /* "GitHub Sponsors" on one line of a phone */
+    }
+    @container (max-width: 17rem) { .donate-ways { grid-template-columns: minmax(0, 1fr); } }
+    .donate-way { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-xs); padding: var(--space-md) var(--space-sm); }
+    .donate-way > h3, .donate-way > p { max-width: 100%; overflow-wrap: break-word; }
+    .donate-way > .hos-button { margin-top: auto; align-self: stretch; text-align: center; }
+    #page-app .donate-way > .donate-about { margin-bottom: var(--space-xs); }
+    /* The ways to give without money: the app's press_tiles, a picture at the left. */
+    .donate-free { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: var(--space-sm); margin: var(--space-sm) 0; }
+    #page-app .donate-free > a { display: flex; align-items: center; gap: var(--space-md); color: var(--text); text-decoration: none; }
+    .donate-free .hos-icon { flex: none; color: var(--accent); }
+    .donate-free .name, .donate-free .sub { display: block; }
+    .donate-free .sub { font-size: var(--text-sm); color: var(--text-secondary); }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -73,52 +121,99 @@
 <script src="/shared/eli5.js"></script>
 <main id="page-app" class="hos-page dense column">
 <div class="eli5-block">
-  <div class="eli5-simple" data-i18n="donate.eli5_simple">Give straight to the maintainer, who receives it personally. It is not tax-deductible.</div>
-  <div class="eli5-expert" data-i18n="donate.eli5_expert">Donation page. Reads the giving routes from /data/donate/routes.json, the other direct links from /data/donate/methods.json, endorsed charities from /data/donate/charities.json and the FAQ from /data/donate/faq.json (the same four files the desktop app's Donate page reads), plus the connected server's funding block from /api/server-info.</div>
+  <div class="eli5-simple" data-i18n="donate.eli5_simple">Ways to help HumanityOS: with money, with your time, or with something you made.</div>
+  <div class="eli5-expert" data-i18n="donate.eli5_expert">Donation page. Reads the ways to give money from /data/donate/methods.json, the ways to help without it from /data/donate/page.json, endorsed charities from /data/donate/charities.json and the questions from /data/donate/faq.json (the same four files the desktop app's Donate page reads), plus the connected server's funding block from /api/server-info.</div>
 </div>
   <div class="donate-hero">
     <h1 data-i18n="donate.title">Donate</h1>
-    <p class="donate-for" data-i18n="donate.subtitle_web">Support HumanityOS.</p>
-    <p><span data-i18n="donate.free_open_source">HumanityOS is free and <span data-term="open_source">open source</span> (the code under the <span data-term="AGPL">AGPL</span>, the Library under <span data-term="CC BY-SA">CC BY-SA</span>, the data under <span data-term="CC0">CC0</span>), with no company or nonprofit behind it.</span> <span data-i18n="donate.one_person">It is built in the open by one person, so supporting the maintainer directly is what keeps the work going.</span></p>
+    <p class="donate-for" data-i18n="donate.subtitle">Nobody should have to live in poverty.</p>
+    <p data-i18n="donate.what">In a free game, people practice what a life needs. Then they do it at home, with their neighbors.</p>
+    <ul class="donate-needs" id="donate-needs"></ul>
+    <p data-i18n="donate.who">One person builds it all day, every day, with AI helping. What you give keeps that going.</p>
     <a class="hos-button secondary donate-jump" id="money-jump" href="#money" hidden data-i18n="books.jump" data-i18n-tip="books.jump_hint" data-tip-desc="Goes down this page to the money: what running this server costs, what comes in, and every payment its owner wrote down.">See what it costs and what comes in</a>
   </div>
 
-  <!-- Ways to give: data/donate/routes.json (the maintainer on Patreon) -->
-  <div class="donate-section" id="routes-section" hidden>
+  <!-- The ways to give money (data/donate/methods.json): side by side, one size, in the file's order.
+       That each is a tip, and not tax-deductible, is said once, under them all. -->
+  <div class="donate-section" id="ways-section" hidden>
     <h2 data-i18n="donate.ways_to_give">Ways to give</h2>
-    <div id="routes-grid">
-      <!-- Populated by donate-app.js from /data/donate/routes.json -->
+    <p class="donate-note" data-i18n="donate.why_several">Use the one you already have. There are several so that no single company can cut the project off.</p>
+    <div class="donate-ways" id="ways-grid">
+      <!-- Populated by donate-app.js -->
     </div>
+    <p data-i18n="donate.tip_line">Whichever you use, it is a tip to Shaostoul personally, and it is not tax-deductible.</p>
   </div>
 
-  <!-- Give something you made (2026-12-12, docs/design/contributions.md): the desktop app's
-       section (src/gui/pages/give_made.rs) sends it; the website says so and where to get the app,
-       as the dual-UI rule asks. Sending from here is rung 2. -->
-  <div class="donate-section" id="give-made-section">
-    <div class="hos-card">
-      <h2 class="hos-card-title" data-i18n="give_made.heading">Give something you made</h2>
+  <!-- Giving without money, right after it and just as large: what anyone can do
+       (data/donate/page.json), and giving something you made. -->
+  <div class="donate-section" id="free-section">
+    <h2 data-i18n="donate.without_money">Give without money</h2>
+    <p class="donate-note" data-i18n="donate.without_money_line">Your time and what you can do are just as welcome.</p>
+    <div class="donate-free" id="free-grid">
+      <!-- Populated by donate-app.js -->
+    </div>
+    <!-- Give something you made (2026-12-12, docs/design/contributions.md): the desktop app's
+         section (src/gui/pages/give_made.rs) sends it; the website says so and where to get the app,
+         as the dual-UI rule asks. Sending from here is rung 2. -->
+    <div class="hos-card" id="give-made-section">
+      <h3 class="hos-card-title" data-i18n="give_made.heading">Give something you made</h3>
       <p data-i18n="give_made.web_intro">Made a program, a picture, a sound, a translation or a fix that could make HumanityOS better? You can give it to the people who look after HumanityOS. They will look at it, and if it becomes part of HumanityOS, your name goes in the credits.</p>
       <p data-i18n="give_made.web_line">The HumanityOS desktop app's Donate page sends it, locked so only the people who look after HumanityOS can open it. The website cannot send it yet.</p>
       <a class="hos-button primary give-app" href="/download" data-i18n="give_made.web_get_app" data-i18n-tip="give_made.web_get_app_hint" data-tip-desc="Opens the Download page, where you can get the HumanityOS desktop app, which is where you give something you made.">Get the desktop app</a>
     </div>
   </div>
 
-  <!-- More direct links (data/donate/methods.json) + the server's funding block -->
+  <!-- What giving goes to (2027-01-01, docs/design/funding.md): what it costs each month, the wishlist, and
+       a server near you. Filled by /pages/donate-giving.js; each is left out while it has nothing to show. -->
+  <section class="donate-section" id="giving-steps" hidden></section>
+  <section class="donate-section" id="giving-wishes" hidden></section>
+  <section class="donate-section" id="giving-servers" hidden></section>
+
+  <!-- The addresses the connected server's owner set. -->
   <div class="donate-section" id="direct-section" hidden>
-    <h2 data-i18n="donate.more_ways">More ways to give to the maintainer directly</h2>
-    <p class="donate-note" data-i18n="donate.more_ways_note">These also go to the maintainer personally, and are not tax-deductible.</p>
-    <div class="hos-card donate-card" id="goal-section" hidden>
-      <h3 data-i18n="donate.funding_goal_title">Funding Goal</h3>
-      <div class="goal-row"><span class="goal-amount" id="goal-amount"></span> <span id="goal-label"></span></div>
-    </div>
     <div id="source-grid">
       <!-- Populated by donate-app.js -->
     </div>
   </div>
 
   <!-- The Money part (2026-12-22, docs/design/money-page.md): the books this server's owner publishes,
-       after every way to give and the goal. /money opens the page here. Left out while there are none. -->
+       after every way to give and what giving goes to. /money opens the page here. Left out while there are none. -->
   <section class="donate-section money-part" id="money" hidden></section>
+
+  <!-- Check a coin (docs/design/coin-check.md): under the Money part and on every server, books or none. Closed
+       until it is pressed (/shared/coin-check.js); the desktop's is src/gui/pages/coin_check.rs. -->
+  <section class="donate-section money-part" id="check-a-coin">
+    <button class="money-bar" id="coin-bar" type="button" aria-expanded="false" aria-controls="coin-check" data-i18n-tip="coin_check.tab_hint" data-tip-desc="Shows what the blockchain says about any coin: who can make more of it, freeze it, or take a fee from it.">
+      <span class="money-words"><span class="money-name" data-i18n="coin_check.title">Check a coin</span><span data-i18n="coin_check.bar">For any coin on Solana: who can change it, and who gets its fees.</span></span>
+    </button>
+    <div id="coin-check" hidden>
+    <div class="hos-card coin-facts">
+      <p data-i18n="coin_check.intro">Paste a coin's address to see what the <span data-term="Solana">Solana</span> <span data-term="blockchain">blockchain</span> says about who can change it. These are facts, not advice: there is no score here.</p>
+      <p id="coin-line" data-i18n="coin_check.maker">Shaostoul, who makes HumanityOS, earns from one coin: HOS, a meme coin somebody else made and named after HumanityOS. He gets a commission on every trade in it that goes through Pump.fun, and holds some. It is checked here in the same way as every other coin.</p>
+      <form id="coin-form">
+        <label for="coin-address" data-i18n="coin_check.address">The coin's address</label>
+        <div class="coin-row">
+          <input class="hos-text" id="coin-address" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste the coin's address" data-i18n-placeholder="coin_check.address_placeholder" data-i18n-tip="coin_check.address_hint" data-tip-desc="The long line of letters and numbers that names one coin on Solana, also called its mint address or contract address. Copy it from wherever you came across the coin.">
+          <button class="hos-button primary" id="coin-go" type="submit" data-i18n="coin_check.check" data-i18n-tip="coin_check.check_hint" data-tip-desc="Asks your server to read this coin from the blockchain, and shows what it found. Nothing is bought, sold or sent, and it needs no wallet.">Check</button>
+        </div>
+        <div class="coin-row">
+          <button class="hos-button secondary" id="coin-another" type="button" data-i18n="coin_check.another" data-i18n-tip="coin_check.another_hint" data-tip-desc="Empties the box and puts the cursor in it, ready for you to paste the address of any other coin. The answers below stay until you check it.">Check another coin</button>
+        </div>
+      </form>
+      <p id="coin-example" style="display:none" data-i18n="coin_check.example">This coin is only an example. You can check any other: press &quot;Check another coin&quot;, paste its address and press Check.</p>
+      <p id="coin-why" role="status"></p>
+    </div>
+    <div class="hos-card" id="coin-told" style="display:none">
+      <div class="coin-facts"><p id="coin-example-told" style="display:none" data-i18n="coin_check.example_told">You are looking at an example of a check, done on one coin. Each heading below asks one question about the coin, such as who can change it, and the answer stands under it. Your server read the answers from the Solana blockchain, a public record that anybody can read.</p></div>
+      <div class="coin-facts"><p id="coin-fresh" data-i18n="coin_check.kept_fresh">While you look at this, it is read again about once a minute.</p></div>
+      <div id="coin-report"></div>
+      <div class="coin-row">
+        <button class="hos-button secondary" id="coin-instead" type="button" style="display:none" data-i18n="coin_check.check_that" data-i18n-tip="coin_check.check_that_hint" data-tip-desc="Checks the coin this address holds, instead of the address itself.">Check that coin</button>
+        <a class="hos-button secondary" href="/bugs" data-i18n="coin_check.report" data-i18n-tip="coin_check.report_hint" data-tip-desc="Opens the Bugs page, where you can say which coin it was and what is wrong.">Report a wrong answer</a>
+      </div>
+    </div>
+    </div>
+  </section>
 
   <!-- Charities the maintainer personally supports (curated, data-driven; hidden while the list is empty) -->
   <div class="donate-section" id="charities-section" hidden>
@@ -137,14 +232,13 @@
     </div>
   </div>
 
-  <!-- Transparency footer -->
-  <div class="transparency">
-    <span data-i18n="donate.open_source">HumanityOS is fully <span data-term="open_source">open source</span>:</span> <a href="https://github.com/Shaostoul/Humanity" target="_blank" rel="noopener" data-i18n="donate.view_code" data-i18n-tip="donate.view_code_hint" data-tip-desc="Opens the HumanityOS code on GitHub in a new tab, where anyone can read it.">view the code</a>.<br>
-    <span data-i18n="donate.no_funds_held">No funds are held on behalf of donors.</span>
-  </div>
+  <!-- The licences, last and short. -->
+  <p class="donate-licence" data-i18n="donate.free_open_source">Free and <span data-term="open_source">open source</span>: the code is under the <span data-term="AGPL">AGPL</span>, the Library under <span data-term="CC BY-SA">CC BY-SA</span>, and the data under <span data-term="CC0">CC0</span>.</p>
 </main>
 
 <script src="/shared/qrcode.js"></script>
+<script src="/shared/coin-facts.js"></script>
+<script src="/shared/coin-check.js"></script>
 <script src="/pages/donate-app.js"></script>
 </body>
 </html>

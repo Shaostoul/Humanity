@@ -1,0 +1,206 @@
+// HumanityOS WHAT STANDS ON THE LOWEST FLOOR (2026-12-31; docs/design/ship-network.md section 4, step 1b). 18 m under the
+// homes lie halls, 55 m wide, with a road along one edge, and strips between them where the homes' pods stand. Every cell of them is
+// like the next, so this file says once what is in one: the floor, the girders, the lamps, the pipes, the paint. The
+// floor itself, the walls with their doors, the roads and the pods are worked out from data/ways/ring.ron, kinds.ron and
+// data/ship/home_pod.ron (crates/humanity-ship/src/ways/lowest.rs and halls.rs). Save this file and the halls follow a few
+// seconds later.
+//
+//   made_of   the materials: Look is a row of data/ship/looks.ron; Paint a plain colour (red, green, blue, 0 to 255);
+//             Lamp shines, that many times as bright as an office ceiling's panel; Glow shines in a colour
+//   parts     one thing each, as a box:
+//     of        what it is made of
+//     on        where it stands: Hall, a cell of a hall (55 m round the ring); HallLane and HallTram, the 7.5 m of a hall
+//               between two blocks of homes, with a lane or a tram line through it; Strip, StripLane, StripTram the same in a strip
+//     x         from where to where along the ship, metres: Fore(m) from the fore wall, Aft(m) from the aft wall, Mid(m) aft of
+//               the middle. A hall's road is along its aft wall
+//     y         from where to where over the floor, metres. The girders' undersides are 13 m up
+//     z         round the ring: Whole; At(from, to) metres from the cell's first edge; Every(first, every, long)
+//     again     the same again, so many times in all, each so many metres farther aft
+//     as        Box; Mark, only its top, for paint on the floor; Pipe, round, along the ring; Outline(w), a painted line w wide
+//               round it; ArrowOn and ArrowBack, painted, the way the ring's or the ship's numbers go up, or down
+//     only      where a home is: ForeHome and AftHome, the cell beside it on that side has one; ForeDoor and AftDoor, a yard's door
+//               is in that wall here
+//     lumens    it is a lamp that sends so much down
+//     stops     you cannot walk through it
+//     steps_over  it goes up and over the beam of a tram line that crosses it (`over_trams`)
+#![enable(implicit_some)]
+(
+    made_of: [
+        (id: "floor", is: Look("deck_concrete")),
+        (id: "panel", is: Look("hall_panel")),
+        (id: "ceiling", is: Look("hall_ceiling")),
+        (id: "road", is: Look("deck_road")),
+        (id: "track", is: Look("deck_track")),
+        (id: "stripes", is: Look("hall_stripes")),
+        (id: "steel", is: Paint(176, 182, 184)),
+        (id: "dark", is: Paint(52, 56, 60)),
+        (id: "zinc", is: Paint(148, 154, 158)),
+        (id: "white", is: Paint(226, 228, 224)),
+        (id: "yellow", is: Paint(222, 172, 34)),
+        (id: "red", is: Paint(172, 36, 30)),
+        (id: "blue", is: Paint(46, 104, 152)),
+        (id: "green", is: Paint(52, 128, 86)),
+        (id: "door", is: Paint(104, 116, 122)),
+        (id: "rubber", is: Paint(38, 39, 42)),
+        (id: "crate", is: Paint(38, 92, 116)),
+        (id: "crate_lid", is: Paint(30, 74, 96)),
+        (id: "carton", is: Paint(168, 128, 86)),
+        (id: "sack", is: Paint(206, 194, 168)),
+        (id: "wood", is: Paint(178, 140, 96)),
+        (id: "lamp", is: Lamp(3.0)),
+        // What drives by itself shows blue, and red behind.
+        (id: "drives", is: Glow(70, 150, 255, 1.6)),
+        (id: "stop_lamp", is: Glow(255, 40, 24, 1.2)),
+    ],
+
+    // What the walls, the pods and the roads that are worked out are made of.
+    wall: (face: "panel", top_m: 14.2, jamb: "stripes", jamb_m: 0.3, casing: "steel", lamp: "lamp", lumens: 3000.0),
+    pod: (room: "panel", refuge: "steel", shaft: "panel", door: "door", edge: "dark", apron: "track", lamp: "lamp", lumens: 1500.0),
+    road: (line: "white", middle: "white", line_m: 0.12),
+
+    // OF WHAT THE LAMPS SEND, this share lands on the floor; the rest is in the walls, the girders and the air (a high hall with
+    // light walls and a grey floor: 0.5 to 0.7, the lighting handbooks' utilisation factor).
+    used: 0.6,
+    // The lamps within 26 m of you give this share of it themselves, each from where it hangs, with what shines and what is in
+    // the shade; the rest lies evenly everywhere, which costs nothing however many there are.
+    near: 0.35,
+    // White with a little warmth, 4,000 K.
+    light: (255, 236, 214),
+
+    // WHAT RUNS ROUND THE RING STEPS OVER A TRAM'S BEAM, which hangs across its way, metres: line_m, how far the beam's middle is from
+    // the far edge of its avenue (data/ship/tram_stop.ron's platforms say where); half_m, how far to each side of that it goes up; under_m,
+    // how high it runs there, over the floor; high_m, the most room there is for it under the ceiling's beams.
+    over_trams: (line_m: 2.385, half_m: 1.1, under_m: 12.92, high_m: 0.62),
+
+    parts: [
+        // ---- THE FLOOR, THE CEILING AND WHAT CARRIES IT ----
+        (of: "floor", on: [Hall, HallTram], x: (Fore(0), Aft(7.3)), y: (-0.31, -0.01)),
+        (of: "floor", on: [Strip, StripTram], x: (Fore(0), Aft(0)), y: (-0.31, -0.01)),
+        (of: "ceiling", on: [Hall, HallLane, HallTram, Strip, StripLane, StripTram], x: (Fore(0), Aft(0)), y: (14.1, 14.3)),
+        // The ceiling lies a little under the deck's own plate, which is 14.14 m up (gen_rules.ron's stack, whose girders_m is how
+        // deep these girders are): lower than the plate, or the plate hides it.
+        // Girders 1.2 m deep across the ship every 11 m, a flange under and a web over it.
+        (of: "steel", on: [Hall, Strip], x: (Fore(0), Aft(0)), y: (13.0, 13.04), z: Every(10.82, 11.0, 0.36)),
+        (of: "steel", on: [Hall, Strip], x: (Fore(0), Aft(0)), y: (13.04, 14.2), z: Every(10.985, 11.0, 0.03)),
+        // Beams along them, 0.5 m deep.
+        (of: "steel", on: [Hall, HallLane, HallTram], x: (Fore(5.4), Fore(5.6)), y: (13.7, 14.2), again: (9, 5.5)),
+        // The posts of the walls, under the girders' ends.
+        (of: "steel", on: [Hall], x: (Fore(0), Fore(0.22)), y: (0.0, 13.0), z: Every(10.82, 11.0, 0.36)),
+        (of: "steel", on: [Hall], x: (Aft(0.22), Aft(0)), y: (0.0, 13.0), z: Every(10.82, 11.0, 0.36)),
+        // (A strip has its fire walls inside it, 0.3 m thick, so what stands at them begins there.)
+        (of: "steel", on: [Strip], x: (Fore(0.3), Fore(0.52)), y: (0.0, 13.0), z: Every(10.82, 11.0, 0.36)),
+        (of: "steel", on: [Strip], x: (Aft(0.52), Aft(0.3)), y: (0.0, 13.0), z: Every(10.82, 11.0, 0.36)),
+        // A kerb that a wheel stops at, along the fore wall, between its doors.
+        (of: "floor", on: [Hall], x: (Fore(0), Fore(0.35)), y: (-0.02, 0.18), z: At(0.9, 50.4)),
+
+        // What keeps a wall clean and says where you are: a band of colour as high as a cart, blue-green in the halls and green in the
+        // strips by the homes, with a white line over it. Between the doors of a cell, which stand at both its ends.
+        (of: "crate", on: [Hall], x: (Fore(0), Fore(0.012)), y: (0.18, 1.15), z: At(5.0, 50.1)),
+        (of: "white", on: [Hall], x: (Fore(0), Fore(0.014)), y: (1.15, 1.23), z: At(5.0, 50.1)),
+        (of: "crate", on: [Hall], x: (Aft(0.012), Aft(0)), y: (0.0, 1.15), z: At(5.0, 50.1)),
+        (of: "white", on: [Hall], x: (Aft(0.014), Aft(0)), y: (1.15, 1.23), z: At(5.0, 50.1)),
+        (of: "green", on: [Strip], x: (Fore(0.3), Fore(0.312)), y: (0.0, 1.15), z: At(5.0, 50.1)),
+        (of: "white", on: [Strip], x: (Fore(0.3), Fore(0.314)), y: (1.15, 1.23), z: At(5.0, 50.1)),
+        (of: "green", on: [Strip], x: (Aft(0.312), Aft(0.3)), y: (0.0, 1.15), z: At(5.0, 50.1)),
+        (of: "white", on: [Strip], x: (Aft(0.314), Aft(0.3)), y: (1.15, 1.23), z: At(5.0, 50.1)),
+
+        // ---- LIGHT ----
+        // Five rows of lamps, 1.5 m long and 20,000 lumens each: about 100 lux on the floor, as in a good vehicle hall.
+        (of: "lamp", on: [Hall], x: (Fore(4.85), Fore(5.15)), y: (12.62, 12.66), z: Every(4.75, 11.0, 1.5), again: (4, 11.5), lumens: 20000.0),
+        (of: "dark", on: [Hall], x: (Fore(4.8), Fore(5.2)), y: (12.66, 12.78), z: Every(4.7, 11.0, 1.6), again: (4, 11.5)),
+        (of: "zinc", on: [Hall], x: (Fore(4.98), Fore(5.02)), y: (12.78, 14.2), z: Every(4.9, 11.0, 0.04), again: (4, 11.5)),
+        (of: "zinc", on: [Hall], x: (Fore(4.98), Fore(5.02)), y: (12.78, 14.2), z: Every(6.06, 11.0, 0.04), again: (4, 11.5)),
+        // One row over the road.
+        (of: "lamp", on: [Hall], x: (Aft(4.6), Aft(4.3)), y: (12.62, 12.66), z: Every(4.75, 11.0, 1.5), lumens: 20000.0),
+        (of: "dark", on: [Hall], x: (Aft(4.65), Aft(4.25)), y: (12.66, 12.78), z: Every(4.7, 11.0, 1.6)),
+        (of: "zinc", on: [Hall], x: (Aft(4.47), Aft(4.43)), y: (12.78, 14.2), z: Every(4.9, 11.0, 0.04)),
+        (of: "zinc", on: [Hall], x: (Aft(4.47), Aft(4.43)), y: (12.78, 14.2), z: Every(6.06, 11.0, 0.04)),
+        // And over the lanes' crossings.
+        (of: "lamp", on: [HallLane, HallTram], x: (Fore(4.25), Fore(5.75)), y: (12.62, 12.66), z: At(3.58, 3.88), again: (5, 11.2), lumens: 20000.0),
+        (of: "dark", on: [HallLane, HallTram], x: (Fore(4.2), Fore(5.8)), y: (12.66, 12.78), z: At(3.53, 3.93), again: (5, 11.2)),
+        // A strip has less: one row down its middle, between the pods.
+        (of: "lamp", on: [Strip], x: (Mid(-0.15), Mid(0.15)), y: (11.62, 11.66), z: Every(4.75, 11.0, 1.5), lumens: 12000.0),
+        (of: "dark", on: [Strip], x: (Mid(-0.2), Mid(0.2)), y: (11.66, 11.78), z: Every(4.7, 11.0, 1.6)),
+        (of: "zinc", on: [Strip], x: (Mid(-0.02), Mid(0.02)), y: (11.78, 14.2), z: Every(4.9, 11.0, 0.04)),
+        (of: "zinc", on: [Strip], x: (Mid(-0.02), Mid(0.02)), y: (11.78, 14.2), z: Every(6.06, 11.0, 0.04)),
+        (of: "lamp", on: [StripLane, StripTram], x: (Fore(4.0), Fore(5.5)), y: (7.0, 7.04), z: At(3.58, 3.88), again: (2, 9.5), lumens: 12000.0),
+        (of: "zinc", on: [StripLane, StripTram], x: (Fore(4.73), Fore(4.77)), y: (7.04, 14.2), z: At(3.71, 3.75), again: (2, 9.5)),
+
+        // ---- PIPES, AIR AND CABLES, round the ring under the girders, all of it over 12 m up. Where a tram's beam hangs in the way
+        // they step up over it ----
+        // Fresh air for the halls and the way it goes back, 1.1 m wide.
+        (of: "zinc", on: [Hall, HallLane, HallTram], x: (Fore(0.7), Fore(1.8)), y: (12.1, 12.9), steps_over: true),
+        (of: "zinc", on: [Hall, HallLane, HallTram], x: (Fore(2.3), Fore(3.4)), y: (12.1, 12.9), steps_over: true),
+        (of: "dark", on: [Hall], x: (Fore(0.6), Fore(3.5)), y: (12.04, 12.1), z: Every(2.4, 5.5, 0.06)),
+        (of: "dark", on: [Hall], x: (Fore(0.62), Fore(0.66)), y: (12.1, 13.7), z: Every(2.4, 5.5, 0.06)),
+        (of: "dark", on: [Hall], x: (Fore(3.44), Fore(3.48)), y: (12.1, 13.7), z: Every(2.4, 5.5, 0.06)),
+        // Its grilles.
+        (of: "dark", on: [Hall], x: (Fore(2.5), Fore(3.2)), y: (12.08, 12.1), z: Every(7.0, 11.0, 0.9)),
+        // Water to drink, water to put a fire out, used water, and heat, over the cart track.
+        (of: "blue", on: [Hall, HallLane, HallTram], x: (Aft(0.62), Aft(0.38)), y: (12.1, 12.34), as: Pipe, steps_over: true),
+        (of: "red", on: [Hall, HallLane, HallTram], x: (Aft(1.02), Aft(0.82)), y: (12.1, 12.3), as: Pipe, steps_over: true),
+        (of: "zinc", on: [Hall, HallLane, HallTram], x: (Aft(1.5), Aft(1.2)), y: (12.1, 12.4), as: Pipe, steps_over: true),
+        (of: "green", on: [Hall, HallLane, HallTram], x: (Aft(1.86), Aft(1.66)), y: (12.1, 12.3), as: Pipe, steps_over: true),
+        (of: "dark", on: [Hall], x: (Aft(2.0), Aft(0.2)), y: (12.0, 12.1), z: Every(2.4, 5.5, 0.1)),
+        (of: "zinc", on: [Hall], x: (Aft(1.98), Aft(1.94)), y: (12.1, 13.7), z: Every(2.43, 5.5, 0.04)),
+        (of: "zinc", on: [Hall], x: (Aft(0.26), Aft(0.22)), y: (12.1, 13.7), z: Every(2.43, 5.5, 0.04)),
+        // What the homes over a strip take and give comes down it along its fore wall, and their air along the other.
+        (of: "blue", on: [Strip, StripLane, StripTram], x: (Fore(0.38), Fore(0.62)), y: (12.1, 12.34), as: Pipe, steps_over: true),
+        (of: "red", on: [Strip, StripLane, StripTram], x: (Fore(0.82), Fore(1.02)), y: (12.1, 12.3), as: Pipe, steps_over: true),
+        (of: "zinc", on: [Strip, StripLane, StripTram], x: (Fore(1.2), Fore(1.5)), y: (12.1, 12.4), as: Pipe, steps_over: true),
+        (of: "dark", on: [Strip], x: (Fore(0.2), Fore(1.7)), y: (12.0, 12.1), z: Every(2.4, 5.5, 0.1)),
+        (of: "zinc", on: [Strip], x: (Fore(1.64), Fore(1.68)), y: (12.1, 13.7), z: Every(2.43, 5.5, 0.04)),
+        (of: "zinc", on: [Strip, StripLane, StripTram], x: (Aft(1.3), Aft(0.3)), y: (12.1, 12.9), steps_over: true),
+        (of: "dark", on: [Strip], x: (Aft(1.4), Aft(0.2)), y: (12.04, 12.1), z: Every(2.4, 5.5, 0.06)),
+        // Cables in their trays.
+        (of: "zinc", on: [Hall, HallLane, HallTram], x: (Mid(-0.3), Mid(0.3)), y: (12.9, 12.96)),
+        (of: "dark", on: [Hall, HallLane, HallTram], x: (Mid(-0.24), Mid(0.2)), y: (12.96, 13.02)),
+
+        // ---- THE EDGE OF THE ROAD ----
+        // A drain along it, under a grate.
+        (of: "dark", on: [Hall, HallTram], x: (Aft(7.72), Aft(7.48)), y: (-0.02, -0.005), as: Mark),
+        // A rail between the cars and the cart track, its posts every 2.75 m; it stands open at the yards' doors.
+        (of: "zinc", on: [Hall], x: (Aft(1.72), Aft(1.64)), y: (0.42, 0.74), z: At(5.2, 54.6), stops: true),
+        (of: "zinc", on: [Hall], x: (Aft(1.64), Aft(1.56)), y: (0.0, 0.7), z: Every(5.3, 2.72, 0.1)),
+        (of: "yellow", on: [Hall], x: (Aft(1.74), Aft(1.62)), y: (0.38, 0.78), z: At(5.1, 5.25)),
+        (of: "yellow", on: [Hall], x: (Aft(1.74), Aft(1.62)), y: (0.38, 0.78), z: At(54.55, 54.7)),
+        // Which way each lane goes.
+        (of: "white", on: [Hall], x: (Aft(6.3), Aft(5.45)), y: (-0.01, -0.003), z: At(12.0, 15.2), as: ArrowBack),
+        (of: "white", on: [Hall], x: (Aft(3.45), Aft(2.6)), y: (-0.01, -0.003), z: At(12.0, 15.2), as: ArrowOn),
+        (of: "white", on: [Hall], x: (Aft(6.3), Aft(5.45)), y: (-0.01, -0.003), z: At(40.0, 43.2), as: ArrowBack),
+        (of: "white", on: [Hall], x: (Aft(3.45), Aft(2.6)), y: (-0.01, -0.003), z: At(40.0, 43.2), as: ArrowOn),
+        // Where people and carts cross it, at each yard's door.
+        (of: "white", on: [Hall], x: (Aft(6.95), Aft(6.45)), y: (-0.01, -0.003), z: At(0.9, 4.1), as: Mark, again: (6, 1.0), only: Some(AftDoor)),
+        (of: "white", on: [Hall], x: (Aft(6.95), Aft(6.45)), y: (-0.01, -0.003), z: At(50.9, 54.1), as: Mark, again: (6, 1.0), only: Some(ForeDoor)),
+        // And the way across the hall to it from the yards on the other side.
+        (of: "track", on: [Hall], x: (Fore(0), Aft(7.3)), y: (-0.01, -0.006), z: At(50.67, 54.33), as: Mark, only: Some(ForeDoor)),
+        (of: "white", on: [Hall], x: (Fore(0), Aft(7.5)), y: (-0.01, -0.003), z: At(50.55, 50.67), as: Mark, only: Some(ForeDoor)),
+        (of: "white", on: [Hall], x: (Fore(0), Aft(7.5)), y: (-0.01, -0.003), z: At(54.33, 54.45), as: Mark, only: Some(ForeDoor)),
+
+        // ---- EVERY HOME'S OWN PLACE FOR ITS CRAFT, 22 by 30 m ----
+        (of: "yellow", on: [Hall], x: (Fore(1.5), Fore(23.0)), y: (-0.01, -0.003), z: At(12.0, 42.0), as: Outline(0.15), only: Some(ForeHome)),
+        (of: "yellow", on: [Hall], x: (Aft(30.5), Aft(9.0)), y: (-0.01, -0.003), z: At(12.0, 42.0), as: Outline(0.15), only: Some(AftHome)),
+        // The middle it comes down on, and the rings in the floor to tie it to.
+        (of: "yellow", on: [Hall], x: (Fore(10.25), Fore(14.25)), y: (-0.01, -0.003), z: At(25.0, 29.0), as: Outline(0.25), only: Some(ForeHome)),
+        (of: "yellow", on: [Hall], x: (Aft(21.75), Aft(17.75)), y: (-0.01, -0.003), z: At(25.0, 29.0), as: Outline(0.25), only: Some(AftHome)),
+        (of: "dark", on: [Hall], x: (Fore(6.1), Fore(6.4)), y: (-0.01, -0.004), z: Every(17.0, 9.85, 0.3), as: Mark, again: (2, 12.0), only: Some(ForeHome)),
+        (of: "dark", on: [Hall], x: (Aft(25.9), Aft(25.6)), y: (-0.01, -0.004), z: Every(17.0, 9.85, 0.3), as: Mark, again: (2, 12.0), only: Some(AftHome)),
+        // A post to charge it at, and one beside it for the hose and the foam.
+        (of: "white", on: [Hall], x: (Fore(0.4), Fore(0.75)), y: (0.0, 1.5), z: At(26.7, 27.3), only: Some(ForeHome), stops: true),
+        (of: "green", on: [Hall], x: (Fore(0.75), Fore(0.77)), y: (1.05, 1.35), z: At(26.8, 27.2), only: Some(ForeHome)),
+        (of: "white", on: [Hall], x: (Aft(8.2), Aft(7.85)), y: (0.0, 1.5), z: At(26.7, 27.3), only: Some(AftHome), stops: true),
+        (of: "green", on: [Hall], x: (Aft(8.22), Aft(8.2)), y: (1.05, 1.35), z: At(26.8, 27.2), only: Some(AftHome)),
+        (of: "red", on: [Hall], x: (Fore(0.0), Fore(0.3)), y: (0.7, 1.7), z: At(33.4, 34.2)),
+        (of: "red", on: [Hall], x: (Aft(0.28), Aft(0.0)), y: (0.7, 1.7), z: At(33.4, 34.2)),
+        (of: "white", on: [Hall], x: (Fore(0.3), Fore(0.31)), y: (1.1, 1.5), z: At(33.55, 34.05)),
+        (of: "white", on: [Hall], x: (Aft(0.29), Aft(0.28)), y: (1.1, 1.5), z: At(33.55, 34.05)),
+
+        // ---- THE LANES ALONG THE SHIP ----
+        // Posts that keep the cars off the cart track, where they come out of a wall.
+        (of: "yellow", on: [HallLane], x: (Fore(0.6), Fore(0.78)), y: (0.0, 1.0), z: At(3.78, 3.96), again: (3, 1.5), stops: true),
+        (of: "yellow", on: [StripLane], x: (Fore(0.8), Fore(0.98)), y: (0.0, 1.0), z: At(3.78, 3.96), again: (3, 1.45), stops: true),
+        (of: "yellow", on: [StripLane], x: (Fore(15.12), Fore(15.3)), y: (0.0, 1.0), z: At(3.78, 3.96), again: (3, 1.45), stops: true),
+        // Between them the carts come out of the strip and go over the lane, and so do you.
+        (of: "white", on: [StripLane], x: (Fore(4.2), Fore(14.8)), y: (-0.01, -0.003), z: Every(0.25, 0.6, 0.3), as: Mark),
+    ],
+)

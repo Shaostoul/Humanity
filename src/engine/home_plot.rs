@@ -717,6 +717,7 @@ pub(crate) fn forget_shared_world(state: &mut EngineState) {
 /// `forget_shared_world` with a home put away left away: Respawn steps out and joins again at
 /// once (`respawn_through_relay`), and the guest's next welcome would only put it away again.
 fn forget_shared_world_keeping_home(state: &mut EngineState) {
+    state.gui_state.world_people.line.visitor = None;
     state.game_joined = false;
     state.game_welcomed = false;
     state.gui_state.world_people.copresence_active = false;
@@ -2013,15 +2014,22 @@ pub(crate) fn stand_player_at(world: &mut hecs::World, s: Standing, at: Vec3) {
 }
 
 /// For the recorder's probe (engine/ipc.rs): the plot the home stands on, every plot of the
-/// ship, and where the home's own things are (`home_things_json`), so a rig can check where the
+/// ship (a home with its number, in which order they are given out), and where the home's own things are (`home_things_json`), so a rig can check where the
 /// game put its camera, its home and the other players.
 pub(crate) fn probe_json(ship: Option<&ShipStructure>) -> (serde_json::Value, serde_json::Value) {
+    let rings = ship.map(|s| s.rings.iter().map(|r| (r, r.numbers())).collect::<Vec<_>>()).unwrap_or_default();
+    let number = |id: &str| {
+        let key = humanity_ship::home_cells::PlotKey::of(id)?;
+        let ((row, col), ring, numbers) = rings.iter().find_map(|(r, numbers)| Some((r.row_col(key)?, r, numbers)))?;
+        numbers.get((row * ring.cols + col) as usize).copied().filter(|n| *n > 0)
+    };
     let plot_json = |p: &humanity_ship::ship_structure::Plot| {
         serde_json::json!({
             "id": p.id,
             "kind": p.kind,
             "origin": [p.origin.0, p.origin.1, p.origin.2],
             "size": [p.size.0, p.size.1, p.size.2],
+            "number": number(&p.id),
         })
     };
     let Some(ship) = ship else { return (serde_json::Value::Null, serde_json::json!([])) };
@@ -2541,6 +2549,20 @@ mod tests {
         assert!(!guest_notice(&own, true, None), "{own:?}");
     }
 
+    /// The rig judges who should hold which home by the numbers the game reports (verify-copresence --plots): they are the server's.
+    #[test]
+    fn the_rig_is_told_each_home_s_number() {
+        let server = humanity_ship::ship_structure::ShipPlots::load(&data_dir()).expect("the ship loads");
+        let (_, plots) = probe_json(Some(&booted()));
+        let plots = plots.as_array().expect("a list");
+        let number = |id: &str| plots.iter().find(|p| p["id"] == id).map(|p| p["number"].as_u64());
+        for home in server.nearest_first().take(50) {
+            let n = server.number(&home.id).map(u64::from);
+            assert!(n.is_some() && number(&home.id) == Some(n), "{}: {n:?} on the server, {:?} in the game", home.id, number(&home.id));
+        }
+        assert!(plots.iter().any(|p| p["kind"] == "park" && p["number"].is_null()), "a park has none");
+    }
+
     /// The rig's guest leg (verify-copresence --plots --order guest) knows the build editor's
     /// refusal by the start of this sentence (scripts/lib/copresence-judge.js
     /// GUEST_NO_EDITOR_START): a rewording must change both, or the leg fails for the wrong
@@ -2557,8 +2579,8 @@ mod tests {
         assert!(start.len() > 20 && guest_no_editor().starts_with(start), "the rig looks for {start:?}");
     }
 
-    /// The same for the sentence a guest reads on ARRIVING (`GUEST_ARRIVAL_START`). The rig's guest leg
-    /// fills the shipped ship's homes with scripted households and the game comes in after them all; check guest_told judges that it
+    /// The same for the sentence a guest reads on ARRIVING where homes are free (`shared_world.guest_arrival_pick`). In the rig's guest leg
+    /// the game comes in and picks none; check guest_told judges that it
     /// is told it is a guest by the start of this sentence (copresence-judge.js
     /// GUEST_ARRIVAL_START). Seen red 2026-10-05 with the judge's start changed to "This server
     /// has no plot free": "the rig looks for \"This server has no plot free\"".
@@ -2570,8 +2592,8 @@ mod tests {
             .nth(1)
             .and_then(|s| s.split('"').next())
             .expect("the judge names the sentence's start");
-        assert!(start.len() > 20 && GUEST_ARRIVAL_START.starts_with(start), "the rig looks for {start:?}");
-        let said = guest_arrival(&serde_json::json!({ "home_full": "cabin", "home_free": { "homestead": 2 } }), test_starts());
+        assert!(start.len() > 20, "the rig looks for {start:?}");
+        let said = guest_arrival(&serde_json::json!({ "home_free": { "homestead": 2 } }), test_starts());
         assert!(said.starts_with(start), "the rig looks for {start:?}: {said}");
     }
 

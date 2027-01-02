@@ -349,7 +349,7 @@ pub(crate) fn run(state: &mut EngineState) {
         }
         if let Some(ship) = &ship {
             // Aboard, by where it is in the ship's plan, which does not move as somebody walks round the ring.
-            let (at, ahead) = (at_rest.home.to_render(s.at), at_rest.home.turn_at(s.at.z) * s.ahead);
+            let (at, ahead) = (at_rest.home.to_render(s.at), at_rest.home.turn_at(s.at) * s.ahead);
             let plan = ship.back();
             m.tread.step(&rules.grass, ABOARD, (s.who, s.left), plan.point(at.as_dvec3()), plan.turn * ahead.as_dvec3(), now_s);
         }
@@ -572,13 +572,15 @@ fn beside_the_streets(state: &mut EngineState, ship: &Pose, now: &GrassNow, now_
         return;
     }
     let (rings, open) = (state.zone_view.streets(), state.zone_view.open_strips());
+    let (laid, home) = (crate::engine::plot_gardens::front_walks(), state.home_frame());
+    let walks = crate::engine::street_grass::Walks { laid: &laid, home };
     let m = &mut state.marks;
     let Some(files) = &m.files else { return };
     let Some(grass) = files.paths.grass.as_ref().filter(|_| now.cover > 0.0) else { return };
     let glow = files.glow.as_ref().filter(|_| now.sends > 0.0);
     let feet = files.feet.as_ref().and_then(|f| m.tread.underfoot(&f.grass, glow, ABOARD, now_s, (eye, up), |p| ship.point(p).as_vec3(), |d| (ship.turn * d).as_vec3()));
     let times = files.glow.map_or(1.0, |g| g.step);
-    let tufts = m.street_grass.place((grass, &files.paths.shines, open), &rings, plan, ship, (eye, ahead), (now.cover, times), feet.as_ref());
+    let tufts = m.street_grass.place((grass, &files.paths.shines, open), &rings, plan, (ship, &walks), (eye, ahead), (now.cover, times), feet.as_ref());
     if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
         g.renderer.set_grass_aboard(&tufts, [now.sends * times; 3]);
     }

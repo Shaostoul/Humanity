@@ -45,6 +45,7 @@ pub mod key_lights;
 /// The Sun as a body (2026-10-21): its true-size disc, limb darkening, colour,
 /// brightness, corona and the aperture glare round it. Pure math and tests.
 pub mod sun_disc;
+pub mod wide_kept;
 /// The Sun's glare on the GPU: the share of the disc each view can see (depth
 /// taps) and the numbers the present pass adds the glare with.
 pub mod sun_glare;
@@ -99,6 +100,7 @@ pub mod hologram;
 /// The megashader's shared 2D lattice value noise and its CPU twin (BUG-103: corners hashed from
 /// the INTEGER lattice point, so neighbouring cells can never disagree about a shared corner).
 pub mod lattice_noise;
+pub mod least_light;
 pub mod light;
 pub mod lightning;
 pub mod surface_finishes;
@@ -119,6 +121,8 @@ pub mod leaves;
 pub mod open_sky;
 /// The light in the shade on a ring's open deck (ship generator rung 3f).
 pub mod ring_shade;
+/// What a planet gives a ship beside it.
+pub mod planet_light;
 /// The shade the ship's outside throws on itself.
 pub mod ship_shade;
 pub(crate) mod street_light;
@@ -184,6 +188,9 @@ pub mod view_distance;
 pub mod room_probes;
 pub mod room_probes_gpu;
 pub mod room_stands;
+/// A room on another plate of a ring's floor than the eye's.
+pub mod room_turn;
+mod room_day;
 /// What stands in a room, for the probes' rays (rung 2, 2026-12-23).
 pub mod room_blocks;
 pub mod bounced_light_detail;
@@ -209,6 +216,7 @@ pub mod shadow_cutout;
 /// Shadows from the room lights and the sun near you (2026-11-10, docs/design/local-light-shadows.md).
 pub mod local_shadows;
 pub mod kept_lamps;
+pub mod standing;
 /// Beside the shadow atlas (2026-11-13): its GPU-driven casters (the arena, the compute cull, the indirect draws), its partial casters (glass and frosted film in a transmittance atlas), and the blur behind a frosted film (a colour pyramid of the scene behind it).
 pub mod shadow_gpu; pub mod shadow_transmit; pub mod film_blur;
 /// Mirrors: the planar reflection drawn when a mirror is in view (2026-11-21, docs/design/mirrors.md).
@@ -887,6 +895,8 @@ pub struct Renderer {
     /// The camera uniform's rows for the world ship's far bars (engine/zone_view.rs `ship_lines`), set
     /// each frame, inside a ring or not; all zero with no ship.
     pub ship_lines: [[f32; 4]; 5],
+    /// The light of the planet beside the ship (renderer/planet_light.rs), set beside `ring_light`; None far from the ship.
+    pub planet_light: Option<planet_light::PlanetLight>,
     /// What the ground round the eye sends up, set beside it (`far_plots::ground_squares`); None
     /// while there is no picture of the ground.
     pub ring_ground: Option<ring_shade::GroundSquares>,
@@ -962,9 +972,9 @@ pub struct Renderer {
     /// multi-draw needs since wgpu 27) with INDIRECT_FIRST_INSTANCE granted (increment 2): true =
     /// the celestial batch is one indirect submit.
     pub patch_indirect: bool,
-    /// One INSTANCE_STRIDE of zeros bound at vertex slot 1 for every CLASSIC
-    /// draw (the pipelines declare the per-instance attributes; non-batched
-    /// draws read element 0 = zeros, which the classic accessors ignore).
+    /// Bound at vertex slot 1 for every CLASSIC draw (the pipelines declare the
+    /// per-instance attributes): `copies::rows`. A draw with a binding to
+    /// itself reads element 0, all zeros; the scene's things each read their row.
     dummy_instance_buf: wgpu::Buffer,
     /// ── Near-field grass strands (v0.1091) ──
     /// ONE shared unit-height tiller mesh, drawn once per visible tiller
@@ -1385,11 +1395,11 @@ impl Renderer {
                 taa_hash: [0.0; 4],
                 ring_light: [[0.0; 4]; 2],
                 lamp_reach: [[0.0; 4]; 2],
-                ring_shade: [[0.0; 4]; 3],
+                ring_shade: [[0.0; 4]; 4],
                 street_lamps: [[0.0; 4]; 8],
                 ship_lines: [[0.0; 4]; 5],
                 exposure: camera::exposure_row(1.0, 0.0),
-                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], leaves: [[0.0; 4]; 2], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
+                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], leaves: [[0.0; 4]; 2], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2], planet_light: [[0.0; 4]; 2],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
         });
@@ -1447,17 +1457,15 @@ impl Renderer {
         let uniform_align = 256_u64; // minimum uniform buffer offset alignment
         let object_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Object Uniform Buffer (Dynamic)"),
-            size: uniform_align * MAX_OBJECTS as u64,
+            size: uniform_align * MAX_OBJECTS as u64 + pipeline::OBJECT_WINDOW,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
             mapped_at_creation: false,
         });
 
-        // Zero per-instance data for classic draws (vertex slot 1; see the
-        // dummy_instance_buf field doc). Must be a whole INSTANCE_STRIDE or
-        // the layout's location-6 attribute reads past the buffer.
+        // Per-instance data for classic draws (vertex slot 1; see the dummy_instance_buf field doc).
         let dummy_instance_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Dummy Instance Data"),
-            contents: &[0u8; mesh::INSTANCE_STRIDE as usize],
+            contents: bytemuck::cast_slice(&copies::rows()),
             usage: wgpu::BufferUsages::VERTEX,
         });
 
@@ -1469,7 +1477,7 @@ impl Renderer {
                 resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
                     buffer: &object_buffer,
                     offset: 0,
-                    size: wgpu::BufferSize::new(std::mem::size_of::<ObjectUniforms>() as u64),
+                    size: wgpu::BufferSize::new(pipeline::OBJECT_WINDOW),
                 }),
             }],
         });
@@ -2038,6 +2046,7 @@ impl Renderer {
             ring_light: ring_shade::RingLights::default(),
             ring_shade: None,
             ship_lines: [[0.0; 4]; 5],
+            planet_light: None,
             ring_ground: None,
             street_lamps: [[0.0; 4]; 8],
             street_lamps_off: false,
@@ -2520,12 +2529,13 @@ impl Renderer {
         u.sun_color = [sc[0], sc[1], sc[2], 0.0];
         [u.true_sun, u.moonlight] = self.true_sun_rows();
         [u.ring_light, u.ring_key] = self.ring_light.rows;
-        u.ring_shade = self.ring_shade_now().map_or([[0.0; 4]; 3], |s| s.rows(u.exposure));
+        u.ring_shade = self.ring_shade_now().map_or([[0.0; 4]; 4], |s| s.rows(u.exposure));
         u.lamp_reach = self.lamp_reach;
         if !self.street_lamps_off {
             u.street_lamps = self.street_lamps;
         }
         u.ship_lines = self.ship_lines;
+        u.planet_light = self.planet_light.map_or([[0.0; 4]; 2], |l| l.rows());
         u
     }
 
@@ -2539,6 +2549,10 @@ impl Renderer {
     /// since half of it is in its own shade. The open sky's part is added on the graphics card, which knows it
     /// (particle_pool.wgsl `open_sky`).
     fn open_light(&self) -> [f32; 3] {
+        // Down in the halls under a ring's deck it is their lamps' light and none of the day's.
+        if let Some(hall) = self.ring_shade_now().filter(|r| r.hall[3] > 0.0 && r.floor_radius_m - r.eye_m > r.hall[3]).map(|r| r.hall) {
+            return [hall[0] * 0.5, hall[1] * 0.5, hall[2] * 0.5];
+        }
         let (_, sun, power) = self.cur_sun;
         let direct = Vec3::from_array(sun) * (power * 0.5 * std::f32::consts::FRAC_1_PI);
         let round = self.ring_shade_now().map_or(Vec3::ZERO, |r| (Vec3::from(r.from_above) + Vec3::from(r.from_below)) * 0.5);

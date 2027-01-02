@@ -1245,7 +1245,7 @@ impl Skinning {
                     ty: wgpu::BindingType::Buffer {
                         ty: wgpu::BufferBindingType::Uniform,
                         has_dynamic_offset: false,
-                        min_binding_size: wgpu::BufferSize::new(std::mem::size_of::<ObjectUniforms>() as u64),
+                        min_binding_size: wgpu::BufferSize::new(pipeline::OBJECT_WINDOW),
                     },
                     count: None,
                 },
@@ -1261,9 +1261,12 @@ impl Skinning {
             normal_matrix: Mat4::IDENTITY.to_cols_array_2d(),
             prev_model: Mat4::IDENTITY.to_cols_array_2d(),
         };
+        // The first of as many as the shader has bound at once; no body asks for another.
+        let mut whole = bytemuck::bytes_of(&identity).to_vec();
+        whole.resize(pipeline::OBJECT_WINDOW as usize, 0);
         let vs_object = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Skinned Object Identity"),
-            contents: bytemuck::bytes_of(&identity),
+            contents: &whole,
             usage: wgpu::BufferUsages::UNIFORM,
         });
         let vs_pso = Self::spawn_vs_pso(r, &vs_layout);

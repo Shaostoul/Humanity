@@ -21,6 +21,7 @@ and testing: the passages behind docs/ai/builds.md".
 | Run the lints | `just lints` |
 | Check the data files after an edit | `just validate-data` |
 | See why a build is waiting | `just build-slot-status` |
+| Measure the game undisturbed | `just measuring 10 [who]` |
 | Get past a long line of builds | the same checks on GitHub ("When the build line is long", below) |
 | Shorten a new worktree's first build | `node scripts/seed-target.js`, before that build |
 | Write down a new bug | a placeholder, never a number ("BUG numbers are given at the push", below) |
@@ -165,11 +166,21 @@ see a page: `gh workflow run pictures.yml --ref <your branch> -f names="corners 
 folder>`. A software driver draws them, so they show where things stand and what they say, never exact
 colours on a real GPU or frame time.
 
-**A test that needs a graphics card runs there too, and nowhere else on GitHub (2026-12-24).** Verify's
-machines have no driver: there every test that opens a device through `src/renderer/test_gpu.rs` only
-prints that it was not run, and counts as passed. So a green Verify says nothing about them. Name them:
-`gh workflow run pictures.yml --ref <your branch> -f tests="moving_water ground_look"` (with `-f names=`
-beside it if you want pictures as well). That run fails when one of them did not run.
+To see pages of the website: `gh workflow run pictures.yml --ref <your branch> -f web="widgets"` draws each page named, whole,
+as a computer and as a phone show it, in Chrome on Linux in under a minute (`scripts/page-pictures.js`; the artifact is
+`web-pictures`). No server on this PC is needed for it.
+
+**A test that needs a graphics card has one there (2027-01-01).** Until then Verify's machines had none:
+every test that opens a device through `src/renderer/test_gpu.rs` opened nothing and passed, and eleven of
+them were red on main without anybody seeing it. Verify now installs Mesa's software card, and its
+`HUMANITY_TEST_GPU_REQUIRED=1` makes such a test FAIL when it finds no card, or one without a feature it asks
+for. At home it still passes then, and the end of the run says how many were left out. So a green Verify
+covers what these tests draw. It does not cover speed, one maker's faults, or a real card's exact colours.
+- A few by name, in minutes: `gh workflow run verify.yml --ref <your branch> -f tests="near_shade strands"`
+  (`pictures.yml -f tests=` does the same beside pictures).
+- A test that fails only by the software card's own rounding may leave it more room, by
+  `gpu.info.device_type == wgpu::DeviceType::Cpu`, and for nothing else: a real card keeps the old limit, and
+  the numbers stand beside it (`scene_target_tests.rs`, the dither).
 
 ## BUG numbers are given at the push, not at the start (2026-12-20)
 
@@ -265,6 +276,9 @@ counts for nothing while a game is open.
   for no game, those already waiting included.
 - `just build-slot-status` says which game is open and what each compile may use;
   `hos-build-slot.exe --games` says what the slot sees now.
+
+**Nothing starts while somebody measures the game (2027-01-01).** `just measuring 10` (minutes, 30 at most, and renewed by asking again) holds every new compile of our crates on this PC, also with `HUMANITY_BUILD_SLOT=off`, and whole lint, lib and rig test runs; each says who measures and until when, and begins by itself after that.
+What runs already goes on. The dependency crates are not held, as ever: the command names those compiling, so start measuring once it names nothing. Nobody ends another's measuring to get on with a build.
 
 **It compiles again when memory ran out.** A compile that died of memory (exit 0xC0000409, "memory
 allocation of N bytes failed", "LLVM ERROR: out of memory", "only metadata stub found", Win32 error

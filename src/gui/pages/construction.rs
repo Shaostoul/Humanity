@@ -894,14 +894,11 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                 // Conduit node graph (v0.581): place junction nodes + branch edges; pipes auto-route.
                 draw_conduit_nodes(ui, theme, state);
 
-                // Road graph (v0.586): nodes + edges; each edge a ribbon of a fixed road-class stack.
+                // Road graph (v0.586): nodes + edges; each edge a ribbon of a fixed road-class stack, or a rail track.
                 draw_roads_editor(ui, theme, state);
 
                 // Zones (v0.631, superstructure M1): labelled macro VOLUMES the structure is carved into.
                 draw_zones_editor(ui, theme, state);
-
-                // Rail graph (v0.635, superstructure M2): a multi-stop rail line as nodes + edges.
-                draw_rail_editor(ui, theme, state);
 
                 // Console (v0.578): a text-command ACT surface for an AI + a human -- the same struct
                 // edits the gizmos make, driven by typed verbs. `help` lists them.
@@ -2511,86 +2508,7 @@ fn draw_structure_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
 
 /// The road-graph editor (v0.586): nodes + edges. Each edge is a ribbon of a fixed road CLASS (its
 /// material stack). Add nodes, wire edges between them with a class + width; the mesh rebuilds live.
-/// RAIL-graph editor (v0.635, superstructure M2): drop rail stops + wire straight edges into a multi-stop
-/// line. Mirrors the road editor (simpler -- no class/width). Renders as a gizmo (lib.rs); cars are M2b.
-fn draw_rail_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let (nn, ne) = zone_body(&state.build.ship_structure, state.build.construction_zone).map_or((0, 0), |h| (h.rail_nodes.len(), h.rail_edges.len()));
-    egui::CollapsingHeader::new(RichText::new(tf("construction.page.rail_title", &[("nodes", &nn), ("edges", &ne)])).strong().color(theme.text_primary()))
-        .id_salt("hs_rail_sec")
-        .default_open(false)
-        .show(ui, |ui| {
-            crate::gui::widgets::glossary_words(ui, theme, t_marked("construction.page.rail_intro"), theme.font_size_small, theme.text_muted());
-            if ui.button(t("construction.page.rail_add_node")).hint("construction.page.rail_add_node_hint").clicked() {
-                if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
-                    let pos = (h.width * 0.5, h.depth * 0.5);
-                    h.add_rail_node(pos);
-                }
-            }
-            let mut rm_node: Option<u32> = None;
-            for i in 0..nn {
-                let id = zone_body(&state.build.ship_structure, state.build.construction_zone).unwrap().rail_nodes[i].id;
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(tf("construction.page.node_name", &[("id", &id)])).size(theme.font_size_small).color(theme.text_secondary()));
-                    if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
-                        let p = &mut h.rail_nodes[i].pos;
-                        ui.add(egui::DragValue::new(&mut p.0).speed(0.25).prefix("x ").suffix(" m")).hint("construction.page.axis_x_hint");
-                        ui.add(egui::DragValue::new(&mut p.1).speed(0.25).prefix("z ").suffix(" m")).hint("construction.page.axis_z_hint");
-                    }
-                    if crate::gui::widgets::touch::small_button(ui, "x").hint("construction.page.rail_remove_node_hint").clicked() {
-                        rm_node = Some(id);
-                    }
-                });
-            }
-            if let Some(id) = rm_node {
-                if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
-                    h.remove_rail_node(id);
-                }
-            }
-            if nn >= 2 {
-                ui.separator();
-                let ids: Vec<u32> = zone_body(&state.build.ship_structure, state.build.construction_zone).unwrap().rail_nodes.iter().map(|n| n.id).collect();
-                if !ids.contains(&state.build.rail_edge_from) {
-                    state.build.rail_edge_from = ids[0];
-                }
-                if !ids.contains(&state.build.rail_edge_to) {
-                    state.build.rail_edge_to = ids[1];
-                }
-                ui.horizontal(|ui| {
-                    egui::ComboBox::from_id_salt("rail_from").width(54.0).selected_text(tf("construction.page.node_name", &[("id", &state.build.rail_edge_from)])).show_ui(ui, |ui| {
-                        for id in &ids { ui.selectable_value(&mut state.build.rail_edge_from, *id, tf("construction.page.node_name", &[("id", id)])).hint("construction.page.node_option_hint"); }
-                    }).response.hint("construction.page.rail_from_hint");
-                    ui.label("->");
-                    egui::ComboBox::from_id_salt("rail_to").width(54.0).selected_text(tf("construction.page.node_name", &[("id", &state.build.rail_edge_to)])).show_ui(ui, |ui| {
-                        for id in &ids { ui.selectable_value(&mut state.build.rail_edge_to, *id, tf("construction.page.node_name", &[("id", id)])).hint("construction.page.node_option_hint"); }
-                    }).response.hint("construction.page.rail_to_hint");
-                    if ui.button(t("construction.page.rail_add")).hint("construction.page.rail_add_hint").clicked() {
-                        if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
-                            h.add_rail_edge(state.build.rail_edge_from, state.build.rail_edge_to);
-                        }
-                    }
-                });
-            }
-            let mut rm_edge: Option<usize> = None;
-            let ne_now = zone_body(&state.build.ship_structure, state.build.construction_zone).map_or(0, |h| h.rail_edges.len());
-            for i in 0..ne_now {
-                let Some((f, t)) = zone_body(&state.build.ship_structure, state.build.construction_zone).and_then(|h| h.rail_edges.get(i)).map(|e| (e.from, e.to)) else {
-                    break;
-                };
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(tf("construction.page.edge_name", &[("from", &f), ("to", &t)])).size(theme.font_size_small).color(theme.text_secondary()));
-                    if crate::gui::widgets::touch::small_button(ui, "x").hint("construction.page.rail_remove_edge_hint").clicked() {
-                        rm_edge = Some(i);
-                    }
-                });
-            }
-            if let Some(i) = rm_edge {
-                if let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) {
-                    h.remove_rail_edge(i);
-                }
-            }
-        });
-}
-
+/// A rail track is one of the classes (`RoadType::track`).
 fn draw_roads_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let (nn, ne) = zone_body(&state.build.ship_structure, state.build.construction_zone).map_or((0, 0), |h| (h.road_nodes.len(), h.road_edges.len()));
     let mut changed = false;

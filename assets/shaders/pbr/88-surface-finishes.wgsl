@@ -267,9 +267,10 @@ fn finish_light(p: vec3<f32>, flat_n: vec3<f32>, l: vec3<f32>, color: vec3<f32>,
 // ── LIGHT ON A FACE ── (2026-12-28; the operator: "closer to photorealistic looking".) Each place on a head is told which part of
 // the world it sees past the face's own nose and brows, the collar, the hat and the hair, as a cone (skin_light.rs says how).
 // A shadow picture has steps and shows the 6 mm faces a head is made of, and it is taken from one point, where aboard the light is
-// a strip half the sky long; the cone has neither. What is further off than SKIN_SELF still comes from the pictures.
-// LOCKSTEP with skin_light.rs: SELF_M, EDGE, `sees`; with animation.rs: SCALP_DEEP_M.
-const SKIN_SELF: f32 = 0.3;
+// a strip half the sky long; the cone has neither. What is further off than `skin_reach` still comes from the pictures.
+// LOCKSTEP with skin_light.rs: SELF_M, LOWER_M, `reach`, EDGE, `sees`; with animation.rs: SCALP_DEEP_M.
+const SKIN_SELF: f32 = 0.36;
+const SKIN_LOWER: f32 = 0.14;
 const SKIN_EDGE: f32 = 0.25;
 const SKIN_SCALP_M: f32 = 0.02;
 // The strip is taken as this many places along it, each beside its middle by turns.
@@ -279,10 +280,18 @@ var<private> g_cone: vec4<f32> = vec4<f32>(0.0, 1.0, 0.0, 0.0);
 // What of the light its own face keeps from a place comes to it off the skin beside, by colour (SKIN_BESIDE of the skin's own).
 var<private> g_beside: vec3<f32> = vec3<f32>(0.0);
 var<private> g_cone_cos: f32 = -2.0;
-// A lamp's shade is looked up this far on toward it: nearer than that the cone knows.
-var<private> g_self_out: f32 = 0.0;
+// WHERE THE TOLD SHADE ENDS, on the chest and the back, the pictures take over: both answers are worked out in full and then mixed by
+// the share. (Until 2027-01-01 the share moved the place the picture was asked about, so at one share it came out past the jaw all at once: dark
+// islands with hard edges on a chest far too light, BUG-933.) Ways that lean apart within a triangle are a little short between its
+// corners: from this long on it is all told.
+const SKIN_ALL: f32 = 0.85;
 // The light in a fold has been on skin before and is redder for it.
 var<private> g_fold: vec3<f32> = vec3<f32>(1.0);
+
+// How far toward a light the pictures are asked from for this place: past the whole head, which stands the further over it the lower it is.
+fn skin_reach() -> f32 {
+    return SKIN_SELF + (1.0 - g_cone.w) * SKIN_LOWER;
+}
 
 // Take up what a corner of a head's skin or of its eyes was told: whether it was.
 fn skin_told(told: vec4<f32>) -> bool {
@@ -293,9 +302,8 @@ fn skin_told(told: vec4<f32>) -> bool {
     if (long <= 0.01 || off || (material.finish[0].x != FINISH_SKIN && !eye)) {
         return false;
     }
-    g_cone = vec4<f32>(normalize((obj_model() * vec4<f32>(told.yzw, 0.0)).xyz), min(long, 1.0));
+    g_cone = vec4<f32>(normalize((obj_model() * vec4<f32>(told.yzw, 0.0)).xyz), min(long / SKIN_ALL, 1.0));
     g_cone_cos = told.x;
-    g_self_out = SKIN_SELF * g_cone.w;
     return true;
 }
 
@@ -308,20 +316,45 @@ fn skin_inside(told: vec4<f32>) -> f32 {
 const SKIN_BESIDE: f32 = 0.5;
 
 // How much of a light in the way `l` gets past the face to this place, by colour: under the skin it goes on into the shade, the
-// red furthest.
+// red furthest. For a light whose picture is asked about from `skin_reach` on.
+fn skin_cone(l: vec3<f32>) -> vec3<f32> {
+    let edge = vec3<f32>(SKIN_EDGE) + g_soft;
+    let seen = smoothstep(vec3<f32>(g_cone_cos) - edge, vec3<f32>(g_cone_cos) + edge, vec3<f32>(dot(g_cone.xyz, l)));
+    return mix(seen, vec3<f32>(1.0), g_beside);
+}
+
+// The same for a light without a picture: as much of it as is told.
 fn skin_sees(l: vec3<f32>) -> vec3<f32> {
     if (g_cone.w <= 0.0) {
         return vec3<f32>(1.0);
     }
-    let edge = vec3<f32>(SKIN_EDGE) + g_soft;
-    let seen = smoothstep(vec3<f32>(g_cone_cos) - edge, vec3<f32>(g_cone_cos) + edge, vec3<f32>(dot(g_cone.xyz, l)));
-    return mix(vec3<f32>(1.0), mix(seen, vec3<f32>(1.0), g_beside), g_cone.w);
+    return mix(vec3<f32>(1.0), skin_cone(l), g_cone.w);
 }
 
-// How much it sees of all round it, each way by how squarely the light from there falls on it.
+// How much of all round comes in by a cone of cosine `c` whose way leans from the skin's own by cosine `d`, each way by how squarely its
+// light falls: also where the skin's horizon cuts the cone (Lagarde and de Rousiers 2014, "Moving Frostbite to PBR", 4.7.2: a sphere
+// light at the horizon). Past a half it is all but the cone opposite. LOCKSTEP with skin_light.rs `cap_open`.
+fn cap_open(c: f32, d: f32) -> f32 {
+    let e = min(abs(c), 0.9999);
+    let f = select(d, -d, c < 0.0);
+    let s2 = 1.0 - e * e;
+    let s = sqrt(s2);
+    let t = sqrt(max(1.0 - f * f, 1.0e-6));
+    let x = e / s;
+    let y = clamp(-x * f / t, -1.0, 1.0);
+    let q = t * sqrt(1.0 - y * y);
+    let cut = ((f * acos(y) - x * q) * s2 + atan2(q, x)) / PI;
+    let part = select(select(cut, 0.0, f <= -s), s2 * f, f >= s);
+    return select(part, 1.0 - part, c < 0.0);
+}
+
+// How much it sees of all round it, each way by how squarely the light from there falls on it. The cone's edge is soft: a little narrower and
+// a little wider, and half of each. (Until 2027-01-01 a cone the skin's own horizon cuts counted too little, and one level with it
+// nothing: a black line under every jaw, BUG-939.)
+const SKIN_SPREAD: f32 = 0.112;
 fn skin_open(n: vec3<f32>) -> f32 {
-    let c = max(g_cone_cos, 0.0);
-    return mix(1.0, clamp((1.0 - c * c) * max(dot(n, g_cone.xyz), 0.0), 0.0, 1.0), g_cone.w);
+    let d = dot(n, g_cone.xyz);
+    return mix(1.0, clamp(0.5 * (cap_open(g_cone_cos - SKIN_SPREAD, d) + cap_open(g_cone_cos + SKIN_SPREAD, d)), 0.0, 1.0), g_cone.w);
 }
 
 // Light from all round that comes into a fold goes from skin to skin (Jimenez and others 2016, "Practical Real-Time Strategies for
@@ -360,7 +393,7 @@ fn skin_strip(p: vec3<f32>, color: vec3<f32>, n: vec3<f32>, v: vec3<f32>, albedo
         let s = mix(s0, s1, (f32(k) + 0.5) / f32(SKIN_STRIP));
         let c = sqrt(max(1.0 - s * s, 0.0));
         let l = normalize(up * c + along * s + side * select(-1.0, 1.0, (k & 1) == 1));
-        soft = soft + soft_edge(dot(n + g_soft_lean, l), g_soft) * skin_sees(l);
+        soft = soft + soft_edge(dot(n + g_soft_lean, l), g_soft) * skin_cone(l);
         floor_gets = floor_gets + c;
     }
     let whole = max(0.5 * (asin(s1) - asin(s0) + s1 * sqrt(max(1.0 - s1 * s1, 0.0)) - s0 * sqrt(max(1.0 - s0 * s0, 0.0))), 1.0e-3);

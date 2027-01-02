@@ -15,6 +15,10 @@
 //   listProcesses()                [{ pid, ppid, name, exe, cmd }] for every process we may see:
 //                                  Windows through the CIM query (PowerShell), Linux straight
 //                                  from /proc (no child process), macOS through `ps`
+//   watchProcesses(names, found, everyMs)
+//                                  the processes of these names, looked for again and again at
+//                                  little cost: one PowerShell that stays on Windows, /proc or
+//                                  `ps` elsewhere
 //   childProcesses(pid)            the processes whose parent is pid
 //   killTree(pid, { force })       end a process and everything it started: Windows
 //                                  `taskkill /PID n /T [/F]` (exactly what the rigs ran before);
@@ -42,7 +46,7 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { execFileSync } = require("child_process");
+const { execFileSync, spawn } = require("child_process");
 
 const PLATFORM = process.platform;
 const IS_WINDOWS = PLATFORM === "win32";
@@ -209,6 +213,67 @@ function listProcesses(opt = {}) {
   if (platform === "win32") return listFromWindows(opt.windowsFilter) || [];
   if (platform === "linux") return listFromProc("/proc");
   return listFromPs();
+}
+
+/** Whether a process name is one of `names`, in capitals or not and with or without `.exe`; a name that starts with `*` stands for
+ *  every one that ends in the rest. PURE. */
+function namedOneOf(name, names) {
+  const bare = (n) => String(n || "").toLowerCase().replace(/\.exe$/, "");
+  return names.some((n) => (n.startsWith("*") ? bare(name).endsWith(bare(n.slice(1))) : bare(name) === bare(n)));
+}
+
+/** What the PowerShell of `watchProcesses` runs: each program of these names once, in `windowsQuery`'s line, until the process
+ *  `parent` ends. Get-Process finds them (a few milliseconds a look); the slower query is asked once for each. */
+function windowsWatchScript(names, parent, everyMs) {
+  const list = names.map((n) => `'${n.replace(/\.exe$/i, "").replace(/'/g, "''")}'`).join(",");
+  return (
+    `$ErrorActionPreference='SilentlyContinue'; $seen=@{}; while (Get-Process -Id ${parent}) { foreach ($p in Get-Process -Name ${list}) { ` +
+    `if (-not $seen[$p.Id]) { $seen[$p.Id]=1; Get-CimInstance Win32_Process -Filter ('ProcessId=' + $p.Id) | ForEach-Object { [Console]::Out.WriteLine(` +
+    "$_.ProcessId.ToString() + '|' + $_.ParentProcessId.ToString() + '|' + $_.Name + '|' + $_.ExecutablePath + '|' + $_.CommandLine) } } } " +
+    `Start-Sleep -Milliseconds ${everyMs} }`
+  );
+}
+
+/** Look for the processes named in `names` (`namedOneOf`) every `everyMs`, and call `found([{ pid, ppid, name, exe, cmd }])` with those
+ *  there are: on Windows each once, as it is first seen (a new PowerShell for every look would cost a second of processor time each);
+ *  elsewhere all of them at every look. Goes on until the returned function is called. */
+function watchProcesses(names, found, everyMs) {
+  if (!IS_WINDOWS) {
+    const look = () => {
+      const some = listProcesses().filter((p) => namedOneOf(p.name, names));
+      if (some.length) found(some);
+    };
+    const timer = setInterval(look, everyMs);
+    setImmediate(look);
+    return () => clearInterval(timer);
+  }
+  let ps = null;
+  let again = null;
+  let stopped = false;
+  const begin = () => {
+    ps = spawn("powershell", ["-NoProfile", "-NonInteractive", "-Command", windowsWatchScript(names, process.pid, everyMs)], {
+      stdio: ["ignore", "pipe", "ignore"],
+      windowsHide: true,
+    });
+    let rest = "";
+    ps.stdout.on("data", (b) => {
+      const lines = (rest + b).split("\n");
+      rest = lines.pop();
+      const some = parseWindowsLines(lines.join("\n"));
+      if (some.length) found(some);
+    });
+    ps.on("error", () => {});
+    // It ended by itself (somebody stopped it): look on.
+    ps.on("close", () => {
+      if (!stopped) again = setTimeout(begin, everyMs);
+    });
+  };
+  begin();
+  return () => {
+    stopped = true;
+    clearTimeout(again);
+    ps.kill();
+  };
 }
 
 /** The processes whose parent is pid, or null when the list could not be read (say so rather
@@ -498,6 +563,8 @@ module.exports = {
   windowsQuery,
   parseWindowsLines,
   listProcesses,
+  namedOneOf,
+  watchProcesses,
   childProcesses,
   descendants,
   killTree,

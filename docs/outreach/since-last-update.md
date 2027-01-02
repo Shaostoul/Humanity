@@ -329,3 +329,7 @@ Each line is written the way a player would hear it; the release notes and
 - A mirror hangs by the map in the town square: press E to change how you look, as a guest of a server too.
 - None in the wardrobe really takes a piece off, down to the space suit.
 - The middle of the ship is open from ring to ring.
+- The Donate page says what giving is for, puts the ways to give side by side, and shows six ways to help without money.
+- The Donate page says what HumanityOS costs each month, in steps whose every figure you can open and check, and has a wishlist.
+- The Donate page shows what a server costs in nine parts of the world, and how many people it holds.
+- The crypto wallet is gone from HumanityOS. If you ever put coins in it, they are still yours: [a small script in our repository](https://github.com/Shaostoul/Humanity/blob/main/scripts/wallet-key-out.js) gives you the wallet's key on your own computer, without internet, to bring into another Solana wallet ([how](https://github.com/Shaostoul/Humanity/blob/main/docs/design/wallet.md)). Nobody from HumanityOS ever asks for your 24 words, and no website needs them for this. "Check a coin" stays, on the Donate page.

@@ -18,7 +18,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
-  <link rel="stylesheet" href="/shared/game-example.css?v=4">
+  <link rel="stylesheet" href="/shared/game-example.css?v=5">
   <!-- THE WEBSITE'S GAME PAGE (2026-12-31, docs/design/top-menu-and-game-pages.md section 12), the desktop's src/gui/pages/game.rs:
        this server's shared world large, with how many people are in it and its rules as the server says them
        (/api/server-info, pages/game-app.js), and the other places a person can play in. No game runs in a browser, so
@@ -28,6 +28,8 @@
     .gp-large img { width: 100%; height: 42vh; min-height: 190px; max-height: 460px; object-fit: cover; border-radius: var(--radius); display: block; }
     .gp-large h2 { margin: 0 0 var(--space-xs); font-size: var(--text-3xl); color: var(--text); overflow-wrap: anywhere; }
     .gp-large p { margin: 0 0 var(--space-sm); color: var(--text-secondary); line-height: 1.45; }
+    .gp-first a { color: var(--accent); display: inline-block; } /* whole on the next line, never cut in two */
+    @media (pointer: coarse) { .gp-first a, a.game-btn { display: inline-flex; align-items: center; min-height: var(--touch-target); } }
     #gp-people { color: var(--text); font-size: var(--text-lg); }
     .gp-h { margin: var(--space-md) 0 var(--space-sm); font-size: var(--text-2xl); color: var(--text); }
     .gp-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: var(--space-md); }
@@ -35,6 +37,7 @@
     .gp-place img { width: 100%; aspect-ratio: 2.1; object-fit: cover; border-radius: var(--radius); display: block; margin-bottom: var(--space-xs); }
     .gp-place h3 { margin: 0 0 2px; font-size: var(--text-base); color: var(--text); }
     .gp-place p { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); line-height: 1.45; }
+    a.game-btn { text-decoration: none; }
     @media (max-width: 720px) { .gp-large { grid-template-columns: minmax(0, 1fr); } .gp-large img { height: 30vh; } }
   </style>
 <script src="/shared/safe-markup.js"></script>
@@ -48,12 +51,6 @@
 <script src="/shared/defaults.js"></script>
 <script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
-<script src="/shared/eli5.js"></script>
-<div class="eli5-block">
-  <div class="eli5-simple" data-i18n="game.eli5_simple">The worlds you can play in. The game itself runs in the free desktop app.</div>
-  <div class="eli5-expert" data-i18n="game.eli5_expert">This server's shared world with its player count and rules from /api/server-info, asked again every half minute, then single player and other servers, which are entered in the desktop app.</div>
-</div>
-
 <main id="game-page">
   <div class="game-title"><h1 data-i18n="nav.game">Game</h1></div>
 
@@ -64,6 +61,8 @@
       <p id="gp-people" aria-live="polite" data-i18n="game.asking">Asking how it is there...</p>
       <p id="gp-about"></p>
       <div id="gp-rules"></div>
+      <!-- What anybody can do right after installing, and what not yet: the same words on the front page and the Download page. -->
+      <p class="gp-first"><span data-i18n="line.right_away">With the desktop app you can chat and use every tool right away, and play in your own world as soon as the game's files are there.</span> <span data-world-for="verified"><span data-i18n="line.small_group">The shared world, where you meet other players, opens with a small group first.</span> <a href="#world-line-card" data-i18n="line.how_to_ask" data-i18n-tip="line.how_to_ask_hint" data-tip-desc="Goes to the place on the Game page where anybody can ask to be let into the shared world.">How to ask to be let in</a></span> <span data-world-for="visitors" data-i18n="line.as_a_visitor" hidden>Anybody can come into the shared world, where you meet other players, and look round as a visitor. Everybody there can see that you are one. To have a home and build, ask to be verified once you are in.</span> <span data-world-for="nobody" data-i18n="line.world_shut" hidden>The shared world, where you meet other players, is closed for now.</span></p>
       <a class="game-get" href="/download" data-i18n="game_example.download" data-i18n-tip="game_example.download_hint" data-tip-desc="Opens the download page for the free desktop app, where the game runs.">Get the desktop app</a>
     </div>
   </section>
@@ -90,10 +89,11 @@
 </main>
 
 <!-- Taking a place in line is signed with the account's key (pq.js, key-store.js, pq-relay-auth.js). -->
-<script src="/chat/pq.js?v=2026122506"></script>
-<script src="/shared/key-store.js?v=9"></script>
-<script src="/shared/pq-relay-auth.js?v=2026122410"></script>
-<script src="/shared/world-line.js?v=2027010110"></script>
-<script src="/pages/game-app.js?v=2026123101"></script>
+<script src="/chat/pq.js?v=2027010160"></script>
+<script src="/shared/key-store.js?v=2027010123"></script>
+<script src="/shared/pq-relay-auth.js?v=2027010160"></script>
+<script src="/shared/world-line.js?v=2027010142"></script>
+<script src="/shared/world-for.js?v=2027010124"></script>
+<script src="/pages/game-app.js?v=2027010171"></script>
 </body>
 </html>

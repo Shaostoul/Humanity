@@ -1452,6 +1452,9 @@ pub struct ServerInfoResponse {
     /// The public, unauthenticated mirror of the in-world roster (v0.774), so
     /// co-presence can be confirmed from outside without an admin signature.
     pub game_players: usize,
+    /// Who may enter the shared world (world_line.rs `Who`): "verified", "visitors" (whoever is not verified looks round), "everybody"
+    /// or "nobody"; none where there is no shared world. Public, because a person has to know before they download the app for it.
+    pub world_for: Option<crate::relay::world_line::Who>,
     pub accord_compliant: bool,
     /// This server's full Dilithium3 public key, for pinning and verification.
     pub public_key: String,
@@ -1556,6 +1559,9 @@ pub async fn get_server_info(
         f.get("enabled").and_then(|v| v.as_bool()).unwrap_or(false)
     });
 
+    // Read before the answer is put together, which waits for other things: nobody is to wait for the line meanwhile.
+    let world_for = state.features.enabled(crate::relay::features::Feature::Game).then(|| state.line().rules.who);
+
     Json(ServerInfoResponse {
         server_id: pk.clone(),
         name: server_name,
@@ -1564,6 +1570,7 @@ pub async fn get_server_info(
         channels,
         users_online,
         game_players,
+        world_for,
         accord_compliant: accord,
         server_did: state.db.server_did().unwrap_or_default(),
         public_key: pk,
@@ -2658,6 +2665,7 @@ pub async fn post_admin_stats(
     let game_entities = game_world.entity_count();
     let game_time = game_world.game_time;
     let game_time_scale = game_world.time_scale;
+    let game_date = humanity_core::civil_date::day_text(game_world.date());
     let world_unread = game_world.unread_at_start;
     drop(game_world);
 
@@ -2687,6 +2695,7 @@ pub async fn post_admin_stats(
         "game_entities": game_entities,
         "game_time": game_time,
         "game_time_scale": game_time_scale,
+        "game_date": game_date,
         // What this start could not read of the stored world (handlers/stored_world.rs); null: all of it was read.
         "world_unread": world_unread,
         "system": system,
@@ -2703,7 +2712,7 @@ pub async fn post_admin_stats(
 /// so the admin endpoint can't be taken down by a flaky probe.
 /// (in-app-ops first slice, v0.286.x — see docs/design/in-app-ops.md.)
 #[cfg(feature = "relay")]
-fn gather_system_health() -> serde_json::Value {
+pub(crate) fn gather_system_health() -> serde_json::Value {
     use std::process::Command;
 
     // Build version (compile-time).
@@ -2767,6 +2776,8 @@ fn gather_system_health() -> serde_json::Value {
     serde_json::json!({
         "version": version,
         "disk": disk,
+        // What programs have taken of it; the file cache, which gives way, is not counted.
+        "memory": humanity_core::memory::now().map(|m| serde_json::json!({ "total_mb": m.total_mb, "used_mb": m.total_mb.saturating_sub(m.free_mb) })),
         "watchdog_state": watchdog_state,
         "backup": backup,
     })

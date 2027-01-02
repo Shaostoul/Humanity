@@ -35,19 +35,17 @@ pub struct HomeFrame {
     pub turns: RingTurns,
 }
 
-/// The ring that the homes drawn whole stand on, and all else that is told of by its `z` alone.
-const HOME_RING: Option<usize> = Some(0);
-
 impl HomeFrame {
     /// A flat frame, moved and not turned.
     pub fn at(off: Vec3) -> Self {
         Self { rot: Quat::IDENTITY, off, on: None, turns: RingTurns::default() }
     }
 
-    /// How what stands on the home's ring at `z` is turned and moved to where it is for the eye's plate going on flat; None for
-    /// what stands on that plate.
-    pub fn apart(&self, z: f32) -> Option<Pose> {
-        self.apart_on(self.on?.0.plate_at(f64::from(z)), HOME_RING)
+    /// How what stands at `p` is turned and moved to where it is for the eye's plate going on flat; None for what stands on that
+    /// plate. It takes the whole place and never its `z` alone, which does not say on which ring it is: by that, steam, sparks and
+    /// lights of the second ring were put where the first has such a place (2027-01-01).
+    pub fn apart(&self, p: Vec3) -> Option<Pose> {
+        self.standing_on(p).and_then(|(plate, part)| self.apart_on(plate, part))
     }
 
     /// The same for what stands on `plate` of `part` (`RingTurns::part_at`).
@@ -67,8 +65,7 @@ impl HomeFrame {
 
     /// A place in ship metres, on the eye's plate going on flat.
     pub fn laid(&self, p: Vec3) -> Vec3 {
-        let to = self.standing_on(p).and_then(|(plate, part)| self.apart_on(plate, part));
-        to.map_or(p, |to| to.point(p.as_dvec3()).as_vec3())
+        self.apart(p).map_or(p, |to| to.point(p.as_dvec3()).as_vec3())
     }
 
     /// A place in ship metres, in render space.
@@ -76,19 +73,19 @@ impl HomeFrame {
         self.rot * self.laid(p) + self.off
     }
 
-    /// How a thing standing at `z` is turned in render space: its directions there are this times its own.
-    pub fn turn_at(&self, z: f32) -> Quat {
-        self.apart(z).map_or(self.rot, |to| self.rot * to.turn.as_quat())
+    /// How a thing standing at `p` is turned in render space: its directions there are this times its own.
+    pub fn turn_at(&self, p: Vec3) -> Quat {
+        self.apart(p).map_or(self.rot, |to| self.rot * to.turn.as_quat())
     }
 
-    /// The turn and the step that put things standing at `z` into render space: a place is the turn times it plus the step.
-    pub fn standing_at(&self, z: f32) -> (Quat, Vec3) {
-        self.apart(z).map_or((self.rot, self.off), |to| (self.rot * to.turn.as_quat(), self.rot * to.off.as_vec3() + self.off))
+    /// The turn and the step that put things standing at `p` into render space: a place is the turn times it plus the step.
+    pub fn standing_at(&self, p: Vec3) -> (Quat, Vec3) {
+        self.apart(p).map_or((self.rot, self.off), |to| (self.rot * to.turn.as_quat(), self.rot * to.off.as_vec3() + self.off))
     }
 
     /// What puts a thing told from `at` (ship metres, its own axes the ship's there) into render space, as one matrix.
     pub fn standing(&self, at: Vec3) -> Mat4 {
-        let (turn, step) = self.standing_at(at.z);
+        let (turn, step) = self.standing_at(at);
         Mat4::from_rotation_translation(turn, turn * at + step)
     }
 
@@ -253,8 +250,8 @@ mod tests {
                     }
                     assert!((f.to_home(f.to_render(p)) - p).length() < 2e-3, "{p} came back as {}", f.to_home(f.to_render(p)));
                     let head = f.to_render(p + Vec3::Y * 1.7) - f.to_render(p);
-                    assert!((head - f.turn_at(z) * Vec3::Y * 1.7).length() < 1e-3, "upright at {z}");
-                    let (turn, step) = f.standing_at(z);
+                    assert!((head - f.turn_at(p) * Vec3::Y * 1.7).length() < 1e-3, "upright at {z}");
+                    let (turn, step) = f.standing_at(p);
                     assert!((turn * p + step - f.to_render(p)).length() < 1e-3, "{p} by its turn and step");
                     let from_p1 = floor.pose(HOME).back().point(floor.to_plan(p.as_dvec3()));
                     let plan = f.ship().transform_point3(from_p1).as_vec3();
@@ -324,6 +321,27 @@ mod tests {
             // And in again.
             let back = eye.go_over(&floor, &mut over, Some(0));
             assert!(over.eye == Some(0) && back.turn.w.abs() > 0.999);
+        }
+    }
+
+    /// WHAT STANDS ON EITHER RING IS PUT ON THAT RING: the rings turn against each other. Whichever ring the eye is in, the turn and the
+    /// step of a place on either are where `to_render` has it, and the eye's own ring is not turned at all.
+    #[test]
+    fn home_frame_a_place_on_either_ring_is_put_on_that_ring() {
+        let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let (plan, _, floor) = crate::ring_plots::world_plan(&dir).expect("the world ship");
+        let turns = RingTurns::of(&plan).at(20.0);
+        for eye in [0, 1] {
+            let f = HomeFrame { on: Some((floor, HOME)), turns: turns.seen_by(Some(eye)), ..HomeFrame::at(Vec3::new(12.0, -3.0, 8.0)) };
+            for ring in [0, 1] {
+                let along = plan.rings[ring].x0 + 80.0;
+                let p = Vec3::new((along - floor.origin_x) as f32, 1.0, 30.0);
+                assert_eq!(f.standing_on(p).map(|s| s.1), Some(Some(ring)));
+                let (turn, step) = f.standing_at(p);
+                let off = (turn * p + step).distance(f.to_render(p));
+                assert!(off < 0.02, "eye in {eye}, ring {ring}: {off} m off");
+                assert!((f.turn_at(p).angle_between(f.rot) < 1e-4) == (ring == eye), "eye in {eye}, ring {ring}: turned {}", f.turn_at(p).angle_between(f.rot));
+            }
         }
     }
 

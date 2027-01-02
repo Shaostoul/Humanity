@@ -163,7 +163,7 @@ pub struct Homes {
 #[serde(deny_unknown_fields)]
 pub struct Stand {
     pub homes: usize,
-    /// Parks and commons.
+    /// Parks, commons and meadows.
     pub shared: usize,
 }
 
@@ -305,6 +305,11 @@ impl RingMap {
             written: Vec::new(),
             kinds: g.cell_kinds(rules).into_iter().map(|(cell, kind)| letter(cell, kind)).collect(),
         }
+    }
+
+    /// Whether a home stands, or will, in row `row` and column `col`.
+    pub fn is_home(&self, row: u64, col: u64) -> bool {
+        self.kinds.as_bytes().get((row * self.cols + col) as usize).is_some_and(|k| is_home(*k))
     }
 
     /// The plot in row `row` and column `col` of it.

@@ -283,7 +283,7 @@ them up.
    gift to him directly (he receives it, not tax-deductible) goes to
    https://www.patreon.com/Shaostoul "for the time being". Done the same day:
    both are the two "ways to give" cards at the top of the Donate page on both
-   clients (`data/donate/routes.json`), each with one sentence saying where the
+   clients (`data/donate/methods.json` since 2027-01-01), each with one sentence saying where the
    money goes and whether it is tax-deductible, and in the FAQ, README, website
    docs and outreach guides. Sponsor-a-Can's 501(c)(3) status checked against
    IRS data: `docs/reference/findings/2026-10-04-sponsor-a-can-tax-status.md`.
@@ -291,12 +291,8 @@ them up.
    "Fund the work" buttons open it. Still the operator's calls: (a) whether the
    PayPal, Cash App and GitHub Sponsors links he added on 2026-07-13 stay listed
    as "more ways to give directly" now that he named Patreon as the direct link;
-   (b) the server's funding goal, "$100,000, Full-time development for 1 year"
-   in `data/server-config.json`, which both clients show under the direct-gifts
-   heading: it dates from v0.25.0 (2026-03-21) and nothing in the repo shows he
-   set or confirmed it (keep, change, or `goal_usd: 0` to hide it; there is no
-   in-app editor yet, see "Boot-default config editor" in
-   `data/admin/ops_registry.json` planned); (c) answered 2026-12-22: Sponsor-a-Can
+   (b) answered 2027-01-01: the goal of $100,000 a year is gone, for monthly
+   steps and a wishlist he changes in the app (`docs/design/funding.md`); (c) answered 2026-12-22: Sponsor-a-Can
    is out of the page and the guides for now (`docs/design/funding.md`). Known
    gap, not Donate's own: the desktop updater swaps only the exe, so an
    auto-updated install keeps its old `data/` (old FAQ, no route cards) and
@@ -318,6 +314,10 @@ them up.
    bill author's office. Until decided the button is fine to ship (the act is not in force).
    Detail: `docs/reference/findings/2026-10-19-tools-page-install-launch-and-icons.md`, 2.10.
    Told to the operator once, 2026-10-19.
+   **Read again 2027-01-01, the day the act took effect:** more likely outside than inside, not
+   settled; a button that opens the maker's own page is clearly outside. Recommended until it is
+   clear: that button in place of Install. Waits for the operator's word.
+   `docs/reference/findings/2027-01-01-install-button-and-california-app-stores.md`.
 12. **DONE 2026-10-22: the file edited and tested by the AI (backup
    `/root/nginx-humanity.bak-20261022`), the reload run by the operator; `/files/<n>` now reaches
    the relay's item page (checked: its og:title).** Was: one

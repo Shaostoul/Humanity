@@ -20,7 +20,7 @@ use crate::engine::animation::body_rotation;
 use crate::engine::frame_vars::FrameVars;
 use crate::engine::state::EngineState;
 use crate::renderer::camera::{Camera, CameraMode};
-use crate::renderer::light::RoomLight;
+use crate::renderer::light::{RoomLight, LUX_PER_UNIT};
 use crate::renderer::RenderObject;
 
 /// How high the stand is, metres (`world_load::place_avatar`).
@@ -127,7 +127,41 @@ pub(crate) fn draw(state: &mut EngineState, f: &mut FrameVars) {
 
 /// The stage's lamps this frame, which are all there are while the screen is open.
 pub(crate) fn lamps(state: &EngineState) -> Vec<RoomLight> {
-    state.showroom_stage.as_ref().map(|s| round_the_figure(s, stand(state), state.camera.effective_position())).unwrap_or_default()
+    let Some(stage) = state.showroom_stage.as_ref() else { return Vec::new() };
+    let (stand, eye) = (stand(state), state.camera.effective_position());
+    let mut lamps = round_the_figure(stage, stand, eye);
+    let exposure = state.gpu.as_ref().map_or(1.0, |g| g.renderer.window_exposure());
+    let skin = state.gui_state.player.appearance.skin_tone;
+    let times = as_the_eye_needs(stage, front_lux(&lamps, stand, eye), exposure) * opens_for(stage, crate::renderer::light::luminance(skin));
+    lamps.iter_mut().for_each(|l| l.intensity *= times);
+    lamps
+}
+
+/// The light on somebody's chest from where you look, lux.
+fn front_lux(lamps: &[RoomLight], (stand, up): (Vec3, Vec3), eye: Vec3) -> f32 {
+    let way = (eye - stand).reject_from_normalized(up).try_normalize().unwrap_or_else(|| up.any_orthonormal_vector());
+    let chest = stand + up * 1.5 + way * 0.1;
+    let one = |l: &RoomLight| {
+        let to = l.pos - chest;
+        let candela = l.intensity * LUX_PER_UNIT * crate::renderer::light::luminance(l.color);
+        candela * way.dot(to.normalize_or_zero()).max(0.0) / to.length_squared().max(0.01)
+    };
+    lamps.iter().map(one).sum()
+}
+
+/// How many times brighter a figure is shown for its skin, which gives back `skin` of the light: as a photographer opens the lens for a dark
+/// face, by less than it is darker, so that dark skin is still seen to be dark.
+fn opens_for(stage: &Stage, skin: f32) -> f32 {
+    let (from, most) = stage.dark_skin;
+    (from / skin.max(1.0e-3)).max(1.0).powf(0.4).min(most.max(1.0))
+}
+
+/// How many times brighter the lamps have to be for a white shirt (it gives back 0.8 of the light) to be shown as bright as the stage asks,
+/// to an eye as open as `exposure`. In front of glowing petals the figure was nearly black, in front of a dark backdrop washed out
+/// (2026-12-29). The eye goes by the figure too, and the two come to rest together (`the_figure_is_well_lit_before_any_backdrop`).
+fn as_the_eye_needs(stage: &Stage, lux: f32, exposure: f32) -> f32 {
+    let shown = exposure * lux * 0.8 / std::f32::consts::PI / LUX_PER_UNIT;
+    (stage.white_shown / shown.max(1.0e-9)).clamp(stage.brighter.0, stage.brighter.1)
 }
 
 /// The lamps of `stage` round a figure on `stand` (its place and its up), seen from `eye`.
@@ -171,18 +205,59 @@ mod tests {
         for degrees in [0.0_f32, 90.0, 180.0, 270.0] {
             let out = Quat::from_rotation_y(degrees.to_radians()) * Vec3::Z;
             let lamps = round_the_figure(&stage, (stand, Vec3::Y), stand + out * 3.0 + Vec3::Y);
-            let lux = |way: Vec3| {
-                let skin = stand + Vec3::Y * 1.5 + way * 0.1;
-                let one = |l: &RoomLight| {
-                    let to = l.pos - skin;
-                    let candela = l.intensity * crate::renderer::light::LUX_PER_UNIT * crate::renderer::light::luminance(l.color);
-                    candela * way.dot(to.normalize()).max(0.0) / to.length_squared()
-                };
-                lamps.iter().map(one).sum::<f32>()
-            };
+            let lux = |way: Vec3| front_lux(&lamps, (stand, Vec3::Y), stand + way);
             let (front, back) = (lux(out), lux(-out));
             assert!(front >= 150.0 && front > back, "from {degrees} degrees: {front:.0} lux in front, {back:.0} behind");
         }
+    }
+
+    /// THE FIGURE IS WELL LIT BEFORE ANY BACKDROP (2026-12-29: "almost black in front of the glowing petals and washed out on a dark backdrop"):
+    /// a white shirt is shown as bright as the stage asks within a tenth, from a lamplit street's backdrop to noon's, with the figure a fifth of
+    /// the picture, and the eye and the lamps come to rest together. Up at the face, which fills the picture, it comes to rest too, no further
+    /// off than a third. The red arm: the lamps as written give a shirt a tenth of it at noon.
+    #[test]
+    fn the_figure_is_well_lit_before_any_backdrop() {
+        let stage = shipped();
+        let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/lighting/exposure.ron")).unwrap();
+        let look = crate::renderer::exposure::curve::Look::parse(&text).unwrap();
+        let (stand, eye) = ((Vec3::ZERO, Vec3::Y), Vec3::new(0.0, 1.2, 3.0));
+        let lux = front_lux(&round_the_figure(&stage, stand, eye), stand, eye);
+        for backdrop in [1.0_f32, 30.0, 800.0, 7300.0] {
+            for (figure, off) in [(0.2_f32, 0.1_f32), (0.85, 0.34)] {
+                let (mut exposure, mut shirt, mut last) = (look.exposure_for(backdrop), 0.0, 0.0);
+                for _ in 0..400 {
+                    let times = as_the_eye_needs(&stage, lux, exposure);
+                    let white = lux * times * 0.8 / std::f32::consts::PI;
+                    last = shirt;
+                    shirt = exposure * white / LUX_PER_UNIT;
+                    // (Skin and clothes give back a little less than half of what a white shirt does. The eye goes a tenth of the way at a time.)
+                    let seen = (1.0 - figure) * backdrop + figure * white * 0.45;
+                    exposure += (look.exposure_for(seen) - exposure) * 0.1;
+                }
+                eprintln!("{backdrop} nits behind, {figure} of the picture: a white shirt is shown at {shirt:.2}");
+                assert!((shirt / stage.white_shown - 1.0).abs() <= off, "{backdrop} nits behind, {figure} of the picture: {shirt:.2}");
+                assert!((shirt - last).abs() < 0.002, "{backdrop} nits behind, {figure} of the picture: it never comes to rest, {last} and {shirt}");
+            }
+        }
+        let plain = look.exposure_for(7300.0) * lux * 0.8 / std::f32::consts::PI / LUX_PER_UNIT;
+        assert!(plain < stage.white_shown * 0.1, "the lamps as written: {plain:.3}");
+    }
+
+    /// A DARK FACE IS LIT AS A PHOTOGRAPHER LIGHTS IT: brighter than a light one, never so much that it is no longer the darker of the two, and
+    /// a white shirt beside it stays below the screen's own white. The red arm is `most` 1: the darkest is not opened for.
+    #[test]
+    fn a_dark_face_is_shown_brighter_and_stays_dark() {
+        let stage = shipped();
+        let mut last = 0.0;
+        for skin in [0.03_f32, 0.05, 0.1, 0.18, 0.25, 0.4, 0.65] {
+            let times = opens_for(&stage, skin);
+            eprintln!("skin of {skin}: {times:.2} times");
+            assert!(times >= 1.0 && times * stage.white_shown < 1.0 && skin * times > last, "{skin}: {times}");
+            last = skin * times;
+        }
+        assert!(opens_for(&stage, 0.05) > 1.4 && opens_for(&stage, 0.3) == 1.0);
+        let none = Stage { dark_skin: (0.25, 1.0), ..stage };
+        assert_eq!(opens_for(&none, 0.05), 1.0);
     }
 
     /// YOU SEE YOUR CHARACTER'S FACE, whichever way you were looking when the screen opened, and look that way again when it

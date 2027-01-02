@@ -619,7 +619,7 @@ impl Storage {
 
             -- Full-PQ cutover (v0.262.33): `public_key` is the
             -- Dilithium3 public-key hex (THE identity; DID derives from
-            -- it). Ed25519 is Solana-wallet-only, never reaches the
+            -- it). Ed25519 never reaches the
             -- relay. `kyber_public` = recipient ML-KEM-768 encapsulation
             -- key (base64) for E2EE DMs. No ecdh/dilithium_public cols
             -- (dual-stack scaffolding trimmed).
@@ -882,8 +882,8 @@ impl Storage {
         // storage/world_pieces.rs): one row per piece, in a FRAME (`plot:r0-38-0`, `zone:commons`),
         // its pose measured from the frame's corner, and its builder's `did:hum:`, which is
         // never sent anywhere. Its own batch; `packed_for` comes with the ALTER below. AUTOINCREMENT, so a piece's number is never given to another piece,
-        // even after it is taken down or the relay restarts. No index: a ship holds at most
-        // 4,096 pieces, read whole when the relay starts.
+        // even after it is taken down or the relay restarts. Its indexes come with the
+        // ALTER below too.
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS world_pieces (
                 piece_id     INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -919,6 +919,8 @@ impl Storage {
         conn.execute_batch(
             "CREATE INDEX IF NOT EXISTS idx_game_plots_owner ON game_plots(owner_did);
              CREATE INDEX IF NOT EXISTS idx_world_pieces_packed ON world_pieces(packed_for) WHERE packed_for IS NOT NULL;
+             CREATE INDEX IF NOT EXISTS idx_world_pieces_frame ON world_pieces(world_id, frame);
+             CREATE INDEX IF NOT EXISTS idx_world_pieces_owner ON world_pieces(owner_did);
              CREATE TABLE IF NOT EXISTS homes_let_go (
                 world_id  TEXT NOT NULL,
                 owner_did TEXT NOT NULL,
@@ -1820,6 +1822,9 @@ impl Storage {
             // Who runs this server (2026-11-30, storage/server_operator.rs): nothing said until its
             // owner fills it in under Server Settings > Who runs this server.
             ("operator", "ALTER TABLE server_settings ADD COLUMN operator TEXT NOT NULL DEFAULT '';"),
+            // What giving goes to (2027-01-01, storage/giving.rs): the shipped steps and wishlist until
+            // its owner changes them under Server Settings > Goal and wishlist.
+            ("giving", "ALTER TABLE server_settings ADD COLUMN giving TEXT NOT NULL DEFAULT '';"),
             // The organisation door (rung 0, 2026-12-09, handlers/door.rs): days a door note waits in a
             // mailbox (a note carrying a pass waits dm_mailbox_ttl_days instead), and the MiB of door
             // notes one sender may put in a day. Server Settings, beside the DM lifetime.
@@ -3518,7 +3523,7 @@ impl Storage {
         // And everybody may enter the shared world, as on a server somebody hosts for friends: a test's people have fresh keys.
         // The lock's own tests (features.rs) set data/server/world_line.ron's rule back.
         if self.get_state("world_line").expect("the test db reads").is_none() {
-            self.set_state("world_line", r#"{"verified_only":false}"#).expect("the test db writes");
+            self.set_state("world_line", r#"{"who":"everybody"}"#).expect("the test db writes");
         }
         self
     }
@@ -3595,6 +3600,8 @@ pub mod gameplay_rules;
 pub use gameplay_rules::GameplayRules;
 /// A server's books, signed by its owner (2026-12-22, docs/design/money-page.md).
 pub mod server_books;
+/// The monthly steps and the wishlist as this server's owner changed them (2027-01-01).
+pub mod giving;
 /// Who runs this server, said by its owner for the privacy page (2026-11-30).
 pub mod server_operator;
 pub use server_operator::ServerOperator;

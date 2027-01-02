@@ -247,7 +247,7 @@ impl Lookup {
 
 /// The system resolver's answer for `host`.
 #[cfg(not(test))]
-async fn system_addresses(host: &str) -> std::io::Result<Vec<IpAddr>> {
+pub(crate) async fn system_addresses(host: &str) -> std::io::Result<Vec<IpAddr>> {
     Ok(tokio::net::lookup_host((host, 0)).await?.map(|a| a.ip()).collect())
 }
 
@@ -258,7 +258,7 @@ async fn system_addresses(host: &str) -> std::io::Result<Vec<IpAddr>> {
 /// gives its relay fixed answers ([`OutboundGuard::with_names`]). Until then the push subscribe in
 /// `signed_request_tests` asked the system for fcm.googleapis.com, and passed only online.
 #[cfg(test)]
-async fn system_addresses(host: &str) -> std::io::Result<Vec<IpAddr>> {
+pub(crate) async fn system_addresses(host: &str) -> std::io::Result<Vec<IpAddr>> {
     Err(refused_in_tests(host))
 }
 

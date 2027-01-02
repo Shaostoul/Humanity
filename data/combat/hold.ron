@@ -1,0 +1,42 @@
+// A PLACE HELD OR LOST (2027-01-01; docs/design/combat-on-two-rings.md, piece B2; read by
+// crates/humanity-systems/src/combat/hold.rs). A person can edit this in Notepad. The server and
+// the game both read it.
+//
+// Hold of a street is 0 (lost) to 1 (held). Who holds it is asked of held_at and lost_at.
+// Every rate is a JUDGEMENT: nobody has measured a reclaim of Town 1 yet.
+//
+// Ring 2 starts lost: the operator's first task of the back ring is reclaiming and holding town 1.
+// Ring 1 starts held: no aliens come there (places.ron).
+(
+    start_ring1: 1.0,
+    start_ring2: 0.0,
+    // At or above this, people hold the street. JUDGEMENT.
+    held_at: 0.75,
+    // At or below this, aliens hold the street. JUDGEMENT.
+    lost_at: 0.25,
+    // How much one person standing an hour takes, when people outnumber aliens. JUDGEMENT.
+    take_per_person_hour: 0.10,
+    // How much of the surplus on one street counts, people or aliens. A bigger crowd still
+    // wins; only the pace is capped. JUDGEMENT.
+    most_count: 6,
+    // How much one alien standing an hour takes back, when aliens outnumber people. JUDGEMENT.
+    lose_per_alien_hour: 0.08,
+    // When nobody stands there, how much goes back each hour, toward the ring's own start.
+    // JUDGEMENT. Slow: from held to the floor on ring 2 is about a day. Ring 1 starts held, so
+    // an empty street stays held.
+    back_per_hour: 0.03,
+    // Going back never falls past this, once people have raised the street. JUDGEMENT. Few people
+    // returning still have a foothold, and still have work to reach held_at.
+    floor: 0.20,
+    // A few people: this many or fewer. JUDGEMENT.
+    few: 3,
+    // A town is held when this share of its streets are held. JUDGEMENT. Half of 37 streets is 19,
+    // more than a few people can stand on at once.
+    town_held_share: 0.5,
+    // Streets round a ring, counted from the glass end (ship-inside.md).
+    streets: 37,
+    towns: 8,
+    // The first task of the back ring.
+    first_ring: 2,
+    first_town: 1,
+)

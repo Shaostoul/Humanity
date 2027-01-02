@@ -319,13 +319,14 @@ impl PlotCopies {
 /// Choose what stands this frame and hand it to the renderer (frame_world_passes, before the scene
 /// pass, in render space): nothing while the ship is not drawn, the Maps page looks at it from its
 /// own camera, a home is looked at by itself (engine/home_look.rs `by_itself`), or the showcase pin `standing_homes` is "0".
+/// `under` the deck (engine/closed_rooms.rs) only what the home's pipes carry, for its pod has some.
 ///
 /// THE ORDER. A hidden pixel costs nothing when what hides it is drawn first. The ship's floor and
 /// frame lie behind all that stands on them, so `ship` (its place in `solids`, the scene's list) goes to
 /// the end, and the far homes, nearest first, between the rest and it.
-pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, ship: std::ops::Range<usize>) {
-    // Four parts one after another, so that they add up (the row "Homes, lawns and lamp posts" of the Performance page).
-    let lawns = humanity_core::frame_costs::stage("cpu.standing.lawns");
+pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, ship: std::ops::Range<usize>, under: bool) {
+    // Five parts one after another, so that they add up (the row "Homes, lawns and lamp posts" of the Performance page).
+    let which = humanity_core::frame_costs::stage("cpu.standing.which");
     let start = std::time::Instant::now();
     solids[ship.start..].rotate_left(ship.len());
     gpu!(state).renderer.copies.before = solids.len() - ship.len();
@@ -350,17 +351,21 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     let renderer = &mut gpu!(state).renderer;
     zv.far.copies.groves.clear();
     let world = zv.world_rings().filter(|_| drawn && !maps && !alone && !renderer.copies.off);
+    drop(which);
+    let lawns = humanity_core::frame_costs::stage("cpu.standing.lawns");
     // The dry-stone walls' stones near the eye, and the lawns' grass and flowers, go in the same list, and first: they
     // are nearer than any far home. A home looked at by itself has them too.
     let (mut placed, mut draws) = (Vec::new(), Vec::new());
     if !maps {
+        // The beads in the home's clear pipes.
+        crate::engine::clear_pipes::place(&state.clear_vessels.pipes, &mut placed, &mut draws);
+    }
+    if !maps && !under {
         let (back, view) = (ways[0].back(), &views[0]);
         let in_view = |p: Vec3, radius: f32| view.sphere_visible(back.point(p.as_dvec3()), radius as f64);
-        crate::engine::stones::place(state.camera.seen_from(), &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
-        // And the beads in the home's clear pipes.
-        crate::engine::clear_pipes::place(&state.clear_vessels.pipes, &mut placed, &mut draws);
+        crate::engine::stones::place(state.camera.seen_from(), &|p| home.standing_at(p), &in_view, renderer, &mut placed, &mut draws);
         state.marks.living.place(renderer, zv.lamps_lit, &mut placed, &mut draws);
-        crate::engine::lawns::place(state.camera.seen_from(), &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
+        crate::engine::lawns::place(state.camera.seen_from(), &|p| home.standing_at(p), &in_view, renderer, &mut placed, &mut draws);
     }
     let near = draws.len();
     drop(lawns);
@@ -511,6 +516,11 @@ pub(crate) fn check_made(made: &Made, names: &[Picture], houses: usize, rings: u
         eprintln!("{kind}/{garden:?}: {} triangles whole, {} without bars, {} plain", triangles(whole), triangles(barless), triangles(plain));
         // A town centre's place has a picture and no copies: it stands as itself, or it is seen from across the ring.
         if kind.starts_with("place:") {
+            assert_eq!(triangles(whole), 0, "{kind}");
+            continue;
+        }
+        // So has a meadow: grass and flowers, and nothing built on it.
+        if humanity_ship::ship_structure::HomeDesign::built_in_ref(kind).is_some_and(|d| d.body.nothing_stands()) {
             assert_eq!(triangles(whole), 0, "{kind}");
             continue;
         }

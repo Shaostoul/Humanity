@@ -91,6 +91,8 @@ struct GiParams {
     // x = how near a room's own walls a block is taken for the wall, metres; y = how near a lamp for the lamp's own
     // body; z = this frame's number, for the rays' draws.
     things: vec4<f32>,
+    // rgb = the lamps' even light in the halls under a ring's deck, for the glass and the doors down there.
+    halls: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> gi_params: GiParams;
@@ -105,7 +107,7 @@ struct GiParams {
 @group(0) @binding(8) var gi_sky_samp: sampler;
 // The windows and doorways (room_openings::pack_openings): a row per room by its own index, x = its
 // first opening's row and y = how many; then two rows an opening, xyz = its corners, w = how much it
-// passes and what is beyond it, the own index of another room or -1 the open air.
+// passes and what is beyond it, the own index of another room, -1 the open air or -2 the halls under a ring's deck.
 @group(0) @binding(12) var<storage, read> gi_openings: array<vec4<f32>>;
 // cs_resolve's pair: the scratch read back, the atlas written.
 @group(0) @binding(10) var gi_scratch_in: texture_2d<f32>;
@@ -271,7 +273,7 @@ fn gi_sun_ways(ri: u32, h: vec3<f32>, n: vec3<f32>) -> vec2<f32> {
         return vec2<f32>(0.0);
     }
     let way = gi_opening_at(ri, p + s * hit.x);
-    return vec2<f32>(0.0, select(0.0, way.x, way.y < -0.5));
+    return vec2<f32>(0.0, select(0.0, way.x, way.y < -0.5 && way.y > -1.5));
 }
 
 // The light outdoors along d: a ring's deck's own two halves, or over a planet the sky's table above
@@ -297,9 +299,14 @@ fn gi_outside(d: vec3<f32>) -> vec3<f32> {
     return gi_params.outside_below.w * e;
 }
 
-// What is beyond an opening, along d: the open air, or another room's own colour (the mean light
+// What is beyond an opening, along d: the open air, the halls under the deck (lit from above, and less off their floors:
+// LOCKSTEP with lit_round and HALL_UNDER in 80-fragment-shared.wgsl), or another room's own colour (the mean light
 // leaving its walls is the mean arriving), last frame's as every bounce is.
+const GI_HALL_UNDER: f32 = 0.3;
 fn gi_beyond(what: f32, d: vec3<f32>) -> vec3<f32> {
+    if (what < -1.5) {
+        return gi_params.halls.rgb * mix(GI_HALL_UNDER, 1.0, 0.5 + 0.5 * d.y);
+    }
     if (what < -0.5) {
         return gi_outside(d);
     }
@@ -657,8 +664,9 @@ fn gi_ambient_from_faces(ri: u32, sky_mean: vec3<f32>) -> vec3<f32> {
         let s = hi.xyz - lo.xyz;
         let share = lo.w * s.y * (s.x + s.z) / max(gi_face_area(bmin, bmax, f), 1.0e-6);
         var light = wg_amb[(8u + gi_wall_of(f)) * 64u] / f32(GI_AMB_SKY_DIRS);
-        if (hi.w > -0.5) {
-            light = gi_beyond(hi.w, s);
+        if (hi.w > -0.5 || hi.w < -1.5) {
+            // Level: over the half before a wall the halls' light is on average what comes from straight ahead.
+            light = gi_beyond(hi.w, vec3<f32>(s.x, 0.0, s.z));
         }
         entering[f] = entering[f] + light * share * GI_PI;
         wall[f] = max(wall[f] - share, 0.0);
@@ -787,7 +795,7 @@ fn cs_ambient(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_in
             let hi = gi_openings[holes.x + k * 2u + 1u];
             let inward = gi_face_normal(gi_opening_face(ri, lo.xyz, hi.xyz));
             let faces_it = -dot(inward, sun);
-            if (hi.w > -0.5 || faces_it <= 0.0) {
+            if (hi.w > -0.5 || hi.w < -1.5 || faces_it <= 0.0) {
                 continue;
             }
             let u = (f32(li % GI_AMB_GRID) + 0.5) / f32(GI_AMB_GRID);

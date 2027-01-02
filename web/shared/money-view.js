@@ -46,7 +46,7 @@ export function dayWords(date) {
 }
 
 /** A month of the history: "March 2027", from "2027-03". */
-function monthWords(month) {
+export function monthWords(month) {
   const day = parseDate(month + '-01');
   if (day === null) return month;
   const d = new Date(day * 86400000);
@@ -240,7 +240,7 @@ class Page {
   }
 
   /** WHERE A COIN'S FACTS GO (money-page.md, the coin checker): under the book's note and above its first
-   * figure. Nothing is drawn yet: the checker is built beside this (web/shared/wallet.js), and a book has
+   * figure. Nothing is drawn yet: Check a coin stands apart (web/shared/coin-check.js), and a book has
    * no field for the coin's address until the two meet. */
   coinFacts() {}
 

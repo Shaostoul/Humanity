@@ -67,6 +67,17 @@ those boot the newest ARCHIVE, named `v<version>_HumanityOS.exe` (found
 2026-10-04). Check with `tasklist | grep -i humanityos` instead, which matches
 both.
 
+**A test's game closes by itself when the operator opens one of theirs (2027-01-01).** While a rig's game
+runs, or one from `just launch-bg` or the MCP's `game_boot`, a small program beside it
+(`scripts/lib/give-way.js`, started by `spawnGame`) looks every 3 seconds. A game of theirs is their own
+HumanityOS in the world (`--play`, from no rig, worktree or other development folder) or a program in
+`scripts/lib/operator-apps.json`. When one opens, the rig's game is closed at once and the rig ends with the
+words "gave way to the operator's game" and **exit code 75: neither a pass nor a failure, nothing was
+judged.** Run it again when their game has been closed for a few minutes; never start it again beside
+theirs, and never report it as a failed check. Only a game that was already open when a rig went beside it
+in low impact does not close it. The base service (`--background`) is no game. A script that starts a rig
+passes 75 on.
+
 *What the rigs wait for (2026-10-23):* other games and rigs, the operator's programs, the boot
 lock and free physical memory, not builds (`docs/ai/builds.md`); `--wait-builds` for a run that
 measures timings.
@@ -331,6 +342,8 @@ or more is logged (`[WorldPrep] a page frame ...`) with the two frames' longest 
 drawing; the judge calls a reactive app's wait IDLE and anything else SLOW with its stretch named,
 fails a page frame before Play over 100 ms in one stretch, long gaps past 5% of the frames while
 the world is built and any one of them past 300 ms, and prints the slowest of each with its cause.
+**Before you measure picture times, run `just measuring 10`** (minutes, 30 at most; ask again to go on), with the game already open: no new compile begins on this PC until then, until the game closes, or until `just measuring off`.
+It names what is still compiling; wait until `just measuring` names nothing, then measure (2027-01-01, docs/ai/builds.md: two compiles had turned 73 ms a picture into 94 to 126).
 Read those lines before guessing where a hitch went. While picture times are being measured start no command, not even a small one:
 each start froze the game for 110 to 210 ms (2026-12-26, docs/design/concurrency-roadmap.md); `usual` leaves such pictures out. A worker thread of the world's build starts
 with `world_build::build_thread()` (off the frame's core; below normal while polite); a big upload

@@ -3,6 +3,7 @@
 //!
 //!   cargo run --release --example build_earth_grid            # full build
 //!   cargo run --release --example build_earth_grid -- --probe # decode 1 tile, print stats
+//!   node scripts/planet-grid.js pack data/planets/earth_heightmap.bin   # then: as the app ships it
 //!
 //! Reads the 288 GeoTIFF tiles fetched by scripts/download-etopo2022.js
 //! (ext_data/etopo2022_15s/, 15x15 deg each, 3600x3600 float32 metres),
@@ -168,6 +169,7 @@ fn main() {
         OUT_W,
         OUT_H
     );
+    println!("now pack it: node scripts/planet-grid.js pack data/planets/earth_heightmap.bin");
 
     // Sanity probes the operator cares about.
     let hm = humanity_terrain::planet_heightmap::PlanetHeightmap::load(&out_path)

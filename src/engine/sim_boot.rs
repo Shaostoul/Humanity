@@ -194,12 +194,6 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     // the automated machines (systems::crafting::register).
     humanity_systems::crafting::register(&mut data_store);
     humanity_systems::livestock::register(&mut data_store); // the herd's saved timers until world entry
-    // Absolute clock restore from a save (2026-09-25, offline
-    // progression): see systems::time::request_restore_elapsed.
-    data_store.insert(
-        "time_restore_elapsed_request",
-        std::sync::Mutex::new(Option::<f64>::None),
-    );
     // Plant a bed/tray/field grow area (v0.738 grain loop): (machine id,
     // plant id, unit count). One CropInstance per unit, tagged with the
     // machine id as its grow-area so the Garden GUI groups them.
@@ -239,6 +233,7 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     humanity_systems::ship_air::register(&mut data_store); // the whole ship's air, each ring's; its model comes with the registries
     humanity_systems::sealing::register(&mut data_store); // the holes in the ship and the air under its homes; its hull comes with the registries
     humanity_systems::attacks::register(&mut data_store); // attacks on the ship: when the next one comes and the one under way
+    humanity_systems::parcels::register(&mut data_store); // what the ship's stores and the home send each other by cart
     humanity_systems::yard::register(&mut data_store); // the yard that builds the ship's next ring, and what the home gave it
     humanity_systems::mining::register(&mut data_store); // the mining drone's running costs: its data, its state, the Mining panel's requests (first-hour audit S5)
     humanity_systems::farming::weeds::register(&mut data_store); // weeds: their data and the Hoe / Mulch request

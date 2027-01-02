@@ -100,6 +100,7 @@ pub mod ocean_waves;
 pub mod sea_borders;
 pub mod sea_waves;
 pub mod terrain_tiles;
+pub mod packed_grid;
 pub mod planet_heightmap;
 // planet_registry was deleted 2026-08-12 (artificial-planet increment 5):
 // a circular-orbit registry that was never instantiated anywhere. The

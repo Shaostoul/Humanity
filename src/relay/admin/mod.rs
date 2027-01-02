@@ -47,12 +47,15 @@ pub mod attacks;
 pub mod channels;
 pub mod federation;
 pub mod flood;
+pub mod giving;
 pub mod homes;
 pub mod maintenance;
 pub mod members;
 pub mod operator;
 pub mod registration;
+pub mod servers;
 pub mod traffic;
+pub mod visitors;
 pub mod world;
 pub mod world_line;
 #[cfg(test)]
@@ -406,7 +409,11 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("line.let_in", |s, c, i| boxed(world_line::let_in(s, c, i))),
     ("line.ask_away", |s, c, i| boxed(world_line::ask_away(s, c, i))),
     ("log.recent", |s, c, i| boxed(log_recent(s, c, i))),
+    ("system.servers", |s, c, i| boxed(servers::list(s, c, i))),
     ("traffic.status", |s, c, i| boxed(traffic::status(s, c, i))),
+    ("members.visitor_mute", |s, c, i| boxed(visitors::mute(s, c, i))),
+    ("members.visitor_send_out", |s, c, i| boxed(visitors::send_out(s, c, i))),
+    ("members.visitor_keep_out", |s, c, i| boxed(visitors::keep_out(s, c, i))),
     ("traffic.set", |s, c, i| boxed(traffic::set(s, c, i))),
     ("members.kick", |s, c, i| boxed(members::moderate(s, c, i, "/kick"))),
     ("members.mute", |s, c, i| boxed(members::moderate(s, c, i, "/mute"))),
@@ -425,6 +432,11 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("maintenance.wipe_all", |s, c, i| boxed(maintenance::wipe_all(s, c, i))),
     ("maintenance.names_cleanup", |s, c, i| boxed(maintenance::names_cleanup(s, c, i))),
     ("operator.set", |s, c, i| boxed(operator::set(s, c, i))),
+    ("giving.wish", |s, c, i| boxed(giving::wish(s, c, i))),
+    ("giving.step", |s, c, i| boxed(giving::step(s, c, i))),
+    ("giving.line", |s, c, i| boxed(giving::line(s, c, i))),
+    ("giving.remove", |s, c, i| boxed(giving::remove(s, c, i))),
+    ("giving.as_shipped", |s, c, i| boxed(giving::as_shipped(s, c, i))),
     ("registration.status", |s, c, i| boxed(registration::status(s, c, i))),
     ("registration.open", |s, c, i| boxed(registration::open(s, c, i))),
     ("registration.invite", |s, c, i| boxed(registration::invite(s, c, i))),

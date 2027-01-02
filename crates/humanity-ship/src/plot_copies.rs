@@ -646,7 +646,7 @@ mod tests {
         let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship's order").1;
         let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
         let mut pictures = Vec::new();
-        let (streets, looks) = (crate::streets::Streets::load(&dir).expect("streets.ron"), crate::ship_looks::ShipLooks::load(&dir).expect("looks.ron"));
+        let (streets, looks) = (crate::streets::Streets::load(&dir).expect("kinds.ron"), crate::ship_looks::ShipLooks::load(&dir).expect("looks.ron"));
         let floor = {
             let ring = &plan.rings[0];
             let deal = Deal {
@@ -715,7 +715,7 @@ mod tests {
                 }
                 let triangles: usize = made.iter().map(|p| p.indices.len() / 3).sum();
                 eprintln!("{kind} {detail:?}: {triangles} triangles in {} pieces", made.len());
-                assert!(!made.is_empty(), "{kind} {detail:?} has nothing to draw");
+                assert_eq!(made.is_empty(), design.body.nothing_stands(), "{kind} {detail:?}: {} pieces", made.len());
                 // Nothing lies on the ground over the picture there (seen in the shell's floor plate).
                 let low = made.iter().flat_map(|p| p.indices.iter().map(|&k| &p.vertices[k as usize])).filter(|v| v.position[1] < GROUND_M && v.normal[1] > 0.9).count();
                 assert_eq!(low, 0, "{kind} {detail:?}: a floor lies over the picture");

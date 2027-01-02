@@ -73,10 +73,8 @@ pub type OutQueue = std::sync::Mutex<Vec<SharedBuildIntent>>;
 pub const MAX_PIECES_PER_FRAME: usize = 512;
 /// The most pieces one player keeps in one world, wherever they stand: `owner_full` past it.
 pub const MAX_PIECES_PER_OWNER: usize = 512;
-/// The most pieces one world (one ship) holds: `world_full` past it. Compile-time numbers for
-/// now; making them server settings needs Server Settings rows (logged in
-/// docs/design/in-app-ops.md).
-pub const MAX_PIECES_PER_WORLD: usize = 4096;
+// (Compile-time numbers for now; making them server settings needs Server Settings rows, logged in docs/design/in-app-ops.md. How many the
+// whole ship holds is no number here: the server's computer says, src/relay/connections.rs `Rules::pieces`.)
 /// The most pieces one `game_pieces` message carries; a frame with more arrives in numbered parts.
 pub const PIECES_PER_PART: usize = 128;
 /// The longest frame id a message may carry, bytes (`plot:r0-38-0` is 7).
@@ -185,7 +183,7 @@ pub enum Reason {
     FrameFull,
     /// The builder keeps [`MAX_PIECES_PER_OWNER`] pieces already.
     OwnerFull,
-    /// The world holds [`MAX_PIECES_PER_WORLD`] pieces already.
+    /// The world holds as many pieces already as its server's computer has room for.
     WorldFull,
     /// A take-down named a piece that is not there (already gone).
     NoSuchPiece,
@@ -265,7 +263,7 @@ impl Reason {
             Reason::Occupied => words::t("building.why.occupied").into(),
             Reason::FrameFull => words::tf("building.why.place_full", &[("n", &thousands(MAX_PIECES_PER_FRAME))]),
             Reason::OwnerFull => words::tf("building.why.owner_full", &[("n", &thousands(MAX_PIECES_PER_OWNER))]),
-            Reason::WorldFull => words::tf("building.why.world_full", &[("n", &thousands(MAX_PIECES_PER_WORLD))]),
+            Reason::WorldFull => words::t("building.why.world_full").into(),
             Reason::NoSuchPiece => words::t("building.why.already_gone").into(),
             Reason::StorageError => words::t("building.why.not_saved").into(),
         }
@@ -292,6 +290,7 @@ fn why_clause(why: Why) -> String {
         Why::PermitWithdrawn => words::t("building.why.permit_withdrawn").into(),
         Why::PermitOnlyToComeIn => words::t("building.why.permit_only_to_come_in").into(),
         Why::ShipRank => words::t("building.why.ship_rank").into(),
+        Why::Visitor => words::t("building.why.visitor").into(),
         Why::Unknown => disagree().into(),
     }
 }
@@ -573,7 +572,9 @@ pub enum FromRelay {
     #[serde(rename = "game_view")]
     View { gone: Vec<String> },
     /// Every [`CHECK_INTERVAL_S`] seconds, to each player in the shared world (review of increment
-    /// 5, findings 1 and 5): each frame in their view that was ever built in, with its `seq`, and what they may do now.
+    /// 5, findings 1 and 5): each frame in their view that was ever built in, with its `seq`, and what they may do now. The frames only
+    /// once a minute, and at once when their connection missed something (2027-01-01): among hundreds of homes that list is long, and
+    /// without it the check says nothing of the frames.
     /// The relay can skip messages for a socket that fell behind and keep it open (relay.rs
     /// `recv_skipping_lag`), so a game can miss a change, a list, or a frame leaving its view
     /// without a word; this says what it should hold. A frame held at another `seq`, or not held
@@ -582,7 +583,11 @@ pub enum FromRelay {
     /// without a rejoin. Sent in order with the frames' news, so the frames' `seq` are exactly
     /// those of the news sent before it.
     #[serde(rename = "game_pieces_check")]
-    Check { frames: std::collections::BTreeMap<String, u64>, ranks: Ranks },
+    Check {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        frames: Option<std::collections::BTreeMap<String, u64>>,
+        ranks: Ranks,
+    },
     /// A request was refused, and nothing changed.
     #[serde(rename = "game_build_refused")]
     Refused {
@@ -1337,10 +1342,14 @@ mod tests {
         // The check (review of increment 5, findings 1 and 5): each frame in view with its seq,
         // and the ranks as they stand, absent fields false like the welcome's.
         let FromRelay::Check { frames, ranks } = serde_json::from_str(&from_relay[8].0).unwrap() else { panic!("a check") };
-        assert_eq!(frames.into_iter().collect::<Vec<_>>(), vec![("plot:r0-32-0".to_string(), 4), ("zone:commons".to_string(), 0)]);
+        assert_eq!(frames.unwrap().into_iter().collect::<Vec<_>>(), vec![("plot:r0-32-0".to_string(), 4), ("zone:commons".to_string(), 0)]);
         assert_eq!(ranks, Ranks { can_edit_ship: true, take_down_any: false });
         let bare: FromRelay = serde_json::from_str(r#"{"type":"game_pieces_check","frames":{},"ranks":{}}"#).expect("a check with no frame");
-        assert_eq!(bare, FromRelay::Check { frames: Default::default(), ranks: Ranks::default() });
+        assert_eq!(bare, FromRelay::Check { frames: Some(Default::default()), ranks: Ranks::default() });
+        let only_ranks = FromRelay::Check { frames: None, ranks: Ranks::default() };
+        let text = serde_json::to_string(&only_ranks).unwrap();
+        assert!(!text.contains("frames"), "no list is not an empty one, which says that nothing is in view: {text}");
+        assert_eq!(serde_json::from_str::<FromRelay>(&text).unwrap(), only_ranks);
 
         // The welcome's ranks: absent fields read false.
         let ranks: Ranks = serde_json::from_str(r#"{"can_edit_ship":true}"#).unwrap();
@@ -1482,7 +1491,7 @@ mod tests {
         );
         assert!(why_words(Action::Build, Reason::FrameFull, None).ends_with("(512)"));
         assert!(why_words(Action::Build, Reason::OwnerFull, None).ends_with("(512)"));
-        assert!(why_words(Action::Build, Reason::WorldFull, None).ends_with("(4,096)"));
+        assert_eq!(why_words(Action::Build, Reason::WorldFull, None), "this server's computer has no room for more pieces");
         assert_eq!(why_words(Action::Build, Reason::Occupied, None), "one already stands there");
         assert_eq!(why_words(Action::Build, Reason::OffGrid, None), why_words(Action::Build, Reason::NotShared, None), "the same to a player");
         assert_eq!(refusal_message(Action::Unbuild, "piece", Reason::NoSuchPiece, None), "piece not taken down: it is already gone.");

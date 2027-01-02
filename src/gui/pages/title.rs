@@ -7,6 +7,7 @@
 use egui::{Align2, RichText, Vec2};
 use crate::gui::widgets::TouchField;
 use crate::gui::{connect_target, GuiPage, GuiState, OFFICIAL_SERVER, VERSION};
+use crate::gui::pages::own_name::first_run;
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::Hint;
@@ -678,6 +679,22 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ).response;
         crate::gui::visible_area::keep_in_view(ui, &name);
     });
+    // What the name itself, or somebody who goes by it on the server, has against it, while the box
+    // is still here to change it (2027-01-01).
+    let word = first_run::word(state, ui.input(|i| i.time));
+    let said = match &word {
+        first_run::Word::Fine => None,
+        first_run::Word::Asking => Some((t("names.asking"), theme.text_muted())),
+        first_run::Word::Note(why) => Some((why.as_str(), theme.text_secondary())),
+        first_run::Word::No(why) => Some((why.as_str(), theme.danger())),
+    };
+    if let Some((why, colour)) = said {
+        ui.add_space(4.0);
+        indented_note(ui, RichText::new(why).size(12.0).color(colour));
+    }
+    if word == first_run::Word::Asking {
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
+    }
 
     ui.add_space(12.0);
 
@@ -847,7 +864,9 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.vertical_centered(|ui| {
         let has_identity = state.identity.identity_keys.is_some();
         if has_identity {
-            if widgets::primary_button(ui, theme, &format!("  {}  ", t("onboarding.identity.finish"))) {
+            let chosen = matches!(word, first_run::Word::Fine | first_run::Word::Note(_));
+            let finish = |ui: &mut egui::Ui| widgets::primary_button(ui, theme, &format!("  {}  ", t("onboarding.identity.finish")));
+            if ui.add_enabled_ui(chosen, finish).inner {
                 // Step F's recovery-phrase guard on the display name (it is sent whenever the app
                 // connects): holding the phrase, setup stops there and the field goes back to the
                 // name last saved.
@@ -880,8 +899,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// code says nothing about paper, and the tour still asks.
 pub(crate) fn recover_from_seed(state: &mut GuiState, privkey_bytes: Vec<u8>, on_paper: bool) {
     // Full-PQ: the chat identity is Dilithium3, derived
-    // from the 32 bytes byte-identically to web (the
-    // wallet's key is derived under its own label).
+    // from the 32 bytes byte-identically to web.
     // The key holder first (src/net/keys.rs): the identity is asked of it, never derived here.
     let Some(keys) = crate::net::keys::IdentityKeys::from_seed(&privkey_bytes) else {
         state.prefs.settings.seed_phrase_recovery_status = tf("settings.account.recover_error", &[("reason", &"not a 32-byte key")]);
@@ -901,6 +919,7 @@ pub(crate) fn recover_from_seed(state: &mut GuiState, privkey_bytes: Vec<u8>, on
             // force the reconnect that sends our key
             // card (same path as unlock).
             state.apply_pq_identity();
+            first_run::brought(state);
             state.identity.identity_recovered = true;
             state.prefs.settings.seed_phrase_input.clear();
             state.prefs.settings.seed_phrase_show_recover = false;

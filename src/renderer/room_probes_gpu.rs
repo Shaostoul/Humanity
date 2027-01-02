@@ -52,6 +52,7 @@ use super::hand_in::TakesWork;
 use glam::Vec3;
 
 use super::bounced_light_detail::{mb_words, probe_memory_bytes};
+use super::room_day::Outside;
 use super::light::{gpu_packed, gpu_packed_with_slabs, in_the_open, RoomLight};
 use super::room_probes::{
     assign_lights, lattice_for, layered_rows, light_anchor, pack_room, pick_order, ray_rotation, room_ambient, run_plane,
@@ -60,6 +61,7 @@ use super::room_probes::{
     ROOM_BYTES, ROOM_UNLIT_SHIFT, SKY_LIGHT_UNITS, GI_SCALE, GROUND_ALBEDO, settled_hysteresis, RoomGrid, LISTED_AT, ROOMS_AT,
 };
 use super::room_stands::Stands;
+use super::room_turn::{lights_of_turned, RoomTurn};
 use super::{pipeline, Renderer};
 
 /// Probes the update refreshes per frame, at most.
@@ -177,6 +179,8 @@ pub struct RoomGi {
     cam_cursor: u32,
     /// Updates run so far: seeds each update's ray rotation.
     frame: u32,
+    /// The light outside that the probes hold (room_day.rs).
+    day: super::room_day::Day,
     /// The atlas or the room table was replaced; the camera bind groups must
     /// be rebuilt before the next draw.
     pub(super) rebind: bool,
@@ -461,6 +465,7 @@ impl RoomGi {
             cursor: 0,
             cam_cursor: 0,
             frame: 0,
+            day: Default::default(),
             rebind: false,
             last_updated: 0,
             last_seeded: 0,
@@ -971,8 +976,9 @@ impl Renderer {
 
     /// One frame of room GI, before the scene pass. `shift` says how far what is
     /// at a spot of the home frame is moved into render space (as the scene
-    /// objects and the lights are; a box stays square to the axes, which on a
-    /// far plate of the ring's floor is as near as a box can be), `eye` is the render camera, and `sky_up` is the local
+    /// objects and the lights are; a box stays square to the axes, and on a
+    /// far plate of the ring's floor its lamps are asked as they hang in it,
+    /// `room_turn`), `eye` is the render camera, and `sky_up` is the local
     /// up in the hull frame when this frame has a sky-view table (None aboard
     /// a station in orbit, where the glass lid looks out at space).
     ///
@@ -985,7 +991,8 @@ impl Renderer {
         let turned: Option<Vec<RoomLight>> = hall.map(|h| self.cur_lights.iter().map(|l| h.lamp(l)).collect());
         let gi = &mut self.room_gi;
         gi.on_a_planet = hall.is_some();
-        let render_rooms: Vec<RoomBox> = gi.rooms.iter().map(|r| r.shifted(shift((r.min + r.max) * 0.5))).collect();
+        let turns: Vec<RoomTurn> = gi.rooms.iter().map(|r| RoomTurn::of(r, shift)).collect();
+        let render_rooms: Vec<RoomBox> = gi.rooms.iter().zip(&turns).map(|(r, t)| t.laid(r)).collect();
         let (gmin, gmax) = render_rooms.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(a, b), r| {
             (a.min(r.min), b.max(r.max))
         });
@@ -1010,7 +1017,13 @@ impl Renderer {
         let near_light = self.near_light();
         let gi = &mut self.room_gi;
         let step = if on && near {
-            gi.residency.begin_frame(reuse);
+            // A bed, a loaded save, a walk back in after hours: what the rooms kept is another hour's light (room_day.rs).
+            let jumped = gi.day.jumped(Outside::of(near_light, deck.as_ref(), self.moon.map(|m| m.above)));
+            if jumped {
+                log::debug!("[RoomGI] the light outside has jumped: every room begins anew");
+                self.reflect.rooms.forget();
+            }
+            gi.residency.begin_frame(reuse && !jumped);
             gi.residency.step(&render_rooms, &gi.probes, eye)
         } else {
             ResidencyStep::default()
@@ -1027,7 +1040,7 @@ impl Renderer {
         for (slot, &i) in order.iter().enumerate() {
             slot_of[i] = slot as u32;
         }
-        let owned = assign_lights(&render_rooms, turned.as_deref().unwrap_or(&self.cur_lights));
+        let owned = lights_of_turned(&gi.rooms, &turns, turned.as_deref().unwrap_or(&self.cur_lights));
         // The lamps in the open: in no room that is closed.
         let mut outside = vec![true; self.cur_lights.len()];
         for (_, lamps) in render_rooms.iter().zip(&owned).filter(|(room, _)| !room.open) {
@@ -1046,10 +1059,9 @@ impl Renderer {
                 (0..indoors.len()).filter(|&k| !indoors[k]).collect()
             }
         };
-        // The neighbours' lamps (2026-11-14), in render space, each to the room it stands in; they
+        // The neighbours' lamps (2026-11-14), each moved as the room it stands in is; they
         // go LAST in that room's run and their count into its flags, so cs_ambient adds their first
         // arrival (the fragment loop never lights them).
-        let render_unlit: Vec<RoomLight> = gi.unlit.iter().map(|l| light_shifted(l, shift(l.pos))).collect();
         let no_lamps: Vec<usize> = Vec::new();
         let own = gi.own_count;
         let unlit_of = |i: usize| -> &Vec<usize> { if i < own { &no_lamps } else { gi.unlit_owned.get(i - own).unwrap_or(&no_lamps) } };
@@ -1057,8 +1069,8 @@ impl Renderer {
         let mut table: Vec<GiRoomGpu> = Vec::with_capacity(render_rooms.len().max(1));
         for &i in &order {
             let first_light = packed_lights.len() as u32;
-            packed_lights.extend(owned[i].iter().map(|&k| gpu_packed(&turned.as_deref().unwrap_or(&self.cur_lights)[k])));
-            packed_lights.extend(unlit_of(i).iter().map(|&k| gpu_packed(&render_unlit[k])));
+            packed_lights.extend(owned[i].iter().map(|&k| gpu_packed(&turns[i].own_light(&turned.as_deref().unwrap_or(&self.cur_lights)[k]))));
+            packed_lights.extend(unlit_of(i).iter().map(|&k| gpu_packed(&light_shifted(&gi.unlit[k], turns[i].off))));
             let unlit = unlit_of(i).len() as u32;
             // Where only each room's box is traced DDGI's visibility test is an
             // identity, so no room asks for it unless what stands in the rooms is
@@ -1236,6 +1248,7 @@ impl Renderer {
             outside_below: deck.map_or([0.0, 0.0, 0.0, GROUND_ALBEDO], |r| (Vec3::from(r.from_below) * GI_SCALE).extend(0.0).to_array()),
             blocks,
             things,
+            halls: deck.map_or([0.0; 4], |r| (Vec3::new(r.hall[0], r.hall[1], r.hall[2]) * GI_SCALE).extend(0.0).to_array()),
         };
         self.queue.write_buffer(&gi.params_buf, 0, bytemuck::bytes_of(&params));
         if gi.blocks.upload(&self.device, &self.queue, &gi.params_buf) {
@@ -1246,7 +1259,7 @@ impl Renderer {
             gi.dumped_at = Some(std::time::Instant::now());
             let sun = Sun { dir: sun_dir, color: sc, intensity: si };
             let lights: Vec<Vec<super::light::RoomLight>> =
-                owned.iter().map(|o| o.iter().map(|&k| turned.as_deref().unwrap_or(&self.cur_lights)[k]).collect()).collect();
+                owned.iter().zip(&turns).map(|(o, t)| o.iter().map(|&k| t.own_light(&turned.as_deref().unwrap_or(&self.cur_lights)[k])).collect()).collect();
             write_dev_drop(gi, &render_rooms, &lights, sun, eye, cam_room);
         }
         if gi.rebind {
@@ -1651,11 +1664,12 @@ mod tests {
         let ways = [
             way(Vec3::new(a.x, a.y + 0.9, a.z + 1.0), Vec3::new(a.x, a.y + 2.1, a.z + 3.0), 0, 0.65, Beyond::OpenAir),
             way(Vec3::new(a.x + 1.0, a.y, a.z), Vec3::new(a.x + 2.0, a.y + 2.1, a.z), 4, 1.0, Beyond::Room(0)),
+            way(Vec3::new(b.x, a.y + 0.2, a.z + 0.5), Vec3::new(b.x, a.y + 2.3, a.z + 2.5), 1, 0.8, Beyond::Halls),
         ];
         assert!(ways.iter().all(|w| w.max.cmple(b).all() && w.area() > 1.0), "both stand in its walls: {a} to {b}");
         gi.openings = ways.to_vec();
         gi.write_openings(&device, &queue, &|_| Vec3::ZERO);
-        let outside = Outside { above: Vec3::new(0.3, 0.32, 0.36), below: Vec3::new(0.2, 0.18, 0.1) };
+        let outside = Outside { above: Vec3::new(0.3, 0.32, 0.36), below: Vec3::new(0.2, 0.18, 0.1), halls: Vec3::new(0.12, 0.11, 0.1) };
         let seeds: Vec<[u32; 2]> = (first..first + n).map(|p| [p, 0]).collect();
         queue.write_buffer(&gi.updates_buf, 0, bytemuck::cast_slice(&seeds));
         let params = GiParamsGpu {
@@ -1667,6 +1681,7 @@ mod tests {
             counts: [0, gi.scratch_layout.irr_per_row, gi.scratch_layout.depth_per_row, gi.scratch_layout.depth_y0],
             outside_above: outside.above.extend(1.0).to_array(),
             outside_below: outside.below.extend(0.0).to_array(),
+            halls: outside.halls.extend(0.0).to_array(),
             ..Default::default()
         };
         queue.write_buffer(&gi.params_buf, 0, bytemuck::bytes_of(&params));
@@ -1719,7 +1734,11 @@ mod tests {
                     let e = direct_irradiance(room, &direct, h, n) + by_window;
                     let mut want = Vec3::from(room.refl[face]) * (e / std::f32::consts::PI + twin[ri]);
                     if let Some(o) = opening_at(own, h) {
-                        let beyond = if o.beyond == Beyond::OpenAir { outside.along(-n) } else { twin[0] };
+                        let beyond = match o.beyond {
+                            Beyond::OpenAir => outside.along(-n),
+                            Beyond::Halls => outside.in_halls(-n),
+                            Beyond::Room(_) => twin[0],
+                        };
                         want = want.lerp(beyond, o.passes);
                     }
                     let t = faces[((ty * ATLAS_WIDTH) + (ri as u32 * 6 + face as u32) * FACE_TILE + tx) as usize];

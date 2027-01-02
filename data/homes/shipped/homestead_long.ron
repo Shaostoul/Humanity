@@ -29,6 +29,8 @@
     trunk: (30.65, 39.5),
     berth: Some((from: (-1.0, 27.4), to: (-3.5, 15.9), gap: 1.5)),
     body: (
+        // Its fences are of timber boards, until its person picks a look on the page Home.
+        finishes: {"fence": "boards"},
         width: 34.0,
         depth: 55.0,
         height: 5.0,
@@ -226,10 +228,10 @@
             ], thickness: Some(0.1), layers: []),
             // ---- THE HENS' RUN (wooden fences, 2 m), a gate to the garden and one to the grass ----
             (a: (0.0, 34.0), b: (5.0, 34.0), height: 2.0, material: 3, openings: [
-                (kind: Door, at: 2.0, width: 1.0, sill: 0.0, height: 1.9, style: "swing", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
+                (kind: Door, at: 2.0, width: 1.0, sill: 0.0, height: 1.9, style: "gate", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
             ], thickness: Some(0.06), layers: [], part: Fence),
             (a: (0.0, 42.0), b: (5.0, 42.0), height: 2.0, material: 3, openings: [
-                (kind: Door, at: 2.0, width: 1.0, sill: 0.0, height: 1.9, style: "swing", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
+                (kind: Door, at: 2.0, width: 1.0, sill: 0.0, height: 1.9, style: "gate", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
             ], thickness: Some(0.06), layers: [], part: Fence),
             // Its lamp posts, each lamp at its head (`lights`).
             (a: (2.45, 38.0), b: (2.55, 38.0), height: 2.3, material: 1, thickness: Some(0.1)),
@@ -287,7 +289,5 @@
             (id: "room-garden", type_id: "room_garden", origin: (0.0, 0.0, 0.0), size: (34.0, 3.0, 34.0), label: "Garden", room_type: Some("garden")),
             (id: "room-grass", type_id: "room_garden", origin: (0.0, 0.0, 42.0), size: (21.0, 3.0, 13.0), label: "Open grass", room_type: Some("garden")),
         ],
-        rail_nodes: [],
-        rail_edges: [],
     ),
 )

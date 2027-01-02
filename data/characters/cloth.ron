@@ -10,4 +10,7 @@
 //   rub          how soon it stops swinging: 0 never, 1 at once
 //   air          how much the air holds it back when it moves, times a second
 //   stir         how much the air stirs it when all is still, metres per second each second
-(on: true, from_mm: 11, apart_mm: 48, most: 280, swing: 1.6, most_mm: 160, held: (15, 6.5), rub: 0.32, air: 1.6, stir: 0.15)
+//   lead         of what goes round both legs, a skirt or a coat: how far its front goes with the leg that is further forward
+//                and its back with the other one: 0 with both by halves (a knee comes through), 1 all the way
+//   leg_mm       how far the cloth stays off a leg that would come through it, and is pushed out by it
+(on: true, from_mm: 11, apart_mm: 48, most: 280, swing: 1.6, most_mm: 160, held: (15, 6.5), rub: 0.32, air: 1.6, stir: 0.15, lead: 1, leg_mm: 7)

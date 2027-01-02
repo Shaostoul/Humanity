@@ -196,25 +196,39 @@ pub fn every(id: &str) -> &'static Every {
     file.choices.iter().find(|c| c.id == id).or_else(|| file.choices.iter().find(|c| c.id == file.default)).unwrap_or(&file.choices[0])
 }
 
-/// When a desktop update asks before fetching the files its install never had
-/// (data/updater/large_download.json, the operator, 2026-11-29): above this many bytes together.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+/// How many bytes of files its install never had come with a desktop's update (data/updater/
+/// large_download.json). More than that is the game's world, which comes by itself beside the updates
+/// (world_files.rs, 2027-01-01), and the rules it comes by.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct LargeDownload {
-    pub ask_above_bytes: u64,
+    pub with_an_update_bytes: u64,
+    /// The files that come before all others, by the beginnings of their paths, in this order.
+    pub first_to_come: Vec<String>,
+    /// So much of the disk stays free.
+    pub keep_free_gb: f64,
+    /// While somebody plays or talks: this share of the line, and so much as long as its speed is not known.
+    pub while_busy_share: f64,
+    pub while_busy_start_kb_s: f64,
+    /// After so many tries in a row that brought nothing from GitHub, the project's own server is asked too.
+    pub own_server_after_tries: usize,
 }
 
 /// Read `large_download.json`'s text.
 pub fn parse_large_download(text: &str) -> Result<LargeDownload, String> {
-    serde_json::from_str(text).map_err(|e| format!("large_download.json does not read: {e}"))
+    let rules: LargeDownload = serde_json::from_str(text).map_err(|e| format!("large_download.json does not read: {e}"))?;
+    if !(rules.while_busy_share > 0.0 && rules.while_busy_share <= 1.0) {
+        return Err(format!("large_download.json: while_busy_share is {}, not above 0 and up to 1", rules.while_busy_share));
+    }
+    Ok(rules)
 }
 
-/// When a desktop update asks first, read once this run (100 MiB when the file cannot be read).
+/// [`LargeDownload`], read once this run (100 MiB when the file cannot be read).
 pub fn large_download() -> &'static LargeDownload {
     static FILE: std::sync::OnceLock<LargeDownload> = std::sync::OnceLock::new();
     FILE.get_or_init(|| {
         humanity_core::embedded_data::load_text_or_embedded(&humanity_core::storage::data_dir(), "updater/large_download.json", parse_large_download).unwrap_or_else(|e| {
-            log::warn!("Updater: {e}; asking above 100 MiB");
-            LargeDownload { ask_above_bytes: 100 * 1024 * 1024 }
+            log::warn!("Updater: {e}; 100 MiB stand");
+            LargeDownload { with_an_update_bytes: 100 * 1024 * 1024, first_to_come: Vec::new(), keep_free_gb: 2.0, while_busy_share: 0.25, while_busy_start_kb_s: 250.0, own_server_after_tries: 4 }
         })
     })
 }

@@ -11,6 +11,11 @@ name: Pictures
 # done by a software driver (Mesa's llvmpipe), so a picture from here shows where things stand and what
 # they say; it says nothing about exact colours on a real GPU, and nothing about frame time.
 #
+# The website's pages too (2027-01-01), by their names in web/pages, whole, as a computer and a phone show them
+# (scripts/page-pictures.js), kept as the run's `web-pictures` after about a minute:
+#
+#   gh workflow run pictures.yml --ref <branch> -f web="widgets settings"
+#
 # Started by hand only, by someone who may write to the repo; it reads the code and writes nothing back.
 # The names reach the shell through the environment, never pasted into its text, and anything but
 # letters, digits, underscores and spaces is refused (scripts/tests/pictures-workflow.test.js).
@@ -32,17 +37,53 @@ on:
         description: 'Tests that need a graphics card, by pieces of their names with spaces between: moving_water'
         required: false
         type: string
+      web:
+        description: 'Pages of the website to draw, by name with spaces between: widgets settings (the app is not drawn then)'
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: pictures-${{ github.ref }}
+  group: pictures-${{ github.ref }}-${{ inputs.web && 'web' || 'app' }}
   cancel-in-progress: true
 
 jobs:
+  web:
+    name: draw the website's pages asked for (Linux, Chrome)
+    if: ${{ inputs.web }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Draw
+        env:
+          WEB: ${{ inputs.web }}
+        run: |
+          plain='^[A-Za-z0-9_ -]*[A-Za-z0-9_][A-Za-z0-9_ -]*$'
+          if ! [[ "$WEB" =~ $plain ]]; then
+            echo "Give names with only letters, digits, hyphens, underscores and spaces."
+            exit 1
+          fi
+          read -ra asked <<< "$WEB"
+          node scripts/page-pictures.js --out web-pictures "${asked[@]}"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-pictures
+          path: web-pictures/*.png
+          if-no-files-found: ignore
+
   draw:
     name: draw the pages asked for (Linux, software driver)
+    if: ${{ !inputs.web }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -68,13 +109,14 @@ jobs:
         with:
           node-version-file: .node-version
 
-      # Last `ls`: a page skipped for want of a driver, or a name no snapshot has, still passes as a
-      # test, so no picture at all fails the step.
+      # Last `ls`: a name no snapshot has passes, so no picture at all fails the step.
       # The tests come first, and what they find stops nothing: the pictures are drawn either way.
       - name: Test and draw
         env:
           NAMES: ${{ inputs.names }}
           TESTS: ${{ inputs.tests }}
+          # A test that finds no graphics card fails (crates/humanity-core/src/test_gpu.rs).
+          HUMANITY_TEST_GPU_REQUIRED: '1'
           LC_ALL: C
         run: |
           set -o pipefail
@@ -86,11 +128,7 @@ jobs:
           failed=0
           read -ra asked <<< "$TESTS"
           if [ ${#asked[@]} -gt 0 ]; then
-            node scripts/lib-tests.js --crate humanity-engine "${asked[@]}" --force --test-threads=1 --nocapture --run-timeout-min 40 | tee /tmp/tests.log || failed=1
-            if grep -F "not run on the GPU" /tmp/tests.log; then
-              echo "Those tests did not run, so this run says nothing about them."
-              failed=1
-            fi
+            node scripts/lib-tests.js --crate humanity-engine "${asked[@]}" --force --test-threads=1 --nocapture --run-timeout-min 40 || failed=1
           fi
           read -ra asked <<< "$NAMES"
           if [ ${#asked[@]} -gt 0 ]; then

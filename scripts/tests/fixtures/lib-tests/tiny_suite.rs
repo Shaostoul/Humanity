@@ -7,6 +7,8 @@
 //   TINY_SILENT_HANG=1        hangs_silently_when_asked reports its result, then its thread never exits
 //   HUMANITY_TEST_GPU_BUSY    set by lib-tests.js beside the operator's GPU game: gpu_device_test stands
 //                             down and writes its name to HUMANITY_TEST_GPU_SKIPPED, as crates/humanity-core/src/test_gpu.rs does
+//   TINY_NO_CARD=<why>        gpu_device_test finds no graphics card: it adds itself to HUMANITY_TEST_GPU_LEFT_OUT,
+//                             as that module's left_out does
 //   TINY_INPUT=<file>         reads_its_input fails while the file holds a single-brace "{name}" (2026-11-21)
 //   TINY_FIX_INPUT=1          ...and corrects the file to "{{name}}" as it fails: the word fixed mid-run
 //   TINY_TOUCH=<file>         touches_a_file_when_asked gives the file a new modified time (a relinked program)
@@ -124,6 +126,10 @@ fn gpu_device_test() {
                 let _ = f.write_all(b"gpu_device_test\n");
             }
         }
+        return;
+    }
+    if let (Ok(why), Ok(p)) = (std::env::var("TINY_NO_CARD"), std::env::var("HUMANITY_TEST_GPU_LEFT_OUT")) {
+        let _ = OpenOptions::new().create(true).append(true).open(p).and_then(|mut f| f.write_all(format!("gpu_device_test\t{why}\n").as_bytes()));
         return;
     }
     note("gpu_device_test");

@@ -66,6 +66,8 @@ pub(crate) mod operator;
 /// The server's books (2026-12-22, docs/design/money-page.md): the owner writes down what the server
 /// costs and what comes in, and publishes it as the Money part of the Donate page.
 pub(crate) mod books;
+/// What the Donate page says giving goes to (2027-01-01): the owner's wishlist and monthly steps.
+pub(crate) mod giving;
 
 /// An admin erases another person's data (10i, 2026-10-10): the Members topic's "Erase their data",
 /// its confirm and the server's receipt.
@@ -84,6 +86,7 @@ pub(crate) mod flood;
 // the registry's `line.*`, `traffic.*` and `homes.*` actions.
 pub(crate) mod homes;
 pub(crate) mod traffic;
+pub(crate) mod all_servers;
 pub(crate) mod world_line;
 pub(crate) mod federation;
 pub(crate) mod all_actions;
@@ -141,7 +144,9 @@ const PARTS: &[(&str, Draw, &settings_draft::Fields)] = &[
     ("continuous", continuous_backup::draw, &[]),
     ("continuous_more", continuous_backup::draw_more, &[]),
     ("traffic", traffic::draw, &[]),
+    ("all_servers", all_servers::draw, &[]),
     ("books", |ui, theme, state| books::draw(ui, theme, state, &current_user_role(state)), &[]),
+    ("giving", |ui, theme, state| giving::draw(ui, theme, state, &current_user_role(state)), &[]),
     ("cleanup", cleanup::draw, &[]),
     ("actions", all_actions::draw, &[]),
     ("map", |ui, theme, _| draw_admin_map(ui, theme), &[]),

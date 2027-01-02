@@ -204,7 +204,10 @@ fn ship_gen_the_hangars_stand_under_each_pair_of_facing_homes() {
         let p = part(role);
         let Shape::Underside { hangar_m, hangars, r_in, r_out, .. } = p.shape else { panic!("{role} is the underside") };
         assert_eq!((p.kind.as_str(), hangar_m, hangars), (kind, 55.0, want));
-        assert!((r_out - r_in - 13.0).abs() < 1e-9, "{role} is 13 m tall");
+        assert!((r_out - r_in - 13.0 - 1.2).abs() < 1e-9, "{role} is 13 m clear, and its air goes up 1.2 m more between the girders");
+        // The deck stops at its plate: were it drawn to the girders' feet, they would be hidden from everybody under them (BUG-958).
+        let Shape::Ring { r_out: plate, .. } = part("deck").shape else { panic!("the deck is a ring") };
+        assert!((plate - r_in).abs() < 1e-9, "{role} reaches the deck's plate");
     }
     // No hangar, one hall; a hangar past a row pair stops at one.
     assert_eq!(g.underside_bands(0.0, false), vec![(0.0, g.length_m)]);
@@ -1022,7 +1025,8 @@ fn ship_gen_a_public_stair_stands_over_every_tram_stop() {
 fn ship_gen_the_undersides_ways_fit_together() {
     let d = data();
     let p = plan(&d, "steel_ship");
-    let u = &d.rules.underside_ways;
+    let w = &d.rules.ways;
+    let road = w.kinds.get("hall_road").expect("the road in every hall");
     for rp in &p.rings {
         let g = &rp.grid;
         // Each run of rings of a role on this ring, from the ring's own fore end.
@@ -1030,7 +1034,8 @@ fn ship_gen_the_undersides_ways_fit_together() {
             let mut out: Vec<(f64, f64)> = Vec::new();
             for q in p.parts.iter().filter(|q| q.role == role && q.id.starts_with(&format!("{}.", rp.id))) {
                 let Shape::RingsAlong { x0, pitch_m, count, width_m, r_out, .. } = q.shape else { panic!("{} are rings", q.id) };
-                assert!((r_out - (rp.radius_m + d.rules.stack.deck_m + d.rules.stack.underside_m)).abs() < 1e-9, "{} stands on the underside's floor", q.id);
+                let under_m = if role == "round_line" { d.rules.ways.ring.hung_m } else { d.rules.stack.deck_m + d.rules.stack.underside_m };
+                assert!((r_out - (rp.radius_m + under_m)).abs() < 1e-9, "{} stands on the underside's floor, or hangs over it", q.id);
                 out.extend((0..count).map(|k| (x0 + k as f64 * pitch_m - rp.x0, x0 + k as f64 * pitch_m + width_m - rp.x0)));
             }
             out.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -1048,7 +1053,7 @@ fn ship_gen_the_undersides_ways_fit_together() {
         let roads = runs("hall_roads");
         assert_eq!(roads.len(), 37);
         for (h, r) in halls.iter().zip(&roads) {
-            assert!(r.0 >= h.0 - 1e-6 && r.1 <= h.1 + 1e-6 && near(r.1 - r.0, u.hall_road_m), "the hall {h:?} has the road {r:?}");
+            assert!(r.0 >= h.0 - 1e-6 && r.1 <= h.1 + 1e-6 && near(r.1 - r.0, road.wide_m()), "the hall {h:?} has the road {r:?}");
         }
         let line = runs("round_line");
         assert_eq!(line.len(), 1);
@@ -1072,7 +1077,7 @@ fn ship_gen_the_undersides_ways_fit_together() {
         // Driving round the ring at the limit, with the spin and against it.
         let rim = (d.rules.gravity_m_s2 * rp.radius_m).sqrt();
         let weight = |kmh: f64| ((rim + kmh / 3.6) / rim).powi(2) - 1.0;
-        assert!(weight(u.hall_road_kmh) <= 0.10 && weight(-u.hall_road_kmh) >= -0.10, "{} and {}", weight(u.hall_road_kmh), weight(-u.hall_road_kmh));
+        assert!(weight(road.speed_kmh) <= 0.10 && weight(-road.speed_kmh) >= -0.10, "{} and {}", weight(road.speed_kmh), weight(-road.speed_kmh));
     }
     // A ring without trams has none of it.
     let small = plan(&d, "sector_car");

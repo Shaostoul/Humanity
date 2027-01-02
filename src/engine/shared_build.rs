@@ -662,7 +662,9 @@ fn receive(cx: &mut Ctx, m: FromRelay) {
             // A check from a session this game has left says nothing about the next one.
             if cx.sb.active {
                 cx.sb.ranks = ranks;
-                check(cx, &frames);
+                if let Some(frames) = &frames {
+                    check(cx, frames);
+                }
             }
         }
         // The answer to a household permit check (ship homes 5b): the household's, in a session or
@@ -674,7 +676,7 @@ fn receive(cx: &mut Ctx, m: FromRelay) {
 }
 
 /// The relay's check (`game_pieces_check`, every `shared::CHECK_INTERVAL_S`; the review of
-/// increment 5, finding 1): what this game should hold. It goes out in order with the frames'
+/// increment 5, finding 1), when it names the frames: what this game should hold. It goes out in order with the frames'
 /// news, so a frame's `seq` in it is exactly that of the last news about the frame sent before it:
 /// a frame this game holds at another `seq`, or holds no whole list of, lost a message, and its
 /// list is asked for. A frame whose list is arriving in parts at that very `seq` is left to its
@@ -1314,7 +1316,7 @@ pub(crate) struct ScreenView {
 /// window's pixels, or None when any corner is behind the camera.
 pub(crate) fn screen_rect(pose: &Transform, view: &ScreenView) -> Option<[f32; 4]> {
     let half = pose.scale * 0.5;
-    let turn = view.home.turn_at(pose.position.z) * pose.rotation;
+    let turn = view.home.turn_at(pose.position) * pose.rotation;
     let centre = view.home.to_render(pose.position) + turn * Vec3::new(0.0, half.y, 0.0);
     let (mut lo, mut hi) = (Vec2::splat(f32::INFINITY), Vec2::splat(f32::NEG_INFINITY));
     for i in 0..8u8 {

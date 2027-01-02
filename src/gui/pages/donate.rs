@@ -1,7 +1,8 @@
-//! The Donate page: the hero, then the ways to give (data/donate/routes.json: the
-//! maintainer on Patreon, not tax-deductible), then more direct links with the server's funding goal,
-//! the server's Money part (pages/money.rs), endorsed charities, and the collapsible FAQ. The web page
-//! (web/pages/donate-app.js) reads the same four data files;
+//! The Donate page (2027-01-01: what giving is for comes first): the goal it serves, the ways to give money
+//! side by side (data/donate/methods.json, Patreon first), giving without money right after them
+//! (data/donate/page.json, then give_made.rs), what giving goes to (pages/giving.rs), the server's own
+//! addresses, its Money part (pages/money.rs), endorsed charities, the questions, and the licences last.
+//! The web page (web/pages/donate-app.js) reads the same data files;
 //! tests/page_parity_lint.rs checks that both sides call the reads.
 //!
 //! What people give the maintainer is a tip, in words and in code (operator, 2026-12-23: "Let's go with
@@ -14,8 +15,9 @@ use egui::{Color32, Frame, RichText, CornerRadius, Vec2};
 use crate::gui::GuiState;
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
-use humanity_core::i18n::{t, t_marked, tf};
-use crate::gui::widgets::{with_hint, Hint};
+use crate::gui::{GuiPage, How};
+use humanity_core::i18n::{t, t_dyn, t_marked, tf};
+use crate::gui::widgets::{cards, icons, press_tiles, with_hint, Hint};
 use std::cell::RefCell;
 
 /// A way to send a tip -- built dynamically from config.
@@ -83,13 +85,10 @@ fn same_link(a: &str, b: &str) -> bool {
     !na.is_empty() && na == norm(b)
 }
 
-/// The three rules for listing an entry under "More ways to give to the
-/// maintainer directly", the same as `add` in web/pages/donate-app.js: it has a
-/// link or address, its network is not listed already, and its link is neither a
-/// route card above nor a card already in this list. Records the network when it
-/// admits one.
+/// The three rules for listing an entry, the same as `fresh` in
+/// web/pages/donate-app.js: it has a link or address, its network is not listed
+/// already, and neither is its link. Records the network when it admits one.
 fn admit(
-    state: &GuiState,
     listed: &[TipSource],
     seen: &mut std::collections::HashSet<String>,
     network: &str,
@@ -98,29 +97,25 @@ fn admit(
     if network.is_empty() || value.trim().is_empty() || seen.contains(&network.to_lowercase()) {
         return false;
     }
-    if state.governance.donate_routes.iter().any(|r| same_link(&r.url, value))
-        || listed.iter().any(|s| same_link(&s.value, value))
-    {
+    if listed.iter().any(|s| same_link(&s.value, value)) {
         return false;
     }
     seen.insert(network.to_lowercase());
     true
 }
 
-/// Build the "More ways to give to the maintainer directly" list: the links in
-/// data/donate/methods.json first, then the CONNECTED server's funding list
-/// (fetched from /api/server-info on connect, v0.659), or failing that the
-/// locally-configured Settings list (a self-hosting operator's own). Every entry
-/// passes `admit`.
-fn build_tip_sources(state: &GuiState) -> Vec<TipSource> {
+/// Every place a tip can go: the ways in data/donate/methods.json first, then the
+/// CONNECTED server's own funding list (fetched from /api/server-info on connect,
+/// v0.659), or failing that the locally-configured Settings list (a
+/// self-hosting operator's own). Every entry passes `admit`. How many of them
+/// are the page's own ways comes back too: those are drawn side by side, the
+/// server's after what giving goes to.
+fn build_tip_sources(state: &GuiState) -> (Vec<TipSource>, usize) {
     let mut sources = Vec::new();
     let mut seen = std::collections::HashSet::new();
 
-    // More direct links from data/donate/methods.json (GitHub Sponsors, PayPal,
-    // Cash App), shared with the web donate page. Like the Patreon route above
-    // them, these go to the maintainer.
     for m in &state.governance.donate_methods {
-        if !admit(state, &sources, &mut seen, &m.network, &m.value) { continue; }
+        if !admit(&sources, &mut seen, &m.network, &m.value) { continue; }
         let color = parse_hex_color(&m.color, network_color(&m.network));
         let abbrev = if m.abbrev.is_empty() { network_abbrev(&m.network) } else { m.abbrev.clone() };
         sources.push(TipSource {
@@ -133,13 +128,15 @@ fn build_tip_sources(state: &GuiState) -> Vec<TipSource> {
         });
     }
 
+    let ways = sources.len();
+
     let dynamic = if !state.governance.donate_addresses_server.is_empty() {
         &state.governance.donate_addresses_server
     } else {
         &state.governance.donate_addresses
     };
     for addr in dynamic {
-        if !admit(state, &sources, &mut seen, &addr.network, &addr.value) { continue; }
+        if !admit(&sources, &mut seen, &addr.network, &addr.value) { continue; }
         sources.push(TipSource {
             network: addr.network.clone(),
             label: addr.label.clone(),
@@ -150,7 +147,7 @@ fn build_tip_sources(state: &GuiState) -> Vec<TipSource> {
         });
     }
 
-    sources
+    (sources, ways)
 }
 
 // FAQ entries are loaded at startup from data/donate/faq.json into
@@ -195,61 +192,124 @@ fn paint_icon(ui: &mut egui::Ui, abbrev: &str, color: Color32) {
     );
 }
 
-/// A route is a card only when it has a name and a link to give through; one
-/// without is skipped, as `renderRoutes` in web/pages/donate-app.js skips it.
-fn route_is_shown(route: &crate::gui::DonateRoute) -> bool {
-    !route.name.trim().is_empty() && !route.url.trim().is_empty()
+/// What a life needs, as pictures with a word under each: one row, in the middle.
+fn draw_needs(ui: &mut egui::Ui, theme: &Theme, needs: &[crate::gui::DonateNeed]) {
+    if needs.is_empty() {
+        return;
+    }
+    let icon = theme.font_size_title;
+    let wide = (ui.available_width() / needs.len() as f32).min(theme.font_size_body * 9.0);
+    let words: Vec<_> = needs
+        .iter()
+        .map(|n| {
+            let mut word = egui::text::LayoutJob::simple(t_dyn(&n.name).to_string(), egui::FontId::proportional(theme.font_size_body), theme.text_primary(), wide - theme.spacing_sm);
+            word.halign = egui::Align::Center; // both lines of a word that takes two stand under its picture
+            ui.painter().layout_job(word)
+        })
+        .collect();
+    let tall = icon + theme.spacing_xs + words.iter().map(|w| w.size().y).fold(0.0, f32::max);
+    let (row, _) = ui.allocate_exact_size(Vec2::new(wide * needs.len() as f32, tall), egui::Sense::hover());
+    for (i, (need, word)) in needs.iter().zip(words).enumerate() {
+        let middle = row.left() + wide * (i as f32 + 0.5);
+        if let Some(picture) = icons::named(&need.icon) {
+            picture.paint(ui.painter(), egui::Rect::from_center_size(egui::pos2(middle, row.top() + icon / 2.0), Vec2::splat(icon)), theme.accent());
+        }
+        ui.painter().galley(egui::pos2(middle, row.top() + icon + theme.spacing_xs), word, theme.text_primary());
+    }
 }
 
-/// One way to give (data/donate/routes.json). Laid out top to bottom so the
-/// sentence wraps to the card's width: name, kind, the tax badge, who they are,
-/// THE sentence (where the money goes, and whether it is tax-deductible), the
-/// disclosure note, then the button. The web card (`renderRoutes` in
-/// web/pages/donate-app.js) shows the same fields in the same order.
-fn draw_route_card(ui: &mut egui::Ui, theme: &Theme, route: &crate::gui::DonateRoute) {
-    widgets::card(ui, theme, |ui| {
-        ui.horizontal(|ui| {
-            let abbrev = if route.abbrev.is_empty() { network_abbrev(&route.name) } else { route.abbrev.clone() };
-            paint_icon(ui, &abbrev, parse_hex_color(&route.color, network_color(&route.name)));
-            ui.add_space(theme.spacing_sm);
-            ui.vertical(|ui| {
-                ui.label(RichText::new(&route.name).size(theme.font_size_heading).color(theme.text_primary()));
-                if !route.kind.is_empty() {
-                    ui.label(RichText::new(&route.kind).size(theme.font_size_small).color(theme.text_muted()));
-                }
-            });
-        });
-        ui.add_space(theme.spacing_xs);
-        if route.tax_deductible {
-            widgets::badge_sm(ui, theme, t("donate.tax_deductible"), theme.success());
-        } else {
-            widgets::badge_sm(ui, theme, t("donate.not_tax_deductible"), theme.text_muted());
-        }
-        if !route.about.is_empty() {
+/// How many ways to give stand beside each other: four, or two by two where four do not fit, never three
+/// and one left over (the web's `.donate-ways`).
+fn ways_across(width: f32, least: f32, gap: f32) -> usize {
+    match cards::columns_for(width, least, gap, 4) {
+        3 => 2,
+        n => n,
+    }
+}
+
+/// The ways to give money, each the same size: the service's circle, its name, how often, and Give.
+fn draw_ways(ui: &mut egui::Ui, theme: &Theme, ways: &[TipSource]) {
+    let gap = theme.spacing_sm;
+    let across = ways_across(ui.available_width(), theme.font_size_body * 10.5, gap);
+    // The names fit one line: "GitHub Sponsors" is wider than half a phone at a heading's size.
+    let name = if across == 4 { theme.font_size_heading } else { theme.font_size_body };
+    cards::Grid::new("donate_ways").min_width(1.0).max_columns(across).gap(gap).show(ui, theme, ways.len(), |ui, i| {
+        let way = &ways[i];
+        ui.vertical_centered(|ui| {
+            paint_icon(ui, &way.icon_abbrev, way.icon_color);
+            ui.label(RichText::new(&way.network).size(name).color(theme.text_primary()));
+            ui.label(RichText::new(&way.label).size(theme.font_size_small).color(theme.text_secondary()));
             ui.add_space(theme.spacing_xs);
-            ui.label(RichText::new(&route.about).size(theme.font_size_small).color(theme.text_secondary()));
-        }
-        ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(&route.goes_to).size(theme.font_size_body).color(theme.text_primary()));
-        if !route.note.is_empty() {
-            ui.label(RichText::new(&route.note).size(theme.font_size_small).color(theme.text_muted()));
-        }
-        ui.add_space(theme.spacing_sm);
-        ui.horizontal_wrapped(|ui| {
-            let button = if route.button.is_empty() { t("donate.open") } else { route.button.as_str() };
-            if widgets::Button::primary(button).hint("donate.route_open_hint").show(ui, theme) {
-                ui.ctx().open_url(egui::OpenUrl::new_tab(&route.url));
+            if widgets::Button::primary(t("donate.give")).full_width().hint("donate.link_open_hint").show(ui, theme) {
+                ui.ctx().open_url(egui::OpenUrl::new_tab(&way.value));
             }
-            ui.label(RichText::new(&route.url).size(theme.font_size_small).color(Theme::c32(&theme.info)).monospace());
         });
     });
 }
 
+/// Where a way to help without money goes in this app (`app` in data/donate/page.json).
+#[derive(Debug, PartialEq)]
+enum Place<'a> {
+    Link(&'a str),
+    /// A Library document, by its slug.
+    Doc(&'a str),
+    /// The steps of Give something you made, under the tiles.
+    GiveMade,
+    Page(GuiPage),
+}
+
+/// Reads `app`; None for a place there is not.
+fn place(app: &str) -> Option<Place<'_>> {
+    if app.starts_with("https://") {
+        return Some(Place::Link(app));
+    }
+    if let Some(slug) = app.strip_prefix("library/") {
+        return Some(Place::Doc(slug));
+    }
+    if app == "give_made" {
+        return Some(Place::GiveMade);
+    }
+    crate::gui::dispatch::page_from_id(app).map(Place::Page)
+}
+
+/// Giving without money: a tile for each thing anyone can do. True when a press opened the steps of Give
+/// something you made, so the page brings them into view.
+fn draw_without_money(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
+    let free = &state.governance.donate_page.without_money;
+    let tiles: Vec<press_tiles::Tile> = free
+        .iter()
+        .map(|w| press_tiles::Tile {
+            icon: w.icon.clone(),
+            ink: theme.accent(),
+            big: None,
+            name: t_dyn(&w.name).to_string(),
+            more: t_dyn(&w.line).to_string(),
+            full: None,
+            tip: t_dyn(if w.app_hint.is_empty() { &w.hint } else { &w.app_hint }).to_string(),
+        })
+        .collect();
+    let Some(i) = press_tiles::grid(ui, theme, "donate_without_money", theme.font_size_body * 17.0, &tiles) else { return false };
+    let app = free[i].app.clone();
+    match place(&app) {
+        Some(Place::Link(url)) => ui.ctx().open_url(egui::OpenUrl::new_tab(url)),
+        Some(Place::Doc(slug)) => crate::gui::bottom_strip::open_library_doc(&ui.ctx().clone(), state, slug, "hi_page.translate_hint"),
+        Some(Place::Page(page)) => state.go(page, How::From),
+        Some(Place::GiveMade) => {
+            super::give_made::start(state);
+            return true;
+        }
+        None => log::warn!("data/donate/page.json sends a press to {app:?}, which is no place in this app"),
+    }
+    false
+}
+
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    let sources = build_tip_sources(state);
+    let (sources, ways) = build_tip_sources(state);
+    let (ways, addresses) = sources.split_at(ways);
     // The Money part (2026-12-22, pages/money.rs, docs/design/money-page.md): the connected server's
     // books. A server that publishes none, or an answer still on its way, leaves it off the page.
     crate::gui::server_books::poll(state, ctx);
+    crate::gui::giving::poll(state, ctx);
     let has_money = state.governance.books.published().is_some_and(|p| !p.books.books.is_empty());
 
     ctx.root_ui(|root| egui::CentralPanel::default()
@@ -259,8 +319,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // Hero section
                 ui.add_space(theme.spacing_lg);
                 ui.vertical_centered(|ui| {
-                    // Heading = the nav label ("Donate"); the warm phrase
-                    // moves to the subtitle line below (naming rule).
+                    // Heading = the nav label ("Donate"; naming rule). Under it what giving is
+                    // for, before who builds it and long before any licence (2027-01-01).
                     ui.label(
                         RichText::new(t("donate.title"))
                             .size(theme.title_size + 8.0)
@@ -272,12 +332,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             .color(theme.text_secondary()),
                     );
                     ui.add_space(theme.spacing_sm);
-                    widgets::glossary_words(ui, theme, t_marked("donate.free_open_source"), theme.font_size_body, theme.text_secondary());
-                    ui.label(
-                        RichText::new(t("donate.one_person"))
-                            .size(theme.font_size_body)
-                            .color(theme.text_secondary()),
-                    );
+                    ui.label(RichText::new(t("donate.what")).size(theme.font_size_body).color(theme.text_secondary()));
+                    ui.add_space(theme.spacing_md);
+                    draw_needs(ui, theme, &state.governance.donate_page.needs);
+                    ui.add_space(theme.spacing_md);
+                    ui.label(RichText::new(t("donate.who")).size(theme.font_size_body).color(theme.text_secondary()));
                     if has_money {
                         ui.add_space(theme.spacing_sm);
                         if widgets::Button::secondary(t("books.jump")).hint("books.jump_hint").show(ui, theme) {
@@ -287,87 +346,46 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 });
                 ui.add_space(theme.spacing_lg);
 
-                // The ways to give (data/donate/routes.json, in file order), as
-                // the operator set them on 2026-10-04: the maintainer on Patreon
-                // (he receives it, not tax-deductible). A second card, the
-                // nonprofit Sponsor-a-Can, was taken out "for now" on 2026-12-22
-                // (docs/design/funding.md). Each card says where the money goes
-                // in one sentence, with a badge. HumanityOS itself has no company
-                // or nonprofit behind it (the hero says so).
-                if state.governance.donate_routes.iter().any(route_is_shown) {
-                    ui.label(
-                        RichText::new(t("donate.ways_to_give"))
-                            .size(theme.font_size_heading)
-                            .color(theme.text_primary()),
-                    );
+                // The ways to give money, side by side and one size. That each is a tip to the
+                // maintainer, not tax-deductible, is said once, under them all (the page said it
+                // five times until 2027-01-01).
+                let heading = |ui: &mut egui::Ui, words: &str| ui.label(RichText::new(words).size(theme.font_size_heading).color(theme.text_primary()));
+                // Read from across a room: the body size, one tone under the page's own words.
+                let note = |ui: &mut egui::Ui, words: &str| ui.label(RichText::new(words).size(theme.font_size_body).color(theme.text_secondary()));
+                if !ways.is_empty() {
+                    heading(ui, t("donate.ways_to_give"));
+                    note(ui, t("donate.why_several"));
                     ui.add_space(theme.spacing_sm);
-                    for route in state.governance.donate_routes.iter().filter(|r| route_is_shown(r)) {
-                        draw_route_card(ui, theme, route);
-                        ui.add_space(theme.spacing_sm);
-                    }
+                    draw_ways(ui, theme, ways);
+                    ui.add_space(theme.spacing_sm);
+                    ui.label(RichText::new(t("donate.tip_line")).size(theme.font_size_body).color(theme.text_primary()));
                     ui.add_space(theme.spacing_lg);
                 }
 
+                // Giving without money, right after it and just as large: what anyone can do, then
                 // "Give something you made" (2026-12-12, pages/give_made.rs,
-                // docs/design/contributions.md): the other way to support HumanityOS, right after
-                // the ways to give money, so a newcomer finds it where giving already lives (it
-                // was on the Bugs page, in the Dev chapter, until the operator asked for it to be
-                // rebuilt for people new to computers).
-                widgets::card(ui, theme, |ui| crate::gui::pages::give_made::draw_section(ui, theme, state));
+                // docs/design/contributions.md; it was on the Bugs page, in the Dev chapter, until
+                // the operator asked for it to be rebuilt for people new to computers).
+                heading(ui, t("donate.without_money"));
+                note(ui, t("donate.without_money_line"));
+                ui.add_space(theme.spacing_sm);
+                let opened = draw_without_money(ui, theme, state);
+                let top = ui.cursor().min;
+                widgets::card(ui, theme, |ui| {
+                    ui.set_width(ui.available_width()); // as wide as the tiles above it
+                    crate::gui::pages::give_made::draw_section(ui, theme, state);
+                });
+                if opened {
+                    ui.scroll_to_rect(egui::Rect::from_min_max(top, ui.min_rect().max), Some(egui::Align::Min));
+                }
                 ui.add_space(theme.spacing_lg);
 
-                // More direct links, under one sentence that says they are not
-                // tax-deductible either. Hidden when there is nothing to list.
-                let show_direct = !sources.is_empty() || state.governance.donate_funding_goal.is_some();
-                if show_direct {
-                    ui.label(
-                        RichText::new(t("donate.more_ways"))
-                            .size(theme.font_size_heading)
-                            .color(theme.text_primary()),
-                    );
-                    ui.label(
-                        RichText::new(t("donate.more_ways_note"))
-                            .size(theme.font_size_small)
-                            .color(theme.text_muted()),
-                    );
-                    ui.add_space(theme.spacing_sm);
-                }
+                // What giving goes to (2027-01-01, pages/giving.rs): what it costs each month, in steps, the
+                // wishlist, and a server near you. It took the place of one goal of $100,000 a year.
+                super::giving::draw(ui, theme, state, crate::gui::server_books::today());
 
-                // Funding goal -- the CONNECTED server's real goal from
-                // /api/server-info `funding.goal_usd`/`goal_label` (v0.659). Only
-                // renders when a real goal exists; the old card showed a hardcoded
-                // fake "$350 / $1000 -- 35% funded" progress bar regardless of
-                // reality (same honesty bug class as Studio's fake bitrate). No
-                // progress fraction is drawn because nothing tracks "raised so
-                // far" yet -- a bar would just be a fabricated number again. The
-                // web page drew one until 2026-10-04 and now matches this.
-                if let Some((goal_usd, goal_label)) = &state.governance.donate_funding_goal {
-                    widgets::card(ui, theme, |ui| {
-                        ui.label(
-                            RichText::new(t("donate.funding_goal_title"))
-                                .size(theme.font_size_heading)
-                                .color(theme.text_primary()),
-                        );
-                        ui.add_space(theme.spacing_sm);
-                        ui.horizontal(|ui| {
-                            ui.label(
-                                RichText::new(tf("donate.goal_usd", &[("amount", &format!("{:.0}", goal_usd))]))
-                                    .size(theme.title_size)
-                                    .color(theme.accent()),
-                            );
-                            if !goal_label.is_empty() {
-                                ui.label(
-                                    RichText::new(goal_label.as_str())
-                                        .size(theme.font_size_body)
-                                        .color(theme.text_secondary()),
-                                );
-                            }
-                        });
-                    });
-                    ui.add_space(theme.spacing_lg);
-                }
-
-                for source in &sources {
+                // The server's own addresses, each a card with the address to copy or the link to open.
+                for source in addresses {
                     widgets::card(ui, theme, |ui| {
                         ui.horizontal(|ui| {
                             paint_icon(ui, &source.icon_abbrev, source.icon_color);
@@ -398,7 +416,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                                 .color(Theme::c32(&theme.info))
                                                 .monospace(),
                                         );
-                                        if widgets::Button::primary(t("donate.open")).hint("donate.link_open_hint").show(ui, theme) {
+                                        if widgets::Button::primary(t("donate.give")).hint("donate.link_open_hint").show(ui, theme) {
                                             ui.ctx().open_url(egui::OpenUrl::new_tab(&source.value));
                                         }
                                     } else {
@@ -453,6 +471,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(theme.spacing_lg);
                 }
 
+                // Check a coin, for any coin and on every server, books or none.
+                super::coin_check::section(ui, theme, state);
+                ui.add_space(theme.spacing_lg);
+
                 // Charities the maintainer personally endorses (independent
                 // nonprofits from data/donate/charities.json). NOT HumanityOS
                 // funding: a gift goes to that organization directly. The
@@ -465,8 +487,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     );
                     ui.label(
                         RichText::new(t("donate.charities_note"))
-                            .size(theme.font_size_small)
-                            .color(theme.text_muted()),
+                            .size(theme.font_size_body)
+                            .color(theme.text_secondary()),
                     );
                     ui.add_space(theme.spacing_sm);
                     for c in &state.governance.donate_charities {
@@ -560,7 +582,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             ui.add_space(theme.spacing_xs);
                             ui.label(
                                 RichText::new(&entry.answer)
-                                    .size(theme.font_size_small)
+                                    .size(theme.font_size_body)
                                     .color(theme.text_secondary()),
                             );
                         }
@@ -568,6 +590,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(theme.section_gap);
                 }
 
+                // The licences, last and short.
+                widgets::glossary_words(ui, theme, t_marked("donate.free_open_source"), theme.font_size_small, theme.text_secondary());
                 ui.add_space(theme.spacing_xl);
             });
         }));
@@ -575,17 +599,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
 #[cfg(test)]
 mod tests {
-    use super::build_tip_sources;
-    use crate::gui::{DonateFaqEntry, DonateMethod, DonateRoute, GuiState};
+    use super::{build_tip_sources, place, Place};
     use crate::gui::screen_surface::find_text_in_shapes;
-
-    fn route(url: &str, tax_deductible: bool) -> DonateRoute {
-        DonateRoute {
-            name: "R".into(), kind: String::new(), about: String::new(), url: url.into(),
-            button: String::new(), goes_to: String::new(), tax_deductible,
-            note: String::new(), abbrev: String::new(), color: String::new(),
-        }
-    }
+    use crate::gui::{DonateFaqEntry, DonateMethod, GuiState};
+    use humanity_core::i18n::{has, t};
 
     fn method(network: &str, value: &str) -> DonateMethod {
         DonateMethod {
@@ -594,47 +611,107 @@ mod tests {
         }
     }
 
-    /// The shipped routes file is what tells people where their money goes, so
-    /// each card's one sentence must say the same thing its flag says. Seen red
-    /// 2026-10-04 by dropping the "not" from the Patreon sentence on disk (then
-    /// restoring it): "Shaostoul on Patreon: tax_deductible is false but its
-    /// sentence says `Your tip goes to Shaostoul, the maintainer, who receives
-    /// it personally, so it is tax-deductible.`" And by flipping that route's
-    /// flag to true: the "no direct route (the maintainer)" assertion fired.
-    #[test]
-    fn every_shipped_route_says_what_its_tax_flag_says() {
+    /// The page as it ships.
+    fn shipped() -> GuiState {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let routes = crate::gui::load_donate_routes(&data);
-        assert!(routes.iter().any(|r| !r.tax_deductible), "no direct route (the maintainer) in data/donate/routes.json");
-        for r in &routes {
-            let says_not = r.goes_to.contains("not tax-deductible");
-            assert!(r.goes_to.contains("tax-deductible"), "{}: its sentence never says whether it is tax-deductible", r.name);
-            assert!(says_not != r.tax_deductible,
-                "{}: tax_deductible is {} but its sentence says `{}`", r.name, r.tax_deductible, r.goes_to);
-            assert!(r.url.starts_with("https://"), "{}: not an https link: {}", r.name, r.url);
-        }
-    }
-
-    /// A link that is already a route card is not listed again further down.
-    /// Seen red 2026-10-04 before the de-dupe: the Patreon link appeared twice
-    /// ("assertion `left == right` failed, left: 2, right: 1").
-    #[test]
-    fn a_route_link_is_not_listed_twice() {
         let mut state = GuiState::default();
-        state.governance.donate_routes = vec![route("https://www.patreon.com/Shaostoul", false)];
-        state.governance.donate_methods = vec![
-            method("Patreon", "https://www.patreon.com/Shaostoul/"),
-            method("PayPal", "https://paypal.me/Shaostoul"),
-        ];
-        let listed = build_tip_sources(&state);
-        let patreon = state.governance.donate_routes.len() + listed.iter().filter(|s| s.value.contains("patreon.com")).count();
-        assert_eq!(patreon, 1);
-        assert_eq!(listed.len(), 1, "PayPal stays");
+        state.governance.donate_methods = crate::gui::load_donate_methods(&data);
+        state.governance.donate_page = crate::gui::load_donate_page(&data);
+        state.governance.donate_faq = crate::gui::load_donate_faq(&data);
+        state.governance.donate_giving = crate::gui::load_donate_giving(&data);
+        state
     }
 
-    /// Draw the whole page headlessly (no GPU) and say whether `text` appears.
-    /// The screen is tall so nothing the page draws is scrolled out of view.
-    fn page_shows(state: &mut GuiState, text: &str) -> bool {
+    /// Each thing is said once, and in this order: what giving is for, the ways to give money, the one line
+    /// that it is a tip and not tax-deductible, giving without money, what it goes to, the questions, the licences.
+    #[test]
+    fn what_giving_is_for_comes_first_and_the_licences_last() {
+        let out = draw_page(&mut shipped(), 1000.0);
+        let at = |words: &str| find_text_in_shapes(&out.shapes, words).unwrap_or_else(|| panic!("nothing says {words}"));
+        let order = [
+            t("donate.subtitle"), t("donate.what"), "Growing food", t("donate.who"), t("donate.ways_to_give"), t("donate.why_several"), "Patreon",
+            t("donate.tip_line"), t("donate.without_money"), "Report a problem", t("give_made.heading"), t("donate_goal.steps_title"), t("donate_goal.wishes_title"),
+            t("donate_goal.servers_title"),
+            t("donate.faq"), "What is the HOS coin on Pump.fun?", "AGPL",
+        ];
+        for two in order.windows(2) {
+            assert!(at(two[0]).rect.top() < at(two[1]).rect.top(), "`{}` stands above `{}`", two[0], two[1]);
+        }
+        assert!(t("donate.tip_line").contains("tip") && t("donate.tip_line").contains("not tax-deductible"));
+        assert_eq!(at("not tax-deductible").matches, 1, "said once, under every way to give");
+        assert_eq!(at("AGPL").matches, 1, "the licences are named once");
+    }
+
+    /// The four ways stand side by side, one size, Patreon first; on a phone two by two, never three and one.
+    #[test]
+    fn the_ways_to_give_are_side_by_side_and_one_size() {
+        let mut state = shipped();
+        let names: Vec<String> = state.governance.donate_methods.iter().map(|m| m.network.clone()).collect();
+        assert_eq!(names, ["Patreon", "GitHub Sponsors", "PayPal", "Cash App"]);
+        for m in &state.governance.donate_methods {
+            assert!(m.kind == "url" && m.value.starts_with("https://") && !m.label.is_empty(), "{}: {}", m.network, m.value);
+        }
+        for (width, across) in [(1000.0, 4), (412.0, 2)] {
+            let out = draw_page(&mut state, width);
+            let middles: Vec<egui::Pos2> = names.iter().map(|n| find_text_in_shapes(&out.shapes, n).unwrap_or_else(|| panic!("no {n} at {width}")).rect.center()).collect();
+            for (i, at) in middles.iter().enumerate() {
+                let (first, top) = (middles[i % across], middles[i - i % across]);
+                assert!((at.y - top.y).abs() < 1.0, "{} at {width}: not in line with its row: {middles:?}", names[i]);
+                assert!((at.x - first.x).abs() < 1.0, "{} at {width}: not under the one above it: {middles:?}", names[i]);
+            }
+            let step = middles[1].x - middles[0].x;
+            assert!(middles[..across].windows(2).all(|m| (m[1].x - m[0].x - step).abs() < 1.5), "one width each at {width}: {middles:?}");
+        }
+        assert_eq!([150.0, 330.0, 480.0, 800.0].map(|w| super::ways_across(w, 147.0, 8.0)), [1, 2, 2, 4], "never three and one left over");
+    }
+
+    /// Every way to help without money has its words and its picture, and goes to a place there is; the
+    /// tile for pictures opens the steps of Give something you made.
+    #[test]
+    fn every_way_to_help_without_money_goes_somewhere() {
+        let mut state = shipped();
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let library = std::fs::read_to_string(data.join("library/index.json")).expect("the Library's list");
+        let page = state.governance.donate_page.clone();
+        assert!(page.needs.len() == 4 && page.without_money.len() >= 6);
+        for n in &page.needs {
+            assert!(has(&n.name) && super::icons::named(&n.icon).is_some(), "{n:?}");
+        }
+        for w in &page.without_money {
+            assert!([&w.name, &w.line, &w.hint].into_iter().all(|k| has(k)) && (w.app_hint.is_empty() || has(&w.app_hint)), "its words: {w:?}");
+            assert!(super::icons::named(&w.icon).is_some(), "its picture: {w:?}");
+            match place(&w.app) {
+                Some(Place::Doc(slug)) => assert!(library.contains(&format!("{slug}.md")), "the Library has {slug}"),
+                other => assert!(other.is_some(), "{} goes nowhere in this app", w.app),
+            }
+        }
+        assert_eq!(place("no-such-page"), None);
+
+        let steps = t("give_made.step_what");
+        assert!(!page_shows(&mut state, steps), "the steps start folded");
+        press(&mut state, t("donate.pictures"));
+        assert!(page_shows(&mut state, steps), "Make pictures opens the steps");
+    }
+
+    /// A link that is already listed is not listed again, whoever lists it. Seen red 2026-10-04 before the
+    /// de-dupe: the Patreon link appeared twice ("assertion `left == right` failed, left: 2, right: 1").
+    #[test]
+    fn a_link_is_not_listed_twice() {
+        let mut state = GuiState::default();
+        state.governance.donate_methods = vec![
+            method("Patreon", "https://www.patreon.com/Shaostoul"),
+            method("Patreon again", "http://www.patreon.com/Shaostoul/"),
+        ];
+        let address = |network: &str, value: &str| crate::gui::DonateAddress { network: network.into(), addr_type: "url".into(), value: value.into(), label: String::new() };
+        state.governance.donate_addresses_server = vec![address("patreon", "https://example.org/other"), address("PayPal", "https://paypal.me/Shaostoul")];
+        let (listed, ways) = build_tip_sources(&state);
+        assert_eq!(listed.iter().map(|s| s.network.as_str()).collect::<Vec<_>>(), ["Patreon", "PayPal"]);
+        assert_eq!(ways, 1, "the server's own comes after the page's ways");
+    }
+
+    /// Draw the whole page headlessly (no GPU), `width` wide. The screen is tall so nothing the page draws
+    /// is scrolled out of view.
+    fn draw_page(state: &mut GuiState, width: f32) -> egui::FullOutput {
         let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
@@ -642,38 +719,58 @@ mod tests {
         let mut out = None;
         for _ in 0..2 {
             let input = egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1000.0, 4000.0))),
+                screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(width, 4000.0))),
                 ..Default::default()
             };
             out = Some(ctx.run_pass(input, |ctx| super::draw(ctx, &theme, state)));
         }
-        find_text_in_shapes(&out.expect("two frames ran").shapes, text).is_some()
+        out.expect("two frames ran")
     }
 
-    /// Native draws what the web page draws (web/pages/donate-app.js): a route
-    /// with no link is not a card, and the FAQ heading is not drawn over an
-    /// empty FAQ. The filled state is checked too, so a page that drew nothing
+    /// Whether the page says `text`.
+    fn page_shows(state: &mut GuiState, text: &str) -> bool {
+        find_text_in_shapes(&draw_page(state, 1000.0).shapes, text).is_some()
+    }
+
+    /// Press `words` the way a person does, and give back what the page draws after it.
+    fn press(state: &mut GuiState, words: &str) -> egui::FullOutput {
+        let ctx = crate::gui::headless::context();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        let mut frame = |events: Vec<egui::Event>| {
+            let screen_rect = Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1000.0, 4000.0)));
+            ctx.run_pass(egui::RawInput { screen_rect, events, ..Default::default() }, |ctx| super::draw(ctx, &theme, state))
+        };
+        frame(Vec::new());
+        let pos = find_text_in_shapes(&frame(Vec::new()).shapes, words).unwrap_or_else(|| panic!("nothing says {words}")).rect.center();
+        let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::default() };
+        frame(vec![egui::Event::PointerMoved(pos)]);
+        frame(vec![button(true)]);
+        frame(vec![button(false)]);
+        frame(Vec::new())
+    }
+
+    /// Native draws what the web page draws (web/pages/donate-app.js): a way
+    /// with no link is not a card, and neither heading is drawn over nothing. The
+    /// filled state is checked too, so a page that drew nothing
     /// at all could not pass. Seen red 2026-10-04 before either check was in
     /// draw(): "the FAQ heading is drawn with no FAQ entries"; then, with only
     /// the FAQ check in: "a route with no link is drawn as a card".
     #[test]
-    fn empty_faq_and_a_route_with_no_link_are_not_drawn() {
+    fn empty_faq_and_a_way_with_no_link_are_not_drawn() {
         let mut state = GuiState::default();
-        let mut nowhere = route("  ", false);
-        nowhere.name = "Nowhere Fund".into();
-        state.governance.donate_routes = vec![nowhere];
+        state.governance.donate_methods = vec![method("Nowhere Fund", "  ")];
         assert!(!page_shows(&mut state, "Frequently Asked Questions"), "the FAQ heading is drawn with no FAQ entries");
-        assert!(!page_shows(&mut state, "Nowhere Fund"), "a route with no link is drawn as a card");
+        assert!(!page_shows(&mut state, "Nowhere Fund"), "a way with no link is drawn as a card");
         assert!(!page_shows(&mut state, "Ways to give"), "the Ways to give heading is drawn over no cards");
 
-        let mut somewhere = route("https://example.org/give", false);
-        somewhere.name = "Somewhere Fund".into();
-        state.governance.donate_routes.push(somewhere);
+        state.governance.donate_methods.push(method("Somewhere Fund", "https://example.org/give"));
         state.governance.donate_faq = vec![DonateFaqEntry { question: "Where does it go?".into(), answer: "There.".into() }];
-        assert!(page_shows(&mut state, "Somewhere Fund"), "a route with a link is drawn");
+        assert!(page_shows(&mut state, "Somewhere Fund"), "a way with a link is drawn");
         assert!(page_shows(&mut state, "Ways to give"), "the Ways to give heading is drawn over a card");
         assert!(page_shows(&mut state, "Frequently Asked Questions"), "the FAQ heading is drawn over an entry");
-        assert!(!page_shows(&mut state, "Nowhere Fund"), "the route with no link is still not drawn");
+        assert!(!page_shows(&mut state, "Nowhere Fund"), "the way with no link is still not drawn");
     }
 
     /// A question opens when its words are clicked, the way a person opens it, and closes on a
@@ -721,7 +818,7 @@ mod tests {
     fn nothing_configured_lists_nothing_and_never_the_viewers_own_wallet() {
         let mut state = GuiState::default();
         state.profile.profile_public_key = "11".repeat(32);
-        let listed = build_tip_sources(&state);
+        let (listed, _) = build_tip_sources(&state);
         assert_eq!(listed.len(), 0, "listed: {:?}", listed.iter().map(|s| (&s.network, &s.value)).collect::<Vec<_>>());
     }
 }

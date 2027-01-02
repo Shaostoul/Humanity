@@ -21,7 +21,7 @@ use std::sync::Arc;
 /// Everybody in the home on `plot` but `me`, as far as I may know who they are (names_shown.rs), the first to come into the world first.
 fn people_in(world: &GameWorld, plot: &str, me: &str) -> serde_json::Value {
     let ground = world.ground();
-    let mut there: Vec<_> = world.entities.iter().filter(|(_, e)| e.entity_type == "player" && e.owner.as_deref().is_some_and(|k| k != me)).collect();
+    let mut there: Vec<_> = world.entities.people().iter().filter(|(_, e)| e.owner.as_deref().is_some_and(|k| k != me)).collect();
     there.retain(|(_, e)| ground.beside_home(Vec3::from(e.position), plot, 0.0));
     there.sort_by_key(|(id, _)| **id);
     let people: Vec<_> = there.iter().filter_map(|(_, e)| e.owner.as_deref()).map(|key| world.person_told(me, key)).collect();

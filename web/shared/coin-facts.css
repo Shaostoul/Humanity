@@ -17,3 +17,7 @@
 .coin-facts .coin-facts-notice{white-space:pre-line}
 .coin-facts .coin-facts-address{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm);margin-bottom:var(--space-sm)}
 .coin-facts-limits{border-top:var(--line);padding-top:var(--space-lg)}
+/* Check a coin on the Donate page (web/shared/coin-check.js): the cards under its bar, and the box with its button. */
+#coin-check .hos-card{margin-top:var(--space-sm)}
+.coin-row{display:flex;flex-wrap:wrap;gap:var(--space-sm);align-items:center;margin-top:var(--space-sm)}
+.coin-row input{flex:1 1 16rem;min-width:0}

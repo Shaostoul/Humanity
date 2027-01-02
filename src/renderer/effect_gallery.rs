@@ -300,7 +300,7 @@ fn write(sheet: &str, names: &[String], rows: bool) {
                     player.step(FRAME, false, &mut ps, &mut |_| Some(1));
                     ps.tick(FRAME);
                     lamps = player.lights(false, &Frames::default());
-                    ps.prepare(&Scene { frames: Frames::default(), eye: EYE, look: (AT - EYE).normalize(), lamps: &lamps, sky: [DAYLIGHT / EXPOSURE; 3], exposure: EXPOSURE, measured: Vec::new() });
+                    ps.prepare(&Scene { frames: Frames::default(), eye: EYE, look: (AT - EYE).normalize(), lamps: &lamps, street: None, sky: [DAYLIGHT / EXPOSURE; 3], exposure: EXPOSURE, measured: Vec::new() });
                     studio.step(&gpu, &ps);
                     age_s += FRAME;
                 }
@@ -353,7 +353,7 @@ fn snapshot_effects_through() {
         ps.tick(FRAME);
         // The room is lit in its own metres, the smoke in the scene's.
         lamps = player.lights(false, &Frames::default());
-        ps.prepare(&Scene { frames: frames.clone(), eye: there(EYE), look: home.0 * (AT - EYE).normalize(), lamps: &player.lights(false, &frames), sky: [DAYLIGHT / EXPOSURE; 3], exposure: EXPOSURE, measured: Vec::new() });
+        ps.prepare(&Scene { frames: frames.clone(), eye: there(EYE), look: home.0 * (AT - EYE).normalize(), lamps: &player.lights(false, &frames), street: None, sky: [DAYLIGHT / EXPOSURE; 3], exposure: EXPOSURE, measured: Vec::new() });
         studio.step(&gpu, &ps);
     }
     let middle = FRAME_AT + (WIDE + DOWN) * 0.5;

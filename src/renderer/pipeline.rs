@@ -5,7 +5,15 @@ use super::deferred_build::{Deferred, Polled};
 use super::mesh::{instance_layout, prev_position_layout, vertex_layout};
 use bytemuck::{Pod, Zeroable};
 
-/// GPU-side object transform uniforms (matches shader ObjectUniforms).
+/// From one thing's numbers to the next one's in the object buffer, bytes: the smallest step a dynamic offset may have everywhere.
+pub const OBJECT_STEP: u64 = 256;
+/// How many things' numbers are bound at once (`OBJECT_ROWS`, 00-bindings-vertex.wgsl), and how much that is: 16 KB, the most the
+/// weakest card lets a shader see of a uniform buffer. A buffer of them is as much longer than its things need, so that the last may be
+/// the first of its window too.
+pub const OBJECT_ROWS: u32 = 64;
+pub const OBJECT_WINDOW: u64 = OBJECT_STEP * OBJECT_ROWS as u64;
+
+/// GPU-side object transform uniforms (matches shader ObjectUniforms, but for the rest of its `OBJECT_STEP`).
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]
 pub struct ObjectUniforms {
@@ -354,9 +362,7 @@ impl Pipeline {
                     ty: wgpu::BindingType::Buffer {
                         ty: wgpu::BufferBindingType::Uniform,
                         has_dynamic_offset: true,
-                        min_binding_size: wgpu::BufferSize::new(
-                            std::mem::size_of::<ObjectUniforms>() as u64,
-                        ),
+                        min_binding_size: wgpu::BufferSize::new(OBJECT_WINDOW),
                     },
                     count: None,
                 }],
@@ -3782,11 +3788,13 @@ mod permutation_tests {
     /// THE SHADOW ATLAS (2026-11-10, renderer/local_shadows.rs): one switch, two guards, the switch
     /// the FIRST operand of each.
     /// - (a) The room light guard inside frag_tail's light loop, after the attenuation is worked out
-    ///   and before the light is added, its next line calling `local_light_visibility`.
+    ///   and before the light is added, with both calls of `local_light_visibility` inside its braces: as the light falls, and
+    ///   for skin that is told its own shade a second one past the face (both where that ends, and mixed), which is out of
+    ///   every pipeline without finishes.
     /// - (b) The near sun guard inside `sun_shadow_offset`, after the far map, its next line calling
     ///   `near_sun_visibility`, so every sun term (the tail's and each in-entry `sun_shadow`) sees the
     ///   near world.
-    /// - (c) Each lookup has exactly that one caller.
+    /// - (c) No lookup is called anywhere else.
     /// - (d) Live in the surface, vegetation and terrain classes (the terrain is the ground under a
     ///   person), compiled out of the water, shell and cloud PSOs and every shadow PSO.
     /// Seen red first (2026-11-10) with the switch left out of the terrain's live features (and put
@@ -3811,8 +3819,10 @@ mod permutation_tests {
             line_of(&main, atten),
             line_of(&main, add)
         );
-        let next = main[sites[0] + lamp.len()..].lines().nth(1).unwrap_or("").trim();
-        assert!(next.contains("local_light_visibility("), "the line after the room light guard must call local_light_visibility, found {next:?}");
+        let lamps = (sites[0], matching_brace(&main, sites[0] + lamp.len() - 1));
+        let skin_only = format!("let told = select(0.0, g_cone.w, {FEATURE_FINISHES} && g_finish);");
+        assert!(main[lamps.0..lamps.1].contains(&skin_only), "the second look, past the face, is for what has a finish: {skin_only:?}");
+        assert!(main[lamps.0..lamps.1].contains("if (told < 1.0) {") && main[lamps.0..lamps.1].contains("if (told > 0.0) {"), "each look only where it counts");
         // (b) The near sun guard.
         let sun = format!("if ({s} && shadow_table[0].z > 0.5) {{");
         let sites: Vec<usize> = main.match_indices(&sun).map(|(p, _)| p).collect();
@@ -3823,13 +3833,14 @@ mod permutation_tests {
         assert!(map < sites[0], "the near sun view multiplies in after the far map");
         let next = main[sites[0] + sun.len()..].lines().nth(1).unwrap_or("").trim();
         assert!(next.contains("near_sun_visibility("), "the line after the near sun guard must call near_sun_visibility, found {next:?}");
-        // (c) One caller each.
-        for (func, owner) in [("local_light_visibility", "frag_tail"), ("near_sun_visibility", "sun_shadow_offset")] {
+        // (c) Nobody else calls them.
+        for (func, owner, n, (b0, b1)) in
+            [("local_light_visibility", "the room light guard", 2, lamps), ("near_sun_visibility", "sun_shadow_offset", 1, (o0, o1))]
+        {
             let uses: Vec<usize> =
                 identifier_sites(&main, func).into_iter().filter(|&p| !main[..p].ends_with("fn ")).collect();
-            assert_eq!(uses.len(), 1, "{func} must be called in exactly one place (inside {owner}), found {}", uses.len());
-            let (b0, b1) = function_body(&main, owner);
-            assert!(uses[0] > b0 && uses[0] < b1, "{func}'s one call must be inside {owner}");
+            assert_eq!(uses.len(), n, "{func} must be called {n} times (inside {owner}), found {}", uses.len());
+            assert!(uses.iter().all(|&p| p > b0 && p < b1), "{func} must be called inside {owner} alone");
         }
         // (d) Live in the surface, vegetation and terrain classes, off everywhere else.
         let owners: Vec<ShaderClass> =

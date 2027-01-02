@@ -262,8 +262,10 @@ pub fn hall_boxes(ship: Option<&ShipStructure>) -> (Vec<RoomBox>, Vec<RoomOpenin
                     }
                 }
                 if hi - lo > 0.05 {
+                    // A tram stop's hall stands open to its platform and its foot to the floor round it, under the deck.
+                    let beyond = if (b.min.y + b.max.y) * 0.5 < -UNDER_DECK_M { Beyond::Halls } else { Beyond::OpenAir };
                     let at = |t: f32, y: f32| along * t + across * plane + Vec3::Y * y;
-                    ways.push(RoomOpening { room: halls.len(), min: at(lo, b.min.y), max: at(hi, b.max.y), face, passes: 1.0, beyond: Beyond::OpenAir, panel: None });
+                    ways.push(RoomOpening { room: halls.len(), min: at(lo, b.min.y), max: at(hi, b.max.y), face, passes: 1.0, beyond, panel: None });
                 }
             }
             halls.push(b);
@@ -275,6 +277,9 @@ pub fn hall_boxes(ship: Option<&ShipStructure>) -> (Vec<RoomBox>, Vec<RoomOpenin
 /// How far beyond a wall the other side is looked at, metres past the wall's own face: over the
 /// probe boxes' own snap.
 const BEYOND_M: f32 = 0.6;
+
+/// How far under the deck a door's or window's middle is when the halls are beyond it and not the open air, metres.
+const UNDER_DECK_M: f32 = 3.0;
 
 /// The home's windows and doorways as light sees them (renderer/room_openings.rs): one for each room
 /// it opens into, on that room's face, with what is beyond. `boxes` are the rooms' (`room_boxes`).
@@ -314,6 +319,8 @@ pub fn room_openings(ship: Option<&ShipStructure>, boxes: &[RoomBox]) -> Vec<Roo
                 // A garden with no roof is the open air; so is wherever no roofed body stands. A room
                 // that is open itself has that light already (renderer/ring_shade.rs).
                 _ if b.open || !in_the_open(bodies(ship, &entered), at) => continue,
+                // Under the deck the glass and the doors give onto the halls: no sky, no lawn and no Sun.
+                _ if at.y < -UNDER_DECK_M => Beyond::Halls,
                 _ => Beyond::OpenAir,
             };
             // The side the wall is on: the first room has it on its far side along the axis.
@@ -1014,6 +1021,22 @@ mod tests {
         assert!(windows >= 12, "{windows} windows and doors");
     }
 
+    /// NO DAYLIGHT UNDER THE DECK (2027-01-01): a tram stop's hall stands open to its platform, and its doors give onto the halls.
+    /// Taken for openings onto the open air they let the sunlit lawn's light in, 9 m down, and the station was yellow-green.
+    #[test]
+    fn nothing_under_the_deck_opens_onto_the_open_air() {
+        let ship = shipped_ship();
+        let zone = ship.zones.iter().find(|z| z.id == "town-station").expect("the station under the square");
+        let (halls, ways) = hall_boxes(Some(&ship));
+        let (boxes, mut all) = ShipRooms::of(shipped_rooms().1, halls, ways).round(zone.origin_vec() + Vec3::new(2.7, 1.7, 9.0), None);
+        all.extend(room_openings(Some(&ship), &boxes));
+        let low: Vec<&RoomOpening> = all.iter().filter(|o| o.max.y < -3.0).collect();
+        assert!(low.iter().any(|o| o.beyond == Beyond::Halls), "nothing down there gives onto the halls: {low:?}");
+        let bad: Vec<_> = low.iter().filter(|o| o.beyond == Beyond::OpenAir).collect();
+        assert!(bad.is_empty(), "daylight under the deck: {bad:?}");
+        assert!(all.iter().any(|o| o.min.y > -0.5 && o.beyond == Beyond::OpenAir), "the hall on the square has its windows still");
+    }
+
     /// A ROOF ON ANOTHER PLATE OF THE RING IS NOT IN ITS OWN SHADE (BUG-785): the town hall's two roofs, 48 and 55 m along the
     /// ring's curve, seen from the cross street beside them, from their own plate and from two plates on. All over them the
     /// light from straight up falls on the roof and not on what is under it, and a lamp under the ceiling lights the floor under
@@ -1037,12 +1060,65 @@ mod tests {
                 for k in 0..=20 {
                     let (x, z) = (x0 + 0.5 + (x1 - x0 - 1.0) * (k % 3) as f32 / 2.0, 0.5 + (long - 1.0) * k as f32 / 20.0);
                     let at = |y: f32| home.to_render(o + Vec3::new(x, y, z));
-                    let up = home.turn_at(o.z + z) * Vec3::Y;
+                    let up = home.turn_at(o + Vec3::new(x, 0.0, z)) * Vec3::Y;
                     let shaded = |y: f32| sun_walk(&rows, everywhere, at(y), up).0;
                     assert!(!shaded(3.6), "the roof is in its own shade at {x}, {z}, seen from {eye_z}");
                     assert!(shaded(3.0), "the light comes through the roof at {x}, {z}, seen from {eye_z}");
                     let lamp = |y: f32| run_blocks(&rows, run_plane(&rows), at(y), at(3.2)).0;
                     assert!(!lamp(0.0) && lamp(3.6), "a lamp under the ceiling at {x}, {z}, seen from {eye_z}");
+                }
+            }
+        }
+    }
+
+    /// A ROOM ON ANOTHER PLATE OF THE RING KEEPS ITS LAMPS AND ITS CORNERS (BUG-932): the town centre's and the mall's rooms,
+    /// seen from their own plate and from up to the reach of the room light either way. Every lamp is still in the room it hangs
+    /// in, and the corners of each floor and ceiling are near enough to the box the pixels ask.
+    #[test]
+    fn a_room_on_another_plate_keeps_its_lamps_and_its_corners() {
+        use crate::renderer::light::RoomLight;
+        use crate::renderer::room_probes::{light_anchor, ROOM_PICK_MARGIN_M, ROOM_PICK_OFFSET_M};
+        use crate::renderer::room_turn::{lights_of_turned, RoomTurn};
+        use humanity_ship::home_frame::HomeFrame;
+        let ship = shipped_ship();
+        let floor = ship.floor.expect("the ring's floor");
+        let info = ship.generate_meshes().room_info;
+        let every = room_boxes(Some(&ship), &info);
+        let lamps = crate::engine::home_meshes::home_lights(Some(&ship), Vec::new, true);
+        for name in ["town-centre", "mall"] {
+            let zone_z = ship.zones.iter().find(|z| z.id == name).expect("it stands on the ship").origin_vec().z;
+            let of_it = format!("{name}:");
+            let rooms: Vec<RoomBox> = info.iter().zip(&every).filter(|(r, b)| r.id.starts_with(&of_it) && !b.open).map(|(_, b)| b.clone()).collect();
+            // Which lamps hang in which room, to a centimetre either side of the 5 a lamp may stand off.
+            let hung = |give: f32| -> Vec<Vec<usize>> {
+                rooms.iter().map(|b| (0..lamps.len()).filter(|&k| b.contains(light_anchor(&lamps[k]), give)).collect()).collect()
+            };
+            let (surely, at_most) = (hung(0.04), hung(0.06));
+            let held: usize = surely.iter().map(|o| o.len()).sum();
+            assert!(rooms.len() > 4 && held > 4, "{name}: {} rooms, {held} lamps in them", rooms.len());
+            for away in [20.0, 90.0, 150.0, 200.0, -80.0, -150.0] {
+                let home = HomeFrame { on: Some((floor, floor.plate_at(f64::from(zone_z + away)))), ..HomeFrame::at(Vec3::new(3.0, -2.0, 5.0)) };
+                let turns: Vec<RoomTurn> = rooms.iter().map(|b| RoomTurn::of(b, &|p| home.laid(p) - p + home.off)).collect();
+                // The lamps as the frame gives them to the renderer (frame_world_passes.rs).
+                let drawn: Vec<RoomLight> = lamps
+                    .iter()
+                    .map(|l| {
+                        let dir = if l.cos_outer <= -1.5 { home.to_render(l.dir) } else { home.turn_at(l.pos) * l.dir };
+                        RoomLight { pos: home.to_render(l.pos), dir, ..*l }
+                    })
+                    .collect();
+                let there = lights_of_turned(&rooms, &turns, &drawn);
+                let missing = |want: &[Vec<usize>], have: &[Vec<usize>]| -> usize { want.iter().zip(have).map(|(w, h)| w.iter().filter(|k| !h.contains(k)).count()).sum() };
+                assert_eq!(missing(&surely, &there), 0, "lamps out of their own rooms, of {held}, seen from {away} m off {name}");
+                assert_eq!(missing(&there, &at_most), 0, "lamps in rooms they do not hang in, seen from {away} m off {name}");
+                for (b, t) in rooms.iter().zip(&turns) {
+                    let laid = t.laid(b);
+                    for (y, n) in [(b.min.y, Vec3::Y), (b.max.y, Vec3::NEG_Y)] {
+                        for z in [b.min.z + 0.05, b.max.z - 0.05] {
+                            let out = laid.outside_distance(home.to_render(Vec3::new((b.min.x + b.max.x) * 0.5, y, z) + n * ROOM_PICK_OFFSET_M));
+                            assert!(out <= ROOM_PICK_MARGIN_M, "an end {out} m past its box, seen from {away} m off {name}: {b:?}");
+                        }
+                    }
                 }
             }
         }

@@ -1560,6 +1560,9 @@ pub struct Appearance {
     pub hair_style: String,
     pub hair_color: [f32; 3],
     pub eye_color: [f32; 3],
+    /// The colour of their swimwear, which an adult wears who wears nothing else.
+    #[serde(default = "swim_color")]
+    pub swim_color: [f32; 3],
     /// The body's shape (2026-11-09, the character page's build and ancestry sliders): each slider's
     /// value by its id, 0 to 1, the ids being the body files' sliders
     /// (`data/characters/bodies/*.ron`, `shape.sliders`). A slider not here is at its middle (in a
@@ -1584,6 +1587,11 @@ pub struct Appearance {
     pub skin_age: String,
 }
 
+/// A calm blue, for whoever has not chosen.
+pub fn swim_color() -> [f32; 3] {
+    [0.020, 0.100, 0.200]
+}
+
 impl Default for Appearance {
     fn default() -> Self {
         Self {
@@ -1592,7 +1600,8 @@ impl Default for Appearance {
             skin_tone: [0.418, 0.244, 0.183],
             hair_style: "short".to_string(),
             hair_color: [0.25, 0.18, 0.10],
-            eye_color: [0.30, 0.45, 0.55],
+            eye_color: [0.114, 0.195, 0.238],
+            swim_color: swim_color(),
             shape: std::collections::BTreeMap::new(),
             detail: std::collections::BTreeMap::new(),
             brows: String::new(),
@@ -1921,26 +1930,6 @@ impl Default for AirlockChamber {
     fn default() -> Self {
         Self { state: "sealed_pressurized".into(), cycle_progress: 0.0, cycle_seconds: 8.0 }
     }
-}
-
-// ── Transportation / Cargo Vehicles ─────────────────────────
-
-/// A cargo vehicle traveling along a route. `TransportationSystem` advances
-/// `progress` from 0.0 (origin) to 1.0 (destination) at `speed_per_day`.
-/// On arrival, the vehicle is marked `arrived` and game code unloads cargo.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CargoVehicle {
-    /// Route id from `data/transportation.ron::roads[].id` or similar.
-    pub route_id: String,
-    /// Progress along route (0.0 to 1.0).
-    pub progress: f32,
-    /// Speed in route-fractions per game-day (1.0 = full route per day).
-    pub speed_per_day: f32,
-    /// Payload — list of (item_id, count).
-    pub payload: Vec<(String, u32)>,
-    /// Whether this vehicle has reached its destination.
-    #[serde(default)]
-    pub arrived: bool,
 }
 
 // ── Offline / Autonomous Agents ─────────────────────────────

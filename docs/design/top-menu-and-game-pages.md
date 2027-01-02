@@ -532,7 +532,12 @@ really play through the web." Until then it showed the website's own editable li
 equipment, kept in the browser (`hos_inventory_v1`, `hos_equipment_v1`), mostly empty. Those are
 gone, with their Clear button and export and sync entries on Settings and chat's device sync (the
 names rule and the no-duplicate-pages rule): the things a person really owns are the Stuff page's
-job, and the banner says so with a link to it.
+job.
+
+**The top of these pages since 2027-01-01** ([page-walk-2027-01.md](page-walk-2027-01.md)): the title with its Example badge, one line that
+says what the page is and what it is in the desktop app, and Get the desktop app; on Your home a picture of a home first. The
+line beside a light bulb, the tinted banner and the sentence on Stuff, which said the same three times, are gone, and a card
+that could only say "in the desktop app this card shows..." is not drawn.
 
 - **The page** shows what a new character of the default start sees on the desktop's Play, read
   only: an Example badge by the title, Collapse all and Expand all; the magenta banner, where Enter
@@ -684,7 +689,8 @@ with its picture and hint:
 - **Find your way**: a button to the Map, whose Find and Directions (Maps increment 4, 8101f7c70) find
   the colony's places, streets, homes, rooms, lifts and hangars; nothing of the map is drawn here.
 - **The captain**, **The crew** and **The hangars**: spaces the crew-with-lives and logistics lanes
-  fill, each saying what will be there and that nothing is yet.
+  fill. Hidden since 2027-01-01 (`"show": false` in the file), because a card that says nothing is there yet
+  teaches nobody anything ([page-walk-2027-01.md](page-walk-2027-01.md)): whoever fills one shows it.
 
 The page has no Arrange control yet: the file is how its widgets are shown, hidden and moved, a gap
 logged in [in-app-ops.md](in-app-ops.md) (the plan: Your home's Arrange lifted into a widget both
@@ -784,6 +790,9 @@ address), the sizes and how many lines may wait. It is read again when it is sav
 
 **The website** (`/game`) shows the server it belongs to, large, as that server describes itself (`/api/server-info`),
 with the download where the app has Continue.
+
+**On a server whose shared world is not open to everybody** (2027-01-01), both say under their first words what anybody can do right away and who may
+come into the shared world: a small group first, with the way to ask; visitors too; or nobody for now (flood-defense.md section 15, `draw_who_may_enter`).
 
 **Still to come**: a picture of your own last view, taken as you leave a world, in place of the shipped one; and what
 waits in a world that is not running, kept in its save.

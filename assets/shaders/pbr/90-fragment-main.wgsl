@@ -358,6 +358,14 @@ fn underwater_apply(color_in: vec3<f32>, world_pos: vec3<f32>, on_surface: bool)
 fn water_shore_feather_top(cell_m: f32) -> f32 {
     return 1.0 + cell_m * 0.05;
 }
+// How much of the sea is painted here, 0 to 1. That rule alone left every wide shelf bare from afar: with cells of 3 to 25 km
+// it asked for 150 to 1,250 m of water, so the Sun's glint ended in steps well before the coast of the Bay of Bengal
+// (BUG-931). So a coarse patch goes by how much of the cell round each of its points is sea
+// (`share`; water_patches.rs `sea_share`): none where half of it is land, so dry land has none, and all from nine tenths on.
+fn sea_painted(depth_m: f32, cell_m: f32, share: f32) -> f32 {
+    let by_depth = smoothstep(0.02, water_shore_feather_top(cell_m), depth_m);
+    return mix(by_depth, smoothstep(0.5, 0.9, share), smoothstep(100.0, 400.0, cell_m));
+}
 
 // How much of the ground under it the sea covers when it is painted over it (from afar, and with clear water off): straight down over the sand a
 // hint shows, at a grazing sight none, and in deep water none, since light has to go down there and come back up. Until 2026-12-26 a floor 1,400 m
@@ -398,7 +406,6 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     var depth_m = f32(u32(round(max(in.uv.x, 0.0))) & 65535u) / 10.0;
     // This patch's measured vertex spacing (v0.1049 channel).
     let cell_m = in.uv.y * 65536.0;
-    let feather_top = water_shore_feather_top(cell_m);
     // Shore de-terracing (v0.1026, operator: "the beach effect of the
     // water going to the shore looks very blocky"): the baked depth is
     // per-vertex at patch resolution, so the turquoise and waterline
@@ -481,7 +488,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // Same alpha law and same light tail as the wave shell below, so a
         // backstop pixel and a sea pixel composite identically.
         let balpha =
-            sea_covers(bfres, depth_m) * smoothstep(0.02, feather_top, depth_m);
+            sea_covers(bfres, depth_m) * sea_painted(depth_m, cell_m, in.own.x);
         // The BACKSTOP needs the haze too (v0.1054): v0.1053 gave it to the wave
         // shell only, so wherever the coarse deep layer showed through it stayed
         // at full contrast against a hazed sea around it.
@@ -801,7 +808,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // Waterline feather (v0.917): the shell fades to fully transparent
     // over the last metre of depth, so the sea EDGE dissolves onto the
     // sand instead of cutting a hard polygon line against the beach.
-    let alpha = sea_covers(fres, depth_m) * smoothstep(0.02, feather_top, depth_m);
+    let alpha = sea_covers(fres, depth_m) * sea_painted(depth_m, cell_m, in.own.x);
     // Aerial perspective on the light, exactly as the main tail does it
     // (v0.1053) - this is the branch that was missing it entirely.
     // `true`: same rule as the backstop above - the wave shell IS the interface.
@@ -1285,7 +1292,7 @@ fn plot_bands(first: i32, at: f32, half: f32, open: f32) -> vec4<f32> {
 }
 
 // How much of the pixel at `uv` each of the streets' looks covers, on a spot that is on no cell (rung 3c, the bands
-// since 2026-12-24): the ways between the cells, whose bands are data/ship/streets.ron. An avenue, a way along the ring, goes
+// since 2026-12-24): the ways between the cells, whose bands are data/ways/kinds.ron. An avenue, a way along the ring, goes
 // over the streets that cross it. LOCKSTEP with `PlotFloor::street`.
 fn plot_street(uv: vec2<f32>, fw: vec2<f32>) -> vec4<f32> {
     let block = plot_head(0);
@@ -1445,6 +1452,11 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     // Its own place and its edges, and how they change to the next pixel (taken before any branch).
     let near = Near(in.edges, dpdx(in.edges), dpdy(in.edges), in.own, dpdx(in.own), dpdy(in.own), wp_dx, wp_dy, is_stretched(obj_model()));
 
+    if (material_type >= 32.5 && material_type < 33.5) {
+        // Type 33: A PAINTED THING (2027-01-01, engine/ways_look.rs): its colour is where its corners point in its picture, a row of
+        // plain squares. No pattern lies over it, and it has no holes, so the solid pipelines draw it.
+        albedo = albedo * textureSampleGrad(albedo_texture, albedo_sampler, in.uv, uv_dx, uv_dy).rgb;
+    }
     if (material_type >= 18.5 && material_type < 19.5) {
         // Type 19: TEXTURED MESH (v0.909, the photoscanned-plant path):
         // the material's albedo texture times base_color, alpha-cutout for
@@ -2096,8 +2108,10 @@ fn fs_people(in: VertexOutput) -> FragOut {
             roughness = 0.95;
             out_alpha = 1.0;
             if (in.edges.x > 0.25) {
-                hair_told(in.edges - 2.0);
-                ao = ao * hair_open() * (0.85 + 0.15 * in.pack.y);
+                // (What the head's hair lets through is the mean of 6 mm: within a lock the uppermost hairs have more of it, lamps' and
+                // sky's, and those beneath lie in their shade. All alike, each hair shone by itself, seen 2027-01-01.)
+                hair_told((in.edges - 2.0) * (1.0 + 0.4 * in.pack.y));
+                ao = ao * hair_open();
             } else if (in.pack.x > 15.5) {
                 ao = ao * (0.65 + 0.35 * in.pack.y) * (1.0 - 0.8 * (1.0 - smoothstep(0.0, 0.9, in.uv.y)));
             } else {
@@ -3484,6 +3498,7 @@ fn fs_shadow(in: VertexOutput) {
     // discard or type branch - so the textureSampleGrad calls below are legal
     // where they sit.
     g_inst_data = in.inst_data;
+    row_told(in.inst_data.x);
     let uv_dx = dpdx(in.uv);
     let uv_dy = dpdy(in.uv);
 

@@ -399,6 +399,9 @@ the world first opens is used when it opens, and otherwise needs a restart.
 - **`data/combat/shots.ron`**: how each marksmanship gun behaves: rounds a minute, magazine, reload, spread and kick, each number with its source (combat-on-two-rings.md R1).
 - **`data/combat/targets.ron`**: plates that fall and stand again, paper that counts rings, and one paper that moves on a rail (combat-on-two-rings.md R2).
 - **`data/combat/range.ron`**: lanes, distances and the length of a round at the range (combat-on-two-rings.md R3).
+- **`data/combat/many.ron`**: the counts a server step is timed with, 6, 50, 100 and 200, with one person and with twenty (combat-on-two-rings.md B1). Test data: the app does not read it.
+- **`data/combat/hold.ron`**: who holds a street and a town, by how many stand there and for how long; how much of the surplus on one street counts (combat-on-two-rings.md B2).
+- **`data/combat/ways_in.ron`**: every street of the back ring has several ways in (street, tram tunnel, below, lifts); the other side closes and opens them; a street is never without a way in (combat-on-two-rings.md B3). Not `data/attacks/ways_in.ron`, the doors an attack on the ship tries.
 - **Hardcoded today** (`ai/mod.rs`, `combat/mod.rs`): how far a creature notices and
   reaches, bite damage and cooldown, corpse decay, bare hands' 3 damage and 1.5 m, the 0.8 s swing.
   [loadouts.md](loadouts.md) rung 8 moves the strike numbers to data.
@@ -556,6 +559,8 @@ wolves come back.
 
 - `crates/humanity-systems/src/combat/mod.rs`: `player_swing`, `CombatSystem::tick`, `is_hunted_animal`; tests at the bottom.
 - `crates/humanity-systems/src/combat/damage.rs`: `DamageEvent`, `DamageType`.
+- `crates/humanity-systems/src/combat/hold.rs`: who holds a street and a town (`who`, `after_hours`, `town_who`); tests in `hold_tests.rs`.
+- `crates/humanity-systems/src/combat/ways_in.rs`: the ways into a street of the back ring (`ways_of`, `close`, `open_way`, `close_passage`, `open_passage`); tests in `ways_in_tests.rs`.
 - `crates/humanity-systems/src/ai/mod.rs`: `AISystem::tick`, `tick_predator` and the other behaviours, `make_attacker`, the constants at the top; test `predator_hunts_the_player_and_bites`. `ai/hunt.rs`: `CreatureGround`, the hunts and their meshes. `ai/attacker_tests.rs`: the two rooms and the door.
 - `src/engine/creature_ground.rs`: the walls, shut doors, furniture and floors handed to it each frame.
 - `crates/humanity-systems/src/livestock.rs`: `CreatureDef`, `loot_entries`, `behavior_type_for`, `spawn_creature_at`, `WildSpawnList`.

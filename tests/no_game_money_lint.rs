@@ -3,7 +3,7 @@
 //! The operator: "Let's keep anything involving money to the real world only. Trading in HOS gameplay is
 //! merely sharing build codes for whatever the item is." So the game has no credits, no prices and nothing
 //! to buy or sell, and players do not trade across a window; things aboard are printed, shared, given by hand
-//! and recycled. Real money keeps its places: Life's Market, the Wallet, tips and a server's own books.
+//! and recycled. Real money keeps its places: Life's Market, tips and a server's own books.
 //!
 //! This holds the line:
 //!
@@ -41,7 +41,7 @@ const GAME_DATA: &[&str] = &[
     "data/components.csv", "data/equipment.csv", "data/game.csv", "data/things/columns.csv", "data/npcs.ron", "data/manufacturing.ron",
     "data/ship", "data/machines", "data/blueprints", "data/quests", "data/attacks", "data/vehicles", "data/homes", "data/printing",
     "data/asteroids", "data/npc", "data/food", "data/gameplay",
-    "data/piping", "data/electrical.ron", "data/transportation.ron",
+    "data/piping", "data/electrical.ron", "data/ways",
 ];
 
 /// A column or a key that puts a price on something.

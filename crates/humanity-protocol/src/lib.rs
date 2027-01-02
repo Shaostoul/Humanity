@@ -9,8 +9,8 @@
 //! - BLAKE3 hashing (object_id, block_id)
 //! - Post-quantum signing (ML-DSA-65 / Dilithium3) and KEM (ML-KEM-768 / Kyber768)
 //! - Argon2id-based password KDF
-//! - Ed25519's check of one half of the hybrid release signature (release_signature, release_hold);
-//!   the wallet's Ed25519 key, Ed25519's only other role, is the app's (src/net/identity.rs)
+//! - Ed25519's check of one half of the hybrid release signature (release_signature, release_hold),
+//!   Ed25519's only role
 //! - The immutable signed Object model
 //!
 //! This crate has no storage code. It may use only the core (scripts/crate-layers.json), and its code
@@ -33,8 +33,8 @@ pub mod calendar_remind;
 /// each channel, the ranks, and the one-link rule below Verified. Shared by the relay and the
 /// desktop app; web/shared/chat-access.js is its twin.
 pub mod chat_access;
-/// What the Solana blockchain says about who can change a coin (2026-12-22, docs/design/wallet.md,
-/// "Checking a coin"): which accounts to read, what their bytes say, and which sentence each fact is.
+/// What the Solana blockchain says about who can change a coin (2026-12-22,
+/// docs/design/coin-check.md): which accounts to read, what their bytes say, and which sentence each fact is.
 /// Read by the server; the apps draw its sentences. No network and no verdict.
 pub mod coin_facts;
 pub mod did;
@@ -111,6 +111,9 @@ pub mod release_signature;
 /// Holding back a bad release (2026-11-28): a statement signed with the release keys that no app
 /// installs the release it names (docs/ai/release.md, "When a bad release ships").
 pub mod release_hold;
+/// What giving goes to (2027-01-01, docs/design/funding.md): the Donate page's monthly steps and its
+/// wishlist: the shape, its limits and the sums. web/shared/giving.js is its twin.
+pub mod giving;
 /// A server's books (2026-12-22, docs/design/money-page.md): what a server costs, what comes in and every
 /// payment its owner wrote down: the shape, the one encoding, the rule that a published line stays, and
 /// the page's arithmetic. web/shared/server-books.js is its twin.

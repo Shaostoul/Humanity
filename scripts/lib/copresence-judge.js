@@ -583,7 +583,8 @@ const boxText = (pl) =>
 /**
  * Judge one --plots run.
  *   order       "walker-first" or "game-first": who claimed a plot first.
- *   plots       the ship's plots in order, as the game reports them. The parks are among them.
+ *   plots       the ship's plots, as the game reports them, each home with its `number`: 1 is the one nearest the first
+ *               town hall, and the relay gives them out in that order. The parks are among them, without one.
  *   homeKind    the kind of plot a player who asks for no start is given (data/homes/starts.ron):
  *               who holds which is counted among these, as the relay counts. Every plot, when a run
  *               recorded none.
@@ -604,7 +605,7 @@ const boxText = (pl) =>
  *               grows its plants in beds and decorates with none.
  *   frames, walker  the recorder's frames and who the walker is (as above).
  * The plots each SHOULD hold come from the join order alone: the first to
- * join holds the first plot and the second the second (the relay's rule), so
+ * pick holds home 1 and the second home 2 (the relay's rule), so
  * a build that hands out no plots fails here with where things really were.
  * Returns { pass, checks }.
  */
@@ -612,6 +613,7 @@ function judgePlots({ order, plots, homeKind = null, gamePlot, walkerPlot, camer
   const checks = [];
   const add = (id, ok, detail) => checks.push({ id, ok: !!ok, detail });
   const homes = (plots || []).filter((p) => !homeKind || p.kind === homeKind);
+  if (homes.every((p) => Number.isInteger(p.number))) homes.sort((a, b) => a.number - b.number);
   if (homes.length < 2) {
     add("plots_known", false, `the ship's plots are unknown (${homes.length}${homeKind ? ` of kind ${homeKind}` : ""} in ${JSON.stringify(plots)}); two are needed`);
     return { pass: false, checks };
@@ -1476,9 +1478,9 @@ const GUEST_NO_EDITOR_START = "You are a guest on this ship, with no plot of you
 
 /** The start of the sentence a guest reads on arriving (engine/home_plot.rs
  *  GUEST_ARRIVAL, the first-hour audit's Blocker 1: becoming a guest used to show
- *  nothing). The game that comes in after every plot is held must be told it; a
+ *  nothing), where homes are free to pick: `shared_world.guest_arrival_pick`. A
  *  Rust test keeps the two equal. */
-const GUEST_ARRIVAL_START = "This server has no home plot free for you";
+const GUEST_ARRIVAL_START = "You are a guest on this ship until you pick a home";
 
 /** True when `p` stands on a plot's ground: over a plot's box across the floor
  *  (x and z), or inside the door corridor of a plot (a door point whose `from` is
@@ -1510,17 +1512,15 @@ function homeThingsOf(things) {
 /**
  * Judge a guest run. `g` (the manifest's `guest`):
  *   plots, doors   the ship's plots (probe) and door points' doors
- *   commons        the Commons place ({ min, max })
+ *   commons        the first town's square ({ min, max }), where a guest arrives by the map
  *   generalServices General Services' place ({ min, max }): where a guest WAKES after a death
  *                  (game-setting-and-intro.md 5.5 and rung 2, 2026-11-21), though it ARRIVES
  *                  in the Commons
  *   defaultPlot    the ship's default plot id (a guest's home comes back there)
  *   kind           the plot kind a player asking for no start is given (data/homes/
- *                  starts.ron's default start's plot_kind): the game is a guest once every
- *                  plot of this kind is held; other kinds (the Cabin row) may stand free
- *   walkers        [{ name, id, plot }]: the scripted players holding the plots (the
- *                  two walkers, and since the twelve plots the households that took
- *                  the rest)
+ *                  starts.ron's default start's plot_kind): homes of this kind are free, and the game is a guest
+ *                  because it has picked none
+ *   walkers        [{ name, id, plot }]: the two scripted players, each at home
  *   arrived        the probe after the guest's welcome: { lastWelcome, homePlot,
  *                  homeAway, camera, homeThings, notices (on screen) }
  *   editor         after B was pressed: { open, notices }
@@ -1549,12 +1549,11 @@ function judgeGuest(guest) {
   const plotIds = g.kind ? (g.plots || []).filter((p) => p.kind === g.kind).map((p) => p.id).sort() : [];
   const held = (g.walkers || []).map((w) => w.plot).filter(Boolean).sort();
   add(
-    "plots_taken",
-    plotIds.length > 0 && JSON.stringify(held) === JSON.stringify(plotIds),
+    "others_at_home",
+    held.length === 2 && held[0] !== held[1] && held.every((id) => plotIds.includes(id)) && plotIds.length > held.length,
     !g.kind
-      ? "the rig recorded no plot kind a player asking for no start is given, so whether the ship is full for the game is unknown"
-      : `the ${(g.walkers || []).length} scripted players hold ${held.join(", ") || "nothing"}; the ship's ${g.kind} plots are ${plotIds.join(", ") || "(none)"}` +
-          (JSON.stringify(held) === JSON.stringify(plotIds) ? `, so the game comes in after them, with no ${g.kind} plot left` : `: a ${g.kind} plot is left, or one is held that is not one, so the game is no guest`),
+      ? "the rig recorded no plot kind a player asking for no start is given, so whether the game could have picked a home is unknown"
+      : `the ${(g.walkers || []).length} scripted players hold ${held.join(", ") || "nothing"}; the ship has ${plotIds.length} ${g.kind} plots, so the game ${plotIds.length > held.length ? "could pick one, and did not" : "has none to pick"}`,
   );
   const a = g.arrived || {};
   add(

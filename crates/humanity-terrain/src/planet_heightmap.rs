@@ -8,7 +8,7 @@
 //! tiles, public domain; see examples/build_earth_grid.rs for the full
 //! provenance + the writer of the exact file format below).
 //!
-//! File format ("HOSHGT1", all little-endian):
+//! File format ("HOSHGT1", all little-endian; ours ships packed without loss, `packed_grid`):
 //!   bytes 0..7   magic b"HOSHGT1"
 //!   bytes 7..11  u32 width   (longitude samples; wraps around)
 //!   bytes 11..15 u32 height  (latitude samples; clamps at the poles)
@@ -116,7 +116,7 @@ pub fn latlon_bilinear_tap(lat_deg: f32, lon_deg: f32, width: u32, height: u32) 
 }
 
 /// Header size in bytes: magic(7) + width(4) + height(4) + min(4) + max(4).
-const HEADER_LEN: usize = 23;
+pub(crate) const HEADER_LEN: usize = 23;
 
 /// A loaded planet elevation grid. Earth's shipped grid is 7200x3600
 /// (0.05 degree cells) = ~52 MB resident, loaded once per session.
@@ -169,11 +169,9 @@ impl PlanetHeightmap {
         Ok(Self { width, height, min_m, max_m, samples })
     }
 
-    /// Load a heightmap file from disk.
+    /// Load a heightmap file from disk, packed (as ours ship, packed_grid.rs) or plain.
     pub fn load(path: &Path) -> Result<Self, String> {
-        let bytes = std::fs::read(path)
-            .map_err(|e| format!("read {}: {e}", path.display()))?;
-        Self::from_bytes(&bytes)
+        Self::from_bytes(&super::packed_grid::read(path)?)
     }
 
     /// Build a heightmap from an in-memory grid (the synthesized-terrain

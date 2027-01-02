@@ -56,6 +56,7 @@ use crate::gui::{GuiPage, GuiState, VERSION};
 pub mod mute;
 pub use mute::WipMute;
 pub mod update_offer;
+pub mod world_files;
 
 /// The Library document the warning's link opens (`docs/user/rights/unfinished_software.md`; the
 /// slug is its file name, `scripts/build-library.js` `slugOf`). A test checks the shipped Library has it.

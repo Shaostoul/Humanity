@@ -185,7 +185,8 @@ impl EngineState {
         gui_state.governance.donate_faq = crate::gui::load_donate_faq(&data_dir);
         gui_state.governance.donate_methods = crate::gui::load_donate_methods(&data_dir);
         gui_state.governance.donate_charities = crate::gui::load_donate_charities(&data_dir);
-        gui_state.governance.donate_routes = crate::gui::load_donate_routes(&data_dir);
+        gui_state.governance.donate_page = crate::gui::load_donate_page(&data_dir);
+        gui_state.governance.donate_giving = crate::gui::load_donate_giving(&data_dir);
         gui_state.tools.qa_test_tasks = crate::gui::load_qa_test_tasks(&data_dir);
         gui_state.tools.web_sites = crate::gui::load_web_sites(&data_dir); // data/web/sites.json, both clients
         gui_state.tools.web_view.rules = crate::gui::load_web_read_rules(&data_dir);
@@ -508,6 +509,7 @@ impl EngineState {
             clear_vessels: Default::default(),
             big_leaves: Default::default(),
             water_sound: Default::default(),
+            drive_sound: Default::default(),
             home_waters: Default::default(),
             water_tools: Default::default(),
             klaxon_s: 0.0,
@@ -538,6 +540,10 @@ impl EngineState {
             teleport_cooldown: 0.0,
             elevator_state: std::collections::HashMap::new(),
             trams: Default::default(),
+            ways: Default::default(),
+            carts: Default::default(),
+            hall_sets: Default::default(),
+            goods: Default::default(),
             town_life: Default::default(),
             floor_map: Default::default(),
             home_pillar: Default::default(),
@@ -607,11 +613,13 @@ impl EngineState {
             snow: Default::default(),
             moves: Default::default(),
             map_view: Default::default(),
+            setting_preview: Default::default(),
             shared_build: Default::default(),
             death_packs: Default::default(),
             giving: Default::default(),
             home_signs: Default::default(),
             shown_homes: Default::default(),
+            set_out: Default::default(),
             screenshot_counter: 0,
             ship_world_pos: glam::DVec3::ZERO,
             cheat_travel_home: None,
@@ -632,7 +640,6 @@ impl EngineState {
             foliage_wind_override: None,
             fov_pin: None,
             anim_clock_pin: None,
-            sky_date_pin: None,
             ocean_event_pin_request: None,
             ocean_event_pin: None,
             cloud_cover_override: None,

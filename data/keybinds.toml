@@ -65,6 +65,10 @@ open_chat = ["Enter"]
 [floor_map]
 choose_home = ["F"]
 
+[edit_look]
+# Under Body: shows your figure with the body you looked at before, and back.
+compare_bodies = ["N"]
+
 [camera]
 toggle_view = ["V"]
 orbit_camera = ["M"]

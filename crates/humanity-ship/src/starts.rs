@@ -387,6 +387,8 @@ pub enum HomeRefusal {
     TooSoon,
     /// This server gives no homes yet (`HomeAnswer::open`).
     NotOpen,
+    /// You are a visitor here (the relay's visitors.rs): a home is for people somebody verified.
+    Visitor,
 }
 
 /// WHERE EVERYBODY GOES WHEN NO HOME IS FREE (the operator, 2026-12-23): a bunk in the barracks, and with those full
@@ -558,6 +560,7 @@ pub fn refusal_words(r: HomeRefusal, asked: &Start, held: Option<&HeldHome>, fre
         // The server adds how long is left (handlers/home_plots.rs).
         HomeRefusal::TooSoon => "You moved house a moment ago.".into(),
         HomeRefusal::NotOpen => "Homes on this server are not open yet.".into(),
+        HomeRefusal::Visitor => "You are a visitor here. A home is for people whom somebody who runs this server has verified.".into(),
     }
 }
 
@@ -783,6 +786,7 @@ mod tests {
             (HomeRefusal::HomeFree, "home_free"),
             (HomeRefusal::BunkFree, "bunk_free"),
             (HomeRefusal::NoBunk, "no_bunk"),
+            (HomeRefusal::Visitor, "visitor"),
             (HomeRefusal::TooSoon, "too_soon"),
             (HomeRefusal::NotOpen, "not_open"),
         ] {

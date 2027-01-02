@@ -1,0 +1,44 @@
+// HumanityOS THE CARTS OF THE LOWEST FLOOR (2027-01-01; docs/design/ship-network.md sections 3 and 4). A small tow truck with nobody at
+// the wheel goes round its own homes with a few trolleys behind it, whether there is much to carry or little, as factories
+// run their parts: it takes your crate along from the shelf by your pod's roller door and puts down what comes for you. Each
+// goes round two strips of pods, aft through the one and back through the other, between two lanes, so a ring of 64 streets
+// has 576 of them. By the clock: everybody sees the same cart at the same place, and nothing is sent for it. Read by
+// crates/humanity-ship/src/ways/carts.rs. Save this file and the carts follow a few seconds later.
+//
+//   every_s       how long a round takes, seconds: you never wait longer than this. What is left of it when the cart has been
+//                 everywhere it stands at its charger, in the hall between the two strips
+//   running       speed_m_s, its fastest: 1.7 is a quick walk, since people walk where it drives (6 km/h). push_m_s2, how hard it
+//                 starts and stops. stand_s, how long it stands at a shelf, seconds; doors_s and shut_s are for what has doors
+//   blocks        how many blocks of homes between its two lanes: 2, so that every second avenue has its turning
+//   turn_m        the circle it turns in, its radius. A tow truck with trolleys needs 3.6 m, or 4.1 with long ones
+//   train         what goes behind what: each a thing of data/ways/things.ron, how long and wide it is, and
+//                   holds   where a crate may stand on it, the middle of its foot (x, y, z)
+//                   rides   how high the floor is that you can stand on; leave it out and it stops you
+//                   rails   the rails round that floor, each from (x, z) to (x, z)
+//                   with    things it always has on it, and where
+//   gap_m         between two of them
+//   shelf         at every pod, outside, against the wall beside the roller door: how long and how deep it is, how high, how far it
+//                 stands from the corner, and where a crate may stand on it. The cart stops beside it, `beside_m` off, its first trolley
+//                 with room for crates in front of it, and slides a crate across
+//   waits         somebody in its way: it stops so far before them, metres; how hard it brakes; and how many times faster it
+//                 goes on afterwards until it is on time again
+//   crates_a_week how many crates a home sends in a week, and how many come: one a day, as many as the crane of one cargo hall
+//                 lifts for its 868 homes. (The fleet study counts on one a week at the least.)
+#![enable(implicit_some)]
+(
+    every_s: 1800.0,
+    running: (speed_m_s: 1.7, push_m_s2: 0.5, stand_s: 28.0, doors_s: 0.5, shut_s: 0.0),
+    blocks: 2,
+    turn_m: 3.6,
+    train: [
+        (is: "tug", long_m: 1.9, wide_m: 0.9),
+        (is: "racks", long_m: 1.3, wide_m: 0.9, holds: [(0.0, 0.35, -0.42), (0.0, 0.35, 0.0), (0.0, 0.35, 0.42), (0.0, 0.96, -0.42), (0.0, 0.96, 0.0), (0.0, 0.96, 0.42)]),
+        (is: "racks", long_m: 1.3, wide_m: 0.9, holds: [(0.0, 0.35, -0.42), (0.0, 0.35, 0.0), (0.0, 0.35, 0.42), (0.0, 0.96, -0.42), (0.0, 0.96, 0.0), (0.0, 0.96, 0.42)], with: [("folded", (0.0, 1.45, -0.3))]),
+        (is: "ride", long_m: 1.6, wide_m: 0.9, rides: 0.28, rails: [((-0.43, 0.76), (0.43, 0.76)), ((-0.43, -0.08), (-0.43, 0.76)), ((0.43, -0.08), (0.43, 0.76))]),
+    ],
+    gap_m: 0.45,
+    shelf: (long_m: 1.5, deep_m: 0.65, high_m: 1.75, from_corner_m: 0.5, holds: [(0.0, 0.35, -0.44), (0.0, 0.35, 0.0), (0.0, 0.35, 0.44), (0.0, 0.96, -0.44), (0.0, 0.96, 0.0), (0.0, 0.96, 0.44)]),
+    beside_m: 0.25,
+    waits: (before_m: 0.7, brake_m_s2: 2.5, after: 1.25),
+    crates_a_week: 7,
+)

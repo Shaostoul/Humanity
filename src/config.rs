@@ -437,6 +437,9 @@ pub struct AppConfig {
     /// 2026-10-10). On by default, so a config written before it existed warns.
     #[serde(default = "default_true")]
     pub warnings_on_messages: bool,
+    /// Settings > Safety, "See and hear visitors" (2027-01-01): off, people the server has not verified are not drawn.
+    #[serde(default = "default_true")]
+    pub see_visitors: bool,
     /// The DM list's message previews (2026-11-03, gui/pages/chat/dm_rows.rs): how many lines of
     /// each conversation's last message show under the name, 0 for names only. One line for a
     /// config written before the choice existed, the look the list had.
@@ -1082,9 +1085,8 @@ pub struct AppConfig {
     /// before the setting, and on a fresh install.
     #[serde(default)]
     pub update_signed_seen: bool,
-    /// The person's answer about the files an update leaves out because the install never had them
-    /// (2026-11-29, src/updater.rs `world_files`): "ask", "yes" or "not_now:<version>". "ask" in a
-    /// config from before, and on a fresh install.
+    /// How the game's world comes after a small first download (2027-01-01, src/updater/world_files.rs
+    /// `Choice`): "by_itself", "paused", or "any_line" (also on a connection paid by the amount).
     #[serde(default = "default_update_world_files")]
     pub update_world_files: String,
     /// The signed statements holding releases back that this app has read (2026-11-28, src/updater/hold.rs):
@@ -1538,7 +1540,7 @@ fn default_time_speed() -> f32 { humanity_systems::time::DEFAULT_TIME_SPEED }
 fn default_hours_per_day() -> u32 { humanity_systems::time::DEFAULT_HOURS_PER_DAY }
 fn default_days_per_year() -> u32 { humanity_systems::time::DEFAULT_DAYS_PER_YEAR }
 fn default_update_check_every() -> String { crate::updater::choices::check_every().default.clone() }
-fn default_update_world_files() -> String { "ask".to_string() }
+fn default_update_world_files() -> String { "by_itself".to_string() }
 fn default_garden_update_s() -> f32 { humanity_systems::farming::clock::DEFAULT_INTERVAL_S as f32 }
 // ── Vegetation LOD ceilings (v0.1109) ──────────────────────────────────────
 // The OUTER limit of each vegetation-LOD control, in ONE place, because the
@@ -1945,6 +1947,7 @@ impl AppConfig {
             online_status_visible: state.prefs.settings.online_status_visible,
             privacy_tier: state.prefs.settings.privacy_tier.clone(),
             warnings_on_messages: state.prefs.settings.warnings_on_messages,
+            see_visitors: state.prefs.settings.see_visitors,
             dm_preview_lines: state.prefs.settings.dm_preview_lines,
             outside_help_country: state.prefs.settings.outside_help_country.clone(),
             place: state.prefs.settings.place.clone(),
@@ -2096,7 +2099,7 @@ impl AppConfig {
             update_charging_only: state.updates.updater.charging_only,
             update_check_every: state.updates.updater.check_every.clone(),
             update_signed_seen: state.updates.updater.signed_seen,
-            update_world_files: state.updates.updater.world_files.clone(),
+            update_world_files: state.updates.updater.world.choice.key().to_string(),
             update_holds: state.updates.updater.holds.clone(),
             planet_surface_detail: state.prefs.settings.planet_surface_detail,
             real_waves: state.prefs.settings.real_waves,
@@ -2274,6 +2277,7 @@ impl AppConfig {
         state.prefs.settings.online_status_visible = self.online_status_visible;
         state.prefs.settings.privacy_tier = self.privacy_tier.clone();
         state.prefs.settings.warnings_on_messages = self.warnings_on_messages;
+        state.prefs.settings.see_visitors = self.see_visitors;
         state.prefs.settings.dm_preview_lines = self.dm_preview_lines;
         state.prefs.settings.outside_help_country = self.outside_help_country.clone();
         state.prefs.settings.place = self.place.clone();
@@ -2529,7 +2533,7 @@ impl AppConfig {
         state.updates.updater.charging_only = self.update_charging_only;
         state.updates.updater.set_check_every(&self.update_check_every);
         state.updates.updater.signed_seen = self.update_signed_seen;
-        state.updates.updater.world_files = self.update_world_files.clone();
+        state.updates.updater.world.choice = crate::updater::world_files::Choice::of(&self.update_world_files);
         state.updates.updater.holds = self.update_holds.clone();
         state.prefs.settings.planet_surface_detail = self.planet_surface_detail;
         state.prefs.settings.real_waves = self.real_waves;
@@ -2789,7 +2793,7 @@ impl crate::gui::GuiState {
     }
 
     fn save_settings_how(&self, now: bool) {
-        let cfg = AppConfig::from_gui_state(self);
+        let cfg = self.prefs.settings.preview.own_kept(AppConfig::from_gui_state(self));
         // What changed since this program last knew the file, remembered as known whichever way it
         // is written (a writer routed later is then sent only what changes after).
         let change = self.prefs.settings_known.change_to(&cfg);
@@ -3405,6 +3409,19 @@ mod play_mode_tests {
         let mut s = crate::gui::GuiState::default();
         unknown.apply_to_gui_state(&mut s);
         assert_eq!(s.prefs.settings.call_connection, CallConnection::Private, "an unknown mode is Private");
+    }
+
+    /// "See and hear visitors" (Settings > Safety, 2027-01-01).
+    #[test]
+    fn see_visitors_starts_on_and_off_survives_a_restart() {
+        let old: AppConfig = serde_json::from_str(r#"{"server_url":""}"#).unwrap();
+        let mut state = crate::gui::GuiState::default();
+        assert!(old.see_visitors && state.prefs.settings.see_visitors, "on until somebody switches it off");
+        state.prefs.settings.see_visitors = false;
+        let back: AppConfig = serde_json::from_str(&serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap()).unwrap();
+        let mut fresh = crate::gui::GuiState::default();
+        back.apply_to_gui_state(&mut fresh);
+        assert!(!fresh.prefs.settings.see_visitors, "and then it stays off");
     }
 
     /// "Warnings on messages" (step F of blocking-and-safe-mode.md 10g): On for a config written

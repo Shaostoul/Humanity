@@ -202,8 +202,11 @@ pub struct WorldArea {
     pub sight_blockers: humanity_ship::sight::SightBlockers,
     /// Room volumes (v0.429), for room-based label occlusion: which room is the camera in.
     pub room_bounds: Vec<humanity_ship::room_types::RoomBounds>,
-    /// What the room card says in a tram or on its platform, in the room's place (engine/trams.rs `card`).
-    pub tram_card: Option<humanity_ship::room_types::RoomBounds>,
+    /// What the room card says in a tram, on its platform, on a cart and in the cargo hall, in the room's place (engine/trams.rs and carts.rs `card`).
+    pub ride_card: Option<humanity_ship::room_types::RoomBounds>,
+    /// The crates of your own on their way between your home and the ship's stores (engine/parcels.rs): where each is, ship metres, and
+    /// the key of its word.
+    pub your_crates: Vec<(glam::Vec3, &'static str)>,
     /// The tram you are in, None on foot (engine/trams.rs `tick`).
     pub in_tram: Option<crate::gui::InTram>,
     /// Crew NPC nameplates (v0.667): name + live chore label floating over each
@@ -264,10 +267,9 @@ pub struct WorldArea {
     /// through the SAME frame or they float where the home used to be (v0.911, the ghost-markers half of
     /// the vanishing-home bug).
     pub home_frame: humanity_ship::home_frame::HomeFrame,
-    /// The camera yaw at which true north lies, set each frame before the HUD
-    /// draws (`station::compass_north_yaw`, 2026-10-21): 0 on a planet's
-    /// ground, the hull's turn aboard, None in free space (no letters).
-    pub compass_north_yaw: Option<f32>,
+    /// What the compass shows, set each frame before the HUD draws: N, E, S and W on a planet's
+    /// ground, the bow and the stern aboard, nothing in free space.
+    pub compass: humanity_ship::station::Compass,
     /// Metres below the sea surface while underwater (drives the tint's
     /// depth grading + the HUD depth readout; 0 when surfaced).
     pub underwater_depth_m: f32,
@@ -409,10 +411,8 @@ pub struct WorldArea {
     /// This is the operator's own proposal - "add a control to the mothership
     /// to actually change its orientation to also change that of the lighting"
     /// - and it is a LIGHTING control, which is why it lives beside the clock
-    /// rather than in Settings. Nadir-pointing is how real stations fly and is
-    /// what gives the homestead a day; Inertial is the old frozen behaviour,
-    /// kept as a deliberate choice instead of an accident.
-    pub station_nadir: bool,
+    /// rather than in Settings. The world's load sets it to what the ship's file says.
+    pub station_points_at: humanity_ship::station::PointsAt,
     pub station_yaw_deg: f32,
     pub station_pitch_deg: f32,
     pub station_roll_deg: f32,
@@ -501,7 +501,8 @@ impl Default for WorldArea {
             show_hud: true,
             sight_blockers: Default::default(),
             room_bounds: Vec::new(),
-            tram_card: None,
+            ride_card: None,
+            your_crates: Vec::new(),
             in_tram: None,
             crew_labels: Vec::new(),
             target_markers: Vec::new(),
@@ -517,7 +518,7 @@ impl Default for WorldArea {
             underwater: false,
             underwater_depth_m: 0.0,
             home_frame: humanity_ship::home_frame::HomeFrame::at(glam::Vec3::ZERO),
-            compass_north_yaw: Some(0.0),
+            compass: humanity_ship::station::Compass::default(),
             world_entered: false,
             getting_ready: None,
             world_running: false,
@@ -582,7 +583,7 @@ impl Default for WorldArea {
             time_scale_request: None,
             time_pick_hour: 8.0,
             time_frozen: false,
-            station_nadir: true,
+            station_points_at: humanity_ship::station::PointsAt::SternAtStar,
             station_yaw_deg: 0.0,
             station_pitch_deg: 0.0,
             station_roll_deg: 0.0,

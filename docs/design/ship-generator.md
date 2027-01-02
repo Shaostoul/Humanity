@@ -314,8 +314,8 @@ the structural solver or the operator to correct).
    - **Trams along the ring** (home-grid.md 12.6; built 2026-12-22): a walker at 1.4 m/s takes 3.6
      minutes along a 300 m sector ring but 111 minutes along a 9.3 km ring (derived). So rings of 1
      km in radius and up have tram lines along their length on the underside's floor, one under
-     every fourth cross path, Main Street's first (`gen_rules.ron`'s `trams`; the part
-     `tram_lines`): 16 on the steel ship, 912 m apart (every third, 21 of them, on the 63 blocks it had until
+     every fourth cross path, Main Street's first (the `tram` row of `data/ways/ring.ron`; the part
+     `tram_lines`, hung under the deck since 2026-12-31): 16 on the steel ship, 912 m apart (every third, 21 of them, on the 63 blocks it had until
      2026-12-23). Each stops under the middle row pair and the
      next, and every fourth pair outward, 10 stops a line, and a public stair stands over each of
      the 160 (`RingGrid::stop_cells`): the stair is the last plot before the line's cross path, or
@@ -324,7 +324,7 @@ the structural solver or the operator to correct).
      not divide takes the largest number under four that does. The lines are the superstructure's
      transit line (mothership-superstructure.md, M2). Not yet: the stops and the cars.
    - **The underside's other ways** (home-grid.md 12.5 to 12.9; built 2026-12-22 as parts of the plan,
-     `gen_rules.ron`'s `underside_ways`), on the rings that have trams:
+     `data/ways/` since 2026-12-31, docs/design/ship-network.md), on the rings that have trams:
      - a 3-hour **fire wall** round the ring along both edges of every hangar hall, so each hall and
        each strip of pods is a compartment of its own: 72 walls a ring on the steel ship
        (`fire_walls`);
@@ -871,7 +871,7 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        what its own lamps send it past the walls between, worked out once as the pictures are baked.
      - **The streets go on past the drawn ones:** the floor's shader paves the same strips between the
        plots, from where the near streets stop. Since 2026-12-24 a street is laid in bands, sidewalks, planted
-       strips, road and grass (`data/ship/streets.ron`, home-grid.md 12.2), the near ones by `paved_ways.rs` and the far
+       strips, road and grass (`data/ways/kinds.ron`, home-grid.md 12.2), the near ones by `paved_ways.rs` and the far
        ones by the shader from the same file. The front walks and the paths of the shared places are laid in the look the
        zone type "street" names (`data/blueprints/zone_types.ron`; BUG-783: until then the near ones were bare steel,
        white at noon).
@@ -919,7 +919,9 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        roof, 128 m either side of the eye at 25 cm a texel (`shadow_levels.json`'s `wide_tile` and
        `wide_extent_m`; renderer/local_shadows.rs): eight spots on a 4 m disc over the point for the
        overhead, eight 3 m out along the ground for the ground. The same view carries the sunline's
-       shadows on past the near view's 16 m. Past it, and on Simplified, one figure (0.7) stands for
+       shadows on past the near view's 16 m. Since 2027-01-01 it is drawn for one picture in four, in a
+       place of its own in the atlas's second layer, and looked up from where it was drawn until then
+       (renderer/wide_kept.rs; showcase `wide_every` "1" draws it for every picture, WIDE_EVERY_MEASURED). Past it, and on Simplified, one figure (0.7) stands for
        it; a plant takes 0.6, its mesh and its far picture alike.
      - **Rooms:** a room with a lid keeps its own light alone. One with no lid (the gardens of a home
        with `open_roof`) has its lamps' light from its probes and the deck's from this, so its lid
@@ -970,8 +972,10 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        the closed hull covers every way to Earth, with three degrees to spare, so they are worked out
        before its edge comes into view: 3.9 km up by the bow they were running 180 m before the first
        of Earth showed. Looked at in nine places: with the rule and without it Earth has its clouds
-       from the open bow, outside it, under the ship and in the hangar. The switch `behind_deck` "1"
-       always works them out, for measuring.
+       from the open bow, outside it, under the ship and in the hangar. Since 2027-01-01 they are left out
+       too while all of Earth is past the picture's edges or behind the eye (`engine/planet_seen.rs`), and the
+       map of their shade everywhere aboard: the ship is too far from any cloud to read it (BUG-961). The
+       switch `behind_deck` "1" always works them out, for measuring.
      - **From outside the front wall** the ring's homes stand in the same two lights (`ring_seen_from`).
      - **The strip has a length (2026-12-24).** The sunline was one point of the axis straight overhead, so a wall
        facing the bow or the stern had none of the ship's day, only the floor's light, green over gardens, and the
@@ -984,13 +988,18 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        `a_wall_that_faces_along_the_ship_has_its_share_of_the_strips_light`.
      - The light of the strip's length and of the ring overhead comes through leaves too (2026-12-25, lighting.md 2.4e).
      - **Not yet:** a room's windows still take the strip as the one point overhead.
-   - **3g, the Sun in through the open bow. Not built.** The world ship's front is glass, so by day real
-     sunlight falls through it on part of the floor, and the Sun moves that patch along the ring. The deck's
-     own light and Earth's are all that is there now. Planned: from a point along the Sun's direction to the
-     bow's opening, lit where the way there stays clear of the floor and the disc at the stern, with an edge as
-     soft as the Sun is wide (0.00465 of the distance); under the roof, less by its glass and ribs. Things in
-     that patch need shadows from the Sun as well as from the deck's light: a second near view, drawn only while
-     the Sun comes in. Whether it shines by the ship's night too is the operator's to say.
+   - **3g, the Sun in through the open bow: nothing left to draw** (2027-01-01). The ship holds the disc at its
+     stern at the Sun, always (operator, 2026-12-24), so no sunlight comes down the open middle or through the
+     front wall by day or by night. Everything outside the rings stands in the disc's shade, which the ship's own
+     shade draws ([sun-cascades.md](sun-cascades.md) section 6). The disc's own back has the whole Sun on it. The bow
+     at the Sun (one of F11's four ways to point) sends no sunlight in.
+     - **Earth lights the rest** (2026-12-25, `src/renderer/planet_light.rs`): the sunlight it sends back falls on whatever
+       of the ship's outside faces it, about 580 lux on the bow at the ship's noon, when Earth's whole day side is
+       before it, a third of that at six and at eighteen, and none at its midnight; as blue as was
+       measured, and soft, since Earth is 17 degrees wide from there. The gold of the leaves mirrors it where it stands.
+       Earth's shadow takes the Sun from the disc's back round the ship's midnight (BUG-883), near an equinox and never
+       in June or December.
+     - **Not yet:** shadows of Earth's light on the hull itself, and the Moon's light.
    - **Acceptance:** `far-side-up` shows every plot round the ring, about 7 x 11 pixels each, a
      green garden with a pale strip of house and greenhouses, thin streets, neighbouring plots
      differing in tone, faint gutter lines; crisp, never black, no moiré, no visible tiling; window

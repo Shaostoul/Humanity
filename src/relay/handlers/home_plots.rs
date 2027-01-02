@@ -96,10 +96,8 @@ pub async fn refused_join(state: &Arc<RelayState>, my_key: &str, join: &JoinHome
 /// `player_progress` row for an account being erased; the erase deletes any row they had).
 ///
 /// Round 5 of the review:
-///   - the stored world (`GameWorld::save_to_db`, written every 30 s) is written again in the
-///     same step, so it no longer holds the figure (nor one that left in the last 30 s): a
-///     crash before the next save restored it,
-///     and the restore's ghost reap wrote the erased account's progress back, for good;
+///   - no stored world keeps the figure: a crash before the next save restored it, and its progress was written back, for good.
+///     (Since 2027-01-01 nobody aboard is stored at all; the copies from before that lose it here.)
 ///   - the erasing game is told privately that it left (`game_join_denied`, reason
 ///     "account_erased", `ERASED_SENTENCE`): the game_player_left everyone gets reads, to it,
 ///     as somebody else leaving, so it went on showing the shared world with every update
@@ -116,14 +114,7 @@ pub async fn leave_world_for_erase(state: &Arc<RelayState>, key: &str) -> Erased
     let (left, freed, pieces) = {
         let mut world = state.game_world.write().await;
         let left = world.despawn_player(key);
-        // Also when no figure was taken out: one that left within the last 30 s can still
-        // stand in the stored world. Cheap, and an erase is rare.
-        if state.features.enabled(crate::relay::features::Feature::Game) {
-            if let Err(e) = world.save_to_db(&state.db) {
-                tracing::warn!("Game: could not store the world without an erased account's figure: {e}");
-            }
-        }
-        // And the copies beside it, and a world that waits for a game that is switched off (stored_world.rs).
+        // One stored before 2027-01-01 may have their figure in it, and so may the copies beside it (stored_world.rs).
         if let Err(e) = state.db.erase_from_stored_worlds(key) {
             tracing::error!("Game: an erased account could not be taken out of the stored worlds: {e}");
         }
@@ -320,6 +311,12 @@ pub async fn handle_home(state: &Arc<RelayState>, my_key: &str, kind: &str, raw:
     if let Some(answer) = home_answer(state, my_key, kind, raw).await {
         send_game_private(state, my_key, &answer.to_message()).await;
     }
+}
+
+/// Refuse a wish about a home before it is looked at, because of who sends it (visitors.rs).
+pub(crate) async fn refuse_home(state: &Arc<RelayState>, my_key: &str, why: HomeRefusal) {
+    let answer = refused_alone(why, state.game_world.read().await.starts.default_start());
+    send_game_private(state, my_key, &answer.to_message()).await;
 }
 
 /// What a person asks about their home (`handle_home`).

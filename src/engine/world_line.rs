@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 
 use crate::engine::state::EngineState;
-use crate::gui::world_line::{brought_words, read, Ask, Heard, Line, Wait, Why};
+use crate::gui::world_line::{brought_words, read, read_outside, Ask, Heard, Line, Unverified, Wait, Why};
 use crate::gui::GuiPage;
 use crate::net::http::{self, RequestExt};
 use humanity_core::i18n::t;
@@ -46,17 +46,47 @@ pub(crate) fn done(state: &mut EngineState) {
 
 /// In the shared world: whether friends may be brought ahead of the line there.
 pub(crate) fn on_welcome(state: &mut EngineState, v: &Value) {
-    state.gui_state.world_people.line.friends_ahead = v["friends_ahead"] == true;
+    let (server, base) = (state.gui_state.active_server_key(), base(state));
+    let line = &mut state.gui_state.world_people.line;
+    line.friends_ahead = v["friends_ahead"] == true;
+    line.visitor = Unverified::read(&v["visitor"]);
+    if line.visitor.is_some() {
+        // What the form on the Game page is sent to.
+        (line.server, line.base) = (server, base);
+        state.gui_state.shell.pending_notices.push(t("visitors.arrived").to_string());
+    }
 }
 
-/// `game_line`, `game_idle`, `game_idle_out` and `game_brought`. True when it was one of them.
+/// About visitors (relay: visitors.rs): that somebody we see is one from now on, or is none any more; the same of ourselves; or that
+/// what we asked for is not for visitors.
+fn on_visitor(state: &mut EngineState, v: &Value) {
+    if let (Some(id), Some(visitor)) = (v["player_id"].as_u64(), v["visitor"].as_bool()) {
+        state.net_sync.queue_messages(vec![crate::net::protocol::NetMessage::PlayerVisitor { player_id: id as u32, visitor }]);
+        return;
+    }
+    let line = &mut state.gui_state.world_people.line;
+    let said = match v.get("you") {
+        None => "visitors.not_for_visitors",
+        Some(you) => {
+            line.visitor = Unverified::read(you);
+            if line.visitor.is_some() { "visitors.no_more_badge" } else { "visitors.verified_now" }
+        }
+    };
+    state.gui_state.shell.pending_notices.push(t(said).to_string());
+}
+
+/// `game_line`, `game_idle`, `game_idle_out`, `game_brought` and `game_visitor`. True when it was one of them.
 pub(crate) fn on_game_message(state: &mut EngineState, v: &Value) -> bool {
     let now = Instant::now();
     match v["type"].as_str() {
-        // They asked to be let in, and were.
+        Some("game_visitor") => on_visitor(state, v),
+        // They asked to be let in, and were. Whoever went back to their own world meanwhile is told too.
         Some("game_line") if v["let_in"] == true => {
-            if matches!(state.gui_state.world_people.line.wait, Some(Wait::VerifiedOnly { .. })) {
-                state.gui_state.world_people.line.wait = Some(Wait::Out(Why::LetIn));
+            if !state.game_joined {
+                let wait = &mut state.gui_state.world_people.line.wait;
+                if matches!(wait, Some(Wait::VerifiedOnly(_))) {
+                    *wait = Some(Wait::Out(Why::LetIn));
+                }
                 ring(state, "world_turn", t("line.let_in"));
             }
         }
@@ -143,8 +173,10 @@ pub(crate) fn tick(state: &mut EngineState) {
     if line.wait.is_none() && line.still_there.is_none() && line.asked.is_none() && line.answer.is_none() {
         return;
     }
-    // Another server, or their own world by choice: this line is not theirs to stand in any more.
-    if line.wait.is_some() && (line.server != state.gui_state.active_server_key() || state.gui_state.world_people.copresence_solo) {
+    // Another server, or their own world by choice: this line is not theirs to stand in any more. Asking to be let in, which the Game
+    // page offers from their own world too, stays until they close the page.
+    let on_page = state.gui_state.shell.active_page != GuiPage::None && matches!(line.wait, Some(Wait::VerifiedOnly(_) | Wait::Out(Why::LetIn)));
+    if line.wait.is_some() && (line.server != state.gui_state.active_server_key() || (state.gui_state.world_people.copresence_solo && !on_page)) {
         give_up(line);
         done(state);
         return;
@@ -195,24 +227,33 @@ fn ask_without_connection(state: &mut EngineState, now: Instant) {
     let line = &gs.world_people.line;
     let since = line.alone_since.unwrap_or(now);
     let due = line.wait.is_none() && line.answer.is_none() && now.saturating_duration_since(since) >= ALONE && line.next_ask.is_none_or(|at| at <= now);
-    let (base, key) = (base(state), &gs.profile.profile_public_key);
-    let request = match &gs.identity.identity_keys {
-        Some(keys) if due && !base.is_empty() && !key.is_empty() => {
-            let at = crate::net::identity::next_request_timestamp();
-            Some(json!({ "key": key, "timestamp": at, "sig": keys.sign_request(&base, "world_line", at) }).to_string())
-        }
-        _ => None,
-    };
-    let line = &mut state.gui_state.world_people.line;
-    line.alone_since = Some(since);
-    if let Some(body) = request {
-        let (tx, rx) = channel();
-        std::thread::spawn(move || {
-            let url = format!("{base}/api/world-line");
-            let _ = tx.send(heard(http::post(&url).within(REQUEST).keep_refusals().header("Content-Type", "application/json").send(&body)));
-        });
-        (line.answer, line.next_ask) = (Some(rx), Some(now + ALONE_AGAIN));
+    state.gui_state.world_people.line.alone_since = Some(since);
+    if due {
+        ask_for_place(state, now);
     }
+}
+
+/// Ask what stands between them and the shared world, by a signed request. False when nobody is signed in to ask it.
+fn ask_for_place(state: &mut EngineState, now: Instant) -> bool {
+    let (gs, base) = (&state.gui_state, base(state));
+    let key = &gs.profile.profile_public_key;
+    let Some(keys) = gs.identity.identity_keys.as_ref().filter(|_| !base.is_empty() && !key.is_empty()) else { return false };
+    let at = crate::net::identity::next_request_timestamp();
+    let body = place_request(key, at, &keys.sign_request(&base, "world_line", at), crate::engine::world_prep::files_wait(state)).to_string();
+    let (tx, rx) = channel();
+    std::thread::spawn(move || {
+        let url = format!("{base}/api/world-line");
+        let _ = tx.send(heard(http::post(&url).within(REQUEST).keep_refusals().header("Content-Type", "application/json").send(&body)));
+    });
+    let line = &mut state.gui_state.world_people.line;
+    (line.answer, line.next_ask) = (Some(rx), Some(now + ALONE_AGAIN));
+    true
+}
+
+/// What asks for a place. `getting_app`: the game's files are still to come, so no seat is held for them yet and the place outlasts
+/// the download (relay: world_line.rs). Once the files are here it is never said again.
+fn place_request(key: &str, at: u64, sig: &str, getting_app: bool) -> Value {
+    json!({ "key": key, "timestamp": at, "sig": sig, "getting_app": getting_app })
 }
 
 fn ask_place(url: &str) -> Heard {
@@ -265,20 +306,40 @@ fn give_up(line: &Line) {
 
 fn hear(state: &mut EngineState, heard: Heard, now: Instant) {
     let line = &mut state.gui_state.world_people.line;
+    if line.wait.is_none() && line.visitor.is_some() {
+        // What came of a visitor asking to be verified.
+        line.not_sent = match &heard {
+            Heard::Said(v) => {
+                // ("let_in": verified meanwhile. The world itself says so within ten seconds.)
+                line.visitor = Unverified::read(v).or(line.visitor.take());
+                None
+            }
+            Heard::Refused(why) => Some(*why),
+            Heard::Gone | Heard::Nothing => Some("line.web_no_answer"),
+        };
+        return;
+    }
     if line.wait.is_none() {
-        // Asked without a connection. ("In" is a place kept since the connection dropped: it is dialled anyway.)
-        if let Heard::Said(v) = &heard {
-            stand(state, v, now);
+        // Asked without a connection ("In" is a place kept since the connection dropped: it is dialled anyway), or else on the Game
+        // page, which also says when nothing came of it.
+        match &heard {
+            Heard::Said(v) if line.alone_since.is_some() => stand(state, v, now),
+            _ if line.alone_since.is_some() => {}
+            Heard::Said(v) => {
+                if let Some(wait) = read_outside(v, now) {
+                    out_of_the_world(state, wait);
+                }
+            }
+            Heard::Refused(why) => line.not_sent = Some(*why),
+            Heard::Gone | Heard::Nothing => line.not_sent = Some("line.web_no_answer"),
         }
         return;
     }
-    if matches!(line.wait, Some(Wait::VerifiedOnly { .. })) {
-        // What came of asking to be let in.
+    if matches!(line.wait, Some(Wait::VerifiedOnly(_))) {
+        // What came of asking to be let in, or of trying again.
         line.not_sent = match &heard {
             Heard::Said(v) => {
-                if let Some((wait, _)) = read(v, now) {
-                    line.wait = Some(wait);
-                }
+                line.wait = read_outside(v, now).or(line.wait.take());
                 None
             }
             Heard::Refused(why) => Some(*why),
@@ -302,7 +363,7 @@ fn hear(state: &mut EngineState, heard: Heard, now: Instant) {
         return;
     };
     let turn = matches!(wait, Wait::Turn { .. });
-    if matches!(wait, Wait::Out(_) | Wait::VerifiedOnly { .. }) {
+    if matches!(wait, Wait::Out(_) | Wait::VerifiedOnly(_)) {
         line.ticket.clear();
     }
     (line.wait, line.next_ask) = (Some(wait), Some(now + again));
@@ -326,6 +387,11 @@ fn act(state: &mut EngineState, ask: Ask) {
             line.wait = Some(Wait::Out(Why::Left));
         }
         Ask::LetMeIn => let_me_in(state),
+        Ask::HowToAsk => {
+            if !ask_for_place(state, Instant::now()) {
+                state.gui_state.world_people.line.not_sent = Some("line.web_no_answer");
+            }
+        }
         // The place is theirs meanwhile: in, as soon as there is a connection.
         Ask::GoIn if !state.gui_state.chat.ws_identified => state.gui_state.world_people.line.asked = Some(Ask::GoIn),
         Ask::GoIn | Ask::Join => {
@@ -334,6 +400,20 @@ fn act(state: &mut EngineState, ask: Ask) {
             if state.world_loaded {
                 state.gui_state.enter_world();
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What the app sends is what the server reads (relay: world_line_api.rs `Stand`).
+    #[test]
+    fn a_place_is_asked_for_with_word_of_files_still_to_come() {
+        for coming in [true, false] {
+            let read = serde_json::from_value::<crate::relay::world_line_api::Stand>(place_request("k", 5, "s", coming)).unwrap();
+            assert_eq!(read.getting_app, coming);
         }
     }
 }

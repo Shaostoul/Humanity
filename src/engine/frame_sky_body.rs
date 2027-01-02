@@ -67,7 +67,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
     // is the same narrowed to f32. Aboard it includes the hull frame: the
     // spin alone turned Earth's north pole toward the ship (2026-10-21,
     // `body_rot_tests` in engine/planet_build.rs).
-    let rot_d = crate::engine::planet_build::body_render_rot(state.station_ride, state.station_world_rot, crate::engine::planet_build::body_world_rot(&b.id, spin_f64, sim_t));
+    let rot_d = crate::engine::planet_build::body_render_rot(state.station_ride, state.station_world_rot, humanity_core::cosmos::body_world_rot(&b.id, spin_f64, sim_t));
     let rotation = rot_d.as_quat();
     crate::engine::planet_build::note_body(state, &b.id, render_off, rot_d); // pieces built on it draw here
     // Distance from the CAMERA, not the frame origin
@@ -1744,11 +1744,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
     // chunked-LOD patches -- because both draw as
     // opaque celestial objects before this
     // transparent list blends over them.
-    // Nor does a body whose every part is behind the ring's deck: Earth's clouds alone were 4.6 ms of a
+    // Nor does a body of which nothing can show (engine/planet_seen.rs): Earth's clouds alone were 4.6 ms of a
     // frame in the ship's street, where no way out shows them (2026-12-22). The deepest shell is a
-    // twentieth of the radius.
-    let hidden = crate::engine::zone_view::ring_hides(state, render_off, visual_scale as f64 * 1.05);
-    if px >= 8.0 && !hidden {
+    // twentieth of the radius. A camera's screen and the map may show what your own picture does not.
+    let hidden = crate::engine::planet_seen::nothing_shows(state, render_off, visual_scale as f64 * 1.05);
+    let before = f.celestial_transparent.len();
+    if px >= 8.0 && (!hidden || crate::engine::home_meshes::seen_from_elsewhere(state)) {
         if let Some(d) = def {
             // The cloud deck, the atmosphere dome and
             // the view-dependent order between them
@@ -1794,6 +1795,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
                 &mut f.celestial_transparent,
             );
         }
+    }
+    if hidden {
+        f.unseen_shells.extend(f.celestial_transparent[before..].iter().map(|o| o.material));
     }
 
     // One-shot debug line so Earth's LOD params are
