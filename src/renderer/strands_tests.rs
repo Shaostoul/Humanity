@@ -74,7 +74,12 @@ fn many_heads_share_the_triangles() {
 fn a_strip_becomes_hairs() {
     use wgpu::util::DeviceExt;
     const PX: u32 = 256;
-    // What strands_vs.wgsl takes from the main shader, and a picture of its own: a word for each pixel.
+    // What strands_vs.wgsl takes from the main shader, and a picture of its own: a word for each pixel. How a corner is read is the
+    // main shader's own text. (2026-12-25: the hairs began to read their corners by it, and this test did not build any more.)
+    let bindings = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl"));
+    let corner = &bindings[bindings.find("struct Corner {").expect("what a corner is told")..];
+    let reads = corner.find("fn corner_of(").expect("how it is read");
+    let corner = &corner[..reads + corner[reads..].find("\n}").expect("its end") + 2];
     let source = format!(
         "struct Cam {{ view_proj: mat4x4<f32>, view_pos: vec4<f32>, prev_view_proj: mat4x4<f32> }};\n\
          @group(0) @binding(0) var<uniform> camera: Cam;\n\
@@ -82,7 +87,7 @@ fn a_strip_becomes_hairs() {
          fn taa_jitter(p: vec4<f32>) -> vec4<f32> {{ return p; }}\n\
          fn taa_hashed() -> bool {{ return false; }}\n\
          fn taa_hash_threshold(p: vec2<f32>) -> f32 {{ return 0.0; }}\n\
-         fn obj_lod_fade() -> f32 {{ return 0.0; }}\n{WGSL}\n\
+         fn obj_lod_fade() -> f32 {{ return 0.0; }}\n{corner}\n{WGSL}\n\
          @fragment fn fs_show(in: StrandOutput) {{ picture[u32(in.clip_position.y) * {PX}u + u32(in.clip_position.x)] = 1u; }}\n"
     );
     let Some(gpu) = crate::renderer::test_gpu::open(crate::renderer::test_gpu::Ask::new("single hairs test")) else { return };
