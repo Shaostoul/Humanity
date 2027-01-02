@@ -1,4 +1,4 @@
-// One whole batch of rig tests at a time, below normal priority (scripts/rig-tests.js).
+// One whole batch of rig tests at a time, below normal priority, and no file that hangs without a word (scripts/rig-tests.js).
 //
 // Run: node --test scripts/tests/rig-tests-turn.test.js
 //
@@ -40,6 +40,38 @@ test("a second whole batch waits for the first, and runs below normal priority",
   } finally {
     child.kill();
     LOCK.release(lock);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Seen red 2027-01-01 with rig-tests.js as it was: "the run ended" (it waits for such a file without end, as it did that day for two).
+test("a file that never ends is named and stopped, and the others are run", async () => {
+  const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_rig_limit_"));
+  const file = (name, text) => { const at = path.join(dir, name + ".test.js"); fs.writeFileSync(at, 'const { test } = require("node:test");\n' + text); return at; };
+  const files = [
+    file("held-open", 'setInterval(() => {}, 1000); test("held open passes", () => {});'),
+    file("stuck", 'test("stuck", () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0); });'),
+    file("well", 'test("well passes", () => {});'),
+  ];
+  const env = { ...process.env, HUMANITY_TEST_FILE_MINUTES: "0.15" };
+  delete env.NODE_TEST_CONTEXT; // set, even to nothing, node runs no file from within a test
+  const child = spawn(process.execPath, [RUN, "--test-reporter=tap", ...files], {
+    env,
+    stdio: ["ignore", "pipe", "pipe"],
+    windowsHide: true,
+  });
+  let said = "";
+  child.stdout.on("data", (b) => { said += b; });
+  child.stderr.on("data", (b) => { said += b; });
+  const code = await new Promise((r) => { const end = setTimeout(() => r("still running"), 90000); child.on("close", (c) => { clearTimeout(end); r(c); }); });
+  if (code === "still running") require("../lib/platform.js").killTree(child.pid);
+  try {
+    assert.strictEqual(code, 1, "the run ended, and failed: " + said);
+    for (const f of ["held-open", "stuck"]) assert.match(said, new RegExp(`${f}\\.test\\.js has not ended after 0\\.15 minutes and is stopped`), f + " is named");
+    assert.doesNotMatch(said, /well\.test\.js has not ended/);
+    assert.match(said, /ok \d+ - well passes/, "the others are run");
+    assert.match(said.trim().split("\n").pop(), /NEVER ENDED.*(held-open|stuck).*(held-open|stuck)/, "both stand in the last line");
+  } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
