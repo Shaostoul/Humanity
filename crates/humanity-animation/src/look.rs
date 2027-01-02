@@ -1062,7 +1062,7 @@ const TUCKED: f32 = 0.5;
 /// The line the skin ends on under a hem of swimwear lies this much deeper than the skin round it, metres, and so as deep as the hem is turned in. At
 /// 3 mm under the cloth a corner beside the throat came over it by 2 mm in a crouch: the cloth's triangle there bends between three bones, and the
 /// skin under it goes with the mean of them (2027-01-01).
-const END_DEEPER_M: f32 = 0.002;
+const END_DEEPER_M: f32 = 0.003;
 
 /// Beside a hem of swimwear the skin goes with the cloth's bones this far out of it, less and less, metres.
 const GOES_WITH_M: f32 = 0.012;
