@@ -145,11 +145,7 @@ pub struct Round {
 
 impl Round {
     fn add(&mut self, shape: u64, from_lamp: Vec3, reach: f32) {
-        // Splitmix64's last steps: numbers that follow each other become unlike.
-        let mut h = shape.wrapping_add(0x9e37_79b9_7f4a_7c15);
-        h = (h ^ (h >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-        h = (h ^ (h >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-        h ^= h >> 31;
+        let h = super::standing::mix(shape);
         self.shapes = self.shapes.wrapping_add(h);
         let (weight, p) = (1.0 + (h & 0xffff) as f64 / 65536.0, from_lamp.as_dvec3());
         for (sum, v) in self.places.iter_mut().zip([p.x, p.y, p.z, p.length_squared() / f64::from(reach.max(1.0))]) {

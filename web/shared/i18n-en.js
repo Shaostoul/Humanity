@@ -25880,6 +25880,7 @@ window.HOS_I18N_EN = {
       "celestial_t": "the water pass",
       "shadow_ship": "the shadow pass for the outside of the ship",
       "shadow_ship_leaves": "the shadow pass for one big leaf on the next",
+      "shadow_still": "pictures of what stands still in the sharp lamps' light",
       "shadow_wide": "the shadow pass over the ship's open deck",
       "ship_outside": "the ship's painted hull, still rings, armor and lamps",
       "skinning": "moving every body with its bones",

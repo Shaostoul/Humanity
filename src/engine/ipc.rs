@@ -2370,6 +2370,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         (kept.off, kept.in_turn) = (t == "0", t == "turn");
         log::info!("Showcase: kept_lamps -> {t}");
     }
+    // {"still_faces":"0"}: the sharp lamps' shadows of what stands still are drawn for every picture, as before 2027-01-01
+    // (renderer/still_faces.rs, the red twin); "1" or "auto" keeps them.
+    if let Some(t) = grab("still_faces") {
+        gpu!(state).renderer.local_shadows.still_faces.off = t == "0";
+        log::info!("Showcase: still_faces -> {t}");
+    }
     // {"lamp_least":"0"}: the lamps' sharp shadows reach as far by day as by night, as before 2027-01-01
     // (renderer/least_light.rs, the red twin); "1" or "auto" ends them where the eye no longer sees them.
     if let Some(t) = grab("lamp_least") {

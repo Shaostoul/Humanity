@@ -55,7 +55,8 @@ struct View {
     planes: array<vec4<f32>, 6>,
     // xyz the light (or the eye for the near sun view), w the texel size per metre (flat for the sun)
     origin: vec4<f32>,
-    // x the light's shadow reach, y 1 for the orthographic near sun view
+    // x the light's shadow reach, y 1 for the orthographic near sun view, z 1 for a face that outlives the view, w 1 for one
+    // that takes only what stands still and 2 for one that takes only the rest (renderer/still_faces.rs)
     info: vec4<f32>,
     // x the view's index in the atlas's view array (the fast path's `view_proj`)
     index: vec4<u32>,
@@ -65,7 +66,7 @@ struct Caster {
     model: mat4x4<f32>,
     // xyz the bounding sphere's centre in render space, w its radius (below 0 = unbounded)
     sphere: vec4<f32>,
-    // x the batch (arena mesh), y 1 for a celestial piece that casts into the near sun view only, z which of its thing's two
+    // x the batch (arena mesh), y 1 for a celestial piece that casts into the near sun view only and 2 more for what stands still, z which of its thing's two
     // shapes it is (0 it has one, 1 the fine, 2 the plain) and w from where on the plain one casts, metres
     tag: vec4<u32>,
     // what the set's pipeline reads beside the matrix: a sheet's transmittance (shadow_transmit),
@@ -190,7 +191,10 @@ fn keeps(ci: u32, vi: u32) -> bool {
     if (info.y > 0.5) {
         return view_sphere_in(vi, c, r) && big_enough(c, r, o.xyz, o.w, true);
     }
-    if (casters[ci].tag.y != 0u) {
+    if ((casters[ci].tag.y & 1u) != 0u) {
+        return false;
+    }
+    if (info.w > 0.5 && ((casters[ci].tag.y & 2u) != 0u) != (info.w < 1.5)) {
         return false;
     }
     let reach = info.x;

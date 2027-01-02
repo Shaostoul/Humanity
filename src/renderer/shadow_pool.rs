@@ -260,7 +260,7 @@ impl Renderer {
             // What a draw adds to each index: from where the source has the vertices to where the copy is.
             let base_vertex = pooled_base(*out_base, d.base_vertex, d.vertex_base);
             let batch = shadow_gpu::CullBatch { index_count: d.index_count, first_index: d.first_index, base_vertex, ..Default::default() };
-            casters.push(Caster { shape: None, still: false, obj, centre: d.centre, radius: d.radius, cutout, fast: false, sun_only: false, model: d.model.to_cols_array(), gpu: Some(GpuPick { set, batch: u32::MAX, extra }), partial: None, pool: Some(batch) });
+            casters.push(Caster { shape: None, still: 0, obj, centre: d.centre, radius: d.radius, cutout, fast: false, sun_only: false, model: d.model.to_cols_array(), gpu: Some(GpuPick { set, batch: u32::MAX, extra }), partial: None, pool: Some(batch) });
             on_gpu[d.draw] = true;
             added += 1;
             if casters.len() >= MAX_OBJECTS {

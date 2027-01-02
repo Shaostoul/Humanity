@@ -12,6 +12,14 @@ use glam::Vec3;
 const SAME_M: f32 = 0.02;
 /// So many frames in one place, and it stands still. A door that eases shut goes less than `SAME_M` a frame at the end.
 pub const SETTLES: u64 = 20;
+/// Splitmix64's last steps: numbers that follow each other become unlike.
+pub fn mix(n: u64) -> u64 {
+    let mut h = n.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    h = (h ^ (h >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    h = (h ^ (h >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    h ^ (h >> 31)
+}
+
 /// How many entries on from the last one found a thing is looked for.
 const AHEAD: usize = 16;
 /// So many not found one after the other, and the next is looked for everywhere, so often a frame.
@@ -49,9 +57,10 @@ impl Standing {
         (self.next, self.missed, self.searches) = (0, 0, SEARCHES);
     }
 
-    /// Whether the thing of this shape at `at` stands still. `at` is counted from what it stands on (the home, which goes on with
+    /// A number for the thing of this shape at `at` if it stands still: the same for as long as it stands there, and another one for
+    /// another shape or another place (renderer/still_faces.rs adds them up). None while it moves. `at` is counted from what it stands on (the home, which goes on with
     /// the ship), and is a point off its axes, so that it is elsewhere when it has turned.
-    pub fn still(&mut self, shape: u64, at: Vec3) -> bool {
+    pub fn still(&mut self, shape: u64, at: Vec3) -> Option<u64> {
         let same = |s: &Stood| s.shape == shape && s.at.distance_squared(at) < SAME_M * SAME_M;
         let end = (self.next + AHEAD).min(self.before.len());
         let mut found = self.before[self.next..end].iter().position(same).map(|k| self.next + k);
@@ -70,7 +79,8 @@ impl Standing {
             }
         };
         self.now.push(stood);
-        self.frame - stood.since >= SETTLES
+        let [x, y, z] = stood.at.to_array().map(|v| u64::from(v.to_bits()));
+        (self.frame - stood.since >= SETTLES).then(|| mix(mix(mix(stood.shape) ^ x) ^ (y << 32 | z)))
     }
 }
 
@@ -81,7 +91,7 @@ mod tests {
     /// A frame of `things` (shape, place): which of them stand still.
     fn frame(book: &mut Standing, reuse: bool, things: &[(u64, Vec3)]) -> Vec<bool> {
         book.begin(reuse);
-        things.iter().map(|&(shape, at)| book.still(shape, at)).collect()
+        things.iter().map(|&(shape, at)| book.still(shape, at).is_some()).collect()
     }
 
     fn room(n: u64) -> Vec<(u64, Vec3)> {
@@ -108,6 +118,24 @@ mod tests {
             frame(&mut book, true, &things);
         }
         assert!(frame(&mut book, true, &things).iter().all(|s| *s), "it stopped");
+    }
+
+    #[test]
+    fn standing_a_things_number_stays_while_it_stands_there() {
+        let mut book = Standing::default();
+        let mut numbers = |x: f32, shape: u64| {
+            let mut last = None;
+            for n in 0..2 * SETTLES {
+                book.begin(true);
+                // A place that trembles as numbers off the ship do.
+                let now = book.still(shape, Vec3::new(x + 0.001 * (n % 3) as f32, 0.0, 1.0));
+                assert!(last.is_none() || now == last, "{now:?} after {last:?}");
+                last = now;
+            }
+            last.expect("it stands still")
+        };
+        let (here, there, other) = (numbers(1.0, 4), numbers(2.0, 4), numbers(2.0, 5));
+        assert!(here != there && there != other && here == numbers(1.0, 4));
     }
 
     #[test]

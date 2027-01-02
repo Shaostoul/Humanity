@@ -181,7 +181,7 @@ pub struct CullView {
     /// xyz the light (the eye for the sun tile), w the texel size per metre of depth (flat for the sun).
     pub origin: [f32; 4],
     /// x the light's shadow reach, y 1 for the orthographic sun tile, z 1 for a face that outlives the view
-    /// (`whole`).
+    /// (`whole`), w 1 for one that takes only what stands still and 2 for one that takes only the rest (`only`).
     pub info: [f32; 4],
     /// x the view's index in the atlas's view array.
     pub index: [u32; 4],
@@ -200,6 +200,12 @@ impl CullView {
         self
     }
 
+    /// A lamp's face that takes only what stands still, or only what does not (renderer/still_faces.rs).
+    pub fn only(mut self, still: bool) -> Self {
+        self.info[3] = if still { 1.0 } else { 2.0 };
+        self
+    }
+
     /// The near sun tile: its planes and its flat texel size.
     pub fn sun(planes: &[Vec4; 6], eye: Vec3, texel_m: f32, index: u32) -> Self {
         CullView { planes: planes.map(|p| p.to_array()), origin: [eye.x, eye.y, eye.z, texel_m], info: [0.0, 1.0, 0.0, 0.0], index: [index, 0, 0, 0] }
@@ -213,7 +219,7 @@ pub struct CullCaster {
     pub model: [f32; 16],
     /// xyz the sphere's centre in render space, w its radius (below 0 = unbounded).
     pub sphere: [f32; 4],
-    /// x the batch, y 1 for a celestial piece that casts into the near sun tile only, z and w which of a thing's two shapes it is
+    /// x the batch, y 1 for a celestial piece that casts into the near sun tile only and 2 more for what stands still, z and w which of a thing's two shapes it is
     /// and from where on the plainer casts (`plainer_shapes::Shape::told`).
     pub tag: [u32; 4],
     /// What the set's pipeline reads beside the matrix (`INSTANCE_BYTES`): zeros for a plain caster.
@@ -232,6 +238,12 @@ impl CullCaster {
     /// The same, with what its set's pipeline reads beside the matrix.
     pub fn with_extra(mut self, extra: [f32; 4]) -> Self {
         self.extra = extra;
+        self
+    }
+
+    /// It stands still (renderer/standing.rs).
+    pub fn standing(mut self, still: bool) -> Self {
+        self.tag[1] |= u32::from(still) << 1;
         self
     }
 
@@ -364,7 +376,10 @@ pub fn gpu_keeps(c: &CullCaster, v: &CullView, p: &CullParams) -> bool {
     if v.info[1] > 0.5 {
         return view_sphere_in() && big_enough(true);
     }
-    if c.tag[1] != 0 {
+    if c.tag[1] & 1 != 0 {
+        return false;
+    }
+    if v.info[3] > 0.5 && (c.tag[1] & 2 != 0) != (v.info[3] < 1.5) {
         return false;
     }
     let reach = v.info[0];
