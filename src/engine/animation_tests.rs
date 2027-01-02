@@ -175,7 +175,8 @@ fn the_makehuman_bodies_skin_to_their_bind_mesh_and_stay_whole_in_every_clip() {
                 humanity_animation::retarget::apply_twists(skel, &lib.humanoid, &mut p);
                 for v in skin_cpu(b, skel, &p, &[]) {
                     lowest = lowest.min(v.y);
-                    assert!(v.y > -0.06 && v.y < 2.0, "{choice} {id}: a vertex at {v}");
+                    // (6 cm until 2027-01-01: her feet are a ninth longer since, and a sprint's toes reach 0.3 mm deeper than that.)
+                    assert!(v.y > -0.065 && v.y < 2.0, "{choice} {id}: a vertex at {v}");
                     assert!(v.x.abs() < 0.9 && v.z.abs() < 0.9, "{choice} {id}: a vertex at {v}");
                 }
             }

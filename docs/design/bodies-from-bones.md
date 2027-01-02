@@ -226,7 +226,8 @@ does not have either. May we use the numbers:
 ## The space suit everybody wears (built 2026-12-24)
 
 The operator: "We'll just have everyone wearing a skin tight spacesuit without a helmet." It is the lowest layer, always on
-and under everything else. Nobody is ever drawn barer than in a swimsuit, in no page, picture or test, and a child is always in
+and under everything else. Nobody is ever drawn barer than in a swimsuit, in no page, picture or test (the one exception: the
+smooth, featureless clay study of "The bare form" above, adults only, never saved, seen only by the person themself), and a child is always in
 ordinary clothes. (Until 2026-12-29 the rule was: bare nowhere from the neck to the wrists and the ankles. The operator: "We're not
 making porn. A swim suit is acceptable attire. If we see the skin and it looks right then we know anything we put on top should
 look right too." The swimwear: "Swimwear", below.)
@@ -914,7 +915,7 @@ Checked against the code 2026-12-24:
 
 - Nothing is worked out each frame that can be worked out once when the body changes. Reuse obeys the off switch.
 - Sent to others: only the changed numbers, clamped by the relay.
-- Nobody barer than in a swimsuit, in the game, a picture or a test; a child in ordinary clothes. The suit is under every outfit.
+- Nobody barer than in a swimsuit, in the game, a picture or a test, but for the smooth clay study, adults only ("The bare form"); a child in ordinary clothes. The suit is under every outfit.
 - Works without any AI. No download is needed.
 - Made-up people only: never a real person's face or name.
 - Children, when they come: only ordinary clothed figures, with no body sliders beyond age and height.

@@ -1524,7 +1524,7 @@ fn shape_body(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, shape: &[(
                 *p += Vec3::from(*d) * w;
             }
         }
-        unfold_details(body, base, &mut muscle, &mut with, WIDER_EVERY);
+        unfold_details(body, base, &mut muscle, &mut with, WIDER_EVERY, &|_| true);
     }
     for (d, m) in detail.iter_mut().zip(&muscle) {
         *d += *m;
@@ -1539,7 +1539,12 @@ fn shape_body(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, shape: &[(
             }
         }
     }
-    unfold_details(body, base, &mut detail, &mut shaped, UNFOLD_PASSES);
+    unfold_details(body, base, &mut detail, &mut shaped, UNFOLD_PASSES, &|_| true);
+    // On the head, where no fold belongs, what is left is smoothed more widely. (On her face of 2027-01-01 every face slider at -1 left 2
+    // triangles turned over.)
+    let on_the_head: Vec<bool> = look.shared.region_names.iter().map(|r| ["head", "scalp", "neck"].contains(&r.as_str())).collect();
+    let head = |vi: u32| look.shared.regions.get(vi as usize).and_then(|&r| on_the_head.get(r as usize)).copied().unwrap_or(false);
+    unfold_details(body, base, &mut detail, &mut shaped, WIDER_EVERY, &head);
     for (d, h) in detail.iter_mut().zip(&hung) {
         *d += *h;
     }
@@ -2930,8 +2935,8 @@ const CREASE_RISE: f32 = std::f32::consts::FRAC_PI_3;
 /// from the body as made, or an edge creases `CREASE_RISE` sharper than as made, the corners'
 /// detail movement is smoothed toward their neighbours' (pass after pass, the fold's corners and
 /// the ring around them, one ring more after every `wider` passes), until nothing is folded. A look that folds nothing is untouched,
-/// and a look with no detail value costs nothing here.
-fn unfold_details(body: &LoadedBody, base: &BodyBase, detail: &mut [Vec3], shaped: &mut [Vec3], wider: usize) {
+/// and a look with no detail value costs nothing here. Only triangles whose corners are all `of` the part asked for are looked at.
+fn unfold_details(body: &LoadedBody, base: &BodyBase, detail: &mut [Vec3], shaped: &mut [Vec3], wider: usize, of: &dyn Fn(u32) -> bool) {
     if detail.iter().all(|d| *d == Vec3::ZERO) {
         return;
     }
@@ -2943,7 +2948,7 @@ fn unfold_details(body: &LoadedBody, base: &BodyBase, detail: &mut [Vec3], shape
     for prim in &body.model.primitives {
         for tri in prim.indices.chunks_exact(3) {
             let (Some(a), Some(b), Some(c)) = (base.sole(g0 + tri[0] as usize), base.sole(g0 + tri[1] as usize), base.sole(g0 + tri[2] as usize)) else { continue };
-            if moved(a) || moved(b) || moved(c) {
+            if (moved(a) || moved(b) || moved(c)) && of(a) && of(b) && of(c) {
                 tris.push([a, b, c]);
             }
         }
