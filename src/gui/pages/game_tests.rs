@@ -490,6 +490,9 @@ fn who_may_enter_is_said_before_going_in_with_the_way_to_ask() {
             let said: Vec<&str> = ["line.small_group", "line.as_a_visitor", "line.world_shut"].into_iter().filter(|k| on_page.contains(&whole(k))).collect();
             assert_eq!(said, if told { vec![key] } else { vec![] }, "{who:?}, {role:?}");
             assert_eq!(on_page.iter().any(|x| x == t("line.how_to_ask")), told && who == Some(Who::Verified), "the way to ask: {who:?}, {role:?}");
+            // Under the button itself, where it would put them in a world of their own (first-hour-2027-01.md row 32).
+            let own = on_page.iter().filter(|x| *x == t("game.opens_own")).count();
+            assert_eq!(own, usize::from(told && who != Some(Who::Visitors)), "what the button opens: {who:?}, {role:?}");
         }
     }
 
@@ -506,6 +509,7 @@ fn who_may_enter_is_said_before_going_in_with_the_way_to_ask() {
     let card = texts(&page(&ctx, &theme, &mut gs, Vec::new()));
     assert!(card.iter().any(|x| x == t("line.ask_found")) && !card.contains(&words), "{card:?}");
     assert!(!card.iter().any(|x| x == t("line.own_world")), "they are in no world yet: {card:?}");
+    assert!(card.iter().any(|x| x == t("game.opens_own")), "and the button still opens their own: {card:?}");
     click(&ctx, &theme, &mut gs, t("line.try_again"), 0);
     assert_eq!(gs.world_people.line.asked, Some(Ask::HowToAsk), "asked from here: they are in no world");
 

@@ -414,6 +414,11 @@ fn who_may_enter(state: &GuiState) -> Option<&'static str> {
     }
 }
 
+/// Whether going into the world of the server they are on opens one of their own for this person, as the server's rules and its last answer have it.
+pub fn opens_their_own(state: &GuiState) -> bool {
+    matches!(state.world_people.line.wait, Some(Wait::VerifiedOnly(_))) || matches!(who_may_enter(state), Some("line.small_group" | "line.world_shut"))
+}
+
 /// On the Game page, for whoever can't simply go in: what anybody can do right away, and how it is with the shared world ([`who_may_enter`]), with the
 /// way to ask where only verified people come in. The website says the same before the download (web/shared/world-for.js).
 pub fn draw_who_may_enter(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {

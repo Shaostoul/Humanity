@@ -29240,6 +29240,7 @@ window.HOS_I18N_EN = {
     "accord_no": "Not declared",
     "new_line": "A home in the fleet, saved on this computer. First you choose how you look.",
     "new_world": "A world of your own",
+    "opens_own": "For now this button opens a world of your own.",
     "others": "Other places",
     "others_hint": "Your own worlds and the servers you know. The gear on each shows its rules.",
     "own_home": "A home is yours here if you want it: {{home}}.",
