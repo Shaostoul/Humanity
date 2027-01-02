@@ -592,7 +592,7 @@ mod tests {
     /// comes up; with hints Off it does not.
     #[test]
     fn a_hint_shows_on_keyboard_focus_unless_hints_are_off() {
-        for (mode, want) in [(HintDisplay::Full, true), (HintDisplay::Hover, true), (HintDisplay::Off, false)] {
+        for (mode, want) in [(HintDisplay::Always, true), (HintDisplay::Asked, true), (HintDisplay::Off, false)] {
             let ctx = crate::gui::headless::context();
             ctx.global_style_mut(|s| {
                 s.interaction.tooltip_delay = 0.0;
@@ -629,8 +629,8 @@ mod tests {
 
     #[test]
     fn a_hint_shows_on_hover_unless_hints_are_off() {
-        assert!(hover_shows_tip(HintDisplay::Full), "Full shows the hint");
-        assert!(hover_shows_tip(HintDisplay::Hover), "Hover shows the hint");
+        assert!(hover_shows_tip(HintDisplay::Always), "Full shows the hint");
+        assert!(hover_shows_tip(HintDisplay::Asked), "Hover shows the hint");
         assert!(!hover_shows_tip(HintDisplay::Off), "Off hides it");
     }
 

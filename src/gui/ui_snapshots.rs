@@ -1401,13 +1401,30 @@ fn theme_under_attack(name: &str, style: u8, time: f32) {
 
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
-    fn snapshot_settings_full() {
-    // The WHOLE settings page (left nav + all sections), so the per-section
-    // accent tint bands (v0.1114) are visible; the per-section snapshots above
-    // render one draw_*_content bare, without the band the page loop adds.
-    render_page_png("settings_full", 1400, 1600, |ctx, theme, state| {
-        crate::gui::pages::settings::draw(ctx, theme, state);
-    });
+    fn snapshot_settings_front() {
+    // Settings as it opens (2027-01-01): nine pictures, on a computer and on a phone.
+    for (name, w, h) in [("settings_front", 1440, 900), ("settings_front_phone", 412, 915)] {
+        humanity_core::platform::device::set_phone_preview_here(Some(w < 600));
+        render_page_png(name, w, h, |ctx, theme, state| {
+            state.profile.user_name = "Maria-9".into();
+            state.prefs.settings.front = true;
+            crate::gui::pages::settings::draw(ctx, theme, state);
+        });
+    }
+    humanity_core::platform::device::set_phone_preview_here(None);
+}
+
+/// Each part of Settings open, as its picture opens it, to its end or 2,000 points down.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_settings_parts() {
+    for group in crate::gui::pages::settings::groups::all() {
+        render_page_png(&format!("settings_part_{}", group.id), 1440, 2000, |ctx, theme, state| {
+            state.prefs.settings.front = false;
+            state.prefs.settings.category = group.sections[0];
+            crate::gui::pages::settings::draw(ctx, theme, state);
+        });
+    }
 }
 
 /// "Find a setting" (2026-12-24) with "GUI scale" typed, then the first thing found gone to: its row, ringed.
@@ -1423,8 +1440,7 @@ fn snapshot_settings_find() {
                 state.go(crate::gui::GuiPage::Settings, crate::gui::How::Beside);
                 state.prefs.settings.find = crate::gui::pages::settings::find::Finder::looking_for("GUI scale");
             }
-            // The rows it finds are the ones the first frame drew. The section named at the top is a frame
-            // behind, so the picture of the phone, its third frame, still says the first section.
+            // The rows it finds are the ones the first frame drew.
             if drawn.get() == 2 {
                 crate::gui::pages::settings::find::open_first(state);
             }
@@ -1453,7 +1469,7 @@ fn snapshot_settings_find() {
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_audio_settings_hints_hover() {
     render_page_png("audio_settings_hints_hover", 960, 1100, |ctx, theme, state| {
-        state.prefs.settings.hint_display = crate::gui::HintDisplay::Hover;
+        state.prefs.settings.hint_display = crate::gui::HintDisplay::Asked;
         settings_panel(ctx, theme, state, crate::gui::pages::settings::draw_audio_content);
     });
 }

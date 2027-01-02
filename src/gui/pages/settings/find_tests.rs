@@ -6,7 +6,7 @@ use egui::Vec2;
 use crate::gui::pages::apps::tests::{at, exact, texts};
 
 const DESKTOP: Vec2 = Vec2::new(1600.0, 900.0);
-/// A phone held upright: the sections are a list across the top there.
+/// A phone held upright: the box stands under the title there.
 const PHONE: Vec2 = Vec2::new(412.0, 915.0);
 
 struct Page {
@@ -103,7 +103,7 @@ fn a_press_goes_to_the_setting_and_marks_it() {
     for size in [DESKTOP, PHONE] {
         let mut p = page(size);
         let ring = |p: &Page| p.state.prefs.settings.find.marked.is_some();
-        // The last section but two, far down the page.
+        // Under another picture than the one looked from.
         let name = t("settings.controls.invert_y");
         let out = p.look_for(name);
         p.click(p.result(&out, name));
@@ -131,6 +131,7 @@ fn a_press_goes_to_the_setting_and_marks_it() {
 fn a_setting_gone_to_names_its_own_section() {
     humanity_core::platform::device::set_phone_preview_here(Some(true));
     let mut p = page(PHONE);
+    p.look_for("a");
     let mut firsts: Vec<(SettingsCategory, String)> = Vec::new();
     for (section, row) in &p.state.prefs.settings.find.rows {
         if !firsts.iter().any(|(s, _)| s == section) {
@@ -159,6 +160,7 @@ fn a_setting_gone_to_names_its_own_section() {
 #[test]
 fn every_setting_and_section_is_found_by_its_name() {
     let mut p = page(DESKTOP);
+    p.look_for("a");
     let rows: Vec<_> = p.state.prefs.settings.find.rows.iter().map(|(c, r)| Found::Setting(*c, r.name.clone())).collect();
     assert!(rows.len() > 80, "the page's settings are heard: {}", rows.len());
     for row in rows {
@@ -176,23 +178,39 @@ fn every_setting_and_section_is_found_by_its_name() {
     assert!(exact(&out, t("settings.find.none")), "it says so: {:?}", texts(&out));
     p.click(at(&out, t("settings.find.all")).expect("the way back").center());
     let out = p.draw(2, 0.0);
-    assert!(exact(&out, section_name(SettingsCategory::Wallet)) && !p.state.prefs.settings.find.searching(), "the sections again");
+    assert!(exact(&out, t("settings.groups.sound")) && !p.state.prefs.settings.find.searching(), "the pictures again");
 }
 
-/// EVERY SECTION LISTED IS ON THE PAGE: pressed in the list, its title comes into sight. Credits was
-/// listed and never drawn from 2026-08-26 to 2026-12-24 (BUG-792).
-// Seen red 2026-12-25 with the last section left out of the scroll, as it was: "Credits is drawn beside the
-// list, not only in it: [16.0]".
+/// EVERY SECTION CAN BE OPENED FROM THE FRONT: its picture is there, a press on it opens its part, and the
+/// section stands there under its name. Credits was listed and never drawn from 2026-08-26 to 2026-12-24 (BUG-792).
 #[test]
-fn every_section_listed_is_on_the_page() {
-    let mut p = page(Vec2::new(1600.0, 90_000.0));
-    let out = p.draw(2, 0.0);
-    for (id, cat) in SECTIONS {
-        let name = section_name(*cat);
-        let at: Vec<f32> = texts(&out).iter().filter(|(w, _)| w == name).map(|(_, r)| r.left()).collect();
-        let list = at.iter().copied().fold(f32::INFINITY, f32::min);
-        assert!(at.iter().any(|x| *x > list + 100.0), "{id} is drawn beside the list, not only in it: {at:?}");
+fn every_section_is_opened_from_the_front() {
+    for group in super::super::groups::all() {
+        let mut p = page(Vec2::new(1600.0, 40_000.0));
+        let out = p.draw(2, 0.0);
+        let name = t_dyn(&group.name);
+        p.click(at(&out, name).unwrap_or_else(|| panic!("{name} is on the front")).center());
+        let out = p.draw(3, 0.0);
+        assert!(!p.state.prefs.settings.front && group.sections.contains(&p.state.prefs.settings.category), "{name} opened");
+        assert!(exact(&out, name), "its name stands at the top");
+        for cat in &group.sections {
+            let named = texts(&out).iter().filter(|(w, _)| w == section_name(*cat)).count();
+            assert!(group.sections.len() == 1 || named >= 2, "{} stands in the row at the top and over its settings: {named}", section_name(*cat));
+        }
+        p.click(at(&out, t("settings.front.back")).expect("the way back").center());
+        assert!(p.state.prefs.settings.front, "back at the pictures");
     }
+}
+
+/// WHAT IS LOOKED FOR IS HEARD FROM EVERY SECTION, and nobody sees or presses what is drawn for that.
+#[test]
+fn the_sections_heard_while_looking_are_not_seen() {
+    let mut p = page(DESKTOP);
+    let out = p.look_for("qwxz");
+    let heard: std::collections::BTreeSet<&str> = p.state.prefs.settings.find.rows.iter().map(|(c, _)| section_name(*c)).collect();
+    assert!(heard.len() >= 12, "most sections have settings with names: {heard:?}");
+    let seen: Vec<String> = texts(&out).into_iter().map(|(w, _)| w).collect();
+    assert!(seen.len() < 12, "only the head and the words that nothing is found: {seen:?}");
 }
 
 /// THE DATA FILE NAMES REAL THINGS: every setting in it is a row the page draws, every section has
@@ -201,7 +219,8 @@ fn every_section_listed_is_on_the_page() {
 // do not say their names (named_rows::heading): "graphics.anti_aliasing is a setting on the page".
 #[test]
 fn the_other_words_are_for_real_settings() {
-    let p = page(DESKTOP);
+    let mut p = page(DESKTOP);
+    p.look_for("a");
     let other = read();
     let said = |key: &str| assert!(!t_dyn(key).is_empty() && t_dyn(key) != key, "{key} has words");
     assert!(!other.settings.is_empty());

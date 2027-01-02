@@ -98,10 +98,10 @@ fn a_picture_says_its_name_in_bold_and_a_word_does_not_repeat_itself() {
         Button::secondary(t("nav.back")).hint("nav.back_hint").show(ui, theme);
     };
     for (what, control) in [("an icon", &icon as &dyn Fn(&mut Ui, &Theme)), ("a button", &button), ("above a bar", &above)] {
-        assert_eq!(read(HintDisplay::Full, control), [name, name, hint], "{what}: its name, painted twice (bold), then its hint");
+        assert_eq!(read(HintDisplay::Always, control), [name, name, hint], "{what}: its name, painted twice (bold), then its hint");
         assert_eq!(read(HintDisplay::Off, control), [name, name], "{what} with hints off: its name alone");
     }
-    assert_eq!(read(HintDisplay::Full, &words), [hint], "a button with its name on it");
+    assert_eq!(read(HintDisplay::Always, &words), [hint], "a button with its name on it");
     assert!(read(HintDisplay::Off, &words).is_empty(), "and nothing with hints off");
 }
 
@@ -121,7 +121,7 @@ fn an_icons_hint_goes_on_from_it_on_one_line() {
         // The ordinary hint's wait, which this one does not keep.
         ctx.global_style_mut(|s| s.interaction.tooltip_delay = 1.0e6);
         let (spot, pivot) = if right { (icon.left_center(), egui::Align2::RIGHT_CENTER) } else { (icon.right_center(), egui::Align2::LEFT_CENTER) };
-        let mode = std::cell::Cell::new(HintDisplay::Full);
+        let mode = std::cell::Cell::new(HintDisplay::Always);
         let mut draw = |ctx: &egui::Context| {
             set_mode(ctx, mode.get());
             ctx.root_ui(|root| {

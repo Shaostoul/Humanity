@@ -1,10 +1,11 @@
-//! Settings > "Find a setting" (2026-12-24): a box over the sections; a word typed there lists the
+//! Settings > "Find a setting" (2026-12-24): a box at the top of the page; a word typed there lists the
 //! settings it means, and a press goes to one and marks it. Asked for by the operator's own search:
 //! "Where's the GUI scale slider? I want to see if the menu feels better if I increase my scale."
 //! It was there, called "Font Size".
 //!
 //! WHAT IT FINDS is read off the page (widgets/named_rows.rs): every row the page drew in the frame
-//! before, by the name it shows, so a new setting is found the day it is drawn. What people CALL
+//! before, by the name it shows, so a new setting is found the day it is drawn; while something is typed
+//! every section is drawn for that, out of sight (settings.rs `hear_all`). What people CALL
 //! those things is data, data/gui/settings_find.json (the website's Settings reads the same file):
 //! for a setting or a section, the key of its other words in data/i18n ("scale, GUI scale, zoom"),
 //! so each language adds its own. How the app looks is on the Theme page, so words for that lead there.
@@ -85,6 +86,11 @@ impl Finder {
         !self.typed.trim().is_empty()
     }
 
+    /// Nothing is looked for any more.
+    pub(crate) fn stop(&mut self) {
+        self.typed.clear();
+    }
+
     /// For a picture: the box with `words` typed.
     #[cfg(test)]
     pub(crate) fn looking_for(words: &str) -> Self {
@@ -140,10 +146,8 @@ pub(crate) fn box_id() -> egui::Id {
     egui::Id::unique("settings_find_box")
 }
 
-/// The box, and under it, while something is typed, what it means. True while it does: the sections
-/// give way to it. `tallest`: how tall the list of results may be.
-pub(super) fn show(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tallest: f32) -> bool {
-    let still = state.prefs.settings.reduce_motion;
+/// The box, `width` wide. Enter goes to the first thing found.
+pub(super) fn field(ui: &mut egui::Ui, state: &mut GuiState, width: f32) {
     let finder = &mut state.prefs.settings.find;
     let was = finder.searching();
     let field = ui.add(
@@ -151,30 +155,37 @@ pub(super) fn show(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, talle
             .id(box_id())
             .touch(ui)
             .hint_text(t("settings.find.box"))
-            .desired_width(ui.available_width()),
+            .desired_width(width),
     );
     crate::gui::visible_area::keep_in_view(ui, &field);
     let field = field.called(t("settings.find.box")).hint("settings.find.box_hint");
     let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-    if !finder.searching() {
-        return false;
-    }
-    if !was {
+    if finder.searching() && !was {
         // Read as the first letter is typed, so an edit to the file is found without a restart.
         finder.other = read();
     }
+    if entered && finder.searching() {
+        if let Some(first) = finder.found().into_iter().next() {
+            open(state, first);
+        }
+    }
+}
+
+/// What the typed words mean, in place of the page while something is typed.
+pub(super) fn results(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    let still = state.prefs.settings.reduce_motion;
+    let finder = &mut state.prefs.settings.find;
     let found = finder.found();
-    let mut go = if entered { found.first().cloned() } else { None };
-    ui.add_space(theme.spacing_sm);
-    if widgets::Button::secondary(t("settings.find.all")).hint("settings.find.all_hint").full_width().show(ui, theme) {
-        finder.typed.clear();
+    if widgets::Button::secondary(t("settings.find.all")).hint("settings.find.all_hint").show(ui, theme) {
+        finder.stop();
     }
     ui.add_space(theme.spacing_sm);
     if found.is_empty() {
         ui.label(RichText::new(t("settings.find.none")).size(theme.font_size_body).color(theme.text_secondary()));
-        return true;
+        return;
     }
-    let area = ScrollArea::vertical().max_height(tallest).auto_shrink([false, true]);
+    let mut go = None;
+    let area = ScrollArea::vertical().auto_shrink([false, true]);
     let list = widgets::fling::vertical(ui, "settings_find_results", still, area, |ui| {
         for f in &found {
             if result(ui, theme, f).clicked() {
@@ -186,7 +197,6 @@ pub(super) fn show(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, talle
     if let Some(f) = go {
         open(state, f);
     }
-    true
 }
 
 /// One result: its name, and under a setting's the section it is in, in that section's colour.
@@ -216,6 +226,7 @@ fn open(state: &mut GuiState, found: Found) {
     use crate::gui::{history::Place, How};
     let finder = &mut state.prefs.settings.find;
     finder.wanted = None;
+    finder.stop();
     match found {
         Found::Section(cat) => state.go_to(Place::settings(cat), How::Beside),
         Found::Setting(cat, name) => {

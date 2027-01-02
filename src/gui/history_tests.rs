@@ -148,6 +148,22 @@ fn a_settings_section_is_a_step() {
     assert!(s.back() && s.shell.active_page == GuiPage::Chat);
 }
 
+/// Settings opens on its front, its nine pictures; a part of it is a step from there, and Back shows them again.
+#[test]
+fn settings_opens_on_its_front() {
+    let mut s = on(&[GuiPage::Chat]);
+    s.go(GuiPage::Settings, How::Beside);
+    assert!(s.prefs.settings.front);
+    s.go_to(Place::settings(SettingsCategory::Audio), How::Beside);
+    s.note_place();
+    assert!(!s.prefs.settings.front, "the part asked for");
+    assert!(s.back() && s.shell.active_page == GuiPage::Settings && s.prefs.settings.front, "Back shows the front");
+    assert!(s.forward() && !s.prefs.settings.front, "Forward the part");
+    s.go(GuiPage::Chat, How::Beside);
+    s.go(GuiPage::Settings, How::Beside);
+    assert!(s.prefs.settings.front, "opened from a menu it is the front again");
+}
+
 /// A channel clicked on the Chat page is a step, seen by the history; Back opens the channel
 /// before the way its row does (the room's messages asked for again).
 #[test]

@@ -77,6 +77,8 @@ impl LabelReach {
 
 #[cfg(feature = "native")]
 pub struct SettingsState {
+    /// The front of Settings shows, its nine pictures (pages/settings/front.rs), and not the part `category` is in.
+    pub front: bool,
     pub category: SettingsCategory,
     /// When set, the settings page scrolls to this section and clears the field.
     pub scroll_to_section: Option<SettingsCategory>,
@@ -574,6 +576,7 @@ impl SettingsState {
 impl Default for SettingsState {
     fn default() -> Self {
         Self {
+            front: true,
             category: SettingsCategory::Graphics,
             scroll_to_section: None,
             find: Default::default(),

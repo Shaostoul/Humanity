@@ -541,11 +541,10 @@ pub struct AppConfig {
     /// (navigation rung 2, pages/escape_menu.rs); on by default.
     #[serde(default = "default_true")]
     pub nav_preview: bool,
-    /// How the Settings page shows each control's description (v0.1116): Full
-    /// (inline + tightened) / Hover ("(?)" marker) / Off. Absent in old configs
-    /// => Full, the default. Serialized by variant name, so it is stable across
-    /// reorderings of the enum. See `crate::gui::HintDisplay`.
-    #[serde(default)]
+    /// How a setting's words are shown (v0.1116; 2027-01-01): Asked (behind the ? at the end of its
+    /// line, what the app comes with) / Always / Off. Saved by the choice's name.
+    /// See `crate::gui::HintDisplay`.
+    #[serde(default, deserialize_with = "crate::gui::HintDisplay::read_kept")]
     pub hint_display: crate::gui::HintDisplay,
     /// The language the app's words are shown in (2026-10-22, the ELI5
     /// mandate): a `data/i18n/<code>.json` code. Any word that language has not
@@ -3227,14 +3226,16 @@ mod play_mode_tests {
             assert_eq!(m, back, "HintDisplay must survive a config round-trip");
         }
         // The serialized form is the stable variant name, not a discriminant.
-        assert_eq!(serde_json::to_string(&HintDisplay::Full).unwrap(), "\"Full\"");
-        assert_eq!(serde_json::to_string(&HintDisplay::Hover).unwrap(), "\"Hover\"");
+        assert_eq!(serde_json::to_string(&HintDisplay::Asked).unwrap(), "\"Asked\"");
+        assert_eq!(serde_json::to_string(&HintDisplay::Always).unwrap(), "\"Always\"");
         assert_eq!(serde_json::to_string(&HintDisplay::Off).unwrap(), "\"Off\"");
-        // A pre-v0.1116 config has no hint_display field: serde(default) must
-        // fill in Full (descriptions visible + tightened).
-        let minimal = r#"{"server_url":"","user_name":"","public_key_hex":"","completed_onboarding":false}"#;
-        let cfg: AppConfig = serde_json::from_str(minimal).unwrap();
-        assert_eq!(cfg.hint_display, HintDisplay::Full);
+        // No word for it, and a word for none of the choices (the old "Full"): what the app comes with,
+        // and the rest of the file is read.
+        for kept in ["", r#","hint_display":"Full""#] {
+            let text = format!(r#"{{"server_url":"https://a.example","user_name":"","public_key_hex":"","completed_onboarding":false{kept}}}"#);
+            let cfg: AppConfig = serde_json::from_str(&text).unwrap();
+            assert_eq!((cfg.hint_display, cfg.server_url.as_str()), (HintDisplay::Asked, "https://a.example"));
+        }
     }
 
     #[test]

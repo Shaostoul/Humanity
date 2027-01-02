@@ -43,9 +43,26 @@ pub fn heading(ui: &mut Ui, theme: &Theme, name: &str) -> Response {
     words
 }
 
+/// Something with no row of its own (a round button and its words) says where it stands, so that the ? of its words
+/// ([`super::setting_more`]) stands beside it. It is not found by its name.
+pub fn beside(ui: &Ui, name: &str, rect: Rect) {
+    ui.data_mut(|d| d.insert_temp(last_id(), Some((ui.ctx().cumulative_pass_nr(), NamedRow { name: name.to_string(), rect }))));
+}
+
+fn last_id() -> Id {
+    Id::unique("hos_named_row_last")
+}
+
+/// The row drawn last in this pass, once: what the words after it belong to.
+pub(super) fn take_last(ui: &Ui) -> Option<NamedRow> {
+    let last = ui.data_mut(|d| d.get_temp_mut_or_default::<Option<(u64, NamedRow)>>(last_id()).take());
+    last.filter(|(pass, _)| *pass == ui.ctx().cumulative_pass_nr()).map(|(_, row)| row)
+}
+
 /// A row says itself (the three widgets call it).
 pub(super) fn note(ui: &Ui, name: &str, rect: Rect) {
     super::finder::note(ui, name, rect);
+    beside(ui, name, rect);
     ui.data_mut(|d| {
         if let Some(rows) = d.get_temp_mut_or_default::<Heard>(id()) {
             rows.push(NamedRow { name: name.to_string(), rect });

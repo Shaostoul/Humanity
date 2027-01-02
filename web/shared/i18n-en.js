@@ -4112,15 +4112,26 @@ window.HOS_I18N_EN = {
       "star_catalog_tier_choice_hint": "Choose which star catalogue loads the next time you enter the world.",
       "window_mode_choice_hint": "Switch the window to this mode. It changes at once."
     },
-    "hints": "Hints",
-    "hints_desc": "How help is shown. Full: each setting's description under it, and a hint when you rest the pointer on a button or box. Hover: the descriptions hide behind a small (?) you point at, and the hints still show. Off: no descriptions and no hints, only the name of a button that is just a picture, for when you know your way around.",
+    "groups": {
+      "chat": "Chat",
+      "computer": "This computer",
+      "game": "The game",
+      "look": "Look and language",
+      "privacy": "Privacy and safety",
+      "sound": "Sound"
+    },
+    "hints": "Explanations",
+    "hints_always": "Always",
+    "hints_always_hint": "Shows every setting's words under it, all the time.",
+    "hints_asked": "When I ask",
+    "hints_asked_hint": "One line a setting: press the small ? at its end to read what it does.",
+    "hints_desc": "How a setting explains itself. When I ask: one line a setting, and a small ? at its end that opens the words. Always: the words stand under every setting. Never: no words, and no hints over buttons.",
     "hints_full": "Full",
     "hints_hover": "Hover",
-    "hints_off": "Off",
+    "hints_off": "Never",
     "show_simple": "Show Simple Explanations",
     "show_simple_desc": "Plain-language descriptions on every page",
     "section_option_hint": "Shows this part of Settings: the page scrolls to it.",
-    "section_pick_hint": "Jumps to a part of Settings. On a narrow screen, such as a phone held upright, the parts are listed here instead of in a column beside them, so each gets the whole width.",
     "sections": {
       "account": "Account",
       "ai": "AI",
@@ -4309,6 +4320,21 @@ window.HOS_I18N_EN = {
     "reveal_phrase": "Reveal recovery phrase",
     "restore_replaces": "Restoring replaces the identity on this device: write down its recovery phrase first if you still need it.",
     "key_not_kept": "This identity is not kept on this device yet: set a passphrase to keep it. Until you do, it is gone when the app closes, unless you wrote down its recovery phrase.",
+    "front": {
+      "back": "All settings",
+      "back_hint": "Goes back to the pictures Settings opens on.",
+      "free": "{{space}} GB free",
+      "letter": "A",
+      "loud": "Loudness {{percent}} %",
+      "mouse": "Mouse speed {{speed}}",
+      "never_quiet": "No quiet hours",
+      "no_name": "No name yet",
+      "own_choice": "Your own choice",
+      "quiet": "Quiet from {{from}} to {{to}}",
+      "sample_message": "Maria wrote to you",
+      "sample_ripe": "Your tomatoes are ripe",
+      "size": "Size {{percent}} %, {{language}}"
+    },
     "gameplay": {
       "body_heat_desc": "Your body makes heat and the weather takes it away: walking warms you, clothes and shelter keep the heat in, and wind, rain and wet clothes pull it out. Ordinary clothes are fine all day at 15 to 25 C. Realistic is the real heat balance: hours standing still in the cold wind, or hard work in the heat, can make you hypothermic or give you heatstroke, and below a {{cold}} C core or above {{heat}} C you take lasting harm. Forgiving uses the same weather, clothes and shelter, but your temperature moves only half as far from normal: where the real balance would put you at {{cold}} C, you read {{cold_read}} C. So harm waits until the real balance would have you below about {{cold_real}} C or above about {{heat_real}} C, and then comes at half the rate for each degree you read past {{cold}} C or {{heat}} C.",
       "death_desc": "What dying costs. Either way you wake in the respawner with full health. Simplified: you keep everything you carried, and nothing is lost. Realistic: everything in your backpack stays where you fell, in a pack marked on your screen; what you wear and what you have equipped stay on you, and so do your skills and home storage. Walk back to it and press {{interact}} to take back as much as your backpack holds; the rest stays in the pack. If you fell where no one can stand, in open space or deep water, it lies at the nearest place you can walk to. It stays for {{keep}} of play, counted only while you are in the world and alive, never while the game is closed, then it is gone. On a shared server only you can see or take your pack.",
@@ -4442,6 +4468,10 @@ window.HOS_I18N_EN = {
     "video_start_set_hint": "Every new video starts at the same volume, the one you choose below, whatever the last video was turned to.",
     "video_start_volume": "Set volume %",
     "video_start_volume_hint": "The volume every new video starts at, from 0% (silent) to 100% (full). Some videos are recorded much louder than others, so a low start like 5% keeps a loud one from blasting.",
+    "more": {
+      "about": "What {{setting}} does",
+      "about_this": "What this does"
+    },
     "music": {
       "title": "Music",
       "loudness_where": "How loud the music is: Music Volume under Settings > Audio, with Even out loudness and the recorded instruments.",

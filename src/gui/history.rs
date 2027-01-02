@@ -200,6 +200,10 @@ impl GuiState {
         }
         self.note_page_left();
         self.shell.active_page = page;
+        // Settings opens on its front, unless whoever opens it has named a section.
+        if page == GuiPage::Settings && self.prefs.settings.scroll_to_section.is_none() {
+            self.settings_front();
+        }
         // The page's own place as it stands; a page with none seen keeps the place the history
         // is already on for it (a menu click on Settings while in its Audio section).
         let at = match self.observed_at(page) {
@@ -367,6 +371,7 @@ impl GuiState {
         match &place.at {
             At::Page => {}
             At::Settings(c) => {
+                self.prefs.settings.front = false;
                 self.prefs.settings.category = *c;
                 self.prefs.settings.scroll_to_section = Some(*c);
             }
@@ -400,8 +405,8 @@ impl GuiState {
             match place.page {
                 // The how-to list is the how-to page with nothing open.
                 GuiPage::HowTo => self.tools.how_to.open = None,
-                // Settings with no section chosen is its top, as `/settings` with no `#` is.
-                GuiPage::Settings => self.prefs.settings.scroll_to_section = Some(SettingsCategory::Account),
+                // Settings with no section chosen is its front, as `/settings` with no `#` is.
+                GuiPage::Settings => self.settings_front(),
                 _ => {}
             }
         }
@@ -443,8 +448,16 @@ impl GuiState {
         }
     }
 
-    /// The place a page shows now, for the pages whose places are seen (`None`: Settings, whose
-    /// section follows the scroll, and the pages with no places of their own).
+    /// Settings on its front, with nothing looked for.
+    fn settings_front(&mut self) {
+        let settings = &mut self.prefs.settings;
+        settings.front = true;
+        settings.scroll_to_section = None;
+        settings.find.stop();
+    }
+
+    /// The place a page shows now, for the pages whose places are seen (`None`: a part of Settings,
+    /// whose section follows the scroll, and the pages with no places of their own).
     pub(crate) fn observed_at(&self, page: GuiPage) -> Option<At> {
         Some(match page {
             GuiPage::Chat => At::Chat {
@@ -459,6 +472,7 @@ impl GuiState {
             GuiPage::Theme => At::Section(self.prefs.theme_page.part.clone()),
             GuiPage::ServerSettings => At::Section(self.servers.server_settings_page.topic.clone()),
             GuiPage::Profile => At::Section(self.profile.active_profile_section.clone()),
+            GuiPage::Settings if self.prefs.settings.front => At::Page,
             _ => return None,
         })
     }

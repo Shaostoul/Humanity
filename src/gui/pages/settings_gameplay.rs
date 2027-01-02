@@ -214,7 +214,7 @@ mod tests {
             }
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 3600.0))), time: Some(i as f64 / 60.0), events, ..Default::default() };
             out = Some(ctx.run_pass(input, |ctx| {
-                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, state, HintDisplay::Full)));
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ui, &theme, state, HintDisplay::Always)));
             }));
         }
         out.unwrap()

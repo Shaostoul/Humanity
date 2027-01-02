@@ -163,7 +163,6 @@ thread_local! {
 /// hint mode asks (inline, behind a (?), or not at all). Every control on this page is followed by
 /// one; `every_graphics_control_states_its_cost` holds it.
 pub(crate) fn graphics_hint(ui: &mut egui::Ui, theme: &Theme, mode: crate::gui::HintDisplay, id: &str) {
-    use crate::gui::HintDisplay;
     let reg = registry();
     let Some(row) = reg.row(id) else {
         log::warn!("[Graphics] no row for {id} in data/gui/graphics_settings.ron");
@@ -177,17 +176,11 @@ pub(crate) fn graphics_hint(ui: &mut egui::Ui, theme: &Theme, mode: crate::gui::
         None => cost_line(reg, row, &frame_costs::snapshot()),
     });
     let hint_key = row.hint_key();
-    match mode {
-        HintDisplay::Full => {
-            let saved = ui.spacing().item_spacing.y;
-            ui.spacing_mut().item_spacing.y = theme.spacing_xs;
-            widgets::glossary_words(ui, theme, t_marked_dyn(&hint_key), theme.font_size_small, theme.text_muted());
-            ui.label(RichText::new(cost).size(theme.font_size_small).color(theme.text_muted()).italics());
-            ui.spacing_mut().item_spacing.y = saved;
-            ui.add_space(theme.spacing_md);
-        }
-        _ => widgets::setting_hint(ui, theme, mode, &format!("{}\n\n{}", t_dyn(&hint_key), cost)),
-    }
+    let tip = format!("{}\n\n{}", t_dyn(&hint_key), cost);
+    widgets::setting_more::show(ui, theme, mode, &tip, |ui| {
+        widgets::glossary_words(ui, theme, t_marked_dyn(&hint_key), theme.font_size_small, theme.text_secondary());
+        ui.label(RichText::new(cost).size(theme.font_size_small).color(theme.text_muted()));
+    });
 }
 
 /// The key of a window mode's name (`graphics.window_mode_choice.<key>`).

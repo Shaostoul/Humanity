@@ -205,7 +205,7 @@ mod tests {
         let ctx = crate::gui::headless::context();
         let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
             ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
-                draw_view(ui, &theme, HintDisplay::Full, view, not_used);
+                draw_view(ui, &theme, HintDisplay::Always, view, not_used);
             }));
         });
         out.shapes
@@ -245,7 +245,7 @@ mod tests {
             out = Some(ctx.run_pass(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ctx| {
                 ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                     room = ui.max_rect().right();
-                    draw_view(ui, &theme, HintDisplay::Full, &view, &not_used_sample());
+                    draw_view(ui, &theme, HintDisplay::Always, &view, &not_used_sample());
                 }));
             }));
         }

@@ -38,6 +38,7 @@ fn read(rel: &str) -> String {
 /// a plaintext config would be a security bug, not a convenience.
 const INTENTIONALLY_TRANSIENT: &[&str] = &[
     "category",                    // which settings section is open
+    "front",                       // whether the page of pictures stands there
     "scroll_to_section",           // one-frame scroll request
     "find",                        // what is typed in "Find a setting"
     "seed_phrase_input",           // typed recovery phrase, never persist

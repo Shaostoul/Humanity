@@ -109,9 +109,15 @@ fn there_is_one_genre_control_and_no_settings_page_draws_one() {
     let moods: Vec<String> = lib.moods.iter().map(|m| super::mood_words(Some(&lib), &m.id)).collect();
     // Settings > Audio's voice devices are not asked of the machine in a test.
     state.prefs.audio_devices_loaded = true;
-    let out = frame(egui::vec2(1600.0, 90000.0), Vec::new(), |ctx| crate::gui::pages::settings::draw(ctx, &mut theme, &mut state));
-    assert!(texts(&out).iter().any(|x| x == humanity_core::i18n::t("settings.music.tuning")), "Settings > Music was drawn (its Tuning row)");
-    let radios = radio_labels(&out);
+    let (mut drawn, mut radios) = (Vec::new(), Vec::new());
+    for group in crate::gui::pages::settings::groups::all() {
+        state.prefs.settings.front = false;
+        state.prefs.settings.category = group.sections[0];
+        let out = frame(egui::vec2(1600.0, 90000.0), Vec::new(), |ctx| crate::gui::pages::settings::draw(ctx, &mut theme, &mut state));
+        drawn.extend(texts(&out));
+        radios.extend(radio_labels(&out));
+    }
+    assert!(drawn.iter().any(|x| x == humanity_core::i18n::t("settings.music.tuning")), "Settings > Music was drawn (its Tuning row)");
     assert!(radios.iter().any(|x| x == humanity_core::i18n::t("settings.music.tuning_432")), "the radio finder finds Settings > Music's tuning radios");
     for l in &labels {
         assert!(!radios.contains(l), "no Settings page draws a genre picker: Settings shows {l:?}");

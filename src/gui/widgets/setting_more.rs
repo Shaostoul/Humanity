@@ -1,0 +1,143 @@
+//! WHAT A SETTING DOES, BEHIND A SMALL ? AT THE END OF ITS LINE (2027-01-01, docs/design/settings-page.md, section 7).
+//! The operator of Settings as it was, a paragraph under every control: "It's a wall of text. It is very
+//! overwhelming". So a setting is one line, and its words open under it when somebody presses its ? (they show over
+//! the ? while the pointer rests there). Somebody who wants every word in sight has "Always" in Settings > Look and
+//! language > Hints, and somebody who wants none "Never" ([`crate::gui::HintDisplay`]).
+
+use egui::{FontId, Id, Rect, RichText, Sense, Stroke, Ui, Vec2};
+use humanity_core::i18n::{t, tf};
+
+use super::{lively, named_rows};
+use crate::gui::theme::Theme;
+use crate::gui::HintDisplay;
+
+/// How big the ? is, in points.
+const SIZE: f32 = 18.0;
+
+/// What a row leaves free at its end for the ?, where its control would else reach the edge (a phone).
+pub(super) fn room(ui: &Ui) -> f32 {
+    if super::hint::mode(ui.ctx()) == HintDisplay::Asked {
+        SIZE + ui.spacing().item_spacing.x
+    } else {
+        0.0
+    }
+}
+
+/// The words of a setting, `text`, after its row (`widgets::setting_hint`).
+pub fn words(ui: &mut Ui, theme: &Theme, mode: HintDisplay, text: &str) {
+    show(ui, theme, mode, text, |ui| {
+        ui.label(RichText::new(text).size(theme.font_size_small).color(theme.text_secondary()));
+    });
+}
+
+/// A setting's words after its row: `tip` is what the ? says while the pointer rests on it, `open` draws the whole of
+/// it. Call it after the control; the ? stands at the end of the row drawn last (`named_rows`), or on a line of its
+/// own where that had no name.
+pub fn show(ui: &mut Ui, theme: &Theme, mode: HintDisplay, tip: &str, open: impl FnOnce(&mut Ui)) {
+    let row = named_rows::take_last(ui);
+    match mode {
+        // Only the air between two settings.
+        HintDisplay::Off => ui.add_space(theme.spacing_sm),
+        // Close under its control, and a wider gap below it, so the two read as one.
+        HintDisplay::Always => {
+            let spacing = ui.spacing().item_spacing.y;
+            ui.spacing_mut().item_spacing.y = theme.spacing_xs;
+            open(ui);
+            ui.spacing_mut().item_spacing.y = spacing;
+            ui.add_space(theme.spacing_md);
+        }
+        HintDisplay::Asked => asked(ui, theme, row, tip, open),
+    }
+}
+
+fn asked(ui: &mut Ui, theme: &Theme, row: Option<named_rows::NamedRow>, tip: &str, open: impl FnOnce(&mut Ui)) {
+    let name = row.as_ref().map(|r| r.name.clone());
+    let id = match &name {
+        Some(name) => ui.make_persistent_id(("hos_setting_more", name)),
+        None => ui.next_auto_id().with("hos_setting_more"),
+    };
+    let size = Vec2::splat(SIZE.max(super::touch::min(ui).x.min(36.0)));
+    let place = match &row {
+        Some(row) => {
+            // Beside the row's last thing, or at the edge where the row goes up to it; level with its first line.
+            let right = ui.max_rect().right() - size.x;
+            let x = (row.rect.right() + theme.spacing_md).min(right);
+            let y = row.rect.top() + (ui.spacing().interact_size.y.min(row.rect.height()) - size.y) / 2.0;
+            Rect::from_min_size(egui::pos2(x, y), size)
+        }
+        None => ui.allocate_space(size).1,
+    };
+    let ctx = ui.ctx().clone();
+    let mut is_open = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+    let button = ui.interact(place, id, Sense::click()); // hint-exempt: its tip is the setting's own words, below
+    if button.clicked() {
+        is_open = !is_open;
+        ctx.data_mut(|d| d.insert_temp(id, is_open));
+    }
+    let said = name.map_or_else(|| t("settings.more.about_this").to_string(), |n| tf("settings.more.about", &[("setting", &n)]));
+    button.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, is_open, &said));
+    let lit = lively::eased(&ctx, theme, id.with("lit"), is_open || button.hovered() || button.has_focus());
+    let ink = theme.text_muted().lerp_to_gamma(theme.accent(), lit);
+    let painter = ui.painter();
+    painter.circle(place.center(), SIZE / 2.0, theme.accent().gamma_multiply(0.18 * lit), Stroke::new(1.0_f32, ink));
+    painter.text(place.center(), egui::Align2::CENTER_CENTER, "?", FontId::proportional(SIZE * 0.68), ink);
+    super::focus_ring(ui, theme, &button);
+    if button.hovered() {
+        ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
+    }
+    if is_open {
+        let inner = egui::Frame::NONE.inner_margin(egui::Margin { left: 12, right: 0, top: 2, bottom: 6 }).show(ui, open).response.rect;
+        // A line in the accent ties the words to their setting.
+        let edge = Rect::from_min_max(inner.min, egui::pos2(inner.left() + 2.0, inner.bottom() - 4.0));
+        ui.painter().rect_filled(edge, 1.0, theme.accent().gamma_multiply(0.7));
+        ui.add_space(theme.spacing_sm);
+    } else {
+        button.on_hover_text(tip);
+        ui.add_space(theme.spacing_xs);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gui::pages::apps::tests::texts;
+
+    /// ONE LINE A SETTING: its words are not on the page until its ? is pressed, and then they are; with "Always" they
+    /// are there from the start, with "Never" there is no ? either.
+    #[test]
+    fn the_words_of_a_setting_open_when_asked_for() {
+        let theme = Theme::as_shipped();
+        let (size, words_said) = (Vec2::new(900.0, 400.0), "It makes the world brighter.");
+        let run = |ctx: &egui::Context, mode: HintDisplay, events: Vec<egui::Event>| {
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, size)), events, ..Default::default() };
+            let out = ctx.run_pass(input, |ctx| {
+                super::super::hint::set_mode(ctx, mode);
+                ctx.root_ui(|root| {
+                    egui::CentralPanel::default().show(root, |ui| {
+                        let mut on = true;
+                        super::super::toggle(ui, theme, "Brighter", &mut on);
+                        words(ui, theme, mode, words_said);
+                    })
+                });
+            });
+            texts(&out)
+        };
+        let has = |said: &[(String, Rect)], what: &str| said.iter().any(|(w, _)| w == what);
+        for (mode, mark, shown) in [(HintDisplay::Always, false, true), (HintDisplay::Asked, true, false), (HintDisplay::Off, false, false)] {
+            let ctx = crate::gui::headless::context();
+            run(&ctx, mode, vec![]);
+            let said = run(&ctx, mode, vec![]);
+            assert_eq!((has(&said, "?"), has(&said, words_said)), (mark, shown), "{mode:?}");
+        }
+        let ctx = crate::gui::headless::context();
+        run(&ctx, HintDisplay::Asked, vec![]);
+        let said = run(&ctx, HintDisplay::Asked, vec![]);
+        let row = said.iter().find(|(w, _)| w == "Brighter").expect("the row").1;
+        let pos = said.iter().find(|(w, _)| w == "?").expect("its ?").1.center();
+        assert!((pos.y - row.center().y).abs() < 8.0, "on the row's own line: {pos:?} and {row:?}");
+        let press = |pressed| vec![egui::Event::PointerMoved(pos), egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() }];
+        run(&ctx, HintDisplay::Asked, press(true));
+        run(&ctx, HintDisplay::Asked, press(false));
+        assert!(has(&run(&ctx, HintDisplay::Asked, vec![]), words_said), "a press opens them");
+    }
+}

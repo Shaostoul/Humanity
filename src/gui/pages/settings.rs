@@ -89,15 +89,18 @@ use updates::draw_updates_content;
 pub(crate) mod release_hold;
 #[cfg(test)]
 mod identity_tests;
-/// "Find a setting", over the sections (2026-12-24): type a word, press the setting, be there.
+/// "Find a setting", at the top (2026-12-24): type a word, press the setting, be there.
 pub mod find;
+/// Which sections stand under which picture, and the pictures Settings opens on (2027-01-01).
+pub(crate) mod groups;
+mod front;
 
 // Full-PQ: the web "import ECDH key" flow is gone. DMs are pure Kyber768
 // derived from the BIP39 seed — identical on web and native with no manual
 // key import, ever (that import existed only to bridge the old random
 // per-browser ECDH key, the very thing that caused the cross-client bug).
 
-/// The Settings sections, in the sidebar's order, with their English names. Also what a How-to's go
+/// The Settings sections, with their English names. Also what a How-to's go
 /// step may open (pages/how_to.rs `app_pages`, by the section's id in lower case: "account", "data"),
 /// and what the phone sweep names its scenes by (gui/phone_path_tests.rs). The words a person reads
 /// are [`section_name`]'s, from data/i18n/.
@@ -120,8 +123,7 @@ pub const SECTIONS: &[(&str, SettingsCategory)] = &[
     ("Credits", SettingsCategory::Credits),
 ];
 
-/// A section's name in the person's language: the sidebar's, the narrow screen's list and each
-/// section's heading. Where Settings already had the same words by key, that key.
+/// A section's name in the person's language: each section's heading, and the row of them at the top. Where Settings already had the same words by key, that key.
 pub(crate) fn section_name(cat: SettingsCategory) -> &'static str {
     use humanity_core::i18n::t;
     match cat {
@@ -144,212 +146,176 @@ pub(crate) fn section_name(cat: SettingsCategory) -> &'static str {
     }
 }
 
-/// The sections on a narrow screen: their names in one box across the top, a tap jumps to one (the
-/// sidebar's job on a wider screen, and a step of the history the same way).
-fn draw_sections_narrow(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    use humanity_core::i18n::t;
-    use crate::gui::widgets::Hint;
-    ctx.root_ui(|root| egui::Panel::top("settings_sections_narrow")
-        .frame(Frame::NONE
-            .fill(theme.bg_sidebar())
-            .inner_margin(egui::Margin::symmetric(8, 6))
-            .stroke(Stroke::new(1.0_f32, theme.border())))
-        .show(root, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(t("settings.sections_title")).size(theme.font_size_heading).color(theme.text_primary()));
-                let current = section_name(state.prefs.settings.category);
-                let mut chosen = None;
-                egui::ComboBox::from_id_salt("settings_section_pick")
-                    .selected_text(current)
-                    .width(ui.available_width() - ui.spacing().item_spacing.x)
-                    .show_ui(ui, |ui| {
-                        for (_, cat) in SECTIONS {
-                            if ui.selectable_label(state.prefs.settings.category == *cat, section_name(*cat)).hint("settings.section_option_hint").clicked() {
-                                chosen = Some(*cat);
-                            }
-                        }
-                    })
-                    .response
-                    .hint("settings.section_pick_hint");
-                if let Some(cat) = chosen {
-                    state.go_to(crate::gui::history::Place::settings(cat), crate::gui::How::Beside);
-                }
-            });
-            // Under it, and what it means at most half the window, so a setting gone to still shows.
-            find::show(ui, theme, state, ctx.content_rect().height() * 0.5);
-        }));
-}
+/// How wide the page's column is at most, in points: three pictures side by side (front.rs).
+const COLUMN: f32 = 1290.0;
+/// How wide "Find a setting" is beside the title.
+const FIND_WIDE: f32 = 320.0;
 
+/// SETTINGS (2027-01-01, docs/design/settings-page.md, section 7): it opens on nine pictures (front.rs), a press
+/// opens that part alone, and "Find a setting" at the top finds every setting of every part. Until that day all
+/// sixteen sections stood in one scroll beside a list of them.
 pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
-    // On a phone held upright, or any window narrower than widgets::window_fit::SMALL points, the
-    // sections are one list at the top instead of a column beside them, so each section gets the
-    // whole width (2026-11-27, docs/design/phone-tester-path.md: at 412 points the column left the
-    // sections about 200, and their words ran past the right edge).
+    // On a phone held upright, or any window narrower than widgets::window_fit::SMALL points, the box
+    // stands under the title.
     let narrow = ctx.content_rect().width() < crate::gui::widgets::window_fit::SMALL;
-    if narrow {
-        draw_sections_narrow(ctx, theme, state);
+    // A section asked for opens the part it is in.
+    if let Some(section) = state.prefs.settings.scroll_to_section {
+        state.prefs.settings.category = section;
+        state.prefs.settings.front = false;
     }
-    // Left sidebar: Table of Contents with jump links. Shown whenever the window is wide enough: since
-    // egui 0.35 a collapsible panel can be dragged shut by its edge, but its open flag here is made
-    // fresh each frame from the window's width, so a drag never hides it for good.
-    let mut wide = !narrow;
-    ctx.root_ui(|root| egui::Panel::left("settings_sidebar")
-        .default_size(180.0)
-        .min_size(140.0)
-        .max_size(240.0)
-        .frame(Frame::NONE
-            .fill(theme.bg_sidebar())
-            .inner_margin(egui::Margin::symmetric(8, 12))
-            .stroke(Stroke::new(1.0_f32, theme.border())))
-        .show_collapsible(root, &mut wide, |ui| {
-            ui.label(RichText::new(humanity_core::i18n::t("settings.sections_title")).size(theme.font_size_heading).color(theme.text_primary()));
-            ui.add_space(theme.spacing_sm);
-            if find::show(ui, theme, state, f32::INFINITY) {
-                return;
-            }
-            ui.add_space(theme.spacing_md);
-
-            let categories = SECTIONS;
-
-            // The nav mirrors the section tints on the right: each item wears
-            // its own section colour, and the active one gets the SAME animated
-            // border as the main header nav (operator, 2026-08-12), driven by
-            // the shared `channeling_color` (RGB cycle / solid / pulse / off,
-            // set on the Theme page, Movement).
-            let time = ui.ctx().input(|i| i.time) as f32;
-            let attack_pulse = state.acting.attack_pulse_active;
-            for (_, cat) in categories {
-                let is_active = state.prefs.settings.category == *cat;
-                let accent = section_accent(*cat, theme);
-                // Inactive items wear their section colour; the active one takes the
-                // strongest ink so the animated border is the highlight.
-                let text_color = if is_active { theme.text_strong() } else { accent };
-                let a = accent;
-                let bg = if is_active {
-                    crate::gui::theme::translucent(a, 34)
-                } else {
-                    Color32::TRANSPARENT
-                };
-                let stroke = if is_active {
-                    // Keep the border animating even while the menu is idle.
-                    ui.ctx().request_repaint();
-                    Stroke::new(
-                        theme.nav_active_border_width,
-                        crate::gui::pages::escape_menu::channeling_color(theme, time, attack_pulse, accent),
-                    )
-                } else {
-                    Stroke::NONE
-                };
-
-                use crate::gui::widgets::Hint;
-                let clicked = ui.add(egui::Button::new(
-                    RichText::new(section_name(*cat)).size(theme.font_size_body).color(text_color),
-                )
-                .fill(bg)
-                .stroke(stroke)
-                .corner_radius(CornerRadius::same(4))
-                .min_size(Vec2::new(ui.available_width(), 28.0)))
-                .hint("settings.section_option_hint")
-                .clicked();
-                if clicked {
-                    // A section chosen is a step of the history (Back returns to the one before;
-                    // scrolling to one is not a step: gui/history.rs).
-                    state.go_to(crate::gui::history::Place::settings(*cat), crate::gui::How::Beside);
-                }
-            }
-        }));
-
-    // Right content area: all sections in one infinite scroll
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
         .show(root, |ui| {
-            // A finger's flick keeps the page going, off with Reduce motion (widgets/fling.rs).
-            let reduce = state.prefs.settings.reduce_motion;
-            crate::gui::widgets::fling::vertical(ui, "settings_scroll", reduce, ScrollArea::vertical(), |ui| {
-                    let visible_top = ui.clip_rect().top();
-                    let mut section_rects: Vec<(SettingsCategory, egui::Rect)> = Vec::new();
-
-                    theme_link(ui, theme, state);
-                    // Every row the sections draw is heard, for "Find a setting".
-                    widgets::named_rows::listen(ui.ctx());
-                    let mut rows = Vec::new();
-                    // The sidebar's own list, so a section listed there is always here (BUG-792:
-                    // it was a second list, and Credits was not in it).
-                    for (i, (_, cat)) in SECTIONS.iter().enumerate() {
-                        if i > 0 {
-                            ui.add_space(theme.section_gap);
-                        }
-
-                        // Section heading text
-                        let heading_text = section_name(*cat);
-
-                        // Each section sits in a faint accent-tinted band with a
-                        // coloured edge and a coloured title, so a long scroll
-                        // reads as distinct areas instead of one wall of dark
-                        // cards (operator, 2026-08-12). Accents come from
-                        // existing theme tokens (see `section_accent`), so they
-                        // stay editable and adjacent sections differ at a glance.
-                        let accent = section_accent(*cat, theme);
-                        let tint = crate::gui::theme::translucent(accent, 12);
-                        let edge = crate::gui::theme::translucent(accent, 110);
-                        let mut heading_rect = egui::Rect::NOTHING;
-                        Frame::NONE
-                            .fill(tint)
-                            .corner_radius(CornerRadius::same(theme.border_radius as u8))
-                            .stroke(Stroke::new(1.0_f32, edge))
-                            .inner_margin(theme.card_padding)
-                            .show(ui, |ui| {
-                                let hr = ui.label(
-                                    RichText::new(heading_text)
-                                        .size(theme.font_size_title)
-                                        .color(accent)
-                                        .strong(),
-                                );
-                                heading_rect = hr.rect;
-                                ui.add_space(theme.spacing_md);
-
-                                match cat {
-                                    SettingsCategory::Account => draw_account_content(ui, theme, state),
-                                    SettingsCategory::Basics => draw_basics_content(ui, theme, state),
-                                    SettingsCategory::Notifications => draw_notifications_content(ui, theme, state),
-                                    SettingsCategory::Wallet => draw_wallet_content(ui, theme, state),
-                                    SettingsCategory::Audio => draw_audio_content(ui, theme, state),
-                                    SettingsCategory::Music => crate::gui::pages::settings_music::draw(ui, theme, state, accent),
-                                    SettingsCategory::Graphics => graphics::draw_graphics_content(ui, theme, state),
-                                    SettingsCategory::Gameplay => draw_gameplay_content(ui, theme, state),
-                                    SettingsCategory::Controls => draw_controls_content(ui, theme, state),
-                                    SettingsCategory::Privacy => draw_privacy_content(ui, theme, state),
-                                    SettingsCategory::Safety => crate::gui::pages::safety::draw_safety_content(ui, theme, state, accent),
-                                    SettingsCategory::Media => draw_media_content(ui, theme, state),
-                                    SettingsCategory::Ai => ai::draw(ui, theme, state, accent),
-                                    SettingsCategory::Data => draw_data_content(ui, theme, state),
-                                    SettingsCategory::Updates => draw_updates_content(ui, theme, state),
-                                    SettingsCategory::Credits => draw_credits_content(ui, theme, state),
-                                }
-                            });
-                        section_rects.push((*cat, heading_rect));
-                        rows.extend(widgets::named_rows::take(ui.ctx()).into_iter().map(|r| (*cat, r)));
-                    }
-                    widgets::named_rows::stop(ui.ctx());
-                    state.prefs.settings.find.rows = rows;
-                    find::mark(ui, theme, state);
-
-                    // Handle scroll-to-section: held at the top while the page settles (BUG-450).
-                    jump_to_section(ui, state, &section_rects);
-
-                    // Track which section is currently visible for TOC highlight
-                    let mut active_section = SettingsCategory::Account;
-                    for (cat, rect) in &section_rects {
-                        if rect.top() <= visible_top + 60.0 {
-                            active_section = *cat;
-                        }
-                    }
-                    state.prefs.settings.category = active_section;
-                });
+            let all = ui.available_rect_before_wrap();
+            let column = egui::Rect::from_center_size(all.center(), Vec2::new(all.width().min(COLUMN), all.height()));
+            ui.scope_builder(egui::UiBuilder::new().max_rect(column), |ui| {
+                // Which part is open, before the head: a press in it shows from the next frame on.
+                let group = (!state.prefs.settings.front).then(|| groups::of(state.prefs.settings.category));
+                head(ui, theme, state, group, narrow);
+                ui.add_space(theme.spacing_md);
+                if state.prefs.settings.find.searching() {
+                    hear_all(ui, theme, state);
+                    find::results(ui, theme, state);
+                    return;
+                }
+                // A finger's flick keeps the page going, off with Reduce motion (widgets/fling.rs).
+                let reduce = state.prefs.settings.reduce_motion;
+                let Some(group) = group else {
+                    widgets::fling::vertical(ui, "settings_front", reduce, ScrollArea::vertical(), |ui| front::show(ui, theme, state, narrow));
+                    return;
+                };
+                parts(ui, theme, state, group);
+                widgets::fling::vertical(ui, &format!("settings_scroll_{}", group.id), reduce, ScrollArea::vertical(), |ui| draw_group(ui, theme, state, group));
+            });
         }));
 }
 
-/// The first line of Settings: how the app looks is on the Theme page (the operator, 2026-12-22: "we want
+/// The top of the page: the way back to the nine pictures, where one is, and "Find a setting".
+fn head(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, group: Option<&groups::Group>, narrow: bool) {
+    use humanity_core::i18n::{t, t_dyn};
+    let mut back = false;
+    let mut title = |ui: &mut egui::Ui| {
+        if group.is_some() {
+            back = widgets::Button::secondary(t("settings.front.back")).hint("settings.front.back_hint").show(ui, theme);
+            ui.add_space(theme.spacing_sm);
+        }
+        let name = group.map_or(t("settings.sections_title"), |g| t_dyn(&g.name));
+        ui.label(RichText::new(name).size(theme.font_size_title).color(theme.text_strong()).strong());
+    };
+    if narrow {
+        ui.horizontal(|ui| title(ui));
+        let wide = ui.available_width();
+        find::field(ui, state, wide);
+    } else {
+        ui.horizontal(|ui| {
+            title(ui);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let wide = ui.available_width().min(FIND_WIDE);
+                find::field(ui, state, wide);
+            });
+        });
+    }
+    if back {
+        state.go_to(crate::gui::history::Place::page(crate::gui::GuiPage::Settings), crate::gui::How::Beside);
+    }
+}
+
+/// The sections of an open part, side by side, where it has more than one: a press goes to it, a step of the
+/// history (scrolling to one is not a step: gui/history.rs).
+fn parts(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, group: &groups::Group) {
+    use crate::gui::widgets::view_toggle::{show_choices, Choice, Picture};
+    if group.sections.len() < 2 {
+        return;
+    }
+    let choices: Vec<Choice> = group.sections.iter().map(|c| Choice { word: section_name(*c), hint: "settings.section_option_hint", picture: Picture::None }).collect();
+    let mut chosen = group.sections.iter().position(|c| *c == state.prefs.settings.category).unwrap_or(0);
+    if show_choices(ui, theme, "settings_parts", &choices, &mut chosen) {
+        state.go_to(crate::gui::history::Place::settings(group.sections[chosen]), crate::gui::How::Beside);
+    }
+    ui.add_space(theme.spacing_md);
+}
+
+/// One section's rows.
+fn draw_section(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState, cat: SettingsCategory) {
+    let accent = section_accent(cat, theme);
+    match cat {
+        SettingsCategory::Account => draw_account_content(ui, theme, state),
+        SettingsCategory::Basics => {
+            theme_link(ui, theme, state);
+            draw_basics_content(ui, theme, state);
+        }
+        SettingsCategory::Notifications => draw_notifications_content(ui, theme, state),
+        SettingsCategory::Wallet => draw_wallet_content(ui, theme, state),
+        SettingsCategory::Audio => draw_audio_content(ui, theme, state),
+        SettingsCategory::Music => crate::gui::pages::settings_music::draw(ui, theme, state, accent),
+        SettingsCategory::Graphics => graphics::draw_graphics_content(ui, theme, state),
+        SettingsCategory::Gameplay => draw_gameplay_content(ui, theme, state),
+        SettingsCategory::Controls => draw_controls_content(ui, theme, state),
+        SettingsCategory::Privacy => draw_privacy_content(ui, theme, state),
+        SettingsCategory::Safety => crate::gui::pages::safety::draw_safety_content(ui, theme, state, accent),
+        SettingsCategory::Media => draw_media_content(ui, theme, state),
+        SettingsCategory::Ai => ai::draw(ui, theme, state, accent),
+        SettingsCategory::Data => draw_data_content(ui, theme, state),
+        SettingsCategory::Updates => draw_updates_content(ui, theme, state),
+        SettingsCategory::Credits => draw_credits_content(ui, theme, state),
+    }
+}
+
+/// An open part: its sections under each other, each under its name where there is more than one.
+fn draw_group(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState, group: &groups::Group) {
+    let visible_top = ui.clip_rect().top();
+    let mut section_rects: Vec<(SettingsCategory, egui::Rect)> = Vec::new();
+    // Every row the sections draw is heard, for the ring round a setting gone to.
+    widgets::named_rows::listen(ui.ctx());
+    let mut rows = Vec::new();
+    for (i, cat) in group.sections.iter().enumerate() {
+        if i > 0 {
+            ui.add_space(theme.section_gap);
+        }
+        let mut heading = egui::Rect::from_min_size(ui.cursor().min, Vec2::new(1.0, 1.0));
+        if group.sections.len() > 1 {
+            // In the section's own colour, so a scroll through several reads as distinct areas
+            // (operator, 2026-08-12).
+            let accent = section_accent(*cat, theme);
+            heading = ui.label(RichText::new(section_name(*cat)).size(theme.font_size_title).color(accent).strong()).rect;
+            ui.add_space(theme.spacing_sm);
+        }
+        draw_section(ui, theme, state, *cat);
+        section_rects.push((*cat, heading));
+        rows.extend(widgets::named_rows::take(ui.ctx()).into_iter().map(|r| (*cat, r)));
+    }
+    widgets::named_rows::stop(ui.ctx());
+    state.prefs.settings.find.rows = rows;
+    find::mark(ui, theme, state);
+
+    // Handle scroll-to-section: held at the top while the page settles (BUG-450).
+    jump_to_section(ui, state, &section_rects);
+
+    // Which section is in sight, for the row of them at the top.
+    let seen = section_rects.iter().rev().find(|(_, rect)| rect.top() <= visible_top + 60.0);
+    state.prefs.settings.category = seen.map_or(group.sections[0], |(cat, _)| *cat);
+}
+
+/// EVERY SECTION IS HEARD while something is looked for, though none shows: drawn far off the screen, seen and
+/// pressed by nobody, so "Find a setting" finds what the whole of Settings has, with no second list of settings.
+fn hear_all(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState) {
+    let away = egui::Rect::from_min_size(egui::pos2(0.0, -200_000.0), Vec2::new(ui.available_width(), 100_000.0));
+    let mut unseen = ui.new_child(egui::UiBuilder::new().id_salt("settings_unseen").max_rect(away).invisible());
+    widgets::named_rows::listen(ui.ctx());
+    let mut rows = Vec::new();
+    for (_, cat) in SECTIONS {
+        draw_section(&mut unseen, theme, state, *cat);
+        rows.extend(widgets::named_rows::take(ui.ctx()).into_iter().map(|r| (*cat, r)));
+    }
+    widgets::named_rows::stop(ui.ctx());
+    if state.prefs.settings.find.rows.len() != rows.len() {
+        // What is found is read from here in the next frame.
+        ui.ctx().request_repaint();
+    }
+    state.prefs.settings.find.rows = rows;
+}
+
+/// The first line of Look and language: how the app looks is on the Theme page (the operator, 2026-12-22: "we want
 /// to have a link to the theme page in settings").
 fn theme_link(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::t;
@@ -1626,8 +1592,8 @@ fn hint_display_picker(
         for mode in HintDisplay::ALL {
             let active = *value == mode;
             let (label, hint) = match mode {
-                HintDisplay::Full => (t("settings.hints_full"), "settings.hints_full_hint"),
-                HintDisplay::Hover => (t("settings.hints_hover"), "settings.hints_hover_hint"),
+                HintDisplay::Asked => (t("settings.hints_asked"), "settings.hints_asked_hint"),
+                HintDisplay::Always => (t("settings.hints_always"), "settings.hints_always_hint"),
                 HintDisplay::Off => (t("settings.hints_off"), "settings.hints_off_hint"),
             };
             if widgets::Button::secondary(label).hint(hint).active(active).show(ui, theme) {
