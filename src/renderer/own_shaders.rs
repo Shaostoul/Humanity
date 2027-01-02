@@ -49,8 +49,11 @@ fn of(checks: u8) -> wgpu::ShaderRuntimeChecks {
     }
 }
 
-/// A shader of ours.
-pub fn make(device: &wgpu::Device, what: wgpu::ShaderModuleDescriptor) -> wgpu::ShaderModule {
+/// A shader of ours, its switches asked first and alone (switches_first.rs).
+pub fn make(device: &wgpu::Device, mut what: wgpu::ShaderModuleDescriptor) -> wgpu::ShaderModule {
+    if let wgpu::ShaderSource::Wgsl(text) = &what.source {
+        what.source = wgpu::ShaderSource::Wgsl(super::switches_first::switches_first(text).into_owned().into());
+    }
     // SAFETY: the text is one of the game's own shaders, or what the person whose computer this is made of it. wgpu reads and checks it
     // as a whole as it does any other; what is left out are the checks while it runs.
     unsafe { device.create_shader_module_trusted(what, of(checks())) }

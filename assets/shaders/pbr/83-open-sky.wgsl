@@ -224,8 +224,10 @@ fn has_whole_sky(material_type: f32) -> bool {
 
 // What a surface under a sky sees of it and of the ground (`open_sky`).
 fn sees_in_the_open(p: vec3<f32>, n: vec3<f32>, up: vec3<f32>, frag_xy: vec2<f32>, material_type: f32) -> vec3<f32> {
-    let mapped = HAS_SHADOW_ATLAS && shadow_table[1].x > 0.5;
-    if (!mapped || has_whole_sky(material_type)) {
+    if (!HAS_SHADOW_ATLAS) {
+        return OPEN_FAR;
+    }
+    if (shadow_table[1].x <= 0.5 || has_whole_sky(material_type)) {
         return OPEN_FAR;
     }
     let far_off = taa_hashed() && length(p - camera.view_pos.xyz) > OPEN_ALL_M;

@@ -112,6 +112,7 @@ pub mod clear_vessels;
 pub mod big_leaves;
 pub mod ship_outside;
 pub mod own_shaders;
+pub mod switches_first;
 pub mod moving_water;
 mod scene_copy;
 pub mod surface_relief;
