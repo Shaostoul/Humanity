@@ -415,7 +415,7 @@ fn draw_house(ui: &mut egui::Ui, theme: &Theme, house: &[Facet]) {
         k.turned
     });
     let turn = TURN + turned;
-    // Fewer dots where the drawing is wider than the graphics card takes a picture (BUG-NEW).
+    // Fewer dots where the drawing is wider than the graphics card takes a picture (BUG-976).
     let most = ui.input(|i| i.max_texture_side) as f32;
     let dots = DOTS.min(most / rect.width().max(rect.height()));
     let (w, h) = ((rect.width() * dots) as usize, (rect.height() * dots) as usize);
