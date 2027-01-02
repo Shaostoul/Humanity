@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3072 Rust files (1,297,711 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,636 lines) under `web/`.
+3072 Rust files (1,297,974 lines) under `src/` and `crates/*/src/`; 268 JavaScript files (154,637 lines) under `web/`.
 
 ## Folders
 
@@ -569,7 +569,7 @@
 - `structure.rs` (1302): Structural building pieces (v0.583): the data-driven registry for every NON-machine, NON-wall buildable element -- stairs, ramps, ladders, elevators, teleporters, train platforms, roads, ... Main items: StructureKind, MeshShape, GuardSpec, HandrailSpec, StructureType, ZoneType, ZoneFiller, NarrowFiller (+31 more).
 - `sunline.rs` (343): `data/ship/sunline.ron`: THE SUNLINE, the generated ship's own light (master plan 3.2 and 3.13; docs/design/ship-generator.md section 9, rung 3). Main items: Level, Roof, Sunline, Light, SUNLINE_FILE, MOST_SKY, CLEAR_ROOF.
 - `test_homes.rs` (71): THE TEST HOMES (2026-12-18, the ship generator's goal 3): the two-storey homestead and the bit of the seed ship round it, frozen in tests/fixtures/homes/ when the seed ship and its homes were delet... Main items: ship_with_columns, one_of_each_kind, two_storey_homestead, two_storey_ship_unassembled, two_storey_ship, TWO_STOREY_KIND, TWO_STOREY_HOUSEHOLDS, TWO_STOREY_HOMESTEAD_RON (+1 more).
-- `tram.rs` (723): THE TRAM'S TIMETABLE (home-grid.md section 12.6 and section 15 rung 7): where every car of a line is at a moment, and whether its doors are open, from the moment alone. Main items: TramStop, StopHead, StopRoom, TramLine, Car, Bench, Running, CarAt (+10 more).
+- `tram.rs` (796): THE TRAM'S TIMETABLE (home-grid.md section 12.6 and section 15 rung 7): where every car of a line is at a moment, and whether its doors are open, from the moment alone. Main items: TramStop, StopHead, StopRoom, TramLine, Car, Bench, Weighs, Motor (+12 more).
 - `transit.rs` (226): Transit links (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"): the jumps aboard that are not walking. Main items: TransitLink, links_of, link_at.
 - `wall_collision.rs` (1806): First-person wall + door collision for the home_structure (v0.556). Main items: SegmentKind, WallSegment, NearWalls, door_panel_segment, wall_segments, wall_segments_with_shell_cuts, sight_segments_with_shell_cuts, ship_wall_segments (+12 more).
 - `wall_paintings.rs` (204): PAINTINGS ON THE WALLS (2026-12-26, docs/design/home-grid.md section 13.7, "Murals"): where an outside wall is bare enough for one, and which hangs there. Main items: BareWall, Hung, hang, hang_at_home, hang_picked, seed.
@@ -642,8 +642,8 @@
 - `carts.rs` (625): THE CARTS THAT GO ROUND THE HOMES' PODS (2027-01-01, docs/design/ship-network.md section 3.2 and step 1c): where each one is at a moment. Main items: Hold, Rolls, Shelf, Waits, Carts, Moving, Which, Stop (+6 more).
 - `check.rs` (50): WHETHER THE WAYS FIT TOGETHER (docs/design/ship-network.md section 2.5): what `Ways::load` asks of the three files before a ship is made from them, so somebody who edits one hears what is wrong wit...
 - `goods.rs` (292): GOODS UP INTO THE TOWN (2027-01-01, docs/design/ship-network.md section 4): data/ways/goods.ron. Main items: Yard, Lift, Mover, Parts, Goods, Pallet, Moment, GOODS_FILE.
-- `halls.rs` (921): WHAT STANDS ON THE LOWEST FLOOR, as shapes (2026-12-31, docs/design/ship-network.md section 4, step 1b): data/ways/halls.ron's parts, and what `super::lowest` works out: the walls with their doors,... Main items: Made, MadeOf, On, Across, Round, Form, Only, Part (+17 more).
-- `kinds.rs` (150): THE KINDS OF WAY: data/ways/kinds.ron (its head says what every field means). Main items: Level, Traffic, Way, Band, LampsAlong, TramKind, Kind, Kinds (+1 more).
+- `halls.rs` (983): WHAT STANDS ON THE LOWEST FLOOR, as shapes (2026-12-31, docs/design/ship-network.md section 4, step 1b): data/ways/halls.ron's parts, and what `super::lowest` works out: the walls with their doors,... Main items: Made, MadeOf, On, Across, Round, Form, Only, Part (+18 more).
+- `kinds.rs` (156): THE KINDS OF WAY: data/ways/kinds.ron (its head says what every field means). Main items: Level, Traffic, Way, Band, LampsAlong, TramKind, Kind, Kinds (+1 more).
 - `lay.rs` (71): WHERE THE WAYS LIE ROUND A RING: data/ways/ring.ron (its head says what every field means). Main items: At, Laid, RingWays, RING_FILE.
 - `lowest.rs` (460): THE LOWEST FLOOR (2026-12-31, docs/design/ship-network.md section 4, step 1b; home-grid.md sections 12.5 to 12.9): what stands 18 m under the homes, worked out from where you are. Main items: Along, Under, Side, Opening, Through, PodBoxes, RingEnd, Lowest (+3 more).
 - `meets.rs` (53): WHAT HAPPENS WHERE TWO WAYS MEET: data/ways/meets.ron (its head says what every field means). Main items: Meet, Rule, Meets, MEETS_FILE.
@@ -1305,8 +1305,8 @@
 - `synced_folders.rs` (801): Synced folders: the desktop's half that touches the folders on disk and the sockets (docs/design/synced-folders.md, rung 1, 2026-12-10). Main items: SyncedFolders, FolderDisk, home, ensure, pump, on_mailbox_read, screens_dm, checked_root (+3 more).
 - `talk.rs` (180): The talk card each frame (rung 3 of docs/design/embeddable-ai.md, 2026-11-12): Main items: frame.
 - `town_life.rs` (505): THE TOWN'S PEOPLE IN THE WORLD (2026-12-24, docs/design/crowd-simulation.md, "One town's day"): which town square somebody is looking at, with their own eye or through a camera whose screen they ar... Main items: Townsperson, Brings, TownLife, the_others, step.
-- `tram_look.rs` (337): WHAT A TRAM LOOKS LIKE (home-grid.md section 12.6, ship-network.md section 2.1): its car, its doors' leaves and the way it runs on, hung under the deck across the halls and open to them, as boxes a... Main items: Stuff, Shape, Parts, car, leaf, way, over_hall, over_strip (+7 more).
-- `trams.rs` (472): RIDING THE TRAM (home-grid.md section 12.6 and section 15 rung 7). Main items: Trams, Rides, on_welcome, hold, hear, tick, built_aboard, walls (+4 more).
+- `tram_look.rs` (356): WHAT A TRAM LOOKS LIKE (ship-network.md section 2.6): its car, its doors' leaves and the beam it hangs from, under the deck across the halls and open to them, as boxes and one rounded roof made fro... Main items: Stuff, Shape, Parts, beam_m, car, leaf, mid_m, way (+7 more).
+- `trams.rs` (487): RIDING THE TRAM (home-grid.md section 12.6 and section 15 rung 7). Main items: Trams, Rides, on_welcome, hold, hear, tick, built_aboard, walls (+4 more).
 - `tread.rs` (380): GRASS THAT PARTS ROUND FEET (2026-12-23, docs/design/surface-marks.md): where each foot stands on a planet, the grass round it leans away and the way the foot goes. Main items: GrassUnderfoot, Tread, Underfoot.
 - `tree_card_stage.rs` (219): The tree card stage in the frame loop (BUG-301, 2026-11-14; the terrain half is `humanity_terrain::tree_card_stage`). Main items: set_floor_on, floor_on, floor_for, note, done_json, set_hull_pin, hull_rebuilds, hull_pending.
 - `tree_ground.rs` (241): THE GROUND UNDER THE NEAR TREES, read out for the rig (BUG-156, 2026-10-05). Main items: report, write_report, REPORT_PATH, FLOAT_TOLERANCE_M.
@@ -3071,7 +3071,7 @@
 - `home-needle.js` (32): THE NEEDLE THAT POINTS HOME, on the website's Maps page (docs/design/home-needle.md, rung 1): while Earth, or Sol among the stars, Main items: place, words.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (29226): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (29227): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (301): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

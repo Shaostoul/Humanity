@@ -24,9 +24,15 @@
 //   lamps       along it: one every `every_m`, each giving `lumens`
 //   tram        what runs on it, for a tram line:
 //                 running  speed_m_s, its fastest: 20 m/s is 72 km/h, reached only between stops far apart. push_m_s2,
-//                          its hardest start and stop: 1.2, a city tram's, so a standing rider keeps their feet.
+//                          its hardest start and stop: 1.2, a city tram's, so a standing rider keeps their feet. A
+//                          motor too weak for its weight starts more gently than that (weighs, motor).
 //                          stand_s, how long it stands at a stop, of which doors_s to open and again to shut, and
 //                          shut_s shut before it moves.
+//                 weighs   tonnes: empty_t, the car itself; load_t, the most it carries. The timetable is a full car's.
+//                 motor    the long motor in the beam. thrust_kn, its push for as long as it runs, in kilonewtons:
+//                          30 start a car of 25 t at 1.2. power_kw, the most power it takes, which counts at high speed.
+//                          boost, how many times that it gives for a short while, and boost_s, for how long at most
+//                          before its coils are hot, seconds.
 //                 car      metres: its length, width and height inside, its two doors a side (their middles from the
 //                          car's, and how wide each opens) and how thick its sides are. The platforms' doors stand
 //                          opposite (data/ship/tram_stop.ron): move both together.
@@ -87,7 +93,10 @@
             across: [(to_m: 5.9)],
             tram: Some((
                 running: (speed_m_s: 20.0, push_m_s2: 1.2, stand_s: 25.0, doors_s: 2.0, shut_s: 1.0),
-                car: (length_m: 18.0, width_m: 2.65, height_m: 2.3, doors_at_m: [-4.5, 4.5], door_width_m: 1.6, side_m: 0.08),
+                // 80 people, or 20 in power armor of up to 500 kg each.
+                weighs: (empty_t: 14.0, load_t: 10.0),
+                motor: (thrust_kn: 35.0, power_kw: 800.0, boost: 1.8, boost_s: 20.0),
+                car: (length_m: 18.0, width_m: 2.65, height_m: 2.4, doors_at_m: [-4.5, 4.5], door_width_m: 1.6, side_m: 0.08),
             )),
         ),
         // THE TRAM ROUND THE RING, in the middle hall under the towns' street: two tracks and a platform on either side.
