@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3216 Rust files (1,328,899 lines) under `src/` and `crates/*/src/`; 290 JavaScript files (158,303 lines) under `web/`.
+3216 Rust files (1,328,881 lines) under `src/` and `crates/*/src/`; 290 JavaScript files (158,303 lines) under `web/`.
 
 ## Folders
 
@@ -980,7 +980,7 @@
 - `android.rs` (363): The phone build's entry point (Android rung A1, 2026-11-14; docs/design/platforms.md, android/README.md).
 - `config.rs` (4379): Persistent configuration for the native desktop app. Main items: WindowMode, HudVitals, PlayMode, Capability, SavedServer, AppConfig, DonateAddressConfig, SettingsPatch (+31 more).
 - `crash.rs` (279): Why the game stopped unexpectedly, read from its own log: for the crash window (gui/pages/crash.rs), and for the text a person may send or copy from it (docs/design/crash-window.md; the operator, 2... Main items: Words, Reason, Reasons, End, Crash, clean, in_front, front_line (+5 more).
-- `lib.rs` (1248): HumanityOS Game Engine Main items: drone_dock_visible, run, run_here, run_android, start_logging.
+- `lib.rs` (1235): HumanityOS Game Engine Main items: drone_dock_visible, run, run_here, run_android, start_logging.
 - `log_files.rs` (240): The app's log files and where they are (2026-12-05). Main items: LogNames, log_dir, start_log, init, RUN, PREVIOUS, CRASH, APP_LOGS (+1 more).
 - `main.rs` (10): HumanityOS, One binary to rule them all.
 - `program.rs` (420): HUMANITYOS'S START: the command line, and the mode it asks for. Main items: in_two_parts, main.
@@ -1360,7 +1360,7 @@
 - `whose_key.rs` (99): The whole keys of people in the shared world (2026-12-26, docs/design/flood-defense.md section 21). Main items: frame, look.
 - `world_hold.rs` (52): The world's systems held still and quiet until the person enters a world (BUG-253, 2026-11-06; the rule and its why are in gui/world_entry.rs). Main items: tick, take_notices.
 - `world_line.rs` (423): Waiting for a place in a server's shared world (2026-12-23, docs/design/flood-defense.md section 15; what the person sees: gui/world_line.rs). Main items: holds, done, on_welcome, on_game_message, note_input, tick.
-- `world_load.rs` (945): Entering the 3D world: `load_world` builds the player's home on its plot with what its start carries, and the star sky, planets, sun and home station. Main items: place_avatar, build_star_sky, load_world, place_decorations, build_hologram, clear_hologram, hologram_spot, refresh_home_content (+5 more).
+- `world_load.rs` (940): Entering the 3D world: `load_world` builds the player's home on its plot with what its start carries, and the star sky, planets, sun and home station. Main items: place_avatar, player_look, build_star_sky, load_world, place_decorations, build_hologram, clear_hologram, hologram_spot (+6 more).
 - `world_prep.rs` (618): When the 3D world is prepared: the desktop starts PAGES-FIRST, and builds the world when Play is pressed (the default) or beside the pages, gradually (2026-11-20; docs/design/platforms.md A1, rende... Main items: Frames, WorldPrep, View, files_wait, after_first_frame, drawn, at_boot, ready_to_enter (+6 more).
 - `world_sim.rs` (663): The home's simulation at world entry, built without the GPU (headless sim runner increment 1, 2026-11-15, docs/design/headless-sim-runner.md section 5): the ship assembled with this player's home o... Main items: Parts, Spawn, MachinesPlaced, WorldSim, build, herd_place, room_floor_middle, spawn_herd (+1 more).
 - `zone_view.rs` (1435): The ship generator's ZONE VIEW in the world (docs/design/ship-generator.md sections 6 and 9, rung 1): the generated ship's shell, every surface flat in its zone kind's colour and unlit, so what is... Main items: ZoneViewState, ZoneReport, RingSpace, RingLight, aboard_bounds, plan_to_render, world_hull, ring_json (+13 more).

@@ -188,7 +188,6 @@ mod native_app {
         color::*, dm::*, editor::*, frame_lock::*, geom::*, home_meshes::*, home_spawn::*, ipc::*, ipc_parse::*, near_tree_models::*, net_route::*, registries::*, world_load::*,
         state::*,
     };
-    use humanity_core::ecs::components::Controllable;
     use crate::gui::GuiPage;
     use humanity_ship::ship_structure::{zone_body, zone_body_mut};
     use humanity_ship::storey_edits::EditStorey;
@@ -359,19 +358,7 @@ mod native_app {
     /// avatar, and frees the cursor. The figure stands where the player stands (engine/showroom_stage.rs), and the home
     /// is hidden while the showroom is open.
     pub(crate) fn open_showroom(state: &mut EngineState, mode: u8) {
-        let (name, app, outfit) = state
-            .game_world
-            .world
-            .query::<(
-                &humanity_core::ecs::components::Name,
-                &humanity_core::ecs::components::Appearance,
-                &humanity_core::ecs::components::Outfit,
-                &Controllable,
-            )>()
-            .iter()
-            .next()
-            .map(|(n, a, o, _)| (n.0.clone(), a.clone(), o.clone()))
-            .unwrap_or_else(|| ("Wanderer".to_string(), Default::default(), Default::default()));
+        let (name, app, outfit) = crate::engine::world_load::player_look(&state.game_world.world);
         state.gui_state.player.character_name = name;
         state.gui_state.player.appearance = app;
         state.gui_state.player.outfit = outfit;

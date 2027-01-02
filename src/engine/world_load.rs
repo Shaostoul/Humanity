@@ -4,7 +4,7 @@
 //! `refresh_home_content` builds those again when the home changes under a running world.
 use glam::Vec3;
 use std::time::Instant;
-use humanity_core::ecs::components::Controllable;
+use humanity_core::ecs::components::{Appearance, Controllable, Name, Outfit};
 use crate::engine::home_meshes::{apply_homestead_meshes, home_lights, rebuild_connection_objects, rebuild_door_panels};
 use crate::engine::home_spawn::spawn_home_air_space;
 use crate::engine::net_route::reload_planet_defs;
@@ -76,6 +76,13 @@ pub(crate) fn place_avatar(
     let hm = gpu.renderer.add_mesh(Mesh::sphere(&gpu.renderer.device, head_r, 12, 14));
     let hmat = gpu!(state).renderer.add_material_typed(skin, 0.1, 0.7, 0.0);
     state.avatar_objects.push((hm, hmat, Vec3::new(0.0, head_cy, 0.0)));
+}
+
+/// Who you are in the world: your name, how you look and what you wear (with nobody there yet, a plain person). Read when a
+/// world loads and when the Characters screen opens.
+pub(crate) fn player_look(world: &hecs::World) -> (String, Appearance, Outfit) {
+    let you = world.query::<(&Name, &Appearance, &Outfit, &Controllable)>().iter().next().map(|(n, a, o, _)| (n.0.clone(), a.clone(), o.clone()));
+    you.unwrap_or_else(|| ("Wanderer".to_string(), Appearance::default(), Outfit::default()))
 }
 
 /// Build the star sky NOW, synchronously, with the CURRENT settings and in
@@ -476,19 +483,7 @@ pub(crate) fn load_world(state: &mut EngineState) {
     // appearance, then "Enter your home" to emerge into first-person.
     // The Characters screen stands its figure where the player stands when it opens
     // (engine/showroom_stage.rs), so no room of the home is looked for here.
-    let (cname, app, outfit) = state
-        .game_world
-        .world
-        .query::<(
-            &humanity_core::ecs::components::Name,
-            &humanity_core::ecs::components::Appearance,
-            &humanity_core::ecs::components::Outfit,
-            &Controllable,
-        )>()
-        .iter()
-        .next()
-        .map(|(n, a, o, _)| (n.0.clone(), a.clone(), o.clone()))
-        .unwrap_or_else(|| ("Wanderer".to_string(), Default::default(), Default::default()));
+    let (cname, app, outfit) = player_look(&state.game_world.world);
     state.gui_state.player.character_name = cname;
     state.cosmetics = humanity_core::cosmetics::load_cosmetics(&state.data_dir);
     state.gui_state.player.cosmetics_list = humanity_core::cosmetics::offered(&state.cosmetics);
