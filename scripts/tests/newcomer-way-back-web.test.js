@@ -22,7 +22,7 @@
 // website before the one window (2027-01-01): 4 "never seen: the chat, with its line", 5 "never seen: the
 // welcome step in French"; and 4 with the browser's card not waiting: "said once, not twice". 6, with the
 // line never sent again: "never seen: the line at the server"; with it not kept over a reload: "never seen: the line
-// again after a reload, still counting".
+// again after a reload, still counting". The yes of test 4, with joining keeping none (2027-01-02): "joining is the yes, kept in this browser".
 
 "use strict";
 
@@ -176,9 +176,14 @@ test("4. one window before the first word, and a line that stays until the 24 wo
   await p.until(() => !document.getElementById("fd-welcome").hidden && !!window.HosNames, "the welcome step");
   await p.run(() => { const n = document.getElementById("fd-welcome-name"); n.value = "Maria 9"; n.dispatchEvent(new Event("input")); });
   assert.strictEqual(await p.run(() => document.getElementById("fd-welcome-error").textContent), EN.names.will_be.replace("{{name}}", "Maria-9"), "how the name will be written, while it is typed");
+  // How old one must be stands over the box, its number filled in; joining is the yes (GitHub #285; scripts/tests/age-line-web.test.js).
+  const age = require("../../data/rules/age.json").to_join;
+  assert.strictEqual(await p.run(() => document.querySelector(".fd-welcome-age").textContent), EN.rules.age_line.replace("{{age}}", age), "how old one must be");
+  assert.strictEqual(await p.run(() => localStorage.getItem("humanity_old_enough")), null, "nobody said yes yet");
   await join(p, "Maria 9");
   const box = () => { const r = document.getElementById("msg-input").getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && e.id === "msg-input"; };
   await p.until(() => location.pathname === "/chat" && !!document.getElementById("save-words"), "the chat, with its line");
+  assert.strictEqual(await p.run(() => localStorage.getItem("humanity_old_enough")), String(age), "joining is the yes, kept in this browser");
   await new Promise((r) => setTimeout(r, 2500)); // whatever would still open
   assert.deepStrictEqual([await p.run(box), await p.run(() => HosKey.isNew())], [true, false], "the message box is there to write in, and nothing stands over it");
   const line = () => p.run(() => { const l = document.getElementById("save-words"); return l && l.textContent; });

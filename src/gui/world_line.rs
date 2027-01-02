@@ -12,6 +12,7 @@ use humanity_core::i18n::{t, tf, tn};
 use humanity_protocol::chat_access::Rank;
 use serde_json::Value;
 
+use super::age;
 use super::model_view::load::thousands;
 use super::pages::chat::access::rank_of;
 use super::pages::game::servers;
@@ -39,6 +40,8 @@ pub struct Place {
 /// What stands between this person and the shared world.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Wait {
+    /// They have not said yet that they are old enough for the shared world (gui/age.rs): asked once, before any join.
+    Age,
     InLine(Place),
     /// It is their turn, until then.
     Turn { until: Instant },
@@ -82,6 +85,8 @@ pub enum Why {
     Shut,
     /// A moderator sent them out, as a visitor: so many minutes until they may come back.
     SentOut(u64),
+    /// They said that they are not old enough for it yet.
+    Age,
 }
 
 /// What a button asks of `engine/world_line.rs`.
@@ -96,6 +101,8 @@ pub enum Ask {
     Here,
     /// To be let in: `Line::found` goes to whoever runs the server.
     LetMeIn,
+    /// Whether they are old enough for the shared world.
+    OldEnough(bool),
 }
 
 /// What the server answered about a place.
@@ -207,6 +214,7 @@ fn why_words(why: Why) -> String {
         Why::Full => "line.out_full",
         Why::LetIn => "line.let_in",
         Why::Shut => "line.out_shut",
+        Why::Age => return age::words("line.out_age"),
         Why::SentOut(minutes) => return tf("line.out_sent_out", &[("minutes", &minutes)]),
         Why::Closed(day) => return tf("line.out_closed", &[("date", &crate::net::household::date_words(day.max(0) as u64 * 86_400))]),
     })
@@ -247,14 +255,14 @@ pub fn brought_words(why_not: Option<&str>) -> &'static str {
 impl Line {
     /// Something here needs an answer now, so the panel opens in the world.
     pub fn asks(&self) -> bool {
-        matches!(self.wait, Some(Wait::Turn { .. })) || self.still_there.is_some()
+        matches!(self.wait, Some(Wait::Turn { .. } | Wait::Age)) || self.still_there.is_some()
     }
 
-    /// The HUD's lines: a heading and what goes under it. Their turn is the panel's to say.
+    /// The HUD's lines: a heading and what goes under it. Their turn, and the question about their age, are the panel's to say.
     pub fn hud_lines(&self) -> Option<(&'static str, Vec<String>)> {
         match self.wait.as_ref()? {
             Wait::InLine(p) => Some((t("line.title"), vec![place_words(p), time_words(p.minutes), t("line.meanwhile").to_string()])),
-            Wait::Turn { .. } => None,
+            Wait::Turn { .. } | Wait::Age => None,
             Wait::Out(why) => Some((t("line.own_world"), vec![why_words(*why), t("line.back_on_page").to_string()])),
             Wait::VerifiedOnly(me) => Some((t("line.own_world"), vec![t("line.verified_only").to_string(), t(if me.asked { "line.asked" } else { "line.ask_on_page" }).to_string()])),
         }
@@ -267,6 +275,7 @@ impl Line {
             None => Value::Null,
             Some(Wait::InLine(p)) => serde_json::json!({ "place": p.place, "of": p.of, "minutes": p.minutes }),
             Some(Wait::Turn { .. }) => serde_json::json!({ "turn": true }),
+            Some(Wait::Age) => serde_json::json!({ "age": true }),
             Some(Wait::Out(why)) => serde_json::json!({ "out": format!("{why:?}") }),
             Some(Wait::VerifiedOnly(me)) => serde_json::json!({ "verified_only": true, "owner": me.owner, "asked": me.asked }),
         }
@@ -297,6 +306,18 @@ fn body(ui: &mut egui::Ui, theme: &Theme, line: &mut Line, in_a_world: bool) -> 
     }
     let leave = |ui: &mut egui::Ui| Button::secondary(t("line.leave")).hint("line.leave_hint").show(ui, theme).then_some(Ask::Leave);
     match line.wait.clone()? {
+        Wait::Age => {
+            title(ui, &age::words("line.age_title"));
+            text(ui, &age::words("line.age_body"));
+            ui.horizontal_wrapped(|ui| {
+                if Button::primary(&age::words("line.age_yes")).hint("line.age_yes_hint").show(ui, theme) {
+                    asked = Some(Ask::OldEnough(true));
+                }
+                if Button::secondary(t("line.age_no")).hint("line.age_no_hint").show(ui, theme) {
+                    asked = Some(Ask::OldEnough(false));
+                }
+            });
+        }
         Wait::InLine(p) => {
             title(ui, &place_words(&p));
             text(ui, &time_words(p.minutes));
@@ -475,6 +496,17 @@ mod tests {
                 });
             });
         }
+    }
+
+    /// Whoever has an account and never said that they are old enough, before the shared world (gui/age.rs).
+    #[test]
+    #[ignore = "GPU snapshot; run via `just snapshots`"]
+    fn snapshot_age_question() {
+        crate::gui::ui_snapshots::render_page_png("age_question", 900, 360, |ctx, theme, state| {
+            state.world_people.line.wait = Some(Wait::Age);
+            theme.apply_to_egui(ctx);
+            draw_panel(ctx, theme, state);
+        });
     }
 
     /// What a visitor sees on the Game page, before they ask to be verified and after.

@@ -85,9 +85,9 @@ function expectedAssets(tag) {
   ];
 }
 
-/** What a release may carry and is whole without, so nothing waits for it: each page's own words, for the servers without node
- * that follow the releases (scripts/sync-web-root.sh; without them the pages read the whole list). */
-const WITHOUT_WAITING = ['page-words.tar.gz'];
+/** What a release may carry and is whole without, so nothing waits for it: each page's own words and the scripts without our
+ * comments, for the servers without node that follow the releases (scripts/sync-web-root.sh; without it they send the repository's). */
+const WITHOUT_WAITING = ['light-website.tar.gz'];
 
 const TAG_SHAPE = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const ASK_EVERY_MS = 30000;

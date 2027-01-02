@@ -2040,7 +2040,14 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         crate::renderer::scene_share::hold_first(t.trim().parse().unwrap_or(crate::renderer::scene_share::PLAYED), false);
         log::info!("Showcase: depth_first -> {}", crate::renderer::scene_share::first());
     }
-    // MEASURING ONLY: {"cores_off":"0".."15"} (humanity_core::cores::off).
+    // MEASURING ONLY: {"people_seldom":"0"} moves everybody in every frame, {"people_simpler":"0"} draws everybody whole.
+    if let Some(v) = grab("people_seldom") {
+        state.animation.seldom = v.trim() != "0";
+    }
+    if let Some(v) = grab("people_simpler") {
+        state.animation.simpler = v.trim() != "0";
+    }
+    // MEASURING ONLY: {"cores_off":"0".."63"} (humanity_core::cores::off).
     if let Some(t) = grab("cores_off") {
         humanity_core::cores::OFF.store(t.trim().parse().unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
     }
@@ -5578,6 +5585,8 @@ pub(crate) fn poll_autopilot_request(state: &mut EngineState) {
     // A rig, not a new player: no first-entry controls hint over its captures
     // (gui/first_steps.rs, first-hour audit 2026-10-04).
     state.gui_state.shell.controls_hint_shown = true;
+    // And nobody sits there to say how old they are (gui/age.rs).
+    state.gui_state.say_old_enough();
     state.gui_state.build.showroom_active = false;
     state.gui_state.build.construction_active = false;
     let enter = req.get("enter").and_then(|v| v.as_bool()).unwrap_or(true);

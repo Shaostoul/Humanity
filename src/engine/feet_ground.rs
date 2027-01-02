@@ -20,7 +20,7 @@
 //!   it, `planet_build::PlayerView`), and the ground point comes back the same way. Its slope is
 //!   read from two more samples a quarter metre away in the ground's tangent plane.
 
-use std::cell::RefCell;
+use std::sync::Mutex;
 
 use glam::{DQuat, DVec3, Vec3};
 use humanity_animation::{Ground, GroundHit, StepInfo};
@@ -50,8 +50,8 @@ impl Ground for ShipGround<'_> {
 pub(crate) struct PlanetGround<'s, 'a, 'b> {
     pub def: &'a PlanetDef,
     /// The drawn ground (one surface for the frame's questions; None before any patch is drawn,
-    /// when the field below answers).
-    pub drawn: Option<RefCell<DrawnPatchSurface<'s, 'b>>>,
+    /// when the field below answers). Everybody's feet ask it, from several cores at once (engine/people_pose.rs).
+    pub drawn: Option<Mutex<DrawnPatchSurface<'s, 'b>>>,
     pub hm: Option<&'a humanity_terrain::planet_heightmap::PlanetHeightmap>,
     pub detail: &'a humanity_terrain::planet_chunks::DetailNoise,
     pub tiles: Option<&'a humanity_terrain::terrain_tiles::TerrainTiles>,
@@ -66,7 +66,7 @@ impl PlanetGround<'_, '_, '_> {
     /// The ground's radius under a unit direction of the body's frame, f64 end to end.
     pub(crate) fn radius(&self, dir: DVec3) -> f64 {
         if let Some(d) = &self.drawn {
-            let r = d.borrow_mut().radius_at(dir);
+            let r = d.lock().unwrap_or_else(|e| e.into_inner()).radius_at(dir);
             if r.is_finite() && r > 0.0 {
                 return r;
             }

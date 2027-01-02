@@ -184,6 +184,22 @@ test('9. the 24 words are behind Account, in a part of their own, as in the app'
   assert.deepEqual(d, { title: words('settings.sections.account'), row: ['account', 'security', 'vault'], there: true });
 });
 
+// Seen red 2027-01-02: the window grew taller than the screen, its heading above the top edge where no scroll reached it.
+test('10. the help window of the longest topic fits the screen: its name, its button, and the words scroll between', { skip }, async () => {
+  const run = await open('/settings');
+  await PW.until(() => run(() => !!(window.hosHelp && window.hosHelp.get('your-home'))));
+  const d = await run(() => {
+    window.hosHelp.show('your-home');
+    const box = s => document.querySelector(s).getBoundingClientRect();
+    const words = document.querySelector('.hos-help-body');
+    const at = { name: box('.hos-help-modal h3').top, button: innerHeight - box('.hos-help-close').bottom, scrolls: words.scrollHeight > words.clientHeight && getComputedStyle(words).overflowY };
+    document.querySelector('.hos-help-close').click();
+    return at;
+  });
+  assert.ok(d.name > 0 && d.button > 0, JSON.stringify(d));
+  assert.equal(d.scrolls, 'auto');
+});
+
 test('8. nothing is said twice, and the meter stands there at rest', { skip }, async () => {
   const run = await open('/settings#sound');
   const drawn = await PW.until(() => run(() => {

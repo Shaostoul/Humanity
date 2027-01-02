@@ -408,9 +408,6 @@
     "loading_image": "Agkarkarga ti ladawan… {{file}}",
     "loading_profile": "Agkarkarga ti profile…",
     "login": {
-      "age_after": "ken umanamongka nga agbalin a managraem.",
-      "age_lead": "No sumrekka, pasingkedam nga agtawenka iti",
-      "age_strong": "18 wenno nasursurok",
       "checking": "Suksukimaten daytoy a browser…",
       "enter": "Sumrek",
       "erase_unfinished_note": "Saan a nalpas ti pannakapunas ti account-mo iti daytoy a server, isu a pindutem ti Sumrek sa usarem manen ti Punasen ti account.",

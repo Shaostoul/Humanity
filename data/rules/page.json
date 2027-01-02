@@ -3,6 +3,7 @@
     "The Rules page (2026-12-17): this server's rules, how it is moderated, how to report, takedowns, legal notices, appeals, what it does not have yet, and how the rules change. Every block in order, each word a key of data/i18n/en.json (rules.*), so editing this file or en.json in Notepad changes the page without rebuilding anything.",
     "The desktop draws it (src/gui/pages/rules.rs). The website's /rules (web/pages/rules.html) is the same blocks written out as HTML, because the rules page must read with JavaScript off and by a banned person; scripts/tests/rules-web.test.js holds the two to the same keys and links in the same order.",
     "Any block may carry \"why\" (where its words come from; a comment in the website's HTML) and \"id\" (the website's anchor); a paragraph may carry \"class\" (the website's style). Blocks: {\"h1\"|\"h2\"|\"h3\": key, \"id\"?}; {\"p\": parts}; {\"note\": parts} (small, muted); {\"rule\": [title key, body key], \"id\"?}; {\"list\": [parts, ...]}; {\"callout\": \"hard\"|\"gap\", \"blocks\": [...]}; {\"powers\": [{\"action\", \"who\", \"does\", \"undo\", \"final\"?}]} (final: cannot be undone); {\"takedown_log\": true} (the public log: inline on the website, the Files page's log window on the desktop); {\"notices\": true} (who receives legal notices, asked of the server).",
+    "A word that names {{age}} gets the number of age.json, in the app and on the website.",
     "Parts: a key alone is plain words; {\"b\": key} bold; {\"link\": key, \"to\": target, \"hint\": key}. A target is library:<slug> (a Library page), page:<id> (an app page, its id in src/gui/dispatch.rs page_id) or an https:// address."
   ],
   "blocks": [
@@ -11,6 +12,8 @@
     { "note": ["rules.published", "rules.checked_line"] },
 
     { "h2": "rules.rules_title" },
+    { "p": [{ "b": "rules.age_line" }],
+      "why": "How old one must be (2027-01-02, GitHub #285): the same sentence stands at every way in, and the number is data/rules/age.json alone." },
     { "rule": ["rules.rule_1_title", "rules.rule_1"] },
     { "rule": ["rules.rule_2_title", "rules.rule_2"] },
     { "rule": ["rules.rule_3_title", "rules.rule_3"] },

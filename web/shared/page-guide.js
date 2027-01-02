@@ -147,7 +147,10 @@
   const read = (file) => root.fetch('/data/help/' + file, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(file + ': HTTP ' + r.status))));
   page = route(root.location.pathname);
   if (page === '/' || html.hasAttribute('data-in-chat-box')) return;
-  Promise.all([read('page_guides.json'), read('topics.json')])
+  // A phone has no room for it beside the page: nothing is read or measured there until the window is wider (a tablet turned).
+  const narrow = root.matchMedia('(max-width: 768px)');
+  if (narrow.matches) narrow.addEventListener('change', start, { once: true }); else start();
+  function start() { Promise.all([read('page_guides.json'), read('topics.json')])
     .then(([s, t]) => Promise.all([s, root.i18n && root.i18n.texts ? root.i18n.texts('help/topics.json', t) : t]))
     .then(([s, t]) => {
       sizes = s;
@@ -156,5 +159,5 @@
       root.addEventListener('resize', again);
       new ResizeObserver(again).observe(doc.body);
     })
-    .catch((e) => console.warn('[HOS] This page\'s guide could not be read:', e));
+    .catch((e) => console.warn('[HOS] This page\'s guide could not be read:', e)); }
 })(typeof window === 'object' ? window : globalThis);

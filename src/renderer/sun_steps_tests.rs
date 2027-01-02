@@ -37,6 +37,38 @@ fn the_steps_reach_from_the_near_view_to_240_m() {
 /// `depth` gives (the view, metres along x and z), and the tint: the mean of `turns` filters turned as from frame to frame (0: one that is
 /// not turned). The near view's glass is red wherever it is asked. None without a graphics card.
 fn seen(views: &[AtlasView], near: usize, half: &[f32], depth: &dyn Fn(usize, f32, f32) -> f32, places: &[[f32; 3]], turns: u32) -> Option<Vec<[f32; 4]>> {
+    let table = pack_table(&[], &[], views, Some(near), Default::default(), RES * 2, 1.0, 4);
+    let pbr = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl"));
+    let text = [pbr, include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/82-from-above.wgsl"))].concat().replace('\r', "");
+    let part = |start: &str| {
+        let i = text.find(start).unwrap_or_else(|| panic!("the shader has {start}"));
+        text[i..i + text[i..].find("\n}\n").expect("it ends") + 3].to_owned()
+    };
+    let constants: String = text.lines().filter(|l| l.starts_with("const SHADOW_")).map(|l| format!("{l}\n")).collect();
+    // The near view's glass is red wherever it is asked.
+    let source = format!(
+        "struct Far {{ params: vec4<f32> }};\n@group(0) @binding(0) var shadow_atlas: texture_depth_2d_array;\n@group(0) @binding(1) var shadow_atlas_samp: sampler_comparison;\n\
+         @group(0) @binding(2) var<storage, read> shadow_table: array<vec4<f32>>;\n@group(0) @binding(3) var<storage, read> asked: array<vec4<f32>>;\n\
+         @group(0) @binding(4) var<storage, read_write> answers: array<vec4<f32>>;\nconst shadow_u: Far = Far(vec4<f32>(1.0));\nvar<private> g_shadow_tint: vec3<f32>;\nvar<private> g_face_n: vec3<f32>;\n\
+         var<private> g_soft_turn: vec2<f32>;\nvar<private> g_shadow_coarse: bool;\nconst HAS_FINISHES: bool = true;\nvar<private> g_finish: bool = true;\nvar<private> g_strand_wide: vec2<f32>;\n{constants}fn shadow_transmit_at(uv: vec2<f32>, rect: vec4<f32>, metric: f32, bias: f32) -> vec3<f32> {{ return vec3<f32>(1.0, 0.5, 0.5); }}\n{}{}{}{}\
+         @compute @workgroup_size(16) fn cs(@builtin(global_invocation_id) id: vec3<u32>) {{\n    if (id.x >= arrayLength(&asked)) {{ return; }}\n\
+             g_shadow_tint = vec3<f32>(1.0);\n    var lit = 0.0;\n    for (var k = 0u; k < {}u; k = k + 1u) {{\n\
+                 let a = 6.2831853 * fract(f32(id.x) * 0.7548777 + f32(k) * 0.618034);\n        g_soft_turn = vec2<f32>(cos(a), sin(a)) * {}.0;\n\
+                 lit = lit + near_sun_visibility(asked[id.x].xyz, 1.0, vec3<f32>(0.0, 1.0, 0.0));\n    }}\n\
+             answers[id.x] = vec4<f32>(lit / {}.0, g_shadow_tint);\n}}\n",
+        part("fn shadow_layer") + &part("fn shadow_atlas_view"),
+        part("fn shadow_soft("),
+        part("fn head_view_at"),
+        part("fn near_sun_visibility"),
+        turns.max(1),
+        turns.min(1),
+        turns.max(1),
+    );
+    ask(views, &table, half, depth, places, source)
+}
+
+/// What the compute shader `source` answers for `places`, with the views' depths in the atlas.
+fn ask(views: &[AtlasView], table: &[[f32; 4]], half: &[f32], depth: &dyn Fn(usize, f32, f32) -> f32, places: &[[f32; 3]], source: String) -> Option<Vec<[f32; 4]>> {
     let gpu = test_gpu::open(test_gpu::Ask::new("sun steps test"))?;
     let (device, queue) = (&gpu.device, &gpu.queue);
     let mut texels = vec![1.0f32; (RES * 2 * RES * 2) as usize];
@@ -92,39 +124,12 @@ fn seen(views: &[AtlasView], near: usize, half: &[f32], depth: &dyn Fn(usize, f3
         pass.set_bind_group(0, &group, &[]);
         pass.draw(0..3, 0..1);
     }
-    let table = pack_table(&[], &[], views, Some(near), Default::default(), RES * 2, 1.0, 4);
     let asked: Vec<[f32; 4]> = places.iter().map(|&[x, y, z]| [x, y, z, 0.0]).collect();
-    let pbr = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl"));
-    let text = [pbr, include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/82-from-above.wgsl"))].concat().replace('\r', "");
-    let part = |start: &str| {
-        let i = text.find(start).unwrap_or_else(|| panic!("the shader has {start}"));
-        text[i..i + text[i..].find("\n}\n").expect("it ends") + 3].to_owned()
-    };
-    let constants: String = text.lines().filter(|l| l.starts_with("const SHADOW_")).map(|l| format!("{l}\n")).collect();
-    // The near view's glass is red wherever it is asked.
-    let source = format!(
-        "struct Far {{ params: vec4<f32> }};\n@group(0) @binding(0) var shadow_atlas: texture_depth_2d_array;\n@group(0) @binding(1) var shadow_atlas_samp: sampler_comparison;\n\
-         @group(0) @binding(2) var<storage, read> shadow_table: array<vec4<f32>>;\n@group(0) @binding(3) var<storage, read> asked: array<vec4<f32>>;\n\
-         @group(0) @binding(4) var<storage, read_write> answers: array<vec4<f32>>;\nconst shadow_u: Far = Far(vec4<f32>(1.0));\nvar<private> g_shadow_tint: vec3<f32>;\nvar<private> g_face_n: vec3<f32>;\n\
-         var<private> g_soft_turn: vec2<f32>;\nvar<private> g_shadow_coarse: bool;\nconst HAS_FINISHES: bool = true;\nvar<private> g_finish: bool = true;\nvar<private> g_strand_wide: vec2<f32>;\n{constants}fn shadow_transmit_at(uv: vec2<f32>, rect: vec4<f32>, metric: f32, bias: f32) -> vec3<f32> {{ return vec3<f32>(1.0, 0.5, 0.5); }}\n{}{}{}{}\
-         @compute @workgroup_size(16) fn cs(@builtin(global_invocation_id) id: vec3<u32>) {{\n    if (id.x >= arrayLength(&asked)) {{ return; }}\n\
-             g_shadow_tint = vec3<f32>(1.0);\n    var lit = 0.0;\n    for (var k = 0u; k < {}u; k = k + 1u) {{\n\
-                 let a = 6.2831853 * fract(f32(id.x) * 0.7548777 + f32(k) * 0.618034);\n        g_soft_turn = vec2<f32>(cos(a), sin(a)) * {}.0;\n\
-                 lit = lit + near_sun_visibility(asked[id.x].xyz, 1.0, vec3<f32>(0.0, 1.0, 0.0));\n    }}\n\
-             answers[id.x] = vec4<f32>(lit / {}.0, g_shadow_tint);\n}}\n",
-        part("fn shadow_layer") + &part("fn shadow_atlas_view"),
-        part("fn shadow_soft("),
-        part("fn head_view_at"),
-        part("fn near_sun_visibility"),
-        turns.max(1),
-        turns.min(1),
-        turns.max(1),
-    );
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("sun steps test"), source: wgpu::ShaderSource::Wgsl(source.into()) });
     let pipe = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: None, layout: None, module: &module, entry_point: Some("cs"), compilation_options: Default::default(), cache: None });
     let sampler = device.create_sampler(&wgpu::SamplerDescriptor { mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, compare: Some(wgpu::CompareFunction::LessEqual), ..Default::default() });
     let storage = |bytes: &[u8]| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: bytes, usage: wgpu::BufferUsages::STORAGE });
-    let (table, asked) = (storage(bytemuck::cast_slice(&table)), storage(bytemuck::cast_slice(&asked)));
+    let (table, asked) = (storage(bytemuck::cast_slice(table)), storage(bytemuck::cast_slice(&asked)));
     let size = places.len() as u64 * 16;
     let buffer = |usage| device.create_buffer(&wgpu::BufferDescriptor { label: None, size, usage, mapped_at_creation: false });
     let answers = buffer(wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC);
@@ -200,6 +205,89 @@ fn under_the_strip_a_shadow_softens_with_the_height_of_what_casts_it() {
     let got = seen(&[view], 0, &half, &cup, &[[0.0, 0.0, 0.0], [0.3, 0.0, 0.0]], 32).expect("the card was there a moment ago");
     assert!(got[0][0] < 0.35 && got[1][0] > 0.98, "under the cup {} is lit, and 30 cm off {}", got[0][0], got[1][0]);
 }
+
+/// UNDER A ROOF WITHOUT WALLS IT IS SHADE, NOT NIGHT (2027-01-01): nothing of the ring's far side is seen there, and what the ground in the
+/// light throws against the underside comes down again. A market's roof 10 m wide and 3 m up hides six sevenths of the overhead from the middle
+/// under it, and its underside sees a seventh of the ground in the light; a parasol hides a third and sees most of it. Under a roof over
+/// everything there is none, and under the open roof nothing is added.
+/// Seen red on 2027-01-02: without the light from the ground beside the roof.
+#[test]
+fn under_a_roof_the_ground_beside_it_gives_light() {
+    let half = [40.0f32];
+    let (top, deep) = (39.9f32, 49.9f32);
+    let view = AtlasView {
+        view_proj: view_from_above(Vec3::ZERO, Vec3::Y, half[0], RES, 40.0, 10.0),
+        tile: (0, 0, RES),
+        origin: Vec3::Y,
+        ortho: true,
+        texel_m: half[0] * 2.0 / RES as f32,
+        range: f32::INFINITY,
+        partial: false,
+        beyond: None,
+        deep_m: deep,
+        light: 0.13,
+    };
+    let table = pack_table(&[], &[], &[view], Some(0), FromAbove { over: Some(0), ..Default::default() }, RES * 2, 1.0, 4);
+    let text = [
+        include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl")),
+        include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl")),
+        include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/82-from-above.wgsl")),
+    ]
+    .concat()
+    .replace('\r', "");
+    let part = |start: &str| {
+        let i = text.find(start).unwrap_or_else(|| panic!("the shader has {start}"));
+        text[i..i + text[i..].find("\n}\n").expect("it ends") + 3].to_owned()
+    };
+    let constants: String = text.lines().filter(|l| l.starts_with("const SHADOW_") || l.starts_with("const RING_")).map(|l| format!("{l}\n")).collect();
+    let parts: String = ["fn shadow_layer", "fn behind_what", "fn ring_up", "fn ring_ground_square", "fn ring_ground(", "fn from_what_hangs_over", "fn ring_wide_view", "fn ring_ground_first", "fn ring_visibility"].map(|f| part(f)).concat();
+    // The axis of the ring is 2,286 m over the ground, along x; the ground sends up 1. With `turns` the spots are others from frame to frame.
+    let source = |turns: u32| {
+        format!(
+            "struct Cam {{ view_pos: vec4<f32>, sun_direction: vec4<f32>, ring_light: array<vec4<f32>, 2>, ring_key: array<vec4<f32>, 2>, ring_shade: array<vec4<f32>, 4> }};\n\
+             const camera: Cam = Cam(vec4<f32>(0.0), vec4<f32>(0.0, 1.0, 0.0, 0.0), array<vec4<f32>, 2>(vec4<f32>(0.0, 2286.0, 0.0, 1.0), vec4<f32>(1.0, 0.0, 0.0, 1.0)),\n\
+                 array<vec4<f32>, 2>(vec4<f32>(0.0), vec4<f32>(2286.0, -5000.0, 5000.0, 2290.0)),\n\
+                 array<vec4<f32>, 4>(vec4<f32>(0.2, 0.2, 0.2, 2286.0), vec4<f32>(1.0, 1.0, 1.0, 0.0), vec4<f32>(-5000.0, 5000.0, 1.0, 300.0), vec4<f32>(0.0)));\n\
+             @group(0) @binding(0) var shadow_atlas: texture_depth_2d_array;\n@group(0) @binding(1) var shadow_atlas_samp: sampler_comparison;\n\
+             @group(0) @binding(2) var<storage, read> shadow_table: array<vec4<f32>>;\n@group(0) @binding(3) var<storage, read> asked: array<vec4<f32>>;\n\
+             @group(0) @binding(4) var<storage, read_write> answers: array<vec4<f32>>;\nconst HAS_SHADOW_ATLAS: bool = true;\n\
+             var<private> g_deck_open: vec2<f32>;\nvar<private> g_under: vec3<f32>;\nvar<private> g_hash: f32;\n\
+             fn taa_hashed() -> bool {{ return {}; }}\nfn taa_hash_threshold(xy: vec2<f32>) -> f32 {{ return g_hash; }}\n{constants}{parts}\
+             @compute @workgroup_size(16) fn cs(@builtin(global_invocation_id) id: vec3<u32>) {{\n    if (id.x >= arrayLength(&asked)) {{ return; }}\n\
+                 let up = vec3<f32>(0.0, 1.0, 0.0);\n    var sum = vec2<f32>(0.0);\n    for (var k = 0u; k < {turns}u; k = k + 1u) {{\n\
+                     g_hash = fract(f32(id.x) * 0.7548777 + f32(k) * 0.618034);\n        let over = ring_visibility(asked[id.x].xyz, up, vec2<f32>(0.0), 1u).x;\n\
+                     sum = sum + vec2<f32>(over, from_what_hangs_over(asked[id.x].xyz, up).x);\n    }}\n    answers[id.x] = vec4<f32>(sum / {turns}.0, 0.0, 0.0);\n}}\n",
+            turns > 1
+        )
+    };
+    let from_top = move |h: f32| (top - h) / deep;
+    // A market's roof along z, a parasol at z = 20 of its own stretch, and a roof over everything.
+    let market = move |_: usize, x: f32, _: f32| from_top(if x.abs() < 5.0 { 3.0 } else { 0.0 });
+    let parasol = move |_: usize, x: f32, z: f32| from_top(if x.hypot(z) < 1.5 { 2.2 } else { 0.0 });
+    let all = move |_: usize, _: f32, _: f32| from_top(3.0);
+    let places = [[0.0, 0.0, 0.0], [20.0, 0.0, 0.0], [1.0, 0.0, 0.0]];
+    let under = |depth: &dyn Fn(usize, f32, f32) -> f32, turns: u32| ask(&[view], &table, &half, depth, &places, source(turns));
+    let Some(got) = under(&market, 32) else {
+        println!("no graphics card here: skipped");
+        return;
+    };
+    let given = RING_UNDER_LIGHT;
+    println!("market {got:?}");
+    assert!((got[0][0] - 0.143).abs() < 0.05 && (got[0][1] / given - 0.857 * 0.143).abs() < 0.04, "in the middle of the market {:?}, of {given}", got[0]);
+    assert!(got[1][0] > 0.98 && got[1][1] < 0.01 * given, "under the open roof {:?}", got[1]);
+    let got = under(&parasol, 32).expect("the card was there a moment ago");
+    println!("parasol {got:?}");
+    assert!((got[0][0] - 0.68).abs() < 0.08 && got[0][1] > 0.18 * given && got[0][1] < 0.35 * given, "under a parasol {:?}, of {given}", got[0]);
+    let got = under(&all, 32).expect("the card was there a moment ago");
+    assert!(got[0][0] < 0.01 && got[0][1] < 0.01 * given, "under a roof over everything {:?}", got[0]);
+    // Where no frame is laid over the last the spots are always the same, and some of them still find the ground outside.
+    let got = under(&market, 1).expect("the card was there a moment ago");
+    assert!(got[0][0] > 0.05 && got[0][1] > 0.05 * given && got[0][1] < 0.25 * given, "in the middle of the market, the same spots every frame: {:?}, of {given}", got[0]);
+    assert!(got[2][1] > 0.03 * given, "a metre beside that, the same spots every frame: {:?}, of {given}", got[2]);
+}
+
+/// LOCKSTEP with `RING_UNDER` in 80-fragment-shared.wgsl, held by the test above.
+const RING_UNDER_LIGHT: f32 = 0.5;
 
 /// A FACE CLOSE BY (head_shade.rs): the brim of a hat over it is in its own small view and in the near view, and an awning in the near view
 /// alone. Under either it is dark; on the edge of the brim's shade it is half lit, not a quarter: only one of the two views says so. Beside

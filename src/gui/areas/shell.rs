@@ -45,6 +45,8 @@ pub struct ShellArea {
     /// The controls hint (I, E, hold Alt, hold F1) was shown on the first entry into the world;
     /// it is shown once ever (AppConfig `controls_hint_shown`, gui/first_steps.rs).
     pub controls_hint_shown: bool,
+    /// The age they said they have reached (AppConfig `said_old_enough`; gui/age.rs). 0: they said nothing yet.
+    pub said_old_enough: u8,
     /// Where the person is in the first-five-minutes tour (AppConfig `first_minutes`).
     pub first_minutes: first_minutes::FirstMinutes,
     /// Default page to load after onboarding (Chat by default).
@@ -133,6 +135,7 @@ impl Default for ShellArea {
             language_step_preselected: false,
             concept_tour_seen: false,
             controls_hint_shown: false,
+            said_old_enough: 0,
             first_minutes: first_minutes::FirstMinutes::default(),
             default_page: GuiPage::Title,
             active_dev_section: crate::gui::pages::dev_tab::FIRST_SECTION.to_string(),

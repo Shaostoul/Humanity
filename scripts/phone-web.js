@@ -272,6 +272,10 @@ function serve(answers = { current: null }) {
   const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.txt': 'text/plain', '.md': 'text/markdown', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
   // HOS_WEB_DIR serves another copy of web/, to see a test red on it.
   const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
+  // HOS_WEB_SENT is a folder of the copies a server sends in place of our files, without comments (scripts/bare-web.js). rig-tests.js
+  // makes it, so a page is tested as it is sent; a test that reads a script's own text still reads ours.
+  const SENT = process.env.HOS_WEB_SENT || '';
+  const sent = (f) => { const copy = path.join(SENT, path.relative(WEB, f)); return SENT && f.startsWith(WEB + path.sep) && fs.existsSync(copy) ? copy : f; };
   const candidates = (p) => {
     if (p === '/chat' || p === '/chat/') return [path.join(WEB, 'chat', 'index.html')];
     if (p.startsWith('/chat/')) return [path.join(WEB, p), path.join(WEB, p + '.html')];
@@ -318,7 +322,7 @@ function serve(answers = { current: null }) {
     for (const f of candidates(p)) {
       if (fs.existsSync(f) && fs.statSync(f).isFile()) {
         res.writeHead(200, { 'content-type': TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream' });
-        fs.createReadStream(f).pipe(res);
+        fs.createReadStream(sent(f)).pipe(res);
         return;
       }
     }
