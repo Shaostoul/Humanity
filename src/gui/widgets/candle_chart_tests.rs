@@ -64,6 +64,25 @@ impl Drawn {
         self.frame(vec![Self::button(at, false)]);
     }
 
+    /// Words that do not stand whole between the edges. `find_text_in_shapes` would tell only the part that does.
+    fn past_the_edge(&mut self) -> Vec<String> {
+        fn walk(shape: &egui::Shape, width: f32, out: &mut Vec<String>) {
+            match shape {
+                egui::Shape::Text(text) => {
+                    let rect = text.galley.rect.translate(text.pos.to_vec2());
+                    if rect.min.x < 0.0 || rect.max.x > width {
+                        out.push(text.galley.text().to_string());
+                    }
+                }
+                egui::Shape::Vec(all) => all.iter().for_each(|s| walk(s, width, out)),
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        self.settled().iter().for_each(|s| walk(&s.shape, self.width, &mut out));
+        out
+    }
+
     /// A place over the prices, `part` of the way across.
     fn over(&mut self, part: f32) -> Pos2 {
         let traded = self.place(t("chart.traded"));
@@ -102,9 +121,9 @@ fn the_chart_shows_its_signs_and_its_words_at_both_widths() {
     for width in [1_280.0, 390.0] {
         let mut chart = Drawn::made_up(width);
         for words in ["chart.candles", "chart.line", "chart.one", "chart.all", "chart.last_7d", "chart.step", "chart.key_up", "chart.key_down", "chart.key_unknown", "chart.key_last", "chart.traded", "chart.closer"] {
-            let place = chart.place(t_dyn(words));
-            assert!(place.min.x >= 0.0 && place.max.x <= width, "{width}: {words} at {place:?}");
+            assert!(chart.says(t_dyn(words)), "{width}: {words}");
         }
+        assert_eq!(chart.past_the_edge(), [""; 0], "{width}");
         assert!(chart.says("31 December 2026, "), "the newest candle in words");
         let wide = t("chart.wide").split("{{").next().unwrap();
         assert!(chart.says(wide), "{width}: 240 hours do not fit one by one, and the chart says what it draws instead");
