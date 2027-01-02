@@ -432,7 +432,7 @@ fn claims(ctx: &Context) -> Vec<(Layer, LayerId)> {
 }
 
 /// Once a frame, after everything is drawn (lib.rs, the last thing in the frame): the urgent band
-/// raised over every popup; a popup that opened by itself closes egui's drop-down under it; and
+/// raised over every popup; the chat box and the menus' Areas over the page's own; a popup that opened by itself closes egui's drop-down under it; and
 /// the floating Middle layers put in his order: the page's windows, then the menus' drop-downs,
 /// then the popups, the one opened last nearest.
 pub fn arrange(ctx: &Context) {
@@ -445,10 +445,22 @@ pub fn arrange(ctx: &Context) {
     }
     let claimed = claims(ctx);
 
+    // The Background ones too: the page's own Areas (a guide beside its column, its tab) under the chat
+    // box and the menus' Areas. egui puts an Area on top the frame it first shows, so a page opened
+    // after the chat box stood over it, its words written across the box's (BUG-943). Only Areas:
+    // what is merely painted on a layer stays where egui paints it, over them.
+    let (areas, new_on_the_page) = ctx.memory(|m| {
+        let areas: Vec<LayerId> = m.layer_ids().filter(|l| l.order == Order::Background).collect();
+        let new = claimed.iter().any(|(layer, id)| *layer == Layer::Page && areas.contains(id) && !m.areas().visible_last_frame(id));
+        (areas, new)
+    });
     for (layer, id) in &claimed {
-        if *layer == Layer::Urgent {
+        if *layer == Layer::Urgent || (*layer != Layer::Page && areas.contains(id)) {
             ctx.move_to_top(*id);
         }
+    }
+    if new_on_the_page {
+        ctx.request_repaint(); // egui raised it this frame whatever we do: settled on the next
     }
     if list.iter().any(|p| p.opened == now) && egui::Popup::is_any_open(ctx) {
         egui::Popup::close_all(ctx);

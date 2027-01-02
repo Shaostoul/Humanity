@@ -129,6 +129,36 @@ fn the_name_has_its_box() {
     }
 }
 
+/// THE WORDS ON TURNING THE FIGURE ARE NEVER A THIN COLUMN OVER IT (BUG-944): with a panel open in a
+/// small window they are left out, and with it shut they are there, clear of both sides.
+///
+/// Seen red 2027-01-01 with the words as before: "412 x 915, a panel open: true: 17 lines, 47 points wide".
+#[test]
+fn the_words_on_turning_have_room_or_wait() {
+    for (w, h) in [(412.0, 915.0), (700.0, 900.0), (1024.0, 576.0), (2048.0, 1152.0)] {
+        let (ctx, theme, mut gs) = editor(w, h);
+        for open in [true, false] {
+            if !open {
+                press_corner(&ctx, &theme, &mut gs, w, h, "Face");
+            }
+            picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+            let out = picker_at(&ctx, &theme, &mut gs, w, h, Vec::new());
+            let mut words = None;
+            for cs in &out.shapes {
+                visit(&cs.shape, &mut |x| {
+                    if x.galley.text() == t("characters.orbit_line") {
+                        words = Some((x.galley.rows.len(), x.galley.size().x));
+                    }
+                });
+            }
+            if let Some((rows, width)) = words {
+                assert!(rows <= 6 && width >= 150.0, "{w} x {h}, a panel open: {open}: {rows} lines, {width:.0} points wide");
+            }
+            assert!(words.is_some() || (open && w < 1024.0), "{w} x {h}, a panel open: {open}: the words are there");
+        }
+    }
+}
+
 /// UNDO takes back one change at a time, and a slider's whole pull is one.
 #[test]
 fn undo_takes_back_a_whole_pull() {

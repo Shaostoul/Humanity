@@ -251,7 +251,7 @@ fn a_park_is_walked_into_from_the_way_it_is_open_on() {
         let home = crate::ship_structure::HomeDesign::built_in("homestead").expect("the homestead is built in");
         parks_are_open(&crate::test_homes::ship_with_columns(columns).assemble(home, "r0-32-0").expect("the ship with these columns open"))
     };
-    assert_eq!(sides_with(2), std::collections::BTreeMap::from([("far", 6)]), "all six on Main Street");
+    assert_eq!(sides_with(2), std::collections::BTreeMap::from([("far", 18)]), "the four parks, the two commons and the twelve meadows, all on Main Street");
     let sides = sides_with(12);
     assert!(sides.len() == 3 && sides.values().sum::<usize>() > shared, "{sides:?}");
 }

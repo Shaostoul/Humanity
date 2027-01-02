@@ -658,7 +658,8 @@ The operator, 2026-12-28: "We need to get people closer to photorealistic lookin
   skin and of its eyes keeps the part of the world it sees past nose, brow, collar, hat and hair, as a cone (a way and an angle),
   worked out once when the person's mesh is made (`crates/humanity-animation/src/skin_light.rs`; ambient aperture lighting, Oat and Sander
   2007). Sun, lamps, the ship's strip of light and the sky all go through it (`assets/shaders/pbr/88-surface-finishes.wgsl`, "Light on a
-  face"); the shadow pictures still say what stands further than 0.3 m from the face. Under open sky on a planet the Sun's shade stays the
+  face"); the shadow pictures still say what stands further than 0.3 m from the face. On the chest and the back, where the told shade ends, both
+  answers are worked out in full and mixed (since 2027-01-01, BUG-933). Under open sky on a planet the Sun's shade stays the
   shadow picture's.
 - **The ship's strip of light is as long on skin as it is overhead**: six places along it, and one long shine.
 - **A face is not one colour.** Nose, ears, cheeks, chin, lips, eye sockets and forehead are a list in
@@ -730,6 +731,11 @@ Nearly every outfit's picture shows the same blue shirt over the same jeans, so 
 - **`data/characters/dyes.ron`** lists, for each kind of outfit, the colours its top and its legs come in. Everybody who did not
   choose their clothes (the town, the crew, crowds) is dealt one of each by who they are, so they wear the same every time they
   are met (`crates/humanity-animation/src/dyes.rs`). Players wear what they chose, as it was made.
+- **Nobody's cloth has the colour of their own skin** (`apart_from_skin`, 2027-01-01: a woman in a tan skirt looked undressed from
+  behind). A dye is dealt only if it is 16 or more from the wearer's skin, as the eye tells colours apart (CIE Lab, light and dark
+  counted half), otherwise another is drawn from the list. Asked are the cloth, the mean of a striped cloth's two colours, which is
+  what stripes are from afar, and the shirt under overalls; as made or dyed; not hats and shoes. What a player chose is left
+  as they chose it.
 - **A dye is worked out in the shader** (`dyed` in `pbr/90-fragment-main.wgsl`): the garment keeps its one picture, and with it
   its seams, its wear and its weave. What has the cloth's own hue takes the dye; what has another, or is far lighter, is trim
   and takes the trim's. A trim close to the shirt's colour hides the badge on it. A striped picture goes from one colour to the

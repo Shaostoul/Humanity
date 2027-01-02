@@ -1024,6 +1024,12 @@ pub(crate) fn today() -> (i32, u32, u32) {
     current_date()
 }
 
+/// That date as a day number (`humanity_core::civil_date`).
+pub(crate) fn today_day() -> i64 {
+    let (y, m, d) = today();
+    humanity_core::civil_date::ymd_to_epoch_days(i64::from(y), m, d)
+}
+
 /// Today on this computer's clock and in its time zone (`chat::local_offset_secs`, daylight saving
 /// included): the date a person reads off their own clock. Until 2026-11-28 this was the UTC date,
 /// so in California the page opened on tomorrow from 4 pm (5 pm in summer).

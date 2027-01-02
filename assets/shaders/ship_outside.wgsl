@@ -12,7 +12,7 @@
 // `from_the_star`).
 //
 // TAKEN, NOT COPIED: the camera, anti-aliasing, light and shade as in big_leaves.wgsl, and from big_leaves.wgsl itself `covers`,
-// `from_mark`, `any_of`, `stroke`, `digit`, `number_on`, `star_light` and `drawn` (ship_outside.rs `source`).
+// `from_mark`, `any_of`, `stroke`, `digit`, `number_on`, `star_light`, `planet_shines_on` and `drawn` (ship_outside.rs `source`).
 
 @group(0) @binding(0) var<uniform> camera: CameraUniforms;
 
@@ -733,7 +733,7 @@ fn shown(p: Paint, s: Seen, n: vec3<f32>, shade: vec3<f32>) -> FragOut {
     // How far aft it is, along the ship's own middle line.
     let aft = dot(s.at + camera.view_pos.xyz - ship.now[0][3].xyz, ship.now[0][0].xyz);
     let metal = pow(max(dot(n, normalize(star + to_eye)), 0.0), 60.0) * 3.0 * p.shine;
-    let seen = p.color * light * ((falls + metal * smoothstep(0.0, 0.02, falls)) * shade + light_of_leaves(n, aft)) + p.glow;
+    let seen = p.color * (light * ((falls + metal * smoothstep(0.0, 0.02, falls)) * shade + light_of_leaves(n, aft)) + planet_shines_on(n)) + p.glow;
     return drawn(seen, s);
 }
 

@@ -4637,7 +4637,7 @@
     "chat_empty": "Awan pay ti mensahe - kablaawam ida (Enter ti manglukat iti chat).",
     "chat_offline": "{{channel}} - offline",
     "chat_sign_in": "Sumrekka (Settings > Account > Lukatan ti Tulbek) tapno makitiponka iti chat.",
-    "clock": "Aldaw {{day}} {{time}} {{season}}",
+    "clock": "{{date}} {{time}} {{season}}",
     "compass": {
       "e": "E",
       "n": "N",
@@ -10883,7 +10883,7 @@
       "chat_empty": "1e2abe",
       "chat_offline": "bb285e",
       "chat_sign_in": "ceffd0",
-      "clock": "30387f",
+      "clock": "3e302c",
       "compass": {
         "e": "0bf040",
         "n": "0c011a",

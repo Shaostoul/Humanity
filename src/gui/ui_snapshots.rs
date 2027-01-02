@@ -119,7 +119,8 @@ pub(crate) fn demo_state() -> GuiState {
     // snapshot ended on a "Frequently Asked Questions" heading over nothing.
     s.governance.donate_faq = crate::gui::load_donate_faq(data);
     // The rest of the Donate page's data, loaded at startup the same way.
-    s.governance.donate_routes = crate::gui::load_donate_routes(data);
+    s.governance.donate_page = crate::gui::load_donate_page(data);
+    s.governance.donate_giving = crate::gui::load_donate_giving(data);
     s.governance.donate_methods = crate::gui::load_donate_methods(data);
     s.governance.donate_charities = crate::gui::load_donate_charities(data);
     // The demo state renders the way every rig runs the game: the Dev mode, with its free
@@ -6528,14 +6529,24 @@ fn snapshot_relay_control_host_node_running() {
     crate::gui::pages::host_node::reset_for_snapshot();
 }
 
-/// Native donate page: the ways to give (the maintainer on Patreon, from the
-/// shipped data/donate/routes.json) above the
-/// other direct links and the crypto cards. The data files come from the base
+/// Native donate page: what giving is for, the four ways to give money, giving without money, and the
+/// crypto cards. The data files come from the base
 /// fixture, so the snapshot shows what ships; only the two example crypto
 /// addresses are made up, to show those cards.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_donate() {
+    // What a server with no addresses of its own shows, on a computer and on a phone; then with one step
+    // and the strongest servers opened.
+    for (name, width, height, open) in [("donate_computer", 1280, 2700, false), ("donate_phone", 412, 5200, false), ("donate_opened", 1280, 3200, true)] {
+        render_page_png(name, width, height, |ctx, theme, state| {
+            if open {
+                crate::gui::widgets::cards::set_fold_open(ctx, ("giving_step", "one-person"), true);
+                ctx.data_mut(|d| d.insert_temp(egui::Id::unique("giving_servers_strong"), 1_usize));
+            }
+            crate::gui::pages::donate::draw(ctx, theme, state);
+        });
+    }
     render_page_png("donate", 1000, 1600, |ctx, theme, state| {
         state.governance.donate_addresses = vec![
             crate::gui::DonateAddress { network: "Solana (SOL)".into(), addr_type: "address".into(), value: "So1anaExampleAddress1111111111111111111111".into(), label: "Send SOL or SPL tokens".into() },
@@ -6543,6 +6554,25 @@ fn snapshot_donate() {
         ];
         crate::gui::pages::donate::draw(ctx, theme, state);
     });
+}
+
+/// The owner's editor of what giving goes to (pages/server_settings/giving.rs): the lists, and a wish being
+/// written down, on a computer and on a phone.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_donate_editor() {
+    for (name, width, height, writing) in [("donate_editor", 1100, 2000, false), ("donate_editor_wish", 1100, 1500, true), ("donate_editor_phone", 412, 2600, true)] {
+        render_page_png(name, width, height, |ctx, theme, state| {
+            if writing {
+                crate::gui::pages::server_settings::giving::tests::writing_a_wish(state);
+            }
+            ctx.root_ui(|root| {
+                egui::CentralPanel::default().show(root, |ui| {
+                    egui::ScrollArea::vertical().show(ui, |ui| crate::gui::pages::server_settings::giving::draw(ui, theme, state, "owner"))
+                })
+            });
+        });
+    }
 }
 
 /// The Donate page's Money part (2026-12-22, pages/money.rs) and its editor, with the invented books of
@@ -8889,7 +8919,7 @@ fn weather_panel_time_stop_publishes_converted_global_hour() {
     state.world.show_weather_panel = true;
     state.world.game_time = Some(crate::gui::GuiGameTime {
         hour: 0.0,
-        day_count: 0,
+        day: 20_811,
         season: "Spring".to_string(),
         is_daytime: false,
         local_hour: Some(8.0),
@@ -9440,6 +9470,70 @@ fn snapshot_phone_avatar() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_phone_chat() {
     phone_snapshot("phone_chat", crate::gui::GuiPage::Chat);
+}
+
+/// A SMALL WINDOW ON A COMPUTER (412 by 915 points, no phone preview; 2027-01-01): Chat one column at a
+/// time, the first-run privacy window, and the world's words with the hotbar full.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_small_window_chat() {
+    render_page_png_at("small_window_chat", 824, 1830, 200.0, |ctx, theme, state| {
+        if state.chat.chat_messages.is_empty() {
+            state.chat.chat_active_channel = "general".into();
+            for (who, words) in [("Ana", "Good morning! The beans are up."), ("Ben", "Are you coming to the garden at noon?"), ("Ana", "Yes, I will bring the seeds.")] {
+                state.chat.chat_messages.push(crate::gui::ChatMessage { channel: "general".into(), sender_name: who.into(), content: words.into(), ..Default::default() });
+            }
+        }
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Chat);
+    });
+}
+
+/// The chat box over the guide on People, on the operator's screen with the four corners.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_people_guide_and_chat_box() {
+    render_page_png("people_guide_and_chat_box", 2560, 1387, |ctx, theme, state| {
+        if state.shell.help_registry.topics_for_page("People").is_empty() {
+            let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+            state.shell.help_registry = crate::gui::widgets::help_modal::load_help_registry(&data);
+        }
+        state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
+        state.chat.chat_box.open = true;
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::People);
+        crate::gui::layers::arrange(ctx);
+    });
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_small_window_privacy() {
+    render_page_png_at("small_window_privacy", 824, 1830, 200.0, |ctx, theme, state| {
+        state.profile.privacy_tier_prompt_open = true;
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Humanity);
+        crate::gui::pages::privacy::draw_privacy_tier_modal(ctx, theme, state);
+        crate::gui::layers::arrange(ctx);
+    });
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_small_window_world() {
+    render_page_png_at("small_window_world", 824, 1830, 200.0, |ctx, theme, state| {
+        state.world.vitals.hydration = 12.0;
+        state.world.vitals.hydration_max = 100.0;
+        (state.world.power_generation, state.world.power_consumption, state.world.power_balance) = (1234.0, 987.0, 247.0);
+        (state.world.power_battery_capacity_wh, state.world.power_battery_wh, state.world.power_autonomy_hours) = (20_000.0, 12_300.0, 9.5);
+        state.player.quests = vec![crate::gui::GuiQuest { name: "First Steps".into(), step_index: 1, step_total: 4, step_desc: "Plant a seed in the garden and water it before the evening comes".into(), ..Default::default() }];
+        state.acting.abilities = (0..8).map(|i| crate::gui::GuiAbility { id: format!("a{i}"), name: "First Aid".into(), castable_now: true, ..Default::default() }).collect();
+        if state.chat.chat_messages.is_empty() {
+            let channel = state.chat.chat_active_channel.clone();
+            for words in ["Good morning! The beans are up.", "Are you coming to the garden at noon?", "Yes, I will bring the seeds and the long hose from the shed."] {
+                state.chat.chat_messages.push(crate::gui::ChatMessage { channel: channel.clone(), sender_name: "Ana".into(), content: words.into(), ..Default::default() });
+            }
+        }
+        ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_primary())).show(root, |_ui| {}));
+        crate::gui::pages::hud::draw(ctx, theme, state, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO);
+    });
 }
 
 /// Settings on a phone: the left list, a section and the touch-sized controls.
