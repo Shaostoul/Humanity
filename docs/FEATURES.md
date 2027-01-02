@@ -2222,15 +2222,33 @@ page does not contact.
 - Web: `web/shared/wallet.js`
 
 ### Donation Page
-Leads with the ways to give (`data/donate/routes.json`): today the maintainer on
-Patreon (who receives it personally, not tax-deductible), the card saying so in one
-sentence with a badge. The nonprofit Sponsor-a-Can's card was taken out for now on 2026-12-22. Then more direct links, the server's funding goal (no "raised so far": nothing
-tracks it) and any addresses it lists, endorsed charities, and the FAQ. Entries with
+Says what giving is for first, then the four ways to give money side by side and one size (Patreon, GitHub Sponsors,
+PayPal, Cash App), with one line under them that each is a tip to the maintainer, not tax-deductible; then giving
+without money (try it, report a problem, translate, code, pictures, guides) with "Give something you made"; then what it
+costs each month, a wishlist and a server near you (below), any addresses the server lists, endorsed charities, the
+questions, and the licences last (rewritten 2027-01-01; the order and why: `docs/design/funding.md`). The nonprofit
+Sponsor-a-Can's card was taken out for now on 2026-12-22. Entries with
 no link or address are not shown. Native and web read the same four data files.
 - Web: `web/pages/donate.html`, `web/pages/donate-app.js`
 - Native: `src/gui/pages/donate.rs`
-- Data: `data/donate/routes.json`, `methods.json`, `charities.json`, `faq.json`; `data/server-config.json` (funding goal + addresses array)
-- Tests: `tests/page_parity_lint.rs` (both sides read all four files: it matches the read calls, the native loader, the startup line and the web fetch, not just a mention of the path), `src/gui/pages/donate.rs` tests (each route's sentence agrees with its tax flag, no route listed twice, never the viewer's own wallet, and, drawn headlessly, no card for a route with no link and no FAQ heading over an empty FAQ)
+- Data: `data/donate/methods.json`, `page.json` (its pictures, giving without money), `charities.json`, `faq.json`; `data/server-config.json` (addresses array)
+- Tests: `tests/page_parity_lint.rs` (both sides read all four files: it matches the read calls, the native loader, the startup line and the web fetch, not just a mention of the path), `src/gui/pages/donate.rs` tests (the order on the page, the tax line said once, the four ways one size and in line, every way without money going to a place there is, no link listed twice, never the viewer's own wallet, no card for a way with no link and no FAQ heading over an empty FAQ)
+
+### What giving goes to: monthly steps, a wishlist, a server near you (2027-01-01)
+On the Donate page of both apps, in place of one goal of $100,000 a year (`docs/design/funding.md`). **What it costs each
+month**: the bills, then the bills and one person full time; each step's amount is the sum of its lines on the day it is
+read, so a price known to change in April changes by itself, and every step opens to show its costs, whose figures they are
+and how old. What comes in is shown only where the server's books say it: no empty bar. **Wishlist**: needs and wants, with
+a price only where one was read, and a thank-you for what came. **A server near you**: what a server costs in nine parts of
+the world and how many people it holds (measured), or the strongest one there with what we think it could hold (said to be
+an estimate). The server's owner changes the steps and the wishes in the app (Server settings, Goal and wishlist) or with
+the `giving.*` actions on the website.
+- Native: `src/gui/pages/giving.rs`, `src/gui/giving.rs`, `src/gui/donate_data.rs`, `src/gui/pages/server_settings/giving.rs`
+- Web: `web/pages/donate-giving.js`, `web/shared/giving.js`
+- Server: `src/relay/giving.rs` (`GET /api/giving`), `src/relay/admin/giving.rs`, `src/relay/storage/giving.rs`
+- Shared sums and checks: `crates/humanity-protocol/src/giving.rs`, both sides held to `scripts/tests/fixtures/giving-v1.json`
+- Data: `data/donate/steps.json`, `data/donate/wishlist.json`, `data/donate/servers.json`
+- Tests: `scripts/tests/giving-web.test.js`, `src/gui/pages/giving_tests.rs`, `src/gui/pages/server_settings/giving_tests.rs`
 
 ### Wallet Guide
 Step-by-step beginner guide for all wallet operations (receive, send, buy, sell, tokens, backup, glossary).
@@ -3138,7 +3156,7 @@ steps). In testing on the operator's phone (2026-12-01: BUG-444 was found holdin
   key exists (`just android-signing-key`, `scripts/android-signing-key.sh`); else a test-signed
   workflow artifact. Tool comparison: `docs/reference/research/2026-11-14-android-build-tools/`.
 - Entry: `src/android.rs` (`android_main`; HOME and TMPDIR in the app's private folder; the APK's page
-  files, `scripts/lib/release-files.js --phone-list`, copied once per version; stdout and stderr to
+  files, `scripts/lib/release-files.js --first-list`, copied once per version; stdout and stderr to
   logcat).
 - Lifecycle: `src/engine/app_lifecycle.rs` (surface dropped on `suspended`, rebuilt on `resumed`;
   `Renderer::drop_surface` / `recreate_surface` in `src/renderer/surface.rs`).
@@ -3430,6 +3448,22 @@ window, and with a copy of the person's files, saves and messages made first.
 - Design: `docs/design/updater.md`, "Going back to the version before". The person's guide:
   `docs/user/getting-started.md`, "If HumanityOS will not open after an update". Checks: `trial_tests.rs`,
   `way_back_tests.rs`, `desktop_tests.rs`.
+
+### A small first download, and the game's world after it by itself (2027-01-01)
+From the release after v0.1601.0 on, the download is about 146 MB on Windows, 154 on a Mac with an Apple
+chip and 164 on Linux: the program, every page and tool, the words and their letters. The Download page and
+the Linux installer say the size the newest release really has. From the first start the app brings the
+game's world (about 530 MB, 874 files) by itself while the rest is used. A quiet line at the bottom and Settings > Updates say how much is left and about how
+long, with Pause and Go on; on a connection that is paid by the amount it asks first; on a full disk it
+says how much is missing; after a dropped connection it goes on where it stopped. Play pressed early says
+what is still to come and for how long, and opens the world by itself once the last file is here.
+"Everything in one file" (about 750 MB) stays as the second choice, for a stick or a computer without a
+good line, and whoever has it loads nothing more. Detail: docs/design/downloadable-packs.md section 7.
+- Native: src/updater/world_files.rs (what is missing, read packed out of the release's whole package by ranges, each file checked against the list that came with the program), src/gui/bottom_strip/world_files.rs (the line), src/engine/world_prep.rs (Play waits), src/updater.rs `step_world`
+- Release: scripts/lib/release-files.js (WORLD, `--copy-first`), .github/workflows/build-desktop.yml (two packages a computer), scripts/publish-release.js, scripts/vps/humanity-mirror-release
+- Web: web/pages/download-app.js (the small one is the button, everything in one file below it)
+- Kept choice: config.json `update_world_files` (`by_itself`, `paused`, `any_line`); how much still comes with an update: data/updater/large_download.json
+- Tests: src/updater/world_files_tests.rs, scripts/tests/release-files.test.js, scripts/tests/download-web.test.js, scripts/tests/mirror-release.test.js
 
 ### On Windows a small program starts first, and an update fetches a quarter of the size (2026-12-23)
 `HumanityOS.exe` is a small program with all the rest of HumanityOS packed behind it, in one file under the same
@@ -4339,8 +4373,8 @@ dropped connection, "Continue on mobile data" after a pause, a failure line and 
 views work without them. Settings > Data > Map packs downloads or removes them ahead of time with
 their size. Each pack must match data/maps/packs.json (size and SHA-256; a data file the APK's
 signature and every vouched update carry), checked when it arrives and whenever the Planet view
-reads it; the signed release manifest lists them too. The desktop's download keeps them (its 3D
-world uses them). The website's Maps page uses OpenStreetMap tiles, so nothing to mirror. Detail:
+reads it; the signed release manifest lists them too. On a computer they come with the
+game's world (its 3D ground uses them). The website's Maps page uses OpenStreetMap tiles, so nothing to mirror. Detail:
 docs/design/platforms.md S8.
 - Native: src/map_packs/ (catalog.rs, fetch.rs, ui.rs: the frame step), src/gui/pages/maps/planet_view/ (places.rs: the worker that reads and checks the packs; pack_offer.rs), src/gui/pages/settings/map_packs.rs
 - Release: scripts/gen-map-pack-catalog.js (data/maps/packs.json), scripts/lib/release-files.js OPTIONAL, scripts/make-release-manifest.js, scripts/publish-release.js, .github/workflows/build-desktop.yml (bundle-data uploads the packs)
@@ -4644,8 +4678,14 @@ of it at the floors). Since 2026-12-25 the roof, clear as shipped, can be a pale
 is a noon's warm white, shade is soft and lit, and the streets and squares are paved in slabs that differ in tone, with bands
 of a darker stone in the town square. Outside the rings (flying round the ship, the other sizes
 in the lineup) the Sun lights as before, and the construction editor's own sun still wins.
+Since 2026-12-25 **the ship holds the great disc at its stern at the Sun**, always: the hull, the mast and the rings
+ride in its shade, the disc's back is in full sun, and Earth goes round the ship once a day and lights it from
+outside: brightest at the ship's noon, not at all at its midnight (src/renderer/planet_light.rs). F11's card
+chooses between that, the bow at the Sun, the floor at the planet and a heading fixed among the stars
+(`attitude` in data/stations/home.ron). Aboard, the compass names the bow and the stern.
 - Data: data/ship/sunline.ron, crates/humanity-ship/src/sunline.rs
 - Native: src/engine/zone_view.rs (`RingSpace`, `ring_light`), src/engine/frame_sky_light.rs; the camera's `ring_light` rows (src/renderer/camera.rs) and `key_light_dir` and `ring_along` in assets/shaders/pbr/80-fragment-shared.wgsl
+- The ship's heading: crates/humanity-ship/src/station/orbit.rs (`AttitudeMode`, `PointsAt`, `attitude_round_earth`), `Compass` in station/mod.rs
 - Vantage: `far-side-up` (tests/visual/vantages.json)
 - Design: docs/design/ship-generator.md section 9, rung 3
 
@@ -5316,18 +5356,17 @@ the project" on the Bugs page). Design: `docs/design/contributions.md`; legal fi
 
 ### Donate Page
 Donation page. As of v0.659 native fetches the CONNECTED server's real funding info
-(GET /api/server-info `funding.addresses` + `goal_usd`/`goal_label`) on connect --
+(GET /api/server-info `funding.addresses`) on connect --
 previously only the web client did this and native's list stayed empty unless a
 self-hosting operator hand-typed addresses into Settings. Server-fetched funding
 lives in `donate_addresses_server` (never persisted, so it can't clobber the
 operator's local Settings list), is cleared/discarded whenever the connected server
 changes (money-routing data: server A's addresses must never display as server B's
--- `GuiState::apply_server_funding` + tests), and the old hardcoded fake
-"$350 / $1000" progress bar is replaced by a card showing the server's REAL goal
-only when one exists. Preference order on the page: server list > local Settings
+-- `GuiState::apply_server_funding` + tests). The card with one goal went on 2027-01-01, for monthly steps and a
+wishlist ("What giving goes to", above). Preference order on the page: server list > local Settings
 list (the two single-address Settings fields for Solana and Bitcoin that stood
 beside it were removed on 2026-12-15; the list takes any network). Since 2026-10-04 the page
-leads with the giving routes (`data/donate/routes.json`, see "Donation Page"
+leads with the ways to give (see "Donation Page"
 above), and the old fallback that offered an address derived from the VIEWER'S
 OWN key as the place to send money is gone.
 - Native: `src/gui/pages/donate.rs` (`build_tip_sources`), `src/gui/mod.rs` (`ServerInfo.funding`, `DonateAddress::from_funding_json`, `GuiState::apply_server_funding`), `src/lib.rs` (connect-time fetch in the `peer_list` handler + per-frame drain)
@@ -7418,7 +7457,7 @@ Raycast from camera, find nearest interactable entity.
 - Native: `crates/humanity-systems/src/interaction.rs`
 
 ### Day/Night Cycle
-One game clock (2026-09-27, `docs/design/game-clock.md`, formerly decision-briefs.md Brief 6): an hour is 3,600 game seconds, a day is the Settings "Hours in a day" (default 24, 12 to 48), a year the "Days in a year" (default 365), and the "Time speed" (default 1 = real time, presets Realistic 1x, a day an hour 24x, Simplified 72x, Garden testing 720x, up to 1,000x) is the only speed-up: crops, tanks, batteries, the body's daily needs, the weather, the sun, the planet's spin and the seasons all follow it. The sun is up the middle half of any day (`GameTime::solar_hour`). Holds over the speed: the F11 freeze, sleep (7,200x, a night in 4 real seconds) and the probe rig. Offline time counts at the time speed.
+One game clock (2026-09-27, `docs/design/game-clock.md`, formerly decision-briefs.md Brief 6): an hour is 3,600 game seconds, a day is the Settings "Hours in a day" (default 24, 12 to 48), a year the "Days in a year" (default 365), and the "Time speed" (default 1 = real time, presets Realistic 1x, a day an hour 24x, Simplified 72x, Garden testing 720x, up to 1,000x) is the only speed-up: crops, tanks, batteries, the body's daily needs, the weather, the sun, the planet's spin and the seasons all follow it. The sun is up the middle half of any day (`GameTime::solar_hour`). Holds over the speed: the F11 freeze, sleep (7,200x, a night in 4 real seconds) and the probe rig. Offline time counts at the time speed. **One calendar per world (2026-12-24):** a world begins on a real date (today, or the one written beside the other choices when a home is made; `starts_on` in the save) and its sky, its seasons, its weather and its field crops all follow that one date; the clock line on the screen shows it ("December 24 15:52 Winter"), a field crop out of its season says the date it grows again, and an admin sets a server's shared world's date in Shared world clock. **Earth leans by its real 23.4 degrees (2026-12-24)**, and the ship's orbit with its equator: the noon Sun over Silverdale stands 19 degrees up at Christmas and 66 in June, days are short and long with it, the Moon and the planets stand at their real heights, and a solar panel built on the ground and the Sun's warmth outside go by it (`cosmos::earth_equator`, `solar::sun_over_ground`). Aboard the ship the day is twelve hours all year.
 - Native: `crates/humanity-systems/src/time.rs`, `src/gui/pages/settings_time.rs` (Settings > Gameplay > Time)
 
 ### Weather System

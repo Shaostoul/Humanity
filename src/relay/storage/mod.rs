@@ -1820,6 +1820,9 @@ impl Storage {
             // Who runs this server (2026-11-30, storage/server_operator.rs): nothing said until its
             // owner fills it in under Server Settings > Who runs this server.
             ("operator", "ALTER TABLE server_settings ADD COLUMN operator TEXT NOT NULL DEFAULT '';"),
+            // What giving goes to (2027-01-01, storage/giving.rs): the shipped steps and wishlist until
+            // its owner changes them under Server Settings > Goal and wishlist.
+            ("giving", "ALTER TABLE server_settings ADD COLUMN giving TEXT NOT NULL DEFAULT '';"),
             // The organisation door (rung 0, 2026-12-09, handlers/door.rs): days a door note waits in a
             // mailbox (a note carrying a pass waits dm_mailbox_ttl_days instead), and the MiB of door
             // notes one sender may put in a day. Server Settings, beside the DM lifetime.
@@ -3595,6 +3598,8 @@ pub mod gameplay_rules;
 pub use gameplay_rules::GameplayRules;
 /// A server's books, signed by its owner (2026-12-22, docs/design/money-page.md).
 pub mod server_books;
+/// The monthly steps and the wishlist as this server's owner changed them (2027-01-01).
+pub mod giving;
 /// Who runs this server, said by its owner for the privacy page (2026-11-30).
 pub mod server_operator;
 pub use server_operator::ServerOperator;

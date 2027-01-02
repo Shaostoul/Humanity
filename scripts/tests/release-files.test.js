@@ -120,7 +120,7 @@ test("a file git does not track under data/ never ships (a downloaded pack, a re
   fs.writeFileSync(full, "not committed\n");
   try {
     assert.ok(!release.releaseFiles(ROOT).includes(rel), `${rel} is listed although git does not track it`);
-    assert.ok(!release.phoneFiles(ROOT).includes(rel), `${rel} is in the phone app's files although git does not track it`);
+    assert.ok(!release.firstFiles(ROOT).includes(rel), `${rel} is in the phone app's files although git does not track it`);
     const left = release.leftOut(ROOT).find((l) => l.path === rel);
     assert.ok(left && left.rule === release.UNTRACKED, `${rel} is not left out as untracked`);
   } finally {
@@ -137,6 +137,40 @@ test("everything else under the folders still ships: only the rules' files are l
   assert.deepStrictEqual(leftGarments, ON_DISK.filter((p) => p.endsWith(".png") && !p.endsWith(".thumb.png")));
   // The licence files travel with every download.
   for (const f of ["LICENSE", "LICENSING.md", "LICENSES.md", "CREDITS.md", "data/LICENSE", "data/library/LICENSE"]) assert.ok(SET.has(f), `${f} ships`);
+});
+
+// Nothing reads what these rules leave out (2027-01-01): 90 MB of plants' files that nobody draws.
+test("nothing the app reads and no guide names a plant file the release leaves out, and every model ships whole", () => {
+  assert.deepStrictEqual(release.readLeftOut(ROOT), []);
+  const left = release.leftOut(ROOT).filter((l) => l.rule.unread).map((l) => l.path);
+  assert.ok(left.length > 40, `${left.length} plant files left out (the rules have something to leave out)`);
+  for (const f of ["fir_sapling/fir_sapling_v1.gltf", "fir_sapling/fir_sapling_v3_bark.gltf", "pine_sapling_small/pine_sapling_small_v2.bin", "pine_sapling_small/textures/pine_sapling_small_twig_diff_a_1k.png", "grass_medium_02/grass_medium_02_v5.gltf", "corn_4/corn_4.gltf"])
+    assert.ok(SET.has("assets/models/plants/" + f), `${f} ships`);
+});
+
+test("the check finds a data file, code or a guide that names a left-out plant, and a model without its picture", () => {
+  const root = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hum_unread_"));
+  const put = (rel, text) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), text); };
+  try {
+    const P = "assets/models/plants/";
+    put(P + "shrub_01/shrub_01_v1.gltf", "{}");
+    put(P + "fir_sapling/fir_sapling_merged.gltf", "{}");
+    put(P + "fir_sapling/fir_sapling_v1.gltf", JSON.stringify({ buffers: [{ uri: "fir_sapling_v1.bin" }] }));
+    put(P + "fir_sapling/fir_sapling_v1.bin", "x");
+    put("data/scene.ron", "(model: \"fir_sapling\")");
+    assert.deepStrictEqual(release.readLeftOut(root), [], "the single tree is drawn and ships");
+    put("data/scene.ron", "(model: \"shrub_01\")");
+    put("src/draw.rs", "\"fir_sapling_merged.gltf\"");
+    put("docs/user/creating/plants.md", "open `shrub_01_v1.gltf`");
+    const wrong = release.readLeftOut(root);
+    assert.deepStrictEqual(wrong.map((w) => w.split(" names ")[0]), ["data/scene.ron", "src/draw.rs", "docs/user/creating/plants.md"], wrong.join("\n"));
+    for (const f of ["data/scene.ron", "src/draw.rs", "docs/user/creating/plants.md"]) fs.rmSync(path.join(root, f));
+    put(P + "fir_sapling/fir_sapling_v1.gltf", JSON.stringify({ buffers: [{ uri: "fir_sapling.bin" }] }));
+    put(P + "fir_sapling/fir_sapling.bin", "x");
+    assert.deepStrictEqual(release.readLeftOut(root), [`${P}fir_sapling/fir_sapling_v1.gltf ships without ${P}fir_sapling/fir_sapling.bin`]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 // RED CHECK: gen-data-manifest.js as it was (its own walk of data/, assets/icons and assets/shaders),
@@ -176,12 +210,12 @@ test("the workflow's bundle copy and data archive are both made from the list", 
 // THE MAP PACKS ARE OPTIONAL (2026-12-09, docs/design/platforms.md S8): the phone app's APK leaves
 // them out (82.6 MB of its 189.1 MB at v0.1589.0) and the Maps page fetches them when it first needs
 // them; the desktop's download keeps them (its 3D world draws the ground around home from them).
-// RED CHECK: phoneFiles without its OPTIONAL filter. Failed with:
+// RED CHECK: firstFiles without its OPTIONAL filter. Failed with:
 //   AssertionError [ERR_ASSERTION]: the phone app's APK carries data/maps/packs/f00-320212.hmpack
 test("the phone app's files leave out the map packs, and the desktop's download keeps them", () => {
   const packs = release.optionalFiles(ROOT);
   assert.ok(packs.length >= 2 && packs.every((p) => /^data\/maps\/packs\/[^/]+\.hmpack$/.test(p)), `the optional files are the map packs: ${packs}`);
-  const phone = new Set(release.phoneFiles(ROOT));
+  const phone = new Set(release.firstFiles(ROOT));
   for (const p of packs) {
     assert.ok(!phone.has(p), `the phone app's APK carries ${p}`);
     assert.ok(SET.has(p), `the desktop's download leaves out ${p}`);

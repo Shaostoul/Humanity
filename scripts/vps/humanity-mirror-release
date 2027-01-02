@@ -19,7 +19,13 @@
 #      run makes two requests of the 60 an hour GitHub allows one address without one; when they
 #      are used up it says so, with the time they come back, and exits 5).
 #   2. Takes the files the mirror has always held and skips the rest, naming each one it skips:
-#        HumanityOS-<os>-<arch>[.exe], .tar.gz, .zip   each platform's program and its two archives
+#        HumanityOS-<os>-<arch>[.exe], .tar.gz, .zip   each platform's program and its first download
+#                                                      in two formats
+#        HumanityOS-linux-x64-whole.zip                everything in one file, where the release has it
+#                                                      (since 2027-01-01). Every computer's app reads the
+#                                                      game's world out of this one, from here only when
+#                                                      GitHub fails; the other computers' whole packages
+#                                                      are the same world again, and stay on GitHub
 #        HumanityOS-data-<tag>.tar.gz                  the data archive
 #        data-manifest-<tag>.json                      the per-file data manifest
 #        HumanityOS-android-<arch>.apk                 the phone app, when there is one (optional:
@@ -125,6 +131,9 @@ TAG_RE = re.compile(r"^v[0-9][0-9A-Za-z.+-]*$")
 # nothing (the other platforms' programs). <arch> holds no dash, which with the lookahead keeps out
 # HumanityOS-relay-linux-x64 and -arm64 (and their .sha256) and HumanityOS-data-<tag>.tar.gz.
 PLATFORM_RE = re.compile(r"^HumanityOS-(?!relay-|data-)([a-z0-9]+-[a-z0-9_]+)(\.exe|\.tar\.gz|\.zip)?$")
+# Everything in one file, the one of them the apps read the game's world out of (the list above says why).
+# Taken when it is there, and not asked for: the releases before 2027 have none.
+WHOLE = "HumanityOS-linux-x64-whole.zip"
 DIGEST_RE = re.compile(r"^sha256:([0-9a-f]{64})$")
 # The phone app (Android rung A2, 2026-11-20; docs/design/platforms.md): HumanityOS-android-<arch>.apk,
 # which the download page offers, with its install steps, only when this mirror's manifest lists it
@@ -293,6 +302,8 @@ def select_assets(assets, tag):
             have_data["archive"] = True
         elif name == data_manifest:
             have_data["manifest"] = True
+        elif name == WHOLE:
+            pass
         elif PHONE_RE.match(name):
             # The phone app: taken when it is ready, never waited for (PHONE_RE says why).
             if asset.get("state") != "uploaded" or not DIGEST_RE.match(asset.get("digest") or ""):

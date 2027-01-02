@@ -4693,7 +4693,7 @@
     "chat_empty": "Noch keine Nachrichten - sag Hallo (Enter öffnet den Chat).",
     "chat_offline": "{{channel}} - offline",
     "chat_sign_in": "Melde dich an (Einstellungen > Konto > Schlüssel entsperren), um im Chat mitzumachen.",
-    "clock": "Tag {{day}} {{time}} {{season}}",
+    "clock": "{{date}} {{time}} {{season}}",
     "compass": {
       "e": "O",
       "n": "N",
@@ -11011,7 +11011,7 @@
       "chat_empty": "1e2abe",
       "chat_offline": "bb285e",
       "chat_sign_in": "ceffd0",
-      "clock": "30387f",
+      "clock": "3e302c",
       "compass": {
         "e": "0bf040",
         "n": "0c011a",

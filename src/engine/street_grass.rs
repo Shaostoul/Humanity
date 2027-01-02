@@ -7,11 +7,15 @@
 //! The strips and the numbers are `grass` in data/marks/paths.ron; past the last tufts the ground itself glows as much
 //! (87-road-paint.wgsl).
 
+use std::sync::Arc;
+
 use glam::{DVec3, Vec3};
 use humanity_ship::floor::{Floor, Pose};
+use humanity_ship::home_frame::HomeFrame;
 use humanity_ship::ship_gen::RingGrid;
 use humanity_terrain::planet_chunks::{grass_far_m, grass_live_emerge};
 
+use crate::engine::plot_gardens::Rect;
 use crate::engine::tread::Underfoot;
 use crate::renderer::mesh::GrassInstance;
 use crate::engine::path_stones::{Grass, Shines, Street};
@@ -21,6 +25,39 @@ use crate::engine::path_stones::{Grass, Shines, Street};
 const AGAIN_M: f64 = 2.0;
 /// The most tufts looked up, whatever the file and the settings say.
 const MOST: usize = 200_000;
+
+/// How far from a front walk's edge a tuft stands at least, metres: its blades lean out.
+const CLEAR_M: f32 = 0.06;
+
+/// THE FRONT WALKS of the homes, which no tuft stands on: their floors in the ship's own metres with how high each lies
+/// (`plot_gardens::front_walks`), and what takes a place in render space there.
+pub(crate) struct Walks<'a> {
+    pub laid: &'a Arc<Vec<(Rect, f32)>>,
+    pub home: HomeFrame,
+}
+
+impl Walks<'_> {
+    /// Whether a place in the ship's metres is on one of them, or right at its edge.
+    #[cfg(test)]
+    pub(crate) fn over(&self, p: Vec3) -> bool {
+        self.laid.iter().any(|w| on(w, p, CLEAR_M))
+    }
+
+    /// Takes the tufts on them away. Only those within `far_m` of the eye are asked.
+    fn clear(&self, tufts: &mut Vec<Tuft>, to_render: &Pose, eye: DVec3, far_m: f32) {
+        let at = |plan: DVec3| self.home.to_home(to_render.point(plan).as_vec3());
+        let eye = at(eye);
+        let near: Vec<&(Rect, f32)> = self.laid.iter().filter(|w| on(w, eye, far_m)).collect();
+        if !near.is_empty() {
+            tufts.retain(|t| { let p = at(t.foot); !near.iter().any(|w| on(w, p, CLEAR_M)) });
+        }
+    }
+}
+
+/// Whether a place in the ship's metres is over this floor, or within so many metres of its edges.
+fn on(((x0, z0, x1, z1), y): &(Rect, f32), p: Vec3, by: f32) -> bool {
+    (p.y - y).abs() < 1.0 + by && p.x > x0 - by && p.x < x1 + by && p.z > z0 - by && p.z < z1 + by
+}
 
 /// One tuft, in the plan's metres.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -44,6 +81,8 @@ pub(crate) struct StreetGrass {
     tufts: Vec<Tuft>,
     /// reuse: site: where the eye was, and how thick the person asked for them, when they were looked up.
     from: Option<(DVec3, f32)>,
+    /// The front walks they were cleared from: another list, and they are looked up again.
+    walks: Option<Arc<Vec<(Rect, f32)>>>,
 }
 
 /// A stretch of street near the eye, as something is laid along it.
@@ -179,12 +218,13 @@ impl StreetGrass {
     /// This frame's tufts in render space, for an eye at `eye` (the plan's metres) that looks from and along `looks` (render
     /// space): how far each leans and how bright its tips are, by the feet near it. `cover` is how much grass the person
     /// asked for, and `times` how much brighter a step makes it.
-    pub(crate) fn place(&mut self, on: (&Grass, &Shines, &[(f32, f32)]), rings: &[(&RingGrid, &Floor)], eye: DVec3, to_render: &Pose, looks: (Vec3, Vec3), (cover, times): (f32, f32), feet: Option<&Underfoot>) -> Vec<GrassInstance> {
+    pub(crate) fn place(&mut self, on: (&Grass, &Shines, &[(f32, f32)]), rings: &[(&RingGrid, &Floor)], eye: DVec3, (to_render, walks): (&Pose, &Walks), looks: (Vec3, Vec3), (cover, times): (f32, f32), feet: Option<&Underfoot>) -> Vec<GrassInstance> {
         let far = f64::from(grass_far_m());
-        let keeps = humanity_core::reuse::enabled() && self.from.is_some_and(|(at, c)| c == cover && at.distance_squared(eye) < AGAIN_M * AGAIN_M);
+        let keeps = humanity_core::reuse::enabled() && self.from.is_some_and(|(at, c)| c == cover && at.distance_squared(eye) < AGAIN_M * AGAIN_M) && self.walks.as_ref().is_some_and(|w| Arc::ptr_eq(w, walks.laid));
         if !keeps {
             self.tufts = gather(on, rings, eye, far + AGAIN_M, cover);
-            self.from = Some((eye, cover));
+            walks.clear(&mut self.tufts, to_render, eye, (far + AGAIN_M) as f32);
+            (self.from, self.walks) = (Some((eye, cover)), Some(walks.laid.clone()));
         }
         let mut out = Vec::with_capacity(self.tufts.len());
         for t in &self.tufts {
@@ -310,12 +350,14 @@ mod tests {
         let grass = (&grass, &shines, the_openings());
         let x0 = floor.origin_x + floor.ends_x[0];
         let eye = |on: f64| floor.standing(x0 + 400.0 + on, 0.0).0;
+        let no_walks = Arc::default();
+        let none = Walks { laid: &no_walks, home: HomeFrame::at(Vec3::ZERO) };
         let mut kept = StreetGrass::default();
-        kept.place(grass, &[(grid, &floor)], eye(0.0), &Pose::NONE, ALL_ROUND, (1.0, 5.0), None);
+        kept.place(grass, &[(grid, &floor)], eye(0.0), (&Pose::NONE, &none), ALL_ROUND, (1.0, 5.0), None);
         let first = kept.from;
-        let later = kept.place(grass, &[(grid, &floor)], eye(1.5), &Pose::NONE, ALL_ROUND, (1.0, 5.0), None);
+        let later = kept.place(grass, &[(grid, &floor)], eye(1.5), (&Pose::NONE, &none), ALL_ROUND, (1.0, 5.0), None);
         assert_eq!(kept.from.is_some_and(|f| Some(f) == first), humanity_core::reuse::enabled());
-        let mut fresh = StreetGrass::default().place(grass, &[(grid, &floor)], eye(1.5), &Pose::NONE, ALL_ROUND, (1.0, 5.0), None);
+        let mut fresh = StreetGrass::default().place(grass, &[(grid, &floor)], eye(1.5), (&Pose::NONE, &none), ALL_ROUND, (1.0, 5.0), None);
         let mut later = later;
         let key = |g: &GrassInstance| (g.pos_fade[0].to_bits(), g.pos_fade[2].to_bits());
         later.sort_by_key(key);

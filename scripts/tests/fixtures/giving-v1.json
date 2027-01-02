@@ -1,0 +1,358 @@
+{
+ "_comment": "The sums of the Donate page's monthly steps, which both apps must make (crates/humanity-protocol/src/giving.rs, web/shared/giving.js). amounts: for each step its own cents a month, with the steps before it, the next day that changes (a day number since 1970-01-01) and what it is then. about: cents, and the whole dollars shown.",
+ "cases": [
+  {
+   "name": "the bills, then one person, before the price rises",
+   "day": "2027-01-01",
+   "steps": [
+    {
+     "id": "bills",
+     "name": "Bills",
+     "lines": [
+      {
+       "id": "a",
+       "what": "a",
+       "usd": "200",
+       "every": "month",
+       "as_of": "2027-01"
+      },
+      {
+       "id": "b",
+       "what": "b",
+       "usd": "160",
+       "every": "month",
+       "as_of": "2027-01",
+       "later_usd": "200",
+       "later_from": "2027-04-01"
+      },
+      {
+       "id": "c",
+       "what": "c",
+       "usd": "41",
+       "every": "month",
+       "as_of": "2027-01"
+      }
+     ]
+    },
+    {
+     "id": "one",
+     "name": "One person",
+     "lines": [
+      {
+       "id": "all",
+       "what": "all",
+       "usd": "55316",
+       "every": "year",
+       "as_of": "2027-01"
+      }
+     ]
+    }
+   ],
+   "amounts": [
+    [
+     40100,
+     40100,
+     20909,
+     44100
+    ],
+    [
+     460967,
+     501067,
+     20909,
+     505067
+    ]
+   ]
+  },
+  {
+   "name": "the day before it rises",
+   "day": "2027-03-31",
+   "steps": [
+    {
+     "id": "bills",
+     "name": "Bills",
+     "lines": [
+      {
+       "id": "a",
+       "what": "a",
+       "usd": "200",
+       "every": "month",
+       "as_of": "2027-01"
+      },
+      {
+       "id": "b",
+       "what": "b",
+       "usd": "160",
+       "every": "month",
+       "as_of": "2027-01",
+       "later_usd": "200",
+       "later_from": "2027-04-01"
+      },
+      {
+       "id": "c",
+       "what": "c",
+       "usd": "41",
+       "every": "month",
+       "as_of": "2027-01"
+      }
+     ]
+    },
+    {
+     "id": "one",
+     "name": "One person",
+     "lines": [
+      {
+       "id": "all",
+       "what": "all",
+       "usd": "55316",
+       "every": "year",
+       "as_of": "2027-01"
+      }
+     ]
+    }
+   ],
+   "amounts": [
+    [
+     40100,
+     40100,
+     20909,
+     44100
+    ],
+    [
+     460967,
+     501067,
+     20909,
+     505067
+    ]
+   ]
+  },
+  {
+   "name": "the day it rises",
+   "day": "2027-04-01",
+   "steps": [
+    {
+     "id": "bills",
+     "name": "Bills",
+     "lines": [
+      {
+       "id": "a",
+       "what": "a",
+       "usd": "200",
+       "every": "month",
+       "as_of": "2027-01"
+      },
+      {
+       "id": "b",
+       "what": "b",
+       "usd": "160",
+       "every": "month",
+       "as_of": "2027-01",
+       "later_usd": "200",
+       "later_from": "2027-04-01"
+      },
+      {
+       "id": "c",
+       "what": "c",
+       "usd": "41",
+       "every": "month",
+       "as_of": "2027-01"
+      }
+     ]
+    },
+    {
+     "id": "one",
+     "name": "One person",
+     "lines": [
+      {
+       "id": "all",
+       "what": "all",
+       "usd": "55316",
+       "every": "year",
+       "as_of": "2027-01"
+      }
+     ]
+    }
+   ],
+   "amounts": [
+    [
+     44100,
+     44100,
+     null,
+     null
+    ],
+    [
+     460967,
+     505067,
+     null,
+     null
+    ]
+   ]
+  },
+  {
+   "name": "two changes, the nearer one first, and one that changes nothing is passed over",
+   "day": "2027-01-01",
+   "steps": [
+    {
+     "id": "s",
+     "name": "S",
+     "lines": [
+      {
+       "id": "a",
+       "what": "a",
+       "usd": "10.50",
+       "every": "month",
+       "as_of": "2027-01",
+       "later_usd": "12",
+       "later_from": "2027-09-01"
+      },
+      {
+       "id": "b",
+       "what": "b",
+       "usd": "5",
+       "every": "month",
+       "as_of": "2027-01",
+       "later_usd": "5.00",
+       "later_from": "2027-02-01"
+      },
+      {
+       "id": "c",
+       "what": "c",
+       "usd": "7",
+       "every": "month",
+       "as_of": "2027-01",
+       "later_usd": "3.25",
+       "later_from": "2027-06-15"
+      }
+     ]
+    }
+   ],
+   "amounts": [
+    [
+     2250,
+     2250,
+     20984,
+     1875
+    ]
+   ]
+  },
+  {
+   "name": "yearly figures are rounded once, at the end",
+   "day": "2027-01-01",
+   "steps": [
+    {
+     "id": "s",
+     "name": "S",
+     "lines": [
+      {
+       "id": "a",
+       "what": "a",
+       "usd": "1",
+       "every": "year",
+       "as_of": "2027-01"
+      },
+      {
+       "id": "b",
+       "what": "b",
+       "usd": "1",
+       "every": "year",
+       "as_of": "2027-01"
+      },
+      {
+       "id": "c",
+       "what": "c",
+       "usd": "1",
+       "every": "year",
+       "as_of": "2027-01"
+      }
+     ]
+    }
+   ],
+   "amounts": [
+    [
+     25,
+     25,
+     null,
+     null
+    ]
+   ]
+  },
+  {
+   "name": "a step with nothing in it stands on the one before",
+   "day": "2027-01-01",
+   "steps": [
+    {
+     "id": "s",
+     "name": "S",
+     "lines": [
+      {
+       "id": "a",
+       "what": "a",
+       "usd": "10",
+       "every": "month",
+       "as_of": "2027-01"
+      }
+     ]
+    },
+    {
+     "id": "t",
+     "name": "T"
+    }
+   ],
+   "amounts": [
+    [
+     1000,
+     1000,
+     null,
+     null
+    ],
+    [
+     0,
+     1000,
+     null,
+     null
+    ]
+   ]
+  }
+ ],
+ "about": [
+  [
+   0,
+   0
+  ],
+  [
+   4149,
+   41
+  ],
+  [
+   4150,
+   42
+  ],
+  [
+   9949,
+   99
+  ],
+  [
+   9950,
+   100
+  ],
+  [
+   40100,
+   400
+  ],
+  [
+   44100,
+   440
+  ],
+  [
+   44500,
+   450
+  ],
+  [
+   501067,
+   5010
+  ],
+  [
+   505067,
+   5050
+  ]
+ ]
+}

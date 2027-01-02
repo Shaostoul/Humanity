@@ -624,25 +624,84 @@ fn a_spent_address_allowance_asks_for_the_puzzle() {
     );
 }
 
-/// The message allowance is the key's, by tier, told once per wait.
+/// The message allowance is the key's, by tier: past it each message waits for its turn, and one whose turn is more than a second off
+/// is dropped, which the person is told once per wait.
 /// Red evidence (2026-11-27, `take_message` returning Ok before the bucket): "the 181st message is
 /// held, and the person told: Ok(())".
 #[test]
 fn the_message_allowance_is_by_key_and_told_once() {
     let flood = Flood::default();
     let t = Instant::now();
+    let at_once = Ok(Duration::ZERO);
     // New: 1,800 a minute, a burst of 180.
     for i in 0..180 {
-        assert_eq!(flood.take_message(&key_id("alice"), Tier::New, t), Ok(()), "message {i}");
+        assert_eq!(flood.take_message(&key_id("alice"), Tier::New, t), at_once, "message {i}");
+    }
+    // From here 30 a second: 30 more at the same moment (from many sockets, as each waits for its own) have a turn within the second.
+    for n in 1..=30u32 {
+        let turn = flood.take_message(&key_id("alice"), Tier::New, t).unwrap_or_else(|e| panic!("message {} waits for its turn: {e:?}", 180 + n));
+        let due = Duration::from_secs(1) * n / 30;
+        assert!(turn.abs_diff(due) < Duration::from_millis(1), "message {} is read after {turn:?}, not {due:?}", 180 + n);
     }
     let held = flood.take_message(&key_id("alice"), Tier::New, t);
-    assert!(matches!(held, Err(Some(_))), "the 181st message is held, and the person told: {held:?}");
+    assert!(matches!(held, Err(Some(_))), "the 211th is dropped, and the person told: {held:?}");
     assert_eq!(flood.take_message(&key_id("alice"), Tier::New, t), Err(None), "told once per wait");
-    assert_eq!(flood.take_message(&key_id("bob"), Tier::New, t), Ok(()), "another key has its own");
-    assert_eq!(flood.take_message(&key_id("alice"), Tier::New, t + Duration::from_secs(1)), Ok(()), "it refills");
+    assert_eq!(flood.take_message(&key_id("bob"), Tier::New, t), at_once, "another key has its own");
+    assert_eq!(flood.take_message(&key_id("alice"), Tier::New, t + Duration::from_secs(3)), at_once, "it refills");
     for _ in 0..100_000 {
-        assert_eq!(flood.take_message(&key_id("owner"), Tier::Owner, t), Ok(()), "the owner is not limited");
+        assert_eq!(flood.take_message(&key_id("owner"), Tier::Owner, t), at_once, "the owner is not limited");
     }
+}
+
+/// Whoever goes on too fast is not read later and later: after ten seconds without a break what is past the allowance is dropped. After a
+/// break they have a burst and their turns again.
+#[test]
+fn a_flood_is_dropped_after_ten_seconds() {
+    let flood = Flood::default();
+    let (key, t) = (key_id("alice"), Instant::now());
+    let take = |at: Duration| flood.take_message(&key, Tier::New, t + at);
+    for _ in 0..180 {
+        assert_eq!(take(Duration::ZERO), Ok(Duration::ZERO));
+    }
+    // One socket that always has another message: each is asked for once the one before it was read.
+    let (mut at, mut slowed, mut dropped) = (Duration::ZERO, 0, None);
+    while dropped.is_none() && at < Duration::from_secs(20) {
+        match take(at) {
+            Ok(turn) => (slowed, at) = (slowed + usize::from(!turn.is_zero()), at + turn.max(Duration::from_millis(1))),
+            Err(told) => dropped = Some((at, told)),
+        }
+    }
+    let (at, told) = dropped.expect("somebody who never stops has messages dropped in the end");
+    assert!(told.is_some(), "and is told");
+    assert!((10.0..11.0).contains(&at.as_secs_f64()), "after ten seconds: {at:?}");
+    assert!(slowed > 250, "until then each was read in its turn: {slowed}");
+    let later = at + Duration::from_secs(10);
+    assert_eq!(take(later), Ok(Duration::ZERO), "a break, and they may again");
+}
+
+/// A BURST LOSES NOTHING: what somebody sends beyond the burst their allowance holds is read as fast as the allowance fills again, so
+/// what they send last is answered too. Here a newcomer's 221 messages, 41 more than the burst holds.
+#[tokio::test]
+async fn a_burst_is_read_slower_and_loses_nothing() {
+    let r = relay("burst", 500, FloodSettings::default()).await;
+    let (mut sock, first) = sign_in_from(&r, "203.0.113.70", 70).await;
+    assert!(signed_in(&first), "{first}");
+    while let Some(t) = heard(&mut sock, 400).await {
+        assert_ne!(t, "closed");
+    }
+    // (A question nobody can answer, so that all that comes back is for the last one.)
+    for _ in 0..220 {
+        sock.send(WsMsg::Text(json!({ "type": "member_key", "id": "nobody" }).to_string().into())).await.unwrap();
+    }
+    sock.send(WsMsg::Text(json!({ "type": "reach_set", "settings": {} }).to_string().into())).await.unwrap();
+    let mut told = Vec::new();
+    while !told.last().is_some_and(|t: &String| t.contains("\"reach_settings\"")) {
+        match heard(&mut sock, 5_000).await {
+            Some(t) if t != "closed" => told.push(t),
+            end => panic!("the last message was never answered ({end:?}); they heard {told:?}"),
+        }
+    }
+    assert!(!told.iter().any(|t| t.contains("dropped")), "nothing was thrown away: {told:?}");
 }
 
 /// Tiers from roles and account age.
