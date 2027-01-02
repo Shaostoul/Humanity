@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3125 Rust files (1,311,563 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,262 lines) under `web/`.
+3125 Rust files (1,311,568 lines) under `src/` and `crates/*/src/`; 272 JavaScript files (154,262 lines) under `web/`.
 
 ## Folders
 
@@ -522,7 +522,7 @@
 - `house_sign.rs` (295): A HOUSE NUMBER BY EVERY GATE (2026-12-25, docs/design/ship-homes-and-logistics.md question 19, 9): a small board on a post beside each home's front walk, with the home's number and its address on it. Main items: HouseSign, Line, Letter, Stroke, Standing, Set, Signs, HOUSE_SIGN_FILE (+1 more).
 - `indoors.rs` (199): WHERE A HOME'S HOUSE IS on its plot (docs/design/who-may-come-in.md, section 4). Main items: Indoors, Way, ShippedHouse, MOST_BOXES.
 - `joined.rs` (493): A HOME FOR TWO (2026-12-25, docs/design/joined-homes.md, rung 2): the room two homes back to back share. Main items: Joined, SharedRoom, Roof, Lamp, Piece, Half, FloorBox, Behind (+19 more).
-- `lawns.rs` (810): LAWNS: THE GRASS AND THE FLOWERS THAT GROW ON A GROUND (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lawns, Visitors, Visitor, Flier, Lawn, Stripes, Ears, Planted (+14 more).
+- `lawns.rs` (813): LAWNS: THE GRASS AND THE FLOWERS THAT GROW ON A GROUND (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lawns, Visitors, Visitor, Flier, Lawn, Stripes, Ears, Planted (+14 more).
 - `layout.rs` (186): Ship layout, data-driven definitions loaded from RON files. Main items: Direction, RoomType, ShipClass, DoorDef, RoomDef, DeckDef, ShipDef, ShipLayout.
 - `levels.rs` (197): The LEVELS of a ship (Maps increment 3, "into the ship, deck by deck", docs/design/maps-zoom-to-anything.md section 5.7): the floors a person can be on aboard, from the bodies standing in it, so th... Main items: ShipLevel, level_name, standing_bodies, body_on_level, ship_levels, levels_of, level_at, by_ordinal (+3 more).
 - `lib.rs` (267): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).

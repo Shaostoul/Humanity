@@ -18,7 +18,7 @@ fn lawns() -> Lawns {
 fn a_patch_from_above_is_as_light_as_is_worked_out() {
     const N: usize = 96;
     let light = |c: Vec3| c.dot(Vec3::new(0.2126, 0.7152, 0.0722));
-    let mut looked = 0;
+    let (mut looked, mut off) = (0, Vec::new());
     for of in lawns().lawns.iter().filter(|l| !l.blades.is_empty()) {
         for row in 0..of.blades.len() {
             let (side, tall) = (of.blades[row].patch_m(), of.tall_m());
@@ -70,13 +70,15 @@ fn a_patch_from_above_is_as_light_as_is_worked_out() {
                     sum += nearest.iter().map(|(y, c)| if *y < 0.0 { 1.0 } else { c * own }).sum::<f32>() / (N * N) as f32;
                 }
                 let (seen, said) = (sum / 4.0, of.from_above(row, tall, up, &AS_IT_SAYS));
-                println!("{} row {row}, up {up}: seen {seen:.3}, said {said:.3}", of.look);
-                assert!((seen / said - 1.0).abs() < 0.08, "{} row {row}, up {up}: {seen} light, and said to be {said}", of.look);
+                if (seen / said - 1.0).abs() >= 0.08 {
+                    off.push(format!("{} row {row}, up {up}: {seen:.3} light, and said to be {said:.3}", of.look));
+                }
                 looked += 1;
             }
         }
     }
     assert!(looked > 30, "{looked} looks");
+    assert!(off.is_empty(), "{} of {looked}:\n{}", off.len(), off.join("\n"));
 }
 
 /// EVERY GREEN GROUND HAS ITS GRASS. Each lawn grows on a drawn row of looks.ron, and each row drawn as a lawn has

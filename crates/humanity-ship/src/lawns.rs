@@ -522,9 +522,12 @@ impl Lawn {
         let high = (self.tall_cm.0 / self.tall_cm.1 + 1.0) * 0.5;
         let (stands, leans) = (high * tall_m, self.lean * high * self.tall_m() * 0.5);
         let level = (1.0 - up * up).sqrt();
-        let shows = WAYS.iter().map(|way| (leans * up + stands * way * level).abs()).sum::<f32>() / WAYS.len() as f32;
-        // How much leaf lies before a square metre of ground, a blade's whole width counted all the way up.
-        let leaf = blades * wide * shows / up;
+        // How much leaf lies before a square metre of ground of a piece as wide as a blade that goes `high` of its height up and `over` of its
+        // way over: its bent tip lies flat to somebody above it, and its foot hardly shows.
+        let leaf = |high: f32, over: f32| {
+            let shows = WAYS.iter().map(|way| (leans * over * up + stands * high * way * level).abs()).sum::<f32>() / WAYS.len() as f32;
+            blades * wide * shows / up
+        };
         let tint = self.tints.iter().map(|t| 0.2126 * t.0 + 0.7152 * t.1 + 0.0722 * t.2).sum::<f32>() / self.tints.len().max(1) as f32;
         let (mut seen, mut left) = (0.0, 1.0);
         // From the tips down, each slice before what is under it.
@@ -532,7 +535,7 @@ impl Lawn {
             let (foot, tip) = (Blade::at(k, pieces, self.cut), Blade::at(k + 1, pieces, self.cut));
             let t = (n as f32 + 0.5) / SLICES as f32;
             let (at, width) = (foot.0 + (tip.0 - foot.0) * t, foot.2 + (tip.2 - foot.2) * t);
-            let past = exp(-leaf * width * (tip.0 - foot.0) / SLICES as f32);
+            let past = exp(-leaf(tip.0 - foot.0, tip.1 - foot.1) * width / SLICES as f32);
             // A blade's own light is 0.8 to 1 (`patch`).
             seen += left * (1.0 - past) * of.light * 0.9 * tint * (FOOT + (1.0 - FOOT) * at);
             left *= past;
