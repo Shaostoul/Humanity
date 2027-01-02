@@ -103,8 +103,6 @@ pub mod patterns;
 pub mod player_look;
 pub mod body_recipe;
 pub mod worn_layers;
-/// What the ship is painted in and clothes are made of (2027-01-01): one form of file. See `crates/humanity-core/src/patterns.rs`.
-pub mod patterns;
 pub mod hair_recipe;
 pub mod faces;
 /// How another player stands (crouching, off the ground) as the movement message carries it
