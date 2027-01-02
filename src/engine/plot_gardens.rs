@@ -391,12 +391,12 @@ fn plants_on(area: f32, each: Option<f32>) -> u32 {
 /// home's grow machines where the game places them) stands inside `garden_zone`, the room of the home
 /// that its garden plan fills. None with the home put away, with no such zone,
 /// or once the household gardens it.
-pub fn own_unworked<'a>(ship: &'a ShipStructure, garden_zone: &str, grow: &[(String, Vec3)], media: &[humanity_systems::grow_machines::GrowMedium]) -> Option<&'a Plot> {
+pub fn own_unworked<'a>(ship: &'a ShipStructure, garden_zone: &str, grow: impl Iterator<Item = (&'a str, Vec3)>, media: &[humanity_systems::grow_machines::GrowMedium]) -> Option<&'a Plot> {
     let (plot, home) = own_rooms(ship)?;
     let zone = home.body.zones.iter().find(|z| z.id == garden_zone)?;
     let lo = Vec3::from(home.origin) + Vec3::from(zone.origin);
     let hi = lo + Vec3::new(zone.size.0, zone.size.1, zone.size.2);
-    (!gardened(lo, hi, grow.iter().map(|(ty, p)| (ty.as_str(), *p)), media)).then_some(plot)
+    (!gardened(lo, hi, grow, media)).then_some(plot)
 }
 
 /// Whether a soil bed stands between `lo` and `hi`, among the grow machines `grow`, each by its type and where it is.
@@ -421,8 +421,7 @@ fn theirs_gardened(ship: &ShipStructure, plot: &Plot, zone: &str, data_dir: &std
 fn own_plot<'a>(state: &'a EngineState) -> Option<&'a Plot> {
     let ship = state.gui_state.build.ship_structure.as_ref()?;
     let zone = PLANTED.with(|p| p.borrow().own_zone.clone())?;
-    let grow: Vec<(String, Vec3)> = state.grow_positions.iter().map(|g| (g.ty.clone(), g.pos)).collect();
-    own_unworked(ship, &zone, &grow, &state.gui_state.homes.grow_media)
+    own_unworked(ship, &zone, state.grow_positions.iter().map(|g| (g.ty.as_str(), g.pos)), &state.gui_state.homes.grow_media)
 }
 
 /// Each plot's plans, by plot id (`GardenPlan::for_plot`): the garden its kind's recipe dealt it
@@ -2137,12 +2136,12 @@ mod tests {
         let ship = ship_on_p1();
         let media = humanity_systems::grow_machines::load_grow_media(&data());
         let p1 = ship.home_plot().expect("the home stands on r0-32-0").clone();
-        assert_eq!(own_unworked(&ship, "room-garden", &[], &media).map(|p| p.id.clone()), Some(p1.id.clone()), "an ungardened own plot shows its plan");
+        assert_eq!(own_unworked(&ship, "room-garden", std::iter::empty(), &media).map(|p| p.id.clone()), Some(p1.id.clone()), "an ungardened own plot shows its plan");
         let o = Vec3::new(p1.origin.0, p1.origin.1, p1.origin.2);
-        let in_garden = [("grow_bed".to_string(), o + Vec3::new(10.0, 0.0, 10.0))];
-        assert!(own_unworked(&ship, "room-garden", &in_garden, &media).is_none(), "a bed in the garden: the player gardens it");
-        let in_glass = [("grow_bed".to_string(), o + Vec3::new(27.0, 0.0, 48.0))];
-        assert!(own_unworked(&ship, "room-garden", &in_glass, &media).is_some(), "a bed in the warm glass leaves the garden planned");
+        let in_garden = [("grow_bed", o + Vec3::new(10.0, 0.0, 10.0))];
+        assert!(own_unworked(&ship, "room-garden", in_garden.into_iter(), &media).is_none(), "a bed in the garden: the player gardens it");
+        let in_glass = [("grow_bed", o + Vec3::new(27.0, 0.0, 48.0))];
+        assert!(own_unworked(&ship, "room-garden", in_glass.into_iter(), &media).is_some(), "a bed in the warm glass leaves the garden planned");
     }
 
     /// A PLOT'S GARDEN DRAWS (2026-11-14, the neighbours'; the own plot's since 2026-12-20). A

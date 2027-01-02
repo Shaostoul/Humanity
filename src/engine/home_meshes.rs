@@ -784,7 +784,9 @@ pub(crate) fn hangar_placement(state: &EngineState) -> Option<(Vec3, f32)> {
     // Match by CATALOG TYPE ("drone_hangar"), not by id or label text, so a renamed label or a
     // re-numbered instance id still resolves correctly.
     let hangar = home.instances.iter().find(|i| i.machine == "drone_hangar").cloned();
-    let hangar = hangar.or_else(|| home.all_instances().into_iter().find(|i| i.machine == "drone_hangar"))?;
+    // Every other machine is a row's or a copy of these: a home with no hangar in either has none, and its list is not built to say so.
+    let in_a_row = || home.arrays.iter().any(|a| a.machine == "drone_hangar");
+    let hangar = hangar.or_else(|| in_a_row().then(|| home.all_instances().into_iter().find(|i| i.machine == "drone_hangar")).flatten())?;
     // It alone is placed: this is asked every frame, and a ship has hundreds of machines and, with every column of homes
     // open, 9,000 rooms.
     let rooms = &gui.world.room_bounds;

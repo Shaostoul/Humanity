@@ -2885,6 +2885,11 @@ impl ChunkState {
         byte_cap: usize,
     ) -> Vec<(PatchId, usize, Option<PatchSlot>)> {
         let mut evicted = Vec::new();
+        // Nothing to throw out while there is room: what follows marks every drawn patch and its ancestors and looks through the whole
+        // cache, 2 ms in every picture, aboard the ship as well, to find that out at its very end (2027-01-02).
+        if self.total_bytes <= byte_cap {
+            return evicted;
+        }
         // Recency guard (v0.898): never evict anything used in the last ~2
         // seconds. When the working set genuinely exceeds the cap, evicting
         // the just-culled ring made every camera micro-turn a rebuild storm;
