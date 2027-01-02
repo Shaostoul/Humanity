@@ -43,7 +43,7 @@ test('a series that makes no sense is refused', async () => {
 
 test('neighbors are drawn as one candle', async () => {
   const c = await read;
-  for (const g of f.together) assert.deepStrictEqual(c.together(f.series.candles, g.step), g.is, String(g.step));
+  for (const g of f.gathered) assert.deepStrictEqual(c.gathered(g.series, g.step).candles, g.is, String(g.step));
   for (const d of f.drawn) assert.strictEqual(c.drawnStep(d.step, d.wide, d.least), d.is, JSON.stringify(d));
 });
 

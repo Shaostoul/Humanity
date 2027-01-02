@@ -37,10 +37,13 @@ export function sound(s) {
 
 /** The stretches something is known of, those that touch as one. */
 function told(s) {
-  const all = [...(s.prices || []).map(([at]) => [at, at + s.apart]), ...s.known.map(([a, b]) => [a, b])];
-  all.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return joined([...(s.prices || []).map(([at]) => [at, at + s.apart]), ...s.known]);
+}
+
+/** Stretches in their order, those that touch as one. */
+function joined(all) {
   const out = [];
-  for (const [from, to] of all) {
+  for (const [from, to] of [...all].sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
     const last = out[out.length - 1];
     if (last && from <= last[1]) last[1] = Math.max(last[1], to);
     else out.push([from, to]);
@@ -103,7 +106,18 @@ export const from = (s, moment) => ({
 });
 
 /** The same drawn with longer candles, each of whole ones. */
-export const gathered = (s, step) => ({ ...s, step, candles: together(s.candles, step) });
+export function gathered(s, step) {
+  const known = joined(s.known);
+  const now = known.length ? known[known.length - 1][1] : 0;
+  const candles = together(s.candles, step);
+  let n = 0;
+  for (const c of candles) {
+    while (n + 1 < known.length && known[n + 1][0] <= c.at) n++;
+    const [from, to] = known[n] || [Infinity, 0];
+    if (from > c.at || to <= c.at || to < Math.min(c.at + step, now)) c.traded = null;
+  }
+  return { ...s, step, candles };
+}
 
 /** What is known of a moment: { candle }, { quiet: the price it stayed at }, { price: [at, price] } or null. */
 export function at(s, moment) {
@@ -125,7 +139,7 @@ export function at(s, moment) {
 export const last = (s) => (s.candles.length ? s.candles[s.candles.length - 1].close : (s.prices || []).length ? s.prices[s.prices.length - 1][1] : null);
 
 /** Neighbors as one candle each, `step` seconds long. */
-export function together(candles, step) {
+function together(candles, step) {
   const out = [];
   for (const c of candles) {
     const at = Math.floor(c.at / step) * step;

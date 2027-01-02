@@ -77,13 +77,14 @@ fn a_series_that_makes_no_sense_is_refused() {
     }
 }
 
-/// Neighbors become one candle: the first of the first, the last of the last, the most and the least of all.
+/// Neighbors become one candle: the first of the first, the last of the last, the most and the least of all. What was
+/// traded is told only of a candle every trade of which was read.
 #[test]
 fn neighbors_are_drawn_as_one_candle() {
     let f = shared();
-    let series: Series = read(&f["series"]);
-    for g in rows(&f["together"]) {
-        assert_eq!(together(&series.candles, read(&g["step"])), read::<Vec<Candle>>(&g["is"]), "{}", g["step"]);
+    for g in rows(&f["gathered"]) {
+        let series: Series = read(&g["series"]);
+        assert_eq!(series.gathered(read(&g["step"])).candles, read::<Vec<Candle>>(&g["is"]), "{}", g["step"]);
     }
     for d in rows(&f["drawn"]) {
         assert_eq!(drawn_step(read(&d["step"]), read(&d["wide"]), read(&d["least"])), read::<i64>(&d["is"]), "{d}");
