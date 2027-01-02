@@ -23,6 +23,8 @@ use crate::gui::{AppVoice, Arg, GuiState, Relayed};
 use crate::relay::handlers::live_conns::is_placeholder_name;
 use crate::voice_key;
 
+pub(crate) mod first_run;
+
 /// What the servers say this person's name is, and the change being asked for. Part of
 /// `OwnProfile`, so another identity starts with none of it. Servers are by normalised address.
 #[derive(Default)]
@@ -39,6 +41,8 @@ pub struct OwnName {
     entered: Option<String>,
     /// Whether a /nick was typed in the chat, whose answer is then said there even when it is a no.
     asked_in_chat: bool,
+    /// The first run's question about the name in its box.
+    asking: first_run::Asking,
 }
 
 struct Said {

@@ -1572,7 +1572,7 @@ async function reopenGuide(chat) {
   let generated = 0;
   chat.ctx.buildStep = (step, mnemonic, locked) => { built.push({ step, mnemonic, locked }); return buildStep(step, mnemonic, locked); };
   chat.ctx.generateMnemonic = async () => { generated++; return generateMnemonic(); };
-  chat.fn("reopenOnboardingWizard")();
+  chat.fn("showOnboardingWizard")();
   await settle();
   chat.ctx.buildStep = buildStep;
   chat.ctx.generateMnemonic = generateMnemonic;

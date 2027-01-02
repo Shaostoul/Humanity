@@ -795,7 +795,7 @@ Three things worth knowing:
    matters most for `vault_backup`: if it were only hidden, anyone with a
    slightly modified client could still fill your disk.
 2. **You cannot lock yourself out.** `/health`, `/api/stats`, `/api/peers`,
-   `/api/members`, `/api/server-info`, `/api/profile`, and everything to do with
+   `/api/members`, `/api/names`, `/api/server-info`, `/api/profile`, and everything to do with
    identity and moderation are always served, no matter what you switch off. So
    are your own database backups (`backup_run` and friends) - those are you
    acting on your own machine, not a stranger spending your disk.

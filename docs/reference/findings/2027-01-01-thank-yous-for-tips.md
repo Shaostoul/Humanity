@@ -48,6 +48,8 @@ most when the thank-you can be had without paying at all.
   beyond the minimum funding amount are considered to be donations and are not subject to tax."
 - **It brings a registration.** More than $12,000 a year in gross funding, "or you are required to collect sales tax on
   a reward, then you must register with the department." So one taxable cosmetic is enough.
+  These are not the only reasons to register: all eight, and the one about a project's name, are in Finding 6 of the
+  [finding on tax records](2027-01-01-us-tax-records-for-a-free-software-maker.md).
 
 **The general rule, same office:** "Cash donations (gifts or contributions) are not subject to business and occupation
 (B&O) tax or retail sales tax as long as the donor does not receive any significant goods or services in exchange for

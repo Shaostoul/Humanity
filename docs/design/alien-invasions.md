@@ -637,6 +637,8 @@ section 10, 5c.
 | What broke, and who repaired it | How the broken plate looks |
 | Which sections are held or lost | Attackers too far away to matter |
 
+**Checked against the code 2027-01-01 (B2):** who holds a street and a town is `combat::hold`, from how many stand there and for how long (`data/combat/hold.ron`). It is not yet sent with an attack.
+
 **Network, for each player in the thick of it**
 
 | What | Size and rate | Bytes a second |

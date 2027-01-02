@@ -363,6 +363,31 @@ to ask. `/api/server-info` has `world_verified_only`, which takes the words away
 The same look found that the words in the world sent people to the Avatar page for "Join the shared world", which has been on the Game page since
 2026-12-31. How it works: docs/design/flood-defense.md, section 15.
 
+## BUG-949: A newcomer's first message said "Not sent" in red, and nothing said when to try again (fixed 2027-01-01)
+
+**Seen:** somebody who writes in the chat within a minute of making an account read "new accounts wait a little before posting" in red. No time was
+named, nothing was sent later, and on the website a reload lost the words. The second line within five seconds of the first failed the same way.
+
+**Cause:** the wait is there on purpose (it stops floods), but the server named its seconds only in a sentence of its own, in English, and the apps sent a line again
+only when it had waited for the connection before.
+
+**Fix:** the answer to the line names the seconds (`chat_refused` with `wait_s`, `src/relay/handlers/chat_gate.rs`), and the server adds no sentence of its own. The
+desktop app keeps the line, counts down under it ("Sends by itself in 42 s") and sends it then; lines written meanwhile go after it
+(`src/gui/pages/chat/outbox.rs`). The website does the same in `web/chat/chat-outbox.js`, and keeps the line over a reload where anyone reads the room. Tests: `a_line_that_came_too_soon_is_told_when_it_will_be_taken_and_is_taken_then`,
+`a_newcomers_first_words_wait_out_the_seconds_named_and_go_by_themselves`, `chat-outbox-web.test.js`. How it works: docs/design/chat-data-saving.md.
+
+## BUG-950: The place in line for the shared world was gone before the app was there (fixed 2027-01-01)
+
+**Seen:** the website tells people to stand in line while the app downloads. With an empty line it was their turn at once, for two minutes, and after
+two such turns the place was gone, long before 750 MB are there.
+
+**Cause:** a turn is a seat in the world held empty, so it cannot be long, and the line did not know that somebody on the website has no app yet.
+
+**Fix:** who stands in line on the website holds no seat. They move up, stand at the front for an hour while the others go in past them, and are next once
+their app runs (`src/relay/world_line.rs`, `app_minutes`). Nobody is asked whether they are still there, and no connection is kept free, for
+somebody without the app. Tests: `whoever_still_gets_the_app_holds_no_seat_and_is_next_once_it_runs`,
+`nobody_can_block_the_world_by_standing_in_line_without_the_app`. How it works: docs/design/flood-defense.md section 15.
+
 ## BUG-924: The tram's station under the town was yellow-green, and everything beside it looked purple (fixed 2027-01-01)
 
 **Seen:** at the look at the lowest floor, in the station hall 9 m under the town's street and on its platform.
@@ -14100,5 +14125,54 @@ of each and says so, for thousands of files nobody touched.
 **Fix:** `.github/workflows/build-desktop.yml` keeps the line ends as they are in the repository on every machine, so the packages of all four
 computers hold the same bytes. The app's own reading of the game's world out of the whole package (`src/updater/world_files.rs`) checks each
 file against that list, so a difference would show at once.
+
+## BUG-951: the 24 words did not bring anybody back on the website
+
+**Status:** fixed 2027-01-01 (branch claude/keep-your-account). **Found by:** the first-hour walk (docs/design/first-hour-2027-01.md, points 1 and 13).
+
+**Symptom:** on the welcome step, "Restore from recovery phrase" ended on the reading page with "There is no channel #restore on this server." In a browser that held no account there was no other way to type the 24 words, so nobody could come back on a new device through the website. The box behind it also wanted the account's name, and said "That cannot be a name" without one.
+
+**Cause:** the link goes to `/chat#restore`, which chat-ui.js turns into the restore box. But `web/chat/index-preflight.js` runs before it and sent whoever has no key in this browser to `/chat/read`, carrying the hash along as a channel's name; and who wants to restore never has a key. Each half was tested by itself. The name was asked for since before the server told each app its name (2026-12-21).
+
+**Fix:** the preflight lets `#restore` through, and the box asks for the words alone: the server says the name. An account it has no name for is asked for one on the welcome step. `scripts/tests/newcomer-way-back-web.test.js` walks the whole way, from the welcome step into the account under its name.
+
+## BUG-952: whoever first picked a name that was taken never saw their 24 words
+
+**Status:** fixed 2027-01-01 (branch claude/keep-your-account). **Found by:** the same walk (point 2).
+
+**Symptom:** somebody who chose a name that was taken, then another, got into the Chat without the guide and without their 24 words, and nothing told them later. The same after a reload at the wrong moment, or after opening Settings before the Chat. The account was gone with the browser's data. The reason for the no stood small and grey on an older screen that asks for link and invite codes.
+
+**Cause:** "new" was a mark on the page that the first connect used up (`HosKey.isNew`), whether or not anything had been shown; and who holds a name was learnt only at the sign-in, with the account already made.
+
+**Fix:** the welcome step asks the server about the name first (`GET /api/names/<name>`), says the answer beside the box and keeps nothing until the name is theirs to take; the app's first run does the same under its name box (`src/gui/pages/own_name/first_run.rs`). A line over the message box offers the 24 words until they are saved (`web/chat/chat-save-words.js`), and `HosKey.isNew()` says until the first sign-in that an account was made here. A name that goes between the question and the sign-in leads back to the welcome step. Tests: `newcomer-way-back-web.test.js` 3 and 4, `a_name_can_be_asked_about_before_signing_up`, `a_taken_name_is_said_under_the_box`.
+
+## BUG-953: the app did not sign in after coming back with the 24 words and no name
+
+**Status:** fixed 2027-01-01 (branch claude/keep-your-account). **Found by:** checking the two bugs above in the app.
+
+**Symptom:** the app's first run brings an account back with its 24 words and does not ask for its name. Left empty, the app never connected by itself, at no start, so the name never came either.
+
+**Cause:** `GuiState::may_auto_connect` wanted a name on this device, from the time when the app offered the name and the server only took it.
+
+**Fix:** a name is no longer needed to sign in; the server says it (`my_name`). `the_auto_connect_never_dials_an_erased_server` holds it.
+## BUG-954: signing in through the website preview was refused
+
+**Status:** fixed 2027-01-01 (branch claude/first-word).
+
+**Symptom:** `node scripts/preview-server.js 8099 --api <relay>` served the pages, but every sign-in and every signed read was refused: "it was not made for this server as you reached it".
+
+**Cause:** the preview passed on the relay's own Host, and an X-Real-IP. Since the relay checks which address a signature was made for (src/relay/audience.rs), the first never matches, and a request with a forwarding header may not use 127.0.0.1 or localhost.
+
+**Fix:** it passes on the Host the browser asked for and no X-Real-IP; the relay has to know the address (`PUBLIC_HOSTS=127.0.0.1:8099,localhost:8099`), which `just run-relay` sets and docs/contributor/first-build-and-run.md says. `/chat/read` is served too.
+
+## BUG-955: visitors of the chat read the addresses of files where the pictures are
+
+**Status:** fixed 2027-01-01 (branch claude/first-word). **Found by:** the first-hour walk (docs/design/first-hour-2027-01.md, points 9, 12 and 20).
+
+**Symptom:** on `/chat/read` a post with a picture was the line "/uploads/1798674003859_e9d9..._pasted-image.png", so the newest posts in #global, which explain with pictures how to get into the game, explained nothing. The page had no way in for somebody who already has an account. In the chat itself the line after choosing who sees you read "Settings &amp;gt; Privacy".
+
+**Cause:** the page wrote every post as plain words. The line was escaped, then written as text.
+
+**Fix:** a file shows by its name; a picture is a button that puts it there, as the chat loads none before it is pressed. "I already have an account" leads to the box for the 24 words. Test: `scripts/tests/chat-read-files-web.test.js`.
 
 
