@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-3099 Rust files (1,303,385 lines) under `src/` and `crates/*/src/`; 276 JavaScript files (156,150 lines) under `web/`.
+3099 Rust files (1,303,387 lines) under `src/` and `crates/*/src/`; 276 JavaScript files (156,150 lines) under `web/`.
 
 ## Folders
 
@@ -2045,7 +2045,7 @@
 
 ## src/gui/pages/testing/
 
-- `controls.rs` (304): Testing > Controls (2027-01-01, docs/design/ui-system.md, "Lively controls"): every lively control side by side, at work on something harmless, so that they can be judged in one look and tried by h... Main items: PICTURES.
+- `controls.rs` (306): Testing > Controls (2027-01-01, docs/design/ui-system.md, "Lively controls"): every lively control side by side, at work on something harmless, so that they can be judged in one look and tried by h... Main items: PICTURES.
 
 ## src/gui/pages/theme_page/
 
